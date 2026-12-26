@@ -6,8 +6,8 @@ use crate::feature::image::camera::camera_effects_stage::CameraEffectsStage;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::pipeline_source::PipelineSource;
 
-/// The camera the resolved frame is shown through: its depth of field, its motion blur and its lens, each stage a
-/// triangle over its target. Its pipelines come from the pipeline cache, one a stage.
+/// Camera effects over the resolved frame: depth of field, motion blur and the lens, with one cached pipeline per
+/// stage.
 pub(crate) struct CameraEffectsPass {
   layout: wgpu::BindGroupLayout,
   /// Filtered, clamped to the edge.
@@ -15,7 +15,7 @@ pub(crate) struct CameraEffectsPass {
 }
 
 impl CameraEffectsPass {
-  /// Every target: half floats, as the scene's.
+  /// Format of every target, half floats like the scene's.
   pub(crate) const TARGET: wgpu::TextureFormat = ViewTargets::SCENE;
 
   const MODULE: &'static str = "frame/camera_effects";
@@ -32,7 +32,7 @@ impl CameraEffectsPass {
     }
   }
 
-  /// Its pipelines, one a stage at the stage's index.
+  /// Describes the pipelines by stage index.
   pub(crate) fn describe_pipelines(&self) -> [RenderPipelineDescription; CameraEffectsStage::COUNT] {
     CameraEffectsStage::ALL.map(|stage| {
       RenderPipelineDescription::new(stage.get_pass(), Self::MODULE, "vs_fullscreen")
@@ -42,11 +42,11 @@ impl CameraEffectsPass {
     })
   }
 
-  /// Its pipelines as `describe_pipelines` lists them, asked of the cache.
+  /// Returns the pipelines of `describe_pipelines` from the cache.
   ///
   /// # Errors
   ///
-  /// Returns the first stage's error where the module cannot be composed or wgpu refuses it.
+  /// Returns the first stage's error when the module does not compose or wgpu refuses it.
   pub(crate) fn get_pipelines(
     &self,
     source: PipelineSource<'_>,
@@ -64,12 +64,12 @@ impl CameraEffectsPass {
     )
   }
 
-  /// The sampler its stages read with, which their parameters bind.
+  /// Returns the sampler the stages read with.
   pub(crate) fn get_sampler(&self) -> &wgpu::Sampler {
     &self.sampler
   }
 
-  /// Draws one of its stages with the stage's `pipeline` into the target the pass draws into.
+  /// Draws one stage with its `pipeline` into the pass's target.
   pub(crate) fn record(
     &self,
     context: &mut RasterContext<'_>,

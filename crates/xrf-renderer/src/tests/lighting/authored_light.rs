@@ -4,8 +4,6 @@ use xrf_renderer_contract::{get_light_specular, luminance};
 use crate::lighting::srgb::{anchored_light, authored_light, srgb_decoded};
 use crate::tests::shader::gpu_probe::run_gpu_probe;
 
-/// What the GPU answers each case of `common/hmodel`'s functions with under `body`: a case is two vectors, `first`
-/// and `second`, and the body sets `answer`.
 fn run(body: &str, cases: &[(Vec4, Vec4)]) -> Option<Vec<Vec3>> {
   run_gpu_probe("common/hmodel", body, cases)
 }
@@ -21,9 +19,8 @@ fn decoded(value: Vec3) -> Vec3 {
   Vec3::new(srgb_decoded(value.x), srgb_decoded(value.y), srgb_decoded(value.z))
 }
 
-// At the authored levels (a gain) the hemisphere is the engine's own square in the engine's units, its hue decoded per
-// channel: its luminance the square's, its channels standing at the fourth-and-more power of the engine's colour, as
-// the display decodes the square; at the physical levels (no gain) the cubes decoded and the colour's hue.
+// The gain selects the authored levels, where the hemisphere is the engine's own square decoded per channel. No gain
+// selects the physical levels, where the cubes and the colour's hue are decoded.
 #[test]
 fn the_authored_hemisphere_is_the_engines_square_decoded_per_channel() {
   let colour: Vec3 = Vec3::new(0.6, 0.5, 0.35);
@@ -49,9 +46,6 @@ fn the_authored_hemisphere_is_the_engines_square_decoded_per_channel() {
   assert_close(shown[1], authored_light(colour, true) * decoded(irradiance), "physical");
 }
 
-// The shaders anchor a light over the lights under it as the CPU does (`anchored_light`), as the anchored levels'
-// hemisphere stand-in takes it over the ambient: nothing over nothing, and the decode of the sum less the decode of
-// what lies under.
 #[test]
 fn the_shaders_anchor_a_light_as_the_cpu_does() {
   let pairs: [(Vec3, Vec3); 3] = [
@@ -72,8 +66,6 @@ fn the_shaders_anchor_a_light_as_the_cpu_does() {
   }
 }
 
-// A light's authored display value comes back from the light `srgb_light` made of it, whatever its strength, as the
-// froxels take a lamp's colour back to gather its shafts as the engine does.
 #[test]
 fn srgb_light_authored_undoes_srgb_light() {
   let colours: [Vec3; 3] = [
@@ -91,10 +83,7 @@ fn srgb_light_authored_undoes_srgb_light() {
   }
 }
 
-// At the authored levels the lights' specular joins the diffuse in display values, as the engine adds them before its
-// display decodes the sum: the engine's specular weight over its colour, tinted by the lights' colour where the
-// extended engine tints it, both back in the engine's units. A dim moon's broad lobe over a dark wet surface then adds
-// what the engine's display shows of it, a sliver of what it added as light.
+// The engine adds the specular to the diffuse in display values, before the display decodes the sum.
 #[test]
 fn the_authored_specular_joins_the_diffuse_as_the_engine_adds_it() {
   let (scale, gain): (f32, f32) = (64.0, 2.0);
@@ -123,9 +112,7 @@ fn the_authored_specular_joins_the_diffuse_as_the_engine_adds_it() {
   );
 }
 
-// Matter with no facing takes the sky's light and the ambient as level ground under it does, as bright and mostly grey,
-// and of the sun a quarter of what a surface facing it takes, none in its shadow. At the authored levels (a gain) their
-// sum is decoded once, as a surface's is.
+// Matter without a facing takes a quarter of the sun that a surface facing it takes, and none in its shadow.
 #[test]
 fn matter_with_no_facing_is_as_bright_as_level_ground_and_greyer() {
   let state: &str = "var state: Lighting; \
@@ -177,22 +164,17 @@ fn matter_with_no_facing_is_as_bright_as_level_ground_and_greyer() {
   assert_close(sunlit[3], summed[3], "decoded once at the authored levels");
 }
 
-/// The light a display value `shade` shows with `added` summed onto it in display values.
 fn encoded_sum(shade: f32, added: Vec3) -> Vec3 {
   decoded(Vec3::splat(shade) + added)
 }
 
-/// What the engine's meter reads off a texel of its eight-bit high part holding `high`: twice it, held to one, by
-/// `LUMINANCE_VECTOR`, over `def_hdr`.
+/// The engine's meter reads twice its eight-bit high part, capped at one, by `LUMINANCE_VECTOR` over `def_hdr`.
 fn engine_reading(high: Vec3) -> f32 {
   let held: Vec3 = (high.clamp(Vec3::ZERO, Vec3::ONE) * 255.0).round() / 255.0;
 
   (held * 2.0).min(Vec3::ONE).dot(Vec3::new(0.3, 0.38, 0.22)) * 9.0
 }
 
-// The authored levels meter as the engine does: a texel of their scene, the engine's display values decoded at the
-// engine-equivalent scale, encoded reads as the engine's meter reads that colour exposed by the scale, saturating as
-// its eight bits do; the sky, as the display shows it, reads as the engine's high part holds the sky as drawn.
 #[test]
 fn the_authored_scene_is_metered_as_the_engines_high_part() {
   let colour: Vec3 = Vec3::new(0.4, 0.3, 0.2);

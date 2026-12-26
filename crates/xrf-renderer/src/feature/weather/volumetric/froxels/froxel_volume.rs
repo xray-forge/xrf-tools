@@ -1,7 +1,7 @@
 use crate::frame::targets::history::History;
 
-/// The froxel volumetric lighting's froxels, a grid along the view: what each scatters and how thick it is, kept over
-/// frames in a history, and what is scattered towards the camera up to each, integrated from them.
+/// Froxel grid of the volumetric lighting: the scattering and extinction of each froxel, kept in a history, and the
+/// light integrated from them up to each froxel.
 pub(crate) struct FroxelVolume {
   pub histories: History<wgpu::TextureView>,
   pub integrated: wgpu::TextureView,
@@ -11,8 +11,8 @@ impl FroxelVolume {
   pub(crate) const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
   /// Froxels across the screen, down it and along the view.
   pub(crate) const SIZE: [u32; 3] = [160, 90, 64];
-  /// The frames the history weighs: each froxel keeps 0.9 of it a frame (`FROXEL_HISTORY` in `froxel_inject.wgsl`),
-  /// and an average keeping `k` weighs `1 / (1 - k)` frames.
+  /// Frames that the history averages: each froxel keeps 0.9 of it a frame (`FROXEL_HISTORY` in `froxel_inject.wgsl`),
+  /// and an average that keeps `k` spans `1 / (1 - k)` frames.
   pub(crate) const WARM_UP: u32 = 10;
 
   pub(crate) fn new(device: &wgpu::Device) -> Self {

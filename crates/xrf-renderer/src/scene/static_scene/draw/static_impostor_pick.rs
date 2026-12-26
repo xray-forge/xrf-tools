@@ -1,4 +1,4 @@
-/// What a picked impostor stands for: its sector and its shader table entry.
+/// Result of picking an impostor: its sector and shader table entry.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct StaticImpostorPick {
   pub sector: u32,

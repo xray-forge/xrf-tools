@@ -1,6 +1,6 @@
 use xrf_renderer_core::GraphTexture;
 
-/// A reflection history's textures as one frame's graph holds them, each the side read then the side written.
+/// Textures of a reflection history in one frame's graph, each as the side read, then the side written.
 #[derive(Clone, Copy)]
 pub(crate) struct ReflectionFrameHandles {
   pub radiance: [GraphTexture; 2],

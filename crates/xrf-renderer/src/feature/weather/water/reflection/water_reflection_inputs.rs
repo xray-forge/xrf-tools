@@ -4,18 +4,18 @@ use crate::feature::weather::water::indirect::water_indirect_args::WaterIndirect
 use crate::feature::weather::water::reflection::water_reflection::WaterReflection;
 use crate::feature::weather::water::refractive::refractive_water_uniform::RefractiveWaterUniform;
 
-/// What the refractive water's reflection is traced and resolved from.
+/// Resources that the refractive water's reflection is traced and resolved from.
 #[derive(Clone, Copy)]
 pub(crate) struct WaterReflectionInputs<'a> {
   pub refractive: UniformBinding<RefractiveWaterUniform>,
-  /// The frame copied before the water.
+  /// Copy of the frame before the water.
   pub scene: GraphTexture,
   pub reflection: &'a WaterReflection,
-  /// The history this frame writes, and the last one's, which it reads.
+  /// History this frame writes, then the last frame's, which it reads.
   pub written: GraphTexture,
   pub read: GraphTexture,
-  /// What its blur is drawn by: nothing where none of the water shows this frame.
+  /// Indirect arguments of the blur, with no instance when no water is visible this frame.
   pub args: WaterIndirectArgs,
-  /// The frame's nearest depth reduced once every opaque kind drew, which its rays walk.
+  /// Pyramid of the nearest depth, reduced after every opaque draw, which the rays walk.
   pub nearest_depth: GraphTexture,
 }

@@ -5,8 +5,8 @@ use crate::feature::tracing::view_tlas::sway::trace_sway_parameters::TraceSwayPa
 use crate::pass::build::compute_grid::ComputeGrid;
 use crate::pass::build::pipeline_source::PipelineSource;
 
-/// Sways the vertices of the trees a view's TLAS stands swayed (`static/trace_sway`), placed in the world, for their
-/// acceleration structures to be built over.
+/// Sways the vertices of the trees chosen for a view's TLAS (`static/trace_sway`), in renderer space, for their
+/// acceleration structures.
 pub(crate) struct TraceSwayPass {
   layout: wgpu::BindGroupLayout,
   pipeline: PipelineSet<wgpu::ComputePipeline>,
@@ -14,7 +14,7 @@ pub(crate) struct TraceSwayPass {
 }
 
 impl TraceSwayPass {
-  /// Invocations a workgroup runs, as the source declares it.
+  /// Invocations per workgroup, as in the shader.
   pub(crate) const WORKGROUP: u32 = 64;
 
   /// # Errors
@@ -32,8 +32,8 @@ impl TraceSwayPass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the last ones when it
+  /// fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self
       .pipeline
@@ -43,7 +43,7 @@ impl TraceSwayPass {
     }
   }
 
-  /// Sways `vertices` vertices of the instances the parameters name.
+  /// Sways the first `vertices` vertices of the instances in `parameters`.
   pub(crate) fn record(&self, context: &mut ComputeContext<'_>, parameters: &TraceSwayParameters, vertices: u32) {
     context.bind(parameters);
 

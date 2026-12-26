@@ -1,6 +1,6 @@
 use xrf_renderer_core::GraphTexture;
 
-/// One layer of a layered texture as a frame's graph knows it.
+/// One layer of a layered texture in the frame graph.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct TextureLayer {
   pub texture: GraphTexture,
@@ -8,7 +8,7 @@ pub(crate) struct TextureLayer {
 }
 
 impl TextureLayer {
-  /// Its layer of `texture`, whole, as a copy reads or writes it.
+  /// Returns the copy description of a whole `layer` of `texture`.
   pub(crate) fn get_copy(texture: &wgpu::Texture, layer: u32) -> wgpu::TexelCopyTextureInfo<'_> {
     wgpu::TexelCopyTextureInfo {
       texture,

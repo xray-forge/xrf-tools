@@ -38,8 +38,8 @@ fn packs_runs_two_a_row() {
   assert_eq!(uniform.selection_runs[4], UVec4::new(80, 85, 90, 95));
 }
 
-// A shader's baked geometry in a sector can be cut into many slots: past the runs the camera holds, the nearest join,
-// rather than the last reaching over every cluster after it.
+// A shader's baked geometry in a sector can span many slots: past the runs the camera holds the nearest join, so the
+// last does not cover every cluster after it.
 #[test]
 fn joins_the_runs_nearest_each_other_past_what_it_holds() {
   let mut runs: Vec<[u32; 2]> = (0..64).map(|index| [index * 100, index * 100 + 10]).collect();
@@ -52,7 +52,8 @@ fn joins_the_runs_nearest_each_other_past_what_it_holds() {
   assert_eq!(uniform.selection_runs[31], UVec4::new(6_200, 6_210, 6_300, 6_320));
 }
 
-// Joined at once, the runs part where joining the narrowest gap one at a time, the earlier among equals, leaves them.
+// Joined at once, the runs split where joining the narrowest gap one at a time would leave them, the earlier first
+// among equals.
 #[test]
 fn joins_as_the_narrowest_gap_joined_one_at_a_time_would() {
   let mut at: u32 = 0;

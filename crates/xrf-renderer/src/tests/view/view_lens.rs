@@ -5,7 +5,6 @@ use xrf_renderer_contract::{CameraView, RenderAntialiasing, RenderScale, RenderV
 
 use crate::view::view_lens::ViewLens;
 
-/// Options asking for everything a parallel lens cannot draw.
 fn asking_everything() -> RenderViewOptions {
   let mut options: RenderViewOptions = RenderViewOptions::default();
 
@@ -44,7 +43,7 @@ fn parallel_rays_draw_without_what_needs_an_eye_whichever_view_they_are() {
   assert_eq!(fitted.features.shadows.cascades.len(), 1);
   assert!((fitted.features.shadows.cascades[0] - Vec3::new(600.0, 400.0, 250.0).length()).abs() < 1e-2);
   assert_eq!(fitted.features.grass.radius, (600.0f32.hypot(400.0) * 0.5).ceil());
-  // What the lens has no say in stands as asked.
+  // Options the lens does not affect stay as asked.
   assert_eq!(fitted.mode, options.mode);
   assert_eq!(fitted.show.is_fogged, options.show.is_fogged);
 }

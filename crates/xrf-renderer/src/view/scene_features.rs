@@ -26,49 +26,46 @@ use crate::feature::weather::water::water_feature::WaterFeature;
 use crate::feature::weather::wet::puddles::level_surface::LevelSurface;
 use crate::feature::weather::wet::wet_feature::WetFeature;
 
-/// A view's units shared across its frame's parts: those recording in more than one of its phases (the resolve, the
-/// statics, the grass, the lights, the sky, the water, the wet surfaces, the rain and the reflections), those every
-/// part reads (the exposure, the bloom, the translucent surfaces, the wind, the scene's trace and the particles), the
-/// present every part's decision reaches, and the page's overlays, helpers and picks; and what it draws from views of
-/// its own: the sun's shadows, the rain shadow map and the level's surface seen from overhead, and the level around the
-/// camera as a cube. The units drawing in one part alone are its stages' (`ViewStages`).
+/// View units shared between the parts of its frame, and the extra views it draws from: the sun's shadows, the top-down
+/// maps and the reflection cube.
+///
+/// Units that draw in one part only are in `ViewStages`.
 pub(crate) struct SceneFeatures {
-  /// Every view its shadows and kept maps cull the static scene for this frame, culled in one pass.
+  /// Static scene culls of every shadow and kept map this frame, run in one pass.
   pub shadow_culls: ShadowCulls,
   pub shadows: LevelShadows,
-  /// The rain shadow map, while it rains or the surfaces are wet.
+  /// Rain shadow map, while it rains or surfaces are wet.
   pub rain_shadow_map: Option<RainShadowMap>,
-  /// The level's surface around the camera without its trees, which the puddles are seated on, while the puddled
-  /// wetting draws them.
+  /// Level's surface around the camera without its trees, on which puddles are placed while they are drawn.
   pub level_surface: Option<LevelSurface>,
-  /// The layout the top-down maps' views are made with when they are wanted again.
+  /// Bind group layout for recreating the top-down maps' views.
   pub top_down_layout: wgpu::BindGroupLayout,
-  /// The level around the camera as a cube, a face a frame, which a reflection meeting nothing on the screen reads.
+  /// Cube of the level around the camera, one face drawn per frame, read by reflections that hit nothing on the screen.
   pub reflection_probe: ReflectionProbeCube,
-  /// The level's local lights as the view lights its frame with them.
+  /// Level's local lights, as used by this view.
   pub lights: LightsFeature,
-  /// What it draws over its frame and marks in it: the page's overlays and the selection.
+  /// Page's overlays and the selection.
   pub overlays: OverlaysFeature,
-  /// The level objects' helpers it draws over its frame and picks.
+  /// Level objects' helpers, drawn over the frame and picked.
   pub helpers: HelpersFeature,
   pub pick: PickFeature,
   pub wind: WindFeature,
-  /// The level's grass as the view plants and draws it.
+  /// Level's grass, as planted and drawn by this view.
   pub grass: GrassView,
-  /// Scene's movable objects as the view casts them into sun cascades each frame.
+  /// Scene's movable objects, as cast into the sun cascades each frame.
   pub movable: MovableView,
-  /// The scene's particles as the view sorts and draws them.
+  /// Scene's particles, as sorted and drawn by this view.
   pub particles: ParticlesView,
   pub bloom: BloomFeature,
   pub exposure: ExposureFeature,
   pub rain: FallingRainFeature,
   pub resolve: ResolveFeature,
-  /// The frame's nearest depth once every opaque kind drew, which the reflections and the water walk their rays over.
+  /// Nearest depth pyramid of all opaque kinds, marched by reflections and water.
   pub nearest_depth: NearestDepthFeature,
   pub reflections: ReflectionFeature,
   pub water: WaterFeature,
   pub translucency: TranslucencyFeature,
-  /// The scene as the view's rays meet it, which the lighting, the reflections and the water trace through.
+  /// Scene's acceleration structure for this view's rays, traced by the lighting, the reflections and the water.
   pub view_tlas: ViewTlasFeature,
   pub wet: WetFeature,
   pub sky: SkyFeature,
@@ -77,7 +74,7 @@ pub(crate) struct SceneFeatures {
 }
 
 impl SceneFeatures {
-  /// The units of a view whose views bind by `view_layout`.
+  /// Creates the units of a view that binds its views by `view_layout`.
   pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue, view_layout: &wgpu::BindGroupLayout) -> Self {
     Self {
       shadow_culls: ShadowCulls::new(device),

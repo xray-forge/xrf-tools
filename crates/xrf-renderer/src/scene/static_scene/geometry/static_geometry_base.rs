@@ -1,4 +1,4 @@
-/// Where one geometry's vertices and indices start in what an item writes, in its own layout's words and its indices.
+/// Start of a geometry's vertices and indices within an item's writes, in its layout's vertices and in indices.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct StaticGeometryBase {
   pub vertex_start: u32,

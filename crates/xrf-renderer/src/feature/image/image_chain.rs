@@ -1,22 +1,24 @@
 use xrf_renderer_core::GraphTexture;
 
-/// A view's frame once resolved: the image its viewport shows, and the frame as drawn that the passes after the resolve
-/// read as the scene. What is laid over the resolved image (the camera, the refractive streaks) is shown in its place,
-/// and stands for the frame as drawn too where nothing rescaled it, so no history carries it.
+/// Resolved frame of a view: the image its viewport shows, and the frame at the drawn size that later passes read as
+/// the scene.
+///
+/// Layers over the resolved image, the camera effects and refractive streaks, replace the shown image, and the
+/// drawn-size frame too unless it was rescaled, so no history carries them.
 #[derive(Clone, Copy)]
 pub(crate) struct ImageChain {
-  /// The frame at the drawn size: the resolved frame, or what was laid over it.
+  /// Frame at the drawn size: the resolved frame, or the last layer over it.
   pub resolved: GraphTexture,
-  /// The image the viewport shows.
+  /// Image the viewport shows.
   pub shown: GraphTexture,
-  /// The size of `shown`, the viewport's where it is rescaled.
+  /// Size of `shown`, the viewport's when rescaled.
   pub shown_size: (u32, u32),
-  /// Whether `shown` is the frame rescaled to the viewport's size rather than the frame as drawn.
+  /// Whether `shown` was rescaled to the viewport's size.
   pub is_rescaled: bool,
 }
 
 impl ImageChain {
-  /// The chain with `layer` laid over what it shows, where one was drawn; as it was otherwise.
+  /// Returns the chain with `layer` as its shown image, or unchanged for `None`.
   pub(crate) fn lay(self, layer: Option<GraphTexture>) -> Self {
     let Some(layer) = layer else {
       return self;

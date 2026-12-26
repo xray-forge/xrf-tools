@@ -14,10 +14,11 @@ use crate::scene::static_scene::draw::static_batch::StaticBatch;
 use crate::scene::static_scene::geometry::static_geometry::StaticGeometry;
 use crate::scene::static_scene::surface::static_surface_pass::StaticSurfacePass;
 
-/// The fragment entry compositing surfaces over the lit frame.
+/// Fragment entry that composites surfaces over the lit frame.
 const TRANSLUCENT_FRAGMENT: &str = "fs_translucent";
 
-/// `out = colour + behind × second colour`, by dual-source blending: over by alpha, added and multiplied all in one.
+/// `out = colour + behind × second colour`, by dual-source blending, which covers alpha, added and multiplied blends in
+/// one.
 const TRANSLUCENT_BLEND: wgpu::BlendState = wgpu::BlendState {
   color: wgpu::BlendComponent {
     src_factor: wgpu::BlendFactor::One,
@@ -31,9 +32,11 @@ const TRANSLUCENT_BLEND: wgpu::BlendState = wgpu::BlendState {
   },
 };
 
-/// Draws a viewport's visible blended, added and multiplied static surfaces over its lit scene, its wall marks into its
-/// G-buffer's albedo before any light, its distorting surfaces' special pass into the distortion target, and its
-/// selected ones' mark into the material target, each tested against the G-buffer's depth without writing it.
+/// Draws a viewport's blended, added and multiplied static surfaces over its lit scene, tested against the G-buffer's
+/// depth without writing it.
+///
+/// It also draws the wall marks into the G-buffer's albedo before any light, the distorting surfaces' special pass into
+/// the distortion target, and the selected surfaces' mark into the material target, all with the same test.
 pub(crate) struct TranslucencyPass {
   layout: wgpu::BindGroupLayout,
   layouts: [wgpu::BindGroupLayout; 4],
@@ -41,15 +44,15 @@ pub(crate) struct TranslucencyPass {
 }
 
 impl TranslucencyPass {
-  /// Reversed depth steps a translucent surface is pulled towards the eye by, so a surface laid on a wall never loses
-  /// to it, and the same scaled by its slope for one seen at a grazing angle.
+  /// Bias in reversed depth steps that pulls a translucent surface towards the eye, so one laid on a wall never loses
+  /// to it, with a slope-scaled part for grazing angles.
   pub(crate) const DEPTH_BIAS: wgpu::DepthBiasState = wgpu::DepthBiasState {
     constant: 256,
     slope_scale: 1.0,
     clamp: 0.0,
   };
 
-  /// Where its pipelines hold the sky's group.
+  /// Bind group index of the sky.
   const SKY_GROUP: u32 = 4;
 
   /// # Errors
@@ -64,7 +67,7 @@ impl TranslucencyPass {
   ) -> XrfResult<Self> {
     let device: &wgpu::Device = source.device;
 
-    // A forward-drawn model is lit, and its sun read, per vertex.
+    // A forward-drawn model is lit per vertex, and its sun is read per vertex too.
     let layout: wgpu::BindGroupLayout = TranslucencyParameters::create_layout(device);
     let layouts: [wgpu::BindGroupLayout; 4] = [
       view_layout.clone(),
@@ -80,8 +83,7 @@ impl TranslucencyPass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the old ones when it fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipelines.refresh(source.cache, || {
       Self::create_pipelines(source, &self.layouts, &self.layout)
@@ -90,7 +92,7 @@ impl TranslucencyPass {
     }
   }
 
-  /// Draws the unsorted translucent surfaces each argument buffer lists, in cluster order.
+  /// Draws the unsorted translucent surfaces of each argument buffer, in cluster order.
   pub(crate) fn record(
     &self,
     context: &mut RasterContext<'_>,
@@ -106,7 +108,7 @@ impl TranslucencyPass {
     Self::bind_common(context, view, textures, translucency, sky);
 
     for (batch, pipeline) in StaticBatch::list_translucent().zip(&self.pipelines.translucency) {
-      // The models' are drawn back to front from the view's sorted list rather than as the cull listed them.
+      // Models are drawn back to front from the view's sorted list instead.
       if batch.layout == StaticLayout::Model {
         continue;
       }
@@ -120,8 +122,8 @@ impl TranslucencyPass {
     }
   }
 
-  /// Draws the view's sorted translucent clusters back to front: each run of them by its layout's program over the
-  /// sorted list `sorted` reads.
+  /// Draws the view's sorted translucent clusters back to front, each run by its layout's program over the list in
+  /// `sorted`.
   pub(crate) fn record_sorted(
     &self,
     context: &mut RasterContext<'_>,
@@ -137,7 +139,7 @@ impl TranslucencyPass {
     Self::bind_common(context, view, textures, translucency, sky);
 
     for SortedRun { layout, first, count } in runs {
-      // The translucent batches run in layout order, one a layout, so a layout's program is its batch's.
+      // The translucent batches are in layout order, one a layout, so a layout's index is its batch's.
       context.bind(&sorted[layout.get_index()]);
       context
         .get_pass()
@@ -148,8 +150,8 @@ impl TranslucencyPass {
     }
   }
 
-  /// Binds what every translucent draw reads: the view, the bindless textures, the lighting and the sky, whose group
-  /// sits above the translucent surfaces' own, past the textures and the draws.
+  /// Binds what every translucent draw reads: the view, the bindless textures, the lighting, and the sky in the group
+  /// above the surfaces' own.
   fn bind_common(
     context: &mut RasterContext<'_>,
     view: &ViewBinding,
@@ -166,9 +168,9 @@ impl TranslucencyPass {
     pass.set_bind_group(1, textures, &[]);
   }
 
-  /// Draws the distorting surfaces each argument buffer lists, every layout's run of the distortion draw list, into the
-  /// distortion target, as `model_distort4glass` draws their special pass: unsorted and strictly sorted alike, in
-  /// cluster order, which blending offsets makes no matter.
+  /// Draws every layout's distortion list of each argument buffer into the distortion target, as `model_distort4glass`
+  /// draws their special pass. Unsorted and strictly sorted surfaces go in cluster order, since the order of blended
+  /// offsets does not matter.
   pub(crate) fn record_distortion(
     &self,
     context: &mut RasterContext<'_>,
@@ -197,8 +199,8 @@ impl TranslucencyPass {
     }
   }
 
-  /// Marks the selected surfaces among the translucent ones each argument buffer lists in the material target's alpha,
-  /// which the present outlines the selection by.
+  /// Marks the selected translucent surfaces of each argument buffer in the material target's alpha, by which the
+  /// present outlines the selection.
   pub(crate) fn record_selection(
     &self,
     context: &mut RasterContext<'_>,
@@ -222,12 +224,12 @@ impl TranslucencyPass {
     }
   }
 
-  /// The batches a selected translucent surface may stand in: either translucent class, of every layout.
+  /// Lists the batches a selected translucent surface may be in: both translucent classes, of every layout.
   fn list_selectable() -> impl Iterator<Item = StaticBatch> {
     StaticBatch::list().filter(|batch| batch.class.is_translucent())
   }
 
-  /// Lays the wall marks each argument buffer lists into the G-buffer's albedo, before any light reads it.
+  /// Draws the wall marks of each argument buffer into the G-buffer's albedo, before any light reads it.
   pub(crate) fn record_wallmarks(
     &self,
     context: &mut RasterContext<'_>,
@@ -283,7 +285,7 @@ impl TranslucencyPass {
       wgpu::ColorWrites::ALL,
       StaticBatch::list_wallmarks().map(|batch| batch.layout),
     )?;
-    // Blended over what the water and the particles wrote, as `distort(true)` passes blend by their alpha.
+    // Blended by alpha over what the water and the particles wrote, as `distort(true)` passes are.
     let distortion = Self::create_layout_pipelines(
       source,
       &translucency_layout,
@@ -293,7 +295,7 @@ impl TranslucencyPass {
       wgpu::ColorWrites::ALL,
       StaticLayout::ALL.into_iter(),
     )?;
-    // The mark alone, in the alpha, over whatever the surface behind it marked.
+    // Writes only the mark in the alpha, over the mark of the surface behind.
     let selection = Self::create_layout_pipelines(
       source,
       &wallmark_layout,
@@ -323,8 +325,7 @@ impl TranslucencyPass {
   ) -> XrfResult<Vec<wgpu::RenderPipeline>> {
     layouts
       .map(|layout| {
-        // A model and a vertex-lit level surface composited over the frame are lit by their vertices, as the engine's
-        // forward passes light them.
+        // A model and a vertex-lit level surface over the frame are lit per vertex, as in the engine's forward passes.
         let vertex: &'static str = match layout {
           StaticLayout::Model if fragment == TRANSLUCENT_FRAGMENT => "vs_model_lit",
           StaticLayout::Baked if fragment == TRANSLUCENT_FRAGMENT => "vs_baked_lit",

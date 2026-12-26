@@ -2,8 +2,7 @@ use xrf_renderer_core::{GraphTexture, PassParameters, StorageArray, UniformBindi
 
 use crate::feature::scene::grass::slots::grass_slot_light_uniform::GrassSlotLightUniform;
 
-/// What the slots' light view reads: the frame's depth, the level's slot grid and planted slots' records, and the
-/// value it shows.
+/// Bindings of the slots' light view: the frame's depth, the level's slot grid and records, and the value shown.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 1)]
 pub(crate) struct GrassSlotLightParameters {

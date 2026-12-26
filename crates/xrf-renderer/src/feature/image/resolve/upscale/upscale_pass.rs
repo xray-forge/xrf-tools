@@ -6,15 +6,15 @@ use crate::feature::image::resolve::upscale::upscale_stage::UpscaleStage;
 use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline;
 use crate::pass::build::pipeline_source::PipelineSource;
 
-/// FSR 1 over a frame drawn smaller than its viewport: EASU upscales it, RCAS sharpens the upscaled frame.
+/// FSR 1 over a frame drawn smaller than its viewport: EASU upscales it and RCAS sharpens the result.
 pub(crate) struct UpscalePass {
   layout: wgpu::BindGroupLayout,
-  /// One a stage, at its index.
+  /// Pipelines by stage index.
   pipelines: PipelineSet<[wgpu::RenderPipeline; UpscaleStage::COUNT]>,
 }
 
 impl UpscalePass {
-  /// The upscaled and the sharpened frame's format.
+  /// Format of the upscaled and the sharpened frame.
   pub(crate) const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 
   /// # Errors
@@ -31,8 +31,7 @@ impl UpscalePass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the last ones if it fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self
       .pipelines
@@ -42,7 +41,7 @@ impl UpscalePass {
     }
   }
 
-  /// Draws a stage into the target the pass draws into.
+  /// Draws a stage into the pass's target.
   pub(crate) fn record(&self, context: &mut RasterContext<'_>, stage: UpscaleStage, parameters: &UpscaleParameters) {
     context.get_pass().set_pipeline(&self.pipelines[stage.get_index()]);
     context.bind(parameters);

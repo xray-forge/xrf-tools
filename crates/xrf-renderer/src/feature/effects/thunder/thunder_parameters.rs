@@ -4,8 +4,8 @@ use xrf_renderer_core::{GraphTexture, PassParameters, StorageArray, UniformBindi
 use crate::feature::effects::thunder::thunder_uniform::ThunderUniform;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
-/// What one of a strike's draws reads: the strike, its texture, the bolt's model, empty for a glow, and the frame's
-/// lighting, whose display the bolt's pictures enter the scene through.
+/// Bindings of one of a strike's draws: the strike, its texture, the bolt's model, empty for a glow, and the frame's
+/// lighting, whose display settings bring the bolt's pictures into the scene.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 1)]
 pub(crate) struct ThunderParameters<'a> {

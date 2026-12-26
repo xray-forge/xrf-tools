@@ -30,42 +30,41 @@ use crate::shader::shader_library::ShaderLibrary;
 use crate::thread::gpu::gpu_sources::GpuSources;
 use crate::thread::gpu::kept_pipelines::KeptPipelines;
 
-/// Everything created on the GPU for frames besides window surfaces (`WindowSurfaces`), dropped together when the GPU
-/// stops or is lost.
+/// GPU objects used by frames, apart from `WindowSurfaces`, dropped together when the GPU stops or is lost.
 pub(crate) struct GpuState {
   pub context: GpuContext,
   pub view_layout: wgpu::BindGroupLayout,
-  /// Every texture any viewport samples, uploaded once.
+  /// All textures sampled by any viewport, each uploaded once.
   pub textures: TextureCache,
-  /// Weather skies and clouds by reference, kept while any viewport uses them.
+  /// Sky and cloud textures of the weather, reference-counted by the viewports that use them.
   pub weather_textures: WeatherTextureCache,
   /// Sky textures bound by the lit and traced passes.
   pub sky: SkyBindings,
-  /// What a pass binds for a texture the frame does not draw.
+  /// Placeholder resources for textures the frame does not draw.
   stand_ins: StandIns,
-  /// Feature unit pipelines, created once and dropped on shader reload.
+  /// Pipelines of the feature units, created once and dropped on a shader reload.
   pub pipelines: Arc<PipelineCache>,
-  /// Level frame passes, shared by every view.
+  /// Passes of a level frame, shared by all views.
   pub scene: ScenePasses,
   pub lighting: LightingPasses,
   pub tracing: TracingPasses,
   pub weather: WeatherPasses,
   pub effects: EffectPasses,
   pub image: ImagePasses,
-  /// Pass placing each viewport's picture into its window rectangle.
+  /// Pass that places each viewport's picture into its window rectangle.
   pub present: PresentPass,
-  /// Page backdrop under every window's viewports.
+  /// Page backdrop drawn under every window's viewports.
   pub backdrop: BackdropPass,
   pub overlay: OverlayPass,
-  /// Buffers for the frame-sized copies read back: captures, screenshots, sequence and recording frames.
+  /// Buffers for frame-sized readbacks: captures, screenshots, sequences and recordings.
   pub readbacks: ReadbackPool,
   /// Grid pass per target format.
   grids: HashMap<wgpu::TextureFormat, GridPass>,
   /// Grid pass build failures per format, retried only after a shader reload.
   grid_failures: HashMap<wgpu::TextureFormat, String>,
-  /// Driver pipeline cache key for this adapter and driver; `None` when the backend keeps none.
+  /// Driver pipeline cache key for this adapter and driver; `None` when the backend has no such cache.
   driver_cache_key: Option<DerivedDataKey>,
-  /// Bytes currently kept; a save must exceed it to be written.
+  /// Size in bytes of the saved cache; only a larger one is written.
   driver_cache_kept: usize,
 }
 
@@ -92,10 +91,10 @@ impl GpuState {
       TextureCache::new(device, &context.queue, workers).with_derived_data_cache(derived_data.cloned());
     let sky: SkyBindings = SkyBindings::new(device);
     let stand_ins: StandIns = StandIns::new(device);
-    // What every static draw binds its clusters by, made from the same parameters the draws bind.
+    // Bind group layout of the clusters in every static draw, created from the draws' own parameters.
     let scene_layout: wgpu::BindGroupLayout = StaticDrawParameters::create_layout(device);
-    // Every stage builds its passes at once, each on a thread of its own, from handles of their own: the state takes
-    // the device, the layouts and the caches whole once every pass is built.
+    // All stages build their passes in parallel from cloned handles; the state takes the device, layouts and caches
+    // once every pass is built.
     let (device, queue): (wgpu::Device, wgpu::Queue) = (context.device.clone(), context.queue.clone());
     let cache: Arc<PipelineCache> = Arc::clone(&pipelines);
     let (view, scene, texture, sky_layout, nothing) = (
@@ -164,8 +163,9 @@ impl GpuState {
     Ok(state)
   }
 
-  /// Saves the driver pipelines for the next start when it holds more than are kept. Composition, grids and feature
-  /// units create pipelines on demand, so the cache grows long after start.
+  /// Saves the driver's pipelines for the next start when there are more than were saved before.
+  ///
+  /// Composition, grids and feature units create pipelines on demand, so the cache keeps growing after the start.
   pub(crate) fn save_driver_cache(&mut self, derived_data: Option<&dyn DerivedDataCache>) {
     let (Some(derived_data), Some(key)) = (derived_data, self.driver_cache_key) else {
       return;
@@ -214,7 +214,7 @@ impl GpuState {
       }
     }
 
-    // The same error every frame, so a log that skips repeats logs it once.
+    // The error is the same every frame, so a log that skips repeats writes it once.
     let reason: &str = self.grid_failures.get(&format).map_or("", String::as_str);
 
     Err(XrfError::internal(format!("The grid cannot be built: {reason}")))

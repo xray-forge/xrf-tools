@@ -1,10 +1,9 @@
 use std::time::Duration;
 
-/// A window's next image, taken before its frame read the cameras, and how long the swapchain held the frame for it.
+/// Window's next image, acquired before the frame read its cameras, with the time spent waiting for it.
 pub(crate) struct AcquiredImage {
-  /// The image; none where the surface gave none, so the frame skips the window rather than wait for it again.
+  /// Acquired image; `None` when the surface gave none, so the frame skips the window rather than wait again.
   pub image: Option<wgpu::SurfaceTexture>,
-  /// How long the swapchain kept the frame from starting while it gave the image, counted in the frame's acquire
-  /// phase but outside its time on the render thread.
+  /// Time the swapchain delayed the frame's start, reported in the acquire phase but not in the render thread time.
   pub wait: Duration,
 }

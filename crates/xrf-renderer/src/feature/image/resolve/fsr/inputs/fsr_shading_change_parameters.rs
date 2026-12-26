@@ -2,7 +2,7 @@ use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 
 use crate::feature::image::resolve::fsr::fsr_uniform::FsrUniform;
 
-/// FSR's shading change: the shading change pyramid's three levels.
+/// Parameters of FSR's shading change: the three levels of its pyramid.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 0)]
 pub(crate) struct FsrShadingChangeParameters<'a> {

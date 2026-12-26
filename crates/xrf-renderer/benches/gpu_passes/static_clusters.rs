@@ -1,6 +1,6 @@
-//! The static level the benches draw, made here: 4,096 clusters of a sector's walls, 4 m a side and turned every way out
-//! to 120 m ahead of the eye, and as many of a tree's leaf cards, 1.5 m a side and cut out of their texture, each with
-//! vertices and indices of its own, drawn in no order, as a cull lists them.
+//! Generated static level that the benches draw: 4,096 clusters of a sector's walls, 4 m a side and turned every way
+//! out to 120 m ahead of the eye, and as many of cut-out leaf cards, 1.5 m a side. Each has its own vertices and
+//! indices, and they are drawn unsorted, as a cull lists them.
 
 use xrf_collections::BTreeMap;
 use xrf_math::glam;
@@ -10,20 +10,20 @@ use xrf_renderer_core::{PipelineCache, RenderPipelineDescription, ShaderPermutat
 use crate::cluster_sheets::ClusterSheets;
 use crate::gpu::{GpuPassTimer, RasterTarget, ShaderRecord, ShippedBindings, ShippedShader};
 
-/// Clusters of each kind drawn.
+/// Clusters drawn of each kind.
 pub(crate) const CLUSTERS: u32 = 4096;
-/// The surface flags the shader reads (`shaders/static/records.wgsl`).
+/// Surface flags the shader reads (`shaders/static/records.wgsl`).
 const HAS_BASE: u32 = 1;
 const IS_CUT_OUT: u32 = 32;
 
-/// Who draws the clusters, the frame's depth or a shadow's, which the shipped module is built apart for.
+/// Draw that uses the clusters, the frame's depth or a shadow's. The shipped module is compiled separately for each.
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) enum ClusterUse {
   Frame,
   Shadow,
 }
 
-/// The inspections' code left out, as the game draws.
+/// Leaves out the inspections' code, as the game does.
 impl ShaderPermutation for ClusterUse {
   fn list_constants(&self) -> Vec<(&'static str, f64)> {
     vec![
@@ -37,7 +37,7 @@ impl ShaderPermutation for ClusterUse {
   }
 }
 
-/// A camera the clusters are drawn by, into a target `size` texels across and down.
+/// Camera the clusters are drawn by, into a target `size` texels across and down.
 #[derive(Clone, Copy)]
 pub(crate) struct ClusterView {
   pub view: Mat4,
@@ -46,7 +46,7 @@ pub(crate) struct ClusterView {
 }
 
 impl ClusterView {
-  /// The frame's, from among the clusters and looking along them.
+  /// Returns the frame's camera, among the clusters and looking along them.
   pub(crate) fn look_ahead() -> Self {
     let [width, height] = RasterTarget::FRAME;
 
@@ -57,7 +57,7 @@ impl ClusterView {
     }
   }
 
-  /// The camera as a shader reads it, standing still since the frame before.
+  /// Returns the camera's shader record, unmoved since the frame before.
   pub(crate) fn declare_camera(&self, code: &str) -> ShaderRecord {
     let Self {
       view,
@@ -79,16 +79,17 @@ impl ClusterView {
   }
 }
 
-/// Which of the level's surfaces a draw takes: the vertex entry its layout is read by, and its depth's fragment entries.
+/// Kind of the level's surfaces a draw takes, with the vertex entry for its layout and the fragment entries of its
+/// depth.
 #[derive(Clone, Copy)]
 pub(crate) struct Surfaces {
   vertex: &'static str,
-  /// What the frame's depth draw cuts it by, and what a shadow's does, none where that writes depth alone.
+  /// Entry that cuts out the frame's depth, and the shadow's, `None` when that writes depth alone.
   fragment: &'static str,
   shadow_fragment: Option<&'static str>,
-  /// Metres a cluster's sheet is a side.
+  /// Side of a cluster's sheet, in metres.
   pub side: f32,
-  /// What a short of its base coordinate is out of.
+  /// Divisor of the base coordinate's shorts.
   pub coordinate: f32,
   flags: u32,
 }
@@ -112,7 +113,7 @@ impl Surfaces {
   };
 }
 
-/// The clusters of one kind of surface, ready to draw.
+/// Clusters of one kind of surface, ready to draw.
 pub(crate) struct StaticClusters {
   pipeline: wgpu::RenderPipeline,
   bindings: ShippedBindings,
@@ -121,7 +122,7 @@ pub(crate) struct StaticClusters {
 impl StaticClusters {
   const MODULE: &'static str = "static/gbuffer";
 
-  /// The level's clusters of `surfaces`, standing about the eye.
+  /// Creates the level's clusters of `surfaces`, standing about the eye.
   pub(crate) fn new(timer: &GpuPassTimer, surfaces: Surfaces, cluster_use: ClusterUse, view: ClusterView) -> Self {
     Self::draw(
       timer,
@@ -132,7 +133,7 @@ impl StaticClusters {
     )
   }
 
-  /// Flat ground at `height`, one cluster of it, as the frame's depth draws it.
+  /// Creates flat ground at `height` as one cluster, for the frame's depth.
   pub(crate) fn new_ground(timer: &GpuPassTimer, view: ClusterView, height: f32) -> Self {
     Self::draw(
       timer,
@@ -177,7 +178,7 @@ impl StaticClusters {
         .with_permutation(&cluster_use)
         .with_bind_group_layouts(&bindings.list_layouts())
         .with_primitive(wgpu::PrimitiveState {
-          // Both faces cast.
+          // Both faces cast a shadow.
           cull_mode: (cluster_use == ClusterUse::Frame).then_some(wgpu::Face::Back),
           ..Default::default()
         })

@@ -2,8 +2,8 @@ use xrf_math::glam::{Vec3, Vec4};
 
 use crate::tests::shader::gpu_probe::run_gpu_probe;
 
-// A refractive drop lands at 0.85 of its period, which leaves the fastest less than a tenth of a second of it: the
-// splash, which lasts three tenths, is still showing as the drop falls again.
+// A refractive drop lands at 0.85 of its period, which leaves the fastest less than 0.1 s, while the splash lasts 0.3
+// s. It therefore still shows when the drop falls again.
 #[test]
 fn a_splash_shows_until_it_ends_though_its_drop_falls_again_before() {
   let never: f32 = 1e9;

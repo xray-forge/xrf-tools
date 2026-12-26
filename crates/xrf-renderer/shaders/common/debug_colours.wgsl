@@ -1,5 +1,5 @@
-// The colours the debug views read a measure by: a heat ramp for counts and the sampled mip, a band a stop for the
-// luminance, a tint a sun cascade, and a colour an AI map node's count of missing neighbours.
+// Colour scales of the debug views: a heat ramp for counts and the sampled mip, luminance stops, sun cascades, and an
+// AI map node's missing links.
 
 const HEAT_BLUE: vec3<f32> = vec3<f32>(0.1, 0.25, 0.95);
 const HEAT_CYAN: vec3<f32> = vec3<f32>(0.1, 0.75, 0.9);
@@ -7,7 +7,7 @@ const HEAT_GREEN: vec3<f32> = vec3<f32>(0.15, 0.8, 0.2);
 const HEAT_YELLOW: vec3<f32> = vec3<f32>(0.95, 0.85, 0.1);
 const HEAT_RED: vec3<f32> = vec3<f32>(0.9, 0.1, 0.1);
 
-// Blue at nought through cyan, green and yellow to red at one.
+// Returns the heat ramp's colour: blue at zero through cyan, green and yellow to red at one.
 fn heat_colour(share: f32) -> vec3<f32> {
   let step: f32 = saturate(share) * 4.0;
 
@@ -26,20 +26,21 @@ fn heat_colour(share: f32) -> vec3<f32> {
   return mix(HEAT_YELLOW, HEAT_RED, step - 3.0);
 }
 
-// A whole count: black for none, then one heat step each from blue at one to red at `most`.
+// Returns the colour of a whole count: black for none, then from blue at one to red at `most`.
 fn count_colour(count: f32, most: f32) -> vec3<f32> {
   let whole: f32 = round(count);
 
   return select(heat_colour((whole - 1.0) / max(most - 1.0, 1.0)), vec3<f32>(0.0), whole < 0.5);
 }
 
-// The mip a texture is read at: green at its own size, blue two mips magnified past it, red two mips smaller.
+// Returns the colour of a sampled mip: green at the texture's own size, blue magnified by two mips, red two mips
+// smaller.
 fn mip_colour(mip: f32) -> vec3<f32> {
   return heat_colour((mip + 2.0) / 4.0);
 }
 
-// The luminance's band, in whole stops about middle grey: black six and more under, then purple and blues, grey at
-// middle grey, greens, yellow, orange and red, white six and more over.
+// Returns the colour of a luminance in whole stops about middle grey: black at six or more below, then purple, blues
+// and teal, grey at middle grey, greens, yellow, orange and red, and white at six or more above.
 fn stop_colour(stops: f32) -> vec3<f32> {
   switch (i32(clamp(round(stops), -6.0, 6.0))) {
     case -6: {
@@ -84,7 +85,8 @@ fn stop_colour(stops: f32) -> vec3<f32> {
   }
 }
 
-// How many of its four neighbours an AI map node lacks: green none, then yellow, orange, red and dark red for all four.
+// Returns the colour of an AI map node's count of missing neighbours: green for none, then yellow, orange, red, and
+// dark red for all four.
 fn missing_links_colour(missing: u32) -> vec3<f32> {
   switch (missing) {
     case 0u: {
@@ -105,7 +107,7 @@ fn missing_links_colour(missing: u32) -> vec3<f32> {
   }
 }
 
-// A sun cascade's tint by its order from one, the nearest first; grey for none.
+// Returns the tint of a sun cascade by its order from one, the nearest first, or grey for none.
 fn cascade_colour(order: f32) -> vec3<f32> {
   switch (u32(round(order))) {
     case 1u: {

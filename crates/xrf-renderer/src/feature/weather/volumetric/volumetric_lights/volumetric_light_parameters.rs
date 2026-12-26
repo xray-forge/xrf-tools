@@ -5,9 +5,10 @@ use crate::feature::lighting::lights::records::volumetric_light_record::Volumetr
 use crate::feature::lighting::lights::records::volumetric_lights_uniform::VolumetricLightsUniform;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
-/// What the volumetric light pass reads: the shafts to draw, the lights they belong to, the scene's light shadow atlas
-/// and the sampler comparing it, the noise breaking them, the frame's depth its half-size depth is taken from, and the
-/// lighting, at whose authored levels they gather display values.
+/// Inputs of the volumetric light pass.
+///
+/// The shafts to draw, the records of their lights, the shadow atlas with its comparison sampler, the noise, the
+/// frame's depth and the lighting. At the authored levels the shafts gather display values.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 1)]
 pub(crate) struct VolumetricLightParameters<'a> {

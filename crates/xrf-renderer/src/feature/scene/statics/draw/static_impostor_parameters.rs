@@ -4,14 +4,14 @@ use xrf_renderer_core::{PassParameters, StorageArray};
 use crate::scene::static_scene::geometry::static_impostor::StaticImpostor;
 use crate::scene::static_scene::surface::static_surface::StaticSurface;
 
-/// What the impostors' draw reads: the impostors, their corners, the cull's terms and list of those drawn, and the
-/// surfaces they wear.
+/// Bindings of the impostors' draw: the impostors, their corners, the cull's terms and list of those drawn, and their
+/// surfaces.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 2)]
 pub(crate) struct StaticImpostorParameters {
   #[storage]
   pub impostors: StorageArray<StaticImpostor>,
-  /// Two a corner: its position and hemisphere term, then its atlas coordinate and sun term.
+  /// Two vectors a corner: its position and hemisphere term, then its atlas coordinate and sun term.
   #[storage]
   pub corners: StorageArray<Vec4>,
   #[storage]

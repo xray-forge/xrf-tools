@@ -1,27 +1,26 @@
 use xrf_material::XraySurfaceDraw;
 
-/// The blend equation a particle effect composites its sprite with, one pipeline each (`CBlender_Particle`), and a
-/// thunderbolt its model and glows.
+/// Blend equation of a particle sprite (`CBlender_Particle`), one pipeline each; also used by thunderbolts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum ParticleBlend {
-  /// Written over what is behind it.
+  /// Replaces the scene.
   Opaque,
-  /// `SET`: cut out at its reference and written over.
+  /// `SET`: alpha tested against its reference, then replaces the scene.
   CutOut,
-  /// `BLEND`: source alpha over its inverse.
+  /// `BLEND`: alpha blended.
   Blend,
   /// `ADD`: added.
   Add,
-  /// `ALPHA-ADD`: added, weighed by its alpha.
+  /// `ALPHA-ADD`: added, weighted by its alpha.
   AlphaAdd,
-  /// `MUL`: multiplied by what is behind it.
+  /// `MUL`: multiplied by the scene.
   Multiply,
-  /// `MUL_2X`: multiplied both ways.
+  /// `MUL_2X`: multiplied by the scene and doubled.
   MultiplyDoubled,
 }
 
 impl ParticleBlend {
-  /// Every equation, in the order the pass keeps their pipelines.
+  /// Every equation, in the order of the pass's pipelines.
   pub(crate) const ALL: [Self; 7] = [
     Self::Opaque,
     Self::CutOut,
@@ -32,8 +31,7 @@ impl ParticleBlend {
     Self::MultiplyDoubled,
   ];
 
-  /// The equation a surface draws its colour with, none for one drawing no colour of its own: an `l_special` alone, or
-  /// water no sprite is.
+  /// Returns the equation of a surface's colour, or `None` for water or one without colour, such as an `l_special`.
   pub(crate) fn of(draw: XraySurfaceDraw) -> Option<Self> {
     match draw {
       XraySurfaceDraw::Opaque => Some(Self::Opaque),
@@ -49,24 +47,22 @@ impl ParticleBlend {
     }
   }
 
-  /// Its pipeline's index among [`Self::ALL`].
+  /// Returns the pipeline's index in [`Self::ALL`].
   pub(crate) fn get_index(self) -> usize {
     self as usize
   }
 
-  /// Whether its source is a factor the scene is multiplied by, which is left as drawn rather than taken into the
-  /// scene's light as a colour is.
+  /// Whether the source is a factor that multiplies the scene, so it must not be converted into light.
   pub(crate) fn is_multiplied(self) -> bool {
     matches!(self, Self::Multiply | Self::MultiplyDoubled)
   }
 
-  /// Whether it lays its source over what is behind it rather than adding to it or multiplying it: a sprite doing so is
-  /// matter, which shows the light that falls on it, where an added one is light and a multiplied one a factor.
+  /// Whether the source covers the scene, so it is lit; an added or multiplied one is not.
   pub(crate) fn is_covering(self) -> bool {
     matches!(self, Self::Opaque | Self::CutOut | Self::Blend)
   }
 
-  /// The colour equation over the scene; the scene's alpha is left as it is.
+  /// Returns the blend state over the scene; the scene's alpha is kept.
   pub(crate) fn get_blend_state(self) -> wgpu::BlendState {
     wgpu::BlendState {
       color: self.get_component(),
@@ -74,7 +70,7 @@ impl ParticleBlend {
     }
   }
 
-  /// The equation by its source and destination factors, added.
+  /// Returns the additive equation with its source and destination factors.
   pub(crate) fn get_component(self) -> wgpu::BlendComponent {
     match self {
       Self::Opaque | Self::CutOut => Self::compose_component(wgpu::BlendFactor::One, wgpu::BlendFactor::Zero),
@@ -121,7 +117,6 @@ mod tests {
     }
   }
 
-  // Matter is what hides the scene behind it; light adds to it, and a factor is neither.
   #[test]
   fn covers_the_scene_unless_it_adds_to_it_or_multiplies_it() {
     let covering: Vec<ParticleBlend> = ParticleBlend::ALL

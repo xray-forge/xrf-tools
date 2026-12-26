@@ -1,25 +1,25 @@
 use xrf_math::glam::Vec4;
 use xrf_renderer_core::ShaderStruct;
 
-/// One impostor as the cull and its draw read it: a clump of trees seen from eight sides, as `static/records.wgsl`
-/// declares it. Its corners are held apart, `CORNERS` of them an impostor in impostor order.
+/// Impostor of a clump of trees seen from eight sides, as `static/records.wgsl` declares it. Its corners are stored
+/// apart, `CORNERS` an impostor, in impostor order.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "Impostor")]
 pub(crate) struct StaticImpostor {
-  /// Its clump's sphere in renderer space.
+  /// Bounding sphere of the clump in renderer space.
   pub sphere: Vec4,
-  /// Each facet's normal, facing back along the direction it is seen from.
+  /// Normal of each facet, facing back along its viewing direction.
   pub normals: [Vec4; 8],
-  /// `FLOD::lod_factor`, what its sphere's screen area is scaled by.
+  /// `FLOD::lod_factor`, the scale of its sphere's screen area.
   pub factor: f32,
-  /// Its surface row.
+  /// Surface row.
   pub surface: u32,
   pub _pad: [u32; 2],
 }
 
 impl StaticImpostor {
-  /// Facets an impostor has, and corners each of them.
+  /// Facets in an impostor, and corners in each facet.
   pub(crate) const FACETS: usize = 8;
   pub(crate) const CORNERS: usize = Self::FACETS * 4;
 }

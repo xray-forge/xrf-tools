@@ -12,22 +12,24 @@ use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::build::texel::create_texel;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// Lights a viewport's G-buffer with the sun through its shadow's cascades, or what its traced shadow saw, into the
-/// light its frame accumulates, which it clears first, and writes beside it how much of the sun reaches each pixel.
+/// Lights a viewport's G-buffer with the sun, through its cascades or its traced shadow, into the frame's light.
+///
+/// It clears the light first, and writes the share of the sun reaching each pixel beside it.
 pub(crate) struct SunPass {
   layout: wgpu::BindGroupLayout,
-  /// A lit texel, which the frame binds where the sun's shadow is not traced.
+  /// Lit texel bound where the sun's shadow is not traced.
   untraced: wgpu::TextureView,
-  /// The comparison every pass filtering the cascades' maps gathers through: lit where the reference, its depth
-  /// reversed, is no nearer the sun than the texel, the map's edge texel past its edge.
+  /// Comparison sampler of the cascades' maps, clamped at their edges.
+  ///
+  /// It reads lit where the reference, in reversed depth, is no nearer the sun than the texel.
   compare: wgpu::Sampler,
   view_layout: wgpu::BindGroupLayout,
-  /// By the texels the cascades' filter reaches each way, so its loops compile to their count.
+  /// Pipelines by the filter's reach in texels, so their loops compile to that count.
   pipelines: PipelineSet<[SunPipelines; Self::REACHES]>,
 }
 
-/// The sun's pipelines at one width of the cascades' filter: shadowed by the cascades or by the traced shadow, each by
-/// the engine's light or split into the anchored levels' diffuse and coloured specular.
+/// The sun's pipelines at one filter reach: shadowed by the cascades or the traced shadow, each by the engine's light
+/// or split into the anchored levels' diffuse and coloured specular.
 struct SunPipelines {
   cascaded: wgpu::RenderPipeline,
   traced: wgpu::RenderPipeline,
@@ -47,18 +49,18 @@ impl SunPipelines {
 }
 
 impl SunPass {
-  /// How much of the sun reaches a pixel, past its shadow, its contact shadow and its relief.
+  /// Format of the share of the sun reaching a pixel, past its shadow, its contact shadow and its relief.
   pub(crate) const SEEN_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::R8Unorm;
 
-  /// The filter's widths there are pipelines for: none to the settings' widest each way.
+  /// Count of filter reaches with pipelines, from zero to the settings' widest.
   const REACHES: usize = RENDER_MAX_SHADOW_FILTER as usize + 1;
 
-  /// A lit texel, which the frame binds where the sun's shadow is not traced.
+  /// Returns the lit texel bound where the sun's shadow is not traced.
   pub(crate) fn get_untraced(&self) -> &wgpu::TextureView {
     &self.untraced
   }
 
-  /// The comparison every pass filtering the cascades' maps gathers through.
+  /// Returns the comparison sampler of the cascades' maps.
   pub(crate) fn get_compare(&self) -> &wgpu::Sampler {
     &self.compare
   }
@@ -88,8 +90,8 @@ impl SunPass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the last ones when the
+  /// rebuild fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipelines.refresh(source.cache, || {
       Self::create_pipelines(source, &self.view_layout, &self.layout)
@@ -98,8 +100,9 @@ impl SunPass {
     }
   }
 
-  /// Lights the G-buffer by the sun into the light target the pass draws into, as `draw` says: shadowed by its traced
-  /// shadow or its cascades filtered, and its specular split into the specular target the pass draws into third.
+  /// Draws the sun over the G-buffer into the pass's light target, as `draw` says.
+  ///
+  /// A split draw writes the specular into the pass's third target.
   pub(crate) fn record(
     &self,
     context: &mut RasterContext<'_>,
@@ -121,7 +124,7 @@ impl SunPass {
     view_layout: &wgpu::BindGroupLayout,
     layout: &wgpu::BindGroupLayout,
   ) -> XrfResult<[SunPipelines; Self::REACHES]> {
-    // The light and how much of the sun is seen, then the specular where it is split.
+    // The light, the share of the sun seen, then the split specular.
     let targets: [Option<wgpu::ColorTargetState>; 3] = [
       Some(ViewTargets::LIGHT.into()),
       Some(Self::SEEN_FORMAT.into()),

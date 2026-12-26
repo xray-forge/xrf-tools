@@ -3,7 +3,6 @@ use crate::scene::texture::decoded_texture::DecodedTexture;
 use crate::scene::texture::staged_texture::StagedTexture;
 use crate::tests::support::test_context::create_test_context;
 
-/// Reads back every layer of `level` of a 2-layer RGBA8 texture, its rows tight.
 fn read_level(context: &GpuContext, texture: &wgpu::Texture, level: u32, size: (u32, u32)) -> Vec<u8> {
   let row: u32 = (size.0 * 4).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
   let readback: wgpu::Buffer = context.device.create_buffer(&wgpu::BufferDescriptor {
@@ -47,7 +46,7 @@ fn read_level(context: &GpuContext, texture: &wgpu::Texture, level: u32, size: (
     .collect()
 }
 
-// Rows far shorter than the copy alignment are padded in the staging buffer and land tight in every level and layer.
+// Rows far shorter than the copy alignment are padded in the staging buffer and arrive tight in every level and layer.
 #[test]
 fn stages_every_level_and_layer_of_a_texture_whose_rows_are_shorter_than_the_alignment() {
   let Some(context) = create_test_context("to stage textures on") else {
@@ -90,8 +89,7 @@ fn stages_every_level_and_layer_of_a_texture_whose_rows_are_shorter_than_the_ali
   }
 }
 
-/// A texture the GPU cannot make is refused, never bound invalid beside every other a scene samples: one it refuses
-/// outright, standing in for one it has no memory for, and any on a lost GPU.
+/// A refused texture stands in for one without memory; either would invalidate every texture bound beside it.
 #[test]
 fn refuses_a_texture_the_gpu_cannot_make() {
   let Some(context) = create_test_context("to lose") else {

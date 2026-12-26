@@ -1,10 +1,10 @@
-/// How much of the rain one frame draws.
+/// Amounts of rain one frame draws.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct RainCounts {
-  /// The streaks drawn in all.
+  /// Total number of streaks.
   pub streaks: u32,
-  /// The first of them, which fall in the near square and alone ring and splash.
+  /// Number of leading streaks that fall in the near square, the only ones that ring and splash.
   pub near: u32,
-  /// The splash model's indices.
+  /// Number of indices in the splash model.
   pub splash_indices: u32,
 }

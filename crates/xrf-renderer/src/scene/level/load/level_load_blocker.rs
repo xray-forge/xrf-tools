@@ -2,23 +2,23 @@ use std::fmt;
 
 use xrf_renderer_contract::LevelPart;
 
-/// One thing that keeps a level from being ready, with what it waits for, said in the log while it opens.
+/// Something that keeps a level from being ready, with its count.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum LevelLoadBlocker {
-  /// A part the load waits for not finished yet (`LevelPart::LOADED`).
+  /// Unfinished part the load waits for (`LevelPart::LOADED`).
   Part(LevelPart),
-  /// Sectors the world posted that the scene has not taken in.
+  /// Posted sectors the scene has not added.
   Sectors(u32),
-  /// Skeletons its objects asked for still being read, the objects in their bind pose meanwhile.
+  /// Skeletons still being read; their objects stand in the bind pose meanwhile.
   Skeletons(u32),
-  /// Acceleration structures of its static scene not built yet, so rays miss their geometry.
+  /// Acceleration structures not built yet, so rays miss their geometry.
   Structures(u32),
-  /// Textures it samples not settled yet, drawn in their placeholder meanwhile.
+  /// Textures not settled yet, drawn as placeholders meanwhile.
   Textures(u32),
 }
 
 impl LevelLoadBlocker {
-  /// How many of its thing block the level; one for a part.
+  /// Returns how many items block the level; one for a part.
   pub(crate) fn count(&self) -> u32 {
     match self {
       Self::Part(_) => 1,
@@ -26,7 +26,7 @@ impl LevelLoadBlocker {
     }
   }
 
-  /// Whether it blocks on the same thing as `other`, however many of it.
+  /// Whether `other` is the same kind of blocker, whatever its count.
   pub(crate) fn is_like(&self, other: &Self) -> bool {
     match (self, other) {
       (Self::Part(part), Self::Part(other)) => part == other,

@@ -6,14 +6,14 @@ use crate::frame::readback::pick_target::PickTarget;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::pipeline_source::PipelineSource;
 
-/// The impostors' draw and pick: a quad either way round, so neither culls a face.
+/// Pipelines of the impostors' draw and pick. A quad may face either way, so neither culls a face.
 pub(in crate::feature::scene::statics::gbuffer) struct GBufferImpostorPipelines {
   pub draw: wgpu::RenderPipeline,
   pub pick: wgpu::RenderPipeline,
 }
 
 impl GBufferImpostorPipelines {
-  /// Its pipelines over the camera's layout, the textures' and the impostors' own.
+  /// Creates the pipelines over the camera's, the textures' and the impostors' layouts.
   pub(in crate::feature::scene::statics::gbuffer) fn create(
     source: PipelineSource<'_>,
     [view, texture, impostors]: [&wgpu::BindGroupLayout; 3],
@@ -30,7 +30,7 @@ impl GBufferImpostorPipelines {
       };
 
     Ok(Self {
-      // An impostor marches no relief.
+      // An impostor has no relief.
       draw: create("fs_impostor", ViewTargets::get_gbuffer_targets().to_vec())?,
       pick: create("fs_pick_impostor", vec![Some(PickTarget::FORMAT.into())])?,
     })

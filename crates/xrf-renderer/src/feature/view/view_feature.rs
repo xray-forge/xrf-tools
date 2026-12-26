@@ -1,32 +1,33 @@
 use crate::feature::view::view_restart::ViewRestart;
 
-/// What every feature unit of a view answers alike: the end of a frame, submitted or not, a restart, and the frames its
-/// history still owes.
+/// Frame lifecycle every feature unit of a view implements.
 pub(crate) trait ViewFeature {
-  /// Ends a frame that was submitted: what it copied out for reading back is asked for, and what it wrote becomes what
-  /// the next reads. Nothing for a unit reading nothing back and keeping no history.
+  /// Ends a submitted frame: requests the readback of what it copied out, and makes what it wrote the next frame's
+  /// history. Does nothing by default.
   fn end_frame(&mut self) {}
 
-  /// Ends a frame that was never submitted: what it copied out is dropped, and what it was noted to have drawn or kept
-  /// is forgotten, so the next frame draws it again. A unit noting either must answer here; nothing for one noting
-  /// none.
+  /// Ends a frame that was never submitted: drops its copied readbacks and forgets what it noted as drawn or kept, so
+  /// the next frame draws it again.
+  ///
+  /// A unit that reads back or notes either must implement this; it does nothing by default.
   fn abandon_frame(&mut self) {}
 
-  /// Starts over what it carries between frames, as `restart` asks, before its next frame prepares. A unit carrying a
-  /// clock, an easing, a noise turn or a history must answer here; nothing for one carrying none.
+  /// Resets the state carried between frames, as `restart` asks, before the next frame prepares.
+  ///
+  /// A unit with a clock, an easing, a noise turn or a history must implement this; it does nothing by default.
   fn restart(&mut self, _restart: ViewRestart) {}
 
-  /// Frames after this one, before it ends, that its history still needs before what it draws is what a settled
-  /// history draws: a history a cut, a restart or a resize emptied owes the frames its accumulation weighs, less those
-  /// it has drawn since. A unit whose frames are noisy until its history averages them must answer here. Nothing for
-  /// one keeping no history, one whose history only smooths a frame already fit to show, or one whose history this
-  /// frame did not write, as only a history drawn into settles.
+  /// Returns the frames still needed after this one, before it ends, until the unit's history is settled.
+  ///
+  /// A history emptied by a cut, a restart or a resize needs the frames its accumulation weighs, less those drawn
+  /// since. A unit that is noisy until its history averages must implement this. Zero stands for no history, one that
+  /// only smooths a frame already fit to show, or one this frame did not write.
   fn count_warm_up_frames(&self) -> u32 {
     0
   }
 }
 
-/// A unit made only while the view needs it: while there is none, there is nothing to end or start over.
+/// A unit that exists only while the view needs it; `None` has nothing to end or reset.
 impl<T: ViewFeature> ViewFeature for Option<T> {
   fn end_frame(&mut self) {
     if let Some(unit) = self {

@@ -33,7 +33,7 @@ use crate::tests::support::test_source::EmptySource;
 use crate::tests::support::test_time::at;
 use crate::tests::support::test_workers::create_workers;
 
-// Near the eye, wide and long enough to want the largest square.
+// Near the eye, wide and long enough to ask for the largest square.
 fn light(kind: LightKind, x: f32) -> LightDescription {
   LightDescription {
     kind,
@@ -54,8 +54,8 @@ fn light(kind: LightKind, x: f32) -> LightDescription {
   }
 }
 
-// Fifteen spots take fifteen of the atlas's sixteen largest squares, leaving the point light a quarter size until
-// the spots leave view.
+// Fifteen spots take fifteen of the atlas's sixteen largest squares, which leaves the point light a quarter size until
+// they leave view.
 #[test]
 fn grows_a_light_given_smaller_squares_back_once_room_is_made() {
   let Some(context) = create_test_context("to hold the lights' shadow atlas") else {
@@ -107,7 +107,7 @@ fn grows_a_light_given_smaller_squares_back_once_room_is_made() {
   shadows.begin();
   ask(&mut shadows, &point);
 
-  // The smaller squares still held the one square left while the six were found, so six spots gave theirs.
+  // The smaller squares still held the last free one while the six were found, so six spots gave theirs.
   assert_eq!(
     u64::from(shadows.get_atlas_use().used),
     (9 + 6) * square(1024),
@@ -115,9 +115,9 @@ fn grows_a_light_given_smaller_squares_back_once_room_is_made() {
   );
 }
 
-// More lights than the atlas holds come into view and leave it, kept ready out of it, drawn, shrunk, grown and
-// evicted, with frames abandoned and the lights forgotten between: `begin` asserts every frame that the squares in use
-// are the lights' faces, and once the lights are forgotten the atlas is whole again.
+// More lights than the atlas holds enter and leave view, with frames abandoned and lights forgotten between. `begin`
+// asserts every frame that the squares in use are the lights' faces; once the lights are forgotten the atlas is whole
+// again.
 #[test]
 fn gives_back_every_square_through_frames_of_lights_coming_and_going() {
   let Some(context) = create_test_context("to hold the lights' shadow atlas") else {
@@ -126,7 +126,7 @@ fn gives_back_every_square_through_frames_of_lights_coming_and_going() {
   let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
   let mut shadows: LevelLightShadows = LevelLightShadows::new(device, &ViewBinding::create_layout(device));
   let statics: StaticScene = StaticScene::new(device, queue);
-  // The recording view's shadow culls, which each granted face takes a slot of.
+  // Shadow culls of the recording view; each granted face takes a slot.
   let mut culls: ShadowCulls = ShadowCulls::new(device);
   let settings: RenderShadowSettings = RenderShadowSettings::default();
   let camera: CameraView = CameraView::new(
@@ -138,7 +138,7 @@ fn gives_back_every_square_through_frames_of_lights_coming_and_going() {
     1000.0,
   );
   let mut handles: ProxyAllocator<LightDescription> = ProxyAllocator::new();
-  // Nearest first, as a view asks for them; the points six faces each, so a few fill the atlas.
+  // Nearest first, as a view requests them; the points take six faces each, so a few fill the atlas.
   let lights: Vec<(ProxyHandle<LightDescription>, LightDescription)> = (0..24)
     .map(|index| {
       let kind: LightKind = if index % 2 == 0 {
@@ -171,7 +171,7 @@ fn gives_back_every_square_through_frames_of_lights_coming_and_going() {
       .filter(|(_, is_in_view)| **is_in_view)
       .for_each(|((handle, _), _)| shadows.see(*handle));
 
-    // Every light in view first, then a few kept ready out of it.
+    // Every light in view first, then a few kept ready out of view.
     for is_in_view in [true, false] {
       for ((handle, light), _) in lights.iter().zip(&in_view).filter(|(_, seen)| **seen == is_in_view) {
         if !is_in_view && random.next(4) > 0 {
@@ -232,8 +232,8 @@ fn gives_back_every_square_through_frames_of_lights_coming_and_going() {
   assert_eq!(shadows.get_atlas_use().used, 0, "every square given back");
 }
 
-// Until every face of a light holds what the grass casts into it, some hold another light's; and once the grass is gone
-// its shadow goes with it, at once.
+// Until every face of a light holds the grass's shadow, some hold another light's; once the grass is gone, its shadow
+// goes at once.
 #[test]
 fn a_light_takes_its_translucent_casters_once_every_face_holds_them() {
   let Some(context) = create_test_context("to hold the lights' shadow atlas") else {
@@ -325,7 +325,7 @@ fn a_light_takes_its_translucent_casters_once_every_face_holds_them() {
   );
 }
 
-// The level's lights read again take the handles of those before, whose faces stand elsewhere.
+// The reloaded level's lights take the old handles, but their faces are elsewhere.
 #[test]
 fn lets_every_face_go_once_the_levels_lights_are_read_again() {
   let Some(context) = create_test_context("to hold the lights' shadow atlas") else {
@@ -401,7 +401,7 @@ fn lets_every_face_go_once_the_levels_lights_are_read_again() {
   assert_eq!(shadows.get_atlas_use().used, 0, "which the lights read again let go");
 }
 
-// A year in, `f32` seconds step by two and the two draws would tie.
+// After a year, `f32` seconds step by two and the two draws would tie.
 #[test]
 fn takes_the_face_drawn_longest_ago_first_a_year_into_the_level() {
   let year: f64 = 365.0 * 24.0 * 3600.0;
@@ -419,8 +419,8 @@ fn takes_the_face_drawn_longest_ago_first_a_year_into_the_level() {
   );
 }
 
-// On a frame with no time to spare a light in view holding no faces yet, unlit, has them drawn that frame and is lit,
-// whether or not the camera just cut away.
+// With no time to spare, a light in view without faces still has them drawn that frame and is lit, with or without a
+// cut.
 #[test]
 fn draws_an_unlit_lights_faces_in_view_at_once() {
   let Some(context) = create_test_context("to hold the lights' shadow atlas") else {
@@ -490,7 +490,7 @@ fn draws_an_unlit_lights_faces_in_view_at_once() {
       (&scheduler, &mut culls),
     );
 
-    // A light shows its faces once every one is drawn.
+    // A light shows its faces once all are drawn.
     assert!(
       shadows.get_set(spot.0).is_some(),
       "lit by its shadow this frame, cut {is_cut}"
@@ -498,7 +498,7 @@ fn draws_an_unlit_lights_faces_in_view_at_once() {
   }
 }
 
-// Else the first lamp the eye brings into reach of grass or of a tree has an atlas made, which holds up its frame.
+// Otherwise the first lamp to reach grass or a tree creates an atlas, which holds up its frame.
 #[test]
 fn holds_the_atlases_its_scene_may_need_before_any_light_asks() {
   let Some(context) = create_test_context("to hold the lights' shadow atlas") else {

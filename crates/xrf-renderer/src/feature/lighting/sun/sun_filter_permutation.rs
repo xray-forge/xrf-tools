@@ -1,13 +1,15 @@
 use xrf_renderer_core::ShaderPermutation;
 
-/// The texels the sun's cascade filter reaches each way, fixed in a pipeline so its loops compile to their count
-/// (`common/sun_shadow`); below nought, the shadows' uniform says.
+/// Reach of the sun's cascade filter in texels each way, fixed in the pipeline so `common/sun_shadow` compiles its
+/// loops to that count.
+///
+/// A negative value takes the reach from the shadows' uniform.
 #[derive(Clone, Copy, Debug, ShaderPermutation)]
 pub(crate) struct SunFilterPermutation {
   pub sun_filter_reach: i32,
 }
 
 impl SunFilterPermutation {
-  /// The module whose pipelines it makes.
+  /// Shader module of the pipelines.
   pub(crate) const MODULE: &'static str = "frame/sun";
 }

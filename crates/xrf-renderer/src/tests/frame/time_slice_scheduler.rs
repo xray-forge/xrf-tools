@@ -55,7 +55,7 @@ fn grants_as_many_parts_of_a_job_as_fit_what_is_left_of_the_budget() {
 
   scheduler.begin(0.5, &[], &[]);
 
-  // 0.2 of the budget to a whole job, then 0.3 left for parts of 0.1 each.
+  // 0.2 of the budget goes to a whole job, which leaves 0.3 for parts of 0.1 each.
   let whole: TimeSliceTicket = scheduler.offer_waited(waiting(0.2, 4), 3);
   let parted: TimeSliceTicket = scheduler.offer_waited(waiting(1.6, 4).in_parts(16, 4), 0);
   let after: TimeSliceTicket = scheduler.offer_waited(waiting(0.05, 8), 0);
@@ -80,7 +80,7 @@ fn grants_a_job_in_parts_none_where_not_one_part_fits_until_its_deadline() {
 
   assert!(!scheduler.is_granted(early));
 
-  // Past its wait it takes its least, the pace whole bands would keep, though none fit.
+  // Past its wait it takes its least, the pace of whole bands, though none fit.
   scheduler.begin(0.05, &[], &[]);
 
   let overdue: TimeSliceTicket = scheduler.offer_waited(waiting(1.6, 2).in_parts(16, 4), 2);
@@ -89,7 +89,7 @@ fn grants_a_job_in_parts_none_where_not_one_part_fits_until_its_deadline() {
 
   assert_eq!(scheduler.get_granted_parts(overdue), 4);
 
-  // And more where more fit.
+  // It takes more where more fit.
   scheduler.begin(0.75, &[], &[]);
 
   let roomy: TimeSliceTicket = scheduler.offer_waited(waiting(1.6, 2).in_parts(16, 4), 2);
@@ -109,7 +109,7 @@ fn learns_a_job_in_parts_by_the_units_its_parts_drew() {
   scheduler.grant();
 
   let frame: u64 = scheduler.get_frame();
-  // Four parts of a unit each drew in 0.2 ms: 0.05 a unit, though the seed said 0.01.
+  // Four parts of a unit each drew in 0.2 ms: 0.05 a unit, though the seed was 0.01.
   let times: Vec<GraphTaggedTime> = vec![GraphTaggedTime {
     tag: frame,
     passes: vec!["other draw"],
@@ -172,8 +172,8 @@ fn steps_a_late_job_off_the_large_draw_it_met() {
   let mut turn: TimeSliceTurn = TimeSliceTurn::default();
   let mut drawn: Vec<u32> = Vec::new();
 
-  // A must-draw every fourth frame, and an over-budget job that may wait two frames: the second lands when due,
-  // or a frame later where the first lands then.
+  // A must-draw every fourth frame, and an over-budget job that may wait two frames: it lands when due, or a frame
+  // later where both coincide.
   for frame in 0..24 {
     scheduler.begin(0.5, &[], &[]);
 
@@ -193,14 +193,14 @@ fn steps_a_late_job_off_the_large_draw_it_met() {
   assert!(drawn.windows(2).all(|pair| pair[1] - pair[0] <= 4), "{drawn:?}");
 }
 
-// Three draws that must be done two frames on take this frame and the two after it, one each; two need only those two.
+// Three draws due within two frames take this frame and the next two, one each; two need only the next two.
 #[test]
 fn starts_a_draw_early_only_where_hard_deadlines_crowd() {
   let granted = |deadlines: &[Option<u32>]| {
     let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();
 
     scheduler.begin(0.5, &[], &[]);
-    // What must draw spends the budget, so nothing is granted for fitting it.
+    // The must-draw spends the budget, so nothing is granted for fitting it.
     scheduler.offer(TimeSliceJob::new_now(&OTHER, 0.6, 1.0));
 
     let tickets: Vec<TimeSliceTicket> = deadlines
@@ -267,7 +267,7 @@ fn withdraws_what_a_view_offered() {
   scheduler.withdraw(TimeSliceOwner::View(ViewId::Capture(RenderViewportId(0))));
   scheduler.grant();
 
-  // The scenes' own offers stand apart from every view's, and a viewport's own view from its capture's.
+  // The scenes' offers are separate from every view's, and a viewport's own view from its capture's.
   assert!(scheduler.is_granted(streamed));
   assert!(scheduler.is_granted(drawn));
   assert!(!scheduler.is_granted(withdrawn));
@@ -310,8 +310,8 @@ fn learns_a_job_s_cost_from_its_passes() {
     gpu_time,
   };
 
-  // The job's own passes, merged or not, count; one merged with another job's does not, nor one whose own name only
-  // reads like the job's merged.
+  // The job's own passes count, merged or not; one merged into another job's does not, nor one whose name only
+  // resembles it.
   scheduler.begin(
     1.0,
     &[
@@ -341,7 +341,7 @@ fn shares_a_frame_s_budget_across_rounds() {
 
   scheduler.grant();
 
-  // The first round spent 0.4 of 0.5; the second fits only what is left.
+  // The first round spent 0.4 of 0.5; the second fits only the rest.
   assert!(scheduler.is_granted(streamed));
   assert!(!scheduler.is_granted(drawn));
   assert!(scheduler.is_granted(small));
@@ -414,8 +414,8 @@ fn fits_a_job_s_cost_to_the_frames_gpu_times() {
   );
 }
 
-// A level streaming holds an upload past its deadline in every frame's first round, each small enough for the budget; a
-// large draw past its own is still forced the frame it comes to it.
+// A streaming level has an upload past its deadline in every frame's first round, each within the budget; a large draw
+// past its own deadline is still forced that frame.
 #[test]
 fn forces_a_late_draw_while_late_uploads_fit_the_budget() {
   let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();
@@ -451,7 +451,7 @@ fn settles_a_grant_to_the_units_drawn() {
   scheduler.grant();
   assert_eq!(scheduler.get_granted_parts(ticket), 4);
 
-  // Granted four units, it drew ten in 0.5 ms: its spend and the cost it learns follow the ten.
+  // Granted four units, it drew ten in 0.5 ms: its spend and its learnt cost follow the ten.
   scheduler.settle(ticket, 10.0);
   assert!((scheduler.get_spent().0 - 0.1).abs() < 1e-6);
 

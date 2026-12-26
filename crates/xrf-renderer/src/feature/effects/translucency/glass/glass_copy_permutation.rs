@@ -1,6 +1,6 @@
 use xrf_renderer_core::ShaderPermutation;
 
-/// The draw lists the glass copy's dispatch reads, each layout's glass list.
+/// Draw lists read by the glass copy's dispatch, the glass list of each layout.
 #[derive(Clone, Copy, Debug, ShaderPermutation)]
 pub(crate) struct GlassCopyPermutation {
   pub glass_list_baked: u32,
@@ -9,6 +9,6 @@ pub(crate) struct GlassCopyPermutation {
 }
 
 impl GlassCopyPermutation {
-  /// The module whose pipelines it makes.
+  /// Module of its pipelines.
   pub(crate) const MODULE: &'static str = "frame/glass_copy_dispatch";
 }

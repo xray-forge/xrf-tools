@@ -1,6 +1,6 @@
 use xrf_renderer_core::GraphTexture;
 
-/// The rain shadow map's depth and pyramid as the graph knows them.
+/// Graph handles of the rain shadow map's depth and pyramid.
 #[derive(Clone, Copy)]
 pub(crate) struct RainShadowTextures {
   pub depth: GraphTexture,

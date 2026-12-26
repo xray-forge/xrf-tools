@@ -9,46 +9,49 @@ use crate::lighting::sun::sun_cascade::SunCascade;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::level_time::LevelTime;
 
-/// One cascade of a level's sun shadow: its fit, the view it is culled and drawn by, and what its map was last drawn
-/// at; and, while it keeps a static layer, which layer that is, what it was drawn at, and the next one drawn ahead.
+/// One cascade of a level's sun shadow: its fit, its view, the state of its map, and its static layers while it keeps
+/// any.
 pub(crate) struct ShadowCascadeView {
   pub cascade: SunCascade,
   pub view: ViewBinding,
-  /// The view its dynamic casters are drawn by over its whole map, at the fit that holds: the translucent ones every
-  /// frame, the opaque ones where its view draws one band of it.
+  /// View of its dynamic casters over its whole map, at the fit that holds.
+  ///
+  /// The translucent ones use it every frame, and the opaque ones when the cascade's own view covers only a band.
   pub dynamic_view: ViewBinding,
-  /// The version and what the scene held when its map was last drawn, or none before it was drawn.
+  /// Fit version and scene contents when its map was last drawn; `None` before the first draw.
   pub drawn: Option<(u64, usize)>,
-  /// The level's clock its map was last drawn at.
+  /// Level time its map was last drawn at.
   pub drawn_at: LevelTime,
-  /// The fit its map was last drawn at, which a fit strayed too far from draws again whatever its stagger.
+  /// Fit its map was last drawn at; straying too far from it redraws the map at once.
   pub drawn_fit: SunCascade,
-  /// How far its fit has strayed from that, and so how soon it is drawn whatever its stagger.
+  /// Stray of its fit from `drawn_fit`, which predicts that redraw.
   pub stray: CascadeStray,
-  /// Its turn at the draws it wants.
+  /// Turn of the cascade at the draws it wants.
   pub turn: TimeSliceTurn,
-  /// Whether its map holds opaque dynamic casters (movable objects), standing where they stood when drawn:
-  /// it draws again once nothing moving lands in it, so none of it stays behind.
+  /// Whether its map holds opaque dynamic casters (movable objects) where they stood when drawn; it is drawn again once
+  /// none lands in it, so none stays behind.
   pub has_drawn_moving: bool,
-  /// Whether its kept layer holds its static layer and trees as its map was last drawn from, which a frame drawing
-  /// only its dynamic casters copies in.
+  /// Whether its kept layer holds the static layer and trees its map was last drawn from, for frames that draw only its
+  /// dynamic casters.
   pub is_kept: bool,
-  /// The scene's movable changes and the kinds of opaque dynamic casters its map last drew over its static or kept
-  /// layer, none where it drew none: drawn again over its kept layer only once either changed.
+  /// Movable changes of the scene and kinds of opaque dynamic casters at their last draw over its static or kept layer;
+  /// `None` when it drew none.
+  ///
+  /// They are drawn again over the kept layer once either changes.
   pub drawn_dynamic: Option<(usize, Vec<DrawableKind>)>,
-  /// The views its trees were last drawn for, where they were drawn only about the camera's: a swaying cascade, or
-  /// one whose trees went into its kept layer.
+  /// Views its trees were last drawn for, when they were drawn only near the camera's view: with a swaying cascade, or
+  /// into its kept layer.
   pub received: Option<ReceivedViews>,
-  /// The level's clock a sweep of its trees' sway started at and the slice it draws next, while one runs.
+  /// Level time a sweep of the trees' sway started at and its next slice, while one runs.
   pub sway_sweep: Option<(LevelTime, u32)>,
-  /// The layer of the static layers its next draw takes, and the contents it was drawn at, none before it was or since
-  /// it went stale; and the fit it was drawn at.
+  /// Static layer its next draw uses, the scene contents that was drawn at, `None` before that or once stale, and its
+  /// fit.
   pub static_layer: u32,
   pub drawn_static: Option<usize>,
   pub static_fit: SunCascade,
-  /// The static layer its map was last drawn over; none where the map was drawn whole.
+  /// Static layer its map was last drawn over; `None` when the map was drawn whole.
   pub shown_static: Option<u32>,
-  /// Its next static layer, while one is drawn ahead, and the view its bands are culled and drawn by.
+  /// Next static layer, while it is drawn ahead, with the view of its bands.
   pub prefetch: Option<ShadowPrefetch>,
   pub band: Option<ViewBinding>,
 }
@@ -78,8 +81,9 @@ impl ShadowCascadeView {
     }
   }
 
-  /// Notes its draw this frame as `draw` at `fit`, the scene holding `contents`, at the sway's `time`, with dynamic
-  /// casters landing in it or not and kept layers made or not (`has_moving`, `has_kept`).
+  /// Records this frame's `draw` at `fit`, with the scene's `contents` and the sway's `time`.
+  ///
+  /// `has_moving` tells whether dynamic casters land in it, and `has_kept` whether kept layers exist.
   pub(crate) fn note_drawn(
     &mut self,
     draw: CascadeDraw,
@@ -90,8 +94,8 @@ impl ShadowCascadeView {
   ) {
     self.drawn = Some((fit.version, contents));
 
-    // A kept layer's copy shows the trees as last drawn, so their interval runs on from that draw; a sweep's runs from
-    // its start, once its last slice is drawn.
+    // A kept layer's copy shows the trees as last drawn, so their interval runs on from that draw. A sweep's interval
+    // runs from its start, once its last slice is drawn.
     match draw {
       CascadeDraw::Cached => {}
       CascadeDraw::Banded(_, last) => {
@@ -109,7 +113,7 @@ impl ShadowCascadeView {
       }
     }
 
-    // A kept layer's copy shows the static layer that was drawn over, one swapped in since still to be shown.
+    // A kept layer's copy still shows the static layer under it, not one swapped in since.
     match draw {
       CascadeDraw::Cached => {}
       CascadeDraw::Full => self.shown_static = None,
@@ -131,8 +135,8 @@ impl ShadowCascadeView {
     }
   }
 
-  /// Follows its fit's stray from the one its map was drawn at, once a frame, and answers how many frames the map still
-  /// holds where that is ending: within `RENEW_AHEAD`, and its next static layer, drawn ahead, not there in time.
+  /// Follows its fit's stray from `drawn_fit` once a frame and returns the frames its map still holds, when that is
+  /// within `RENEW_AHEAD` and no static layer drawn ahead will be ready in time.
   pub(crate) fn follow_stray(&mut self) -> Option<u32> {
     let held_for: u32 = self.stray.follow(self.cascade.get_strayed(&self.drawn_fit))?;
     let is_followed: bool = self.is_swapped()
@@ -143,21 +147,20 @@ impl ShadowCascadeView {
     (held_for <= RENEW_AHEAD && !is_followed).then_some(held_for)
   }
 
-  /// Whether its static layer was replaced by the one drawn ahead since its map was drawn, which still shows the last.
+  /// Returns whether a static layer drawn ahead was swapped in since its map was drawn.
   pub(crate) fn is_swapped(&self) -> bool {
     self.shown_static.is_some_and(|shown| shown != self.static_layer)
   }
 
-  /// Lets go of what it holds, its band's view, and of what its map was drawn at: drawn afresh once it is asked for
-  /// again.
+  /// Releases its band's view and forgets its draws, so it is drawn afresh when asked for again.
   pub(crate) fn release(&mut self, index: usize) {
     self.band = None;
     self.drawn = None;
     self.forget_static(index);
   }
 
-  /// Forgets that its draw this frame was drawn, where the frame was not submitted: drawn again, its static layer, kept
-  /// layer and dynamic casters with it.
+  /// Forgets this frame's draw, for a frame that was not submitted, with its static layer, kept layer and dynamic
+  /// casters.
   pub(crate) fn abandon(&mut self) {
     self.drawn = None;
     self.drawn_static = None;
@@ -168,14 +171,13 @@ impl ShadowCascadeView {
     self.sway_sweep = None;
   }
 
-  /// Forgets everything it drew, its camera having cut away: its map, its layers and the layer drawn ahead are drawn
-  /// afresh, at once as a cascade never drawn is, so none shows what was about the camera before.
+  /// Forgets everything it drew after a camera cut, so it is drawn afresh at once.
   pub(crate) fn cut(&mut self) {
     self.abandon();
     self.prefetch = None;
   }
 
-  /// Forgets its static layer: drawn again before it is read, from the cascade's own layer.
+  /// Forgets its static layer and goes back to the cascade's own one, drawn again before it is read.
   pub(crate) fn forget_static(&mut self, index: usize) {
     self.static_layer = index as u32;
     self.drawn_static = None;

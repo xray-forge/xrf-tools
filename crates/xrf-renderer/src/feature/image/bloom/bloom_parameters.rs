@@ -2,7 +2,7 @@ use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 
 use crate::feature::image::bloom::bloom_uniform::BloomUniform;
 
-/// What one of the bloom's draws reads: the high target for the build, else the bloom target it blurs, and its uniform.
+/// Parameters of an engine bloom stage: the high target for the build or the bloom target to blur, and the uniform.
 #[derive(PassParameters)]
 #[parameters(group = 0)]
 pub(crate) struct BloomParameters<'a> {

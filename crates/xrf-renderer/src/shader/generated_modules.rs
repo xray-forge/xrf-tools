@@ -1,9 +1,8 @@
 use xrf_error::XrfResult;
 use xrf_renderer_core::{PassParameters, ShaderBindings, ShaderDeclarations, ShaderType};
 
-/// The modules under `shaders/generated/` as the passes declare them, each group its own: the structs shaders share
-/// with Rust, in the order they were declared, and each module's bindings, gathered from the parameters of every pass
-/// drawing with it.
+/// Modules under `shaders/generated/` as the passes declare them: the structs shaders share with Rust, in declaration
+/// order, and each module's bindings, gathered from the parameters of every pass that uses it.
 #[derive(Default)]
 pub(crate) struct GeneratedModules {
   structs: ShaderDeclarations,
@@ -11,33 +10,33 @@ pub(crate) struct GeneratedModules {
 }
 
 impl GeneratedModules {
-  /// The module the shared structs are written to.
+  /// Module that holds the shared structs.
   const STRUCTS: &'static str = "generated/structs";
 
-  /// What each module of bindings opens with, for the structs its uniforms hold.
+  /// Import that opens each module of bindings, for the structs of its uniforms.
   const STRUCTS_IMPORT: &'static str = "#import \"generated/structs\"\n\n";
 
   pub(crate) fn new() -> Self {
     Self::default()
   }
 
-  /// Adds a struct shaders share with Rust, and every struct it holds.
+  /// Adds a struct shared with the shaders, and every struct it holds.
   pub(crate) fn declare<T: ShaderType>(&mut self) -> &mut Self {
     self.structs.declare::<T>();
     self
   }
 
-  /// Adds the structs the uniforms and storage arrays of `P` hold.
+  /// Adds the structs held by the uniforms and storage arrays of `P`.
   pub(crate) fn declare_held<P: PassParameters>(&mut self) -> &mut Self {
     P::declare(&mut self.structs);
     self
   }
 
-  /// Adds the bindings of `P` to `module`, made on its first parameters.
+  /// Adds the bindings of `P` to `module`, creating the module on first use.
   ///
   /// # Errors
   ///
-  /// Returns an error when `P` declares a binding that parameters added to `module` before declare otherwise.
+  /// Returns an error when `P` declares a binding differently from parameters already in `module`.
   pub(crate) fn add<P: PassParameters>(&mut self, module: &'static str) -> XrfResult<&mut Self> {
     let index: usize = match self.bindings.iter().position(|(name, _)| *name == module) {
       Some(index) => index,
@@ -52,7 +51,7 @@ impl GeneratedModules {
     Ok(self)
   }
 
-  /// Every module by name, the structs first, as its WGSL.
+  /// Returns the name and WGSL of every module, the structs first.
   pub(crate) fn to_modules(&self) -> Vec<(&'static str, String)> {
     let bindings = self
       .bindings

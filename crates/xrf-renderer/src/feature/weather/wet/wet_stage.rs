@@ -1,8 +1,8 @@
-/// The wet surfaces' two stages, in the order they draw.
+/// Stages of the wet surfaces, in drawing order.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum WetStage {
-  /// The patches, where the surfaces are wet.
+  /// Writes the patches where the surfaces are wet.
   Patch,
-  /// The wet look written back over the G-buffer.
+  /// Writes the wet look back into the G-buffer.
   Apply,
 }

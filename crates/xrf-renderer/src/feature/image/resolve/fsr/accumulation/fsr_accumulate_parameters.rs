@@ -2,8 +2,8 @@ use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 
 use crate::feature::image::resolve::fsr::fsr_uniform::FsrUniform;
 
-/// FSR's accumulation: the frame drawn, the dilated motion, the masks, the luma instability, the farthest depth at half
-/// size, the new locks, and the last frame's history.
+/// Parameters of FSR's accumulation: the drawn frame, dilated motion, masks, luma instability, half-size farthest
+/// depth, new locks, and the last frame's history.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 0)]
 pub(crate) struct FsrAccumulateParameters<'a> {

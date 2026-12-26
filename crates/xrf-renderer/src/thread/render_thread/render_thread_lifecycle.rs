@@ -28,7 +28,7 @@ impl RenderThread {
     }
   }
 
-  /// Lets go of windows no viewport is drawn into, and starts the idle clock when none is left.
+  /// Drops windows that no viewport is drawn into, and starts the idle clock when nothing keeps the thread.
   pub(super) fn forget_unused_windows(&mut self) {
     let used: Vec<u64> = self.viewports.values().map(RenderViewport::get_window).collect();
 
@@ -47,16 +47,16 @@ impl RenderThread {
     self.start_idle_clock();
   }
 
-  /// Starts the idle clock, if not running, once no viewport or retain is left.
+  /// Starts the idle clock, if it is not running, once no viewport or retain is left.
   pub(super) fn start_idle_clock(&mut self) {
     if self.viewports.is_empty() && self.retains.is_empty() && self.idle_since.is_none() {
       self.idle_since = Some(Instant::now());
     }
   }
 
-  /// Keeps a retained thread with no viewport at just the GPU and its passes: frees the unshown scenes and the frame
-  /// caches, their textures kept within the texture pool, then polls the device, since wgpu frees dropped resources
-  /// only on a poll.
+  /// Reduces a retained thread without viewports to the GPU and its passes: drops unshown scenes and frame caches.
+  ///
+  /// Textures stay within the texture pool. The device is polled because wgpu frees dropped resources only then.
   pub(super) fn keep_retained(&mut self, now: Instant) {
     self.retain_scenes(&HashSet::new());
     self.sweep_pools(now);
@@ -67,11 +67,12 @@ impl RenderThread {
     }
   }
 
-  /// Stops the thread unless a command arrived meanwhile: checked and decided under the link's lock, which every
-  /// command is sent under. The GPU is let go after the lock, so no command waits on its teardown; its windows went
-  /// with the last viewport.
+  /// Stops the thread unless a command arrived, and returns whether it stopped.
+  ///
+  /// The check runs under the link's lock, under which every command is sent. The GPU is released after the lock, so no
+  /// sender waits for its teardown.
   pub(super) fn try_stop(&mut self) -> bool {
-    // No queue left to send anything: nothing can arrive, so the thread stops.
+    // Without a queue no command can arrive.
     let Some(link) = self.link.upgrade() else {
       self.let_gpu_go();
 
@@ -93,7 +94,7 @@ impl RenderThread {
     true
   }
 
-  /// Releases the GPU, running or starting, with everything on its device; a start waits for its pass thread.
+  /// Releases the running or starting GPU with everything on its device; a starting one waits for its pass thread.
   fn let_gpu_go(&mut self) {
     if let Some(running) = self.running.take() {
       running.release(self.derived_data.as_deref());
@@ -106,8 +107,9 @@ impl RenderThread {
     self.publish_device();
   }
 
-  /// Records the device in use, running or starting, as the one drawn on, or none without one. DLSS is recorded as
-  /// absent until its start ends, which nothing waits for, and recorded again once it has.
+  /// Records the device in use, running or starting, or none.
+  ///
+  /// DLSS is reported as absent until its background start ends, and the device is then recorded again.
   pub(super) fn publish_device(&self) {
     self.device.publish(self.get_context().map(|context| {
       let dlss: Option<&Dlss> = if context.dlss.is_started() {
@@ -120,7 +122,7 @@ impl RenderThread {
     }));
   }
 
-  /// Returns the device in use, running or starting; `None` before start.
+  /// Returns the device in use, running or starting, or `None` before a start.
   pub(super) fn get_context(&self) -> Option<&GpuContext> {
     match (&self.running, &self.starting) {
       (Some(running), _) => Some(&running.gpu.context),
@@ -129,15 +131,15 @@ impl RenderThread {
     }
   }
 
-  /// Lets the GPU go, with everything made on its device, for `ensure_gpu` to start it again.
+  /// Releases the GPU and everything on its device, so that `ensure_gpu` starts it again.
   pub(super) fn release_gpu(&mut self) {
     self.let_gpu_go();
 
-    // What its allocator held went with it, so a GPU started again reports its own, its peak from nothing.
+    // The peak belongs to the released GPU's allocator, so the next GPU starts its own.
     self.peak_allocated = None;
 
-    // Its scenes went with it; the world streams each in again, from the start, into scenes made again, which the
-    // viewports showing them wait for whole.
+    // The scenes went with the GPU. The world streams them again from the start, and the viewports wait until they are
+    // complete.
     self.scenes.clear();
     self
       .reopening
@@ -157,14 +159,15 @@ impl RenderThread {
     }
   }
 
-  /// Starts the GPU when missing or lost, then records the device in use.
+  /// Starts the GPU when it is missing or lost, then records the device in use.
   pub(super) fn ensure_gpu(&mut self) {
     self.start_gpu();
     self.publish_device();
   }
 
-  /// Starts the GPU when missing or lost, on the requested backend or else the first that starts: the device
-  /// immediately, passes on their own thread.
+  /// Starts the GPU when it is missing or lost, on the requested backend or the first that works.
+  ///
+  /// The device is created at once, and the passes are built on their own thread.
   fn start_gpu(&mut self) {
     if self.get_context().is_some_and(GpuContext::is_lost) {
       log::warn!("Restarting the renderer after its GPU was lost");
@@ -201,7 +204,7 @@ impl RenderThread {
     }
   }
 
-  /// Takes the built passes and runs the GPU, or on failure releases the start with its UI overlay textures and retries
+  /// Takes the built passes and runs the GPU; on failure it releases the start and its UI overlay textures and retries
   /// after a backoff.
   fn finish_start(&mut self) {
     let Some(starting) = self.starting.take() else {
@@ -224,8 +227,10 @@ impl RenderThread {
     }
   }
 
-  /// Why nothing is drawn into window `window` now: its GPU or else its swapchain failed to start and waits to be tried
-  /// again. None while a GPU starts, whose outcome is not known yet.
+  /// Returns the failure that keeps window `window` undrawn, the GPU's or else its swapchain's, while it waits for a
+  /// retry.
+  ///
+  /// Returns `None` while a GPU is starting, since its result is unknown.
   pub(super) fn get_standing_failure(&self, window: u64) -> Option<&RetryBackoff> {
     match (&self.starting, &self.failure) {
       (Some(_), _) => None,
@@ -234,8 +239,7 @@ impl RenderThread {
     }
   }
 
-  /// Tells each viewport nothing stands against drawing any more that it can be drawn again, once its GPU started or
-  /// its window opened: with either still failed, it waits for the other.
+  /// Tells viewports they can be drawn again, once neither the GPU nor their window has a standing failure.
   pub(crate) fn tell_recovery(&mut self) {
     if self.failure.is_some() {
       return;
@@ -248,7 +252,7 @@ impl RenderThread {
     }
   }
 
-  /// Records a GPU start failure, logged once per reason and reported to every viewport, and backs off before retrying.
+  /// Records a failed GPU start, logged once per reason and reported to every viewport, and schedules a retry.
   pub(crate) fn fail_start(&mut self, error: &XrfError) {
     let message: String = error.to_string();
     let is_new: bool = match &mut self.failure {

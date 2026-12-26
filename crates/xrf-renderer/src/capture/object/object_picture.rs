@@ -5,21 +5,21 @@ use xrf_renderer_contract::RenderCapture;
 
 use crate::capture::object::object_shot::ObjectShot;
 
-/// What an object's shot drew, as a picture cut out of its background.
+/// Converts a drawn object shot into a picture with a transparent background.
 ///
-/// A shot is drawn over black with its coverage in alpha, which is its colour premultiplied. A glow, adding light and
-/// covering nothing, is as opaque as it is bright, so it lays over any background much as it does over black.
+/// A shot is drawn over black with its coverage in alpha, so its colour is premultiplied. A glow adds light without
+/// covering anything, so its brightness becomes its opacity and it looks much the same over any background.
 pub struct ObjectPicture;
 
 impl ObjectPicture {
-  /// The least opacity taken for seen: less is a glow's faint skirt, which would shrink the object within its picture.
+  /// Minimum opacity counted as visible; a glow's fainter rim would otherwise shrink the object within its picture.
   pub(crate) const LEAST_SEEN: u8 = 24;
 
-  /// The picture `shot` drew, reduced to its pixels, its alpha straight, and crispened as its look asks.
+  /// Reduces the drawing to the picture's pixels with straight alpha, sharpened as the look asks.
   ///
   /// # Errors
   ///
-  /// Returns an error where what was drawn is not the shot's size.
+  /// Returns an error when `drawn` does not have the shot's drawn size.
   pub fn reduce(shot: &ObjectShot, mut drawn: RenderCapture) -> XrfResult<RgbaImage> {
     let (width, height): (u32, u32) = shot.get_drawn_size();
 
@@ -56,8 +56,7 @@ impl ObjectPicture {
     })
   }
 
-  /// The first pixel `drawn` shows the object in and the one past the last, from its top left; none where it shows
-  /// nothing.
+  /// Returns the first visible pixel and one past the last, from the top left, or `None` when nothing is visible.
   pub(crate) fn find_seen(drawn: &RenderCapture) -> Option<(UVec2, UVec2)> {
     let mut bounds: Option<(UVec2, UVec2)> = None;
 
@@ -80,14 +79,15 @@ impl ObjectPicture {
     bounds
   }
 
-  /// How opaque a drawn pixel is: what covers it, or its brightest channel where a glow alone lights it.
+  /// Returns a drawn pixel's opacity: its coverage, or its brightest channel where that is greater, as in a glow.
   fn get_opacity([red, green, blue, coverage]: [u8; 4]) -> u8 {
     coverage.max(red).max(green).max(blue)
   }
 
-  /// `pixel` with the glow over what it leaves uncovered `glow` times as strong, and as opaque as it then is bright.
-  /// Its channels are scaled together and no further than the brightest reaches full, so a glow grows more opaque but
-  /// keeps its hue rather than washing out to white.
+  /// Strengthens the glow of a pixel `glow` times, in proportion to the part left uncovered, and updates its opacity.
+  ///
+  /// All channels share one gain, limited where the brightest reaches full, so a glow keeps its hue and does not turn
+  /// white.
   fn strengthen([red, green, blue, coverage]: [u8; 4], glow: f32) -> [u8; 4] {
     let brightest: u8 = red.max(green).max(blue);
 
@@ -103,9 +103,10 @@ impl ObjectPicture {
     [pixel[0], pixel[1], pixel[2], Self::get_opacity(pixel)]
   }
 
-  /// The pixels of `drawn` a pixel of the picture covers, `side` by `side` from `(left, top)`, as one of straight
-  /// alpha: their mean while premultiplied, so an edge takes no black from the background beside it, and by no filter
-  /// with negative lobes (`CaptureReducer`), which would brighten the object along its outline.
+  /// Averages `side` by `side` pixels of `drawn` from `(left, top)` into one pixel of straight alpha.
+  ///
+  /// Averaging premultiplied colour keeps the black background out of the edges. A filter with negative lobes, as in
+  /// `CaptureReducer`, would brighten the outline.
   fn average(drawn: &RgbaImage, (left, top): (u32, u32), side: u32) -> [u8; 4] {
     let mut sums: [u32; 4] = [0; 4];
 
@@ -124,7 +125,7 @@ impl ObjectPicture {
       return [0; 4];
     }
 
-    // No channel is brighter than its pixel is opaque, so none passes the whole.
+    // No channel exceeds its pixel's opacity, so the result stays within a byte.
     let straighten = |sum: u32| -> u8 { ((sum * 255 + opacity / 2) / opacity) as u8 };
 
     [
@@ -135,8 +136,9 @@ impl ObjectPicture {
     ]
   }
 
-  /// `picture` with each pixel's colour taken `sharpness` times as far again from the mean of those beside it as it is.
-  /// They count by their opacity, so an outline takes nothing from the background, and no opacity changes.
+  /// Sharpens each pixel by moving its colour away from its four neighbours' mean by `sharpness` times the difference.
+  ///
+  /// Neighbours are weighted by opacity, so the background does not affect the outline; opacity is unchanged.
   fn sharpen(picture: &RgbaImage, sharpness: f32) -> RgbaImage {
     RgbaImage::from_fn(picture.width(), picture.height(), |x, y| {
       let Rgba([red, green, blue, opacity]) = *picture.get_pixel(x, y);

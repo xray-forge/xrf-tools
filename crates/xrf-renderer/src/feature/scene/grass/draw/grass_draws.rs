@@ -1,4 +1,4 @@
-/// What one frame's grass draws from: the model arenas, the draw arguments the planting wrote, and how many models.
+/// Inputs of one frame's grass draws: the model arenas, the draw arguments the cull wrote, and the model count.
 pub(crate) struct GrassDraws<'a> {
   pub positions: &'a wgpu::Buffer,
   pub uvs: &'a wgpu::Buffer,

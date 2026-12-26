@@ -2,21 +2,20 @@ use image::imageops::FilterType;
 use image::{ImageBuffer, Rgba, RgbaImage, imageops};
 use xrf_job::parallel::prelude::*;
 
-/// Reduces what a capture drew larger than its pixels by Lanczos, as `CDemoRecord` resamples.
+/// Downsamples a supersampled drawing with a Lanczos filter, as `CDemoRecord` does.
 ///
-/// The rows are reduced in bands over the caller's pool, each from the rows its filter reaches alone. A band weighs the
-/// same pixels alike as the whole would, so the picture is the same, and what holds them as floats stays a band a
-/// thread rather than the whole drawing.
+/// Bands of rows are reduced in parallel on the caller's pool, each reading only the rows its filter reaches. The
+/// result equals a whole-picture reduction, and each thread holds only one band as floats.
 pub(crate) struct CaptureReducer;
 
 impl CaptureReducer {
-  /// Reduced rows a band makes.
+  /// Reduced rows per band.
   const BAND: u32 = 32;
 
-  /// Reduced rows the filter reads past the one it makes: Lanczos's three lobes.
+  /// Reduced rows the filter reads beyond each side of a band, the three lobes of Lanczos.
   const REACH: u32 = 3;
 
-  /// `drawn` at a `supersampling`th of its pixels on each side, which divides both.
+  /// Returns `drawn` reduced `supersampling` times on each side; the factor must divide both sides.
   pub(crate) fn reduce(drawn: &RgbaImage, supersampling: u32) -> RgbaImage {
     let (width, height): (u32, u32) = (drawn.width() / supersampling, drawn.height() / supersampling);
     let (row, drawn_row): (usize, usize) = (width as usize * 4, drawn.width() as usize * 4);
@@ -32,7 +31,7 @@ impl CaptureReducer {
         let rows: &[u8] =
           &drawn.as_raw()[(top * supersampling) as usize * drawn_row..(bottom * supersampling) as usize * drawn_row];
 
-        // The rows always fill what they are read as.
+        // The row slice always has the size `from_raw` expects.
         if let Some(rows) =
           ImageBuffer::<Rgba<u8>, &[u8]>::from_raw(drawn.width(), (bottom - top) * supersampling, rows)
         {
@@ -56,7 +55,7 @@ mod tests {
 
   #[test]
   fn reduces_in_bands_to_the_picture_reduced_whole() {
-    // Two whole bands and a part of one, its edges sharp everywhere.
+    // Two whole bands and a partial one, with sharp edges everywhere.
     let (width, height): (u32, u32) = (17, CaptureReducer::BAND * 2 + 5);
 
     for supersampling in [2, 3, 4] {

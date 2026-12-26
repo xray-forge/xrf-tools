@@ -4,55 +4,53 @@ use crate::context::gpu_requirements::can_trace;
 use crate::feature::scene::grass::build::grass_ring::GrassRing;
 use crate::feature::scene::grass::cards::grass_card_draw::GrassCardDraw;
 
-/// The grass that casts a view's shadows (`shaders/grass/cards.wgsl`): the tufts near its eye stood and swayed as the
-/// frame draws them each frame, their triangles' corners and records and how many stand; the structure built over them,
-/// which the view's own top level holds beside the scene's where it traces its light, and the draw of them into the
-/// near sun cascades where those shadow the frame (`shaders/grass/card_shadow.wgsl`).
+/// Triangles of the tufts near the eye, rebuilt each frame as they sway, that cast the grass's shadows
+/// (`shaders/grass/cards.wgsl`).
+///
+/// Where the view traces its light, their structure joins its top level. Where the sun's cascades shadow the frame, the
+/// near ones draw them (`shaders/grass/card_shadow.wgsl`).
 pub(crate) struct GrassCards {
   pub vertices: wgpu::Buffer,
   pub triangles: wgpu::Buffer,
-  /// Each window cell's triangles and then the first of them, and each of its tufts' first within it, which lay the
-  /// triangles out in the window's order (`fit_window`).
+  /// First triangle of each window cell, and of each tuft within its cell, in the window's order (`fit_window`).
   pub cells: wgpu::Buffer,
   pub firsts: wgpu::Buffer,
-  /// The window's tuft each triangle laid out stands for.
+  /// Window tuft of each triangle laid out.
   pub tufts: wgpu::Buffer,
-  /// The cascades' indirect draw of the corners that stand and the triangles the last layout asked for
-  /// (`GrassCardDraw`).
+  /// Cascades' indirect draw, and the triangles the last layout asked for (`GrassCardDraw`).
   pub draw: wgpu::Buffer,
-  /// Triangles they hold at most (`GrassCardCapacity`).
+  /// Most triangles the cards hold (`GrassCardCapacity`).
   pub capacity: u32,
-  /// The structure over them, on a device that traces rays alone: one that cannot holds no structure's input.
+  /// Acceleration structure over the cards, `None` on a device that cannot trace rays.
   pub blas: Option<wgpu::Blas>,
 }
 
 impl GrassCards {
-  /// Metres the cards reach at most.
+  /// Farthest reach of the cards, in metres.
   const MOST_REACH: f32 = 150.0;
-  /// Bytes a triangle's corners and its record take.
+  /// Bytes of a triangle's corners and of its record.
   const VERTEX_BYTES: u64 = 36;
   const TRIANGLE_BYTES: u64 = 16;
-  /// Bytes naming a triangle's tuft take.
+  /// Bytes of a triangle's tuft index.
   const TUFT_BYTES: u64 = 4;
-  /// The top-level instance's custom index (`SCENE_GRASS_CARDS`), past any of the scene's.
+  /// Custom index of the top-level instance (`SCENE_GRASS_CARDS`), past any of the scene's.
   pub(crate) const INSTANCE: u32 = 0x00ff_ffff;
-  /// The instance mask's bit for shadow rays (`SCENE_MASK_CARD_SHADOWS`), set while the grass casts its shadows.
-  /// A surfaces' ray leaves this and `REFLECTION_MASK` out (`SCENE_MASK_SCENE`).
+  /// Instance mask bit for shadow rays (`SCENE_MASK_CARD_SHADOWS`), set while the grass casts shadows. A surface's ray
+  /// excludes it and `REFLECTION_MASK` (`SCENE_MASK_SCENE`).
   pub(crate) const SHADOW_MASK: u8 = 0x02;
-  /// The instance mask's bit for the water's reflected rays (`SCENE_MASK_CARD_REFLECTIONS`), set whenever the cards
-  /// are traced.
+  /// Instance mask bit for the water's reflected rays (`SCENE_MASK_CARD_REFLECTIONS`), set whenever the cards are
+  /// traced.
   pub(crate) const REFLECTION_MASK: u8 = 0x04;
-  /// The share of their reach over which the cards fade out.
+  /// Share of the reach over which the cards fade out.
   const FADE_SHARE: f32 = 0.2;
-  /// Metres from the eye past which only a share of the tufts stand as cards while they only cast the cascades'
-  /// shadows (`card_kept` in `shaders/grass/card_thinning.wgsl`); every far tuft cost three milliseconds over 150 m.
+  /// Distance from the eye in metres past which untraced cards thin out (`card_kept` in
+  /// `shaders/grass/card_thinning.wgsl`), since drawing every far tuft into the cascades is slow.
   pub(crate) const THIN_FROM: f32 = 40.0;
-  /// A thinning distance past any tuft, for traced cards: finite, as the GPU flushes the largest float's reciprocal to
-  /// nought.
+  /// Thinning distance past any tuft, for traced cards. It is finite, since the GPU flushes the reciprocal of the
+  /// largest float to 0.
   const NEVER_THINNED: f32 = 1.0e6;
 
-  /// Cards holding `capacity` triangles at most, and the structure over them where the device traces rays, refit in
-  /// place while their tufts stand as at its last build (`GrassCardBuild`).
+  /// Creates cards of at most `capacity` triangles, with an updatable structure over them where the device traces rays.
   pub(crate) fn new(device: &wgpu::Device, capacity: u32) -> Self {
     let is_traceable: bool = can_trace(device);
     let triangles_most: u64 = u64::from(capacity);
@@ -60,7 +58,7 @@ impl GrassCards {
     let mut vertices_usage: wgpu::BufferUsages = wgpu::BufferUsages::empty();
 
     vertices_usage.set(wgpu::BufferUsages::BLAS_INPUT, is_traceable);
-    // The tests alone read the corners back.
+    // Only the tests read the corners back.
     vertices_usage.set(wgpu::BufferUsages::COPY_SRC, cfg!(test));
 
     let vertices: wgpu::Buffer = buffer(
@@ -108,8 +106,8 @@ impl GrassCards {
     }
   }
 
-  /// Sizes the window's counts to `cells` cells of the ring about the eye's and `tufts` tufts in them, made again
-  /// where they hold another number.
+  /// Sizes the window's buffers to `cells` ring cells around the eye and their `tufts`, remaking them when a size
+  /// changes.
   pub(crate) fn fit_window(&mut self, device: &wgpu::Device, cells: u32, tufts: u32) {
     if Self::get_words(&self.cells) != cells {
       self.cells = Self::create_window_buffer(device, "grass card cells", cells);
@@ -120,8 +118,7 @@ impl GrassCards {
     }
   }
 
-  /// Metres from the eye within which the cards stand a tuft for `settings`, no further than `most` where it is given,
-  /// and the last of them over which they fade.
+  /// Returns the cards' reach for `settings`, at most `most`, and the length of the fade at its end, both in metres.
   pub(crate) fn get_reach(settings: &RenderGrassSettings, most: Option<f32>) -> (f32, f32) {
     let reach: f32 = most
       .map_or(settings.shadow_radius, |most| settings.shadow_radius.min(most))
@@ -130,16 +127,16 @@ impl GrassCards {
     (reach, reach * Self::FADE_SHARE)
   }
 
-  /// Metres from the eye within which the traced cards stand every tuft whole, short of their fade: a water's ray
-  /// meets the grass as cards within it and walks the grass's layers past it.
+  /// Returns the distance in metres within which traced cards do not fade. A water ray meets the grass as cards inside
+  /// it and walks the grass's layers past it.
   pub(crate) fn get_whole_reach(settings: &RenderGrassSettings) -> f32 {
     let (reach, fade): (f32, f32) = Self::get_reach(settings, None);
 
     reach - fade
   }
 
-  /// Metres from the eye past which only a share of the tufts stand as cards: `THIN_FROM` for the cascades alone, and
-  /// never while `is_traced`, so a reflection does not change its look as the eye comes nearer.
+  /// Returns the distance in metres past which cards thin out: `THIN_FROM` for the cascades alone, and none while
+  /// `is_traced`, so a reflection keeps its look as the eye approaches.
   pub(crate) fn get_thin_from(is_traced: bool) -> f32 {
     if is_traced {
       Self::NEVER_THINNED
@@ -148,17 +145,17 @@ impl GrassCards {
     }
   }
 
-  /// Slots each way from the eye's that `reach` spans: the eye stands up to half a slot off its slot's middle.
+  /// Returns the slots `reach` spans each way from the eye's, which may stand half a slot off its slot's middle.
   pub(crate) fn get_slots(reach: f32) -> u32 {
     (reach / GrassRing::SLOT_METERS) as u32 + 2
   }
 
-  /// Ring cells about the eye's whose tufts may stand within `slots` of it.
+  /// Returns the number of ring cells within `slots` of the eye's.
   pub(crate) fn get_window_cells(slots: u32) -> u32 {
     (slots * 2 + 1) * (slots * 2 + 1)
   }
 
-  /// A word for each of `words`, one at least, as a binding holds.
+  /// Creates a buffer of `words` words, at least one, since a binding cannot be empty.
   fn create_window_buffer(device: &wgpu::Device, label: &str, words: u32) -> wgpu::Buffer {
     Self::create_buffer(device, label, u64::from(words.max(1)) * 4, wgpu::BufferUsages::empty())
   }
@@ -176,7 +173,7 @@ impl GrassCards {
     (buffer.size() / 4) as u32
   }
 
-  /// The first `triangles` of the cards, those not laid out marked as none by their corners.
+  /// Returns the geometry size of the first `triangles` cards; the ones not laid out have NaN corners.
   pub(crate) fn get_size(triangles: u32) -> wgpu::BlasTriangleGeometrySizeDescriptor {
     wgpu::BlasTriangleGeometrySizeDescriptor {
       vertex_format: wgpu::VertexFormat::Float32x3,

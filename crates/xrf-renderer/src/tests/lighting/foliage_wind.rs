@@ -7,7 +7,6 @@ use crate::lighting::wind::foliage_wind::FoliageWind;
 use crate::tests::shader::wgsl_probe::run_wgsl_probe;
 use crate::tests::support::test_time::frame_at;
 
-/// A field in the strongest wind, stepped a tenth of a second at a time.
 struct Field {
   wind: FoliageWind,
   settings: RenderFoliageSettings,
@@ -54,7 +53,6 @@ fn gusty() -> RenderFoliageSettings {
   }
 }
 
-// At nothing the foliage's shaders skip the gusts whole, so a view that never asks for them draws as it did.
 #[test]
 fn foliage_wind_asks_for_no_gusts_by_default() {
   let values: FoliageWindValues = Field::new(RenderFoliageSettings::default()).step(0.0, FoliageMotion::Blowing);
@@ -63,9 +61,8 @@ fn foliage_wind_asks_for_no_gusts_by_default() {
   assert_eq!(values.previous_gusts.x, 0.0);
 }
 
-// The foliage's motion is the difference of its place now and a frame before, so each frame's last place of the gusts
-// is the one the frame before drew. They travel at the wind's own speed, a half of their 4 m spacing in a tenth of a
-// second, the smaller layer's cells of 0.45 of it 1.3 times as fast.
+// The gusts move half of their 4 m spacing in a tenth of a second. The smaller layer's cells are 0.45 of the spacing
+// and move 1.3 times as fast.
 #[test]
 fn foliage_wind_carries_the_gusts_last_travel_into_the_next_frame() {
   let mut field: Field = Field::new(gusty());
@@ -79,7 +76,6 @@ fn foliage_wind_carries_the_gusts_last_travel_into_the_next_frame() {
   assert!((second.gusts.z - 1.0).abs() < 1e-5);
 }
 
-// A turning wind turns the gusts and leaves how far they came alone, and a still frame holds them.
 #[test]
 fn foliage_wind_travels_the_gusts_by_distance_whatever_the_wind_does() {
   let mut field: Field = Field::new(gusty());
@@ -94,7 +90,6 @@ fn foliage_wind_travels_the_gusts_by_distance_whatever_the_wind_does() {
   assert_eq!(held.previous_gusts, turned.gusts);
 }
 
-// However long the wind blows, both layers' moves stay within the repeat and step as finely as in the first minute.
 #[test]
 fn foliage_wind_keeps_the_gusts_within_their_repeat() {
   let repeat: f32 = FoliageWind::GUST_REPEAT as f32;
@@ -116,7 +111,6 @@ fn foliage_wind_keeps_the_gusts_within_their_repeat() {
   }
 }
 
-// A gust moved by a whole repeat, either layer's, stands where it stood, so its move may be taken within one.
 #[test]
 fn a_gust_stands_the_same_a_repeat_on() {
   let places: [Vec2; 5] = [
@@ -158,8 +152,6 @@ fn a_gust_stands_the_same_a_repeat_on() {
   assert!(answered.iter().any(|found| (found.x - answered[0].x).abs() > 0.05));
 }
 
-// After days of wind the trees' and the grass's flow fields drift within their repeat, each frame as far as a young
-// wind's did.
 #[test]
 fn foliage_wind_keeps_the_flow_fields_within_their_repeat() {
   const DAY: f64 = 86_400.0;
@@ -174,7 +166,7 @@ fn foliage_wind_keeps_the_flow_fields_within_their_repeat() {
         assert!((0.0..repeat).contains(&drift), "{drift}");
       }
 
-      // The shorter way round the repeat.
+      // The shorter way around the repeat.
       Vec2::new(now.x - before.x, now.y - before.y).map(|way| (way + repeat * 0.5).rem_euclid(repeat) - repeat * 0.5)
     })
   };
@@ -194,8 +186,7 @@ fn foliage_wind_keeps_the_flow_fields_within_their_repeat() {
   }
 }
 
-// The drift is taken within the repeat by the CPU and turned to cells by the shader, so the two agree on the units a
-// metre covers, and every layer drifts by whole repeats of its noise over one.
+// The CPU wraps the drift and the shader turns it into cells, so both have to agree on the units of a metre.
 #[test]
 fn every_flow_layer_drifts_by_whole_repeats() {
   let Some(answered) = run_wgsl_probe(
@@ -225,7 +216,6 @@ fn every_flow_layer_drifts_by_whole_repeats() {
   }
 }
 
-// The branches and the grass stand where they stood once their field has drifted a whole repeat, across either axis.
 #[test]
 fn the_flow_fields_move_the_same_a_repeat_on() {
   let repeat: f32 = FoliageWind::FLOW_REPEAT as f32;

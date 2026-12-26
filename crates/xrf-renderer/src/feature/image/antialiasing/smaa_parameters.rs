@@ -2,8 +2,8 @@ use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 
 use crate::feature::image::antialiasing::antialiasing_uniform::AntialiasingUniform;
 
-/// What a stage of SMAA reads: the scene as drawn, the edges and the blend weights (an empty texture where the stage
-/// writes them or comes before them), the area and search lookups, and its two samplers.
+/// Parameters of an SMAA stage: the drawn scene, the edges and blend weights (empty textures until written), the area
+/// and search lookups, and two samplers.
 #[derive(PassParameters)]
 #[parameters(group = 0)]
 pub(crate) struct SmaaParameters<'a> {

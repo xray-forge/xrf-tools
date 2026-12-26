@@ -14,8 +14,8 @@ use crate::capture::sequence::sequence_job::SequenceJob;
 use crate::viewport::render_viewport::RenderViewport;
 
 impl RenderThread {
-  /// Starts recording a viewport at `size` pixels, or tells `events` why not: no long job starts in it, or the size is
-  /// zero or past the GPU's largest texture.
+  /// Starts recording a viewport at `size` pixels, or tells `events` why it cannot: another long job runs, or the size
+  /// is zero or exceeds the GPU's largest texture.
   pub(super) fn begin_record(&mut self, id: RenderViewportId, size: (u32, u32), events: Sender<RecordEvent>) {
     let sides = 1..=self.get_most_texture();
     let is_drawable: bool = sides.contains(&size.0) && sides.contains(&size.1);
@@ -39,7 +39,7 @@ impl RenderThread {
     }
   }
 
-  /// Starts a viewport's sequence, or tells `events` why not: no long job starts in it, it shows no level, or the
+  /// Starts a viewport's sequence, or tells `events` why it cannot: another long job runs, no level is shown, or the
   /// sequence is invalid.
   pub(super) fn begin_sequence(
     &mut self,
@@ -61,16 +61,15 @@ impl RenderThread {
     }
   }
 
-  /// Starts a viewport's capture as `plan` has it, or tells `events` why not: no long job starts in it, it neither
-  /// shows a level nor asks for one, or the plan failed.
+  /// Starts a viewport's capture from `plan`, or tells `events` why it cannot: another long job runs, no scene is shown
+  /// or requested, or the plan failed.
   pub(super) fn begin_capture(
     &mut self,
     id: RenderViewportId,
     events: Sender<CaptureEvent>,
     plan: XrfResult<CapturePlan>,
   ) {
-    // One asked for is shown by a later frame, a model swapped once it can be drawn whole: the capture is of that one,
-    // not the one before, and waits for it.
+    // A requested scene may be shown only by a later frame, so the capture is of that scene and waits for it.
     let asked: Option<RenderSceneId> = self.get_asked_scene(id);
     let planned: XrfResult<(CapturePlan, RenderSceneId)> = self.find_idle_viewport(id).and_then(|viewport| {
       let scene: RenderSceneId = asked.map_or_else(|| Self::require_level(viewport, "capture"), Ok)?;
@@ -87,7 +86,7 @@ impl RenderThread {
     }
   }
 
-  /// The pixels on a side of the GPU's largest texture, or what every GPU draws before one is there.
+  /// Returns the GPU's maximum texture size in pixels, or the guaranteed minimum before a GPU is started.
   pub(super) fn get_most_texture(&self) -> u32 {
     self
       .get_context()
@@ -96,14 +95,14 @@ impl RenderThread {
       })
   }
 
-  /// The viewport `id`, for a long job (recording, sequence, map or object capture) to start in.
+  /// Returns a viewport for a long job: a recording, a sequence, or a map or object capture.
   ///
-  /// One long job runs at a time over all viewports: a sequence paces every scene's clock, and an object's capture
-  /// holds the texture sequences every scene shares. Screenshots run beside any.
+  /// Only one long job runs at a time over all viewports, since a sequence sets every scene's clock and an object
+  /// capture holds the shared texture sequences. Screenshots are not limited.
   ///
   /// # Errors
   ///
-  /// Returns an error where the viewport is gone or any runs such a job, naming it.
+  /// Returns an error when the viewport is gone, or names the job that is already running.
   fn find_idle_viewport(&self, id: RenderViewportId) -> XrfResult<&RenderViewport> {
     let viewport: &RenderViewport = self
       .viewports
@@ -125,11 +124,11 @@ impl RenderThread {
     Ok(viewport)
   }
 
-  /// The level `viewport` shows.
+  /// Returns the level `viewport` shows.
   ///
   /// # Errors
   ///
-  /// Returns an error where it shows none, naming what it was asked to do with it (`work`).
+  /// Returns an error naming the intended `work` when the viewport shows no level.
   fn require_level(viewport: &RenderViewport, work: &str) -> XrfResult<RenderSceneId> {
     viewport
       .get_shown_scene()

@@ -4,20 +4,19 @@
 #import "common/sky"
 #import "common/fullscreen"
 
-// The sky the distance fog fades into, along each pixel's view at half the frame's size, which combine mixes in by the
-// fog's square: the sky as drawn, and the haze above the fold where the haze is drawn. Only where one of the frame's
-// pixels a texel covers shows it; the rest are left clear, and combine weighs the texels it reads by their alpha, so
-// none bleeds into a fogged pixel beside it.
+// Draws the sky that the distance fog fades into, at half the frame's size, with the haze above the fold where haze is
+// drawn. Combine mixes it in by the fog's square. Texels none of whose four frame pixels show it stay clear, and
+// combine weights the texels by alpha, so none bleeds into a fogged pixel beside it.
 
-// The lighting and exposure, the haze map (the sky as drawn, clouds and all, blurred by bearing and height) and the
+// The lighting and exposure, the haze map (the drawn sky with its clouds, blurred by bearing and height) and the
 // frame's depth.
 #import "generated/frame/sky_behind"
 
-// The fog's square below which the sky behind changes no pixel by half an eight-bit step, as combine leaves it out.
+// Square of the fog below which the sky changes a pixel by less than half an 8-bit step, and combine leaves it out.
 const UNSEEN_SKY: f32 = 0.001953125;
 
-// Whether the sky behind shows at a pixel of the frame: something is drawn there, short of where the fog is total, and
-// the fog is thick enough for its square to show the sky.
+// Returns whether the sky shows behind a frame's pixel: something is drawn there, and its fog is neither total nor too
+// thin.
 fn is_shown_behind(texel: vec2<i32>) -> bool {
   let size: vec2<i32> = vec2<i32>(textureDimensions(depth_target));
   let depth: f32 = textureLoad(depth_target, min(texel, size - 1), 0);
@@ -35,7 +34,7 @@ fn fs_sky_behind(in: FullscreenVarying) -> @location(0) vec4<f32> {
     return vec4<f32>(0.0);
   }
 
-  // Along the view through the frame's pixel this one's centre stands over.
+  // View direction through the frame position under this pixel's centre.
   let toward: vec3<f32> = normalize(camera_view_position(in.clip.xy * 2.0, 0.5));
   let direction: vec3<f32> = normalize((transpose(camera.view) * vec4<f32>(toward, 0.0)).xyz);
   let scale: f32 = picture_exposure(lighting, exposure);

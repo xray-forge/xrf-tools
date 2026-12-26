@@ -14,17 +14,17 @@ use crate::scene::level::level_scene::LevelScene;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::scene::static_scene::trace::static_trace::StaticTrace;
 
-/// A drawable kind beside the static scene as a view finds it every frame, before the frame readies it, a variant a
-/// kind: what the scene group draws each kind into the G-buffer through, and what the view's TLAS takes of it.
+/// Drawable kind beside the static scene as a view finds it each frame, before it is readied. The scene group draws it
+/// and the view's TLAS takes its instances from here.
 #[derive(Clone, Copy)]
 pub(crate) enum DrawableKindSource<'a> {
-  /// The view's grass over the level's.
+  /// View's grass over the level's.
   Grass {
     view: &'a GrassView,
     source: GrassSource<'a>,
   },
-  /// View's casting of the static scene's movable objects, with the scene trace whose structures and instance table
-  /// their traced instances use.
+  /// View's casting of the movable objects, with the scene trace whose structures and instance table their traced
+  /// instances use.
   Movable {
     view: &'a MovableView,
     statics: &'a StaticScene,
@@ -33,8 +33,7 @@ pub(crate) enum DrawableKindSource<'a> {
 }
 
 impl<'a> DrawableKindSource<'a> {
-  /// Every drawable kind beside the static scene a view draws and traces, as it finds them every frame from each kind's
-  /// view of it and the `scene`'s level.
+  /// Lists every drawable kind beside the static scene that a view draws and traces this frame.
   pub(crate) fn list(
     grass: &'a GrassView,
     movable: &'a MovableView,
@@ -57,8 +56,8 @@ impl<'a> DrawableKindSource<'a> {
     ]
   }
 
-  /// Readies the kind's frame before the static depth pass, as grass plants stale ring cells; `None` when it draws
-  /// nothing. Movable objects draw with the static scene, so they ready nothing.
+  /// Readies the kind before the static depth pass, as grass plants stale ring cells. Returns `None` when it draws
+  /// nothing.
   pub(crate) fn add_ready(self, declaration: GraphDeclaration<'_, 'a>) -> Option<DrawableKindReadied<'a>> {
     match self {
       Self::Grass { view, source } => {
@@ -75,7 +74,7 @@ impl<'a> DrawableKindSource<'a> {
     }
   }
 
-  /// Appends the kind's instances to the view's own top level: grass cards, or each movable object at its position.
+  /// Appends the kind's instances to the view's top level: the grass cards, or each movable object at its position.
   pub(crate) fn list_trace_instances(&self, instances: &mut Vec<DrawableTraceInstance<'a>>) {
     match *self {
       Self::Grass { view, .. } => instances.extend(view.get_trace_instance()),
@@ -87,8 +86,8 @@ impl<'a> DrawableKindSource<'a> {
     }
   }
 
-  /// Records the kind's part of the view's TLAS bindings from `readied`, binding `empty` where it has none. Returns
-  /// `None` for kinds the trace binds nothing of, such as movable objects, which are scene geometry.
+  /// Records the kind's TLAS bindings from `readied`, binding `empty` where it has none. Returns `None` for a kind
+  /// without bindings of its own, such as movable objects.
   pub(crate) fn add_trace(
     &self,
     declaration: GraphDeclaration<'_, 'a>,

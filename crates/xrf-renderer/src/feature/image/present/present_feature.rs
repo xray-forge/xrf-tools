@@ -14,18 +14,17 @@ use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::level_passes::LevelPasses;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// What the window pass presents the view's finished frame by: the debug view, the distortion, the corrections, the
-/// bloom, the selection's outline and the tonemap where the scene holds linear light.
+/// Inputs of the present pass for a view's finished frame: the debug view, distortion, image corrections, bloom,
+/// selection outline and display transform.
 #[derive(Default)]
 pub(crate) struct PresentFeature {
   uniform: PresentUniform,
-  /// The distortion's strength and blur, and the tiles its target was written in; none where nothing wrote it.
+  /// Strength and blur of the distortion, and the tiles its target was written in; `None` when nothing wrote it.
   distortion: Option<(DistortUniform, ScreenTiles)>,
 }
 
 impl PresentFeature {
-  /// Prepares this frame's present into `output` at its layout's `scale`, once every other unit has settled its
-  /// `inputs`.
+  /// Prepares this frame's present into `output` at its layout's `scale`, after every other unit has set its `inputs`.
   pub(crate) fn prepare(
     &mut self,
     options: &RenderViewOptions,
@@ -34,7 +33,7 @@ impl PresentFeature {
   ) {
     let water = &options.features.water;
 
-    // `combine_2` blurs towards the engine's bloom, which is built under the mip chain where a writer may blur.
+    // `combine_2` blurs toward the engine's bloom, which is built under the mip chain when a writer may blur.
     self.distortion = (!inputs.distortion.is_empty() && water.distortion > 0.0).then(|| {
       (
         DistortUniform {
@@ -71,15 +70,15 @@ impl PresentFeature {
     .with_grain(&options.features.camera, inputs.grain_frame);
   }
 
-  /// What the window pass reads this frame.
+  /// Returns this frame's uniform for the present pass.
   pub(crate) fn get_uniform(&self) -> &PresentUniform {
     &self.uniform
   }
 
-  /// Moves the scene where the distortion target was written, blurring towards the engine's bloom by its `z`, within
-  /// the written tiles alone; nothing where nothing distorts.
+  /// Adds the pass that moves the scene by the distortion target and blurs it toward the engine's bloom by the target's
+  /// `z`, only within the written tiles.
   ///
-  /// Runs before the resolve, at the drawn size, so the resolve smooths the moved frame as it smooths the rest.
+  /// It runs before the resolve, at the drawn size, so the resolve also smooths the moved frame.
   pub(crate) fn add_distortion_pass<'a>(
     &self,
     GraphDeclaration { graph, runtime, .. }: GraphDeclaration<'_, 'a>,
@@ -92,8 +91,8 @@ impl PresentFeature {
     };
 
     let (width, height) = handles.size;
-    // A texel reads at most this share of the screen away, plus a pixel for truncation, so the copy grows by as many
-    // tiles.
+    // A texel reads at most this share of the screen away, plus a pixel for truncation, so the copied area grows by
+    // that many tiles.
     let farthest: f32 = (1.0 - ViewTargets::NEUTRAL_DISTORTION as f32) * distortion.strength;
     let reach = |size: u32, tiles: u32| ((farthest * size as f32 + 1.0) * tiles as f32 / size as f32).ceil() as u32;
     let copied: Vec<RenderRect> = tiles

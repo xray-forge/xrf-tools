@@ -7,8 +7,8 @@ use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// Draws the calibration props into the G-buffer and its depth, each as a quad: a sphere ray-cast within its own,
-/// writing the depth it meets, and the chart flat.
+/// Draws the calibration props into the G-buffer and its depth, one quad each. A sphere is ray-cast within its quad and
+/// writes the depth it meets.
 pub(crate) struct CalibrationPass {
   layout: wgpu::BindGroupLayout,
   view_layout: wgpu::BindGroupLayout,
@@ -29,8 +29,7 @@ impl CalibrationPass {
     })
   }
 
-  /// Makes its pipeline again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last one where a reload is refused.
+  /// Rebuilds the pipeline after a shader library reload (`PipelineSet::refresh`), keeping the old one when it fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipeline.refresh(source.cache, || {
       Self::create_pipeline(source, &self.view_layout, &self.layout)

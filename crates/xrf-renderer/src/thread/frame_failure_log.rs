@@ -2,16 +2,15 @@ use std::fmt::Display;
 
 use xrf_collections::HashMap;
 
-/// Failures a frame meets again every frame until something changes, logged when one starts or changes and once when
-/// it ends, rather than at every frame's rate.
+/// Log of failures that repeat every frame: each is logged when it starts or changes and once when it ends.
 #[derive(Default)]
 pub(crate) struct FrameFailureLog {
-  /// The failure last logged for each thing that failed, by what it is.
+  /// Last logged message per kind of failure.
   failing: HashMap<&'static str, String>,
 }
 
 impl FrameFailureLog {
-  /// Logs `error` for `what`, unless it is the failure last logged for it.
+  /// Logs `error` for `what`, unless it repeats the last one logged for it.
   pub(crate) fn fail(&mut self, what: &'static str, error: &impl Display) {
     let text: String = error.to_string();
 
@@ -21,7 +20,7 @@ impl FrameFailureLog {
     }
   }
 
-  /// Notes that `what` succeeded, logging that it recovered where it was failing.
+  /// Marks `what` as working again, logging the recovery if it was failing.
   pub(crate) fn succeed(&mut self, what: &'static str) {
     if self.failing.remove(what).is_some() {
       log::info!("{what}: recovered");

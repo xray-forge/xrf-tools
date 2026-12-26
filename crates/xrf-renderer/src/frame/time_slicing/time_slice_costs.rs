@@ -5,50 +5,50 @@ use crate::frame::time_slicing::time_slice_grant::TimeSliceGrant;
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::timing::span::frame_span::FrameSpan;
 
-/// What time-sliced jobs cost the GPU, learned from the frames read back: a job's units times the last cost a unit, from
-/// the timer where its passes are timed, else fitted from the frames' GPU times over each frame's grants, else its
-/// seed.
+/// Learned GPU cost of time-sliced jobs, as a rate per unit.
+///
+/// The rate comes from timed passes where available, otherwise from a fit of whole-frame GPU times to each frame's
+/// grants, and otherwise from the job's seed.
 #[derive(Default)]
 pub(crate) struct TimeSliceCosts {
-  /// Milliseconds a unit costs, by a job's first pass, as measured.
+  /// Learned milliseconds per unit, keyed by a job's first pass.
   rates: HashMap<&'static str, f32>,
-  /// The units a job draws as a rule, by its first pass, which the fit to the frames' GPU times weighs it by.
+  /// Typical units a job draws, keyed by its first pass, used as the weight in the fit.
   typical_units: HashMap<&'static str, f32>,
-  /// Milliseconds the GPU spends on a frame apart from what it was granted, as the fit finds it.
+  /// Fitted GPU milliseconds of a frame apart from its grants.
   baseline: Option<f32>,
-  /// The recent frames' grants, oldest first, for their times to be read against.
+  /// Grants of recent frames, oldest first, matched with their times once read back.
   granted: VecDeque<GrantedFrame>,
 }
 
-/// What one frame was granted, the jobs a pass names together.
+/// Grants of one frame, merged per first pass.
 struct GrantedFrame {
-  /// The frame, as the timed frames are tagged.
+  /// Frame number, the tag of its GPU times.
   tag: u64,
   grants: Vec<TimeSliceGrant>,
 }
 
-/// A granted job as the fit weighs it.
+/// Granted job with its weight in the fit.
 struct WeighedGrant {
   key: &'static str,
-  /// Its units against its typical ones.
+  /// Granted units relative to the typical units.
   share: f32,
-  /// Milliseconds its typical draw costs.
+  /// Estimated milliseconds of a typical draw.
   draw: f32,
   typical_units: f32,
 }
 
 impl TimeSliceCosts {
-  /// Frames whose grants are kept, the timer reading a frame back a few frames late.
+  /// Frames of grants kept, since GPU times arrive a few frames late.
   const KEPT_FRAMES: usize = 8;
-  /// How far one measurement moves a learned cost.
+  /// Weight of one measurement in the learned cost.
   const LEARNING: f32 = 0.25;
-  /// How far one frame's GPU time moves the fit's costs and baseline: a normalised least-mean-squares step.
+  /// Step of the fit per frame, for a normalised least-mean-squares update.
   const FIT_STEP: f32 = 0.2;
-  /// How far one frame moves a job's typical units.
+  /// Weight of one frame in a job's typical units.
   const UNITS_STEP: f32 = 0.1;
 
-  /// Milliseconds a job costs: its units at what a unit of its passes last cost, or at its seed before any was
-  /// measured.
+  /// Returns a job's estimated milliseconds: its units times the learned rate, or its seed rate before one is learned.
   pub(crate) fn get_cost(&self, job: &TimeSliceJob) -> f32 {
     let rate: f32 = job
       .passes
@@ -60,7 +60,7 @@ impl TimeSliceCosts {
     job.units * rate
   }
 
-  /// Notes what a round of the frame `tag` was granted, beside what its rounds before were.
+  /// Records the grants of one round of the frame `tag`, adding to its earlier rounds.
   pub(crate) fn note_grants(&mut self, tag: u64, grants: impl Iterator<Item = TimeSliceGrant>) {
     if self.granted.back().is_none_or(|frame| frame.tag != tag) {
       self.granted.push_back(GrantedFrame {
@@ -83,7 +83,7 @@ impl TimeSliceCosts {
     }
   }
 
-  /// Corrects the units the frame `tag` noted `job` drawing by `change`, where it drew more or less than granted.
+  /// Adjusts the units recorded for `job` in the frame `tag` by `change`, when it drew more or less than granted.
   pub(crate) fn settle(&mut self, tag: u64, job: &TimeSliceJob, change: f32) {
     let Some(key) = job.passes.first() else {
       return;
@@ -104,8 +104,9 @@ impl TimeSliceCosts {
     }
   }
 
-  /// Moves each job's cost towards what its passes cost a unit in each frame the timer read back (`times`): a pass the
-  /// graph merged with others counts where every one merged is the job's own.
+  /// Updates the learned rates from the pass times read back.
+  ///
+  /// The time of a merged pass counts only when all passes merged into it belong to the job.
   pub(crate) fn learn(&mut self, times: &[GraphTaggedTime]) {
     for GrantedFrame { tag, grants } in &self.granted {
       for grant in grants.iter().filter(|grant| grant.units > 0.0) {
@@ -127,10 +128,11 @@ impl TimeSliceCosts {
     }
   }
 
-  /// Fits each granted job's cost to the GPU's milliseconds on the frames read back (`spans`) whose passes were not
-  /// timed (`times`): a frame's time is its baseline and its jobs' costs, each job weighed by its units against its
-  /// typical ones, and each frame's error moves the baseline and the costs of the jobs it was granted by a normalised
-  /// least-mean-squares step. Jobs granted together share the error until they are granted apart.
+  /// Fits job costs to the GPU times of whole frames in `spans`, skipping frames whose passes were timed in `times`.
+  ///
+  /// A frame's time is modelled as a baseline plus its jobs' costs, each weighted by its units relative to the typical
+  /// ones. The error updates the baseline and the granted jobs by a normalised least-mean-squares step, so jobs always
+  /// granted together share it.
   pub(crate) fn fit(&mut self, times: &[GraphTaggedTime], spans: &[FrameSpan]) {
     for span in spans
       .iter()

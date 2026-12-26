@@ -8,89 +8,84 @@
 #import "common/ray_guides"
 #import "generated/static/water_refractive"
 
-// The refractive water's waves: its normal map scrolled twice over coordinates its parallax moves into the waves'
-// height, a wind layer and the rain's ripples over them, paced and strengthened by the weather's wind.
+// Draws the refractive water. Its waves are four turned layers of the normal map, moved by a parallax over the waves'
+// height, with a wind layer and the rain's ripples over them, all driven by the weather's wind.
 
-// The refractive water's wave strength, across and down, at its calmest and in the strongest wind: how much of its
-// waves' normal moves what lies under it, a share of the screen; its refraction strength scales both.
+// Wave strength, across and down, at the calmest and in the strongest wind: the share of the screen the waves' normal
+// moves what lies under the water. The refraction strength scales both.
 const WAVES_CALM: vec2<f32> = vec2<f32>(0.03, 0.1);
 const WAVES_WINDY: vec2<f32> = vec2<f32>(0.1, 0.2);
 
-// The parallax: its most steps, looking along the surface, and the distance over which it falls to a single step,
-// from three fifths of it.
+// Most parallax steps, looking along the surface, and the distance in metres past which it takes a single step.
 const PARALLAX_STEPS: f32 = 16.0;
 const PARALLAX_DISTANCE: f32 = 25.0;
 
-// The waves' coordinates a metre of the level spans, before the tiling: read off the level's own place, the engine's
-// `x` and `-z`, not the water mesh's UVs, which the levels map piece by piece, so the waves jumped along a line where
-// two triangles' UVs did not meet (the engine's and the shader pack's water both read UVs; a later engine's D3D11
-// water reads the place at 0.3).
+// Wave coordinates in one metre of the level, before the tiling. They follow the world position, the engine's `x` and
+// `-z`, instead of the water mesh's UVs as the engine does, since levels map those piece by piece and the waves would
+// break along the seams.
 const WAVE_WORLD_SCALE: f32 = 0.3;
 
-// How many times the refractive water tiles the base coordinate.
+// Tiling of the base coordinate.
 const REFRACTIVE_TILING: f32 = 1.5;
 
-// The waves' layers: the normal map read four times, each turned (0, 61, 137 and 223 degrees, by their cosines and
-// sines), tiled by powers of the golden ratio so no two repeat together, and weighted towards the finest. Each runs along
-// its own turned axis at the deep-water pace of its wavelength, `c = sqrt(g / k)`, so the long ones move slower than the
-// short: how far each has run and scrolled is `refractive.wave_layers`, kept with `RefractiveWaterScroll`.
+// Four wave layers of the normal map, by the cosine and sine of their turn (0, 61, 137 and 223 degrees), their tiling
+// and their weight. The tilings are powers of the golden ratio, so no two repeat together.
+//
+// Each layer runs along its own axis, long waves faster than short ones. The scrolls are in `refractive.wave_layers`,
+// advanced by `RefractiveWaterScroll`.
 const WAVE_TURN_COS: vec4<f32> = vec4<f32>(1.0, 0.484810, -0.731354, -0.731354);
 const WAVE_TURN_SIN: vec4<f32> = vec4<f32>(0.0, 0.874620, 0.681998, -0.681998);
 const WAVE_TILES: vec4<f32> = vec4<f32>(1.0, 1.618034, 0.618034, 0.381966);
 const WAVE_WEIGHTS: vec4<f32> = vec4<f32>(0.35, 0.25, 0.25, 0.15);
 
-// Calm and rippled patches: a noise over the level about 70 m across, drifting with the flow, scales the waves between
-// these shares of their strength, by the variation.
+// Calm and rippled patches: frequency of a noise over the level, about 70 m across and drifting with the flow, and the
+// share of their strength the waves keep in a calm patch. The variation scales the effect.
 const PATCH_SCALE: f32 = 0.015;
 const PATCH_CALM: f32 = 0.4;
 
-// The wind layer's map tiled at a tenth of the waves' coordinates, and the rain ripples' map at three fifths of them,
-// its second and third reads tiled again: each read moved by its own share of the waves' scroll, kept with
-// `RefractiveWaterScroll`.
+// Tiling of the wind layer's map and of the rain ripples' map against the waves' coordinates, then the further tiling
+// of the ripples' second and third reads. Each read has its own scroll, advanced by `RefractiveWaterScroll`.
 const GUST_SCALE: f32 = 0.1;
 const RIPPLE_MAP_SCALE: f32 = 0.6;
 const RIPPLE_LAYER_SCALES: vec2<f32> = vec2<f32>(0.61, 0.87);
 
-// Metres over which the finer layers give way to the coarsest, where their detail would only shimmer.
+// Metres over which the finer layers give way to the coarsest, since distant detail only shimmers.
 const BROAD_NEAR: f32 = 5.0;
 const BROAD_FAR: f32 = 60.0;
 
-// What share of their slope the waves keep once filtered at a distance, and the sun highlight's sharpness near and far:
-// widened as the detail that would sharpen it is filtered out, its peak lowered to keep the light it reflects.
+// Share of their slope the waves keep when filtered at a distance, and the sharpness of the sun's highlight near and
+// far. The highlight widens as detail is filtered out, and its peak drops to keep the reflected light.
 const FAR_SLOPE: f32 = 0.6;
 const HIGHLIGHT_NEAR: f32 = 512.0;
 const HIGHLIGHT_FAR: f32 = 160.0;
 
 
-// The rain's ripples: where the second and third of its layers are moved to, and how far the ripples reach; each
-// layer's clock is `refractive.ripple_clocks`.
+// Rain ripples: offsets of the second and third layers, and the reach of the ripples in metres. Each layer's clock is
+// in `refractive.ripple_clocks`.
 const RIPPLE_OFFSETS: vec4<f32> = vec4<f32>(0.5, 0.25, 0.31, 0.5);
 const RIPPLE_REACH: f32 = 15.0;
-// How rough the rain's rings leave the water, by the variance of their tilt their filtering folded away.
+// Roughness the rain's rings give the water, per unit of the tilt variance their filtering removed.
 const RINGS_ROUGHNESS: f32 = 30.0;
 
-// How strongly the refractive drops' own rings ripple it, against the map's rings: each ring stands alone where the
-// map's layers overlap, so each is drawn strong enough to read in the sky the water mirrors.
+// Strength of the refractive drops' own rings against the ripple map's. A ring stands alone where the map's layers
+// overlap, so it is drawn stronger.
 const RINGS_STRENGTH: f32 = 1.8;
 
-// The refractive water's waves: its normal map scrolled twice over coordinates its parallax moves
-// into its waves' height, the wind's layer leaning the first and the rain's ripples over both, at a pace and a strength
-// the weather's wind sets; how far they move what lies under the water across the screen, the surface's normal in the
-// world, the height its parallax met, and the first layer's tilt, which moves where its colour is
-// read.
+// Waves of the refractive water at a pixel: the shift of what lies under them, as a share of the screen, the world
+// normal, the height the parallax met, and the waves' tilt, which moves the colour's read.
 struct RefractiveWaves {
   screen: vec2<f32>,
   normal: vec3<f32>,
   height: f32,
   tilt: vec2<f32>,
-  // How far the waves' finer detail has been filtered out with distance, from none to all.
+  // Share of the finer detail filtered out with distance, 0 to 1.
   far: f32,
-  // How rough the rain's rings leave it where they are filtered finer than a pixel, from none to all: what of their
-  // tilt the filtering folded away, which blurs its reflection as rain roughens water seen far off.
+  // Roughness from rain rings finer than a pixel, 0 to 1, from the tilt their filtering removed. It blurs the
+  // reflection, as rain does to distant water.
   rain_rough: f32,
 };
 
-// The waves' height at coordinates, which its parallax reads: two scrolls of the height map, the higher.
+// Returns the waves' height for the parallax: the higher of two scrolls of the height map.
 fn wave_height(coordinates: vec2<f32>) -> f32 {
   let at: vec2<f32> = coordinates * 0.35;
   let first: f32 = textureSampleLevel(height_map, texture_sampler, at + refractive.heights.xy, 0.0).r;
@@ -99,8 +94,8 @@ fn wave_height(coordinates: vec2<f32>) -> f32 {
   return max(first, second);
 }
 
-// Steps along the eye's way across the surface until the waves' height rises over it, then the
-// coordinates between the last two steps where it met them, and the height there.
+// Steps along the eye's direction across the surface until the waves' height rises over it. Returns the coordinates
+// where they meet, between the last two steps, and the height there.
 fn march_parallax(start: vec2<f32>, step: vec2<f32>, share: f32) -> vec3<f32> {
   var at: vec2<f32> = start;
   var depth: f32 = 0.0;
@@ -122,13 +117,13 @@ fn march_parallax(start: vec2<f32>, step: vec2<f32>, share: f32) -> vec3<f32> {
 
   let left: f32 = height - depth;
   let crossing: f32 = left - saturate(last_height - depth + share);
-  // A single step onto a height of exactly nought crosses nothing: the step's own end, with no offset.
+  // A single step onto a height of exactly 0 has no crossing, so it takes the step's end.
   let ratio: f32 = select(1.0, left / crossing, abs(crossing) > 1e-6);
 
   return vec3<f32>(mix(at, at + step, ratio), sampled);
 }
 
-// One layer of rain ripples at its `clock`, each texel a ring that spreads and fades on its own clock from there.
+// Returns one layer of rain ripples: each texel is a ring that spreads and fades on its own offset from `layer_clock`.
 fn ripple_layer(ripple: vec4<f32>, layer_clock: f32) -> vec2<f32> {
   let clock: f32 = fract(ripple.w + layer_clock);
   let spread: f32 = clamp((clock - 1.0 + ripple.x) * RIPPLE_REACH, 0.0, 4.0);
@@ -137,8 +132,8 @@ fn ripple_layer(ripple: vec4<f32>, layer_clock: f32) -> vec2<f32> {
   return (ripple.yz * 2.0 - 1.0) * factor * refractive.ripples;
 }
 
-// Three layers of ripples over the surface at its unscrolled `coordinates`, each read moved by its share of the waves'
-// scroll, fading out over fifteen metres of the bottom's distance.
+// Returns three layers of rain ripples at the unscrolled `coordinates`, each with its own scroll, fading out over
+// `RIPPLE_REACH` metres of the bottom's distance.
 fn rain_ripples(coordinates: vec2<f32>, dx: vec2<f32>, dy: vec2<f32>, distance: f32) -> vec2<f32> {
   let second_scale: f32 = RIPPLE_LAYER_SCALES.x;
   let third_scale: f32 = RIPPLE_LAYER_SCALES.y;
@@ -155,24 +150,23 @@ fn rain_ripples(coordinates: vec2<f32>, dx: vec2<f32>, dy: vec2<f32>, distance: 
   return clamp(ripples * max(RIPPLE_REACH - distance, 0.0) * 0.0666, vec2<f32>(-1.0), vec2<f32>(1.0));
 }
 
-// Its maps are read with the base coordinates' own gradients, which the parallax's march, ending where the height
-// says, must not decide.
+// Computes the waves at a fragment. The maps are read with the base coordinates' gradients, since the parallax's end
+// point is not continuous between pixels.
 fn refractive_waves(in: WaterVarying, bottom_distance: f32) -> RefractiveWaves {
   let wind: f32 = refractive.wind_strength;
   let base: vec2<f32> = vec2<f32>(in.world.x, -in.world.z) * WAVE_WORLD_SCALE * REFRACTIVE_TILING;
-  // The axes the coordinates run along, laid onto the surface: the world's `x` and `-z`.
+  // Axes of the coordinates laid onto the surface: the world's `x` and `-z`.
   let surface_normal: vec3<f32> = normalize(in.normal);
   let across: vec3<f32> = normalize(vec3<f32>(1.0, 0.0, 0.0) - surface_normal * surface_normal.x);
   let along: vec3<f32> = normalize(vec3<f32>(0.0, 0.0, -1.0) + surface_normal * surface_normal.z);
   let dx: vec2<f32> = dpdx(base);
   let dy: vec2<f32> = dpdy(base);
-  // Unscrolled: each map read below adds its own share of the waves' scroll, wrapped by its repeat.
+  // Unscrolled: each map read below adds its own scroll, wrapped by its repeat.
   var coordinates: vec2<f32> = base;
   var height: f32 = 0.0;
   let distance: f32 = -(camera.view * vec4<f32>(in.world, 1.0)).z;
 
-  // The parallax, while the waves stand: steps by how closely the eye looks along the surface, one alone past its
-  // distance.
+  // The parallax takes more steps the closer the eye looks along the surface, and one past its distance.
   if (refractive.parallax_height > 0.0) {
     let to_eye: vec3<f32> = -camera_world_ray(in.world);
     let eye: vec3<f32> = normalize(vec3<f32>(
@@ -183,7 +177,7 @@ fn refractive_waves(in: WaterVarying, bottom_distance: f32) -> RefractiveWaves {
     let is_near: bool = distance < PARALLAX_DISTANCE;
     let share: f32 = select(1.0, 1.0 / mix(PARALLAX_STEPS, 1.0, abs(eye.z)), is_near);
     let lift: f32 = clamp(refractive.parallax_height * wind, 0.015, refractive.parallax_height);
-    // Held off nought, as a surface seen edge-on would offset by no finite amount.
+    // Kept off 0, since a surface seen edge-on would have an infinite offset.
     let facing: f32 = select(-1.0, 1.0, eye.z >= 0.0) * max(abs(eye.z), 1e-3);
     let marched: vec3<f32> = march_parallax(base, share * eye.xy / facing * lift, share);
 
@@ -191,8 +185,8 @@ fn refractive_waves(in: WaterVarying, bottom_distance: f32) -> RefractiveWaves {
     height = marched.z;
   }
 
-  // Each layer's normal turned back from its own axis into the surface's, weighted by its share, the finer shares
-  // given to the coarsest with distance.
+  // Each layer's normal is turned back into the surface's axes and weighted, with the weight moving to the coarsest
+  // layer with distance.
   let far: f32 = smoothstep(BROAD_NEAR, BROAD_FAR, distance);
   let weights: vec4<f32> = WAVE_WEIGHTS * vec4<f32>(1.0 - far * 0.8, 1.0 - far * 0.9, 1.0, 1.0 + far * 2.0);
   var slope: vec2<f32> = vec2<f32>(0.0);
@@ -209,11 +203,11 @@ fn refractive_waves(in: WaterVarying, bottom_distance: f32) -> RefractiveWaves {
     slope += transpose(turn) * (texel.xy * 2.0 - 1.0) * weights[layer];
   }
 
-  // Filtered with distance, the slopes flatten towards their average rather than keep the finest layers' contrast,
-  // which only shimmered; the sun's highlight widens to match (`fs_water_refractive`).
+  // Slopes flatten with distance, since the finest layers' contrast would only shimmer. The sun's highlight widens to
+  // match (`shade_refractive`).
   slope *= mix(1.0, FAR_SLOPE, far) / dot(weights, vec4<f32>(1.0));
 
-  // The patches, calm where the noise is low.
+  // Patches, calm where the noise is low.
   let level: vec2<f32> = vec2<f32>(in.world.x, -in.world.z);
   let calm_noise: f32 =
     textureSampleLevel(perlin_map, texture_sampler, level * PATCH_SCALE + refractive.flow_scrolls.zw, 0.0).r;
@@ -228,8 +222,7 @@ fn refractive_waves(in: WaterVarying, bottom_distance: f32) -> RefractiveWaves {
   var ripples: vec2<f32> = vec2<f32>(0.0);
   var rain_rough: f32 = 0.0;
 
-  // The rain's ripples, while it rains and they are wanted, its strength from the rain's density: the refractive drops'
-  // own rings where they fall, the map's otherwise.
+  // Rain ripples come from the refractive drops' own rings where those fall, and from the ripple map otherwise.
   if (refractive.rain > 0.0 && refractive.ripples > 0.0) {
     if (refractive.rings_tile > 0.0) {
       let to_world: vec2<f32> = vec2<f32>(1.0, -1.0) / (WAVE_WORLD_SCALE * REFRACTIVE_TILING);
@@ -252,7 +245,7 @@ fn refractive_waves(in: WaterVarying, bottom_distance: f32) -> RefractiveWaves {
 
   var out: RefractiveWaves;
 
-  // The strongest wind's strength by the wind, never under the calm's.
+  // Strength scales with the wind and never drops below the calm's.
   let strength: vec2<f32> = clamp(WAVES_WINDY * wind, WAVES_CALM, WAVES_WINDY);
 
   out.screen = normalize(vec3<f32>(screen.xy * strength * refractive.refraction, screen.z)).xy + ripples;
@@ -265,24 +258,24 @@ fn refractive_waves(in: WaterVarying, bottom_distance: f32) -> RefractiveWaves {
   return out;
 }
 
-// How much of its waves' height the sun's highlight sees.
+// Scale of the normal's height for the sun's highlight.
 const SPECULAR_NORMAL: f32 = 0.2;
 
-// Its colour's second read: turned 37 degrees and tiled 0.382 times as finely, so its repeat never meets the first's,
-// mixed in by a perlin noise over the level about 30 m across.
+// Second read of the water's colour, turned 37 degrees and tiled 0.382 times as finely, so the two repeats never align.
+// A Perlin noise about 30 m across mixes it in, and bends the first read by `COLOUR_BEND`.
 const COLOUR_TURN: mat2x2<f32> = mat2x2<f32>(0.798636, 0.601815, -0.601815, 0.798636);
 const COLOUR_TILING: f32 = 0.382;
 const COLOUR_NOISE: f32 = 0.035;
 const COLOUR_BEND: vec2<f32> = vec2<f32>(1.3, -0.9);
 
-// The water's fog at which it is its colour alone.
+// Fog of the water at which only its colour shows.
 const REFRACTIVE_FOG_DEPTH: f32 = 2.0;
 
-// The share of its colour the shallowest water keeps, and how sharply, per metre of depth, its edge meets the shore.
+// Share of its colour the shallowest water keeps, and the sharpness of its edge at the shore, per metre of depth.
 const SHALLOW_COLOUR: f32 = 0.3;
 const SHORE_FADE: f32 = 40.0;
 
-// The luminance the reflection greys towards as its vibrance falls.
+// Luminance weights the reflection greys towards as its vibrance falls.
 const LUMINANCE: vec3<f32> = vec3<f32>(0.3, 0.38, 0.22);
 
 @vertex
@@ -290,8 +283,8 @@ fn vs_water(@builtin(vertex_index) vertex_index: u32, @builtin(instance_index) i
   return water_vertex(vertex_index, instance_index, water);
 }
 
-// The light the refractive water gathers onto its bottom: two scrolls of its caustics map over the
-// bottom's place in the level, the least of the two, sampled before the fragment can be discarded.
+// Returns the light gathered on the bottom: the lesser of two scrolls of the caustics map over the bottom's world
+// position. It must be sampled before the fragment can be discarded.
 fn refractive_caustics(bottom: vec3<f32>) -> vec3<f32> {
   let place: vec2<f32> = vec2<f32>(bottom.x, -bottom.z);
   let first: vec3<f32> = saturate(textureSample(caustics_map, texture_sampler,
@@ -302,8 +295,8 @@ fn refractive_caustics(bottom: vec3<f32>) -> vec3<f32> {
   return min(first, second);
 }
 
-// The refractive water's pixel and what ray reconstruction's guides read of it: its waves' normal, the share of its
-// light it reflects, the sun's highlight included, how rough its reflection reads, and how far its reflected ray went.
+// Refractive water's pixel with the ray reconstruction guides: the waves' normal, the share of light it reflects, the
+// sun's highlight included, the reflection's roughness, and the reflected ray's length.
 struct RefractiveShaded {
   out: WaterOutput,
   normal: vec3<f32>,
@@ -312,7 +305,7 @@ struct RefractiveShaded {
   hit_distance: f32,
 };
 
-// The guides' roughness of the water's reflection, calm and under the heaviest rain's ripples.
+// Guide roughness of the water's reflection, calm and under the heaviest rain.
 const GUIDE_ROUGHNESS_CALM: f32 = 0.05;
 const GUIDE_ROUGHNESS_RAIN: f32 = 0.3;
 
@@ -321,8 +314,8 @@ fn fs_water_refractive(in: WaterVarying) -> WaterOutput {
   return shade_refractive(in).out;
 }
 
-// The guides ray reconstruction reads, written where the refractive water draws, over the G-buffer's, which the water
-// draws over after the guides pass.
+// Targets with the ray reconstruction guides. The water writes its own over the G-buffer's, since it draws after the
+// guides pass.
 struct GuidedOutput {
   @location(0) color: vec4<f32>,
   @location(1) distortion: vec4<f32>,
@@ -347,8 +340,8 @@ fn fs_water_refractive_guided(in: WaterVarying) -> GuidedOutput {
   return out;
 }
 
-// How far the reflected ray went from a point of the water (in view space) to what the reflection kept met, from the
-// distance along the view the reflection keeps (`mirrored_distance`); the sky's where it met nothing or reflects none.
+// Returns the length of the reflected ray from a view-space point of the water to its hit, from the distance along the
+// view the reflection keeps (`mirrored_distance`). It is `RAY_GUIDE_FAR_HIT` for the sky or without a reflection.
 fn reflected_ray_length(position: vec3<f32>, kept: f32) -> f32 {
   if (refractive.reflected < 0.5 || kept <= 0.0 || kept >= SKY_DISTANCE) {
     return RAY_GUIDE_FAR_HIT;
@@ -357,14 +350,15 @@ fn reflected_ray_length(position: vec3<f32>, kept: f32) -> f32 {
   return clamp((kept / max(-position.z, 1e-4) - 1.0) * length(position), 0.0, RAY_GUIDE_FAR_HIT);
 }
 
-// The refractive water's surface: what lies under it, read where its waves move it unless something
-// nearer than the water stands there, clouded into the water's colour by the water's depth, its reflection over it by
-// the fresnel cubed, the light it gathers on its bottom and the sun's highlight where the sun reaches it, fogged, and
-// faded into what lies under it along its shallow edge.
+// Shades the refractive water's surface.
+//
+// It reads the scene under the water where the waves move it, clouds it into the water's colour by depth, and mixes the
+// reflection over it by the cubed fresnel. The caustics on the bottom and the sun's highlight are added where the sun
+// reaches, then the result is fogged and faded into the scene along the shallow edge.
 fn shade_refractive(in: WaterVarying) -> RefractiveShaded {
   let size: vec2<f32> = camera.viewport.xy;
   let pixel: vec2<f32> = floor(in.clip.xy);
-  // The bottom under the fragment, in the world; far below where only the sky is.
+  // World position of the bottom under the fragment, or far below where only the sky is.
   let stored: f32 = textureLoad(depth_target, vec2<i32>(pixel), 0);
   let waves: RefractiveWaves =
     refractive_waves(in, select(scene_distance((pixel + 0.5) / size, depth_target), FAR_BEHIND, stored <= 0.0));
@@ -375,21 +369,21 @@ fn shade_refractive(in: WaterVarying) -> RefractiveShaded {
   let moved: vec2<f32> = clamp(pixel + waves.screen * size, vec2<f32>(0.0), size - 1.0);
   let moved_stored: f32 = textureLoad(depth_target, vec2<i32>(moved), 0);
   let moved_behind: f32 = select(-camera_view_position(moved, moved_stored).z, FAR_BEHIND, moved_stored <= 0.0);
-  // A read nearer than the water would copy what stands over it into it, and the sky is refused as well.
+  // A moved read is refused where it lands on the sky or on something nearer than the water.
   let refracted: vec2<f32> = select(pixel, moved, moved_stored > 0.0 && moved_behind > -fragment.position.z);
-  // The water mixes as the engine's display shows it: its colour, caustics, highlight and fog are pictures painted for
-  // that display, and the scene behind and the reflection, light, are taken to the pictures the frame's display shows
-  // them as (`picture_from_display`); the whole enters the scene through the frame's display.
+  // The water is mixed as the engine's display shows it. Its colour, caustics, highlight and fog are pictures painted
+  // for that display; the scene behind and the reflection are light, converted by `picture_from_display`. The result
+  // enters the scene through the frame's display.
   let screen: vec3<f32> =
     picture_from_display(scene_shown(textureLoad(water_scene, vec2<i32>(refracted), 0).rgb), lighting.display);
-  // How deep the water stands over its bottom, straight down.
+  // Vertical depth of the water over its bottom.
   let water_depth: f32 = in.world.y - bottom.y;
-  // How much water the eye looks through to the bottom, never less than straight down: shallow water seen at a slant
-  // clouds as deep water does. The waves' height its parallax met raises the fog a little.
+  // Water the eye looks through to the bottom, never less than the vertical depth, so shallow water seen at a slant
+  // clouds as deep water does. The waves' height raises the fog a little.
   let path: f32 = max(water_depth, min(distance(bottom, in.world), FAR_BEHIND));
   let water_fog: f32 = exp(min(path + waves.height * 0.1, 16.0)) - 1.0;
-  // Clear in the shallows, its colour where deep; even the
-  // shallowest keeps a share of its colour, as murky water does.
+  // Clear in the shallows and coloured where deep. Even the shallowest water keeps a share of its colour, as murky
+  // water does.
   let clear: f32 = saturate((water_fog - REFRACTIVE_FOG_DEPTH) / (-refractive.turbidity - REFRACTIVE_FOG_DEPTH)) *
     (1.0 - SHALLOW_COLOUR);
   let colour: vec3<f32> = mix(untextured_color(surfaces[in.surface].color), refractive_colour(in, waves.tilt),
@@ -398,16 +392,15 @@ fn shade_refractive(in: WaterVarying) -> RefractiveShaded {
   let reflected: vec3<f32> = reflect(fragment.to_point, waves.normal);
   let fresnel: f32 = pow(saturate(dot(reflected, fragment.to_point)), 3.0);
   let reflection: vec3<f32> = refractive_reflection(waves, reflected, in.world, (pixel + 0.5) / size);
-  // Where the sun reaches the bottom it shines on it, as its pass found its shadow there. Read off the lights' sum, as
-  // the pack it is ported from reads it, every lamp lighting the bottom drew the sun's highlight and caustics in the
-  // sun's colour and direction, underground at noon's strength.
+  // The sun's share comes from the shadow its pass found on the bottom. The shader pack this is ported from reads the
+  // sum of the lights, which lets any lamp draw the sun's highlight and caustics, even underground.
   let sunlit: f32 = textureLoad(sun_seen, vec2<i32>(refracted), 0).x;
   let sun: f32 = dot(sun_shown(lighting), vec3<f32>(0.5));
-  // The gathered light fades as the water clouds.
+  // Caustics fade as the water clouds.
   let gathering: f32 = 1.0 - smoothstep(0.0, REFRACTIVE_FOG_DEPTH + 0.5, water_fog);
   let caustics: vec3<f32> = gathered * sunlit * smoothstep(0.3, 1.0, sun) * refractive.caustics * gathering *
     saturate(water_fog * 3.0);
-  // The way the sunlight travels, in the world.
+  // World direction the sunlight travels in.
   let rotation: mat3x3<f32> = transpose(mat3x3<f32>(camera.view[0].xyz, camera.view[1].xyz, camera.view[2].xyz));
   let sunlight: vec3<f32> = -(rotation * lighting.to_sun.xyz);
   let flattened: vec3<f32> = normalize(vec3<f32>(waves.normal.x, waves.normal.y * SPECULAR_NORMAL, waves.normal.z));
@@ -425,20 +418,20 @@ fn shade_refractive(in: WaterVarying) -> RefractiveShaded {
     scene_from_shown(picture_for_display(select(fragment.base.rgb, shown, lighting.params.y > 0.5), lighting.display)),
     saturate(water_depth * SHORE_FADE),
   );
-  // No distortion: the water refracts what is behind it above, before the temporal resolve. The distortion target is
-  // read after the resolve, at the drawn size against its depth, which flips a blade's border pixels in and out of the
-  // move each frame: a dotted outline along every blade over the water, nothing resolving it.
+  // No distortion, since the water already refracts the scene above, before the temporal resolve. The distortion target
+  // is read after the resolve against the drawn-size depth, which would flicker as a dotted outline around every blade
+  // over the water.
   shaded.out.distortion = vec4<f32>(0.0);
   shaded.out.motion = camera_motion(in.world, in.previous);
   shaded.normal = waves.normal;
-  // The sun's highlight is reflected light the fresnel does not weigh, so where it lights the water the share reaches
-  // as far as its part of the light: weighed by the fresnel alone, ray reconstruction's model D takes a glint for light
-  // many times what the water reflects and holds it on the water long after the sun has moved.
+  // The fresnel does not weigh the sun's highlight, so the share grows with the highlight's part of the light. With the
+  // fresnel alone, ray reconstruction's model D takes a glint for far more light than the water reflects and holds it
+  // long after the sun has moved.
   let glinted: f32 = dot(highlight, LUMINANCE) / max(dot(lit, LUMINANCE), 1e-4);
   shaded.reflected_share = mix(saturate(fresnel * refractive.reflectivity), 1.0, glinted) * seen * border * seen * seen;
   shaded.roughness = mix(GUIDE_ROUGHNESS_CALM, GUIDE_ROUGHNESS_RAIN, waves.rain_rough);
-  // The distance the reflection kept at the texel nearest where the waves move its read, or at the pixel's own where
-  // that is no water: a linear read beside a reed would mix in the nothing where no water drew as a nearer hit.
+  // The reflection's distance is read at the texel nearest the waves' offset, or at the pixel's own where that is not
+  // water. A linear read beside a reed would mix in 0 as a nearer hit.
   let clear_size: vec2<f32> = vec2<f32>(textureDimensions(reflection_clear));
   let own: vec2<f32> = (pixel + 0.5) / size;
   let moved_kept: f32 =
@@ -450,13 +443,13 @@ fn shade_refractive(in: WaterVarying) -> RefractiveShaded {
   return shaded;
 }
 
-// The refractive water's colour read over the level ten metres a repeat, moved by its waves' tilt, not over
-// its coordinates; with its variation, a second read turned and tiled apart mixed in by a noise, so no repeat shows.
+// Returns the water's colour, read over the level at ten metres a repeat and moved by the waves' tilt. The variation
+// mixes in a second, turned read by a noise to hide the repeat.
 fn refractive_colour(in: WaterVarying, tilt: vec2<f32>) -> vec3<f32> {
   let level: vec2<f32> = vec2<f32>(in.world.x, -in.world.z);
   let slot: u32 = surfaces[in.surface].textures[SLOT_BASE];
   let noise: f32 = textureSample(perlin_map, texture_sampler, level * COLOUR_NOISE).r;
-  // The noise bends the first read's repeat as well, by up to a repeat's half.
+  // The noise also bends the first read, by up to about half a repeat.
   let bent: vec2<f32> = (noise - 0.5) * COLOUR_BEND * refractive.variation;
   let first: vec3<f32> = sample_slot_implicit(slot, level * 0.1 + tilt + bent).rgb;
   let second: vec3<f32> = sample_slot_implicit(slot, COLOUR_TURN * level * (0.1 * COLOUR_TILING) + tilt).rgb;
@@ -464,17 +457,16 @@ fn refractive_colour(in: WaterVarying, tilt: vec2<f32>) -> vec3<f32> {
   return mix(first, second, saturate(noise) * refractive.variation);
 }
 
-// What the refractive water reflects, as the picture the frame's display shows it as: its reflection drawn this frame,
-// light, blurred and clear mixed by a perlin noise over the level and greyed a little, read where its waves move it
-// while that is water; the sky's picture alone while it draws none.
+// Returns what the water reflects, as the picture the frame's display shows: this frame's reflection, its blurred and
+// clear versions mixed by a noise over the level and greyed by the vibrance. Without a reflection it is the sky's
+// picture.
 fn refractive_reflection(waves: RefractiveWaves, reflected: vec3<f32>, world: vec3<f32>, uv: vec2<f32>) -> vec3<f32> {
   if (refractive.reflected < 0.5) {
     return reflected_sky(reflected, lighting, sky_cube_0, sky_cube_1, sky_clamp) * water.reflection;
   }
 
-  // The blurred reflection is read where the waves move it twice as far; of the water's texels alone, and where they
-  // move it off the water altogether, at the pixel's own place, as the refraction refuses a read of what stands over
-  // it.
+  // The blurred reflection is read at twice the waves' offset. Only water texels are read, and where the offset leaves
+  // the water, the pixel's own place is.
   let moved_blurred: vec4<f32> = read_water_reflection(reflection_blurred, saturate(uv + waves.screen * 2.0));
   let moved_clear: vec4<f32> = read_water_reflection(reflection_clear, saturate(uv + waves.screen));
   let blurred: vec3<f32> = select(textureSampleLevel(reflection_blurred, sky_clamp, uv, 0.0).rgb, moved_blurred.rgb,
@@ -483,7 +475,7 @@ fn refractive_reflection(waves: RefractiveWaves, reflected: vec3<f32>, world: ve
     select(textureSampleLevel(reflection_clear, sky_clamp, uv, 0.0).rgb, moved_clear.rgb, moved_clear.a > 0.0);
   let level: vec2<f32> = vec2<f32>(world.x, -world.z) + waves.normal.xy * 100.0;
   let noise: f32 = textureSampleLevel(perlin_map, texture_sampler, level * 0.02, 0.0).r;
-  // The rain's roughness takes the clear reflection away for the blurred one.
+  // Rain roughness replaces the clear reflection with the blurred one.
   let mixed: vec3<f32> = mix(blurred, clear, saturate(noise * refractive.blur_noise) * (1.0 - waves.rain_rough));
 
   return picture_from_display(mix(vec3<f32>(dot(mixed, LUMINANCE)), mixed, refractive.vibrance), lighting.display);

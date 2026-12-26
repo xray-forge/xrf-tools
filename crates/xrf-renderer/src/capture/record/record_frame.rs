@@ -6,25 +6,25 @@ use xrf_error::{XrfError, XrfResult};
 use crate::frame::readback::copied_rows::CopiedRows;
 use crate::frame::readback::gpu_readback::GpuReadback;
 
-/// A mapped recorded frame for the recorder to read on its own thread; BGRA pixels at the recording's size.
+/// Recorded frame, mapped for the recorder to read on its own thread as BGRA pixels at the recording's size.
 ///
-/// Its buffer returns to the recording's ring when read or dropped, so a recorder that keeps frames makes later frames
-/// drop.
+/// Its buffer returns to the recording's ring when it is read or dropped, so a recorder that keeps frames makes later
+/// ones drop.
 #[derive(Debug)]
 pub struct RecordFrame {
   readback: Arc<GpuReadback>,
   rows: CopiedRows,
-  /// Its slot in sixtieths of a second since the recording's first frame.
+  /// Frame index since the first frame, in sixtieths of a second.
   pub index: u64,
-  /// When it was presented; where a video places it.
+  /// Time the frame was presented, which places it in a video.
   pub presented: Instant,
-  /// Frames dropped so far because every buffer was held.
+  /// Frames dropped so far because every buffer was in use.
   pub dropped: u64,
   is_read: bool,
 }
 
 impl RecordFrame {
-  /// Interval between recorded frames, a sixtieth of a second; a frame shows this long while the next is missing.
+  /// Interval between recorded frames, a sixtieth of a second.
   pub const INTERVAL: Duration = Duration::from_nanos(16_666_667);
 
   pub(crate) fn new(
@@ -44,12 +44,12 @@ impl RecordFrame {
     }
   }
 
-  /// Width and height in pixels.
+  /// Returns the width and height in pixels.
   pub fn get_size(&self) -> (u32, u32) {
     self.rows.get_size()
   }
 
-  /// Reads its BGRA pixels, rows top down, and returns its buffer to the ring.
+  /// Reads the BGRA pixels, rows top down, and returns the buffer to the ring.
   ///
   /// # Errors
   ///

@@ -1,16 +1,16 @@
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 
-/// A drawable kind's shadow casters as the local lights' faces draw them: over a face whose light stands near the eye
-/// and reaches them, drawn again as the trees' sway has a face drawn again.
+/// Shadow casters of a drawable kind in the local lights' faces, for a light near the eye that reaches them. Their sway
+/// redraws a face as the trees' does.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct LightCasters {
   pub kind: DrawableKind,
-  /// Metres from the eye they stand within.
+  /// Farthest they stand from the eye, in metres.
   pub reach: f32,
-  /// Metres from the eye a light stands within to cast them.
+  /// Farthest a light that draws them stands from the eye, in metres.
   pub light_distance: f32,
-  /// Metres they lean at most for the wind's amplitude, which a face over them is drawn again for as a tree is.
+  /// Greatest lean in the wind in metres, by which a face over them is redrawn as for a tree.
   pub lean: f32,
-  /// The share of the light they take.
+  /// Share of the light they block.
   pub strength: f32,
 }

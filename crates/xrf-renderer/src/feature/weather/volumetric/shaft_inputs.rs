@@ -1,8 +1,8 @@
 use crate::feature::lighting::lights::lights_feature::LightsFeature;
 use crate::feature::lighting::shadows::atlas::light_shadow_atlas::LightShadowAtlas;
 
-/// What the light shafts read of the units before them: the view's lights and the scene's light shadow atlas their
-/// volumes march through.
+/// Inputs of the light shafts from the lighting: the view's lights, and the shadow atlas that their volumes march
+/// through.
 #[derive(Clone, Copy)]
 pub(crate) struct ShaftInputs<'a> {
   pub lights: &'a LightsFeature,

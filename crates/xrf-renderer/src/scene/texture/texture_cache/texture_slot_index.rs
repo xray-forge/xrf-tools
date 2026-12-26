@@ -1,14 +1,13 @@
 use xrf_collections::HashMap;
 
-/// Where each texture's slot is: by how finely its source has it load, where it says, and the scope its reference
-/// resolves in; then by reference, so a lookup borrows both names.
+/// Slots by the source's own `texture_lod` and scope, then by reference, so a lookup borrows both names.
 #[derive(Default)]
 pub(super) struct TextureSlotIndex {
   scopes: HashMap<Option<u32>, HashMap<String, HashMap<String, u32>>>,
 }
 
 impl TextureSlotIndex {
-  /// The slot a texture of `reference` has under `lod` and `scope`.
+  /// Returns the slot of `reference` under `lod` and `scope`.
   pub(super) fn find(&self, lod: Option<u32>, scope: &str, reference: &str) -> Option<u32> {
     self.scopes.get(&lod)?.get(scope)?.get(reference).copied()
   }
@@ -23,7 +22,7 @@ impl TextureSlotIndex {
       .insert(reference.to_owned(), slot);
   }
 
-  /// Forgets a freed slot, and a scope with none left.
+  /// Removes a freed slot, and its scope once empty.
   pub(super) fn remove(&mut self, lod: Option<u32>, scope: &str, reference: &str) {
     let Some(scopes) = self.scopes.get_mut(&lod) else {
       return;

@@ -4,8 +4,8 @@ use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
 use crate::feature::image::meter::meter_sample::MeterSample;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
-/// What the spot meter reads and writes: the finished scene, the G-buffer's albedo, the light the sun and the lamps
-/// gathered, the depth, the frame's lighting and exposure, and the sample it writes.
+/// Parameters of the spot meter: the finished scene, the G-buffer's albedo, the accumulated direct light, the depth,
+/// the frame's lighting and exposure, and the sample to write.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 1)]
 pub(crate) struct MeterParameters {

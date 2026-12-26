@@ -1,7 +1,7 @@
 use xrf_renderer_core::GraphTexture;
 
-/// What the bitmask search wrote and what it is filtered into: its visibility and the occlusion target combine reads,
-/// and, while it gathers light, the light and the indirect light filtered from it.
+/// Targets of the bitmask search and its filter: the visibility and the occlusion combine reads, and, while lit, the
+/// gathered and the filtered light.
 #[derive(Clone, Copy)]
 pub(crate) struct BitmaskTargets {
   pub searched: GraphTexture,

@@ -3,18 +3,20 @@ use xrf_renderer_core::{FrameGraph, GraphBuffer, GraphBufferAccess};
 use crate::feature::weather::water::reflection::water_visibility_hold::WaterVisibilityHold;
 use crate::frame::readback::value_readback::ValueReadback;
 
-/// Whether any of a view's water shows, by the GPU's own depth rather than the frustum: every pixel of the reflection
-/// drawn in front of the scene marks a word (`water_seen` in `static/water_reflection`), copied out and read back
-/// without waiting, a frame or more late, and held a while after it last showed water (`WaterVisibilityHold`).
+/// Whether any of a view's water is visible by the GPU's depth, not only inside the frustum.
+///
+/// Every reflection pixel in front of the scene sets a word (`water_seen` in `static/water_reflection`). It is read
+/// back a frame or more late without waiting, and `WaterVisibilityHold` keeps the water visible for a while after its
+/// last sighting.
 pub(crate) struct WaterVisibility {
-  /// The word the reflection's pixels mark: nought, or one once any drew since it was last copied out.
+  /// Word set by the reflection's pixels: one if any was drawn since the last copy, else zero.
   pub seen: wgpu::Buffer,
   readback: ValueReadback<u32>,
   hold: WaterVisibilityHold,
 }
 
 impl WaterVisibility {
-  /// A word marked by no pixel yet, the water counting as seen as at a first frame.
+  /// Creates the word unset, with the water counted as visible until reads say otherwise.
   pub(crate) fn new(device: &wgpu::Device) -> Self {
     Self {
       seen: device.create_buffer(&wgpu::BufferDescriptor {
@@ -28,8 +30,8 @@ impl WaterVisibility {
     }
   }
 
-  /// Takes the word a recent frame copied out, where it is back: marked, or not read at all, counts as seen; nothing
-  /// back leaves the hold as it stands.
+  /// Takes the word copied by a recent frame, if it has arrived. A failed read counts as visible, and no read leaves
+  /// the hold unchanged.
   pub(crate) fn take_readback(&mut self) {
     match self.readback.take() {
       Some(Ok(0)) => self.hold.see_nothing(),
@@ -38,18 +40,20 @@ impl WaterVisibility {
     }
   }
 
-  /// Counts the water seen from this frame, as at a first frame: where nothing read back can tell yet whether it shows.
+  /// Counts the water as visible from this frame on, for when no read can tell yet.
   pub(crate) fn see(&mut self) {
     self.hold.see();
   }
 
-  /// Whether any of the water showed lately enough to count as seen this frame.
+  /// Returns whether the water was visible recently enough to count as visible this frame.
   pub(crate) fn is_visible(&self) -> bool {
     self.hold.is_visible()
   }
 
-  /// Copies the word (`seen`, as the frame imported it) out for reading back after every pass marking it, and clears it
-  /// for the frames after, unless an earlier copy is still on its way: then it keeps every frame's mark until the next.
+  /// Adds a copy of the word (`seen`) for reading back, after every pass that sets it, and clears it.
+  ///
+  /// While an earlier copy is still in flight the word is left as it is and collects the marks of every frame until the
+  /// next copy.
   pub(crate) fn add_readback<'a>(&'a self, graph: &mut FrameGraph<'a>, seen: GraphBuffer) {
     graph
       .add_encoder_pass("water seen readback")
@@ -66,12 +70,12 @@ impl WaterVisibility {
       });
   }
 
-  /// Asks for the copy recorded with the frame just submitted.
+  /// Requests the copy recorded with the frame just submitted.
   pub(crate) fn request(&self) {
     self.readback.request();
   }
 
-  /// Drops the copy recorded with a frame that was never submitted.
+  /// Drops the copy recorded with a frame that was not submitted.
   pub(crate) fn abandon(&self) {
     self.readback.abandon();
   }

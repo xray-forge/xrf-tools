@@ -1,11 +1,11 @@
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 
-/// A set of drawable kinds, such as those whose casters a shadow holds.
+/// Set of drawable kinds, such as those whose casters a shadow holds.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub(crate) struct DrawableKinds(u8);
 
 impl DrawableKinds {
-  /// This set with `kind` in it.
+  /// Returns this set with `kind` added.
   pub(crate) fn with(self, kind: DrawableKind) -> Self {
     Self(self.0 | Self::get_bit(kind))
   }

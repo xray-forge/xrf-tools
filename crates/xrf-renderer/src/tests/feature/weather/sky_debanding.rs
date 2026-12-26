@@ -18,7 +18,7 @@ fn options_with(debanding: RenderDebandingSettings) -> RenderViewOptions {
   options
 }
 
-// Nothing is debanded while the engine's sky is asked for, no sky is shown, unlit or in wireframe.
+// Nothing is debanded under the engine's sky, without a sky, unlit or in wireframe.
 #[test]
 fn debands_only_a_sky_shown_lit_and_solid() {
   assert!(SkyDeband::is_asked(&options_with(smoothed())));

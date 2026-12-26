@@ -4,8 +4,7 @@ use xrf_renderer_contract::RenderImageCorrections;
 use crate::feature::image::present::present_frame::PresentFrame;
 use crate::feature::image::present::present_uniform::PresentUniform;
 
-// The view's options reach the present held to the engine's ranges (the contract's schema tests), so it packs them as
-// they stand.
+// The contract already clamps the view's options to the engine's ranges, so they are packed unchanged.
 #[test]
 fn packs_the_corrections_as_the_view_holds_them() {
   let corrections: RenderImageCorrections = RenderImageCorrections {
@@ -21,7 +20,7 @@ fn packs_the_corrections_as_the_view_holds_them() {
   assert_eq!(present.grading, Vec4::new(0.5, 0.25, 0.0, 0.0));
 }
 
-// A host's cover over a jump reaches the present beside the corrections, which `fs_present` fades the whole frame by.
+// `fs_present` fades the whole frame by a host's cover over a jump.
 #[test]
 fn packs_the_frames_fade_beside_the_corrections() {
   let present: PresentUniform = PresentUniform::new(

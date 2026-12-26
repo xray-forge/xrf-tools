@@ -24,9 +24,11 @@ use crate::feature::weather::water::refractive::refractive_water_uniform::Refrac
 use crate::frame::targets::screen_tiles::ScreenTiles;
 
 impl WaterPass {
-  /// Declares the water's reflection over the frame's copy before it (`scene`): traced on the screen into the current
-  /// reflection, the rays the screen left traced against the level's geometry, resolved over time into its history and
-  /// blurred. Answers the reflection blurred and the history written.
+  /// Adds the water's reflection of the frame before it (`scene`), and returns it blurred together with the history
+  /// written.
+  ///
+  /// Rays are traced on the screen, then those it cannot resolve against the level's geometry. The result is
+  /// accumulated into the history and blurred.
   pub(super) fn add_reflection_passes<'a>(
     &'a self,
     GraphDeclaration {
@@ -93,7 +95,7 @@ impl WaterPass {
       |it| &it.reflection,
     );
 
-    // The rays the screen left, from the list or every pixel's records, traced into the reflection.
+    // Traces the rays that the screen left, from the list or from the records of every pixel.
     if let Some(TracedWater {
       sky,
       scene: TracedScene { trace, textures },
@@ -155,7 +157,7 @@ impl WaterPass {
         .add_raster_pass("water reflection resolve")
         .color(GraphColorAttachment::new(
           written,
-          // Transparent where no water draws, so the next frame keeps no history there.
+          // Transparent where no water is drawn, so the next frame keeps no history there.
           wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
         ))
         .depth(GraphDepthAttachment::new_read_only(draw.targets.depth)),
@@ -167,7 +169,7 @@ impl WaterPass {
       frame,
       |it| &it.reflection_resolve,
     );
-    // Whether any of the water showed, read back a frame or more late, which every pixel's trace waits for.
+    // Reads back a frame or more late whether any water was visible, which decides whether every pixel is traced.
     reflection.visibility.add_readback(graph, seen);
 
     WaterReflected {
@@ -176,8 +178,10 @@ impl WaterPass {
     }
   }
 
-  /// Blurs the history this frame wrote at half its size, only about the tiles the water may touch: down within them,
-  /// across within the rows down reads. Answers it blurred.
+  /// Adds the blur of this frame's history at half its size and returns the result.
+  ///
+  /// It covers only the tiles the water may touch: the pass down stays within them, and the pass across also covers the
+  /// rows that the pass down reads.
   fn add_blur_passes<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,

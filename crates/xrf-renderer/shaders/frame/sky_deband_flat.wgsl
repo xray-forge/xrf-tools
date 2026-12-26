@@ -1,9 +1,9 @@
 #import "common/sky_deband"
 
-// A cloud texture smoothed where its stored steps band (`common/sky_deband`) into a float copy, its taps wrapping round
-// as the clouds tile.
+// Smooths the banding of a cloud texture's stored steps (`common/sky_deband`) into a float copy, with taps that wrap as
+// the clouds tile.
 
-// The clouds as the weather holds them, their repeating sampler, and the copy.
+// The weather's clouds, their repeating sampler, and the copy.
 #import "generated/frame/sky_deband_flat"
 
 @compute @workgroup_size(8, 8, 1)

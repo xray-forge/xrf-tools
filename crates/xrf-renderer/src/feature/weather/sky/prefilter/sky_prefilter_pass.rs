@@ -5,18 +5,18 @@ use crate::feature::weather::sky::prefilter::sky_prefilter::SkyPrefilter;
 use crate::feature::weather::sky::prefilter::sky_prefilter_parameters::SkyPrefilterParameters;
 use crate::pass::build::pipeline_source::PipelineSource;
 
-/// Fills the prefiltered sky cube, a mip a dispatch: the first from the sky's own cubes as the sky is drawn, each after
-/// it by sampling the mips before it over the GGX lobe of its roughness.
+/// Fills the prefiltered sky cube, one mip a dispatch: the first from the sky's cubes, each later one by sampling the
+/// mips before it over the GGX lobe of its roughness.
 pub(crate) struct SkyPrefilterPass {
   layout: wgpu::BindGroupLayout,
   pipeline: PipelineSet<wgpu::ComputePipeline>,
 }
 
 impl SkyPrefilterPass {
-  /// Invocations a workgroup runs a side, as `shaders/frame/sky_prefilter.wgsl` declares them.
+  /// Workgroup size along each side, as `shaders/frame/sky_prefilter.wgsl` declares it.
   pub(crate) const WORKGROUP: u32 = 8;
 
-  /// Each mip's pass, by its mip.
+  /// Pass names by mip.
   pub(crate) const PASSES: [&'static str; SkyPrefilter::MOST_LEVELS as usize] = [
     "sky prefilter 0",
     "sky prefilter 1",
@@ -28,7 +28,7 @@ impl SkyPrefilterPass {
     "sky prefilter 7",
     "sky prefilter 8",
   ];
-  /// Directions a texel of a blurred mip samples over its lobe.
+  /// Directions sampled over the lobe for each texel of a blurred mip.
   pub(crate) const SAMPLES: u32 = 32;
 
   /// # Errors
@@ -45,8 +45,8 @@ impl SkyPrefilterPass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the last ones when the
+  /// rebuild fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self
       .pipeline
@@ -56,7 +56,7 @@ impl SkyPrefilterPass {
     }
   }
 
-  /// Fills `faces` faces of one mip, `size` texels a side, from the face its settings name.
+  /// Fills `faces` faces of one mip, `size` texels a side, starting at the face in its settings.
   pub(crate) fn record(
     &self,
     context: &mut ComputeContext<'_>,

@@ -1,7 +1,7 @@
 #import "common/froxel"
 
-// The froxel volumetric lighting's froxels integrated along the view, front to back: what each froxel scatters, less
-// what the air before it takes, added up to its far edge, and how much of what stands behind still shows.
+// Integrates the froxels front to back along the view. Each output texel holds the light scattered up to its far edge,
+// dimmed by the air in front, and the share of the background still visible.
 
 #import "generated/frame/froxel_integrate"
 
@@ -23,7 +23,7 @@ fn cs_froxel_integrate(@builtin(global_invocation_id) id: vec3<u32>) {
     let thickness: f32 = max(froxel.a, 1e-5);
     let through: f32 = exp(-thickness * (far - near));
 
-    // What the froxel scatters over its depth, as much as its own air lets out.
+    // Light scattered over the froxel's depth, dimmed by its own air.
     gathered += shown * froxel.rgb * (1.0 - through) / thickness;
     shown *= through;
     textureStore(froxel_integrated, vec3<u32>(id.xy, slice), vec4<f32>(gathered, shown));

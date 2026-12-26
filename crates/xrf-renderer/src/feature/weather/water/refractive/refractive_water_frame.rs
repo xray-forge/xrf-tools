@@ -3,15 +3,15 @@ use xrf_renderer_contract::RenderWind;
 use crate::feature::weather::water::reflection::water_reflection_trace::WaterReflectionTrace;
 use crate::feature::weather::water::refractive::refractive_water_scroll::RefractiveWaterScroll;
 
-/// What the refractive water plays with this frame besides its settings: the weather's wind and rain, where its map
-/// reads have scrolled to, and its reflection.
+/// Inputs of the refractive water's uniform besides its settings: the weather's wind and rain, the scroll of its maps,
+/// and its reflection.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct RefractiveWaterFrame {
   pub wind: RenderWind,
-  /// How hard it rains on it.
+  /// Density of the rain.
   pub rain: f32,
   pub scroll: RefractiveWaterScroll,
-  /// Whether its reflection draws this frame, and whether its history holds a frame.
+  /// Whether the reflection is drawn this frame, then whether its history is valid.
   pub is_reflected: bool,
   pub has_history: bool,
   pub trace: WaterReflectionTrace,

@@ -1,22 +1,22 @@
 use xrf_math::glam::Vec3;
 
-/// The axes a cascade's square is laid on, as the engine takes them (`render_phase_sun.cpp`): `x` across the light
-/// unless the light runs along it.
+/// Axes of a cascade's square, as in the engine (`render_phase_sun.cpp`): `x` across the light, unless the light runs
+/// along it.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct SunCascadeBasis {
-  /// Across the light.
+  /// Axis across the light.
   pub right: Vec3,
-  /// Across the light and `right`.
+  /// Axis across the light and `right`.
   pub up: Vec3,
-  /// Where the light travels, normalized.
+  /// Direction the light travels in, normalized.
   pub light: Vec3,
-  /// The square's four sides' normals, pointing in: along `right`, against it, along `up` and against it.
+  /// Inward normals of the square's four sides: along `right`, against it, along `up` and against it.
   pub sides: [Vec3; 4],
 }
 
 impl SunCascadeBasis {
-  /// The axes for light travelling along a direction; a zero one, which points nowhere, stands straight down, so the
-  /// axes stay finite.
+  /// Creates the axes for light that travels along `direction`. A zero direction counts as straight down, so the axes
+  /// stay finite.
   pub(crate) fn new(direction: Vec3) -> Self {
     let light: Vec3 = direction.try_normalize().unwrap_or(Vec3::NEG_Y);
     let mut right: Vec3 = Vec3::X;

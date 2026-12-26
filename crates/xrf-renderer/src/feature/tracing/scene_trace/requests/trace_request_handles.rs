@@ -3,8 +3,7 @@ use xrf_renderer_core::{GraphBuffer, StorageArray, StorageArrayMut};
 use crate::feature::tracing::scene_trace::requests::scene_list_parameters::SceneListParameters;
 use crate::feature::tracing::scene_trace::requests::trace_request_parameters::TraceRequestParameters;
 
-/// A request list as a frame's graph imported it, emptied for the frame: what the pass filling it binds, and what the
-/// scene pass reads it and dispatches by.
+/// Request list imported into a frame's graph and emptied for the frame.
 #[derive(Clone, Copy)]
 pub(crate) struct TraceRequestHandles {
   pub requests: GraphBuffer,
@@ -14,7 +13,7 @@ pub(crate) struct TraceRequestHandles {
 }
 
 impl TraceRequestHandles {
-  /// What the pass listing rays binds.
+  /// Returns the bindings of the pass that lists rays.
   pub(crate) fn to_listed(self) -> TraceRequestParameters {
     TraceRequestParameters {
       trace_requests: StorageArrayMut::new(self.requests),
@@ -23,7 +22,7 @@ impl TraceRequestHandles {
     }
   }
 
-  /// The requests as the scene pass reads them, and their head, whose wait it keeps.
+  /// Returns the bindings by which the scene pass reads the requests and updates their head's wait.
   pub(crate) fn to_read(self) -> SceneListParameters {
     SceneListParameters {
       trace_requests: StorageArray::new(self.requests),

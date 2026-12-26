@@ -1,25 +1,26 @@
 use crate::feature::tracing::reflections::draw::reflection_pass::ReflectionPass;
 use crate::feature::tracing::reflections::trace::reflection_trace::ReflectionTrace;
 
-/// The reflection denoiser's tile masks, one a size its stages draw at: a depth target cleared to none, into which a
-/// quad for each tile the trace listed marks the texels its traced pixels reach (`common/denoiser_tiles`). A stage's
-/// full-screen triangle is depth tested against its size's mask, so early depth testing rejects every texel no listed
-/// tile reaches before it shades, and the texel keeps what its target was cleared to.
+/// Tile masks of the reflection denoiser, one per size its stages draw at (`common/denoiser_tiles`).
+///
+/// A mask is a depth target in which a quad per listed tile marks the texels its traced pixels reach. A stage's
+/// full-screen triangle is depth tested against it, so every other texel is rejected before it shades and keeps the
+/// target's clear value.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum DenoiserTileMask {
-  /// At the traced size: the guide's, reproject's, prefilter's and resolve's.
+  /// Traced size: the guide, reproject, prefilter and resolve stages.
   Traced,
-  /// At the eighth-size average's.
+  /// Size of the eighth-size average.
   Average,
-  /// At the frame's size: the upscale's.
+  /// Size of the frame: the upscale stage.
   Frame,
 }
 
 impl DenoiserTileMask {
-  /// Depth alone, which the tiles' quads write and the stages test.
+  /// Depth-only format, written by the tiles' quads and tested by the stages.
   pub(crate) const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth16Unorm;
 
-  /// The vertex entry point drawing a listed tile's quad into it.
+  /// Returns the vertex entry point that draws a listed tile's quad into it.
   pub(crate) const fn get_vertex_entry(self) -> &'static str {
     match self {
       Self::Traced => "vs_traced_tiles",
@@ -28,7 +29,7 @@ impl DenoiserTileMask {
     }
   }
 
-  /// The pass marking it.
+  /// Returns the name of the pass that marks it.
   pub(crate) const fn get_pass(self) -> &'static str {
     match self {
       Self::Traced => ReflectionTrace::TILE_MASK_PASS,
@@ -37,7 +38,7 @@ impl DenoiserTileMask {
     }
   }
 
-  /// The label of its target.
+  /// Returns the label of its target.
   pub(crate) const fn get_label(self) -> &'static str {
     match self {
       Self::Traced => "reflections tile mask",
@@ -46,7 +47,7 @@ impl DenoiserTileMask {
     }
   }
 
-  /// Its size over a trace of `traced` pixels in a frame of `frame`.
+  /// Returns its size for a trace of `traced` pixels in a `frame`.
   pub(crate) fn get_size(self, traced: (u32, u32), frame: (u32, u32)) -> (u32, u32) {
     let ratio: u32 = ReflectionPass::AVERAGE_RATIO;
 

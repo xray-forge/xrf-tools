@@ -4,8 +4,8 @@ use crate::feature::effects::flares::flare_uniform::FlareUniform;
 use crate::feature::lighting::shadows::cascades::sun_shadow_map_parameters::SunShadowMapParameters;
 use crate::feature::lighting::shadows::shadow_uniform::ShadowUniform;
 
-/// What measuring how much of the sun shows reads and writes: the lens flare, its eased visibility, the frame's depth
-/// for the rays on screen and the sun's shadow for those off it.
+/// Bindings of the sun's visibility measure: the lens flare, its eased visibility, the frame's depth for rays on
+/// screen, and the sun's shadow for rays off it.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 1)]
 pub(crate) struct FlareMeasureParameters<'a> {
@@ -19,7 +19,7 @@ pub(crate) struct FlareMeasureParameters<'a> {
   pub sun_maps: SunShadowMapParameters,
   #[uniform]
   pub shadows: UniformBinding<ShadowUniform>,
-  /// The comparison the cascades' maps are filtered through (`SunPass::get_compare`).
+  /// Comparison sampler of the cascades' maps (`SunPass::get_compare`).
   #[sampler(comparison)]
   pub shadow_compare: &'a wgpu::Sampler,
 }

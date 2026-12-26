@@ -1,6 +1,6 @@
 use xrf_renderer_core::ShaderStruct;
 
-/// What the refractive glass reads as its `Glass`: how far it bends what is behind it.
+/// `Glass` uniform of the refractive glass: how far it bends the background.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "Glass")]

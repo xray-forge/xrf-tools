@@ -1,8 +1,10 @@
 use xrf_renderer_core::{GraphTexture, PassParameters};
 
-/// What the light visibility pass shadows the lights from and writes: the scene's light shadow atlas, that of its
-/// translucent casters and the sampler comparing them, the lights' contact shadows marched at half the frame's size and
-/// the weight a light must reach there to be among them, and the visibility target, a share a slot, four slots a layer.
+/// Bindings of the light visibility pass.
+///
+/// It reads the light shadow atlas, the atlas of the translucent casters and their comparison sampler, and the lights'
+/// contact shadows with their threshold, at half the frame's size. It writes the visibility, one light's share per slot
+/// and four slots a layer.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 3)]
 pub(crate) struct LightShadowingParameters<'a> {

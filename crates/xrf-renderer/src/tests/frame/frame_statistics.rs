@@ -56,16 +56,16 @@ fn reports_only_once_due_and_drawn() {
   assert_eq!(summary.frame_times, vec![10.0, 30.0]);
   assert!((summary.cpu_time - 2.0).abs() < 1e-3);
   assert_eq!(summary.cpu_times, vec![1.0, 3.0]);
-  // A frame whose GPU time did not come back counts none.
+  // A frame without its GPU time is not counted.
   assert_eq!(summary.gpu_time, Some(4.0));
   assert_eq!(summary.gpu_times, vec![4.0]);
-  // Its render latency likewise.
+  // Nor is its render latency.
   assert_eq!(summary.render_latency, Some(9.0));
   // Each group is averaged over the frames, by name.
   assert_eq!(summary.groups.len(), 1);
   assert!((summary.groups[0].record - 2.0).abs() < 1e-3);
   assert!((summary.groups[0].finish - 3.0).abs() < 1e-3);
-  // Each phase is averaged over the frames, apart from the others.
+  // Each phase is averaged over the frames separately.
   assert!((summary.phases.prepare - 3.0).abs() < 1e-3);
   assert!((summary.phases.present - 6.0).abs() < 1e-3);
   assert_eq!(summary.phases.acquire, 0.0);

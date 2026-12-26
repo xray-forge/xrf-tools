@@ -4,26 +4,26 @@ use xrf_renderer_core::RasterPassBuilder;
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
 use crate::feature::scene::statics::draw::static_impostor_parameters::StaticImpostorParameters;
 
-/// What a view's static draws bind: each layout's parameters drawing its visible list, and the impostors'.
+/// Bindings of a view's static draws: each layout's parameters over its visible list, and the impostors'.
 #[derive(Clone, Copy)]
 pub(crate) struct StaticDraws {
-  /// By `StaticLayout::get_index`.
+  /// Parameters by `StaticLayout::get_index`.
   pub layouts: [StaticDrawParameters; StaticLayout::COUNT],
   pub impostors: StaticImpostorParameters,
 }
 
 impl StaticDraws {
-  /// Declares what every layout's draws read on a pass drawing them.
+  /// Declares what every layout's draws read.
   pub(crate) fn declare<'g, 'a>(&self, builder: RasterPassBuilder<'g, 'a>) -> RasterPassBuilder<'g, 'a> {
     Self::declare_layouts(builder, &self.layouts)
   }
 
-  /// Declares what every layout's draws and the impostors read on a pass drawing them all.
+  /// Declares what every layout's draws and the impostors read.
   pub(crate) fn declare_impostored<'g, 'a>(&self, builder: RasterPassBuilder<'g, 'a>) -> RasterPassBuilder<'g, 'a> {
     self.declare(builder).parameters(&self.impostors)
   }
 
-  /// Declares what every layout's draws read on a pass drawing them.
+  /// Declares what the draws of `layouts` read.
   pub(crate) fn declare_layouts<'g, 'a>(
     builder: RasterPassBuilder<'g, 'a>,
     layouts: &[StaticDrawParameters; StaticLayout::COUNT],

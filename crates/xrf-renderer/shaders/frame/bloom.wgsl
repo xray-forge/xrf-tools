@@ -1,21 +1,22 @@
 #import "common/fullscreen"
 
-// The engine's bloom (`phase_bloom`): the frame's high part boxed into a 256-square target (`bloom_build.ps`), then
-// blurred across and down by a fifteen-tap Gaussian (`bloom_filter.ps`). Every target is eight bits a channel, as the
-// engine's are, so each stage clamps to one.
+// The engine's bloom (`phase_bloom`): the frame's high part averaged into a 256-square target (`bloom_build.ps`), then
+// blurred across and down by a 15-tap Gaussian (`bloom_filter.ps`). Every target has 8 bits per channel, as in the
+// engine, so each stage clamps to 1.
 
-// The source and its sampler, and the draw's `Bloom`: for the build, z the threshold; for a filter, x, y one texel of
-// the target along its way and z one where only the side behind is read, as the extended engine's `bloom_filter.ps`
-// reads it; then `CalcGauss_wave`'s weights, the taps one to four out, then five to seven out and the centre.
+// The source, its sampler and the draw's `Bloom`. For the build, `z` is the threshold. For a filter, `xy` is one texel
+// along its axis, and `z` is 1 to read only the side behind, as the extended engine's `bloom_filter.ps` does. The
+// weights are `CalcGauss_wave`'s: taps 1 to 4, then 5 to 7 and the centre.
 #import "generated/frame/bloom"
 
-// `BLOOM_size_X`, `BLOOM_size_Y`.
+// `BLOOM_size_X` and `BLOOM_size_Y`.
 const BLOOM_SIZE: vec2<f32> = vec2<f32>(256.0, 256.0);
 
-// `bloom_build.ps`: twice the mean of the high part under a texel of the target, and the brightness its three channels
-// sum to less the threshold. The engine reads four filtered taps, a sixth of a texel's footprint at the drawn size;
-// the high part is drawn jittered, before the resolve, so those taps caught or missed what is smaller than a texel as
-// the jitter turned and the bloom flickered. The whole footprint's mean is the same light however the jitter falls.
+// `bloom_build.ps`: returns twice the mean of the high part under a target texel, and the sum of its channels less the
+// threshold.
+//
+// The engine reads four filtered taps, about a sixth of the footprint. The high part is jittered here, so those taps
+// would hit or miss details smaller than a texel and flicker; the mean of the whole footprint does not.
 @fragment
 fn fs_bloom_build(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let size: vec2<f32> = vec2<f32>(textureDimensions(source));
@@ -36,7 +37,7 @@ fn fs_bloom_build(in: FullscreenVarying) -> @location(0) vec4<f32> {
   return vec4<f32>(average, dot(average, vec3<f32>(1.0)) - bloom.params.z);
 }
 
-// The weight of the tap `index` out from the centre, one to seven.
+// Returns the weight of tap `index`, from 1 to 7 out from the centre.
 fn tap_weight(index: u32) -> f32 {
   if (index <= 4u) {
     return bloom.weights[0][index - 1u];
@@ -45,7 +46,7 @@ fn tap_weight(index: u32) -> f32 {
   return bloom.weights[1][index - 5u];
 }
 
-// `bloom_filter.ps`: the centre and seven taps each way, each between two texels, 1.5, 3.5 ... 13.5 texels out.
+// `bloom_filter.ps`: sums the centre and seven taps each way, each between two texels: 1.5, 3.5 ... 13.5 texels out.
 @fragment
 fn fs_bloom_filter(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let at: vec2<f32> = in.clip.xy / BLOOM_SIZE;

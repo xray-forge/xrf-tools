@@ -1,12 +1,12 @@
 use xrf_renderer_contract::RenderModel;
 use xrf_renderer_core::ProxyHandle;
 
-/// What a bottom-level structure is built over.
+/// Geometry a bottom-level structure is built from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(super) enum TraceStructure {
-  /// A sector's baked sections, by the sector's index.
+  /// Baked sections of a sector, by the sector's index.
   Baked(u32),
-  /// One of a sector's instanced meshes, by the sector's index and the mesh's.
+  /// Instanced mesh of a sector, by the sector's and the mesh's index.
   Group(u32, usize),
   Model(ProxyHandle<RenderModel>),
 }

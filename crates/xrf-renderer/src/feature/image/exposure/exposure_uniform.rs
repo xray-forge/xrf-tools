@@ -1,8 +1,8 @@
 use xrf_renderer_contract::RenderExposureSettings;
 use xrf_renderer_core::ShaderStruct;
 
-/// `MiddleGray`, as `shaders/frame/exposure.wgsl` declares it: the scale is `target / (luminance * weight + floor)`,
-/// moved towards by `blend` of the way, or taken whole where the exposure starts over (`snap`).
+/// Uniform `MiddleGray` of `shaders/frame/exposure.wgsl`: the target scale is `target / (luminance * weight + floor)`,
+/// approached by `blend` or taken at once (`snap`).
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "ExposureParams")]
@@ -11,12 +11,13 @@ pub(crate) struct ExposureUniform {
   pub weight: f32,
   pub floor_luminance: f32,
   pub blend: f32,
-  /// One where the scale goes straight to where it would settle, as on a restarted view's first metered frame.
+  /// One to take the target scale at once, as on the first metered frame after a restart.
   pub snap: f32,
 }
 
 impl ExposureUniform {
-  /// `(1, 0, 1)` lerped towards `(middle gray, 1, low luminance)` by the amount, as `phase_luminance` sets it.
+  /// Creates the uniform from `(1, 0, 1)` interpolated to `(middle gray, 1, low luminance)` by the amount, as in
+  /// `phase_luminance`.
   pub(crate) fn new(settings: &RenderExposureSettings, blend: f32) -> Self {
     let amount: f32 = settings.amount;
 
@@ -29,7 +30,7 @@ impl ExposureUniform {
     }
   }
 
-  /// The step of a view starting over, straight to where the scale would settle.
+  /// Creates the uniform of a restarted view, which takes the target scale at once.
   pub(crate) fn new_whole(settings: &RenderExposureSettings) -> Self {
     Self {
       snap: 1.0,

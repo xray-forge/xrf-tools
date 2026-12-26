@@ -4,17 +4,17 @@ enable wgpu_binding_array;
 #import "grass/records"
 #import "generated/grass/card_shadow"
 
-// The grass's cards drawn into a sun cascade's map, where the cascades shadow the frame: the triangles
-// `grass/cards.wgsl` stood this frame, each corner read by its index, depth alone, cut out by the model's texture as
-// the grass draw cuts it, so light falls between the blades. A triangle the frame left unwritten has corners that are
-// not a number, which is drawn as none. It reads the cards' corners, three floats each, their triangles' records (model
-// and texture widths a metre, then each corner's coordinate) and the models at group 2.
+// Draws the grass's cards into a sun cascade's map: the triangles `grass/cards.wgsl` wrote this frame, depth only, cut
+// out by the model's texture.
+//
+// Group 2 holds the cards' corners (three floats each), their triangles' records and the models. An unwritten triangle
+// has NaN corners and draws nothing.
 
-// The texture cache's group, at 1 as every static draw binds it.
+// Texture cache at group 1, as every static draw binds it.
 @group(1) @binding(0) var textures: binding_array<texture_2d<f32>>;
 @group(1) @binding(1) var texture_sampler: sampler;
 
-// Words a triangle's corners and record take, as `grass/cards.wgsl` writes them.
+// Words of a triangle's corners and of its record, as `grass/cards.wgsl` writes them.
 const CARD_VERTEX_WORDS: u32 = 9u;
 const CARD_TRIANGLE_WORDS: u32 = 4u;
 
@@ -36,7 +36,7 @@ fn vs_card_shadow(@builtin(vertex_index) index: u32) -> CardVarying {
 
   out.uv = unpack2x16float(card_triangles[record + 1u + corner]);
   out.model = card_triangles[record] & 0xffffu;
-  // A corner that is not a number stands for no triangle, told by its bits: a compiler may take a float to be a number.
+  // NaN is tested by its bits, since a compiler may assume a float is a number.
   let is_none: bool = (card_vertices[at] & 0x7fffffffu) > 0x7f800000u;
 
   out.clip = select(camera.view_projection * vec4<f32>(position, 1.0), vec4<f32>(0.0, 0.0, -1.0, 1.0), is_none);
@@ -44,10 +44,8 @@ fn vs_card_shadow(@builtin(vertex_index) index: u32) -> CardVarying {
   return out;
 }
 
-// The finest the cut is read at past the texture's own: a cascade's texel spans many of the texture's, and read at the
-// level that would match it, the alpha blurred and raised, cut out as blobs two or three times the tuft that shrank as
-// the tuft came into a finer cascade. Read fine and cut as it stands, a texel is shadowed where a blade crosses it,
-// which the sun pass's filter softens.
+// Coarsest mip the cutout is read at. A cascade's texel spans many of the texture's, and the matching level blurs the
+// alpha into blobs two or three times the tuft.
 const CARD_SHADOW_LEVEL_MOST: f32 = 1.0;
 
 @fragment

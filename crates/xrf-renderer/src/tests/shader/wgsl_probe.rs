@@ -1,12 +1,12 @@
-//! Runs an expression of a shader module on the GPU over cases of two vectors each, which is how a test holds a
-//! module's functions to their definitions.
+//! GPU runs of a shader module's expression over cases of two vectors each, for tests that compare its functions with
+//! their definitions.
 
 use xrf_math::glam::Vec4;
 
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::create_test_context;
 
-/// Each case's two vectors in as `probe.first` and `probe.second`, `ANSWER` out.
+/// Compute entry with each case's two vectors as `probe.first` and `probe.second`, writing `ANSWER`.
 const PROBE: &str = r"
 struct ProbeCase {
   first: vec4<f32>,
@@ -23,8 +23,8 @@ fn cs_probe(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 ";
 
-/// What the GPU answers each case with under `answer`, a `vec4<f32>` expression of `module`'s functions over the case's
-/// `probe.first` and `probe.second`; `None` where no device can run it.
+/// Returns the GPU's result for each case of `answer`, a `vec4<f32>` expression of `module`'s functions over the case's
+/// `probe.first` and `probe.second`; `None` without a device to run it.
 ///
 /// # Panics
 ///

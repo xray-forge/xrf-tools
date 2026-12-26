@@ -1,4 +1,4 @@
-//! The scene's change log: what a cache drawn at an earlier count asks whether anything it holds changed since.
+//! Change log of the scene, which tells a cache drawn at an earlier count whether anything it holds changed since.
 
 use xrf_math::glam::Vec4;
 
@@ -35,7 +35,7 @@ fn never_finds_a_change_standing_nowhere() {
   assert!(!log.is_changed_since(0, |_| true));
 }
 
-// A cache drawn before the oldest change the log keeps cannot tell what changed, so anything did.
+// The log cannot tell what changed for a cache older than its oldest entry, so everything counts as changed.
 #[test]
 fn counts_everything_changed_past_what_the_log_keeps() {
   let mut log: StaticChangeLog = StaticChangeLog::default();

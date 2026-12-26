@@ -41,8 +41,7 @@ fn lighting_with(options: &RenderViewOptions) -> LightingUniform {
   )
 }
 
-// Accumulating, the noise turns with the frame and comes back to its start; gathering nothing, it holds still and
-// nothing is carried.
+// The noise turns with the frame and repeats while frames accumulate; otherwise it holds still and no history is kept.
 #[test]
 fn turns_its_noise_only_while_it_accumulates() {
   let uniform = |settings: &RenderAmbientOcclusionSettings, frame: u32| {

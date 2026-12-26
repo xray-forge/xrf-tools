@@ -15,20 +15,22 @@ use crate::frame::jitter_guard::JitterGuard;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::pass::level_passes::LevelPasses;
 
-/// The camera the resolved frame is shown through (`RenderCameraSettings`): its depth of field, then its motion blur,
-/// then its lens, each over the image before it; the film's grain is the present's. Drawn where the view is lit, shows
-/// the finished frame, and turns one of them on.
+/// Camera effects over the resolved frame (`RenderCameraSettings`): depth of field, then motion blur, then the lens.
+///
+/// They are drawn for a lit view that shows the finished frame with at least one of them on. Film grain is added by the
+/// present pass.
 #[derive(Default)]
 pub(crate) struct CameraFeature {
-  /// What the camera draws this frame with, none where it draws nothing.
+  /// Inputs of this frame's effects; `None` when nothing is drawn.
   frame: Option<CameraFrame>,
-  /// The stages' pipelines, asked for once it draws, made ahead as the renderer starts (`ImagePasses::new`).
+  /// Pipelines of the stages, requested on first use but built when the renderer starts (`ImagePasses::new`).
   pipelines: LazyPipeline<[wgpu::RenderPipeline; CameraEffectsStage::COUNT]>,
 }
 
 impl CameraFeature {
-  /// Takes this frame's camera as `options` set it, looking through `view`; the stages' pipelines asked of the cache
-  /// when it draws and the cache has changed since they were.
+  /// Selects this frame's effects from `options` as seen through `view`.
+  ///
+  /// The pipelines are requested when effects are drawn and the cache has changed.
   pub(crate) fn prepare(&mut self, passes: LevelPasses<'_>, options: &RenderViewOptions, view: &CameraView) {
     let settings: &RenderCameraSettings = &options.features.camera;
     let is_drawn: bool = options.mode.is_lit
@@ -55,9 +57,9 @@ impl CameraFeature {
     }
   }
 
-  /// Adds the camera over the image the resolve shows (`chain`), answering the image it leaves, none where it draws
-  /// nothing: the distance and motion under each pixel, read from the drawn `depth` and `handles.motion`; the depth of
-  /// field; the motion blur; and the lens.
+  /// Adds the effects over the resolved image of `chain` and returns the result, or `None` when nothing is drawn.
+  ///
+  /// Distance and motion are read from the drawn `depth` and `handles.motion`.
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration { graph, runtime, .. }: GraphDeclaration<'_, 'a>,
@@ -80,7 +82,7 @@ impl CameraFeature {
       },
     );
 
-    // A switch on that draws nothing, the depth of field through a lens of parallel rays, leaves the image as it is.
+    // Effects that are on may still draw nothing, such as depth of field with parallel rays.
     if !uniform.is_focused() && !uniform.is_motion_blurred() && !uniform.is_lensed() {
       return None;
     }
@@ -88,8 +90,8 @@ impl CameraFeature {
     let pass: &'a CameraEffectsPass = &passes.image.camera_effects;
     let camera_effects: UniformBinding<CameraEffectsUniform> = runtime.push_uniform(&uniform);
     let per = |tile: u32| (size.0.div_ceil(tile), size.1.div_ceil(tile));
-    // Adds one stage reading `source`, `beside` and `tiles` and the `inputs` beside them, answering the target of
-    // `target` texels across it writes.
+    // Adds one stage that reads `source`, `beside`, `tiles` and the `inputs`, and returns its target of `target`
+    // texels.
     let mut add = |stage: CameraEffectsStage,
                    (source, beside, tiles): (GraphTexture, GraphTexture, GraphTexture),
                    inputs: GraphTexture,
@@ -111,8 +113,8 @@ impl CameraFeature {
         motion_target: handles.motion,
       };
 
-      // The inputs stage reads the depth, the water's where it draws, and the motion over the drawn texels about each
-      // shown pixel, the nearest and the longest among them; the other stages share its layout and read neither.
+      // The inputs stage reads depth, including the water's, and motion over the drawn texels around each shown pixel,
+      // and keeps the nearest and the longest; the other stages share its layout and read neither.
       graph
         .add_raster_pass(stage.get_pass())
         .tag(JitterGuard::READS_DEPTH)
@@ -128,7 +130,7 @@ impl CameraFeature {
       written
     };
     let mut image: GraphTexture = shown;
-    // Read only by the blurs; the image stands in for them where neither draws.
+    // Only the blurs read the inputs; the image takes their place when neither is drawn.
     let inputs: GraphTexture = if uniform.is_focused() || uniform.is_motion_blurred() {
       add(CameraEffectsStage::Inputs, (shown, shown, shown), shown, size)
     } else {

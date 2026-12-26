@@ -3,8 +3,8 @@ use xrf_renderer_contract::StaticLayout;
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// What every water batch binds below its pass's own group: the view, the bindless textures, and each vertex layout's
-/// draw parameters.
+/// Bind groups below the group of the pass, for every water batch: the view, the bindless textures, and the draw
+/// parameters of each vertex layout.
 #[derive(Clone, Copy)]
 pub(crate) struct WaterGroups<'a> {
   pub view: &'a ViewBinding,

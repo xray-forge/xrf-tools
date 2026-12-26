@@ -61,8 +61,7 @@ fn lighting_uniform(options: &RenderViewOptions, lighting: &RenderLighting) -> L
   )
 }
 
-// Every pass is skipped while the engine's own reflections are asked for, unlit or in wireframe; either engine traces
-// wet or dry.
+// Every pass is skipped under the engine's own reflections, unlit or in wireframe; either trace runs wet or dry.
 #[test]
 fn skips_every_pass_where_nothing_is_traced() {
   let traced: RenderViewOptions = options_with(screen_space());
@@ -94,8 +93,8 @@ fn skips_every_pass_where_nothing_is_traced() {
   assert_eq!(ReflectionTrace::new(&wireframe), None);
 }
 
-// Combine blends the reflections in only where they are traced, reads them at the size traced and scales the share
-// by the intensity, on either engine, wet or dry, with the sky's highlights expanded as light by the settings' gain.
+// Combine blends the reflections only where they are traced, reads them at the traced size and scales them by the
+// intensity, with the sky's highlights expanded by the settings' gain.
 #[test]
 fn blends_reflections_in_only_where_traced() {
   let vanilla: RenderLighting = lighting_of(XrayEngine::Vanilla);
@@ -149,8 +148,8 @@ fn blends_reflections_in_only_where_traced() {
   assert_eq!(present(None).is_reflected, 0);
 }
 
-// A dry level traces only what reflects more than a dielectric's 4%, unless dry surfaces are asked for; a wet one
-// traces every surface showing more than 2%.
+// A dry level traces only surfaces reflecting more than a dielectric's 4%, unless dry surfaces are asked for; a wet one
+// traces those showing more than 2%.
 #[test]
 fn leaves_dry_surfaces_untraced_unless_asked() {
   let settings: RenderReflectionSettings = screen_space();
@@ -263,8 +262,8 @@ fn turns_the_noise_each_frame_however_long_the_view_runs() {
   }
 }
 
-// Taken raw under DLSS ray reconstruction, every pixel traces every frame at the frame's own size, whatever the size
-// and interval asked; the settings' steps and distance still hold.
+// Under DLSS ray reconstruction every pixel traces every frame at the frame's size, whatever the size and interval
+// settings; the steps and distance still apply.
 #[test]
 fn traces_every_pixel_every_frame_taken_raw() {
   let settings: RenderReflectionSettings = RenderReflectionSettings {
@@ -292,8 +291,8 @@ fn traces_every_pixel_every_frame_taken_raw() {
   assert_eq!(trace_of(settings).with_raw(false), trace_of(settings));
 }
 
-// A raw trace's list holds half its pixels at the least and grows at once past what its frames asked, in whole steps,
-// to a ray a pixel at most; it shrinks only once what they ask falls to half its room.
+// A raw trace's list holds at least half its pixels, grows at once in whole steps up to a ray a pixel, and shrinks only
+// once half its room would do.
 #[test]
 fn sizes_a_raw_lists_room_to_what_its_frames_ask() {
   let traced: u32 = 2869 * 1484;

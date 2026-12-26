@@ -8,14 +8,11 @@ use crate::context::gpu_context::GpuContext;
 use crate::context::gpu_libraries::GpuLibraries;
 use crate::tests::support::test_libraries::checkout_dxc;
 
-/// A GPU no machine has.
 const MISSING: RenderGpu = RenderGpu {
   vendor: 0xffff,
   device: 0xffff,
 };
 
-/// A missing GPU falls back to the automatic one, which the probe lists first, and every listed GPU starts. Skipped on
-/// machines without a hardware GPU, such as CI's.
 #[test]
 fn draws_on_the_chosen_gpu_and_falls_back_to_the_automatic_one() {
   let Some(availability) = [RenderBackend::D3d12, RenderBackend::Vulkan]

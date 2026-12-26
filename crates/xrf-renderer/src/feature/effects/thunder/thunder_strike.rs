@@ -1,7 +1,7 @@
 use xrf_material::XraySurfaceDraw;
 
-/// A frame's strike as the view draws it: the textures of its model, its top glow and its centre glow, in that order,
-/// and how each draws; the bolt model it draws, by its index among the weather's, and that model's indices.
+/// Strike as the view draws it this frame: the textures and blends of its model, top glow and centre glow, in that
+/// order, then its bolt model's index in the weather and that model's index count.
 pub(crate) struct ThunderStrike {
   pub textures: [wgpu::TextureView; 3],
   pub draws: [XraySurfaceDraw; 3],

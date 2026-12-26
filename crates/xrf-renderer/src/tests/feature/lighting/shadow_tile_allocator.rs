@@ -35,12 +35,12 @@ fn shadow_tile_allocator_rounds_up_and_joins_released_squares() {
 
   let whole: Vec<ShadowTile> = std::iter::from_fn(|| allocator.allocate(1024)).collect();
 
-  // The four 32s joined back up, so every 1024 but the one held is whole again.
+  // The four 32s joined again, so every 1024 but the one held is whole.
   assert_eq!(whole.len(), 15);
 }
 
-// Whatever the order squares are taken and given back in, the live ones never overlap or leave the atlas, its count of
-// texels used is theirs, and once all are back the atlas is one square again.
+// In any order of allocating and freeing, live squares never overlap or leave the atlas, the used texel count is
+// theirs, and freeing all leaves one square.
 #[test]
 fn shadow_tile_allocator_keeps_its_squares_apart_through_any_order_of_takes_and_returns() {
   const SIZE: u32 = 2048;

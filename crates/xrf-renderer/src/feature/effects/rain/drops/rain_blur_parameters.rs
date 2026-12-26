@@ -1,6 +1,6 @@
 use xrf_renderer_core::{GraphTexture, PassParameters};
 
-/// What the refractive drops' blur of the scene reads: the scene and the sampler it is filtered through.
+/// Bindings of the refractive drops' blur: the image and the sampler that filters it.
 #[derive(PassParameters)]
 #[parameters(group = 0)]
 pub(crate) struct RainBlurParameters<'a> {

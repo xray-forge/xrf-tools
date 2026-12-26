@@ -7,22 +7,22 @@ use xrf_error::{XrfError, XrfResult};
 use crate::shader::embedded_shaders::EmbeddedShaders;
 use crate::shader::shader_composer::ShaderComposer;
 
-/// Modules that need a device feature, each with the module a device without it composes in its place: the same
-/// functions over nothing, so a pass importing one draws on every device and does more where the feature is.
+/// Modules that need a device feature, each with the module composed in its place on a device without it. A fallback
+/// declares the same functions and does nothing.
 const FALLBACKS: &[(&str, wgpu::Features, &str)] = &[(
   "common/scene_trace",
   wgpu::Features::EXPERIMENTAL_RAY_QUERY,
   "common/scene_trace_none",
 )];
 
-/// The renderer's WGSL modules: embedded in a release build, read from the crate's `shaders/` directory in a debug
-/// one so an edited file is drawn with on the next reload, with the application's overrides composed over them.
+/// WGSL modules of the renderer, with the application's overrides on top. A release build embeds them; a debug build
+/// reads the crate's `shaders/` directory, so an edited file is used after the next reload.
 #[derive(Clone, Debug)]
 pub(crate) struct ShaderLibrary {
   modules: BTreeMap<&'static str, String>,
-  /// When each module's file last changed, for a debug build's reload.
+  /// Modification time of each module's file, for a debug build's reload.
   stamps: BTreeMap<&'static str, Option<SystemTime>>,
-  /// Sources the application draws with in place of modules of the same names.
+  /// Application sources that replace the modules of the same names.
   overrides: BTreeMap<&'static str, String>,
 }
 
@@ -46,19 +46,19 @@ impl Default for ShaderLibrary {
 }
 
 impl ShaderLibrary {
-  /// The library drawing with `overrides` (`set_overrides`).
+  /// Returns the library with `overrides` set (`set_overrides`).
   pub(crate) fn with_overrides(mut self, overrides: BTreeMap<String, String>) -> Self {
     self.set_overrides(overrides);
     self
   }
 
-  /// The names of every module.
+  /// Returns the names of every module.
   #[cfg(test)]
   pub(crate) fn list_modules(&self) -> impl Iterator<Item = &'static str> + '_ {
     self.modules.keys().copied()
   }
 
-  /// A module with its imports inlined, every feature taken as there.
+  /// Composes a module as for a device with every feature.
   ///
   /// # Errors
   ///
@@ -68,8 +68,8 @@ impl ShaderLibrary {
     self.compose_for(entry, wgpu::Features::all())
   }
 
-  /// A module with its imports inlined for a device with `features`, overrides composed in: an import needing a
-  /// feature the device lacks composed as its fallback.
+  /// Composes a module and its imports for a device with `features`, using the overrides, and fallbacks for features
+  /// the device lacks.
   ///
   /// # Errors
   ///
@@ -78,7 +78,7 @@ impl ShaderLibrary {
     ShaderComposer::compose(entry, &|name: &str| self.read(Self::resolve(name, features), true))
   }
 
-  /// `compose_for` with every override left out.
+  /// Composes a module as `compose_for` does, without the overrides.
   ///
   /// # Errors
   ///
@@ -87,7 +87,7 @@ impl ShaderLibrary {
     ShaderComposer::compose(entry, &|name: &str| self.read(Self::resolve(name, features), false))
   }
 
-  /// The overridden modules `entry` composes from for a device with `features`, itself included.
+  /// Returns the overridden modules `entry` is composed from on a device with `features`, itself included.
   pub(crate) fn list_overrides_for(&self, entry: &str, features: wgpu::Features) -> Vec<String> {
     if self.overrides.is_empty() {
       return Vec::new();
@@ -103,9 +103,10 @@ impl ShaderLibrary {
       .unwrap_or_default()
   }
 
-  /// Draws with `overrides` in place of the modules of the same names, replacing those set before; answers the modules
-  /// whose source changed. A name of no module is warned of and left out, and an override the same as its embedded
-  /// module, as the shipped sources are, is left out so the module stays the renderer's own.
+  /// Replaces the overrides with `overrides` and returns the modules whose source changed.
+  ///
+  /// An unknown name is skipped with a warning. An override with the same text as its embedded module is skipped too,
+  /// so the module stays the renderer's own.
   pub(crate) fn set_overrides(&mut self, overrides: BTreeMap<String, String>) -> Vec<&'static str> {
     let mut next: BTreeMap<&'static str, String> = BTreeMap::new();
 
@@ -138,14 +139,15 @@ impl ShaderLibrary {
     changed
   }
 
-  /// Where a debug build reads the modules' sources from: the crate's own `shaders` directory.
+  /// Returns the crate's `shaders` directory, which a debug build reads the sources from.
   pub(crate) fn get_source_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("shaders")
   }
 
-  /// The modules that compose from any of `changed`, themselves included: those whose pipelines a reload of them
-  /// stales. A changed fallback stands for the module it replaces too; a module that no longer composes is taken as
-  /// stale, so its pipelines are asked again and report why.
+  /// Returns the modules composed from any of `changed`, themselves included, whose pipelines are then stale.
+  ///
+  /// A changed fallback counts for the module it replaces. A module that no longer composes counts as stale, so
+  /// rebuilding its pipelines reports the error.
   pub(crate) fn list_dependents(&self, changed: &[&str]) -> Vec<&'static str> {
     let changed: BTreeSet<&str> = changed
       .iter()
@@ -170,7 +172,7 @@ impl ShaderLibrary {
       .collect()
   }
 
-  /// Reads again every module whose file changed since it was last read, in a debug build; answers which did.
+  /// Rereads every module whose file changed since the last read and returns those whose text did; debug builds only.
   pub(crate) fn reload(&mut self) -> Vec<&'static str> {
     if !cfg!(debug_assertions) {
       return Vec::new();
@@ -187,7 +189,7 @@ impl ShaderLibrary {
         continue;
       }
 
-      // A file an editor holds mid-save is read again next time, its stamp not yet taken.
+      // A file an editor holds mid-save keeps its old stamp and is read next time.
       let Ok(source) = xrf_fs::read_to_string(&path) else {
         continue;
       };
@@ -204,7 +206,8 @@ impl ShaderLibrary {
     changed
   }
 
-  /// The module a device with `features` composes for `name`: its fallback where it needs a feature the device lacks.
+  /// Returns the module composed for `name` on a device with `features`: itself, or its fallback when a feature is
+  /// missing.
   fn resolve(name: &str, features: wgpu::Features) -> &str {
     FALLBACKS
       .iter()
@@ -212,12 +215,12 @@ impl ShaderLibrary {
       .map_or(name, |(_, _, fallback)| fallback)
   }
 
-  /// Whether `left` and `right` are the same text, whatever their line endings.
+  /// Returns whether two texts are the same apart from line endings.
   fn is_same_text(left: &str, right: &str) -> bool {
     left.lines().eq(right.lines())
   }
 
-  /// Module `name`'s source, its override where `is_overridden` and one is set.
+  /// Returns the source of module `name`, or its override when `is_overridden` and one is set.
   fn read(&self, name: &str, is_overridden: bool) -> XrfResult<&str> {
     is_overridden
       .then(|| self.overrides.get(name))

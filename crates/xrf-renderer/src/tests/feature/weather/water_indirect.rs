@@ -16,31 +16,26 @@ use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::shader::fixtures::get_constant;
 use crate::tests::support::test_context::create_test_context;
 
-/// The frame the GPU tests draw: a row of texels a whole number of a copy's row alignment, in the scene's half floats.
+/// A row of half float texels is a whole number of a copy's row alignment.
 const FRAME: (u32, u32) = (32, 8);
 const TEXEL_BYTES: u32 = 8;
 
-/// The scene's depth the tests draw their water against, reversed: the nearer, the greater.
+/// Reversed depth of the scene: nearer is greater.
 const SCENE_DEPTH: f32 = 0.5;
 
-/// What a frame left of the water's indirect arguments and its own copy of the frame before the water.
 struct WaterFrameRead {
   args: [u32; 4],
-  /// The copy's texels' half floats, four a texel.
   copy: Vec<u16>,
 }
 
-/// Distinct half floats in `[1, 2)` for every texel's channels, which a copy cannot mistake for another texel's or the
-/// clear.
+/// Distinct half floats in `[1, 2)`, so a copied texel cannot be mistaken for another or the clear.
 fn create_scene_texels() -> Vec<u16> {
   (0..FRAME.0 * FRAME.1 * 4)
     .map(|index| 0x3c00 + (index % 0x400) as u16)
     .collect()
 }
 
-/// The refractive water's depth pipeline as `fs_water_depth_drawn` marks with it, its surface a full-screen triangle
-/// standing at the depth the vertex shader's `water_at` override gives: a test entry in place of the water's own, whose
-/// geometry the tests have no level for.
+/// A test vertex entry stands in for the water's own, whose geometry needs a level; `water_at` overrides its depth.
 fn create_depth_pipeline(device: &wgpu::Device, layout: &wgpu::BindGroupLayout, water_at: f32) -> wgpu::RenderPipeline {
   let source: String = ShaderLibrary::default().compose("static/water").unwrap()
     + r"
@@ -98,9 +93,6 @@ fn vs_test_water(@builtin(vertex_index) index: u32) -> WaterVarying {
   })
 }
 
-/// A frame of `create_scene_texels` over a scene depth of `SCENE_DEPTH`: its water's arguments reset, the water's depth
-/// drawn over that depth as `water_at` (none where not given), marking them as the refractive water's depth pass does,
-/// and the frame copied by them. What the arguments and the copy hold after.
 fn draw_frame(context: &GpuContext, water_at: Option<f32>) -> WaterFrameRead {
   let (device, queue) = (&context.device, &context.queue);
   let shaders: ShaderLibrary = ShaderLibrary::default();
@@ -246,8 +238,8 @@ fn draw_frame(context: &GpuContext, water_at: Option<f32>) -> WaterFrameRead {
   }
 }
 
-// What WGSL marks of the arguments is where Rust lays a draw's instance count, and a frame starts from the
-// full-screen triangle with no instance.
+// The word WGSL marks must be a draw's instance count, and a frame starts from the full-screen triangle without
+// instances.
 #[test]
 fn marks_the_instance_count_rust_lays_out() {
   let library: ShaderLibrary = ShaderLibrary::default();
@@ -267,9 +259,8 @@ fn marks_the_instance_count_rust_lays_out() {
   );
 }
 
-// Water drawn wholly behind the scene, as hidden water whose clusters the cull keeps draws, marks nothing: the copy
-// draws no instance and keeps its clear. Water in front of it, or with none drawn at all, marks or leaves the
-// arguments so, and where it marks, the copy is the frame's texel for texel.
+// Water wholly behind the scene marks nothing, so the copy draws no instance and keeps its clear. Water in front marks
+// it, and the copy is then the frame texel for texel.
 #[test]
 fn draws_the_water_passes_only_where_a_water_fragment_passes_the_scenes_depth() {
   let Some(context) = create_test_context("to mark the water's arguments") else {

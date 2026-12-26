@@ -1,8 +1,7 @@
 use xrf_renderer_core::{GraphPassTime, GraphReport, GraphTimer};
 
-/// What a viewport's report reads of the frames' graph: the passes' timer, its own taken from it, what the windows'
-/// own passes cost this report round, what the graph made of the latest described frame, and how many pipelines were made
-/// after the first frame.
+/// Frame graph figures for a viewport's report: the pass timer, from which its own times are taken, the window passes'
+/// cost this round, the last described graph, and the number of pipelines created after the first frame.
 pub(crate) struct ReportedGraph<'a> {
   pub timer: &'a mut GraphTimer,
   pub composition: &'a [GraphPassTime],

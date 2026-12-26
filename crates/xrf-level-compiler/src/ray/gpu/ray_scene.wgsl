@@ -1,16 +1,17 @@
 enable wgpu_ray_query;
 
-// The ray model on the GPU, and how much light a shadow ray lets through it as the CPU answers it by the ray's rules
-// (`RayRules`): the product over every face the ray crosses within its range, from its front alone or from either
-// side, each alpha face letting `1 - alpha` or `1 - alpha²` through, and where the rules say so a face of the ray's own
-// passed. The structure holds two geometries: the opaque faces, any one of which stops the light, so the hardware ends
-// the ray at the first; and the alpha faces, each dimming the light by its texture's alpha at the nearest texel to the
-// hit's texture coordinates, wrapped as the SDK wraps them. Faces passing light are left out, as they change nothing.
-// Where a ray passes a face of its own, or the rules ask for the CPU's ray test, so that grazing crossings the device's
-// watertight test takes count as the CPU counts them, the opaque face the hardware ended at is held to that; only where
-// it does not count is the ray walked again, every face tested before it is taken.
+// Ray model on the GPU, and the share of light a shadow ray lets through it by the ray's rules (`RayRules`), matching
+// the CPU.
 //
-// Every shader tracing the ray model is compiled after this file, its own bindings in group 1
+// The share is the product over every face the ray crosses within its range. An opaque face stops the light. An alpha
+// face lets `1 - alpha` or `1 - alpha²` through, its alpha read at the nearest texel and wrapped as the SDK wraps it.
+// Faces that pass light are not in the structure.
+//
+// The structure holds two geometries, opaque and alpha, and the hardware ends a ray at the first opaque face. When the
+// rules skip a face, or require the CPU's ray test because the device's watertight test also counts grazing crossings,
+// that face is checked again. Only when it does not count is the ray walked a second time, with every face tested.
+//
+// Every shader that traces the ray model is compiled after this file and binds its own data in group 1
 // (`RayGpuScene::create_pipelines`).
 
 struct AlphaFace {
@@ -20,7 +21,7 @@ struct AlphaFace {
 }
 
 struct AlphaTexture {
-  // The first of its texels' bytes among `alpha`'s.
+  // Index of the texture's first byte in `alpha`.
   offset: u32,
   width: u32,
   height: u32,
@@ -28,38 +29,38 @@ struct AlphaTexture {
 }
 
 @group(0) @binding(0) var scene: acceleration_structure;
-// The alpha geometry's faces, by their place in it.
+// Faces of the alpha geometry, by primitive index.
 @group(0) @binding(1) var<storage, read> alpha_faces: array<AlphaFace>;
 @group(0) @binding(2) var<storage, read> alpha_textures: array<AlphaTexture>;
-// Every alpha texture's texels, a byte each, four to a word from its lowest byte, top row first.
+// Texels of every alpha texture, one byte each, four to a word from the lowest byte, top row first.
 @group(0) @binding(3) var<storage, read> alpha: array<u32>;
-// The opaque geometry's corners and the alpha geometry's, three floats a corner, nine a face, as the structure holds
-// them.
+// Corners of the opaque and the alpha geometry, three floats a corner and nine a face, as in the structure.
 @group(0) @binding(4) var<storage, read> opaque_corners: array<f32>;
 @group(0) @binding(5) var<storage, read> alpha_corners: array<f32>;
 
-// A ray's rules (`RayRules::RULE_*`): a face stops a ray from either side, not its front alone; an alpha texel
-// lets `1 - alpha²` through, not `1 - alpha`; a ray passes the face its skip code names; a face the device meets counts
-// only where the CPU's ray test meets it too.
+// Rules of a ray (`RayRules::RULE_*`): a face stops it from either side instead of its front alone; an alpha texel lets
+// `1 - alpha²` through instead of `1 - alpha`; the ray passes the face its skip code names; a face counts only when the
+// CPU's ray test also meets it.
 const RULE_BOTH_SIDES: u32 = 1u;
 const RULE_SQUARED_ALPHA: u32 = 2u;
 const RULE_SKIPPING: u32 = 4u;
 const RULE_CPU_TEST: u32 = 8u;
 
-// The CPU's ray test's least determinant, `xrf_math::EPS`.
+// Least determinant of the CPU's ray test, `xrf_math::EPS`.
 const EPS: f32 = 0.00001;
 
-// A skip code's bit naming the alpha geometry, and the code of no face.
+// Bit of a skip code that marks the alpha geometry, and the skip code that matches no face.
 const ALPHA_GEOMETRY: u32 = 0x80000000u;
 const NO_SKIP: u32 = 0xffffffffu;
 
-// The texel `coordinate` rounds to along a side of `size` texels, wrapped as the SDK takes an `int`'s remainder by an
-// unsigned size (`ShadowTexture::get_texel`).
+// Returns the texel `coordinate` rounds to along a side of `size` texels. It wraps as the SDK does, taking an `int`'s
+// remainder by an unsigned size (`ShadowTexture::get_texel`).
 fn texel(coordinate: f32, size: u32) -> u32 {
   return bitcast<u32>(i32(floor(coordinate * f32(size) + 0.5))) % size;
 }
 
-// How much light an alpha face lets through at barycentrics `hit`, weighed `(1 - u - v, u, v)` as the SDK weighs them.
+// Returns the share of light an alpha face lets through at barycentrics `hit`, weighted `(1 - u - v, u, v)` as in the
+// SDK.
 fn alpha_transmittance(face: AlphaFace, hit: vec2<f32>, rules: u32) -> f32 {
   let weight: f32 = 1.0 - hit.x - hit.y;
   let coordinates: vec2<f32> = face.corners[0] * weight + face.corners[1] * hit.x + face.corners[2] * hit.y;
@@ -71,7 +72,7 @@ fn alpha_transmittance(face: AlphaFace, hit: vec2<f32>, rules: u32) -> f32 {
   return select(1.0 - opacity, 1.0 - opacity * opacity, (rules & RULE_SQUARED_ALPHA) != 0u);
 }
 
-// Corner `corner` of face `face` of the alpha geometry or the opaque one.
+// Returns corner `corner` of face `face` of the alpha or the opaque geometry.
 fn get_corner(is_alpha: bool, face: u32, corner: u32) -> vec3<f32> {
   let at: u32 = face * 9u + corner * 3u;
 
@@ -82,8 +83,9 @@ fn get_corner(is_alpha: bool, face: u32, corner: u32) -> vec3<f32> {
   return vec3<f32>(opaque_corners[at], opaque_corners[at + 1u], opaque_corners[at + 2u]);
 }
 
-// Where the CPU's two-sided ray test (`Triangle::cross`, CDB's `TestRayTri`) meets a face, its arithmetic in the same
-// order: its barycentrics in `xy`, and 1 in `z` where it meets the face within `range`, 0 where it does not.
+// Runs the CPU's two-sided ray test (`Triangle::cross`, CDB's `TestRayTri`) on a face, with its arithmetic in the same
+// order. Returns the barycentrics in `xy`, and 1 in `z` when the ray meets the face within `range` or 0 when it does
+// not.
 fn cross_face(is_alpha: bool, face: u32, origin: vec3<f32>, direction: vec3<f32>, range: f32) -> vec3<f32> {
   let first: vec3<f32> = get_corner(is_alpha, face, 0u);
   let edge1: vec3<f32> = get_corner(is_alpha, face, 1u) - first;
@@ -115,13 +117,15 @@ fn cross_face(is_alpha: bool, face: u32, origin: vec3<f32>, direction: vec3<f32>
   return vec3<f32>(u, v, select(0.0, 1.0, distance > 0.0 && distance <= range));
 }
 
-// `walk`'s answer where the opaque face the hardware ended the ray at does not stop it.
+// Result of `walk` when the opaque face that ended the ray does not stop it.
 const UNDECIDED: f32 = -1.0;
 
-// How much light passes from `origin` along `direction` within `range` by `rules`, the face of skip code `skip` passed
-// where they pass a ray's own. The hardware ends the ray at an opaque face of its choosing, which is then held to the
-// rules: `UNDECIDED` where they pass that one, as others may lie behind it. With `is_each_tested` every opaque face is
-// held to them before it is taken, which always decides and costs a return to the shader for each.
+// Returns the share of light that passes from `origin` along `direction` within `range`, by `rules`. The face of skip
+// code `skip` is passed when the rules allow it.
+//
+// The hardware ends the ray at an opaque face of its choosing, which is then checked against the rules. When it does
+// not count, the result is `UNDECIDED`, since other faces may lie behind it. With `is_each_tested` every opaque face is
+// checked before it is taken, which always decides but returns to the shader for each face.
 fn walk(
   origin: vec3<f32>,
   direction: vec3<f32>,
@@ -132,8 +136,8 @@ fn walk(
 ) -> f32 {
   let is_skipping: bool = (rules & RULE_SKIPPING) != 0u && skip != NO_SKIP;
   let is_cpu_test: bool = (rules & RULE_CPU_TEST) != 0u;
-  // The face the SDK's culled ray test keeps is the side its corners' normal, `(p1 - p0) x (p2 - p0)`, points to,
-  // which the device names its front; the first opaque face met ends the ray, its light gone whatever else it crosses.
+  // The SDK's culled ray test keeps the side the normal `(p1 - p0) x (p2 - p0)` points to, which the device calls the
+  // front.
   var flags: u32 = RAY_FLAG_TERMINATE_ON_FIRST_HIT;
 
   if ((rules & RULE_BOTH_SIDES) == 0u) {
@@ -199,8 +203,8 @@ fn walk(
   return 0.0;
 }
 
-// How much light passes from `origin` along `direction` within `range` by `rules`, the face of skip code `skip` passed
-// where they pass a ray's own.
+// Returns the share of light that passes from `origin` along `direction` within `range`, by `rules`. The face of skip
+// code `skip` is passed when the rules allow it.
 fn trace(origin: vec3<f32>, direction: vec3<f32>, range: f32, skip: u32, rules: u32) -> f32 {
   let transmittance: f32 = walk(origin, direction, range, skip, rules, false);
 

@@ -1,6 +1,5 @@
-//! What every feature's passes share: how they are built, what they bind of a view, the frame's lighting uniform, the
-//! top-down maps' shift, the window's own passes, the texels standing in for what is not drawn, and `LevelPasses`, which
-//! borrows every group's passes for a view. A feature's own passes live in its directory under `feature/`.
+//! Shared parts of every feature's passes: pipeline building, view bindings, the lighting uniform, the shift of the
+//! top-down maps, the window's passes and stand-in textures. A feature's own passes live under `feature/`.
 
 pub(crate) mod build;
 pub(crate) mod frame_lighting;

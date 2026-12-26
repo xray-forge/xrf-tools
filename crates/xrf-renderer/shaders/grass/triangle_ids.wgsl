@@ -3,10 +3,11 @@ enable primitive_index;
 #import "common/noise"
 #import "grass/grass"
 
-// The triangle each pixel of the grass shades, for the quad overdraw's debug view: a model's tufts replayed over the
-// view's depth, where a tuft's depth is the one kept, so each pixel the grass shows names its triangle, as
-// `static/triangle_ids` names the static scene's. A triangle is its model, its sorted tuft and its index within the
-// tuft, mixed into a word other than nought, the model's top bit set so no static triangle's tuple meets one.
+// Writes the triangle each grass pixel shades, for the quad overdraw debug view, as `static/triangle_ids` does for the
+// static scene. The tufts are replayed over the view's depth and only a matching depth writes.
+//
+// An id mixes the model, the sorted tuft and the triangle's index into a nonzero word. The model's top bit is set, so
+// no static triangle's tuple matches one.
 
 struct GrassTriangleVarying {
   @builtin(position) @invariant clip: vec4<f32>,

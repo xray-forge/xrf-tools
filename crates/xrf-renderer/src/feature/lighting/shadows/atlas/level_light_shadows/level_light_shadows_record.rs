@@ -16,9 +16,10 @@ use crate::pass::build::indirect_args::IndirectArgs;
 use crate::pass::level_passes::LevelPasses;
 
 impl LevelLightShadows {
-  /// Declares the faces this frame's `prepare` readied, each from its slot of the recording view's shadow culls: every
-  /// face drawn into its square in one render pass, and what the drawable `kinds` cast into the translucent tiles of
-  /// those whose light casts from them in another.
+  /// Adds the passes of the faces `prepare` readied, each from its slot of the recording view's shadow culls.
+  ///
+  /// One render pass draws every face into its square, and another draws the drawable `kinds` into the translucent
+  /// tiles.
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,
@@ -37,10 +38,10 @@ impl LevelLightShadows {
 
     let scene: &StaticSceneHandles = &statics;
     let atlas: GraphTexture = bindings.import_view(&mut *graph, "light shadow atlas", &maps.atlas);
-    // todo: cast the movable objects into the faces, which the shadow cull leaves out since a face is kept until what
-    // it casts from changes; a lamp's shadow misses them until they are its casters too.
+    // todo: cast the movable objects into the faces. The shadow cull leaves them out, since a face is kept until its
+    // casters change, so a lamp's shadow misses them.
     let args: GraphBuffer = culled.args;
-    // Each slot's draws of its range of the lists.
+    // Each face with the draws of its slot's range of the lists.
     let slots: Vec<FaceSlot> = self
       .due
       .iter()
@@ -49,7 +50,7 @@ impl LevelLightShadows {
         layouts: culled.get_layout_draws(scene, due.slot),
       })
       .collect();
-    // What stands still of the faces whose static tiles are stale, into those tiles, before any tile is restored.
+    // Still casters go into the stale static tiles before any tile is restored from them.
     let restore: Option<ShadowTileRestoreParameters> =
       maps.statics.as_ref().map(|statics| ShadowTileRestoreParameters {
         static_atlas: bindings.import_view(&mut *graph, "light shadow static atlas", statics),
@@ -106,7 +107,7 @@ impl LevelLightShadows {
       let args: &wgpu::Buffer = context.get_buffer(args);
 
       for FaceSlot { due, layouts, .. } in &slots {
-        // A swaying light's face over what stands still, as kept; any other drawn whole.
+        // A swaying light's face is drawn over its static tile, and any other is drawn whole.
         let (restored, casters): (Option<&ShadowTileRestoreParameters>, ShadowCasters) = match (due.draw, &restore) {
           (FaceDraw::Static | FaceDraw::Swaying, Some(restore)) => (Some(restore), ShadowCasters::Swaying),
           _ => (None, ShadowCasters::All),
@@ -134,8 +135,8 @@ impl LevelLightShadows {
     }
   }
 
-  /// Declares what the drawable `kinds` cast into the translucent tiles of the faces drawn this frame whose light casts
-  /// from them, each cleared first.
+  /// Adds the pass that clears the translucent tiles of this frame's faces and draws the drawable `kinds` their lights
+  /// cast.
   fn add_translucents<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,

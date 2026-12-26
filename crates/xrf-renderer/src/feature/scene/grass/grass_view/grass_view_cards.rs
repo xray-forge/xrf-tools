@@ -22,8 +22,8 @@ use crate::feature::scene::grass::level::grass_source::GrassSource;
 use crate::scene::static_scene::trace::static_trace::StaticTrace;
 
 impl GrassView {
-  /// Fits the cards to what reads them this frame, making them again where the radius or what their tufts ask wants them
-  /// to hold another number of triangles, and dropping them where they stand for nothing and the water asks for none.
+  /// Fits the cards to this frame's uses, remaking them when their capacity changes and dropping them when nothing uses
+  /// them.
   pub(super) fn fit_cards(
     &mut self,
     device: &wgpu::Device,
@@ -37,7 +37,7 @@ impl GrassView {
       cascade_reach,
       ..
     } = *frame;
-    // The cards stand while the grass casts shadows or the water traces every pixel; traced cards always carry the
+    // Cards are kept while the grass casts shadows or the water traces every pixel. Traced cards always carry the
     // reflection bit.
     let is_shadow_traced: bool = is_traced && settings.is_casting();
 
@@ -59,8 +59,8 @@ impl GrassView {
     }
   }
 
-  /// Sizes the cards' window to the cells within their reach this frame and decides whether they are laid out and their
-  /// structure built anew or refit (`GrassCardBuild`), which follows the ring's planting through frames that stand none.
+  /// Sizes the cards' window to this frame's reach and decides whether they are laid out anew or refit
+  /// (`GrassCardBuild`). It follows the ring's planting even through frames without cards.
   pub(super) fn lay_out_cards(&mut self, device: &wgpu::Device) {
     let (is_standing, is_traced): (bool, bool) = (self.is_card_standing(), self.is_card_traced);
     let cells: u32 = GrassCards::get_window_cells(self.values.card_slots.cast_unsigned());
@@ -85,8 +85,7 @@ impl GrassView {
     self.values.card_lead = if is_refit { GrassCardLayout::get_lead() } else { 0.0 };
   }
 
-  /// The cards as an instance of the view's own top level, where the view traces them this frame: for the grass's
-  /// shadows, the water's reflected rays, or both.
+  /// Returns the cards as an instance of the view's top level, or `None` where the view does not trace them this frame.
   pub(crate) fn get_trace_instance(&self) -> Option<DrawableTraceInstance<'_>> {
     self
       .cards
@@ -97,13 +96,13 @@ impl GrassView {
         blas,
         custom_index: GrassCards::INSTANCE,
         mask: self.card_mask,
-        // The cards stand in the renderer's space already.
+        // The cards are already in the renderer's space.
         transform: StaticTrace::IDENTITY,
       })
   }
 
-  /// Metres from the camera the grass casts the sun's shadow to through its cascades this frame, none where it does
-  /// not: as far as its cards stand, and no further than the cascades they are asked in.
+  /// Returns the distance in metres to which the grass casts sun shadows through the cascades this frame, limited by
+  /// both the cards' and the cascades' reach, or `None` where it casts none.
   pub(crate) fn get_cascade_reach(&self) -> Option<f32> {
     self
       .card_cascade_reach
@@ -111,23 +110,22 @@ impl GrassView {
       .map(|reach| self.values.card_reach.min(reach))
   }
 
-  /// What the grass casts into the sun's cascades every frame: its cards, out to their reach; none where it casts none
-  /// there.
+  /// Returns the cards as casters for the sun's cascades every frame, or `None` where they cast none there.
   pub(crate) fn get_sun_casters(&self) -> Option<DynamicCasters> {
     self
       .get_cascade_reach()
       .map(|reach| GrassShadowCasters::get_sun_casters(reach, self.trace.shadow_strength))
   }
 
-  /// What the grass casts into the local lights' faces: its cards, where they stand for the sun's cascades; none where
-  /// they stand for none.
+  /// Returns the cards as casters for the local lights' faces, or `None` where they are not built for the sun's
+  /// cascades.
   pub(crate) fn get_light_casters(&self) -> Option<LightCasters> {
     self
       .get_cascade_reach()
       .map(|reach| GrassShadowCasters::get_light_casters(reach, self.trace.shadow_strength))
   }
 
-  /// The cards of `level` as the cascades draw them, stood this frame (`cards`), where they do.
+  /// Returns the draw of this frame's `cards` of `level` into the cascades, where they cast there.
   pub(crate) fn get_shadow_casters<'a>(
     &'a self,
     GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,
@@ -151,8 +149,8 @@ impl GrassView {
     })
   }
 
-  /// Stands the cards of `level` about the eye, sizes the cascades' draw of them, and builds their structure where the
-  /// view traces them; none where the grass casts no shadow.
+  /// Builds the cards of `level` around the eye, with the cascades' draw of them and, where the view traces them, their
+  /// structure. Returns `None` when nothing uses the cards this frame.
   pub(crate) fn add_cards<'a>(
     &'a self,
     GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,
@@ -163,7 +161,7 @@ impl GrassView {
       return None;
     };
 
-    // Cards kept for when the water shows stand for nothing this frame.
+    // Cards kept only for when the water shows are not built this frame.
     if !self.is_drawn || !self.is_card_standing() {
       return None;
     }
@@ -194,7 +192,8 @@ impl GrassView {
           context,
           &planting.ring,
           &parameters,
-          // Only the structure built over them reads the unused triangles, marked as none; the cascades draw the count.
+          // Only the structure reads the unused triangles, which must be cleared for it; the cascades draw by the
+          // count.
           GrassCardDispatch {
             is_laid_out: self.card_build.is_rebuilt(),
             cells: GrassCards::get_window_cells(self.values.card_slots.cast_unsigned()),
@@ -220,8 +219,8 @@ impl GrassView {
     Some(handles)
   }
 
-  /// Copies out how many triangles the tufts asked for, past the room too, once the cards' pass counted them: the cards'
-  /// room is sized to it a frame or more late.
+  /// Reads back how many triangles the tufts asked for, past the capacity too, which sizes the cards a frame or more
+  /// later.
   fn add_card_demand<'a>(&'a self, graph: &mut FrameGraph<'a>, draw: GraphBuffer) {
     graph
       .add_encoder_pass("grass card demand")
@@ -236,8 +235,7 @@ impl GrassView {
       });
   }
 
-  /// Builds the structure of the cards stood this frame over the `triangles` they hold, anew or refit in place as
-  /// `update_mode` asks.
+  /// Builds or refits, by `update_mode`, the structure over the cards' `triangles`.
   fn add_cards_build<'a>(
     graph: &mut FrameGraph<'a>,
     blas: &'a wgpu::Blas,
@@ -273,7 +271,7 @@ impl GrassView {
       });
   }
 
-  /// Whether the cards stand for anything this frame: traced, drawn into the sun's cascades, or both.
+  /// Returns whether anything uses the cards this frame: the trace, the sun's cascades, or both.
   fn is_card_standing(&self) -> bool {
     self.is_card_traced || self.card_cascade_reach.is_some()
   }

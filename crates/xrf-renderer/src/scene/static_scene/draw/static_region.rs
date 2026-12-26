@@ -1,6 +1,6 @@
 use xrf_renderer_core::ShaderStruct;
 
-/// A batch's run of the visible list: where it starts and how many entries it may hold.
+/// Region of a draw list in the visible list: its first entry and its capacity.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "Region")]

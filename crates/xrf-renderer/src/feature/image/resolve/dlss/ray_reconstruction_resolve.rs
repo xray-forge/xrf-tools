@@ -4,14 +4,14 @@ use xrf_math::glam::Mat4;
 use crate::feature::image::resolve::dlss::ngx_evaluation::NgxEvaluation;
 use crate::frame::targets::frame_texture::FrameTexture;
 
-/// A view's DLSS ray reconstructor and what it writes.
+/// DLSS ray reconstruction of a view with its output.
 pub(crate) struct RayReconstructionResolve {
   pub reconstructor: DlssRayReconstructor,
-  /// The frame it writes, at the output's size.
+  /// Output frame at the resolved size.
   pub output: FrameTexture,
-  /// Whether the next frame forgets the ones before.
+  /// Whether the next frame discards the history.
   pub is_reset: bool,
-  /// This frame's unjittered view and projection, which its hit distances are placed through.
+  /// This frame's unjittered view and projection, by which hit distances are placed.
   pub view: Mat4,
   pub projection: Mat4,
   pub evaluation: NgxEvaluation,

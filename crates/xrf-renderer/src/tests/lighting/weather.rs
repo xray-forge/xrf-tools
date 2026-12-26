@@ -24,18 +24,16 @@ fn draws_the_engine_s_streaks_and_the_refractive_drops_each_by_its_look() {
   let streaks: RainUniform = rain(RenderRainDropsMode::Streaks, 1.0);
   let drops: RainUniform = rain(RenderRainDropsMode::RefractiveDrops, 1.0);
 
-  // A hundredth of them at the lightest rain; all 2,500 streaks at the heaviest, all 6,000 drops.
+  // A hundredth of the 2,500 streaks and of the 6,000 drops in the lightest rain.
   assert_eq!(rain(RenderRainDropsMode::Streaks, 0.0).count, 25);
   assert_eq!(streaks.count, RainUniform::STREAKS);
   assert_eq!(rain(RenderRainDropsMode::RefractiveDrops, 0.0).count, 60);
   assert_eq!(drops.count, 6000);
-  // A streak is five metres long, falling 40 to 80 metres a second; a drop 0.55 metres long and a fifth of a metre
-  // wide, falling 24 to 48.
+  // Length and width in metres, then the least and the most speed in metres a second.
   assert_eq!(streaks.is_refractive, 0);
   assert_eq!(streaks.streak, Vec4::new(5.0, 0.3, 40.0, 80.0));
   assert_eq!(drops.is_refractive, 1);
   assert!(drops.streak.distance(Vec4::new(0.55, 0.1, 24.0, 48.0)) < 1e-4);
-  // Both fall the one way.
   assert_eq!(streaks.axis, drops.axis);
   assert_eq!(streaks.fall, drops.fall);
   assert_eq!(streaks.aim, drops.aim);
@@ -54,19 +52,18 @@ fn falls_the_rain_as_the_extended_engine_leans_scatters_and_slows_it() {
   };
   let still: RainUniform = rain(0.0, 0.0);
 
-  // From twenty metres up over a square fifteen metres a side, five metres ahead of the camera.
+  // From 20 m up over a square with a 15 m side, 5 m ahead of the camera.
   assert_eq!(still.fall.truncate(), Vec3::new(20.0, 30.0, 15.0));
   assert_eq!(still.aim.truncate().truncate(), AIM);
-  // Still air falls straight down at half the pace, each drop scattered by up to fifteen degrees and a half more; a
-  // wind past two thirds of the extended engine's strongest falls at all of the pace, and its strongest leans them
-  // thirty five degrees, scattered by half of fifteen.
+  // Still air falls at half the pace, each drop scattered by 15° and a half more. The full pace starts at two thirds of
+  // the strongest wind, which leans the drops by 35° and scatters them by half of 15°.
   assert!(still.axis.truncate().distance(Vec3::NEG_Y) < 1e-6);
   assert!((still.axis.w - 22.5f32.to_radians()).abs() < 1e-6);
   assert_eq!(still.pace, 0.5);
   assert_eq!(rain(0.7, 0.0).pace, 1.0);
   assert!((rain(1.0, 0.0).axis.y + 35f32.to_radians().cos()).abs() < 1e-5);
   assert!((rain(1.0, 0.0).axis.w - 7.5f32.to_radians()).abs() < 1e-6);
-  // The rain's own gust leans still air, and takes a wind's lean off.
+  // The rain's own gust leans still air and can cancel the lean of the wind.
   assert!((rain(0.0, 0.5).axis.y + 17.5f32.to_radians().cos()).abs() < 1e-5);
   assert!(rain(0.5, -0.5).axis.truncate().distance(Vec3::NEG_Y) < 1e-6);
 }
@@ -89,10 +86,8 @@ fn leans_the_rain_against_the_negated_wind_direction() {
 fn aims_the_drops_ahead_and_follows_a_turn_over_about_a_second() {
   let ahead: Vec2 = RainFall::ease_aim(None, Vec3::NEG_Z, 0.0);
 
-  // Five metres along the camera's way at once, its height dropped.
   assert!(ahead.distance(AIM) < 1e-6);
   assert!(RainFall::ease_aim(None, Vec3::NEG_Y, 0.0).length() < 1e-6);
-  // Turned round, a frame moves it a little, a second most of the way.
   assert!(RainFall::ease_aim(Some(ahead), Vec3::Z, 1.0 / 60.0).distance(ahead) < 0.2);
   assert!(RainFall::ease_aim(Some(ahead), Vec3::Z, 1.0).y > 1.0);
 }
@@ -111,9 +106,8 @@ fn rings_the_refractive_drops_tile_on_the_water_and_nothing_for_the_engine_strea
     ..falling(drops)
   };
 
-  // The square the drops' columns repeat over, which the rings wrap over.
   assert_eq!(on_water(RenderRainDropsMode::RefractiveDrops).get_rings(), 15.0);
-  // None without the level water's map to land on, nor for the engine's streaks.
+  // Neither without the level's water map nor for the engine's streaks.
   assert_eq!(falling(RenderRainDropsMode::RefractiveDrops).get_rings(), 0.0);
   assert_eq!(on_water(RenderRainDropsMode::Streaks).get_rings(), 0.0);
 }
@@ -125,14 +119,12 @@ fn falls_the_refractive_drops_over_a_wider_square_thinning_out_past_the_engines(
     ..Falling::default()
   });
 
-  // The extended engine's square falls them all; a narrower one fewer by its area, every drop near; a wider one thins
-  // out past the engine's in rings of far cells, ten times as wide falling under seven times the drops; held within
-  // five and 150 metres.
+  // A narrower square has fewer drops by its area. A wider one adds rings of far cells, so ten times the width takes
+  // under seven times the drops. The side is held within 5 and 150 m.
   assert_eq!(rain.squared(15.0).count, 6000);
   assert_eq!(rain.squared(7.5).count, 1500);
   assert_eq!(rain.squared(7.5).near, 7.5);
-  // The centre's cell as full as the near square, then five rings of far cells, 1,500 drops a cell in the first, 60
-  // in the fifth.
+  // The near cell, then five rings of far cells, from 1,500 drops a cell in the first to 60 in the fifth.
   assert_eq!(
     rain.squared(150.0).count,
     6000 + 6000 + 12_000 + 6000 + 4008 + 3008 + 2400
@@ -141,22 +133,18 @@ fn falls_the_refractive_drops_over_a_wider_square_thinning_out_past_the_engines(
   assert_eq!(rain.squared(150.0).near, 15.0);
   assert_eq!(rain.squared(500.0).fall.z, 150.0);
   assert_eq!(falling_rain(Falling::default()).squared(30.0).count, 2500);
-  // The rings' tile two centimetres a texel, in whole reduction blocks, never under the coarsest level's block.
+  // Two centimetres a texel, in whole reduction blocks, and at least one block of the coarsest level.
   assert_eq!(RainRings::get_size(15.0), 752);
   assert_eq!(RainRings::get_size(5.0), 512);
 }
 
-/// Where the camera's way aims the extended engine's drops in these tests, in renderer `x` and `z`.
 const AIM: Vec2 = Vec2::new(0.0, -5.0);
 
-/// A rain to fall: the heaviest in still air, drawn as the engine's streaks, unless said otherwise.
 struct Falling {
   drops: RenderRainDropsMode,
   density: f32,
-  /// The share of its strongest the wind blows at, and its direction.
   strength: f32,
   direction: f32,
-  /// The gust of the extended engine's rain.
   gust: f32,
 }
 
@@ -204,7 +192,6 @@ fn sways_the_trees_by_the_wind_turning_and_stills_them_without_one() {
 
   assert!(wind.wind.truncate().distance(Vec3::new(0.0, 0.0, -0.01)) < 1e-7);
   assert!(wind.is_swaying());
-  // A quarter of its turn later it leans across.
   assert!(
     WindUniform::new(Some(&trees), at(2.5))
       .wind
@@ -225,18 +212,15 @@ fn redraws_a_shadow_for_the_sway_where_the_lean_shows_once_an_interval() {
     places: &[],
   };
 
-  // Twenty metres of reach at a hundredth's amplitude lean a fifth of a metre: shown at a decimetre's texels, not a
-  // metre's.
+  // A reach of 20 m at an amplitude of 0.01 leans 0.2 m, visible with texels of 0.1 m and not of 1 m.
   assert!(sway(0.01, 1.0).is_redrawn(20.0, 0.1, at(0.0)));
   assert!(!sway(0.01, 1.0).is_redrawn(20.0, 1.0, at(0.0)));
-  // Still trees never draw a map again.
   assert!(!sway(0.0, 1.0).is_redrawn(20.0, 0.01, at(0.0)));
-  // Within an interval it waits; a hair short of one, it draws.
   assert!(!sway(0.01, 1.0 + ShadowSway::INTERVAL * 0.5).is_redrawn(20.0, 0.1, at(1.0)));
   assert!(sway(0.01, 1.0 + ShadowSway::INTERVAL * 0.95).is_redrawn(20.0, 0.1, at(1.0)));
 }
 
-// A sequence from an earlier time leaves maps drawn ahead of the clock; a saturated wait of zero would hold them.
+// A saturated wait of zero would keep maps drawn ahead of the clock.
 #[test]
 fn redraws_a_shadow_drawn_after_the_clock_moved_back() {
   let sway = ShadowSway {

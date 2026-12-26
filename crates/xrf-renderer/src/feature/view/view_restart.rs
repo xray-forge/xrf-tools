@@ -1,14 +1,14 @@
-/// Why a view starts again what its units carry from frame to frame.
+/// Reason a view resets the state its units carry between frames.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum ViewRestart {
-  /// Its motion starts over (`SceneView::restart_motion`): every clock, easing, noise turn and history from nothing,
-  /// as at its first frame, so two sequences from one time draw alike.
+  /// Motion restart (`SceneView::restart_motion`): every clock, easing, noise turn and history starts from nothing, as
+  /// on the first frame, so two sequences from one time draw alike.
   Motion,
-  /// Its camera cut away, as declared or guessed (`ResolveFeature::next_motion`): no history is read, and the
-  /// exposure takes its next measure whole; clocks and the other easings run on.
+  /// Camera cut, declared or guessed (`ResolveFeature::next_motion`): no history is read and the exposure takes its
+  /// next measure whole, while clocks and the other easings run on.
   Cut,
-  /// Its lighting cut to another over a camera that did not (`RenderViewFrame::lighting_cuts`): nothing lit by the
-  /// lighting before is read, and the exposure takes its next measure whole; what holds the level's shape alone, its
-  /// clocks and the other easings run on.
+  /// Lighting cut under a continuous camera (`RenderViewFrame::lighting_cuts`): nothing lit by the old lighting is read
+  /// and the exposure takes its next measure whole. History of the level's shape alone, clocks and the other easings
+  /// run on.
   Light,
 }

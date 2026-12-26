@@ -5,7 +5,6 @@ use xrf_renderer_contract::{RenderEventSink, RenderLoadReport, RenderSettleRepor
 use crate::view::view_settle::ViewSettle;
 use crate::viewport::viewport_page::ViewportPage;
 
-/// A page's events, kept for reading.
 struct KeptEvents(Arc<Mutex<Vec<RenderViewportEvent>>>);
 
 impl RenderEventSink for KeptEvents {
@@ -16,7 +15,6 @@ impl RenderEventSink for KeptEvents {
   }
 }
 
-/// A view whose frame drew after the host's cut `declared`, whole or not, of a ready scene, then landed.
 fn settle(declared: u64, is_whole: bool) -> ViewSettle {
   let mut settle: ViewSettle = ViewSettle::default();
 
@@ -27,8 +25,8 @@ fn settle(declared: u64, is_whole: bool) -> ViewSettle {
   settle
 }
 
-// A frame drew its host's latest cut only where its caches drew whole; one that refused a claim lands nothing, and the
-// next whole one lands the latest cut it drew after, by the host's number.
+// A frame settles its host's latest cut only where its caches drew whole; after a refused claim, the next whole frame
+// settles the latest cut it drew, by the host's number.
 #[test]
 fn lands_the_numbered_cut_a_whole_frame_drew_after() {
   let mut settle: ViewSettle = ViewSettle::default();
@@ -45,8 +43,8 @@ fn lands_the_numbered_cut_a_whole_frame_drew_after() {
   assert_eq!(settle.get_drawn(), 3);
 }
 
-// A frame prepared while a part of its scene was on its way lands nothing, whole or not, so a cover lifted on its cut
-// never shows the place unfinished.
+// A frame prepared while part of its scene was loading settles nothing, so a cover lifted on its cut never shows an
+// unfinished place.
 #[test]
 fn lands_nothing_of_a_frame_prepared_before_its_scene_stood_ready() {
   let mut settle: ViewSettle = ViewSettle::default();
@@ -58,7 +56,7 @@ fn lands_nothing_of_a_frame_prepared_before_its_scene_stood_ready() {
   assert_eq!(settle.get_drawn(), 0);
 }
 
-// A whole frame whose histories still owe frames lands nothing; the frame they warm up in lands the cut.
+// A whole frame whose histories still owe frames settles nothing; the frame that completes them does.
 #[test]
 fn lands_nothing_until_its_histories_warm_up() {
   let mut settle: ViewSettle = ViewSettle::default();
@@ -74,9 +72,8 @@ fn lands_nothing_until_its_histories_warm_up() {
   assert_eq!(settle.get_drawn(), 1);
 }
 
-// The page tells a cut settled once its view drew it whole of a scene ready as the frame was prepared, while the scene
-// is still ready, keeps what settled while the scene is not ready, tells nothing unchanged, and starts a scene newly
-// shown with none settled.
+// The page reports a cut settled only for a scene ready both when the frame was prepared and now. It keeps what settled
+// while the scene is not ready, repeats nothing unchanged, and starts a new scene with none settled.
 #[test]
 fn tells_a_cut_settled_while_its_scene_is_ready() {
   let events: Arc<Mutex<Vec<RenderViewportEvent>>> = Arc::new(Mutex::new(Vec::new()));
@@ -108,8 +105,8 @@ fn tells_a_cut_settled_while_its_scene_is_ready() {
   );
 }
 
-// The page tells whether its view is drawn beside what settled, so a host waits on readiness alone while nothing is
-// drawn, and on a drawn cut again once it is.
+// The page reports whether its view is drawn, so a host waits on readiness alone while nothing is drawn, and on a drawn
+// cut again after.
 #[test]
 fn tells_while_its_view_is_hidden() {
   let events: Arc<Mutex<Vec<RenderViewportEvent>>> = Arc::new(Mutex::new(Vec::new()));

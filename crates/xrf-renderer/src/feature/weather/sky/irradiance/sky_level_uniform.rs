@@ -5,25 +5,26 @@ use xrf_renderer_core::ShaderStruct;
 use crate::pass::frame_lighting::lighting_frame::LightingFrame;
 use crate::pass::frame_lighting::picture_law::PictureLaw;
 
-/// What brings the projected sky to the light's level (`common/sky_level.wgsl`), beside the frame's own lighting.
+/// Levels that scale the projected sky to the light (`common/sky_level.wgsl`), besides the frame's lighting.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "SkyLevel")]
 pub(crate) struct SkyLevelUniform {
-  /// The ambient as the weather authors it, a display value, which the anchored levels stand the sky and the sun over;
-  /// then the look's hemisphere scale.
+  /// The weather's ambient as authored, a display value on which the anchored levels base the sky and the sun, then the
+  /// hemisphere scale of the look.
   pub ambient: Vec4,
-  /// The exposure the physical levels show the game's pictures at (`PictureLaw`).
+  /// Exposure at which the physical levels show the game's pictures (`PictureLaw`).
   pub picture_law: Vec4,
-  /// The share of the fog's colour the sky along the view gives at the anchored levels (`RenderFogColour`).
+  /// Share of the fog's colour taken from the sky along the view at the anchored levels (`RenderFogColour`).
   pub fog_share: f32,
-  /// The world's sky on a level surface, lux, which the physical levels bring the projected sky to; nought elsewhere.
+  /// Illuminance of the real sky on a level surface, in lux, which the physical levels scale the projected sky to; zero
+  /// at other levels.
   pub sky_illuminance: f32,
   pub padding: Vec2,
 }
 
 impl SkyLevelUniform {
-  /// The levels for a view's `options`, the weather's `lighting` and its `frame`.
+  /// Creates the levels from a view's `options`, the weather's `lighting` and its `frame`.
   pub(crate) fn new(options: &RenderViewOptions, lighting: &RenderLighting, frame: &LightingFrame) -> Self {
     let scales: &RenderLightScales = &options.features.light_scales;
 

@@ -15,9 +15,8 @@ use crate::pass::build::pipeline_source::PipelineSource;
 #[cfg(test)]
 use crate::shader::generated_modules::GeneratedModules;
 
-/// The passes drawing the scene into the G-buffer: the static scene's cull, its depth pyramid and its draws, the grass,
-/// its colours and its slots' light view, the quad overdraw's and the AI map's views, and the calibration props; and the
-/// pass the helpers over it are picked by.
+/// Passes that draw the scene into the G-buffer: the static scene, its depth pyramid, the grass and the calibration
+/// props, with their debug views and the pick of the helpers drawn over it.
 pub(crate) struct ScenePasses {
   pub cull: StaticCullPass,
   pub gbuffer: StaticGBufferPass,
@@ -32,7 +31,7 @@ pub(crate) struct ScenePasses {
 }
 
 impl ScenePasses {
-  /// Builds every pass at once, each on a thread of its own.
+  /// Builds every pass at once, each on its own thread.
   ///
   /// # Errors
   ///
@@ -69,7 +68,7 @@ impl ScenePasses {
     })
   }
 
-  /// Rebuilds the pipelines a shader reload made stale, each pass keeping its last good ones where a rebuild fails.
+  /// Rebuilds the pipelines a shader reload made stale; a pass keeps its old ones when its rebuild fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     self.cull.refresh(source);
     self.gbuffer.refresh(source);
@@ -83,12 +82,12 @@ impl ScenePasses {
     self.helper_pick.refresh(source);
   }
 
-  /// Declares the generated WGSL its passes draw with: the structs their uniforms and storage share and each module's
+  /// Declares the generated WGSL of its passes: the structs their uniforms and storage share, and each module's
   /// bindings.
   ///
   /// # Errors
   ///
-  /// Returns an error when passes sharing a module declare one of its bindings otherwise.
+  /// Returns an error when passes that share a module declare one of its bindings differently.
   #[cfg(test)]
   pub(crate) fn declare_shaders(modules: &mut GeneratedModules) -> XrfResult<()> {
     use crate::feature::scene::ai_map::ai_map_parameters::AiMapParameters;

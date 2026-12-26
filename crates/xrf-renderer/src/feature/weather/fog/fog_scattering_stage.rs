@@ -1,16 +1,16 @@
-/// The height fog's scattering's stages, in the order they draw.
+/// Stages of the height fog scattering, in drawing order.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum FogScatteringStage {
-  /// The scene blurred to a quarter of the frame.
+  /// Blurs the scene to a quarter of the frame size.
   Quarter,
-  /// That blurred to half of it.
+  /// Blurs the quarter to half of the frame size.
   Half,
-  /// The scene scattered by the blurs.
+  /// Scatters the scene by the blurs.
   Scattering,
 }
 
 impl FogScatteringStage {
-  /// What its pass is named by.
+  /// Returns the pass name of the stage.
   pub(crate) const fn get_label(self) -> &'static str {
     match self {
       Self::Quarter => "fog scatter quarter",

@@ -1,7 +1,7 @@
 use crate::feature::scene::statics::draw::static_draws::StaticDraws;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// What the G-buffer's static draws bind besides their arguments: the view, the static scene's draws, and the texture
+/// Bindings of the G-buffer's static draws beside their arguments: the view, the static scene's draws, and the texture
 /// cache's group.
 #[derive(Clone, Copy)]
 pub(crate) struct StaticDrawBindings<'a> {

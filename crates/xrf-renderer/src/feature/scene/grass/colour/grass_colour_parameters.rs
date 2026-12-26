@@ -3,8 +3,8 @@ use xrf_renderer_core::{PassParameters, StorageArray, StorageArrayMut};
 
 use crate::feature::scene::grass::level::grass_model_record::GrassModelRecord;
 
-/// What the grass's colour pass reads and writes: the level's detail models, and each one's colour where its tufts
-/// stand and the share of its texture they cover.
+/// Bindings of the grass's colour pass: the detail models, and each one's average colour with the share of its texture
+/// that is solid.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 0)]
 pub(crate) struct GrassColourParameters {

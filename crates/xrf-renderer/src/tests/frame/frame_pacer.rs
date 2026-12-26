@@ -13,11 +13,11 @@ fn keeps_frames_due_in_step_and_presents_a_late_one_at_once() {
   pacer.begin(start, INTERVAL);
   assert_eq!(pacer.get_due(), Some(start));
 
-  // Started a little early, as the lead asks: still due a step after the last.
+  // Started early by the lead, and still due one step after the last.
   pacer.begin(start + Duration::from_millis(6), INTERVAL);
   assert_eq!(pacer.get_due(), Some(start + Duration::from_millis(8)));
 
-  // Started past its due: due at once, the steps after kept from there.
+  // Started past its due time: due at once, with later steps counted from there.
   pacer.begin(start + Duration::from_millis(20), INTERVAL);
   assert_eq!(pacer.get_due(), Some(start + Duration::from_millis(20)));
 }
@@ -54,9 +54,9 @@ fn starts_a_low_latency_frame_exactly_its_lead_ahead_and_presents_it_on_its_step
   let lead: Duration = pacer.get_lead();
   let next_due: Instant = start + Duration::from_millis(8);
 
-  // Its margin is the short one, the start being waited out exactly.
+  // Its margin is the short one, since the start is waited out exactly.
   assert!(lead >= FramePacer::LOW_LATENCY_MARGIN && lead < FramePacer::MARGIN + Duration::from_millis(100));
-  // Woken early enough to spin out the rest, then started exactly its lead ahead of its due.
+  // Woken early enough to spin out the rest, then started exactly its lead before its due time.
   assert_eq!(
     pacer.get_start(INTERVAL),
     Some(next_due - lead - FramePacer::SPUN - FramePacer::MARGIN)
@@ -64,8 +64,8 @@ fn starts_a_low_latency_frame_exactly_its_lead_ahead_and_presents_it_on_its_step
 
   pacer.wait_for_start(INTERVAL);
 
-  // Woken no earlier than its start. Begun at that start rather than at the wake, which a loaded machine delays past
-  // the short low-latency lead and so past its due, where the frame rightly presents at once.
+  // Begun at its start time, not at the wake, which a loaded machine can delay past the short low-latency lead, where
+  // the frame would present at once.
   let started: Instant = next_due - lead;
 
   assert!(Instant::now() >= started);

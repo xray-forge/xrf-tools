@@ -1,5 +1,5 @@
-//! A view's movable objects in the sun cascades: each cascade's cut is culled only when what its cull reads changed,
-//! its kept lists drawn otherwise.
+//! Movable objects of a view in the sun cascades: a cascade's cut is culled only when its inputs changed, else its kept
+//! lists are drawn.
 
 use xrf_math::glam;
 use xrf_math::glam::Vec3;
@@ -15,7 +15,6 @@ use crate::scene::static_scene::static_scene::StaticScene;
 use crate::tests::scene::static_scene::static_scene_transforms::{Scene, at, stand};
 use crate::tests::support::test_context::create_test_context;
 
-/// A view from 30 m south of the movable object's place, looking north at it (`is_toward`) or away.
 fn view(is_toward: bool) -> CameraView {
   let eye: Vec3 = Vec3::new(20.0, 0.0, 30.0);
   let look: Vec3 = if is_toward { Vec3::NEG_Z } else { Vec3::Z };
@@ -30,15 +29,12 @@ fn view(is_toward: bool) -> CameraView {
   )
 }
 
-/// Cascade 2 alone drawn this frame, through `view`.
 fn third(view: CameraView) -> [Option<CameraView>; RENDER_MAX_SHADOW_CASCADES] {
   [None, None, Some(view), None]
 }
 
-/// No cascade drawn this frame, each showing what an earlier one drew.
 const UNDRAWN: [Option<CameraView>; RENDER_MAX_SHADOW_CASCADES] = [None; RENDER_MAX_SHADOW_CASCADES];
 
-/// The view cull uniform over `scene`, its detail measured from `origin`.
 fn params(scene: &StaticScene, origin: Vec3) -> StaticCullUniform {
   StaticCullUniform {
     row_count: scene.geometry.get_row_count(),
@@ -48,7 +44,6 @@ fn params(scene: &StaticScene, origin: Vec3) -> StaticCullUniform {
   }
 }
 
-/// A view's movable objects over a scene standing one, with the view's shadow culls, framed one frame at a time.
 struct Frames {
   context: GpuContext,
   scene: Scene,
@@ -74,8 +69,6 @@ impl Frames {
     }
   }
 
-  /// Prepares and commits a frame drawing the cascades `drawn` with `settings` and `params`, the movable slots the
-  /// culls' only views, as a frame commits them; answers which cuts it culls.
   fn commit(
     &mut self,
     settings: &RenderShadowSettings,
@@ -98,7 +91,6 @@ impl Frames {
     std::array::from_fn(|cascade| self.movable.is_culled(cascade))
   }
 
-  /// Commits a frame drawing cascade 2 through `view`, with default settings and the eye at the view's.
   fn commit_third(&mut self, view: CameraView) -> [bool; RENDER_MAX_SHADOW_CASCADES] {
     let params: StaticCullUniform = params(&self.scene.scene, view.position);
 
@@ -198,8 +190,8 @@ fn culls_again_once_the_fit_the_detail_or_the_scene_changed() {
   );
 }
 
-// The scene's visible list may grow, and be as it was again, over frames no cascade is drawn in: the lists were laid
-// out anew twice since, with nothing in them.
+// The visible list grew and shrank back while no cascade was drawn, so the lists were laid out twice since and are
+// empty.
 #[test]
 fn culls_again_once_its_lists_were_laid_out_anew_while_the_cascade_was_not_drawn() {
   let Some(context) = create_test_context("to cull movable objects") else {
@@ -238,7 +230,7 @@ fn culls_again_after_an_abandoned_frame_or_a_cut_let_go() {
   );
   assert!(!frames.commit_third(view(true))[2]);
 
-  // Two cascades asked for: cascade 2's cut lets its lists go, and culls into new ones once asked for again.
+  // Two cascades requested: cascade 2's cut releases its lists and culls into new ones when requested again.
   let two: RenderShadowSettings = RenderShadowSettings {
     cascades: vec![20.0, 40.0],
     ..RenderShadowSettings::default()

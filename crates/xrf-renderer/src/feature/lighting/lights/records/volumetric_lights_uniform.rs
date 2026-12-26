@@ -2,23 +2,24 @@ use xrf_renderer_core::ShaderStruct;
 
 use crate::scene::level::level_time::LevelTime;
 
-/// The light shafts' shared noise (`fx\fx_noise`) slot and the scroll of its two reads, each wrapped to one repeat.
+/// Noise shared by the light shafts (`fx\fx_noise`): its slot and the scroll of its two reads, each wrapped to one
+/// repeat.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "VolumetricLights")]
 pub(crate) struct VolumetricLightsUniform {
   pub noise: u32,
-  /// First read's scroll across, second read's scroll down.
+  /// Scroll of the first read across, then of the second read down.
   pub scroll: f32,
   pub scroll_down: f32,
 }
 
 impl VolumetricLightsUniform {
-  /// Noise scroll per second (the engine's global seconds over a hundred), and the second read's share of it.
+  /// Noise scroll per second, the engine's global seconds over 100, and the second read's share of it.
   const SCROLL: f64 = 0.01;
   const SCROLL_DOWN: f64 = 0.70091;
 
-  /// The noise in slot `noise`, scrolled to level time `time`.
+  /// Creates the uniform for the noise in slot `noise`, scrolled to level time `time`.
   pub(crate) fn new(noise: u32, time: LevelTime) -> Self {
     Self {
       noise,

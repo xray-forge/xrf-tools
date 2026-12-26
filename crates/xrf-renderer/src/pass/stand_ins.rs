@@ -3,21 +3,19 @@ use xrf_renderer_contract::RENDER_MAX_SHADOW_CASCADES;
 use crate::feature::lighting::lights::lights_pass::LightsPass;
 use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
 
-/// What a pass binds where the frame draws no texture for it to read: a texel of nothing, one for each kind of binding,
-/// shared by every pass. A colour's is half floats, which any pass reading floats takes whatever the texture's own
-/// format.
+/// Empty textures bound where the frame draws no texture for a pass to read, one per kind of binding.
 ///
-/// A pass reading something other than nothing there, as all of the light where no shadow is drawn, keeps a texel of
-/// its own (`create_texel`).
+/// Colours are half floats, which any pass that reads floats accepts. A pass that needs another value, such as full
+/// light where no shadow is drawn, keeps its own texel (`create_texel`).
 pub(crate) struct StandIns {
-  /// A colour, every channel zero: the frame's graph holds it too (`ViewTargetHandles::nothing`).
+  /// Colour with every channel zero, also held by the frame graph (`ViewTargetHandles::nothing`).
   pub flat: wgpu::TextureView,
   pub cube: wgpu::TextureView,
   pub volume: wgpu::TextureView,
-  /// Layers of a colour, as many as the lights' visibility holds; and one of whole numbers, as its passes count them.
+  /// Colour layers, as many as the lights' visibility has, in floats and then in integers.
   pub layers: wgpu::TextureView,
   pub whole_layers: wgpu::TextureView,
-  /// A depth as far as it goes, reversed, so nothing is behind it; and a layer of it for each of the sun's cascades.
+  /// Depth at the far plane (reversed, so zero), then the same with a layer for each sun cascade.
   pub depth: wgpu::TextureView,
   pub depth_layers: wgpu::TextureView,
 }
@@ -26,7 +24,7 @@ impl StandIns {
   const COLOR: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 
   pub(crate) fn new(device: &wgpu::Device) -> Self {
-    // A texture's texels start at nothing.
+    // wgpu clears a new texture to zero.
     let create = |format: wgpu::TextureFormat, layers: u32, dimension: wgpu::TextureViewDimension| {
       device
         .create_texture(&wgpu::TextureDescriptor {

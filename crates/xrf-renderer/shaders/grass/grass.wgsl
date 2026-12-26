@@ -8,32 +8,33 @@ enable wgpu_binding_array;
 #import "grass/tuft"
 #import "generated/grass/draw"
 
-// `deffer_detail_w_flat.vs` and `deffer_detail_s_flat.vs` with `deffer_base_aref_flat.ps`: a model's tufts as the
-// planting sorted them, each stood at its place, turned and scaled, a waving one leant by its wave, lit by its slot's
-// sky and sun, cut out at its reference, and drawn into the G-buffer from both sides.
+// Draws a model's sorted tufts into the G-buffer from both sides, each placed, turned, scaled and swayed, lit by its
+// slot's sky and sun, and cut out at its alpha reference.
+//
+// Follows `deffer_detail_w_flat.vs` and `deffer_detail_s_flat.vs` with `deffer_base_aref_flat.ps`.
 
-// The texture cache's group, at 1 as every static draw binds it.
+// Texture cache at group 1, as every static draw binds it.
 @group(1) @binding(0) var textures: binding_array<texture_2d<f32>>;
 @group(1) @binding(1) var texture_sampler: sampler;
 
-// The model drawn: a struct, as the HLSL backend takes immediates only as one.
+// Model drawn, wrapped in a struct because the HLSL backend takes immediates only as one.
 struct GrassDraw {
   model: u32,
 };
 
 var<immediate> draw: GrassDraw;
 
-// How far below its foot a tuft's normals point from: up, and never zero.
+// Distance below a tuft's foot its normals point from, in metres. It must stay above zero.
 const NORMAL_DROP: f32 = 0.75;
 
 struct GrassVarying {
-  // Invariant, so the quad overdraw's replay of a tuft (`grass/triangle_ids`) meets the depth it drew exactly.
+  // Invariant, so the quad overdraw's replay (`grass/triangle_ids`) matches this depth exactly.
   @builtin(position) @invariant clip: vec4<f32>,
   @location(0) normal: vec3<f32>,
   @location(1) uv: vec2<f32>,
   @location(2) hemi: f32,
   @location(3) sun: f32,
-  // Where the vertex stands in the world, and how far it stood from there the frame before.
+  // World position of the vertex, and its offset from the frame before.
   @location(4) world: vec3<f32>,
   @location(5) moved: vec3<f32>,
   // Whether the tuft is lit as foliage.
@@ -47,8 +48,8 @@ struct GrassOutput {
   @location(3) motion: vec2<f32>,
 };
 
-// Where a model vertex at `position` of the sorted tuft `instance_index` stands in the world this frame, or the frame
-// before (`is_previous`): stood at its place, turned and scaled, swayed and bent by the wind.
+// Returns the world position of a model vertex of the sorted tuft `instance_index`, swayed and bent by the wind of this
+// frame, or of the frame before where `is_previous`.
 fn grass_world(position: vec3<f32>, instance_index: u32, is_previous: bool) -> vec3<f32> {
   let place: vec4<f32> = sorted[instance_index * 2u];
   let look: vec4<f32> = sorted[instance_index * 2u + 1u];
@@ -72,8 +73,7 @@ fn vs_grass(@location(0) position: vec3<f32>, @location(1) uv: vec2<f32>,
   var out: GrassVarying;
 
   out.clip = camera.view_projection * vec4<f32>(current, 1.0);
-  // From a point below the foot to the vertex: a tuft reads lit from above and a little outward, as the engine lights
-  // it.
+  // Points from below the foot to the vertex, so a tuft is lit from above and a little outward, as in the engine.
   out.normal = view * normalize(current - (place.xyz - stance.ground * NORMAL_DROP));
   out.uv = uv;
   out.hemi = look.y;
@@ -98,9 +98,9 @@ fn fs_grass(in: GrassVarying) -> GrassOutput {
 
   var out: GrassOutput;
 
-  // White without textures, as grass states no flat colour.
+  // White without textures, since grass has no flat colour.
   let is_flora: bool = in.flora > 0.5;
-  // Foliage: the tuft's normal leans up, so the sun lights it from above and through it from behind.
+  // The foliage normal leans up, so the sun lights a tuft from above and through it from behind.
   let up: vec3<f32> = (camera.view * vec4<f32>(0.0, 1.0, 0.0, 0.0)).xyz;
   let normal: vec3<f32> = select(normalize(in.normal), normalize(normalize(in.normal) + up), is_flora);
 

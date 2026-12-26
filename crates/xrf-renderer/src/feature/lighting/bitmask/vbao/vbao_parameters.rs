@@ -2,9 +2,11 @@ use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 
 use crate::feature::lighting::bitmask::vbao::vbao_uniform::VbaoUniform;
 
-/// What a stage of the visibility-bitmask search reads: the G-buffer's normals, depth and motion, its settings, the
-/// stage before's result, and the last frame's accumulation; and, gathering the indirect light, the frame's albedo,
-/// material and light, the light copied for the search, the stage before's light and the last frame's.
+/// Inputs of a visibility-bitmask stage: the G-buffer, the settings, the previous stage's result and the last frame's
+/// history.
+///
+/// A lit stage also reads the frame's albedo, material and light, the light copied for the search, and the gathered
+/// light with its history.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 1)]
 pub(crate) struct VbaoParameters {
@@ -32,7 +34,7 @@ pub(crate) struct VbaoParameters {
   pub gathered: GraphTexture,
   #[texture(d2, unfilterable)]
   pub light_history: GraphTexture,
-  /// The frame's points under the search's pixels: their view depth.
+  /// View depth of the frame's points under the search's pixels.
   #[texture(d2, unfilterable)]
   pub points: GraphTexture,
 }

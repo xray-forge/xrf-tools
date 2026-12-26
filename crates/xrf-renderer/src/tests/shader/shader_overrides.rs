@@ -6,7 +6,6 @@ use xrf_testing::GeneratedResources;
 use crate::shader::embedded_shaders::EmbeddedShaders;
 use crate::shader::shader_library::ShaderLibrary;
 
-/// A `common/quad` override marked so a composed module shows whether it took it.
 const QUAD: &str = "// overridden quad\n";
 
 fn overrides(entries: &[(&str, &str)]) -> BTreeMap<String, String> {

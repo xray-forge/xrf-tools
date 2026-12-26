@@ -1,23 +1,23 @@
-/// The engine's bloom's three stages, in the order they draw.
+/// Stages of the engine's bloom, in drawing order.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum BloomStage {
-  /// Built from the high target.
+  /// Builds the bloom from the high target.
   Prefilter,
-  /// Blurred across.
+  /// Blurs it across.
   BlurHorizontal,
-  /// Blurred down.
+  /// Blurs it down.
   BlurVertical,
 }
 
 impl BloomStage {
   pub(crate) const ALL: [Self; 3] = [Self::Prefilter, Self::BlurHorizontal, Self::BlurVertical];
 
-  /// Its place among the stages, which its pipeline is kept at.
+  /// Returns the stage's index, which is also its pipeline's.
   pub(crate) const fn get_index(self) -> usize {
     self as usize
   }
 
-  /// The stage's pass, as the frame graph names it.
+  /// Returns the stage's pass name in the frame graph.
   pub(crate) const fn get_name(self) -> &'static str {
     match self {
       Self::Prefilter => "bloom prefilter",

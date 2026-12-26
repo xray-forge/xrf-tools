@@ -2,20 +2,22 @@
 #import "common/math"
 #import "grass/records"
 
-// A tuft as the cull keeps it (`grass/planting`): its place and yaw, then its size, hemisphere, sun, and its wave with
-// its ground's normal packed in one float; stood, turned, scaled, swayed and bent as the grass draw stands it, so what
-// the trace's cards hold is where the frame draws it. How the grass sways and bends (`GrassWind`) is declared by
-// `feature/scene/grass/draw/grass_wind_uniform.rs`: its sway in the engine's space, its benders in renderer space.
+// Places, sways and bends a tuft the cull kept (`grass/planting`), for the grass draw and for the traced cards alike.
+//
+// A tuft is its place and yaw, then its size, hemisphere, sun, and its wave with its packed ground normal in one float.
+// `GrassWind` is declared in `feature/scene/grass/draw/grass_wind_uniform.rs`: its sway is in the engine's space, its
+// benders in renderer space.
 
-// A waving tuft's vertex leant across the ground by its wave's `wind`, as far as its height over the foot times the
-// wave at its place, and as much of that as its own height in the model lets it. The wave runs through the engine's
-// space, so the place is read with `z` negated, and the lean carried back the same way.
+// Returns a waving tuft's vertex, leant across the ground by its height over the foot, the wave at its place and
+// `share`, its height within the model.
+//
+// The wave runs in the engine's space, so `z` is negated going in and coming out.
 fn tuft_swayed(wind: GrassWind, standing: vec3<f32>, foot: f32, wave: f32, share: f32, is_previous: bool) -> vec3<f32> {
   if (wave <= 0.5) {
     return standing;
   }
 
-  // The flow-field motion: the flow field's toss, push and lift at the tuft's place, read in the engine's space.
+  // Flow-field motion: the field's toss, push and lift at the tuft's place, read in the engine's space.
   if (wind.foliage_trees.w > 0.5) {
     let anim: vec4<f32> = select(wind.foliage_anim, wind.foliage_previous_anim, is_previous);
     let blowing: vec4<f32> = select(wind.foliage_wind, wind.foliage_previous_wind, is_previous);
@@ -37,11 +39,11 @@ fn tuft_swayed(wind: GrassWind, standing: vec3<f32>, foot: f32, wave: f32, share
   return standing + vec3<f32>(lean_wind.x * lean, 0.0, -lean_wind.z * lean);
 }
 
-// A tuft's vertex at `point`, `height` metres over its foot as it stood, pushed aside and down by each bender about it
-// in turn, as Screen Space Shaders' interactive grass bends it (`deffer_grass.vs`); by the benders the frame before
-// where `is_previous`, with the frame before's setup and slots. A bender of no reach of its own takes the settings'
-// radius and strengths and fades over two metres of height; one with a way bends only the tufts standing that way
-// from it.
+// Returns a tuft's vertex pushed aside and down by each bender in turn, as Screen Space Shaders' interactive grass does
+// (`deffer_grass.vs`). `height` is metres over the foot before bending.
+//
+// A bender with no reach of its own takes the settings' radius and strengths and fades over two metres of height. One
+// with a direction bends only the tufts on that side of it. `is_previous` uses the previous frame's setup and benders.
 fn tuft_bent(wind: GrassWind, point: vec3<f32>, height: f32, is_previous: bool) -> vec3<f32> {
   var bent: vec3<f32> = point;
   let setup: vec4<f32> = select(wind.bending, wind.previous_bending, is_previous);
@@ -70,7 +72,7 @@ fn tuft_bent(wind: GrassWind, point: vec3<f32>, height: f32, is_previous: bool) 
   return bent;
 }
 
-// A ground normal facing up from the whole number its `x` and `z` were kept as, `y` following.
+// Unpacks an upward ground normal from its stored `x` and `z`, deriving `y`.
 fn unpack_ground_normal(packed: u32) -> vec3<f32> {
   let across: vec2<f32> = vec2<f32>(vec2<u32>(packed / GROUND_NORMAL_STEPS, packed % GROUND_NORMAL_STEPS)) /
     f32(GROUND_NORMAL_STEPS - 1u) * 2.0 - 1.0;
@@ -78,7 +80,7 @@ fn unpack_ground_normal(packed: u32) -> vec3<f32> {
   return vec3<f32>(across.x, sqrt(max(1.0 - dot(across, across), 0.0)), across.y);
 }
 
-// A tuft's point turned from standing straight up to standing along `ground`, about the axis across both (Rodrigues).
+// Rotates a tuft's point from standing straight up to standing along `ground` (Rodrigues' formula).
 fn stand_along(point: vec3<f32>, ground: vec3<f32>) -> vec3<f32> {
   let axis: vec3<f32> = vec3<f32>(ground.z, 0.0, -ground.x);
   let sine: f32 = length(axis);
@@ -92,8 +94,7 @@ fn stand_along(point: vec3<f32>, ground: vec3<f32>) -> vec3<f32> {
   return point * ground.y + cross(unit, point) * sine + unit * dot(unit, point) * (1.0 - ground.y);
 }
 
-// What a tuft's kept vector packs: its wave, nought to two, and the normal of the ground it stands on, straight up
-// unless the wind's alignment stands it along its ground.
+// Tuft's wave, 0 to 2, and the normal it stands along, straight up unless the wind settings align tufts to the ground.
 struct TuftStance {
   waving: f32,
   ground: vec3<f32>,
@@ -106,8 +107,8 @@ fn tuft_stance(wind: GrassWind, look: vec4<f32>) -> TuftStance {
   return TuftStance(look.w - packed * 4.0, ground);
 }
 
-// A model's vertex at `position` of the tuft at `place` sized `size`, turned about its up by its yaw,
-// `Fmatrix::rotateY` carried into renderer space, then stood along its ground; unswayed.
+// Returns the unswayed world position of a model vertex: scaled by `size`, turned by the tuft's yaw (`Fmatrix::rotateY`
+// in renderer space) and stood along its ground.
 fn tuft_standing(place: vec4<f32>, size: f32, stance: TuftStance, position: vec3<f32>) -> vec3<f32> {
   let local: vec3<f32> = position * size;
   let c: f32 = cos(place.w);

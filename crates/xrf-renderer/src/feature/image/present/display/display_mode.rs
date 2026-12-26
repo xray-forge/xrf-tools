@@ -6,9 +6,10 @@ use crate::feature::image::present::display::display_curves::{
   agx, get_graded, get_key_match, get_least_shown, pbr_neutral,
 };
 
-/// How the window pass shows a viewport's scene, numbered as `common/display_transform.wgsl` numbers it: as it is (the
-/// engine's passes tonemapped it), by the engine's curve (linear light at the engine's display values), or, where the
-/// light is physical, by a display transform and encoded for the display.
+/// Display of a viewport's scene by the present pass, numbered as in `common/display_transform.wgsl`.
+///
+/// The scene is shown as it is when the engine's passes tonemapped it, by the engine's curve for linear light at the
+/// engine's display values, or by a display transform for physical light.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[repr(u32)]
 pub(crate) enum DisplayMode {
@@ -20,21 +21,21 @@ pub(crate) enum DisplayMode {
 }
 
 impl DisplayMode {
-  /// The land's colour a transform is anchored on, a warm earth: AgX's response depends on the hue it is shown, so the
-  /// anchor matches the land as it is rather than a grey.
+  /// Colour of the land that transforms are anchored on, a warm earth, because AgX's response depends on hue.
   pub(crate) const ANCHOR_HUE: Vec3 = Vec3::new(1.0, 0.75, 0.45);
-  /// The keys an anchor is solved within: from the least the engine's curve shows above the display's first level,
-  /// `(1/255)^2.2`, under which there is nothing shown to match, or the least the transform itself shows there
-  /// (`get_least_shown`), under which its toe would be lifted from black and whatever the night lights above the key
-  /// with it, into the shoulder (AgX's moonlit grass bleached grey); to the display's white, past which the engine's
-  /// curve shows what AgX and PBR Neutral, held under white, reach only at their bounds.
+  /// Range of keys an anchor is solved in.
+  ///
+  /// The lower end is the least the engine's curve shows above the display's first level, `(1/255)^2.2`, or the least
+  /// the transform shows (`get_least_shown`) if higher; lifting darker keys would push moonlit areas into the
+  /// transform's shoulder. The upper end is display white, which AgX and PBR Neutral reach only at their bounds.
   const ANCHOR_KEYS: (f32, f32) = (5.07e-6, 1.0);
-  /// The most a transform's anchor lifts or lowers the light by, in stops.
+  /// Largest lowering and lift of a transform's anchor, in stops.
   const ANCHOR_BOUNDS: (f32, f32) = (-6.0, 8.0);
-  /// The stops under the least the transform shows over which a key gives up its anchor for its bright end's.
+  /// Stops below the transform's least shown luminance over which the lift changes from the key's anchor to the bright
+  /// end's.
   const BRIGHT_FADE_STOPS: f32 = 2.0;
 
-  /// The mode a view's options ask for.
+  /// Returns the display mode for a view's options.
   pub(crate) fn of(options: &RenderViewOptions) -> Self {
     if !options.is_scene_linear() {
       return Self::AsIs;
@@ -51,15 +52,16 @@ impl DisplayMode {
     }
   }
 
-  /// The number the shaders tell it by.
+  /// Returns the mode's number in the shaders.
   pub(crate) fn get_index(self) -> u32 {
     self as u32
   }
 
-  /// How the shaders show a frame by it (`shown_for_display` in `common/display_transform`, and its inverse for the
-  /// game's pictures): its number, `grading`'s contrast and saturation, and its lift for the frame's exposed key and
-  /// bright end as `metering` read them (`get_lift`). The present and the lighting take it alike, so a picture entering
-  /// the scene through the inverse is shown by the very display it was inverted for.
+  /// Returns the display vector for `shown_for_display` in `common/display_transform` and its inverse: the mode's
+  /// number, `grading`'s contrast and saturation, and the lift for `metering` (`get_lift`).
+  ///
+  /// The present and lighting passes use the same one, so a picture placed in the scene through the inverse is shown
+  /// unchanged.
   pub(crate) fn get_display(self, grading: &RenderGradingSettings, metering: &ExposureMetering) -> Vec4 {
     Vec4::new(
       self.get_index() as f32,
@@ -69,26 +71,27 @@ impl DisplayMode {
     )
   }
 
-  /// The stops linear lighting is lifted by after its grading, before the transform: each transform's anchor, which
-  /// shows the land's colour (`ANCHOR_HUE`) at the frame's exposed `key` (`ExposureState::key`), graded by `contrast`,
-  /// at the display value the engine's curve shows it at, and nothing else of the engine's look, so each keeps its own
-  /// contrast about it. None for the engine's curve and the engine's own showing.
+  /// Returns the stops by which a transform's anchor lifts linear lighting after grading, or zero for a mode without a
+  /// transform.
+  ///
+  /// The anchor shows the land's colour (`ANCHOR_HUE`) at the exposed `key` (`ExposureState::key`), graded by
+  /// `contrast`, as bright as the engine's curve does; the transform keeps its own contrast around it.
   #[cfg(test)]
   pub(crate) fn get_anchor_stops(self, key: f32, contrast: f32) -> f32 {
     self.get_bounded(key, None, contrast)
   }
 
-  /// The stops the frame is lifted by: the anchor at its exposed `key` (`get_anchor_stops`), and, as the key falls under
-  /// the least the transform shows, never more than shows its exposed `bright` end (`ExposureState::bright`) as bright
-  /// as the engine's curve does. A night's land under AgX's black is held at it while what the moon lights rides the
-  /// lift, through AgX's steeper middle, into its shoulder; matched there, the bright end shows as the engine's and the
-  /// land, which AgX cannot show as the engine does, sinks towards its black. Over the transform's range the key rules
-  /// alone: a dusk's bright end is its fires and glints, which would sink the land with them.
+  /// Returns the stops by which the frame is lifted: the anchor at its exposed `key`, limited in dark frames so that
+  /// its exposed `bright` end is not shown brighter than by the engine's curve.
+  ///
+  /// The limit applies only when the key is below the least the transform shows, such as at night under AgX, where the
+  /// lift would push moonlit areas into the shoulder. Above that the key alone decides, since a dusk's bright end is
+  /// its fires and glints, which would darken the land.
   pub(crate) fn get_lift(self, key: f32, bright: Option<f32>, contrast: f32) -> f32 {
     self.get_bounded(key, bright, contrast)
   }
 
-  /// The transform linear lighting is shown through; none for the engine's curve and the engine's own showing.
+  /// Returns the transform that linear lighting is shown through, or `None` for the engine's modes.
   fn get_transform(self) -> Option<fn(Vec3) -> Vec3> {
     match self {
       Self::Agx => Some(agx),
@@ -97,8 +100,8 @@ impl DisplayMode {
     }
   }
 
-  /// The match at `key`, bounded by the match at `bright` as far as the graded key stands under the least the transform
-  /// shows, all of it `BRIGHT_FADE_STOPS` under.
+  /// Returns the match at `key`, limited by the match at `bright` as the graded key falls below the least the transform
+  /// shows, fully so `BRIGHT_FADE_STOPS` below it.
   fn get_bounded(self, key: f32, bright: Option<f32>, contrast: f32) -> f32 {
     let Some(transform) = self.get_transform() else {
       return 0.0;
@@ -114,9 +117,8 @@ impl DisplayMode {
     lift + (bounded - lift) * (under / Self::BRIGHT_FADE_STOPS).clamp(0.0, 1.0)
   }
 
-  /// The stops that show the land's colour (`ANCHOR_HUE`) at the exposed `key`, graded by `contrast`, through
-  /// `transform` as the engine's curve shows it, the key held within `ANCHOR_KEYS` and over the `least` the transform
-  /// shows.
+  /// Returns the stops that make `transform` show the land's colour (`ANCHOR_HUE`) at the exposed `key`, graded by
+  /// `contrast`, as the engine's curve does, with the key held within `ANCHOR_KEYS` and above `least`.
   fn get_match(transform: fn(Vec3) -> Vec3, least: f32, key: f32, contrast: f32) -> f32 {
     let (lowest, most): (f32, f32) = Self::ANCHOR_KEYS;
     let shown: f32 = get_graded(key, contrast).clamp(lowest.max(least), most);

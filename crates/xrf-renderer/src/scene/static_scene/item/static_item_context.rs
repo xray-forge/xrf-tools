@@ -4,8 +4,8 @@ use xrf_renderer_contract::RenderAssetSource;
 
 use crate::scene::texture::texture_cache::TextureCache;
 
-/// What putting a sector or a model into the static scene works with: the device and its queue, the encoder its copies
-/// go into, and the cache its surfaces' textures are asked of, read from `source`.
+/// Context for adding a sector or a model to the static scene: device, queue, encoder for its copies, texture cache and
+/// asset `source`.
 pub(crate) struct StaticItemContext<'a> {
   pub device: &'a wgpu::Device,
   pub queue: &'a wgpu::Queue,

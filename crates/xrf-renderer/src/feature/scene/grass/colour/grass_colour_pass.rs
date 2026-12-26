@@ -4,9 +4,10 @@ use xrf_renderer_core::{ComputeContext, ComputePipelineDescription, PassParamete
 use crate::feature::scene::grass::colour::grass_colour_parameters::GrassColourParameters;
 use crate::pass::build::pipeline_source::PipelineSource;
 
-/// Averages each detail model's texture over its solid texels into the colour a traced hit on grassed ground blends
-/// towards (`grass/colours`), a workgroup a model, each frame the scene is traced: a few thousand reads a model, and
-/// always the textures as they stand, streamed in or not.
+/// Averages each detail model's solid texels into the colour a traced hit on grassed ground blends towards
+/// (`grass/colours`), one workgroup a model.
+///
+/// It runs every traced frame, a few thousand reads a model, so it follows textures as they stream in.
 pub(crate) struct GrassColourPass {
   layout: wgpu::BindGroupLayout,
   texture_layout: wgpu::BindGroupLayout,
@@ -29,8 +30,7 @@ impl GrassColourPass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the old ones when it fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipeline.refresh(source.cache, || {
       Self::create_pipeline(source, &self.layout, &self.texture_layout)
@@ -39,7 +39,7 @@ impl GrassColourPass {
     }
   }
 
-  /// Averages the colours of `models` detail models, their textures read through the texture cache's group.
+  /// Averages the colours of `models` detail models, reading their textures through the texture cache's group.
   pub(crate) fn record(
     &self,
     context: &mut ComputeContext<'_>,

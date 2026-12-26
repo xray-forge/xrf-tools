@@ -5,20 +5,20 @@
 #import "common/water_surface"
 #import "generated/static/water"
 
-// Water as the vanilla engine's `water.vs`, `water.ps` and `waterd.ps` draw it, and the extended engine's programs over
-// them: the wave lifting the surface, two scrolling normal layers bending the sky's reflection, the fresnel mixing it
-// with the base by the base's alpha, lit per vertex by the hemisphere, the sun and the ambient. Soft water fades by the
-// depth behind it, darkens with it towards `water_intensity`, lays foam in the shallows and is fogged. Drawn over the
-// lit frame as it shows, which `water.ps` writes without the tonemap, and the distortion it causes into a target of its
-// own.
+// Draws water as the vanilla engine's `water.vs`, `water.ps` and `waterd.ps` do, with the extended engine's programs
+// over them.
+//
+// A wave lifts the surface, and two scrolling normal layers bend the sky's reflection, which the fresnel mixes with the
+// base by the base's alpha. Light is per vertex: the hemisphere, the sun and the ambient. Soft water fades by the depth
+// behind it, darkens with it towards `water_intensity`, has foam in the shallows and is fogged. The colour is drawn
+// over the lit frame as it shows, since `water.ps` writes without the tonemap; the distortion goes to its own target.
 
 @vertex
 fn vs_water(@builtin(vertex_index) vertex_index: u32, @builtin(instance_index) instance_index: u32) -> WaterVarying {
   return water_vertex(vertex_index, instance_index, water);
 }
 
-// Both keyframes' skies along a world direction, as water reflecting them reads the cubes: unturned by the sky's
-// rotation, which turns only the sky box.
+// Returns both keyframes' skies along a world direction, without the sky's rotation, which turns only the sky box.
 fn sky_cubes(direction: vec3<f32>) -> vec3<f32> {
   let lookup: vec3<f32> = cube_lookup(direction);
 
@@ -29,15 +29,16 @@ fn sky_cubes(direction: vec3<f32>) -> vec3<f32> {
   );
 }
 
-// Where an indirect draw's instance count stands among its words (`WaterIndirectArgs`).
+// Index of the instance count in an indirect draw's words (`WaterIndirectArgs`).
 const DRAW_INSTANCES: u32 = 1u;
 
-// The refractive water's nearest depth, as the depth-only pipeline writes it, marking whether any of its water shows:
-// the full-screen draw `water_drawn` holds gets its instance, which the copy of the frame and the reflection's blur
-// draw by in this frame. Writing storage holds the depth test back until after the fragment shades, so the scene's
-// depth is tested here first; a fragment behind it fails the target's test too, the target being the scene's depth
-// with only water drawn over it, so the depth written is the depth-only pipeline's. Read first so a core writes the
-// word about once a frame.
+// Writes the refractive water's nearest depth, as the depth-only pipeline does, and marks that some water shows by
+// giving `water_drawn`'s full-screen draw its instance. The copy of the frame and the reflection's blur draw by it in
+// the same frame.
+//
+// Writing storage delays the depth test until after the fragment shades, so the scene's depth is tested here first. The
+// target is the scene's depth with only water over it, so both tests agree. The word is read before it is written, so a
+// core writes it about once a frame.
 @fragment
 fn fs_water_depth_drawn(in: WaterVarying) {
   if (in.clip.z > textureLoad(depth_target, vec2<i32>(in.clip.xy), 0) && water_drawn[DRAW_INSTANCES] == 0u) {
@@ -57,8 +58,8 @@ fn fs_water(in: WaterVarying) -> WaterOutput {
   var plain_alpha: f32;
 
   if ((flags & SURFACE_IS_EXTENDED_WATER) != 0u) {
-    // The extended engine's `water.ps`: the whole sky mixed with the base by its alpha, the sun's highlight over it, by
-    // the switches its program defines; its fresnel is taken of the reflection before the sky's remapping.
+    // The extended engine's `water.ps`: the whole sky mixed with the base by its alpha, then the sun's highlight, by
+    // the switches its program defines. The fresnel uses the reflection before the sky's remapping.
     let power: f32 = pow(saturate(dot(reflected, to_point)), 9.0);
     let sky: vec3<f32> = sky_cubes(vec3<f32>(reflected.x, reflected.y * 2.0 - 1.0, reflected.z)) * water.reflection;
     let albedo: vec3<f32> = select(base.rgb, base.rgb * light, (flags & SURFACE_IS_TRANSPARENT) != 0u);
@@ -75,8 +76,8 @@ fn fs_water(in: WaterVarying) -> WaterOutput {
     lit = color * light * 2.0;
     plain_alpha = 0.55 + power * 0.25;
   } else {
-    // The vanilla engine's `water.ps`: the sky squared and doubled, a share of it by the fresnel, mixed with the base
-    // by its alpha.
+    // The vanilla engine's `water.ps`: the sky squared and doubled, weighed by the fresnel and mixed with the base by
+    // its alpha.
     let power: f32 = pow(saturate(dot(fragment.remapped, to_point)), 9.0);
     let sky: vec3<f32> = sky_cubes(fragment.remapped);
     let amount: f32 = (0.15 + power * 0.25) * water.reflection;
@@ -85,7 +86,7 @@ fn fs_water(in: WaterVarying) -> WaterOutput {
     plain_alpha = 0.75 + power * 0.25;
   }
 
-  // `NEED_SOFT_WATER` and `USE_SOFT_WATER`: the depth behind the surface, which fades, darkens and foams it.
+  // `NEED_SOFT_WATER` and `USE_SOFT_WATER`: the depth behind the surface fades, darkens and foams it.
   let depth: f32 = fragment.depth;
   let deepened: vec3<f32> = mix(vec3<f32>(water.intensity * 0.1), lit, plain_alpha);
   let faded: f32 = max(1.0 - exp(depth * -4.0), min(plain_alpha, saturate(depth)));
@@ -98,13 +99,13 @@ fn fs_water(in: WaterVarying) -> WaterOutput {
   let is_soft: bool = (flags & SURFACE_IS_SOFT_WATER) != 0u;
   let color: vec3<f32> = select(lit, soft_color, is_soft);
   let seen: f32 = 1.0 - fragment.fog;
-  // Plain `water` is written whole, `blend(false)`; soft water is faded by the fog twice over, as its alpha is.
+  // Plain `water` is opaque, `blend(false)`; soft water's alpha is also faded by the fog twice.
   let alpha: f32 = select(1.0, soft_alpha * seen * seen, is_soft);
   let finished: vec3<f32> =
     mix(color, fog_shown_toward(lighting, normalize(in.world - camera.position.xyz)), fragment.fog);
   var out: WaterOutput;
 
-  // A picture painted for the engine's display, lit the forward way, entering the scene through the frame's display.
+  // A picture painted for the engine's display, which enters the scene through the frame's display.
   out.color = vec4<f32>(
     scene_from_shown(picture_for_display(select(base.rgb, finished, lighting.params.y > 0.5), lighting.display)),
     alpha,

@@ -2,8 +2,8 @@ use xrf_error::XrfResult;
 
 use crate::frame::readback::gpu_readback::GpuReadback;
 
-/// A pick's one texel and its depth, and the buffers it is read back through: a few, so a pick asked while another is
-/// on its way is drawn without waiting for it.
+/// One-texel target of a pick, with its depth and several readback buffers, so a new pick does not wait for an earlier
+/// one.
 pub(crate) struct PickTarget {
   pub color: wgpu::TextureView,
   pub depth: wgpu::TextureView,
@@ -14,7 +14,7 @@ pub(crate) struct PickTarget {
 impl PickTarget {
   pub(crate) const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba32Uint;
   pub(crate) const DEPTH_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
-  /// Picks on their way back at once.
+  /// Maximum number of picks being read back at once.
   pub(crate) const READBACKS: usize = 3;
 
   pub(crate) fn new(device: &wgpu::Device) -> Self {
@@ -51,12 +51,12 @@ impl PickTarget {
     }
   }
 
-  /// A readback free for a pick drawn this frame, none while every one is on its way.
+  /// Returns the slot of a free readback, or `None` while all are pending.
   pub(crate) fn find_free_readback(&self) -> Option<usize> {
     self.readbacks.iter().position(GpuReadback::is_free)
   }
 
-  /// Copies the texel out with the frame's work into a readback `find_free_readback` answered.
+  /// Records the copy of the texel into a slot returned by `find_free_readback`.
   pub(crate) fn copy_out(&self, encoder: &mut wgpu::CommandEncoder, slot: usize) {
     let readback: &GpuReadback = &self.readbacks[slot];
 
@@ -79,17 +79,17 @@ impl PickTarget {
     readback.mark_recorded();
   }
 
-  /// Asks for a readback's texel, its frame just submitted.
+  /// Requests the texel of a slot whose frame was just submitted.
   pub(crate) fn request(&self, slot: usize) {
     self.readbacks[slot].request();
   }
 
-  /// Frees every readback a frame that was never submitted copied into.
+  /// Frees every slot whose copy was recorded in a frame that was never submitted.
   pub(crate) fn abandon(&self) {
     self.readbacks.iter().for_each(GpuReadback::abandon);
   }
 
-  /// A readback's texel once it is back: kind, cluster, place and the depth's bits.
+  /// Returns a slot's texel once it is back: kind, cluster, place, and the bits of the depth.
   pub(crate) fn take(&self, slot: usize) -> Option<XrfResult<[u32; 4]>> {
     self.readbacks[slot].take(|bytes| bytemuck::pod_read_unaligned::<[u32; 4]>(&bytes[..16]))
   }

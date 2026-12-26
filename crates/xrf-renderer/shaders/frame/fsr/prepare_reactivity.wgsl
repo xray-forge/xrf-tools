@@ -1,37 +1,37 @@
 #import "common/fullscreen"
 #import "frame/fsr/common"
 
-// `ffx_fsr3upscaler_prepare_reactivity.h`, at the drawn size: the reactive, disocclusion, shading change and
-// accumulation masks, the accumulation the next frame starts from, and the thin features to lock. FSR writes each lock
-// to the display pixel its sample falls in; the accumulation gathers it from here instead. The transparency and
-// composition mask is the plants (grass and leaves) the wind swayed this frame: the sway changes what an alpha-tested
-// card covers, which their motion does not carry, so their locks wear away and their history is clamped closer as AMD
-// advises for such surfaces (`PLANT_COMPOSITION`). A plant standing still keeps its locks.
+// `ffx_fsr3upscaler_prepare_reactivity.h`, at the drawn size: writes the reactive, disocclusion, shading change and
+// accumulation masks, the accumulation the next frame starts from, and the thin features to lock. FSR scatters each
+// lock to a display pixel; here the accumulation gathers them instead.
+//
+// The transparency and composition mask marks plants the wind moved this frame (`PLANT_COMPOSITION`). Swaying changes
+// the coverage of an alpha-tested card, which its motion does not carry, so its locks must wear off and its history be
+// clamped closer, as AMD advises for such surfaces. A still plant keeps its locks.
 
 #import "common/gbuffer_flags"
 @group(0) @binding(1) var dilated_depth: texture_2d<f32>;
 @group(0) @binding(2) var dilated_motion: texture_2d<f32>;
-// The reconstructed depth of the frame before, a depth's bits a drawn texel.
+// Reconstructed depth of the last frame, as the depth's bits per drawn texel.
 @group(0) @binding(3) var<storage, read> reconstructed: array<u32>;
 @group(0) @binding(4) var reactive_mask: texture_2d<f32>;
 @group(0) @binding(5) var shading_change: texture_2d<f32>;
 @group(0) @binding(6) var luma: texture_2d<f32>;
-// How much of the history each drawn texel trusted the frame before.
+// Trust in the history at each drawn texel of the last frame.
 @group(0) @binding(7) var previous_accumulation: texture_2d<f32>;
 @group(0) @binding(8) var linear_sampler: sampler;
-// The G-buffer's material target, whose alpha holds the surface marks.
+// Material target of the G-buffer; its alpha holds the surface flags.
 @group(0) @binding(9) var material_target: texture_2d<f32>;
 
-// `Ksep`: the depth separation a pixel of the view can tell, per unit of distance.
+// `Ksep`: smallest depth separation a pixel can resolve, per unit of distance.
 const DEPTH_SEPARATION: f32 = 1.37e-5;
-// A neighbour whose luma lies within this share of the neighbourhood's range of the centre's is similar to it.
+// Largest luma difference between similar texels, as a share of the neighbourhood's range.
 const SIMILAR_THRESHOLD: f32 = 0.9;
-// The weakest thin feature locked.
+// Weakest thin feature that is locked.
 const LOCK_STRENGTH_MIN: f32 = 1.0 / 100.0;
-// The transparency and composition value of a plant the wind moved: its lock worn away within a few frames, its history
-// clamped to about twice the neighbourhood's spread. At one, which removes the lock outright and clamps tightest, a
-// cut-out's neighbourhood changing every frame left FSR almost nothing of its history at Performance: plants flickered
-// twice past the reference's own motion (1.55 against DLSS's 0.81, reeds at Zaton) and smeared no less.
+// Transparency and composition value of a plant the wind moved: its lock wears off within a few frames, and its history
+// is clamped to about twice the neighbourhood's spread. At 1, which removes the lock and clamps tightest, a cut-out
+// keeps almost no history at Performance, and plants flicker about twice as much as under DLSS.
 const PLANT_COMPOSITION: f32 = 0.3;
 
 struct PrepareReactivityOutput {
@@ -46,8 +46,8 @@ fn load_reconstructed(at: vec2<f32>) -> f32 {
   return bitcast<f32>(reconstructed[u32(texel.y) * u32(fsr.render_size.x) + u32(texel.x)]);
 }
 
-// `ComputeDisocclusions`: how far the surface stands behind what stood where it was the frame before, against the
-// separation the view's resolution can tell at its distance.
+// `ComputeDisocclusions`: returns how far the surface is behind what covered it in the last frame, relative to the
+// depth separation the view can resolve at that distance.
 fn disocclusion(uv: vec2<f32>, motion: vec2<f32>, view_depth: f32) -> f32 {
   let moved: vec2<f32> = motion * f32(to_4k_velocity(motion) > still_threshold(min(view_depth, FSR_FP16_MAX)));
   let footprint: BilinearFootprint = bilinear_footprint(uv + moved, fsr.render_size);
@@ -77,8 +77,9 @@ fn disocclusion(uv: vec2<f32>, motion: vec2<f32>, view_depth: f32) -> f32 {
   return select(0.0, saturate(1.0 - sum / weight_sum), is_potential && weight_sum > 0.0);
 }
 
-// `ComputeMotionDivergence`: how much slower what the motion lands on moves, the closer it stands and the faster this
-// texel moves; a texel whose motion leaves the screen lands on nothing, as a load off a texture reads.
+// `ComputeMotionDivergence`: returns how much slower the texel this motion lands on moves, weighted by how close the
+// two depths are and by this texel's speed. A motion that leaves the screen lands on zeros, as a load outside a texture
+// returns.
 fn motion_divergence(uv: vec2<f32>, motion: vec2<f32>, depth: f32) -> f32 {
   let landing: vec2<f32> = trunc((uv + motion) * fsr.render_size);
   let is_landing_on_screen: bool = is_on_screen(landing, fsr.render_size);
@@ -89,13 +90,13 @@ fn motion_divergence(uv: vec2<f32>, motion: vec2<f32>, depth: f32) -> f32 {
   let landed_velocity: f32 = to_4k_velocity(landed_motion);
   let velocity: f32 = to_4k_velocity(motion);
   let distance_factor: f32 = min_over_max(to_view_depth(landed_depth), to_view_depth(depth));
-  // Still, it diverges from nothing: `saturate` of `0 / 0` is zero on the hardware FSR targets.
+  // No divergence without motion: `saturate(0 / 0)` is zero on the hardware FSR targets.
   let slower: f32 = select(0.0, saturate(landed_velocity / velocity), velocity > 0.0);
 
   return (1.0 - slower) * distance_factor * saturate(velocity / 10.0);
 }
 
-// `DilateReactiveMasks`: the most reactive of the nine.
+// `DilateReactiveMasks`: returns the greatest reactivity of the 3x3 texels.
 fn dilated_reactive(position: vec2<f32>) -> f32 {
   var reactive: f32 = 0.0;
 
@@ -107,16 +108,16 @@ fn dilated_reactive(position: vec2<f32>) -> f32 {
   return reactive;
 }
 
-// `ComputeShadingChange`, the jitter applied again as the shading change took it off.
+// `ComputeShadingChange`: returns the shading change, with back the jitter its pass removed.
 fn shading_changed(uv: vec2<f32>) -> f32 {
   let shading_uv: vec2<f32> = clamped_uv(uv - fsr.jitter / fsr.render_size, fsr.shading_size);
 
   return saturate(textureSampleLevel(shading_change, linear_sampler, shading_uv, 0.0).x);
 }
 
-// `UpdateAccumulation`: how far the history may be trusted here, the frame before's trust where the surface was on the
-// screen, lost to a change of shading and below none where it was disoccluded; and what the next frame starts from, a
-// third of a frame more.
+// `UpdateAccumulation`: returns the trust in the history here, and the trust the next frame starts from, a third of a
+// frame more. It is the last frame's trust where the surface was on the screen, lost to a shading change and negative
+// after a disocclusion.
 fn update_accumulation(uv: vec2<f32>, motion: vec2<f32>, disoccluded: f32, changed: f32) -> vec2<f32> {
   let reprojected: vec2<f32> = uv + motion;
   var accumulation: f32 = 0.0;
@@ -133,10 +134,10 @@ fn update_accumulation(uv: vec2<f32>, motion: vec2<f32>, disoccluded: f32, chang
   return vec2<f32>(accumulation, saturate(accumulation + ACCUMULATION_ADDED_PER_FRAME));
 }
 
-// `ComputeThinFeatureConfidence`: how strongly a texel whose luma stands above or below all it differs from around it,
-// and that no quadrant of similar texels surrounds, is a thin feature to lock.
+// `ComputeThinFeatureConfidence`: returns the lock strength of a texel whose luma is above or below every dissimilar
+// neighbour and that lies in no 2x2 quadrant of similar texels.
 fn thin_feature(position: vec2<f32>) -> f32 {
-  // The nine in AMD's order: the centre, then row by row, `1 2 3 / 4 0 5 / 6 7 8`.
+  // AMD's order of the 3x3 texels: the centre, then row by row, `1 2 3 / 4 0 5 / 6 7 8`.
   let offsets: array<vec2<f32>, 9> = array<vec2<f32>, 9>(
     vec2<f32>(0.0, 0.0), vec2<f32>(-1.0, -1.0), vec2<f32>(0.0, -1.0), vec2<f32>(1.0, -1.0), vec2<f32>(-1.0, 0.0),
     vec2<f32>(1.0, 0.0), vec2<f32>(-1.0, 1.0), vec2<f32>(0.0, 1.0), vec2<f32>(1.0, 1.0),
@@ -158,8 +159,8 @@ fn thin_feature(position: vec2<f32>) -> f32 {
   var dissimilar_max: f32 = 0.0;
 
   for (var index: i32 = 1; index < 9; index++) {
-    // `|s - n| / range < 0.9` without the division, which a flat neighbourhood would leave to NaN: no neighbour of one
-    // is similar.
+    // `|s - n| / range < 0.9` without the division, which is NaN for a flat neighbourhood; there no neighbour is
+    // similar.
     if (range > 0.0 && abs(samples[index] - nucleus) < SIMILAR_THRESHOLD * range) {
       pattern |= 1u << u32(index);
     } else {
@@ -172,7 +173,7 @@ fn thin_feature(position: vec2<f32>) -> f32 {
     return 0.0;
   }
 
-  // The quadrants, upper left, upper right, lower left and lower right, each with the centre.
+  // Bit patterns of the quadrants (upper left, upper right, lower left, lower right), each with the centre.
   let quadrants: vec4<u32> = vec4<u32>(0x17u, 0x2du, 0xd1u, 0x1a1u);
 
   for (var index: i32 = 0; index < 4; index++) {
@@ -184,7 +185,7 @@ fn thin_feature(position: vec2<f32>) -> f32 {
   return 1.0 - least / most;
 }
 
-// `DilateTransparencyAndCompositionMasks`: the mask where the drawn texel is a plant the wind moved.
+// `DilateTransparencyAndCompositionMasks`: returns the mask value where the drawn texel is a plant the wind moved.
 fn transparency_and_composition(texel: vec2<i32>) -> f32 {
   let flags: f32 = textureLoad(material_target, texel, 0).a;
   let is_moved_plant: bool = has_gbuffer_flag(flags, GBUFFER_FLAG_PLANT) && has_gbuffer_flag(flags, GBUFFER_FLAG_MOVED);

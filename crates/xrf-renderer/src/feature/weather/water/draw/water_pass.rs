@@ -27,21 +27,21 @@ use crate::scene::static_scene::draw::static_batch::StaticBatch;
 mod water_pass_reflection;
 mod water_pass_refractive;
 
-/// Draws a viewport's visible water over its lit scene, tested against the G-buffer's depth without writing it, the
-/// distortion each surface causes into the distortion target while the water distorts, and its motion over what lies
-/// under it. Only the water nearest along each pixel draws: a depth pass writes it first, as the engine's water, drawn
-/// in its index order, lets a fold of its surface draw over a nearer one. The refractive water reads the scene as it
-/// stood before the water, which it refracts, and while it reflects draws its reflection first, accumulated over the
-/// frames before and blurred.
+/// Draws the visible water of a view over its lit scene, with its distortion and motion.
+///
+/// A depth pass first finds the water nearest at each pixel, and only that surface is drawn: the engine's water, drawn
+/// in index order, lets a fold of its surface cover a nearer one. The G-buffer's depth is tested and not written. The
+/// refractive water refracts a copy of the scene from before the water, and draws its reflection first, accumulated
+/// over time and blurred.
 pub(crate) struct WaterPass {
   layouts: WaterLayouts,
-  /// What every batch draws with, its own static draws' group bound before it.
+  /// Pipelines of the water batches.
   pipelines: PipelineSet<WaterPipelines>,
-  /// The arguments the refractive water's depth pass marks where any of it shows, which its copy and blur draw by.
+  /// Indirect arguments that the refractive water's depth pass sets, and the scene copy drawn by them.
   indirect: WaterIndirectPass,
   blur: WaterBlurPass,
   maps: RefractiveWaterMaps,
-  /// What the reflection binds for its rays' records where it keeps none: a record of nothing.
+  /// Empty ray records, bound by the reflection's resolve.
   no_rays: WaterRays,
 }
 
@@ -68,8 +68,8 @@ impl WaterPass {
     })
   }
 
-  /// Draws the water a view's list holds into the depth the pass draws into, its waves lifted as the frame's: a
-  /// top-down map's view, its own lists and arguments.
+  /// Draws the water of a view's list, with this frame's waves, into the depth target of the pass. A top-down map uses
+  /// it with its own list and arguments.
   pub(crate) fn record_depth(
     &self,
     context: &mut RasterContext<'_>,
@@ -81,13 +81,13 @@ impl WaterPass {
     self.draw_batches(context, groups, &[args], |it| &it.depth);
   }
 
-  /// The bundled maps, which the puddled rain's puddles and ripples read too.
+  /// Returns the bundled maps, which the puddles and ripples of the wet surfaces also read.
   pub(crate) fn get_maps(&self) -> &RefractiveWaterMaps {
     &self.maps
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the last ones when the
+  /// rebuild fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self
       .pipelines
@@ -105,9 +105,11 @@ impl WaterPass {
     }
   }
 
-  /// Declares the frame's water: the nearest surface's depth, then the engine's surface, or the refractive water's
-  /// scene copy, reflection and blur and its surface. Answers the G-buffer's depth with the nearest water's over it,
-  /// which the resolve reprojects the water's pixels by.
+  /// Adds the frame's water and returns the G-buffer's depth with the nearest water over it, by which the resolve
+  /// reprojects the water.
+  ///
+  /// The passes are the depth of the nearest surface, then the engine's surface, or the refractive water's scene copy,
+  /// reflection, blur and surface.
   pub(crate) fn add_passes<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,
@@ -139,13 +141,13 @@ impl WaterPass {
 
     add_texture_copy(graph, "water depth copy", draw.targets.depth, frame.nearest);
 
-    // Reversed, so the nearest water is the greatest; over the G-buffer's, where water behind it stays unwritten.
+    // The depth is reversed, so the nearest water is the greatest. Water behind the G-buffer stays unwritten.
     let depth_pass = graph
       .add_raster_pass("water depth")
       .depth(GraphDepthAttachment::new(frame.nearest, wgpu::LoadOp::Load));
 
     match frame.drawn {
-      // The refractive water's also marks whether any of it shows, which what is drawn about its surface draws by.
+      // The refractive water also marks whether any of it is visible, and its other passes draw by that.
       Some(drawn) => self.add_batch_pass(
         depth_pass,
         WaterDepthDrawnParameters {
@@ -185,8 +187,8 @@ impl WaterPass {
     frame.nearest
   }
 
-  /// Begins the surface's pass: over the scene, the distortion target and the motion, against the read-only depth it
-  /// also samples.
+  /// Begins the surface pass over the scene, the distortion and the motion, with the depth read-only, as the pass also
+  /// samples it.
   fn begin_surface_pass<'g, 'a>(graph: &'g mut FrameGraph<'a>, draw: &WaterDraw<'a>) -> RasterPassBuilder<'g, 'a> {
     graph
       .add_raster_pass("water")
@@ -196,8 +198,8 @@ impl WaterPass {
       .depth(GraphDepthAttachment::new_read_only(draw.targets.depth))
   }
 
-  /// Adds a pass drawing every water batch of the `frame` from the cull's argument buffers, with its parameters bound
-  /// and the pipeline `pick` chooses.
+  /// Adds a pass that draws every water batch of the `frame` from the cull's argument buffers, with the pipeline that
+  /// `pick` chooses.
   fn add_batch_pass<'a, P: PassParameters + Send + 'a>(
     &'a self,
     builder: RasterPassBuilder<'_, 'a>,
@@ -208,7 +210,7 @@ impl WaterPass {
     self.add_listing_batch_pass(builder, parameters, None, frame, pick);
   }
 
-  /// Adds a batch pass (`add_batch_pass`) that also leaves rays in the request list `listed` gives.
+  /// Adds a batch pass (`add_batch_pass`) that also writes rays into the request list `listed`.
   fn add_listing_batch_pass<'a, P: PassParameters + Send + 'a>(
     &'a self,
     builder: RasterPassBuilder<'_, 'a>,
@@ -239,7 +241,8 @@ impl WaterPass {
       });
   }
 
-  /// Draws every water batch each argument buffer lists with the pipeline `pick` chooses, the pass's own group bound.
+  /// Draws every water batch of each argument buffer with the pipeline that `pick` chooses. The group of the pass is
+  /// already bound.
   fn draw_batches(
     &self,
     context: &mut RasterContext<'_>,

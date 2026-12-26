@@ -12,13 +12,13 @@ use crate::scene::static_scene::item::static_place::StaticPlace;
 use crate::scene::static_scene::static_scene::StaticScene;
 
 impl StaticScene {
-  /// Stands a spawned object as a model in the scene at the handle its poster allocated: a place, its bone matrices in
-  /// the bind pose where the model is skinned, and a row a slot of the model.
+  /// Adds a spawned object at the handle the world allocated: a place, its bone rows, in the bind pose when skinned,
+  /// and a row in each slot of its model.
   ///
   /// # Errors
   ///
-  /// Returns an error for a handle that holds an object already, a model no longer in the scene, or when a buffer would
-  /// outgrow what the device allows; the scene is left as it was.
+  /// Returns an error when the handle is taken, the model is not in the scene, or a buffer would outgrow the device's
+  /// limit; the scene is then unchanged.
   pub(crate) fn add_object(
     &mut self,
     device: &wgpu::Device,
@@ -114,7 +114,7 @@ impl StaticScene {
       },
     );
 
-    // An object stood again replaces where it stood.
+    // An object added again replaces the earlier one.
     if let Some(replaced) = replaced {
       self.remove_object(replaced);
     }
@@ -122,7 +122,7 @@ impl StaticScene {
     Ok(())
   }
 
-  /// Takes a spawned object out of the scene: its place, bone matrices and rows; false for one already gone.
+  /// Removes a spawned object with its place, bone rows and rows. Returns false if it is already gone.
   pub(crate) fn remove_object(&mut self, handle: ProxyHandle<RenderObject>) -> bool {
     let Some(object) = self.objects.remove(handle) else {
       return false;
@@ -144,9 +144,10 @@ impl StaticScene {
     true
   }
 
-  /// Takes the bone rows a spawned object needs: a skinned model's `bones`, this frame's and the last's, then a movable
-  /// object's last frame's transform; `None` for one that needs none. Both hold the bind pose until a pose is written,
-  /// and the last frame's transform where the object stands now.
+  /// Allocates the bone rows of a spawned object, or returns `None` when it needs none.
+  ///
+  /// A skinned model gets `bones` for this frame and the last, in the bind pose until a pose is written. A movable
+  /// object then gets last frame's transform, set to its current one.
   fn put_bones(
     &mut self,
     device: &wgpu::Device,
@@ -172,9 +173,9 @@ impl StaticScene {
     Ok(Some(StaticObjectBones { rows, count }))
   }
 
-  /// Counts the coming or going of a spawned object standing as `model`, at its sphere.
+  /// Records that an object of `model` was added or removed, at its sphere.
   fn note_object_change(&mut self, model: ProxyHandle<RenderModel>, mobility: StaticModelMobility, sphere: Vec4) {
-    // A first-person object stands nowhere in the world, so no cache, shadow or ray meets it.
+    // A first-person object has no place in the world, so no cache, shadow or ray meets it.
     if mobility != StaticModelMobility::FirstPerson {
       self.note_change(sphere, self.is_model_traced(model));
     }

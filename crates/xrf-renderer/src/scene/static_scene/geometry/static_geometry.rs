@@ -19,47 +19,48 @@ use crate::scene::static_scene::item::static_scene_writer::StaticSceneWriter;
 ///
 /// A cull walks the clusters and impostors whole, so a freed range is cleared to read as nothing.
 pub(crate) struct StaticGeometry {
-  /// Each layout's vertices, which an acceleration structure reads in place where rays are traced.
+  /// Vertices of each layout, also read by acceleration structure builds where rays are traced.
   pub words: [SpanBuffer; StaticLayout::COUNT],
   pub indices: SpanBuffer,
-  /// The clusters, and their spheres in the `CLUSTER_SPHERES` lane.
+  /// Clusters, with their spheres in the `CLUSTER_SPHERES` lane.
   pub clusters: SpanBuffer,
   pub slots: SpanBuffer,
   pub places: SpanBuffer,
-  /// Every place's rows, dense, for the row cull to walk.
+  /// Rows of every place, dense for the row cull.
   pub rows: StoreMirror,
-  /// The impostors, and by lane their corners (two vectors a corner: its position and hemisphere term, then its atlas
-  /// coordinate and sun term), what each one's level of detail draws this frame as the cull decided it, and the list of
-  /// those drawn this frame.
+  /// Impostors, with lanes for their corners, their draw terms from this frame's cull, and the list of those drawn this
+  /// frame.
+  ///
+  /// A corner is two vectors: position and hemisphere term, then atlas coordinate and sun term.
   pub impostors: SpanBuffer,
-  /// Skinned models' links, two words a vertex, and the objects' bone matrices, three rows a bone.
+  /// Links of skinned models, two words a vertex, and bone matrices of objects, three rows a bone.
   pub skins: SpanBuffer,
   pub bones: SpanBuffer,
   /// One density word per cut-out traced triangle, for the ray's hole test (`StaticTraceDensity`).
   pub trace_densities: SpanBuffer,
   row_records: ProxyStore<StaticRow>,
-  /// Place zero, where every single draw stands: its geometry is in renderer space already. Never freed.
+  /// Place zero, where every single draw stands, since its geometry is already in renderer space. Never freed.
   origin: Span,
-  /// Whether the device traces rays, so the vertices and indices are acceleration structures' input.
+  /// Whether the device traces rays, so the vertices and indices are also acceleration structure input.
   is_traced: bool,
 }
 
 impl StaticGeometry {
-  /// Triangles a cluster holds at most.
+  /// Most triangles in a cluster.
   pub(crate) const CLUSTER_TRIANGLES: u32 = VisualClusters::MAX_TRIANGLES;
 
-  /// Vertices one cluster's draw pulls: its triangles' corners, a short cluster's tail collapsed.
+  /// Vertices pulled by one cluster's draw; the tail of a short cluster is collapsed.
   pub(crate) const CLUSTER_VERTICES: u32 = Self::CLUSTER_TRIANGLES * 3;
 
-  /// The clusters' lane of their spheres.
+  /// Lane of the clusters' spheres.
   pub(crate) const CLUSTER_SPHERES: usize = 1;
 
-  /// The impostors' lanes: their corners, their terms this frame, and the list of those drawn.
+  /// Lanes of the impostors: corners, this frame's terms, and the list of those drawn.
   pub(crate) const IMPOSTOR_CORNERS: usize = 1;
   pub(crate) const IMPOSTOR_TERMS: usize = 2;
   pub(crate) const IMPOSTOR_LIST: usize = 3;
 
-  /// Vectors an impostor's corners take: two a corner.
+  /// Vectors in an impostor's corners, two a corner.
   pub(crate) const CORNER_VECTORS: usize = StaticImpostor::CORNERS * 2;
 
   pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue) -> Self {
@@ -127,7 +128,7 @@ impl StaticGeometry {
     }
   }
 
-  /// How full its pools are, as a report of the static draws has them.
+  /// Returns the use of its pools for the static report.
   pub(crate) fn get_pools(&self) -> RenderStaticReport {
     RenderStaticReport {
       slots: Self::report_use(&self.slots),
@@ -142,27 +143,27 @@ impl StaticGeometry {
     }
   }
 
-  /// Clusters the cull walks: the whole buffer, a range nothing holds reading as an empty cluster.
+  /// Returns the clusters the cull walks: the whole buffer, where a free range reads as empty clusters.
   pub(crate) fn get_cluster_count(&self) -> u32 {
     self.clusters.get_capacity()
   }
 
-  /// Rows the cull walks, as of the last `flush`.
+  /// Returns the rows the cull walks, as of the last `flush`.
   pub(crate) fn get_row_count(&self) -> u32 {
     self.rows.get_count()
   }
 
-  /// Impostors the cull walks: the whole buffer, a range nothing holds reading as no impostor.
+  /// Returns the impostors the cull walks: the whole buffer, where a free range reads as no impostor.
   pub(crate) fn get_impostor_count(&self) -> u32 {
     self.impostors.get_capacity()
   }
 
-  /// Place zero, where every single draw stands.
+  /// Returns place zero, where every single draw stands.
   pub(crate) fn get_origin(&self) -> u32 {
     self.origin.get_offset()
   }
 
-  /// Whether the device traces rays, so the vertices and indices are acceleration structures' input.
+  /// Whether the device traces rays, so the vertices and indices are also acceleration structure input.
   pub(crate) fn is_traced(&self) -> bool {
     self.is_traced
   }
@@ -176,22 +177,22 @@ impl StaticGeometry {
     self.rows.sync(device, queue, &mut self.row_records, |row| *row);
   }
 
-  /// Puts a row (a place and a progressive band) among the dense rows the row cull walks.
+  /// Adds a row, a place with a progressive band, to the rows the cull walks.
   pub(crate) fn add_row(&mut self, row: StaticRow) -> ProxyHandle<StaticRow> {
     self.row_records.add(row)
   }
 
-  /// Returns a row to change, re-uploaded on the next `flush`.
+  /// Returns a row for changing; it is uploaded again on the next `flush`.
   pub(crate) fn get_row_mut(&mut self, row: ProxyHandle<StaticRow>) -> Option<&mut StaticRow> {
     self.row_records.get_mut(row)
   }
 
-  /// Grows its vertex and index arenas once to hold the sectors `size` describes besides what they hold, so the
-  /// sectors coming land without doubling and copying them. The rest grows as it fills: it is small beside these.
+  /// Grows the vertex and index arenas once to fit the sectors in `size` on top of their content, so loading does not
+  /// double and copy them repeatedly.
   ///
   /// # Errors
   ///
-  /// Returns an error when an arena would outgrow what the device allows, or the size does not fit one.
+  /// Returns an error when an arena would outgrow the device's limit, or the size does not fit one.
   pub(crate) fn reserve(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, size: &SectorSize) -> XrfResult<()> {
     let vertices: [(StaticLayout, u64); 2] = [
       (StaticLayout::Baked, size.baked_vertices),
@@ -207,19 +208,18 @@ impl StaticGeometry {
     Ok(())
   }
 
-  /// A sized count as an arena counts its elements.
+  /// Converts a count to the arenas' `u32` element count, failing when it does not fit.
   fn fit_count(count: u64) -> XrfResult<u32> {
     u32::try_from(count)
       .map_err(|_| XrfError::invalid(format!("The level sizes {count} elements, past an arena's reach")))
   }
 
-  /// Takes a row out of the dense rows, the last moving into its place.
+  /// Removes a row; the last row moves into its slot.
   pub(crate) fn remove_row(&mut self, row: ProxyHandle<StaticRow>) {
     self.row_records.remove(row);
   }
 
-  /// Takes a range of each buffer for what a writer gathered, none where it gathered nothing; on an error, what was
-  /// taken is given back.
+  /// Allocates a range of each buffer the writer has data for, and frees them all again on an error.
   pub(crate) fn allocate(
     &mut self,
     device: &wgpu::Device,
@@ -271,7 +271,7 @@ impl StaticGeometry {
     }
   }
 
-  /// Queues a writer's records for the ranges taken for them, its staged geometry as copies on the GPU.
+  /// Queues a writer's records into its ranges; staged geometry is copied on the GPU.
   pub(crate) fn write(&mut self, spans: &StaticSpans, writer: &StaticSceneWriter<'_>) {
     for StaticGeometryRun { layout, base, source } in &writer.geometry {
       if let (Some(words), Some(indices)) = (&spans.words[layout.get_index()], &spans.indices) {
@@ -336,7 +336,7 @@ impl StaticGeometry {
     }
   }
 
-  /// Gives an item's ranges back, the clusters and impostors cleared first, since the cull walks them whole.
+  /// Frees an item's ranges, clearing the clusters and impostors first, since the cull walks them whole.
   pub(crate) fn release(&mut self, spans: StaticSpans) {
     let StaticSpans {
       words,
@@ -396,7 +396,7 @@ impl StaticGeometry {
     ]
   }
 
-  /// A range of `count` elements of a buffer, none for no elements.
+  /// Allocates `count` elements of a buffer, or returns `None` for zero.
   fn allocate_span(
     buffer: &mut SpanBuffer,
     device: &wgpu::Device,
@@ -409,7 +409,7 @@ impl StaticGeometry {
 
     buffer.allocate(device, queue, count as u32).map(Some)
   }
-  /// A span buffer's elements held and its capacity.
+  /// Reports a span buffer's elements in use and its capacity.
   fn report_use(buffer: &SpanBuffer) -> RenderPoolUse {
     RenderPoolUse {
       used: buffer.get_capacity() - buffer.get_free(),

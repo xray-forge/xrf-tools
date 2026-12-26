@@ -1,7 +1,8 @@
-//! A height field integrated from a tiling normal map (Frankot and Chellappa, "A method for enforcing integrability in
-//! shape from shading algorithms", 1988): the normals' slopes projected onto the nearest integrable surface in the
-//! Fourier domain, which a tiling texture's wrap makes exact. Where a texture brings no height of its own, its bump is
-//! the only account of its relief there is.
+//! Height field integrated from a tiling normal map (Frankot and Chellappa, "A method for enforcing integrability in
+//! shape from shading algorithms", 1988).
+//!
+//! The slopes of the normals are projected onto the nearest integrable surface in the Fourier domain, which is exact
+//! for a tiling texture.
 
 use std::f32::consts::TAU;
 
@@ -10,38 +11,36 @@ use xrf_math::simd::{Level, dispatch, f32x8};
 
 use crate::scene::texture::fourier_direction::FourierDirection;
 
-/// The least a normal may face out of its surface before its slope is held, so a texel lying flat along it cannot make
-/// the slope run away.
+/// Least `z` of a normal before its slope is clamped, so a nearly flat normal cannot make the slope run away.
 const LEAST_FACING: f32 = 0.2;
-/// The share of the heights left out at each end when they are scaled into the texture's range, so a lone pit or spike
-/// does not flatten the rest.
+/// Share of the heights ignored at each end when scaling, so a lone pit or spike does not flatten the rest.
 const OUTLIER_SHARE: f32 = 0.01;
 
-/// Lines of a texture transformed together, a lane of a vector each: enough to fill a register or two, and few enough
-/// that reading as many rows of a wide texture at once, which a cache keeps in the same few places, does not evict
-/// them.
+/// Texture lines transformed together, one a vector lane. More would evict each other from the cache when rows of a
+/// wide texture are read side by side.
 const LANES: usize = 8;
 
 /// Heights integrated from a tiling normal map, and scaled to the unit range.
 ///
-/// It runs on its caller's thread alone. Split across the pool inside a loader job, the thread waiting for its parts
-/// takes up the other loads queued there and returns only after them: during a level's load, heights took 9 to 23 times
-/// as long, and ended it later than when each ran on one worker.
+/// Runs only on the caller's thread. Splitting it across the pool inside a loader job made heights take 9 to 23 times
+/// as long, since the waiting thread picks up other queued loads.
 pub struct HeightField;
 
 impl HeightField {
-  /// Texels a wave of relief spans at least before it is faded out of a bump's heights: the grain a normal map shades a
-  /// texel at a time raises, under parallax, a fur of thin columns at a glance along the ground.
+  /// Shortest wave of relief kept in a bump's heights, in texels. Finer grain in the normal map would show under
+  /// parallax as thin columns.
   pub const BUMP_GRAIN_TEXELS: f32 = 16.0;
 
-  /// Waves across the texture below which relief is faded out of a bump's heights: a normal map's slight bias over its
-  /// width, which no eye reads in its shading, integrates to swells across the whole tile that parallax would raise.
+  /// Fewest waves across the texture kept in a bump's heights. A slight bias of the normal map would otherwise
+  /// integrate to swells across the whole tile.
   pub const BUMP_LOW_CUT: f32 = 8.0;
 
-  /// The heights under a tiling normal map `width` by `height` texels, both powers of two, each normal in tangent space
-  /// (`x` along the texture's width, `y` along its height, `z` out of it): in texels, their mean at nought, relief of
-  /// fewer than about `low_cut` waves across the texture and of more than about `high_cut` faded out (neither at
-  /// nought). A normal map's `y` may run either way down the texture; the one whose slopes are integrable is taken.
+  /// Integrates a tiling normal map, `width` by `height` texels, both powers of two, into heights in texels with a mean
+  /// of zero.
+  ///
+  /// Normals are in tangent space: `x` along the width, `y` along the height, `z` out of the texture. Either direction
+  /// of `y` is accepted, and the one with integrable slopes is used. Relief of fewer than about `low_cut` or more than
+  /// about `high_cut` waves across the texture is faded out; zero disables a cut.
   pub fn integrate_normals(
     width: usize,
     height: usize,
@@ -61,7 +60,7 @@ impl HeightField {
     } else {
       -1.0
     };
-    // Both slopes are real, so one transform carries the two: across as its real part, down as its imaginary one.
+    // Both slopes are real, so one complex transform carries them, across as the real and down as the imaginary part.
     let mut real: Vec<f32> = slopes.iter().map(|it| it.0).collect();
     let mut imaginary: Vec<f32> = slopes.iter().map(|it| it.1 * sign).collect();
 
@@ -72,18 +71,18 @@ impl HeightField {
     real
   }
 
-  /// Turns the transform of both slopes, across as its real part and down as its imaginary one, into that of the
-  /// nearest surface's heights in place, relief faded as [`Self::integrate_normals`] has it.
+  /// Turns the transform of both slopes, packed as real and imaginary parts, into that of the nearest surface's heights
+  /// in place, with relief faded as in [`Self::integrate_normals`].
   ///
-  /// A real map's wave and the one running the other way are each other's conjugates. So the two values at such a pair
-  /// tell the slopes apart, and one calculation gives the heights at both.
+  /// The transform of a real map has conjugate values at opposite frequencies, so each such pair separates the two
+  /// slopes, and one calculation gives the heights at both.
   fn project_slopes(
     width: usize,
     height: usize,
     (real, imaginary): (&mut [f32], &mut [f32]),
     (low_cut, high_cut): (f32, f32),
   ) {
-    // The forward difference's own frequency response, so the heights' differences give back the slopes exactly.
+    // Frequency response of the forward difference, so the heights' differences reproduce the slopes exactly.
     let across: Vec<(f32, f32)> = (0..width).map(|column| Self::difference(column, width)).collect();
 
     for row in 0..height {
@@ -101,7 +100,7 @@ impl HeightField {
 
         let weight: f32 = across_x * across_x + along_x * along_x + across_y * across_y + along_y * along_y;
 
-        // The mean, which slopes say nothing of.
+        // The mean, which slopes do not determine.
         if weight <= f32::EPSILON {
           (real[index], imaginary[index]) = (0.0, 0.0);
           (real[opposite], imaginary[opposite]) = (0.0, 0.0);
@@ -113,7 +112,7 @@ impl HeightField {
         let py: f32 = (imaginary[index] - imaginary[opposite]) * 0.5;
         let qx: f32 = f32::midpoint(imaginary[index], imaginary[opposite]);
         let qy: f32 = (real[opposite] - real[index]) * 0.5;
-        // conj(d_x) P + conj(d_y) Q over |d_x|² + |d_y|², the broadest and the finest waves faded by Gaussian passes.
+        // `(conj(d_x) P + conj(d_y) Q) / (|d_x|² + |d_y|²)`, with the broadest and finest waves faded by Gaussians.
         let waves: f32 = Self::get_waves(column, width).hypot(waves_y);
         let broad: f32 = if low_cut > 0.0 {
           1.0 - (-(waves / low_cut).powi(2)).exp()
@@ -135,11 +134,11 @@ impl HeightField {
     }
   }
 
-  /// Heights scaled into nought to one about a half: the mean at a half, the larger of the farthest above and below it,
-  /// short of `OUTLIER_SHARE` at each end, reaching nought or one.
+  /// Scales heights into `[0, 1]` with their mean at a half, so the larger extreme, without `OUTLIER_SHARE` at each
+  /// end, reaches zero or one.
   pub(crate) fn normalize_heights(heights: &[f32]) -> Vec<f32> {
     let mean: f32 = heights.iter().sum::<f32>() / heights.len().max(1) as f32;
-    // Every sixteenth height is enough to find where the ends lie.
+    // Every sixteenth height is enough to find the extremes.
     let mut sampled: Vec<f32> = heights.iter().step_by(16).map(|it| it - mean).collect();
 
     sampled.sort_by(f32::total_cmp);
@@ -161,8 +160,8 @@ impl HeightField {
       .collect()
   }
 
-  /// How far slopes `x` and `y`, `y` taken with `sign`, are from any surface's: the sum of their curl's squares over
-  /// the wrapped texture.
+  /// Returns how far slopes `x` and `y`, with `y` multiplied by `sign`, are from integrable: the sum of squared curls
+  /// over the wrapped texture.
   fn get_curl(width: usize, height: usize, slopes: &[(f32, f32)], sign: f32) -> f32 {
     let line = |row: usize| &slopes[(row % height) * width..][..width];
     let mut sum: f32 = 0.0;
@@ -182,20 +181,20 @@ impl HeightField {
     sum
   }
 
-  /// Waves across the texture frequency `index` of `size` stands for, either way.
+  /// Returns the waves across the texture of frequency `index` of `size`, in either direction.
   fn get_waves(index: usize, size: usize) -> f32 {
     index.min(size - index) as f32
   }
 
-  /// The forward difference's response at frequency `index` of `size`: `e^(iω) - 1`, as its real and imaginary parts.
+  /// Returns the forward difference's response at frequency `index` of `size`, `e^(iω) - 1`, as a complex number.
   fn difference(index: usize, size: usize) -> (f32, f32) {
     let turn: f32 = TAU * index as f32 / size as f32;
 
     (turn.cos() - 1.0, turn.sin())
   }
 
-  /// A two dimensional discrete Fourier transform in place, `width` by `height`, both powers of two: rows, then
-  /// columns; the inverse scaled by the texel count.
+  /// Transforms `width` by `height` values in place, both powers of two, rows then columns. The inverse is scaled by
+  /// the texel count.
   fn transform_2d(
     width: usize,
     height: usize,
@@ -229,8 +228,7 @@ impl HeightField {
     }
   }
 
-  /// Transforms up to `LANES` lines of a texture together, each value of a line where `at` finds it by its index and
-  /// its line: copied side by side, so one step of the transform is the same arithmetic over a whole row of them.
+  /// Transforms up to `LANES` lines side by side; `at` maps a value's index and its line to its position.
   fn transform_lines(
     (real, imaginary): (&mut [f32], &mut [f32]),
     twiddles: &[(f32, f32)],
@@ -256,7 +254,7 @@ impl HeightField {
     }
   }
 
-  /// The turns a transform of `size` multiplies by, `e^(∓2πik/size)` for the first half of `k`, as cosine and sine.
+  /// Returns the twiddle factors `e^(∓2πik/size)` of the first half of `k`, as cosine and sine.
   fn create_twiddles(size: usize, direction: FourierDirection) -> Vec<(f32, f32)> {
     let direction: f32 = match direction {
       FourierDirection::Forward => -1.0,
@@ -272,14 +270,12 @@ impl HeightField {
       .collect()
   }
 
-  /// A one dimensional radix-2 Cooley-Tukey transform in place, unscaled, of `LANES` lines side by side, by the
-  /// `twiddles` of their length, a power of two.
+  /// Transforms `LANES` lines side by side in place, unscaled, by a radix-2 Cooley-Tukey transform with the `twiddles`
+  /// of their length, a power of two.
   ///
-  /// - What: the eight lines are a lane each, so one step of the transform is done for all of them at once.
-  /// - Why: the four passes over a texture are most of what its heights cost. Beside each other the lines need no
-  ///   shuffling, where a vector along one line would. Arrays of eight are left one value at a time where a program is
-  ///   linked for size, as ours are.
-  /// - Gain: the heights of a 2048² bump take 0.6 of the time on an M3 Pro, with the same bits.
+  /// Each line has its own vector lane, so no step needs shuffling. Explicit vectors are used because the compiler does
+  /// not vectorize arrays of eight when a program is optimized for size. The heights of a 2048² bump take 0.6 of the
+  /// scalar time on an M3 Pro, with the same bits.
   #[inline(always)]
   fn transform<S: Simd>(simd: S, values: &mut [([f32; LANES], [f32; LANES])], twiddles: &[(f32, f32)]) {
     let size: usize = values.len();

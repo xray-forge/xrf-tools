@@ -1,6 +1,6 @@
 use crate::frame::readback::frame_capture::{CaptureReply, FrameCapture};
 
-/// A capture or screenshot copied out of a viewport's frame and on its way back, and where its answer goes once it is.
+/// Capture or screenshot copied from a viewport's frame, awaiting readback, with the channel for its result.
 pub(crate) struct CaptureInFlight {
   pub capture: FrameCapture,
   pub reply: CaptureReply,

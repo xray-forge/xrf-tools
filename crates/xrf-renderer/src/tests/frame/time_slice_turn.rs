@@ -4,8 +4,6 @@ use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
 
 static PASSES: [&str; 1] = ["job draw"];
 
-/// A frame of `budget` milliseconds the turn offers sixteen parts of 0.1 ms each in, four at least once past two
-/// frames: answers those it took.
 fn take_frame(scheduler: &mut TimeSliceScheduler, turn: &mut TimeSliceTurn, budget: f32) -> u32 {
   scheduler.begin(budget, &[], &[]);
   turn.offer(
@@ -22,7 +20,7 @@ fn waits_until_granted_its_job_s_least() {
   let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();
   let mut turn: TimeSliceTurn = TimeSliceTurn::default();
 
-  // Nothing fits, then fewer parts than its least: both leave it waiting, so it is forced its least on time.
+  // Nothing fits, then fewer parts than its least: both leave it waiting, so its least is forced on time.
   assert_eq!(take_frame(&mut scheduler, &mut turn, 0.05), 0);
   assert_eq!(turn.get_waited(), 1);
   assert_eq!(take_frame(&mut scheduler, &mut turn, 0.25), 2);
@@ -58,8 +56,8 @@ fn counts_no_wait_for_an_offer_its_view_left_undrawn() {
   assert_eq!(turn.get_waited(), 0);
 }
 
-// A grant its owner could not draw, the frame having no room left, is owed: the next offer is granted at once on a
-// frame with no time to spare, where one not owed waits.
+// A grant its owner had no room to draw is owed: the next offer is granted at once with no time to spare, where one not
+// owed waits.
 #[test]
 fn draws_at_once_the_next_frame_a_grant_it_deferred() {
   let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();

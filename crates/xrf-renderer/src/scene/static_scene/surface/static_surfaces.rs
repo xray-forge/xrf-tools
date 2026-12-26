@@ -14,21 +14,21 @@ use crate::scene::static_scene::surface::static_surface_pass::StaticSurfacePass;
 use crate::scene::static_scene::surface::static_surface_use::StaticSurfaceUse;
 use crate::scene::texture::texture_cache::TextureCache;
 
-/// The surfaces every item of a static scene shares: a row each in one buffer, asked for once by key and kept, and the
-/// texture and environment slots they sample.
+/// Surfaces shared by every item of a static scene, one row each in one buffer, with the texture and environment slots
+/// they sample.
 pub(crate) struct StaticSurfaces {
   pub buffer: GrowableBuffer,
-  /// Every texture slot the surfaces sample, in the order they were first asked for.
+  /// Every texture slot the surfaces sample, in ascending order.
   pub texture_slots: BTreeSet<u32>,
-  /// Every environment slot its environment-mapped surfaces sample.
+  /// Every environment slot the environment-mapped surfaces sample.
   pub environment_slots: BTreeSet<u32>,
   /// Texture slots of the surfaces that draw into the distortion target.
   pub distortion_slots: BTreeSet<u32>,
-  /// Each surface's row, class and material type, once asked for; `None` for one no static draw draws.
+  /// Row, class and material type of each requested surface; `None` for one that is never drawn.
   rows: HashMap<StaticSurfaceKey, Option<StaticSurfaceUse>>,
-  /// Each impostor surface's row, by its shader table entry.
+  /// Row of each impostor surface, by its shader table entry.
   impostor_rows: HashMap<u16, u32>,
-  /// Rows made, the buffer's and those a writer holds still.
+  /// Rows made so far, both in the buffer and still held by a writer.
   count: u32,
 }
 
@@ -45,7 +45,7 @@ impl StaticSurfaces {
     };
     let mut encoder: wgpu::CommandEncoder = device.create_command_encoder(&Default::default());
 
-    // Row zero is never named, so a slot left at zero still reads a valid row.
+    // No surface uses row zero, so a slot left at zero still reads a valid row.
     surfaces.buffer.append(
       device,
       queue,
@@ -57,7 +57,7 @@ impl StaticSurfaces {
     surfaces
   }
 
-  /// Appends the surfaces a writer asked for first, which every item shares from then on.
+  /// Appends the new surfaces of a writer to the shared buffer.
   pub(crate) fn put(
     &mut self,
     device: &wgpu::Device,
@@ -70,8 +70,8 @@ impl StaticSurfaces {
       .append(device, queue, encoder, bytemuck::cast_slice(&writer.surfaces));
   }
 
-  /// A surface's row, its class and material type, and the surface passes it takes part in, made into `writer` the
-  /// first time it is asked for (`ask`); none for a surface no static draw draws.
+  /// Returns the row, class, material type and surface passes of `ask`'s surface, adding its row to `writer` on the
+  /// first request; `None` for a surface that is never drawn.
   pub(crate) fn resolve(
     &mut self,
     writer: &mut StaticSceneWriter<'_>,
@@ -111,7 +111,7 @@ impl StaticSurfaces {
     resolved
   }
 
-  /// An impostor surface's row, made into `writer` the first time its shader table entry is asked for.
+  /// Returns the row of an impostor surface, adding it to `writer` the first time its shader table entry is requested.
   pub(crate) fn resolve_impostor(
     &mut self,
     writer: &mut StaticSceneWriter<'_>,
@@ -131,14 +131,12 @@ impl StaticSurfaces {
     row
   }
 
-  /// Whether any distorting surface's map has blue or is not yet loaded (`TextureCache::is_blue_free`).
-  ///
-  /// Checks every distorting surface, which are few, rather than only those in sight.
+  /// Whether any distorting surface's map, in sight or not, has blue or is not loaded (`TextureCache::is_blue_free`).
   pub(crate) fn is_distortion_blurring(&self, textures: &TextureCache) -> bool {
     self.distortion_slots.iter().any(|slot| !textures.is_blue_free(*slot))
   }
 
-  /// Adds a row to `writer`, noting its environment cube's slot and its distortion map's; answers its index.
+  /// Appends a row to `writer`, records its environment and distortion slots, and returns its index.
   fn push(&mut self, writer: &mut StaticSceneWriter<'_>, surface: StaticSurface) -> u32 {
     let environment: u32 = surface.textures[StaticSurface::ENVIRONMENT];
 

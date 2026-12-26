@@ -13,9 +13,8 @@ use crate::pass::build::pipeline_source::PipelineSource;
 #[cfg(test)]
 use crate::shader::generated_modules::GeneratedModules;
 
-/// The passes reflecting and tracing the scene: the screen reflections and the reflection probe below them, the
-/// scene's trace and its sway, the traced sun, indirect light and occlusion, and the guides DLSS reconstructs the rays
-/// by.
+/// Passes that reflect and trace the scene: the screen reflections and the reflection probe, the scene's trace and its
+/// sway, the traced sun, indirect light and occlusion, and the guides of DLSS ray reconstruction.
 pub(crate) struct TracingPasses {
   pub reflections: ReflectionPass,
   pub reflection_probe: ReflectionProbePass,
@@ -28,7 +27,7 @@ pub(crate) struct TracingPasses {
 }
 
 impl TracingPasses {
-  /// Builds every pass at once, each on a thread of its own.
+  /// Builds every pass, each on its own thread.
   ///
   /// # Errors
   ///
@@ -66,7 +65,7 @@ impl TracingPasses {
     })
   }
 
-  /// Rebuilds the pipelines a shader reload made stale, each pass keeping its last good ones where a rebuild fails.
+  /// Rebuilds the pipelines a shader reload made stale; a pass whose rebuild fails keeps its last good ones.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     self.reflections.refresh(source);
     self.reflection_probe.refresh(source);
@@ -78,12 +77,11 @@ impl TracingPasses {
     self.ray_guides.refresh(source);
   }
 
-  /// Declares the generated WGSL its passes draw with: the structs their uniforms and storage share and each module's
-  /// bindings, the scene's trace among them, which every traced pass binds.
+  /// Declares the generated WGSL of its passes: the structs of their uniforms and storage, and each module's bindings.
   ///
   /// # Errors
   ///
-  /// Returns an error when passes sharing a module declare one of its bindings otherwise.
+  /// Returns an error when passes that share a module declare one of its bindings differently.
   #[cfg(test)]
   pub(crate) fn declare_shaders(modules: &mut GeneratedModules) -> XrfResult<()> {
     use crate::feature::tracing::ray_guides::ray_guides_parameters::RayGuidesParameters;

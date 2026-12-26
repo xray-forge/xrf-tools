@@ -1,9 +1,9 @@
-//! What the refractive rain takes the GPU to draw at its heaviest (`shaders/frame/rain.wgsl`): the streaks over the image
-//! shown, and the splashes in the scene, most of whose work is each vertex working out its drop's fall.
+//! GPU time of the refractive rain at its heaviest (`shaders/frame/rain.wgsl`): the streaks over the shown image and
+//! the splashes in the scene. Most of the work is each vertex computing its drop's fall.
 //!
-//! The rain is made here: 6,000 drops over the 15 m about the eye and 18,000 more out to the default area's edge, over
-//! flat ground, falling at the pace of a strong wind; a splash is the engine's model's 36 indices. The light the drops
-//! scatter is left dark, which costs what light costs.
+//! The rain has 6,000 drops over the 15 m about the eye and 18,000 more out to the default area's edge, over flat
+//! ground in a strong wind. A splash has the 36 indices of the engine's model. The light the drops scatter is zero,
+//! which costs the same.
 
 use std::time::Duration;
 
@@ -15,12 +15,12 @@ use xrf_renderer_core::{PipelineCache, RenderPipelineDescription, ShaderSource};
 
 use crate::gpu::{GpuPassTimer, RasterTarget, ShaderRecord, ShippedBindings, ShippedShader};
 
-/// The drops in the near square, all of which may splash, and those out to the area's edge, which only fall.
+/// Drops in the near square, all of which may splash, and in the whole area. Those outside the square only fall.
 const NEAR: u32 = 6000;
 const DROPS: u32 = NEAR * 4;
 /// Indices of the splash's model.
 const SPLASH_INDICES: u32 = 36;
-/// The eye's height over the ground, in metres.
+/// Height of the eye over the ground, in metres.
 const EYE: f32 = 1.8;
 
 /// One of the rain's draws, ready to record.
@@ -33,7 +33,7 @@ struct RainDraw {
 impl RainDraw {
   const MODULE: &'static str = "frame/rain";
 
-  /// The streaks, over the image shown with no depth of its size.
+  /// Creates the draw of the streaks, over the shown image and without a depth.
   fn streaks(timer: &GpuPassTimer) -> Self {
     Self::new(
       timer,
@@ -43,7 +43,7 @@ impl RainDraw {
     )
   }
 
-  /// The splashes, in the scene and tested against its depth.
+  /// Creates the draw of the splashes, in the scene and tested against its depth.
   fn splashes(timer: &GpuPassTimer) -> Self {
     Self::new(
       timer,
@@ -108,7 +108,7 @@ impl RainDraw {
     }
   }
 
-  /// The camera, the rain and the splash's model, by the names the shader binds them under.
+  /// Returns the buffers of the camera, the rain and the splash's model, by their shader names.
   fn fill(timer: &GpuPassTimer, code: &str) -> BTreeMap<&'static str, wgpu::Buffer> {
     let eye: Vec3 = Vec3::new(0.0, EYE, 0.0);
     let view: Mat4 = glam::camera::rh::view::look_at_mat4(eye, eye + Vec3::new(0.0, -0.3, -1.0), Vec3::Y);
@@ -121,7 +121,7 @@ impl RainDraw {
       .with("projection", &[projection])
       .with("position", &[eye.extend(1.0)])
       .with("viewport", &[Vec4::new(width, height, 0.0, 0.0)]);
-    // As `RainUniform` writes the refractive drops, the ground standing at nought under a cover of one texel.
+    // Refractive drops as `RainUniform` writes them, over ground at zero under a cover map of one texel.
     let rain: ShaderRecord = ShippedShader::declare_record(code, "Rain")
       .with("color", &[Vec4::ONE])
       .with("axis", &[Vec3::new(0.2, -1.0, 0.1).normalize().extend(0.13)])
@@ -139,7 +139,7 @@ impl RainDraw {
       .with("pace", &[1.0_f32])
       .with("near", &[15.0_f32])
       .with("near_count", &[NEAR]);
-    // Three crossed quads, each with both its sides.
+    // Three crossed quads, each with both sides.
     let vertices: Vec<[Vec4; 2]> = (0..12)
       .map(|vertex| {
         let turn: f32 = (vertex / 4) as f32 * std::f32::consts::FRAC_PI_3;

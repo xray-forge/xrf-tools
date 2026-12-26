@@ -11,7 +11,7 @@ use crate::frame::readback::copied_rows::CopiedRows;
 use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::frame::readback::pool::readback_pool::ReadbackPool;
 
-/// A ring buffer's state: free, copied into this frame, awaiting readback (with its present time once known), or held
+/// State of a ring buffer: free, copied into this frame, awaiting readback (with its present time once known), or held
 /// by the recorder.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum RecordSlot {
@@ -21,15 +21,15 @@ enum RecordSlot {
   Sent,
 }
 
-/// A viewport recording: up to 60 presented frames a second at a fixed size, copied into a ring of buffers the
+/// Viewport recording of up to 60 presented frames a second at a fixed size, through a ring of buffers that the
 /// recorder reads on its own thread.
 ///
-/// A due frame finding no free buffer is dropped and counted, so the render thread never waits on a recording.
+/// A due frame without a free buffer is dropped and counted, so the render thread never waits.
 pub(crate) struct RecordJob {
   rows: CopiedRows,
   readbacks: Vec<Arc<GpuReadback>>,
   slots: [RecordSlot; Self::RING],
-  /// When the first frame was due, which indices count from, and the last index taken or dropped.
+  /// Time of the first frame, which indices count from, and the last index taken or dropped.
   started: Option<Instant>,
   last: Option<u64>,
   dropped: u64,
@@ -41,7 +41,7 @@ impl RecordJob {
   /// Buffers in the readback ring.
   pub(crate) const RING: usize = 4;
 
-  /// A recording at `size` pixels, reporting to `events`.
+  /// Creates a recording at `size` pixels that reports to `events`.
   pub(crate) fn new(size: (u32, u32), events: Sender<RecordEvent>) -> Self {
     Self {
       rows: CopiedRows::new(size),
@@ -55,14 +55,16 @@ impl RecordJob {
     }
   }
 
-  /// The shot to draw at `now` if a frame is due and a buffer free; a due frame without one is dropped and counted.
-  /// The buffers are leased from `pool` on the first call and go back to it with the job.
+  /// Returns the shot to draw at `now`, when a frame is due and a buffer is free; a due frame without one is counted as
+  /// dropped.
+  ///
+  /// The buffers are leased from `pool` on the first call and return to it with the job.
   pub(crate) fn take_shot(&mut self, pool: &ReadbackPool, now: Instant) -> Option<RecordShot> {
     if self.is_ended {
       return None;
     }
 
-    // Rounded to the nearest sixtieth, so a slightly early or late frame keeps its slot.
+    // Rounds to the nearest sixtieth, so a slightly early or late frame keeps its slot.
     let started: Instant = *self.started.get_or_insert(now);
     let index: u64 = (now.duration_since(started).as_secs_f64() / RecordFrame::INTERVAL.as_secs_f64()).round() as u64;
 
@@ -89,7 +91,7 @@ impl RecordJob {
     Some(RecordShot::new(slot, Arc::clone(&self.readbacks[slot]), self.rows))
   }
 
-  /// After submission, requests `shot`'s copy back, or frees its buffer where nothing was copied.
+  /// Requests the readback of a submitted `shot`, or frees its buffer when nothing was copied.
   pub(crate) fn advance(&mut self, shot: RecordShot) {
     let readback: &GpuReadback = &self.readbacks[shot.slot];
 
@@ -107,13 +109,13 @@ impl RecordJob {
     };
   }
 
-  /// Frees `shot`'s buffer when its frame was never submitted.
+  /// Frees the buffer of a `shot` whose frame was never submitted.
   pub(crate) fn abandon(&mut self, shot: &RecordShot) {
     self.readbacks[shot.slot].abandon();
     self.slots[shot.slot] = RecordSlot::Free;
   }
 
-  /// Sets `at` as the present time of every awaited frame that has none yet.
+  /// Sets `at` as the present time of every requested frame that has none.
   pub(crate) fn present(&mut self, at: Instant) {
     for slot in &mut self.slots {
       if let RecordSlot::Asked { presented, .. } = slot {
@@ -122,8 +124,9 @@ impl RecordJob {
     }
   }
 
-  /// Reclaims the buffers the recorder read or dropped, and sends it every frame back and presented in the order they
-  /// were drawn, which is not the buffers' once one is taken again: a frame back before an earlier one waits for it.
+  /// Reclaims the buffers the recorder is done with, and sends it the presented frames that are back, in drawing order.
+  ///
+  /// A frame that is back before an earlier one waits for it.
   pub(crate) fn poll(&mut self) {
     for slot in 0..self.slots.len() {
       if self.slots[slot] == RecordSlot::Sent && self.readbacks[slot].is_free() {
@@ -165,13 +168,13 @@ impl RecordJob {
     }
   }
 
-  /// Frames dropped so far, every buffer on its way or held.
+  /// Returns the number of frames dropped for want of a free buffer.
   #[cfg(test)]
   pub(crate) fn get_dropped(&self) -> u64 {
     self.dropped
   }
 
-  /// Stops it, telling the recorder why; nothing more is kept.
+  /// Stops the recording and sends the recorder `error`.
   pub(crate) fn stop(&mut self, error: XrfError) {
     if !self.is_ended {
       self.is_ended = true;
@@ -179,7 +182,7 @@ impl RecordJob {
     }
   }
 
-  /// Whether it stopped or its recorder went.
+  /// Returns whether the recording stopped or its recorder is gone.
   pub(crate) fn is_ended(&self) -> bool {
     self.is_ended
   }

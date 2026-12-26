@@ -2,7 +2,7 @@ use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 
 use crate::feature::image::resolve::fsr::fsr_uniform::FsrUniform;
 
-/// FSR's reactive mask: the frame before the water and the blended surfaces, and after.
+/// Parameters of FSR's reactive mask: the frame before and after the water and blended surfaces.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 0)]
 pub(crate) struct FsrReactiveParameters {

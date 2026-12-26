@@ -11,12 +11,12 @@ use crate::feature::weather::fog::fog_scattering_uniform::FogScatteringUniform;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::scene::level::level_time::LevelTime;
 
-/// The camera hemi under which the height fog is gone and the one at which it is whole, the whole sky open, about the
-/// engine's indoors at `0.05` (`CGamePersistent::WeathersUpdate`).
+/// Camera hemi at which the height fog is gone, then the hemi at which it is whole, the whole sky open. The engine
+/// takes `0.05` for indoors (`CGamePersistent::WeathersUpdate`).
 const INDOOR_HEMI_FADE: (f32, f32) = (0.03, HemiEstimator::OPEN_SKY);
 
-/// The weather's fog past the engine's own: the height fog as applied this frame, and its scattering's three stages
-/// over the scene.
+/// Weather fog beyond the engine's own: the height fog applied this frame, and the three stages of its scattering over
+/// the scene.
 #[derive(Default)]
 pub(crate) struct FogFeature {
   height: Option<RenderAppliedHeightFog>,
@@ -24,8 +24,9 @@ pub(crate) struct FogFeature {
 }
 
 impl FogFeature {
-  /// The share of the height fog a camera standing at a hemi (`camera_hemi`, none where the level gives none) sees: none
-  /// indoors, rising smoothly to whole outdoors, by how open the sky stands to it.
+  /// Returns the share of the height fog seen by a camera at `camera_hemi`.
+  ///
+  /// It rises smoothly from none indoors to one outdoors, by how open the sky is. Without a hemi the fog is whole.
   pub(crate) fn get_indoor_share(camera_hemi: Option<f32>) -> f32 {
     camera_hemi.map_or(1.0, |hemi| {
       let share: f32 = ((hemi - INDOOR_HEMI_FADE.0) / (INDOOR_HEMI_FADE.1 - INDOOR_HEMI_FADE.0)).clamp(0.0, 1.0);
@@ -34,8 +35,8 @@ impl FogFeature {
     })
   }
 
-  /// Takes this frame's fog: the height fog where the view draws the weather's fog, faded indoors by the
-  /// camera's hemi (`camera_hemi`), and the scattering's stages for a frame `size` texels across.
+  /// Prepares this frame's fog: the height fog, faded indoors by `camera_hemi`, and the scattering stages for a frame
+  /// `size` texels across.
   pub(crate) fn prepare(
     &mut self,
     options: &RenderViewOptions,
@@ -59,14 +60,15 @@ impl FogFeature {
     });
   }
 
-  /// The height fog as applied this frame, where the height fog draws.
+  /// Returns the height fog applied this frame, or none when it is not drawn.
   pub(crate) fn get_applied(&self) -> Option<RenderAppliedHeightFog> {
     self.height
   }
 
-  /// Adds the scattering over the scene: the blurs to a quarter and to half its size, then the scattering at its size
-  /// into a target of its own, which it answers as the scene every pass after it reads and draws into; the scene itself
-  /// where it does not scatter.
+  /// Adds the scattering and returns the scene the later passes read and draw into.
+  ///
+  /// The scene is blurred to a quarter and then to half its size, and scattered at full size into a new target. Without
+  /// scattering the scene itself is returned.
   pub(crate) fn add_passes<'a>(
     &self,
     GraphDeclaration { graph, runtime, .. }: GraphDeclaration<'_, 'a>,
@@ -147,7 +149,7 @@ impl FogFeature {
 
 impl ViewFeature for FogFeature {}
 
-/// What a stage of the scattering reads, the blur before it among them, and the target it draws into.
+/// Textures a scattering stage reads and writes; `blurred` is the result of the stage before.
 struct FogScatteringTargets {
   source: GraphTexture,
   blurred: GraphTexture,

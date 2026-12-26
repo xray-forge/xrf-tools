@@ -11,7 +11,7 @@ fn texture_roles_are_listed_in_declaration_order() {
   assert_eq!(TextureRole::ALL.len(), TextureRole::Distortion as usize + 1);
 }
 
-// A rebuilt diffuse is stood in for and drawn while it loads as the shipped one is.
+// A rebuilt diffuse has the same placeholders as a shipped one.
 #[test]
 fn rebuilt_diffuses_are_diffuses() {
   for role in [TextureRole::Base, TextureRole::CutOutBase, TextureRole::BlendedBase] {
@@ -22,7 +22,7 @@ fn rebuilt_diffuses_are_diffuses() {
   assert!(!TextureRole::Detail.is_diffuse());
 }
 
-// Only where its alpha cuts or weighs its colour is a diffuse rebuilt: an added or multiplied sprite shows the colour
+// A diffuse is rebuilt only where its alpha cuts or weights its colour: an added or multiplied sprite shows the colour
 // under its clear texels, and an opaque surface's alpha is no coverage.
 #[test]
 fn rebuilds_the_diffuse_of_what_its_alpha_cuts_or_weighs() {

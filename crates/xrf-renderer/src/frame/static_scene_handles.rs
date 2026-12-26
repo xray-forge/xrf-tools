@@ -15,9 +15,9 @@ use crate::feature::scene::wind::wind_uniform::WindUniform;
 use crate::scene::static_scene::geometry::static_geometry::StaticGeometry;
 use crate::scene::static_scene::static_scene::StaticScene;
 
-/// The static scene's buffers and uniforms imported into a view's frame graph, bound by every cull and static draw.
+/// Graph handles of the static scene's buffers and uniforms, bound by every cull and static draw.
 ///
-/// The camera's lists and arguments are the view's own (`StaticViewCull`); each shadow cull adds its own.
+/// The camera's lists and arguments belong to the view (`StaticViewCull`); each shadow cull adds its own.
 #[derive(Clone, Copy)]
 pub(crate) struct StaticSceneHandles {
   pub clusters: GraphBuffer,
@@ -36,7 +36,7 @@ pub(crate) struct StaticSceneHandles {
   pub corners: GraphBuffer,
   pub terms: GraphBuffer,
   pub impostor_list: GraphBuffer,
-  /// The camera's visible list, draw and late-phase arguments, and the templates they are reset from.
+  /// Camera's visible list, draw and late-phase arguments, and the templates that reset them.
   pub lists: GraphBuffer,
   pub args: GraphBuffer,
   pub candidates: GraphBuffer,
@@ -44,7 +44,7 @@ pub(crate) struct StaticSceneHandles {
   pub late_dispatch: GraphBuffer,
   pub args_template: GraphBuffer,
   pub late_template: GraphBuffer,
-  /// The camera's depth pyramid, which its early cull tests against and its late cull after reducing it again.
+  /// Camera's depth pyramid: the early cull tests against it, and the late cull after it is reduced again.
   pub pyramid: GraphTexture,
   pub cull: UniformBinding<StaticCullUniform>,
   pub occlusion: UniformBinding<StaticOcclusionUniform>,
@@ -147,7 +147,7 @@ impl StaticSceneHandles {
     }
   }
 
-  /// A cull into a view's own visible list and draw arguments: the camera's, or a shadow's.
+  /// Returns the parameters of a cull that writes the given visible list and draw arguments, a camera's or a shadow's.
   pub(crate) fn get_cull_parameters(
     &self,
     lists: StorageArrayMut<UVec2>,
@@ -173,12 +173,12 @@ impl StaticSceneHandles {
     }
   }
 
-  /// The camera cull, writing the view's own list and arguments.
+  /// Returns the parameters of the camera's cull.
   pub(crate) fn get_camera_cull(&self) -> StaticCullParameters {
     self.get_cull_parameters(StorageArrayMut::new(self.lists), StorageArrayMut::new(self.args))
   }
 
-  /// Each layout's draws of what a view's visible list holds, by `StaticLayout::get_index`.
+  /// Returns each layout's draws of the clusters in a visible list, indexed by `StaticLayout::get_index`.
   pub(crate) fn get_layout_draws(&self, lists: StorageArray<UVec2>) -> [StaticDrawParameters; StaticLayout::COUNT] {
     self.words.map(|words| StaticDrawParameters {
       clusters: StorageArray::new(self.clusters),
@@ -194,7 +194,7 @@ impl StaticSceneHandles {
     })
   }
 
-  /// The camera's draws of what its cull listed, the impostors' too.
+  /// Returns the camera's draws, impostors included.
   pub(crate) fn get_camera_draws(&self) -> StaticDraws {
     StaticDraws {
       layouts: self.get_layout_draws(StorageArray::new(self.lists)),

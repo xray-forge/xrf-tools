@@ -1,38 +1,38 @@
 use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
 
-/// What a cascade keeping a static layer is due by this frame, as read off the cascade and the frame: the whole of the
-/// choice of its draw, apart from the maps it draws into.
+/// Inputs that decide the draw of a cascade keeping a static layer this frame.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct CascadeSplitState {
-  /// Dynamic casters land in it this frame.
+  /// Whether dynamic casters land in it this frame.
   pub has_moving: bool,
-  /// Dynamic casters were drawn into it last time, which a draw without them must clear.
+  /// Whether dynamic casters were drawn into it last time, which a draw without them must clear.
   pub has_drawn_moving: bool,
-  /// It keeps a layer of its trees as last drawn, which its dynamic casters are drawn over between their redraws.
+  /// Whether it keeps a layer with its trees as last drawn, for its dynamic casters to be drawn over.
   pub is_kept: bool,
-  /// Its map still shows its dynamic casters as they stand: none changed where it reaches since its last draw of them.
+  /// Whether its map still shows its dynamic casters where they stand.
   pub is_dynamic_current: bool,
-  /// Its static layer still holds at the cascade's fit, nothing having changed under it.
+  /// Whether its static layer still holds at the cascade's fit with nothing changed under it.
   pub is_held: bool,
-  /// What stands still changed under its static layer since that was drawn.
+  /// Whether still casters changed under its static layer since it was drawn.
   pub is_changed: bool,
-  /// Its trees must be drawn again whatever their sway: never drawn, its static layer not held or swapped for the one
-  /// drawn ahead, or the camera left where their shadows were kept.
+  /// Whether its trees must be drawn again whatever their sway: it was never drawn, its static layer is not held or was
+  /// replaced, or the camera left the view their shadows were kept for.
   pub is_stale: bool,
-  /// The trees' sway shows in it at its texels since it was drawn.
+  /// Whether the trees' sway since its last draw shows at its texels.
   pub is_swayed: bool,
-  /// The slice a sweep of the trees' sway under way draws next.
+  /// Next slice of the sway sweep under way.
   pub sweep: Option<u32>,
-  /// The slices of the sweep due by this frame: of the one under way, else of one starting now.
+  /// Slices due by this frame, of the sweep under way or of one starting now.
   pub due: u32,
 }
 
 impl CascadeSplitState {
-  /// The draw the cascade asks for this frame and whether it is drawn at once whatever its stagger; none where nothing
-  /// is due. A sway-only redraw sweeps its rows into its kept layer where dynamic casters land and its map where none
-  /// were drawn, the slices its interval reached at once: the sweep's pace is its throttle. One dynamic casters land
-  /// in draws them over its kept layer whenever they changed; its stale static layer waits its turn as one without
-  /// them would, unless what stands still changed under it, which is drawn at once so nothing added pops in late.
+  /// Returns the draw the cascade asks for this frame and whether it must be drawn at once, or `None` when nothing is
+  /// due.
+  ///
+  /// A sway-only redraw sweeps the slices its interval reached, always at once, since the sweep paces itself. Where
+  /// dynamic casters land over a kept layer, a change of them redraws them over it at once. A stale static layer waits
+  /// its turn, unless still casters changed under it: that is drawn at once, so nothing added pops in late.
   pub(crate) fn choose(&self) -> Option<(CascadeDraw, bool)> {
     let is_composed: bool = self.has_moving && self.is_kept;
     let has_moved: bool = self.has_moving || self.has_drawn_moving;
@@ -59,8 +59,8 @@ impl CascadeSplitState {
     Some((draw, self.is_changed || (has_moved && !is_composed)))
   }
 
-  /// Whether, while its draw waits its turn, its kept layer is copied into its map with its dynamic casters over it at
-  /// the fit it was drawn at: they land in it and changed since its map last showed them.
+  /// Returns whether, while its draw waits, its kept layer is copied into its map with the changed dynamic casters over
+  /// it.
   pub(crate) fn is_cached_while_waiting(&self) -> bool {
     self.has_moving && self.is_kept && !self.is_dynamic_current
   }

@@ -7,18 +7,19 @@ use crate::feature::weather::volumetric::froxels::froxel_volume::FroxelVolume;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// Draws the froxel volumetric lighting's froxels: fills each with what the sun and the local lights scatter in it
-/// and how thick it is, over its history, then integrates them along the view into what reaches the camera up to each,
-/// which the shafts' composite reads at each pixel's depth.
+/// Fills and integrates the froxels of the volumetric lighting.
+///
+/// The fill computes the light that the sun and the local lights scatter in each froxel, and its extinction, over the
+/// history. The integration sums them along the view, and the shafts' composite reads the sum at each pixel's depth.
 pub(crate) struct FroxelPass {
   layouts: [wgpu::BindGroupLayout; 3],
   pipelines: PipelineSet<FroxelPipelines>,
-  /// Reads the history between its froxels, clamped at its edges.
+  /// Linear sampler of the history, clamped to the edge.
   sampler: wgpu::Sampler,
 }
 
 impl FroxelPass {
-  /// Invocations a workgroup runs across and down the grid, as both shaders declare them.
+  /// Workgroup size across and down the grid, as both shaders declare it.
   pub(crate) const WORKGROUP: u32 = 8;
 
   /// # Errors
@@ -49,8 +50,8 @@ impl FroxelPass {
     &self.sampler
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the last ones when the
+  /// rebuild fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self
       .pipelines
@@ -113,7 +114,7 @@ impl FroxelPass {
   }
 }
 
-/// The froxels' pipelines: their fill, and their integration along the view.
+/// Pipelines of the froxels: the fill, and the integration along the view.
 struct FroxelPipelines {
   inject: wgpu::ComputePipeline,
   integrate: wgpu::ComputePipeline,

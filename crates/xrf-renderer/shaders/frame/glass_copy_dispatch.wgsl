@@ -1,23 +1,22 @@
-// Whether the refractive glass draws anything this frame, read from the cull's glass lists, early and late: the glass
-// copy's dispatch over the whole frame where it does, none where it does not, so glass in the frustum that every nearer
-// surface hides costs no copy.
+// Writes the dispatch of the glass copy from the cull's early and late glass lists: the whole frame when any refractive
+// glass is drawn, zero otherwise, so glass hidden behind nearer surfaces costs no copy.
 
-// The cull's early and late draw arguments, the frame whose size the copy covers, and the dispatch written.
+// The cull's early and late draw arguments, the frame that gives the copy's size, and the dispatch.
 #import "generated/frame/glass_copy_dispatch"
 
-// Each layout's glass draw list among the cull's arguments (`StaticBatch::get_pass_list`).
+// Index of each vertex layout's glass draw list in the cull's arguments (`StaticBatch::get_pass_list`).
 override GLASS_LIST_BAKED: u32 = 0u;
 override GLASS_LIST_TREE: u32 = 0u;
 override GLASS_LIST_MODEL: u32 = 0u;
 
-// The words a draw's indirect arguments take, and where its instance count stands among them.
+// Words per indirect draw, and the word that holds its instance count.
 const DRAW_WORDS: u32 = 4u;
 const DRAW_INSTANCES: u32 = 1u;
 
-// The copy's workgroup side, as `frame/glass_copy` declares it.
+// Workgroup side of `frame/glass_copy`.
 const COPY_GROUP: u32 = 8u;
 
-// The glass a list draws, early and late together.
+// Returns the instances a list draws, early and late together.
 fn listed(list: u32) -> u32 {
   return early[list * DRAW_WORDS + DRAW_INSTANCES] + late[list * DRAW_WORDS + DRAW_INSTANCES];
 }

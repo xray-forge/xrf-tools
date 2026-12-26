@@ -11,7 +11,7 @@ use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_source::EmptySource;
 use crate::tests::support::test_workers::create_workers;
 
-// The cache frees every slot no scene lists, so one left out would be handed to another texture.
+// The cache frees every slot no scene lists, so one left out would be given to another texture.
 #[test]
 fn lists_every_texture_its_lights_and_their_shafts_sample() {
   let Some(context) = create_test_context("to ask for textures on") else {

@@ -2,8 +2,8 @@
 #import "common/srgb"
 
 // SMAA 1x, medium preset with colour edge detection, v2.8 (MIT, Jorge Jimenez, Jose I. Echevarria, Belen Masia,
-// Fernando Navarro, Diego Gutierrez), as three.js's `SMAANode` stages it: the frame's edges found, the area each edge
-// pattern covers looked up for every edge pixel, and each pixel blended with its neighbour across the strongest.
+// Fernando Navarro, Diego Gutierrez), staged as three.js's `SMAANode`: finds the frame's edges, looks up the area each
+// edge pattern covers, and blends each pixel with its neighbour across the strongest edge.
 
 #import "generated/frame/smaa"
 
@@ -21,9 +21,9 @@ fn sample_source(at: vec2<f32>) -> vec4<f32> {
   return textureSampleLevel(source, linear_sampler, at, 0.0);
 }
 
-// The frame as its edges are found: as it is, or, where it holds linear light, through its reversible tonemap,
-// `c / (1 + max(c))`, display-encoded, so a bright edge counts as it is shown and a dark one reaches the threshold made
-// for display values, which the tonemap alone, still linear near black, leaves it far under.
+// Returns the frame's colour for edge detection. Linear light goes through the reversible tonemap `c / (1 + max(c))`
+// and the display encoding, since the threshold is made for display values and the tonemap alone is still linear near
+// black.
 fn sample_shown(at: vec2<f32>) -> vec3<f32> {
   let color: vec3<f32> = sample_source(at).rgb;
 
@@ -48,7 +48,7 @@ fn fs_smaa_edges(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let c: vec3<f32> = sample_shown(uv);
   var delta: vec4<f32> = vec4<f32>(0.0);
 
-  // The left and top deltas, against the threshold; nothing more where there is no edge.
+  // Left and top deltas against the threshold, with an early exit where there is no edge.
   delta.x = max3(abs(c - sample_shown(offset0.xy)));
   delta.y = max3(abs(c - sample_shown(offset0.zw)));
 
@@ -58,7 +58,7 @@ fn fs_smaa_edges(in: FullscreenVarying) -> @location(0) vec4<f32> {
     discard;
   }
 
-  // The right and bottom, then the left-left and top-top deltas, for the local contrast adaptation.
+  // Right and bottom, then left-left and top-top deltas, for the local contrast adaptation.
   delta.z = max3(abs(c - sample_shown(offset1.xy)));
   delta.w = max3(abs(c - sample_shown(offset1.zw)));
 
@@ -81,8 +81,8 @@ fn search_length(e: vec2<f32>, bias: f32, scale: f32) -> f32 {
 }
 
 fn area(distance: vec2<f32>, e1: f32, e2: f32, offset: f32) -> vec2<f32> {
-  // Rounding prevents precision errors of bilinear filtering; then a scale and bias into texel space, moved to the
-  // subpixel offset's place.
+  // Rounding prevents precision errors of bilinear filtering. Then scale and bias into texel space and move to the
+  // subpixel offset's part of the texture.
   var texcoord: vec2<f32> = AREATEX_MAX_DISTANCE * round(4.0 * vec2<f32>(e1, e2)) + distance;
 
   texcoord = AREATEX_PIXEL_SIZE * texcoord + 0.5 * AREATEX_PIXEL_SIZE;
@@ -91,7 +91,7 @@ fn area(distance: vec2<f32>, e1: f32, e2: f32, offset: f32) -> vec2<f32> {
   return textureSampleLevel(area_texture, linear_sampler, texcoord, 0.0).rg;
 }
 
-// The four searches along an edge, each sampling between edges to fetch four at once (`@PSEUDO_GATHER4`).
+// The four searches along an edge, sampling between edges to fetch four at once (`@PSEUDO_GATHER4`).
 fn search_x_left(start: vec2<f32>, end: f32, size: vec2<f32>) -> f32 {
   var e: vec2<f32> = vec2<f32>(0.0, 1.0);
   var coord: vec2<f32> = start;
@@ -175,13 +175,13 @@ fn fs_smaa_weights(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let pixel: vec2<f32> = uv / size;
   let offset0: vec4<f32> = uv.xyxy + size.xyxy * vec4<f32>(-0.25, -0.125, 1.25, -0.125);
   let offset1: vec4<f32> = uv.xyxy + size.xyxy * vec4<f32>(-0.125, -0.25, -0.125, 1.25);
-  // Where the searches end.
+  // Ends of the searches.
   let offset2: vec4<f32> = vec4<f32>(offset0.xz, offset1.yw)
     + vec4<f32>(-2.0, 2.0, -2.0, 2.0) * vec4<f32>(size.xx, size.yy) * f32(MAX_SEARCH_STEPS);
   var weights: vec4<f32> = vec4<f32>(0.0);
   let e: vec2<f32> = sample_edges(uv);
 
-  // An edge at the north: the distances to its left and right ends, and the crossing edges there.
+  // Edge at the north: the distances to its left and right ends, and the crossing edges there.
   if (e.g > 0.0) {
     let left: vec2<f32> = vec2<f32>(search_x_left(offset0.xy, offset2.x, size), offset1.y);
     let right: vec2<f32> = vec2<f32>(search_x_right(offset0.zw, offset2.y, size), offset1.y);
@@ -192,7 +192,7 @@ fn fs_smaa_weights(in: FullscreenVarying) -> @location(0) vec4<f32> {
     weights = vec4<f32>(area(sqrt(abs(distance)), e1, e2, 0.0), weights.ba);
   }
 
-  // An edge at the west: the distances to its top and bottom ends.
+  // Edge at the west: the distances to its top and bottom ends.
   if (e.r > 0.0) {
     let up: vec2<f32> = vec2<f32>(offset0.x, search_y_up(offset1.xy, offset2.z, size));
     let down: vec2<f32> = vec2<f32>(offset0.x, search_y_down(offset1.zw, offset2.w, size));
@@ -224,7 +224,7 @@ fn fs_smaa_blend(in: FullscreenVarying) -> @location(0) vec4<f32> {
     return c;
   }
 
-  // Up to four lines cross a pixel, one through each edge: the strongest each way, then the stronger direction.
+  // Up to four lines cross a pixel, one per edge: take the strongest on each axis, then the stronger axis.
   var offset: vec2<f32> = vec2<f32>(select(-a.b, a.a, a.a > a.b), select(-a.r, a.g, a.g > a.r));
 
   if (abs(offset.x) > abs(offset.y)) {

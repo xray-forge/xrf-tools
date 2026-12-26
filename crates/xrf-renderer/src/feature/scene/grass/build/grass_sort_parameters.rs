@@ -1,6 +1,6 @@
 use xrf_renderer_core::{PassParameters, StorageValueMut};
 
-/// The grass sort's indirect dispatch, which `cs_arrange` alone writes.
+/// Indirect dispatch of the grass sort, bound to `cs_arrange` alone.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 3)]
 pub(crate) struct GrassSortParameters {

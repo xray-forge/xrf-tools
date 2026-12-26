@@ -6,18 +6,18 @@ use xrf_renderer_contract::RenderSceneId;
 use crate::scene::level::level_scene::LevelScene;
 use crate::scene::texture::texture_cache::TextureCache;
 
-/// Scenes shown when the GPU was released, each held back once remade until it is whole, so a restart shows the level
-/// at once rather than streaming in.
+/// Scenes that were shown when the GPU was released, each held back after recreation until it is complete, so a restart
+/// does not show the level streaming in.
 ///
-/// A scene is held at most `WAIT_MOST` from its first remade frame; the GPU's start and retries do not count.
+/// A scene is held for at most `WAIT_MOST` from its first recreated frame, not counting the GPU's start and retries.
 #[derive(Default)]
 pub(crate) struct ReopeningScenes {
-  /// Each held scene, with when it was first asked for once remade; none until then.
+  /// Held scenes, with the time each was first requested after its recreation.
   held: HashMap<RenderSceneId, Option<Instant>>,
 }
 
 impl ReopeningScenes {
-  /// The longest a remade scene is held back waiting to be whole.
+  /// Longest time a recreated scene is held back.
   pub(crate) const WAIT_MOST: Duration = Duration::from_secs(10);
 
   /// Holds `scenes` back after their GPU was released.
@@ -29,8 +29,9 @@ impl ReopeningScenes {
     self.held.contains_key(&scene)
   }
 
-  /// Whether a held scene, remade as `level`, may be shown: once whole or after `WAIT_MOST`. Releasing it logs the wait
-  /// and, if not whole, what it still lacks.
+  /// Returns whether a held scene, recreated as `level`, may be shown: when it is complete or `WAIT_MOST` has passed.
+  ///
+  /// Releasing it logs the wait and, if it is incomplete, what is missing.
   pub(crate) fn release(&mut self, scene: RenderSceneId, level: &LevelScene, textures: &TextureCache) -> bool {
     let Some(asked) = self.held.get_mut(&scene) else {
       return true;
@@ -59,7 +60,7 @@ impl ReopeningScenes {
     true
   }
 
-  /// Lets go of the scenes the world no longer streams.
+  /// Drops scenes the world no longer streams.
   pub(crate) fn retain(&mut self, live: &HashSet<RenderSceneId>) {
     self.held.retain(|scene, _| live.contains(scene));
   }

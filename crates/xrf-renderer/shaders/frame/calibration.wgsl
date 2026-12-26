@@ -2,25 +2,25 @@
 #import "common/octahedral"
 #import "common/quad"
 
-// Calibration props drawn into the G-buffer like any surface, so every light, shadow, occlusion and reflection takes
-// them: three spheres (`CalibrationUniform::SPHERES`: a grey card's 0.18, a white 0.8, a metal mirror), each ray-cast
-// inside a quad facing the camera and writing its own depth, and a colour chart, a flat quad of the 24 patches.
+// Calibration props drawn into the G-buffer like any surface, so every light, shadow, occlusion and reflection applies
+// to them: three spheres (`CalibrationUniform::SPHERES`: a 0.18 grey, a 0.8 white, a metal mirror) and a flat chart of
+// 24 colour patches. A sphere is ray-cast inside a quad that faces the camera and writes its own depth.
 
 #import "generated/frame/calibration"
 
-// The props drawn as spheres, by their index; the chart follows them (`CalibrationUniform::SPHERES`).
+// Number of spheres, the first props; the chart follows them (`CalibrationUniform::SPHERES`).
 const SPHERES: u32 = 3u;
-// The chart's patches across and down.
+// Patches of the chart, across and down.
 const CHART_COLUMNS: u32 = 6u;
 const CHART_ROWS: u32 = 4u;
-// The share of a swatch's cell its black surround takes on each side.
+// Black surround on each side of a patch, as a share of its cell.
 const CHART_GAP: f32 = 0.08;
-// What the chart's surround is: black, as the reference chart's frame is.
+// Colour of the chart's surround, near black like the reference chart's frame.
 const CHART_SURROUND: vec3<f32> = vec3<f32>(0.08);
-// How far past a sphere's silhouette its quad reaches, so no edge is cut by the quad's own.
+// Size of a sphere's quad relative to its silhouette, so the quad never cuts the sphere's edge.
 const SILHOUETTE_MARGIN: f32 = 1.05;
 
-// The 24 patches of the classic colour checker, row by row from the top left, as their published sRGB values.
+// Published sRGB values, from 0 to 255, of the 24 patches of the classic colour checker, row by row from the top left.
 const CHART_PATCHES: array<vec3<f32>, 24> = array<vec3<f32>, 24>(
   vec3<f32>(115.0, 82.0, 68.0), vec3<f32>(194.0, 150.0, 130.0), vec3<f32>(98.0, 122.0, 157.0),
   vec3<f32>(87.0, 108.0, 67.0), vec3<f32>(133.0, 128.0, 177.0), vec3<f32>(103.0, 189.0, 170.0),
@@ -34,9 +34,9 @@ const CHART_PATCHES: array<vec3<f32>, 24> = array<vec3<f32>, 24>(
 
 struct CalibrationVarying {
   @builtin(position) clip: vec4<f32>,
-  // Where the quad's point stands in view space, which a sphere's ray is cast through.
+  // View space point on the quad, which a sphere's ray passes through.
   @location(0) view_position: vec3<f32>,
-  // The chart's point across and down its face, from nought to one.
+  // Position across and down the chart, from 0 to 1.
   @location(1) chart: vec2<f32>,
   @location(2) @interpolate(flat) prop: u32,
 };
@@ -50,7 +50,7 @@ struct CalibrationOutput {
   @location(4) relief: vec2<f32>,
 };
 
-// A view space point in the world.
+// Converts a view space point to world space.
 fn view_to_world(point: vec3<f32>) -> vec3<f32> {
   return (transpose(camera.view) * vec4<f32>(point, 0.0)).xyz + camera.position.xyz;
 }
@@ -65,9 +65,8 @@ fn vs_calibration(@builtin(vertex_index) vertex: u32, @builtin(instance_index) p
   out.chart = vec2<f32>(corner.x * 0.5 + 0.5, 0.5 - corner.y * 0.5);
 
   if (prop < SPHERES) {
-    // A quad through the sphere's centre, square to the eye's ray to it, as wide as the cone of sight around the sphere
-    // meets it there; square to the view plane instead, an off-centre sphere's silhouette, stretched away from the
-    // centre, would pass the quad's edge.
+    // The quad passes through the sphere's centre, perpendicular to the eye's ray to it, as wide as the tangent cone
+    // there. A quad parallel to the view plane would cut the stretched silhouette of an off-centre sphere.
     let centre: vec3<f32> = (camera.view * vec4<f32>(place.xyz, 1.0)).xyz;
     let distance: f32 = length(centre);
     let radius: f32 = place.w;
@@ -103,7 +102,7 @@ fn fs_calibration(in: CalibrationVarying) -> CalibrationOutput {
   var albedo: vec3<f32> = surface.rgb;
 
   if (in.prop < SPHERES) {
-    // The ray from the eye through the quad's point, met by the sphere where it first enters it.
+    // Intersects the eye's ray through the quad's point with the sphere, at its first entry.
     let place: vec4<f32> = calibration.props[in.prop];
     let centre: vec3<f32> = (camera.view * vec4<f32>(place.xyz, 1.0)).xyz;
     let toward: vec3<f32> = normalize(in.view_position);
@@ -133,7 +132,7 @@ fn fs_calibration(in: CalibrationVarying) -> CalibrationOutput {
   out.depth = clip.z / clip.w;
   out.albedo = vec4<f32>(albedo, surface.a);
   out.normal = octahedral_encode(normal);
-  // Open to the whole sky and lit by the baked sun, as a prop standing in the open is.
+  // Baked hemisphere and sun of 1, as for a prop standing in the open.
   out.material = vec4<f32>(
     1.0,
     1.0,

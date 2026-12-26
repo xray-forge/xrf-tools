@@ -9,34 +9,32 @@ use crate::scene::static_scene::item::model::static_model_skin::StaticModelSkin;
 use crate::scene::static_scene::item::model::static_model_slot::StaticModelSlot;
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
 
-/// One spawned model as the scene holds it, once whatever objects stand as it: the ranges its geometry, clusters, slots
-/// and skin take, and what an object standing as it needs.
+/// Spawned model in the scene, shared by every object that uses it: its ranges and what each object needs from it.
 #[derive(Debug)]
 pub(crate) struct StaticModelProxy {
   pub spans: StaticSpans,
-  /// The slots it is cut into: a row an object stands as each.
+  /// Slots of the model; an object has one row in each.
   pub slots: Vec<StaticModelSlot>,
-  /// The runs of clusters its translucent parts are cut into, in their parts' order.
+  /// Runs of clusters of its translucent parts, in part order.
   pub sorted: Vec<StaticClusterRun>,
-  /// What of it drawn by passes of their own its parts bring into sight.
+  /// Parts with their own passes that it brings into sight.
   pub sight: StaticSight,
-  /// Each of its slots' part, and each of its clusters' slot, both counted from its own first.
+  /// Origin of each slot, and slot of each cluster, both counted from the model's first.
   pub slot_infos: Vec<StaticSlotInfo>,
   pub cluster_slots: Vec<u32>,
-  /// Its bounding sphere and its box, its least and greatest corners, in its own space.
+  /// Bounding sphere, then the box's least and greatest corners, in model space.
   pub sphere: Vec4,
   pub bounds: [Vec3; 2],
-  /// Its first vertex in the models' arena, which its skin's links are counted from.
+  /// First vertex in the models' arena, from which its skin links are counted.
   pub vertex_start: u32,
-  /// Its skin, where it is skinned.
+  /// Skin, when it is skinned.
   pub skin: Option<StaticModelSkin>,
-  /// Its deferred parts as the level's acceleration structures take them; none for a skinned model, whose bind pose
-  /// would reflect where its bones do not stand it.
+  /// Deferred parts for the acceleration structures; none for a skinned model, which would be traced in its bind pose.
   pub trace_geometries: Vec<StaticTraceGeometry>,
 }
 
 impl StaticModelProxy {
-  /// Entries of each visible list an object standing as it may need.
+  /// Returns the entries of each visible list that one object of this model may need.
   pub(crate) fn count_capacities(&self) -> [u32; StaticBatch::LIST_COUNT] {
     let mut capacities: [u32; StaticBatch::LIST_COUNT] = [0; StaticBatch::LIST_COUNT];
 

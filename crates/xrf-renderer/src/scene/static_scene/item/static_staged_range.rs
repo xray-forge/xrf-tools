@@ -1,5 +1,4 @@
-/// Where one geometry of a staged sector sits in its staging buffer, the byte offsets of its vertex words and indices,
-/// and how many of each it holds, as its words are let go once staged.
+/// Range of a geometry in its sector's staging buffer: byte offsets and counts of its vertices and indices.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct StaticStagedRange {
   pub vertex_offset: u64,

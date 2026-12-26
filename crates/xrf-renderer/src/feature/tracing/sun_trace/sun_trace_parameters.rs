@@ -2,7 +2,7 @@ use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 
 use crate::feature::tracing::sun_trace::sun_trace_uniform::SunTraceUniform;
 
-/// What the sun's traced shadow reads: the G-buffer's normals, material and depth, and the sun it traces towards.
+/// Bindings of the traced sun shadow: the G-buffer's normals, material and depth, and the uniform.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 1)]
 pub(crate) struct SunTraceParameters {

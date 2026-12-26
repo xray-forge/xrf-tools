@@ -1,36 +1,39 @@
 #import "common/noise"
 
-// Top-down maps of the level around the camera, as `feature/lighting/shadows/top_down/top_down_map.rs` draws them
-// straight down: for each column, how high the first thing over it stands. The rain shadow map is one; the level's
-// surface without its trees is another.
+// Top-down maps of the level around the camera, as `feature/lighting/shadows/top_down/top_down_map.rs` draws them: the
+// height of the first thing over each column. The rain shadow map is one, and the level's surface without its trees
+// another.
 
-// Metres a point may stand under the first thing over its column and still take the rain: the depth's own error, never
-// an overhang's height, as the engine's comparison has a few millimetres, so a pipe or a wall's top just under a
-// ceiling stays dry. A point is read `COVER_OUT_TEXELS` out along its surface's lean, so a wall asks what stands over
-// the air before it, a ceiling inside or the sky outside, and a slope reads down its fall; what that leaves of its own
-// surface rising within the texel and a half its four texels reach is allowed as far as it rises, by its slope, at most
-// `COVER_SLOPE_MOST`.
+// Margins of the comparison with the first thing over a point's column.
+//
+// - `COVER_BIAS`: metres a point may stand under it and still take the rain. It covers the depth's error only, so a
+//   wall's top just under a ceiling stays dry.
+// - `COVER_OUT_TEXELS`: texels the point moves out along its surface's lean, so a wall asks what stands over the air
+//   before it.
+// - `COVER_SLOPE_TEXELS`: texels over which the surface's own rise by its slope is still allowed for, less that move.
+// - `COVER_SLOPE_MOST`: largest slope counted.
 const COVER_BIAS: f32 = 0.03;
 const COVER_SLOPE_TEXELS: f32 = 1.5;
 const COVER_SLOPE_MOST: f32 = 2.0;
 const COVER_OUT_TEXELS: f32 = 1.5;
-// Metres under a point the rain may land and still creep to it, and how far the point's surface faces up for it to
-// creep at all, none to all: water runs and splashes along the ground it lands on, never up a wall, which an overhead
-// map cannot tell from a roof's edge, nor from a river or the ground outside a hull below it.
+// Creep of rain under a cover: the largest drop in metres from a point to where the rain lands, and the range of the
+// surface's upward facing over which creep grows from none to full. Water never creeps up a wall, which an overhead map
+// cannot tell from a roof's edge.
 const COVER_CREEP_DROP: f32 = 0.5;
 const COVER_CREEP_UP: vec2<f32> = vec2<f32>(0.5, 0.8);
-// Rain's slant off the vertical at most, as its tangent (about 15 degrees), and the metres a cover must stand over a
-// point before it lets slanted rain in (`slanted_reached`).
+// Largest slant of the rain off the vertical, as a tangent (about 15 degrees), and the height in metres a cover must
+// stand over a point before slanted rain gets in (`slanted_reached`).
 const COVER_SLANT: f32 = 0.27;
 const COVER_SLANT_FROM: f32 = 6.0;
 const SLANT_TAPS: u32 = 24u;
-// Taps the open sky about a covered point is counted by, laid out as a golden-angle spiral over the creep's disc.
+// Taps that count the open sky about a covered point, on a golden-angle spiral over the creep's disc.
 const COVER_TAPS: u32 = 12u;
 const COVER_GOLDEN_ANGLE: f32 = 2.3999632;
 
-// The height of the first thing over a column in a top-down map, in renderer space: read from its depth, reversed,
-// straight down from the height it is seen from; nothing at all outside it. `window` is its centre in `x` and `z`, its
-// half width, and the height it is seen from; `resolution` its texels across and `reach` the metres it reaches down.
+// Returns the renderer-space height of the first thing over a column in a top-down map, or -1e9 outside the map.
+//
+// The map holds reversed depth, straight down from where it is seen. `window` is its centre in `x` and `z`, its half
+// width, and the height it is seen from; `resolution` is its texels across, and `reach` the metres it reaches down.
 fn top_down_height(map: texture_depth_2d, window: vec4<f32>, resolution: f32, reach: f32, column: vec3<f32>) -> f32 {
   let uv: vec2<f32> = vec2<f32>(column.x - window.x, column.z - window.y) / (window.z * 2.0) + 0.5;
 
@@ -43,10 +46,10 @@ fn top_down_height(map: texture_depth_2d, window: vec4<f32>, resolution: f32, re
   return window.w - (1.0 - textureLoad(map, texel, 0)) * reach;
 }
 
-// How open a point is to what falls straight down, by a top-down map laid out as `top_down_height` reads one: each of
-// the four texels about it open where the point stands no more than `bias` metres under the first thing over that
-// column, weighed by how near the point is to each, so a cover's edge softens over a texel and never steps; open where
-// the map does not reach.
+// Returns how open a point is to what falls straight down, from 0 to 1, by a map laid out as in `top_down_height`.
+//
+// Each of the four texels about the point is open when the point stands at most `bias` metres under the first thing
+// there. They are blended bilinearly, so a cover's edge is a texel soft. A point outside the map is open.
 fn top_down_open(
   map: texture_depth_2d,
   window: vec4<f32>,
@@ -77,14 +80,15 @@ fn top_down_open(
   return mix(mix(open.x, open.y, weight.x), mix(open.z, open.w, weight.x), weight.y);
 }
 
-// How much reaches a point of what falls straight down, from none to one, by a top-down map and its pyramid
-// (`feature/scene/pyramid/cover_pyramid.rs`), `shape` its texels across and the metres it reaches down, the point's surface
-// facing `normal`. Where the point stands open, all of it, weighed over the four texels about it as `top_down_open`
-// weighs them. Where something stands over a surface facing up, twice the share of the sky within `creep` metres of it
-// open down to no more than `COVER_CREEP_DROP` under it, at most all: under a cover's edge as wet as the open ground
-// beside it, dry `creep` under it, and wet throughout under a cover narrower than twice `creep`, as a long rain runs
-// and splashes in under what is small. The pyramid tells first whether anything, or everything, stands over the point's
-// surroundings, so only a point within `creep` of a cover's edge counts taps; `noise`, from nothing to one, turns them.
+// Returns the share of what falls straight down that reaches a point, by a top-down map and its pyramid
+// (`feature/scene/pyramid/cover_pyramid.rs`). `shape` is the map's texels across and the metres it reaches down.
+//
+// An open point takes all of it (`top_down_open`). A covered surface facing up takes twice the open share of the sky
+// within `creep` metres, at most all, counting only landings within `COVER_CREEP_DROP` under it. It is thus wet at a
+// cover's edge, dry `creep` under it, and wet throughout under a cover narrower than twice `creep`.
+//
+// The pyramid first tells whether everything or nothing about the point is covered, so only points near a cover's edge
+// count taps. `noise`, from 0 to 1, turns them.
 fn cover_reached(
   map: texture_depth_2d,
   pyramid: texture_2d<f32>,
@@ -111,7 +115,7 @@ fn cover_reached(
 
   let limit: f32 = point.y + bias;
   let deepest: f32 = point.y - COVER_CREEP_DROP;
-  // The level whose texels span the creep's diameter, so two by two of them hold every column within it.
+  // Two by two texels of this level hold every column within the creep.
   let levels: i32 = i32(textureNumLevels(pyramid));
   let level: i32 = clamp(i32(ceil(log2(2.0 * spread / texel))) - 1, 0, levels - 1);
   let span: f32 = texel * exp2(f32(level + 1));
@@ -128,8 +132,8 @@ fn cover_reached(
     highest = max(highest, range.y);
   }
 
-  // Reversed: the highest thing stands at the largest depth. Open everywhere about it within the drop, or covered
-  // everywhere, or open only far under it.
+  // Reversed: the highest thing has the largest depth. The surroundings are all open within the drop, all covered, or
+  // open only far below.
   let top: f32 = window.w - (1.0 - highest) * shape.y;
   let bottom: f32 = window.w - (1.0 - lowest) * shape.y;
 
@@ -156,12 +160,12 @@ fn cover_reached(
   return max(max(own, slanted), saturate(2.0 * open / f32(COVER_TAPS)));
 }
 
-// How much slanted rain reaches a covered point under a high cover, from none to one: rain falls up to `COVER_SLANT`
-// off the vertical, so a cover more than `COVER_SLANT_FROM` metres over the point lets it in from the open sky within
-// as far again, a share of its height past that. Twice the share of points within that reach with nothing standing
-// over them higher than `COVER_SLANT_FROM` over the point, at most all, over `SLANT_TAPS` points laid alike for every
-// pixel, so the share steps finely rather than grains. Only past a height no room's ceiling reaches, as the map sees no
-// walls.
+// Returns the share of slanted rain that reaches a point under a high cover, from 0 to 1.
+//
+// A cover more than `COVER_SLANT_FROM` metres over the point lets rain in from the open sky within `COVER_SLANT` times
+// the height past that. The result is twice the share of `SLANT_TAPS` taps in that reach with nothing higher than
+// `COVER_SLANT_FROM` over the point, at most one. The taps are the same for every pixel, so there is no grain. The
+// height is above any room's ceiling because the map sees no walls.
 fn slanted_reached(map: texture_depth_2d, window: vec4<f32>, shape: vec2<f32>, point: vec3<f32>) -> f32 {
   let cover: f32 = top_down_height(map, window, shape.x, shape.y, point);
   let reach: f32 = (cover - point.y - COVER_SLANT_FROM) * COVER_SLANT;

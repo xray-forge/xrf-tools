@@ -3,8 +3,8 @@ use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 use crate::feature::image::present::present_uniform::PresentUniform;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
-/// What the present pass reads of a viewport's frame: the finished scene, its bloom, the marked models, and the
-/// targets the debug views show with the lighting they were written under.
+/// Parameters of the present pass: the finished scene, its bloom, the marked models, and the targets and lighting shown
+/// by debug views.
 #[derive(PassParameters)]
 #[parameters(group = 1)]
 pub(crate) struct PresentParameters<'a> {
@@ -24,7 +24,7 @@ pub(crate) struct PresentParameters<'a> {
   pub occlusion_target: GraphTexture,
   #[uniform]
   pub present: UniformBinding<PresentUniform>,
-  /// The upscaled frame, or the scene again where none is.
+  /// Upscaled frame, or the scene again when there is none.
   #[texture(d2, float)]
   pub upscaled: GraphTexture,
   #[texture(d2, unfilterable)]
@@ -39,7 +39,7 @@ pub(crate) struct PresentParameters<'a> {
   pub reflections: GraphTexture,
   #[texture(d2, unfilterable)]
   pub reflection_ends: GraphTexture,
-  /// At the drawn size, or a texel of none where no model is marked (`ViewTargets::MARKS`).
+  /// Marked models at the drawn size, or an empty texel when none is marked (`ViewTargets::MARKS`).
   #[texture(d2, unfilterable)]
   pub mark_target: GraphTexture,
   #[uniform]

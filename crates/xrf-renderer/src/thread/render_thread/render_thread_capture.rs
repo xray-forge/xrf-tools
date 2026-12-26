@@ -24,15 +24,16 @@ use crate::window::window_frame::WindowFrame;
 use crate::window::window_viewport::WindowViewport;
 
 impl RenderThread {
-  /// The captures this frame copies out of their window's image once it is composed, before it is presented, and the
-  /// screenshots it draws apart, each read once back. A viewport gives one of each a frame, the first asked, so those
-  /// asked together land on consecutive frames.
+  /// Takes the captures to copy out of the windows' composed images and the screenshots to draw apart this frame.
+  ///
+  /// Each viewport gives at most one of each per frame, the oldest first, so requests made together land on consecutive
+  /// frames.
   pub(super) fn take_captures(&mut self, readbacks: &ReadbackPool, windows: &[WindowFrame]) -> Vec<CaptureCopy> {
     let mut captures: Vec<CaptureCopy> = Vec::new();
 
     for window in windows {
       for WindowViewport { id, rect, shown } in &window.drawn {
-        // What a viewport drawing no picture of its own was asked waits for the frame that does.
+        // A request to a viewport that draws no picture of its own waits for a frame that does.
         let Some(viewport) = self
           .viewports
           .get_mut(id)
@@ -42,7 +43,7 @@ impl RenderThread {
         };
 
         if let Some(reply) = viewport.take_capture() {
-          // Refused here for a swapchain the platform cannot copy from, rather than failing every window's frame.
+          // Refused here when the swapchain cannot be copied from, since a failed copy would fail every window's frame.
           let capture: XrfResult<FrameCapture> = if window.is_copyable {
             FrameCapture::new(readbacks, window.target.format, *shown, viewport.get_frame())
           } else {
@@ -86,8 +87,10 @@ impl RenderThread {
     captures
   }
 
-  /// The captures' shots this frame copies out, each on the last of its settling frames, of those readied this frame
-  /// (`frames`), drawn into the captures' own target; a shot that cannot be copied stops its capture.
+  /// Takes the capture shots to copy out this frame, among the views in `frames`.
+  ///
+  /// Each is drawn into its own target and copied on its last settling frame; a shot that cannot be copied stops its
+  /// capture.
   pub(super) fn take_capture_shots(&mut self, readbacks: &ReadbackPool, frames: &[ReadiedView]) -> Vec<ShotCopy> {
     let mut shots: Vec<ShotCopy> = Vec::new();
 
@@ -103,7 +106,7 @@ impl RenderThread {
         continue;
       };
 
-      // A capture's shot is copied out as a screenshot is, with its depth's coverage.
+      // A shot is copied like a screenshot, with its depth's coverage.
       match FrameCapture::new_screenshot(
         readbacks,
         DisplayTarget::CAPTURE.format,
@@ -121,8 +124,9 @@ impl RenderThread {
     shots
   }
 
-  /// The sequences' frames this frame copies out, each one read back drawn by a viewport readied this frame (`frames`),
-  /// in the captures' own target at the viewport's whole size; a frame that cannot be copied stops its sequence.
+  /// Takes the sequence frames to copy out this frame, for viewports whose own view is in `frames`.
+  ///
+  /// Each is drawn into its own target at the viewport's full size; a frame that cannot be copied stops its sequence.
   pub(super) fn take_sequence_shots(
     &mut self,
     readbacks: &ReadbackPool,
@@ -167,8 +171,7 @@ impl RenderThread {
     shots
   }
 
-  /// The recording frames to copy out: for each viewport prepared this frame (`frames`) at least a sixtieth of a second
-  /// after its last at `now`.
+  /// Takes the recording frames due at `now`, at most one every sixtieth of a second per viewport in `frames`.
   pub(super) fn take_record_shots(
     &mut self,
     readbacks: &ReadbackPool,
@@ -193,8 +196,8 @@ impl RenderThread {
       .collect()
   }
 
-  /// Puts captures a window gave no image for back at the front of their viewport's, for its next presented frame;
-  /// answers one whose viewport is gone.
+  /// Returns captures whose window gave no image to the front of their viewports' queues, and refuses those whose
+  /// viewport is gone.
   pub(super) fn retry_captures(&mut self, retried: Vec<CaptureRetry>) {
     for CaptureRetry { viewport: id, reply } in retried.into_iter().rev() {
       match self.viewports.get_mut(&id) {

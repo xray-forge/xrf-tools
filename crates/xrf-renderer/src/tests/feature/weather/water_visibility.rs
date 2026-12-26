@@ -5,7 +5,6 @@ use crate::feature::weather::water::reflection::water_visibility::WaterVisibilit
 use crate::feature::weather::water::reflection::water_visibility_hold::WaterVisibilityHold;
 use crate::tests::support::test_context::create_test_context;
 
-/// Submits a frame copying the marked word out, as a frame does, without asking for the copy.
 fn submit_copy(context: &GpuContext, runtime: &mut GraphRuntime, visibility: &WaterVisibility) {
   let mut graph: FrameGraph<'_> = FrameGraph::new();
   let mut bindings: GraphBindings<'_> = GraphBindings::new();
@@ -23,7 +22,6 @@ fn submit_copy(context: &GpuContext, runtime: &mut GraphRuntime, visibility: &Wa
   context.queue.submit(commands);
 }
 
-/// Copies the marked word out as a frame does, asks for the copy, waits for it, and takes it.
 fn read_back(context: &GpuContext, runtime: &mut GraphRuntime, visibility: &mut WaterVisibility) {
   submit_copy(context, runtime, visibility);
   visibility.request();
@@ -31,13 +29,13 @@ fn read_back(context: &GpuContext, runtime: &mut GraphRuntime, visibility: &mut 
   visibility.take_readback();
 }
 
-// A view's water counts as seen from its first frame, so nothing is missing while the first reads are on their way.
+// A view's water counts as visible from its first frame, until the first reads arrive.
 #[test]
 fn counts_the_water_seen_from_the_start() {
   assert!(WaterVisibilityHold::default().is_visible());
 }
 
-// Water passing out of sight for a moment keeps being traced; only reads in a row showing none drop it.
+// Water out of sight for a moment is still traced; only several reads in a row without it drop it.
 #[test]
 fn counts_the_water_unseen_only_once_reads_in_a_row_show_none() {
   let mut hold: WaterVisibilityHold = WaterVisibilityHold::default();
@@ -65,7 +63,7 @@ fn counts_the_water_unseen_only_once_reads_in_a_row_show_none() {
   assert!(hold.is_visible(), "a read showing water counts it seen at once");
 }
 
-// The word a frame marks is read back as seen, and cleared once copied out, so the frames after read none of it.
+// A marked word reads back as visible, and is cleared once copied, so later frames do not see it.
 #[test]
 fn reads_the_marked_word_back_and_clears_it() {
   let Some(context) = create_test_context("to read back with") else {
@@ -95,7 +93,7 @@ fn reads_the_marked_word_back_and_clears_it() {
   assert!(pollster::block_on(scope.pop()).is_none());
 }
 
-// A frame never submitted frees its copy, so the next is read back as any other.
+// A frame never submitted frees its copy, so the next is read back as usual.
 #[test]
 fn reads_back_again_after_an_abandoned_frame() {
   let Some(context) = create_test_context("to read back with") else {

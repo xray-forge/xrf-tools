@@ -1,8 +1,8 @@
 use xrf_renderer_core::GraphTexture;
 
-/// What the traced reflections hand on once recorded: the light reflected that combine reads (the history written, or
-/// the trace itself where DLSS ray reconstruction takes it raw), why each ray ended, which the present's ends view
-/// shows, and the trace, what each traced pixel met with the ray's length in alpha, which the guides read.
+/// Outputs of the traced reflections: the light combine reads (the written history, or the trace itself when DLSS ray
+/// reconstruction takes it raw), the reason each ray ended for the ends view, and the trace with the ray's length in
+/// alpha for the guides.
 #[derive(Clone, Copy)]
 pub(crate) struct ReflectionsRecorded {
   pub radiance: GraphTexture,

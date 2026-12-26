@@ -15,13 +15,13 @@ use crate::pass::build::pipeline_source::PipelineSource;
 #[cfg(test)]
 use crate::shader::generated_modules::GeneratedModules;
 
-/// The passes turning the lit frame into the image shown: the bloom, the antialiasing, the temporal resolves and the
-/// upscale, the camera's effects, the exposure and the spot meter.
+/// Passes that turn the lit frame into the shown image: bloom, antialiasing, temporal resolves, upscaling, camera
+/// effects, exposure and the spot meter.
 pub(crate) struct ImagePasses {
   pub bloom: BloomPass,
   pub mip_chain_bloom: MipChainBloomPass,
   pub fxaa: FxaaPass,
-  /// None where its lookup textures could not be read, and the frame smooths as FXAA does.
+  /// `None` when the lookup textures could not be read, and FXAA is used instead.
   pub smaa: Option<SmaaPass>,
   pub temporal: TemporalPass,
   pub fsr: FsrPass,
@@ -32,9 +32,10 @@ pub(crate) struct ImagePasses {
 }
 
 impl ImagePasses {
-  /// Builds every pass at once, each on a thread of its own; the mip-chain bloom and the camera's effects make their
-  /// pipelines on demand, the camera's made ahead here too, beside the others, so the first frame an effect is turned
-  /// on does not compile them on the render thread.
+  /// Builds every pass in parallel, each on its own thread.
+  ///
+  /// The camera effects' pipelines are also built here, so turning one on does not compile them on the render thread;
+  /// the mip-chain bloom's are created on demand.
   ///
   /// # Errors
   ///
@@ -78,7 +79,7 @@ impl ImagePasses {
     })
   }
 
-  /// Rebuilds the pipelines a shader reload made stale, each pass keeping its last good ones where a rebuild fails.
+  /// Rebuilds the pipelines made stale by a shader reload; a pass whose rebuild fails keeps its last ones.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     self.bloom.refresh(source);
     self.fxaa.refresh(source);
@@ -94,11 +95,11 @@ impl ImagePasses {
     self.meter.refresh(source);
   }
 
-  /// Declares the generated WGSL its passes draw with: the structs their uniforms share and each module's bindings.
+  /// Declares the generated WGSL of the passes: the shared uniform structs and each module's bindings.
   ///
   /// # Errors
   ///
-  /// Returns an error when passes sharing a module declare one of its bindings otherwise.
+  /// Returns an error when passes that share a module declare one of its bindings differently.
   #[cfg(test)]
   pub(crate) fn declare_shaders(modules: &mut GeneratedModules) -> XrfResult<()> {
     use crate::feature::image::antialiasing::antialiasing_uniform::AntialiasingUniform;

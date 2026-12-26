@@ -21,8 +21,8 @@ static SUN_PASSES: [&str; RENDER_MAX_SHADOW_CASCADES] = [
   "sun shadow movable 3",
 ];
 
-/// Movable objects cast into the sun cascades they reach: per cascade, a draw of the movable rows its slot of the
-/// view's culls holds over the kept cascade, using the static shadow pipelines.
+/// Movable objects cast into the sun cascades they reach, each drawn over the kept cascade from its slot of the view's
+/// culls with the static shadow pipelines.
 #[derive(Clone, Copy)]
 pub(crate) struct MovableShadowCasters<'a> {
   pub passes: LevelPasses<'a>,
@@ -32,13 +32,12 @@ pub(crate) struct MovableShadowCasters<'a> {
 }
 
 impl<'a> MovableShadowCasters<'a> {
-  /// Extra reach in metres past a movable object's sphere when looking for its shadow, about a creature's height.
+  /// Reach in metres past a movable object's sphere when looking for its shadow, about a creature's height.
   const STANDING: f32 = 2.0;
   /// Estimated cascade cull and draw cost in milliseconds before the timer measures one.
   const SUN_SEED: f32 = 0.05;
 
-  /// Returns the dynamic sun casters for movable objects, landing where their bounds reach a cascade out to `reach`
-  /// metres from the eye, drawn again where the scene logs a change of them.
+  /// Returns the dynamic sun casters of movable objects out to `reach` metres from the eye.
   pub(crate) fn get_sun_casters(reach: f32) -> DynamicCasters {
     DynamicCasters {
       kind: DrawableKind::Movable,

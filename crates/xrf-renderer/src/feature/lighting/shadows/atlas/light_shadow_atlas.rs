@@ -1,5 +1,5 @@
-/// The local lights' shadow atlas as a pass reads it: its view, its faces' translucent casters square for square, and
-/// the sampler comparing a depth with either between four texels.
+/// Local lights' shadow atlas as a pass reads it: the opaque casters, the translucent casters in the same squares, and
+/// the filtered comparison sampler of both.
 #[derive(Clone, Copy)]
 pub(crate) struct LightShadowAtlas<'a> {
   pub view: &'a wgpu::TextureView,

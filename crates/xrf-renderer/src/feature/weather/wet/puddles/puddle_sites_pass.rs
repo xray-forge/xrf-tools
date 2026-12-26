@@ -6,15 +6,17 @@ use crate::feature::weather::wet::puddles::puddle_keep_parameters::PuddleKeepPar
 use crate::feature::weather::wet::puddles::puddle_sites_parameters::PuddleSitesParameters;
 use crate::pass::build::pipeline_source::PipelineSource;
 
-/// Places the puddles on the level's surface seen from overhead: its lowest heights, then a site a cell, a dispatch
-/// each, where it is drawn; and each frame, which sites hold a puddle and how big.
+/// Places puddles on the level's surface seen from above.
+///
+/// After the surface is drawn, it finds the lowest heights and one site a cell, a dispatch each. Every frame it decides
+/// which sites hold a puddle, and its size.
 pub(crate) struct PuddleSitesPass {
   layouts: [wgpu::BindGroupLayout; 3],
   pipelines: PipelineSet<PuddleSitesPipelines>,
 }
 
 impl PuddleSitesPass {
-  /// Invocations a workgroup runs a side, as `shaders/frame/puddle_sites.wgsl` declares them.
+  /// Workgroup size along each side, as `shaders/frame/puddle_sites.wgsl` declares it.
   pub(crate) const WORKGROUP: u32 = 8;
 
   pub(crate) fn new(source: PipelineSource<'_>) -> XrfResult<Self> {
@@ -32,8 +34,8 @@ impl PuddleSitesPass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the last ones when the
+  /// rebuild fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self
       .pipelines
@@ -43,7 +45,7 @@ impl PuddleSitesPass {
     }
   }
 
-  /// Takes the lowest heights over a map `size` texels a side, then places a site in each of `cells` a side.
+  /// Finds the lowest heights of a map `size` texels a side, then places the sites of `cells` cells a side.
   pub(crate) fn record(
     &self,
     context: &mut ComputeContext<'_>,
@@ -64,7 +66,7 @@ impl PuddleSitesPass {
       .dispatch_workgroups(cells.div_ceil(Self::WORKGROUP), cells.div_ceil(Self::WORKGROUP), 1);
   }
 
-  /// Decides each of `cells` a side's puddle this frame.
+  /// Decides this frame's puddles of `cells` cells a side.
   pub(crate) fn record_keep(&self, context: &mut ComputeContext<'_>, cells: u32, keep: &PuddleKeepParameters<'_>) {
     context.bind(keep);
     context.get_pass().set_pipeline(&self.pipelines.keep);
@@ -91,7 +93,7 @@ impl PuddleSitesPass {
   }
 }
 
-/// The puddles' pipelines: the surface's lowest heights, the sites placed on them, and the puddle each site holds.
+/// Pipelines of the puddles: the lowest heights, the sites, and the puddle of each site.
 struct PuddleSitesPipelines {
   lowest: wgpu::ComputePipeline,
   sites: wgpu::ComputePipeline,

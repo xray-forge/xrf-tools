@@ -9,24 +9,23 @@ use crate::thread::gpu::gpu_state::GpuState;
 use crate::thread::gpu::unpresented_latency::UnpresentedLatency;
 use crate::thread::gpu::window_surfaces::WindowSurfaces;
 
-/// Running GPU after its passes are built (`StartingGpu::finish`): everything created on it plus frame state, released
-/// together.
+/// GPU whose passes are built (`StartingGpu::finish`), with the state its frames keep.
 pub(crate) struct RunningGpu {
-  /// NVIDIA Reflex on this GPU, started the first time a low-latency window asks for it; first, so NVAPI lets the
-  /// device go before the device itself goes.
+  /// NVIDIA Reflex on this GPU, started the first time a low-latency window asks for it. It is the first field so that
+  /// NVAPI releases the device before the device is dropped.
   pub reflex: ReflexPacer,
   /// Frame graph state kept between frames, including the GPU timer.
   pub runtime: GraphRuntime,
-  /// GPU time per frame, which sets the time-sliced work budget.
+  /// GPU time per frame, from which the time slicing budget is set.
   pub frame_span: FrameSpanTimer,
   /// Staging belt for frame writes, kept between frames; `None` while an encoder holds it.
   pub belt: Option<StagingBelt>,
   pub gpu: GpuState,
-  /// Window swapchains and the UI overlay pass, carried over from the start.
+  /// Window swapchains and the UI overlay pass, carried over from the starting GPU.
   pub surfaces: WindowSurfaces,
-  /// Whether driver pipelines were saved once a level first became ready.
+  /// Whether the driver pipelines were saved after a level first became ready.
   pub is_level_cache_saved: bool,
-  /// What holds drawn frames presenting nothing to a swapchain's latency.
+  /// Latency limit for drawn frames that present nothing.
   pub unpresented: UnpresentedLatency,
 }
 
@@ -39,8 +38,9 @@ impl RunningGpu {
     FrameEncoder::new(device, belt)
   }
 
-  /// Releases the GPU: waits for device work and saves driver pipelines unless lost, and releases swapchains before the
-  /// device so the next backend finds windows free.
+  /// Releases the GPU after waiting for its work, and saves the driver pipelines unless the device was lost.
+  ///
+  /// Swapchains are dropped before the device, so the windows are free for the next backend.
   pub(crate) fn release(mut self, derived_data: Option<&dyn DerivedDataCache>) {
     if !self.gpu.context.is_lost() {
       let _ = self.gpu.context.device.poll(wgpu::PollType::wait_indefinitely());

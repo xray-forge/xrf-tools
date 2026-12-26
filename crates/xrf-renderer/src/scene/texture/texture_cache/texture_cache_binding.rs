@@ -4,12 +4,12 @@ use crate::pass::build::texel::create_texel;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_cache::texture_binding::TextureBinding;
 
-/// Texels a side of the checker standing in for a base texture that cannot be had, and of each of its squares.
+/// Side of the placeholder checker for a missing base texture, and of each square, in texels.
 const CHECKER_SIZE: u32 = 16;
 const CHECKER_SQUARE: u32 = 2;
 
 impl TextureCache {
-  /// Magenta and near black squares, as the WebGPU viewers stand in for a texture they cannot have.
+  /// Creates a checker of magenta and near black squares.
   pub(super) fn create_checker(device: &wgpu::Device, queue: &wgpu::Queue) -> wgpu::TextureView {
     use wgpu::util::DeviceExt;
 
@@ -56,8 +56,7 @@ impl TextureCache {
     create_texel(device, queue, "solid", wgpu::TextureFormat::Rgba8Unorm, &color)
   }
 
-  /// Samples the textures by the renderer's `filtering`, and has the array bound with each of `asked` beside it for the
-  /// views that sample by another. One bound already is kept, so a picture starting or ending binds nothing else again.
+  /// Sets the renderer's `filtering` and binds the array with each of `asked` too. Existing bindings are kept.
   pub(crate) fn set_filterings(
     &mut self,
     device: &wgpu::Device,
@@ -94,8 +93,10 @@ impl TextureCache {
       .collect();
   }
 
-  /// The bindless group sampled by `filtering`, the renderer's for none or for one `set_filterings` was not asked for.
-  /// Bound at group 1, below the per-batch groups, so switching batches never re-walks its views.
+  /// Returns the bindless group for `filtering`, or the renderer's for `None` or a filtering not passed to
+  /// `set_filterings`.
+  ///
+  /// It is bound at group 1, below the per-batch groups, so switching batches does not rebind its views.
   pub(crate) fn get_bind_group(&self, filtering: Option<RenderTextureFiltering>) -> &wgpu::BindGroup {
     let binding: &TextureBinding = self
       .bindings

@@ -8,14 +8,16 @@ use xrf_visual::{SectorGeometry, VisualClusters};
 
 use crate::scene::static_scene::geometry::static_geometry::StaticGeometry;
 
-/// A geometry's clusters read once for every range cut from them: the packer's ranges and spheres, where each cluster
-/// starts, and the indices and positions a range without clusters is cut from, read the first time one is.
+/// Clusters of a geometry, read once for every range cut from it.
+///
+/// Holds the packer's ranges and spheres. The indices and positions are read only when a range without clusters is
+/// first cut.
 pub(crate) struct GeometryClusters<'a> {
   geometry: &'a SectorGeometry,
   buffer: &'a [u8],
   ranges: Vec<[u32; 4]>,
   spheres: Vec<Vec4>,
-  /// The clusters starting at each index, by their place in `ranges`, in order.
+  /// Clusters starting at each index, as positions in `ranges`, in order.
   starts: HashMap<u32, Vec<usize>>,
   vertices: OnceCell<(Vec<u32>, Vec<[f32; 3]>)>,
 }
@@ -39,12 +41,12 @@ impl<'a> GeometryClusters<'a> {
     }
   }
 
-  /// The clusters covering an index range.
+  /// Returns the clusters covering an index range.
   ///
   /// Uses the packer's clusters where they tile the range exactly, else cuts runs of `CLUSTER_TRIANGLES` with spheres
-  /// from their vertices. Trailing indices of a damaged range that form no whole triangle are left out.
+  /// from their vertices. Trailing indices that form no whole triangle are left out.
   pub(crate) fn cut(&self, start: u32, count: u32) -> Vec<StaticMeshCluster> {
-    // A pack whose spheres are fewer than its ranges is cut anew, as one without clusters is.
+    // A pack with fewer spheres than ranges is cut anew, like one without clusters.
     if let Some(run) = self.find_run(start, count)
       && let Some(run_spheres) = self.spheres.get(run.clone())
     {
@@ -88,12 +90,12 @@ impl<'a> GeometryClusters<'a> {
       .collect()
   }
 
-  /// The clusters, by their place in `ranges`, of the run of `count` indices at `start`, among those starting there.
+  /// Finds the clusters that tile the `count` indices at `start` exactly, as positions in `ranges`.
   fn find_run(&self, start: u32, count: u32) -> Option<Range<usize>> {
     VisualClusters::find_run(&self.ranges, self.starts.get(&start)?.iter().copied(), start, count)
   }
 
-  /// A sphere holding every point: centred on their box, as far out as the farthest.
+  /// Returns a sphere around every point, centred on their box.
   fn bound_points(points: &[Vec3]) -> Vec4 {
     let (low, high): (Vec3, Vec3) = points.iter().fold((Vec3::MAX, Vec3::MIN), |(low, high), point| {
       (low.min(*point), high.max(*point))

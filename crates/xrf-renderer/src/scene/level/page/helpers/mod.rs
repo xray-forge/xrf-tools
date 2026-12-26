@@ -1,5 +1,4 @@
-//! A level's helpers: the editor-only wires and icons of the level objects, as the scene keeps them, as a view builds
-//! and hands them on, and as the GPU reads them.
+//! Editor-only wires and icons of the level objects: scene state, view builds and GPU data.
 
 pub(crate) mod gpu;
 pub(crate) mod level_helper_icon;

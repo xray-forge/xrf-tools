@@ -13,8 +13,8 @@ use crate::scene::texture::texture_cache::texture_slot::TextureSlot;
 use crate::scene::texture::texture_role::TextureRole;
 
 impl TextureCache {
-  /// Loads every texture again at `texture_lod`, where it changed, but those whose source says how finely they load:
-  /// each keeps what it shows until its new levels land.
+  /// Changes `texture_lod` and loads every texture again, except those whose source sets its own. Each shows its old
+  /// levels until the new ones arrive.
   pub(crate) fn set_lod(&mut self, lod: u32) {
     if lod == self.lod {
       return;
@@ -29,8 +29,8 @@ impl TextureCache {
     }
   }
 
-  /// Loads the terrains' heights from now on, those not resident among them, once a view first reads them: each costs
-  /// an integration where the installation brings none, so they wait for parallax occlusion or the height maps view.
+  /// Starts loading terrain heights, once a view first reads them for parallax occlusion or the height maps view.
+  /// Without files of their own they are integrated, which is slow.
   pub(crate) fn want_heights(&mut self) {
     if self.is_heights_wanted {
       return;
@@ -48,9 +48,10 @@ impl TextureCache {
     }
   }
 
-  /// Loads again every texture of these file names (lowercase, without directory or extension), whatever its scope, and
-  /// a terrain's heights where its bump is among them, their sources first forgetting where they resolved: their files
-  /// changed. Each keeps what it shows until its new levels land.
+  /// Loads again every texture with one of these file names (lowercase, without directory or extension) in any scope,
+  /// and the terrain heights derived from such a bump.
+  ///
+  /// Their sources first forget where the names resolved. Each texture shows its old levels until the new ones arrive.
   pub(crate) fn reload(&mut self, names: &[String]) {
     let mut forgotten: Vec<Arc<dyn RenderAssetSource>> = Vec::new();
 
@@ -73,9 +74,9 @@ impl TextureCache {
     }
   }
 
-  /// Whether a slot reads a file of one of these names: its own, or its bump where it is a terrain's heights.
-  // todo: Reload a sequence's slot when its `.seq` or one of its frame files changes; only its own name is matched.
+  /// Whether a slot reads a file with one of these names, including the bump of a terrain height.
   fn is_named(slot: &TextureSlot, names: &[String]) -> bool {
+    // todo: Reload a sequence's slot when its `.seq` or one of its frame files changes; only its own name is matched.
     let own: String = get_texture_name(&slot.reference);
     let bump: Option<String> = (slot.role == TextureRole::TerrainHeight)
       .then(|| get_texture_name(&TextureRole::get_heights_bump(&slot.reference)));
@@ -83,12 +84,12 @@ impl TextureCache {
     names.iter().any(|name| *name == own || bump.as_ref() == Some(name))
   }
 
-  /// Loads a slot again on a loader thread where the stamp of its file no longer matches what it was read at: none for
-  /// a file not found then, or read from an archive, which a file put in since has.
+  /// Loads a slot again if its file's stamp changed since it was read. A file that was missing or came from an archive
+  /// has no stamp, so a loose file added since is found too.
   pub(super) fn recheck(&mut self, slot: u32) {
     let held: &TextureSlot = &self.slots[slot as usize];
 
-    // One still loading is read as it is now.
+    // A slot still loading reads the current file anyway.
     if matches!(
       held.state,
       RenderTextureState::NotResident | RenderTextureState::Loading
@@ -103,7 +104,7 @@ impl TextureCache {
     });
   }
 
-  /// Has a slot's texture read, decoded and staged on a loader thread, a terrain's heights ahead of the rest.
+  /// Starts loading a slot's texture on a loader thread, with terrain heights ahead of the rest.
   pub(super) fn load(&mut self, slot: u32) {
     let priority: LoadPriority = match self.slots[slot as usize].role {
       TextureRole::TerrainHeight => LoadPriority::Critical,
@@ -113,17 +114,17 @@ impl TextureCache {
     self.spawn_load(slot, priority, |_| true);
   }
 
-  /// Loads a slot's texture in place of the one it shows and of any load of it still on its way.
+  /// Loads a slot's texture again, dropping any load still running for it.
   pub(super) fn load_again(&mut self, slot: u32) {
     self.slots[slot as usize].drop_loads();
     self.load(slot);
   }
 
-  /// Whether a slot still loading runs behind the scene asking for it now, which then takes its load over.
+  /// Whether a slot's running load belongs to a less urgent scene than the one asking now.
   pub(super) fn is_asked_sooner(&self, slot: u32) -> bool {
     let held: &TextureSlot = &self.slots[slot as usize];
 
-    // A lower ordinal runs sooner.
+    // A lower ordinal is more urgent.
     held.state == RenderTextureState::Loading
       && held
         .loader
@@ -131,10 +132,11 @@ impl TextureCache {
         .is_some_and(|loader| self.asker.get_priority() < loader.get_priority())
   }
 
-  /// Reads a slot's texture on a loader thread where that finds it `wanted`, and the slot not freed or asked again
-  /// since, and stages it unless the slot was freed or asked again during the read: what a closed scene still had
-  /// queued is let go. It is launched under the asking scene's workers rather than submitted, so a scene let go never
-  /// drops a load another scene waits on; the generation check skips it once nobody does.
+  /// Reads and stages a slot's texture on a loader thread, if `wanted` agrees there and the slot was not freed or
+  /// requested again.
+  ///
+  /// The job is launched, not submitted, so releasing a scene never drops a load another scene waits for. The
+  /// generation check, before and after the read, skips it when no scene does.
   fn spawn_load(
     &mut self,
     slot: u32,
@@ -171,7 +173,7 @@ impl TextureCache {
         return;
       }
 
-      // Taken before the read, so a write landing during it is read again later rather than missed.
+      // Taken before the read, so a file written during it is read again later.
       let stamp: Option<u64> = reader.get_stamp();
       let read: Result<Option<LoadedTexture>, String> = reader.read();
 

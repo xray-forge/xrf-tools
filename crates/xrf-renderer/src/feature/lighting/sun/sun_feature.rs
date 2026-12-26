@@ -8,17 +8,18 @@ use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::weather::wet::wet_targets::WetTargets;
 
-/// The sun drawn into the light target over the G-buffer: shadowed by its cascades, or by its trace where that sees it,
-/// and by the contact shadows; how much of it each pixel sees, which combine's glint reads; and at the anchored levels
-/// its coloured specular into the specular target.
+/// The sun drawn into the light target, shadowed by its cascades or its trace and by the contact shadows.
+///
+/// It also writes the share of the sun each pixel sees, which combine's glint reads, and at the anchored levels its
+/// coloured specular.
 #[derive(Default)]
 pub(crate) struct SunFeature;
 
 impl SunFeature {
-  /// Draws the sun shadowed by the `contact` shadows and its trace (`sun_traced`), or its cascades filtered
-  /// `filter_reach` texels each way where none is traced; answers how much of the sun each pixel sees.
+  /// Draws the sun and returns the share of it each pixel sees.
   ///
-  /// At the anchored levels it lights the water film the wetting gives the surface.
+  /// Its trace (`sun_traced`) shadows it, or else its cascades filtered `filter_reach` texels each way. At the anchored
+  /// levels it lights the water film the wetting gives the surface.
   pub(crate) fn add_passes<'a>(
     &self,
     GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,

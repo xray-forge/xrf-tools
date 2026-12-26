@@ -3,12 +3,13 @@ use xrf_renderer_contract::RenderCaptureCopy;
 
 use crate::capture::sequence::sequence_gbuffer_flags::SequenceGBufferFlags;
 
-/// What a sequence tells its caller as it goes.
+/// Progress message a sequence sends to its caller.
 #[derive(Debug)]
 pub enum SequenceEvent {
-  /// A frame read back: its place among the frames read back, the sample of it a reference drew (none otherwise), the
-  /// scene's seconds it was drawn at, the finished frame at the viewport's size for the caller to read and its
-  /// G-buffer's flags.
+  /// A frame read back at the viewport's size, with its G-buffer flags.
+  ///
+  /// It carries its index among the frames read back, its sample in a reference sequence, and its scene time in
+  /// seconds.
   Shot {
     index: u32,
     sample: Option<u32>,
@@ -16,8 +17,8 @@ pub enum SequenceEvent {
     picture: RenderCaptureCopy,
     flags: SequenceGBufferFlags,
   },
-  /// Every frame was read back.
+  /// All frames were read back.
   Finished,
-  /// It stopped, asked to or failing, and reads back nothing more.
+  /// The sequence stopped, on request or on a failure, and reads back nothing more.
   Stopped { error: XrfError },
 }

@@ -4,7 +4,6 @@ use crate::feature::scene::statics::draw::static_draw_permutation::StaticDrawPer
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
 use crate::scene::static_scene::draw::static_material_type::StaticMaterialType;
 
-/// Each deferred batch's permutation.
 fn list_permutations() -> impl Iterator<Item = (StaticBatch, StaticDrawPermutation)> {
   StaticBatch::list_deferred().map(|batch| (batch, StaticDrawPermutation::DEFAULT.with_batch(batch)))
 }

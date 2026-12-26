@@ -1,4 +1,4 @@
-//! What WGSL declares by hand of what Rust also declares, held to Rust: constants, flags and the sizes they set.
+//! WGSL declarations that repeat Rust ones, checked against Rust: constants, flags and the sizes they set.
 
 use xrf_material::XraySurfaceEmission;
 use xrf_renderer_contract::{RENDER_MAX_CONTACT_SHADOW_LIGHTS, RenderDebugView, StaticLayout};
@@ -64,8 +64,8 @@ use crate::tests::shader::fixtures::{
   get_constant, get_float_constant, get_signed_constant, get_vector_constant, parse,
 };
 
-/// The inverse square's lamps give as much light within their reach as the engine's falloff does: the two integrated
-/// over the ball of the reach, `x` its share, `(1 - x²)` against `share · (1 - x⁴)² / x²`, each by the shell's `x²`.
+/// Both falloffs are integrated over the ball of the reach, with `x` its share: `(1 - x²)` against
+/// `share · (1 - x⁴)² / x²`, each weighted by the shell's `x²`.
 #[test]
 fn the_inverse_square_lamps_give_the_engines_light_within_their_reach() {
   let library: ShaderLibrary = ShaderLibrary::default();
@@ -86,8 +86,6 @@ fn the_inverse_square_lamps_give_the_engines_light_within_their_reach() {
   );
 }
 
-/// The cull tells a batch's class by its range as `StaticBatch::ALL` lays batches out, the deferred ones first and the
-/// water's next, and finds a layout's surface pass draw lists after every batch's as Rust does.
 #[test]
 fn the_cull_counts_batches_as_rust_does() {
   let library: ShaderLibrary = ShaderLibrary::default();
@@ -150,7 +148,7 @@ fn the_refractive_water_reads_its_maps_as_rust_scrolls_them() {
   );
 }
 
-// Every reader must repeat a whole number of times per wrap, or the wrap would move what it draws.
+// Every reader must repeat a whole number of times a wrap, or the wrap would move what it draws.
 #[test]
 fn the_water_and_rain_clocks_wrap_where_their_readers_repeat() {
   let library: ShaderLibrary = ShaderLibrary::default();
@@ -194,7 +192,6 @@ fn the_puddles_gusts_repeat_where_both_readings_do() {
   assert!(whole(WetUniform::GUST_REPEAT * 0.5 / f64::from(tiles[1])));
 }
 
-/// The lamps read their shadows in texels of the atlas the renderer allocates their tiles in.
 #[test]
 fn the_lamps_read_the_shadow_atlas_at_its_allocated_size() {
   let library: ShaderLibrary = ShaderLibrary::default();
@@ -205,8 +202,6 @@ fn the_lamps_read_the_shadow_atlas_at_its_allocated_size() {
   );
 }
 
-/// Linear lighting's exposure counts its histogram in the bins, workgroups and strides Rust sizes it by, and the
-/// sky's level in the slots Rust leaves after the bins.
 #[test]
 fn the_exposure_histogram_is_sized_as_rust_sizes_it() {
   let library: ShaderLibrary = ShaderLibrary::default();
@@ -237,7 +232,6 @@ fn the_exposure_histogram_is_sized_as_rust_sizes_it() {
   );
 }
 
-/// The present and the debanding tell how a scene is shown by the numbers Rust gives its display modes.
 #[test]
 fn the_display_modes_are_numbered_as_rust_numbers_them() {
   let library: ShaderLibrary = ShaderLibrary::default();
@@ -257,7 +251,6 @@ fn the_display_modes_are_numbered_as_rust_numbers_them() {
   }
 }
 
-/// The calibration props are spheres up to the index Rust counts them to, the chart after them.
 #[test]
 fn the_calibration_draws_its_spheres_as_rust_counts_them() {
   let library: ShaderLibrary = ShaderLibrary::default();
@@ -279,7 +272,6 @@ fn the_rain_rings_draw_every_near_drops_vertices() {
   );
 }
 
-/// The present tells a debug view by its index as Rust numbers them, FSR's last and from the first it names on.
 #[test]
 fn the_present_numbers_debug_views_as_rust_does() {
   let library: ShaderLibrary = ShaderLibrary::default();
@@ -357,9 +349,6 @@ fn the_ai_map_view_numbers_its_fields_as_rust_does() {
   }
 }
 
-/// The present tells the engine's bloom from the mip chain by the values Rust writes.
-/// The camera effects' stages reduce over the blocks and tiles Rust sizes their targets by: a motion block's shown
-/// pixels, and a depth of field tile's half-size texels and the shown pixels they span.
 #[test]
 fn the_camera_effects_reduce_over_the_tiles_rust_sizes() {
   let library: ShaderLibrary = ShaderLibrary::default();
@@ -393,8 +382,6 @@ fn the_present_tells_the_blooms_apart_as_rust_does() {
   );
 }
 
-/// The lights are binned into as many clusters, each holding as many lights, as Rust sizes their buffers and
-/// dispatches the binning for.
 #[test]
 fn the_lights_bin_into_the_clusters_rust_sizes() {
   let library: ShaderLibrary = ShaderLibrary::default();
@@ -408,8 +395,6 @@ fn the_lights_bin_into_the_clusters_rust_sizes() {
   assert_eq!(get("LIGHT_CLUSTER_CAPACITY"), LightsPass::LIGHT_CLUSTER_CAPACITY);
 }
 
-/// A pixel marches contact shadows towards at most as many lights as the settings allow, and holds as many visibility
-/// slots as the visibility target has layers for.
 #[test]
 fn the_lights_select_as_many_as_rust_makes_room_for() {
   let library: ShaderLibrary = ShaderLibrary::default();
@@ -422,7 +407,6 @@ fn the_lights_select_as_many_as_rust_makes_room_for() {
   );
 }
 
-/// The flares draw their gradient at the instance Rust binds its texture to.
 #[test]
 fn the_flares_draw_the_gradient_at_its_instance() {
   let library: ShaderLibrary = ShaderLibrary::default();
@@ -433,7 +417,6 @@ fn the_flares_draw_the_gradient_at_its_instance() {
   );
 }
 
-/// The particles read a surface's and a corner's flags as Rust writes them.
 #[test]
 fn the_particles_read_a_surface_s_and_a_corner_s_flags_as_rust_writes_them() {
   let library: ShaderLibrary = ShaderLibrary::default();
@@ -448,7 +431,6 @@ fn the_particles_read_a_surface_s_and_a_corner_s_flags_as_rust_writes_them() {
   );
 }
 
-/// The exposure measures as many cells as its state holds, and the puddles read as many fires as their uniform holds.
 #[test]
 fn the_exposure_and_the_puddles_fill_the_arrays_rust_sizes() {
   let library: ShaderLibrary = ShaderLibrary::default();
@@ -463,7 +445,6 @@ fn the_exposure_and_the_puddles_fill_the_arrays_rust_sizes() {
   );
 }
 
-/// The sky's haze and the bloom read their targets at the sizes Rust makes them.
 #[test]
 fn the_haze_and_the_bloom_read_their_targets_at_their_sizes() {
   let library: ShaderLibrary = ShaderLibrary::default();
@@ -479,8 +460,6 @@ fn the_haze_and_the_bloom_read_their_targets_at_their_sizes() {
   );
 }
 
-/// A ray meets the trees' leaves by a mask of their own, which one they do not shade leaves out, and by no other
-/// instance's.
 #[test]
 fn a_ray_meets_each_kind_of_instance_by_the_mask_rust_gives_it() {
   let library: ShaderLibrary = ShaderLibrary::default();
@@ -502,7 +481,6 @@ fn a_ray_meets_each_kind_of_instance_by_the_mask_rust_gives_it() {
   );
 }
 
-/// The sun's lookup finds a cascade's foliage where its maps keep it.
 #[test]
 fn the_sun_reads_the_foliage_layers_where_rust_draws_them() {
   let library: ShaderLibrary = ShaderLibrary::default();
@@ -513,7 +491,6 @@ fn the_sun_reads_the_foliage_layers_where_rust_draws_them() {
   );
 }
 
-/// The traced passes turn their noise by the R2 steps the uniforms turn theirs by.
 #[test]
 fn the_traced_passes_turn_their_noise_as_rust_does() {
   let library: ShaderLibrary = ShaderLibrary::default();
@@ -524,7 +501,6 @@ fn the_traced_passes_turn_their_noise_as_rust_does() {
   );
 }
 
-/// The static draws read a surface's flags as `StaticSurface` sets them.
 #[test]
 fn the_static_draws_read_a_surface_s_flags_as_rust_sets_them() {
   let library: ShaderLibrary = ShaderLibrary::default();
@@ -567,7 +543,6 @@ fn the_static_draws_read_a_surface_s_flags_as_rust_sets_them() {
   }
 }
 
-/// The static draws find a surface's textures, and tell a slot's kind, at the places Rust gives them.
 #[test]
 fn the_static_draws_read_a_surface_s_slots_where_rust_puts_them() {
   let library: ShaderLibrary = ShaderLibrary::default();
@@ -599,7 +574,6 @@ fn the_static_draws_read_a_surface_s_slots_where_rust_puts_them() {
   );
 }
 
-/// The static draws span a cluster, mark a row no impostor decides and turn an impostor's facets as Rust counts them.
 #[test]
 fn the_static_draws_count_clusters_rows_and_facets_as_rust_does() {
   let library: ShaderLibrary = ShaderLibrary::default();
@@ -615,7 +589,6 @@ fn the_static_draws_count_clusters_rows_and_facets_as_rust_does() {
   );
 }
 
-/// Static draw shaders detect movable and first-person rows and places, and count bones, with Rust's bits.
 #[test]
 fn the_static_draws_tell_what_is_movable_by_rust_s_bits() {
   let library: ShaderLibrary = ShaderLibrary::default();
@@ -642,7 +615,6 @@ fn the_static_draws_tell_what_is_movable_by_rust_s_bits() {
   );
 }
 
-/// The static draws read a vertex's words where `StaticLayout` puts them.
 #[test]
 fn the_static_draws_read_a_vertex_s_words_where_rust_packs_them() {
   let library: ShaderLibrary = ShaderLibrary::default();
@@ -688,8 +660,6 @@ fn the_scene_trace_reads_its_records_instances_and_densities_as_rust_writes_them
   );
 }
 
-/// The impostors and the grass write the material slices Rust gives their surfaces: the default lighting model, and
-/// Blinn at full weight.
 #[test]
 fn the_impostors_and_the_grass_write_the_material_slices_rust_gives_them() {
   let library: ShaderLibrary = ShaderLibrary::default();
@@ -700,8 +670,6 @@ fn the_impostors_and_the_grass_write_the_material_slices_rust_gives_them() {
   assert!((grass - material_slice(1.0)).abs() < 1e-6);
 }
 
-/// The G-buffer stores a self-lit surface's fill over the brightest a surface fills, which the sun pass multiplies
-/// back.
 #[test]
 fn the_self_lit_fill_is_stored_over_the_brightest_rust_gives() {
   let library: ShaderLibrary = ShaderLibrary::default();
@@ -710,14 +678,12 @@ fn the_self_lit_fill_is_stored_over_the_brightest_rust_gives() {
   assert_eq!(brightest, XraySurfaceEmission::Bright.get_light());
 }
 
-/// naga lays the camera and the page's backdrop out where the derive does, and takes each as a uniform.
 #[test]
 fn the_camera_and_the_backdrop_are_laid_out_as_naga_lays_them() {
   ShaderLayoutVerifier::verify::<CameraUniform>(ShaderAddressSpace::Uniform).unwrap();
   ShaderLayoutVerifier::verify::<BackdropUniform>(ShaderAddressSpace::Uniform).unwrap();
 }
 
-/// The static draws lay a surface out as large as it is written.
 #[test]
 fn a_static_surface_is_as_large_as_its_shaders_read() {
   let library: ShaderLibrary = ShaderLibrary::default();
@@ -728,7 +694,7 @@ fn a_static_surface_is_as_large_as_its_shaders_read() {
   );
 }
 
-// No member forces vector alignment, so a frame-sized list stays a sixth smaller than at twelve words.
+// No member forces vector alignment, which keeps a frame-sized list a sixth smaller than at twelve words.
 #[test]
 fn a_trace_request_takes_ten_words() {
   let library: ShaderLibrary = ShaderLibrary::default();
@@ -740,7 +706,6 @@ fn a_trace_request_takes_ten_words() {
   );
 }
 
-/// The bytes a struct of a name takes in a module, as the shader lays it out.
 fn get_struct_size(library: &ShaderLibrary, name: &str, type_name: &str) -> u32 {
   let module: naga::Module = parse(library, name);
   let mut layouter: naga::proc::Layouter = naga::proc::Layouter::default();
@@ -796,8 +761,6 @@ fn the_water_calibration_ratio_stands_where_rust_starts_it() {
   );
 }
 
-/// Each compute entry dispatched by groups of a size Rust counts in declares that size: one side for a line of work,
-/// two for a square of pixels.
 #[test]
 fn the_compute_entries_run_the_workgroups_rust_dispatches() {
   let library: ShaderLibrary = ShaderLibrary::default();

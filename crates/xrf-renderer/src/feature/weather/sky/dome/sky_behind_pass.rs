@@ -7,7 +7,7 @@ use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline_into;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// Draws the sky the distance fog fades into along each pixel's view, at half the frame's size, for combine to mix in.
+/// Draws the sky that the distance fog fades into, at half the frame's size, for the combine to mix in.
 pub(crate) struct SkyBehindPass {
   layout: wgpu::BindGroupLayout,
   view_layout: wgpu::BindGroupLayout,
@@ -16,7 +16,7 @@ pub(crate) struct SkyBehindPass {
 }
 
 impl SkyBehindPass {
-  /// The sky's colour, at half floats.
+  /// Format of the sky's colour.
   pub(crate) const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 
   /// # Errors
@@ -42,8 +42,8 @@ impl SkyBehindPass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the last ones when the
+  /// rebuild fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipeline.refresh(source.cache, || {
       Self::create_pipeline(source, &self.view_layout, &self.layout, &self.sky_layout)
@@ -52,7 +52,7 @@ impl SkyBehindPass {
     }
   }
 
-  /// Draws what far geometry fades into behind the fog: the haze above the fold, the sky as drawn under it.
+  /// Draws the sky behind the fog: the haze above the horizon fold, and the sky as drawn below it.
   pub(crate) fn record(
     &self,
     context: &mut RasterContext<'_>,

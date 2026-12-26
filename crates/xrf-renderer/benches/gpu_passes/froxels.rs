@@ -1,9 +1,8 @@
-//! What filling the volumetric lighting's froxels takes the GPU (`shaders/frame/froxel_inject.wgsl`): for every froxel
-//! of the grid the sun's cascades read at its point, what the air there scatters, and its history read where the point
-//! stood the frame before.
+//! GPU time of filling the volumetric lighting's froxels (`shaders/frame/froxel_inject.wgsl`): the sun's cascades, the
+//! scattering and the history read per froxel.
 //!
-//! The sun shines through the benches' own level (`static_clusters`) in its four default cascades. No lamp stands in
-//! it: what a lamp costs is its clusters' count, which no single level stands for.
+//! The sun shines through the benches' own level (`static_clusters`) in its four default cascades. There are no lamps,
+//! whose cost depends on their number per cluster.
 
 use std::time::Duration;
 
@@ -19,23 +18,23 @@ use crate::sun_cascades::{SUN, declare_cascades, draw_cascades};
 
 /// Froxels across the screen, down it and along the view.
 const GRID: [u32; 3] = [160, 90, 64];
-/// Metres along the view the grid reaches.
+/// Reach of the grid along the view, in metres.
 const REACH: f32 = 100.0;
 /// Invocations of a workgroup across and down the grid.
 const WORKGROUP: u32 = 8;
 
-/// The froxels' fill, ready to record.
+/// Fill of the froxels, ready to record.
 struct FroxelFill {
   pipeline: wgpu::ComputePipeline,
   bindings: ShippedBindings,
-  /// The grid it fills.
+  /// Grid it fills.
   filled: wgpu::Texture,
 }
 
 impl FroxelFill {
   const MODULE: &'static str = "frame/froxel_inject";
   const ENTRY: &'static str = "cs_froxel_inject";
-  /// Bytes a froxel takes.
+  /// Bytes per froxel.
   const BYTES: u32 = 8;
 
   fn new(timer: &GpuPassTimer) -> Self {
@@ -55,7 +54,7 @@ impl FroxelFill {
         "size",
         &[Vec4::new(GRID[0] as f32, GRID[1] as f32, GRID[2] as f32, REACH)],
       )
-      // The strength, the phase's lean, the points' place along their slices, and a history held.
+      // Strength, phase anisotropy, the points' place along their slices, and whether there is a history.
       .with("params", &[Vec4::new(1.0, 0.5, 0.5, 1.0)]);
     let buffers: BTreeMap<&'static str, wgpu::Buffer> = BTreeMap::from(
       [
@@ -128,7 +127,7 @@ impl FroxelFill {
     pass.dispatch_workgroups(width.div_ceil(WORKGROUP), height.div_ceil(WORKGROUP), depth / share);
   }
 
-  /// The share of the froxels the last fill left any of the sun's light in.
+  /// Returns the share of the froxels the last fill left with any of the sun's light.
   fn measure_lit(&self, timer: &GpuPassTimer) -> f32 {
     let [width, height, depth] = GRID;
     let froxels: u32 = width * height * depth;
@@ -154,7 +153,7 @@ impl FroxelFill {
     );
     timer.queue.submit([encoder.finish()]);
 
-    // A froxel's first word is its red and green.
+    // The first word of a froxel is its red and green.
     let lit: usize = timer
       .read_words(&read)
       .as_chunks::<2>()

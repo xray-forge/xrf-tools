@@ -1,8 +1,8 @@
 #import "frame/fsr/nearest"
 
-// `ffx_fsr3upscaler_prepare_inputs.h`'s scatter, `ReconstructPrevDepth`: each drawn texel's nearest depth pushed to
-// where its surface stood the frame before, to every texel its bilinear footprint covers there, the nearest kept by an
-// atomic maximum of the depth's bits. The buffer is cleared to the far plane, zero reversed, before.
+// The scatter of `ffx_fsr3upscaler_prepare_inputs.h`, `ReconstructPrevDepth`: writes each drawn texel's nearest depth
+// to its surface's position in the last frame, over every texel of its bilinear footprint there. An atomic maximum of
+// the depth's bits keeps the nearest. The buffer must be cleared to the far plane, zero in reversed depth.
 
 @group(0) @binding(3) var<storage, read_write> reconstructed: array<atomic<u32>>;
 
@@ -18,7 +18,7 @@ fn cs_reconstruct(@builtin(global_invocation_id) id: vec3<u32>) {
   let extents: DepthExtents = find_depth_extents(position);
   let motion: vec2<f32> = load_fsr_motion(extents.at);
   let depth_in_meters: f32 = min(to_view_depth(extents.nearest), FSR_FP16_MAX);
-  // Motion too small to tell from still is taken for none.
+  // Motion below the threshold counts as none.
   let moved: vec2<f32> = motion * f32(to_4k_velocity(motion) > still_threshold(depth_in_meters));
   let footprint: BilinearFootprint = bilinear_footprint((position + 0.5) / fsr.render_size + moved, fsr.render_size);
   let bits: u32 = bitcast<u32>(extents.nearest);

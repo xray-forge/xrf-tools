@@ -3,19 +3,20 @@ use std::f32::consts::PI;
 use wgpu::util::DeviceExt;
 use xrf_math::glam::{Vec2, Vec3};
 
-/// The split-sum table of the one BRDF (`common/brdf`): what share of a uniform environment GGX's lobe, under Smith's
-/// height-correlated visibility, reflects towards the eye, as a scale and a bias of the reflectance head on, integrated
-/// once (Karis, "Real Shading in Unreal Engine 4", SIGGRAPH 2013) and uploaded for every pass that lights by it. Karis's
-/// mobile fit of the same table (`split_sum`) stands up to a fifth under it at middle roughness, which the multiple
-/// scattering's gift, divided by it, turned into light a white metal does not reflect.
+/// Split-sum table of the BRDF (`common/brdf`): the share of a uniform environment that GGX's lobe, under Smith's
+/// height-correlated visibility, reflects towards the eye, as a scale and a bias of the reflectance head on.
+///
+/// It is integrated once (Karis, "Real Shading in Unreal Engine 4", SIGGRAPH 2013). Karis's mobile fit of it
+/// (`split_sum`) falls to 0.8 of it at middle roughness, which makes multiple scattering add light a white metal does
+/// not reflect.
 pub(crate) struct BrdfTable {
   pub view: wgpu::TextureView,
 }
 
 impl BrdfTable {
-  /// Texels each way: the cosine of the view to the normal across, the roughness down, each at its texel's centre.
+  /// Texels each way: the cosine of the view to the normal across and the roughness down, sampled at texel centres.
   pub(crate) const SIZE: u32 = 32;
-  /// Samples of the lobe a texel is integrated over.
+  /// Samples of the lobe per texel.
   const SAMPLES: u32 = 1024;
 
   pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue) -> Self {
@@ -45,7 +46,7 @@ impl BrdfTable {
     Self { view }
   }
 
-  /// The table, row by roughness, column by the view's cosine, each texel the scale and the bias.
+  /// Creates the table, rows by roughness and columns by the view's cosine, each texel the scale and the bias.
   pub(crate) fn create_table() -> Vec<[f32; 2]> {
     (0..Self::SIZE * Self::SIZE)
       .map(|texel| {
@@ -56,8 +57,10 @@ impl BrdfTable {
       .collect()
   }
 
-  /// The scale and the bias at the cosine of the view to the normal (`facing`) and a roughness: GGX's lobe drawn by
-  /// importance over a Hammersley set, each sample weighed by its visibility and split by Schlick's Fresnel weight.
+  /// Integrates the scale and the bias at the cosine of the view to the normal (`facing`) and a roughness.
+  ///
+  /// It draws GGX's lobe by importance over a Hammersley set, weighs each sample by its visibility, and splits it by
+  /// Schlick's Fresnel weight.
   pub(crate) fn integrate(facing: f32, roughness: f32) -> Vec2 {
     let alpha: f32 = roughness * roughness;
     let alpha_squared: f32 = alpha * alpha;

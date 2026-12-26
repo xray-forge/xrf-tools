@@ -9,26 +9,27 @@ use crate::pass::build::pipeline_source::PipelineSource;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
 use crate::scene::static_scene::draw::static_class::StaticClass;
 
-/// A frame's draws of the G-buffer, each list one a batch in `StaticBatch::list_deferred` order.
+/// Pipelines of a frame's G-buffer draws, each list with one a batch in `StaticBatch::list_deferred` order.
 pub(in crate::feature::scene::statics::gbuffer) struct GBufferFramePipelines {
-  /// Each batch's depth-only draw ahead of its shading, an opaque one's drawn only where the frame asks for a depth
+  /// Depth-only draw of each batch before its shading. An opaque batch's is used only where the frame asks for a depth
   /// pass.
   pub prepasses: Vec<wgpu::RenderPipeline>,
-  /// Each batch shaded: a cut-out where its depth-only draw left its depth, an opaque one with a depth of its own.
+  /// Shading of each batch: a cut-out one where its depth-only draw left its depth, an opaque one with its own depth
+  /// test.
   pub draws: Vec<wgpu::RenderPipeline>,
-  /// The same with the opaque ones shaded where the depth pass left their depth.
+  /// Same draws, with the opaque batches shaded where the depth pass left their depth.
   pub prepassed_draws: Vec<wgpu::RenderPipeline>,
 }
 
 impl GBufferFramePipelines {
-  /// A frame's draws with the code `permutation` keeps.
+  /// Creates a frame's draws with the code `permutation` keeps.
   pub(super) fn create(
     source: PipelineSource<'_>,
     layouts: GBufferLayouts<'_>,
     permutation: StaticDrawPermutation,
   ) -> XrfResult<Self> {
     let targets: [Option<wgpu::ColorTargetState>; 5] = ViewTargets::get_marching_gbuffer_targets();
-    // The G-buffer's targets left as they are: the depth-only draw writes none of them.
+    // The depth-only draw writes none of the G-buffer's targets.
     let untouched: Vec<Option<wgpu::ColorTargetState>> = targets
       .iter()
       .flatten()

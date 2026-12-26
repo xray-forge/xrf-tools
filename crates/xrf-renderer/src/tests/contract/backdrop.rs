@@ -57,7 +57,7 @@ fn clears_to_black_where_the_page_paints_nothing() {
   assert!(uniform.is_flat());
 }
 
-// The frame around a viewport and the plane it sits on differ, so a clear to either one paints the other wrong.
+// The frame around a viewport and the plane under it differ, so a clear to either paints the other wrong.
 #[test]
 fn paints_each_inner_plane_in_its_own_box() {
   let uniform: BackdropUniform = BackdropUniform::new(&RenderPageBackdrop {
@@ -80,7 +80,7 @@ fn keeps_the_outermost_and_the_innermost_planes() {
   assert_eq!(kept, vec![0.0, 3.0, 4.0, 5.0]);
 }
 
-// CSS lays a 135° gradient from the box's top left corner to its bottom right, as long as the box projects onto it.
+// CSS draws a 135° gradient from the top left corner to the bottom right, as long as the box's projection onto it.
 #[test]
 fn lays_the_gradient_line_as_css_does() {
   let uniform: BackdropUniform = BackdropUniform::new(&gradient(200, 100, 135.0));

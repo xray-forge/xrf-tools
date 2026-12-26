@@ -1,5 +1,5 @@
-//! Runs a shader module's functions on the GPU over cases of two vectors each, for tests holding WGSL to Rust
-//! references or to what it must integrate to.
+//! GPU runs of a shader module's functions over cases of two vectors each, for tests that compare WGSL with Rust
+//! references.
 
 use wgpu::util::DeviceExt;
 use xrf_math::glam::{Vec3, Vec4};
@@ -10,12 +10,12 @@ use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_depth_pyramid::TestDepthLevel;
 
-/// What makes the bind group a probe reads beside its cases, by the layout its shader asks for.
+/// Creates the bind group a probe reads beside its cases, for its shader's layout.
 type CreateProbeGroup<'a> =
   &'a dyn Fn(&wgpu::Device, &wgpu::Queue, &mut wgpu::CommandEncoder, &wgpu::BindGroupLayout) -> wgpu::BindGroup;
 
-/// A compute entry over the cases: each case's two vectors as `first` and `second`, `body` setting `answer`, written
-/// back over the first.
+/// Returns a compute entry over the cases: each case's two vectors as `first` and `second`, with the `answer` set by
+/// `body` written back over the first.
 fn probe(body: &str) -> String {
   format!(
     r#"
@@ -40,14 +40,14 @@ fn cs_probe(@builtin(global_invocation_id) id: vec3<u32>) {{
   )
 }
 
-/// Runs `body` over each case after `module`'s functions (`probe`), answering each case's `answer`; none without a GPU
-/// to run it on (`create_test_context`). Panics where the probe does not validate.
+/// Runs `body` over each case after `module`'s functions (`probe`) and returns the answers, or `None` without a GPU
+/// (`create_test_context`). Panics where the probe does not validate.
 pub(crate) fn run_gpu_probe(module: &str, body: &str, cases: &[(Vec4, Vec4)]) -> Option<Vec<Vec3>> {
   run(module, "", body, cases, None)
 }
 
-/// `run_gpu_probe` with a depth map of a layer for each of `depths`, held all over it, which `body` reads as
-/// `probe_maps`, compared reversed by `probe_compare`: lit where the reference is no nearer.
+/// Runs `run_gpu_probe` with a uniform depth map layer for each of `depths`, bound as `probe_maps` and compared
+/// reversed by `probe_compare`: lit where the reference is no nearer.
 pub(crate) fn run_mapped_gpu_probe(
   module: &str,
   depths: &[f32],
@@ -66,7 +66,7 @@ pub(crate) fn run_mapped_gpu_probe(
   )
 }
 
-/// `run_gpu_probe` with a depth pyramid of `levels`, which `body` reads as `probe_pyramid`.
+/// Runs `run_gpu_probe` with a depth pyramid of `levels`, bound as `probe_pyramid`.
 pub(crate) fn run_pyramid_gpu_probe(
   module: &str,
   levels: &[TestDepthLevel],
@@ -163,7 +163,7 @@ fn run(
   Some(answers.chunks(2).map(|case| case[0].truncate()).collect())
 }
 
-/// A depth map of a layer for each of `depths`, cleared to it, and the sampler comparing it, as `layout` binds them.
+/// Creates a depth map with a layer cleared to each of `depths`, and its comparison sampler, bound as in `layout`.
 fn create_maps(
   device: &wgpu::Device,
   encoder: &mut wgpu::CommandEncoder,
@@ -208,7 +208,7 @@ fn create_maps(
   })
 }
 
-/// A depth pyramid holding `levels`, as `layout` binds it.
+/// Creates a depth pyramid of `levels`, bound as in `layout`.
 fn create_pyramid(
   device: &wgpu::Device,
   queue: &wgpu::Queue,

@@ -84,7 +84,6 @@ const TIMING: TextureSequenceTiming = TextureSequenceTiming {
   is_cycled: false,
 };
 
-/// A square DDS frame of `format` (DXT1 or DXT5), `width` texels a side in `levels` levels, its blocks all `fill`.
 fn dds(format: D3DFormat, width: u32, levels: u32, fill: u8) -> Vec<u8> {
   let block: usize = if format == D3DFormat::DXT1 { 8 } else { 16 };
   let mut file: Dds = Dds::new_d3d(NewD3dParams {
@@ -139,7 +138,7 @@ fn stacks_alike_frames_as_layers_as_stored() {
 
 #[test]
 fn plays_frames_unlike_each_other_expanded_to_the_largest_as_the_engine_binds_each_its_own() {
-  // As the extended engine's `pfx_flame_01`: a smaller DXT1 frame among larger DXT5 ones, each its own layout.
+  // As in the extended engine's `pfx_flame_01`: a smaller DXT1 frame among larger DXT5 ones.
   let sequence: DecodedSequence = DecodedSequence::read(
     "anim",
     [
@@ -157,7 +156,7 @@ fn plays_frames_unlike_each_other_expanded_to_the_largest_as_the_engine_binds_ea
   assert_eq!(sequence.frames.levels[0].len(), 2 * 8 * 8 * 4);
   assert_eq!(sequence.frames.levels[1].len(), 2 * 4 * 4 * 4);
 
-  // Zeroed DXT1 blocks are opaque black and zeroed DXT5 ones clear black: each frame keeps its own alpha.
+  // Zeroed DXT1 blocks are opaque black and zeroed DXT5 ones clear black, so each frame keeps its own alpha.
   let (small, large) = sequence.frames.levels[0].split_at(8 * 8 * 4);
 
   assert!(small.as_chunks::<4>().0.iter().all(|texel| *texel == [0, 0, 0, 255]));
@@ -182,7 +181,7 @@ fn cuts_each_frame_by_its_own_dropped_levels() {
 
 #[test]
 fn expands_a_cut_frame_from_its_first_kept_level() {
-  // A larger DXT5 frame cut a level by quality matches a smaller DXT1 one, so neither is resampled.
+  // A larger DXT5 frame with a level dropped matches a smaller DXT1 one, so neither is resampled.
   let sequence: DecodedSequence = DecodedSequence::read(
     "anim",
     [

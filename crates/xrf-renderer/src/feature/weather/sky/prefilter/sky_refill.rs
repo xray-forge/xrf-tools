@@ -4,45 +4,47 @@ use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
 
-/// When a prefiltered sky cube is filled again: at once when it holds nothing; in parts, one a frame, while the
-/// reflection probe fills its first mip, but every part at once the frame the probe draws the faces it held none of;
-/// else whole after `WAIT_LEAST` frames and within `WAIT_MOST` more, as the sky and its light move slowly.
+/// Schedule of the refills of a prefiltered sky cube.
+///
+/// An empty cube is filled at once. While the reflection probe fills the first mip, a refill runs in parts, one a
+/// frame, and whole in the frame the probe completes its faces. Otherwise a refill is whole, after `WAIT_LEAST` frames
+/// and within `WAIT_MOST` more, as the sky changes slowly.
 #[derive(Default)]
 pub(crate) struct SkyRefill {
   turn: TimeSliceTurn,
-  /// Whether the cube was filled since it was made.
+  /// Whether the cube has been filled since it was created or forgotten.
   is_filled: bool,
-  /// Whether the refill under way is cut in parts, and its parts filled.
+  /// Whether the current refill runs in parts, then the parts already filled.
   is_cut: bool,
   parts_filled: u32,
-  /// Frames since the last refill ended, up to those waited before the next is offered.
+  /// Frames since the last refill, counted up to `WAIT_LEAST`.
   rested: u32,
-  /// The parts this frame fills.
+  /// Parts that this frame fills.
   drawn: Option<SkyRefillParts>,
 }
 
 impl SkyRefill {
-  /// Frames a filled cube waits before a refill whole is offered, so spare budget does not refill a slow sky every
-  /// frame.
+  /// Frames a filled cube waits before the next whole refill is offered, so spare budget is not spent on a slow sky
+  /// every frame.
   const WAIT_LEAST: u32 = 4;
-  /// Frames an offered refill whole waits at most.
+  /// Most frames an offered whole refill waits.
   const WAIT_MOST: u32 = 4;
-  /// Parts of a refill in parts offered a frame: its cost spread over the frames a refill whole rested and waited,
-  /// rather than landing on one of them.
+  /// Parts offered in a frame by a refill in parts, which spreads its cost over the frames.
   const PACE: u32 = 1;
-  /// Milliseconds a refill costs before the timer measured one.
+  /// Milliseconds of a refill before the timer has measured one.
   const SEED: f32 = 0.2;
 
-  /// Fills nothing until this frame's offer is granted.
+  /// Clears the parts to fill until this frame's offer is granted.
   pub(crate) fn begin_frame(&mut self) {
     self.drawn = None;
   }
 
-  /// Offers `scheduler` a refill: whole at once when the cube holds nothing. Where the reflection probe fills the first
-  /// mip (`is_probed`) a refill is cut in `SkyRefillParts::PARTS`, offered `PACE` a frame, one refill after another,
-  /// but started over and offered whole at once where the probe this frame draws every face it held none of
-  /// (`is_probe_completing`), as after a cut, so the rougher mips never blur faces of where the camera was; else drawn
-  /// whole after its rest. A refill begun the other way starts again.
+  /// Offers `scheduler` a refill; an empty cube is offered whole, at once.
+  ///
+  /// With a reflection probe (`is_probed`) the refill runs in `SkyRefillParts::PARTS`, `PACE` a frame, one refill after
+  /// another. When the probe draws its last missing faces this frame (`is_probe_completing`), as after a cut, the
+  /// refill restarts and is offered whole at once, so the rougher mips never blur faces of the old place. Without a
+  /// probe a refill is whole and follows its rest. Switching between the two starts the refill again.
   pub(crate) fn offer(&mut self, scheduler: &mut TimeSliceScheduler, is_probed: bool, is_probe_completing: bool) {
     if self.is_cut != is_probed || is_probed && is_probe_completing {
       self.is_cut = is_probed;
@@ -65,17 +67,16 @@ impl SkyRefill {
     let job: TimeSliceJob = if self.is_filled && !self.is_cut {
       TimeSliceJob::new_waiting(&SkyPrefilterPass::PASSES, Self::SEED, 1.0, Self::WAIT_MOST)
     } else {
-      // Whatever the budget: waiting, the probe's bands, nearer their deadline, took the budget first and held a refill
-      // in parts to a part every few frames.
+      // Drawn whatever the budget: as a waiting job it would lose the budget to the probe's bands, whose deadline is
+      // nearer, and fill one part every few frames.
       TimeSliceJob::new_now(&SkyPrefilterPass::PASSES, Self::SEED, offered as f32 / parts as f32)
     };
 
-    // The parts offered past their wait draw at once, as a refill whole did.
+    // Parts past their wait are drawn at once, as a whole refill is.
     self.turn.offer(scheduler, job.in_parts(offered, offered));
   }
 
-  /// Takes the parts `scheduler` granted: a refill granted fewer parts than it offered waits a frame more, and one
-  /// granted its last part rests.
+  /// Takes the parts that `scheduler` granted; the refill ends with its last part, and the rest starts.
   pub(crate) fn commit(&mut self, scheduler: &TimeSliceScheduler) {
     let granted: u32 = self.turn.take(scheduler);
 
@@ -97,26 +98,25 @@ impl SkyRefill {
     }
   }
 
-  /// Forgets what it holds, lit by a lighting since cut from: it fills again as one never filled, whole at once.
+  /// Marks the cube empty after a cut of the lighting, so it is filled again whole at once.
   pub(crate) fn forget(&mut self) {
     self.is_filled = false;
     self.parts_filled = 0;
   }
 
-  /// Forgets what this frame filled, where its frame was not submitted: the cube holds nothing it can be read by, and
-  /// fills whole again at once.
+  /// Marks the cube empty when a frame that filled any of it was not submitted, so it is filled again whole at once.
   pub(crate) fn abandon_frame(&mut self) {
     if self.drawn.is_some() {
       self.forget();
     }
   }
 
-  /// The parts this frame fills.
+  /// Returns the parts that this frame fills.
   pub(crate) fn get_drawn(&self) -> Option<SkyRefillParts> {
     self.drawn
   }
 
-  /// The parts the refill under way is cut in.
+  /// Returns the number of parts of the current refill.
   fn count_parts(&self) -> u32 {
     if self.is_cut { SkyRefillParts::PARTS } else { 1 }
   }

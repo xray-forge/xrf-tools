@@ -34,12 +34,12 @@ mod static_scene_picks;
 mod static_scene_sectors;
 mod static_scene_transforms;
 
-/// Clusters a spawned model's row holds at most: the row cull walks a row's clusters on one thread.
+/// Most clusters in a spawned model's row, since the row cull walks them on one thread.
 const MODEL_ROW_CLUSTERS: usize = 32;
 
-/// A level's static geometry on the GPU, as sectors, spawned models and the objects standing as them are added and
-/// removed: the geometry's buffers each item takes ranges of, the surfaces every item shares, what a frame's culls
-/// write into, and the items themselves, found by handle.
+/// Static geometry of a level on the GPU, with its sectors, spawned models and objects found by handle.
+///
+/// Items take ranges of shared buffers and share their surfaces.
 pub(crate) struct StaticScene {
   pub geometry: StaticGeometry,
   pub surfaces: StaticSurfaces,
@@ -49,28 +49,27 @@ pub(crate) struct StaticScene {
   objects: StaticObjects,
   /// Every place that sways.
   swaying: Vec<StaticSwayingPlace>,
-  /// The farthest any swaying vertex reaches from its tree's foot, weighted by its rigidity and scaled by its place.
+  /// Farthest reach of any swaying vertex from its tree's foot, weighted by rigidity and scaled by its place.
   sway_reach: f32,
-  /// Items added and removed, which a view drawn with another count is drawn again for; an item standing nowhere, a
-  /// model alone, is logged nowhere.
+  /// Items added and removed, for which kept views are redrawn. A model alone has no position, so its sphere touches
+  /// nothing.
   contents: StaticChangeLog,
-  /// Movable objects moved, posed, added and removed, at their spheres before and after, which what draws them over a
-  /// kept layer draws again for.
+  /// Movable objects moved, posed, added and removed, at their spheres before and after the change.
   movable_contents: StaticChangeLog,
-  /// Changes of what rays are traced against (`get_traced_contents`).
+  /// Changes to the traced geometry (`get_traced_contents`).
   traced_contents: usize,
-  /// Frames with any movable transform update; no cache counts them.
+  /// Frames with any movable transform update.
   transform_updates: usize,
-  /// Movable objects updated this frame and the previous one; those not updated again get last frame's transform
+  /// Movable objects updated this frame and the previous one. Those not updated again get last frame's transform
   /// settled onto their current one.
   updated: Vec<ProxyHandle<RenderObject>>,
   previously_updated: Vec<ProxyHandle<RenderObject>>,
-  /// Frames prepared so far, used to stamp a movable object's last update.
+  /// Frames prepared so far, which stamp a movable object's last update.
   frame: u64,
 }
 
 impl StaticScene {
-  /// Where an item standing nowhere of its own changes the scene: no sphere reaches it.
+  /// Sphere of a change without a position.
   const NOWHERE: Vec4 = Vec4::new(0.0, 0.0, 0.0, -1.0);
 
   pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue) -> Self {
@@ -93,7 +92,7 @@ impl StaticScene {
     }
   }
 
-  /// How full the scene's pools are: what a report of its static draws starts from.
+  /// Returns the use of the scene's pools, the start of its static report.
   pub(crate) fn get_pools(&self) -> RenderStaticReport {
     RenderStaticReport {
       surface_list: RenderPoolUse {
@@ -105,9 +104,10 @@ impl StaticScene {
     }
   }
 
-  /// Stands a skinned object in a pose: each bone's matrix as three rows, from its bind to where it stands, this frame
-  /// and the last, as many as its model has bones each; written with the scene's other changes. A movable one's pose
-  /// counts as its change.
+  /// Writes a skinned object's pose as bone matrices from the bind pose, three rows a bone, for this frame and the
+  /// last.
+  ///
+  /// Bones missing from a slice get the identity. A movable object's pose counts as a change of it.
   pub(crate) fn write_pose(
     &mut self,
     handle: ProxyHandle<RenderObject>,
@@ -139,13 +139,12 @@ impl StaticScene {
     }
   }
 
-  /// Whether the device traces rays, so the vertices and indices are acceleration structures' input.
+  /// Whether the device traces rays, so the vertices and indices are also acceleration structure input.
   pub(crate) fn is_traced(&self) -> bool {
     self.geometry.is_traced()
   }
 
-  /// Every sector in the scene with its deferred baked sections and instanced meshes, which the level's acceleration
-  /// structures take.
+  /// Returns every sector with its traced geometry: deferred baked sections and instanced meshes.
   pub(crate) fn list_trace_sectors(&self) -> impl Iterator<Item = StaticTraceSector<'_>> {
     self.sectors.iter().map(|(_, sector)| StaticTraceSector {
       sector: sector.sector,
@@ -154,8 +153,7 @@ impl StaticScene {
     })
   }
 
-  /// Every spawned model the scene's objects stand as that the level's acceleration structures take, with its traced
-  /// parts.
+  /// Returns every traced model that objects of the scene use, with its traced parts.
   pub(crate) fn list_trace_models(&self) -> impl Iterator<Item = StaticTraceModel<'_>> {
     self
       .models
@@ -167,7 +165,7 @@ impl StaticScene {
       })
   }
 
-  /// Lists every static spawned object rays are traced against, which the scene's trace holds an instance of.
+  /// Returns every static traced object, each an instance of the scene's trace.
   pub(crate) fn list_trace_objects(&self) -> impl Iterator<Item = StaticTraceObject<'_>> {
     self.list_traced(
       self
@@ -177,12 +175,12 @@ impl StaticScene {
     )
   }
 
-  /// Lists every movable traced object. A view's top level places them each frame; the scene's trace holds none.
+  /// Returns every movable traced object. A view's top level places them each frame; the scene's trace holds none.
   pub(crate) fn list_traced_movable(&self) -> impl Iterator<Item = StaticTraceObject<'_>> {
     self.list_traced(self.objects.list_movable())
   }
 
-  /// Whether rays are traced against a model: one in the scene with a rigid part, as a skinned one is left out.
+  /// Whether a model is traced: it is in the scene and has a rigid part. Skinned models are not traced.
   fn is_model_traced(&self, model: ProxyHandle<RenderModel>) -> bool {
     self
       .models
@@ -190,7 +188,7 @@ impl StaticScene {
       .is_some_and(|model| !model.trace_geometries.is_empty())
   }
 
-  /// Lists the traced ones of `objects`.
+  /// Returns the traced ones of `objects`.
   fn list_traced<'s>(
     &'s self,
     objects: impl Iterator<Item = (ProxyHandle<RenderObject>, &'s StaticObjectProxy)> + 's,
@@ -204,61 +202,59 @@ impl StaticScene {
       })
   }
 
-  /// Items added and removed so far: what a cache notes it was drawn with, and asks `is_changed_since` about.
+  /// Returns the items added and removed so far, which a cache stores and passes to `is_changed_since`.
   pub(crate) fn get_contents(&self) -> usize {
     self.contents.get_count()
   }
 
-  /// Whether an item added or removed since the scene held `since` changes stands where `touches` says a sphere in the
-  /// world reaches what a cache holds; anything did where the log no longer reaches back that far.
+  /// Whether an item was added or removed after the count `since` with a sphere that `touches` accepts. Always true
+  /// when the log no longer reaches back that far.
   pub(crate) fn is_changed_since(&self, since: usize, touches: impl Fn(Vec4) -> bool) -> bool {
     self.contents.is_changed_since(since, touches)
   }
 
-  /// Changes so far of what rays are traced against: the sectors, the rigid models and the objects standing as those. A
-  /// skinned model or its object coming or going, as a level's creatures do, is none.
+  /// Returns the changes so far to the traced geometry: sectors, rigid models and their objects. Skinned models and
+  /// their objects do not count.
   pub(crate) fn get_traced_contents(&self) -> usize {
     self.traced_contents
   }
 
-  /// Movable objects' changes so far (moved, posed, added, removed): what a draw of them over a kept layer notes it was
-  /// drawn with, and asks `is_movable_changed_since` about.
+  /// Returns the movable objects' changes so far (moved, posed, added, removed), which a draw stores and passes to
+  /// `is_movable_changed_since`.
   pub(crate) fn get_movable_contents(&self) -> usize {
     self.movable_contents.get_count()
   }
 
-  /// Whether a movable object changed since the scene held `since` movable changes where `touches` says a sphere in the
-  /// world, its own before or after the change, reaches what a draw holds; anything did past the log's reach.
+  /// Whether a movable object changed after the count `since` with a sphere, before or after the change, that `touches`
+  /// accepts. Always true past the log's reach.
   pub(crate) fn is_movable_changed_since(&self, since: usize, touches: impl Fn(Vec4) -> bool) -> bool {
     self.movable_contents.is_changed_since(since, touches)
   }
 
-  /// Counts a change of what the scene holds, at the sphere of the item added or removed, and of what rays are traced
-  /// against where they are against the item (`is_traced`).
+  /// Records an item added or removed at `sphere`, and a change of the traced geometry when `is_traced`.
   fn note_change(&mut self, sphere: Vec4, is_traced: bool) {
     self.contents.note(sphere);
     self.traced_contents += usize::from(is_traced);
   }
 
-  /// Counts a change of a movable object, at a sphere it stood at.
+  /// Records a change of a movable object at a sphere it stood at.
   fn note_movable_change(&mut self, sphere: Vec4) {
     self.movable_contents.note(sphere);
   }
 
-  /// Uploads what was added, changed and removed since the last frame, and readies the culls' buffers for the frame.
+  /// Uploads the changes since the last frame and prepares the culls' buffers.
   pub(crate) fn prepare_draws(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut FrameEncoder) {
     self.settle_previous_transforms();
     self.geometry.flush(device, queue);
     self.cull.prepare(encoder);
   }
 
-  /// Every place that sways.
+  /// Returns every place that sways.
   pub(crate) fn list_swaying(&self) -> &[StaticSwayingPlace] {
     &self.swaying
   }
 
-  /// How far along `direction`, normalized, the level's sectors stand: the nearest and the farthest any reaches, empty
-  /// while it holds no sector.
+  /// Returns the extent of the level's sectors along the normalized `direction`, empty without sectors.
   pub(crate) fn get_depth_range(&self, direction: Vec3) -> StaticDepthRange {
     self
       .sectors
@@ -268,8 +264,8 @@ impl StaticScene {
       .fold(StaticDepthRange::EMPTY, StaticDepthRange::union)
   }
 
-  /// How far up all the level's sectors draw stands, its lowest and its highest, empty while it holds no sector: tighter
-  /// than `get_depth_range` upwards, whose spheres are as high as a sector is wide.
+  /// Returns the lowest and highest height the level's sectors draw, empty without sectors. Tighter than
+  /// `get_depth_range` upwards, whose spheres are as high as a sector is wide.
   pub(crate) fn get_heights(&self) -> StaticDepthRange {
     self
       .sectors
@@ -279,12 +275,12 @@ impl StaticScene {
       .fold(StaticDepthRange::EMPTY, StaticDepthRange::union)
   }
 
-  /// What the wind's amplitude is multiplied by to give the farthest any tree leans, in metres.
+  /// Returns the factor that turns the wind's amplitude into the farthest lean of any tree, in metres.
   pub(crate) fn get_sway_reach(&self) -> f32 {
     self.sway_reach
   }
 
-  /// What of the scene drawn by passes of its own may be seen through a view's `frustum`.
+  /// Returns the parts with their own passes that may be seen through `frustum`.
   pub(crate) fn get_sight(&self, frustum: &CameraFrustum) -> StaticSight {
     let mut seen: StaticSight = StaticSight::default();
 
@@ -301,7 +297,7 @@ impl StaticScene {
     seen
   }
 
-  /// Bounding spheres within `frustum` of the sector slots and objects whose sight `is_wanted` accepts.
+  /// Returns the bounding spheres in `frustum` of the sector slots and objects whose sight `is_wanted` accepts.
   pub(crate) fn list_seen_spheres<'s>(
     &'s self,
     frustum: &'s CameraFrustum,
@@ -313,14 +309,14 @@ impl StaticScene {
       .map(|it| it.sphere)
   }
 
-  /// The sector slots and own-pass objects, each with its bounding sphere.
+  /// Returns the sector slots and objects with their own passes, each with its bounding sphere.
   fn list_sights(&self) -> impl Iterator<Item = StaticSightSphere> {
     let sectors = self
       .sectors
       .as_slice()
       .iter()
       .flat_map(|sector| sector.sights.iter().copied());
-    // A first-person object's sphere stands in the eye's space, which no view's frustum is in.
+    // A first-person object's sphere is in the eye's space, so no view's frustum can test it.
     let objects = self
       .objects
       .as_slice()
@@ -338,9 +334,11 @@ impl StaticScene {
     sectors.chain(objects)
   }
 
-  /// The spawned objects with translucent surfaces and the level's strictly sorted translucent runs, which a view draws
-  /// back to front itself. A first-person object's translucent parts are not drawn: sorted by their sphere, which stands
-  /// in the eye's space, they would be culled and ordered as if they stood near the world's origin.
+  /// Returns the spawned objects with translucent surfaces and the level's strictly sorted runs, which a view sorts
+  /// back to front.
+  ///
+  /// A first-person object's translucent parts are not drawn: its sphere is in the eye's space, so it would be culled
+  /// and sorted as if it stood near the world's origin.
   pub(crate) fn list_sorted_places(&self) -> impl Iterator<Item = StaticSortedPlace<'_>> {
     let objects = self
       .objects

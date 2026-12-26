@@ -1,7 +1,6 @@
 #import "common/camera"
 
-// The ground plane at height zero, ruled every metre and every ten, under a plain sky: what an empty viewport shows
-// so that moving its camera can be seen.
+// Draws the ground plane at height zero, ruled every metre and every ten, under a plain sky, for an empty viewport.
 
 struct GridVarying {
   @builtin(position) clip: vec4<f32>,
@@ -16,7 +15,7 @@ const MAJOR: vec3<f32> = vec3<f32>(0.38, 0.38, 0.40);
 const AXIS_X: vec3<f32> = vec3<f32>(0.75, 0.25, 0.25);
 const AXIS_Z: vec3<f32> = vec3<f32>(0.25, 0.40, 0.80);
 
-// One triangle covering the viewport.
+// Returns a corner of one triangle covering the viewport.
 @vertex
 fn vs_grid(@builtin(vertex_index) index: u32) -> GridVarying {
   let uv: vec2<f32> = vec2<f32>(f32((index << 1u) & 2u), f32(index & 2u));
@@ -29,7 +28,7 @@ fn vs_grid(@builtin(vertex_index) index: u32) -> GridVarying {
   return out;
 }
 
-// Coverage of lines every `spacing` metres, a pixel wide wherever they are seen.
+// Returns the coverage of lines every `spacing` metres, a pixel wide at any distance.
 fn grid_lines(point: vec2<f32>, spacing: f32) -> f32 {
   let cell: vec2<f32> = point / spacing;
   let width: vec2<f32> = fwidth(cell);
@@ -46,12 +45,12 @@ fn fs_grid(in: GridVarying) -> @location(0) vec4<f32> {
   let eye: vec3<f32> = camera.position.xyz;
   let sky: vec3<f32> = mix(SKY_HORIZON, SKY_ZENITH, sqrt(clamp(direction.y, 0.0, 1.0)));
 
-  // Above the plane looking up, or below it looking down, there is no ground in view. The ground is still worked out at
-  // every pixel, since the lines' derivatives need every pixel of a quad on one path; the sky is chosen at the end.
+  // No ground is in view when looking up from above the plane or down from below it. The ground is still computed at
+  // every pixel, since the lines' derivatives need the whole quad on one path, and the sky is chosen at the end.
   let is_ground: bool = direction.y * eye.y < 0.0;
   let along: f32 = -eye.y / select(1.0, direction.y, is_ground);
   let ground: vec2<f32> = (eye + direction * along).xz;
-  // Lines fade into the sky with distance, as height above the plane sets how far detail holds.
+  // Lines fade into the sky with distance, later the higher the eye.
   let fade: f32 = clamp(1.0 - along / (200.0 + abs(eye.y) * 40.0), 0.0, 1.0);
 
   var color: vec3<f32> = GROUND;
@@ -64,6 +63,6 @@ fn fs_grid(in: GridVarying) -> @location(0) vec4<f32> {
   color = mix(color, AXIS_X, step(abs(ground.y), axis_width.y) * fade);
   color = mix(color, AXIS_Z, step(abs(ground.x), axis_width.x) * fade);
 
-  // The ground itself melts into the sky at the horizon, rather than meeting it at a hard edge.
+  // The ground fades into the sky at the horizon to avoid a hard edge.
   return vec4<f32>(select(sky, mix(sky, color, sqrt(fade)), is_ground), 1.0);
 }

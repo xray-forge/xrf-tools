@@ -12,21 +12,21 @@ use crate::window::window_backdrop::WindowBackdrop;
 use crate::window::window_image::WindowImage;
 use crate::window::window_swapchain::WindowSwapchain;
 
-/// One window as it is drawn into, its viewports rectangles of it: through its swapchain while a display shows it, or
-/// into an image of its own where none does, its host offscreen or hidden and drawn anyway.
+/// Window the renderer draws into: through its swapchain while visible, or into its own image when its host is
+/// offscreen, or hidden and still drawn.
 pub(crate) struct RenderWindow {
   host: Arc<dyn RenderWindowHost>,
-  /// None for an offscreen host, which nothing presents.
+  /// `None` for an offscreen host, which presents nothing.
   swapchain: Option<WindowSwapchain>,
-  /// The image it is composed into while nothing shows it, let go once it shows again.
+  /// Image it is composed into while not visible, dropped once it is visible again.
   offscreen: Option<wgpu::Texture>,
-  /// What its page's backdrop is painted with, once it is.
+  /// Page backdrop resources, created on first use.
   backdrop: Option<WindowBackdrop>,
 }
 
 impl RenderWindow {
-  /// What an offscreen window is drawn in: the first format the present writes for, as most displays take it, so an
-  /// offscreen run compiles the pipelines a shown one does.
+  /// Format of an offscreen window: the present pass's first choice, which most displays use, so an offscreen run
+  /// compiles the same pipelines as a visible one.
   const OFFSCREEN_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Bgra8Unorm;
 
   /// # Errors
@@ -34,7 +34,7 @@ impl RenderWindow {
   /// Returns an error when the GPU cannot present to the window.
   pub(crate) fn new(context: &GpuContext, host: Arc<dyn RenderWindowHost>) -> XrfResult<Self> {
     // SAFETY: `RenderWindowHost`'s contract keeps the window alive until its last viewport's detach is handled, and the
-    // thread lets the window's swapchain go as it handles that detach.
+    // thread drops the window's swapchain as it handles that detach.
     let swapchain: Option<WindowSwapchain> = host
       .get_surface_target()
       .map(|target| unsafe { WindowSwapchain::new(context, target) })
@@ -59,12 +59,12 @@ impl RenderWindow {
     self.backdrop.as_ref()
   }
 
-  /// Where its backdrop is kept, for the backdrop pass to make and write.
+  /// Returns the slot where the backdrop pass creates and updates the backdrop.
   pub(crate) fn get_backdrop_slot(&mut self) -> &mut Option<WindowBackdrop> {
     &mut self.backdrop
   }
 
-  /// What it is drawn into, shown or not: one format, so hiding it makes no pipeline.
+  /// Returns the display target, the same whether visible or hidden, so hiding the window creates no pipelines.
   pub(crate) fn get_target(&self) -> DisplayTarget {
     DisplayTarget {
       format: self
@@ -74,26 +74,28 @@ impl RenderWindow {
     }
   }
 
-  /// Whether the image it was readied with may be copied out of, which a capture of the window needs.
+  /// Returns whether the readied image can be copied from, as a window capture needs.
   pub(crate) fn is_copyable(&self) -> bool {
     self.offscreen.is_some() || self.swapchain.as_ref().is_some_and(WindowSwapchain::is_copyable)
   }
 
-  /// Whether its surface was lost: the window is then drawn into through a new one.
+  /// Returns whether the surface was lost; a new one must then be created.
   pub(crate) fn is_lost(&self) -> bool {
     self.swapchain.as_ref().is_some_and(WindowSwapchain::is_lost)
   }
 
-  /// Has the next frame configure its swapchain again, as a size change would.
+  /// Makes the next frame configure the swapchain again.
   pub(crate) fn configure_again(&self) {
     if let Some(swapchain) = &self.swapchain {
       swapchain.configure_again();
     }
   }
 
-  /// Readies what a frame draws into at the window's size now, answering the size: its swapchain, presenting as
-  /// `frame_rate` asks, or its offscreen image where no display shows it. `None` while it is not drawn: sized to
-  /// nothing, or hidden unless `is_drawn_hidden`. An image taken ahead is drawn into first, at its size.
+  /// Readies the frame's target at the window's current size and returns that size: its swapchain, presenting as
+  /// `frame_rate` asks, or its offscreen image.
+  ///
+  /// Returns `None` when the window has no area, or is hidden and `is_drawn_hidden` is not set. An image already
+  /// acquired keeps its own size.
   pub(crate) fn ready(
     &mut self,
     context: &GpuContext,
@@ -124,7 +126,7 @@ impl RenderWindow {
     Some((width, height))
   }
 
-  /// Makes its offscreen image `width` by `height`, where it is not so already, copied out of for captures.
+  /// Creates the offscreen image at `width` by `height`, unless it has that size; captures can copy from it.
   fn ready_offscreen(&mut self, device: &wgpu::Device, (width, height): (u32, u32)) {
     let is_sized: bool = self
       .offscreen
@@ -152,10 +154,11 @@ impl RenderWindow {
     }));
   }
 
-  /// Takes its swapchain's next image before the frame reads its cameras, configured first as `ready` does, so the
-  /// frame starts from the cameras of when the swapchain let it start; the frame then draws into it
-  /// (`take_acquired`). An image still held from a frame that did not present it is kept, and nothing is taken while
-  /// no display shows the window or its surface is lost.
+  /// Acquires the swapchain's next image before the frame reads its cameras, configuring it first as `ready` does.
+  ///
+  /// The wait for the swapchain then does not age the cameras; the frame draws into the image through `take_acquired`.
+  /// An image still held from a frame that did not present is kept, and none is acquired while the window is not
+  /// visible or its surface is lost.
   pub(crate) fn acquire_ahead(&mut self, context: &GpuContext, frame_rate: &RenderFrameRate) {
     let is_held: bool = self
       .swapchain
@@ -171,12 +174,12 @@ impl RenderWindow {
     }
   }
 
-  /// The image `acquire_ahead` took for this frame, if it took one.
+  /// Takes the image `acquire_ahead` acquired for this frame, if any.
   pub(crate) fn take_acquired(&self) -> Option<AcquiredImage> {
     self.swapchain.as_ref()?.take_acquired()
   }
 
-  /// The next image to draw into, of the size `ready` answered; `None` where its surface gives none this time.
+  /// Acquires the next image at the size `ready` returned, or returns `None` when the surface gives none.
   pub(crate) fn acquire(&self) -> Option<WindowImage> {
     match &self.offscreen {
       Some(image) => Some(WindowImage::Offscreen(image.clone())),

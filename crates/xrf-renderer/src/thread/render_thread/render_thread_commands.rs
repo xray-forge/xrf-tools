@@ -27,7 +27,7 @@ impl RenderThread {
       RenderCommand::Retain { id } => {
         self.retains.insert(id);
         self.idle_since = None;
-        // A retain after a stop keeps the thread, as an attach does.
+        // A retain after a stop keeps the thread running, as an attach does.
         self.stopping = None;
       }
       RenderCommand::Release { id } => {
@@ -50,7 +50,7 @@ impl RenderThread {
         self.stopping = Some(reply);
       }
       RenderCommand::Layout { id, layout } => self.edit_viewport(id, |viewport| viewport.lay_out(layout)),
-      // Taken in at the next frame that builds no passes, as a shader read from disk is.
+      // Applied at the next frame that is not building passes, like a shader reloaded from disk.
       RenderCommand::ShaderOverrides { modules } => self.shader_overrides = Some(modules),
       RenderCommand::ReloadTextures { names } => {
         if let Some(RunningGpu { gpu, .. }) = &mut self.running {
@@ -143,13 +143,12 @@ impl RenderThread {
     }
   }
 
-  /// Draws a viewport into its window from now on, told at once why nothing draws where its GPU or window waits to be
-  /// tried again.
+  /// Attaches a viewport to its window, reporting at once a GPU or window failure that is waiting for a retry.
   fn attach(&mut self, id: RenderViewportId, host: Arc<dyn RenderWindowHost>, sink: Box<dyn RenderEventSink>) {
     let window: u64 = host.get_key();
     let mut viewport: RenderViewport = RenderViewport::new(id, window, sink, Instant::now());
 
-    // The others were told as it failed; the next try, which would tell this one, may be a minute away.
+    // Other viewports were told when it failed; this one would otherwise wait up to a minute for the next try.
     if let Some(failure) = self.get_standing_failure(window) {
       viewport.get_page_mut().tell_failure(failure.get_reason());
     }
@@ -157,22 +156,22 @@ impl RenderThread {
     self.hosts.entry(window).or_insert(host);
     self.viewports.insert(id, viewport);
     self.idle_since = None;
-    // An attach after a stop keeps the thread drawing; the stop's answer goes unsent.
+    // An attach after a stop keeps the thread running, and the stop is not answered.
     self.stopping = None;
   }
 
-  /// Has `edit` change the viewport `id`; one gone since is left out.
+  /// Applies `edit` to a viewport, if it still exists.
   fn edit_viewport(&mut self, id: RenderViewportId, edit: impl FnOnce(&mut RenderViewport)) {
     if let Some(viewport) = self.viewports.get_mut(&id) {
       edit(viewport);
     }
   }
 
-  /// Draws with `settings` from the next frame.
+  /// Applies `settings` from the next frame.
   ///
   /// A changed backend or GPU takes effect at once: a running GPU restarts unless it already matches the choice, and a
-  /// failed start retries without waiting. A change to the automatic GPU always restarts, since it may pick a different
-  /// one. A choice that cannot start falls back as at any start.
+  /// failed start is retried without waiting. A change to the automatic GPU always restarts, since it may pick a
+  /// different one. A choice that cannot start falls back as at any start.
   fn change_settings(&mut self, settings: RenderSettings) {
     let is_backend_changed: bool = settings.backend != self.settings.backend;
     let is_gpu_changed: bool = settings.gpu != self.settings.gpu;
@@ -196,7 +195,7 @@ impl RenderThread {
     self.settings = settings;
   }
 
-  /// The textures of the scene a viewport shows, none where it shows none or no GPU runs.
+  /// Returns the textures of the scene a viewport shows, empty without a scene or a GPU.
   fn describe_textures(&self, viewport: RenderViewportId) -> Vec<RenderTextureReport> {
     self
       .running
@@ -206,19 +205,19 @@ impl RenderThread {
       .unwrap_or_default()
   }
 
-  /// How far the scene a viewport asks to show has loaded, none before it is made.
+  /// Returns the load progress of the scene a viewport asks to show, or `None` before it is created.
   fn describe_load(&self, viewport: RenderViewportId) -> Option<RenderLoadReport> {
     self.describe_scene_load(self.get_asked_scene(viewport)?)
   }
 
-  /// How far scene `id` has loaded, shown or not; none before it is made or while no GPU runs.
+  /// Returns a scene's load progress, shown or not, or `None` before it is created or while no GPU runs.
   fn describe_scene_load(&self, id: RenderSceneId) -> Option<RenderLoadReport> {
     let running: &RunningGpu = self.running.as_ref()?;
 
     Some(self.scenes.get(&id)?.describe_load(id, &running.gpu.textures))
   }
 
-  /// What the running GPU holds, read to `detail`; none while no GPU runs.
+  /// Returns the memory held on the running GPU at the given `detail`, or `None` while no GPU runs.
   fn describe_memory(&mut self, detail: RenderMemoryDetail) -> Option<RenderMemoryReport> {
     let running: &RunningGpu = self.running.as_ref()?;
     let (adapter, device): (&wgpu::Adapter, &wgpu::Device) =
@@ -239,8 +238,9 @@ impl RenderThread {
     ))
   }
 
-  /// The scene a viewport asks to show now, as its world says it, ahead of the frame that catches up with it: so a poll
-  /// after a switch never reads the scene before as the one asked for.
+  /// Returns the scene the world currently wants in a viewport, which may be ahead of the frame that shows it.
+  ///
+  /// A poll after a switch therefore never reports the previous scene as the requested one.
   pub(super) fn get_asked_scene(&self, viewport: RenderViewportId) -> Option<RenderSceneId> {
     self
       .world
@@ -249,7 +249,7 @@ impl RenderThread {
       .get_asked_scene(viewport)
   }
 
-  /// The scene a viewport shows, none where it shows none.
+  /// Returns the scene a viewport shows, if any.
   fn get_shown_scene(&self, viewport: RenderViewportId) -> Option<&LevelScene> {
     self.scenes.get(&self.viewports.get(&viewport)?.get_shown_scene()?)
   }

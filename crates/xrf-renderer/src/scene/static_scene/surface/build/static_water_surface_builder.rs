@@ -11,9 +11,8 @@ use crate::scene::static_scene::surface::static_surface::StaticSurface;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_role::TextureRole;
 
-/// The extended engine's water programs (`shaders/r2/water_*.ps` in its gamedata), by the switches each defines before
-/// including its `water.ps`: reflecting, specular, transparent, foamed. Any other water program is the vanilla
-/// engine's.
+/// Water programs of the extended engine (`shaders/r2/water_*.ps` in its gamedata) with the switches each defines:
+/// reflecting, specular, transparent, foamed. Any other program is the vanilla engine's.
 const EXTENDED_PROGRAMS: [(&str, [bool; 4]); 4] = [
   ("water_regular", [true, true, false, false]),
   ("water_ryaska", [true, true, true, false]),
@@ -21,13 +20,12 @@ const EXTENDED_PROGRAMS: [(&str, [bool; 4]); 4] = [
   ("water_underground", [false, false, false, false]),
 ];
 
-/// Builds a water surface from a water shader table entry.
+/// Builder of water surfaces from water shader table entries.
 pub(crate) struct StaticWaterSurfaceBuilder;
 
 impl StaticWaterSurfaceBuilder {
-  /// A water surface as its draws read it: the base, the normal map scrolled twice over, the foam laid in the shallows
-  /// and the distortion, by the samplers its script binds them to, and its program's model; soft where its entry draws
-  /// soft water.
+  /// Builds a water surface with its base, normal map, foam and distortion textures, taken from the samplers its script
+  /// binds, and the flags of its program. It is soft when its entry draws soft water.
   pub(crate) fn build(
     surface: &SectorSurface,
     descriptor: &XraySurfaceDescriptor,
@@ -53,7 +51,7 @@ impl StaticWaterSurfaceBuilder {
       (
         base_sampler("s_leaves"),
         StaticSurface::FOAM,
-        // Neutral without alpha: no foam while it loads, or where it cannot be had.
+        // Neutral without alpha, so there is no foam while it loads or when it is missing.
         TextureRole::BumpCompanion,
         StaticSurface::HAS_FOAM,
       ),

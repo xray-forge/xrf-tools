@@ -12,7 +12,7 @@ use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
 /// Measures how much of the sun shows and draws the lens flares and the gradient over a viewport's finished frame, as
-/// `CEnvironment::RenderFlares` does after combine: each a quad added by its alpha, `srcalpha, one`, with no depth.
+/// `CEnvironment::RenderFlares` does after combine. Each is a quad added by its alpha (`srcalpha, one`), without depth.
 pub(crate) struct FlarePass {
   measure_layout: wgpu::BindGroupLayout,
   draw_layout: wgpu::BindGroupLayout,
@@ -23,7 +23,7 @@ pub(crate) struct FlarePass {
 }
 
 impl FlarePass {
-  /// The instance the gradient is drawn as, as `shaders/frame/flare.wgsl` reads it.
+  /// Instance index of the gradient, as `shaders/frame/flare.wgsl` reads it.
   pub(crate) const GRADIENT_INSTANCE: u32 = FlareUniform::SLOTS as u32;
 
   /// # Errors
@@ -54,8 +54,7 @@ impl FlarePass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the old ones when it fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipelines.refresh(source.cache, || {
       Self::create_pipelines(
@@ -68,7 +67,7 @@ impl FlarePass {
     }
   }
 
-  /// The sampler the flares' textures are read through, which their parameters bind.
+  /// Returns the sampler of the flares' textures.
   pub(crate) fn get_sampler(&self) -> &wgpu::Sampler {
     &self.sampler
   }
@@ -89,7 +88,7 @@ impl FlarePass {
     pass.dispatch_workgroups(1, 1, 1);
   }
 
-  /// Draws each flare, by instance, with its texture's group; the gradient is `Self::GRADIENT_INSTANCE`.
+  /// Draws each flare, by instance, with its texture's group. The gradient is `Self::GRADIENT_INSTANCE`.
   pub(crate) fn record_draw(
     &self,
     context: &mut RasterContext<'_>,
@@ -139,7 +138,7 @@ impl FlarePass {
   }
 }
 
-/// The flares' pipelines: the measure of how much of the sun shows, and the draw.
+/// Pipelines of the flares: the visibility measure and the draw.
 struct FlarePipelines {
   measure: wgpu::ComputePipeline,
   draw: wgpu::RenderPipeline,

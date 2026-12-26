@@ -1,6 +1,6 @@
 use crate::feature::tracing::reflections::draw::denoiser_tile_mask::DenoiserTileMask;
 
-/// The reflection denoiser's stages, each a fragment entry point of `frame/reflections.wgsl`.
+/// Stage of the reflection denoiser, a fragment entry point of `frame/reflections.wgsl`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum ReflectionStage {
   Reproject,
@@ -12,7 +12,7 @@ pub(crate) enum ReflectionStage {
 }
 
 impl ReflectionStage {
-  /// The stage's entry point.
+  /// Returns the stage's entry point.
   pub(crate) const fn get_entry(self) -> &'static str {
     match self {
       Self::Reproject => "fs_reproject",
@@ -24,7 +24,7 @@ impl ReflectionStage {
     }
   }
 
-  /// The tile mask the stage is depth tested against, at the size of its targets.
+  /// Returns the tile mask the stage is tested against, at the size of its targets.
   pub(crate) const fn get_mask(self) -> DenoiserTileMask {
     match self {
       Self::Reproject | Self::Prefilter | Self::Resolve | Self::Guide => DenoiserTileMask::Traced,

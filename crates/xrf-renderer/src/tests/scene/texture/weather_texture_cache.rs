@@ -12,15 +12,14 @@ use crate::scene::texture::weather_texture_cache::WeatherTextureCache;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_workers::create_workers;
 
-/// Longer than any of these loads should take, so a hung one fails rather than hangs.
+/// Longer than any load should take, so a hung one fails the test.
 const WAIT: Duration = Duration::from_secs(30);
 
-/// A source whose first read waits for the test to let it go and answers the file as it was, four texels a side; every
-/// later one answers it as it is now, eight a side.
+/// The first read waits for the test and returns the old file, four texels a side; later ones return the new, eight a
+/// side.
 struct ChangedSource {
   reads: AtomicUsize,
   gate: Mutex<Receiver<()>>,
-  /// Told as the first read's texture is about to be handed back.
   left: Mutex<Sender<()>>,
 }
 
@@ -42,7 +41,6 @@ impl RenderAssetSource for ChangedSource {
   }
 }
 
-/// A source that counts its reads, and how often it was told to forget where its textures resolved.
 #[derive(Default)]
 struct CountingSource {
   reads: AtomicUsize,
@@ -65,7 +63,6 @@ impl RenderAssetSource for CountingSource {
   }
 }
 
-/// Writes a flat texture `side` texels a side.
 fn write_flat(side: u32) -> Vec<u8> {
   let mut flat: Dds = Dds::new_d3d(NewD3dParams {
     width: side,
@@ -123,7 +120,7 @@ fn keeps_a_reloaded_file_over_an_earlier_read_landing_after_it() {
 
   open.send(()).expect("the first read waits");
   has_left.recv_timeout(WAIT).expect("the first read ends");
-  // Its texture is decoded and sent once the read hands it back.
+  // Its texture is decoded and sent once the read returns.
   std::thread::sleep(Duration::from_millis(100));
 
   assert_eq!(get_size(&mut cache, &context), Some((8, 8)));
@@ -148,7 +145,7 @@ fn reads_a_texture_once_for_each_source_however_many_ask_in_turn() {
     cache.update(&context.device, &context.queue);
   }
 
-  // A read asked for by mistake would run before this one, which the same queue takes after it.
+  // A mistaken read would run before this one on the same queue.
   cache.request("last", WeatherTextureKind::Flat, &sources[0]);
   wait_until("the last read lands", || {
     cache.update(&context.device, &context.queue);

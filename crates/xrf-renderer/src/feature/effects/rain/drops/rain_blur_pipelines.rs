@@ -4,12 +4,12 @@ use crate::feature::effects::rain::draw::rain_pass::RainPass;
 use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline;
 use crate::pass::build::pipeline_source::PipelineSource;
 
-/// What the refractive streaks read and draw over, made of the shown image.
+/// Pipelines that make the refractive streaks' inputs from the shown image.
 pub(crate) struct RainBlurPipelines {
-  /// The image's blocks, each a texel an eighth of its size, then their blur.
+  /// Average of the image's blocks into texels at an eighth of its size, then their blur.
   pub blocks: wgpu::RenderPipeline,
   pub blur: wgpu::RenderPipeline,
-  /// The image copied whole.
+  /// Full copy of the image.
   pub copy: wgpu::RenderPipeline,
 }
 

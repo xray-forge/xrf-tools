@@ -25,9 +25,8 @@ use crate::pass::build::indirect_args::IndirectArgs;
 use crate::pass::view::view_binding::ViewBinding;
 
 impl ReflectionProbeCube {
-  /// Declares this frame's band of the face drawn again, into the spare G-buffer; then for each face this frame lights,
-  /// its draw into the G-buffer it keeps where it is drawn whole, and its resolve into `faces`, the prefiltered cube's
-  /// first mip.
+  /// Declares this frame's band of the redrawn face, into the spare G-buffer; then, for each face it lights, its draw
+  /// when it is drawn whole, and its resolve into `faces`, the prefiltered cube's first mip.
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration {
@@ -90,7 +89,7 @@ impl ReflectionProbeCube {
     }
   }
 
-  /// Declares the resolve of `face`, kept in `layer` of the G-buffer `targets` and seen by `view`, lit into `faces`.
+  /// Declares the resolve of `face`, held in `layer` of the G-buffer `targets` and seen by `view`, into `faces`.
   fn add_resolve_pass<'a>(
     &'a self,
     GraphDeclaration { graph, runtime, .. }: GraphDeclaration<'_, 'a>,
@@ -133,8 +132,8 @@ impl ReflectionProbeCube {
       });
   }
 
-  /// Declares this frame's draw by `view` into `layer` of the faces' G-buffer `targets`, from its `slot` of the view's
-  /// shadow culls: the whole face, cleared, or a `band` of it, the first clearing the rest.
+  /// Declares a draw by `view` into `layer` of the G-buffer `targets`, from its `slot` of the view's shadow culls: the
+  /// whole face, or a `band` of it. The first band clears the layer.
   fn add_draw_passes<'a>(
     &'a self,
     GraphDeclaration { graph, .. }: GraphDeclaration<'_, 'a>,
@@ -151,9 +150,9 @@ impl ReflectionProbeCube {
     [albedo, normal, material, depth]: [GraphTexture; 4],
   ) {
     let scene: &StaticSceneHandles = &statics;
-    // Culled as a shadow is: every tree row as a mesh whatever its level of detail, no water, nothing hidden early.
-    // todo: draw the movable objects into the faces, which the shadow's cull leaves out since a face is kept until what
-    // it holds changes; an untraced reflection off the screen misses them until then.
+    // Culled like a shadow: tree rows as meshes at any level of detail, no water, and no early occlusion. todo: draw
+    // the movable objects into the faces, which the shadow's cull leaves out since a face is kept until what it holds
+    // changes; an untraced reflection off the screen misses them until then.
     let args: GraphBuffer = culled.args;
     let offset: u64 = culled.get_args_offset(slot);
     let layouts: [StaticDrawParameters; StaticLayout::COUNT] = culled.get_layout_draws(scene, slot);
@@ -167,7 +166,7 @@ impl ReflectionProbeCube {
       Some(band) if band.first > 0 => (wgpu::LoadOp::Load, wgpu::LoadOp::Load),
       _ => (wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), wgpu::LoadOp::Clear(0.0)),
     };
-    // The G-buffer pass writes a motion and a relief target too, which nothing reads of a face.
+    // The G-buffer pass also writes motion and relief targets, which nothing reads for a face.
     let motion: GraphTexture = graph.create_texture(GraphTextureDescriptor::new_2d(
       "reflection_probe motion",
       drawn,
@@ -205,7 +204,7 @@ impl ReflectionProbeCube {
 
       StaticShadowPass::set_region(context, region);
 
-      // The cut-outs' depth, then every surface's shading, in the one pass.
+      // Depth of the cut-outs, then the shading of every surface, in one pass.
       for part in [StaticGBufferPart::Depth, StaticGBufferPart::Shading] {
         passes.scene.gbuffer.record(
           context,

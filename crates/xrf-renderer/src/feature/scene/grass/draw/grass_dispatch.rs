@@ -1,5 +1,4 @@
-/// What one frame's grass planting dispatches over: the ring's cells, its bands, the models, and the items the lists
-/// hold.
+/// Dispatch sizes of one frame's planting: the ring's cells, its bands, the models and the list capacity.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct GrassDispatch {
   pub cells: u32,

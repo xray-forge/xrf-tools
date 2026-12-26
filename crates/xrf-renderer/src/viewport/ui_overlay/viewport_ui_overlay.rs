@@ -7,8 +7,10 @@ use crate::viewport::ui_overlay::ui_overlay_gpu::UiOverlayGpu;
 use crate::viewport::ui_overlay::ui_overlay_image::UiOverlayImage;
 use crate::viewport::ui_overlay::ui_overlay_region::UiOverlayRegion;
 
-/// Viewport UI overlay drawn over its window. The CPU side holds what the host sent, the latest UI overlay and texture
-/// pixels; the GPU side syncs on draw (`UiOverlayPass::prepare`) and is rebuilt from the CPU side after GPU loss.
+/// Viewport UI overlay drawn over its window.
+///
+/// The CPU side holds the latest overlay and texture pixels from the host. The GPU side syncs on draw
+/// (`UiOverlayPass::prepare`) and is rebuilt from the CPU side after GPU loss.
 #[derive(Default)]
 pub(crate) struct ViewportUiOverlay {
   /// Latest UI overlay sent.
@@ -89,7 +91,7 @@ impl ViewportUiOverlay {
           is_nearest: set.is_nearest,
         },
       );
-      // What changed of the image before it goes with it, as that may have been larger.
+      // The old image's changed region is dropped with it, since that image may have been larger.
       self
         .changed
         .insert(set.id, UiOverlayRegion::new(0, 0, set.width, set.height));

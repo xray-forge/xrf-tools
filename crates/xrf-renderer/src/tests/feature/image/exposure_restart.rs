@@ -7,8 +7,8 @@ use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;
 use crate::tests::support::test_context::create_test_context;
 
-// Two sequences from one time must start from the same exposure, whatever came before them, and the place a camera cuts
-// to is never shown by the light of the place it left.
+// Two sequences from one time must start at the same exposure, and a cut never shows the new place at the old one's
+// exposure.
 #[test]
 fn a_restarted_exposure_takes_its_next_measure_whole() {
   for restart in [ViewRestart::Motion, ViewRestart::Cut] {
@@ -69,7 +69,7 @@ fn takes_its_next_measure_whole(restart: ViewRestart) {
   assert_eq!(exposure.get_histogram().snap, 0.0, "and eases again after");
 }
 
-// A scale held through a cut holds, and takes the measure whole once it adapts again.
+// A scale held through a cut stays, and takes the measure whole once it adapts again.
 #[test]
 fn a_frozen_exposure_starts_over_once_it_adapts_again() {
   let Some(context) = create_test_context("to adapt with") else {

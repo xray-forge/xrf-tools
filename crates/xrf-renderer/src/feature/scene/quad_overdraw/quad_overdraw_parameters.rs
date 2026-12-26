@@ -1,6 +1,6 @@
 use xrf_renderer_core::{GraphTexture, PassParameters};
 
-/// What the quad overdraw's count reads: the triangle each pixel of the static scene's G-buffer shades.
+/// Bindings of the quad overdraw count: the triangle id of each G-buffer pixel.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 0)]
 pub(crate) struct QuadOverdrawParameters {

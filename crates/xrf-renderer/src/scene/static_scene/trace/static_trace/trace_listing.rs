@@ -13,8 +13,7 @@ use crate::scene::static_scene::trace::static_trace_record::StaticTraceRecord;
 use crate::scene::static_scene::trace::static_trace_sector::StaticTraceSector;
 use crate::scene::static_scene::trace::static_trace_swaying::StaticTraceSwaying;
 
-/// Build listing: instance table, records, top-level instances, tree instances, and
-/// movable object entries.
+/// Listing of a trace: instance table, records, top-level instances, tree instances and movable object entries.
 pub(super) struct TraceListing {
   pub(super) table: Vec<StaticTraceInstance>,
   pub(super) records: Vec<StaticTraceRecord>,
@@ -24,10 +23,11 @@ pub(super) struct TraceListing {
 }
 
 impl TraceListing {
-  /// Lists the instance table, records and top-level instances of `inputs` in one order, so an instance's custom index
-  /// is its table position, leaving out what stands on a structure `is_built` says is not built yet. Model records are
-  /// listed once and shared; tree instances and trailing movable entries, which no top-level instance names, are listed
-  /// too.
+  /// Lists the instances of `inputs` whose structure `is_built`, in the order of the instance table, so an instance's
+  /// custom index is its table position.
+  ///
+  /// A model's records are listed once and shared by its objects. The entries of movable objects come last, and no
+  /// listed instance names them.
   pub(super) fn list(inputs: &TraceInputs<'_>, is_built: impl Fn(TraceStructure) -> bool) -> Self {
     let TraceInputs {
       sectors,
@@ -121,8 +121,7 @@ impl TraceListing {
       });
     }
 
-    // A movable object's entry is read by the instance a view stands for it, its transform's scale its own however its
-    // transform is updated.
+    // A view's instance of the object reads this entry. A transform update never changes its scale.
     let mut listed: HashMap<u32, u32> = HashMap::with_capacity(movable.len());
 
     for object in movable

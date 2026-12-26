@@ -2,13 +2,13 @@ use xrf_math::EPS;
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_visual::{LightDescription, LightKind};
 
-/// How near parallel to the world's up a spot may point before `compute_xf_spot` takes the world's forward instead.
+/// Cosine to the world's up from which `compute_xf_spot` builds a spot's axes on the world's forward instead.
 const PARALLEL: f32 = 0.99;
 
-/// `ps_r2_slight_fade`: what a shadowed light's screen area is scaled by before it fades (`xrRender_console.cpp`).
+/// `ps_r2_slight_fade`: factor on the screen area of a shadowed light before it fades (`xrRender_console.cpp`).
 const SHADOWED_FADE: f32 = 0.5;
 
-/// Where a light stands and the axes it lights along: a spot's `compute_xf_spot` basis, a point's facing down `-z`.
+/// Position and axes of a light: the `compute_xf_spot` basis for a spot, and `-z` forward for a point.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct LightBasis {
   pub position: Vec3,
@@ -18,8 +18,10 @@ pub(crate) struct LightBasis {
 }
 
 impl LightBasis {
-  /// The direction, and the right the lamp gives made square to it through the up they make, or the world's up where
-  /// it gives none. Crossed in the renderer's mirrored space, the engine's cross products turn their sign.
+  /// Creates the basis from the light's direction and right, made perpendicular, or from the world's up without a
+  /// right.
+  ///
+  /// The renderer's space is mirrored, so the engine's cross products change sign.
   pub(crate) fn of(light: &LightDescription) -> Self {
     let position: Vec3 = Vec3::from(&light.position);
 
@@ -39,7 +41,7 @@ impl LightBasis {
 
       (-up.cross(direction).normalize_or(Vec3::X), up)
     } else {
-      // The engine's world forward, `+z`, is the renderer's `-z`.
+      // The engine's world forward `+z` is the renderer's `-z`.
       let world_up: Vec3 = if Vec3::Y.dot(direction).abs() > PARALLEL {
         Vec3::NEG_Z
       } else {
@@ -58,8 +60,10 @@ impl LightBasis {
     }
   }
 
-  /// The least sphere around all a light reaches, as far as its range strays, which it is culled and binned by: a
-  /// point's range; a narrow spot's the one through its apex and its rim, a wide one's its rim's.
+  /// Returns the smallest sphere around the light's reach, range jitter included, by which it is culled and binned.
+  ///
+  /// For a point it is the range. For a narrow spot it goes through the apex and the rim, and for a wide one through
+  /// the rim alone.
   pub(crate) fn get_bound(&self, light: &LightDescription) -> Vec4 {
     let reach: f32 = light.range + light.range_jitter;
 
@@ -69,7 +73,7 @@ impl LightBasis {
 
     let half: f32 = light.cone / 2.0;
     let is_narrow: bool = half <= std::f32::consts::FRAC_PI_4;
-    // The two meet at a quarter turn's cone: centre and radius both `reach / sqrt(2)`.
+    // Both cases agree at a cone of a quarter turn, where centre and radius are `reach / sqrt(2)`.
     let along: f32 = if is_narrow {
       reach / (2.0 * half.cos())
     } else {
@@ -80,8 +84,9 @@ impl LightBasis {
     (self.position + self.direction * along).extend(radius)
   }
 
-  /// `light::spatial_move`'s sphere, which the engine fades a shadowed light and sizes its maps by: a point's range; a
-  /// spot's past its cone, wider than it reaches.
+  /// Returns the sphere of `light::spatial_move`, by which the engine fades a shadowed light and sizes its maps.
+  ///
+  /// For a point it is the range. For a spot it extends past the cone and is larger than the light's reach.
   pub(crate) fn get_spatial_sphere(&self, light: &LightDescription) -> Vec4 {
     if !matches!(light.kind, LightKind::Spot) {
       return self.position.extend(light.range);
@@ -99,18 +104,18 @@ impl LightBasis {
     (self.position + self.direction * along).extend(radius)
   }
 
-  /// `light::spatial_move` for an `OMNIPART`, one face of a shadowed point: its range over root two across, standing
-  /// that far along the face.
+  /// Returns the sphere of `light::spatial_move` for an `OMNIPART`, one face of a shadowed point: its radius, and its
+  /// distance along the face, are the range over the square root of two.
   pub(crate) fn get_face_sphere(&self, light: &LightDescription, direction: Vec3) -> Vec4 {
     let radius: f32 = light.range * std::f32::consts::FRAC_1_SQRT_2;
 
     (self.position + direction * radius).extend(radius)
   }
 
-  /// `light::get_LOD`: how far a shadowed light has faded, by its sphere's share of the screen, one whole and zero
-  /// gone, against the progressive meshes' own `start` and `end` thresholds.
+  /// `light::get_LOD`: returns the fade of a shadowed light by the screen share of its sphere, from zero (gone) to one,
+  /// between the `start` and `end` thresholds of the progressive meshes.
   pub(crate) fn get_light_lod(sphere: Vec4, eye: Vec3, start: f32, end: f32) -> f32 {
-    // `EPS` added to the squared distance, so a camera inside the light divides by no zero.
+    // `EPS` avoids a division by zero when the camera is at the centre of the sphere.
     let area: f32 = SHADOWED_FADE * sphere.w / (eye.distance_squared(sphere.truncate()) + EPS);
 
     if start > end {
@@ -120,7 +125,7 @@ impl LightBasis {
     }
   }
 
-  /// `(mean + luminance) / 2`, which `compute_xf_spot` sizes a brighter light's maps larger by.
+  /// Returns `(mean + luminance) / 2`, by which `compute_xf_spot` enlarges the maps of brighter lights.
   pub(crate) fn get_light_intensity(color: Vec3) -> f32 {
     f32::midpoint(color.element_sum() / 3.0, color.dot(Vec3::new(0.2125, 0.7154, 0.0721)))
   }

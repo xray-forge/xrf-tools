@@ -1,10 +1,10 @@
-/// How one frame's sun lights the G-buffer.
+/// Options of one frame's sun draw.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct SunDraw {
-  /// Whether it is shadowed by its traced shadow.
+  /// Whether the traced shadow is used instead of the cascades.
   pub is_traced: bool,
-  /// Whether its specular is split into the specular target, drawn into third.
+  /// Whether the specular is split into the specular target, the pass's third.
   pub is_split: bool,
-  /// The texels each way its cascades are filtered.
+  /// Reach of the cascades' filter, in texels each way.
   pub filter_reach: u32,
 }

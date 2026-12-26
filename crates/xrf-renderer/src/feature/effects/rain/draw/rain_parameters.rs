@@ -3,9 +3,9 @@ use xrf_renderer_core::{GraphTexture, PassParameters, StorageArray, UniformBindi
 
 use crate::feature::effects::rain::rain_uniform::RainUniform;
 
-/// What the rain's streaks and splashes read: the rain, its cover's depth, the level water's, the level surface's
-/// lowest heights, the frame's puddles, which a landing rings in, the streak's and the splash's textures, and the
-/// splash's model.
+/// Bindings of the rain's streaks and splashes: the rain, the depths of its cover and of the level water, the level
+/// surface's lowest heights, the frame's puddles, which a landing rings in, and the streak's and the splash's textures
+/// and model.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 1)]
 pub(crate) struct RainParameters<'a> {

@@ -1,35 +1,33 @@
 #import "common/noise"
 
-// What placing the puddles and drawing them share about a site: each world cell of the level surface holds at most
-// one, its keep, shape and jitter drawn from one hash of the cell.
+// Puddle sites, shared by placing the puddles and drawing them. Each world cell of the level surface holds at most one,
+// its keep, shape and jitter drawn from hashes of the cell.
 
-// How far the surface may rise and fall across a site and still hold water: a little, and a share of its radius, a
-// gentle slope of some four degrees, which a puddle's water still lies on.
+// Largest height difference across a site that still holds water: metres, then a share of its radius, a slope of about
+// four degrees.
 const SITE_LEVEL: vec2<f32> = vec2<f32>(0.15, 0.07);
-// A puddle's shape about its site: as long as wide at most by this, turned and stretched by the site's hash.
+// Largest stretch of a puddle, its length over its width. The site's hash sets the stretch and the turn.
 const PUDDLE_STRETCH: f32 = 1.6;
-// The share of a puddle's radius within which no tuft stands whole, short of its soft rim where the ground is only
-// damp, and the share in from there over which a tuft shrinks to nothing, so a growing puddle takes it smoothly.
+// Share of a puddle's radius within which tufts shrink, short of its soft damp rim, and the share further in over which
+// they shrink to nothing.
 const PUDDLE_BARE: f32 = 0.85;
 const PUDDLE_SHORE: f32 = 0.15;
-// The share of the puddles' distance over which they fade out.
+// Share of the puddles' distance over which they fade out.
 const PUDDLE_FADE: f32 = 0.15;
 
-// How much of a puddle is drawn `from_eye` metres from the eye, the puddles drawn to `distance`: all short of their
-// fade, none past it.
+// Returns the share of a puddle drawn at `from_eye` metres from the eye, for puddles drawn to `distance`.
 fn puddle_drawn(from_eye: f32, distance: f32) -> f32 {
   return smoothstep(distance, distance * (1.0 - PUDDLE_FADE), from_eye);
 }
 
-// The share of its size a tuft stands at by one puddle: `across` how far out from the site its foot stands, a share of
-// the puddle's radius, and `drawn` how much of the puddle is drawn there (`puddle_drawn`), so no tuft is missing where
-// no water shows.
+// Returns the share of its size a tuft keeps by one puddle. `across` is the distance of its foot from the site as a
+// share of the puddle's radius, and `drawn` is from `puddle_drawn`, so no tuft is missing where no water shows.
 fn puddle_tuft(across: f32, drawn: f32) -> f32 {
   return 1.0 - drawn * smoothstep(PUDDLE_BARE, PUDDLE_BARE - PUDDLE_SHORE, across);
 }
 
-// A hash of a world cell, from nothing to one each way, three ways: `x` ranks the site's keep, `y` and `z` turn and
-// stretch its puddle.
+// Returns three hashes of a world cell, from 0 to 1: `x` ranks the site's keep, `y` turns its puddle and `z` stretches
+// it.
 fn site_hash(cell: vec2<f32>) -> vec3<f32> {
   var mixed: vec3<f32> = fract(vec3<f32>(cell.xyx) * vec3<f32>(0.1031, 0.1030, 0.0973));
 
@@ -38,27 +36,27 @@ fn site_hash(cell: vec2<f32>) -> vec3<f32> {
   return fract((mixed.xxy + mixed.yzz) * mixed.zyx);
 }
 
-// Where a site stands in its world cell, from nothing to one each way: a hash of its own, so its spot does not follow
-// its keep or its shape.
+// Returns a site's position in its world cell, from 0 to 1 each way. It has its own hash, so it does not follow the
+// site's keep or shape.
 fn site_jitter(cell: vec2<f32>) -> vec2<f32> {
   return hash22(cell);
 }
 
-// The world cell, whole metres over the cell size, of the first cell of a map whose corner is `corner`: the hashes,
-// the spots and the lookups are all of world cells, so a site keeps its place and its puddle as the map moves, by a
-// step that need be no whole number of cells.
+// Returns the world cell of the first cell of a map whose corner is at `corner`. Hashes, positions and lookups all use
+// world cells, so a site keeps its place as the map moves, even by a fraction of a cell.
 fn site_origin(corner: vec2<f32>, cell: f32) -> vec2<f32> {
   return floor(corner / cell + 0.5);
 }
 
-// How far out a point with no puddle about it stands: past any radius.
+// Reach of a point with no puddle about it, past any radius.
 const SITE_NONE: f32 = 1e9;
 
-// How far out from a puddle's site a point `world` stands, in renderer space as the sites are, a share of that
-// puddle's radius: the least over the puddles of its cell and those about it, each the stretched, turned blob the
-// wetting draws about its site (`site_puddle` in `frame/wet_patch.wgsl`, without the noise that moves its border),
-// among those the point stands level with, within the band a site holds water over and `slack` metres more;
-// `SITE_NONE` where none does. `sites` is the frame's puddles, a site a cell `cell` metres across, over the level
+// Returns the distance of the point `world`, in renderer space, from the nearest puddle's site as a share of that
+// puddle's radius, or `SITE_NONE`.
+//
+// It searches the point's cell and those about it for puddles whose site is level with the point, within the height a
+// site holds water over plus `slack` metres. Each has the turned, stretched shape the wetting draws (`site_puddle` in
+// `frame/wet_patch.wgsl`), without its border's noise. `sites` holds a site per cell of `cell` metres, over the level
 // surface's window `surface`.
 fn site_reach(sites: texture_2d<f32>, surface: vec4<f32>, cell: f32, world: vec3<f32>, slack: f32) -> f32 {
   let cells: f32 = floor(surface.z * 2.0 / cell);

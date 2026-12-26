@@ -1,9 +1,11 @@
 use crate::feature::tracing::scene_trace::requests::trace_request::TraceRequest;
 
-/// The rays a pass leaves to the scene pass each frame: the requests, as many as `capacity` and one workgroup's at the
-/// least; their head (the count made, the scene pass's dispatch and the wait, `TraceRequest::HEAD_WORDS`); the
-/// dispatch copied out of it; and the wait copied out of it as the frame starts, which the listing pass reads plainly
-/// rather than by an atomic load in every pixel.
+/// Buffers of the rays a pass leaves to the scene pass each frame:
+///
+/// - The requests, with room for `capacity` and at least one workgroup's.
+/// - The head: the request count, the scene pass's dispatch and the wait (`TraceRequest::HEAD_WORDS`).
+/// - The dispatch copied out of the head.
+/// - The wait copied out of the head at the frame's start, which spares the listing pass an atomic load in every pixel.
 pub(crate) struct TraceRequestList {
   label: String,
   capacity: u32,
@@ -46,13 +48,13 @@ impl TraceRequestList {
     }
   }
 
-  /// Requests it holds at most.
+  /// Returns the most requests it holds.
   pub(crate) fn get_capacity(&self) -> u32 {
     self.capacity
   }
 
-  /// Makes the requests anew where they hold another number: the full share while the pass traces, none while it does
-  /// not, so a list takes no memory until tracing is asked for.
+  /// Recreates the requests when `capacity` differs from their room. A pass that does not trace asks for zero, which
+  /// leaves only one workgroup's.
   pub(crate) fn fit(&mut self, device: &wgpu::Device, capacity: u32) {
     if capacity != self.capacity {
       self.capacity = capacity;
@@ -60,8 +62,8 @@ impl TraceRequestList {
     }
   }
 
-  /// The requests' buffer for `capacity` requests, one workgroup's at least and one binding's at most; a ray past its
-  /// room is treated as one past a full list.
+  /// Creates the buffer for `capacity` requests, at least one workgroup's and at most one binding's. A ray past its
+  /// room is handled like one past a full list.
   fn create_requests(device: &wgpu::Device, label: &str, capacity: u32) -> wgpu::Buffer {
     let stride: u64 = size_of::<TraceRequest>() as u64;
     let most: u64 = device.limits().max_storage_buffer_binding_size / stride * stride;

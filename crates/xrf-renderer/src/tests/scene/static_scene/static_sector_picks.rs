@@ -15,7 +15,6 @@ use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_source::EmptySource;
 use crate::tests::support::test_workers::create_workers;
 
-/// The clusters a selection of a sector's baked geometry of shader table entry zero marks.
 fn select(scene: &StaticScene, sector: u32) -> Vec<u32> {
   scene
     .resolve_selection(&RenderSelectionTarget::Surface {
@@ -28,8 +27,7 @@ fn select(scene: &StaticScene, sector: u32) -> Vec<u32> {
     .unwrap_or_default()
 }
 
-// A sector put after another stands past it in every buffer: each cluster its selection marks picks back to it, none
-// of the first's, and the scene holds the clusters of both and stands as high as what they draw.
+// A second sector follows the first in every buffer, and each cluster its selection marks picks back to it.
 #[test]
 fn picks_each_sector_through_where_it_was_put() {
   let Some(context) = create_test_context("to hold a scene") else {

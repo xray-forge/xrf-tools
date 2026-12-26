@@ -4,8 +4,8 @@ use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
 use crate::feature::tracing::reflection_probe::reflection_probe_uniform::ReflectionProbeUniform;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
-/// What resolving one face of the reflection probe reads and writes: the faces' G-buffer arrays, read at the face's
-/// layer, both keyframes' skies, the lighting and exposure, and the cube's first mip, whose face it writes.
+/// Bindings that resolve one face of the reflection probe: the faces' G-buffer arrays, both keyframes' skies, the
+/// lighting and exposure, and the cube's first mip to write.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 1)]
 pub(crate) struct ReflectionProbeParameters<'a> {

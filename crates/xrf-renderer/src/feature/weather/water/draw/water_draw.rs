@@ -11,36 +11,35 @@ use crate::feature::weather::water::water_feature::WaterFeature;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// What a frame's water is drawn from: the view's targets as its graph imported them, the frame copied as it stood
-/// before the water where the resolve copied it, what the static draws bind, the frame's lighting, both skies, the
-/// view's water, and the scene pass its reflection's rays are left to, with what it traces by where the device traces
-/// rays: the sky's group, the level's trace and the texture cache's group.
+/// Everything a frame's water is drawn from.
+///
+/// The view's targets, the static draws, the lighting, both skies and the view's water. For the reflection it also
+/// holds the scene trace pass, and the sky and geometry to trace on a device with ray tracing.
 pub(crate) struct WaterDraw<'a> {
   pub targets: ViewTargetHandles,
-  /// The frame as it stood before the water where the resolve copied it for its own readers, which the refractive water
-  /// refracts and reflects; none where the refractive water copies it itself, and for the engine's.
+  /// Copy of the frame before the water, which the refractive water refracts and reflects. None for the engine's water,
+  /// and when the refractive water has to copy the frame itself.
   pub before_water: Option<GraphTexture>,
   pub view: &'a ViewBinding,
   pub textures: &'a wgpu::BindGroup,
-  /// Each layout's draws of the camera's visible list.
+  /// Draws of the camera's visible list, by vertex layout.
   pub layouts: [StaticDrawParameters; StaticLayout::COUNT],
-  /// The cull's argument buffers, each drawn from.
+  /// Argument buffers of the cull.
   pub args: StaticDrawArgs,
   pub lit: LightingHandles<'a>,
   pub skies: [&'a wgpu::TextureView; 2],
   pub sky_sampler: &'a wgpu::Sampler,
   pub water: &'a WaterFeature,
-  /// The frame's nearest depth reduced once every opaque kind drew, which the reflection's rays walk; none where the
+  /// Pyramid of the nearest depth, reduced after every opaque draw, which the reflection's rays walk. None when the
   /// water does not reflect.
   pub nearest_depth: Option<GraphTexture>,
   pub scene_trace: &'a SceneTracePass,
   pub traced: Option<TracedWater<'a>>,
-  /// The refractive drops' rings, which the refractive water ripples by; a texel of nothing without them.
+  /// Rings of the refractive drops, which ripple the refractive water; an empty texture without them.
   pub rings: GraphTexture,
-  /// How much of the sun reaches each pixel, as the sun pass found it, where the refractive water's sun shines on its
-  /// bottom.
+  /// Visibility of the sun at each pixel from the sun pass, by which the refractive water lights its bottom.
   pub sun_seen: GraphTexture,
-  /// The guides ray reconstruction reads, which the refractive water writes where it draws; none where it does not
-  /// reconstruct.
+  /// Guides of ray reconstruction, which the refractive water overwrites where it is drawn. None without ray
+  /// reconstruction.
   pub guides: Option<RayGuides>,
 }

@@ -1,12 +1,13 @@
 #import "common/puddle_site"
 #import "generated/grass/ring"
 
-// Metres past the band a site holds water over a tuft's foot may stand and still be in its puddle.
+// Distance past a site's water band where a tuft's foot still counts as in the puddle, in metres.
 const TUFT_SLACK: f32 = 0.15;
 
-// The share of its size a tuft stands at by the puddles this frame, its foot `world`, in renderer space as the
-// wetting reads its sites, `from_eye` metres from the eye: by how far out from the nearest puddle's site it stands
-// (`site_reach`), as far as the wetting draws that puddle (`puddle_drawn`, `puddle_tuft`).
+// Returns the size share the puddles leave a tuft, by its distance from the nearest puddle site (`site_reach`) and how
+// far that puddle is drawn (`puddle_drawn`, `puddle_tuft`).
+//
+// `world` is the tuft's foot in renderer space, `from_eye` its distance from the eye in metres.
 fn puddle_kept(world: vec3<f32>, from_eye: f32) -> f32 {
   let drawn: f32 = puddle_drawn(from_eye, puddle_window.state.y);
 

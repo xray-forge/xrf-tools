@@ -16,13 +16,15 @@ use crate::feature::scene::pyramid::pyramid_reduction_pipelines::PyramidReductio
 use crate::frame::targets::depth_pyramid::DepthPyramid;
 use crate::pass::build::pipeline_source::PipelineSource;
 
-/// Reduces a viewport's depth into a pyramid, to the farthest under each texel or the nearest, a tile at a time as AMD's
-/// single-pass downsampler: the depth into the first `TILE_LEVELS` levels, then each sixth level into up to six above
-/// it, a dispatch each. And a rain shadow map into a pyramid of both, a dispatch a level.
+/// Reduces a viewport's depth into a pyramid of the farthest or the nearest depth, a tile at a time like AMD's
+/// single-pass downsampler: the depth into the first `TILE_LEVELS` levels, then every sixth level into up to six above
+/// it, a dispatch each.
+///
+/// It also reduces a rain shadow map into a pyramid of both, a dispatch a level.
 pub(crate) struct DepthPyramidPass {
-  /// Reading the depth, then a level, into tile levels; then the cover's depth, then a level of it.
+  /// Layouts of the depth and of a level into tile levels, then of the cover's depth and of a level of it.
   layouts: [wgpu::BindGroupLayout; 4],
-  /// The texel a tile level past a pyramid's top is bound to, which nothing reads.
+  /// Texel bound for the tile levels past a pyramid's top, never read.
   unused_level: wgpu::TextureView,
   pipelines: PipelineSet<DepthPyramidPipelines>,
 }
@@ -30,10 +32,10 @@ pub(crate) struct DepthPyramidPass {
 const _: () = assert!(DepthPyramidPass::TILE_LEVELS <= REQUIRED_STORAGE_TEXTURES_PER_STAGE);
 
 impl DepthPyramidPass {
-  /// Invocations a cover reduction's workgroup runs a side, as `shaders/frame/pyramid.wgsl` declares them.
+  /// Side of a cover reduction's workgroup, as declared in `shaders/frame/pyramid.wgsl`.
   pub(crate) const WORKGROUP: u32 = 8;
-  /// Levels a tile spans, `TILE_LEVELS` in `shaders/frame/pyramid.wgsl`: 64 by 64 texels of its first down to one of its
-  /// last, each written from one shader.
+  /// Levels in a tile, `TILE_LEVELS` in `shaders/frame/pyramid.wgsl`: from 64 by 64 texels of the first down to one of
+  /// the last, all written by one shader.
   pub(crate) const TILE_LEVELS: u32 = 7;
 
   pub(crate) fn new(source: PipelineSource<'_>) -> XrfResult<Self> {
@@ -66,14 +68,13 @@ impl DepthPyramidPass {
     })
   }
 
-  /// The levels a pyramid of `levels` levels is reduced from after the depth, a dispatch each: every sixth from the
-  /// tiles' last, while a level stands above it.
+  /// Returns the levels that a pyramid of `levels` levels is reduced from after the depth, a dispatch each: every
+  /// sixth, starting at the tiles' last, while a level is above it.
   pub(crate) fn get_level_dispatches(levels: u32) -> impl Iterator<Item = u32> {
     (Self::TILE_LEVELS - 1..levels.saturating_sub(1)).step_by(Self::TILE_LEVELS as usize - 1)
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the old ones when it fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self
       .pipelines
@@ -83,8 +84,8 @@ impl DepthPyramidPass {
     }
   }
 
-  /// Declares the compute pass `name` reducing the frame's `depth`, as it stands then, into `pyramid`, keeping the depth
-  /// `reduction` names; each level is its own graph resource.
+  /// Declares the compute pass `name`, which reduces the current `depth` into `pyramid` by `reduction`. Each level is
+  /// its own graph resource.
   pub(crate) fn add_passes<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,
@@ -104,8 +105,8 @@ impl DepthPyramidPass {
       .collect();
     let tile_last: u32 = Self::TILE_LEVELS - 1;
     let tops: Vec<u32> = Self::get_level_dispatches(pyramid.levels).collect();
-    // Past the top, the unused texel: bound only where the last dispatch's tile reaches past it, so a pyramid its tiles
-    // fill shares nothing with another pass.
+    // The unused texel is bound only where the last tile reaches past the top, so a pyramid that fills its tiles shares
+    // nothing with another pass.
     if tops.last().map_or(tile_last, |base| base + tile_last) >= pyramid.levels {
       levels.push(bindings.import_view(&mut *graph, "unused pyramid level", &self.unused_level));
     }
@@ -159,7 +160,7 @@ impl DepthPyramidPass {
       });
   }
 
-  /// Reduces a rain shadow map into its pyramid's first level, then each level into the next, a dispatch each.
+  /// Reduces a rain shadow map into its pyramid, a dispatch a level.
   pub(crate) fn record_cover(
     &self,
     context: &mut ComputeContext<'_>,

@@ -8,7 +8,7 @@ use crate::scene::static_scene::item::static_scene_writer::StaticSceneWriter;
 use crate::scene::static_scene::static_scene::StaticScene;
 
 impl StaticScene {
-  /// Puts a sector's impostors in its own order, each with its run's surface; one no run dresses is never drawn.
+  /// Appends a sector's impostors in its order, each with its run's surface; one without a surface is never drawn.
   pub(super) fn put_impostors(
     &mut self,
     writer: &mut StaticSceneWriter<'_>,

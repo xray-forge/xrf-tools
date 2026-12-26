@@ -2,18 +2,18 @@
 #import "common/flares"
 #import "common/sun_shadow"
 
-// How much of the sun shows, as `CLensFlare::OnFrame` measures it by five rays from the camera, eased towards at
-// `BLEND_DEC_SPEED` a second. A ray the screen holds is tested against the frame's depth, as the sky shows only where
-// nothing was drawn; one off the screen against the sun's shadow at the camera.
+// Visible share of the sun, measured by five rays as in `CLensFlare::OnFrame` and eased at `BLEND_DEC_SPEED` per
+// second. A ray on the screen is tested against the frame's depth, where empty means sky; one off the screen is tested
+// against the sun's shadow at the camera.
 
 #import "generated/frame/flare_visibility"
 
-// The rays' bends across and up, `RayDeltas`.
+// Horizontal and vertical offsets of the rays, `RayDeltas`.
 const RAYS: array<vec2<f32>, 5> = array<vec2<f32>, 5>(
   vec2<f32>(0.0, 0.0), vec2<f32>(1.0, 0.0), vec2<f32>(-1.0, 0.0), vec2<f32>(0.0, -1.0), vec2<f32>(0.0, 1.0),
 );
 
-// Whether a view space ray reaches the sky: unhidden on the screen, or lit by the sun where it leaves the screen.
+// Returns 1 when a view space ray reaches the sky, from the depth on the screen and from the sun's shadow off it.
 fn ray_visibility(toward: vec3<f32>) -> f32 {
   let clip: vec4<f32> = camera.projection * vec4<f32>(toward, 1.0);
   let ndc: vec2<f32> = clip.xy / clip.w;

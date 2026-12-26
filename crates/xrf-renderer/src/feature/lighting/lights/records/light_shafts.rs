@@ -9,13 +9,13 @@ use crate::feature::lighting::lights::records::volumetric_light_record::Volumetr
 use crate::lighting::lamp::light_basis::LightBasis;
 use crate::scene::texture::texture_cache::TextureCache;
 
-/// `VOLUMETRIC_SLICES`: the slices the engines' buffer holds, of which a light's shafts draw some.
+/// `VOLUMETRIC_SLICES`: slices in the engine's buffer, of which a light's shafts draw some.
 const VOLUME_SLICES: u32 = 100;
 
-/// `fDensity`: what one slice of a light's shafts adds of its light, as `volumetric_lights.wgsl` holds it too.
+/// `fDensity`: share of its light one slice of the shafts adds, as `volumetric_lights.wgsl` declares it too.
 const VOLUME_DENSITY: f32 = 1.0 / 40.0;
 
-/// The engine's own shaft quality, intensity and distance for a light whose owner sets none (`light::light`).
+/// The engine's default shaft quality, intensity and distance for a light whose owner sets none (`light::light`).
 const VOLUME_DEFAULTS: LightVolumetric = LightVolumetric {
   is_asked: false,
   quality: 1.0,
@@ -23,45 +23,47 @@ const VOLUME_DEFAULTS: LightVolumetric = LightVolumetric {
   distance: 1.0,
 };
 
-/// The vanilla engine's fewest slices a light's shafts draw (`_max(10, iNumSlices)`).
+/// Fewest slices of a light's shafts in the vanilla engine (`_max(10, iNumSlices)`).
 const VOLUME_FEWEST_SLICES: u32 = 10;
 
-/// The extended engine's `ps_ssfx_volumetric` as it ships, which forces every light's shafts on: their intensity and
-/// quality, its slices a quality (`24 * fQuality`), and the most a quality draws (`24 * 5`), which its depth is
-/// stretched by.
+/// Default `ps_ssfx_volumetric` of the extended engine, which forces every light's shafts on.
+///
+/// In order: intensity, quality, slices per unit of quality (`24 * fQuality`), and the most slices (`24 * 5`), which
+/// the depth is stretched by.
 const EXTENDED_INTENSITY: f32 = 1.0;
 const EXTENDED_QUALITY: f32 = 3.0;
 const EXTENDED_SLICES_PER_QUALITY: f32 = 24.0;
 const EXTENDED_MOST_SLICES: f32 = 120.0;
 
-/// Metres from the eye the extended engine's shafts start fading at, and the share of their intensity a metre past it
-/// takes.
+/// Metres from the eye where the extended engine's shafts start to fade, and the share of intensity lost per metre past
+/// it.
 const EXTENDED_FADE_START: f32 = 20.0;
 const EXTENDED_FADE_RATE: f32 = 0.01;
 
-/// What the extended engine scales an omni part's shafts by (`IntensityMod`).
+/// Scale of an omni part's shafts in the extended engine (`IntensityMod`).
 const EXTENDED_PART_INTENSITY: f32 = 0.2;
 
-/// A shadowed light's shafts as the view's engine gives them out this frame.
+/// Shafts of a shadowed light this frame, by the rules of the view's engine.
 #[derive(Clone, Copy)]
 pub(crate) struct LightShafts {
   is_spot: bool,
-  /// The slices drawn, a point's widened by √2 for its faces.
+  /// Slices drawn; a point's are multiplied by √2 for its faces.
   slices: u32,
-  /// The share of the buffer the volume's depth is stretched over.
+  /// Share of the buffer the volume's depth is stretched over.
   quality: f32,
-  /// The colour's scale.
+  /// Scale of the colour.
   intensity: f32,
-  /// How far towards the light its sphere is pulled.
+  /// Scale that pulls the sphere towards the light and shrinks it; one leaves it whole.
   distance: f32,
-  /// The sphere the slices fill, in the world.
+  /// World-space sphere the slices fill.
   sphere: Vec4,
 }
 
 impl LightShafts {
-  /// The shafts a shadowed light draws this frame, seen from `eye`, as the view's engine gives them out
-  /// (`r3_rendertarget_accum_spot.cpp`, `accum_volumetric`) to the lights the `settings` pick, at their strength: none
-  /// where the settings turn shafts off or it is given none, or where the extended engine's have faded.
+  /// Returns the shafts a shadowed light draws this frame, seen from `eye`, by the rules of the view's engine
+  /// (`r3_rendertarget_accum_spot.cpp`, `accum_volumetric`) and at the strength of the `settings`.
+  ///
+  /// Returns `None` when shafts are off, the light has none, or the extended engine's have faded.
   pub(crate) fn find(
     light: &LightDescription,
     basis: &LightBasis,
@@ -75,8 +77,7 @@ impl LightShafts {
 
     let volumetric: LightVolumetric = Self::find_volumetric(light, engine, settings.shafts)?;
     let is_spot: bool = matches!(light.kind, LightKind::Spot);
-    // The slices drawn, the share of the buffer the volume's depth is stretched over, the colour's scale and the
-    // distance.
+    // In the order of the fields: slices, quality, intensity and distance.
     let (slices, quality, intensity, distance): (u32, f32, f32, f32) = match engine {
       XrayEngine::Vanilla => {
         let asked: u32 = ((VOLUME_SLICES as f32 * volumetric.quality) as u32).max(VOLUME_FEWEST_SLICES);
@@ -128,7 +129,9 @@ impl LightShafts {
     })
   }
 
-  /// The shafts as volume `index` draws them, and its slices, in the `view`'s space.
+  /// Returns the record of the shafts for light `index` in the space of `view`, with their slices.
+  ///
+  /// Returns `None` when neither the light nor the scene has a projector texture for them.
   pub(crate) fn find_volume(
     &self,
     basis: &LightBasis,
@@ -146,7 +149,7 @@ impl LightShafts {
       distance,
       sphere,
     } = *self;
-    // The light's sphere pulled towards it by its distance, in view space: the box the slices fill.
+    // The slices fill the box about the light's sphere, pulled towards the light by `distance`.
     let centre: Vec3 = view.transform_point3(basis.position + (sphere.truncate() - basis.position) * distance);
     let radius: f32 = sphere.w * distance;
     let near: f32 = centre.z + radius;
@@ -182,10 +185,10 @@ impl LightShafts {
     ))
   }
 
-  /// The shaft values a light draws by, where it draws any: as the view's engine reads its description, the ones that
-  /// ask under vanilla and every described one under the extended engine, which forces them on; or, where the
-  /// view asks for every shadowed light's (`RenderLightShafts::Shadowed`), the engine's defaults for any that does not
-  /// ask.
+  /// Returns the shaft values a light draws by, or `None` when it draws none.
+  ///
+  /// Vanilla uses the lights that ask for shafts, and the extended engine every light that describes them. With
+  /// `RenderLightShafts::Shadowed`, any other shadowed light takes the engine's defaults.
   fn find_volumetric(
     light: &LightDescription,
     engine: XrayEngine,
@@ -198,9 +201,10 @@ impl LightShafts {
     }
   }
 
-  /// What a metre of the shafts adds of the light where all of it reaches: the slices standing within the sphere over
-  /// its depth, spaced by the buffer's steps over the depth the quality stretches (`vs_volumetric_light`), each adding
-  /// `VOLUME_DENSITY` at the colour's scale; the distance shrinks the sphere and scales the colour alike, so it falls
+  /// Returns the light a metre of the shafts adds where all of the light reaches.
+  ///
+  /// It is the slices within the sphere over its depth, spaced as `vs_volumetric_light` spaces them, each adding
+  /// `VOLUME_DENSITY` at the colour's scale. The distance shrinks the sphere and scales the colour alike, so it cancels
   /// out.
   pub(crate) fn get_density(&self) -> f32 {
     (VOLUME_SLICES - 1) as f32 * self.quality * VOLUME_DENSITY * self.intensity / (2.0 * self.sphere.w).max(EPS_L)

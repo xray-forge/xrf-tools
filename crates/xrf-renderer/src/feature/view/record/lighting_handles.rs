@@ -4,7 +4,7 @@ use crate::feature::lighting::shadows::cascades::sun_shadow_map_parameters::SunS
 use crate::feature::lighting::shadows::shadow_uniform::ShadowUniform;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
-/// The frame-graph resources a view's lit passes share: lighting and sun shadow uniforms, exposure, material and BRDF
+/// Frame-graph resources the lit passes of a view share: lighting and sun shadow uniforms, exposure, material and BRDF
 /// tables, sun shadow maps, and their samplers.
 #[derive(Clone, Copy)]
 pub(crate) struct LightingHandles<'a> {

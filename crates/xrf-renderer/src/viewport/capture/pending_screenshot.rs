@@ -2,7 +2,7 @@ use xrf_renderer_contract::RenderScreenshot;
 
 use crate::frame::readback::frame_capture::CaptureReply;
 
-/// A screenshot asked of a viewport, waiting for a frame: how it is drawn, and where its answer goes.
+/// Screenshot requested of a viewport and waiting for a frame, with its options and the channel for its result.
 pub(crate) struct PendingScreenshot {
   pub screenshot: RenderScreenshot,
   pub reply: CaptureReply,

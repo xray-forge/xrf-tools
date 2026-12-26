@@ -5,7 +5,7 @@ use xrf_renderer_contract::{RenderDeviceReport, RenderDeviceSink};
 
 use crate::context::gpu_context::GpuContext;
 
-/// The device every render thread a queue starts draws on, kept across threads, and the host told as it changes.
+/// Device in use by a queue's render threads, kept across threads, with a sink that is told of changes.
 #[derive(Default)]
 pub(crate) struct RenderDeviceState {
   device: Mutex<Option<RenderDeviceReport>>,
@@ -13,7 +13,7 @@ pub(crate) struct RenderDeviceState {
 }
 
 impl RenderDeviceState {
-  /// The state telling `sink` of each change.
+  /// Creates a state that reports changes to `sink`.
   pub(crate) fn new(sink: Option<Arc<dyn RenderDeviceSink>>) -> Self {
     Self {
       device: Mutex::default(),
@@ -21,13 +21,14 @@ impl RenderDeviceState {
     }
   }
 
-  /// The device drawn on now; none while no GPU is started.
+  /// Returns the device in use, or `None` while no GPU is started.
   pub(crate) fn get(&self) -> Option<RenderDeviceReport> {
     self.lock().clone()
   }
 
-  /// Records `context` with `dlss` as the device drawn on, or none for `None`, telling the sink where it changed. The
-  /// device is compared before a report is made, so a frame publishing the same one allocates nothing.
+  /// Records the device in use, or none, and tells the sink when it changed.
+  ///
+  /// The device is compared before a report is built, so publishing the same one every frame allocates nothing.
   pub(crate) fn publish(&self, context: Option<(&GpuContext, Option<&Dlss>)>) {
     let mut device: MutexGuard<'_, Option<RenderDeviceReport>> = self.lock();
     let is_same: bool = match (device.as_ref(), context) {
@@ -45,7 +46,7 @@ impl RenderDeviceState {
     device.clone_from(&next);
     drop(device);
 
-    // Told after the lock is let go: a sink that reads the device back finds the one it is told.
+    // The lock is released first, so a sink that reads the device back sees the new one.
     if let Some(sink) = &self.sink {
       sink.send(next.as_ref());
     }

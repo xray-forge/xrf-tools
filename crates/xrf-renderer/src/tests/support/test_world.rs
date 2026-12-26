@@ -5,7 +5,7 @@ use xrf_renderer_contract::{
   RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderViewFrame, RenderViewInput, RenderViewportId, RenderWorld,
 };
 
-/// A world no frame is drawn of: a thread whose only viewport is hidden handles its commands without one.
+/// World without drawn frames: its thread's only viewport is hidden, and commands are still handled.
 pub(crate) struct UndrawnWorld;
 
 impl RenderWorld for UndrawnWorld {

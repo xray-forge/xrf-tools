@@ -75,7 +75,7 @@ fn refuses_a_sequence_drawn_past_the_latest_time() {
   );
 }
 
-// Its warm-up restarts the view and reads nothing back; each frame after is a step on, whatever it took to draw.
+// The warm-up restarts the view and reads nothing back; each later frame is one step on, however long it took to draw.
 #[test]
 fn draws_its_lead_in_then_its_frames_a_step_apart() {
   let (mut job, _events) = start(SEQUENCE);
@@ -116,7 +116,7 @@ fn keeps_its_time_to_the_millisecond_hours_into_a_level() {
   assert!((time - 40_000.001).abs() < 1e-6, "{time}");
 }
 
-// A frame read back but never copied out ends it: the frames after would no longer follow one another.
+// A frame never copied out ends the sequence, since later frames would no longer follow one another.
 #[test]
 fn stops_when_a_frame_read_back_was_not_copied() {
   let (mut job, events) = start(RenderSequenceCapture {
@@ -130,7 +130,7 @@ fn stops_when_a_frame_read_back_was_not_copied() {
   assert!(matches!(events.try_recv(), Ok(SequenceEvent::Stopped { .. })));
 }
 
-// A reference draws each frame at every sample, its time held over them; its warm-up at its first sample alone.
+// A reference draws each frame at every sample with its time held; its warm-up uses the first sample alone.
 #[test]
 fn a_reference_holds_its_time_over_a_frames_samples() {
   let (mut job, _events) = start(RenderSequenceCapture {
@@ -163,7 +163,7 @@ impl RenderEventSink for Silent {
   }
 }
 
-// Ends the frame `viewport`'s sequence draws this turn, its copies submitted and left on their way back.
+// Ends the frame drawn this turn for `viewport`'s sequence, leaving its submitted copies pending.
 fn draw_frame(viewport: &mut RenderViewport, context: &GpuContext, target: &wgpu::Texture) {
   let sequence: &mut SequenceJob = viewport.get_sequence_mut().expect("the sequence draws on");
   let frame: SequenceFrame = sequence.get_kept_frame().expect("every frame is read back");
@@ -187,7 +187,7 @@ fn draw_frame(viewport: &mut RenderViewport, context: &GpuContext, target: &wgpu
   sequence.advance(Some(shot));
 }
 
-// What a viewport is asked to capture meanwhile waits too, rather than be refused or show no level.
+// Other captures requested of the viewport meanwhile wait too, neither refused nor shown without a level.
 #[test]
 fn its_viewport_draws_no_picture_while_it_waits_for_frames_back() {
   let Some(context) = create_test_context("to read a sequence back") else {

@@ -1,14 +1,14 @@
 #import "common/fullscreen"
 #import "common/rcas"
 
-// FidelityFX Super Resolution 1 (`ffx_fsr1.h`, MIT): EASU upscales a frame drawn smaller than its viewport, RCAS
-// sharpens an upscaled one; and the downscale of a frame resolved larger than its viewport.
+// FidelityFX Super Resolution 1 (`ffx_fsr1.h`, MIT): EASU upscales a frame smaller than its viewport and RCAS sharpens
+// the result. A third entry point downscales a frame resolved larger than its viewport.
 
-// The frame read: the scene or the resolved frame for EASU and the downscale, the upscaled one for RCAS; and
-// `Upscale`: the viewport's size, in pixels, and RCAS's `con`, `exp2(-stops)`, one sharpening most.
+// The source, which is the scene or the resolved frame for EASU and the downscale and the upscaled frame for RCAS; and
+// `Upscale`, with the viewport's size in pixels and RCAS's `con`, `exp2(-stops)`, where 1 is the sharpest.
 #import "generated/frame/upscale"
 
-// EASU's taps by `ffx_fsr1.h`'s names, as indices into its twelve.
+// Indices of EASU's twelve taps, by the names in `ffx_fsr1.h`.
 const B: u32 = 0u;
 const C: u32 = 1u;
 const E: u32 = 2u;
@@ -22,28 +22,28 @@ const L: u32 = 9u;
 const N: u32 = 10u;
 const O: u32 = 11u;
 
-// A texel of the frame as both stages work on it: as it is, or, where the frame holds linear light, its reversible
-// tonemap, `c / (1 + max(c))`, the range both are made for.
+// Returns a texel of the frame, clamped to its edges. Linear light goes through the reversible tonemap
+// `c / (1 + max(c))` to the range both stages expect.
 fn load_clamped(at: vec2<f32>, size: vec2<f32>) -> vec3<f32> {
   let color: vec3<f32> = textureLoad(source, vec2<i32>(clamp(at, vec2<f32>(0.0), size - 1.0)), 0).rgb;
 
   return select(color, color / (1.0 + max(color.r, max(color.g, color.b))), upscale.linear > 0.5);
 }
 
-// A result back from the reversible tonemap where the frame holds linear light: `c / (1 - max(c))`.
+// Undoes the reversible tonemap of a linear frame's result: `c / (1 - max(c))`.
 fn stored(color: vec3<f32>) -> vec4<f32> {
   let undone: vec3<f32> = color / max(1.0 - max(color.r, max(color.g, color.b)), 1e-4);
 
   return vec4<f32>(select(color, undone, upscale.linear > 0.5), 1.0);
 }
 
-// Luma times two, in two multiply-adds.
+// Returns twice the luma, in two multiply-adds.
 fn luma2(color: vec3<f32>) -> f32 {
   return color.z * 0.5 + (color.x * 0.5 + color.y);
 }
 
-// `fsrEasuSetFloat`'s one axis: a reversal of the gradient comes to nothing, a steady one to one, shaped by its square.
-// The span is kept off zero, where HLSL's approximate reciprocal is large but finite and WGSL's is infinite.
+// One axis of `fsrEasuSetFloat`: the gradient, and its strength, zero where it reverses and 1 where it is steady,
+// squared. The span is kept off zero, where HLSL's approximate reciprocal is finite and WGSL's is infinite.
 fn easu_axis(before: f32, centre: f32, after: f32) -> vec2<f32> {
   let span: f32 = max(max(abs(after - centre), abs(centre - before)), 1e-8);
   let delta: f32 = after - before;
@@ -52,8 +52,8 @@ fn easu_axis(before: f32, centre: f32, after: f32) -> vec2<f32> {
   return vec2<f32>(delta, strength * strength);
 }
 
-// `fsrEasuSetFloat`: one bilinear corner's share of the edge's direction (xy) and strength (z), from the `+` of lumas
-// around it.
+// `fsrEasuSetFloat`: returns one bilinear corner's share of the edge's direction (`xy`) and strength (`z`) from the `+`
+// of lumas around it.
 fn easu_set(weight: f32, above: f32, left: f32, centre: f32, right: f32, below: f32) -> vec3<f32> {
   let x: vec2<f32> = easu_axis(left, centre, right);
   let y: vec2<f32> = easu_axis(above, centre, below);
@@ -61,8 +61,8 @@ fn easu_set(weight: f32, above: f32, left: f32, centre: f32, right: f32, below: 
   return vec3<f32>(x.x, y.x, x.y + y.y) * weight;
 }
 
-// `fsrEasuTapFloat`: one tap's weight, its offset turned along the edge and stretched, under the approximate Lanczos-2
-// `(25/16 (2/5 x² - 1)² - 9/16) (w x² - 1)²` clipped at the window's end.
+// `fsrEasuTapFloat`: returns a tap's weight, with its offset turned along the edge and stretched, by the approximate
+// Lanczos-2 `(25/16 (2/5 x² - 1)² - 9/16) (w x² - 1)²` clipped at the window's end.
 fn easu_tap(offset: vec2<f32>, direction: vec2<f32>, anisotropy: vec2<f32>, lobe: f32, clip: f32) -> f32 {
   let turned: vec2<f32> = vec2<f32>(
     offset.x * direction.x + offset.y * direction.y,
@@ -75,13 +75,13 @@ fn easu_tap(offset: vec2<f32>, direction: vec2<f32>, anisotropy: vec2<f32>, lobe
   return (base * base * (25.0 / 16.0) - (25.0 / 16.0 - 1.0)) * (window * window);
 }
 
-// `ffxFsrEasuFloat`: each output pixel reconstructed from the twelve drawn texels around it with a Lanczos-2
-// approximation stretched along the local edge, deringed to the four nearest.
+// `ffxFsrEasuFloat`: reconstructs each output pixel from the twelve drawn texels around it by an approximate Lanczos-2
+// stretched along the local edge, clamped to the range of the four nearest.
 @fragment
 fn fs_easu(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let input_size: vec2<f32> = vec2<f32>(textureDimensions(source));
   let output_size: vec2<f32> = upscale.output_size;
-  // The output pixel's centre in the drawn pixels, less half a texel, so `f` is the texel at or left of it.
+  // Output pixel's centre in drawn pixels, less half a texel, so `f` is the texel at or left of it.
   let position: vec2<f32> = (floor(in.clip.xy) + 0.5) * (input_size / output_size) - 0.5;
   let base: vec2<f32> = floor(position);
   let fraction: vec2<f32> = position - base;
@@ -107,17 +107,17 @@ fn fs_easu(in: FullscreenVarying) -> @location(0) vec4<f32> {
     + easu_set((1.0 - px) * py, lumas[F], lumas[I], lumas[J], lumas[K], lumas[N])
     + easu_set(px * py, lumas[G], lumas[J], lumas[K], lumas[L], lumas[O]);
 
-  // Normalized, and a direction too short to trust taken as across.
+  // Normalize, taking a direction too short to trust as horizontal.
   let squared: f32 = dot(sums.xy, sums.xy);
   let is_flat: bool = squared < 1.0 / 32768.0;
   let direction: vec2<f32> = select(sums.xy * inverseSqrt(max(squared, 1e-12)), vec2<f32>(1.0, 0.0), is_flat);
-  // From `0..2` to `0..1`, shaped by its square.
+  // From `0..2` to `0..1`, then squared.
   let edge: f32 = sums.z * 0.5;
   let shaped: f32 = edge * edge;
-  // The kernel stretched from one across or down to `sqrt(2)` on a diagonal.
+  // Stretch of the kernel, from 1 on an axis to `sqrt(2)` on a diagonal.
   let stretch: f32 = dot(direction, direction) / max(max(abs(direction.x), abs(direction.y)), 1e-8);
   let anisotropy: vec2<f32> = vec2<f32>(1.0 + (stretch - 1.0) * shaped, 1.0 - 0.5 * shaped);
-  // The window shifts from `sqrt(2)` to slightly past two as the edge grows.
+  // The window grows from `sqrt(2)` to slightly over 2 with the edge.
   let lobe: f32 = 0.5 + (1.0 / 4.0 - 0.04 - 0.5) * shaped;
   let clip: f32 = 1.0 / lobe;
   let least: vec3<f32> = min(min(colors[F], colors[G]), min(colors[J], colors[K]));
@@ -135,7 +135,7 @@ fn fs_easu(in: FullscreenVarying) -> @location(0) vec4<f32> {
   return stored(min(most, max(least, color / weight)));
 }
 
-// `FsrRcasF`: each pixel sharpened by a lobe over its four neighbours (`rcas_sharpen`).
+// `FsrRcasF`: sharpens each pixel by a lobe over its four neighbours (`rcas_sharpen`).
 @fragment
 fn fs_rcas(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let size: vec2<f32> = vec2<f32>(textureDimensions(source));
@@ -153,9 +153,8 @@ fn fs_rcas(in: FullscreenVarying) -> @location(0) vec4<f32> {
   return stored(rcas_sharpen(b, d, e, f, h, upscale.sharpness));
 }
 
-// The output pixel's footprint in the frame, each texel weighed by how much of it the footprint covers: a box downscale
-// keeping every texel's share, for a frame resolved up to twice the viewport's sides, whose footprints span at most
-// three texels a side.
+// Downscales by a box filter: each texel is weighted by the area the output pixel's footprint covers. The frame is at
+// most twice the viewport on each side, so a footprint spans at most three texels on a side.
 @fragment
 fn fs_downsample(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let input_size: vec2<f32> = vec2<f32>(textureDimensions(source));

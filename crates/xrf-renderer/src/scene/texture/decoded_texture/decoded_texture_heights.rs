@@ -5,23 +5,22 @@ use xrf_error::{XrfError, XrfResult};
 use crate::scene::texture::decoded_texture::DecodedTexture;
 use crate::scene::texture::height_field::HeightField;
 
-/// Texels a side a derived height is integrated at most, the bump read at its largest level within it, so a load spends
-/// a fraction of a second on one rather than seconds.
+/// Largest side of a derived height in texels. The bump is read at its largest level within it, so a load takes a
+/// fraction of a second.
 const DERIVED_HEIGHT_MOST: u32 = 2048;
 
-/// Bytes ahead of a cached height's levels: its width and its height, each four little-endian bytes.
+/// Header size in bytes of a cached height: its width and height, each four little-endian bytes.
 const CACHED_HEIGHT_HEADER: usize = 8;
 
 impl DecodedTexture {
-  /// The bucket derived heights are kept in.
+  /// Cache bucket of the derived heights.
   pub(crate) const DERIVED_HEIGHT_BUCKET: &'static str = "height";
 
-  /// The revision of the derivation, among every cached height's inputs: raised with any change to what a bump
-  /// integrates to, so no height cached from an older one is read.
+  /// Revision of the derivation, part of every cached height's key. Raise it with any change to the result.
   pub(crate) const DERIVED_HEIGHT_REVISION: u32 = 1;
 
-  /// What the renderer's cache keeps the heights a bump file integrates to under, `dropped` levels below the largest:
-  /// the derivation's revision, the levels dropped and the file's content, so an edited bump is integrated again.
+  /// Returns the cache key of a bump file's heights, `dropped` levels below the largest: the revision, the dropped
+  /// levels and the file's content.
   pub(crate) fn get_cached_height_key(bump: &[u8], dropped: u32) -> DerivedDataKey {
     DerivedDataKey::of(
       Self::DERIVED_HEIGHT_BUCKET,
@@ -33,7 +32,7 @@ impl DecodedTexture {
     )
   }
 
-  /// Derived heights as the renderer's cache keeps them: their width and height, then every level, largest first.
+  /// Serializes derived heights for the cache: width and height, then every level, largest first.
   pub(crate) fn to_cached_height(&self) -> Vec<u8> {
     let mut bytes: Vec<u8> = Vec::with_capacity(CACHED_HEIGHT_HEADER + self.levels.iter().map(Vec::len).sum::<usize>());
 
@@ -44,8 +43,8 @@ impl DecodedTexture {
     bytes
   }
 
-  /// Heights the renderer's cache kept (`to_cached_height`); none for bytes that do not hold a whole chain of one
-  /// channel at sides a derivation gives, which is integrated again instead.
+  /// Reads heights written by `to_cached_height`, or returns `None` when the bytes do not hold a whole one-channel
+  /// chain of valid sides.
   pub(crate) fn from_cached_height(bytes: &[u8]) -> Option<Self> {
     let (header, mut rest) = bytes.split_first_chunk::<CACHED_HEIGHT_HEADER>()?;
     let (width, height): (u32, u32) = (
@@ -69,9 +68,11 @@ impl DecodedTexture {
     rest.is_empty().then(|| Self::from_height_levels(width, height, levels))
   }
 
-  /// The heights a tiling bump's normals integrate to (`height_field`), as a texture of one channel from nought to one
-  /// about a half, its mips averaged down to a texel: read at the bump's largest level within `DERIVED_HEIGHT_MOST`
-  /// texels a side, `dropped` levels below that, as a texture quality drops them. The normal is a bump's `.wzy`.
+  /// Integrates a tiling bump's normals (`.wzy`) into a one-channel height texture in `[0, 1]` around a half, with
+  /// averaged mips down to one texel (`height_field`).
+  ///
+  /// The bump is read at its largest level within `DERIVED_HEIGHT_MOST` texels a side, then `dropped` levels below
+  /// that.
   ///
   /// # Errors
   ///
@@ -118,7 +119,7 @@ impl DecodedTexture {
     Ok(Self::from_heights(width, height, heights))
   }
 
-  /// Heights from nought to one as a texture of one channel, each mip the average of the four texels above it.
+  /// Creates a one-channel texture from heights in `[0, 1]`, each mip averaging four texels of the one above.
   pub(crate) fn from_heights(width: u32, height: u32, heights: Vec<f32>) -> Self {
     let mut levels: Vec<Vec<u8>> = Vec::new();
     let (mut level_width, mut level_height, mut level): (u32, u32, Vec<f32>) = (width, height, heights);
@@ -152,7 +153,7 @@ impl DecodedTexture {
     Self::from_height_levels(width, height, levels)
   }
 
-  /// Heights of one channel from their levels, largest first.
+  /// Creates a one-channel texture from its height levels, largest first.
   fn from_height_levels(width: u32, height: u32, levels: Vec<Vec<u8>>) -> Self {
     Self {
       format: wgpu::TextureFormat::R8Unorm,

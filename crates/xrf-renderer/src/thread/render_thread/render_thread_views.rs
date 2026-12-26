@@ -50,8 +50,9 @@ use crate::viewport::render_viewport::RenderViewport;
 use crate::viewport::viewport_parts::ViewportParts;
 use crate::window::window_frame::WindowFrame;
 
-/// A view drawn this frame, by its viewport's whole rectangle, empty for a capture, whose shots have sizes of their
-/// own; and the scene it draws, none where it draws none.
+/// View drawn this frame, with its viewport's whole rectangle and the scene it draws, if any.
+///
+/// The rectangle is empty for a capture, whose shots have their own sizes.
 struct DrawnView {
   id: ViewId,
   rect: RenderRect,
@@ -59,9 +60,10 @@ struct DrawnView {
 }
 
 impl DrawnView {
-  /// The views of `drawn` whose sight of a scene's effects keeps them moving every frame: the first, which steps the
-  /// scene, and every other viewport's own. Another view that is a capture's does not count: a capture changes nothing
-  /// the windows show, and a map's tile sees the whole level.
+  /// Iterates over the views of `drawn` that keep a scene's effects moving when they see them.
+  ///
+  /// They are the first view, which steps the scene, and every other viewport's own view. Other captures do not count,
+  /// since a capture must not change what the windows show, and a map tile sees the whole level.
   fn list_watching(drawn: &[Self], scene: RenderSceneId) -> impl Iterator<Item = &Self> {
     drawn
       .iter()
@@ -73,11 +75,11 @@ impl DrawnView {
 }
 
 impl RenderThread {
-  /// Readies each drawn view's frame, with the pick it draws and what unprojects that pick's depth, in three phases:
-  /// each view prepares from its scene and answers what it asks of it, its scene's driving viewport first, which
-  /// steps the scene, or the first drawn where that one is not; each scene settles what its views asked; then each
-  /// view finishes its frame. Answers the frames and each scene's first view to ready one, which records the scene's
-  /// own work.
+  /// Readies the frame and pick of each drawn view, in three phases.
+  ///
+  /// Each view prepares from its scene and returns its requests, each scene settles its views' requests, and each view
+  /// then finishes its frame. A scene's driving viewport comes first and steps the scene. Returns the frames and, for
+  /// each scene, the first view with a ready frame, which records the scene's own work.
   pub(super) fn ready_views(
     &mut self,
     gpu: &mut GpuState,
@@ -85,8 +87,8 @@ impl RenderThread {
     encoder: &mut FrameEncoder,
     phases: &mut FramePhases,
   ) -> ReadiedViews {
-    // Every view samples the one texture cache, so it is filtered and loaded by the renderer's settings, never a
-    // view's; but an object's picture is filtered as it asks, whatever the viewports are.
+    // All views share one texture cache, so the renderer's settings decide its filtering, except while an object is
+    // captured with its own.
     gpu.textures.set_filterings(
       &gpu.context.device,
       self.settings.texture_filtering,
@@ -113,9 +115,11 @@ impl RenderThread {
     readied
   }
 
-  /// The views this frame draws: each viewport's own that `windows` lay out, and each running capture's, whatever its
-  /// window shows. A scene's driving viewport comes first, so each scene's first view is its driver's where the frame
-  /// draws it, and a viewport's own view before its capture's, which then changes nothing the window shows.
+  /// Returns the views to draw this frame: each viewport laid out in `windows`, and each running capture whatever its
+  /// window shows.
+  ///
+  /// A scene's driving viewport comes first, and a viewport's own view comes before its capture, so a capture does not
+  /// change what the windows show.
   fn list_drawn_views(&self, windows: &[WindowFrame]) -> Vec<DrawnView> {
     let shown = windows
       .iter()
@@ -148,9 +152,10 @@ impl RenderThread {
     drawn
   }
 
-  /// Steps each scene once by its first view of `drawn`, which stands for the actor, before any view reads it, its
-  /// effects in view where any view watching them sees them (`DrawnView::list_watching`); they step on the workers
-  /// while the views are readied, and its settle waits for them.
+  /// Steps each scene once by its first view in `drawn`, before any view reads it.
+  ///
+  /// Effects are stepped when any watching view sees them (`DrawnView::list_watching`). They run on workers while the
+  /// views are readied, and the scene's settle waits for them.
   fn begin_scenes(&mut self, drawn: &[DrawnView]) {
     let mut simulated: Vec<RenderSceneId> = Vec::new();
 
@@ -189,8 +194,9 @@ impl RenderThread {
     }
   }
 
-  /// Prepares each view of `drawn` from its scene, answering those showing one with what they ask of it. A view that
-  /// draws nothing this frame draws none of the time-sliced work it offered.
+  /// Prepares each view of `drawn` and returns those that show a scene, with their requests.
+  ///
+  /// A view that draws nothing this frame has its offered time-sliced work withdrawn.
   fn prepare_views(
     &mut self,
     gpu: &mut GpuState,
@@ -235,8 +241,9 @@ impl RenderThread {
     prepared
   }
 
-  /// Finishes each view's frame once its scene settled, answering the frames and each scene's first view to ready one,
-  /// which records the scene's own work.
+  /// Finishes each view's frame after its scene settled.
+  ///
+  /// Returns the frames and, for each scene, the first view with a ready frame, which records the scene's own work.
   fn finish_views(&mut self, gpu: &GpuState, prepared: Vec<PreparedView>, encoder: &mut FrameEncoder) -> ReadiedViews {
     let mut readied: ReadiedViews = ReadiedViews {
       frames: Vec::new(),
@@ -281,7 +288,7 @@ impl RenderThread {
     readied
   }
 
-  /// Settles what each scene's views asked of it this frame, in the order they prepared: its driving viewport's first.
+  /// Settles the requests of each scene's views in the order they were prepared, the driving viewport's first.
   fn settle_scenes(&mut self, prepared: &[PreparedView]) {
     let mut settled: Vec<RenderSceneId> = Vec::new();
 
@@ -303,9 +310,10 @@ impl RenderThread {
     }
   }
 
-  /// The sizes a viewport's frame showing a scene is resolved at and drawn at over its rectangle `rect`: the settings'
-  /// output resolution first, then the render scale's share of it. Each side stays within `most`, the largest texture
-  /// the device makes.
+  /// Returns the resolved and drawn sizes of a viewport that shows a scene in `rect`.
+  ///
+  /// The settings' output resolution applies first and the render scale second. Each side is limited to `most`, the
+  /// device's largest texture.
   fn get_scene_sizes(options: &RenderViewOptions, rect: &RenderRect, most: u32) -> ((u32, u32), RenderRect) {
     Self::fit_view_sizes(
       options.output.get_output_size((rect.width, rect.height)),
@@ -315,13 +323,12 @@ impl RenderThread {
     )
   }
 
-  /// The same for a viewport's frame showing no scene, which is drawn but at the viewport's size.
+  /// Returns the same sizes for a viewport without a scene, which is always drawn at its own size.
   fn get_grid_sizes(rect: &RenderRect, most: u32) -> ((u32, u32), RenderRect) {
     Self::fit_view_sizes((rect.width, rect.height), RenderScale::Native, rect, most)
   }
 
-  /// The sizes a frame `resolved` across and down, each side within `most`, is resolved at and drawn at by
-  /// `render_scale` over its rectangle `rect`.
+  /// Returns the resolved size, each side limited to `most`, and the size `render_scale` draws it at, placed at `rect`.
   fn fit_view_sizes(
     resolved: (u32, u32),
     render_scale: RenderScale,
@@ -340,8 +347,8 @@ impl RenderThread {
     )
   }
 
-  /// Has each viewport whose level opens with drawing skipped (`LevelScene::is_drawing_skipped`) ask for the textures
-  /// its view would when drawn, so the level waits for them rather than asking once it shows.
+  /// Requests the textures of each viewport whose level opens with drawing skipped (`LevelScene::is_drawing_skipped`),
+  /// so the level waits for them before it shows.
   pub(super) fn prefetch_skipped_view_textures(&mut self) {
     let Some(RunningGpu { gpu, .. }) = &mut self.running else {
       return;
@@ -382,8 +389,8 @@ impl RenderThread {
     }
   }
 
-  /// Has a view ask for the textures it samples besides its level's own: its weather's, and the terrains' heights where
-  /// its parallax occlusion or the heights' debug view reads them.
+  /// Requests the textures a view samples besides its level's: the weather's, and the terrain heights when they are
+  /// read.
   fn ask_view_textures(
     (textures, weather_textures): (&mut TextureCache, &mut WeatherTextureCache),
     scene: &LevelScene,
@@ -395,17 +402,17 @@ impl RenderThread {
     Self::ask_heights(textures, options);
   }
 
-  /// Asks for the heights where a view's parallax occlusion or the heights' debug view reads them.
+  /// Requests the terrain heights when a view's parallax occlusion or the heights' debug view reads them.
   fn ask_heights(textures: &mut TextureCache, options: &RenderViewOptions) {
     if options.features.parallax.is_occlusion() || options.mode.debug_view == RenderDebugView::HeightMaps {
       textures.want_heights();
     }
   }
 
-  /// Readies a view's graph frame, with one pick a frame drawn from this frame's culled clusters while a readback is
-  /// free for it: the camera narrowed to the pick's texel of the viewport's rectangle as the view is framed, at the
-  /// viewport's `scale`. The `pick` taken for this frame is left there where no readback is free for it, to wait for
-  /// the next frame.
+  /// Readies a view's graph frame, with at most one pick drawn from this frame's culled clusters.
+  ///
+  /// The pick narrows the view's camera to its texel in the viewport's rectangle, at the viewport's `scale`. When no
+  /// readback is free, `pick` is left in place for the next frame.
   fn ready_pick(
     work: &mut ViewWork<'_>,
     id: ViewId,
@@ -468,9 +475,11 @@ impl RenderThread {
     }
   }
 
-  /// What a viewport's camera sees over `rect`, its whole rectangle: a lit and fogged level ends where its fog is
-  /// total, or at the weather's far plane, as the engine's does. A capture laid out nowhere has no rectangle, and its
-  /// camera sees as wide as high. An object shown live is seen from where its picture is taken.
+  /// Returns the camera view of a viewport over its whole rectangle `rect`.
+  ///
+  /// The far plane of a lit and fogged level lies where its fog is total, or at the weather's far plane, as in the
+  /// engine. A capture without a rectangle gets a square view, and an object shown live is seen from where its picture
+  /// is taken.
   fn get_camera_view(viewport: &RenderViewport, rect: &RenderRect) -> CameraView {
     if let Some(object) = viewport.get_options().asset.object {
       return ObjectShot::new_live(object, (rect.width, rect.height)).get_view();
@@ -482,7 +491,7 @@ impl RenderThread {
     )
   }
 
-  /// How far a viewport's camera sees at most: where a lit and fogged level's fog is total, else without end.
+  /// Returns the view distance limit of a viewport: where a lit and fogged level's fog is total, otherwise infinity.
   fn get_far_limit(viewport: &RenderViewport) -> f32 {
     let options: &RenderViewOptions = viewport.get_options();
 
@@ -494,9 +503,9 @@ impl RenderThread {
       .map_or(f32::INFINITY, |fog| fog.get_total_distance())
   }
 
-  /// Readies a viewport's own frame of the scene it shows: writes its camera, asks for the textures its weather draws
-  /// with, prepares its frame, and readies its graph's frame with a pick when one waits; none where it shows no scene
-  /// or draws nothing this frame. `rect` is its whole rectangle.
+  /// Readies a viewport's own frame of its scene: camera, weather textures, features, and a pick if one waits.
+  ///
+  /// `rect` is the viewport's whole rectangle. Returns `None` when it shows no scene or draws nothing this frame.
   fn ready_view(
     work: &mut ViewWork<'_>,
     viewport: &mut RenderViewport,
@@ -505,7 +514,7 @@ impl RenderThread {
   ) -> Option<PreparedView> {
     let sequence: Option<&SequenceJob> = viewport.get_sequence();
 
-    // A sequence waiting for its frames back draws nothing, its time held.
+    // A sequence waiting for its readbacks draws nothing and holds its time.
     if sequence.is_some_and(|sequence| !sequence.is_drawing()) {
       return None;
     }
@@ -518,7 +527,7 @@ impl RenderThread {
     let view: CameraView = Self::get_camera_view(viewport, rect);
     let mut options: RenderViewOptions = ViewLens::fit(viewport.get_options(), &view).into_owned();
 
-    // A reference is drawn at the size its frame is resolved at, as a resolve converges to.
+    // A reference is drawn at the resolved size, which a temporal resolve converges to.
     if reference.is_some() {
       options.output.upscaling.scale = RenderScale::Native;
     }
@@ -529,7 +538,7 @@ impl RenderThread {
       Some(_) => Self::get_scene_sizes(&options, rect, most),
       None => Self::get_grid_sizes(rect, most),
     };
-    // One pick a frame, taken while it draws a scene for the pick to land in, and put back where it is not drawn.
+    // One pick is taken per frame that draws a scene, and put back if it is not drawn.
     let mut pick: Option<PendingPick> = scene
       .filter(|_| viewport.get_shown_view().is_some())
       .and_then(|_| viewport.take_pick());
@@ -544,7 +553,7 @@ impl RenderThread {
     } = viewport.split();
     let binding: &ViewBinding = binding.get_or_insert_with(|| ViewBinding::new(device, &work.gpu.view_layout));
     let (Some(scene), Some(scene_id), Some(view_state)) = (scene, scene_id, view_state) else {
-      // Nothing to draw but its grid: its camera alone.
+      // Without a scene only the grid is drawn, which needs just the camera.
       let unjittered: Mat4 = view.get_view_projection();
 
       binding.write(
@@ -603,9 +612,9 @@ impl RenderThread {
     Some(prepared)
   }
 
-  /// Readies the frame of a viewport's capture: its view drawn through the shot it stands at, with the
-  /// capture's look and lighting, over the viewport's world frame; none while it waits for its scene or its last shots
-  /// come back.
+  /// Readies the frame of a viewport's capture, drawn through its current shot with the capture's look and lighting.
+  ///
+  /// Returns `None` while the capture waits for its scene or its last readbacks.
   fn ready_capture_view(
     work: &mut ViewWork<'_>,
     viewport: &mut RenderViewport,
@@ -622,11 +631,11 @@ impl RenderThread {
       ..
     } = viewport.split();
     let scene_id: RenderSceneId = scene_id?;
-    // One asked of the scene coming next waits for it.
+    // A capture of a scene that is not shown yet waits for it.
     let capture: &mut CaptureJob = capture.filter(|capture| capture.get_scene() == scene_id)?;
 
-    // An object is framed by all it draws, so none of it may still be loading: the first one a viewport shows is shown
-    // as it loads.
+    // An object is framed by everything it draws, so it must be fully loaded; the first object of a viewport is shown
+    // while it still loads.
     if capture.is_framing() && !scene.is_ready(&work.gpu.textures) {
       return None;
     }
@@ -668,7 +677,7 @@ impl RenderThread {
       binding,
       &SceneViewFraming {
         view,
-        // A capture stands its own camera, which nothing the eye holds follows.
+        // A capture uses its own camera, which first-person objects do not follow.
         first_person: None,
         jumps: CameraJumps::default(),
         fade: 0.0,
@@ -699,10 +708,10 @@ impl RenderThread {
     })
   }
 
-  /// Prepares one view of a scene for its frame: writes its camera, its jitter and motion with it, asks for the
-  /// textures its weather draws with and its overlays where it has them, prepares its features and offers its
-  /// time-sliced work; what loading and preparing take is added to the frame's phases. Answers what it asks of the
-  /// scene.
+  /// Prepares one view of a scene: its camera with jitter and motion, its textures and overlays, its features, and its
+  /// offers of time-sliced work.
+  ///
+  /// Loading and preparing are timed in the frame's phases. Returns the view's requests to the scene.
   fn prepare_scene_view(
     work: &mut ViewWork<'_>,
     scene: &LevelScene,
@@ -734,7 +743,7 @@ impl RenderThread {
     let device: &wgpu::Device = &gpu.context.device;
     let queue: &wgpu::Queue = &gpu.context.queue;
     let switches: Vec4 = CameraUniform::get_switches(options);
-    // A temporal resolve's jitter moves every scene pass's samples, never the view its history is measured by.
+    // Temporal jitter moves the samples of scene passes, but not the view that the history is measured by.
     let jitter: Vec2 = view_state.next_jitter(
       options,
       resolved.0 as f32 / drawn_rect.width.max(1) as f32,
@@ -749,7 +758,7 @@ impl RenderThread {
 
     view_state.set_fade(fade);
     let selected: Option<StaticSelection> = view_state.resolve_selection(scene, selection).cloned();
-    // The parallax occlusion shadows its relief towards the sun, as the view sees it.
+    // Direction to the sun in view space, for the relief shadows of parallax occlusion.
     let to_sun: Vec3 = drawn.view.transform_vector3(-lighting.get_sun_direction());
 
     binding.write(
@@ -833,8 +842,8 @@ impl RenderThread {
     asks
   }
 
-  /// What a view is lit by and the weather it plays: a live object's studio or an asset viewer's rig and none, else its
-  /// world's frame's.
+  /// Returns the lighting and weather of a view: a live object's studio or an asset viewer's rig, both without weather,
+  /// or the world's.
   fn get_view_lighting<'a>(
     options: &RenderViewOptions,
     world: &'a RenderViewFrame,
@@ -871,7 +880,7 @@ mod tests {
       .collect()
   }
 
-  // A capture beside the windows' views moves nothing they show; one drawn alone steps its scene, so it watches.
+  // A capture beside window views changes nothing they show; one drawn alone steps its scene, so it watches.
   #[test]
   fn every_own_view_of_a_scene_watches_its_effects_and_a_capture_only_where_it_steps_them() {
     let own = |viewport: u32| ViewId::Own(RenderViewportId(viewport));

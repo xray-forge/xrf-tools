@@ -11,38 +11,38 @@ use crate::lighting::lamp::light_basis::LightBasis;
 use crate::scene::level::lights::level_lights::LevelLights;
 use crate::scene::level::lights::light_key::LightKey;
 
-/// Metres from the eye to a shadowed light's reach within which, out of view, its faces are kept ready for a turn, and
-/// how many such lights are.
+/// Metres from the eye to a shadowed light's reach within which its faces are kept ready out of view, and the most
+/// lights kept so.
 const WARM_REACH: f32 = 3.0;
 const WARM_MOST: usize = 8;
 
-/// Metres from the eye a directional light is lit from, its rays as good as parallel over what a view shows of so near,
-/// and how far it is binned over.
+/// Metres from the eye a directional light stands, far enough for its rays to look parallel, and the range it is binned
+/// over.
 const DIRECTIONAL_DISTANCE: f32 = 1_000.0;
 const DIRECTIONAL_REACH: f32 = 100_000.0;
 
-/// What a view asks of its scene's local lights this frame, picked by its camera (`pick`): the lights it sees, nearest
-/// first, as many as its records hold, and the shadowed ones out of view kept ready near the eye, with the frame it
-/// lights them and has their faces drawn by. The scene settles every view's asks for faces at once
-/// (`LevelLightShadows::settle`); the view then writes its lights from its own (`LightsFeature::write_lights`).
+/// Local lights a view asks for this frame, picked by its camera (`pick`), with the frame it lights them for.
+///
+/// The scene settles every view's asks for faces at once (`LevelLightShadows::settle`), then the view writes its lights
+/// from its own asks (`LightsFeature::write_lights`).
 pub(crate) struct LightAsks {
   pub frame: LightsFrame,
-  /// Where the camera looks, which a spot facing it asks bigger faces by.
+  /// Direction the camera looks in; a spot facing it asks for bigger faces.
   pub forward: Vec3,
-  /// The lights it sees, nearest first, as many as its records hold.
+  /// Lights in view, nearest first, at most `LightsFeature::MAX_LIGHTS`.
   pub in_view: Vec<LightInView>,
-  /// The shadowed lights out of view the eye stands near, nearest first, their faces kept ready for a turn.
+  /// Shadowed lights out of view but near the eye, nearest first, whose faces are kept ready for a turn.
   pub ready: Vec<LightInView>,
-  /// The lights it sees past those its records hold.
+  /// Count of lights in view past `LightsFeature::MAX_LIGHTS`.
   pub excess: u32,
-  /// The lights it is lit by from afar (`LightKey::Directional`), each as a point standing far from its eye.
+  /// Directional lights (`LightKey::Directional`), each as a point light standing far from the eye.
   pub directional: Vec<LightDescription>,
 }
 
 impl LightAsks {
-  /// Picks of a scene's `lights` those a view sees this frame by its camera and settings, nearest first, as many as its
-  /// records hold, and the shadowed ones out of view the eye stands near, kept ready, each as far as `gates` lets it
-  /// show.
+  /// Picks the lights a view sees this frame and the shadowed ones near the eye to keep ready, nearest first.
+  ///
+  /// `gates` limit how much of each light shows.
   pub(crate) fn pick(lights: &LevelLights, frame: LightsFrame, gates: LightGates<'_>) -> Self {
     let (mut in_view, mut ready): (Vec<LightInView>, Vec<LightInView>) = if frame.settings.is_enabled {
       let mut in_view: Vec<LightInView> = Self::collect_in_view(lights, &frame, gates);
@@ -67,7 +67,7 @@ impl LightAsks {
     }
   }
 
-  /// The same, lit from afar by `lights` too, ahead of every other: none while the view draws no lights.
+  /// Adds directional `lights` ahead of every other; adds none while the view draws no lights.
   pub(crate) fn with_directional(mut self, lights: &[RenderDirectionalLight]) -> Self {
     if !self.frame.settings.is_enabled || lights.is_empty() {
       return self;
@@ -98,7 +98,7 @@ impl LightAsks {
     self
   }
 
-  /// A directional light as the point of the same colour it is lit as, standing against its direction from `eye`.
+  /// Returns the point light that stands in for a directional one, placed against its direction from `eye`.
   fn stand_directional(light: &RenderDirectionalLight, eye: Vec3) -> LightDescription {
     let position: Vec3 = eye - light.direction * DIRECTIONAL_DISTANCE;
 
@@ -121,10 +121,11 @@ impl LightAsks {
     }
   }
 
-  /// The lights a view sees this frame, by its camera and settings: in its frustum, or, out of it, a shadowed one the
-  /// eye stands near, its faces kept ready for a turn; each with its fades by the cull's levels of detail and its
-  /// campfire's share; none a campfire or a torrid zone has put out, nor a detector-hidden artefact's unless `gates`
-  /// lights them.
+  /// Collects the lights in the view's frustum and the shadowed ones near the eye, each with its fades and its
+  /// campfire's share.
+  ///
+  /// It leaves out lights a campfire or a torrid zone has put out, and those of detector-hidden artefacts unless
+  /// `gates` lights them.
   fn collect_in_view(lights: &LevelLights, frame: &LightsFrame, gates: LightGates<'_>) -> Vec<LightInView> {
     let LightsFrame {
       camera, settings, lod, ..
@@ -137,7 +138,7 @@ impl LightAsks {
       .list()
       .filter(|(_, light)| settings.is_level_lights || light.source != LightSource::Level)
       .filter(|(_, light)| gates.is_detector_hidden_lit || !light.source.is_detector_hidden())
-      // A torrid zone's idle light: out while its zone runs slow (`o_switch_2_slow`), as the world switched it.
+      // A torrid zone's idle light is out while its zone runs slow (`o_switch_2_slow`).
       .filter(|(_, light)| {
         light
           .source
@@ -145,7 +146,7 @@ impl LightAsks {
           .is_none_or(|id| !gates.slow_zones.contains(&id))
       })
       .filter_map(|(key, light)| {
-        // A campfire's idle light: out while it is, faded over a turn (`UpdateWorkload`).
+        // A campfire's idle light fades with it over a turn (`UpdateWorkload`).
         let share: f32 = light
           .source
           .get_campfire()
@@ -161,7 +162,7 @@ impl LightAsks {
 
         let distance: f32 = (eye.distance(bound.truncate()) - bound.w).max(0.0);
 
-        // Out of view, only a shadowed light the eye stands near is kept, its faces ready for a turn.
+        // Out of view, only a shadowed light near the eye is kept, its faces ready for a turn.
         if !is_visible && !(is_shadowing && light.is_shadowed && distance <= WARM_REACH) {
           return None;
         }
@@ -172,7 +173,7 @@ impl LightAsks {
           LightFades::WHOLE
         };
 
-        // `light::get_LOD`: a shadowed light is drawn at all only past `EPS_L`.
+        // As in `light::get_LOD`, a shadowed light is drawn only past `EPS_L`.
         (fades.shown > EPS_L).then_some(LightInView {
           distance,
           is_seen: is_visible,

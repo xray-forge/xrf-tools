@@ -1,8 +1,8 @@
 #import "common/fullscreen"
 #import "generated/frame/shadow_tile_restore"
 
-// Restores the depth under a pass's viewport, a tile of the light shadow atlas, from the same tile of the static atlas:
-// what stands still, which the swaying casters are then drawn over.
+// Restores a tile of the light shadow atlas, the pass's viewport, from the static atlas, before the swaying casters are
+// drawn over it.
 
 @fragment
 fn fs_restore(@builtin(position) position: vec4<f32>) -> @builtin(frag_depth) f32 {

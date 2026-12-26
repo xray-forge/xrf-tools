@@ -2,8 +2,9 @@ use xrf_math::glam::{Mat4, Vec4};
 use xrf_renderer_contract::{CameraView, RenderLightShadowFilter};
 use xrf_renderer_core::ShaderStruct;
 
-/// What the lights are binned and lit by, as `shaders/common/light_clusters.wgsl` declares it: how many stand in view,
-/// and the view the clusters cut, its depth sliced exponentially from the near plane to the far one.
+/// Settings the lights are binned and lit by, as `shaders/common/light_clusters.wgsl` declares them.
+///
+/// The clusters slice the view's depth exponentially from the near plane to the far one.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "Lights")]
@@ -11,17 +12,17 @@ pub(crate) struct LightsUniform {
   pub count: u32,
   pub near: f32,
   pub far: f32,
-  /// How the shadowed lights' maps are compared: zero `shadow_hw`, one `shadow_pcss`.
+  /// Filter of the shadowed lights' maps: zero for `shadow_hw`, one for `shadow_pcss`.
   pub shadow_filter: u32,
-  /// The projection's `x` and `y` scales and its offsets: through a perspective the clip offsets times `w`, through
-  /// parallel rays the plain ones.
+  /// The projection's `x` and `y` scales and its offsets: clip offsets times `w` in perspective, plain ones for
+  /// parallel rays.
   pub projection: Vec4,
-  /// `x` one where the view's rays are parallel, which a cluster's box spans the same at every depth.
+  /// `x` is one when the view's rays are parallel, so a cluster's box is as wide at every depth.
   pub lens: Vec4,
 }
 
 impl LightsUniform {
-  /// What `count` lights in view are binned and lit by through `camera`.
+  /// Creates the settings for `count` lights seen through `camera`.
   pub(crate) fn new(count: u32, camera: &CameraView, filter: RenderLightShadowFilter) -> Self {
     let projection: Mat4 = camera.projection;
     let is_orthographic: bool = camera.is_orthographic();

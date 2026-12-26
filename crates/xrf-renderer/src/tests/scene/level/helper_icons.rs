@@ -9,13 +9,10 @@ use xrf_testing::SnapshotFile;
 use crate::asset::render_assets::RenderAssets;
 use crate::scene::level::page::helpers::gpu::helper_icon_atlas::HelperIconAtlas;
 
-/// Where the icons' manifest and the pictures exported for it stand, which only the generator reads.
 fn get_sources() -> PathBuf {
   PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("helper-icons")
 }
 
-/// The manifest the icons make: each by the name it serialises to, the Material icon it is drawn from and the file its
-/// picture is exported to, in the atlas's order, as the picture exporter reads it.
 fn format_manifest() -> String {
   let icons: Vec<Value> = RENDER_HELPER_ICONS
     .iter()
@@ -38,8 +35,8 @@ fn format_manifest() -> String {
   )
 }
 
-/// The manifest is what the icons write, held as a snapshot: a stale one fails this until it is rewritten, its
-/// pictures and atlas then made again (`cargo make generate-helper-icons`) and committed with it.
+/// A stale snapshot fails until it is rewritten; the pictures and atlas are then made again with
+/// `cargo make generate-helper-icons` and committed with it.
 #[test]
 fn the_manifest_names_every_icon_in_the_atlas_order() {
   SnapshotFile::new(get_sources().join("manifest.json"), format_manifest()).keep();
@@ -53,7 +50,7 @@ fn the_embedded_atlas_holds_a_cell_for_every_icon() {
       .to_rgba8();
 
   assert_eq!(atlas.dimensions(), HelperIconAtlas::get_size(RENDER_HELPER_ICONS.len()));
-  // Each cell draws its picture, in white within its margin.
+  // Each cell draws its picture in white within its margin.
   for icon in RENDER_HELPER_ICONS.iter().map(|entry| entry.icon) {
     let (column, row) = (
       icon.get_index() % HelperIconAtlas::COLUMNS,
@@ -73,8 +70,7 @@ fn the_embedded_atlas_holds_a_cell_for_every_icon() {
   }
 }
 
-/// Rasterises the exported pictures into the embedded atlas, each white outlined in black, centred in its cell within
-/// its margin; run by `cargo make generate-helper-icons` after the pictures are exported.
+/// Run by `cargo make generate-helper-icons` after the pictures are exported.
 #[test]
 #[ignore = "rewrites the embedded atlas; run through `cargo make generate-helper-icons`"]
 fn generate_helper_icon_atlas() {
@@ -89,7 +85,7 @@ fn generate_helper_icon_atlas() {
       .split_once('>')
       .and_then(|(_, rest)| rest.rsplit_once("</svg>"))
       .map_or("", |(inner, _)| inner);
-    // The picture filled white over a black outline twice as wide as Material's own stroke, so it reads on any scene.
+    // White over a black outline twice as wide as Material's own stroke, so it reads on any scene.
     let svg: String = format!(
       concat!(
         r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" color="#fff">"##,

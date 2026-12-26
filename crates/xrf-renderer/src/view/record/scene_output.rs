@@ -4,25 +4,24 @@ use crate::feature::image::present::present_uniform::PresentUniform;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
-/// What a view's frame leaves for its window's composition: its targets as the frame's graph imported them, its
-/// finished frame and the image it shows, and its present and lighting uniforms as the frame pushed them.
+/// Outputs of a view's frame for its window's composition: its targets, images and uniforms in the frame graph.
 #[derive(Clone, Copy)]
 pub(crate) struct SceneOutput {
   pub targets: ViewTargetHandles,
-  /// The finished frame at the drawn size: the scene, or the target the antialiasing or the temporal resolve wrote.
+  /// Finished frame at the drawn size: the scene, or the target written by the antialiasing or the temporal resolve.
   pub scene: GraphTexture,
-  /// The image the window shows: the upscaled or sharpened one, or the finished frame.
+  /// Image shown in the window: the upscaled or sharpened one, or the finished frame.
   pub shown: GraphTexture,
   pub present: UniformBinding<PresentUniform>,
   pub lighting: UniformBinding<LightingUniform>,
-  /// The indirect light a debug view shows, a texel of none where it is not gathered.
+  /// Indirect light for its debug view; an empty texel when it is not gathered.
   pub indirect_light: GraphTexture,
-  /// The reflections a debug view shows, a texel marked untraced where they are not traced.
+  /// Reflections for their debug view; a texel marked untraced when they are not traced.
   pub reflections: GraphTexture,
-  /// How the reflections' rays ended, which a debug view shows; a texel of no ray where they are not traced.
+  /// Endings of the reflections' rays for their debug view; a texel without a ray when they are not traced.
   pub reflection_ends: GraphTexture,
-  /// The bloom the present lays over the frame: the mip-chain bloom's where it draws, the engine's target otherwise.
+  /// Bloom added by the present pass: the mip-chain bloom when drawn, otherwise the engine's target.
   pub bloom: GraphTexture,
-  /// The models the view's helpers mark, in their colours, a texel of none where none is marked.
+  /// Models marked by the view's helpers, in their colours; an empty texel when none is marked.
   pub marks: GraphTexture,
 }

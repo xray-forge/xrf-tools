@@ -3,8 +3,7 @@ use wgpu::util::StagingBelt;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::tests::support::test_context::create_test_context;
 
-/// A GPU lost partway through a frame drops the frame's writes, whether the belt has a chunk or needs one, and the frame
-/// still ends, so the render thread lives to start the GPU again.
+/// The frame still ends, whether or not the belt has a chunk, so the render thread can start the GPU again.
 #[test]
 fn drops_the_writes_of_a_frame_whose_gpu_is_lost() {
   let Some(context) = create_test_context("to lose") else {
@@ -32,7 +31,7 @@ fn drops_the_writes_of_a_frame_whose_gpu_is_lost() {
 
   encoder.write_buffer(&target, 0, &[4; 16]);
   context.queue.submit([encoder.finish().0]);
-  // The loss is told once the work submitted before it is done.
+  // The loss is reported once the work submitted before it is done.
   let _ = context.device.poll(wgpu::PollType::wait_indefinitely());
 
   assert!(context.is_lost());

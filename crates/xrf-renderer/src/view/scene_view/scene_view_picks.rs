@@ -8,25 +8,25 @@ use crate::scene::static_scene::draw::static_impostor_pick::StaticImpostorPick;
 use crate::scene::static_scene::draw::static_pick::StaticPick;
 use crate::view::scene_view::SceneView;
 
-/// What a pick's texel says it met: a cluster, by its index and place, an impostor, by its index, or a helper's wire,
-/// by the id its helper carries (`PICKED_HELPER` in `frame/helper_pick`).
+/// Kinds of hit in a pick's texel: a cluster by index and place, an impostor by index, or a helper's wire by its
+/// helper's id (`PICKED_HELPER` in `frame/helper_pick`).
 const PICKED_CLUSTER: u32 = 1;
 const PICKED_IMPOSTOR: u32 = 2;
 const PICKED_HELPER: u32 = 3;
 
 impl SceneView {
-  /// Asks for a pick's texel back, its frame just submitted.
+  /// Requests the readback of a pick's texel, once its frame is submitted.
   pub(crate) fn request_pick(&self, slot: usize) {
     self.features.pick.request(slot);
   }
 
-  /// A pick's texel once it is back; a view made since the pick has no readback for it, and it met nothing still drawn.
+  /// Returns a pick's texel once it is read back; a view created after the pick has no readback and returns a miss.
   pub(crate) fn take_pick(&self, slot: usize) -> Option<XrfResult<[u32; 4]>> {
     self.features.pick.take(slot)
   }
 
-  /// Names what a pick's texel met, `unproject` turning its stored depth into where the ray met it and how many metres
-  /// ahead of the camera, along its view, that point stands.
+  /// Resolves a pick's texel to what it hit; `unproject` turns its stored depth into the hit position and its distance
+  /// along the view, in metres.
   pub(crate) fn resolve_pick(
     &self,
     scene: &LevelScene,

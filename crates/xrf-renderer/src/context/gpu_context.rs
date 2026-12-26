@@ -22,8 +22,8 @@ use crate::context::library_versions::read_file_version;
 
 mod gpu_context_report;
 
-/// Process-wide GPU, owned by the render thread. Clones share the device, so passes can be built on another thread
-/// while the render thread draws window layers.
+/// Process-wide GPU, owned by the render thread. Clones share the device, so another thread can build passes while the
+/// render thread draws.
 #[derive(Clone)]
 pub(crate) struct GpuContext {
   pub instance: wgpu::Instance,
@@ -31,42 +31,43 @@ pub(crate) struct GpuContext {
   pub device: wgpu::Device,
   pub queue: wgpu::Queue,
   pub backend: RenderBackend,
-  /// The adapter's name, as reports state it.
+  /// Adapter name, as shown in reports.
   pub adapter_name: String,
-  /// The GPU drawn on.
+  /// GPU in use.
   pub gpu: RenderGpu,
-  /// DLSS where the build and the GPU have it: an RTX GPU on Vulkan or D3D12. It starts in the background; the first
-  /// frame asking for it waits for it.
+  /// DLSS, where the build and the GPU support it (an RTX GPU on Vulkan or D3D12). It starts in the background, and the
+  /// first frame that needs it waits for it.
   pub dlss: Arc<DlssTask>,
   lost: Arc<AtomicBool>,
 }
 
 impl GpuContext {
-  /// DXC's library, which D3D12 compiles shaders with for shader model 6 (ray queries among what it brings); FXC, which
-  /// Windows carries, stops at 5.1.
+  /// DXC library, which D3D12 needs for shader model 6 and ray queries; the FXC compiler built into Windows stops at
+  /// 5.1.
   pub(crate) const DXC_LIBRARY: &'static str = "dxcompiler.dll";
-  /// Bytes of each memory block the allocator places resources in, a larger resource taking a block of its own: small,
-  /// so the holes textures streaming in and out leave in the blocks hold little.
+  /// Size in bytes of the allocator's memory blocks; a larger resource gets its own block.
+  ///
+  /// Small blocks limit the memory lost to holes left by streamed textures.
   pub(crate) const MEMORY_BLOCK: u64 = 16 * 1024 * 1024;
 
-  /// Starts the GPU on a hardware adapter of a backend: the GPU `gpu` names where the backend has it, else the one the
-  /// backend picks automatically. D3D12 compiles with the DXC library `libraries` names where it loads, and Vulkan
-  /// loads DLSS's runtime library from the directory they name where the build has DLSS.
+  /// Starts a hardware GPU on a backend: `gpu` if the backend has it, otherwise the backend's automatic choice.
+  ///
+  /// D3D12 compiles shaders with the DXC library from `libraries` when it loads, and DLSS loads its runtime library
+  /// from the directory given there.
   ///
   /// # Errors
   ///
-  /// Returns an error when no adapter of that backend exists, when it lacks a required feature, or when its device
-  /// cannot be created.
+  /// Returns an error when the backend has no adapter, the adapter lacks a required feature, or its device cannot be
+  /// created.
   pub(crate) fn create(backend: RenderBackend, gpu: Option<RenderGpu>, libraries: GpuLibraries<'_>) -> XrfResult<Self> {
     Self::create_with(backend, gpu, GpuInstanceUse::Hardware, libraries)
   }
 
-  /// Starts the GPU on the first backend of `RenderBackend::list_tried` that starts: the one asked for, else the first
-  /// other that does, so a remembered backend this machine has lost falls back rather than failing.
+  /// Starts the GPU on the first backend of `RenderBackend::list_tried` that works, beginning with the requested one.
   ///
   /// # Errors
   ///
-  /// Returns an error, every backend's reason in it, when none starts.
+  /// Returns an error with every backend's reason when none starts.
   pub(crate) fn create_preferred(
     asked: Option<RenderBackend>,
     gpu: Option<RenderGpu>,
@@ -93,8 +94,7 @@ impl GpuContext {
     )))
   }
 
-  /// Whether the renderer can draw with a backend here: every hardware GPU of it with the features the renderer needs,
-  /// without starting a device on any.
+  /// Probes a backend for hardware GPUs with the features the renderer needs, without creating a device.
   pub(crate) fn probe(backend: RenderBackend) -> RenderBackendAvailability {
     let is_forced: bool = RenderBackend::get_forced() == Some(backend);
 
@@ -114,12 +114,12 @@ impl GpuContext {
     }
   }
 
-  /// Starts the GPU for drawing without a window, falling back to a software adapter (WARP under D3D12) where no
-  /// hardware one exists, which is what a test machine without a GPU has.
+  /// Starts the GPU for drawing without a window, falling back to a software adapter (WARP on D3D12) when there is no
+  /// hardware one.
   ///
   /// # Errors
   ///
-  /// Returns an error when neither a hardware nor a software adapter can be had with the required features.
+  /// Returns an error when neither a hardware nor a software adapter has the required features.
   #[cfg(test)]
   pub(crate) fn create_headless(backend: RenderBackend, dxc: Option<&Path>) -> XrfResult<Self> {
     let libraries: GpuLibraries<'_> = GpuLibraries { dxc, dlss: None };
@@ -128,12 +128,12 @@ impl GpuContext {
       .or_else(|_| Self::create_with(backend, None, GpuInstanceUse::Software, libraries))
   }
 
-  /// Whether the device was lost, after which nothing it made draws again.
+  /// Returns whether the device was lost; nothing it created can draw again.
   pub(crate) fn is_lost(&self) -> bool {
     self.lost.load(Ordering::Acquire)
   }
 
-  /// Every hardware GPU of a backend with the features the renderer needs, the one it picks automatically first.
+  /// Returns a backend's hardware GPUs that have the required features, its automatic choice first.
   fn list_gpus(backend: RenderBackend) -> XrfResult<Vec<RenderGpuDescription>> {
     let instance: DlssInstance = Self::create_instance(backend, GpuInstanceUse::Listing, GpuLibraries::default());
     let automatic: Option<wgpu::Adapter> =
@@ -162,8 +162,8 @@ impl GpuContext {
     }
   }
 
-  /// Creates an instance of a backend for `instance_use`, with the `libraries` it loads: ready for DLSS where it draws
-  /// on hardware.
+  /// Creates a backend instance for `instance_use` with the given `libraries`, ready for DLSS when it draws on
+  /// hardware.
   fn create_instance(
     backend: RenderBackend,
     instance_use: GpuInstanceUse,
@@ -187,7 +187,7 @@ impl GpuContext {
     GpuInstances::create(|| DlssInstance::new(descriptor, instance_use.is_upscaled(), dlss))
   }
 
-  /// The adapter the backend picks automatically: its high-performance one, or a software one for a software
+  /// Requests the backend's automatic adapter: its high-performance one, or a software one for a software
   /// `instance_use`.
   fn request_automatic(
     instance: &wgpu::Instance,
@@ -198,8 +198,10 @@ impl GpuContext {
       .map_err(|error| XrfError::internal(format!("No {} adapter: {error}", backend.get_label())))
   }
 
-  /// Creates an instance of a backend and picks its adapter: the hardware GPU `gpu` names if the backend has it with
-  /// every required feature, otherwise the automatic one (a software one for a software `instance_use`).
+  /// Creates a backend instance and picks its adapter.
+  ///
+  /// The adapter is the hardware GPU `gpu` when the backend has it with every required feature, otherwise the automatic
+  /// one.
   fn request_adapter(
     backend: RenderBackend,
     gpu: Option<RenderGpu>,
@@ -225,7 +227,7 @@ impl GpuContext {
     Ok((instance, adapter))
   }
 
-  /// What an adapter is, where it has every feature the renderer needs.
+  /// Returns the adapter's info, or an error when it lacks a required feature or limit.
   fn check_adapter(adapter: &wgpu::Adapter) -> XrfResult<wgpu::AdapterInfo> {
     let info: wgpu::AdapterInfo = adapter.get_info();
     let missing: wgpu::Features = get_missing_features(adapter.features());
@@ -253,11 +255,11 @@ impl GpuContext {
     GpuLibraries { dxc, dlss }: GpuLibraries<'_>,
   ) -> XrfResult<Self> {
     let dxc: Option<&Path> = dxc.filter(|_| backend == RenderBackend::D3d12);
-    // A DXC library that does not load fails the instance's D3D12 backend, so FXC is tried in its place.
+    // A DXC library that does not load fails the whole D3D12 backend, so FXC is tried next.
     let (instance, adapter, shader_compiler) =
       match Self::request_adapter(backend, gpu, instance_use, GpuLibraries { dxc, dlss }) {
         Ok((instance, adapter)) => (instance, adapter, dxc.map_or("FXC", |_| "DXC")),
-        // DXC is what failed only where FXC then starts; where FXC fails too, the adapter's own error stands.
+        // If FXC starts, DXC was the cause; if it fails too, the adapter's own error is returned.
         Err(error) if dxc.is_some() => {
           match Self::request_adapter(backend, gpu, instance_use, GpuLibraries { dxc: None, dlss }) {
             Ok((instance, adapter)) => {
@@ -272,7 +274,7 @@ impl GpuContext {
       };
     let shader_compiler: Option<&'static str> = (backend == RenderBackend::D3d12).then_some(shader_compiler);
     let info: wgpu::AdapterInfo = Self::check_adapter(&adapter)?;
-    // The DLSS runtime's file version, which the log names so a run says which library it measured.
+    // File version of the DLSS runtime, for the log.
     let dlss_version: Option<String> =
       dlss.and_then(|directory| read_file_version(&directory.join(Dlss::RUNTIME_LIBRARY)));
 
@@ -287,8 +289,8 @@ impl GpuContext {
           experimental_features: if ray_query.is_empty() {
             wgpu::ExperimentalFeatures::disabled()
           } else {
-            // SAFETY: only ray queries are asked for of the experimental features, and only where the adapter has
-            // them; wgpu's own validation stands between them and the driver as for any other feature.
+            // SAFETY: ray queries are the only experimental feature requested, and only when the adapter has them;
+            // wgpu's own validation stands between them and the driver as for any other feature.
             unsafe { wgpu::ExperimentalFeatures::enabled() }
           },
           memory_hints: wgpu::MemoryHints::Manual {

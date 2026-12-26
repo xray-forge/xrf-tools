@@ -1,7 +1,6 @@
 use crate::gpu::gpu_pass_timer::GpuPassTimer;
 
-/// What a timed render pass draws into: the colours it writes and a depth, as many as the pass has, all of one size and
-/// cleared to nothing as each pass begins.
+/// Colour and depth targets of a timed render pass, all of one size and cleared to zero at the start of each pass.
 pub(crate) struct RasterTarget {
   colors: Vec<wgpu::Texture>,
   depth: Option<wgpu::Texture>,
@@ -14,7 +13,7 @@ impl RasterTarget {
   pub(crate) const COLOR: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
   pub(crate) const DEPTH: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
 
-  /// A frame's colour over its depth.
+  /// Creates a frame's colour and depth.
   pub(crate) fn new(timer: &GpuPassTimer) -> Self {
     Self {
       colors: vec![Self::create(timer, "timed colour", Self::FRAME, Self::COLOR)],
@@ -22,7 +21,7 @@ impl RasterTarget {
     }
   }
 
-  /// A frame's colours alone, one of each of the `formats`, the first of which its cover is told by.
+  /// Creates a frame's colours without a depth, one per format. The first measures its cover.
   pub(crate) fn new_colors(timer: &GpuPassTimer, formats: &[wgpu::TextureFormat]) -> Self {
     Self {
       colors: formats
@@ -33,7 +32,7 @@ impl RasterTarget {
     }
   }
 
-  /// A depth alone, `size` texels across and down.
+  /// Creates a depth alone, `size` texels across and down.
   pub(crate) fn new_depth(timer: &GpuPassTimer, size: [u32; 2]) -> Self {
     Self {
       colors: Vec::new(),
@@ -66,16 +65,16 @@ impl RasterTarget {
     })
   }
 
-  /// Its depth, for a pass after it to read or copy.
+  /// Returns its depth, for a later pass to read or copy.
   ///
   /// # Panics
   ///
-  /// Panics where it has none.
+  /// Panics when it has no depth.
   pub(crate) fn get_depth(&self) -> &wgpu::Texture {
     self.depth.as_ref().expect("the target has a depth")
   }
 
-  /// Draws into it once by `record`, for a pass after it to read.
+  /// Draws into it once by `record`, for a later pass to read.
   pub(crate) fn draw(&self, timer: &GpuPassTimer, record: &dyn Fn(&mut wgpu::RenderPass<'_>)) {
     let mut encoder: wgpu::CommandEncoder = timer.device.create_command_encoder(&Default::default());
 
@@ -83,7 +82,7 @@ impl RasterTarget {
     timer.queue.submit([encoder.finish()]);
   }
 
-  /// Begins a pass drawing into it, stamped as `stamps` says.
+  /// Begins a pass that draws into it, with the timestamps of `stamps`.
   pub(crate) fn begin<'e>(
     &self,
     encoder: &'e mut wgpu::CommandEncoder,
@@ -124,13 +123,13 @@ impl RasterTarget {
     })
   }
 
-  /// The share of its texels a pass recorded by `record` draws over: in its first colour where it has one, else in its
-  /// depth.
+  /// Returns the share of its texels that a pass recorded by `record` draws over, in its first colour or, without one,
+  /// its depth.
   pub(crate) fn measure_cover(&self, timer: &GpuPassTimer, record: &dyn Fn(&mut wgpu::RenderPass<'_>)) -> f32 {
     self.measure_cover_of(timer, self.colors.first().unwrap_or_else(|| self.get_depth()), record)
   }
 
-  /// The share of its texels a pass recorded by `record` draws over in its colour `index`.
+  /// Returns the share of its texels that a pass recorded by `record` draws over in its colour `index`.
   pub(crate) fn measure_color_cover(
     &self,
     timer: &GpuPassTimer,

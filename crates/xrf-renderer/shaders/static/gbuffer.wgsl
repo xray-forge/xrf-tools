@@ -10,45 +10,42 @@ enable wgpu_binding_array;
 #import "common/hex_tiling"
 #import "static/pulling"
 
-// Static draws into the G-buffer, pulled as `static/pulling` reads them.
+// Draws static surfaces into the G-buffer, with vertices pulled by `static/pulling`.
 
 @group(1) @binding(0) var textures: binding_array<texture_2d<f32>>;
 @group(1) @binding(1) var texture_sampler: sampler;
 
-// Whether this pipeline draws a shadow map, whose surfaces casting none are collapsed to nothing.
+// Whether this pipeline draws a shadow map, where surfaces without a shadow collapse to nothing.
 override IS_SHADOW_DRAW: bool = false;
-// Whether the frame may inspect its surfaces (a wireframe, the asset checker, alpha hidden, the parallax, bumps or
-// heights drawn for their debug views); a frame doing none of them drops their code, which the frame's registers
-// carry otherwise.
+// Whether the frame may inspect its surfaces: a wireframe, the asset checker, alpha hidden, or the parallax, bump or
+// height debug views. Without it their code is compiled out, which frees registers.
 override IS_INSPECTED: bool = true;
-// Whether this pipeline draws a terrain's batch (`StaticMaterialType::Terrain`), every surface of which is a terrain:
-// it holds the terrain's shading alone, every other surface's compiled out, and every other pipeline compiles the
-// terrain's out, so neither pays the other's registers.
+// Whether this pipeline draws a terrain's batch (`StaticMaterialType::Terrain`). It compiles only the terrain's
+// shading, and every other pipeline compiles that out, so neither pays for the other's registers.
 override IS_TERRAIN_DRAW: bool = false;
 
-// Whether this pipeline's surfaces may take a path of their own, each kept by default, so a module built without a
-// permutation (the translucency, the glass) keeps every one: a batch's pipeline compiles a path out only where none of
-// its surfaces can take it (`StaticDrawPermutation::with_batch`).
-// A height march, the steep parallax or the parallax occlusion: only a parallax batch's surfaces
-// (`StaticMaterialType::Parallax`) march.
+// The paths below are on by default, so a module built without a permutation (the translucency, the glass) keeps them
+// all. A batch's pipeline compiles out the ones none of its surfaces can take (`StaticDrawPermutation::with_batch`).
+//
+// Height march, the steep parallax or the parallax occlusion: only for a parallax batch
+// (`StaticMaterialType::Parallax`).
 override HAS_PARALLAX: bool = true;
-// The foliage's lighting, a swaying tree's cut-out branches (`vs_tree`'s flora): only a tree's cut-out batches.
+// Foliage lighting on a swaying tree's cut-out branches (`vs_tree`'s flora): only for a tree's cut-out batches.
 override HAS_FOLIAGE: bool = true;
-// A hemisphere lightmap (`SURFACE_HAS_HEMI`): every batch but a spawned model's, whose parts are lit by their place's
-// cube.
+// Hemisphere lightmap (`SURFACE_HAS_HEMI`): for every batch but a spawned model's, which its place's cube lights.
 override HAS_HEMI: bool = true;
-// A self-lit fill: only a scripted shader gives a surface emission, never a terrain's or a parallax surface's described
+// Self-lit fill: only a scripted shader gives a surface emission, never a terrain's or a parallax surface's described
 // blender.
 override HAS_EMISSION: bool = true;
 
-// The untextured grey a wireframe draws every edge with, lit as a surface is.
+// Untextured grey of a wireframe's edges, lit as a surface is.
 const WIRE_COLOR: vec3<f32> = vec3<f32>(0.75);
 
-// The sky share of an object under open sky, `ps_r2_dhemi_sky_scale`, which one without an estimate is lit by.
+// Sky share of an object under open sky, `ps_r2_dhemi_sky_scale`, used where no estimate exists.
 const OPEN_SKY: f32 = 0.08;
 
 struct GBufferVarying {
-  // Invariant, so a cut-out's depth-only draw and its shading draw meet the same depth exactly.
+  // Invariant, so a cut-out's depth-only draw and its shading draw produce exactly the same depth.
   @builtin(position) @invariant clip: vec4<f32>,
   @location(0) normal: vec3<f32>,
   @location(1) tangent: vec3<f32>,
@@ -57,44 +54,47 @@ struct GBufferVarying {
   @location(4) lightmap_uv: vec2<f32>,
   @location(5) hemi: f32,
   @location(6) @interpolate(flat) surface: u32,
-  // The cluster and place drawn, which a pick reads back.
+  // Cluster and place drawn, for a pick to read back.
   @location(7) @interpolate(flat) entry: vec2<u32>,
-  // A spawned object's sky share, `hemi_value`, which a forward-drawn model is lit by.
+  // Sky share of a spawned object, `hemi_value`, which lights a forward-drawn model.
   @location(8) @interpolate(flat) sky: f32,
-  // A forward-drawn model's light, which its vertex shader lights it by as the engine's does.
+  // Per-vertex light of a forward-drawn model, as the engine computes it.
   @location(9) light: vec3<f32>,
-  // Which corner of its triangle the vertex is, one-hot, which a wireframe finds the edges by.
+  // One-hot corner of the vertex in its triangle, from which a wireframe finds the edges.
   @location(10) barycentric: vec3<f32>,
-  // Where the point stands in the world, and how far it stood from there the frame before, which its motion is read by.
+  // World position, and the offset to the previous frame's, for the motion.
   @location(11) world: vec3<f32>,
   @location(12) moved: vec3<f32>,
-  // Whether a tree's leaves are lit as foliage, the wetness, which bends their normal up harder, and whether these are
-  // leaves at all, however the wind moves them.
+  // Whether a tree's leaves are lit as foliage, the wetness, which strengthens their bump's tilt, and whether these are
+  // leaves at all, whatever wind moves them.
   @location(13) @interpolate(flat) flora: vec3<f32>,
 };
 
 struct GBufferOutput {
   // Albedo, then gloss.
   @location(0) albedo: vec4<f32>,
-  // The view space normal, octahedral.
+  // View-space normal, octahedral.
   @location(1) normal: vec2<f32>,
-  // Hemisphere, sun, material slice.
+  // Hemisphere, sun, material slice, then the flags (`encode_gbuffer_flags`).
   @location(2) material: vec4<f32>,
-  // How far the point moved on the screen since the last frame, as `camera_motion` measures it.
+  // Screen motion of the point since the last frame, as `camera_motion` measures it.
   @location(3) motion: vec2<f32>,
-  // How far the surface sinks below its relief's top where the parallax occlusion marches it, and how far below the top
-  // water there must stand for its reflection to be cut by the relief, from one (`ViewTargets::RELIEF`).
+  // Depth of the surface below its relief's top where the parallax occlusion marches it, then 1 minus the shallowest
+  // water whose reflection clears the relief (`ViewTargets::RELIEF`).
   @location(4) relief: vec2<f32>,
 };
 
-// Whether a place is first person: its transform from the eye's space, drawn through the first-person lens.
+// Returns whether a place is first person: its transform is from the eye's space, and it draws through the first-person
+// lens.
 fn is_first_person(place: Place) -> bool {
   return (place.skin.w & PLACE_FIRST_PERSON) != 0u;
 }
 
-// A vertex placed in the world, swayed by as much of the wind as its rigidity takes, or by the flow-field motion as its
-// `foliage` kind and texture `v` say: none for a sector's geometry. A first-person place stands it in the eye's space,
-// then where the camera's lens sees it as the first-person lens would, in front of everything.
+// Places a vertex in the world, swayed by the wind by its rigidity, or by the flow-field motion by its `foliage` kind
+// and texture `v`. A sector's geometry does not sway.
+//
+// A first-person vertex is placed in the eye's space, then moved to where the camera's lens shows it as the
+// first-person lens would, in front of everything.
 fn place_vertex(pulled: PulledVertex, position: vec3<f32>, normal: vec4<f32>, tangent: vec4<f32>, binormal: vec4<f32>,
   rigidity: f32, foliage: vec2<f32>) -> GBufferVarying {
   let place: Place = pulled.place;
@@ -103,10 +103,10 @@ fn place_vertex(pulled: PulledVertex, position: vec3<f32>, normal: vec4<f32>, ta
   let is_eye_space: bool = is_first_person(place);
   var world: vec4<f32> = vec4<f32>(swayed(placed, place.transform[3].y, rigidity, foliage), 1.0);
   let linear: mat3x3<f32> = mat3x3<f32>(place.transform[0].xyz, place.transform[1].xyz, place.transform[2].xyz);
-  // The inverse transpose of a matrix without shear: each axis divided by its squared length.
+  // Inverse transpose of a matrix without shear: each axis divided by its squared length.
   let scale: vec3<f32> = vec3<f32>(dot(place.transform[0].xyz, place.transform[0].xyz), dot(place.transform[1].xyz, place.transform[1].xyz),
     dot(place.transform[2].xyz, place.transform[2].xyz));
-  // A first-person place's directions are in the eye's space already, which the G-buffer's normals are in.
+  // A first-person place's directions are already in the eye's space, as the G-buffer's normals are.
   var view: mat3x3<f32> = mat3x3<f32>(camera.view[0].xyz, camera.view[1].xyz, camera.view[2].xyz);
   var out: GBufferVarying;
 
@@ -147,7 +147,7 @@ fn vs_baked(@builtin(vertex_index) vertex_index: u32, @builtin(instance_index) i
   return baked_vertex(pull(vertex_index, instance_index), vertex_index);
 }
 
-// A sector's or an instanced mesh's vertex, its base and lightmap coordinates as the baked layout packs them.
+// Returns the vertex of a sector or an instanced mesh, with base and lightmap coordinates of the baked layout.
 fn baked_vertex(pulled: PulledVertex, vertex_index: u32) -> GBufferVarying {
   let at: u32 = pulled.word;
   let binormal: vec4<f32> = unpack4x8unorm(words[at + VERTEX_BINORMAL]);
@@ -168,24 +168,24 @@ fn vs_tree(@builtin(vertex_index) vertex_index: u32, @builtin(instance_index) in
   let pulled: PulledVertex = pull(vertex_index, instance_index);
   let at: u32 = pulled.word;
   let position: vec3<f32> = static_position(at);
-  // The coordinate's second pair carries the rigidity, scaled as `consts.x` scales it; an object stored as a tree
-  // stands still, as `tree_s` draws it.
+  // Rigidity is in the second coordinate pair, scaled as `consts.x` does. An object stored as a tree stands still, as
+  // `tree_s` draws it.
   let is_still: bool = (surfaces[pulled.surface].flags & SURFACE_NO_WIND) != 0u;
   let rigidity: f32 = select(unpack_shorts(words[at + VERTEX_EXTRA]).x / 2048.0, 0.0, is_still);
   let uv: vec2<f32> = unpack_shorts(words[at + VERTEX_UV]) / 2048.0;
-  // The flow-field motion swings a trunk and tosses a cut-out branch or leaf, as `tree_branch` draws those.
+  // The flow-field motion swings a trunk and tosses a cut-out branch or leaf, as `tree_branch` does.
   let is_branch: bool = (surfaces[pulled.surface].flags & SURFACE_IS_CUT_OUT) != 0u;
   let kind: f32 = tree_foliage_kind(is_still, is_branch);
   var out: GBufferVarying = place_vertex(pulled, position, unpack4x8unorm(words[at + VERTEX_NORMAL]),
     unpack4x8unorm(words[at + VERTEX_TANGENT]), unpack4x8unorm(words[at + VERTEX_BINORMAL]), rigidity,
     vec2<f32>(kind, uv.y));
 
-  // A swaying tree's cut-out branches are its leaves, under the engine's sway as under the flow-field motion; a tree
-  // that stands still is a model stored as one, a vehicle or a wreck.
+  // Cut-out branches of a swaying tree are leaves under either wind. A tree that stands still is another model stored
+  // as one, such as a vehicle or a wreck.
   out.flora.z = select(0.0, 1.0, kind == FOLIAGE_BRANCH);
 
-  // Under the flow-field motion a crown's leaves are lit as a sphere about its foot rather than by their cards, and
-  // never darker than three tenths of the sky.
+  // Under the flow-field motion a crown is lit as a sphere about its foot instead of by its cards, with at least 0.3 of
+  // the sky.
   if (kind == FOLIAGE_BRANCH && is_flow_field_foliage(wind, vec2<f32>(kind, uv.y))) {
     let place: Place = pulled.place;
     let linear: mat3x3<f32> = mat3x3<f32>(place.transform[0].xyz, place.transform[1].xyz, place.transform[2].xyz);
@@ -211,8 +211,8 @@ fn vs_tree(@builtin(vertex_index) vertex_index: u32, @builtin(instance_index) in
   return out;
 }
 
-// A spawned model's vertex: no sway, the base coordinate as two floats, no lightmap, and the hemisphere its place's
-// cube gives along its normal where the level's lighting was estimated for it.
+// Pulls a spawned model's vertex: unswayed, its base coordinate two floats, without a lightmap. Its hemisphere comes
+// from its place's cube along the normal where the level's lighting was estimated for it.
 @vertex
 fn vs_model(@builtin(vertex_index) vertex_index: u32, @builtin(instance_index) instance_index: u32) -> GBufferVarying {
   var out: GBufferVarying = model_vertex(pull(vertex_index, instance_index));
@@ -222,15 +222,15 @@ fn vs_model(@builtin(vertex_index) vertex_index: u32, @builtin(instance_index) i
   return out;
 }
 
-// Which corner of its triangle a pulled vertex is: a cluster's vertices run three a triangle.
+// Returns the one-hot corner of a pulled vertex; a cluster's vertices run three a triangle.
 fn corner_barycentric(vertex_index: u32) -> vec3<f32> {
   let corner: u32 = vertex_index % 3u;
 
   return vec3<f32>(f32(corner == 0u), f32(corner == 1u), f32(corner == 2u));
 }
 
-// Whether a wireframe leaves a fragment out: all but those within a pixel of their triangle's edges. Its derivatives
-// are taken before any branch.
+// Returns whether a wireframe drops a fragment: one more than a pixel from its triangle's edges. The derivatives are
+// taken before any branch.
 fn is_off_wire(in: GBufferVarying) -> bool {
   let width: vec3<f32> = max(fwidth(in.barycentric), vec3<f32>(1e-6));
   let reach: vec3<f32> = in.barycentric / width;
@@ -238,7 +238,7 @@ fn is_off_wire(in: GBufferVarying) -> bool {
   return IS_INSPECTED && camera.modes.x > 0.5 && min(reach.x, min(reach.y, reach.z)) > 1.0;
 }
 
-// A surface as a wireframe draws it: its edges in one untextured grey, lit as it is.
+// Returns a surface as a wireframe draws it: one untextured grey, with the surface's own light.
 fn wired(shaded: GBufferOutput) -> GBufferOutput {
   var out: GBufferOutput = shaded;
 
@@ -249,17 +249,17 @@ fn wired(shaded: GBufferOutput) -> GBufferOutput {
   return out;
 }
 
-// A vertex's position as its arena holds it, at its first word.
+// Returns the vertex position stored at word `at` of the arena.
 fn static_position(at: u32) -> vec3<f32> {
   return vertex_position(words[at + VERTEX_POSITION], words[at + VERTEX_POSITION + 1u], words[at + VERTEX_POSITION + 2u]);
 }
 
-// A spawned model's vertex as it stands in its object's place, unswayed.
+// Returns a spawned model's vertex in its object's place, unswayed.
 fn model_position(pulled: PulledVertex) -> vec3<f32> {
   return static_position(pulled.word);
 }
 
-// A model's vertex as its bones stand it, this frame's or the last's: each linked bone's matrix applied, weighted.
+// Model's vertex moved by its bones, in this frame or the last: each linked bone's matrix applied by weight.
 struct SkinnedVertex {
   position: vec3<f32>,
   normal: vec4<f32>,
@@ -267,12 +267,12 @@ struct SkinnedVertex {
   binormal: vec4<f32>,
 };
 
-// One bone's row-major 3x4 applied to a point, or to a direction where `w` is zero.
+// Applies one bone's row-major 3x4 matrix to a point, or to a direction where `w` is 0.
 fn apply_bone(first: u32, point: vec4<f32>) -> vec3<f32> {
   return vec3<f32>(dot(bones[first], point), dot(bones[first + 1u], point), dot(bones[first + 2u], point));
 }
 
-// A direction packed as a `D3DCOLOR` turned by the bones, packed again, its fourth byte kept.
+// Turns a direction packed as a `D3DCOLOR` by the bones and packs it again, keeping its fourth byte.
 fn skin_direction(packed: vec4<f32>, ids: vec4<u32>, weights: vec4<f32>, base: u32) -> vec4<f32> {
   let direction: vec4<f32> = vec4<f32>(unpack_direction(packed), 0.0);
   var turned: vec3<f32> = vec3<f32>(0.0);
@@ -286,8 +286,8 @@ fn skin_direction(packed: vec4<f32>, ids: vec4<u32>, weights: vec4<f32>, base: u
   return vec4<f32>(unit.zyx * 0.5 + 0.5, packed.w);
 }
 
-// A model's vertex hung from its place's bones, `is_previous` reading the last frame's matrices; a rigid model, or a
-// vertex hanging from nothing, stands as stored.
+// Returns a model's vertex moved by its place's bones, with last frame's matrices where `is_previous`. A rigid model,
+// or a vertex linked to no bone, stays as stored.
 fn skin_vertex(pulled: PulledVertex, is_previous: bool) -> SkinnedVertex {
   let at: u32 = pulled.word;
   let stored: SkinnedVertex = SkinnedVertex(model_position(pulled), unpack4x8unorm(words[at + VERTEX_NORMAL]),
@@ -311,7 +311,7 @@ fn skin_vertex(pulled: PulledVertex, is_previous: bool) -> SkinnedVertex {
   }
 
   let weights: vec4<f32> = raw / total;
-  // The last frame's matrices follow this frame's, as many again.
+  // Last frame's matrices follow this frame's, in the same number.
   let base: u32 = skin.x + select(0u, bone_count * 3u, is_previous);
   var position: vec3<f32> = vec3<f32>(0.0);
 
@@ -335,21 +335,21 @@ fn model_vertex(pulled: PulledVertex) -> GBufferVarying {
   let is_movable: bool = (place.skin.w & PLACE_MOVABLE) != 0u;
 
   if (bone_count != 0u || is_movable) {
-    // Where the bones stood it the frame before, for its motion.
+    // Position from last frame's bones, for the motion.
     var before: vec3<f32> = skinned.position;
 
     if (bone_count != 0u) {
       before = skin_vertex(pulled, true).position;
     }
 
-    // A movable place stood where its last frame's transform, after its bones' matrices, put it.
+    // A movable place applies last frame's transform, which follows its bones' matrices.
     var previous: vec3<f32> = (place.transform * vec4<f32>(before, 1.0)).xyz;
 
     if (is_movable) {
       previous = apply_bone(place.skin.x + bone_count * 6u, vec4<f32>(before, 1.0));
     }
 
-    // A first-person place stood in the eye's space then too, which the last frame's camera stood in the world.
+    // A first-person place was in the eye's space then too, so last frame's camera takes it to the world.
     if (is_first_person(place)) {
       previous = camera_first_person_world(previous, camera.view_previous);
     }
@@ -363,7 +363,7 @@ fn model_vertex(pulled: PulledVertex) -> GBufferVarying {
   if (place.cube.w != 0u) {
     var linear: mat3x3<f32> = mat3x3<f32>(place.transform[0].xyz, place.transform[1].xyz, place.transform[2].xyz);
 
-    // The cube's faces are the world's, which a first-person place's directions are turned back into from the eye's.
+    // The cube's faces are in world space, so a first-person place's directions are turned back from the eye's.
     if (is_first_person(place)) {
       linear = transpose(mat3x3<f32>(camera.view[0].xyz, camera.view[1].xyz, camera.view[2].xyz)) * linear;
     }
@@ -375,15 +375,15 @@ fn model_vertex(pulled: PulledVertex) -> GBufferVarying {
   return out;
 }
 
-// The base coordinate's and the lightmap coordinate's derivatives, taken where control flow is uniform: a surface's
-// textures are sampled under its own flags, where no implicit derivative may be taken.
+// Texture coordinates and their derivatives, taken where control flow is uniform, since textures are sampled under a
+// surface's own flags, where implicit derivatives are not allowed.
 struct Footprint {
   uv: vec2<f32>,
-  // The base coordinate before any parallax moved it, which the detail is read at, as the engines leave it.
+  // Base coordinate before any parallax, at which the detail is read, as in the engines.
   origin: vec2<f32>,
-  // Where the parallax occlusion marched a steep surface: how far its low ground darkens, how much of the sun its
-  // relief keeps from its hollows, and how far the point sinks below its relief's top; none, all and none, and
-  // unmarked, where it did not.
+  // Results of the parallax occlusion on a steep surface: how far low ground darkens, the share of sun that reaches the
+  // point, its depth below the relief's top, the shallowest water whose reflection clears the relief, and whether it
+  // marched. Without a march they are 0, 1, 0, 1 and false.
   cavity: f32,
   relief: f32,
   sink: f32,
@@ -404,34 +404,34 @@ fn take_footprint(in: GBufferVarying) -> Footprint {
     dpdx(in.lightmap_uv), dpdy(in.lightmap_uv));
 }
 
-// The engines' steep parallax (`UpdateTC` under `USE_STEEPPARALLAX`): within `STEEP_FADE.y` metres, the base coordinate
-// marched along the eye's lean in tangent space over the height in the bump pair's second's alpha, `STEEP_STEPS` from
-// grazing to head on, settled between its last two steps by their heights, and faded out over `STEEP_FADE`.
+// The engines' steep parallax (`UpdateTC` under `USE_STEEPPARALLAX`). Within `STEEP_FADE.y` metres it marches the base
+// coordinate along the eye's lean in tangent space, over the height in the bump companion's alpha. `STEEP_STEPS` runs
+// from grazing to head on. The result is interpolated between the last two steps and fades out over `STEEP_FADE`.
 const STEEP_FADE: vec2<f32> = vec2<f32>(8.0, 12.0);
 const STEEP_STEPS: vec2<f32> = vec2<f32>(25.0, 5.0);
-// `fParallaxOffset * 1.2`: the coordinate the march reaches at most.
+// `fParallaxOffset * 1.2`: farthest the march moves the coordinate.
 const STEEP_REACH: f32 = -0.0156;
 
-// How far a marched terrain's coordinate moved, its layers weighed as they blend, out of the most its march reaches,
-// which the parallax view shows; set where the parallax occlusion marched the invocation's terrain.
+// Coordinate offset of a marched terrain, its layers weighed as they blend, as a share of the march's reach, for the
+// parallax view. It is set only where the parallax occlusion marched.
 var<private> terrain_moved: vec2<f32> = vec2<f32>(0.0);
 var<private> is_terrain_marched: bool = false;
 
-// Where an occlusion march stands a surface the engines leave flat under its relief's top: at the middle, so a height
-// that barely varies, about a half throughout, leaves the coordinate where it was.
+// Depth, as a share of the relief, at which an occlusion march places a surface the engines leave flat. At the middle,
+// a height that stays near a half leaves the coordinate in place.
 const BUMPED_PLANE: f32 = 0.5;
 
-// The least mean a bump pair's second's alpha has where it holds a height: one made with none leaves it black, and
-// marched, all of it read as the deepest hollow, darkened and flooded whole wherever its faces lay level.
+// Smallest mean alpha of a bump companion that holds a height. One made without a height is black, which a march would
+// read as the deepest hollow everywhere.
 const RELIEF_LEAST_MEAN: f32 = 2.0 / 255.0;
 
-// Whether the parallax occlusion marches a surface the engines leave flat (`SURFACE_IS_RELIEF_BUMPED`).
+// Returns whether the parallax occlusion marches a surface the engines leave flat (`SURFACE_IS_RELIEF_BUMPED`).
 fn is_relief_bumped(flags: u32) -> bool {
   return has_surfaces_bit(SURFACES_STEEP) && has_surfaces_bit(SURFACES_PARALLAX_OCCLUSION) &&
     (flags & SURFACE_IS_RELIEF_BUMPED) != 0u;
 }
 
-// Whether a height channel holds any relief, by its mean, the alpha of its coarsest level.
+// Returns whether a height channel holds any relief, by its mean, the alpha of the coarsest mip.
 fn has_relief_height(slot: u32) -> bool {
   let coarsest: f32 = f32(textureNumLevels(textures[slot]) - 1u);
 
@@ -439,7 +439,7 @@ fn has_relief_height(slot: u32) -> bool {
 }
 
 fn steep_footprint(in: GBufferVarying, at: Footprint) -> Footprint {
-  // Only a parallax batch's surfaces march; a terrain, which binds no bump of its own, is never among them.
+  // Only a parallax batch's surfaces march; a terrain binds no bump of its own and is never among them.
   if (!HAS_PARALLAX) {
     return at;
   }
@@ -484,7 +484,7 @@ fn steep_footprint(in: GBufferVarying, at: Footprint) -> Footprint {
     }
   }
 
-  // Between the step the march stopped at and the one before it, where the heights cross the bound.
+  // Interpolate between the last step and the one before it, where the heights cross the bound.
   offset -= per_step;
 
   let previous: f32 = textureSampleGrad(textures[slot], texture_sampler, offset, at.dx, at.dy).a;
@@ -499,10 +499,12 @@ fn steep_footprint(in: GBufferVarying, at: Footprint) -> Footprint {
   return out;
 }
 
-// The parallax occlusion on a steep surface, in place of the engines', or on a bumped one they leave flat: its bump
-// pair's second's alpha marched as a terrain's layer is, the surface drawn standing `plane` under the relief's top,
-// within `parallax_mix.w` metres and `parallax_mix.z` of its coordinate deep, its hollows darkened and shadowed towards
-// the sun.
+// Applies the parallax occlusion to a steep surface, instead of the engines' parallax, or to a bumped surface they
+// leave flat.
+//
+// The bump companion's alpha is marched as a terrain's layer is, within `parallax_mix.w` metres and `parallax_mix.z` of
+// the coordinate deep. The surface is drawn `plane` below the relief's top, and its hollows are darkened and shadowed
+// from the sun.
 fn surface_relief(in: GBufferVarying, at: Footprint, position: vec3<f32>, plane: f32) -> Footprint {
   let range: f32 = camera.parallax_mix.w;
   let distance: f32 = -position.z;
@@ -543,15 +545,16 @@ fn surface_relief(in: GBufferVarying, at: Footprint, position: vec3<f32>, plane:
   return out;
 }
 
-// What a surfaces debug view draws in place of a surface's albedo, the shading otherwise as it was. The parallax view:
-// how far the coordinate moved, across in red and down in green about a half, out to the march's reach, over full blue,
-// a terrain's by its layers as they blend; a half in both where the surface takes parallax and stood past its reach;
-// every other surface a dim grey of its own brightness. The bumps view: a bumped surface's normal in its own tangent
-// space as a normal map colours it, lavender where flat, a terrain's by its four details' bumps; a surface without a
-// bump red by its brightness. The heights view: a terrain's details' heights weighed by its mask, and a steep surface's
-// height, grey from black low to white high; every other surface a dim blue of its own brightness. The sampled mip's
-// view: the mip its base texture is read at by its footprint, `mip_colour`'s, shaded by its own brightness; a surface
-// without a base texture grey.
+// Replaces a surface's albedo with what a surfaces debug view shows, leaving the rest of the shading:
+// - parallax: the coordinate's offset as a share of the march's reach, across in red and down in green about a half,
+//   over full blue. A surface with parallax that did not march shows a half in both; any other is dim grey;
+// - bumps: the normal in the surface's tangent space, coloured as a normal map, lavender where flat. A surface without
+//   a bump is red;
+// - heights: a terrain's detail heights weighed by its mask, or a steep surface's height, from black to white. Any
+//   other surface is dim blue;
+// - mips: the mip the base texture is read at (`mip_colour`). A surface without a base texture is grey.
+//
+// Greys, blues, reds and mip colours are shaded by the surface's brightness.
 fn surfaces_shown(in: GBufferVarying, at: Footprint, shaded: GBufferOutput) -> GBufferOutput {
   let is_parallax: bool = IS_INSPECTED && has_surfaces_bit(SURFACES_PARALLAX_SHOWN);
   let is_height_maps: bool = IS_INSPECTED && has_surfaces_bit(SURFACES_HEIGHT_MAPS_SHOWN);
@@ -583,7 +586,7 @@ fn surfaces_shown(in: GBufferVarying, at: Footprint, shaded: GBufferOutput) -> G
   if (is_parallax) {
     let is_steep: bool = (has_surfaces_bit(SURFACES_STEEP) && (flags & SURFACE_IS_STEEP) != 0u) ||
       is_relief_bumped(flags);
-    // The most a march reaches: the engines' fixed one, or an occlusion-marched surface's depth over the grazing bias.
+    // Farthest a march moves the coordinate: the engines' fixed reach, or the occlusion's depth over the grazing bias.
     let reach: f32 = select(abs(STEEP_REACH), max(camera.parallax_mix.z / RELIEF_GRAZING, 1e-4),
       has_surfaces_bit(SURFACES_PARALLAX_OCCLUSION));
     let moved: vec2<f32> = select((at.uv - at.origin) / reach, terrain_moved, is_terrain_marched);
@@ -631,13 +634,13 @@ fn surfaces_shown(in: GBufferVarying, at: Footprint, shaded: GBufferOutput) -> G
   return out;
 }
 
-// A slot's texture at `uv`, at the level its footprint's derivatives `dx` and `dy` pick.
+// Samples a slot's texture at `uv`, at the mip the derivatives `dx` and `dy` pick.
 fn sample_slot(slot: u32, uv: vec2<f32>, dx: vec2<f32>, dy: vec2<f32>) -> vec4<f32> {
   return textureSampleGrad(textures[slot], texture_sampler, uv, dx, dy);
 }
 
-// The uv checker an asset viewer draws in place of a surface's textures: eight texels a side, white and dark, each
-// repeat of the coordinate.
+// Returns the uv checker an asset viewer draws instead of a surface's textures: white and dark cells, eight a side in
+// each repeat.
 fn checker_texel(uv: vec2<f32>) -> vec4<f32> {
   let cell: vec2<f32> = floor(uv * camera.modes.y * 8.0);
 
@@ -651,7 +654,7 @@ fn base_texel(in: GBufferVarying, at: Footprint) -> vec4<f32> {
     return checker_texel(in.uv);
   }
 
-  // A terrain always names its base, which its mask lies beside.
+  // A terrain always has a base texture, stored beside its mask.
   if (!IS_TERRAIN_DRAW && (surface.flags & SURFACE_HAS_BASE) == 0u) {
     return select(vec4<f32>(1.0), vec4<f32>(camera.plain.rgb, 1.0), camera.plain.w > 0.5);
   }
@@ -659,27 +662,30 @@ fn base_texel(in: GBufferVarying, at: Footprint) -> vec4<f32> {
   return sample_slot(surface.textures[SLOT_BASE], at.uv, at.dx, at.dy);
 }
 
-// What a terrain lays over its base (`deffer_impl_flat` with `USE_4_DETAIL` and `USE_4_BUMP`): its four details,
-// their bumps in tangent space at twice the contrast, and their gloss, each weighed by its mask's channel over the
-// mask's sum; and what the parallax occlusion darkens its low ground by and keeps of the sun from its hollows, none and
-// all without it.
+// Terrain layers over the base (`deffer_impl_flat` with `USE_4_DETAIL` and `USE_4_BUMP`): the four details, their
+// tangent-space bumps at twice the contrast and their gloss, weighed by the normalised mask.
+//
+// `cavity` is how far the parallax occlusion darkens low ground, and `relief` the share of sun that reaches the point;
+// 0 and 1 without it.
 struct TerrainTexel {
   detail: vec3<f32>,
   bump: vec3<f32>,
   gloss: f32,
   cavity: f32,
   relief: f32,
-  // How far its blended layers sink below the relief's top where they march, nought where they do not; and the
-  // shallowest water whose reflection clears the relief (`relief_clearance`), one where nothing marches.
+  // Depth of the blended layers below the relief's top, 0 without a march, and the shallowest water whose reflection
+  // clears the relief (`relief_clearance`), 1 without a march.
   sink: f32,
   clearance: f32,
 };
 
-// The parallax occlusion, a terrain's and a steep surface's: the steps a march takes looking straight down, at least;
-// what is added to the eye's rise over the surface, so a grazing look reaches a bounded way along it rather than
-// without end; the halvings a refined march settles by; how far the lowest ground darkens at most; and the steps a
-// shadow ray takes towards the sun and how sharply one passing under the relief is shadowed. Then the band of height
-// within which a terrain's layers blending by height share a texel.
+// Parallax occlusion of a terrain and of a steep surface, in order:
+// - fewest steps of a march, looking straight down;
+// - bias added to the eye's rise over the surface, which bounds the reach of a grazing look;
+// - halvings that settle a refined march;
+// - largest darkening of the lowest ground;
+// - steps of a shadow ray towards the sun, and its sharpness where it passes under the relief;
+// - height band within which a terrain's layers share a texel when they blend by height.
 const RELIEF_STEPS_LEAST: f32 = 3.0;
 const RELIEF_GRAZING: f32 = 0.41;
 const RELIEF_REFINES: u32 = 3u;
@@ -688,29 +694,29 @@ const RELIEF_SHADOW_STEPS: u32 = 8u;
 const RELIEF_SHADOW_SHARPNESS: f32 = 8.0;
 const TERRAIN_BLEND_BAND: f32 = 0.25;
 
-// Where a terrain's drawn surface stands in its relief, a share of its depth: at its heights' mean, which their solve
-// sets at a half, so its bumps rise above the ground as far as its hollows sink below it and the ground meets a wall's
-// foot where it is drawn, rather than all of it sunk under the top and the wall seen standing over it.
+// Depth of a terrain's drawn surface in its relief, as a share of the relief's depth. A half is the heights' mean, so
+// bumps rise as far as hollows sink and the ground meets a wall's foot where it is drawn.
 const TERRAIN_PLANE: f32 = 0.5;
 
-// One terrain layer's detail and bump as read in one place: its colour, and its bump's tangent normal about its middle
-// with its gloss.
+// Detail and bump of one terrain layer: its colour, and its bump's tangent normal centred on 0 with the gloss.
 struct TerrainSample {
   detail: vec3<f32>,
   bump: vec4<f32>,
 };
 
-// A terrain layer as the surface shows it: its picture, and how much of each hex copy it shows, the first alone where
-// it is read as the engines read it.
+// Terrain layer as the surface shows it: its picture and the share of each hex copy in it. Only the first copy has a
+// share without hex tiling.
 struct TerrainRead {
   picture: TerrainSample,
   shares: vec3<f32>,
 };
 
-// A layer's detail and bump read where it stands, `uv` in the copy the march ran in: as the engines read it, or across
-// the hex tiles' three copies, each copy's normal turned back to the surface's and the copies blended by their nearness
-// and brightness, those `shown` alone. `base` is the layer's coordinate as the surface has it, the march's step brought
-// back from its copy.
+// Reads a layer's detail and bump, either directly at `uv`, as the engines do, or across the three hex copies at
+// `base`.
+//
+// Each copy's normal is turned back to the surface's, and the copies in `shown` are blended by nearness and brightness.
+// `uv` is in the copy the march ran in, `base` in the surface's own coordinates, with the march's offset turned back
+// from that copy.
 fn terrain_sample(
   detail_slot: u32,
   bump_slot: u32,
@@ -723,7 +729,7 @@ fn terrain_sample(
   dy: vec2<f32>,
 ) -> TerrainRead {
   if (!is_hex_tiled) {
-    // `.wzyx`: the normal in the last three channels, the gloss in the first.
+    // `.wzyx`: the normal in the first three components, the gloss in the last.
     let bump: vec4<f32> = sample_slot(bump_slot, uv, dx, dy).wzyx;
 
     return TerrainRead(
@@ -760,14 +766,12 @@ fn terrain_sample(
   );
 }
 
-// A layer's height where its picture is read, `base` as the surface has it: the three hex copies' heights by the
-// shares the picture shows them in, so what reads the height across a seam between copies (the water filling the
-// relief, the hollows' shade) follows the picture drawn there rather than end at the hexagon's edge, as the nearest
-// copy's height alone does.
+// Returns a layer's height at `base`, blending the three hex copies by the shares the picture shows. The nearest copy
+// alone would break the water and the hollows' shade at each hexagon's edge.
 fn terrain_height(slot: u32, tiles: HexTiles, shares: vec3<f32>, base: vec2<f32>, lod: f32) -> f32 {
   var height: f32 = 0.0;
 
-  // A copy left unread for the picture (`hex_shown`) has no share here either.
+  // A copy not read for the picture (`hex_shown`) has no share here either.
   for (var index: u32 = 0u; index < 3u; index++) {
     if (shares[index] > 0.0) {
       height += textureSampleLevel(textures[slot], texture_sampler, hex_at(hex_copy(tiles, index), base), lod).r *
@@ -778,7 +782,7 @@ fn terrain_height(slot: u32, tiles: HexTiles, shares: vec3<f32>, base: vec2<f32>
   return height;
 }
 
-// One hex copy of a layer's detail and bump, its texture read along the copy's turn and its normal turned back.
+// Reads one hex copy of a layer's detail and bump, along the copy's rotation, and turns its normal back.
 fn terrain_copy(
   detail_slot: u32,
   bump_slot: u32,
@@ -798,14 +802,14 @@ fn terrain_copy(
   );
 }
 
-// How deep a relief lies under a coordinate, from nought at its top: its height's depth, the height in `channel` of
-// its texture, by its weight, so a terrain's layer weighing little lies nearly flat.
+// Returns a relief's depth at a coordinate, 0 at its top, from the height in `channel`. It is scaled by `weight`, so a
+// terrain layer of little weight is nearly flat.
 fn relief_depth(slot: u32, uv: vec2<f32>, lod: f32, weight: f32, channel: u32) -> f32 {
   return (1.0 - textureSampleLevel(textures[slot], texture_sampler, uv, lod)[channel]) * weight;
 }
 
-// The level a height is read at for a footprint, as trilinear sampling would choose it: a march reads at a distance
-// what the eye sees there, never the full texture.
+// Returns the mip a height is read at for a footprint, as trilinear sampling would choose it, so a distant march reads
+// what the eye sees there.
 fn relief_lod(slot: u32, dx: vec2<f32>, dy: vec2<f32>) -> f32 {
   let size: vec2<f32> = vec2<f32>(textureDimensions(textures[slot]));
   let extent: f32 = max(dot(dx * size, dx * size), dot(dy * size, dy * size));
@@ -813,10 +817,11 @@ fn relief_lod(slot: u32, dx: vec2<f32>, dy: vec2<f32>) -> f32 {
   return max(0.5 * log2(max(extent, 1e-8)), 0.0);
 }
 
-// Where a view ray into a relief meets it, the surface drawn standing at depth `plane` under its top: marched from
-// where the ray enters the top, `plane` before `uv` along `reach`, the coordinate it moves by down to the deepest, in
-// `steps`; settled between its last two steps as straight lines, then by halving where refined. The coordinate, and
-// the depth.
+// Marches a view ray into a relief and returns the coordinate and the depth where it hits.
+//
+// The surface is drawn at depth `plane`, so the ray enters the top at `uv - reach * plane`. `reach` is the coordinate's
+// move from the top to the deepest point. The hit is interpolated between the last two of `steps`, or bisected
+// `RELIEF_REFINES` times where refining is on.
 fn relief_march(
   slot: u32,
   uv: vec2<f32>,
@@ -870,11 +875,12 @@ fn relief_march(
   return vec3<f32>(entry + reach * hit, hit);
 }
 
-// How shallow water over a relief's point at `uv` must stand for its reflection, leaving the water's level towards
-// `to`, the coordinate it moves by a unit of depth risen, to pass over the relief rather than meet a hollow's far side:
-// the least, over a ray's steps rising a unit of depth, of the relief's depth there and the rise. The reflected ray
-// on a flat relief leaves along the view's own march, mirrored up, so `to` is the march's `reach`. Water above it
-// mirrors the sky; below it, the hollow's side.
+// Returns the shallowest water over a relief's point at `uv` whose reflection passes over the relief instead of hitting
+// a hollow's far side.
+//
+// It is the least, over the steps of a ray rising one unit of depth, of the relief's depth there plus the rise. `to` is
+// the coordinate's move for one unit risen. On a flat relief the reflected ray mirrors the view's march, so `to` is the
+// march's `reach`. Deeper water mirrors the sky, shallower the hollow's side.
 fn relief_clearance(slot: u32, uv: vec2<f32>, lod: f32, weight: f32, to: vec2<f32>, channel: u32) -> f32 {
   var clearance: f32 = 1.0;
 
@@ -887,9 +893,10 @@ fn relief_clearance(slot: u32, uv: vec2<f32>, lod: f32, weight: f32, to: vec2<f3
   return clearance;
 }
 
-// How much of the sun reaches a relief's point at `hit`, its coordinate and depth: a ray rising from it towards the sun
-// along `to_sun`, the coordinate it moves by a unit of depth, shadowed softly where it passes under the relief and the
-// more the nearer the point.
+// Returns the share of sun reaching a relief's point `hit`, its coordinate and depth.
+//
+// A ray rises from the point along `to_sun`, the coordinate's move for one unit of depth. It is shadowed softly where
+// it passes under the relief, more strongly near the point.
 fn relief_shadow(slot: u32, hit: vec3<f32>, lod: f32, weight: f32, to_sun: vec2<f32>, channel: u32) -> f32 {
   var shadow: f32 = 0.0;
 
@@ -924,7 +931,7 @@ fn terrain_texel(
   var is_lit: bool = false;
   var fade: f32 = 0.0;
 
-  // The eye and the sun in the surface's tangent space, the depth faded out over the last of the range.
+  // Eye and sun in tangent space, with the depth faded out over the end of the range.
   if (is_marched) {
     let tangent: vec3<f32> = normalize(in.tangent);
     let binormal: vec3<f32> = normalize(in.binormal);
@@ -943,14 +950,14 @@ fn terrain_texel(
     to_sun = light.xy / (light.z + RELIEF_GRAZING) * depth;
   }
 
-  // Where the details are hex tiled, by the camera's scale, rotation and sharpness (`camera.terrain`), the march runs
-  // in the copy nearest the coordinate, which shows alone across most of its hexagon, so the relief lies under the
-  // picture; elsewhere in the one copy that leaves everything where it is.
+  // With hex tiling (scale, rotation and sharpness in `camera.terrain`), the march runs in the copy nearest the
+  // coordinate, which shows alone across most of its hexagon, so the relief matches the picture. Otherwise it runs in
+  // the one unmoved copy.
   let is_hex_tiled: bool = has_surfaces_bit(SURFACES_TERRAIN_HEX_TILED);
   var tiles: HexTiles;
   var nearest: HexCopy = hex_unmoved();
-  // The copies every layer reads: one whose share stays under half an 8-bit step is left unread, across most of each
-  // hexagon two of the three.
+  // Copies every layer reads. One whose share is under half an 8-bit step is skipped, which is two of three across most
+  // of a hexagon.
   var shown: vec3<bool> = vec3<bool>(true, false, false);
 
   if (is_hex_tiled) {
@@ -964,9 +971,8 @@ fn terrain_texel(
   reach = hex_along(nearest, reach);
   to_sun = hex_along(nearest, to_sun);
 
-  // Each layer's coordinate in that copy where its march met it and its height there; the plane where none marches.
-  // The dominant layer's coordinate, depth and lod are kept apart as the march finds them, so nothing reads the array
-  // by a layer known only per pixel.
+  // Each layer's hit in that copy and its height there, or the unmarched coordinate and a half. The dominant layer's
+  // values are kept separately, so no array is indexed by a layer known only per pixel.
   var coords: array<vec2<f32>, 4> = array<vec2<f32>, 4>(start, start, start, start);
   var heights: vec4<f32> = vec4<f32>(0.5);
   var lods: vec4<f32> = vec4<f32>(0.0);
@@ -1003,8 +1009,8 @@ fn terrain_texel(
     }
   }
 
-  // Layers blended by height: within a band of the one standing highest, weight and height together, each shares by how
-  // far it stands into the band; the mask alone at none.
+  // Blending by height: each layer shares by how far its weight plus height reaches into a band below the highest. At a
+  // height blend of 0 the mask alone decides.
   let present: vec4<f32> = step(vec4<f32>(TERRAIN_LAYER_LEAST + 1e-6), weights);
   var blended: vec4<f32> = weights;
 
@@ -1023,7 +1029,7 @@ fn terrain_texel(
       continue;
     }
 
-    // How far the march moved the layer, as the surface has it.
+    // The march's offset of the layer, in the surface's own coordinates.
     let moved: vec2<f32> = hex_back(nearest, coords[layer] - start);
     let read: TerrainRead = terrain_sample(surface.terrain.details[layer], surface.terrain.bumps[layer], tiles,
       shown, is_hex_tiled, coords[layer], uv + moved, dx, dy);
@@ -1102,7 +1108,7 @@ fn shade(in: GBufferVarying, base: vec4<f32>, at: Footprint) -> GBufferOutput {
     diffuse *= detail.rgb * 2.0;
   }
 
-  // A leaf lit as foliage reads its bump's tilt alone, over a normal standing up.
+  // A leaf lit as foliage uses only its bump's tilt, over an upright normal.
   var leaf_tilt: vec2<f32> = vec2<f32>(0.0);
 
   if (!is_terrain && (surface.flags & SURFACE_HAS_BUMP) != 0u) {
@@ -1130,8 +1136,8 @@ fn shade(in: GBufferVarying, base: vec4<f32>, at: Footprint) -> GBufferOutput {
     gloss = mix(DEFAULT_GLOSS, bumped_gloss, weight);
   }
 
-  // Foliage: a leaf's normal stands up, tilted by its bump, harder when wet, so the sun lights a crown from above and
-  // through it from behind.
+  // A leaf's normal points up, tilted by its bump and more when wet, so the sun lights a crown from above and through
+  // it from behind.
   let is_flora: bool = HAS_FOLIAGE && in.flora.x > 0.5;
 
   if (is_flora) {
@@ -1151,15 +1157,15 @@ fn shade(in: GBufferVarying, base: vec4<f32>, at: Footprint) -> GBufferOutput {
     sun = lightmap.g;
   }
 
-  // A terrain's and a marched steep surface's sun term is what the parallax occlusion keeps of the sun, which the sun
-  // pass takes, the baked sun unread as the deferred engines leave it.
+  // On a terrain and a marched steep surface the sun term is the share the parallax occlusion leaves, for the sun pass.
+  // The baked sun is unused, as in the deferred engines.
   let is_relief: bool = HAS_PARALLAX && at.is_relief;
 
   if (is_terrain || is_relief) {
     sun = relief;
   }
 
-  // A self-lit surface's sun term is its own fill instead, which the sun pass fills its light with.
+  // On a self-lit surface the sun term is its own fill, which the sun pass adds to its light.
   let is_emissive: bool = HAS_EMISSION && surface.emission > 0.0;
 
   if (is_emissive) {
@@ -1170,13 +1176,13 @@ fn shade(in: GBufferVarying, base: vec4<f32>, at: Footprint) -> GBufferOutput {
 
   out.albedo = vec4<f32>(mix(untextured_color(surface.color), diffuse, is_textured), gloss);
   out.normal = octahedral_encode(normal);
-  // Its alpha holds the marks: what is selected, which the present pass outlines, what is self-lit, foliage and
-  // terrain.
+  // The alpha holds flags: selected, which the present pass outlines, self-lit, foliage, terrain, relief, plant and
+  // moved.
   out.material = vec4<f32>(hemi, sun, surface.slice,
     encode_gbuffer_flags(is_selected(in.entry), is_emissive, is_flora, is_terrain, is_relief,
       HAS_FOLIAGE && in.flora.z > 0.5, is_moved(in.moved)));
   out.motion = camera_motion(in.world, in.world + in.moved);
-  // The clearance stored from one down, so a target cleared to none reads as clear.
+  // Clearance is stored as 1 minus itself, so a target cleared to 0 means no relief.
   out.relief = vec2<f32>(sink, 1.0 - clearance);
 
   return out;
@@ -1193,7 +1199,7 @@ fn fs_opaque(in: GBufferVarying) -> GBufferOutput {
   return wired(surfaces_shown(in, at, shade(in, base_texel(in, at), at)));
 }
 
-// Whether a cut-out texel is cut, as `common/cut_out` cuts one.
+// Returns whether a cut-out texel is cut, by `common/cut_out`.
 fn is_cut(in: GBufferVarying, base: vec4<f32>, at: Footprint) -> bool {
   let surface: Surface = surfaces[in.surface];
 
@@ -1201,8 +1207,8 @@ fn is_cut(in: GBufferVarying, base: vec4<f32>, at: Footprint) -> bool {
     surface.alpha_reference);
 }
 
-// A cut-out surface's depth alone, cut as `fs_cut_out` cuts it, ahead of the G-buffer's draw: the cut-out draw then
-// shades only where its depth is equal, once a pixel however many cut-out layers overlap there.
+// Draws a cut-out surface's depth before the G-buffer, cut as `fs_cut_out` cuts it. The cut-out draw then shades only
+// at equal depth, once a pixel however many layers overlap.
 @fragment
 fn fs_depth_cut_out(in: GBufferVarying) {
   let at: Footprint = steep_footprint(in, take_footprint(in));
@@ -1213,8 +1219,8 @@ fn fs_depth_cut_out(in: GBufferVarying) {
   }
 }
 
-// An opaque surface's depth alone, ahead of the G-buffer's draw where the frame asks for a depth pass: its draw then
-// shades only where its depth is equal, once a pixel however many opaque layers overlap there.
+// Draws an opaque surface's depth before the G-buffer, where the frame asks for a depth pass. The opaque draw then
+// shades only at equal depth, once a pixel however many layers overlap.
 @fragment
 fn fs_depth_opaque(in: GBufferVarying) {
 }
@@ -1225,7 +1231,7 @@ fn fs_cut_out(in: GBufferVarying) -> GBufferOutput {
   let base: vec4<f32> = base_texel(in, at);
   let is_off: bool = is_off_wire(in);
 
-  // A wireframe draws a cut-out surface's every edge, whatever its alpha; so does a view drawing every surface solid.
+  // A wireframe, or a view that draws every surface solid, ignores the alpha.
   if (is_off || ((!IS_INSPECTED || (camera.modes.x < 0.5 && camera.modes.z < 0.5)) && is_cut(in, base, at))) {
     discard;
   }
@@ -1233,8 +1239,7 @@ fn fs_cut_out(in: GBufferVarying) -> GBufferOutput {
   return wired(surfaces_shown(in, at, shade(in, base, at)));
 }
 
-// A pick's texel: what was drawn, by its cluster and place, and its depth's bits.
-// What the overdraw's debug view adds into the light target for each surface drawn over a pixel.
+// Amount the overdraw debug view adds to the light target for each surface drawn over a pixel.
 const OVERDRAW_LAYER: vec4<f32> = vec4<f32>(1.0, 0.0, 0.0, 0.0);
 
 @fragment
@@ -1242,7 +1247,7 @@ fn fs_overdraw(in: GBufferVarying) -> @location(0) vec4<f32> {
   return OVERDRAW_LAYER;
 }
 
-// A cut-out counts where its alpha keeps it, as it is drawn.
+// Counts a cut-out surface only where its alpha keeps it.
 @fragment
 fn fs_overdraw_cut_out(in: GBufferVarying) -> @location(0) vec4<f32> {
   let at: Footprint = steep_footprint(in, take_footprint(in));
@@ -1254,6 +1259,7 @@ fn fs_overdraw_cut_out(in: GBufferVarying) -> @location(0) vec4<f32> {
   return OVERDRAW_LAYER;
 }
 
+// Returns a pick's texel: the static mark, the cluster and place drawn, and the depth's bits.
 fn pick_texel(in: GBufferVarying) -> vec4<u32> {
   return vec4<u32>(1u, in.entry.x, in.entry.y, bitcast<u32>(in.clip.z));
 }
@@ -1263,8 +1269,7 @@ fn fs_pick_opaque(in: GBufferVarying) -> @location(0) vec4<u32> {
   return pick_texel(in);
 }
 
-// Cut as the G-buffer cuts it, at the texel its steep parallax marches to, so a click between leaves picks what is
-// behind them.
+// Cuts as the G-buffer does, after the steep parallax, so a click between leaves picks what is behind them.
 @fragment
 fn fs_pick_cut_out(in: GBufferVarying) -> @location(0) vec4<u32> {
   let at: Footprint = steep_footprint(in, take_footprint(in));
@@ -1276,13 +1281,12 @@ fn fs_pick_cut_out(in: GBufferVarying) -> @location(0) vec4<u32> {
   return pick_texel(in);
 }
 
-// The share of a blended translucent texel past which a click meets it: any that shows at all, glass however clear (a
-// gauge's is a fiftieth), and not the empty texels about a blended fence's wires.
+// Alpha above which a click meets a blended translucent texel. It includes the clearest glass (a gauge's is a fiftieth)
+// and excludes the empty texels around a blended fence's wires.
 const PICK_SHOWN: f32 = 0.5 / 255.0;
 
-// A translucent surface in a pick, the nearest thing a click meets as glass is: one blended over what is behind it,
-// where its texel shows and its own reference passes. Light added or multiplied in, a glow or a halo, stands for
-// nothing a click could meet, and is passed by.
+// Picks a translucent surface that is blended over what is behind it, where its texel shows and passes its alpha
+// reference. Added or multiplied light, such as a glow or a halo, is not picked.
 @fragment
 fn fs_pick_translucent(in: GBufferVarying) -> @location(0) vec4<u32> {
   let at: Footprint = take_footprint(in);
@@ -1297,12 +1301,12 @@ fn fs_pick_translucent(in: GBufferVarying) -> @location(0) vec4<u32> {
   return pick_texel(in);
 }
 
-// The spawned models a view's helpers mark (`HelpersFeature::to_marks`): each one's place and the colour it is marked
-// in, packed as `unpack4x8unorm` reads it, by place ascending. Bound only by the helper marks pass.
+// Spawned models marked by a view's helpers (`HelpersFeature::to_marks`): each one's place and its colour as
+// `unpack4x8unorm` reads it, sorted by place. Only the helper marks pass binds it.
 @group(3) @binding(0) var<storage, read> helper_marks: array<vec2<u32>>;
 
-// A spawned model's fragment where the frame kept it, in the colour its helper marks it in; nothing for a model no
-// helper marks. The marks are searched by halves for its place.
+// Draws a spawned model's visible fragment in its helper's colour, and discards a model without a mark. The place is
+// found by binary search.
 @fragment
 fn fs_helper_mark(in: GBufferVarying) -> @location(0) vec4<f32> {
   let place: u32 = in.entry.y;
@@ -1326,9 +1330,10 @@ fn fs_helper_mark(in: GBufferVarying) -> @location(0) vec4<f32> {
   return unpack4x8unorm(helper_marks[low].y);
 }
 
-// A cut-out caster in a shadow's map: depth alone, cut as the G-buffer cuts it, so light falls between its leaves. Its
-// base is read at the mip its footprint's longer side picks, without the anisotropic taps, which a depth's cut does not
-// need; the cut raises the alpha by that same mip, the texture's size read once.
+// Draws a cut-out caster's depth into a shadow map, cut as the G-buffer cuts it, so light falls between its leaves.
+//
+// The base is read at the mip of the footprint's longer side without anisotropic taps, which a depth cut does not need.
+// The cut raises the alpha by the same mip.
 @fragment
 fn fs_shadow_cut_out(in: GBufferVarying) {
   let at: Footprint = take_footprint(in);

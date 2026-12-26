@@ -27,7 +27,7 @@ impl GridPass {
     })
   }
 
-  /// Builds the pipeline again from a library reloaded since it was built; a broken edit keeps the last good one.
+  /// Rebuilds the pipeline from a reloaded library; a broken edit keeps the last good one.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipeline.refresh(source.cache, || {
       Self::create_pipeline(source, &self.view_layout, self.format)
@@ -36,7 +36,7 @@ impl GridPass {
     }
   }
 
-  /// Draws the ground grid over a viewport that shows no scene, into the window's image.
+  /// Draws the ground grid into the window's image, over a viewport that shows no scene.
   pub(crate) fn draw(&self, pass: &mut wgpu::RenderPass<'_>, view: &ViewBinding) {
     pass.set_pipeline(&self.pipeline);
     pass.set_bind_group(0, &view.bind_group, &[]);

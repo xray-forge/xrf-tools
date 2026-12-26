@@ -4,16 +4,16 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 
-/// A debug build's watch over the shader sources, which tells the render thread when a module's file was written, so
-/// it reads them again only then rather than looking at every file on a schedule.
+/// Watches the shader sources in a debug build and tells the render thread when one was written.
 pub(crate) struct ShaderWatcher {
-  /// None in a release build, or where the platform refused a watcher; shaders then never reload.
+  /// `None` in a release build, or where the platform refused a watcher; shaders then never reload.
   watcher: Option<RecommendedWatcher>,
   is_changed: Arc<AtomicBool>,
 }
 
 impl ShaderWatcher {
-  /// A watcher over the shader sources under `root` in a debug build; one that never sees a change otherwise.
+  /// Creates a watcher over the sources under `root` in a debug build, or one that never reports a change in a release
+  /// build.
   pub(crate) fn new(root: &Path) -> Self {
     let is_changed: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
 
@@ -25,7 +25,7 @@ impl ShaderWatcher {
     }
   }
 
-  /// Whether a shader source was written since this was last asked.
+  /// Returns whether a shader source was written since the last call.
   pub(crate) fn take_changed(&self) -> bool {
     self.watcher.is_some() && self.is_changed.swap(false, Ordering::AcqRel)
   }

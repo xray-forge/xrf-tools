@@ -1,10 +1,10 @@
-/// One frame's GPU time read back a few frames after it was drawn, by the tag it was begun under.
+/// GPU time of one frame, read back a few frames later and identified by its tag.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct FrameSpan {
   pub tag: u64,
-  /// Milliseconds the GPU spent on the frame from its first command to its last.
+  /// GPU milliseconds from the frame's first command to its last.
   pub gpu: f32,
-  /// Milliseconds from the frame's camera read to the GPU finishing its last command (render latency); none where the
-  /// GPU's clock cannot be placed on the CPU's.
+  /// Milliseconds from the frame's camera read to the end of its GPU work; `None` when the GPU clock cannot be
+  /// calibrated to the CPU's.
   pub render_latency: Option<f32>,
 }

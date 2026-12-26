@@ -3,30 +3,30 @@ use xrf_math::glam::Vec4;
 use xrf_renderer_contract::{RenderPageBackdrop, RenderPagePlane};
 use xrf_renderer_core::ShaderStruct;
 
-/// The page's backdrop, as `frame/backdrop.wgsl` reads it: WGSL's `Backdrop`.
+/// Backdrop of the page, WGSL's `Backdrop` in `frame/backdrop.wgsl`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Pod, Zeroable, ShaderStruct)]
 #[shader(name = "Backdrop")]
 #[expect(clippy::use_self, reason = "an array length in a field cannot name `Self`")]
 pub(crate) struct BackdropUniform {
-  /// The gradient's first and last colours, each premultiplied by its alpha, as CSS interpolates a gradient.
+  /// First and last colours of the gradient, premultiplied by alpha as CSS interpolates them.
   pub first: Vec4,
   pub last: Vec4,
-  /// The gradient's box in window pixels: its left, top, width and height.
+  /// Box of the gradient in window pixels: left, top, width and height.
   pub rect: Vec4,
-  /// The gradient line's direction in window pixels, `y` down, then its length; a zero length paints no gradient.
+  /// Direction of the gradient line in window pixels, `y` down, then its length; zero length paints no gradient.
   pub line: Vec4,
-  /// Each plane's colour, sRGB from 0 to 1, and one in `w` where the gradient is laid over it.
+  /// Colour of each plane, sRGB from 0 to 1, then 1 in `w` where the gradient covers it.
   pub colors: [Vec4; BackdropUniform::PLANES],
-  /// Each plane's box in window pixels, as `rect`; the first fills the window, and an empty one paints nothing.
+  /// Box of each plane, laid out as `rect`; the first fills the window, and an empty one paints nothing.
   pub boxes: [Vec4; BackdropUniform::PLANES],
-  /// Each plane's corner radii in window pixels: top left, top right, bottom right, bottom left.
+  /// Corner radii of each plane in window pixels: top left, top right, bottom right, bottom left.
   pub radii: [Vec4; BackdropUniform::PLANES],
 }
 
 impl BackdropUniform {
-  /// Planes `frame/backdrop.wgsl` holds room for; a page painting more keeps its outermost and its innermost ones,
-  /// which are what show around a viewport.
+  /// Planes `frame/backdrop.wgsl` has room for. A page with more keeps its outermost and innermost ones, which are the
+  /// ones visible around a viewport.
   pub(crate) const PLANES: usize = 4;
 
   pub(crate) fn new(backdrop: &RenderPageBackdrop) -> Self {
@@ -38,7 +38,7 @@ impl BackdropUniform {
     {
       let (width, height): (f32, f32) = (gradient.rect.width as f32, gradient.rect.height as f32);
       let (sin, cos): (f32, f32) = gradient.angle.to_radians().sin_cos();
-      // CSS's gradient line: through the box's centre at the angle, as long as the box projects onto it.
+      // CSS's gradient line runs through the box's centre at the angle, as long as the box's projection onto it.
       let length: f32 = (width * sin).abs() + (height * cos).abs();
       let premultiplied = |[r, g, b, a]: [f32; 4]| Vec4::new(r * a, g * a, b * a, a);
 
@@ -72,7 +72,7 @@ impl BackdropUniform {
     uniform
   }
 
-  /// The colour the window is cleared to: the first plane's, black where the page paints none.
+  /// Returns the window's clear colour: the first plane's, or black when the page paints none.
   pub(crate) fn get_clear(&self) -> wgpu::Color {
     let [r, g, b, _] = self.colors[0].to_array();
 
@@ -84,7 +84,7 @@ impl BackdropUniform {
     }
   }
 
-  /// Whether the clear paints it all: one plane, and no gradient over it.
+  /// Returns whether the clear alone paints the backdrop: one plane and no gradient over it.
   pub(crate) fn is_flat(&self) -> bool {
     self.colors[0].w == 0.0 && self.boxes[1..].iter().all(|it| it.z <= 0.0 || it.w <= 0.0)
   }

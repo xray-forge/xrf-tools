@@ -35,24 +35,25 @@ use crate::frame::targets::previous_frame_handles::PreviousFrameHandles;
 
 mod reflection_feature_denoise;
 
-/// The screen-space reflections, while they are traced: their settings and trace this frame, what their passes read,
-/// and what they keep from frame to frame.
+/// Screen-space reflections of a view: this frame's settings and trace, the inputs of their passes, and the state kept
+/// between frames.
 #[derive(Default)]
 pub(crate) struct ReflectionFeature {
   settings: RenderReflectionSettings,
   trace: Option<ReflectionTrace>,
   uniform: ReflectionUniform,
   history: Option<ReflectionHistory>,
-  /// The rays a raw trace asked for, read back a frame or more late, which its request list is sized to.
+  /// Number of rays a raw trace asked for, read back a frame or more late, which sizes its request list.
   demand: Option<StatsReadback>,
 }
 
 impl ReflectionFeature {
-  /// Takes this frame's reflections for the frame as drawn, raw where the view's `resolve` decided DLSS reconstructs
-  /// rays, the dry surfaces left untraced unless asked where the level is not wet (`wet`): the history at the size they
-  /// trace at and the pyramid over the frame's depth made or kept while they are traced, dropped otherwise, the
-  /// trace's request list fitted, and what their passes read, the last frame's scene where the view holds it
-  /// (`has_previous`).
+  /// Prepares this frame's reflections for the frame as drawn, raw when the view's `resolve` chose DLSS ray
+  /// reconstruction.
+  ///
+  /// While they are traced, it keeps or creates the history and the depth pyramid at the right size and fits the
+  /// request list; otherwise it drops them. On a level that is not `wet`, dry surfaces are traced only when the
+  /// settings ask for it. The last frame's scene is read when the view holds it (`has_previous`).
   pub(crate) fn prepare(
     &mut self,
     &ViewPrepare {
@@ -124,19 +125,19 @@ impl ReflectionFeature {
     self.settings
   }
 
-  /// How they are traced this frame, none where they are not.
+  /// Returns this frame's trace, `None` when nothing is traced.
   pub(crate) fn get_trace(&self) -> Option<ReflectionTrace> {
     self.trace
   }
 
-  /// Whether the trace runs under ray budgets, as the compute pass that also lists the tiles the denoiser draws over;
-  /// the fragment trace lists none, so the list is then left standing for the whole frame.
+  /// Whether the trace runs under ray budgets, as the compute pass that also lists the denoiser's tiles. The fragment
+  /// trace lists none, so the denoiser then draws over the whole frame.
   fn is_trace_budgeted(&self) -> bool {
     self.settings.is_ray_budgeted
   }
 
-  /// Writes into `applied` how they are traced this frame, none where they are not: their strength, the share of the
-  /// frame traced, full where the raw signal is, and the steps a ray walks.
+  /// Writes this frame's trace into `applied`: the strength, the traced share of the frame (full for a raw trace) and
+  /// the steps a ray walks; nothing when it is not traced.
   pub(crate) fn describe(&self, applied: &mut RenderAppliedReport) {
     applied.reflections = self.trace.map(|trace| RenderAppliedReflections {
       intensity: trace.intensity,
@@ -149,10 +150,8 @@ impl ReflectionFeature {
     });
   }
 
-  /// Declares the screen-space reflections while they are traced: every glossy pixel's ray walked over the nearest
-  /// depth's pyramid, then, denoised, the last frame's reflection reprojected, an eighth-size average, the trace
-  /// filtered across the surface and resolved over time into the view's history. Answers what they hand on, none where
-  /// they are not traced or no pyramid was reduced.
+  /// Declares the passes of the screen-space reflections: the trace over the nearest depth pyramid and, unless it is
+  /// raw, the denoiser's. Returns their outputs, `None` when nothing is traced or there is no pyramid.
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration {
@@ -198,8 +197,8 @@ impl ReflectionFeature {
     let tiles: DenoiserTileList = DenoiserTileList::new(graph, history.size);
     let reset: &'a wgpu::Buffer = passes.tracing.reflections.get_tile_reset();
 
-    // The budgeted trace lists the tiles in which a pixel traces; the fragment trace lists none, so its denoiser draws
-    // over the whole frame.
+    // Only the budgeted trace lists the tiles with a traced pixel. After the fragment trace the denoiser draws over the
+    // whole frame.
     if self.is_trace_budgeted() {
       tiles.add_clear(GraphDeclaration::new(graph, bindings, runtime), reset);
     } else {
@@ -257,7 +256,7 @@ impl ReflectionFeature {
       scene_trace,
     );
 
-    // Raw, DLSS ray reconstruction denoises the trace in the frame, so combine reads it as traced.
+    // DLSS ray reconstruction denoises a raw trace in the frame, so combine reads it as traced.
     let Some(frames) = frames else {
       return Some(ReflectionsRecorded {
         radiance: traced,
@@ -283,9 +282,9 @@ impl ReflectionFeature {
     })
   }
 
-  /// Walks every glossy pixel's ray over the nearest depth's pyramid into `out`'s targets, then the rays the screen
-  /// left against the level's geometry where the scene is traced (`scene_trace`); raw, how many rays the trace asked
-  /// for read back for its list's room.
+  /// Declares the trace of every glossy pixel's ray into the targets of `out`, then of the rays the screen left over
+  /// against the level's geometry when `scene_trace` is present. A raw trace also reads back how many rays it asked
+  /// for.
   fn add_trace_passes<'a>(
     &'a self,
     GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,
@@ -351,7 +350,7 @@ impl ReflectionFeature {
         });
     }
 
-    // The rays the trace left, traced against the level's geometry.
+    // Traces the remaining rays against the level's geometry.
     if let Some(TracedScene { trace, textures }) = scene_trace {
       let head = listed.head;
 
@@ -380,7 +379,7 @@ impl ReflectionFeature {
         },
       );
 
-      // Raw, how many rays the trace asked for, read back for its list's room: an effect the graph cannot see.
+      // Reads back the rays a raw trace asked for, to size its list. The graph cannot see this effect.
       if let (Some(demand), true) = (&self.demand, self.trace.is_some_and(|it| it.is_raw)) {
         graph
           .add_encoder_pass("reflection request demand")
@@ -397,8 +396,7 @@ impl ReflectionFeature {
 }
 
 impl ViewFeature for ReflectionFeature {
-  /// Asks for the rays asked as this frame copied them out. What it wrote becomes what the next reads, while they are
-  /// traced.
+  /// Requests the readback of this frame's ray count, and makes the written history the one the next frame reads.
   fn end_frame(&mut self) {
     if let Some(demand) = &self.demand {
       demand.request();
@@ -409,14 +407,14 @@ impl ViewFeature for ReflectionFeature {
     }
   }
 
-  /// Drops the rays asked as the frame copied them out.
+  /// Drops this frame's ray count.
   fn abandon_frame(&mut self) {
     if let Some(demand) = &self.demand {
       demand.abandon();
     }
   }
 
-  /// Their history starts again as `restart` asks (`ReflectionHistory::restart`).
+  /// Restarts the history (`ReflectionHistory::restart`).
   fn restart(&mut self, restart: ViewRestart) {
     if let Some(history) = &mut self.history {
       history.restart(restart);

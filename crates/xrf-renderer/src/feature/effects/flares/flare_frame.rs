@@ -1,7 +1,7 @@
 use xrf_math::glam::Vec3;
 
-/// One frame a lens flare is drawn in: towards the sun in view space and in the world, the sun's colour, how far the
-/// flare has faded in, and the seconds since the last frame its visibility eases over.
+/// Per-frame inputs of a lens flare: the direction to the sun in view space and in the world, the sun's colour, how far
+/// the flare has faded in, and the seconds since the last frame, over which its visibility eases.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct FlareFrame {
   pub to_sun: Vec3,

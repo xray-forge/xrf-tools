@@ -3,7 +3,7 @@ use xrf_renderer_core::ShaderStruct;
 
 use crate::feature::image::resolve::temporal::temporal_frame::TemporalFrame;
 
-/// What the temporal resolve reads besides the frame's targets, as WGSL's `Temporal`.
+/// Uniform of the temporal resolve, matching WGSL's `Temporal`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "Temporal")]
@@ -12,12 +12,12 @@ pub(crate) struct TemporalUniform {
   pub previous: Mat4,
   pub previous_view: Mat4,
   pub params: Vec4,
-  /// What the history is multiplied by to stand at this frame's pre-exposure, in `x`.
+  /// Factor in `x` that brings the history to this frame's pre-exposure.
   pub exposure: Vec4,
 }
 
 impl TemporalUniform {
-  /// The least share of this frame a pixel takes: its history is roughly this many frames' average, inverted.
+  /// Smallest share of this frame in a pixel, so the history averages roughly its inverse in frames.
   pub(crate) const CURRENT_WEIGHT: f32 = 0.1;
 
   pub(crate) fn new(frame: TemporalFrame) -> Self {

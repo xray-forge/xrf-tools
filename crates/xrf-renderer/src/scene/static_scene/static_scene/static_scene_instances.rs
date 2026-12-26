@@ -24,8 +24,8 @@ use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometr
 use crate::scene::static_scene::trace::static_trace_group::StaticTraceGroup;
 
 impl StaticScene {
-  /// Puts a sector's instanced group, its `mesh`: its geometry once, a slot per progressive band, a place per instance
-  /// and a row per instance and band, each place's sway noted into `swaying`.
+  /// Appends a sector's instanced group `mesh`: its geometry once, a slot a band, a place an instance and a row an
+  /// instance and band. Swaying places are added to `swaying`.
   pub(super) fn put_instances<'a>(
     &mut self,
     writer: &mut StaticSceneWriter<'a>,
@@ -82,14 +82,14 @@ impl StaticScene {
     );
     let transforms: Vec<f32> = read_pods(buffer, &group.transforms);
     let hemi: Vec<f32> = read_pods(buffer, &group.hemi);
-    // Each place's impostor, in the sector's own numbering; a tree no impostor stands for has none.
+    // Impostor of each place, in the sector's numbering, or none.
     let lods: Vec<i32> = group
       .impostors
       .as_ref()
       .map_or_else(Vec::new, |it| read_pods(buffer, it));
     let impostors: u32 = writer.impostors.len() as u32;
     let instances: usize = (group.instance_count as usize).min(transforms.len() / 16);
-    // Traced at its whole detail, unswayed: a reflection shows neither the coarser bands nor the sway's centimetres.
+    // Traced at full detail without sway; a few centimetres of sway or a coarser band do not show in a reflection.
     let mut traced: Option<StaticTraceGroup> = class.is_deferred().then(|| StaticTraceGroup {
       geometry: writer.put_densities(
         StaticTraceGeometry {

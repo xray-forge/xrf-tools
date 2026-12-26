@@ -1,13 +1,13 @@
 use xrf_renderer_core::BufferInit;
 
-/// One vertex buffer of a view's helpers, its wires' ends or its icons, and how many items it holds.
+/// Vertex buffer of a view's helper wires or icons, with its item count.
 pub(crate) struct HelperBuffer {
   pub buffer: wgpu::Buffer,
   pub count: u32,
 }
 
 impl HelperBuffer {
-  /// A buffer of `items` named `label`, none for none.
+  /// Creates a buffer of `items` named `label`, or `None` for no items.
   pub(crate) fn new<T: bytemuck::Pod>(device: &wgpu::Device, label: &str, items: &[T]) -> Option<Self> {
     (!items.is_empty()).then(|| Self {
       buffer: BufferInit::create(

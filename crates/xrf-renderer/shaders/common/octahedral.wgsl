@@ -1,4 +1,4 @@
-// A unit normal folded onto two channels: the octahedron's faces unfolded onto a square.
+// Octahedral encoding of a unit normal in two channels, from -1 to 1.
 
 fn octahedral_wrap(value: vec2<f32>) -> vec2<f32> {
   return (1.0 - abs(value.yx)) * select(vec2<f32>(-1.0), vec2<f32>(1.0), value >= vec2<f32>(0.0));

@@ -14,20 +14,25 @@ enable wgpu_binding_array;
 #import "static/vertex"
 #import "generated/common/scene_trace"
 
-// Rays traced by hardware ray query against the level's static geometry (`StaticTrace`, bound by `TraceParameters`
-// at group 3): each top-level instance names an entry of the instance table, its first record, its place and what its
-// transform does to a triangle's density; each geometry a record naming its layout's arena, where its triangles'
-// indices, vertices and, cut out, density words start, and its surface; and the texture cache's bindless textures at
-// group 4, which a hit is shaded from and a cut-out geometry's holes are tested in; and the view's local lights with
-// the shadow atlas, which light a hit as the lights pass lights a pixel. A hit is lit from what the frame already holds
-// where it can be: the sun's cascades shadow a hit they cover, as they shadow the frame's own surfaces, and only a hit
-// past them traces its ray to the sun. A device without ray queries composes `common/scene_trace_none` in its place,
-// whose trace meets nothing.
+// Hardware ray queries against the level's static geometry (`StaticTrace`, bound by `TraceParameters` at group 3), and
+// the shading of what the rays meet.
+//
+// - A top-level instance names an entry of the instance table, which holds its first record, its place and how its
+//   transform changes a triangle's density.
+// - A geometry's record names its arena, the start of its indices, vertices and (when cut out) density words, and its
+//   surface.
+// - The texture cache's bindless textures at group 4 shade a hit and test the holes of cut-out geometry.
+// - The view's local lights and the shadow atlas light a hit as the lights pass lights a pixel.
+//
+// The sun's cascades shadow a hit they cover, and only a hit past them traces a ray to the sun. A device without ray
+// queries composes `common/scene_trace_none` instead.
 
-// What a traced ray met: its distance along the ray, below none for nothing; its record, triangle and barycentrics;
-// the instance it met; the point it met, in renderer space; what turns its geometry's normals into
-// renderer space, the transpose of its instance's inverse; and whether the ray meets the grass's cards, so a terrain it
-// met within their reach is the bare ground between the blades they stand (`scene_surface`).
+// Result of a traced ray: its distance along the ray, negative when it met nothing; the record, triangle, barycentrics
+// and instance it met; the point in renderer space; and the matrix that turns the geometry's normals into renderer
+// space.
+//
+// `are_cards_met` tells whether the ray could meet the grass's cards. A terrain met within their reach is then bare
+// ground between blades (`scene_surface`).
 struct SceneHit {
   distance: f32,
   record: u32,
@@ -39,10 +44,12 @@ struct SceneHit {
   are_cards_met: bool,
 }
 
-// A hit's surface as a reflection shades it, in renderer space: where it is, its normal (a terrain's tilted by its
-// details' bumps), its albedo, its baked hemisphere and baked sun share, and its surface's slice of the material table;
-// whether it is a swaying tree's leaf, and the normal the flow-field foliage lights such a leaf by, the sphere about
-// the tree's foot its point stands on; and its gloss, a terrain's from its details' bumps, none elsewhere.
+// Surface of a hit as a reflection shades it, in renderer space: position, normal, albedo, baked hemisphere, baked sun
+// share, slice of the material table and gloss. A terrain's normal is tilted by its details' bumps and its gloss comes
+// from them; elsewhere the gloss is zero.
+//
+// `is_leaf` marks a swaying tree's leaf, and `crown` is the normal the flow-field foliage lights such a leaf by, from a
+// sphere about the tree's foot.
 struct SceneSurface {
   position: vec3<f32>,
   normal: vec3<f32>,
@@ -55,8 +62,8 @@ struct SceneSurface {
   gloss: f32,
 }
 
-// What a surface's details give it, as the G-buffer lays them: the colour they multiply its base by, and a terrain's
-// bump in its own tangent space and its gloss, its layers weighed by its mask; no bump elsewhere.
+// Contribution of a surface's details, as in the G-buffer: the colour that multiplies its base and, for a terrain, the
+// tangent-space bump and gloss of its layers weighted by its mask.
 struct SceneDetail {
   colour: vec3<f32>,
   bump: vec3<f32>,
@@ -64,14 +71,14 @@ struct SceneDetail {
   is_bumped: bool,
 }
 
-// How wide a ray's cone is where it starts, in metres, and how much wider each metre along it: what the level of
-// detail a hit's textures are read at follows.
+// Width of a ray's cone at its start in metres, and its growth per metre. It selects the level of detail of a hit's
+// textures.
 struct SceneCone {
   width: f32,
   spread: f32,
 }
 
-// One triangle's corners as its layout's arena holds them, in its geometry's own space.
+// Corners of a triangle as its arena holds them, in its geometry's own space.
 struct SceneTriangle {
   positions: array<vec3<f32>, 3>,
   uvs: array<vec2<f32>, 3>,
@@ -83,27 +90,28 @@ struct SceneTriangle {
 @group(4) @binding(1) var trace_sampler: sampler;
 
 const IS_SCENE_TRACED: bool = true;
-// Metres a ray to the sun from a traced hit starts off it, and reaches at most.
+// Offset off a traced hit at which its ray to the sun starts, and that ray's largest reach, in metres.
 const SCENE_SUN_BIAS: f32 = 0.05;
 const SCENE_SUN_REACH: f32 = 1000.0;
-// A record's flags, as `StaticTraceRecord` sets them: a cut-out geometry's, and the arena a tree's or a spawned model's
-// vertices are in, the baked one where neither.
+// Flags of a record, as `StaticTraceRecord` sets them: a cut-out geometry, and vertices in the trees' or the spawned
+// models' arena. With neither of the last two they are in the baked arena.
 const TRACE_RECORD_CUT_OUT: u32 = 1u;
 const TRACE_RECORD_TREE: u32 = 2u;
 const TRACE_RECORD_MODEL: u32 = 4u;
-// An instance's flag, as `StaticTraceInstance` sets it: one whose transform scales unevenly.
+// Flag of an instance whose transform scales unevenly, as `StaticTraceInstance` sets it.
 const TRACE_INSTANCE_UNEVEN: u32 = 1u;
-// A cut-out triangle's density word's logarithm, as `StaticTraceDensity` stores it: steps a unit, and the offset that
-// keeps it unsigned.
+// Encoding of the logarithm in a cut-out triangle's density word, as `StaticTraceDensity` stores it: steps per unit,
+// and the offset that keeps it unsigned.
 const TRACE_DENSITY_STEPS: f32 = 256.0;
 const TRACE_DENSITY_BIAS: f32 = 128.0;
-// No instance, which a ray passes none of.
+// No instance, for a ray that ignores none.
 const SCENE_NO_INSTANCE: u32 = 0xffffffffu;
-// The grass cards' top-level instance's custom index (`GrassCards::INSTANCE`), past any of the scene's, which a hit on
-// them carries as its record; the masks of the scene's instances, all but the trees' leaves (`StaticTrace::SOLID_MASK`)
-// and the leaves (`StaticTrace::FOLIAGE_MASK`), and the two together, which a surfaces' ray asks for alone;
-// the cards' bit a ray asking whether the light is blocked meets them by, set while the grass casts its shadows
-// (`GrassCards::SHADOW_MASK`), and the bit a water's ray meets them by, set whenever they are traced
+// Custom index of the grass cards' top-level instance (`GrassCards::INSTANCE`), past any of the scene's. A hit on a
+// card carries it as its record.
+//
+// The masks select the scene's instances without the trees' leaves (`StaticTrace::SOLID_MASK`), the leaves
+// (`StaticTrace::FOLIAGE_MASK`), and both. `SCENE_MASK_CARD_SHADOWS` meets the cards while the grass casts its shadows
+// (`GrassCards::SHADOW_MASK`), and `SCENE_MASK_CARD_REFLECTIONS` whenever they are traced
 // (`GrassCards::REFLECTION_MASK`).
 const SCENE_GRASS_CARDS: u32 = 0xffffffu;
 const SCENE_MASK_SOLID: u32 = 0x01u;
@@ -112,24 +120,22 @@ const SCENE_MASK_SCENE: u32 = 0x09u;
 const SCENE_MASK_CARD_SHADOWS: u32 = 0x02u;
 const SCENE_MASK_CARD_REFLECTIONS: u32 = 0x04u;
 
-// Radians a ray's cone widens by past which its cut-out cards are met whole: a reflection that rough blurs any leaf's
+// Growth of a ray's cone, in radians, past which cut-out cards count as opaque. A reflection that rough blurs a leaf's
 // outline away.
 const SCENE_OPAQUE_SPREAD: f32 = 0.1;
 
-// The nearest of the level's static geometry along a ray in renderer space between `near` and `far` metres, a
-// cut-out section's holes letting a narrow cone through.
+// Returns the nearest static geometry of the level along a renderer-space ray between `near` and `far` metres. A narrow
+// cone passes through the holes of cut-out sections.
 fn trace_scene_ray(origin: vec3<f32>, direction: vec3<f32>, near: f32, far: f32, cone: SceneCone) -> SceneHit {
-  // A wide cone's hit is blurred over its lobe past any leaf's outline: its cut-out cards are taken whole, by the
-  // hardware, without asking each one's alpha.
+  // The hardware takes a wide cone's cut-out cards as opaque, without testing their alpha.
   let flags: u32 = select(RAY_FLAG_NONE, RAY_FLAG_FORCE_OPAQUE, cone.spread > SCENE_OPAQUE_SPREAD);
 
   return traverse_solid(RayDesc(flags, SCENE_MASK_SCENE, near, far, origin, direction), cone, SCENE_NO_INSTANCE);
 }
 
-// The nearest of the level's static geometry or the grass's cards the view stands near its eye along a water's ray, as
-// `trace_scene_ray` meets the geometry alone: a mirror's cone is narrow, so every cut-out card's alpha is asked. A card
-// met is one whose record is `SCENE_GRASS_CARDS` (`is_scene_grass_card`), shaded by `scene_card_grass`; while the view
-// traces no card, the geometry alone.
+// Returns the nearest static geometry or grass card along a water's ray. Every cut-out card's alpha is tested, since a
+// mirror's cone is narrow. A card met has `SCENE_GRASS_CARDS` as its record (`is_scene_grass_card`) and is shaded by
+// `scene_card_grass`.
 fn trace_water_ray(origin: vec3<f32>, direction: vec3<f32>, near: f32, far: f32, cone: SceneCone) -> SceneHit {
   let mask: u32 = SCENE_MASK_SCENE | SCENE_MASK_CARD_REFLECTIONS;
   let ray: RayDesc = RayDesc(RAY_FLAG_NONE, mask, near, far, origin, direction);
@@ -137,21 +143,21 @@ fn trace_water_ray(origin: vec3<f32>, direction: vec3<f32>, near: f32, far: f32,
   return traverse_solid(ray, cone, SCENE_NO_INSTANCE);
 }
 
-// Whether a ray met a grass card.
+// Returns whether a ray met a grass card.
 fn is_scene_grass_card(hit: SceneHit) -> bool {
   return hit.distance >= 0.0 && hit.record == SCENE_GRASS_CARDS;
 }
 
-// How far a traced blade's normal leans from up at its tip, nought at its foot, as a tuft's leans out from below its foot
-// (`vs_grass`) and back up under the flow-field foliage; and how open a blade stands at its foot, rising to whole at
-// its tip, as the frame's occlusion darkens a tuft's lower blades, which the trace has no screen to measure.
+// Lean from up of a traced blade's normal at its tip, zero at its foot, as in `vs_grass`; and the openness of a blade
+// at its foot, rising to one at its tip, in place of the screen's occlusion of the lower blades.
 const GRASS_TIP_LEAN: f32 = 0.35;
 const GRASS_FOOT_OPEN: f32 = 0.35;
 
-// A grass card met, as the grass a ray passed: wholly hiding what lies behind, of its model's texture's colour where it
-// was met at the level of detail the cone's `width` there reads, the hemisphere its slot was baked with, from the
-// distance it was met at; lit by a normal leaning its own way, hashed from its triangle, further the higher up the
-// blade the ray met it (its texture's height, the foot at the bottom), and open to the sky by that height.
+// Returns the grass of a card a ray met, hiding all that lies behind it.
+//
+// Its colour is the model's texture where it was met, at the level of detail the cone's `width` selects, and its
+// hemisphere the slot's baked one. Its normal leans in a direction hashed from its triangle, further with the height on
+// the blade, and its openness grows with that height. The height is the texture's, with the foot at the bottom.
 fn scene_card_grass(hit: SceneHit, width: f32) -> SceneGrassPassed {
   let at: u32 = hit.primitive * 4u;
   let head: u32 = trace_grass_cards[at];
@@ -176,12 +182,15 @@ fn scene_card_grass(hit: SceneHit, width: f32) -> SceneGrassPassed {
     mix(GRASS_FOOT_OPEN, 1.0, height));
 }
 
-// How much of a light reaches a point along a ray within `far` metres: none past anything solid of the level's static
-// geometry, the cut-out geometry at `passed` (an instance, or `SCENE_NO_INSTANCE`) aside, and what the grass's shadow
-// lets through (`trace_grass.shadow_strength`) past the cards the view stands near its eye while the grass casts its
-// shadows, however many the ray passes: as the cascades' maps shade by it. The trees' leaves stop the ray where
-// `is_foliage_met` and are left out of the trace otherwise: meeting them by as large a share of a pixel's rays as they
-// take of the light comes to what the maps shade by on average, none of the rays crossing a crown leaf by leaf.
+// Returns the share of a light that reaches a point along a ray within `far` metres.
+//
+// Solid static geometry stops it all, except the cut-out geometry at `passed` (an instance, or `SCENE_NO_INSTANCE`).
+// Grass cards that cast shadows stop `trace_grass.shadow_strength` of it, once for any number of cards, as the
+// cascades' maps do.
+//
+// The trees' leaves stop the ray only with `is_foliage_met`. A caller sets it for the share of a pixel's rays equal to
+// the light the leaves take, which matches the maps on average and spares the other rays from crossing a crown leaf by
+// leaf.
 fn trace_scene_lit(origin: vec3<f32>, direction: vec3<f32>, far: f32, cone: SceneCone, passed: u32,
   is_foliage_met: bool) -> f32 {
   let mask: u32 = select(SCENE_MASK_SOLID, SCENE_MASK_SCENE, is_foliage_met) | SCENE_MASK_CARD_SHADOWS;
@@ -209,7 +218,7 @@ fn trace_scene_lit(origin: vec3<f32>, direction: vec3<f32>, far: f32, cone: Scen
 
     is_past_grass = is_past_grass || is_grass_card_solid(candidate.primitive_index, candidate.barycentrics, width);
 
-    // Whole, the first blade met ends the ray.
+    // At full strength the first blade met ends the ray.
     if (is_past_grass && trace_grass.shadow_strength >= 1.0) {
       return 0.0;
     }
@@ -222,9 +231,8 @@ fn trace_scene_lit(origin: vec3<f32>, direction: vec3<f32>, far: f32, cone: Scen
   return select(1.0, 1.0 - trace_grass.shadow_strength, is_past_grass);
 }
 
-// Whether anything solid of the level's static geometry, or of the grass's cards the view stands near its eye while the
-// grass casts its shadows, stands along a ray within `far` metres, the cut-out geometry at `passed` (an instance, or
-// `SCENE_NO_INSTANCE`) aside: what hides the sky, a blade whole.
+// Returns whether solid static geometry or a shadow-casting grass card stands along a ray within `far` metres, except
+// the cut-out geometry at `passed` (an instance, or `SCENE_NO_INSTANCE`). A blade blocks it whole.
 fn trace_scene_blocked(origin: vec3<f32>, direction: vec3<f32>, far: f32, cone: SceneCone, passed: u32) -> bool {
   let mask: u32 = SCENE_MASK_SCENE | SCENE_MASK_CARD_SHADOWS;
   let ray: RayDesc = RayDesc(RAY_FLAG_TERMINATE_ON_FIRST_HIT, mask, 0.0, far, origin, direction);
@@ -232,8 +240,8 @@ fn trace_scene_blocked(origin: vec3<f32>, direction: vec3<f32>, far: f32, cone: 
   return traverse_solid(ray, cone, passed).distance >= 0.0;
 }
 
-// Traces a ray, taking each cut-out triangle it passes where its texel there is solid, but those at the place `passed`,
-// an opaque section taken by the hardware without asking; what it met, its distance below none for nothing.
+// Traces a ray and returns what it met, with a negative distance for nothing. Each cut-out triangle passed counts where
+// its texel is solid, except those of the instance `passed`; the hardware takes opaque sections without a test.
 fn traverse_solid(ray: RayDesc, cone: SceneCone, passed: u32) -> SceneHit {
   var query: ray_query;
 
@@ -267,7 +275,7 @@ fn traverse_solid(ray: RayDesc, cone: SceneCone, passed: u32) -> SceneHit {
     return SceneHit(-1.0, 0u, 0u, vec2<f32>(0.0), 0u, vec3<f32>(0.0), mat3x3<f32>(), are_cards_met);
   }
 
-  // A card met answers its triangle in the cards and the cards' index as its record, no place and no turn.
+  // A card's hit holds its triangle among the cards, with no place and no matrix.
   if (hit.instance_custom_data == SCENE_GRASS_CARDS) {
     return SceneHit(hit.t, SCENE_GRASS_CARDS, hit.primitive_index, hit.barycentrics, SCENE_NO_INSTANCE,
       ray.origin + ray.dir * hit.t, mat3x3<f32>(), are_cards_met);
@@ -279,8 +287,8 @@ fn traverse_solid(ray: RayDesc, cone: SceneCone, passed: u32) -> SceneHit {
     instance.place, ray.origin + ray.dir * hit.t, normals_to_world(hit.world_to_object), are_cards_met);
 }
 
-// Whether a ray's `candidate` triangle of the scene's own instances is solid where the ray, its cone `width` wide
-// there, passes it, and none of the instance `passed`.
+// Returns whether a ray's `candidate` triangle is solid where a cone `width` metres wide passes it, and is not of the
+// instance `passed`.
 fn is_instance_solid(candidate: RayIntersection, width: f32, passed: u32) -> bool {
   let instance: TraceInstance = trace_instances[candidate.instance_custom_data];
 
@@ -288,15 +296,14 @@ fn is_instance_solid(candidate: RayIntersection, width: f32, passed: u32) -> boo
     candidate.barycentrics, width, normals_to_world(candidate.world_to_object));
 }
 
-// What turns an instance's geometry's normals into renderer space, from what takes renderer space into its geometry:
-// the transpose of its inverse.
+// Returns the matrix that turns an instance's normals into renderer space, the transpose of its inverse.
 fn normals_to_world(world_to_object: mat4x3<f32>) -> mat3x3<f32> {
   return transpose(mat3x3<f32>(world_to_object[0], world_to_object[1], world_to_object[2]));
 }
 
-// Whether a cut-out section is solid at a point of a triangle of an instance's `geometry`: its base texture's alpha at
-// the level of detail the cone's `width` there reads, raised as minification thins it as the G-buffer's cut raises it
-// (`is_alpha_cut`), over its surface's reference; `to_world` turns the instance's normals into renderer space.
+// Returns whether a section is solid at a point of a triangle of an instance's `geometry`. A cut-out one tests its base
+// texture's alpha at the level of detail the cone's `width` selects, raised for minification as in the G-buffer
+// (`is_alpha_cut`), against its surface's reference. `to_world` turns the instance's normals into renderer space.
 fn is_scene_solid(instance: TraceInstance, geometry: u32, primitive: u32, barycentrics: vec2<f32>, width: f32,
   to_world: mat3x3<f32>) -> bool {
   let record: TraceRecord = trace_records[instance.first_record + geometry];
@@ -305,8 +312,7 @@ fn is_scene_solid(instance: TraceInstance, geometry: u32, primitive: u32, baryce
     return true;
   }
 
-  // What the test reads alone, each candidate a leaf a ray passes may be: the surface's base slot, tiling and
-  // reference, the triangle's base coordinates and its density word.
+  // Only what the test needs is read, since every leaf a ray passes may be a candidate.
   let slot: u32 = trace_surfaces[record.surface].textures[SLOT_BASE];
   let tiling: f32 = trace_surfaces[record.surface].tiling;
   let triangle: SceneTriangle = scene_base_uvs(record, primitive);
@@ -317,9 +323,8 @@ fn is_scene_solid(instance: TraceInstance, geometry: u32, primitive: u32, baryce
   return !is_alpha_cut_at(alpha, lod, trace_surfaces[record.surface].alpha_reference);
 }
 
-// Whether a grass card is solid at a point of its triangle `primitive`: its model's texture's alpha at the level of
-// detail the cone's `width` there reads, raised as minification thins it, over the model's reference, as
-// `is_scene_solid` tests a cut-out section's.
+// Returns whether a grass card is solid at a point of its triangle `primitive`, by the alpha test of `is_scene_solid`
+// with its model's texture and reference.
 fn is_grass_card_solid(primitive: u32, barycentrics: vec2<f32>, width: f32) -> bool {
   let at: u32 = primitive * 4u;
   let head: u32 = trace_grass_cards[at];
@@ -335,10 +340,11 @@ fn is_grass_card_solid(primitive: u32, barycentrics: vec2<f32>, width: f32) -> b
   return !is_alpha_cut_at(alpha, lod, model.alpha_reference);
 }
 
-// A hit's surface: its corners read from its layout's arena, interpolated, its normal turned into renderer space and
-// its hemisphere scaled as its place's, or a spawned model's taken from its place's cube where the level's lighting
-// was estimated for it, as the G-buffer takes it; its albedo as the G-buffer lays it, each texture read at the level of
-// detail the ray's cone, `width` wide at the hit, covers.
+// Returns a hit's surface, laid as the G-buffer lays it, with each texture read at the level of detail of a cone
+// `width` metres wide.
+//
+// The hemisphere is scaled by its place, or for a spawned model taken from the place's cube where the level's lighting
+// was estimated for it.
 fn scene_surface(hit: SceneHit, width: f32) -> SceneSurface {
   let record: TraceRecord = trace_records[hit.record];
   let surface: Surface = trace_surfaces[record.surface];
@@ -362,8 +368,7 @@ fn scene_surface(hit: SceneHit, width: f32) -> SceneSurface {
 
   let detail: SceneDetail = scene_detail(surface, triangle, uv, width, area);
   var albedo: vec3<f32> = base.rgb * detail.colour;
-  // The normal it is lit by: tilted by its details' bumps as the G-buffer tilts a terrain's, about the tangents its
-  // triangle's coordinates run along; the grass's cover still follows the ground's own.
+  // Shading normal, tilted by a terrain's bumps as in the G-buffer. The grass's cover uses the ground's own normal.
   var shaded: vec3<f32> = world_normal;
 
   if (detail.is_bumped) {
@@ -372,8 +377,8 @@ fn scene_surface(hit: SceneHit, width: f32) -> SceneSurface {
     shaded = normalize(tangents[0] * detail.bump.x + tangents[1] * detail.bump.y + world_normal * detail.bump.z);
   }
 
-  // A terrain is lit by its base's alpha, as the G-buffer lights it, and covered by the grass planted on it; a
-  // lightmapped surface by its lightmap. Within the cards' reach a ray meeting them met the ground between their blades.
+  // A terrain is lit by its base's alpha and covered by its planted grass, except within the cards' reach for a ray
+  // that meets them. A lightmapped surface is lit by its lightmap.
   if ((surface.flags & SURFACE_IS_TERRAIN) != 0u) {
     hemi = base.a;
 
@@ -395,7 +400,7 @@ fn scene_surface(hit: SceneHit, width: f32) -> SceneSurface {
     sun = lightmap.g;
   }
 
-  // A leaf's point in its tree's own space, about its foot, as `vs_tree` lays the crown's sphere.
+  // A leaf's point in its tree's space, about the foot, as `vs_tree` lays the crown's sphere.
   let local: vec3<f32> = triangle.positions[0] * weights.x + triangle.positions[1] * weights.y +
     triangle.positions[2] * weights.z;
   let is_leaf: bool = (record.flags & (TRACE_RECORD_TREE | TRACE_RECORD_CUT_OUT)) ==
@@ -406,8 +411,8 @@ fn scene_surface(hit: SceneHit, width: f32) -> SceneSurface {
     detail.gloss);
 }
 
-// The directions a triangle's coordinates run along on it, `u` then `v`, in renderer space and square to `normal`, as
-// a vertex's tangent and binormal stand; `normal`'s own frame where its coordinates do not span it.
+// Returns the directions in which a triangle's `u` and `v` grow, in renderer space and square to `normal`, like a
+// vertex's tangent and binormal. Where its coordinates are degenerate, it is a frame about `normal`.
 fn scene_tangents(triangle: SceneTriangle, to_world: mat3x3<f32>, normal: vec3<f32>) -> mat2x3<f32> {
   let along: vec3<f32> = triangle.positions[1] - triangle.positions[0];
   let across: vec3<f32> = triangle.positions[2] - triangle.positions[0];
@@ -429,10 +434,12 @@ fn scene_tangents(triangle: SceneTriangle, to_world: mat3x3<f32>, normal: vec3<f
   return mat2x3<f32>(tangent, binormal);
 }
 
-// What a surface's details give it, as the G-buffer lays them: a terrain's four by its mask, their colours doubled,
-// their bumps (`.wzyx`, the normal about a half, the gloss) summed with the normal's out-of-plane part halved; a
-// surface's one detail, doubled; one for a surface without. A terrain's layers blend by its mask alone, not sharpened
-// by their heights as the G-buffer's are. `area` is the triangle's in renderer space.
+// Returns the contribution of a surface's details, as in the G-buffer. `area` is the triangle's in renderer space.
+//
+// - A terrain has four details weighted by its mask, their colours doubled. Their bumps (`.wzyx`: the normal about a
+//   half, then the gloss) are summed and the normal's out-of-plane part halved. The layers are not sharpened by their
+//   heights, as the G-buffer's are.
+// - Another surface has at most one detail, its colour doubled.
 fn scene_detail(surface: Surface, triangle: SceneTriangle, uv: vec2<f32>, width: f32, area: f32) -> SceneDetail {
   let scale: f32 = surface.detail_scale;
 
@@ -474,10 +481,11 @@ fn scene_detail(surface: Surface, triangle: SceneTriangle, uv: vec2<f32>, width:
   return SceneDetail(vec3<f32>(1.0), vec3<f32>(0.0, 0.0, 1.0), 0.0, false);
 }
 
-// A traced hit lit as combine lights the G-buffer, unfogged: `hmodel` over its base and its baked hemisphere, the sun
-// by `surface_light_terms` where a ray to the sun is not blocked, and the view's lamps. `toward` is the ray's
-// direction in renderer space and `cone` its cone; `state` the frame's lighting, `lut` the material table and the
-// cubes the hemisphere's environment. The ray to the sun reads the holes it passes as coarsely as the hit was read.
+// Returns the light of a traced hit as combine lights the G-buffer, without fog: `hmodel` over its base and its baked
+// hemisphere, the sun by `surface_light_terms` and the view's lamps.
+//
+// `toward` is the ray's direction in renderer space and `cone` its cone, `state` the frame's lighting, `lut` the
+// material table, and the cubes the hemisphere's environment.
 fn shade_scene_hit(
   hit: SceneHit,
   toward: vec3<f32>,
@@ -491,16 +499,14 @@ fn shade_scene_hit(
 ) -> vec3<f32> {
   let width: f32 = cone.width + cone.spread * hit.distance;
   let met: SceneSurface = scene_surface(hit, width);
-  // Under the flow-field foliage a leaf is lit as the frame lights it: by its crown's sphere rather than its card,
-  // never darker than three tenths of the sky, and passing the sun through from behind (`frame/sun.wgsl`), so a crown
-  // the water mirrors from below is not turned from the sun.
+  // Under the flow-field foliage a leaf is lit by its crown's sphere instead of its card, takes at least 0.3 of the
+  // sky, and passes the sun through from behind (`frame/sun.wgsl`).
   let is_crown: bool = met.is_leaf && state.flora.x > 0.5;
   let facing: vec3<f32> = select(select(met.normal, -met.normal, dot(met.normal, toward) > 0.0), met.crown, is_crown);
   let lifted: vec3<f32> = met.position + facing * SCENE_SUN_BIAS;
   let to_sun: vec3<f32> = normalize((transpose(camera.view) * vec4<f32>(state.to_sun.xyz, 0.0)).xyz);
   let lit: vec4<f32> = surface_light_terms(state, lut, lut_sampler, to_sun, facing, toward, met.slice);
-  // A tree's own leaves do not shade it: its sun ray starts among them, and the frame lights foliage through its
-  // leaves.
+  // A tree's own leaves do not shade it, since its sun ray starts among them.
   let own: u32 = select(SCENE_NO_INSTANCE, hit.instance, (trace_records[hit.record].flags & TRACE_RECORD_TREE) != 0u);
   var sun: vec4<f32> = vec4<f32>(0.0);
 
@@ -519,9 +525,10 @@ fn shade_scene_hit(
     sun + lamps, facing, toward, met.slice, occlusion, vec3<f32>(visible));
 }
 
-// How much of the sun reaches a traced point: the cascades' share where one covers it, sampled along `normal` as the
-// frame's surfaces are; past them, what a ray towards the sun keeps of it, the cut-out geometry at `passed` aside, the
-// point's place picking whether it meets the leaves (`trace_scene_lit`).
+// Returns the share of the sun that reaches a traced point: the cascades' where one covers it, sampled along `normal`.
+//
+// Past them it is a ray's towards the sun, which ignores the cut-out geometry at `passed`. A hash of the point decides
+// whether that ray meets the leaves (`trace_scene_lit`).
 fn scene_sun_lit(position: vec3<f32>, normal: vec3<f32>, to_sun: vec3<f32>, cone: SceneCone, passed: u32) -> f32 {
   if (is_sun_mapped(trace_sun_shadows, position)) {
     return sun_shadow(trace_sun_maps_cascades, trace_sun_compare,
@@ -532,15 +539,13 @@ fn scene_sun_lit(position: vec3<f32>, normal: vec3<f32>, to_sun: vec3<f32>, cone
     hash22(position.xz + position.y).x < trace_sun_shadows.foliage_strength);
 }
 
-// Metres the occlusion's rays reach from a traced hit, and how many it casts: opposite each other about a turn its
-// place picks, the reflections' filtering evening out what two rays leave coarse.
+// Reach of the occlusion's rays from a traced hit in metres, and their number. They are spread evenly about a turn
+// hashed from the point, and the reflections' filter evens out their noise.
 const SCENE_OCCLUSION_REACH: f32 = 1.5;
 const SCENE_OCCLUSION_RAYS: u32 = 2u;
 
-// How much of the light about it reaches a traced hit, which its hemisphere and ambient are lit by as the frame's
-// occlusion lets them: the share of a few short rays from it, half way between its normal and the ground, turned by its
-// place, that meet nothing solid within `SCENE_OCCLUSION_REACH`, so the trace reads as dark as the screen's own
-// reflection of the same bank, which the frame's occlusion darkens.
+// Returns the share of the ambient light about a traced hit that reaches it, in place of the screen's occlusion: the
+// share of short rays, 45 degrees off its normal, that meet nothing solid within `SCENE_OCCLUSION_REACH`.
 fn scene_occlusion(position: vec3<f32>, normal: vec3<f32>, width: f32, passed: u32) -> f32 {
   let frame: AxisFrame = axis_frame(normal);
   let across: vec3<f32> = frame.across;
@@ -552,8 +557,8 @@ fn scene_occlusion(position: vec3<f32>, normal: vec3<f32>, width: f32, passed: u
     let angle: f32 = turn + f32(ray) * 6.2831853 / f32(SCENE_OCCLUSION_RAYS);
     let direction: vec3<f32> = normalize(normal + across * cos(angle) + along * sin(angle));
 
-    // Solid geometry alone: testing a cut-out card's alpha at each one the ray passes costs 0.33 of the occlusion, for
-    // leaves within a metre and a half that the hit's own hemisphere darkens already.
+    // Solid geometry only. Testing cut-out cards costs 0.33 of the occlusion's time, for leaves that the hit's
+    // hemisphere already darkens.
     let probe: RayDesc = RayDesc(RAY_FLAG_TERMINATE_ON_FIRST_HIT | RAY_FLAG_CULL_NO_OPAQUE, 0xffu, 0.0,
       SCENE_OCCLUSION_REACH, position, direction);
 
@@ -563,11 +568,11 @@ fn scene_occlusion(position: vec3<f32>, normal: vec3<f32>, width: f32, passed: u
   return open / f32(SCENE_OCCLUSION_RAYS);
 }
 
-// The grass a ray passed through, lit as the frame lights its tufts: by its blades' `lean`, about up as a tuft's normal
-// averages over its blades (`fs_grass`) and never turned to the ray, so a low sun across the water does not light a
-// reflection's blades evenly bright; the sun through a ray towards it from where the ray first met grass and passed
-// through from behind under the flow-field foliage, and the sun and the hemisphere its slots were baked with by how
-// `open` the blades stand where the ray met them.
+// Returns the light of the grass a ray passed, lit like the frame's tufts by its blades' `lean` (`fs_grass`). The
+// normal never turns to face the ray.
+//
+// The sun is tested by a ray from where the first ray met the grass, and passes through from behind under the
+// flow-field foliage. The sun and the slots' baked hemisphere are scaled by how `open` the blades stand.
 fn shade_scene_grass(
   grass: SceneGrassPassed,
   origin: vec3<f32>,
@@ -599,11 +604,12 @@ fn shade_scene_grass(
     vec3<f32>(grass.open));
 }
 
-// What the view's local lights give a point a ray met, its `normal` facing the ray, as the lights pass gives a pixel
-// (`frame/lights.wgsl`): each light's falloff, a spot's cone and projector, a shadowed light's map; diffuse in colour,
-// specular in alpha, the material table `lut` read for its surface's `slice` (`surface_light_terms` under the lighting
-// `state`). The point stands off the view's clusters, so every light of the view's list is tried by its reach; a light
-// culled from the view lights no hit.
+// Returns the light of the view's local lights at a point a ray met, whose `normal` faces the ray, as in
+// `frame/lights.wgsl`: diffuse in colour, specular in alpha. Each light has its falloff, a spot's cone and projector,
+// and its shadow map.
+//
+// The point is outside the view's clusters, so every light of the view's list is tried by its reach. A light culled
+// from the view lights no hit.
 fn scene_lamps(
   state: Lighting,
   position: vec3<f32>,
@@ -621,7 +627,7 @@ fn scene_lamps(
   var total: vec4<f32> = vec4<f32>(0.0);
 
   for (var index: u32 = 0u; index < trace_light_view.count; index++) {
-    // Its position and reach alone first: most of the view's lights reach no hit, and a record is ten vectors.
+    // The position and reach are read first, since most lights reach no hit and a record is ten vectors.
     let reach: vec4<f32> = trace_lights[index].position;
     let apart: f32 = max(length(view_position - reach.xyz) - VIRTUAL_OFFSET, 0.0);
 
@@ -664,14 +670,15 @@ fn scene_lamps(
   return total;
 }
 
-// The level's grass about a slot as the view plants it: its ground's lowest and highest heights; how much of the ground
-// its tufts cover from above, summed before they overlap; how much of a metre of a ray crossing them sideways they
-// stop, likewise; their mean height; the colour they are of and the hemisphere the slot was baked with; whether any
-// stand. Each of the slot's four models is planted at a candidate as often as its density there says
-// (`InterpolateAndDither` without the dither), one model a candidate where several pass, as many of them as `standing`
-// leaves; each tuft is the disc its vertices spread over at its mean planted size, as tall as its model at that size,
-// by the share of its texture its blades fill (`grass/colours`): its disc seen from above, its width by its height
-// sideways.
+// Grass of a slot as the view plants it.
+//
+// `base` and `top` are its ground's lowest and highest heights. `cover` is the area its tufts cover from above per area
+// of ground, and `extinction` the share of a sideways ray they stop per metre, both summed before overlap. `height` is
+// the tufts' mean height, `albedo` their colour and `hemi` the slot's baked hemisphere.
+//
+// Each candidate takes one of the slot's four models by their densities there (`InterpolateAndDither` without the
+// dither). A tuft is a disc of its vertices' spread at its mean planted size, filled by the share of its texture the
+// blades cover (`grass/colours`).
 struct SceneGrassSlot {
   base: f32,
   top: f32,
@@ -683,8 +690,8 @@ struct SceneGrassSlot {
   is_planted: bool,
 }
 
-// The slot `slot` (in the engine's space, slots across) at `within` it, nought to one each way, its tufts thinned to
-// the share `standing` of them.
+// Returns the grass of a `slot`, counted in slots of the engine's space, at `within` it from 0 to 1 each way, with its
+// tufts thinned to the share `standing`.
 fn scene_grass_slot(slot: vec2<i32>, within: vec2<f32>, standing: f32) -> SceneGrassSlot {
   var out: SceneGrassSlot;
   let cell: vec2<i32> = slot + trace_grass.grid.zw;
@@ -732,7 +739,7 @@ fn scene_grass_slot(slot: vec2<i32>, within: vec2<f32>, standing: f32) -> SceneG
     return out;
   }
 
-  // Tufts a square metre: the slot's candidates over its area, as many planted as its densities say.
+  // Tufts per square metre: the slot's candidates over its area, times the share planted.
   let tufts: f32 = planted * f32((trace_grass.steps + 1) * (trace_grass.steps + 1)) /
     (GRASS_SLOT_METERS * GRASS_SLOT_METERS);
   var counted: f32 = 0.0;
@@ -761,19 +768,19 @@ fn scene_grass_slot(slot: vec2<i32>, within: vec2<f32>, standing: f32) -> SceneG
   return out;
 }
 
-// How much of a point of terrain the level's grass covers as the view plants it, the colour it covers it in and the
-// hemisphere its slot was baked with: its slot's tufts, overlapping at random (`1 - e^-cover`), none on a slope past
-// the planting's limit, the slot shrinking to nothing towards the planting's fade as its tufts do. None past a slot's
-// heights, where the point stands off the ground it was planted on.
+// Grass covering a point of terrain: the share it covers, its colour and its slot's baked hemisphere.
 struct SceneGrass {
   cover: f32,
   albedo: vec3<f32>,
   hemi: f32,
 }
 
-// Metres a point may stand off its slot's heights and still be the ground the slot's tufts stand on.
+// Metres a point may stand outside its slot's heights and still be the ground its tufts stand on.
 const SCENE_GRASS_REACH: f32 = 0.5;
 
+// Returns the grass covering a point of terrain: its slot's tufts overlapping at random (`1 - e^-cover`), thinned by
+// the slope and shrinking to none at the planting's fade distance. There is none on a slope past the planting's limit
+// or outside the slot's heights.
 fn scene_grass(position: vec3<f32>, normal: vec3<f32>) -> SceneGrass {
   let none: SceneGrass = SceneGrass(0.0, vec3<f32>(0.0), 0.0);
   let fade: f32 = scene_grass_fade(position);
@@ -782,12 +789,12 @@ fn scene_grass(position: vec3<f32>, normal: vec3<f32>) -> SceneGrass {
     return none;
   }
 
-  // The share of the candidates the slope leaves a tuft on: the planting draws each one's limit down by up to
-  // `SLOPE_THINNING` of it, so the grass thins up a bank and stands on none of it past the limit.
+  // Share of the candidates that keep a tuft on the slope. The planting lowers each one's limit by up to
+  // `SLOPE_THINNING` of it, so the grass thins up a bank.
   let slope: f32 = acos(clamp(abs(normal.y), -1.0, 1.0));
   let limit: f32 = trace_grass.slope_limit;
   let standing: f32 = select(saturate((limit - slope) / max(limit * SLOPE_THINNING, 1e-4)), 1.0, limit >= SLOPE_NONE);
-  // The engine's space: renderer space with `z` negated.
+  // Engine space: renderer space with `z` negated.
   let engine: vec2<f32> = vec2<f32>(position.x, -position.z) / GRASS_SLOT_METERS;
   let slot: vec2<i32> = vec2<i32>(floor(engine));
   let grass: SceneGrassSlot = scene_grass_slot(slot, engine - vec2<f32>(slot), standing);
@@ -800,37 +807,39 @@ fn scene_grass(position: vec3<f32>, normal: vec3<f32>) -> SceneGrass {
   return SceneGrass((1.0 - exp(-grass.cover)) * fade * fade, grass.albedo, grass.hemi);
 }
 
-// How far the planting reaches at a point: one at the eye, nought at its fade.
+// Returns the planting's fade at a point, from one at the eye to zero at its fade distance.
 fn scene_grass_fade(position: vec3<f32>) -> f32 {
   return saturate(1.0 - distance(position, camera.position.xyz) / max(trace_grass.fade, 1e-3));
 }
 
-// The level's grass a ray passes through before what it met: how much of what lies behind the grass hides, the colour
-// it hides it with and the hemisphere its slots were baked with, and how far along the ray it first meets grass.
+// Grass a ray passes through before what it met: the share of the background it hides, its colour, its slots' baked
+// hemisphere, and the distance along the ray to the first grass, negative for none.
 struct SceneGrassPassed {
   opacity: f32,
   albedo: vec3<f32>,
   hemi: f32,
   entry: f32,
-  // The normal its blades are lit by, and how open they stand to the sky and the ambient about them.
+  // Normal its blades are lit by, and their openness to the sun and the ambient light.
   lean: vec3<f32>,
   open: f32,
 }
 
-// Metres a ray is walked through the grass at most, and a step of the walk; and the metres before what the ray met
-// that it is not, where the grass the hit stands in covers it instead (`scene_grass`).
+// Longest walk of a ray through the grass and its step, in metres; and the distance before a hit at which the walk
+// stops, where the grass about the hit covers it instead (`scene_grass`).
 const SCENE_GRASS_WALK: f32 = 32.0;
 const SCENE_GRASS_STEP: f32 = 0.5;
 const SCENE_GRASS_SHORT: f32 = 2.0;
-// Metres over its start a ray rising is walked to: the grass a reflection passes stands on the shores about the water.
+// Height over its start, in metres, to which a rising ray is walked, enough for the grass on the shores about the
+// water.
 const SCENE_GRASS_RISE: f32 = 3.0;
 
-// The grass a ray from `origin` along `toward` passes through before what it met `length` metres on (or its reach,
-// `is_met` false), each slot's tufts a layer as tall as they stand over its ground's middle height, stopping a ray
-// crossing it as their sideways extinction says. Only a slot whose ground spans less than its tufts stand is walked,
-// where that middle is the ground: on a bank the layer would float over one side and sink into the other, and the
-// bank's own grass covers it where the ray meets it. Within the traced cards' reach (`TraceGrass::card_reach`) the ray
-// met the grass as its cards (`trace_water_ray`) and walks no layer.
+// Returns the grass a ray from `origin` along `toward` passes through within `length` metres, which end at a hit when
+// `is_met`.
+//
+// Each slot's tufts are a layer of their mean height over the middle of its ground's heights, which stops the ray by
+// their sideways extinction. A slot whose ground spans more than its tufts' height is skipped, since the layer would
+// float over one side of the bank and sink into the other. The layers within `TraceGrass::card_reach` are skipped too,
+// where the ray met the grass as cards (`trace_water_ray`).
 fn scene_grass_passed(origin: vec3<f32>, toward: vec3<f32>, length: f32, is_met: bool) -> SceneGrassPassed {
   var out: SceneGrassPassed = SceneGrassPassed(0.0, vec3<f32>(0.0), 0.0, -1.0, vec3<f32>(0.0, 1.0, 0.0), 1.0);
 
@@ -860,7 +869,7 @@ fn scene_grass_passed(origin: vec3<f32>, toward: vec3<f32>, length: f32, is_met:
       grass = scene_grass_slot(slot, vec2<f32>(0.5), 1.0);
     }
 
-    // A slot no layer is walked in stops nothing anywhere along the ray: on to the first step past it.
+    // A slot without a layer stops nothing, so the walk goes on at the first step past it.
     if (!grass.is_planted || grass.top - grass.base > grass.height) {
       let exit: f32 = scene_grass_slot_exit(origin, toward, slot);
       let past: f32 = SCENE_GRASS_STEP * (ceil(exit / SCENE_GRASS_STEP - 0.5) + 0.5);
@@ -895,8 +904,8 @@ fn scene_grass_passed(origin: vec3<f32>, toward: vec3<f32>, length: f32, is_met:
   return out;
 }
 
-// Metres along a ray from `origin` along `toward` at which it leaves the grass slot `slot` (in the engine's space, slots
-// across), or past any walk where it never does, rising or falling straight.
+// Returns the metres along a ray at which it leaves a `slot`, counted in slots of the engine's space, or more than any
+// walk when it never does.
 fn scene_grass_slot_exit(origin: vec3<f32>, toward: vec3<f32>, slot: vec2<i32>) -> f32 {
   let start: vec2<f32> = vec2<f32>(origin.x, -origin.z) / GRASS_SLOT_METERS;
   let way: vec2<f32> = vec2<f32>(toward.x, -toward.z) / GRASS_SLOT_METERS;
@@ -906,8 +915,8 @@ fn scene_grass_slot_exit(origin: vec3<f32>, toward: vec3<f32>, slot: vec2<i32>) 
   return min(exits.x, exits.y);
 }
 
-// A triangle's corners, read from its layout's arena through its record: their base coordinates, then each corner's
-// position, normal and, for a sector's or an instanced mesh's, its lightmap's coordinate as two shorts over 32768.
+// Returns a triangle's corners from its record's arena: base coordinates, positions, normals and, for a sector or an
+// instanced mesh, lightmap coordinates stored as two shorts over 32768.
 fn scene_triangle(record: TraceRecord, primitive: u32) -> SceneTriangle {
   var triangle: SceneTriangle = scene_base_uvs(record, primitive);
 
@@ -927,8 +936,8 @@ fn scene_triangle(record: TraceRecord, primitive: u32) -> SceneTriangle {
   return triangle;
 }
 
-// A triangle's corners' base coordinates alone, what a cut-out's test reads with its density word: a sector's or an
-// instanced mesh's as two shorts with their fraction, a tree's as two shorts over 2048, a spawned model's as two floats.
+// Returns only a triangle's base coordinates, enough for a cut-out test. A sector or an instanced mesh stores two
+// shorts with their fraction, a tree two shorts over 2048, and a spawned model two floats.
 fn scene_base_uvs(record: TraceRecord, primitive: u32) -> SceneTriangle {
   var triangle: SceneTriangle;
 
@@ -949,12 +958,12 @@ fn scene_base_uvs(record: TraceRecord, primitive: u32) -> SceneTriangle {
   return triangle;
 }
 
-// A triangle's corner's vertex in its layout's arena.
+// Returns the vertex of a triangle's corner in its arena.
 fn scene_vertex(record: TraceRecord, primitive: u32, corner: u32) -> u32 {
   return trace_indices[record.first_index + primitive * 3u + corner] + record.vertex_start;
 }
 
-// A word of a record's layout's arena.
+// Returns a word of the arena a record's `flags` name.
 fn trace_word(flags: u32, at: u32) -> u32 {
   if ((flags & TRACE_RECORD_TREE) != 0u) {
     return trace_tree_words[at];
@@ -971,13 +980,13 @@ fn barycentric_weights(barycentrics: vec2<f32>) -> vec3<f32> {
   return vec3<f32>(1.0 - barycentrics.x - barycentrics.y, barycentrics);
 }
 
-// A point's base coordinate, tiled by its surface's `tiling` as the surface draws it.
+// Returns a point's base coordinate, tiled by its surface's `tiling`.
 fn base_uv(tiling: f32, triangle: SceneTriangle, weights: vec3<f32>) -> vec2<f32> {
   return (triangle.uvs[0] * weights.x + triangle.uvs[1] * weights.y + triangle.uvs[2] * weights.z) * tiling;
 }
 
-// The level of detail a texture is read at under a cone `width` wide, its coordinate the base's times `scale`: texels a
-// metre of the triangle spans, from its area in each, `area` its renderer space's.
+// Returns the level of detail of a texture under a cone `width` metres wide, from the texels a metre of the triangle
+// spans. Its coordinate is the base's times `scale`, and `area` is the triangle's in renderer space.
 fn texture_lod(tiling: f32, triangle: SceneTriangle, slot: u32, width: f32, scale: f32, area: f32) -> f32 {
   let size: vec2<f32> = vec2<f32>(textureDimensions(trace_textures[slot]));
   let uv_area: f32 = abs(trace_cross(triangle.uvs[1] - triangle.uvs[0], triangle.uvs[2] - triangle.uvs[0])) *
@@ -987,12 +996,12 @@ fn texture_lod(tiling: f32, triangle: SceneTriangle, slot: u32, width: f32, scal
   return log2(max(width * density, 1.0));
 }
 
-// The level of detail a cut-out triangle's texture is read at under a cone `width` wide, as `texture_lod` reads it from
-// the triangle's corners, but from its density word (`StaticTraceDensity`): its base coordinate's units a metre of it
-// spans in its geometry's own space, by its surface's `tiling` and its texture's size, carried by its instance's
-// transform. An instance scaling alike each way adds its own logarithm; one scaling unevenly stretches the triangle by
-// the way it faces, worked out from its corners' cross as `scene_area` carries its area (`to_world` the transpose of
-// the instance's inverse).
+// Returns the level of detail of a cut-out triangle's texture under a cone `width` metres wide, like `texture_lod` but
+// from its density word (`StaticTraceDensity`): the logarithm of the base coordinate's units per metre in its
+// geometry's space.
+//
+// An instance that scales evenly adds its own logarithm. One that scales unevenly stretches the triangle by its facing,
+// from the word's direction and `to_world`, the transpose of the instance's inverse, as in `scene_area`.
 fn cut_out_lod(record: TraceRecord, primitive: u32, tiling: f32, slot: u32, width: f32, instance: TraceInstance,
   to_world: mat3x3<f32>) -> f32 {
   let word: u32 = trace_densities[record.first_density + primitive];
@@ -1010,9 +1019,8 @@ fn cut_out_lod(record: TraceRecord, primitive: u32, tiling: f32, slot: u32, widt
   return max(log2(width * tiling * max(size.x, size.y)) + local + scale, 0.0);
 }
 
-// A triangle's area in renderer space, its geometry's corners carried by its instance: the cross of its edges, turned
-// as a normal by `to_world` (the transpose of the instance's inverse), scaled by the instance's determinant, which is
-// that matrix's inverse.
+// Returns a triangle's area in renderer space, times two: the length of its edges' cross, turned as a normal by
+// `to_world` (the transpose of the instance's inverse) and scaled by the instance's determinant.
 fn scene_area(triangle: SceneTriangle, to_world: mat3x3<f32>) -> f32 {
   let across: vec3<f32> = cross(triangle.positions[1] - triangle.positions[0], triangle.positions[2] -
     triangle.positions[0]);

@@ -1,7 +1,6 @@
 use xrf_renderer_core::{GraphTexture, PassParameters};
 
-/// What smoothing a cloud texture reads and writes: the clouds as the weather holds them, their repeating sampler, and
-/// the copy.
+/// Bindings of the cloud smoothing: the weather's clouds, their repeating sampler, and the copy.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 0)]
 pub(crate) struct SkyDebandFlatParameters<'a> {

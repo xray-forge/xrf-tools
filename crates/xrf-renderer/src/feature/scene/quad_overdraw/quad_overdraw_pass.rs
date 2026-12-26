@@ -6,15 +6,15 @@ use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline;
 use crate::pass::build::pipeline_source::PipelineSource;
 
-/// Writes over the light target, for the quad overdraw's debug view, how many triangles each pixel's 2 by 2 quad sees
-/// in the static scene's G-buffer; the present shows it in place of the frame.
+/// Writes over the light target how many triangles each pixel's 2 by 2 quad sees in the G-buffer, for the quad
+/// overdraw's debug view.
 pub(crate) struct QuadOverdrawPass {
   layout: wgpu::BindGroupLayout,
   pipeline: PipelineSet<wgpu::RenderPipeline>,
 }
 
 impl QuadOverdrawPass {
-  /// What the triangle ids are written as: a word a pixel, nought where no static surface is drawn.
+  /// Format of the triangle ids: a word a pixel, 0 where nothing is drawn.
   pub(crate) const TRIANGLE_IDS: wgpu::TextureFormat = wgpu::TextureFormat::R32Uint;
 
   /// # Errors
@@ -29,8 +29,7 @@ impl QuadOverdrawPass {
     })
   }
 
-  /// Makes its pipeline again where the shader library was reloaded since (`PipelineSet::refresh`), keeping the last
-  /// one where a reload is refused.
+  /// Rebuilds the pipeline after a shader library reload (`PipelineSet::refresh`), keeping the old one when it fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self
       .pipeline
@@ -40,7 +39,7 @@ impl QuadOverdrawPass {
     }
   }
 
-  /// Writes every pixel of the light target the pass draws into.
+  /// Draws over every pixel of the light target.
   pub(crate) fn record(&self, context: &mut RasterContext<'_>, parameters: &QuadOverdrawParameters) {
     context.bind(parameters);
 

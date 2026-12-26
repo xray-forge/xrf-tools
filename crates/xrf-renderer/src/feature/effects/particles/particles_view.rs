@@ -18,30 +18,30 @@ use crate::scene::level::particles::particle_surface::ParticleSurface;
 use crate::scene::level::particles::particle_vertex::ParticleVertex;
 use crate::scene::texture::texture_cache::TextureCache;
 
-/// Quads the vertex buffer holds at first; it doubles past them.
+/// Initial capacity of the vertex buffer in quads, doubled when exceeded.
 const INITIAL_QUADS: u64 = 4096;
 
-/// A level's particles as one view draws them: its camera's effect quads, far to near, filled each frame by
+/// Particles of a level as one view draws them: its camera's effect quads, far to near, filled each frame by
 /// `LevelParticles::fill`.
 #[derive(Default)]
 pub(crate) struct ParticlesView {
   vertices: Vec<ParticleVertex>,
-  /// The blending effects' quads, far to near, a batch each run of one equation.
+  /// Blending effects' quads, far to near, a batch a run of one blend.
   batches: Vec<ParticleBatch>,
-  /// The quads of the distorting effects with one on the screen, far to near.
+  /// Quads of the distorting effects that reach the screen, far to near.
   distortion_runs: Vec<Range<u32>>,
-  /// The tiles of the frame those quads touch.
+  /// Screen tiles those quads touch.
   distortion_tiles: ScreenTiles,
-  /// The texture slots those effects draw into the distortion target, once each.
+  /// Distinct texture slots those effects draw into the distortion target.
   distortion_slots: Vec<u32>,
-  /// How many effects it draws this frame.
+  /// Number of effects drawn this frame.
   drawn: u32,
-  /// The quads' buffer, made with the first quads to draw; none until then, or once released.
+  /// Buffer of the quads, `None` until there are quads to draw and once released.
   vertex_buffer: Option<wgpu::Buffer>,
 }
 
 impl ParticlesView {
-  /// Bytes one quad takes in the vertex buffer.
+  /// Bytes of one quad in the vertex buffer.
   const QUAD_BYTES: u64 = ParticleVertex::CORNERS as u64 * size_of::<ParticleVertex>() as u64;
 
   /// Forgets last frame's quads.
@@ -54,7 +54,7 @@ impl ParticlesView {
     self.drawn = 0;
   }
 
-  /// Appends an effect's quads as `sprite` faces them: to its equation's batch where `drawing` blends, and to a
+  /// Appends an effect's quads as `sprite` faces them: to a batch of its blend where `drawing` blends, and to a
   /// distortion run where it distorts and a quad reaches the screen.
   pub(crate) fn push_effect(
     &mut self,
@@ -95,7 +95,7 @@ impl ParticlesView {
     self.drawn += 1;
   }
 
-  /// Marks the tiles `quads` touch on the screen of `view_projection`; whether one does.
+  /// Marks the tiles `quads` touch on the screen of `view_projection`, and returns whether any does.
   fn cover_distortion(&mut self, view_projection: Mat4, quads: Range<u32>) -> bool {
     let corners: usize = ParticleVertex::CORNERS as usize;
     let mut tiles: ScreenTiles = ScreenTiles::default();
@@ -111,13 +111,12 @@ impl ParticlesView {
     !tiles.is_empty()
   }
 
-  /// How many effects it draws this frame.
+  /// Returns the number of effects drawn this frame.
   pub(crate) fn get_drawn(&self) -> u32 {
     self.drawn
   }
 
-  /// Writes this frame's quads, growing the buffer up to what one binding may hold; the nearest quads past that are
-  /// not drawn.
+  /// Writes this frame's quads, growing the buffer up to the binding limit. The nearest quads past it are not drawn.
   pub(crate) fn upload(&mut self, device: &wgpu::Device, encoder: &mut FrameEncoder) {
     let most_quads: u64 = device.limits().max_storage_buffer_binding_size / Self::QUAD_BYTES;
 
@@ -143,7 +142,7 @@ impl ParticlesView {
     }
   }
 
-  /// Keeps the first `most` quads, far to near, cutting the batches and the distortion runs at them.
+  /// Keeps the first `most` quads, far to near, and cuts the batches and the distortion runs to them.
   fn keep_quads(&mut self, most: u32) {
     if self.vertices.len() <= most as usize * ParticleVertex::CORNERS as usize {
       return;
@@ -162,8 +161,8 @@ impl ParticlesView {
     });
   }
 
-  /// Draws the quads filled this frame over the scene, then the distorting ones into the distortion target, each
-  /// surface's record read from `surfaces`.
+  /// Draws this frame's quads over the scene, then the distorting ones into the distortion target, with the surfaces'
+  /// records in `surfaces`.
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,
@@ -210,23 +209,23 @@ impl ParticlesView {
     }
   }
 
-  /// Whether this frame has particles to draw, as `add_passes` would draw them.
+  /// Returns whether `add_passes` has particles to draw this frame.
   pub(crate) fn is_drawing(&self) -> bool {
     !self.batches.is_empty() || self.is_distorting()
   }
 
-  /// Whether this frame's particles draw into the distortion target.
+  /// Returns whether this frame's particles draw into the distortion target.
   pub(crate) fn is_distorting(&self) -> bool {
     !self.distortion_runs.is_empty()
   }
 
-  /// The tiles of the frame this frame's particles draw into the distortion target in.
+  /// Returns the screen tiles this frame's distorting particles touch.
   pub(crate) fn get_distortion_tiles(&self) -> &ScreenTiles {
     &self.distortion_tiles
   }
 
-  /// Whether this frame's particles may blur the frame: a distorting one's map holds some blue or is not yet loaded
-  /// (`TextureCache::is_blue_free`).
+  /// Returns whether this frame's particles may blur the frame: a distorting one's map has some blue or is not loaded
+  /// yet (`TextureCache::is_blue_free`).
   pub(crate) fn is_blurring(&self, textures: &TextureCache) -> bool {
     self.distortion_slots.iter().any(|slot| !textures.is_blue_free(*slot))
   }

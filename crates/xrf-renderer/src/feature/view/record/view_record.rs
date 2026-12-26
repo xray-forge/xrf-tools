@@ -9,10 +9,7 @@ use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::pass::level_passes::LevelPasses;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// What every phase of a view's frame records against: the passes, the view's binding and the texture group its
-/// surfaces sample, the view's targets and static scene as the graph holds them, the cull's parameters the views of
-/// its own cull by, the lists its shadow views' cull fills, the lighting every lit pass binds, the weather's sky, and
-/// what is read where no reflection is traced.
+/// Shared inputs of every phase that records a view's frame.
 #[derive(Clone, Copy)]
 pub(crate) struct ViewRecord<'a> {
   pub passes: LevelPasses<'a>,
@@ -21,12 +18,11 @@ pub(crate) struct ViewRecord<'a> {
   pub handles: ViewTargetHandles,
   pub statics: StaticSceneHandles,
   pub cull: &'a StaticCullUniform,
-  /// Every shadow view's visible list and draw arguments this frame (`ShadowCulls`), which their draws read.
+  /// Visible list and draw arguments of every shadow view this frame (`ShadowCulls`).
   pub shadow_culls: ShadowCullHandles,
   pub lit: LightingHandles<'a>,
-  /// What every pass drawing or reflecting the weather's sky binds (`SkyFeature::import`), none before the sky is
-  /// prepared.
+  /// Bindings of the weather's sky (`SkyFeature::import`), or `None` before the sky is prepared.
   pub sky: Option<SkyParameters<'a>>,
-  /// No traced reflections.
+  /// Stand-in read where no reflection is traced.
   pub untraced: GraphTexture,
 }

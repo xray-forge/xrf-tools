@@ -29,8 +29,10 @@ use crate::viewport::reported_graph::ReportedGraph;
 use crate::viewport::reported_reflex::ReportedReflex;
 
 impl RenderThread {
-  /// Runs one frame and returns whether windows were presented. Nothing presents without a GPU, window or graph; while
-  /// passes build, only window UI overlays draw. Scenes take world posts even when nothing draws, so no post is lost.
+  /// Runs one frame and returns whether a window was presented.
+  ///
+  /// Nothing is presented without a GPU or a window, and only window UI overlays are drawn while passes build. Without
+  /// a running GPU the scenes do not advance, so none of the world's posts are lost.
   pub(super) fn frame(&mut self) -> bool {
     xrf_profiler::scope!("frame");
 
@@ -41,8 +43,8 @@ impl RenderThread {
     self.drive_reflex(pacing);
     self.latency_frame += 1;
 
-    // A limit's start, NVIDIA Reflex's sleep and the swapchain's wait all come before the frame's clock is read where a
-    // window is low latency, so the cameras it draws are read once all let it start.
+    // In a low-latency window the rate limit, NVIDIA Reflex and the swapchain all wait before the frame's clock is
+    // read, so the cameras are as recent as possible.
     self.pacer.set_pacing(pacing);
     self.pacer.wait_for_start(interval);
     self.sleep_reflex();
@@ -63,8 +65,7 @@ impl RenderThread {
 
     self.mark_reflex(ReflexMarker::SimulationEnd);
 
-    // A shader written while the passes are built is read once they are, so none is built from a library older than
-    // the one the rest are refreshed from.
+    // Shaders written while passes build are read after the build, so all passes come from one version of the library.
     if self.starting.is_none() {
       let mut changed: Vec<&'static str> = self
         .shader_overrides
@@ -112,8 +113,9 @@ impl RenderThread {
     is_presented
   }
 
-  /// The time the frame begun at `wall` is drawn at, and how far that is from the last frame's: the time a sequence
-  /// draws its scene at while one draws, else the frames' own clock's. Every scene moves to it.
+  /// Returns the draw time of the frame begun at `wall` and the time since the last frame, and sets it on every scene.
+  ///
+  /// A drawing sequence sets the time; otherwise it is the frames' own clock.
   fn tick_clock(&mut self, wall: Instant) -> (Instant, Duration) {
     let own: Instant = self.clock.tick(wall);
     let paced: Option<Instant> = self.viewports.values().find_map(|viewport| {
@@ -134,7 +136,7 @@ impl RenderThread {
     (now, delta)
   }
 
-  /// Keeps the driver's pipelines once a level first stands drawn on this GPU, by when its passes made most of theirs.
+  /// Saves the driver's pipelines once a level is first ready on this GPU, when its passes have built most of theirs.
   fn save_level_pipelines(&mut self) {
     let Some(running) = &mut self.running else {
       return;
@@ -148,9 +150,10 @@ impl RenderThread {
     running.is_level_cache_saved = true;
   }
 
-  /// Runs the world inline before the frame: it moves each viewport's camera and weather, then streams each scene and
-  /// plays what lives in it, and answers what each scene takes in. Without a GPU no scene could take in what the world
-  /// posts, so the scenes wait for one rather than stream into nothing.
+  /// Advances the world before the frame: each viewport's camera and weather, then each scene's streaming and effects.
+  ///
+  /// Returns the updates for each scene. Without a GPU the scenes are not advanced, since none could take the world's
+  /// posts.
   fn advance_world(&mut self, now: Instant, delta: Duration) -> HashMap<RenderSceneId, RenderSceneFrame> {
     xrf_profiler::scope!("advance world");
 
@@ -210,8 +213,9 @@ impl RenderThread {
     world.advance_scenes(now, feedback)
   }
 
-  /// Tells in `feedback` the scenes any of `viewports` draws the skeletons of, one the world opened on this frame and no
-  /// scene stands for yet included, so its first frame draws them.
+  /// Marks in `feedback` the scenes whose skeletons any of `viewports` draws.
+  ///
+  /// A scene the world has just opened, without a renderer scene yet, is included, so its first frame draws them.
   pub(crate) fn mark_skeletons<'v>(
     feedback: &mut HashMap<RenderSceneId, RenderSceneFeedback>,
     viewports: impl IntoIterator<Item = &'v RenderViewport>,
@@ -221,9 +225,10 @@ impl RenderThread {
     }
   }
 
-  /// Opens the frame's encoder, which read its cameras at `now`, and grants its time-sliced work and streaming against
-  /// one budget, the streaming's rounds first, from the timers read back since, a load's own while any scene loads as
-  /// the last frame left it; answers the encoder and the latest frame's span read back. None without a GPU.
+  /// Opens the frame's encoder and starts its time slicing budget from the GPU times read back since the last frame.
+  ///
+  /// `now` is when the cameras were read. The budget is the loading one while any scene loads. Returns the encoder and
+  /// the latest frame span, or `None` without a GPU.
   fn begin_frame_work(&mut self, delta: Duration, now: Instant) -> Option<(FrameEncoder, Option<FrameSpan>)> {
     let frame_rate: RenderFrameRate = self.get_frame_rate();
     let is_loading: bool = self.scenes.values().any(LevelScene::is_loading);
@@ -248,12 +253,11 @@ impl RenderThread {
     Some((encoder, span))
   }
 
-  /// Feeds each scene what the world posted, making new ones (`RenderSceneFrame::opened`); returns the scenes the world
-  /// still holds.
+  /// Passes each scene its updates from the world, creating new scenes, and returns the scenes the world still holds.
   ///
-  /// A scene keeps its acceleration structures while a viewport traces it (`RenderViewOptions::is_scene_traced`); one
-  /// kept loaded with no viewport keeps them while any viewport traces, so it stands built once shown, and one released
-  /// lets them go with the rest of what a level shown again reads afresh.
+  /// A scene keeps its acceleration structures while a viewport traces it (`RenderViewOptions::is_scene_traced`). A
+  /// scene kept loaded without a viewport keeps them while any viewport traces, so it is ready when shown; a released
+  /// one drops them.
   fn ingest_scenes(
     &mut self,
     mut scene_frames: HashMap<RenderSceneId, RenderSceneFrame>,
@@ -289,7 +293,7 @@ impl RenderThread {
       });
       let workers: LoadWorkers = frame.workers.clone();
 
-      // What the scene asks for as it takes its frame in loads at its level's priority.
+      // Assets the scene requests while advancing load at its level's priority.
       gpu.textures.ask_as(&workers, |textures| {
         scene.advance(
           FrameUpload {
@@ -304,7 +308,7 @@ impl RenderThread {
         );
       });
 
-      // Made when a view starts tracing, let go when none does.
+      // Created when a view starts tracing and dropped when none does.
       if traced.contains(&id) || (is_kept && !traced.is_empty()) {
         scene.update_trace(
           FrameUpload {
@@ -322,9 +326,10 @@ impl RenderThread {
     live
   }
 
-  /// Shows each viewport the scene it asks for: a level at once, unless it is made again after a restart; a scene of
-  /// models alone, or a level made again, once it can be drawn whole, the one before drawn until then, so a model
-  /// swapped never leaves the viewport empty.
+  /// Switches each viewport to the scene it asks for.
+  ///
+  /// A level is shown at once. A scene of models only, or a level recreated after a restart, is shown once it is
+  /// complete, with the previous scene drawn until then, so swapping a model never leaves the viewport empty.
   fn show_asked_scenes(&mut self) {
     let Some(RunningGpu { gpu, surfaces, .. }) = &self.running else {
       return;
@@ -334,7 +339,7 @@ impl RenderThread {
       let asked: Option<RenderSceneId> = viewport.get_world().scene;
       let shown: Option<RenderSceneId> = viewport.get_shown_scene();
 
-      // One still waiting for a scene asked for no more would wait for ever.
+      // A capture waiting for a scene that is no longer requested would wait forever.
       if viewport
         .get_capture()
         .is_some_and(|capture| ![asked, shown].contains(&Some(capture.get_scene())))
@@ -360,8 +365,8 @@ impl RenderThread {
         false => shown.is_none() || scene.source.get_sector_count() > 0 || scene.is_ready(&gpu.textures),
       };
 
-      // A swapchain made right after another backend's let go of the window can present without the window showing it
-      // until it is configured again; the restarted level is the frame that does.
+      // A swapchain created right after another backend released the window can present without the window showing it
+      // until it is configured again, which is done as the restarted level appears.
       if is_held
         && is_shown
         && let Some(window) = surfaces.swapchains.get(&viewport.get_window())
@@ -378,7 +383,7 @@ impl RenderThread {
     }
   }
 
-  /// Lets a scene the world let go (`live` holds the ones it keeps) go once no viewport shows it.
+  /// Drops scenes that are not in `live`, which the world still holds, and that no viewport shows.
   pub(super) fn retain_scenes(&mut self, live: &HashSet<RenderSceneId>) {
     let shown: HashSet<RenderSceneId> = self
       .viewports
@@ -390,9 +395,8 @@ impl RenderThread {
     self.reopening.retain(live);
   }
 
-  /// Keeps the textures: the streaming pools swept every `POOL_SWEEP`, then the copies of those the loaders staged
-  /// recorded and the textures bound, the sequences' frames due at the frame's time shown, and the weather's textures
-  /// brought up.
+  /// Updates the textures: sweeps the streaming pools when due, records staged uploads and bindings, advances animated
+  /// sequences to the frame's time, and updates the weather's textures.
   fn keep_textures(&mut self, now: Instant, encoder: &mut FrameEncoder) {
     self.sweep_pools(now);
 
@@ -403,8 +407,8 @@ impl RenderThread {
     xrf_profiler::scope!("texture binds");
 
     gpu.textures.update(&gpu.context.device, encoder);
-    // todo: play the sequences by each scene's level clock, so a host's pause holds them as it holds the rest.
-    // Every scene shares them, so a capture holding its time holds them all for its few frames.
+    // todo: play the sequences by each scene's level clock, so a host's pause holds them as it holds the rest. All
+    // scenes share them, so a capture that holds its time holds them all for its few frames.
     let played_at: Instant = held_time
       .and_then(|time| gpu.textures.get_sequences_start().checked_add(time))
       .unwrap_or(self.drawn_at);
@@ -413,11 +417,11 @@ impl RenderThread {
     gpu.weather_textures.update(&gpu.context.device, &gpu.context.queue);
   }
 
-  /// Keeps the streaming pools, at most every `POOL_SWEEP`, sized by the settings or from the driver's budget: lets go
-  /// of the oldest released scenes while their sectors pass the geometry pool or the textures the texture pool, telling
-  /// the world with the next frame's feedback, then of the oldest textures no scene samples while the textures pass
-  /// theirs. Where the driver says the process holds more than its budget, every released scene and texture goes, and
-  /// every transient texture idle in the graph's pool.
+  /// Trims the streaming pools, at most once every `POOL_SWEEP`, to sizes from the settings or the driver's budget.
+  ///
+  /// The oldest released scenes are evicted while their sectors exceed the geometry pool or their textures the texture
+  /// pool, and the world is told with the next feedback; then the oldest unsampled textures go. When the driver reports
+  /// the process over its budget, all released scenes, unsampled textures and idle transient textures are dropped.
   pub(super) fn sweep_pools(&mut self, now: Instant) {
     let Some(RunningGpu { gpu, runtime, .. }) = &mut self.running else {
       return;
@@ -446,7 +450,7 @@ impl RenderThread {
       .geometry_pool
       .resize(self.settings.streaming_pools.get_geometry_bytes(budget));
 
-    // How many scenes sample each slot, so a released scene's textures count only where it alone samples them.
+    // Counts the scenes that sample each slot, so a released scene is charged only for textures it alone uses.
     let mut samplers: HashMap<u32, u32> = HashMap::new();
     let scene_slots: Vec<(RenderSceneId, HashSet<u32>)> = self
       .scenes
@@ -505,7 +509,7 @@ impl RenderThread {
     }
     self.geometry_pool.warn_overrun();
 
-    // A scene let go still samples its textures until the world drops it, so they are released by a later sweep.
+    // An evicted scene samples its textures until the world drops it, so a later sweep releases them.
     let sampled: HashSet<u32> = samplers.into_keys().collect();
     let environments: HashSet<u32> = self
       .scenes
@@ -516,14 +520,14 @@ impl RenderThread {
     gpu.textures.retain(&sampled, &mut self.texture_pool, is_short);
     gpu.textures.get_environments_mut().retain(&environments);
 
-    // Until the scenes let go are dropped, the textures they alone sample would read as in use.
+    // Before evicted scenes are dropped, textures only they sample would still count as in use.
     if self.evicted_scenes.is_empty() {
       self.texture_pool.warn_overrun();
     }
   }
 
-  /// Delivers what earlier frames' reads asked for, without waiting on this frame's work, and reports each viewport:
-  /// its readbacks answered, its frame with the GPU memory's totals and the graph, and its scene's load.
+  /// Delivers readbacks of earlier frames without waiting for this one, and sends each viewport its reports: frame, GPU
+  /// memory, graph and scene load.
   fn report_viewports(&mut self, now: Instant) {
     let hidden: HashSet<RenderViewportId> = self
       .viewports
@@ -539,7 +543,7 @@ impl RenderThread {
     };
     let _ = gpu.context.device.poll(wgpu::PollType::Poll);
 
-    // The windows' own passes belong to every viewport, so they go to each viewport reporting, not only the first.
+    // Window passes belong to every viewport, so each reporting viewport gets their times.
     let is_any_due: bool = self.viewports.values().any(|viewport| viewport.is_report_due(now));
     let memory: Option<RenderMemoryReport> = is_any_due.then(|| {
       Self::report_memory(
@@ -556,7 +560,7 @@ impl RenderThread {
     } else {
       Vec::new()
     };
-    // The driver's report holds 64 frames, so it is read only in a round a report is due.
+    // The driver's report covers 64 frames, so it is read only when a report is due.
     let reported: Option<ReportedReflex> = is_any_due.then(|| ReportedReflex {
       is_pacing: reflex.is_pacing(),
       latency: reflex.read_latency().map(|report| report.game_to_render_latency),
@@ -584,7 +588,7 @@ impl RenderThread {
         && let Some(scene) = self.scenes.get(&id)
       {
         let load: RenderLoadReport = scene.describe_load(id, &gpu.textures);
-        // A view not made yet, its window hidden since the scene showed, has drawn no cut.
+        // A view that does not exist yet, because its window was hidden since the scene appeared, has no cut to settle.
         let settle: ViewSettle = viewport
           .get_shown_view()
           .map_or_else(ViewSettle::default, SceneView::get_settle);
@@ -597,8 +601,7 @@ impl RenderThread {
     }
   }
 
-  /// The report of `memory`, `peak_allocated` carried on by what it holds allocated, with what the texture and geometry
-  /// `pools` hold.
+  /// Returns the report of `memory` and the texture and geometry `pools`, raising `peak_allocated` when exceeded.
   pub(super) fn report_memory(
     peak_allocated: &mut Option<u64>,
     memory: &GpuMemory,

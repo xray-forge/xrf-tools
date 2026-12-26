@@ -1,4 +1,4 @@
-//! What a cascade's cull of the movable rows reads: its kept lists are drawn only while every input is as culled.
+//! Inputs of a cascade's cull of the movable rows; its kept lists are drawn only while all are unchanged.
 
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 

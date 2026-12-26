@@ -2,22 +2,23 @@
 #import "frame/light_selection"
 #import "generated/frame/light_contact"
 
-// Contact shadows towards the lights at half the frame's size: from the first pixel of each two by two, a ray towards
-// each of the strongest lights reaching it, marched over the frame's depth as `common/contact_march` marches it and
-// stopping short of the light. Each march takes the next slot, the light's record in its high half and the share of
-// the light it keeps in its low; the visibility pass brings them up to its own pixels by depth, light by light. The
-// weight a light must reach to be among the strongest there is kept beside them, which the visibility and the lights
-// find the marched lights by at the frame's size, so the strongest are sorted once.
+// Contact shadows towards the lights at half the frame's size. From the first pixel of each 2x2, a ray is marched over
+// the frame's depth (`common/contact_march`) towards each of the strongest lights that reach it, stopping short of the
+// light.
+//
+// Each march takes the next slot: the light's record in the high half, the share of its light kept in the low half. The
+// visibility pass upsamples them by depth, light by light. A second target keeps the least weight of a marched light,
+// so the full-size passes find the same lights without sorting again.
 
-// Metres short of a light a contact shadow's ray stops, so the lamp's own glass and housing around it hide nothing.
+// Metres a contact ray stops short of its light, so the lamp's glass and housing cast nothing.
 const CONTACT_CLEARANCE: f32 = 0.2;
 
-// How much a contact hit weakens in the back half of the thickness: wholly, so a ray passing behind a thin board's
-// silhouette (a table's back edge beside the wall) is not taken to be inside it.
+// Fade of a contact hit over the back half of the thickness, from 0 to 1. At 1, a ray passing behind a thin board, such
+// as a table's back edge near the wall, is not taken to be inside it.
 const CONTACT_FALLOFF: f32 = 1.0;
 
-// How many times the sun's spacing at its full reach a ray towards a light spaces its reads: near the camera half the
-// sun's reads, and fewer as the span shortens.
+// Spacing of a light ray's reads relative to the sun's at its full reach: at most half the sun's reads, and fewer for a
+// shorter span.
 const CONTACT_SPACING: f32 = 2.0;
 
 @compute @workgroup_size(8, 8)
@@ -62,7 +63,7 @@ fn cs_light_contact(@builtin(global_invocation_id) id: vec3<u32>) {
         plane_normal = screen_plane_normal(depth_target, texel, clip, pixel.position);
       }
 
-      // Leaves take a lamp's light whole, as its shadow map draws them.
+      // Leaves block a lamp's light whole, as in its shadow map.
       let lit: f32 = contact_lit(depth_target, material_target, contact, clip, pixel.position, plane_normal,
         to_light_point / reach,
         min(contact.length, reach - CONTACT_CLEARANCE), CONTACT_FALLOFF, step_pixels, 1.0);

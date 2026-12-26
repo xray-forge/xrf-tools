@@ -5,8 +5,8 @@ use crate::feature::weather::sky::deband::sky_deband_cube_parameters::SkyDebandC
 use crate::feature::weather::sky::deband::sky_deband_flat_parameters::SkyDebandFlatParameters;
 use crate::pass::build::pipeline_source::PipelineSource;
 
-/// Smooths the sky's textures where their stored steps band into float copies (`frame/sky_deband_cube.wgsl`,
-/// `frame/sky_deband_flat.wgsl`): a cube's six faces, or a cloud texture.
+/// Smooths banded sky textures into float copies: the six faces of a cube (`frame/sky_deband_cube.wgsl`), or a cloud
+/// texture (`frame/sky_deband_flat.wgsl`).
 pub(crate) struct SkyDebandPass {
   cube_layout: wgpu::BindGroupLayout,
   flat_layout: wgpu::BindGroupLayout,
@@ -15,7 +15,7 @@ pub(crate) struct SkyDebandPass {
 }
 
 impl SkyDebandPass {
-  /// Invocations a workgroup runs a side, as the shaders declare them.
+  /// Workgroup size along each side, as the shaders declare it.
   const WORKGROUP: u32 = 8;
 
   /// # Errors
@@ -33,8 +33,8 @@ impl SkyDebandPass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping the last
-  /// ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the last ones when the
+  /// rebuild fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     let cube: XrfResult = self
       .cube
@@ -48,7 +48,7 @@ impl SkyDebandPass {
     }
   }
 
-  /// Smooths a cube into its copy, `size` texels a face side.
+  /// Smooths a cube into its copy; `size` is the side of a face in texels.
   pub(crate) fn record_cube(
     &self,
     context: &mut ComputeContext<'_>,
@@ -62,7 +62,7 @@ impl SkyDebandPass {
       .dispatch_workgroups(size.div_ceil(Self::WORKGROUP), size.div_ceil(Self::WORKGROUP), 6);
   }
 
-  /// Smooths a cloud texture into its copy, `size` texels across and down.
+  /// Smooths a cloud texture into its copy; `size` is its width and height in texels.
   pub(crate) fn record_flat(
     &self,
     context: &mut ComputeContext<'_>,

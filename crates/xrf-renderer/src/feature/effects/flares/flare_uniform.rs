@@ -4,7 +4,7 @@ use xrf_renderer_core::ShaderStruct;
 
 use crate::feature::effects::flares::flare_frame::FlareFrame;
 
-/// What `shaders/common/flares.wgsl` reads as its `Flares`: where the sun stands, its colour and the lens flare's.
+/// `Flares` uniform of `shaders/common/flares.wgsl`: the sun's direction and colour, and the lens flare's quads.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "Flares")]
@@ -18,10 +18,10 @@ pub(crate) struct FlareUniform {
 }
 
 impl FlareUniform {
-  /// Flares `shaders/common/flares.wgsl` holds room for; a section with more draws its first ones.
+  /// Most flares in `shaders/common/flares.wgsl`; a section with more draws its first ones.
   pub(crate) const SLOTS: usize = 16;
 
-  /// The lens `flare` drawn in one `frame`.
+  /// Creates the uniform of the lens `flare` in one `frame`.
   pub(crate) fn new(flare: &RenderLensFlare, frame: FlareFrame) -> Self {
     let mut flares: [Vec4; Self::SLOTS] = [Vec4::ZERO; Self::SLOTS];
 

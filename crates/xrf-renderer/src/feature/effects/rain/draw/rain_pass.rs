@@ -19,11 +19,12 @@ use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// Draws the rain over a viewport's finished scene as `RenderLast` does after the forward surfaces: the streaks, then
-/// the splashes, blended by their alpha and tested against the G-buffer's depth without writing it. The refractive
-/// streaks draw after the temporal resolve instead, over a copy of the image it shows, which they bend blurred at an
-/// eighth of its size, after the frame's distortion, so the water's waves do not bend them. Where they land they draw
-/// rings into the rain's rings, which the water and the puddles ripple by.
+/// Draws the rain over a viewport's finished scene, as `RenderLast` does after the forward surfaces: the streaks, then
+/// the splashes, blended by alpha and tested against the G-buffer's depth without writing it.
+///
+/// The refractive streaks draw after the temporal resolve instead, over a copy of the shown image, which they bend
+/// blurred at an eighth of its size. That is after the frame's distortion, so the water's waves do not bend them. Where
+/// they land, they draw rings that the water and the puddles ripple by.
 pub(crate) struct RainPass {
   layout: wgpu::BindGroupLayout,
   reduce_layout: wgpu::BindGroupLayout,
@@ -31,24 +32,24 @@ pub(crate) struct RainPass {
   blur_layout: wgpu::BindGroupLayout,
   view_layout: wgpu::BindGroupLayout,
   sampler: wgpu::Sampler,
-  /// The drop maps' sampler: anisotropic, so a drop keeps its length's detail however thin it is drawn.
+  /// Sampler of the drop maps, anisotropic so a drop keeps the detail along its length however thin it is drawn.
   map_sampler: wgpu::Sampler,
   pipelines: PipelineSet<RainPipelines>,
-  /// The rings' first level reduced into the rest.
+  /// Reduction of the rings' first level into the rest.
   reduce: PipelineSet<wgpu::ComputePipeline>,
   blur: PipelineSet<RainBlurPipelines>,
   maps: RainDropMaps,
 }
 
 impl RainPass {
-  /// How many times smaller the refractive drops' blurred image is than the image, as `rt_ssfx_rain` is.
+  /// Divisor of the image's size for the refractive drops' blurred copy, as for `rt_ssfx_rain`.
   pub(crate) const BLUR_SCALE: u32 = 8;
 
-  /// Vertices a near drop's rings take, as `vs_ring` lays them out: its fall's ring and its last fall's, each copied
-  /// four times about the rings' tile, each copy a quad of two triangles.
+  /// Vertices of a near drop's rings, as `vs_ring` lays them out: the ring of this fall and of the last, each copied
+  /// four times around the rings' tile, each copy a quad of two triangles.
   pub(crate) const RING_VERTICES: u32 = 2 * 4 * 6;
 
-  /// What the refractive streaks draw over: the shown image copied, at the scene's own precision.
+  /// Format of the shown image's copy under the refractive streaks, with the scene's own precision.
   pub(crate) const LAYER: wgpu::TextureFormat = ViewTargets::SCENE;
 
   /// # Errors
@@ -89,9 +90,9 @@ impl RainPass {
         mipmap_filter: wgpu::MipmapFilterMode::Linear,
         ..Default::default()
       }),
-      // `smp_rtlinear` has no mips, so SSS's drops stay short dashes at any distance where trilinear mips smear them
-      // along the whole streak; picking the mip along the streak and averaging across it keeps the dashes without
-      // their flicker.
+      // `smp_rtlinear` has no mips, so SSS's drops stay short dashes at any distance, where trilinear mips smear them
+      // along the whole streak. Picking the mip along the streak and averaging across it keeps the dashes without their
+      // flicker.
       map_sampler: device.create_sampler(&wgpu::SamplerDescriptor {
         label: Some("rain maps"),
         mag_filter: wgpu::FilterMode::Linear,
@@ -108,8 +109,7 @@ impl RainPass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the old ones when it fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     let drawn: XrfResult = self.pipelines.refresh(source.cache, || {
       RainPipelines::create(
@@ -133,23 +133,23 @@ impl RainPass {
     }
   }
 
-  /// The sampler the streak, the splash and the blurred image are read through, which the parameters bind.
+  /// Returns the sampler of the streak, the splash and the blurred image.
   pub(crate) fn get_sampler(&self) -> &wgpu::Sampler {
     &self.sampler
   }
 
-  /// The refractive drops' and splash's maps.
+  /// Returns the maps of the refractive drops and splash.
   pub(crate) fn get_maps(&self) -> &RainDropMaps {
     &self.maps
   }
 
-  /// The sampler the drop maps are read through.
+  /// Returns the sampler of the drop maps.
   pub(crate) fn get_map_sampler(&self) -> &wgpu::Sampler {
     &self.map_sampler
   }
 
-  /// Declares the refractive drops' blur of `image`, of `size`, into a transient an eighth of it across: its blocks,
-  /// then their blur, which it answers.
+  /// Declares the refractive drops' blur of `image`, of `size`, and returns the transient it writes, an eighth of the
+  /// size across. It averages blocks of the image, then blurs them.
   pub(crate) fn add_blur<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,
@@ -163,7 +163,7 @@ impl RainPass {
     self.add_fullscreen(&mut *graph, "rain refraction", &self.blur.blur, blocks, small)
   }
 
-  /// Declares `image`, of `size`, copied whole into a layer of the refractive streaks' own, which it answers.
+  /// Declares a full copy of `image`, of `size`, for the refractive streaks to draw over, and returns it.
   pub(crate) fn add_layer<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,
@@ -173,8 +173,8 @@ impl RainPass {
     self.add_fullscreen(&mut *graph, "rain layer", &self.blur.copy, image, size)
   }
 
-  /// Declares the refractive drops' rings drawn into the rain's rings' first level, the near drops' each alone, then
-  /// reduced into the rest of the `levels` in one dispatch.
+  /// Declares the draw of the near refractive drops' rings into the first of `levels`, and its reduction into the rest
+  /// in one dispatch.
   pub(crate) fn add_rings<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,
@@ -248,8 +248,8 @@ impl RainPass {
     target
   }
 
-  /// Draws in the scene the splashes where the model has indices, and the engine's streaks falling: the engine's, or
-  /// with `look` the refractive splashes, whose streaks draw over the shown image instead.
+  /// Draws the engine's streaks and splashes into the scene, or with `look` only the refractive splashes, since the
+  /// refractive streaks draw over the shown image. Splashes need a model with indices.
   pub(crate) fn record(
     &self,
     context: &mut RasterContext<'_>,
@@ -288,7 +288,7 @@ impl RainPass {
     }
   }
 
-  /// Draws the refractive streaks over the shown image's layer.
+  /// Draws the refractive streaks over the copy of the shown image.
   pub(crate) fn record_over(
     &self,
     context: &mut RasterContext<'_>,

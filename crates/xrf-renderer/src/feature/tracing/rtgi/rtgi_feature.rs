@@ -10,31 +10,30 @@ use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
 
-/// The indirect light traced in the screen-space bounce's place, where DLSS ray reconstruction denoises the frame and
-/// the bitmask search gathers light: one ray a pixel at the frame's size, as ray reconstruction takes its noise, lit
-/// where it meets something as the reflections light a hit, written as the bounce's filter writes its light.
+/// Traced indirect light, which replaces the screen-space bounce when DLSS ray reconstruction denoises the frame and
+/// the bitmask search gathers light. It traces one ray a pixel at the frame's size.
 #[derive(Default)]
 pub(crate) struct RtgiFeature {
-  /// Whether it traces this frame, the scene's trace allowing.
+  /// Whether it traces this frame, provided the scene's trace exists.
   is_asked: bool,
   uniform: RtgiUniform,
 }
 
 impl RtgiFeature {
-  /// Takes this frame's trace at the light's `intensity`, where its pass is built, DLSS ray reconstruction resolves the
-  /// frame and the bitmask search gathers light, none otherwise; its noise turned by `noise_frame`.
+  /// Prepares this frame's trace at the light's `intensity`, with its noise turned by `noise_frame`. The intensity is
+  /// `None` when nothing is traced: without its pass, DLSS ray reconstruction or a bitmask search that gathers light.
   pub(crate) fn prepare(&mut self, intensity: Option<f32>, noise_frame: u32) {
     self.is_asked = intensity.is_some();
     self.uniform = RtgiUniform::new(noise_frame, intensity.unwrap_or_default());
   }
 
-  /// Whether it traces this frame through the scene's trace, where that is built (`traced`).
+  /// Whether it traces this frame through the scene's trace, `None` when that is not built.
   pub(crate) fn is_traced(&self, traced: Option<&TracedScene<'_>>) -> bool {
     self.is_asked && traced.is_some()
   }
 
-  /// Traces the indirect light where it does this frame and the scene's trace is built (`traced`), against the sky's
-  /// group a missed ray reads. Answers the light and how far each ray went.
+  /// Declares the trace when it runs this frame and the scene's trace is built, with the sky's group for the rays that
+  /// miss. Returns the light and the distance each ray went.
   pub(crate) fn add_passes<'a>(
     &self,
     GraphDeclaration { graph, runtime, .. }: GraphDeclaration<'_, 'a>,

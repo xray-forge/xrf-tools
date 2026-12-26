@@ -4,9 +4,10 @@ use xrf_renderer_contract::StaticObjectLighting;
 use crate::scene::static_scene::static_scene::StaticScene;
 
 impl StaticScene {
-  /// Rewrites each movable or first-person object's place with its updated hemisphere cube, which later transform
-  /// updates keep. Lighting moves no shadow, so this is neither a content change nor a movable one; updates of removed
-  /// or static objects are ignored.
+  /// Rewrites the places of movable and first-person objects with their new hemisphere cubes, which later transform
+  /// updates keep.
+  ///
+  /// This counts as no change, since lighting moves no shadow. Updates of removed or static objects are ignored.
   pub(crate) fn update_lighting(&mut self, updates: &[StaticObjectLighting]) {
     for StaticObjectLighting { handle, lighting } in updates {
       let Some(object) = self

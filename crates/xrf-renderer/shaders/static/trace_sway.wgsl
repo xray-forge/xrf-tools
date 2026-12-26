@@ -3,17 +3,18 @@
 #import "static/sway"
 #import "static/vertex"
 
-// The trace's swaying trees: each vertex of the instances a view sways, placed in the world and swayed by the view's
-// wind as the G-buffer's tree draws sway it (`static/sway`), then turned back into its tree's own space, written for
-// their acceleration structures to be built over, so the trace's trees stand where the frame draws them while their
-// instances keep their transforms, which a hit's normals and crown are turned to the renderer's space by.
+// Sways the traced trees: each vertex of a view's swaying instances is placed in the world, swayed as the G-buffer's
+// tree draws sway it (`static/sway`), and turned back into its tree's own space for an acceleration structure.
+//
+// The traced trees then stand where the frame draws them, while their instances keep the transforms that turn a hit's
+// normal and crown into the renderer's space.
 
-// The tree arena's words, the places and surfaces, the wind, the swaying instances, and what is written.
+// The tree arena's words, places, surfaces, wind and swaying instances, and the output.
 #import "generated/static/trace_sway"
 
 const WORKGROUP: u32 = 64u;
 
-// The swaying instance an output vertex belongs to: the last whose first output vertex is at or before it.
+// Returns the swaying instance of an output vertex: the last whose first output vertex is not after it.
 fn slot_of(vertex: u32) -> u32 {
   var low: u32 = 0u;
   var high: u32 = arrayLength(&sway_slots);

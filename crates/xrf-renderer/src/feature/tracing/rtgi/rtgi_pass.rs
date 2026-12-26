@@ -10,24 +10,24 @@ use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline_into;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// The indirect light traced at the frame's size where DLSS ray reconstruction denoises the frame
-/// (`frame/rtgi`): one ray from each pixel's point, cosine-weighted about its normal, traced against the
-/// level's geometry by hardware ray query and lit where it meets something as the reflections light a hit, written as
-/// the screen-space bounce's filter writes its light, which combine and the debug view read alike. Nothing traces on a
-/// device without ray queries.
+/// Traces the indirect light at the frame's size for DLSS ray reconstruction to denoise (`frame/rtgi`): one ray per
+/// pixel, cosine-weighted about its normal, traced against the level's geometry by hardware ray query.
+///
+/// A hit is lit as the reflections light one, and the output matches that of the screen-space bounce's filter. Nothing
+/// is traced on a device without ray queries.
 pub(crate) struct RtgiPass {
   view_layout: wgpu::BindGroupLayout,
   sky_layout: wgpu::BindGroupLayout,
-  /// Its own, the trace's and the texture cache's layouts, on a device with ray queries.
+  /// Layouts of the pass, the trace and the texture cache, on a device with ray queries.
   layouts: Option<[wgpu::BindGroupLayout; 3]>,
   pipeline: PipelineSet<Option<wgpu::RenderPipeline>>,
 }
 
 impl RtgiPass {
-  /// Metres each point's ray went, none where it met nothing.
+  /// Distance each point's ray went in metres, zero where it met nothing.
   pub(crate) const HITS: wgpu::TextureFormat = wgpu::TextureFormat::R16Float;
 
-  /// Where the pass binds the sky's group, the trace's and the texture cache's.
+  /// Groups of the sky, the scene's trace and the texture cache.
   const SKY_GROUP: u32 = 2;
   const TRACE_GROUP: u32 = 3;
   const TEXTURE_GROUP: u32 = 4;
@@ -62,8 +62,8 @@ impl RtgiPass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the last ones when it
+  /// fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipeline.refresh(source.cache, || {
       Self::create_pipeline(source, &self.view_layout, &self.sky_layout, self.layouts.as_ref())
@@ -72,12 +72,12 @@ impl RtgiPass {
     }
   }
 
-  /// Whether it traces: a device with ray queries.
+  /// Whether the device has ray queries, so the pass traces.
   pub(crate) fn is_traced(&self) -> bool {
     self.layouts.is_some()
   }
 
-  /// Traces the frame's points into the light and hit targets the pass draws into.
+  /// Traces the frame's points into the pass's light and hit distance targets.
   pub(crate) fn record(
     &self,
     context: &mut RasterContext<'_>,

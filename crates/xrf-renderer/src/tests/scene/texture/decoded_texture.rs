@@ -41,7 +41,6 @@ fn reads_a_volume_as_an_array_and_a_cube_as_a_cube() {
   );
 }
 
-/// A DXT1 file of a size, its whole chain zeros, with `caps2` saying what it is.
 fn create_dxt1(size: (u32, u32), depth: Option<u32>, levels: u32, caps2: Option<Caps2>) -> Dds {
   Dds::new_d3d(NewD3dParams {
     width: size.0,
@@ -62,7 +61,7 @@ fn encode_dds(dds: &Dds) -> Vec<u8> {
   bytes
 }
 
-// A file whose chain stops before the levels its header names is drawn from the levels it holds.
+// A file with fewer levels than its header claims is drawn from those it holds.
 #[test]
 fn keeps_the_whole_levels_of_a_chain_cut_short_in_its_file() {
   let mut dds: Dds = create_dxt1((16, 16), None, 5, None);
@@ -76,7 +75,7 @@ fn keeps_the_whole_levels_of_a_chain_cut_short_in_its_file() {
   assert!(!decoded.is_expanded);
 }
 
-// A block texture's base must be whole blocks to upload as stored, so a smaller one is expanded to texels.
+// A block texture's base must be whole blocks to upload as stored, so a smaller one is expanded.
 #[test]
 fn expands_a_block_texture_whose_base_is_not_whole_blocks() {
   let decoded: DecodedTexture =
@@ -92,7 +91,7 @@ fn reads_a_cube_as_six_faces_and_a_volume_as_a_layer_a_slice() {
   let mut cube: Dds = create_dxt1((4, 4), None, 1, Some(Caps2::CUBEMAP | Caps2::CUBEMAP_ALLFACES));
   let mut volume: Dds = create_dxt1((4, 4), Some(3), 1, Some(Caps2::VOLUME));
 
-  // One 4x4 block of BC1 is eight bytes: six of them a cube's faces, three a volume's slices.
+  // One 4x4 block of BC1 is eight bytes: six for a cube's faces, three for a volume's slices.
   cube.data = vec![0; 6 * 8];
   volume.data = vec![0; 3 * 8];
 
@@ -105,7 +104,6 @@ fn reads_a_cube_as_six_faces_and_a_volume_as_a_layer_a_slice() {
   assert!(volume.is_volume);
 }
 
-/// A cube of 2x2 faces and one level, its payload empty.
 fn create_cube(format: D3DFormat) -> Dds {
   Dds::new_d3d(NewD3dParams {
     width: 2,
@@ -118,18 +116,18 @@ fn create_cube(format: D3DFormat) -> Dds {
   .expect("a cube")
 }
 
-// A high dynamic range sky, as modded trees ship, is a cube of half floats, red first under either API's name.
+// High dynamic range skies of modded trees are cubes of half floats, red first under either API's name.
 #[test]
 fn reads_a_half_float_cube_as_its_texels() {
   let mut cube: Dds = create_cube(D3DFormat::A16B16G16R16F);
 
-  // Named by its FourCC, as real files are: `ddsfile` writes this format as 64-bit RGB, which nobody reads back.
+  // Named by its FourCC, as in real files; `ddsfile` writes this format as 64-bit RGB, which no reader accepts.
   cube.header.spf = PixelFormat {
     flags: PixelFormatFlags::FOURCC,
     fourcc: Some(FourCC(FourCC::A16B16G16R16F)),
     ..PixelFormat::default()
   };
-  // Four texels of eight bytes a face, each face's bytes its own number.
+  // Four texels of eight bytes a face, each byte the face's number.
   cube.data = (0..6u8).flat_map(|face| [face; 32]).collect();
 
   let decoded: DecodedTexture = DecodedTexture::from_dds(&encode_dds(&cube)).expect("a decoded cube");
@@ -140,12 +138,12 @@ fn reads_a_half_float_cube_as_its_texels() {
   assert_eq!(decoded.levels, vec![cube.data]);
 }
 
-// No GPU format holds three bytes a texel, so a 24-bit sky (a modded tree's nights) is read with an opaque alpha added.
+// No GPU format has three bytes a texel, so a 24-bit sky, as in a modded tree's nights, gains an opaque alpha.
 #[test]
 fn widens_a_24_bit_cube_to_four_bytes_a_texel() {
   let mut cube: Dds = create_cube(D3DFormat::R8G8B8);
 
-  // Four texels of blue, green, red a face, its blue the face's number.
+  // Four texels of blue, green, red a face, with the face's number in blue.
   cube.data = (0..6u8).flat_map(|face| [face, 1, 2].repeat(4)).collect();
 
   let decoded: DecodedTexture = DecodedTexture::from_dds(&encode_dds(&cube)).expect("a decoded cube");
@@ -169,7 +167,7 @@ fn create_flat(format: wgpu::TextureFormat, bytes: Vec<u8>) -> DecodedTexture {
   }
 }
 
-// Alpha and indices all set, so only the endpoints decide.
+// Alpha and indices are all set, so only the endpoints decide.
 fn create_bc3_block(first: u16, second: u16) -> Vec<u8> {
   [
     [0xff; 8].as_slice(),
@@ -206,7 +204,7 @@ fn finds_blue_by_a_blocks_endpoints_or_a_texels_channel() {
   assert!(create_flat(wgpu::TextureFormat::R8Unorm, vec![0; 16]).has_blue());
 }
 
-// The GPU makes no such texture: asked for one, it answers an error no slot hears of.
+// The GPU refuses such a texture with an error that no slot sees.
 #[test]
 fn refuses_a_cube_or_volume_no_texture_is_made_of() {
   let refuse = |size: (u32, u32), depth: Option<u32>, caps2: Caps2| {
@@ -242,8 +240,7 @@ fn holds_a_texture_to_the_layers_a_device_makes() {
   );
 }
 
-// Heights read back from the renderer's cache are the heights that were kept, and bytes holding anything but a whole
-// chain at sides a derivation gives are refused, so they are integrated again.
+// Cached bytes that are not a whole chain of valid sides are refused, so the heights are integrated again.
 #[test]
 fn reads_back_only_whole_cached_heights() {
   let kept: DecodedTexture = DecodedTexture::from_heights(4, 2, vec![0.0, 0.25, 0.5, 1.0, 1.0, 0.5, 0.25, 0.0]);

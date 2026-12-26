@@ -4,9 +4,8 @@ use crate::feature::image::resolve::temporal::temporal_uniform::TemporalUniform;
 use crate::frame::targets::frame_texture::FrameTexture;
 use crate::frame::targets::history::History;
 
-/// TAA's state: its colour and distance history at the viewport's size and how much each pixel flickers beside it, made
-/// for the drawn size `render`, the last resolved frame's view projection without its jitter and its view, and what it
-/// moves its history by this frame.
+/// State of TAA: the colour and distance history with each pixel's flicker, the drawn size `render` it was created for,
+/// the last frame's unjittered view projection and view, and this frame's uniform.
 pub(crate) struct TemporalResolve {
   pub history: History<FrameTexture>,
   pub flicker: History<FrameTexture>,

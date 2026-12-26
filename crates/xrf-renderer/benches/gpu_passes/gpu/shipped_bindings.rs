@@ -6,19 +6,20 @@ use crate::gpu::gpu_pass_timer::GpuPassTimer;
 use crate::gpu::shipped_binding::ShippedBinding;
 use crate::gpu::shipped_shader::ShippedShader;
 
-/// The bind groups of a shipped shader and their layouts, over what a bench fills by the names the shader binds it
-/// under; a name the bench gives nothing is bound to zeroes, a texel of nothing, a linear sampler or the comparison the
-/// shadows' maps are gathered by. A picture a shader writes is always the bench's.
+/// Bind groups of a shipped shader and their layouts, over the resources a bench gives by their shader names.
+///
+/// A name without a resource is bound to zeroes, an empty texel, a linear sampler or the shadow maps' comparison
+/// sampler. A texture the shader writes must be given.
 pub(crate) struct ShippedBindings {
   pub layouts: Vec<wgpu::BindGroupLayout>,
   pub groups: Vec<wgpu::BindGroup>,
 }
 
 impl ShippedBindings {
-  /// Bytes of zeroes standing for a buffer the bench does not fill.
+  /// Bytes of zeroes bound for a buffer the bench does not fill.
   const UNFILLED: usize = 4096;
 
-  /// Every group `code` declares, seen by `visibility`, its buffers and its pictures the bench's by name.
+  /// Creates every group `code` declares, visible to `visibility`, with the bench's buffers and textures by name.
   pub(crate) fn new(
     timer: &GpuPassTimer,
     code: &str,
@@ -55,7 +56,7 @@ impl ShippedBindings {
             })
             .collect::<Vec<wgpu::BindGroupLayoutEntry>>(),
         });
-        // One a name: what a shader writes may be bound under no other.
+        // One buffer per name, since a buffer the shader writes may not be bound twice.
         let unfilled: Vec<wgpu::Buffer> = group
           .iter()
           .map(|_| Self::create_buffer(timer, "unfilled", &[0; Self::UNFILLED]))
@@ -104,19 +105,19 @@ impl ShippedBindings {
     Self { layouts, groups }
   }
 
-  /// The layouts as a pipeline's description takes them.
+  /// Returns the layouts in the form a pipeline descriptor takes.
   pub(crate) fn list_layouts(&self) -> Vec<Option<&wgpu::BindGroupLayout>> {
     self.layouts.iter().map(Some).collect()
   }
 
-  /// Binds every group for the pass's draws after it.
+  /// Binds every group for the pass's following draws.
   pub(crate) fn bind(&self, pass: &mut wgpu::RenderPass<'_>) {
     for (index, group) in self.groups.iter().enumerate() {
       pass.set_bind_group(index as u32, group, &[]);
     }
   }
 
-  /// A buffer a shader binds either way, holding `contents`.
+  /// Creates a buffer that holds `contents` and can be bound as uniform or storage.
   pub(crate) fn create_buffer(timer: &GpuPassTimer, label: &str, contents: &[u8]) -> wgpu::Buffer {
     BufferInit::create(
       &timer.device,
@@ -128,8 +129,8 @@ impl ShippedBindings {
     )
   }
 
-  /// A picture `width` texels across and `height` down of one grey channel and an alpha, `shade` answering a texel's
-  /// two by its place.
+  /// Creates a texture of `width` by `height` texels with a grey channel and an alpha, both returned by `shade` for a
+  /// texel's position.
   pub(crate) fn create_picture(
     timer: &GpuPassTimer,
     [width, height]: [u32; 2],
@@ -146,7 +147,7 @@ impl ShippedBindings {
     Self::create_texels(timer, [width, height], wgpu::TextureFormat::Rgba8Unorm, &texels)
   }
 
-  /// A picture `width` texels across and `height` down holding `texels` as its `format` takes them.
+  /// Creates a texture of `width` by `height` texels that holds `texels`, encoded in its `format`.
   pub(crate) fn create_texels<T: bytemuck::Pod>(
     timer: &GpuPassTimer,
     [width, height]: [u32; 2],
@@ -178,7 +179,7 @@ impl ShippedBindings {
       .create_view(&wgpu::TextureViewDescriptor::default())
   }
 
-  /// One texel holding zeroes as the binding `ty` takes it, a colour's for what binds no picture.
+  /// Creates a zeroed texel for the binding type `ty`, a colour one when that is no texture.
   fn create_texel(device: &wgpu::Device, ty: wgpu::BindingType) -> wgpu::TextureView {
     let (sample_type, view_dimension): (wgpu::TextureSampleType, wgpu::TextureViewDimension) = match ty {
       wgpu::BindingType::Texture {

@@ -1,16 +1,17 @@
 use xrf_renderer_contract::{RenderOverlay, RenderSceneId};
 
-/// What a viewport draws over its frame, and how many sets it has been given, which its level's vertices follow.
+/// Overlays drawn over a viewport's frame, with a version that counts the sets given, by which vertices are rebuilt.
 #[derive(Default)]
 pub(crate) struct ViewportOverlays {
   pub overlays: Vec<RenderOverlay>,
   pub version: u64,
-  /// A set for a scene not shown yet, drawn once it is, so a grid sized to a new model never covers the old one.
+  /// Set waiting until its scene is shown, so a grid sized for a new model never covers the old one.
   waiting: Option<(RenderSceneId, Vec<RenderOverlay>)>,
 }
 
 impl ViewportOverlays {
-  /// Takes a set, replacing any waiting one: at once for no scene or the `shown` one, else once its scene is shown.
+  /// Sets the overlays, replacing any waiting set: at once for no scene or the `shown` one, otherwise when the scene is
+  /// shown.
   pub(crate) fn set(
     &mut self,
     overlays: Vec<RenderOverlay>,
@@ -25,14 +26,14 @@ impl ViewportOverlays {
     }
   }
 
-  /// Applies the set waiting for `scene`, now shown, if any.
+  /// Applies the set waiting for `scene`, which is now shown, if any.
   pub(crate) fn show(&mut self, scene: RenderSceneId) {
     if let Some((_, overlays)) = self.waiting.take_if(|(waiting, _)| *waiting == scene) {
       self.replace(overlays);
     }
   }
 
-  /// Whether the set `scene` is drawn with, shown now or once it is shown, draws its skeletons.
+  /// Returns whether the overlays `scene` is or will be drawn with include its skeletons.
   pub(crate) fn has_skeleton(&self, scene: RenderSceneId) -> bool {
     let overlays: &[RenderOverlay] = match &self.waiting {
       Some((waiting, overlays)) if *waiting == scene => overlays,
@@ -44,7 +45,7 @@ impl ViewportOverlays {
       .any(|overlay| matches!(overlay, RenderOverlay::Skeleton { .. }))
   }
 
-  /// Takes another set in place of the one it held, a version on.
+  /// Replaces the current set and raises the version.
   fn replace(&mut self, overlays: Vec<RenderOverlay>) {
     self.overlays = overlays;
     self.version += 1;

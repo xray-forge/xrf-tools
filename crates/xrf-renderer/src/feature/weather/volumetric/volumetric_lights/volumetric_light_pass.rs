@@ -6,9 +6,10 @@ use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// Draws the shadowed local lights' shafts (`accum_volumetric`) into a target of their own at half the frame's size,
-/// slices added where the scene stands behind them, tested against its depth taken at that size without writing it,
-/// for the shafts' composite to bring up and add to the frame with the sun's.
+/// Draws the shafts of the shadowed local lights (`accum_volumetric`) as additive slices, at half the frame's size.
+///
+/// The slices are tested against the frame's depth, downsampled to that size, without writing it. The composite of the
+/// sun's shafts upsamples the result and adds it to the frame.
 pub(crate) struct VolumetricLightPass {
   layout: wgpu::BindGroupLayout,
   view_layout: wgpu::BindGroupLayout,
@@ -17,7 +18,7 @@ pub(crate) struct VolumetricLightPass {
 }
 
 impl VolumetricLightPass {
-  /// What the shafts add up in, as `rt_Generic_2` holds them.
+  /// Format that the shafts accumulate in, as `rt_Generic_2` in the engine.
   pub(crate) const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 
   /// # Errors
@@ -43,8 +44,8 @@ impl VolumetricLightPass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the last ones when the
+  /// rebuild fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipelines.refresh(source.cache, || {
       Self::create_pipelines(source, [&self.view_layout, &self.layout, &self.texture_layout])
@@ -53,7 +54,7 @@ impl VolumetricLightPass {
     }
   }
 
-  /// Draws each volume's slices, `slices` a volume in the parameters' order.
+  /// Draws the slices of each volume; `slices` holds the count of each, in the order of the parameters.
   pub(crate) fn record(
     &self,
     context: &mut RasterContext<'_>,
@@ -77,7 +78,7 @@ impl VolumetricLightPass {
     }
   }
 
-  /// Takes the frame's depth at half its size into the depth target the slices are tested against.
+  /// Downsamples the frame's depth to the half-size depth that the slices are tested against.
   pub(crate) fn record_depth(
     &self,
     context: &mut RasterContext<'_>,
@@ -110,7 +111,7 @@ impl VolumetricLightPass {
       &RenderPipelineDescription::new("volumetric lights", "frame/volumetric_lights", "vs_volumetric_light")
         .with_fragment("fs_volumetric_light")
         .with_bind_group_layouts(&bind_group_layouts)
-        // `accum_volumetric.s`: both sides, the scene's depth tested and never written.
+        // `accum_volumetric.s`: both sides are drawn, with the depth tested and not written.
         .with_primitive(wgpu::PrimitiveState {
           cull_mode: None,
           ..Default::default()
@@ -148,7 +149,7 @@ impl VolumetricLightPass {
   }
 }
 
-/// The lights' shafts' pipelines: their slices, and the half-size depth these are tested against.
+/// Pipelines of the lights' shafts: the slices, and the half-size depth they are tested against.
 struct VolumetricLightPipelines {
   slices: wgpu::RenderPipeline,
   depth: wgpu::RenderPipeline,

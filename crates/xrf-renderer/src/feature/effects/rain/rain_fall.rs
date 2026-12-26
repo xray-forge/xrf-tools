@@ -4,53 +4,52 @@ use xrf_math::glam::{Vec2, Vec3};
 
 use crate::feature::effects::rain::rain_frame::RainFrame;
 
-/// `drop_max_angle` (the extended engine's `Rain.cpp`): how far the strongest wind leans the drops, thirty five
-/// degrees.
+/// `drop_max_angle` (the extended engine's `Rain.cpp`): the drops' lean under the strongest wind, 35 degrees.
 const MAX_LEAN: f32 = 35.0 * std::f32::consts::PI / 180.0;
 
-/// `drop_angle`: how far a drop strays at most in still air before its `1.5 - velocity`, fifteen degrees.
+/// `drop_angle`: the widest a drop strays, 15 degrees, before it is scaled by `1.5 - velocity`.
 const STRAY: f32 = 15.0 * std::f32::consts::PI / 180.0;
 
 /// `source_offset` and `max_distance`.
 const SOURCE_OFFSET: f32 = 20.0;
 const MAX_DISTANCE: f32 = SOURCE_OFFSET * 1.5;
 
-/// How far ahead along the camera's way `Born` aims the drops, in metres.
+/// Distance ahead along the camera's look at which `Born` aims the drops, in metres.
 const AIM: f32 = 5.0;
 
-/// Seconds the fall's eased values take to follow most of the way: its square's aim, its pace and its lean.
+/// Time constant in seconds by which the fall's aim, pace and lean ease to their targets.
 const EASING: f32 = 1.0;
 
-/// How the rain falls, as the extended engine's `CEffect_Rain::Born` and `Prepare` send each drop off, whichever engine
-/// the level is drawn as and whichever drops are drawn: leaned against its negated `wind_direction` by the wind's
-/// velocity and the rain's own gust, straying less and falling faster the harder it blows, ahead of where the camera
-/// looks. What a drop looks like is not the fall's.
+/// Fall of the rain, as the extended engine's `CEffect_Rain::Born` and `Prepare` send each drop off, for every drop
+/// mode.
+///
+/// Drops lean against the negated `wind_direction` by the wind's velocity and the rain's own gust. They stray less and
+/// fall faster the harder it blows, and start ahead of where the camera looks.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct RainFall {
-  /// The way the rain falls, in renderer space.
+  /// Direction of the fall, in renderer space.
   pub axis: Vec3,
-  /// The widest a drop strays from it, in radians.
+  /// Widest angle a drop strays from the axis, in radians.
   pub stray: f32,
-  /// Metres over the eye a drop starts, and the metres it falls at most.
+  /// Height over the eye at which a drop starts, and the farthest it falls, in metres.
   pub source_offset: f32,
   pub max_distance: f32,
-  /// Metres a side of the square the drops fall over.
+  /// Side of the square the drops fall over, in metres.
   pub side: f32,
-  /// Where that square stands from the eye, in renderer `x` and `z`.
+  /// Offset of that square from the eye, in renderer `x` and `z`.
   pub aim: Vec2,
-  /// How fast the drops fall against their own speeds, by the wind.
+  /// Factor the wind puts on the drops' own speeds.
   pub pace: f32,
-  /// The share of the most drops that fall at the rain's density, `0.01 * (1 + factor * 99)`
-  /// (`dxRainRender::Render`).
+  /// Share of the most drops that falls at the rain's density, `0.01 * (1 + factor * 99)` (`dxRainRender::Render`).
   pub share: f32,
 }
 
 impl RainFall {
-  /// `source_radius`, and `ssfx_rain_drops_setup`'s radius: `Born` places a drop within half of it either way, so the
-  /// side of its square.
+  /// `source_radius`, and `ssfx_rain_drops_setup`'s radius. `Born` places a drop within half of it either way, so it is
+  /// the side of the square.
   pub(crate) const SIDE: f32 = 15.0;
 
-  /// One `frame`'s fall.
+  /// Creates the fall of one `frame`.
   pub(crate) fn new(frame: &RainFrame<'_>) -> Self {
     let density: f32 = frame.rain.density.clamp(0.0, 1.0);
     let velocity: f32 = frame.wind.get_strength();
@@ -68,25 +67,26 @@ impl RainFall {
     }
   }
 
-  /// Where the drops' square stands from the eye: `aim` eased `step` seconds towards `Born`'s aim along `look`
-  /// (`mad(view, dir, 5)`, its height dropped); there at once without one.
+  /// Returns the offset of the drops' square from the eye: `aim` eased over `step` seconds towards `Born`'s aim along
+  /// `look` (`mad(view, dir, 5)` without its height), or that aim itself without a previous one.
   pub(crate) fn ease_aim(aim: Option<Vec2>, look: Vec3, step: f32) -> Vec2 {
     let target: Vec2 = Vec2::new(look.x, look.z) * AIM;
 
     aim.map_or(target, |aim| aim.lerp(target, Self::get_following(step)))
   }
 
-  /// The share of the way to its target an eased value of the fall goes in `step` seconds.
+  /// Returns the share of the way to its target an eased value goes in `step` seconds.
   pub(crate) fn get_following(step: f32) -> f32 {
     1.0 - (-step / EASING).exp()
   }
 
-  /// The drops falling of `most`, at the rain's density.
+  /// Returns how many of `most` drops fall at the rain's density.
   pub(crate) fn get_count(&self, most: f32) -> u32 {
     (self.share * most) as u32
   }
 
-  /// `axis.setHP(heading, pitch - PI / 2)` leaning `pitch` from straight down, engine `z` negated into renderer space.
+  /// Returns `axis.setHP(heading, pitch - PI / 2)`, which leans `pitch` from straight down, with the engine's `z`
+  /// negated into renderer space.
   fn get_axis(pitch: f32, heading: f32) -> Vec3 {
     let pitch: f32 = pitch - FRAC_PI_2;
 

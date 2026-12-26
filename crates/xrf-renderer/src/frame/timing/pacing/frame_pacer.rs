@@ -2,40 +2,41 @@ use std::time::{Duration, Instant};
 
 use crate::frame::timing::pacing::frame_pacing::FramePacing;
 
-/// When a limited frame rate starts and presents its frames. Each is presented at a due time kept in step at the
-/// interval, waiting out what is left of it once its work is done, so how long the work took does not move when it is
-/// shown; and each is started a lead ahead of its due, the recent slowest start-to-ready time and a margin, so the wait
-/// before it presents stays short. How exactly the start is kept, and so how long the margin is, is its pacing's.
+/// Schedules the start and present of frames under a frame rate limit.
+///
+/// Frames are presented at due times one interval apart, so uneven work does not move them. A frame starts ahead of its
+/// due time by a lead, the recent slowest start-to-ready time plus the pacing's margin, which keeps the wait before the
+/// present short.
 #[derive(Debug, Default)]
 pub(crate) struct FramePacer {
-  /// When the frame drawn now is due to present, none without a limit.
+  /// Due present time of the current frame; `None` without a limit.
   due: Option<Instant>,
-  /// When the frame drawn now began.
+  /// Start time of the current frame.
   begun: Option<Instant>,
-  /// How far ahead of its due a frame starts.
+  /// Time a frame starts ahead of its due present.
   lead: Duration,
   pacing: FramePacing,
 }
 
 impl FramePacer {
-  /// What a frame paced at the present starts ahead of its slowest recent start-to-ready time by, which also takes in a
-  /// start woken late.
+  /// Margin added to the lead under `FramePacing::Present`, which also covers a late wake.
   pub(crate) const MARGIN: Duration = Duration::from_millis(1);
-  /// What a low-latency frame starts ahead of its slowest recent start-to-ready time by: its start is spun out exactly,
-  /// so the margin takes in only its work's spread and the present's own wake.
+  /// Margin added to the lead under `FramePacing::LowLatency`, whose start is spun out exactly, so it covers only the
+  /// spread of the work and the present's own wake.
   pub(crate) const LOW_LATENCY_MARGIN: Duration = Duration::from_micros(250);
-  /// What the lead keeps of itself a frame, so a slow frame's lead lasts a second or two at the rates a limit offers.
+  /// Factor the lead decays by each frame, so a slow frame affects it for a second or two.
   pub(crate) const LEAD_KEPT: f32 = 0.995;
-  /// What is left of a wait that is spun out rather than slept, a sleep waking up to this late.
+  /// Final part of a wait that is spun rather than slept, since a sleep can wake up to this late.
   pub(crate) const SPUN: Duration = Duration::from_micros(1500);
 
-  /// Paces the frames from the next one on as `pacing` says.
+  /// Sets the pacing from the next frame on.
   pub(crate) fn set_pacing(&mut self, pacing: FramePacing) {
     self.pacing = pacing;
   }
 
-  /// When the thread wakes for the next frame, a lead ahead of its due; a low-latency frame's early enough for
-  /// `wait_for_start` to wait out the rest exactly. None without a limit or before the first frame.
+  /// Returns when the thread should wake for the next frame, or `None` without a limit or before the first frame.
+  ///
+  /// Under low latency it wakes earlier, so that `wait_for_start` can wait out the rest exactly.
   pub(crate) fn get_start(&self, interval: Option<Duration>) -> Option<Instant> {
     let start: Instant = self.get_due_start(interval)?;
     let early: Duration = match self.pacing {
@@ -46,7 +47,7 @@ impl FramePacer {
     Some(start.checked_sub(early).unwrap_or(start))
   }
 
-  /// When the frame drawn now is due, none without a limit.
+  /// Returns the due present time of the current frame, or `None` without a limit.
   #[cfg(test)]
   pub(crate) fn get_due(&self) -> Option<Instant> {
     self.due
@@ -57,8 +58,7 @@ impl FramePacer {
     self.lead
   }
 
-  /// Waits, paced for low latency under a limit's `interval`, until the next frame is due to start, its lead ahead of
-  /// its present's due; at once otherwise.
+  /// Waits until the next frame should start under low-latency pacing with a limit; returns at once otherwise.
   pub(crate) fn wait_for_start(&self, interval: Option<Duration>) {
     if self.pacing != FramePacing::LowLatency {
       return;
@@ -69,15 +69,15 @@ impl FramePacer {
     }
   }
 
-  /// Begins a frame at `now` under a limit's `interval`: due a step after the last, kept in step so a frame started a
-  /// little late does not push every later one, and never before now, so one started past its due presents at once.
+  /// Begins a frame at `now`, due one interval after the last frame's due time and never before `now`.
+  ///
+  /// Counting from the last due time keeps a late start from delaying every later frame.
   pub(crate) fn begin(&mut self, now: Instant, interval: Option<Duration>) {
     self.begun = Some(now);
     self.due = interval.map(|interval| self.due.map_or(now, |due| due + interval).max(now));
   }
 
-  /// Notes that the frame drawn now is ready to present, which later frames start as far ahead of their due as it took
-  /// from its beginning and the pacing's margin, or what a slower recent frame took.
+  /// Records that the current frame is ready to present and updates the lead from the time it took.
   pub(crate) fn note_ready(&mut self) {
     let took: Duration = self.begun.map_or(Duration::ZERO, |begun| begun.elapsed());
     let margin: Duration = match self.pacing {
@@ -88,22 +88,22 @@ impl FramePacer {
     self.lead = (took + margin).max(self.lead.mul_f32(Self::LEAD_KEPT));
   }
 
-  /// Waits until the frame drawn now is due to present.
+  /// Waits until the current frame's due present time.
   pub(crate) fn wait_for_present(&self) {
     if let Some(due) = self.due {
       Self::wait_until(due);
     }
   }
 
-  /// When the next frame is due to start, a lead ahead of its present's due: none without a limit or before the first.
+  /// Returns when the next frame should start, or `None` without a limit or before the first frame.
   fn get_due_start(&self, interval: Option<Duration>) -> Option<Instant> {
     let due: Instant = self.due? + interval?;
 
     Some(due.checked_sub(self.lead).unwrap_or(due))
   }
 
-  /// Waits until `due`: slept, then spun for the last `SPUN`, as a sleep wakes late, yielding while it spins so another
-  /// thread ready to run is not starved.
+  /// Waits until `due`, sleeping until `SPUN` is left and then spinning, since a sleep wakes late. The spin yields to
+  /// other threads.
   fn wait_until(due: Instant) {
     loop {
       let left: Duration = due.saturating_duration_since(Instant::now());

@@ -1,6 +1,6 @@
 use xrf_renderer_contract::{RenderFramePhases, RenderGroupCost};
 
-/// What a span of frames cost, in milliseconds.
+/// Costs over a span of frames, in milliseconds.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct FrameSummary {
   pub frames_per_second: f32,

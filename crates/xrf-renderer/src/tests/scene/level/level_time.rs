@@ -18,7 +18,7 @@ fn takes_a_phase_within_its_period() {
   assert!((at(3700.25).get_phase(3600.0) - 100.25).abs() < 1e-4);
   assert!((at(10.0).get_turns(0.25) - 0.5).abs() < 1e-6);
   assert!((at(2.0).get_cycle(3.0, 4.0) - 2.0).abs() < 1e-6);
-  // Zero rather than a NaN a shader would spread.
+  // Zero, since a NaN would spread in a shader.
   assert_eq!(at(10.0).get_phase(0.0), 0.0);
   assert_eq!(LevelTime::wrap(f64::INFINITY, 1.0), 0.0);
   assert_eq!(LevelTime::wrap(-0.25, 1.0), 0.75);

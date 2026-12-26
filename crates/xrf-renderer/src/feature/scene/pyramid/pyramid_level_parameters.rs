@@ -1,8 +1,7 @@
 use xrf_renderer_core::{GraphTexture, PassParameters};
 
-/// What reducing one of a pyramid's levels into up to six above it a tile at a time reads and writes: that level, and
-/// each above it, bound where the depth's tiles bind their second to seventh; past the pyramid's top, a texel nothing
-/// reads.
+/// Bindings that reduce one level of a pyramid into up to six above it, a tile at a time. The targets use the slots of
+/// the depth tiles' second to seventh levels; past the pyramid's top they hold a texel never read.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 0)]
 pub(crate) struct PyramidLevelParameters {

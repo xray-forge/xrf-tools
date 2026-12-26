@@ -3,8 +3,8 @@ use crate::frame::static_scene_handles::StaticSceneHandles;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// What the helper marks pass draws with: the G-buffer pass whose pipelines draw the marked models again, the view's
-/// camera and its textures, the scene's draws, and the view's depth they are drawn over.
+/// Inputs of the helper marks pass: the G-buffer pass whose pipelines redraw the marked models, the view's camera and
+/// textures, the scene's draws and the view's depth.
 pub(crate) struct HelperMarksPass<'a, 'h> {
   pub gbuffer: &'a StaticGBufferPass,
   pub view: &'a ViewBinding,

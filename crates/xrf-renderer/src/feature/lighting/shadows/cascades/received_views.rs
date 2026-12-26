@@ -5,15 +5,16 @@ use crate::feature::lighting::shadows::cascades::cascade_stray::CascadeStray;
 use crate::feature::lighting::shadows::level_shadows::{RENEW_AHEAD, SWEEP_SLICES};
 use crate::feature::scene::statics::statics_feature::RECEIVER_WIDEN;
 
-/// Metres the camera may move from where its trees were kept for, before those near its view's sides may miss shadows.
+/// Metres the camera may move from the view its trees were kept for, before those near its sides may miss shadows.
 const MOVE_MOST: f32 = 4.0;
 
-/// Degrees a camera of parallel rays, whose view has no angle to widen, may turn.
+/// Degrees a camera of parallel rays may turn, since its view has no angle to widen.
 const PARALLEL_TURN_MOST: f32 = 10.0;
 
-/// The views a cascade's trees were last drawn for, where only those whose shadows fall about the camera's were drawn:
-/// past the widening they were drawn with (`RECEIVER_WIDEN`), the ground the camera turns to has no trees' shadows yet.
-/// A sweep of the trees' sway draws the map's rows over several frames, each run of them for the camera then.
+/// Views a cascade's trees were last drawn for, when only those whose shadows fall near the camera's view were drawn.
+///
+/// Past the widening they were drawn with (`RECEIVER_WIDEN`), the ground the camera turns to has no tree shadows yet. A
+/// sway sweep draws the map over several frames, so each run of rows has its own camera.
 #[derive(Clone, Debug)]
 pub(crate) struct ReceivedViews {
   runs: Vec<ReceivedRun>,
@@ -21,7 +22,7 @@ pub(crate) struct ReceivedViews {
 }
 
 impl ReceivedViews {
-  /// The whole map's trees drawn for `camera`.
+  /// Creates the views for a whole map drawn for `camera`.
   pub(crate) fn new(camera: &CameraView) -> Self {
     Self {
       runs: vec![ReceivedRun {
@@ -33,9 +34,9 @@ impl ReceivedViews {
     }
   }
 
-  /// Notes a sweep's slices `first` to before `last` drawn for `camera`, over what they held.
+  /// Records that a sweep drew slices `first` to before `last` for `camera`, replacing what they held.
   pub(crate) fn note_swept(&mut self, camera: &CameraView, (first, last): (u32, u32)) {
-    // A sweep draws its slices in order, so a run before `first` is its own and any from there on an earlier draw's.
+    // A sweep draws its slices in order, so a run before `first` is its own and any later one is from an earlier draw.
     for run in self.runs.iter_mut().filter(|run| run.last > first) {
       run.first = run.first.max(last);
     }
@@ -48,8 +49,8 @@ impl ReceivedViews {
     });
   }
 
-  /// Follows how far the `camera` went from the view it left farthest, once a frame, and answers in how many frames it
-  /// leaves what the trees were kept for where that is within `RENEW_AHEAD`: none left once it did.
+  /// Follows the `camera` once a frame and returns the frames until it leaves the views its trees were kept for, when
+  /// that is within `RENEW_AHEAD`; zero once it has left them.
   pub(crate) fn follow(&mut self, camera: &CameraView) -> Option<u32> {
     let share: f32 = self.runs.iter().map(|run| run.get_left(camera)).fold(0.0, f32::max);
     let held_for: Option<u32> = self.stray.follow(share);
@@ -62,7 +63,7 @@ impl ReceivedViews {
   }
 }
 
-/// A run of a map's slices, `first` to before `last`, and the camera its trees were drawn for.
+/// Run of a map's slices, `first` to before `last`, and the camera its trees were drawn for.
 #[derive(Clone, Copy, Debug)]
 struct ReceivedRun {
   camera: CameraView,
@@ -71,13 +72,14 @@ struct ReceivedRun {
 }
 
 impl ReceivedRun {
-  /// The share of what its trees were kept wider by that the `camera` used up, one where it leaves them.
+  /// Returns the share of its margin the `camera` used up by turning and moving; one where it leaves it.
   fn get_left(&self, camera: &CameraView) -> f32 {
     self.get_turned(camera) + self.camera.position.distance(camera.position) / MOVE_MOST
   }
 
-  /// The share of the widening the `camera` used up by its turn and its lens: how far past this view's sides the corner
-  /// of its own that went farthest stands, one where it reaches the widened view's.
+  /// Returns the share of the widening the `camera` used up by its turn and its lens, one at the widened view's sides.
+  ///
+  /// It measures the corner of the camera's view that went farthest past this view's sides.
   fn get_turned(&self, camera: &CameraView) -> f32 {
     if self.camera.is_orthographic() || camera.is_orthographic() {
       let turned: f32 = self.camera.get_look().angle_between(camera.get_look());

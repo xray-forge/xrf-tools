@@ -26,8 +26,8 @@ use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::pass::view::view_binding::ViewBinding;
 
 impl GrassView {
-  /// Plants the frame's grass of `level` where it is drawn: the ring's stale cells, ahead of the frame's depth. Answers
-  /// what the frame's cull, cards and draw bind of it.
+  /// Plants the ring's stale cells of `level` ahead of the frame's depth. Returns what the cull, the cards and the draw
+  /// bind, or `None` where no grass is drawn.
   pub(crate) fn add_planting<'a>(
     &'a self,
     GraphDeclaration {
@@ -101,8 +101,8 @@ impl GrassView {
     Some(planting)
   }
 
-  /// Culls what the ring holds by the view and the frame's depth `occlusion`, into the draw arguments the planting
-  /// answered, then copies its total out for reading back: an effect the graph cannot see.
+  /// Culls the ring by the view and by `occlusion` into the planting's draw arguments, then reads back the total, an
+  /// effect the graph cannot see.
   pub(crate) fn add_cull<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,
@@ -145,7 +145,7 @@ impl GrassView {
       });
   }
 
-  /// What the planting and the cull dispatch over: the ring's cells, its bands, the models and the items.
+  /// Returns the dispatch sizes of the planting and the cull.
   fn get_dispatch(&self, level: &GrassLevel, build: &GrassBuild) -> GrassDispatch {
     let line: u32 = self.values.reach.cast_unsigned() * 2 + 1;
 
@@ -157,7 +157,7 @@ impl GrassView {
     }
   }
 
-  /// Declares the draw of what the frame planted (`planting`) into the G-buffer.
+  /// Declares the draw of this frame's `planting` into the G-buffer.
   pub(crate) fn add_draw<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,
@@ -185,8 +185,8 @@ impl GrassView {
       });
   }
 
-  /// Declares the grass's part of the quad overdraw: what the frame planted replayed over the view's depth into
-  /// `triangle_ids`, each pixel the grass shows the tuft's triangle shading it.
+  /// Declares the grass's part of the quad overdraw, which draws the frame's planting again over the view's depth into
+  /// `triangle_ids`.
   pub(crate) fn add_triangle_ids<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,
@@ -215,7 +215,7 @@ impl GrassView {
       });
   }
 
-  /// The level's models' tufts and their draw arguments, one draw a model.
+  /// Returns the level's model arenas and their draw arguments, one draw a model.
   fn get_draws(level: &GrassLevel) -> GrassDraws<'_> {
     GrassDraws {
       positions: &level.positions,
@@ -226,8 +226,7 @@ impl GrassView {
     }
   }
 
-  /// Records what a traced hit reads of the grass this frame: each of the level's models' colour averaged, which a hit
-  /// on grassed ground blends towards; the planting as the hit reads it; and the cards the frame stood.
+  /// Records what a traced hit reads of the grass this frame: the models' average colours, the planting and the cards.
   pub(crate) fn add_trace<'a>(
     &'a self,
     GraphDeclaration {
@@ -273,8 +272,8 @@ impl GrassView {
     }
   }
 
-  /// Declares the slots' light view where the view shows it: each drawn pixel's slot value of `level` written over
-  /// `light`, nothing where no slot is planted or the level has no grass.
+  /// Declares the slots' light view while it is shown, which writes each drawn pixel's slot value of `level` over
+  /// `light`. Pixels outside a planted slot stay as they are.
   pub(crate) fn add_slot_light<'a>(
     &self,
     GraphDeclaration {

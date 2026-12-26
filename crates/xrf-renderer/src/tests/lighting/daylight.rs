@@ -3,7 +3,6 @@ use xrf_renderer_contract::{RenderLighting, RenderRainfall, get_renderer_sun_dir
 
 use crate::lighting::unit::daylight::Daylight;
 
-/// A weather at a time of day with its sun or moon a height up, its sprite and colour.
 fn weather(hours: f32, height: f32, sprite: &str, colour: f32) -> RenderLighting {
   let mut lighting: RenderLighting = RenderLighting {
     sun_direction: get_renderer_sun_direction(0.0, -height),
@@ -16,8 +15,7 @@ fn weather(hours: f32, height: f32, sprite: &str, colour: f32) -> RenderLighting
   lighting
 }
 
-// The clock stands the sun where the shipped cycles do: 53.4° up at 13:00, about 6° at 06:30 and 19:30 (`w_clear1`
-// authors 6.2°), and sets it between the cycles' last sunset and first night keyframes.
+// `w_clear1` authors a height of 6.2° at 06:30 and 19:30.
 #[test]
 fn the_clock_stands_the_sun_where_the_cycles_do() {
   assert!((Daylight::get_sun_elevation(13.0 * 3600.0) - 53.4).abs() < 0.2);
@@ -28,8 +26,6 @@ fn the_clock_stands_the_sun_where_the_cycles_do() {
   assert!(Daylight::get_sun_elevation(1.0 * 3600.0) < -12.0);
 }
 
-// The sun through a clear atmosphere: about 100 000 lx from the zenith, a little warm; a few tens of thousands and deep
-// orange six degrees up, its blue nearly gone; nothing from under the horizon.
 #[test]
 fn a_clear_atmosphere_dims_and_reddens_a_low_sun() {
   let zenith: Vec3 = Daylight::get_transmittance(90.0) * 128_000.0;
@@ -42,8 +38,6 @@ fn a_clear_atmosphere_dims_and_reddens_a_low_sun() {
   assert_eq!(Daylight::get_transmittance(-1.0), Vec3::ZERO);
 }
 
-// The clear sky's light on a level surface falls through the twilights by the logarithm of the light, from a few
-// hundred lux at sunset to a moonless night's thousandth, and stands at its table's values.
 #[test]
 fn the_clear_sky_falls_through_the_twilights() {
   assert_eq!(Daylight::get_clear_sky(-30.0), 0.001);
@@ -60,9 +54,6 @@ fn the_clear_sky_falls_through_the_twilights() {
   }
 }
 
-// The weather's sun lets the clear atmosphere's through as far as its colour's peak, its sky brightening as the clouds
-// hold the sun back and darkening in rain; a moon's sprite makes its light the moon's, a fraction of a lux; a night
-// without one has no sun.
 #[test]
 fn the_weather_keeps_its_clouds_and_its_moon() {
   let clear: Daylight = Daylight::of(&weather(13.0, 53.4, "clear_day", 1.0), 0.0);
@@ -85,7 +76,6 @@ fn the_weather_keeps_its_clouds_and_its_moon() {
   assert_eq!(dark.sun, Vec3::ZERO);
 }
 
-// The tint takes the sun's hue towards the weather's own and keeps the atmosphere's strength.
 #[test]
 fn the_tint_keeps_the_strength_and_takes_the_weathers_hue() {
   let mut lighting: RenderLighting = weather(13.0, 53.4, "clear_day", 1.0);

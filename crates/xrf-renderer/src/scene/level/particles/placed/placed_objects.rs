@@ -4,13 +4,13 @@ use xrf_renderer_contract::PlacedEffect;
 
 use crate::scene::level::particles::placed::particle_stop::ParticleStop;
 
-/// What plays at an emitter, an object a [`PlacedEffect`], each with whether its end was told to the world.
+/// Objects playing at an emitter, one a [`PlacedEffect`], each with whether its end was reported to the world.
 #[derive(Default)]
 pub(crate) struct PlacedObjects([Option<(ParticleObject, bool)>; PlacedEffect::COUNT]);
 
 impl PlacedObjects {
-  /// Plays an effect where the emitter stands unless it already plays, as a zone makes its idle object only once; an
-  /// effect the library lacks plays nothing.
+  /// Plays an effect at the emitter unless it already plays, as a zone creates its idle object once. Does nothing for
+  /// an effect the library lacks.
   pub(crate) fn play(
     &mut self,
     effect: PlacedEffect,
@@ -26,7 +26,7 @@ impl PlacedObjects {
       return;
     }
 
-    // Each effect a sequence of its own, so a campfire's effects do not repeat one another.
+    // Each effect gets its own random sequence, so a campfire's effects do not repeat one another.
     let Some(instance) = context
       .library
       .create(name, seed ^ ((effect.get_index() as u32).cast_signed() << 16))
@@ -54,22 +54,21 @@ impl PlacedObjects {
     }
   }
 
-  /// Moves every effect's sources where the emitter now stands, taking on its velocity (`UpdateParent`).
+  /// Moves every effect's sources to the emitter's new place, with its velocity (`UpdateParent`).
   pub(crate) fn move_to(&mut self, transform: &Mat4, velocity: Vec3) {
     for (object, _) in self.0.iter_mut().flatten() {
       object.update_parent(transform, velocity);
     }
   }
 
-  /// Moves one effect's sources at a velocity where the emitter stands, as `CZoneCampfire::shedule_Update` carries its
-  /// idle particles by the wind.
+  /// Gives one effect's sources a velocity, as `CZoneCampfire::shedule_Update` moves its idle particles by the wind.
   pub(crate) fn carry(&mut self, effect: PlacedEffect, transform: &Mat4, velocity: Vec3) {
     if let Some((object, _)) = &mut self.0[effect.get_index()] {
       object.update_parent(transform, velocity);
     }
   }
 
-  /// The effects that stopped playing since they were last asked for, each told once; they stay, so playing one again
+  /// Takes the effects that stopped since the last call, each reported once. They stay in place, so playing one again
   /// does nothing until it is stopped.
   pub(crate) fn take_finished(&mut self) -> Vec<PlacedEffect> {
     let mut finished: Vec<PlacedEffect> = Vec::new();

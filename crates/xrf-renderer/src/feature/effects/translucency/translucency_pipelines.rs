@@ -1,11 +1,11 @@
-/// The translucency pass's pipelines, each list one a layout or a batch.
+/// Pipelines of the translucency pass, in lists by layout or by batch.
 pub(crate) struct TranslucencyPipelines {
-  /// One a translucent batch, in `StaticBatch::list_translucent` order.
+  /// Pipeline of each translucent batch, in `StaticBatch::list_translucent` order.
   pub translucency: Vec<wgpu::RenderPipeline>,
-  /// One a wall mark batch, in `StaticBatch::list_wallmarks` order.
+  /// Pipeline of each wall mark batch, in `StaticBatch::list_wallmarks` order.
   pub wallmarks: Vec<wgpu::RenderPipeline>,
-  /// One a layout, in `StaticLayout::ALL` order, for the distortion.
+  /// Distortion pipeline of each layout, in `StaticLayout::ALL` order.
   pub distortion: Vec<wgpu::RenderPipeline>,
-  /// One a batch of either translucent class, in `TranslucencyPass::list_selectable` order, for the selection's mark.
+  /// Selection mark pipeline of each batch, in `TranslucencyPass::list_selectable` order.
   pub selection: Vec<wgpu::RenderPipeline>,
 }

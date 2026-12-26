@@ -8,28 +8,29 @@ use xrf_renderer_contract::{CameraView, EngineSpace};
 use crate::pass::view::first_person_lens::FirstPersonLens;
 use crate::scene::level::particles::particle_vertex::ParticleVertex;
 
-/// `CParticleEffect::ParticleRenderStream`: an effect's particles as quads, each filled as `FillSprite` fills it in
-/// engine space, facing the camera or aligned to its path, then mirrored into renderer space; and the lens its view
-/// draws them through.
+/// Quad builder for an effect's particles (`CParticleEffect::ParticleRenderStream`).
+///
+/// Quads are filled in engine space as `FillSprite` does, facing the camera or aligned to the particle's path, then
+/// mirrored into renderer space.
 pub(crate) struct ParticleSprite {
   /// `Device.vCameraTop`, `vCameraRight` and `vCameraDirection`, in engine space.
   top: Vec3,
   right: Vec3,
   direction: Vec3,
-  /// From its quads' corners to where the view draws them.
+  /// Projection of the quads' corners into the view.
   view_projection: Mat4,
-  /// What every corner carries (`ParticleVertex::flags`).
+  /// Flags of every corner (`ParticleVertex::flags`).
   flags: u32,
 }
 
-/// `m_APDefaultRotation`'s default: the angles a still particle aligned to its path faces by.
+/// Default of `m_APDefaultRotation`: the angles of a still particle aligned to its path.
 const DEFAULT_ALIGNMENT: Vec3 = Vec3::new(-FRAC_PI_2, 0.0, 0.0);
 
-/// What `FVF::LIT`'s colour stores a channel as.
+/// Scale of a colour channel in `FVF::LIT`.
 const CHANNEL: f32 = 255.0;
 
 impl ParticleSprite {
-  /// The sprites `view` draws through its own lens, its screen axes and facing taken out of it.
+  /// Creates the sprites for `view`'s own lens, with its screen axes and direction.
   pub(crate) fn new(view: &CameraView) -> Self {
     let camera: Mat4 = view.view.inverse();
 
@@ -42,7 +43,7 @@ impl ParticleSprite {
     }
   }
 
-  /// The sprites `view` draws through its first-person `lens`.
+  /// Creates the sprites for `view`'s first-person `lens`.
   pub(crate) fn new_first_person(view: &CameraView, lens: FirstPersonLens) -> Self {
     Self {
       view_projection: lens.get_view_projection(view),
@@ -51,12 +52,12 @@ impl ParticleSprite {
     }
   }
 
-  /// From its quads' corners to where the view draws them.
+  /// Returns the projection of the quads' corners into the view.
   pub(crate) fn get_view_projection(&self) -> Mat4 {
     self.view_projection
   }
 
-  /// Appends an effect's quads, four corners a particle, each corner naming the surface it draws with.
+  /// Appends an effect's quads, four corners a particle, each naming `surface`.
   pub(crate) fn push(&self, effect: &ParticleEffectInstance, surface: u32, vertices: &mut Vec<ParticleVertex>) {
     let definition = effect.get_definition();
     let flags: ParticleEffectFlags = effect.get_flags();
@@ -110,7 +111,7 @@ impl ParticleSprite {
     }
   }
 
-  /// `FillSprite`: the quad's corners about the particle along two axes, turned by its rotation, in `QuadIB`'s order.
+  /// Fills the quad's corners along two axes, turned by the rotation, in `QuadIB`'s order (`FillSprite`).
   fn fill(
     &self,
     vertices: &mut Vec<ParticleVertex>,
@@ -140,7 +141,7 @@ impl ParticleSprite {
     vertices.push(corner(b, Vec2::new(rb.x, lt.y)));
   }
 
-  /// The colour as `unpack4x8unorm` reads it, each channel to the nearest byte.
+  /// Packs the colour for `unpack4x8unorm`, each channel rounded to the nearest byte.
   fn pack_color(m: &Particle) -> u32 {
     let bytes: [u8; 4] = (m.color.clamp(Vec4::ZERO, Vec4::ONE) * CHANNEL)
       .round()
@@ -150,7 +151,7 @@ impl ParticleSprite {
     u32::from_le_bytes(bytes)
   }
 
-  /// `Fmatrix::setXYZ`, `setHPB(y, x, z)`: its `i`, `j` and `k` axes.
+  /// Returns the `i`, `j` and `k` axes of `Fmatrix::setXYZ`, which is `setHPB(y, x, z)`.
   fn set_xyz(angles: Vec3) -> [Vec3; 3] {
     let (sh, ch) = angles.y.sin_cos();
     let (sp, cp) = angles.x.sin_cos();
@@ -164,7 +165,7 @@ impl ParticleSprite {
     ]
   }
 
-  /// `Fvector::setHP`.
+  /// Returns the direction of a heading and pitch (`Fvector::setHP`).
   fn from_heading_pitch(heading: f32, pitch: f32) -> Vec3 {
     let (sh, ch) = heading.sin_cos();
     let (sp, cp) = pitch.sin_cos();
@@ -172,7 +173,7 @@ impl ParticleSprite {
     Vec3::new(-cp * sh, sp, cp * ch)
   }
 
-  /// `Fvector::normalize_safe`.
+  /// Normalizes a vector as `Fvector::normalize_safe` does.
   fn normalize_safe(vector: Vec3) -> Vec3 {
     let length_sqr: f32 = vector.length_squared();
 
@@ -194,7 +195,7 @@ mod tests {
 
   #[test]
   fn takes_the_cameras_axes_into_engine_space() {
-    // Looking down renderer `-z` is looking down engine `+z`.
+    // Renderer `-z` is engine `+z`.
     let sprite: ParticleSprite = ParticleSprite::new(&CameraView::new(
       Vec3::ZERO,
       glam::camera::rh::view::look_at_mat4(Vec3::ZERO, Vec3::new(0.0, 0.0, -1.0), Vec3::Y),

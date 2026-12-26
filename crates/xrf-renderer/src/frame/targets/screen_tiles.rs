@@ -1,22 +1,23 @@
 use xrf_math::glam::{Mat4, Vec2, Vec3, Vec4};
 use xrf_renderer_contract::RenderRect;
 
-/// A fixed grid of screen tiles bounding where a pass's inputs may draw, such as the distortion target or the water.
+/// Coarse grid of screen tiles that a pass's inputs may draw into, such as distortion or water.
 ///
-/// Each input marks the tiles its screen bounds touch, clipped at the near plane, or every tile where it cannot tell.
+/// Each input marks the tiles its screen bounds touch, clipped at the near plane, or every tile when its bounds are
+/// unknown.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub(crate) struct ScreenTiles {
-  /// One bitmask per row, top row first, lowest bit the left column.
+  /// One bitmask per row from the top, with the lowest bit for the left column.
   rows: [u32; Self::ROWS as usize],
 }
 
 impl ScreenTiles {
-  /// Grid columns and rows, near square tiles on a wide frame.
+  /// Grid columns and rows, giving nearly square tiles on a wide frame.
   pub(crate) const COLUMNS: u32 = 32;
   pub(crate) const ROWS: u32 = 18;
 
   const ALL_COLUMNS: u32 = u32::MAX >> (32 - Self::COLUMNS);
-  /// Screen fraction a bound grows by against lens jitter and raster rounding, a few pixels at any size.
+  /// Margin added to each bound for lens jitter and raster rounding, in NDC units; a few pixels at any size.
   const MARGIN: f32 = 0.002;
 
   pub(crate) fn new_whole() -> Self {
@@ -29,15 +30,15 @@ impl ScreenTiles {
     self.rows.iter().all(|row| *row == 0)
   }
 
-  /// Adds the tiles `other` marks.
+  /// Marks the tiles of `other` as well.
   pub(crate) fn cover_tiles(&mut self, other: &Self) {
     for (row, other) in self.rows.iter_mut().zip(other.rows) {
       *row |= other;
     }
   }
 
-  /// Marks the tiles the convex hull of `points` covers under the reversed-depth `view_projection`, clipped at the near
-  /// plane; nothing where the hull lies wholly in front of it.
+  /// Marks the tiles covered by the convex hull of `points` under the reversed-depth `view_projection`, clipped at the
+  /// near plane; a hull entirely in front of the plane marks nothing.
   pub(crate) fn cover_hull(&mut self, view_projection: Mat4, points: &[Vec3]) {
     let mut low: Vec2 = Vec2::splat(f32::MAX);
     let mut high: Vec2 = Vec2::splat(f32::MIN);
@@ -47,11 +48,11 @@ impl ScreenTiles {
       low = low.min(ndc);
       high = high.max(ndc);
     };
-    // Reversed depth is one at the near plane, so a point is beyond it where `w - z >= 0`.
+    // Reversed depth is one at the near plane, so a point is beyond the plane where `w - z >= 0`.
     let past_near = |clip: Vec4| clip.w - clip.z;
     let clips = points.iter().map(|point| view_projection * point.extend(1.0));
 
-    // The clipped hull is bounded by the points beyond the plane and the plane crossings of every pair across it.
+    // The clipped hull is bounded by the points beyond the plane and the crossings of every pair that spans it.
     for (index, a) in clips.clone().enumerate() {
       if past_near(a) >= 0.0 {
         take(a);
@@ -69,7 +70,7 @@ impl ScreenTiles {
     }
   }
 
-  /// Marks the tiles the bounding box of `sphere` (centre `xyz`, radius `w`) covers under `view_projection`.
+  /// Marks the tiles covered by the bounding box of `sphere` (centre `xyz`, radius `w`) under `view_projection`.
   pub(crate) fn cover_sphere(&mut self, view_projection: Mat4, sphere: Vec4) {
     let (center, radius) = (sphere.truncate(), Vec3::splat(sphere.w));
     let corners: [Vec3; 8] = std::array::from_fn(|index| {
@@ -85,7 +86,7 @@ impl ScreenTiles {
     self.cover_hull(view_projection, &corners);
   }
 
-  /// Marks the tiles an NDC rectangle grown by `MARGIN` touches; nothing for one off screen.
+  /// Marks the tiles touched by an NDC rectangle grown by `MARGIN`; one off screen marks nothing.
   fn cover_ndc(&mut self, low: Vec2, high: Vec2) {
     let (low, high) = (low - Self::MARGIN, high + Self::MARGIN);
 
@@ -94,7 +95,7 @@ impl ScreenTiles {
     }
 
     let grid: Vec2 = Vec2::new(Self::COLUMNS as f32, Self::ROWS as f32);
-    // NDC `y` points up; rows go down.
+    // NDC `y` points up and rows go down.
     let tile = |ndc: Vec2| -> (u32, u32) {
       let at: Vec2 = ((Vec2::new(ndc.x, -ndc.y) * 0.5 + 0.5) * grid).clamp(Vec2::ZERO, grid - 1.0);
 
@@ -108,7 +109,7 @@ impl ScreenTiles {
     }
   }
 
-  /// These tiles dilated by `columns` horizontally and `rows` vertically.
+  /// Returns the tiles dilated by `columns` horizontally and `rows` vertically.
   pub(crate) fn grown(&self, columns: u32, rows: u32) -> Self {
     let mut across: [u32; Self::ROWS as usize] = self.rows;
 
@@ -134,7 +135,7 @@ impl ScreenTiles {
     grown
   }
 
-  /// The marked tiles as pixel rectangles of a `size` frame, merging identical runs in consecutive rows.
+  /// Returns the marked tiles as pixel rectangles of a frame of the given size, merging equal runs of consecutive rows.
   pub(crate) fn get_rects(&self, (width, height): (u32, u32)) -> Vec<RenderRect> {
     let x_of = |column: u32| column * width / Self::COLUMNS;
     let y_of = |row: u32| row * height / Self::ROWS;
@@ -172,7 +173,7 @@ impl ScreenTiles {
     rects
   }
 
-  /// A row's marked runs as half-open column ranges.
+  /// Returns a row's marked runs as half-open column ranges.
   fn list_runs(mut marked: u32) -> Vec<(u32, u32)> {
     let mut runs: Vec<(u32, u32)> = Vec::new();
 

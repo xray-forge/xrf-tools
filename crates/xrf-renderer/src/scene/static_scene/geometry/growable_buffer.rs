@@ -1,5 +1,4 @@
-/// A storage buffer appended to as a scene loads: it doubles and copies what it holds when an append outgrows it, so
-/// what the GPU already reads stays where it is.
+/// Storage buffer that grows by doubling as a scene loads, copying its content so offsets stay valid.
 pub(crate) struct GrowableBuffer {
   label: &'static str,
   usage: wgpu::BufferUsages,
@@ -8,7 +7,7 @@ pub(crate) struct GrowableBuffer {
 }
 
 impl GrowableBuffer {
-  /// Bytes a buffer starts at, so a small scene allocates little and a large one doubles few times.
+  /// Initial size in bytes.
   const INITIAL: u64 = 64 * 1024;
 
   pub(crate) fn new(device: &wgpu::Device, label: &'static str, usage: wgpu::BufferUsages) -> Self {
@@ -26,7 +25,7 @@ impl GrowableBuffer {
     &self.buffer
   }
 
-  /// Writes bytes after what the buffer holds, growing it first where they do not fit; answers where they start.
+  /// Appends bytes, growing the buffer if needed, and returns their offset.
   pub(crate) fn append(
     &mut self,
     device: &wgpu::Device,
@@ -48,7 +47,7 @@ impl GrowableBuffer {
     start
   }
 
-  /// Makes the buffer at least `size` bytes, keeping what it holds; it replaces nothing when it already is.
+  /// Grows the buffer to at least `size` bytes, keeping its content; does nothing if it is large enough.
   pub(crate) fn reserve(&mut self, device: &wgpu::Device, encoder: &mut wgpu::CommandEncoder, size: u64) {
     if size <= self.buffer.size() {
       return;

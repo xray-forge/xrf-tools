@@ -12,21 +12,20 @@ pub(crate) struct ViewTime {
 }
 
 impl ViewTime {
-  /// Seconds since the view's last frame, negative where the clock ran back (a sequence at an earlier time); none on a
-  /// first frame.
+  /// Returns the seconds since the view's last frame, or `None` on a first frame. Negative when the clock ran back, as
+  /// in a sequence at an earlier time.
   pub(crate) fn get_step(&self) -> Option<f64> {
     self
       .previous
       .map(|previous| self.now.get_seconds() - previous.get_seconds())
   }
 
-  /// The forward step for a per-frame sum; zero where the clock ran back or on a first frame, so the sum never
-  /// runs back.
+  /// Returns the forward step for a per-frame sum; zero on a first frame or when the clock ran back.
   pub(crate) fn get_advance(&self) -> f64 {
     self.get_step().map_or(0.0, |step| step.max(0.0))
   }
 
-  /// The last frame's time, or this frame's on a first frame.
+  /// Returns the last frame's time, or this frame's on a first frame.
   pub(crate) fn get_previous(&self) -> LevelTime {
     self.previous.unwrap_or(self.now)
   }

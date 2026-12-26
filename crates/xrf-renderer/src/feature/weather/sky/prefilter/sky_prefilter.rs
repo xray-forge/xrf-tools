@@ -14,30 +14,29 @@ use crate::feature::weather::sky::prefilter::sky_refill_parts::SkyRefillParts;
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
-/// The sky as drawn, prefiltered by roughness into a cube's mips: the first mip the sky itself, each after it the sky
-/// blurred by the lobe of a rougher surface, so a reflection that meets nothing reads the cube at the mip its
-/// roughness names. Filled again as the frames' scheduler grants it, in parts where the reflection probe fills the
-/// first mip, as the keyframes blend.
+/// Cube of the sky as drawn, prefiltered by roughness.
+///
+/// The first mip is the sky itself, or the reflection probe. Each later mip is blurred by the lobe of a rougher
+/// surface, so a reflection that hits nothing reads the mip of its roughness. The frame's scheduler grants the refills.
 pub(crate) struct SkyPrefilter {
-  /// The whole cube, every mip, which the sky group binds.
+  /// View of the whole cube with every mip, which the sky group binds.
   pub cube: wgpu::TextureView,
-  /// Each mip as the pass fills it, the first first.
+  /// Mips as the pass fills them, starting with the first.
   pub levels: Vec<SkyPrefilterLevel>,
-  /// The size it was made at, which a changed setting remakes it for.
+  /// Size of the cube; a changed setting recreates it.
   pub probe: RenderReflectionProbeResolution,
-  /// When its mips are filled again.
+  /// Schedule of the refills.
   pub refill: SkyRefill,
 }
 
 impl SkyPrefilter {
   pub(crate) const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
-  /// The most mips a size holds, which the pass names its dispatches by.
+  /// Most mips a cube of any size has; the pass names one dispatch for each.
   pub(crate) const MOST_LEVELS: u32 = 9;
-  /// A cube's faces.
+  /// Faces of a cube.
   pub(crate) const FACES: u32 = 6;
 
-  /// A cube `probe` texels a side with its mips, the first the reflection probe as drawn, or the sky; the last at
-  /// roughness one.
+  /// Creates a cube `probe` texels a side with its mips; the last mip is at roughness one.
   pub(crate) fn new(device: &wgpu::Device, probe: RenderReflectionProbeResolution) -> Self {
     let size: u32 = probe.get_size();
     let levels_count: u32 = probe.get_levels();
@@ -91,9 +90,10 @@ impl SkyPrefilter {
     }
   }
 
-  /// Adds the passes filling it this frame, a mip each: the first the reflection probe's face drawn this frame,
-  /// the level around the camera lit with the sky behind, or the sky's cubes alone as the sky is drawn where none is;
-  /// each after it from the mips before it over its roughness's lobe.
+  /// Adds the passes that fill the cube this frame, one a mip.
+  ///
+  /// The first mip takes the face the reflection probe draws this frame, or the sky's own cubes without a probe. Each
+  /// later mip is blurred from the mips before it.
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration {

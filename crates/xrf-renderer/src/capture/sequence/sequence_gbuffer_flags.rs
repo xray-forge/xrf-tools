@@ -1,6 +1,7 @@
-/// A sequence frame's G-buffer flags: each texel's byte of the flags the material target holds in its alpha
-/// (`shaders/common/gbuffer_flags.wgsl`), rows top to bottom at the size the scene was drawn at, which a temporal
-/// upscale draws smaller than the frame.
+/// G-buffer flags of a sequence frame, a byte per texel from the material target's alpha
+/// (`shaders/common/gbuffer_flags.wgsl`).
+///
+/// Rows run top to bottom at the scene's drawn size, which is smaller than the frame under temporal upscaling.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SequenceGBufferFlags {
   pub width: u32,
@@ -9,10 +10,10 @@ pub struct SequenceGBufferFlags {
 }
 
 impl SequenceGBufferFlags {
-  /// What is a plant: grass, a swaying tree's leaves however lit and moved, and the impostors standing for trees.
+  /// Flag of plants: grass, tree leaves and tree impostors.
   pub const PLANT: u8 = 8;
-  /// What moved by itself since the last frame, swayed by the wind.
+  /// Flag of texels that moved on their own since the last frame, swayed by the wind.
   pub const MOVED: u8 = 2;
-  /// What is grass.
+  /// Flag of grass.
   pub const GRASS: u8 = 1;
 }

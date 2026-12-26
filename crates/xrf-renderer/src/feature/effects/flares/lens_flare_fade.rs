@@ -2,19 +2,19 @@ use std::time::Instant;
 
 use xrf_math::EPS_S;
 
-/// Where the fade between two lens flares stands, `CLensFlare::LFState`.
+/// State of the fade between two lens flares, `CLensFlare::LFState`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum FadeStep {
-  /// Coming in to full.
+  /// Fading in.
   Show,
-  /// At full.
+  /// Fully shown.
   Idle,
-  /// Going out, for the next one to come in.
+  /// Fading out before the next one fades in.
   Hide,
 }
 
-/// The lens flare a viewport draws, faded out and the next one in when the keyframes name another, over its own
-/// `blend_down_time` and the next one's `blend_rise_time` in game seconds, as `CLensFlare::OnFrame` steps it.
+/// Lens flare a viewport draws. When the keyframes name another, it fades out over its own `blend_down_time` and the
+/// next one in over its `blend_rise_time`, in game seconds, as in `CLensFlare::OnFrame`.
 #[derive(Debug)]
 pub(crate) struct LensFlareFade {
   current: Option<String>,
@@ -34,8 +34,9 @@ impl LensFlareFade {
     }
   }
 
-  /// Steps the fade towards the lens flare named now, by the game seconds since the last step: real ones times `rate`;
-  /// at a rate of zero, a paused clock, every fade completes at once. `times` gives a lens flare's rise and down times.
+  /// Steps the fade towards the lens flare `named` now by the game seconds since the last step, real seconds times
+  /// `rate`. At a rate of 0, a paused clock, every fade step completes at once. `times` returns a lens flare's rise and
+  /// down times.
   pub(crate) fn advance(
     &mut self,
     named: Option<&str>,
@@ -92,8 +93,7 @@ impl LensFlareFade {
     self.blend = self.blend.clamp(0.0, 1.0);
   }
 
-  /// Settles at its next step on the lens flare named then, shown whole with no fade from what stood before, and steps
-  /// from that frame on.
+  /// Forgets the lens flare drawn, so the next step shows the one named then in full, without a fade.
   pub(crate) fn settle(&mut self) {
     self.current = None;
     self.step = None;
@@ -101,12 +101,12 @@ impl LensFlareFade {
     self.last = None;
   }
 
-  /// The lens flare drawn now, if any.
+  /// Returns the name of the lens flare drawn now, if any.
   pub(crate) fn get_shown(&self) -> Option<&str> {
     self.current.as_deref()
   }
 
-  /// How far the lens flare drawn now has faded in.
+  /// Returns how far the lens flare drawn now has faded in.
   pub(crate) fn get_blend(&self) -> f32 {
     self.blend
   }

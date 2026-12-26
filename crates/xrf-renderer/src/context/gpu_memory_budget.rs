@@ -3,8 +3,8 @@
   reason = "reads the driver's memory budget through wgpu-hal's raw adapters"
 )]
 
-/// The GPU's own memory as its driver tells it: all of it, what the system lets this process hold there now, and what
-/// the process holds there, everything counted, DLSS's and the driver's with the renderer's.
+/// Dedicated GPU memory as reported by the driver: its total, the budget the system gives this process, and the
+/// process's usage, including DLSS and the driver.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub(crate) struct GpuMemoryBudget {
   pub total: u64,
@@ -13,13 +13,16 @@ pub(crate) struct GpuMemoryBudget {
 }
 
 impl GpuMemoryBudget {
-  /// What the adapter's driver says of its own memory now: DXGI's on D3D12, `VK_EXT_memory_budget`'s over the
-  /// device-local heaps on Vulkan, the device's working set on Metal; none where the driver says nothing.
+  /// Reads the adapter's memory from its driver, or `None` where the driver reports nothing.
+  ///
+  /// The source is DXGI on D3D12, `VK_EXT_memory_budget` over the device-local heaps on Vulkan, and the device's
+  /// working set on Metal.
   pub(crate) fn read(adapter: &wgpu::Adapter) -> Option<Self> {
     match adapter.get_info().backend {
       #[cfg(windows)]
       wgpu::Backend::Dx12 => Self::read_dx12(adapter),
-      // wgpu builds Vulkan on Apple platforms only through MoltenVK's portability layer, which the workspace leaves off.
+      // wgpu supports Vulkan on Apple platforms only through MoltenVK's portability layer, which the workspace leaves
+      // off.
       #[cfg(not(target_vendor = "apple"))]
       wgpu::Backend::Vulkan => Self::read_vulkan(adapter),
       #[cfg(target_vendor = "apple")]
@@ -89,8 +92,7 @@ impl GpuMemoryBudget {
     Some(total)
   }
 
-  /// Metal's memory is the machine's, shared with the CPU, so all of it the GPU may hold is the working set the device
-  /// recommends staying within: it is both the total and the budget.
+  /// Metal shares memory with the CPU, so the device's recommended working set is both the total and the budget.
   #[cfg(target_vendor = "apple")]
   fn read_metal(adapter: &wgpu::Adapter) -> Option<Self> {
     use objc2_metal::MTLDevice;

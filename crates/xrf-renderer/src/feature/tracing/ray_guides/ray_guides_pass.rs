@@ -6,8 +6,7 @@ use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline_into;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// Works out the guides DLSS ray reconstruction reads beside the frame, at the frame's size: each surface's diffuse and
-/// specular albedo, its world normal with its roughness, and how far its reflection ray and its indirect light ray went.
+/// Writes the guides DLSS ray reconstruction reads beside the frame, at the frame's size (`RayGuides`).
 pub(crate) struct RayGuidesPass {
   layout: wgpu::BindGroupLayout,
   view_layout: wgpu::BindGroupLayout,
@@ -15,14 +14,13 @@ pub(crate) struct RayGuidesPass {
 }
 
 impl RayGuidesPass {
-  /// The share of the light around it each surface reflects.
+  /// Share of the light around it that each surface reflects.
   pub(crate) const SPECULAR_ALBEDO: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
-  /// The world normal, and the linear roughness in the fourth channel.
+  /// World normal, with the linear roughness in the fourth channel.
   pub(crate) const NORMALS: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
-  /// Metres the reflection ray went, and the indirect light's.
+  /// Distance the reflection ray and the indirect light's ray went, in metres.
   pub(crate) const HIT_DISTANCE: wgpu::TextureFormat = wgpu::TextureFormat::R16Float;
-  /// The surface's colour as the frame lights with it: half floats, as a dark leaf's linear channels fall below what
-  /// eight bits tell apart.
+  /// Surface colour the frame lights with. Half floats, since eight bits cannot separate a dark leaf's linear channels.
   pub(crate) const DIFFUSE_ALBEDO: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 
   /// # Errors
@@ -40,8 +38,8 @@ impl RayGuidesPass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the last ones when it
+  /// fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipeline.refresh(source.cache, || {
       Self::create_pipeline(source, &self.view_layout, &self.layout)
@@ -50,8 +48,8 @@ impl RayGuidesPass {
     }
   }
 
-  /// Writes the guides DLSS ray reconstruction reads: the specular albedo, the normal with the reflections' roughness,
-  /// the specular and the diffuse hit distances, and the diffuse albedo.
+  /// Writes the guides: the specular albedo, the normal with the reflections' roughness, the specular and diffuse hit
+  /// distances, and the diffuse albedo.
   pub(crate) fn record(&self, context: &mut RasterContext<'_>, view: &ViewBinding, parameters: &RayGuidesParameters) {
     context.bind(parameters);
 

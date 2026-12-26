@@ -1,29 +1,29 @@
 use xrf_renderer_contract::StaticLayout;
 use xrf_renderer_core::Span;
 
-/// The ranges one scene item holds of the static scene's span buffers, none where it put nothing in one.
+/// Ranges a scene item holds in the static scene's span buffers; `None` where it has no data.
 #[derive(Debug, Default)]
 pub(crate) struct StaticSpans {
   pub words: [Option<Span>; StaticLayout::COUNT],
   pub indices: Option<Span>,
-  /// Its clusters and their spheres.
+  /// Clusters and their spheres.
   pub clusters: Option<Span>,
   pub slots: Option<Span>,
   pub places: Option<Span>,
-  /// Its impostors, with their corners, terms and list entries.
+  /// Impostors, with their corners, terms and list entries.
   pub impostors: Option<Span>,
   pub skins: Option<Span>,
-  /// Density words of its cut-out traced triangles.
+  /// Density words of the cut-out traced triangles.
   pub trace_densities: Option<Span>,
 }
 
 impl StaticSpans {
-  /// Where a range starts, zero for one not held, which is what a record's local index is moved by.
+  /// Returns the offset of a range, zero for one not held, to which a record's local index is added.
   pub(crate) fn get_offset(span: Option<&Span>) -> u32 {
     span.map_or(0, Span::get_offset)
   }
 
-  /// Whether a range holds an element of the buffer, by its index there.
+  /// Whether a range holds the buffer's element at `index`.
   pub(crate) fn contains(span: Option<&Span>, index: u32) -> bool {
     span.is_some_and(|span| (span.get_offset()..span.get_offset() + span.get_count()).contains(&index))
   }

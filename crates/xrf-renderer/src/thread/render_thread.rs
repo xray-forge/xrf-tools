@@ -46,98 +46,98 @@ mod render_thread_starting;
 mod render_thread_submit;
 mod render_thread_views;
 
-/// The longest a limited rate sleeps between looks at its commands while it waits for the next frame. The sleep is
-/// high resolution, where a channel's timeout rounds up to the system timer's tick of about 16 milliseconds.
+/// Longest sleep between command checks while waiting for the next frame of a limited rate.
+///
+/// The sleep is high resolution, whereas a channel's timeout rounds up to the system timer's tick of about 16
+/// milliseconds.
 const PACING_POLL: Duration = Duration::from_millis(1);
 
-/// How long the GPU is kept once no viewport or retain is left, so a view shown again soon starts at once.
+/// Time the GPU is kept after the last viewport and retain are gone, so a view shown again soon starts at once.
 const IDLE_STOP: Duration = Duration::from_secs(5);
 
-/// How often the streaming pools let go of what no level uses any more and passes them.
+/// Interval between sweeps of the streaming pools.
 const POOL_SWEEP: Duration = Duration::from_secs(2);
 
-/// The render thread: owns the GPU and every viewport, and is the only place GPU work happens.
+/// Render thread, which owns the GPU and all viewports; all GPU work happens on it.
 pub(crate) struct RenderThread {
   receiver: Receiver<RenderCommand>,
-  /// What the queue shares with the thread, held weakly: once the last queue goes, so does its sender, and the thread
-  /// stops as its channel disconnects.
+  /// State shared with the queue, held weakly: when the last queue is dropped its sender goes too, and the thread stops
+  /// as its channel disconnects.
   link: Weak<Mutex<RenderLink>>,
   settings: RenderSettings,
-  /// Whether the application is in the background, which paces frames by the frame rate's background limit.
+  /// Whether the application is in the background, which applies the background frame rate limit.
   is_background: bool,
-  /// Whether a hidden window's viewports are still drawn, into an image in place of its own
-  /// (`RenderCommand::DrawHidden`).
+  /// Whether viewports of hidden windows are still drawn, into an offscreen image (`RenderCommand::DrawHidden`).
   is_drawn_hidden: bool,
   workers: LoadWorkers,
-  /// Where this thread runs and the pool its frame's parallel work runs on, as `settings.thread_affinity` asks.
+  /// Placement of this thread and the pool for the frame's parallel work, as `settings.thread_affinity` asks.
   frame_threads: FrameThreads,
-  /// Where the application ships the native libraries the GPU loads when it starts.
+  /// Locator of the native libraries the application ships, used when the GPU starts.
   libraries: Arc<dyn LibraryLocator>,
-  /// Where the driver's compiled pipelines are kept between runs, none where nothing keeps them.
+  /// Cache that keeps the driver's compiled pipelines between runs, if any.
   derived_data: Option<Arc<dyn DerivedDataCache>>,
-  /// Where the device it draws on is recorded, kept by its queue across threads.
+  /// Record of the device in use, kept by the queue across threads.
   device: Arc<RenderDeviceState>,
-  /// The world it draws, asked for each viewport's frame.
+  /// World to draw, asked for each viewport's frame.
   world: Arc<Mutex<dyn RenderWorld>>,
   shaders: ShaderLibrary,
-  /// Shader overrides sent and not yet taken in: they are at the next frame that builds no passes.
+  /// Shader overrides not applied yet; they take effect at the next frame that is not building passes.
   shader_overrides: Option<BTreeMap<String, String>>,
   /// GPU while its passes build, drawing only window UI overlays; `None` once running.
   starting: Option<StartingGpu>,
-  /// The GPU and what the frames keep on it, while it runs.
+  /// Running GPU with its per-frame state.
   running: Option<RunningGpu>,
-  /// What the last described frame's graph came to, and when it was described: as often as the viewports report.
+  /// Last graph description and its time, renewed as often as viewports report.
   graph_report: Option<(Instant, GraphReport)>,
-  /// What reads the jittered frame after a resolve in the graphs described, warned of once; a development check, kept
-  /// out of the release builds.
+  /// Development check for passes that read the jittered frame after a resolve; compiled out of release builds.
   #[cfg(debug_assertions)]
   jitter_guard: JitterGuard,
-  /// The most the renderer held allocated on the GPU at any memory report or ask since it started.
+  /// Highest GPU allocation seen in any memory report since the GPU started.
   peak_allocated: Option<u64>,
-  /// What every view and scene draws once in so many frames, granted once a frame within the budget the frames'
-  /// headroom leaves.
+  /// Scheduler of the work that views and scenes draw only every few frames, within a budget set by the frames'
+  /// headroom.
   time_slicer: TimeSliceScheduler,
   time_slice_budget: TimeSliceBudget,
-  /// Why the GPU last failed to start, and when it is tried again.
+  /// Last GPU start failure and its retry time.
   failure: Option<RetryBackoff>,
-  /// Why a window last could not be drawn into, and when it is tried again, by its key.
+  /// Last failure of each window by its key, with its retry time.
   window_failures: HashMap<u64, RetryBackoff>,
-  /// The windows viewports are drawn into, by their key.
+  /// Windows that viewports are drawn into, by key.
   hosts: HashMap<u64, Arc<dyn RenderWindowHost>>,
   viewports: BTreeMap<RenderViewportId, RenderViewport>,
-  /// The scenes the world streams, each drawn by every viewport showing it; one the world let go is kept while a
-  /// viewport still shows it.
+  /// Scenes the world streams, shared by the viewports that show them; a scene the world released stays while a
+  /// viewport shows it.
   scenes: HashMap<RenderSceneId, LevelScene>,
-  /// The scenes viewports showed when the GPU was let go, held back until they are whole again.
+  /// Scenes shown when the GPU was released, held back until they are complete again.
   reopening: ReopeningScenes,
-  /// Retains keeping the GPU started while no viewport draws.
+  /// Retains that keep the GPU started while no viewport draws.
   retains: BTreeSet<RenderRetainId>,
-  /// When the last viewport or retain went; none while either is left.
+  /// Time the last viewport or retain went; `None` while any is left.
   idle_since: Option<Instant>,
   last_frame: Instant,
-  /// The time every scene's frames are drawn at, which a tool may step; a sequence paces its own while it draws. When
-  /// the last frame was drawn on whichever paced it.
+  /// Clock of all scenes' frames, which a tool may step; a drawing sequence replaces it with its own times. The next
+  /// field is the last frame's draw time on whichever applied.
   clock: FrameClock,
   drawn_at: Instant,
-  /// When a limited rate's frames start and present: each presented at its due, the next started a lead ahead of it.
+  /// Schedule of frame starts and presents under a frame rate limit.
   pacer: FramePacer,
-  /// The number NVIDIA Reflex knows the frame drawn now by, strictly increasing over the thread's life, across GPUs.
+  /// Frame number for NVIDIA Reflex, strictly increasing over the thread's life, across GPUs.
   latency_frame: u64,
-  /// When each window last called present, which is what a frame's interval is measured from.
+  /// Time each window last called present, from which frame intervals are measured.
   last_present: HashMap<u64, Instant>,
-  /// Tells a debug build when a shader file was written, which it reads the shaders again for.
+  /// Watcher that triggers a shader reload in debug builds when a shader file is written.
   shader_watcher: ShaderWatcher,
-  /// When the streaming pools were last swept.
+  /// Time of the last streaming pool sweep.
   pools_swept: Instant,
-  /// The pool the textures no scene samples any more are kept within.
+  /// Pool that limits the textures no scene samples any more.
   texture_pool: StreamingPool,
-  /// The pool the scenes the world released are kept within, by their sectors' bytes.
+  /// Pool that limits the scenes the world released, by their sectors' bytes.
   geometry_pool: StreamingPool,
-  /// The released scenes the last sweep let go, which the world is told of with the next frame's feedback.
+  /// Released scenes evicted by the last sweep, reported to the world with the next frame's feedback.
   evicted_scenes: HashSet<RenderSceneId>,
-  /// Who asked the thread to stop at once, answered once it stopped.
+  /// Sender to answer once a requested stop is complete.
   stopping: Option<Sender<()>>,
-  /// Per-frame repeating failures (frame, grid, composition), logged once until they change.
+  /// Failures that repeat every frame (frame, grid, composition), logged only when they change.
   frame_failures: FrameFailureLog,
 }
 
@@ -203,8 +203,10 @@ impl RenderThread {
     }
   }
 
-  /// Runs until idle past `IDLE_STOP` or asked to stop, drawing paced frames while any viewport draws, running undrawn
-  /// ones while viewports draw nothing (`UndrawnPacer`), and handling commands between them.
+  /// Runs until stopped or idle for `IDLE_STOP`.
+  ///
+  /// It draws paced frames while any viewport draws, runs undrawn ones while none does (`UndrawnPacer`), and handles
+  /// commands in between.
   pub(crate) fn run(mut self) {
     log::info!("Render thread started");
     self.frame_threads.apply(self.settings.thread_affinity);
@@ -213,7 +215,7 @@ impl RenderThread {
       let is_drawing: bool = self.is_drawing();
 
       if is_drawing {
-        // A limited rate waits until the next frame starts, a lead ahead of its due, hearing commands meanwhile.
+        // Under a rate limit, handle commands until the next frame should start.
         loop {
           if !self.handle_waiting() {
             break 'running;
@@ -228,12 +230,12 @@ impl RenderThread {
             break;
           }
 
-          // Slept: the start need not be exact, the lead's margin taking in a late wake, as the present's wait is.
+          // A sleep is precise enough here: the lead's margin covers a late wake.
           std::thread::sleep(left.min(PACING_POLL));
         }
       } else if !self.viewports.is_empty() {
-        // Viewports drawing nothing still run undrawn frames at the frame rate in force, hearing commands meanwhile,
-        // none of which puts the frame off.
+        // Viewports that draw nothing still run undrawn frames at the current rate; commands handled meanwhile do not
+        // delay them.
         let interval: Option<Duration> = self.get_frame_rate().get_interval();
 
         if let Some(wait) = UndrawnPacer::get_wait(self.last_frame, interval, Instant::now()) {
@@ -243,17 +245,17 @@ impl RenderThread {
             Err(RecvTimeoutError::Disconnected) => break 'running,
           }
 
-          // A stop asked for is taken at once; otherwise the windows are looked at again until the frame is due.
+          // A requested stop skips the wait; otherwise the windows are checked again until the frame is due.
           if self.stopping.is_none() {
             continue;
           }
         } else if !self.handle_waiting() {
-          // Heard before a due frame too, or frames longer than their interval would never let a command in.
+          // Commands are also handled before a due frame, or frames longer than their interval would never let one in.
           break 'running;
         }
       } else {
         match self.receiver.recv_timeout(UndrawnPacer::LOOK) {
-          // A stop asked for is taken at once rather than after the next wait.
+          // A requested stop is handled at once rather than after the next wait.
           Ok(command) => {
             self.handle(command);
 
@@ -287,8 +289,8 @@ impl RenderThread {
 
       self.ensure_gpu();
 
-      // A frame drawn that presented nothing waited on no display; wait for a command so the thread does not spin. An
-      // undrawn frame's wait is its pacing's.
+      // A drawn frame that presented nothing waited for no display, so wait for a command rather than spin. An undrawn
+      // frame is already paced.
       if !self.frame() && is_drawing {
         match self.receiver.recv_timeout(UndrawnPacer::LOOK) {
           Ok(command) => self.handle(command),
@@ -298,8 +300,7 @@ impl RenderThread {
       }
     }
 
-    // Answered once everything the thread made on the GPU is let go: its scenes hold the device as long as the GPU
-    // does.
+    // Answered only after everything on the GPU is released, since the scenes hold the device too.
     let reply: Option<Sender<()>> = self.stopping.take();
 
     drop(self);
@@ -310,7 +311,7 @@ impl RenderThread {
     }
   }
 
-  /// Handles every command sent by now, answering whether a queue is left to send more.
+  /// Handles every command sent so far and returns whether a queue is left to send more.
   fn handle_waiting(&mut self) -> bool {
     loop {
       match self.receiver.try_recv() {
@@ -321,9 +322,10 @@ impl RenderThread {
     }
   }
 
-  /// The frame rate frames are paced by now: the covered rate while every viewport drawn shows nothing of its scene
-  /// (`is_picture_covered`); the background limit's while the application is in the background, or while no display
-  /// shows any window drawn, each offscreen or drawn hidden, as nobody sees those frames.
+  /// Returns the frame rate to apply now.
+  ///
+  /// It is the covered rate while no drawn viewport shows any of its scene (`is_picture_covered`), and the background
+  /// limit while the application is in the background or no drawn window is on a display.
   pub(crate) fn get_frame_rate(&self) -> RenderFrameRate {
     if self.is_picture_covered() {
       return self.settings.frame_rate.get_covered();
@@ -341,19 +343,20 @@ impl RenderThread {
     self.settings.frame_rate.get_applied(self.is_background || is_unseen)
   }
 
-  /// Whether any viewport has somewhere to be drawn now, or captures, which draws into textures of its own whether or
-  /// not its window shows anything: a frame is due each turn, rather than a wait.
+  /// Returns whether any viewport is drawn now or captures. A capture draws into its own textures, whatever its window
+  /// shows.
   pub(crate) fn is_drawing(&self) -> bool {
     self.is_capturing() || self.viewports.values().any(|viewport| self.is_drawn(viewport))
   }
 
-  /// Whether any viewport captures a level map or an object.
+  /// Returns whether any viewport captures a level map or an object.
   pub(crate) fn is_capturing(&self) -> bool {
     self.viewports.values().any(RenderViewport::is_capturing)
   }
 
-  /// Whether every viewport drawn, one at least, shows nothing of its scene (`is_viewport_covered`): its frames then
-  /// draw only what warms beneath and the overlays over it. A capture is never covered.
+  /// Returns whether at least one viewport is drawn and none of them shows any of its scene (`is_viewport_covered`).
+  ///
+  /// A capture is never covered.
   fn is_picture_covered(&self) -> bool {
     let drawn: Vec<&RenderViewport> = self
       .viewports
@@ -364,8 +367,8 @@ impl RenderThread {
     !self.is_capturing() && !drawn.is_empty() && drawn.iter().all(|viewport| self.is_viewport_covered(viewport))
   }
 
-  /// Whether `viewport` shows nothing of its scene: the scene its host covers (`LevelScene::is_covered`), as a loading
-  /// view does, or its view fades to black whole, as a cover over a jump does.
+  /// Returns whether `viewport` shows nothing of its scene, because its host covers it (`LevelScene::is_covered`), as a
+  /// loading view does, or its view has faded fully to black.
   fn is_viewport_covered(&self, viewport: &RenderViewport) -> bool {
     let is_scene_covered: bool = viewport
       .get_shown_scene()
@@ -375,8 +378,9 @@ impl RenderThread {
     is_scene_covered || viewport.get_shown_view().is_some_and(SceneView::is_faded_out)
   }
 
-  /// Whether `viewport` is drawn now: its window lays it out somewhere and shows, or is drawn hidden
-  /// (`is_drawn_hidden`). A viewport not drawn prepares no view, so none of its cuts settles meanwhile.
+  /// Returns whether `viewport` is drawn now: laid out in a window that is visible or drawn hidden (`is_drawn_hidden`).
+  ///
+  /// A viewport that is not drawn prepares no view, so none of its camera cuts settles meanwhile.
   fn is_drawn(&self, viewport: &RenderViewport) -> bool {
     let host: Option<&Arc<dyn RenderWindowHost>> = self.hosts.get(&viewport.get_window());
 

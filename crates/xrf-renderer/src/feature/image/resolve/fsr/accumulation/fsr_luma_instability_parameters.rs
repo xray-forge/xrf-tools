@@ -2,7 +2,7 @@ use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 
 use crate::feature::image::resolve::fsr::fsr_uniform::FsrUniform;
 
-/// FSR's luma instability: the dilated motion, the masks, the luma, and the lumas the frame before kept.
+/// Parameters of FSR's luma instability: the dilated motion, the masks, the luma, and the last frame's luma history.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 0)]
 pub(crate) struct FsrLumaInstabilityParameters<'a> {

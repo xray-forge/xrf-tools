@@ -1,11 +1,11 @@
-/// SMAA's three stages, in the order they draw.
+/// Stages of SMAA, in drawing order.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum SmaaStage {
-  /// The edges found in the frame.
+  /// Finds the edges in the frame.
   Edges,
-  /// The blend weights along those edges.
+  /// Computes the blend weights along the edges.
   Weights,
-  /// The frame blended by its weights.
+  /// Blends the frame by the weights.
   Blend,
 }
 
@@ -13,12 +13,12 @@ impl SmaaStage {
   pub(crate) const ALL: [Self; 3] = [Self::Edges, Self::Weights, Self::Blend];
   pub(crate) const COUNT: usize = Self::ALL.len();
 
-  /// Its place among the stages, which its pipeline is kept at.
+  /// Returns the stage's index, which is also its pipeline's.
   pub(crate) const fn get_index(self) -> usize {
     self as usize
   }
 
-  /// The stage's pass, as the frame graph names it.
+  /// Returns the stage's pass name in the frame graph.
   pub(crate) const fn get_name(self) -> &'static str {
     match self {
       Self::Edges => "smaa edges",

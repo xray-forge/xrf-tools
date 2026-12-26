@@ -1,5 +1,4 @@
-// A quad drawn as two triangles of six vertices: its corners from minus one to one across and down, and, for a quad of
-// four vertices of its own, which of them each draws (`QuadIB`).
+// Quad drawn as two triangles: its six corners from -1 to 1, and the indices into a quad of four vertices (`QuadIB`).
 
 const QUAD_CORNERS: array<vec2<f32>, 6> = array<vec2<f32>, 6>(
   vec2<f32>(-1.0, -1.0), vec2<f32>(1.0, -1.0), vec2<f32>(-1.0, 1.0),

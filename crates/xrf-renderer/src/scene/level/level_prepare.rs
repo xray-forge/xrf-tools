@@ -10,19 +10,18 @@ use crate::scene::static_scene::draw::static_sight::StaticSight;
 /// The scene's stores (statics, grass, lights, particles, trace) stay on the scene, read by the units that draw them.
 #[derive(Clone, Copy)]
 pub(crate) struct LevelPrepare {
-  /// The level's clock at this frame and at the view's last frame, which animations and per-frame steps read.
+  /// Level time at this frame and at the view's last one.
   pub time: ViewTime,
   pub gust: AmbientGust,
   pub wetness: LevelWetness,
-  /// What of the scene drawn by passes of its own the view may see: none of the water's or the surface passes' work
-  /// runs for what is out of sight.
+  /// Parts of the scene with their own passes that the view may see; the passes of the rest are skipped.
   pub sight: StaticSight,
-  /// The driving camera's smoothed hemi, none where it is not estimated.
+  /// Smoothed hemi of the driving camera, or `None` where it is not estimated.
   pub camera_hemi: Option<f32>,
 }
 
 impl LevelPrepare {
-  /// Takes the state for `view` from `scene`, its frame drawn at `time`.
+  /// Collects the state for `view` from `scene`, with the frame drawn at `time`.
   pub(crate) fn of(scene: &LevelScene, view: &CameraView, time: ViewTime) -> Self {
     Self {
       time,

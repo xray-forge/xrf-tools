@@ -10,27 +10,31 @@ use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline_into;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// Rain on the G-buffer before any light, as `draw_rain` wets it (`r3_rendertarget_draw_rain.cpp`): where the rain
-/// reaches near the camera its normals patched into the light target, borrowed before the sun clears it, then in one
-/// pass written back with the albedo darkened and the gloss raised by how wet it is. With puddles, the same two stages
-/// wet the surfaces out to the distance and gather puddles on terrain.
+/// Wets the G-buffer before any light is drawn, as `draw_rain` does (`r3_rendertarget_draw_rain.cpp`).
+///
+/// The first stage writes the normals changed by the rain near the camera into the light target, which the sun clears
+/// later. The second writes them back, darkens the albedo and raises the gloss by the wetness. With puddles the same
+/// stages reach into the distance and gather puddles on terrain.
 pub(crate) struct WetPass {
   view_layout: wgpu::BindGroupLayout,
-  /// The patch's, then the write back's and the wetting's.
+  /// Bind group layouts of the patch, then of the apply stage.
   layouts: [wgpu::BindGroupLayout; 2],
   sampler: wgpu::Sampler,
   pipelines: PipelineSet<WetPipelines>,
 }
 
 impl WetPass {
-  /// What the puddled patch writes beside the light target, for the wet look, the reflections and combine to read: how
-  /// much of the surface a puddle's clear coat of water covers, how much a puddle, the water's height over the ground
-  /// in metres, and the variance of the ripples' tilt the patch's filtering folded away.
+  /// Format of the wet surface that the puddled patch writes for the wet look, the reflections and the combine.
+  ///
+  /// The channels are the cover of a puddle's clear coat of water, the cover of a puddle, the water's height over the
+  /// ground in metres, and the variance of the ripples' tilt lost to map filtering.
   pub(crate) const SURFACE: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
-  /// What both patches write beside the light target for combine: the gloss the reflections' wet reach added beyond
-  /// the engine's own wetting, which the lights' specular leaves out, then, with puddles and where the reflections
-  /// trace, the gloss a puddle's water gives, which it takes only as far as the water reflects; and the gloss the
-  /// wetting added in all, which the anchored levels read a surface's dry gloss under and its water film by.
+  /// Format of the gloss that both patches write for the combine.
+  ///
+  /// The first channel is the gloss that the reflections' wet reach adds beyond the engine's wetting, which the lights'
+  /// specular leaves out. The second is the gloss of a puddle's water, with puddles and traced reflections, which
+  /// counts only as far as the water reflects. The third is all the gloss added, by which the anchored levels find a
+  /// surface's dry gloss and its water film.
   pub(crate) const REACH: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 
   /// # Errors
@@ -59,8 +63,8 @@ impl WetPass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the last ones when the
+  /// rebuild fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipelines.refresh(source.cache, || {
       Self::create_pipelines(source, &self.view_layout, &self.layouts)
@@ -69,13 +73,12 @@ impl WetPass {
     }
   }
 
-  /// The sampler the splash volume and the flow are read through, which the patch's parameters bind.
+  /// Returns the sampler of the splash volume and the flow, which the patch's parameters bind.
   pub(crate) fn get_sampler(&self) -> &wgpu::Sampler {
     &self.sampler
   }
 
-  /// Draws one stage, the engine's or the puddled: the patches, bound by `P` as [`WetPatchParameters`], or a wet look,
-  /// as [`WetApplyParameters`].
+  /// Draws one stage of either look, with `P` as [`WetPatchParameters`] or [`WetApplyParameters`].
   pub(crate) fn record<P: PassParameters>(
     &self,
     context: &mut RasterContext<'_>,
@@ -92,8 +95,8 @@ impl WetPass {
     pass.draw(0..3, 0..1);
   }
 
-  /// Both looks' stages. The puddled patch writes the wet surface beside the light target; both, the wet reach's gloss
-  /// last.
+  /// Creates the pipelines of both looks. The puddled patch also writes the wet surface, and both write the wet reach's
+  /// gloss last.
   fn create_pipelines(
     source: PipelineSource<'_>,
     view_layout: &wgpu::BindGroupLayout,
@@ -110,8 +113,8 @@ impl WetPass {
         &targets,
       )
     };
-    // The normal written over; on the albedo `blend(zero, srccolor)` on colour and `(one, one)` on alpha: the albedo
-    // multiplied, the gloss added.
+    // The normal is replaced. The albedo blends its colour `(zero, srccolor)`, a multiplication, and its alpha
+    // `(one, one)`, which adds the gloss.
     let wetted: wgpu::ColorTargetState = wgpu::ColorTargetState {
       format: ViewTargets::ALBEDO,
       blend: Some(wgpu::BlendState {
@@ -150,8 +153,7 @@ impl WetPass {
   }
 }
 
-/// The wet surfaces' pipelines: the patch, and the normal written back with the albedo and gloss wetted, each as the
-/// engine's look draws it and as the puddled one does.
+/// Pipelines of the wet surfaces: the patch and the apply stage, each with the engine's look and the puddled one.
 struct WetPipelines {
   patch: wgpu::RenderPipeline,
   patch_puddled: wgpu::RenderPipeline,

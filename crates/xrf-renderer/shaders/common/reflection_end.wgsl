@@ -1,55 +1,54 @@
-// How a reflection ray ended, which the trace writes beside what it reflected (a reason's number over 255 in an
-// eight-bit texel) and the ends debug view colours, one colour a reason. Nothing is traced at a texel left at none.
+// End reasons of a reflection ray, written by the trace beside its result as a number over 255 in an eight-bit texel.
+// The ends debug view shows a colour per reason.
 
 const END_UNTRACED: u32 = 0u;
-// Met a surface where it crossed into it.
+// Met a surface by crossing into it.
 const END_MET_CROSSED: u32 = 1u;
-// Met a surface it lay behind within the thickness, without crossing it.
+// Met a surface by lying behind it within the thickness, without crossing it.
 const END_MET_THICK: u32 = 2u;
-// Ended behind the finest surface by more than the thickness: nothing on the screen says what it met, so the miss
-// chain answers.
+// Ended further behind the finest surface than the thickness. The screen cannot tell what it met, so the miss chain
+// takes over.
 const END_UNCERTAIN: u32 = 3u;
-// Spent its crossings in the clear.
+// Used up its crossings without meeting anything.
 const END_SPENT: u32 = 4u;
 // Left the screen.
 const END_OFF_SCREEN: u32 = 5u;
-// Reached the distance it was traced to, or the far plane.
+// Reached its trace distance or the far plane.
 const END_FAR: u32 = 6u;
-// Not walked: its surface too rough, reflecting the environment alone.
+// Not walked: the surface is too rough and reflects the environment alone.
 const END_ROUGH: u32 = 7u;
-// Met what it could not trust: the sky, or a hit faded out at the screen's edge or the distance.
+// Met something untrusted: the sky, or a hit faded out at the screen's edge or with distance.
 const END_UNTRUSTED: u32 = 8u;
 // Ended uncertain a little behind a surface, within a bush's or a wall's depth, and took that surface's colour as the
-// probable answer rather than the sky's.
+// probable answer.
 const END_PROBABLE: u32 = 9u;
-// The ray ran its reach over the screen's own sky, or ground lost in its fog, which answered in the cube's place.
+// Ran its reach over the screen's own sky, or ground lost in fog, whose colour is used in place of the cube's.
 const END_SKY: u32 = 10u;
-// Left without a sure answer on the screen and traced against the level's geometry, which met something.
+// Had no sure answer on the screen, and met something when traced against the level's geometry.
 const END_TRACED: u32 = 11u;
-// Left without a sure answer off its turn to trace: what was reflected there the frame before, reprojected through the
-// distance it held.
+// Had no sure answer and was not due to trace this frame: takes the last frame's reflection, reprojected through its
+// distance.
 const END_HELD: u32 = 12u;
-// Not walked this frame, its quad's ray budget spent on its neighbours, whose answers fill it.
+// Not walked this frame because its quad's ray budget went to its neighbours, whose answers fill it.
 const END_SHARED: u32 = 13u;
-// Set over a met reason where the hit's colour was relit from the G-buffer, the last frame not having shown the point;
-// the view draws such a hit darker.
+// Bit added to a met reason when the hit was relit from the G-buffer because the last frame did not show the point.
 const END_RELIT: u32 = 16u;
 
-// A reason as the ends texel stores it.
+// Returns a reason as the ends texel stores it.
 fn reflection_end_value(end: u32) -> f32 {
   return f32(end) / 255.0;
 }
 
-// The reason an ends texel stores.
+// Returns the reason stored in an ends texel.
 fn reflection_end_code(value: f32) -> u32 {
   return u32(round(value * 255.0));
 }
 
-// The ends view's colour for a reason: green met by crossing, yellow met by thickness, red uncertain behind a surface,
-// orange spent in the clear, blue off the screen, cyan at the distance, pale blue at the distance over the screen's
-// sky, white traced against the level's geometry, pink held from the frame before off its turn to trace, violet left to
-// its neighbours by its quad's ray budget, grey too rough, magenta untrusted, black untraced; a met reason darkened where the hit was relit rather than read from the
-// last frame.
+// Returns the ends view's colour for a reason, darkened where the hit was relit.
+//
+// Green is met by crossing, yellow met by thickness, red uncertain, dark red probable, orange out of crossings, blue
+// off the screen, cyan at the distance, pale blue the screen's sky, white traced against the level's geometry, pink
+// held from the last frame, violet left to its neighbours, grey too rough, magenta untrusted and black untraced.
 fn reflection_end_colour(end: u32) -> vec3<f32> {
   let colour: vec3<f32> = reason_colour(end & (END_RELIT - 1u));
 

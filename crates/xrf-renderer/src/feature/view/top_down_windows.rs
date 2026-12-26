@@ -2,8 +2,7 @@ use xrf_math::glam::Vec4;
 
 use crate::feature::effects::rain::shadow::rain_shadow_shape::RainShadowShape;
 
-/// Where the top-down maps stand: the rain shadow map's window and shape, the level's surface's window and shape, and
-/// its water's window.
+/// Windows and shapes of the top-down maps: the rain shadow map, the level's surface, and the window of its water.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct TopDownWindows {
   pub cover: Vec4,

@@ -22,7 +22,6 @@ use crate::scene::static_scene::static_scene::StaticScene;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_time::at;
 
-/// A shadowed point light `x` metres along the eye's right, two ahead.
 fn point(x: f32) -> LightDescription {
   LightDescription {
     kind: LightKind::Point,
@@ -43,7 +42,6 @@ fn point(x: f32) -> LightDescription {
   }
 }
 
-/// A camera at `position` looking along the depth axis.
 fn camera(position: Vec3) -> CameraView {
   CameraView::new(
     position,
@@ -55,8 +53,8 @@ fn camera(position: Vec3) -> CameraView {
   )
 }
 
-// The frame's slots are claimed one by one or several together until none is left; a claim past them is refused, which
-// leaves the frame owing work, and the next frame has them all again.
+// The frame's slots are claimed singly or together until none is left; a claim past them is refused, the frame then
+// owes work, and the next frame has them all again.
 #[test]
 fn refuses_a_claim_past_the_frames_slots() {
   let Some(context) = create_test_context("to hold the shadow culls") else {
@@ -81,8 +79,8 @@ fn refuses_a_claim_past_the_frames_slots() {
   assert_eq!(culls.claim_slot(), Some(0));
 }
 
-// A top-down map granted on a frame whose slots are spent draws nothing then, and draws at once the next, owed, on a
-// frame with no time to spare.
+// A top-down map granted on a frame without slots draws nothing then, and draws the next frame as owed, even with no
+// time to spare.
 #[test]
 fn draws_a_map_the_full_frame_refused_at_once_the_next() {
   let Some(context) = create_test_context("to hold a top-down map") else {
@@ -135,10 +133,9 @@ fn draws_a_map_the_full_frame_refused_at_once_the_next() {
   assert!(frame(&mut map, far, 0.0, false), "owed, at once");
 }
 
-// A cut frame with every cache due: the movable rows and the cascades claim their few first (here as plain claims),
-// then the probe its six faces, the three top-down maps a region each, and last the faces of ten point lights in view,
-// sixty, far past the frame's slots. Nothing panics; the probe draws all six faces that frame; the faces take the slots
-// left and the rest draw the next frame, owed at once though it has no time to spare.
+// A cut frame with every cache due: the movable rows and cascades claim first (here as plain claims), then the probe's
+// six faces, the three top-down maps, and sixty faces of ten point lights, far past the slots. The probe draws whole
+// that frame, the faces take the slots left, and the rest draw the next frame as owed.
 #[test]
 fn draws_a_cut_frame_within_the_slots_its_faces_last() {
   let Some(context) = create_test_context("to hold a cut frame's caches") else {
@@ -171,8 +168,7 @@ fn draws_a_cut_frame_within_the_slots_its_faces_last() {
     places: &[],
   };
   let there: Vec3 = Vec3::new(4000.0, 0.0, 0.0);
-  // A frame at `position`, the lights asked for by a view that cut away where `is_cut`: answers the slots claimed and
-  // the lights lit by their faces.
+  // Returns the slots claimed and the lights lit by their faces in a frame at `position`, after a cut where `is_cut`.
   let mut frame =
     |position: Vec3,
      is_cut: bool,
@@ -263,9 +259,8 @@ fn draws_a_cut_frame_within_the_slots_its_faces_last() {
   );
 }
 
-// Ten point lights come into view with no cut and no time to spare, as a level shown anew or one walked into: their
-// sixty faces, all holding nothing, draw at once as far as the frame's slots go, and the frame is not whole while the
-// rest wait; the next draws them and is whole, every light lit, where the time slice alone lit a face a frame.
+// Ten point lights come into view with no cut and no time to spare. Their sixty empty faces draw at once up to the
+// frame's slots, and the next frame draws the rest, where the time slice alone lights a face a frame.
 #[test]
 fn lights_unlit_lights_in_view_at_once_without_a_cut() {
   let Some(context) = create_test_context("to hold the lights' faces") else {
@@ -288,7 +283,7 @@ fn lights_unlit_lights_in_view_at_once_without_a_cut() {
     places: &[],
   };
   let camera: CameraView = camera(Vec3::ZERO);
-  // A frame with no time to spare: answers the lights lit by their faces and whether the frame drew all it owed.
+  // A frame with no time to spare: returns the lights lit by their faces and whether the frame drew all it owed.
   let mut frame = |shadows: &mut LevelLightShadows| -> (usize, bool) {
     let shadow: ShadowFrame<'_> = ShadowFrame {
       scene: &statics,
@@ -308,7 +303,7 @@ fn lights_unlit_lights_in_view_at_once_without_a_cut() {
     shadows.begin();
     shadows.cast(&sway, &[]);
 
-    // Every light in view is seen before any asks, as the scene settles them, so none makes room from another.
+    // Every light in view is seen before any asks for faces, as in the scene, so none takes room from another.
     lights.iter().for_each(|(handle, _)| shadows.see(*handle));
 
     for (handle, light) in &lights {

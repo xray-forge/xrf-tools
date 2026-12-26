@@ -1,11 +1,12 @@
 use xrf_math::glam::Vec4;
 use xrf_renderer_core::ShaderStruct;
 
-/// What placing puddle sites on the level surface reads as its `PuddleSites`: the map's centre in `x` and `z`, its half
-/// width and the height it is seen from; then its texels across, the metres it reaches down, and the metres a cell of
-/// sites is across; then the water map's own window, laid out as the surface's, which it may stand apart from while one
-/// waits for its frame to be drawn; then the fires nearest its centre, two a vector by `x` and `z`, far off where
-/// there are fewer.
+/// Settings of placing the puddle sites, as the shader's `PuddleSites`.
+///
+/// `window` holds the map's centre in `x` and `z`, its half width and the height it is seen from. `shape` holds its
+/// side in texels, its depth in metres and the side of a site cell in metres. `water_window` is the window of the water
+/// map, which can differ while one of the maps waits for its draw. `fires` holds the nearest fires in `x` and `z`, two
+/// a vector, with `NO_FIRE` in empty places.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "PuddleSites")]
@@ -18,8 +19,8 @@ pub(crate) struct PuddleSitesUniform {
 }
 
 impl PuddleSitesUniform {
-  /// Vectors of fires it holds, two a vector.
+  /// Vectors of fires, two fires a vector.
   pub(crate) const FIRE_PAIRS: usize = 32;
-  /// Where an empty fire stands, metres along both axes: further than any site.
+  /// Coordinate of an empty fire in metres, farther than any site.
   pub(crate) const NO_FIRE: f32 = 1e9;
 }

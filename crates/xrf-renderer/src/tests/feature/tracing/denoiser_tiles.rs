@@ -11,15 +11,11 @@ use crate::tests::shader::fixtures::{get_constant, get_float_constant, get_vecto
 use crate::tests::shader::gpu_probe::run_gpu_probe;
 use crate::tests::support::test_context::create_test_context;
 
-/// The targets a stage draws its tiles over, as the probe tells them apart: at the traced size, the average's, the
-/// frame's.
+/// Targets of a stage as the probe tells them apart: at the traced size, the average's, the frame's.
 const TRACED: f32 = 0.0;
 const AVERAGE: f32 = 1.0;
 const FRAME: f32 = 2.0;
 
-/// The rects `common/denoiser_tiles` gives the masks' quads for each of `entries` (a tile's column and row, or none for the whole target)
-/// in the target `kind` names, `size` its traced size or, for the frame's, the frame's, `ratio` frame pixels a traced
-/// pixel: least corner, then most. None without a GPU to run them on.
 fn tile_rects(kind: f32, size: (u32, u32), ratio: u32, entries: &[Option<(u32, u32)>]) -> Option<Vec<[f32; 4]>> {
   let cases: Vec<(Vec4, Vec4)> = entries
     .iter()
@@ -56,14 +52,10 @@ fn tile_rects(kind: f32, size: (u32, u32), ratio: u32, entries: &[Option<(u32, u
   )
 }
 
-/// A target the raster test shades, `MASKED_SIZE` texels at the traced size, in the stages' half floats
-/// (`ReflectionPass::PREFILTERED`), a row of them a whole number of a copy's row alignment.
+/// A row of its half float texels (`ReflectionPass::PREFILTERED`) is a whole number of a copy's row alignment.
 const MASKED_SIZE: (u32, u32) = (64, 40);
 const TEXEL_BYTES: u32 = 8;
 
-/// Marks a mask at the traced size by `entries` through the quads, depth and indirect draw the denoiser's masks take,
-/// then draws a full-screen triangle depth tested as a stage is into a target cleared to the untraced alpha: whether
-/// each texel shaded, row by row. None without a GPU to draw on.
 fn shade_through_mask(entries: &[u32]) -> Option<Vec<bool>> {
   let context = create_test_context("to draw the denoiser's tile masks")?;
   let (device, queue) = (&context.device, &context.queue);
@@ -273,7 +265,6 @@ fn fs_test_shade() -> @location(0) vec4<f32> {{
   )
 }
 
-/// Whether a rect a quad draws covers a texel: its centre within the rect, as the rasteriser takes it.
 fn covers(rect: &[f32; 4], (x, y): (u32, u32)) -> bool {
   let (centre_x, centre_y): (f32, f32) = (x as f32 + 0.5, y as f32 + 0.5);
 
@@ -284,8 +275,8 @@ fn every_texel((width, height): (u32, u32)) -> impl Iterator<Item = (u32, u32)> 
   (0..height).flat_map(move |y| (0..width).map(move |x| (x, y)))
 }
 
-/// Whether the upscale reads a traced pixel of `marked` for a frame `pixel`: below the frame's size the four traced
-/// pixels from the one it falls in, held to the trace; at it, its own (`fs_upscale`).
+/// Below the frame's size the upscale reads four traced pixels from the one `pixel` falls in, clamped to the trace; at
+/// it, only its own (`fs_upscale`).
 fn is_upscale_reached(pixel: (u32, u32), ratio: u32, traced: (u32, u32), marked: &BTreeSet<(u32, u32)>) -> bool {
   let base: (u32, u32) = (pixel.0 / ratio, pixel.1 / ratio);
 
@@ -298,8 +289,7 @@ fn is_upscale_reached(pixel: (u32, u32), ratio: u32, traced: (u32, u32), marked:
     .any(|(x, y)| marked.contains(&((base.0 + x).min(traced.0 - 1), (base.1 + y).min(traced.1 - 1))))
 }
 
-// What WGSL declares by hand of the list is held to Rust: the tile is the budgeted trace's workgroup, the trace counts
-// its tiles into the indirect draw's instances, and the whole target's entry is Rust's.
+// The tile is the budgeted trace's workgroup, and the trace counts its tiles into the indirect draw's instances.
 #[test]
 fn the_tile_list_is_laid_out_as_rust_lays_it_out() {
   let library: ShaderLibrary = ShaderLibrary::default();
@@ -326,8 +316,8 @@ fn the_tile_list_is_laid_out_as_rust_lays_it_out() {
   );
 }
 
-// A list has room for a tile per budgeted workgroup, and a tile's column and row each fit their sixteen bits at the
-// largest frames.
+// A list has room for a tile per budgeted workgroup, and a tile's column and row each fit sixteen bits at the largest
+// frames.
 #[test]
 fn holds_a_tile_for_every_workgroup_the_trace_dispatches() {
   for (width, height) in [(3840, 2160), (1920, 1080), (7680, 4320), (37, 23), (1, 1)] {
@@ -344,8 +334,8 @@ fn holds_a_tile_for_every_workgroup_the_trace_dispatches() {
   assert_eq!(DenoiserTileList::get_capacity((0, 0)), 1, "the whole target's entry");
 }
 
-// The budgeted trace's list starts each frame with no instance, so a frame where nothing traces marks no mask and its
-// stages shade nothing; the fragment trace's holds the whole target's one entry, so its stages shade the whole frame.
+// The budgeted trace's list starts each frame without instances, so nothing is marked when nothing traces; the fragment
+// trace's holds the one entry for the whole target.
 #[test]
 fn an_idle_frame_marks_no_tile_and_a_frame_listing_none_marks_the_whole() {
   let [listed, whole, entry]: [&[u32]; 3] = [
@@ -360,9 +350,9 @@ fn an_idle_frame_marks_no_tile_and_a_frame_listing_none_marks_the_whole() {
   assert_eq!(DenoiserTileList::QUAD_VERTICES, 6);
 }
 
-// Each stage is tested against the mask at its targets' size: the traced size for the guide, reproject, prefilter and
-// resolve, the average's for the average, the frame's for the upscale; a tile's quad stands past the full-screen
-// triangle's none, which the stages' depth test lets through only before it.
+// Each stage tests the mask at its targets' size: the traced size for the guide, reproject, prefilter and resolve, the
+// average's for the average, the frame's for the upscale. A tile's quad is behind the full-screen triangle, so the
+// depth test passes only on tiles.
 #[test]
 fn tests_each_stage_against_the_mask_at_its_size() {
   let (traced, frame): ((u32, u32), (u32, u32)) = ((1920, 1080), (3840, 2160));
@@ -404,8 +394,8 @@ fn tests_each_stage_against_the_mask_at_its_size() {
   assert!(DenoiserTileMask::FORMAT.has_depth_aspect());
 }
 
-// A stage writes the untraced texel where nothing is traced, which combine reads; a target is cleared to the same,
-// the one-texel stand-in's minus one (half `0xbc00`) in its alpha.
+// A stage writes the untraced texel where nothing is traced, and a target clears to the same: minus one (half `0xbc00`)
+// in its alpha.
 #[test]
 fn clears_to_the_untraced_texel_combine_reads() {
   let untraced: Vec<f32> = get_vector_constant(&ShaderLibrary::default(), "frame/reflections", "UNTRACED");
@@ -418,12 +408,12 @@ fn clears_to_the_untraced_texel_combine_reads() {
   assert_eq!(untraced, [0.0, 0.0, 0.0, -1.0]);
 }
 
-// A stage shades exactly the texels the listed tiles marked in its mask, every other keeping the untraced clear: none
-// in a frame where nothing traces, every texel for the whole target's entry.
+// A stage shades exactly the texels the listed tiles marked: none where nothing traces, every one for the whole
+// target's entry.
 #[test]
 fn a_stage_shades_only_where_a_listed_tile_marked_its_mask() {
   let (width, tile): (u32, u32) = (MASKED_SIZE.0, ReflectionPass::BUDGET_TILE);
-  // Placed so a mask drawn upside down or across would mark other texels; the last stands past the target's edge.
+  // Placed so an upside down or mirrored mask would mark other texels; the last tile is past the target's edge.
   let listed: [(u32, u32); 3] = [(0, 0), (2, 1), (3, 2)];
   let entries: Vec<u32> = listed.iter().map(|(x, y)| x | (y << 16)).collect();
   let Some(shaded) = shade_through_mask(&entries) else {
@@ -451,9 +441,8 @@ fn a_stage_shades_only_where_a_listed_tile_marked_its_mask() {
   );
 }
 
-// Every texel a traced pixel reaches is marked: the pixel itself at the traced size, its block's texel of the average,
-// and every frame pixel the upscale reads it for, a traced pixel further towards the origin below the frame's size,
-// the traced mask's own texels at it; and no rect leaves its target.
+// Every texel a traced pixel reaches is marked: itself at the traced size, its block's texel of the average, and every
+// frame pixel whose upscale reads it. No rect leaves its target.
 #[test]
 fn marks_every_texel_a_traced_pixel_reaches() {
   for ratio in [1, 2, 4] {
@@ -534,8 +523,7 @@ fn marks_every_texel_a_traced_pixel_reaches() {
   }
 }
 
-// Where every tile traces, as in rain, the masks mark every texel of their targets and the stages shade as a plain
-// full-screen pass does; the whole target's entry marks each target whole.
+// Where every tile traces, as in rain, the masks mark every texel, and the stages shade as a full-screen pass does.
 #[test]
 fn every_tile_listed_or_the_whole_entry_marks_every_texel() {
   for ratio in [1, 2] {

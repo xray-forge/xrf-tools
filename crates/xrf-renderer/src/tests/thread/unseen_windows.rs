@@ -19,7 +19,6 @@ use crate::thread::queue::render_command::RenderCommand;
 use crate::thread::queue::render_hosts::RenderHosts;
 use crate::thread::render_thread::RenderThread;
 
-/// A window of a size, covered by others, as macOS reports one: nothing of it shows.
 struct CoveredWindow;
 
 // SAFETY: it names no window, and a thread that would make a surface of it panics in `get_surface_target` instead.
@@ -41,7 +40,6 @@ unsafe impl RenderWindowHost for CoveredWindow {
   }
 }
 
-/// A thread drawing at 120 frames a second, 30 in the background, with no window.
 fn create_thread() -> RenderThread {
   let settings: RenderSettings = RenderSettings {
     frame_rate: RenderFrameRate {
@@ -66,7 +64,6 @@ fn create_thread() -> RenderThread {
   )
 }
 
-/// A thread of `create_thread` with a viewport attached to `host`, laid out nowhere yet.
 fn create_attached(host: impl RenderWindowHost) -> RenderThread {
   let mut thread: RenderThread = create_thread();
 
@@ -79,7 +76,6 @@ fn create_attached(host: impl RenderWindowHost) -> RenderThread {
   thread
 }
 
-/// A thread of `create_attached` with its viewport laid out over the whole window.
 fn create_laid_out(host: impl RenderWindowHost) -> RenderThread {
   let mut thread: RenderThread = create_attached(host);
 

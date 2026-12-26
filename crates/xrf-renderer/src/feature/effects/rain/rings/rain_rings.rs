@@ -1,37 +1,38 @@
-/// The rings the refractive drops leave where they land, seen from overhead over the tile their columns repeat over,
-/// wrapping: each texel the tilt the rings give the water in renderer `x` and `z` and that tilt's square, reduced level
-/// by level so water seen far off reads them filtered.
+/// Rings the refractive drops leave where they land, seen from overhead over the tile their columns repeat over.
+///
+/// Each texel holds the tilt the rings give the water in renderer `x` and `z` and that tilt's square. The levels are
+/// reduced so that distant water reads them filtered.
 pub(crate) struct RainRings {
-  /// Texels its first level is across.
+  /// Side of its first level, in texels.
   pub size: u32,
-  /// Every level, as the water and the puddles read it.
+  /// View of every level, for the water and the puddles.
   pub view: wgpu::TextureView,
-  /// Each level alone, as the rings are drawn into the first and it is reduced into the rest.
+  /// View of each level alone, for drawing the first and reducing it into the rest.
   pub level_views: Vec<wgpu::TextureView>,
 }
 
 impl RainRings {
   pub(crate) const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 
-  /// Metres a texel of the first level spans at most, two centimetres, so a ring's waves span a few of them; and the
-  /// most texels it is across.
+  /// Widest a texel of the first level may be, 0.02 metres, so a ring's waves span a few of them, and the most texels
+  /// across.
   const TEXEL: f32 = 0.02;
   const MOST: u32 = 1536;
 
-  /// Texels a reduction's workgroup takes a side, which the first level is a multiple of (`frame/rain_rings.wgsl`).
+  /// Side in texels of a reduction workgroup's block, which divides the first level (`frame/rain_rings.wgsl`).
   pub(crate) const BLOCK: u32 = 16;
 
-  /// Levels, the first and the four one dispatch reduces it into (`frame/rain_rings.wgsl`).
+  /// Number of levels: the first and the four that one dispatch reduces it into (`frame/rain_rings.wgsl`).
   pub(crate) const LEVELS: u32 = 5;
 
-  /// Texels the first level is across for a tile `tile` metres a side.
+  /// Returns the side in texels of the first level for a tile `tile` metres across.
   pub(crate) fn get_size(tile: f32) -> u32 {
     let blocks: u32 = (tile / Self::TEXEL / Self::BLOCK as f32).ceil() as u32;
 
     (blocks * Self::BLOCK).clamp(Self::BLOCK << Self::LEVELS, Self::MOST)
   }
 
-  /// The rings of a tile `size` texels across (`get_size`).
+  /// Creates the rings of a tile `size` texels across (`get_size`).
   pub(crate) fn new(device: &wgpu::Device, size: u32) -> Self {
     let texture: wgpu::Texture = device.create_texture(&wgpu::TextureDescriptor {
       label: Some("rain rings"),

@@ -13,7 +13,6 @@ fn segments(count: usize) -> Vec<RenderOverlaySegment> {
   ]
 }
 
-/// Every set's segments as an instance each, and the sun apart from them.
 #[test]
 fn packs_segments_and_the_sun() {
   let Some(context) = create_test_context("to draw with") else {

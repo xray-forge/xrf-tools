@@ -17,9 +17,8 @@ use crate::lighting::lamp::light_bulb::get_bulb_radius;
 use crate::lighting::lamp::light_shadow_size::get_light_shadow_tile_size;
 use crate::tests::support::test_time::at;
 
-// Under the inverse square a light gives a point `r²/d²` of its colour, so an idle light whose range strays each frame
-// would flash its whole pool; held by the ratio of its own range's square to the stray's, it gives every point inside
-// what its own range gives, at every stray, and a light that does not stray is left alone.
+// The inverse square gives a point `r²/d²` of the colour, so without compensation a jittering range flashes the whole
+// pool of light.
 #[test]
 fn an_idle_lights_jitter_leaves_its_inverse_square_strength_alone() {
   let range: f32 = 4.0;
@@ -58,7 +57,6 @@ fn point() -> LightDescription {
   }
 }
 
-/// A spot down `-z` from the origin, `range` 10, with the cone given.
 fn spot(cone: f32) -> LightDescription {
   LightDescription {
     kind: LightKind::Spot,
@@ -117,10 +115,8 @@ fn light_takes_the_engines_spatial_sphere() {
   assert_eq!(LightBasis::of(&point()).get_spatial_sphere(&point()).w, 4.0);
 }
 
-// A light's shafts add a metre of air what the engine's slices within its sphere add: 99 steps of the buffer over the
-// depth its quality stretches, each a fortieth at the colour's scale. Under vanilla only a light that asks has them,
-// the quality cancelling as the engine scales its colour up by it; under the extended engine every light has them, a
-// point's at that engine's part, gone where they have faded out far from the eye.
+// The engine draws 99 slices over the depth that its quality stretches, each adding a fortieth of the scaled colour.
+// Vanilla scales the colour up by the quality, which cancels it.
 #[test]
 fn light_shafts_scatter_what_the_engines_slices_add_a_metre() {
   let asking: LightDescription = LightDescription {
@@ -163,8 +159,6 @@ fn light_shafts_scatter_what_the_engines_slices_add_a_metre() {
   assert_eq!(density(&silent, Vec3::new(0.0, 0.0, 200.0), XrayEngine::Extended), None);
 }
 
-// Asked for every shadowed light's shafts, a light that asks keeps its own values and one that does not, or has none,
-// takes the engine's defaults; the strength scales them all, and with shafts off or at no strength none draw.
 #[test]
 fn light_shafts_follow_the_views_choice_and_strength() {
   let asking: LightDescription = LightDescription {
@@ -283,8 +277,6 @@ fn light_intensity_averages_the_colours_mean_and_luminance() {
   ));
 }
 
-// A light leaves from what gives it: a lamp's or the level file's bulb, an artefact, a campfire's bed or an anomaly's
-// glow, a plain zone's as much as a torrid one's.
 #[test]
 fn light_bulb_takes_its_sources_size() {
   let of = |source: LightSource| get_bulb_radius(&LightDescription { source, ..point() });
@@ -355,8 +347,7 @@ fn light_animation_steps_time_to_frames_and_loops() {
   assert_eq!(get_animated_color(&animator(), at(1.0)), Vec3::new(200.0, 100.0, 50.0));
 }
 
-/// The renderer's colour is the engine's before `color_argb_f` floors it to a byte, so the two never differ by more
-/// than the one step that floor takes off a channel.
+/// `color_argb_f` floors each channel to a byte, so the engine's colour is up to one step lower.
 fn assert_matches_the_engine(rendered: Vec3, engine: u32, at: &str) {
   let engine: Vec3 = Vec3::new(
     ((engine >> 16) & 0xFF) as f32,
@@ -372,7 +363,7 @@ fn assert_matches_the_engine(rendered: Vec3, engine: u32, at: &str) {
 
 #[test]
 fn light_animation_draws_what_the_engines_light_animation_computes() {
-  // `svet_01`'s keys, the one every shipped library holds with a key before frame 0, beside an uneven flicker.
+  // The keys of `svet_01`, which has a key before frame 0 in every shipped library, and an uneven flicker.
   let items: [LightAnimItem; 2] = [
     LightAnimItem {
       name: String::from("svet_01"),

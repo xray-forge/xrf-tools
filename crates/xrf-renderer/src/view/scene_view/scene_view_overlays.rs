@@ -8,8 +8,7 @@ use crate::scene::static_scene::draw::static_selection::StaticSelection;
 use crate::view::scene_view::SceneView;
 
 impl SceneView {
-  /// Makes what it draws over its frame where the page's overlays or the selection's box changed: the page's, then a
-  /// selected spawned object's box.
+  /// Rebuilds the overlays drawn over the frame when the page's overlays or the selected spawned object's box changed.
   pub(crate) fn set_overlays(
     &mut self,
     scene: &LevelScene,
@@ -21,8 +20,9 @@ impl SceneView {
     self.features.overlays.set(scene, device, overlays, version, selection);
   }
 
-  /// What a selection marks in the scene now, resolved again only once the target or the scene changed; none where
-  /// nothing is selected or what it names is not in the scene yet.
+  /// Returns what the selection marks in the scene, resolved again only when the target or the scene changes.
+  ///
+  /// Returns `None` when nothing is selected or the selected part is not in the scene yet.
   pub(crate) fn resolve_selection(
     &mut self,
     scene: &LevelScene,
@@ -31,18 +31,17 @@ impl SceneView {
     self.features.overlays.resolve_selection(scene, selection)
   }
 
-  /// What it draws over its frame, once made.
+  /// Returns the overlays drawn over the frame, once built.
   pub(crate) fn get_overlays(&self) -> Option<&LevelOverlays> {
     self.features.overlays.get_overlays()
   }
 
-  /// Builds its helpers' wires and marks again where the scene's helpers, its spawned objects or the options `sources`
-  /// hold moved since.
+  /// Rebuilds the helpers' wires and marks when the helpers, spawned objects or options in `sources` changed.
   pub(crate) fn set_helpers(&mut self, device: &wgpu::Device, sources: HelperSources<'_>) {
     self.features.helpers.set(device, sources);
   }
 
-  /// The helpers' wires and icons it draws over its frame.
+  /// Returns the helpers' wires and icons drawn over the frame.
   pub(crate) fn get_helper_draws(&self) -> HelperDraws<'_> {
     self.features.helpers.get_draws()
   }

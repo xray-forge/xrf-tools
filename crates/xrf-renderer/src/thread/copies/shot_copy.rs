@@ -7,14 +7,14 @@ use crate::thread::copies::readback::readback_plane::ReadbackPlane;
 use crate::thread::copies::readback::readback_target::ReadbackTarget;
 use crate::view::view_id::ViewId;
 
-/// A shot copied out of the frame a viewport's capture drew, on its way back.
+/// Shot copied out of a viewport's capture, awaiting readback.
 pub(crate) struct ShotCopy {
   pub viewport: RenderViewportId,
   pub capture: FrameCapture,
 }
 
 impl ShotCopy {
-  /// Its readback: the frame its capture drew at the shot's drawn size, with its depth, which a map tile's coverage is
+  /// Returns the readback of the capture's frame at the shot's drawn size, with the depth that a map tile's coverage is
   /// read from.
   pub(crate) fn get_readback(&self) -> FrameReadback<'_> {
     FrameReadback {

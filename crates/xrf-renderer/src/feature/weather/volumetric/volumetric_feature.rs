@@ -21,22 +21,20 @@ use crate::feature::weather::volumetric::volumetric_shafts::VolumetricShafts;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
-/// The volumetric lighting: the froxels, a grid along the view filled over its history and integrated, in
-/// place of the sun's and the lights' shafts; or the shadowed lights' shafts (`accum_volumetric`) the sun shafts'
-/// composite adds.
+/// Volumetric lighting of a view: the froxels, which replace the shafts of the sun and the lights, or the shafts of the
+/// shadowed lights (`accum_volumetric`). The composite of the sun's shafts adds either.
 #[derive(Default)]
 pub(crate) struct VolumetricFeature {
-  /// What the froxels read this frame, while they draw.
+  /// Settings of this frame's froxels, while they are drawn.
   uniform: Option<FroxelUniform>,
   froxels: Option<FroxelVolume>,
 }
 
 impl VolumetricFeature {
-  /// The golden ratio's fraction, 0.618..., in 32 bits: what each frame moves the froxels' points along.
+  /// Fractional part of the golden ratio, 0.618..., as a 32-bit fraction: the step of the froxel jitter between frames.
   const GOLDEN_SHARE: u32 = 2_654_435_769;
 
-  /// Takes this frame's volumetric lighting: the froxels made or kept where the froxel volume draws, which is lit and
-  /// solid, dropped where it does not.
+  /// Prepares this frame's froxels, or drops them when the view does not draw them or is unlit or wireframe.
   pub(crate) fn prepare(&mut self, device: &wgpu::Device, options: &RenderViewOptions) {
     let settings = options.features.volumetric;
 
@@ -49,8 +47,7 @@ impl VolumetricFeature {
 
     let volume: &mut FroxelVolume = self.froxels.get_or_insert_with(|| FroxelVolume::new(device));
 
-    // A grid laid along another distance holds what stood elsewhere, which reprojecting it would smear in: its history
-    // starts again.
+    // Another reach moves every froxel, so the history no longer matches and starts again.
     if self
       .uniform
       .as_ref()
@@ -60,8 +57,8 @@ impl VolumetricFeature {
     }
 
     let [width, height, depth] = FroxelVolume::SIZE;
-    // Each frame's points a golden share further along their slices, so the history gathers the whole of each: the
-    // share's 32 bits times the frame, wrapping, which keeps every frame's step exact however long the view runs.
+    // Each frame moves the sample points by a golden share of a slice, so the history covers the whole slice. The
+    // integer multiplication wraps, which keeps the step exact for any frame count.
     let jitter: f32 = volume.histories.get_frame().wrapping_mul(Self::GOLDEN_SHARE) as f32 / 4_294_967_296.0;
 
     self.uniform = Some(FroxelUniform {
@@ -75,13 +72,13 @@ impl VolumetricFeature {
     });
   }
 
-  /// Whether the froxels draw this frame, in place of the sun's and the lights' shafts.
+  /// Returns whether the froxels are drawn this frame, in place of the shafts of the sun and the lights.
   pub(crate) fn is_froxeled(&self) -> bool {
     self.uniform.is_some() && self.froxels.is_some()
   }
 
-  /// Adds the shadowed lights' shafts (`accum_volumetric`), or the froxel volume's froxels in place of both shafts,
-  /// for the sun shafts' composite.
+  /// Adds the shafts of the shadowed lights (`accum_volumetric`) or the froxels, and returns them for the composite of
+  /// the sun's shafts.
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration {
@@ -105,8 +102,8 @@ impl VolumetricFeature {
     }
   }
 
-  /// Adds the shadowed lights' shafts at half the frame's size, added up over the frame's depth for the sun shafts'
-  /// composite; answers them, none where the froxels draw instead or no light draws shafts.
+  /// Adds the shafts of the shadowed lights at half the frame's size and returns their target, or none when the froxels
+  /// are drawn or no light has shafts.
   fn add_volumetric_light_passes<'a>(
     &self,
     GraphDeclaration {
@@ -186,8 +183,8 @@ impl VolumetricFeature {
     Some(target)
   }
 
-  /// Fills the froxels over their history and integrates them along the view; answers the grid's uniform and what was
-  /// integrated, for the sun shafts' composite to read in place of both shafts, none where they do not draw.
+  /// Adds the fill and the integration of the froxels, and returns them for the composite of the sun's shafts, or none
+  /// when they are not drawn.
   fn add_froxel_passes<'a>(
     &'a self,
     GraphDeclaration {
@@ -244,15 +241,15 @@ impl VolumetricFeature {
 }
 
 impl ViewFeature for VolumetricFeature {
-  /// The froxels' grids this frame wrote become the ones the next reads, while they draw.
+  /// Swaps the froxel histories, so the next frame reads what this one wrote.
   fn end_frame(&mut self) {
     if let (Some(_), Some(froxels)) = (self.uniform, &mut self.froxels) {
       froxels.histories.swap();
     }
   }
 
-  /// A motion restart starts the froxels' history over as if just made, jitter included; a cut only drops the
-  /// history, the jitter stepping on.
+  /// Restarts the froxel history with its jitter after a motion restart. Other restarts only invalidate the history,
+  /// and the jitter continues.
   fn restart(&mut self, restart: ViewRestart) {
     if let Some(froxels) = &mut self.froxels {
       match restart {
@@ -262,7 +259,7 @@ impl ViewFeature for VolumetricFeature {
     }
   }
 
-  /// What the froxels' history owes of the frames it weighs (`FroxelVolume::WARM_UP`), while they draw.
+  /// Returns the frames that the froxel history still needs (`FroxelVolume::WARM_UP`), while the froxels are drawn.
   fn count_warm_up_frames(&self) -> u32 {
     match (self.uniform, &self.froxels) {
       (Some(_), Some(froxels)) => froxels.histories.count_warm_up_frames(FroxelVolume::WARM_UP),

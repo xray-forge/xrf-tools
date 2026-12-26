@@ -21,7 +21,7 @@ fn halton_places_samples_as_the_radical_inverse_of_their_index() {
   assert!((TemporalJitter::halton(2, 3) - 2.0 / 3.0).abs() < 1e-6);
 }
 
-// Eight places a cycle, each within half a pixel of the centre, none repeated.
+// Eight places a cycle, each within half a pixel of the centre and none repeated.
 #[test]
 fn jitter_cycles_through_eight_places_within_the_pixel() {
   let mut jitter: TemporalJitter = TemporalJitter::default();
@@ -35,7 +35,7 @@ fn jitter_cycles_through_eight_places_within_the_pixel() {
   }
 }
 
-// Upscaled twice across, a pixel's samples cycle through four times the places, so each output pixel still gets eight.
+// Upscaled twice across, the cycle has four times the places, so each output pixel still gets eight.
 #[test]
 fn jitter_cycles_through_more_places_the_more_a_frame_is_upscaled() {
   let mut jitter: TemporalJitter = TemporalJitter::default();
@@ -45,8 +45,7 @@ fn jitter_cycles_through_more_places_the_more_a_frame_is_upscaled() {
   assert_eq!(jitter.next(2.0), first);
 }
 
-// The prepared view is unjittered and NGX takes the jitter apart, in FSR's sense (a drawn texel `m` stands at
-// `m + 0.5 - jitter`): its camera puts each point where the drawn frame's jitter, taken out once, says it stands.
+// NGX takes the jitter apart from the unjittered view, in FSR's sense: a drawn texel `m` is at `m + 0.5 - jitter`.
 #[test]
 fn ray_reconstruction_places_hits_through_the_drawn_camera_less_its_jitter() {
   let view: CameraView = CameraView::new(Vec3::ZERO, Mat4::IDENTITY, 60.0, 2.0, 0.1, 100.0);
@@ -66,7 +65,7 @@ fn ray_reconstruction_places_hits_through_the_drawn_camera_less_its_jitter() {
   }
 }
 
-// FSR and DLSS read textures at AMD's `log2(render / display) - 1`, TAA at the size lost alone, nothing else biased.
+// FSR and DLSS use AMD's `log2(render / display) - 1`, TAA the size ratio alone, and nothing else is biased.
 #[test]
 fn reads_textures_sharper_by_what_the_upscale_loses() {
   let fsr: f32 = ResolveFeature::get_bias(Some(RenderAntialiasing::Fsr), 1.5);
@@ -96,14 +95,14 @@ fn declares_the_rescaled_frame_only_where_a_frame_writes_it() {
     viewport
   ));
   assert!(ResolveFeature::is_upscale_written(None, true, smaller, viewport));
-  // DLSS or FSR upscaling into the viewport's size, or a temporal resolve at it.
+  // DLSS or FSR upscaling to the viewport's size, or a temporal resolve at it.
   assert!(!ResolveFeature::is_upscale_written(None, false, smaller, viewport));
   assert!(!ResolveFeature::is_upscale_written(None, false, viewport, viewport));
   assert!(!ResolveFeature::is_upscale_written(None, true, viewport, viewport));
 }
 
-// A reference's samples stand at their own places of the sequence, unresolved, read as sharp as DLSS reads them, the
-// screen-space effects' noise turned by the sample, so every instant averages the same turns.
+// A reference's samples are unresolved and as sharp as DLSS's, with the screen-space noise turned by the sample, so
+// every instant averages the same turns.
 #[test]
 fn a_reference_sample_is_drawn_unresolved_at_its_place_of_the_jitter() {
   let mut options: RenderViewOptions = RenderViewOptions::default();
@@ -132,7 +131,7 @@ fn a_reference_sample_is_drawn_unresolved_at_its_place_of_the_jitter() {
   assert_eq!(resolve.get_temporal(), Some(RenderAntialiasing::Taa));
 }
 
-// A restarted resolve's jitter starts its sequence again, so two runs from a restart sample alike.
+// A restarted resolve's jitter sequence restarts, so two runs from a restart sample alike.
 #[test]
 fn a_restarted_resolve_jitters_from_the_first_place_again() {
   let mut options: RenderViewOptions = RenderViewOptions::default();
@@ -150,8 +149,8 @@ fn a_restarted_resolve_jitters_from_the_first_place_again() {
   assert_eq!(resolve.get_noise_frame(), 0);
 }
 
-// A camera that walks or turns a little a frame keeps its history; one that jumps further than a frame's travel or
-// turns past a third of a turn cut away, and the next frame's camera is measured from where it landed.
+// A small move or turn keeps the history; a jump past a frame's travel or a turn past a third of a circle counts as a
+// cut, and the next frame is measured from there.
 #[test]
 fn a_jump_or_a_sharp_turn_is_a_cut() {
   let mut resolve: ResolveFeature = ResolveFeature::default();
@@ -177,8 +176,7 @@ fn a_jump_or_a_sharp_turn_is_a_cut() {
   assert!(!resolve.is_cut(&at(Vec3::new(-100.0, 0.0, 0.0), 0.0)));
 }
 
-// The frame's motion is measured from the last frame's cameras, but across a cut from its own, so a teleport smears
-// nothing; the frame after it is measured from where the camera landed.
+// Across a cut the motion is measured from the frame's own camera, so a teleport smears nothing.
 #[test]
 fn nothing_moves_across_a_cut() {
   let mut resolve: ResolveFeature = ResolveFeature::default();
@@ -213,8 +211,7 @@ fn nothing_moves_across_a_cut() {
   assert_eq!(next.previous, landed.get_view_projection());
 }
 
-// A jump its camera declares moves nothing either, however short: a snap keeps the histories, and a cut drops them as
-// a guessed one does; a frame with no new jump is measured from the last frame's cameras.
+// A declared snap keeps the histories and a declared cut drops them; neither moves anything, however short.
 #[test]
 fn nothing_moves_across_a_declared_jump_and_only_a_cut_drops_the_histories() {
   let mut resolve: ResolveFeature = ResolveFeature::default();
@@ -251,8 +248,7 @@ fn nothing_moves_across_a_declared_jump_and_only_a_cut_drops_the_histories() {
   assert!(resolve.is_camera_cut(), "a declared cut under the guess's distance");
 }
 
-// A camera whose driver declares all its jumps is never guessed to cut: a flick past a third of a turn, or a flight
-// past a frame's travel, keeps every history and is measured as the move it is. One that declares none is guessed.
+// A camera whose driver declares its jumps is never guessed to cut, so a fast flick or flight keeps every history.
 #[test]
 fn a_declaring_cameras_flick_or_fast_move_keeps_its_histories() {
   let at = |x: f32, yaw: f32| {
@@ -288,8 +284,8 @@ fn a_declaring_cameras_flick_or_fast_move_keeps_its_histories() {
   }
 }
 
-// A history kept at the last frame's pre-exposure is brought to this one's: twice the scale, twice the history; one
-// where the scale is unknown, and for the engine's light, which is written as it is.
+// A history is rescaled to this frame's pre-exposure; it stays unchanged where the scale is unknown and under the
+// engine's light.
 #[test]
 fn the_resolves_carry_their_history_to_this_frames_pre_exposure() {
   let adapting: PreExposure = PreExposure {
@@ -334,8 +330,8 @@ fn the_resolves_carry_their_history_to_this_frames_pre_exposure() {
   assert_eq!(fsr.with_delta_pre_exposure(0.5).delta_pre_exposure, 0.5);
 }
 
-// A cut is never lost to a frame not drawn: one declared while the view drew nothing is drawn as a cut by the next
-// frame prepared, and one whose frame was abandoned by the frame after, until a frame drawing it is submitted.
+// A cut declared while nothing was drawn, or in an abandoned frame, stays pending until a frame drawing it is
+// submitted.
 #[test]
 fn draws_as_a_cut_the_next_frame_after_a_cut_skipped_or_abandoned() {
   let mut resolve: ResolveFeature = ResolveFeature::default();
@@ -350,7 +346,7 @@ fn draws_as_a_cut_the_next_frame_after_a_cut_skipped_or_abandoned() {
   resolve.next_motion(&view, jittered, jumps);
   submit(&mut resolve);
 
-  // Two cuts declared while the window was hidden, no frame prepared for either.
+  // Two cuts declared while the window was hidden, with no frame prepared for either.
   jumps.count(CameraJump::Cut);
   jumps.count(CameraJump::Cut);
   resolve.next_motion(&view, jittered, jumps);

@@ -11,12 +11,13 @@ use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
 use crate::scene::static_scene::draw::static_cull_scratch::StaticCullScratch;
 
-/// The module the cull's pipelines are made of.
+/// Module of the cull's pipelines.
 const MODULE: &str = "static/cull";
 
-/// Decides each frame which clusters are drawn, into every batch's run of the visible list: for the camera an early
-/// phase before the first draw, and a late one testing what the early phase set aside against the depth that draw left;
-/// for shadow views one phase, a group of a view's shadow views at once.
+/// Culls the static scene's clusters each frame into every batch's run of the visible list.
+///
+/// The camera has an early phase before the first draw, and a late one that tests the early phase's candidates against
+/// the depth that draw left. Shadow views have one phase, for a whole group at once.
 pub(crate) struct StaticCullPass {
   layout: wgpu::BindGroupLayout,
   shadow_layout: wgpu::BindGroupLayout,
@@ -26,7 +27,7 @@ pub(crate) struct StaticCullPass {
 }
 
 impl StaticCullPass {
-  /// Invocations a cull workgroup runs, as `shaders/static/cull.wgsl` declares them.
+  /// Threads in a cull workgroup, as declared in `shaders/static/cull.wgsl`.
   pub(crate) const WORKGROUP: u32 = 64;
 
   pub(crate) fn new(source: PipelineSource<'_>, view_layout: &wgpu::BindGroupLayout) -> XrfResult<Self> {
@@ -47,8 +48,7 @@ impl StaticCullPass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the old ones when it fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipelines.refresh(source.cache, || {
       Self::create_pipelines(source, [&self.view_layout, &self.layout, &self.shadow_layout])
@@ -57,7 +57,7 @@ impl StaticCullPass {
     }
   }
 
-  /// Decides each impostor's level of detail, culls every cluster and row by it, then clamps each batch's count to its
+  /// Picks each impostor's level of detail, culls every cluster and row by it, then clamps each batch's count to its
   /// run and sizes the late phase.
   pub(crate) fn record_early(
     &self,
@@ -85,9 +85,9 @@ impl StaticCullPass {
     }
   }
 
-  /// Culls every cluster and row into each shadow view of a `group` at once (`ShadowCulls::add_cull_pass`), each view's
-  /// range of the lists and arguments it binds, then clamps each view's batch counts to their runs. The single draws are
-  /// static, so where no view keeps what is static the rows are walked alone.
+  /// Culls every cluster and row into all shadow views of a `group` at once (`ShadowCulls::add_cull_pass`), then clamps
+  /// each view's batch counts to their runs. Single draws are static, so only rows are walked where no view keeps
+  /// static ones.
   pub(crate) fn record_shadows(
     &self,
     context: &mut ComputeContext<'_>,
@@ -112,8 +112,7 @@ impl StaticCullPass {
     }
   }
 
-  /// Copies how many workgroups the late phase takes, as many as the early phase set aside, where its dispatch reads
-  /// them.
+  /// Copies the late phase's workgroup count, set by the early phase, into its dispatch buffer.
   pub(crate) fn record_late_dispatch(
     &self,
     encoder: &mut wgpu::CommandEncoder,
@@ -129,7 +128,7 @@ impl StaticCullPass {
     );
   }
 
-  /// Tests what the early phase set aside again, then clamps the late counts.
+  /// Tests the early phase's candidates again, then clamps the late counts.
   pub(crate) fn record_late(
     &self,
     context: &mut ComputeContext<'_>,
@@ -148,7 +147,7 @@ impl StaticCullPass {
     pass.dispatch_workgroups((StaticBatch::LIST_COUNT as u32).div_ceil(Self::WORKGROUP), 1, 1);
   }
 
-  /// Makes the pipelines over the view's, the cull's and the shadow views' layouts.
+  /// Creates the pipelines over the view's, the cull's and the shadow views' layouts.
   fn create_pipelines(
     source: PipelineSource<'_>,
     [view_layout, layout, shadow_layout]: [&wgpu::BindGroupLayout; 3],
@@ -159,7 +158,7 @@ impl StaticCullPass {
           .with_bind_group_layouts(&[Some(view_layout), Some(layout)]),
       )
     };
-    // The shadow views' frusta stand in for the camera's, so their cull binds no camera.
+    // The shadow views' frusta replace the camera's, so their cull binds no camera.
     let create_shadow = |entry: &'static str| -> XrfResult<wgpu::ComputePipeline> {
       source.get_compute_pipeline(
         &ComputePipelineDescription::new(entry, MODULE, entry).with_bind_group_layouts(&[
@@ -184,8 +183,7 @@ impl StaticCullPass {
   }
 }
 
-/// The cull's pipelines: the camera's early phases, its late ones, and those culling several shadow views in one
-/// dispatch each.
+/// Pipelines of the cull: the camera's early phase, its late one, and that of a group of shadow views.
 struct StaticCullPipelines {
   impostors: wgpu::ComputePipeline,
   singles: wgpu::ComputePipeline,

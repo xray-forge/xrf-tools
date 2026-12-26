@@ -17,15 +17,15 @@ use crate::feature::tracing::scene_trace::scene_trace_request::SceneTraceRequest
 use crate::feature::tracing::view_tlas::trace_parameters::TraceParameters;
 use crate::pass::build::pipeline_source::PipelineSource;
 
-/// The scene pass's two ways in.
+/// Pipelines of the scene pass, one per source of rays.
 struct SceneTracePipelines {
-  /// A request list's rays, a thread a request.
+  /// Rays of a request list, a thread per request.
   listed: wgpu::ComputePipeline,
-  /// The water's every-pixel rays (`WaterRays`), a thread a drawn pixel.
+  /// Water's every-pixel rays (`WaterRays`), a thread per drawn pixel.
   pixels: wgpu::ComputePipeline,
 }
 
-/// The layouts the scene pass's pipelines bind beside the view's and the sky's, on a device with ray queries.
+/// Bind group layouts of the scene pass beside the view's and the sky's, on a device with ray queries.
 struct SceneTraceLayouts {
   scene: wgpu::BindGroupLayout,
   trace: wgpu::BindGroupLayout,
@@ -34,24 +34,24 @@ struct SceneTraceLayouts {
   water_rays: wgpu::BindGroupLayout,
 }
 
-/// The reflections' scene pass, for the surfaces and the water: traces the rays the screen left unanswered against the
-/// level's static geometry by hardware ray query (`frame/reflection_scene`).
+/// Scene pass of the reflections, for the surfaces and the water: traces the rays the screen left unanswered against
+/// the level's static geometry by hardware ray query (`frame/reflection_scene`).
 ///
-/// Rays come from a `TraceRequestList`, emptied before the pass filling it and dispatched by its count, or from the
-/// water's every-pixel `WaterRays`. Nothing traces on a device without ray queries.
+/// Rays come from a `TraceRequestList`, emptied before the pass that fills it and dispatched by its count, or from the
+/// water's every-pixel `WaterRays`. Nothing is traced on a device without ray queries.
 pub(crate) struct SceneTracePass {
   view_layout: wgpu::BindGroupLayout,
   sky_layout: wgpu::BindGroupLayout,
   layouts: Option<SceneTraceLayouts>,
   pipelines: PipelineSet<Option<SceneTracePipelines>>,
-  /// What a list's head is set back to before the pass filling it, its wait kept: `TraceRequest::HEAD`.
+  /// Values a list's head is reset to before the pass that fills it, except its wait: `TraceRequest::HEAD`.
   head_reset: wgpu::Buffer,
-  /// What a list keeping no ends binds for them, which nothing writes.
+  /// Placeholder for the end reasons of a list without them. Nothing writes it.
   no_ends: wgpu::TextureView,
 }
 
 impl SceneTracePass {
-  /// Where the pass binds the texture cache's group, after `TraceParameters`.
+  /// Group of the texture cache, after `TraceParameters`.
   const TEXTURE_GROUP: u32 = 4;
 
   /// # Errors
@@ -109,8 +109,8 @@ impl SceneTracePass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the last ones when it
+  /// fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipelines.refresh(source.cache, || {
       Self::create_pipelines(source, &self.view_layout, &self.sky_layout, self.layouts.as_ref())
@@ -119,17 +119,17 @@ impl SceneTracePass {
     }
   }
 
-  /// Whether it traces rays: a device with ray queries.
+  /// Whether the device has ray queries, so the pass traces.
   pub(crate) fn is_traced(&self) -> bool {
     self.layouts.is_some()
   }
 
-  /// What a list keeping no ends binds for them.
+  /// Returns the placeholder for the end reasons of a list without them.
   pub(crate) fn get_no_ends(&self) -> &wgpu::TextureView {
     &self.no_ends
   }
 
-  /// Imports a list into the frame's graph and empties it for the pass that fills it, which binds what this answers.
+  /// Imports a list into the frame's graph, empties it, and returns the handles for the pass that fills it.
   pub(crate) fn add_reset<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,
@@ -146,7 +146,7 @@ impl SceneTracePass {
     let reset = bindings.import_buffer(graph, "scene trace request head reset", &self.head_reset);
     let (head, wait) = (handles.head, handles.wait);
 
-    // The wait the last frame's scene pass left, read plainly by this frame's listing pass.
+    // Copies the last frame's wait, which this frame's listing pass reads without an atomic load.
     graph
       .add_encoder_pass("scene trace request wait")
       .buffer(head, GraphBufferAccess::CopySource)
@@ -178,8 +178,8 @@ impl SceneTracePass {
     handles
   }
 
-  /// Traces the rays in a `request`'s list once the pass filling it has run, dispatched by the count in its head; the
-  /// `bindings` name the targets its hits write.
+  /// Declares the trace of the rays in a `request`'s list, after the pass that fills it, dispatched by the count in its
+  /// head. The `bindings` name the targets its hits write.
   pub(crate) fn add_trace<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,
@@ -220,7 +220,7 @@ impl SceneTracePass {
       });
   }
 
-  /// Traces the water's every-pixel `rays` once the pass writing them has run, a thread a pixel of the drawn size.
+  /// Declares the trace of the water's every-pixel `rays`, after the pass that writes them, a thread per drawn pixel.
   pub(crate) fn add_trace_pixels<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,
@@ -246,7 +246,8 @@ impl SceneTracePass {
       });
   }
 
-  /// Binds the `bindings`, the `rays` group and the pipeline `pick` chooses; none on a device that does not trace.
+  /// Binds the `bindings`, the `rays` group and the pipeline `pick` chooses. Returns `None` on a device without ray
+  /// queries.
   fn begin<'c, P: PassParameters>(
     &self,
     context: &'c mut ComputeContext<'_>,
@@ -272,8 +273,8 @@ impl SceneTracePass {
     Some(pass)
   }
 
-  /// Each way in binds its own rays' group (`SceneListParameters` or `WaterRayParameters`) and leaves the other's slot
-  /// a gap.
+  /// Creates both pipelines. Each binds the group of its own rays (`SceneListParameters` or `WaterRayParameters`) and
+  /// leaves the other's slot empty.
   fn create_pipelines(
     source: PipelineSource<'_>,
     view_layout: &wgpu::BindGroupLayout,

@@ -33,13 +33,13 @@ const SCENE: RenderSceneId = RenderSceneId(1);
 pub(super) const SIZE: (u32, u32) = OffscreenWindow::SIZE;
 pub(super) const HELPER: u32 = 7;
 
-/// Longer than every pipeline takes to compile on a driver that keeps none.
+/// Longer than all pipelines take to compile on a driver without a cache.
 pub(super) const START: Duration = Duration::from_secs(180);
 
-/// Longer than any frame's answer takes once the GPU runs.
+/// Longer than any frame takes once the GPU runs.
 pub(super) const WAIT: Duration = Duration::from_secs(30);
 
-/// The libraries a test's GPU starts with.
+/// Libraries a test's GPU starts with.
 struct CheckoutLibraries;
 
 impl LibraryLocator for CheckoutLibraries {
@@ -48,7 +48,7 @@ impl LibraryLocator for CheckoutLibraries {
   }
 }
 
-/// A level of one sector without textures.
+/// Level of one sector without textures.
 struct SectorSource;
 
 impl RenderAssetSource for SectorSource {
@@ -71,7 +71,7 @@ impl RenderLevelSource for SectorSource {
   }
 }
 
-/// A world of one level, its sector and a helper above it posted on its first frame, seen from one side and, once
+/// World of one level whose sector and the helper above it are posted on its first frame, seen from one side and, once
 /// cut, from the other.
 struct SectorWorld {
   opened: Option<Instant>,
@@ -184,7 +184,7 @@ impl RenderWorld for SectorWorld {
   }
 }
 
-/// Lays the viewport out over the window's first `width` pixels, the page painting the rest where it leaves any.
+/// Lays the viewport out over the window's first `width` pixels, with the page painting the rest.
 pub(super) fn lay_out(queue: &RenderQueue, width: u32) {
   let plane = |width: u32| RenderPagePlane {
     rect: RenderRect {
@@ -221,7 +221,7 @@ pub(super) fn capture(queue: &RenderQueue, wait: Duration) -> XrfResult<RenderCa
     .and_then(RenderCaptureCopy::read)
 }
 
-/// What is under the viewport's centre.
+/// Returns what is under the viewport's centre.
 pub(super) fn pick(queue: &RenderQueue) -> Option<RenderLevelHit> {
   let (reply, answer): (Sender<XrfResult<RenderPick>>, Receiver<_>) = channel();
 
@@ -236,7 +236,7 @@ pub(super) fn pick(queue: &RenderQueue) -> Option<RenderLevelHit> {
   answer.recv_timeout(WAIT).expect("an answer").expect("a pick read").hit
 }
 
-/// A queue drawing the world's viewport whole, its helper shown, cut to its other side once `is_cut`.
+/// Creates a queue drawing the world's viewport whole, with its helper shown, cut to its other side once `is_cut`.
 pub(super) fn open_viewport(is_cut: Arc<AtomicBool>) -> RenderQueue {
   let workers: LoadWorkers = create_workers();
   let queue: RenderQueue = RenderQueue::new(

@@ -1,5 +1,5 @@
-/// One of the grass's swings (`CDetailManager::swing_desc`): each wave's amplitude, the seconds each wind takes to turn
-/// once, and how fast the waves run.
+/// Swing of the grass (`CDetailManager::swing_desc`): the amplitudes of the two waves, the seconds of a turn of each
+/// wind, and the speed of the waves.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct GrassSwing {
   pub amp1: f32,
@@ -10,7 +10,7 @@ pub(crate) struct GrassSwing {
 }
 
 impl GrassSwing {
-  /// `system.ltx`'s `[details]` normal swing.
+  /// Normal swing from `[details]` in `system.ltx`.
   pub(crate) const NORMAL: Self = Self {
     amp1: 0.1,
     amp2: 0.05,
@@ -19,7 +19,7 @@ impl GrassSwing {
     speed: 2.0,
   };
 
-  /// Its fast swing.
+  /// Fast swing from the same section.
   pub(crate) const FAST: Self = Self {
     amp1: 0.35,
     amp2: 0.2,
@@ -28,7 +28,7 @@ impl GrassSwing {
     speed: 0.5,
   };
 
-  /// `swing_current.lerp`: between this and another by a share.
+  /// `swing_current.lerp`: returns the swing between this one and `other`, by the share `by`.
   pub(crate) fn mix(&self, other: &Self, by: f32) -> Self {
     let lerp = |from: f32, to: f32| from + (to - from) * by;
 

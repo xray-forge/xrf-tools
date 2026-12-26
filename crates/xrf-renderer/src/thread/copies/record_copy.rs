@@ -5,15 +5,16 @@ use crate::thread::copies::readback::finished_frame_options::FinishedFrameOption
 use crate::thread::copies::readback::frame_readback::FrameReadback;
 use crate::view::view_id::ViewId;
 
-/// A recording frame copied out of a viewport, awaiting readback.
+/// Recording frame copied out of a viewport, awaiting readback.
 pub(crate) struct RecordCopy {
   pub viewport: RenderViewportId,
   pub shot: RecordShot,
 }
 
 impl RecordCopy {
-  /// Its readback: the viewport's frame at the recording's size, as a screenshot is, into the recording's buffer. Its
-  /// two passes form the recording's span in the frame timings.
+  /// Returns the readback of the viewport's frame at the recording's size into the recording's buffer.
+  ///
+  /// Its two passes are the recording's span in the frame timings.
   pub(crate) fn get_readback(&self) -> FrameReadback<'_> {
     FrameReadback {
       view: ViewId::Own(self.viewport),

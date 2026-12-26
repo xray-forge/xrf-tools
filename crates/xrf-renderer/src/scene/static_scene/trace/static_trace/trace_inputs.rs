@@ -4,8 +4,8 @@ use crate::scene::static_scene::trace::static_trace_model::StaticTraceModel;
 use crate::scene::static_scene::trace::static_trace_object::StaticTraceObject;
 use crate::scene::static_scene::trace::static_trace_sector::StaticTraceSector;
 
-/// What of a static scene its trace is built over: the arenas its structures read, the sectors and models with
-/// geometry, and the still and movable objects' places.
+/// Parts of a static scene its trace is built from: the geometry arenas, the traced sectors and models, and the static
+/// and movable objects.
 pub(super) struct TraceInputs<'s> {
   pub(super) geometry: &'s StaticGeometry,
   pub(super) sectors: Vec<StaticTraceSector<'s>>,
@@ -22,8 +22,7 @@ impl<'s> TraceInputs<'s> {
         .list_trace_sectors()
         .filter(|sector| !sector.is_empty())
         .collect(),
-      // Every model in the scene, as a mesh's ray tracing geometry lives while the mesh is resident: one put in ahead
-      // of its objects stands built once they come, and it goes with the model.
+      // Every model in the scene, with or without objects, so a structure is built before its first object arrives.
       models: statics.list_trace_models().collect(),
       objects: statics.list_trace_objects().collect(),
       movable: statics.list_traced_movable().collect(),

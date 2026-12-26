@@ -3,8 +3,8 @@ use xrf_renderer_core::ShaderStruct;
 
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
 
-/// A traced geometry as a hit reads it, at its instance's first record plus the geometry index: where its indices,
-/// vertices and density words start, and its surface.
+/// Traced geometry as a hit reads it, at its instance's first record plus the geometry index: the starts of its
+/// indices, vertices and density words, and its surface.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "TraceRecord")]
@@ -12,8 +12,7 @@ pub(crate) struct StaticTraceRecord {
   pub first_index: u32,
   pub vertex_start: u32,
   pub surface: u32,
-  /// `CUT_OUT` where its holes let a ray through; `TREE` or `MODEL` for the arena its vertices are in, the baked one
-  /// where neither.
+  /// `CUT_OUT` when it has holes, and `TREE` or `MODEL` for the arena of its vertices; neither means the baked one.
   pub flags: u32,
   pub first_density: u32,
 }

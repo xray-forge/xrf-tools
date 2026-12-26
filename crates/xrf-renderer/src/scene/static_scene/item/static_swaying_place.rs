@@ -1,10 +1,10 @@
 use xrf_math::glam::Vec4;
 
-/// A place that sways, which a light's shadow looks for in its range.
+/// Place that sways in the wind, checked against each shadowed light's range.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct StaticSwayingPlace {
-  /// Its bounding sphere in the world.
+  /// World bounding sphere.
   pub sphere: Vec4,
-  /// How far it reaches from its foot, weighted by its rigidity and scaled by its place.
+  /// Farthest reach from its foot, weighted by rigidity and scaled by the place.
   pub reach: f32,
 }

@@ -18,33 +18,31 @@ use crate::window::window_image::WindowImage;
 use crate::window::window_passes::WindowPasses;
 use crate::window::window_viewport::WindowViewport;
 
-/// A window this frame draws: what it presents into, each viewport drawn into it, what the page is cleared to around
-/// them and whether its backdrop is painted over that; and the image it draws into, taken once every view's work is
-/// recorded, so the render thread readies the frame while the GPU still draws the last, or taken ahead of the frame
-/// where its host is low latency (`RenderWindow::acquire_ahead`).
+/// Window drawn this frame: its display target, viewports, clear colour, whether its backdrop is drawn, and its image.
+///
+/// The image is acquired after all views are recorded, so the render thread works while the GPU still draws the last
+/// frame, or before the frame for a low-latency host (`RenderWindow::acquire_ahead`).
 pub(crate) struct WindowFrame {
   pub key: u64,
   pub target: DisplayTarget,
   /// Size in device pixels this frame.
   pub width: u32,
   pub height: u32,
-  /// Whether its image may be copied out of (`RenderWindow::is_copyable`), which a capture of what it shows needs.
+  /// Whether the image can be copied from (`RenderWindow::is_copyable`), as a window capture needs.
   pub is_copyable: bool,
   pub drawn: Vec<WindowViewport>,
   pub clear: wgpu::Color,
   pub is_backdrop_painted: bool,
-  /// The image, once acquired; none before, or where the surface gave none.
+  /// Acquired image; `None` before that or when the surface gave none.
   pub image: Option<WindowImage>,
-  /// How long the image took to acquire within the frame, which the render thread's time leaves out.
+  /// Wait for the image within the frame, subtracted from the render thread time.
   pub acquire: Duration,
-  /// How long the image took to acquire ahead of the frame, before its time on the render thread began, so nothing
-  /// leaves it out; the acquire phase reports the two summed.
+  /// Wait for the image before the frame, outside the render thread time; the acquire phase reports the sum of both.
   pub acquire_ahead: Duration,
 }
 
 impl WindowFrame {
-  /// A frame of `window` composed `width` by `height` pixels of `drawn`, its image not yet taken and nothing painted
-  /// around them.
+  /// Creates a frame of `window` at `width` by `height` pixels that shows `drawn`, without an image or a backdrop yet.
   pub(crate) fn new(key: u64, window: &RenderWindow, (width, height): (u32, u32), drawn: Vec<WindowViewport>) -> Self {
     Self {
       key,
@@ -61,12 +59,12 @@ impl WindowFrame {
     }
   }
 
-  /// Whether it draws the viewport `id` this frame.
+  /// Returns whether it draws viewport `id`.
   pub(crate) fn is_drawn(&self, id: RenderViewportId) -> bool {
     self.drawn.iter().any(|drawn| drawn.id == id)
   }
 
-  /// Takes the window's next image, the one taken ahead of the frame where there is one, timing the wait.
+  /// Takes the image acquired ahead, or acquires the next one and times the wait.
   pub(crate) fn acquire(&mut self, window: &RenderWindow) {
     if let Some(AcquiredImage { image, wait }) = window.take_acquired() {
       self.image = image.map(WindowImage::Swapchain);
@@ -85,8 +83,9 @@ impl WindowFrame {
     self.acquire = acquiring.elapsed();
   }
 
-  /// A pass over its image cleared to the page's colour, where it took one, for what is drawn without the frame graph:
-  /// UI overlays while passes build, or nothing at all for a frame given up.
+  /// Begins a pass over the image that clears it to the page's colour, or returns `None` without an image.
+  ///
+  /// It serves drawing outside the frame graph: UI overlays while passes build, and abandoned frames.
   pub(crate) fn begin_clear<'a>(&self, encoder: &'a mut wgpu::CommandEncoder) -> Option<wgpu::RenderPass<'a>> {
     let view: wgpu::TextureView = self.image.as_ref()?.create_view();
 
@@ -105,8 +104,8 @@ impl WindowFrame {
     }))
   }
 
-  /// Declares the window composition into `target`: page backdrop, each viewport's picture or grid cropped to the
-  /// window, overlays, viewport `ui_overlays` on top, then viewport `captures` copied out.
+  /// Declares the window composition into `target`: the page backdrop, each viewport's picture or grid cropped to the
+  /// window, the overlays, the `ui_overlays` on top, then the copies of `captures`.
   #[expect(
     clippy::too_many_arguments,
     reason = "the parts of one window's composition, each from its own owner"
@@ -163,7 +162,7 @@ impl WindowFrame {
         let (rect, shown, binding): (RenderRect, RenderRect, &ViewBinding) = (view.rect, view.shown, view.binding);
         let pass: &mut wgpu::RenderPass<'static> = context.get_pass();
 
-        // The whole viewport, past the window's edges where it reaches them, cropped to what the window shows.
+        // The viewport's whole rectangle may extend past the window, so it is cropped to the visible part.
         pass.set_viewport(
           rect.x as f32,
           rect.y as f32,

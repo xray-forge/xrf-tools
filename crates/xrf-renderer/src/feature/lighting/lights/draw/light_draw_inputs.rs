@@ -6,9 +6,11 @@ use crate::feature::lighting::shadows::atlas::light_shadow_atlas::LightShadowAtl
 use crate::feature::tracing::view_tlas::traced_scene::TracedScene;
 use crate::feature::weather::wet::wet_targets::WetTargets;
 
-/// What the lights' draw reads beside the view's record: the scene's shadow atlas, the binning's buffers, what the
-/// wetting wrote, the uniform the contact shadows march by and how many of each texel's strongest lights they march
-/// towards, and the scene's trace where the shadowed lights are traced, its rays turned by `noise_frame`.
+/// Inputs of the lights' draw beside the view's record.
+///
+/// They are the shadow atlas, the binning's buffers, the wetting's targets, the contact shadows' settings with the
+/// lights marched per texel, and the scene's trace where the shadowed lights are traced, its rays turned by
+/// `noise_frame`.
 #[derive(Clone, Copy)]
 pub(crate) struct LightDrawInputs<'a> {
   pub atlas: LightShadowAtlas<'a>,

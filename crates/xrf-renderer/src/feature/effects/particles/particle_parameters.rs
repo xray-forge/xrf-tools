@@ -7,8 +7,8 @@ use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 use crate::scene::level::particles::particle_surface_record::ParticleSurfaceRecord;
 use crate::scene::level::particles::particle_vertex::ParticleVertex;
 
-/// What the particle draws read: the quads' corners, the effects' surfaces, the frame's lighting and exposure and the
-/// sun's shadow cascades, which light the sprites covering the scene, and the scene's depth, which they fade against.
+/// Bindings of the particle draws: the quads' corners, the effects' surfaces, the lighting, exposure and sun cascades
+/// that light sprites covering the scene, and the scene's depth they fade against.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 1)]
 pub(crate) struct ParticleParameters<'a> {

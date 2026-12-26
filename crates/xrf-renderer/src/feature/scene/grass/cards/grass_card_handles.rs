@@ -1,7 +1,6 @@
 use xrf_renderer_core::GraphBuffer;
 
-/// The grass's cards as a frame's graph knows them, once stood this frame: their corners, their triangles' records and
-/// the cascades' indirect draw of them.
+/// Graph handles of the cards built this frame: their corners, triangle records and indirect draw.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct GrassCardHandles {
   pub vertices: GraphBuffer,

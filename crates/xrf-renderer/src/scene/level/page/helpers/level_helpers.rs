@@ -9,29 +9,30 @@ use crate::scene::level::page::helpers::level_helper_motion::LevelHelperMotion;
 use crate::scene::level::page::helpers::level_helper_object::LevelHelperObject;
 use crate::scene::static_scene::item::object::static_object_box::StaticObjectBox;
 
-/// Level helpers as renderer-space wires and icons per helped object, built once per helper set and re-placed when
-/// object motions move them. Every view draws from it.
+/// Wires and icons of the level's helpers in renderer space, shared by every view.
+///
+/// Built once per helper set, and moved when object motions move their objects.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct LevelHelpers {
-  /// Moved on with every set read, so a view builds its wires again.
+  /// Number of the helper set, so a view rebuilds its wires when it changes.
   pub version: u64,
-  /// Counter bumped each frame a motion moved a carried object, so views rebuild their wires.
+  /// Counter raised each frame a motion moved an object, so views rebuild their wires.
   pub moved: u64,
-  /// By id, ascending.
+  /// Sorted by id, ascending.
   pub objects: Vec<LevelHelperObject>,
-  /// Every wire's two ends.
+  /// Both ends of every wire.
   pub segments: Vec<[Vec3; 2]>,
-  /// Every icon's point and picture.
+  /// Position and picture of every icon.
   pub icons: Vec<LevelHelperIcon>,
   /// Objects moved by motions.
   carried: Vec<LevelHelperMotion>,
 }
 
 impl LevelHelpers {
-  /// Segments a sphere's great circle is drawn with: round enough at the size a restrictor fills a view.
+  /// Segments in each great circle of a sphere.
   const CIRCLE_SEGMENTS: usize = 32;
 
-  /// The wires and icons of `helpers`, numbered `version`.
+  /// Builds the wires and icons of `helpers`, numbered `version`.
   pub(crate) fn new(helpers: RenderLevelHelpers, version: u64) -> Self {
     let mut segments: Vec<[Vec3; 2]> = Vec::new();
     let mut icons: Vec<LevelHelperIcon> = Vec::new();
@@ -75,8 +76,7 @@ impl LevelHelpers {
       })
       .collect();
 
-    // Several objects may share an id, as a campfire's two sounds do, so each carried one is numbered by its place once
-    // sorted, not found by its id.
+    // Objects may share an id, such as a campfire's two sounds, so carried ones are found by index after the sort.
     built.sort_by_key(|(object, _)| object.id);
 
     let mut carried: Vec<LevelHelperMotion> = Vec::new();
@@ -102,7 +102,7 @@ impl LevelHelpers {
     }
   }
 
-  /// The helped object of `id`, if the scene has it.
+  /// Returns the helped object with `id`, if the scene has it.
   pub(crate) fn find(&self, id: u32) -> Option<&LevelHelperObject> {
     self
       .objects
@@ -111,8 +111,8 @@ impl LevelHelpers {
       .map(|index| &self.objects[index])
   }
 
-  /// Places each carried object at its motion's position this frame, keeping its axes, and bumps `moved` when any
-  /// moved. Objects whose motion is still loading stay put.
+  /// Moves each carried object to its motion's position this frame, keeping its axes, and raises `moved` if any moved.
+  /// An object whose motion is still loading stays.
   pub(crate) fn follow(&mut self, motions: &HashMap<String, RenderMotionPose>) {
     let Self {
       moved,
@@ -131,7 +131,7 @@ impl LevelHelpers {
         continue;
       };
       let at: Vec3 = pose.transform.w_axis.truncate();
-      // Helpers stand in renderer space, which mirrors the engine's z.
+      // Helpers are in renderer space, which mirrors the engine's z.
       let place: Vec3 = Vec3::new(at.x, at.y, -at.z);
 
       if place == carried.place {
@@ -178,8 +178,8 @@ impl LevelHelpers {
     }
   }
 
-  /// A shape's wires where `transform` stands it: a sphere's three great circles, a box's twelve edges, segments as
-  /// they are, and none for a model or an icon.
+  /// Adds a shape's wires under `transform`: three great circles of a sphere, twelve edges of a box, or segments as
+  /// given. A model or an icon adds none.
   fn add_shape(segments: &mut Vec<[Vec3; 2]>, transform: Mat4, shape: &RenderHelperShape) {
     match shape {
       RenderHelperShape::Sphere { center, radius } => {
@@ -213,8 +213,7 @@ impl LevelHelpers {
             .map(|(from, to)| [corner(*from), corner(*to)]),
         );
       }
-      // A model's own wires are its box, which only its hovering or selection draws, where the scene stands it; an
-      // icon is drawn as itself.
+      // A model's box is drawn only while it is hovered or selected, and an icon is drawn as itself.
       RenderHelperShape::Model { .. } | RenderHelperShape::Icon { .. } => {}
       RenderHelperShape::Segments { ends } => {
         segments.extend(

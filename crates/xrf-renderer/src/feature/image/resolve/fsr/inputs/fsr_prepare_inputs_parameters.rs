@@ -2,7 +2,7 @@ use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 
 use crate::feature::image::resolve::fsr::fsr_uniform::FsrUniform;
 
-/// FSR's input preparation: the depth, motion and colour drawn.
+/// Parameters of FSR's input preparation: the drawn depth, motion and colour.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 0)]
 pub(crate) struct FsrPrepareInputsParameters {

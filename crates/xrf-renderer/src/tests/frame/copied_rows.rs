@@ -1,6 +1,5 @@
 use crate::frame::readback::copied_rows::CopiedRows;
 
-/// A copy of `texels`, two a row, its rows padded with bytes no reader may take.
 fn copy(rows: CopiedRows, texels: &[[u8; 4]]) -> Vec<u8> {
   texels
     .as_chunks::<2>()
@@ -38,7 +37,7 @@ fn reads_the_texels_past_their_rows_padding_and_a_picture_opaque_and_red_first()
 
 #[test]
 fn reads_rows_that_carry_no_padding_as_one_copy() {
-  // 64 texels make a row of 256 bytes, what copies align to.
+  // 64 texels make a row of 256 bytes, the copy alignment.
   let rows: CopiedRows = CopiedRows::new((64, 2));
   let copied: Vec<u8> = (0..rows.get_stride() * 2).map(|byte| byte as u8).collect();
 

@@ -30,7 +30,7 @@ fn places_a_gpu_tick_on_the_cpu_clock_before_and_after_its_calibration() {
 fn takes_stamps_only_at_the_rate_it_calibrated() {
   let calibration: GpuClockCalibration = calibrated_at(Instant::now());
 
-  // A tick of a ten-thousandth of a millisecond, as the queue reads the raw stamps.
+  // A tick is a ten-thousandth of a millisecond, as the queue reads the raw stamps.
   assert!(calibration.is_ticking_at(0.0001));
   // Stamps wgpu normalised to nanoseconds.
   assert!(!calibration.is_ticking_at(0.000_001));

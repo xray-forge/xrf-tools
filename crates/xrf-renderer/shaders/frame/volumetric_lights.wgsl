@@ -6,25 +6,24 @@ enable wgpu_binding_array;
 #import "common/scene_light"
 #import "common/lighting"
 
-// The shafts of the shadowed local lights, as the engines' `accum_volumetric` draws them: slices faced to the camera
-// across the box about each light's sphere, stepping away from it, each pixel of a slice the light's falloff, shadow,
-// projector and a scrolling noise times a fixed density, added up where the scene stands behind it. A spot is clipped
-// by its frustum; a shadowed point is one volume over its sphere, each pixel in the face its direction falls in, as the
-// engine's six omni parts are. Drawn at half the frame's size against its depth taken there, the shafts being soft;
-// the sun shafts' composite brings them up by depth.
+// Light shafts of the shadowed local lights, as `accum_volumetric` draws them. Camera-facing slices step through the
+// box around each light's sphere, and each pixel adds the light's falloff, shadow, projector and scrolling noise times
+// a fixed density, where the scene is behind it. A spot is clipped by its frustum; a shadowed point is one volume that
+// picks the face per pixel, in place of the engine's six omni parts. Drawn at half the frame's size and depth, and
+// upsampled by the sun shafts' composite.
 
 #import "generated/frame/volumetric_lights"
 
 @group(2) @binding(0) var textures: binding_array<texture_2d<f32>>;
 @group(2) @binding(1) var texture_sampler: sampler;
 
-// `VOLUMETRIC_SLICES`: the slices the engine's buffer holds, the first of them drawn, spanning nought to one.
+// `VOLUMETRIC_SLICES`: slices per light, spanning its box from 0 to 1.
 const VOLUME_SLICES: f32 = 100.0;
 
-// `fDensity`: what one slice adds of the light; `LevelLights` holds the same to give the froxels the shafts' density.
+// `fDensity`: share of the light that one slice adds. `LevelLights` has the same value for the froxels' density.
 const VOLUME_DENSITY: f32 = 1.0 / 40.0;
 
-// The corner of a slice each of its six vertices takes, its `x` in the high bit and `y` in the low.
+// Slice corner of each of its six vertices, with `x` in the high bit and `y` in the low.
 const SLICE_CORNERS: array<u32, 6> = array<u32, 6>(0u, 1u, 2u, 2u, 1u, 3u);
 
 struct VolumeVarying {
@@ -42,8 +41,8 @@ fn vs_volumetric_light(
   let corner: u32 = SLICE_CORNERS[vertex_index % 6u];
   let along: f32 = f32(vertex_index / 6u) / (VOLUME_SLICES - 1.0);
   let depth: f32 = mix(record.near.z, record.far.z, along);
-  // The slice held to the square about the falloff's circle at its depth: past it the engine's slice adds nothing, and
-  // a slice the circle misses draws nothing at all.
+  // Clamp the slice to the square around the falloff's circle at its depth, outside which nothing is added; a slice the
+  // circle misses is empty.
   let light: vec3<f32> = records[u32(record.far.w)].position.xyz;
   let reach: f32 = inverseSqrt(max(record.color.w, 1e-12));
   let across: f32 = reach * reach - (depth - light.z) * (depth - light.z);
@@ -60,8 +59,8 @@ fn vs_volumetric_light(
   return out;
 }
 
-// The frame's depth at half its size, which the slices are tested against: each texel the first of its two by two, as
-// the composite brings them up by.
+// Writes the frame's depth at half its size for the slices' depth test, from the first texel of each 2x2, like the
+// composite.
 @fragment
 fn fs_volume_depth(in: FullscreenVarying) -> @builtin(frag_depth) f32 {
   let last: vec2<i32> = vec2<i32>(textureDimensions(depth_target)) - 1;
@@ -69,7 +68,7 @@ fn fs_volume_depth(in: FullscreenVarying) -> @builtin(frag_depth) f32 {
   return textureLoad(depth_target, min(vec2<i32>(in.clip.xy) * 2, last), 0);
 }
 
-// The face of a point light a direction from it, in the world, falls in: its longest axis, as `light_shadow` picks it.
+// Returns the face of a point light that a world direction from it falls in, by its longest axis, as in `light_shadow`.
 fn point_face(world: vec3<f32>) -> u32 {
   let size: vec3<f32> = abs(world);
 
@@ -89,8 +88,7 @@ fn fs_volumetric_light(in: VolumeVarying) -> @location(0) vec4<f32> {
   let volume: VolumetricLight = volumetric_lights[in.volume];
   let record: LightRecord = records[u32(volume.far.w)];
   let to_point: vec3<f32> = in.position - record.position.xyz;
-  // `plight_local`'s falloff, before anything is read: most of a slice stands outside the light's reach, where the
-  // engine adds nothing either.
+  // Falloff of `plight_local`, tested before any read, since most of a slice is outside the light's range.
   let falloff: f32 = saturate(1.0 - dot(to_point, to_point) * volume.color.w);
 
   if (falloff <= 0.0) {
@@ -107,7 +105,7 @@ fn fs_volumetric_light(in: VolumeVarying) -> @location(0) vec4<f32> {
     along = dot(to_point, record.axis.xyz);
     scale = record.right.w;
 
-    // `FrustumClipPlane`: the light's shadow frustum, its far plane pulled in by its distance.
+    // `FrustumClipPlane`: the light's shadow frustum, with a nearer far plane.
     if (along < record.shadow.x || along > volume.frustum.x || any(abs(across) * scale > vec2<f32>(along))) {
       discard;
     }
@@ -121,12 +119,12 @@ fn fs_volumetric_light(in: VolumeVarying) -> @location(0) vec4<f32> {
     scale = POINT_SCALE;
   }
 
-  // One comparison at the point, filtered between its four texels by the sampler: at the shafts' half size and under
-  // their noise, `shadow_hw`'s four taps look the same at 4 times the cost.
+  // One comparison, filtered between four texels by the sampler. At half size and under the noise, the four taps of
+  // `shadow_hw` look the same at 4 times the cost.
   let place: ShadowPlace = shadow_place(record, to_point, vec3<f32>(0.0), is_spot, false);
   let shadow: f32 = textureSampleCompareLevel(shadow_atlas, shadow_sampler, place.centre * ATLAS_TEXEL,
     1.0 - place.moved) * place.fade;
-  // The projector's coordinates (`m_lmap`), which the noise reads a third of, scrolling two ways.
+  // The projector's coordinates (`m_lmap`); the noise reads a third of them, scrolling two ways.
   let uv: vec2<f32> = face_uv(across, along, scale);
   let projected: vec3<f32> = textureSampleLevel(textures[u32(volume.frustum.y)], texture_sampler, uv, 0.0).rgb;
   let noise_uv: vec2<f32> = uv / 3.0;
@@ -134,11 +132,10 @@ fn fs_volumetric_light(in: VolumeVarying) -> @location(0) vec4<f32> {
   let noise: vec4<f32> = textureSampleLevel(textures[noise_slot], texture_sampler, noise_uv + vec2<f32>(volumes.scroll, 0.0),
     0.0) * textureSampleLevel(textures[noise_slot], texture_sampler,
     noise_uv - vec2<f32>(0.0, volumes.scroll_down), 0.0);
-  // The density, the falloff and the noise are amounts the engine tunes as display values, the projector a picture.
-  // At the authored levels they gather display values, in the lamp's authored colour, which the composite adds to the
-  // frame's as the engine adds its shafts (`fs_sun_shafts_over`), as the froxels gather them; else, under the physical
-  // light, each is decoded, as the lamp's own colour already is, or the shafts stand many times brighter against the
-  // light they come from than the engine's.
+  // The engine tunes the density, falloff and noise as display values, and the projector is a picture. At the authored
+  // levels they gather display values in the lamp's authored colour, like the froxels, for the composite to add
+  // (`fs_sun_shafts_over`). Under physical light each is decoded, like the lamp's own colour, or the shafts would be
+  // many times too bright against their light.
   let amount: vec3<f32> = vec3<f32>(VOLUME_DENSITY * shadow * falloff) * (noise.rgb * 0.5 + 0.5);
 
   if (is_light_summed(lighting)) {

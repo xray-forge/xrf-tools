@@ -13,9 +13,8 @@ use crate::feature::weather::water::refractive::refractive_water_uniform::Refrac
 use crate::feature::weather::water::water_feature::WaterFeature;
 
 impl WaterPass {
-  /// Declares the refractive water over the frame's copy before it, which it refracts: the copy where the resolve takes
-  /// none, its reflection and the reflection's blur while it reflects, then its surface; nothing without the arguments
-  /// its depth pass set.
+  /// Adds the refractive water: the scene copy when the resolve made none, the reflection with its blur, then the
+  /// surface. Adds nothing without the indirect arguments of the depth pass.
   pub(super) fn add_refractive_passes<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,
@@ -25,18 +24,18 @@ impl WaterPass {
     frame: &WaterFrameHandles<'a>,
   ) {
     let water: &WaterFeature = draw.water;
-    // Whether any of the water shows this frame, as its depth pass marked it: the copy and the blur below draw by it,
-    // so water every nearer surface hides costs none of their work.
+    // Set by the depth pass when any water is visible. The copy and the blur draw by it, so fully hidden water costs
+    // neither.
     let Some(args) = frame.drawn else {
       return;
     };
-    // The resolve's copy where it reads one too, the water's own otherwise.
+    // The copy that the resolve made, else the water's own.
     let scene: GraphTexture = draw
       .before_water
       .unwrap_or_else(|| self.indirect.add_scene_copy(graph, draw.targets, args));
     let refractive: UniformBinding<RefractiveWaterUniform> = runtime.push_uniform(water.get_refractive_uniform());
     let mut import = |label: &'static str, view: &'a wgpu::TextureView| bindings.import_view(graph, label, view);
-    // Reflected only over the frame's nearest depth, which the scene phase reduces wherever the water reflects.
+    // The reflection needs the nearest depth, which the scene phase reduces whenever the water reflects.
     let reflected: Option<(&'a WaterReflection, GraphTexture)> = water.get_reflection().zip(draw.nearest_depth);
     let reflection: Option<WaterReflectionInputs<'a>> = reflected.map(|(reflection, nearest_depth)| {
       let [written, read]: [GraphTexture; 2] = reflection

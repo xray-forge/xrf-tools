@@ -1,5 +1,4 @@
-//! What a view builds its helpers from and hands its passes: the scene's helpers with the view's options, the parts
-//! built, and what each part draws.
+//! Inputs, parts and draws of a view's helpers.
 
 pub(crate) mod helper_draws;
 pub(crate) mod helper_marks_pass;

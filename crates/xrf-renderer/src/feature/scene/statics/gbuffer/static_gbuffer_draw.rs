@@ -1,22 +1,22 @@
-/// How one G-buffer draw of the static scene goes.
+/// Options of one G-buffer draw of the static scene.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct StaticGBufferDraw {
   /// Whether the frame is drawn for an inspection view, through its own pipelines.
   pub is_inspected: bool,
-  /// Whether the opaque surfaces' depth is drawn ahead of their shading.
+  /// Whether the opaque surfaces' depth is drawn before their shading.
   pub is_prepassed: bool,
-  /// Which of its passes this is.
+  /// Part of the draw this pass records.
   pub part: StaticGBufferPart,
 }
 
-/// One of a G-buffer draw's passes, each a raster pass of its own so the frame times them apart.
+/// Part of a G-buffer draw, a raster pass of its own so the frame times it apart.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub(crate) enum StaticGBufferPart {
-  /// The cut-out surfaces' depth, and the opaque ones' where it prepasses, ahead of their shading.
+  /// Depth of the cut-out surfaces, and of the opaque ones in a depth pass, before their shading.
   #[default]
   Depth,
-  /// Every surface shaded into the G-buffer, against the depth drawn ahead where it was.
+  /// Shading of every surface into the G-buffer, against the depth already drawn.
   Shading,
-  /// The impostors, with the frame's first draw: no occlusion sets one aside.
+  /// Impostors, in the frame's first draw, since occlusion never sets one aside.
   Impostors,
 }

@@ -5,23 +5,23 @@ use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
 use crate::scene::level::level_scene::LevelScene;
 use crate::scene::static_scene::trace::static_trace::StaticTrace;
 
-/// What building acceleration structures is named as a job; no pass of the graph times it, so its cost is fitted to the
-/// frames' GPU times, which covered frames that draw nothing else measure alone.
+/// Job name of building acceleration structures. No pass of the graph times it, so its cost is fitted to whole-frame
+/// GPU times, which only covered frames measure alone.
 static STRUCTURE_PASSES: [&str; 1] = ["structure build"];
 
 impl LevelScene {
-  /// Milliseconds a triangle of an acceleration structure costs to build before any frame measured one: an M-series GPU
-  /// builds about 4 million a second.
+  /// Seed cost of building one triangle in milliseconds; an M-series GPU builds about 4 million a second.
   const TRIANGLE_SEED: f32 = 2.5e-4;
-  /// Triangles in one part of the builds a frame is granted: what a frame without room still builds once they waited
-  /// `STRUCTURE_WAIT_MOST` frames, its first structure whatever it holds.
+  /// Triangles in one part of a frame's grant. A frame without room still builds this much once the builds waited
+  /// `STRUCTURE_WAIT_MOST` frames, and always at least one whole structure.
   const TRIANGLES_PART: u64 = 16_384;
   const STRUCTURE_WAIT_MOST: u32 = 4;
 
-  /// Makes its acceleration structures where a view of it traces rays and its static scene is traced, and brings them
-  /// up to this frame's static scene, building as many of those queued as `scheduler` grants in a round of their own
-  /// and settling the grant to the triangles built, as whole structures rarely meet it; let go where the static scene
-  /// is not traced.
+  /// Updates the acceleration structures to this frame's static scene, creating them if needed; drops them when the
+  /// static scene is not traced.
+  ///
+  /// `scheduler` grants the builds in a round of their own. The grant is settled to the triangles actually built, since
+  /// only whole structures are built.
   pub(crate) fn update_trace(&mut self, upload: FrameUpload<'_>, scheduler: &mut TimeSliceScheduler) {
     if !self.statics.is_traced() {
       self.drop_trace();
@@ -61,7 +61,7 @@ impl LevelScene {
     self.trace_turn.settle(scheduler, built as f32);
   }
 
-  /// Lets its acceleration structures go, where no view of it traces rays.
+  /// Drops the acceleration structures, when no view traces rays.
   pub(crate) fn drop_trace(&mut self) {
     self.trace = None;
   }

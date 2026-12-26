@@ -16,7 +16,7 @@ fn frames_draw_at_the_wall_clock_until_stepped_then_a_step_a_frame() {
 
   clock.set_step(Some(step));
 
-  // However long a frame takes, the next is drawn a step after the last.
+  // However long a frame takes, the next is drawn one step later.
   assert_eq!(
     clock.tick(start + Duration::from_secs(9)),
     start + Duration::from_secs(1) + step

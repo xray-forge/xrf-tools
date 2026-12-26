@@ -1,5 +1,4 @@
-// The frame as it stands before the water, copied for the refractive water to refract and reflect where any of it
-// draws this frame (`static/water`), texel for texel.
+// Copies the frame before the water, texel for texel, for the refractive water to refract and reflect (`static/water`).
 
 #import "common/fullscreen"
 #import "generated/frame/water_scene_copy"

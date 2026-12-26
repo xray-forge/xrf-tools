@@ -1,9 +1,11 @@
 use xrf_math::glam::Vec4;
 use xrf_renderer_core::ShaderStruct;
 
-/// What the froxel volume's passes and the shafts' composite read as their `Froxels`: the grid's froxels across, down
-/// and along and the metres it reaches, none where no volume is drawn; and its scattering's strength, its phase's lean,
-/// this frame's jitter along the view and one where the history holds a frame.
+/// Settings of the froxel volume, as the shaders' `Froxels`.
+///
+/// `size` holds the froxels across, down and along the view, then the reach in metres, zero when no volume is drawn.
+/// `params` holds the scattering strength, the anisotropy of the phase function, this frame's jitter along the view,
+/// and one when the history is valid.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "Froxels")]

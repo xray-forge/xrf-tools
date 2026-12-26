@@ -6,8 +6,8 @@ use crate::scene::texture::texture_cache::texture_load::TextureLoad;
 use crate::scene::texture::texture_cache::texture_slot::TextureSlot;
 
 impl TextureCache {
-  /// Records on `encoder` the copies of what the loaders staged since the last frame and binds it, then rebinds the
-  /// array if a slot changed; `encoder` is submitted before any draw that samples them.
+  /// Records the copies of newly staged textures on `encoder`, and rebinds the array if a slot changed. `encoder` must
+  /// be submitted before any draw that samples them.
   pub(crate) fn update(&mut self, device: &wgpu::Device, encoder: &mut wgpu::CommandEncoder) {
     self.take_loads(encoder);
 
@@ -20,7 +20,7 @@ impl TextureCache {
     }
   }
 
-  /// Takes what the loaders finished, dropping whatever its slot was asked for again since.
+  /// Takes the finished loads, dropping those whose slot was requested again since.
   fn take_loads(&mut self, encoder: &mut wgpu::CommandEncoder) {
     while let Ok(TextureLoad {
       slot,
@@ -47,8 +47,8 @@ impl TextureCache {
     }
   }
 
-  /// Records a ready texture's copies on `encoder` and shows it in its slot, in place of whatever it showed before, a
-  /// sequence or not; its staging bytes go back to the loads' budget once recorded.
+  /// Records a ready texture's copies on `encoder` and shows it in its slot, replacing any texture or sequence there.
+  /// Releases its staging bytes to the budget.
   fn bind(&mut self, encoder: &mut wgpu::CommandEncoder, slot: u32, texture: ReadyTexture) {
     let ReadyTexture {
       view,
@@ -79,8 +79,7 @@ impl TextureCache {
     };
   }
 
-  /// Stands something in for a texture that cannot be had, in place of any it showed before: a checker for a base, so
-  /// the gap is seen, else its role's neutral.
+  /// Shows a failed texture's placeholder: a visible checker for a base texture, else its role's neutral.
   fn stand_in(&mut self, slot: u32, state: RenderTextureState) {
     self.sequences.remove(&slot);
 

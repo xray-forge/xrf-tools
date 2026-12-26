@@ -1,10 +1,10 @@
 use crate::scene::level::particles::particle_blend::ParticleBlend;
 
-/// A run of particle quads drawn with one equation, in the order the frame draws them.
+/// Run of particle quads with one blend, in draw order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct ParticleBatch {
   pub blend: ParticleBlend,
-  /// The first quad, and how many.
+  /// First quad and number of quads.
   pub first: u32,
   pub count: u32,
 }

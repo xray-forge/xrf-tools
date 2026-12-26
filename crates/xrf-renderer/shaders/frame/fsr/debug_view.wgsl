@@ -1,17 +1,17 @@
 #import "common/fullscreen"
 #import "frame/fsr/common"
 
-// FSR's debug views (after `ffx_fsr3upscaler_debug_view.h`, one target a view rather than its grid), at the display's
-// size: each pixel shows what FSR holds at the drawn texel under it, or in its own history.
+// FSR's debug views, after `ffx_fsr3upscaler_debug_view.h` but one view per target instead of its grid, at the
+// display's size. Each pixel shows FSR's data at the drawn texel under it, or in its own history.
 
 // The reactive, disocclusion, shading change and accumulation masks.
 @group(0) @binding(1) var masks: texture_2d<f32>;
 @group(0) @binding(2) var new_locks: texture_2d<f32>;
 @group(0) @binding(3) var luma_instability: texture_2d<f32>;
-// This frame's history: colour, and each pixel's lock.
+// History of this frame: colour, and each pixel's lock in alpha.
 @group(0) @binding(4) var history: texture_2d<f32>;
 
-// The drawn texel under a display pixel.
+// Returns the drawn texel under a display pixel.
 fn drawn_texel(clip: vec2<f32>) -> vec2<i32> {
   return clamped_texel(floor((floor(clip) + 0.5) * fsr.downscale), fsr.render_size);
 }

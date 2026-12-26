@@ -2,8 +2,7 @@ use xrf_renderer_core::{FrameGraph, GraphBindings, GraphTexture, IncludedParamet
 
 use crate::feature::lighting::shadows::level_shadows::LevelShadows;
 
-/// The sun's shadow maps as a pass reading them binds them: every cascade's layer in one array, or a lit stand-in where
-/// none is made.
+/// The sun's shadow maps as a pass binds them: every cascade's layer in one array, or a lit stand-in without any.
 #[derive(Clone, Copy, IncludedParameters)]
 pub(crate) struct SunShadowMapParameters {
   #[texture(d2_array, depth)]
@@ -11,8 +10,7 @@ pub(crate) struct SunShadowMapParameters {
 }
 
 impl SunShadowMapParameters {
-  /// The maps `shadows` holds, imported into `graph` once for every pass reading them, `unshadowed` in their place where
-  /// it holds none.
+  /// Imports the maps of `shadows` into `graph` once for every pass reading them, or `unshadowed` when it holds none.
   pub(crate) fn import<'r>(
     graph: &mut FrameGraph<'_>,
     bindings: &mut GraphBindings<'r>,

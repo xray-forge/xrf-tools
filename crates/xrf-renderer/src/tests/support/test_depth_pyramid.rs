@@ -1,7 +1,7 @@
 use crate::feature::scene::pyramid::pyramid_reduction::PyramidReduction;
 use crate::frame::targets::depth_pyramid::DepthPyramid;
 
-/// A level of a depth pyramid, or the depth itself, row by row.
+/// Level of a depth pyramid, or the depth itself, row by row.
 pub(crate) struct TestDepthLevel {
   pub size: (u32, u32),
   pub texels: Vec<f32>,
@@ -13,9 +13,10 @@ impl TestDepthLevel {
   }
 }
 
-/// `reduction`'s pyramid of `depth`, reduced as a level-at-a-time reduction reads it: the first level over the depth
-/// texels each texel covers, then each texel of a level over the two by two under it clamped to the level below, and for
-/// the nearest over the third row or column the last takes where the level below is odd.
+/// Reduces `depth` to the pyramid of `reduction`, one level at a time.
+///
+/// The first level covers the depth texels under each texel. Each later texel covers the two by two under it, clamped
+/// to the level below, and for the nearest depth the last also takes the third row or column of an odd level.
 pub(crate) fn reduce_reference(
   depth: &TestDepthLevel,
   pyramid: &DepthPyramid,

@@ -1,5 +1,5 @@
-/// One frame of a sequence as its file was read: the name the list gives it, its DDS bytes, and the largest levels
-/// dropped from it, as the engine loads each frame coarser by its own name.
+/// Frame of a sequence as read: its name in the list, its DDS bytes, and the levels to drop, which the engine decides
+/// by the frame's own name.
 pub(crate) struct TextureSequenceFrame {
   pub name: String,
   pub bytes: Vec<u8>,

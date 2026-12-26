@@ -4,8 +4,10 @@ use crate::feature::weather::water::refractive::refractive_water_uniform::Refrac
 use crate::feature::weather::water::water_uniform::WaterUniform;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
-/// What the refractive water's surface reads beside the scene: what the engine's reads, the scene before the water, its
-/// reflection blurred and as drawn, how much of the sun reaches the scene, its maps, and the refractive drops' rings.
+/// Inputs of the refractive water's surface besides the scene.
+///
+/// Those of the engine's water, the scene before the water, the reflection blurred and clear, the sun's visibility, the
+/// maps, and the rings of the refractive drops.
 #[derive(PassParameters)]
 #[parameters(group = 3)]
 pub(crate) struct RefractiveWaterParameters<'a> {
@@ -15,7 +17,7 @@ pub(crate) struct RefractiveWaterParameters<'a> {
   pub water: UniformBinding<WaterUniform>,
   #[uniform]
   pub refractive: UniformBinding<RefractiveWaterUniform>,
-  /// The G-buffer's depth, which the water is tested against and clouds by.
+  /// Depth of the G-buffer, which the water is tested against and grows turbid by.
   #[texture(d2, depth)]
   pub depth_target: GraphTexture,
   #[texture(cube, float)]
@@ -24,24 +26,23 @@ pub(crate) struct RefractiveWaterParameters<'a> {
   pub sky_cube_1: GraphTexture,
   #[sampler(filtering)]
   pub sky_clamp: &'a wgpu::Sampler,
-  /// The nearest water along each pixel, which the depth pass wrote: only that surface draws.
+  /// Depth of the nearest water at each pixel, from the depth pass; only that surface is drawn.
   #[texture(d2, depth)]
   pub nearest_water: GraphTexture,
-  /// The scene as it stood before the water, which it refracts.
+  /// Scene before the water, which the water refracts.
   #[texture(d2, float)]
   pub water_scene: GraphTexture,
-  /// Its reflection blurred at half the size, then as drawn, and the noise mixing the two.
+  /// Reflection blurred at half size, then clear, then the noise that mixes the two.
   #[texture(d2, float)]
   pub reflection_blurred: GraphTexture,
   #[texture(d2, float)]
   pub reflection_clear: GraphTexture,
   #[texture(d2, float)]
   pub perlin_map: GraphTexture,
-  /// How much of the sun reaches each pixel of the scene, its shadow's, which says where the sun reaches the bottom.
+  /// Visibility of the sun at each pixel of the scene, which places the sunlight on the bottom.
   #[texture(d2, float)]
   pub sun_seen: GraphTexture,
-  /// Its waves' normals, the wind's layer over them, the light it gathers on its bottom, its waves' height and the
-  /// rain's ripples.
+  /// Maps of the waves' normals, the wind layer, the caustics, the waves' height and the rain's ripples.
   #[texture(d2, float)]
   pub wave_map: GraphTexture,
   #[texture(d2, float)]

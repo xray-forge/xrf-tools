@@ -1,24 +1,24 @@
 #import "common/fullscreen"
 #import "common/srgb"
 
-// FXAA 3.11 (Timothy Lottes, NVIDIA), the PC quality preset three's `FXAANode` draws: each edge found by the contrast
-// of the luma around a pixel, walked along to its ends, and the pixel blended across it by where along the edge it
-// lies, with a sub-pixel term for features thinner than a pixel.
+// FXAA 3.11 (Timothy Lottes, NVIDIA), the PC quality preset used by three's `FXAANode`. It finds an edge by the luma
+// contrast around a pixel, walks along it to its ends, and blends the pixel across it by its position along the edge,
+// with a sub-pixel term for features thinner than a pixel.
 
 #import "generated/frame/fxaa"
 
-// The least contrast an edge needs, and the least against the brightest of its neighbours.
+// Least contrast of an edge, relative to the brightest neighbour and absolute.
 const EDGE_THRESHOLD: f32 = 0.166;
 const EDGE_THRESHOLD_MIN: f32 = 0.0833;
-// How much of the sub-pixel term is kept.
+// Strength of the sub-pixel term, from 0 to 1.
 const SUBPIX: f32 = 0.75;
-// Steps along an edge searched each way, and how far each one goes.
+// Search steps along an edge each way, and their lengths.
 const SEARCH_STEPS: u32 = 12u;
 var<private> STEPS: array<f32, 12> = array<f32, 12>(1.0, 1.0, 1.0, 1.0, 1.0, 1.5, 2.0, 2.0, 2.0, 2.0, 4.0, 8.0);
 
-// The luma edges are found by: of the colour itself, or, where the frame holds linear light, of its reversible
-// tonemap, `c / (1 + max(c))`, display-encoded, so a bright edge counts as it is shown and a dark one reaches the
-// thresholds made for display values, which the tonemap alone, still linear near black, leaves it far under.
+// Returns the luma used to find edges: the colour's own, or for linear light that of its reversible tonemap,
+// `c / (1 + max(c))`, encoded for the display. The thresholds are made for display values, which the tonemap alone
+// stays far below in the dark.
 fn luma(color: vec3<f32>) -> f32 {
   let encoded: vec3<f32> = srgb_encoded(color / (1.0 + max(color.r, max(color.g, color.b))));
   let shown: vec3<f32> = select(color, encoded, antialiasing.linear > 0.5);
@@ -54,7 +54,7 @@ fn fs_fxaa(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let ne: f32 = luma_at(uv + vec2<f32>(texel.x, -texel.y));
   let sw: f32 = luma_at(uv + vec2<f32>(-texel.x, texel.y));
 
-  // The sub-pixel blend: how far the pixel stands from the mean of its eight neighbours against the range.
+  // Sub-pixel blend: the pixel's difference from the mean of its eight neighbours, relative to the range.
   let mean: f32 = (2.0 * (n + s + e + w) + nw + ne + sw + se) / 12.0;
   let subpix_a: f32 = saturate(abs(mean - m) / range);
   let subpix_b: f32 = (-2.0 * subpix_a + 3.0) * subpix_a * subpix_a;
@@ -65,7 +65,7 @@ fn fs_fxaa(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let vertical: f32 = abs(nw + ne - 2.0 * n) + 2.0 * abs(w + e - 2.0 * m) + abs(sw + se - 2.0 * s);
   let is_horizontal: bool = horizontal >= vertical;
 
-  // The side of the edge the pixel's neighbour across it is on, and the step across it.
+  // The side of the edge the pixel blends towards, and the step across it.
   let before: f32 = select(w, n, is_horizontal);
   let after: f32 = select(e, s, is_horizontal);
   let gradient_before: f32 = abs(before - m);
@@ -88,7 +88,7 @@ fn fs_fxaa(in: FullscreenVarying) -> @location(0) vec4<f32> {
     edge_uv.x += step_length * 0.5;
   }
 
-  // Walked along the edge each way until the luma leaves it.
+  // Walk along the edge each way until the luma leaves it.
   let along: vec2<f32> = select(vec2<f32>(0.0, texel.y), vec2<f32>(texel.x, 0.0), is_horizontal);
   var uv_back: vec2<f32> = edge_uv - along * STEPS[0];
   var uv_forward: vec2<f32> = edge_uv + along * STEPS[0];
@@ -120,7 +120,7 @@ fn fs_fxaa(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let is_back_nearer: bool = distance_back < distance_forward;
   let nearest: f32 = min(distance_back, distance_forward);
   let edge_length: f32 = distance_back + distance_forward;
-  // The pixel is blended only where the edge's nearer end goes the other way from its centre.
+  // Blend only where the luma at the edge's nearer end changes opposite to the pixel's.
   let is_centre_less: bool = m - local_mean < 0.0;
   let is_correct: bool = select(end_forward < 0.0, end_back < 0.0, is_back_nearer) != is_centre_less;
   let edge_offset: f32 = select(0.0, 0.5 - nearest / edge_length, is_correct);

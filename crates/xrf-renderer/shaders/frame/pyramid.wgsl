@@ -1,14 +1,16 @@
-// Reduces a viewport's depth to a pyramid of the farthest depth under each texel, which occlusion tests read, or of the
-// nearest, which reflected rays skip empty space by: with reversed depth the farthest is the smallest, the nearest the
-// largest; and a rain shadow map to a pyramid of both, the lowest and the highest under each texel.
+// Reduces a viewport's depth to a pyramid of the farthest depth under each texel, for occlusion tests, or of the
+// nearest, for reflected rays to skip empty space. Depth is reversed, so the farthest is the smallest. A rain shadow
+// map is reduced to a pyramid of both the lowest and the highest depth.
 //
-// A depth pyramid is reduced a tile at a time, as AMD's single-pass downsampler builds a mip chain: a workgroup a texel
-// of a level, reducing the 64 by 64 texels six levels below it in workgroup memory and writing every level between as
-// it goes. `cs_reduce_depth_tiles` reduces the depth into the first `TILE_LEVELS` levels, `cs_reduce_level_tiles` the
-// last of those into up to six more, and so on to a single texel; nothing crosses workgroups within a dispatch, which
-// WGSL's memory model would not order. A texel reduces the two by two under it, and the last of a level the third row
-// or column the level below leaves where it is odd (a farthest-depth pyramid is a power of two each way and has none);
-// a tile's last texel each way stands over the rest of its level, up to 63 texels of its second level.
+// A depth pyramid is reduced in tiles, as AMD's single-pass downsampler builds a mip chain. A workgroup covers one
+// texel of a level: it reduces the 64x64 texels six levels below in workgroup memory and writes every level between.
+// `cs_reduce_depth_tiles` fills the first `TILE_LEVELS` levels from the depth, and `cs_reduce_level_tiles` fills up to
+// six more from the last, repeated down to a single texel. Workgroups of one dispatch share nothing, since WGSL's
+// memory model would not order it.
+//
+// A texel reduces the 2x2 under it. The last texel of a level also takes the third row or column where the level below
+// is odd; a farthest-depth pyramid is a power of two on each side and has none. The last tile on each side covers the
+// rest of its level, up to 63 texels of its second level.
 
 #import "generated/frame/pyramid"
 
@@ -18,32 +20,32 @@ const TILE_LEVELS: u32 = 7u;
 const TILE_ROW: u32 = 64u;
 const TILE_THREADS: u32 = 256u;
 
-// A level's texels under the workgroup's tile, `TILE_ROW` a row.
+// The current level's texels under the workgroup's tile, `TILE_ROW` per row.
 var<workgroup> pyramid_tile: array<f32, 4096>;
 
-// The depth the pyramid keeps of two: the nearest, the larger in reversed depth, or the farthest, the smaller.
+// Returns the depth the pyramid keeps of two: the larger, nearest, or the smaller, farthest.
 fn pyramid_reduce(first: f32, second: f32) -> f32 {
   return select(min(first, second), max(first, second), IS_NEAREST_REDUCTION);
 }
 
-// The depth beyond every other, which a reduction starts from.
+// Returns the depth a reduction starts from, which any other replaces.
 fn pyramid_start() -> f32 {
   return select(1.0, 0.0, IS_NEAREST_REDUCTION);
 }
 
-// The size of a tile's `level`, its first of size `base`.
+// Returns the size of a tile's `level`, where level 0 has size `base`.
 fn tile_level_size(base: vec2<u32>, level: u32) -> vec2<u32> {
   return max(base >> vec2<u32>(level), vec2<u32>(1u));
 }
 
-// The last tile level a dispatch from a level of size `base` writes: a level for each halving of its larger side, at
-// most the tile's.
+// Returns the last tile level written from a level of size `base`: one per halving of its larger side, at most the
+// tile's.
 fn tile_last_level(base: vec2<u32>) -> u32 {
   return min(TILE_LEVELS - 1u, firstLeadingBit(max(base.x, base.y)));
 }
 
-// The texels of a tile's `level` under its texel `top` of the tile's last level: from where it starts to where the
-// next starts, or to the level's end for the last.
+// Returns the start and end of a tile's texels in `level`, for the tile at `top` of the last tile level. The last tile
+// runs to the level's end.
 fn tile_span(base: vec2<u32>, top: vec2<u32>, level: u32) -> array<vec2<u32>, 2> {
   let side: u32 = 1u << (TILE_LEVELS - 1u - level);
   let is_last: vec2<bool> = top == tile_level_size(base, TILE_LEVELS - 1u) - 1u;
@@ -51,19 +53,19 @@ fn tile_span(base: vec2<u32>, top: vec2<u32>, level: u32) -> array<vec2<u32>, 2>
   return array<vec2<u32>, 2>(top * side, select((top + 1u) * side, tile_level_size(base, level), is_last));
 }
 
-// The texels of the level below a texel at `at` of a level of `size` reduces, the level below `below` in size: its two
-// by two, and the third row or column the last takes where the level below is odd. At most three a side, so a gather
-// loops to three and skips what lies past them: a compiler unrolls it and issues its loads at once.
+// Returns the start and end of the texels that texel `at` reduces in the level below: 2x2, or up to 3 on a side for the
+// last texel over an odd size. Callers loop to three and skip what is past the end, so a compiler can unroll the loop
+// and issue its loads together.
 fn tile_under(at: vec2<u32>, size: vec2<u32>, below: vec2<u32>) -> array<vec2<u32>, 2> {
   let start: vec2<u32> = min(at * 2u, below - 1u);
 
   return array<vec2<u32>, 2>(start, select(at * 2u + 2u, below, at == size - 1u));
 }
 
-// The depth a first-level texel at `at` keeps, the first level of `size`. A nearest-depth pyramid's first level is the
-// depth's own size, so its texel at `at`. A farthest-depth pyramid's is a power of two each way within the depth, so a
-// texel covers under two depth texels a side and touches at most three, which shifts find. They stay a loop: unrolled
-// inside the gather's own, 81 guarded loads a texel cost more than they save.
+// Returns the depth kept by the first-level texel `at`. A nearest-depth pyramid's first level has the depth's own size.
+// A farthest-depth pyramid's is a power of two on each side, no larger than the depth, so a texel touches at most three
+// depth texels on a side, found by shifts. The loops stay rolled: unrolled inside the caller's, 81 guarded loads per
+// texel cost more than they save.
 fn reduce_depth_under(at: vec2<u32>, size: vec2<u32>, depth: vec2<u32>) -> f32 {
   if (IS_NEAREST_REDUCTION) {
     return textureLoad(source_depth, at, 0);
@@ -96,9 +98,9 @@ fn tile_store(level: u32, at: vec2<u32>, reduced: f32) {
   }
 }
 
-// Reduces a tile's second level, held in `pyramid_tile`, into each next up to `last`, read whole before any of it is
-// written over: a thread holds at most four of the third level's texels, 31 a side. The loop runs to the tile's last
-// level and leaves early, so a compiler unrolls it and picks each level's texture as it does.
+// Reduces a tile's second level, held in `pyramid_tile`, into each next level up to `last`. A level is read whole
+// before it is overwritten, so a thread holds up to four texels of the third level, which is at most 31 on a side. The
+// loop has a constant bound and leaves early, so a compiler can unroll it and resolve each level's texture.
 fn reduce_tile_levels(base: vec2<u32>, top: vec2<u32>, thread: u32, last: u32) {
   for (var level: u32 = 2u; level < TILE_LEVELS; level++) {
     if (level > last) {
@@ -152,8 +154,8 @@ fn reduce_tile_levels(base: vec2<u32>, top: vec2<u32>, thread: u32, last: u32) {
   }
 }
 
-// The depth into the pyramid's first levels, a workgroup a texel of the last: the first level from the depth and the
-// second from those texels at once, then the rest from the second.
+// Reduces the depth into the pyramid's first levels, one workgroup per texel of the last. The first two levels are
+// built together, and the rest from the second.
 @compute @workgroup_size(16, 16)
 fn cs_reduce_depth_tiles(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_index) thread: u32) {
   let top: vec2<u32> = group.xy;
@@ -189,8 +191,8 @@ fn cs_reduce_depth_tiles(@builtin(workgroup_id) group: vec3<u32>, @builtin(local
   reduce_tile_levels(base, top, thread, tile_last_level(base));
 }
 
-// A level, `source_level`, into up to six above it, a workgroup a texel of the sixth: its next in `tile_level_1` and
-// so on; tile levels past the pyramid's top are bound to a texel nothing reads.
+// Reduces `source_level` into up to six levels above it, starting at `tile_level_1`, one workgroup per texel of the
+// sixth. Tile levels past the pyramid's top are bound to a texel that nothing reads.
 @compute @workgroup_size(16, 16)
 fn cs_reduce_level_tiles(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_index) thread: u32) {
   let top: vec2<u32> = group.xy;
@@ -222,8 +224,7 @@ fn cs_reduce_level_tiles(@builtin(workgroup_id) group: vec3<u32>, @builtin(local
   reduce_tile_levels(base, top, thread, tile_last_level(base));
 }
 
-// A rain shadow map's first level, half its size: each texel the lowest and the highest depth of the two by two under
-// it.
+// Reduces a rain shadow map to its pyramid's first level at half size: the lowest and highest depth of each 2x2.
 @compute @workgroup_size(8, 8)
 fn cs_reduce_cover(@builtin(global_invocation_id) id: vec3<u32>) {
   let size: vec2<u32> = textureDimensions(cover_level);
@@ -246,8 +247,7 @@ fn cs_reduce_cover(@builtin(global_invocation_id) id: vec3<u32>) {
   ));
 }
 
-// A level of a rain shadow map's pyramid into the next, half its size: the lowest and the highest of the two by two
-// under each texel.
+// Reduces a level of a rain shadow map's pyramid to the next at half size: the lowest and highest of each 2x2.
 @compute @workgroup_size(8, 8)
 fn cs_reduce_cover_level(@builtin(global_invocation_id) id: vec3<u32>) {
   let size: vec2<u32> = textureDimensions(cover_level);

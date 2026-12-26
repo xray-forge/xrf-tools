@@ -1,6 +1,7 @@
-/// What besides the temporal resolve reads the resolve's copy of the frame as it stood before the water: ray
-/// reconstruction, telling the transparent layers apart by it where it reads its guides. The refractive water shares
-/// the copy where one is taken, and otherwise copies the frame itself only where any of its water shows.
+/// Readers, other than the temporal resolve, of the frame's copy from before the water: ray reconstruction, to separate
+/// the transparent layers.
+///
+/// The refractive water shares the copy when it exists, and otherwise makes its own only when some of its water shows.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct BeforeWaterReaders {
   pub is_guided: bool,

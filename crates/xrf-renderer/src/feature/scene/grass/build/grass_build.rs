@@ -1,31 +1,31 @@
 use crate::feature::scene::grass::build::grass_build_size::GrassBuildSize;
 
-/// Words a cached slot's key takes.
+/// Words of a cached slot's key.
 const KEY_WORDS: u64 = 4;
 
-/// A ring of planted slots and item lists of one size, `CDetailManager`'s cache on the GPU: made zeroed, every key
-/// holding generation nought, which no planting runs under, so every cell starts stale.
+/// Ring of planted slots and item lists of one size, `CDetailManager`'s cache on the GPU. It starts zeroed, and no
+/// planting runs under generation 0, so every cell starts stale.
 pub(crate) struct GrassBuild {
   pub size: GrassBuildSize,
-  /// The ring: a key a cell, a vector a cell (its ground's middle height and half its height, its hemisphere and sun),
-  /// and two vectors a cached tuft.
+  /// The ring: a key a cell, a vector a cell (its ground's middle and half height, hemisphere and sun), and two vectors
+  /// a cached tuft.
   pub keys: wgpu::Buffer,
   pub shapes: wgpu::Buffer,
   pub cached: wgpu::Buffer,
-  /// Stale cells a band counts, then the schedule: the band the frame's planting stops in, what it plants there,
+  /// Stale cells a band, then the schedule: the band the frame's planting stops in, its remaining budget and its
   /// tickets.
   pub band_counts: wgpu::Buffer,
   pub schedule: wgpu::Buffer,
-  /// The frame's items as planted, each one's model, and the same sorted by model, which the draws read.
+  /// The frame's items as planted, the model of each, and the items sorted by model for the draws.
   pub planted: wgpu::Buffer,
   pub planted_models: wgpu::Buffer,
   pub sorted: wgpu::Buffer,
-  /// The sort's indirect dispatch, which `arrange` writes.
+  /// Indirect dispatch of the sort, written by `cs_arrange`.
   pub sort_dispatch: wgpu::Buffer,
 }
 
 impl GrassBuild {
-  /// A ring and lists of `size`.
+  /// Creates a zeroed ring and lists of `size`.
   pub(crate) fn new(device: &wgpu::Device, size: GrassBuildSize) -> Self {
     let buffer = |label: &str, bytes: u64| -> wgpu::Buffer {
       device.create_buffer(&wgpu::BufferDescriptor {

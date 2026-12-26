@@ -23,16 +23,16 @@ use crate::viewport::render_viewport::RenderViewport;
 use crate::window::window_frame::WindowFrame;
 
 impl RenderThread {
-  /// Failure-log keys for an undrawable frame and its unsubmitted uploads: failed in `abandon_frame`, recovered in
-  /// `draw_frame`.
+  /// Failure log keys for a frame that cannot be drawn and for its uploads that cannot be submitted, set in
+  /// `abandon_frame` and cleared in `draw_frame`.
   pub(super) const UNDRAWN_FRAME: &'static str = "The frame cannot be drawn";
   pub(super) const UNSUBMITTED_UPLOADS: &'static str = "The frame's uploads cannot be submitted";
 
-  /// Gives up a frame its graph could not draw.
+  /// Abandons a frame whose graph could not be drawn.
   ///
-  /// The encoder's uploads and acceleration structure builds, which the scenes count as done, are still submitted.
-  /// Graph uniforms and readback copies are dropped, picks wait for the next frame, captures and sequences are refused
-  /// (a sequence's frames would no longer be consecutive), and a recording frame is dropped.
+  /// The encoder's uploads and acceleration structure builds are still submitted, since the scenes count them as done.
+  /// Graph uniforms and readback copies are dropped, picks wait for the next frame, and a recording frame is dropped.
+  /// Captures are refused, and sequences are stopped because their frames would no longer be consecutive.
   pub(super) fn abandon_frame(
     &mut self,
     running: &mut RunningGpu,
@@ -102,9 +102,10 @@ impl RenderThread {
     }
   }
 
-  /// Presents the images an abandoned frame's `windows` took, each cleared to its page's colour, rather than dropping
-  /// them: Vulkan takes an image back only through a present, so one dropped unpresented stays the application's, its
-  /// acquire semaphore still signalled, and after a frame or two the swapchain gives the window none at all.
+  /// Presents the images an abandoned frame acquired, cleared to each window's page colour.
+  ///
+  /// Vulkan takes an image back only through a present. An image dropped without one stays with the application with
+  /// its acquire semaphore signalled, and after a frame or two the swapchain has no image left to give.
   pub(super) fn present_abandoned(context: &GpuContext, windows: Vec<WindowFrame>) {
     let images: Vec<WindowFrame> = windows.into_iter().filter(|window| window.image.is_some()).collect();
 
@@ -116,7 +117,7 @@ impl RenderThread {
       label: Some("abandoned frame window clears"),
     });
 
-    // Each pass ends as it drops, the clear its only work.
+    // Each pass ends when dropped; clearing is all it does.
     for window in &images {
       window.begin_clear(&mut encoder);
     }
@@ -128,9 +129,11 @@ impl RenderThread {
     }
   }
 
-  /// Submits the frame's own encoder, the graph's command buffers and the frame's span, timing the phases from
-  /// `recording` on, the windows' acquire waits (`waited`) apart; asks for the timers back. Answers the graph's encode
-  /// groups as executed, with the submission.
+  /// Submits the frame's encoder, the graph's command buffers and the frame span's timestamps, then requests the
+  /// timers.
+  ///
+  /// `phases` receives the times counted from `recording`, without the windows' acquire waits (`waited`). Returns the
+  /// graph's executed encode groups and the submission index.
   pub(super) fn submit_frame(
     &mut self,
     running: &mut RunningGpu,
@@ -183,8 +186,8 @@ impl RenderThread {
     }
   }
 
-  /// Ends each submitted view frame: keeps its history, requests its stats, pick and captures back, and advances its
-  /// sequence and recording.
+  /// Ends each submitted view frame: keeps its history, requests its readbacks, and advances its capture, sequence and
+  /// recording.
   pub(super) fn end_view_frames(
     &mut self,
     frames: Vec<ReadiedView>,
@@ -212,7 +215,7 @@ impl RenderThread {
         continue;
       };
 
-      // A capture's frame moves it on, with the shot copied out of it, if any.
+      // A capture's frame advances the capture, with the shot copied out of it, if any.
       if view.is_capture() {
         let kept: Option<FrameCapture> = shots
           .iter()
@@ -261,10 +264,11 @@ impl RenderThread {
     }
   }
 
-  /// Presents each window, one drawn offscreen only counted, and notes the frame in its viewports with its own acquire,
-  /// present and interval: `cpu` the frame's time on the render thread, the acquire waits apart, `span` the GPU's
-  /// latest read back. A limited rate presents at the frame's due however long its work took, so frames are shown
-  /// evenly; how long this one took from its start sets how far ahead of its due the next starts.
+  /// Presents each window and records the frame's times in its viewports; an offscreen window is only counted.
+  ///
+  /// `cpu` is the frame's render thread time without acquire waits, and `span` the latest GPU time read back. Under a
+  /// rate limit all windows present at the frame's due time, and the time this frame took sets how early the next one
+  /// starts.
   pub(super) fn present_windows(
     &mut self,
     queue: &wgpu::Queue,
@@ -278,7 +282,7 @@ impl RenderThread {
     self.pacer.wait_for_present();
 
     for window in windows {
-      // One drawn offscreen is counted as drawn all the same; nothing of it is presented.
+      // Only windows without an image are skipped; an offscreen one is counted although nothing is presented.
       if window.image.is_none() {
         continue;
       }
@@ -295,8 +299,7 @@ impl RenderThread {
         present: presented.duration_since(presenting),
         ..phases
       };
-      // Between present calls, as PresentMon and the overlays built on it measure a frame, so how long a call blocks
-      // does not read as uneven pacing.
+      // Measured between present calls, as PresentMon does, so the time a call blocks does not look like uneven pacing.
       let interval: Duration = self
         .last_present
         .insert(window.key, presenting)
@@ -313,7 +316,7 @@ impl RenderThread {
       }
     }
 
-    // A recorded viewport whose window gave no image was still drawn; its frame is done now.
+    // A recorded viewport whose window gave no image was still drawn, so its frame is done now.
     let done: Instant = Instant::now();
 
     for record in self.viewports.values_mut().filter_map(RenderViewport::get_record_mut) {

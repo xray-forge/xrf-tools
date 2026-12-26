@@ -25,55 +25,56 @@ use crate::frame::readback::stats_readback::StatsReadback;
 use crate::lighting::wind::foliage_motion::FoliageMotion;
 use crate::lighting::wind::grass_wind::GrassWind;
 
-/// Slots a frame plants at most: `dm_max_decompress`, the engine's own seven on the CPU, grown for a GPU that plants
-/// them side by side. A step of the camera stales a row of the ring, well within it.
+/// Most slots planted in a frame, `dm_max_decompress`. The engine plants seven on the CPU; a camera step stales one row
+/// of the ring, well within this.
 const PLANT_BUDGET: u32 = 2048;
 
-/// Slots a frame plants under a lens of parallel rays: a level map's tile plants its whole ground anew, tens of
-/// thousands of slots, within the frames it settles for.
+/// Most slots planted in a frame under an orthographic lens, where a level map's tile plants tens of thousands within
+/// the frames it settles for.
 const FLAT_PLANT_BUDGET: u32 = 32768;
 
-/// A level's grass as one view plants it: every frame in a ring around its camera, the ring caching what it planted,
-/// and drawn into the G-buffer swaying in the view's wind. The ring and lists are built again when the settings outgrow
-/// them, or need less than half; a density changed plants every slot again.
+/// View's planting of a level's grass, in a ring around its camera that caches planted slots, drawn into the G-buffer
+/// swaying in the view's wind.
+///
+/// The ring and lists are remade when the settings outgrow them or need less than half. A changed density plants every
+/// slot again.
 pub(crate) struct GrassView {
   build: Option<GrassBuild>,
   values: GrassUniform,
   wind: GrassWind,
-  /// How the grass sways this frame.
+  /// Sway of this frame.
   sway: GrassWindUniform,
-  /// How last frame bent the grass, which this frame's bent tufts are measured from.
+  /// Bend of the last frame, for the motion of bent tufts.
   bent: Option<GrassWindUniform>,
-  /// This frame's puddle sites, and where they stand, which no tuft is planted in.
+  /// This frame's puddle sites and their placement, where no tuft is planted.
   puddles: Option<(wgpu::TextureView, GrassPuddlesUniform)>,
-  /// The grass level, steps, jitter and slope limit the planting last ran with, a change of any of which plants every
-  /// slot again.
+  /// Grass level, steps, jitter and slope limit last planted with. A change of any plants every slot again.
   planted: Option<(u64, i32, u32, u32)>,
   /// Whether this frame plants and draws.
   is_drawn: bool,
-  /// The cards standing for the grass in its shadows and in the water's every-pixel reflected rays.
+  /// Cards for the grass's shadows and for the water's every-pixel reflected rays.
   cards: Option<GrassCards>,
-  /// Whether the view traces the cards, and the mask their instance carries (`GrassCards::SHADOW_MASK`,
+  /// Whether the view traces the cards, and their instance mask (`GrassCards::SHADOW_MASK`,
   /// `GrassCards::REFLECTION_MASK`).
   is_card_traced: bool,
   card_mask: u8,
-  /// Whether the cards are laid out and their structure built anew this frame, or refit in place.
+  /// Whether this frame lays the cards out anew or refits them.
   card_build: GrassCardBuild,
-  /// How many triangles the cards are made to hold.
+  /// Triangle capacity of the cards.
   card_capacity: GrassCardCapacity,
-  /// Metres from the eye the sun cascades draw the cards to this frame, none where they draw none; traced cards may
-  /// stand further out.
+  /// Reach in metres to which the sun cascades draw the cards this frame, `None` where they draw none; traced cards may
+  /// reach further.
   card_cascade_reach: Option<f32>,
-  /// The planting as a traced hit reads it, no models while none is drawn.
+  /// Planting as a traced hit reads it, with no models while none is drawn.
   trace: TraceGrassUniform,
-  /// The cull's total, read back without waiting on the GPU.
+  /// Readback of the cull's total.
   stats: StatsReadback,
-  /// How many triangles the cards' tufts asked for, read back a frame or more late, which their room is sized to.
+  /// Readback of the triangles the cards asked for, a frame or more late, which sizes them.
   card_demand: StatsReadback,
-  /// What the slots' light view reads this frame, none while the view shows none.
+  /// Uniform of the slots' light view, `None` while it is not shown.
   slot_light: Option<GrassSlotLightUniform>,
-  /// Whether its camera cut away since it last planted, which plants the whole ring at once; and whether this frame
-  /// plants it so, owed again if the frame is abandoned.
+  /// Whether the camera cut since the last planting, which plants the whole ring at once, and whether this frame does
+  /// so, which is owed again if the frame is abandoned.
   is_cut: bool,
   is_planting_cut: bool,
 }
@@ -107,8 +108,7 @@ impl GrassView {
     }
   }
 
-  /// Takes the stale slots this frame plants at most (`get_budget`), the cut that planting the whole ring answers
-  /// taken with it.
+  /// Takes this frame's planting budget (`get_budget`) and clears the cut it answers.
   pub(crate) fn take_budget(&mut self, is_orthographic: bool) -> u32 {
     let budget: u32 = self.get_budget(is_orthographic);
 
@@ -117,8 +117,8 @@ impl GrassView {
     budget
   }
 
-  /// The stale slots its next frame plants at most: within a budget a frame, which fills the ring a jump staled over
-  /// some frames, nearest first; but every one after a cut, so the new place is never shown with its grass missing.
+  /// Returns the most stale slots the next frame plants. A jump fills over several frames, nearest first, but a cut
+  /// plants every slot at once, so the new place is never shown without grass.
   pub(crate) fn get_budget(&self, is_orthographic: bool) -> u32 {
     if self.is_cut {
       u32::MAX
@@ -129,9 +129,8 @@ impl GrassView {
     }
   }
 
-  /// Fits the planting to the settings and the camera, building the ring and lists again where the settings outgrow
-  /// them, and the cards where the grass casts shadows, traced where the view traces its light and drawn into the sun's
-  /// cascades where they shadow the frame.
+  /// Fits the planting to the settings and the camera, remaking the ring and lists when they no longer fit. It also
+  /// fits the cards where the grass casts shadows, traced or drawn into the sun's cascades.
   pub(crate) fn prepare(
     &mut self,
     device: &wgpu::Device,
@@ -152,7 +151,7 @@ impl GrassView {
       ..
     } = *frame;
 
-    // Shown whether or not the grass is drawn: the slots stand without it.
+    // Shown even without the grass, since the slots exist either way.
     self.slot_light = slot_value.map(|value| GrassSlotLightUniform {
       grid: level.map_or(IVec4::ZERO, |level| IVec4::from_array(level.grid)),
       value: value as u32,
@@ -171,7 +170,7 @@ impl GrassView {
     self.is_planting_cut = false;
     self.trace = TraceGrassUniform::default();
 
-    // Off, it holds nothing: its ring and lists are made again, and every slot planted, once it is back.
+    // Disabled grass holds nothing; its ring and lists are remade and every slot planted once it is back.
     let Some(level) = level.filter(|level| settings.is_enabled && level.model_count > 0) else {
       self.release();
 
@@ -198,12 +197,11 @@ impl GrassView {
 
     if self.build.as_ref().is_none_or(|build| !build.size.is_fitting(&wanted)) {
       self.build = Some(GrassBuild::new(device, wanted));
-      // A ring made anew holds nothing, so every slot is planted into it.
+      // A new ring is empty, so every slot is planted.
       self.planted = None;
     }
 
-    // A slope's limit decides which tufts stand, and the scene's grass replaced holds other slots and models, so a
-    // change of either plants every slot again too.
+    // A changed slope limit or a replaced level also plants every slot again.
     let slope_limit: f32 = settings.slope_limit.to_radians();
     let planted: (u64, i32, u32, u32) = (level.key, steps, jitter.to_bits(), slope_limit.to_bits());
 
@@ -216,7 +214,7 @@ impl GrassView {
       return;
     };
     let eye: Vec3 = Vec3::new(camera.position.x, camera.position.y, -camera.position.z);
-    // Traced, the cards stand as far as their radius; drawn into the cascades alone, as far as those reach.
+    // Traced cards reach to their own radius, cards for the cascades alone only as far as those.
     let (card_reach, card_fade): (f32, f32) = GrassCards::get_reach(
       settings,
       if self.is_card_traced {
@@ -274,9 +272,8 @@ impl GrassView {
     };
   }
 
-  /// The spacing the tufts are planted at: `density`'s, or, a `ring` planted flat, as much wider as the lists need to
-  /// hold every slot's within `reach`. A view through a lens keeps its spacing and loses its farthest bands where the
-  /// lists run out, its least seen; a level map's tile must plant all of its ground alike.
+  /// Returns the spacing of the tufts: `density`, or wider for a flat `ring`, where the lists must hold every slot
+  /// within `reach`. A view through a lens keeps its spacing and loses its farthest bands instead.
   pub(crate) fn get_density(density: f32, reach: i32, ring: GrassRing, binding_limit: u64) -> f32 {
     if ring == GrassRing::Lens {
       return density;
@@ -284,36 +281,36 @@ impl GrassView {
 
     let line: u64 = u64::from(reach.unsigned_abs()) * 2 + 1;
     let room: u64 = binding_limit / GrassBuildSize::ITEM_BYTES / line.saturating_mul(line).max(1);
-    // A slot's candidates stand `steps + 1` a side, so the most that fit stand the root of the room less one apart.
+    // A slot has `steps + 1` candidates a side, so the most steps that fit are the root of the room less one.
     let steps: f32 = ((room as f32).sqrt().floor() - 1.0).max(1.0);
 
     density.max(GrassRing::SLOT_METERS / steps).min(0.99)
   }
 
-  /// The planting as a traced hit reads it this frame.
+  /// Returns the planting as a traced hit reads it this frame.
   pub(crate) fn get_trace_uniform(&self) -> &TraceGrassUniform {
     &self.trace
   }
 
-  /// What the ring's slots are planted under, moved each time every slot is planted again.
+  /// Returns the planting's generation, which changes whenever every slot is planted again.
   #[cfg(test)]
   pub(crate) fn get_generation(&self) -> u32 {
     self.values.generation
   }
 
-  /// The cards, none where none are kept.
+  /// Returns the cards, or `None` when the view keeps none.
   #[cfg(test)]
   pub(crate) fn get_cards(&self) -> Option<&GrassCards> {
     self.cards.as_ref()
   }
 
-  /// Whether this frame laid its cards out anew rather than refit them.
+  /// Returns whether this frame laid its cards out anew instead of refitting them.
   #[cfg(test)]
   pub(crate) fn is_card_rebuilt(&self) -> bool {
     self.card_build.is_rebuilt()
   }
 
-  /// Writes into `applied` the grass as planted by `settings`, none where none is.
+  /// Writes the grass as planted by `settings` into `applied`, or none where none is.
   pub(crate) fn describe(&self, applied: &mut RenderAppliedReport, settings: &RenderGrassSettings) {
     applied.grass = self.get_applied(settings);
   }
@@ -333,7 +330,7 @@ impl GrassView {
     })
   }
 
-  /// What a recent frame drew: the cull's latest total read back, and the most the lists hold.
+  /// Returns the cull's latest total read back, a recent frame's, and the list capacity.
   pub(crate) fn take_report(&mut self) -> RenderDrawableReport {
     let [drawn, ..] = self.stats.take();
 
@@ -348,7 +345,7 @@ impl GrassView {
     }
   }
 
-  /// Lets go of everything it holds, made again once it is asked for.
+  /// Releases everything the view holds; it is remade when needed.
   fn release(&mut self) {
     self.build = None;
     self.puddles = None;
@@ -358,27 +355,28 @@ impl GrassView {
 }
 
 impl ViewFeature for GrassView {
-  /// Asks for the cull's total and the cards' demand this frame copied out.
+  /// Requests the readbacks of the cull's total and the cards' demand.
   fn end_frame(&mut self) {
     self.stats.request();
     self.card_demand.request();
   }
 
-  /// Drops the copies the frame made.
+  /// Drops the readbacks of the abandoned frame and remakes what it may have left unfinished.
   fn abandon_frame(&mut self) {
     self.stats.abandon();
     self.card_demand.abandon();
-    // Whether the cards' structure took the frame's build, or the ring its planting, is not known: made again, the next
-    // builds it whole, and lays it out anew until every slot is surely planted.
+    // Whether the frame's card build and planting ran is unknown, so the cards are remade and laid out anew until every
+    // slot is surely planted.
     self.cards = None;
     self.card_build = GrassCardBuild::default();
-    // A cut's frame that was not submitted planted nothing: the next plants the whole ring.
+    // An abandoned cut frame planted nothing, so the next one plants the whole ring.
     self.is_cut |= std::mem::take(&mut self.is_planting_cut);
   }
 
-  /// Its motion restarted, the engine's sway starts again from nothing, as at a view's first frame; a cut leaves it,
-  /// which follows the time and not the camera. Either forgets last frame's benders, the camera's among them, so a
-  /// bent tuft is not moved from where it stood before the jump. A cut plants the whole ring next frame.
+  /// Restarts the grass's history. A motion restart resets the engine's sway, as at a view's first frame. A cut keeps
+  /// the sway, which follows time and not the camera, and plants the whole ring next frame.
+  ///
+  /// Both forget last frame's benders, so a bent tuft has no motion from before the jump.
   fn restart(&mut self, restart: ViewRestart) {
     match restart {
       ViewRestart::Motion => self.wind = GrassWind::default(),

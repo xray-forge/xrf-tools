@@ -9,24 +9,25 @@ use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline_into;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// RTAO at half the frame's size: a few short rays from each point, cosine-weighted about its normal, traced against
-/// the level's geometry by hardware ray query (`frame/rtao`), their unblocked share written as the bitmask search
-/// writes its visibility, for its accumulation and filter, under DLSS ray reconstruction too: a ray or few a point
-/// multiplied straight into the frame are not a signal it reconstructs, and left dotted the frame. Nothing traces on a
-/// device without ray queries.
+/// Ray traced ambient occlusion at half the frame's size (`frame/rtao`): a few short rays from each point,
+/// cosine-weighted about its normal, traced against the level's geometry by hardware ray query.
+///
+/// It writes the unblocked share as the bitmask search writes its visibility, for the same accumulation and filter.
+/// They run under DLSS ray reconstruction too, which cannot denoise so few rays multiplied into the frame. Nothing is
+/// traced on a device without ray queries.
 pub(crate) struct RtaoPass {
   view_layout: wgpu::BindGroupLayout,
-  /// The search's, the trace's and the texture cache's layouts, on a device with ray queries.
+  /// Layouts of the search, the trace and the texture cache, on a device with ray queries.
   layouts: Option<[wgpu::BindGroupLayout; 3]>,
-  /// The trace, its rays the uniform's, on a device with ray queries.
+  /// Pipeline of the trace, on a device with ray queries.
   pipeline: PipelineSet<Option<wgpu::RenderPipeline>>,
 }
 
 impl RtaoPass {
-  /// Where the pass binds the trace's group, and the texture cache's after it.
+  /// Group of the scene's trace. The texture cache's follows it.
   const TRACE_GROUP: u32 = 3;
   const TEXTURE_GROUP: u32 = 4;
-  /// The module its pipeline is made from.
+  /// Shader module of the pipeline.
   const MODULE: &'static str = "frame/rtao";
 
   /// # Errors
@@ -57,8 +58,8 @@ impl RtaoPass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the last ones when it
+  /// fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipeline.refresh(source.cache, || {
       Self::create_pipelines(source, &self.view_layout, self.layouts.as_ref())
@@ -67,7 +68,7 @@ impl RtaoPass {
     }
   }
 
-  /// Traces the frame's points into the target the pass draws into, as many rays a point as the uniform says.
+  /// Traces the frame's points into the pass's target, with the uniform's number of rays per point.
   pub(crate) fn record(
     &self,
     context: &mut RasterContext<'_>,

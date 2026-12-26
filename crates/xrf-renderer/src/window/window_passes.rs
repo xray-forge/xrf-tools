@@ -4,8 +4,8 @@ use crate::pass::window::grid_pass::GridPass;
 use crate::pass::window::overlay_pass::OverlayPass;
 use crate::pass::window::ui_overlay_pass::UiOverlayPass;
 
-/// Window composition passes at the window format: backdrop, viewport pictures, overlays, grid for empty viewports, and
-/// the host UI overlay on top.
+/// Window composition passes at the window's format: backdrop, viewport pictures, overlays, the grid of empty
+/// viewports, and the host UI overlay on top.
 #[derive(Clone, Copy)]
 pub(crate) struct WindowPasses<'a> {
   pub backdrop: &'a BackdropPass,

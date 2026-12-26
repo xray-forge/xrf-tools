@@ -1,11 +1,10 @@
 #import "common/sky_box"
 #import "common/sky_deband"
 
-// A sky cube smoothed where its stored steps band (`common/sky_deband`) into a float copy of its six faces, each tap
-// read through the cube by a direction off the texel's on its face's plane, so a tap past a face's edge reads the face
-// beside it and no seam shows.
+// Smooths the banding of a sky cube's stored steps (`common/sky_deband`) into a float copy of its six faces. Taps are
+// read by direction, so one past a face's edge reads the next face and no seam shows.
 
-// The cube as the weather holds it, its sampler, and the copy's six faces.
+// The weather's cube, its sampler, and the copy's six faces.
 #import "generated/frame/sky_deband_cube"
 
 @compute @workgroup_size(8, 8, 1)

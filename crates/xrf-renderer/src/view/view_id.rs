@@ -1,8 +1,9 @@
 use xrf_renderer_contract::RenderViewportId;
 use xrf_renderer_core::GraphOwner;
 
-/// A view a frame draws, by its viewport: the viewport's own, which its window shows, or the one its running capture
-/// draws through beside it. Each is readied, time sliced, recorded and timed as a view of its own.
+/// View drawn in a frame: a viewport's own, shown in its window, or the one its running capture draws through.
+///
+/// Each is readied, time sliced, recorded and timed separately.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub(crate) enum ViewId {
   Own(RenderViewportId),
@@ -20,7 +21,8 @@ impl ViewId {
     matches!(self, Self::Capture(_))
   }
 
-  /// Whose its passes are in a frame's graph: each viewport takes two numbers, its own view's and its capture's.
+  /// Returns the owner of the view's passes in the frame graph; each viewport has two numbers, for its own view and its
+  /// capture.
   pub(crate) fn get_graph_owner(self) -> GraphOwner {
     GraphOwner::View(self.get_viewport().0 * 2 + u32::from(self.is_capture()))
   }

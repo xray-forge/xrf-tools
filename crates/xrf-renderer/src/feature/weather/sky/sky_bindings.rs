@@ -5,8 +5,8 @@ use crate::feature::weather::sky::sky_parameters::SkyParameters;
 use crate::feature::weather::sky::sky_views::SkyViews;
 use crate::scene::texture::weather_textures::WeatherTextures;
 
-/// What every pass drawing the weather's sky binds as its sky group: the layout [`SkyParameters`] make and the two
-/// samplers they read through, and the views a frame's sky takes from the weather textures.
+/// Bindings of the sky group that every pass drawing the weather's sky shares: the layout of [`SkyParameters`] and the
+/// two samplers.
 pub(crate) struct SkyBindings {
   layout: wgpu::BindGroupLayout,
   clamp: wgpu::Sampler,
@@ -17,8 +17,7 @@ impl SkyBindings {
   pub(crate) fn new(device: &wgpu::Device) -> Self {
     Self {
       layout: SkyParameters::create_layout(device),
-      // Its mips blend for the prefiltered cube, read at the mip a roughness names; every other cube is read at its
-      // first.
+      // The prefiltered cube is read between its mips by roughness; the other cubes only at their first.
       clamp: device.create_sampler(&wgpu::SamplerDescriptor {
         label: Some("sky clamp"),
         mag_filter: wgpu::FilterMode::Linear,
@@ -43,13 +42,15 @@ impl SkyBindings {
     &self.layout
   }
 
-  /// The sampler a sky cube is read through.
+  /// Returns the sampler of the sky cubes.
   pub(crate) fn get_clamp(&self) -> &wgpu::Sampler {
     &self.clamp
   }
 
-  /// A sky's textures, the sun's sprite and the environment cubes as the cache holds them now, each slot its kind's
-  /// placeholder until its file is up; the first environment slot, and every one past `environments`, stands for none.
+  /// Returns the views of a sky's textures, the sun's sprite and the environment cubes, with the placeholder of each
+  /// kind for a file not loaded yet.
+  ///
+  /// The first environment slot and every slot past `environments` stand for no environment.
   pub(crate) fn collect(
     &self,
     cache: WeatherTextures<'_>,
@@ -77,8 +78,8 @@ impl SkyBindings {
     }
   }
 
-  /// Imports a frame's sky views and its prefiltered sky cube into its graph, as the parameters every pass drawing
-  /// the sky binds.
+  /// Imports the sky's views and its prefiltered cube into the graph, as the parameters that every pass drawing the sky
+  /// binds.
   pub(crate) fn import<'r>(
     &'r self,
     views: &'r SkyViews,

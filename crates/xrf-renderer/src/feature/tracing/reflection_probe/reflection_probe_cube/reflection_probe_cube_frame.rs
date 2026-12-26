@@ -16,12 +16,14 @@ use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
 use crate::pass::view::camera_uniform::CameraUniform;
 
 impl ReflectionProbeCube {
-  /// Offers `scheduler` this frame's faces, if any is due: every face it holds first, lit again together, where the
-  /// lighting cut to another; then a face drawn again band by band and now whole, lit from where it was drawn; then
-  /// every face never drawn at this size or forgotten by a cut, whole, together; then the next band of the face drawn
-  /// again, or the first band of one the camera or the scene left behind, each after the last in turn, seen from where
-  /// the viewport's camera stands; else, `REFRESH_SPACING` frames past the last face lit, one the sun turned from, then
-  /// the one lit longest ago past `REFRESH_FRAMES`, lit again from where they were drawn.
+  /// Offers `scheduler` this frame's faces, the first of these that is due:
+  ///
+  /// 1. Every held face relit together, after a lighting cut.
+  /// 2. A redrawn face whose bands are complete, lit from where it was drawn.
+  /// 3. Every missing face, drawn whole together, after a cut or at a new size.
+  /// 4. The next band of the redrawn face, or the first band of the next face that the camera or the scene left behind.
+  /// 5. `REFRESH_SPACING` frames past the last relight, a face the sun turned from, or the one lit longest ago past
+  ///    `REFRESH_FRAMES`.
   pub(crate) fn offer(
     &mut self,
     device: &wgpu::Device,
@@ -49,7 +51,7 @@ impl ReflectionProbeCube {
       self.redraw = None;
     }
 
-    // A cut leaves every face showing where the camera was: each is drawn again whole as one never drawn is.
+    // After a cut every face shows the old place, so each counts as never drawn.
     if std::mem::take(&mut self.is_cut) {
       self.drawn = [None; 6];
       self.redraw = None;
@@ -67,19 +69,20 @@ impl ReflectionProbeCube {
     }
   }
 
-  /// The faces in the turn they are taken in, the one after the last first.
+  /// Lists the faces in turn, starting after the last one lit.
   fn list_faces(&self) -> impl Iterator<Item = u32> + use<> {
     let last: u32 = self.face;
 
     (1..=6).map(move |step| (last + step) % 6)
   }
 
-  /// The six faces, `face` alone of them set.
+  /// Returns a mask of the six faces with only `face` set.
   fn mask_face(face: u32) -> [bool; 6] {
     std::array::from_fn(|index| index == face as usize)
   }
 
-  /// Gives a face now drawn whole into the spare its place, which has it lit there at once; answers the one it gave.
+  /// Moves a completed redraw from the spare into its face's place, to be lit at once. Returns the face, if there was
+  /// one.
   fn swap_finished(&mut self, size: u32, to_sun: Vec3) -> Option<u32> {
     let redraw: FaceRedraw = self
       .redraw
@@ -100,9 +103,8 @@ impl ReflectionProbeCube {
     Some(redraw.face)
   }
 
-  /// Offers every face never drawn at this `size`, whole and together, each its `texels`, from where the `camera`
-  /// stands, as one job, whose cost the timer learns from all its faces' passes; answers whether one was left. Any but
-  /// a full cube's first frame is a cut's or a new size's, whose faces would otherwise show the old place or none.
+  /// Offers every face missing at this `size`, drawn whole together from the `camera`, and returns whether any was
+  /// missing. Each face is `texels` large, and the timer learns the job's cost from all their passes.
   fn offer_undrawn(&mut self, scheduler: &mut TimeSliceScheduler, size: u32, camera: Vec3, texels: f32) -> bool {
     let faces: [bool; 6] = std::array::from_fn(|face| self.drawn[face].is_none_or(|it| it.size != size));
     let count: usize = faces.iter().filter(|is_undrawn| **is_undrawn).count();
@@ -123,12 +125,12 @@ impl ReflectionProbeCube {
     true
   }
 
-  /// Offers the next band of the face drawn again, or the first of the next one the camera or the scene left behind; one
-  /// whose contents changed meanwhile is let go. Answers whether a face is drawn again.
+  /// Offers the next band of the redrawn face, or the first of the next face the camera or the scene left behind. Drops
+  /// a redraw whose contents changed meanwhile. Returns whether a band was offered.
   fn offer_band(&mut self, scheduler: &mut TimeSliceScheduler, frame: &ShadowFrame<'_>, texels: f32) -> bool {
     let scene = frame.scene;
     let camera: Vec3 = frame.camera.position;
-    // Whether a face seen from `position` still holds what the scene held at `contents`.
+    // Whether the scene a face sees from `position` is unchanged since `contents`.
     let is_unchanged = |face: u32, position: Vec3, contents: usize| {
       let frustum: CameraFrustum = Self::create_view(face, position).get_frustum();
 
@@ -173,8 +175,8 @@ impl ReflectionProbeCube {
     true
   }
 
-  /// Offers the next face the sun turned from, or the one lit longest ago past `REFRESH_FRAMES`, lit again from where it
-  /// was drawn, once `REFRESH_SPACING` frames passed since any was lit.
+  /// Offers one relit face, once `REFRESH_SPACING` frames have passed since any was lit: the next the sun turned from,
+  /// or the one lit longest ago past `REFRESH_FRAMES`.
   fn offer_refresh(&mut self, scheduler: &mut TimeSliceScheduler, to_sun: Vec3) {
     let age = |face: u32| self.drawn[face as usize].map_or(0, |it| self.frame.wrapping_sub(it.lit));
 
@@ -194,7 +196,7 @@ impl ReflectionProbeCube {
     }
   }
 
-  /// Offers `faces` lit again together, each from where it was drawn.
+  /// Offers `faces` relit together, each from where it was drawn.
   fn offer_light(&mut self, scheduler: &mut TimeSliceScheduler, faces: [bool; 6]) {
     let count: usize = faces.iter().filter(|is_lit| **is_lit).count();
     let job: TimeSliceJob = TimeSliceJob::new_now(&LIGHT_PASSES, Self::LIGHT_SEED, count as f32);
@@ -206,10 +208,11 @@ impl ReflectionProbeCube {
     });
   }
 
-  /// Readies what `scheduler` granted of this frame's offer: each face's camera, looking down its axis with the up a
-  /// cube texture's face lays its texels by, or a band's of the parts granted, the same narrowed to their columns; a
-  /// band not granted waits a frame more. A face drawn whole the culls have no slot left for stays undrawn, offered
-  /// again at once next frame; a band so refused is owed. `encoder` takes what readying it writes.
+  /// Prepares the part of this frame's offer that `scheduler` granted: each face's camera, or a band's narrowed to the
+  /// columns of the parts granted. `encoder` takes the writes.
+  ///
+  /// A band not granted waits another frame. A whole face without a free cull slot stays missing and is offered again
+  /// next frame, and a band without one is owed.
   pub(crate) fn commit(
     &mut self,
     encoder: &mut FrameEncoder,
@@ -289,8 +292,8 @@ impl ReflectionProbeCube {
     }
   }
 
-  /// Readies a band of the face drawn again, as many parts as `scheduler` granted of a face `drawn` texels across; none
-  /// where it waits a frame more.
+  /// Prepares as many parts of the redrawn face as `scheduler` granted, for a face `drawn` texels across. Returns
+  /// `None` when the band waits another frame.
   fn commit_band(
     &mut self,
     encoder: &mut FrameEncoder,

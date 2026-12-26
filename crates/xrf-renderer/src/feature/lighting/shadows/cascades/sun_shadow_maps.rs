@@ -1,29 +1,32 @@
 use xrf_renderer_contract::RENDER_MAX_SHADOW_CASCADES;
 
-/// The sun's cascades' maps: one layer a cascade there can be, each a square of reversed depth seen from the sun. The
-/// maps the sun samples, with the cascades' foliage layers and the nearest ones' translucent layers past them, or the
-/// static layers, which hold what stands still and are copied into them.
+/// Layers of the sun's cascades, each a square of reversed depth seen from the sun.
+///
+/// The maps the sun samples hold a layer per cascade, then the foliage layers, then the nearest cascades' translucent
+/// layers. The static and kept layers use the type too, and are copied into them.
 pub(crate) struct SunShadowMaps {
   pub resolution: u32,
-  /// Every layer, as the sun samples them.
+  /// View of every layer, as the sun samples them.
   pub view: wgpu::TextureView,
-  /// Each layer alone, as its cascade draws into it.
+  /// Views of single layers, as the cascades draw into them.
   pub layers: Vec<wgpu::TextureView>,
 }
 
 impl SunShadowMaps {
   pub(crate) const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
 
-  /// The foliage layer of the nearest cascade, the next cascades' after it: the trees' leaves drawn alone, whenever and
-  /// at the fit its cascade's map draws its trees, so the map itself holds only what hides the sun whole.
+  /// First foliage layer, one for each cascade: the trees' leaves alone, drawn whenever the cascade's map draws its
+  /// trees, at the same fit.
+  ///
+  /// The map itself then holds only what hides the sun whole.
   pub(crate) const FOLIAGE_FROM: u32 = RENDER_MAX_SHADOW_CASCADES as u32;
 
-  /// The translucent layer of the nearest cascade, the next cascades' after it: what takes a share of the sun drawn
-  /// alone every frame, at the fit its cascade's map holds.
+  /// First translucent layer, one for each of the nearest cascades: the casters that take a share of the sun, drawn
+  /// every frame at the fit the cascade's map holds.
   pub(crate) const TRANSLUCENT_FROM: u32 = Self::FOLIAGE_FROM + RENDER_MAX_SHADOW_CASCADES as u32;
 
-  /// The maps the sun samples, which a static layer is copied into, with a foliage layer for each cascade and a
-  /// translucent one for each of the nearest `translucents`.
+  /// Creates the maps the sun samples, with a foliage layer for each cascade and a translucent one for each of the
+  /// nearest `translucents`.
   pub(crate) fn new(device: &wgpu::Device, resolution: u32, translucents: u32) -> Self {
     Self::create(
       device,
@@ -34,12 +37,12 @@ impl SunShadowMaps {
     )
   }
 
-  /// How many of the nearest cascades have a translucent layer, of the maps the sun samples.
+  /// Returns how many of the nearest cascades have a translucent layer.
   pub(crate) fn get_translucent_count(&self) -> u32 {
     self.layers.len() as u32 - Self::TRANSLUCENT_FROM
   }
 
-  /// `layers` static layers, copied into the maps, or a band of them restored by a draw.
+  /// Creates `layers` static layers, copied into the maps, or restored band by band with a draw.
   pub(crate) fn new_static(device: &wgpu::Device, resolution: u32, layers: u32) -> Self {
     Self::create(
       device,
@@ -50,8 +53,7 @@ impl SunShadowMaps {
     )
   }
 
-  /// `layers` layers the trees are drawn into over a static layer's copy, kept between their draws and copied into the
-  /// maps.
+  /// Creates `layers` kept layers, which hold the trees over a static layer's copy between their draws.
   pub(crate) fn new_kept(device: &wgpu::Device, resolution: u32, layers: u32) -> Self {
     Self::create(
       device,

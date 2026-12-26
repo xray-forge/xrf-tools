@@ -2,8 +2,8 @@ use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 
 use crate::feature::weather::wet::wet_uniform::WetUniform;
 
-/// What deciding each puddle site's puddle this frame reads and writes: the sites, the puddles' regional noise and its
-/// sampler, the wet surfaces' settings and state, and a puddle a cell.
+/// Bindings of deciding this frame's puddles: the sites, the regional noise with its sampler, the wet surfaces'
+/// settings, and one puddle a cell to write.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 0)]
 pub(crate) struct PuddleKeepParameters<'a> {

@@ -8,25 +8,26 @@ enable wgpu_binding_array;
 #import "common/quad"
 #import "generated/static/impostor"
 
-// `details\lod` (`lod.vs`, `lod.ps`, `render_lods`): an impostor drawn as a quad of the two facets facing the camera
-// best, each corner blended between them by the cull's factor and pulled half the sphere's radius towards the eye. The
-// atlas is sampled at both facets' coordinates and blended the same way, its alpha faded by the cull and cut at 96; the
-// `_nm` companion gives the view normal and the hemisphere term, times the corners'.
+// Draws impostors as `details\lod` does (`lod.vs`, `lod.ps`, `render_lods`): a quad blended between the two facets
+// facing the camera best by the cull's factor, pulled half the sphere's radius towards the eye.
+//
+// The atlas is sampled at both facets' coordinates and blended the same way, its alpha faded by the cull and cut at 96.
+// The `_nm` companion gives the view normal and the hemisphere term, multiplied by the corners'.
 
 @group(1) @binding(0) var textures: binding_array<texture_2d<f32>>;
 @group(1) @binding(1) var texture_sampler: sampler;
 
-// `clip(D.w - 96.h/255.h)`: what a faded impostor's alpha is cut at.
+// `clip(D.w - 96.h/255.h)`: alpha a faded impostor is cut at.
 const ALPHA_REFERENCE: f32 = 96.0 / 255.0;
 
-// `L_SCALE`, what `lod.vs` scales a corner's hemisphere term by.
+// `L_SCALE`: scale of a corner's hemisphere term in `lod.vs`.
 const HEMI_SCALE: f32 = 3.1;
 
-// The material slice `lod.ps` writes, the default lighting model's `0.5 / 4` as the G-buffer packs it: 2 of 31 steps
-// over four thirds.
+// Material slice `lod.ps` writes, the default lighting model's `0.5 / 4` as the G-buffer packs it: 2 of 31 steps over
+// four thirds.
 const IMPOSTOR_SLICE: f32 = 8.0 / 93.0;
 
-// Each quad corner's vertex within a facet, in the order `render_lods` takes them.
+// Vertex of each quad corner within a facet, in `render_lods`'s order.
 const FACET_VERTEX: array<u32, 4> = array<u32, 4>(3u, 0u, 2u, 1u);
 
 struct ImpostorVarying {
@@ -38,7 +39,7 @@ struct ImpostorVarying {
   @location(4) @interpolate(flat) fade: f32,
   @location(5) @interpolate(flat) surface: u32,
   @location(6) @interpolate(flat) impostor: u32,
-  // Where the quad stands in the world, taken to stand still there, as the tree it stands for does.
+  // World position of the quad, treated as still, as the tree it stands for is.
   @location(7) world: vec3<f32>,
 };
 
@@ -79,7 +80,7 @@ fn vs_impostor(@builtin(vertex_index) vertex_index: u32, @builtin(instance_index
   return out;
 }
 
-// Samples a slot at both facets' coordinates, blended, with the derivatives taken before any branch.
+// Samples a slot at both facets' coordinates and blends them, taking the derivatives before any branch.
 fn sample_blended(slot: u32, in: ImpostorVarying) -> vec4<f32> {
   let scale: f32 = texture_footprint_scale();
   let next: vec4<f32> = textureSampleGrad(textures[slot], texture_sampler, in.next_uv, dpdx(in.next_uv) * scale,
@@ -90,8 +91,8 @@ fn sample_blended(slot: u32, in: ImpostorVarying) -> vec4<f32> {
   return mix(next, best, in.blend);
 }
 
-// Whether an impostor's texel is cut: its faded alpha raised where minification thins it out, as every other cut-out's
-// is (`is_alpha_cut_at`), the mip the base `slot` is read at taken from the best facet's coordinates.
+// Returns whether an impostor's texel is cut, with its faded alpha raised where minification thins it
+// (`is_alpha_cut_at`). The base's mip comes from the best facet's coordinates.
 fn is_cut(color: vec4<f32>, slot: u32, in: ImpostorVarying) -> bool {
   let scale: f32 = texture_footprint_scale();
   let mip: f32 = footprint_mip(vec2<f32>(textureDimensions(textures[slot])), dpdx(in.best_uv) * scale,
@@ -110,20 +111,20 @@ fn fs_impostor(in: ImpostorVarying) -> GBufferOutput {
     discard;
   }
 
-  // Baked in the engine's view space, where `+z` looks away from the eye.
+  // Baked in the engine's view space, where `+z` points away from the eye.
   let baked: vec3<f32> = normalize(companion.xyz * 2.0 - 1.0);
   var out: GBufferOutput;
 
   out.albedo = vec4<f32>(mix(untextured_color(surface.color), color.rgb, camera.switches.x), DEFAULT_GLOSS);
   out.normal = octahedral_encode(vec3<f32>(baked.xy, -baked.z));
-  // No baked sun term, as a tree writes none; marked a plant, as the leaves it stands for are.
+  // No baked sun term, as for a tree; marked as a plant, as the leaves it stands for are.
   out.material = vec4<f32>(companion.a * in.hemi, 1.0, IMPOSTOR_SLICE, f32(GBUFFER_FLAG_PLANT) / 255.0);
   out.motion = camera_motion(in.world, in.world);
 
   return out;
 }
 
-// A pick's texel: an impostor, by its index, and its depth's bits.
+// Writes a pick's texel: an impostor's mark, its index and its depth's bits.
 @fragment
 fn fs_pick_impostor(in: ImpostorVarying) -> @location(0) vec4<u32> {
   let slot: u32 = surfaces[in.surface].textures[SLOT_BASE];

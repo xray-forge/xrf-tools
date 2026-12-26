@@ -1,20 +1,18 @@
 #import "common/fullscreen"
 
-// The page's backdrop where it is transparent around the viewports: each box painting there in its colour, outermost
-// first, and over the gradient planes the gradient, as CSS `linear-gradient(angle, from, to)` paints it over a
-// background colour.
+// Backdrop of the page around the viewports: each box in its colour, outermost first, with the gradient over the planes
+// that carry it, as CSS `linear-gradient(angle, from, to)` paints over a background colour.
 
-// The gradient's two stops premultiplied by their alpha, its box and its gradient line, then the planes
-// (`BackdropUniform`).
+// Two gradient stops premultiplied by alpha, the gradient's box and line, then the planes (`BackdropUniform`).
 #import "generated/structs"
 
-// Planes `BackdropUniform::PLANES` holds room for.
+// Number of planes, `BackdropUniform::PLANES`.
 const BACKDROP_PLANES: u32 = 4u;
 
 @group(0) @binding(0) var<uniform> backdrop: Backdrop;
 
-// How much of the pixel at `at` a box covers whose corners are rounded by `radii` (top left, top right, bottom right,
-// bottom left), eased over one pixel at their curve.
+// Returns the coverage from 0 to 1 of the pixel at `at` by a box with corners rounded by `radii` (top left, top right,
+// bottom right, bottom left), eased over one pixel at the edge.
 fn get_coverage(at: vec2<f32>, area: vec4<f32>, radii: vec4<f32>) -> f32 {
   if (any(area.zw <= vec2<f32>(0.0))) {
     return 0.0;
@@ -49,6 +47,6 @@ fn fs_backdrop(in: FullscreenVarying) -> @location(0) vec4<f32> {
     color = mix(color, get_painted(index, gradient), get_coverage(at, backdrop.boxes[index], backdrop.radii[index]));
   }
 
-  // The window stores sRGB as given, as the page's colours are.
+  // The page's colours are sRGB, and the window stores them as given.
   return vec4<f32>(color, 1.0);
 }

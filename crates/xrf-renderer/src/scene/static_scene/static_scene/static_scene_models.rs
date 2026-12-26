@@ -27,13 +27,13 @@ use crate::scene::static_scene::trace::static_trace_density::StaticTraceDensity;
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
 
 impl StaticScene {
-  /// Puts a spawned model into the scene at the handle its poster allocated: its geometry once and a slot a part, which
-  /// each object standing as it adds a row of.
+  /// Adds a spawned model at the handle the world allocated: its geometry once and its slots, in which each object gets
+  /// a row.
   ///
   /// # Errors
   ///
-  /// Returns an error for a handle that holds a model already, or when a buffer would outgrow what the device allows;
-  /// none of it stands in the scene, though the surfaces it put and the texture slots they asked for stay.
+  /// Returns an error when the handle is taken or a buffer would outgrow the device's limit; the model is then not
+  /// added, but its surfaces and texture slots stay.
   pub(crate) fn add_model(
     &mut self,
     context: &mut StaticItemContext<'_>,
@@ -56,7 +56,7 @@ impl StaticScene {
     );
     let vertex_count: u32 = (model.words.len() / StaticLayout::STRIDE as usize) as u32;
     let mut slots: Vec<StaticModelSlot> = Vec::new();
-    // The translucent parts' clusters, strictly sorted or not, which each object lists to be drawn sorted.
+    // Clusters of every translucent part, which each object lists to be drawn sorted.
     let mut sorted: Vec<StaticClusterRun> = Vec::new();
     let mut sight: StaticSight = StaticSight::default();
 
@@ -115,7 +115,7 @@ impl StaticScene {
         writer.trace_geometries.push(traced);
       }
 
-      // A row's clusters are culled one after another by one thread, so a large part is cut into several slots.
+      // One thread culls a row's clusters in sequence, so a large part is split into several slots.
       for clusters in part.clusters.chunks(MODEL_ROW_CLUSTERS) {
         let written: StaticWrittenSlot = writer.put_slot(
           &base,
@@ -134,8 +134,8 @@ impl StaticScene {
           },
         );
 
-        // A model's translucent parts are drawn only from this list, the strictly sorted ones as much as the rest,
-        // which the translucency pass leaves to it rather than drawing in the cull's order.
+        // A model's translucent parts are drawn only from this list, so the translucency pass skips them in the cull's
+        // order.
         if class.is_translucent() {
           sorted.push(written.clusters);
         }
@@ -203,8 +203,7 @@ impl StaticScene {
     Ok(())
   }
 
-  /// Takes a model out of the scene with every object standing as it, its ranges cleared and freed; false for one
-  /// already gone.
+  /// Removes a model with every object that uses it and frees its ranges. Returns false if it is already gone.
   pub(crate) fn remove_model(&mut self, handle: ProxyHandle<RenderModel>) -> bool {
     if !self.models.contains(handle) {
       return false;
@@ -223,7 +222,7 @@ impl StaticScene {
     true
   }
 
-  /// The largest scale a matrix stands anything at, which a sphere it moves grows by.
+  /// Returns the largest axis scale of a matrix, by which a moved sphere grows.
   pub(super) fn get_scale(matrix: &Mat4) -> f32 {
     [matrix.x_axis, matrix.y_axis, matrix.z_axis]
       .iter()
@@ -231,8 +230,8 @@ impl StaticScene {
       .fold(0.0, f32::max)
   }
 
-  /// A spawned object's lighting as a place holds it: each cube face a byte, `+x +y +z -x` in `x`, `-y -z` in `y`, the
-  /// sky share's bits in `z`, and `w` marking it.
+  /// Packs a spawned object's lighting for its place: cube faces as bytes, `+x +y +z -x` in `x` and `-y -z` in `y`, the
+  /// sky share's bits in `z`, and one in `w`.
   pub(super) fn pack_cube(StaticObjectHemisphere { cube, sky }: StaticObjectHemisphere) -> UVec4 {
     let bytes: [u32; 6] = cube.map(|face| (face.clamp(0.0, 1.0) * 255.0).round() as u32);
 

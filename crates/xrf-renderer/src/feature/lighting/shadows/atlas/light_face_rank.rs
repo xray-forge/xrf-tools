@@ -2,8 +2,8 @@ use std::cmp::Ordering;
 
 use crate::scene::level::level_time::LevelTime;
 
-/// Draw priority of a shadow face: a stale face by its light's distance from the eye, nearest first; a current
-/// (moved or swaying) face by when it was last drawn, oldest first.
+/// Draw priority of a shadow face: a stale face by its light's distance from the eye, nearest first, and a moved or
+/// swaying one by its last draw, oldest first.
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum LightFaceRank {
   Distance(f32),

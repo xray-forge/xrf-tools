@@ -5,8 +5,8 @@ use crate::feature::tracing::view_tlas::sway::trace_sway_slot::TraceSwaySlot;
 use crate::scene::static_scene::item::static_place::StaticPlace;
 use crate::scene::static_scene::surface::static_surface::StaticSurface;
 
-/// What the trace's sway pass reads and writes: the tree arena's words, the places and surfaces, the view's wind, the
-/// swaying instances, and their swayed vertices, three floats each, in renderer space.
+/// Bindings of the trace's sway pass: the tree arena's words, the places and surfaces, the view's wind, the swaying
+/// instances, and the swayed vertices it writes, three floats each, in renderer space.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 0)]
 pub(crate) struct TraceSwayParameters {

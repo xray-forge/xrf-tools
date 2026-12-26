@@ -14,9 +14,7 @@ use crate::pass::build::pipeline_source::PipelineSource;
 #[cfg(test)]
 use crate::shader::generated_modules::GeneratedModules;
 
-/// The passes lighting the G-buffer and shadowing it: the static scene's shadow draws, the sun and its contact
-/// shadows, the local lights, the screen's occlusion and the bitmask search, the combine, and the tables every lit pass
-/// reads.
+/// Passes that light and shadow the G-buffer, with the tables every lit pass reads.
 pub(crate) struct LightingPasses {
   pub shadow: StaticShadowPass,
   pub sun: SunPass,
@@ -30,7 +28,7 @@ pub(crate) struct LightingPasses {
 }
 
 impl LightingPasses {
-  /// Builds every pass at once, each on a thread of its own.
+  /// Builds every pass in parallel, each on its own thread.
   ///
   /// # Errors
   ///
@@ -69,7 +67,7 @@ impl LightingPasses {
     })
   }
 
-  /// Rebuilds the pipelines a shader reload made stale, each pass keeping its last good ones where a rebuild fails.
+  /// Rebuilds the pipelines a shader reload made stale; a pass whose rebuild fails keeps its last good ones.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     self.shadow.refresh(source);
     self.sun.refresh(source);
@@ -80,11 +78,11 @@ impl LightingPasses {
     self.combine.refresh(source);
   }
 
-  /// Declares the generated WGSL its passes draw with: the structs their uniforms share and each module's bindings.
+  /// Declares the generated WGSL of its passes: the structs of their uniforms and each module's bindings.
   ///
   /// # Errors
   ///
-  /// Returns an error when passes sharing a module declare one of its bindings otherwise.
+  /// Returns an error when passes sharing a module declare one of its bindings differently.
   #[cfg(test)]
   pub(crate) fn declare_shaders(modules: &mut GeneratedModules) -> XrfResult<()> {
     use crate::feature::lighting::ambient_occlusion::ambient_occlusion_parameters::AmbientOcclusionParameters;

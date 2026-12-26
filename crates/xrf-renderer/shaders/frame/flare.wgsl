@@ -4,16 +4,16 @@
 #import "common/flares"
 #import "common/quad"
 
-// The lens flares and the gradient as `dxLensFlareRender` draws them over the finished frame: quads on a plane ahead of
-// the camera, the flares along the line from the screen's centre through the sun and turned along it, the gradient
-// about the sun; each its texture times its colour, `srcalpha, one`.
+// Lens flares and gradient of `dxLensFlareRender`, drawn over the finished frame as quads on a plane in front of the
+// camera. Flares lie along the line from the screen's centre through the sun and turn with it; the gradient is centred
+// on the sun. Each is its texture times its colour, blended `srcalpha, one`.
 
 #import "generated/frame/flare"
 
-// The instance the gradient is drawn as; the flares are the ones before it.
+// Instance index of the gradient, after the flares.
 const GRADIENT_INSTANCE: u32 = 16u;
 
-// How far ahead of the camera the plane stands, in view space units; the quads' sizes are shares of it.
+// Distance of the plane from the camera in view space units; quad sizes are shares of it.
 const PLANE: f32 = 1.0;
 
 struct FlareVarying {
@@ -22,8 +22,8 @@ struct FlareVarying {
   @location(1) color: vec4<f32>,
 };
 
-// A quad about a point of the plane, along one axis and down another; the corner along both has the texel at zero
-// across and one down, as the engine lays its four vertices.
+// Builds a quad around a point of the plane from its `across` and `down` axes. The corner along both has the texture
+// coordinate (0, 1), as the engine lays out its vertices.
 fn quad(vertex_index: u32, center: vec3<f32>, across: vec3<f32>, down: vec3<f32>, color: vec4<f32>) -> FlareVarying {
   var corners: array<vec2<f32>, 6> = QUAD_CORNERS;
   let corner: vec2<f32> = corners[vertex_index % 6u];
@@ -38,7 +38,7 @@ fn quad(vertex_index: u32, center: vec3<f32>, across: vec3<f32>, down: vec3<f32>
   return out;
 }
 
-// A quad no fragment of which is drawn.
+// Returns a vertex outside the clip volume, so the quad is not drawn.
 fn hidden() -> FlareVarying {
   var out: FlareVarying;
 
@@ -86,7 +86,7 @@ fn vs_flare(@builtin(vertex_index) vertex_index: u32, @builtin(instance_index) i
 
   let flare: vec4<f32> = flares.flares[instance];
   let along: vec3<f32> = normalize(axis + vec3<f32>(1e-6, 0.0, 0.0));
-  // `vecDy`, the axis crossed with the view, the engine's handedness kept.
+  // `vecDy`: the axis crossed with the view, in the engine's handedness.
   let side: vec3<f32> = -cross(along, direction);
   let lit: f32 = flare.z * shown * faded;
   let extent: f32 = flare.y * PLANE;
@@ -94,8 +94,8 @@ fn vs_flare(@builtin(vertex_index) vertex_index: u32, @builtin(instance_index) i
   return quad(vertex_index, center + axis * flare.x, along * extent, side * extent, vec4<f32>(light * lit, lit));
 }
 
-// A flare's texel over the scene: a picture painted for the engine's display, so it enters as the frame's display shows
-// it as the engine's curve does (`picture_for_display`), as the sky does.
+// Draws a flare's texel over the scene. The texture is painted for the engine's display, so it is converted like the
+// sky (`picture_for_display`).
 @fragment
 fn fs_flare(in: FlareVarying) -> @location(0) vec4<f32> {
   let drawn: vec4<f32> = textureSample(flare_texture, flare_sampler, in.uv) * in.color;

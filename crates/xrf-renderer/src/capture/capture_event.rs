@@ -3,19 +3,19 @@ use xrf_renderer_contract::RenderCaptureCopy;
 
 use crate::capture::capture_shot::CaptureShot;
 
-/// What a capture tells its caller as it goes.
+/// Progress message a capture sends to its caller.
 #[derive(Debug)]
 pub enum CaptureEvent {
-  /// How many of its shots are drawn, of how many: the metering first, counted as none.
+  /// Shots drawn so far and in total; sent first with none drawn.
   Progress { drawn: u32, total: u32 },
-  /// A shot back at its drawn size, a map's tile or an object with its coverage in alpha, for the caller to read, and
-  /// which it was.
+  /// A shot read back at its drawn size, a map tile or an object with its coverage in alpha, ready for the caller to
+  /// read.
   Shot {
     shot: CaptureShot,
     capture: RenderCaptureCopy,
   },
-  /// Every shot was read back.
+  /// All shots were read back.
   Finished,
-  /// It stopped, asked to or failing, and reads back nothing more.
+  /// The capture stopped, on request or on a failure, and reads back nothing more.
   Stopped { error: XrfError },
 }

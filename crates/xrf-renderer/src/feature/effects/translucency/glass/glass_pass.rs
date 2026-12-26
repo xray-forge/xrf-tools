@@ -16,24 +16,25 @@ use crate::pass::build::pipeline_source::PipelineSource;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
 use crate::scene::static_scene::surface::static_surface_pass::StaticSurfacePass;
 
-/// Draws a viewport's visible glass as the refractive glass draws it, over the frame and its copy taken just before:
-/// what stands behind refracted, the sky reflected by the fresnel and the sun's highlight, written whole rather than
-/// blended, tested against the G-buffer's depth as the translucent surfaces are, without writing it. The copy is taken
-/// only where the cull lists glass to draw, so glass in the frustum that nearer surfaces hide costs no copy.
+/// Draws a viewport's visible refractive glass over the frame, from a copy taken just before: the refracted background,
+/// the sky reflected by the fresnel and the sun's highlight. It writes the result whole instead of blending, and tests
+/// against the G-buffer's depth without writing it, as the translucent surfaces do.
+///
+/// The copy is taken only where the cull lists glass to draw, so glass hidden by nearer surfaces costs no copy.
 pub(crate) struct GlassPass {
   layout: wgpu::BindGroupLayout,
   layouts: [wgpu::BindGroupLayout; 4],
-  /// One a layout, in `StaticLayout::ALL` order.
+  /// Pipeline of each layout, in `StaticLayout::ALL` order.
   pipelines: PipelineSet<Vec<wgpu::RenderPipeline>>,
-  /// The copy's dispatch worked out and the copy itself: their groups, then their pipelines.
+  /// Bind group layouts, then pipelines, of the copy's dispatch and of the copy.
   copy_layouts: [wgpu::BindGroupLayout; 2],
   copy_pipelines: PipelineSet<GlassCopyPipelines>,
-  /// Reads the frame's copy between its texels, clamped at its edges.
+  /// Sampler of the frame's copy, filtering and clamped to the edge.
   scene_sampler: wgpu::Sampler,
 }
 
 impl GlassPass {
-  /// Where its pipelines hold the sky's group.
+  /// Bind group index of the sky.
   const SKY_GROUP: u32 = 4;
 
   /// # Errors
@@ -79,8 +80,7 @@ impl GlassPass {
     &self.scene_sampler
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the old ones when it fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipelines.refresh(source.cache, || {
       Self::create_pipelines(source, &self.layouts, &self.layout)
@@ -96,7 +96,7 @@ impl GlassPass {
     }
   }
 
-  /// Works out the copy's dispatch from the cull's glass lists: the whole frame where any glass draws, none where not.
+  /// Sizes the copy's dispatch from the cull's glass lists: the whole frame where any glass draws, else nothing.
   pub(crate) fn record_copy_dispatch(
     &self,
     context: &mut ComputeContext<'_>,
@@ -110,7 +110,7 @@ impl GlassPass {
     pass.dispatch_workgroups(1, 1, 1);
   }
 
-  /// Copies the frame the glass refracts by the dispatch worked out before it.
+  /// Copies the frame for the glass to refract, by the dispatch sized before it.
   pub(crate) fn record_copy(
     &self,
     context: &mut ComputeContext<'_>,
@@ -125,8 +125,8 @@ impl GlassPass {
     pass.dispatch_workgroups_indirect(dispatch, 0);
   }
 
-  /// Draws the glass each argument buffer lists, every layout's run of the glass draw list, unsorted and strictly
-  /// sorted surfaces alike: each reads the frame's copy, so none needs what another drew.
+  /// Draws every layout's glass list of each argument buffer, unsorted and strictly sorted surfaces alike. Each reads
+  /// the frame's copy, so none depends on what another drew.
   pub(crate) fn record(
     &self,
     context: &mut RasterContext<'_>,
@@ -158,7 +158,7 @@ impl GlassPass {
     }
   }
 
-  /// The copy's dispatch, reading each layout's glass list, and the copy.
+  /// Creates the pipelines of the copy's dispatch, over each layout's glass list, and of the copy.
   fn create_copy_pipelines(
     source: PipelineSource<'_>,
     [dispatch_layout, copy_layout]: &[wgpu::BindGroupLayout; 2],
@@ -226,7 +226,7 @@ impl GlassPass {
   }
 }
 
-/// The glass copy's pipelines: its dispatch worked out, and the copy.
+/// Pipelines of the glass copy: the sizing of its dispatch, and the copy.
 struct GlassCopyPipelines {
   dispatch: wgpu::ComputePipeline,
   copy: wgpu::ComputePipeline,

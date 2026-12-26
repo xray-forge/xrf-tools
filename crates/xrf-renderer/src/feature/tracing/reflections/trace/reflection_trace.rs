@@ -1,16 +1,17 @@
 use xrf_renderer_contract::{RenderTraceSize, RenderViewOptions};
 
-/// Whether a frame traces its screen-space reflections, and how: none skips every pass and drops the histories.
+/// Settings of a frame's screen-space reflection trace. Without one, every pass is skipped and the histories are
+/// dropped.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct ReflectionTrace {
-  /// The size the settings trace at, full where ray reconstruction takes the trace raw.
+  /// Traced size from the settings. A raw trace is always full size.
   pub trace_size: RenderTraceSize,
-  /// What scales how much of a surface's reflection a traced one replaces, and how much a puddle's coat reflects.
+  /// Scale of the share of a surface's reflection that a traced one replaces, and of a puddle coat's reflectance.
   pub intensity: f32,
-  /// How far the sky's highlights are scaled as their light.
+  /// Scale of the light of the sky's highlights.
   pub sky_gain: f32,
-  /// Whether DLSS ray reconstruction takes the trace raw: every pixel traced every frame and none of the denoiser's
-  /// stages run.
+  /// Whether DLSS ray reconstruction takes the trace raw: every pixel traces every frame, and the denoiser does not
+  /// run.
   pub is_raw: bool,
 }
 
@@ -27,7 +28,7 @@ impl ReflectionTrace {
   pub(crate) const AVERAGE_TILE_MASK_PASS: &'static str = "reflection average tile mask";
   pub(crate) const FRAME_TILE_MASK_PASS: &'static str = "reflection frame tile mask";
 
-  /// What the view traces, or none: unlit, wireframe, or the engine's own reflections asked for.
+  /// Returns the trace of a view, `None` when it is unlit, a wireframe or uses the engine's own reflections.
   pub(crate) fn new(options: &RenderViewOptions) -> Option<Self> {
     let settings = &options.features.reflections;
 
@@ -43,7 +44,7 @@ impl ReflectionTrace {
     })
   }
 
-  /// The same trace, taken raw where DLSS ray reconstruction resolves the frame (`is_reconstructed`).
+  /// Returns the same trace, raw when DLSS ray reconstruction resolves the frame (`is_reconstructed`).
   pub(crate) fn with_raw(self, is_reconstructed: bool) -> Self {
     Self {
       is_raw: is_reconstructed,
@@ -51,7 +52,7 @@ impl ReflectionTrace {
     }
   }
 
-  /// The frame's pixels a traced pixel stands for each way: one taken raw, whatever the size asked.
+  /// Returns the frame pixels per traced pixel, each way; one for a raw trace.
   pub(crate) fn get_ratio(self) -> u32 {
     if self.is_raw { 1 } else { self.trace_size.get_ratio() }
   }

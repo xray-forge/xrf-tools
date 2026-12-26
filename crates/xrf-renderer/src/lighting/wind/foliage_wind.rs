@@ -8,44 +8,46 @@ use crate::lighting::wind::foliage_motion::FoliageMotion;
 use crate::scene::level::level_time::LevelTime;
 use crate::scene::level::view_time::ViewTime;
 
-/// How far the flow-field foliage's flow fields have drifted.
+/// Drift of the flow fields that move the foliage.
 ///
-/// Summed in `f64` at each frame's wind, so a change of wind changes their speed, never where they stand, and a frame
-/// still adds to a day's sum.
+/// It is summed in `f64` at each frame's wind, so a change of wind changes the speed and never the position, and a
+/// frame's step is not lost in the sum of a day.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct FoliageWind {
-  /// Metres drifted across the engine's ground in `xy` before the trees' or the grass's speed, the trunks' clock in
-  /// `z`.
+  /// Drift in metres across the engine's ground in `xy`, before the speed of the trees or the grass, and the clock of
+  /// the trunks in `z`; then the last frame's.
   anim: DVec3,
   previous: DVec3,
-  /// Metres the gusts have travelled downwind, this frame and the last: a distance along the wind rather than a place,
-  /// so a turning wind turns the gusts about the level and not about all the way they came.
+  /// Metres the gusts have travelled downwind, this frame and the last. As a distance and not a position, it lets a
+  /// turning wind turn the gusts around the level.
   travelled: f64,
   previous_travelled: f64,
-  /// The wind the last frame was drawn in.
+  /// Wind of the last frame.
   wind: Option<Vec4>,
 }
 
 impl FoliageWind {
-  /// The least share of the strongest wind the fields drift at, so a near calm does not crawl in slow motion.
+  /// Least drift speed of the fields as a share of the strongest wind, so foliage does not crawl in a near calm.
   const LEAST_DRIFT: f32 = 0.2;
-  /// The cells along the wind the gusts' noise repeats over, which keeps their place precise however long the wind
-  /// blows (`GUST_MASK` in `shaders/common/foliage_wind.wgsl`).
+  /// Cells along the wind after which the noise of the gusts repeats (`GUST_MASK` in
+  /// `shaders/common/foliage_wind.wgsl`), which keeps their position precise over any time.
   pub(crate) const GUST_REPEAT: f64 = 1024.0;
-  /// The cells the gusts' broad and smaller layer move by as the wind crosses their spacing: the broad's are a spacing
-  /// each, the smaller's 0.45 of one (`GUST_BROAD` and `GUST_MIDDLE` there), running 1.3 times as fast.
+  /// Cells that the broad and the smaller layer of the gusts move while the wind crosses one spacing. A broad cell is
+  /// one spacing; a smaller one is 0.45 of it (`GUST_BROAD` and `GUST_MIDDLE` there) and moves 1.3 times as fast.
   const GUST_PACE: (f64, f64) = (1.0, 1.3 / 0.45);
-  /// The flow field's units its drift is taken within: the fewest whose every layer's cells are whole repeats of its
-  /// noise there (`FLOW_MASK`), since the fewer they are the finer an `f32` steps. At a hundred of them it steps by
-  /// under a hundred-thousandth of one, a fortieth of what the least drift covers in a 144th of a second.
+  /// Units after which the flow field repeats: the least number that is a whole number of noise repeats for every layer
+  /// (`FLOW_MASK`).
+  ///
+  /// A small number keeps the `f32` steps fine. At a hundred units a step is under 1e-5 of a unit, 1/40 of the least
+  /// drift in 1/144 of a second.
   pub(crate) const FLOW_REPEAT: f64 = 128.0;
-  /// The flow field's units a metre of drift covers for the trees and for the grass (`TREES_FLOW` and `GRASS_FLOW`
+  /// Units of the flow field for each metre of drift, for the trees and then the grass (`TREES_FLOW` and `GRASS_FLOW`
   /// there).
   pub(crate) const TREES_FLOW: f64 = 0.02;
   pub(crate) const GRASS_FLOW: f64 = 0.018;
 
-  /// Moves the fields on by the view's step at this frame's `wind`, as far as `motion` lets them; `wetness`, from
-  /// nothing to one, bends the leaves' normals harder.
+  /// Advances the fields by the view's time step in this frame's `wind`, unless `motion` holds them still. `wetness`,
+  /// from zero to one, bends the normals of the leaves more.
   pub(crate) fn advance(
     &mut self,
     time: ViewTime,
@@ -96,8 +98,8 @@ impl FoliageWind {
     }
   }
 
-  /// The gusts as `shaders/common/foliage_wind.wgsl` reads them, `travelled` metres downwind, each layer's move taken
-  /// within the cells its noise repeats over.
+  /// Returns the gusts for `shaders/common/foliage_wind.wgsl` after `travelled` metres downwind, the move of each layer
+  /// wrapped to the repeat of its noise.
   fn get_gusts(settings: &RenderFoliageSettings, travelled: f64) -> Vec4 {
     let spacings: f64 = travelled / f64::from(settings.gust_spacing);
     let (broad, middle): (f64, f64) = Self::GUST_PACE;
@@ -110,8 +112,9 @@ impl FoliageWind {
     )
   }
 
-  /// The drift as `shaders/common/foliage_wind.wgsl` reads it: the flow field's, `flow` of its units a metre, within
-  /// its repeat, and the trunks' clock within the period of their `cos(phase) * sin(phase * 5)` swing at `trunk_speed`.
+  /// Returns the drift for `shaders/common/foliage_wind.wgsl`: the flow field's, at `flow` units a metre and wrapped to
+  /// its repeat, and the clock of the trunks, wrapped to the period of their `cos(phase) * sin(phase * 5)` swing at
+  /// `trunk_speed`.
   fn get_anim(anim: DVec3, flow: f64, trunk_speed: f32) -> Vec4 {
     let swing: f64 = std::f64::consts::TAU / f64::from(trunk_speed);
 

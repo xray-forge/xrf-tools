@@ -16,9 +16,8 @@ use crate::pass::build::indirect_args::IndirectArgs;
 use crate::scene::static_scene::draw::static_cull_scratch::StaticCullScratch;
 
 impl StaticsFeature {
-  /// Declares the scene's culls and G-buffer draws: what last frame's depth does not hide, culled and drawn; then,
-  /// while it culls occlusion, this frame's depth reduced and what the first draw does not hide of the rest culled and
-  /// drawn.
+  /// Declares the scene's culls and G-buffer draws. It draws what last frame's depth does not hide, then, while
+  /// occlusion culls, reduces this frame's depth and draws the rest that the first draw does not hide.
   pub(crate) fn add_gbuffer_passes<'a>(
     &'a self,
     GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,
@@ -47,8 +46,7 @@ impl StaticsFeature {
     self.add_gbuffer_draw(graph, record, StaticGBufferPhase::Late, statics.late);
   }
 
-  /// Starts the view's arguments empty from the scene's templates, as each frame's cull does, then culls by last frame's
-  /// depth.
+  /// Resets the view's arguments from the scene's templates, then culls by last frame's depth.
   fn add_early_cull<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,
@@ -79,7 +77,7 @@ impl StaticsFeature {
       .record(move |context| passes.scene.cull.record_early(context, view, &cull, params));
   }
 
-  /// Culls what the early cull set aside by the depth pyramid just reduced.
+  /// Culls the early cull's candidates by the depth pyramid just reduced.
   fn add_late_cull<'a>(
     graph: &mut FrameGraph<'a>,
     ViewRecord {
@@ -112,7 +110,7 @@ impl StaticsFeature {
       });
   }
 
-  /// Draws what `args` lists into the G-buffer, a pass a part, so the frame times them apart.
+  /// Draws the clusters of `args` into the G-buffer, a pass a part, so the frame times them apart.
   fn add_gbuffer_draw<'a>(
     &self,
     graph: &mut FrameGraph<'a>,
@@ -135,7 +133,7 @@ impl StaticsFeature {
         is_prepassed: self.is_prepassed,
         part,
       };
-      // The frame's first pass finds the targets as another frame left them.
+      // The frame's first pass clears the targets, which hold another frame.
       let (color, depth): (wgpu::LoadOp<wgpu::Color>, wgpu::LoadOp<f32>) = match (phase, part) {
         (StaticGBufferPhase::First, StaticGBufferPart::Depth) => {
           (wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), wgpu::LoadOp::Clear(0.0))

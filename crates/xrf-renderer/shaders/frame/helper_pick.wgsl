@@ -1,20 +1,19 @@
 #import "common/camera"
 
-// The level objects' helpers' wires and icons drawn into a pick's one texel, through the camera narrowed to it: a wire
-// as a quad a few window pixels wide, since a one-pixel wire is too thin to click, an icon as its square. Drawn after
-// the scene's clusters and over them, so a click near a wire or on an icon picks its object whatever stands in front,
-// as an editor's helpers do.
+// Draws the wires and icons of the level objects' helpers into a pick's one texel, through a camera narrowed to it. A
+// wire is a quad a few window pixels wide, since one pixel is too thin to click, and an icon is its square. Helpers
+// draw after the scene's clusters and over them, so a click picks a helper through whatever stands in front.
 
-// Window pixels either side of a wire, and past its ends, that a pick still meets it.
+// Window pixels around a wire, past its ends included, that still pick it.
 const HELPER_PICK_REACH: f32 = 4.0;
 
-// The narrowed lens spans one window pixel across its whole view: two units of its device coordinates a pixel.
+// Device coordinate units per window pixel: the narrowed view spans one pixel.
 const PICK_UNITS_PER_PIXEL: f32 = 2.0;
 
-// Nearer than this a wire's end is cut where it crosses, rather than divided by a `w` at or behind the eye.
+// Least `w` of a wire's end; a nearer end is clipped here, which avoids dividing by a `w` at or behind the eye.
 const HELPER_PICK_NEAR: f32 = 1e-4;
 
-// The pick texel's first word for a helper: the static pass writes one for a cluster and two for an impostor.
+// First word of the pick texel for a helper; the static pass writes 1 for a cluster and 2 for an impostor.
 const PICKED_HELPER: u32 = 3u;
 
 struct HelperPickVarying {
@@ -22,7 +21,8 @@ struct HelperPickVarying {
   @location(0) @interpolate(flat) object: u32,
 };
 
-// One wire a instance, its two ends; six corners of the quad about it, collapsed for a wire wholly behind the eye.
+// Emits the six vertices of the quad around a wire, one wire per instance, collapsed when the wire is wholly behind the
+// eye.
 @vertex
 fn vs_helper_pick(
   @builtin(vertex_index) index: u32,
@@ -55,7 +55,7 @@ fn vs_helper_pick(
   let along: vec2<f32> = select(vec2<f32>(1.0, 0.0), normalize(span), length(span) > 1e-6);
   let across: vec2<f32> = vec2<f32>(-along.y, along.x);
   let reach: f32 = HELPER_PICK_REACH * PICK_UNITS_PER_PIXEL;
-  // The quad's corners: which end, and which side of the wire.
+  // Corners of the quad: the wire's end, and the side of the wire.
   var corners: array<vec2<f32>, 6> = array<vec2<f32>, 6>(
     vec2<f32>(0.0, -1.0), vec2<f32>(1.0, -1.0), vec2<f32>(1.0, 1.0),
     vec2<f32>(0.0, -1.0), vec2<f32>(1.0, 1.0), vec2<f32>(0.0, 1.0),
@@ -69,11 +69,11 @@ fn vs_helper_pick(
   return out;
 }
 
-// Window pixels an icon's pick spans each way: most of the icon `frame/overlay` draws (`HELPER_ICON_SIZE`), its clear
-// corners aside.
+// Side of an icon's pick square in window pixels: most of the icon `frame/overlay` draws (`HELPER_ICON_SIZE`), without
+// its clear corners.
 const HELPER_ICON_PICK_SIZE: f32 = 32.0;
 
-// One icon an instance: six corners of its square about its point, collapsed behind the eye.
+// Emits the six vertices of an icon's square around its point, one icon per instance, collapsed behind the eye.
 @vertex
 fn vs_helper_icon_pick(
   @builtin(vertex_index) index: u32,

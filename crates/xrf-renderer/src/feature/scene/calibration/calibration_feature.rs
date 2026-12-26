@@ -8,15 +8,14 @@ use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::pass::level_passes::LevelPasses;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// A view's calibration props while it shows them: stood ahead of the camera in the frame they are first shown, and
-/// kept there, so the camera can move about them.
+/// Calibration props of a view, placed ahead of the camera when first shown and kept there while it moves.
 #[derive(Default)]
 pub(crate) struct CalibrationFeature {
   props: Option<CalibrationUniform>,
 }
 
 impl CalibrationFeature {
-  /// Stands the props ahead of `camera` when the view first shows them; forgets them once it does not.
+  /// Places the props ahead of `camera` when first shown, and forgets them once hidden.
   pub(crate) fn prepare(&mut self, options: &RenderViewOptions, camera: &CameraView) {
     if !options.show.is_calibration_visible {
       self.props = None;
@@ -25,7 +24,7 @@ impl CalibrationFeature {
     }
   }
 
-  /// Draws the props into the G-buffer over what the scene drew; nothing while they are not shown.
+  /// Declares the props' draw into the G-buffer over the scene; nothing while they are hidden.
   pub(crate) fn add_passes<'a>(
     &self,
     GraphDeclaration { graph, runtime, .. }: GraphDeclaration<'_, 'a>,

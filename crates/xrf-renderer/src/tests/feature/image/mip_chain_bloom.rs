@@ -1,4 +1,4 @@
-//! The mip-chain bloom's stages and its place beside the engine's.
+//! Stages of the mip-chain bloom, and its place beside the engine's.
 
 use xrf_math::glam::Vec4;
 use xrf_renderer_contract::{RenderBloomMode, RenderImageCorrections, RenderMipChainBloomSettings, RenderViewOptions};
@@ -24,7 +24,7 @@ fn options_with(bloom: RenderMipChainBloomSettings) -> RenderViewOptions {
   options
 }
 
-// No pass runs while the engine's bloom is asked for, unlit or in wireframe.
+// No pass runs under the engine's bloom, unlit or in wireframe.
 #[test]
 fn blooms_only_a_mip_chain_lit_and_solid() {
   assert_eq!(
@@ -49,7 +49,7 @@ fn blooms_only_a_mip_chain_lit_and_solid() {
   assert_eq!(MipChainBloomUniform::for_view(&wireframe), None);
 }
 
-// Half the frame, then halved six times in all, rounding up and never under a texel; a pass named for each.
+// Half the frame, then halved to six levels, rounding up and never below a texel, with a named pass for each.
 #[test]
 fn halves_six_times_below_the_frame_and_names_every_stage() {
   let sizes: Vec<(u32, u32)> = (1..=MipChainBloomUniform::LEVELS as u32)
@@ -72,7 +72,7 @@ fn writes_each_stages_sizes_way_and_strengths() {
   assert_eq!(stage.down().spread, Vec4::new(0.0, 1.0 / 250.0, 3.0, 0.0));
 }
 
-// The present screens the mip-chain bloom in the engine's place.
+// The present screens the mip-chain bloom in place of the engine's.
 #[test]
 fn tells_the_present_which_bloom_it_lays_over_the_frame() {
   let present = |is_bloomed: bool| {

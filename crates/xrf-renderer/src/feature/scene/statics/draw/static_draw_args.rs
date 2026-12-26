@@ -1,7 +1,7 @@
 use xrf_renderer_core::{GraphBuffer, GraphBufferAccess, RasterContext, RasterPassBuilder};
 
-/// The draw arguments of the clusters the camera's cull keeps, which a pass drawing them again replays: the early
-/// phase's, and the late phase's where occlusion culls.
+/// Draw arguments of the clusters the camera's cull keeps, for a pass that draws them again: the early phase's, and the
+/// late phase's where occlusion culls.
 #[derive(Clone, Copy)]
 pub(crate) struct StaticDrawArgs {
   early: GraphBuffer,
@@ -17,7 +17,7 @@ impl StaticDrawArgs {
     self.early
   }
 
-  /// The late phase's, none where only the early phase culls.
+  /// Returns the late phase's arguments, or `None` where only the early phase culls.
   pub(crate) fn get_late(self) -> Option<GraphBuffer> {
     self.late
   }
@@ -26,14 +26,14 @@ impl StaticDrawArgs {
     std::iter::once(self.early).chain(self.late)
   }
 
-  /// Declares them on a pass drawing from them.
+  /// Declares the arguments on a pass that draws from them.
   pub(crate) fn declare<'g, 'a>(self, builder: RasterPassBuilder<'g, 'a>) -> RasterPassBuilder<'g, 'a> {
     self.list().fold(builder, |builder, args| {
       builder.buffer(args, GraphBufferAccess::Indirect)
     })
   }
 
-  /// Their buffers, in the order they are drawn from, for a pass that declared them.
+  /// Returns the buffers in draw order, for a pass that declared them.
   pub(crate) fn resolve<'c>(self, context: &RasterContext<'c>) -> Vec<&'c wgpu::Buffer> {
     self.list().map(|args| context.get_buffer(args)).collect()
   }

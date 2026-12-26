@@ -1,7 +1,6 @@
 use xrf_math::glam::{BVec3, Mat4, Vec3};
 
-/// A spawned object's box as it stands: its model's box in its own space, between `min` and `max`, and where the scene
-/// stands it.
+/// Oriented box of a spawned object: its model's box from `min` to `max` in model space, and the object's transform.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct StaticObjectBox {
   pub transform: Mat4,
@@ -10,7 +9,7 @@ pub(crate) struct StaticObjectBox {
 }
 
 impl StaticObjectBox {
-  /// The unit cube's twelve edges, by corners numbered `x + 2y + 4z`.
+  /// Twelve edges of the unit cube, with corners numbered `x + 2y + 4z`.
   pub(crate) const EDGES: [(usize, usize); 12] = [
     (0, 1),
     (2, 3),
@@ -26,7 +25,7 @@ impl StaticObjectBox {
     (3, 7),
   ];
 
-  /// Its twelve edges where the scene stands it.
+  /// Returns the twelve edges in renderer space.
   pub(crate) fn to_edges(self) -> impl Iterator<Item = [Vec3; 2]> {
     let corner = move |index: usize| -> Vec3 {
       self.transform.transform_point3(Vec3::select(

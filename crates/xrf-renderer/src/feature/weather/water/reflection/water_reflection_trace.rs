@@ -1,17 +1,17 @@
-/// How the refractive water's reflection is traced this frame.
+/// Tracing settings of the refractive water's reflection for this frame.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct WaterReflectionTrace {
-  /// How far its misses are traced, none for not.
+  /// Distance in metres that screen misses are traced over; zero when they are not traced.
   pub distance: f32,
-  /// How many frames a pixel waits between its rays.
+  /// Frames between two rays of a pixel.
   pub turns: u32,
-  /// The frame's count, which picks the pixels that trace.
+  /// Frame count, which picks the pixels that trace.
   pub frame: u32,
-  /// How many times its turns a still, dim reflection waits, at least one.
+  /// Factor on `turns` for a still, dim reflection, at least one.
   pub dim_turns: u32,
-  /// The steps the reflection marches, at least one.
+  /// Steps of the screen march, at least one.
   pub march_steps: u32,
-  /// Whether every pixel traces every frame, the screen answering only plants past the grass's cards
+  /// Whether every pixel traces every frame, with the screen resolving only plants beyond the grass cards
   /// (`RenderReflectionSettings::is_water_fully_traced`).
   pub is_full: bool,
 }

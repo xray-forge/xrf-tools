@@ -1,26 +1,26 @@
 use xrf_renderer_core::BufferInit;
 
-/// The rays a water draw leaves the scene pass while every pixel traces ("Trace all water"), in place of a frame-sized
+/// Rays a water draw leaves to the scene pass while every pixel traces ("Trace all water"), in place of a frame-sized
 /// request list.
 ///
-/// One `WORDS`-word record per drawn pixel (`common/water_rays`), a third of a request's bytes; the start is read back
-/// from the water's depth. Never cleared: a record another frame wrote is skipped by its frame stamp. One empty record
-/// while the water does not trace every pixel.
+/// One record of `WORDS` words per drawn pixel (`common/water_rays`), under half a request's bytes, since the ray's
+/// start is read from the water's depth. It is never cleared: a record of another frame is skipped by its frame stamp.
+/// While the water does not trace every pixel, it holds one empty record.
 pub(crate) struct WaterRays {
   label: String,
   pixels: u32,
   pub records: wgpu::Buffer,
-  /// The screen's and the trace's summed luminance where they meet, two frames' slots of two words, and the ratio
-  /// the trace's light is brought to the screen's by (`frame/reflection_scene`), one at first.
+  /// Summed luminance of the screen's and the trace's light where they meet, two words for each of two frames, then the
+  /// ratio that brings the trace's light to the screen's (`frame/reflection_scene`), initially one.
   pub calibration: wgpu::Buffer,
 }
 
 impl WaterRays {
-  /// Words a pixel's record takes.
+  /// Words of a pixel's record.
   pub(crate) const WORDS: u32 = 4;
-  /// The side of the square of pixels a workgroup of the scene pass reads.
+  /// Pixels a side read by a workgroup of the scene pass.
   pub(crate) const WORKGROUP: u32 = 8;
-  /// The calibration's word holding its ratio (`WATER_CALIBRATION_RATIO`), past the two frames' sums.
+  /// Word of the calibration that holds its ratio (`WATER_CALIBRATION_RATIO`), past the two frames' sums.
   pub(crate) const CALIBRATION_RATIO: usize = 4;
 
   pub(crate) fn new(device: &wgpu::Device, label: &str, pixels: u32) -> Self {
@@ -32,7 +32,7 @@ impl WaterRays {
     }
   }
 
-  /// Remakes the records for another number of `pixels`: the drawn size's while every pixel traces, none otherwise.
+  /// Recreates the records for another number of `pixels`: the drawn size's while every pixel traces, zero otherwise.
   pub(crate) fn fit(&mut self, device: &wgpu::Device, pixels: u32) {
     if pixels != self.pixels {
       self.pixels = pixels;
@@ -49,7 +49,8 @@ impl WaterRays {
     })
   }
 
-  /// The calibration's words (`frame/reflection_scene`): two frames' sums, empty, then the ratio, one, padded to eight.
+  /// Creates the calibration's words (`frame/reflection_scene`): two frames' empty sums, then a ratio of one, padded to
+  /// eight.
   fn create_calibration(device: &wgpu::Device, label: &str) -> wgpu::Buffer {
     let mut words: [u32; 8] = [0; 8];
 

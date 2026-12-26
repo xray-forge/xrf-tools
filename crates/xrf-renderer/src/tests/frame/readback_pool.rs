@@ -3,10 +3,8 @@ use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::frame::readback::pool::readback_pool::ReadbackPool;
 use crate::tests::support::test_context::create_test_context;
 
-/// Bytes a test's buffer holds, a copy's row alignment.
 const SIZE: u64 = wgpu::COPY_BYTES_PER_ROW_ALIGNMENT as u64;
 
-/// Clears `readback` as a frame's copy into it would land, submits it and waits for it mapped.
 fn map_copy(context: &GpuContext, readback: &GpuReadback) {
   let mut encoder: wgpu::CommandEncoder = context.device.create_command_encoder(&Default::default());
 
@@ -78,7 +76,7 @@ fn takes_back_a_mapped_buffer_unmapped_for_the_next_copy() {
 
   assert!(readback.is_back(), "the copy is mapped");
 
-  // Dropped mapped and unread, as a reader that let a copy go unread does.
+  // Dropped mapped and unread, as by a reader that skips a copy.
   drop(readback);
 
   assert_eq!(pool.count_idle(), 1);

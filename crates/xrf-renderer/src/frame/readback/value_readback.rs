@@ -5,8 +5,8 @@ use xrf_error::XrfResult;
 
 use crate::frame::readback::gpu_readback::GpuReadback;
 
-/// A value of one type the GPU wrote, read back without ever waiting on it: a copy goes out with a frame, is asked for
-/// once that frame is submitted, and is read a frame or more later, while the next copy waits its turn.
+/// GPU-written value read back without waiting: the copy is recorded with a frame, requested once that frame is
+/// submitted, and read one or more frames later. Only one copy is pending at a time.
 #[derive(Debug)]
 pub(crate) struct ValueReadback<T> {
   readback: GpuReadback,
@@ -23,13 +23,13 @@ impl<T: AnyBitPattern> ValueReadback<T> {
     }
   }
 
-  /// Whether no copy of it is on its way.
+  /// Returns whether no copy is pending.
   pub(crate) fn is_free(&self) -> bool {
     self.readback.is_free()
   }
 
-  /// Copies the value standing `offset` bytes into `source` out with the frame's work, unless an earlier copy is still
-  /// on its way; answers whether it did.
+  /// Records a copy of the value `offset` bytes into `source`, unless an earlier one is still pending; returns whether
+  /// it did.
   pub(crate) fn record(&self, encoder: &mut wgpu::CommandEncoder, source: &wgpu::Buffer, offset: u64) -> bool {
     if !self.readback.is_free() {
       return false;
@@ -41,17 +41,17 @@ impl<T: AnyBitPattern> ValueReadback<T> {
     true
   }
 
-  /// Asks for the copy recorded with the frame just submitted.
+  /// Requests the copy recorded with the frame just submitted.
   pub(crate) fn request(&self) {
     self.readback.request();
   }
 
-  /// Drops the copy recorded with a frame that was never submitted.
+  /// Drops a copy recorded in a frame that was never submitted.
   pub(crate) fn abandon(&self) {
     self.readback.abandon();
   }
 
-  /// The value once its copy is back, freeing it for the next; nothing while it is on its way.
+  /// Returns the value once its copy is back and frees the buffer, or `None` while it is pending.
   pub(crate) fn take(&self) -> Option<XrfResult<T>> {
     self
       .readback

@@ -2,26 +2,26 @@
 #import "common/fullscreen"
 #import "common/lighting"
 
-// The engine's distortion (`combine_2`'s `USE_DISTORT`) laid on the frame at the drawn size before the temporal
-// resolve, so the resolve smooths what it moves as it smooths the rest: the frame read where the distortion target moves
-// each texel, `(distort.xy - .5) * def_distort`, then blurred towards the engine's bloom by the target's `z`,
-// `lerp(img, bloom * def_hdr, distort.z)` (a hot haze, a wavy glass). After the resolve, read against the drawn depth
-// and mask, a blade's border texels over water and a haze's edge flipped in and out each frame with the jitter and
-// nothing smoothed them. A move that would read something standing nearer than what the texel shows reads the texel
-// itself: a departure from the engine, whose water copies a railing standing in it into the water beside it.
+// The engine's distortion (`USE_DISTORT` of `combine_2`): the frame read at an offset of
+// `(distort.xy - .5) * def_distort`, then mixed towards the bloom by `lerp(img, bloom * def_hdr, distort.z)`, for hot
+// haze and wavy glass.
+//
+// It runs at the drawn size before the temporal resolve; after it, the jittered depth and mask would make the edges of
+// haze flicker with nothing to smooth them. Unlike the engine, an offset that would read something nearer than the
+// texel reads the texel itself, so water does not copy a railing standing in it.
 
-// The frame before the distortion, what moves it, the G-buffer's depth, the engine's bloom and its sampler, and how far
-// it moves and whether it blurs.
+// The undistorted frame, the distortion target, the G-buffer's depth, the engine's bloom and its sampler, and the
+// strength and blur switch.
 #import "generated/frame/distort"
 
-// What the distortion target holds where nothing distorts it.
+// Value of the distortion target where nothing distorts.
 const NEUTRAL_DISTORTION: f32 = 127.0 / 255.0;
 
-// Metres, and the share of its own depth, what a move reads may stand nearer than what the texel shows behind it.
+// Allowance for reading something nearer than the texel: in metres, and as a share of the texel's distance.
 const NEARER_MARGIN: f32 = 0.25;
 const NEARER_SHARE: f32 = 0.02;
 
-// How far along the view a texel lies, farther than anything where nothing was drawn.
+// Returns a texel's distance along the view in metres, or a very large one where nothing is drawn.
 fn view_distance(texel: vec2<i32>) -> f32 {
   let stored: f32 = textureLoad(depth_target, texel, 0);
 
@@ -36,7 +36,7 @@ fn fs_distort(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let offset: vec2<f32> = (distorted.xy - NEUTRAL_DISTORTION) * distort.strength;
   var read: vec2<i32> = texel;
 
-  // A texel nothing moves reads itself, with no depths to compare.
+  // A texel with no offset reads itself and needs no depth test.
   if (any(offset != vec2<f32>(0.0))) {
     let moved: vec2<i32> = vec2<i32>(clamp(vec2<f32>(texel) + offset * size, vec2<f32>(0.0), size - 1.0));
     let here: f32 = view_distance(texel);
@@ -48,7 +48,7 @@ fn fs_distort(in: FullscreenVarying) -> @location(0) vec4<f32> {
 
   let color: vec4<f32> = textureLoad(frame, read, 0);
 
-  // The blur, where a bloom draws: towards the engine's, at its share of the screen.
+  // Mixes in the engine's bloom at the same screen position, where a bloom is drawn.
   if (distort.is_blurred == 0u || distorted.z <= 0.0) {
     return color;
   }

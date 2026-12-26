@@ -1,12 +1,13 @@
 #import "common/camera"
 #import "common/octahedral"
 
-// The screen's occlusion, searched at half resolution as visibility then distance along the view, and the indirect
-// light gathered beside it as colour then distance, or traced as such at the frame's size; and the reflections traced
-// at a size of their own.
+// Upsampling of the screen's occlusion and indirect light, and the frame texel each reflection is traced from.
+//
+// Occlusion is searched at half resolution and stored as visibility, then distance along the view. Indirect light is
+// stored as colour, then distance, gathered at half resolution or traced at the frame's size.
 
-// The occlusion brought up to the frame's pixel: the four searched pixels around it by how near each lies, and each by
-// how near its distance lies to the pixel's, so an edge never takes the other side's.
+// Returns the occlusion at the frame's pixel from the four searched pixels around it. Each is weighted by its nearness
+// and by how close its distance is to the pixel's, so an edge never takes the other side's.
 fn upsampled_occlusion(searched: texture_2d<f32>, pixel: vec2<f32>, distance: f32) -> f32 {
   let last: vec2<f32> = vec2<f32>(textureDimensions(searched)) - 1.0;
   let base: vec2<f32> = floor(pixel / 2.0);
@@ -24,14 +25,12 @@ fn upsampled_occlusion(searched: texture_2d<f32>, pixel: vec2<f32>, distance: f3
     weights += bilinear / (difference * difference + 1e-3);
   }
 
-  // However far every searched distance lies from the pixel's, the nearest still speaks for it: the weights are
-  // normalised whatever their scale.
+  // The weights are normalised at any scale, so the nearest distance counts however far it is from the pixel's.
   return select(1.0, sum / weights, weights > 0.0);
 }
 
-// The indirect light brought up to the frame's pixel as the occlusion is: the searched pixels' colour by how near each
-// lies and how near its distance, in alpha, lies to the pixel's. The light traced at the frame's size is the pixel's
-// own, read as it is.
+// Returns the indirect light at the frame's pixel, weighted as in `upsampled_occlusion` by the distance in alpha. Light
+// traced at the frame's size is read directly.
 fn upsampled_light(gathered: texture_2d<f32>, pixel: vec2<f32>, distance: f32) -> vec3<f32> {
   if (all(vec2<f32>(textureDimensions(gathered)) >= camera.viewport.xy)) {
     return textureLoad(gathered, vec2<i32>(pixel), 0).rgb;
@@ -57,9 +56,9 @@ fn upsampled_light(gathered: texture_2d<f32>, pixel: vec2<f32>, distance: f32) -
   return select(vec3<f32>(0.0), sum / weights, weights > 0.0);
 }
 
-// The occlusion lightened by the light a surface's colour bounces between the sides of its creases, by `bounce` from
-// none to all: Jimenez et al.'s cubic fit of the multiple-bounce visibility against the single one and the albedo
-// ("Practical Real-Time Strategies for Accurate Indirect Occlusion", 2016), never darker than the single one.
+// Lightens the occlusion by the light a surface's colour bounces in its creases, by `bounce` from 0 to 1. It uses
+// Jimenez et al.'s cubic fit of the multiple-bounce visibility against the single one and the albedo ("Practical
+// Real-Time Strategies for Accurate Indirect Occlusion", 2016), and is never darker than the single one.
 fn bounced_occlusion(visible: f32, albedo: vec3<f32>, bounce: f32) -> vec3<f32> {
   let a: vec3<f32> = 2.0404 * albedo - 0.3324;
   let b: vec3<f32> = -4.7951 * albedo + 0.6417;
@@ -69,11 +68,11 @@ fn bounced_occlusion(visible: f32, albedo: vec3<f32>, bounce: f32) -> vec3<f32> 
   return mix(vec3<f32>(visible), bounced, saturate(bounce));
 }
 
-// The frame's texel a traced pixel stands for, its block `ratio` texels a side: the first of it that shows anything
-// but a plant, which a reflection is never traced from, so a blade over a puddle does not leave its block untraced;
-// the cell it starts from where all are plants or none shows anything. It starts from a different cell each frame
-// (`turn`), three cells on a time, so every cell of a block of four is traced in turn and the full-size history
-// rebuilds the frame's resolution from them.
+// Returns the frame's texel for a traced pixel, whose block is `ratio` texels a side: the first that shows anything but
+// a plant, since reflections are never traced from plants. When there is none, it is the texel the search starts at.
+//
+// The search starts three cells further each frame (`turn`), so every cell of a block of four is traced in turn and the
+// full-size history rebuilds the frame's resolution.
 fn reflection_texel(material: texture_2d<f32>, depth: texture_depth_2d, pixel: vec2<f32>, ratio: f32, turn: u32)
   -> vec2<i32> {
   let last: vec2<i32> = vec2<i32>(camera.viewport.xy) - 1;

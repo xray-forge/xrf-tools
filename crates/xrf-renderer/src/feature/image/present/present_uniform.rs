@@ -5,61 +5,59 @@ use xrf_renderer_core::ShaderStruct;
 use crate::feature::image::present::present_frame::PresentFrame;
 use crate::feature::page::present_marks::PresentMarks;
 
-/// What the present pass shows and the overlays drawn over it read, as WGSL's `Present`.
+/// Uniform of the present pass and the overlays drawn over it, matching WGSL's `Present`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "Present")]
 pub(crate) struct PresentUniform {
-  /// The debug view's index, zero for the finished scene.
+  /// Index of the debug view, zero for the finished scene.
   pub view: u32,
-  /// One where the screen's occlusion was searched this frame.
+  /// One when ambient occlusion was drawn this frame.
   pub is_occluded: u32,
-  /// One where the frame shown is the upscaled one.
+  /// One when the shown frame is the upscaled one.
   pub is_upscaled: u32,
-  /// Device pixels per CSS pixel of the viewport's layout, the unit the overlays' sizes are given in.
+  /// Device pixels per CSS pixel of the viewport's layout, in which overlay sizes are given.
   pub scale: f32,
-  /// The viewport's top left corner in the window, and its size, in pixels.
+  /// Top left corner of the viewport in the window, and its size, in pixels.
   pub origin: Vec2,
   pub size: Vec2,
-  /// `img_corrections`' exposure, gamma and saturation, then how far the frame fades to black, its camera's host
-  /// covering a jump; then the grading colour.
+  /// Exposure, gamma and saturation of `img_corrections`, then the fade to black while the camera's host covers a jump;
+  /// the next field is the grading colour.
   pub corrections: Vec4,
   pub grading: Vec4,
-  /// The colour a selection is outlined in, `w` one while something is selected.
+  /// Outline colour of the selection, with `w` one while something is selected.
   pub selection: Vec4,
-  /// One where the helpers marked models this frame, which the present tints and outlines in their colours, then one
-  /// where what neither a mark nor the selection covers fades.
+  /// One when helpers marked models this frame, which are tinted and outlined in their colours, then one when
+  /// everything neither marked nor selected fades.
   pub marks: Vec4,
-  /// `PresentUniform::BLOOM_ENGINE` where the frame blooms by the engine's bloom, which the present adds where it reads
-  /// the scene; `PresentUniform::BLOOM_MIP_CHAIN` by the mip-chain bloom, which it screens over the frame; zero for
-  /// none.
+  /// `PresentUniform::BLOOM_ENGINE` to add the engine's bloom to the scene, `PresentUniform::BLOOM_MIP_CHAIN` to screen
+  /// the mip-chain bloom over the frame, or zero for none.
   pub is_bloomed: u32,
-  /// One where the indirect light was gathered this frame.
+  /// One when indirect light was gathered this frame.
   pub is_indirect: u32,
-  /// One where the reflections were traced this frame, then the frame's pixels a traced pixel stands for each way.
+  /// One when reflections were traced this frame; the next field is the drawn pixels per side of a traced pixel.
   pub is_reflected: u32,
   pub reflection_ratio: f32,
-  /// How the scene is shown before the rest is laid over it (`DisplayMode`), as `common/display_transform` numbers it,
-  /// then linear lighting's grading before its transform: its contrast, its saturation, and
-  /// the transform's lift at the frame's key and bright end (`DisplayMode::get_lift`).
+  /// Display of the scene (`DisplayMode`, numbered as in `common/display_transform`), then linear lighting's contrast
+  /// and saturation, and the transform's lift (`DisplayMode::get_lift`).
   pub display: Vec4,
-  /// What the debug views read: the metres from the camera the grass's cards cast the sun's shadow to, none where they
-  /// cast none, which the cascades' view marks; the rest unused.
+  /// Inputs of the debug views: the distance in metres within which grass cards cast sun shadows, marked by the
+  /// cascades view, or zero; the rest is unused.
   pub inspect: Vec4,
-  /// The camera's film grain (`RenderCameraSettings`): its strength, nought for none, its size in pixels, and the frame
-  /// its grains are drawn for.
+  /// Film grain of the camera (`RenderCameraSettings`): its strength, zero for none, its size in pixels, and its frame
+  /// number.
   pub grain: Vec4,
 }
 
 impl PresentUniform {
-  /// `is_bloomed` for the engine's bloom and for the mip chain.
+  /// Values of `is_bloomed` for the engine's bloom and for the mip chain.
   pub(crate) const BLOOM_ENGINE: u32 = 1;
   pub(crate) const BLOOM_MIP_CHAIN: u32 = 2;
-  /// The frames the grain is drawn anew for before it repeats, few enough that a float holds each whole.
+  /// Number of frames before the grain repeats, small enough for a float to hold exactly.
   const GRAIN_FRAMES: u32 = 1 << 16;
 
-  /// A `frame`'s present, its image corrected by `corrections`, which the settings' schema holds within the ranges the
-  /// engine takes them in.
+  /// Creates the present of a `frame` with its image `corrections`, which the settings' schema keeps in the engine's
+  /// ranges.
   pub(crate) fn new(frame: PresentFrame, corrections: &RenderImageCorrections) -> Self {
     let [r, g, b] = corrections.grading;
     let output: RenderRect = frame.output;
@@ -90,13 +88,13 @@ impl PresentUniform {
     }
   }
 
-  /// The same showing its scene as `display` says (`DisplayMode::get_display`).
+  /// Returns the uniform with the scene shown by `display` (`DisplayMode::get_display`).
   pub(crate) fn with_display(self, display: Vec4) -> Self {
     Self { display, ..self }
   }
 
-  /// The same, the cascades' view striping the grass's cards' reach of the sun's shadow (`reach` metres), none where
-  /// they cast none.
+  /// Returns the uniform with the cascades view marking the `reach` in metres of the grass cards' sun shadows, if they
+  /// cast any.
   pub(crate) fn with_grass_reach(self, reach: Option<f32>) -> Self {
     Self {
       inspect: Vec4::new(reach.unwrap_or(0.0), 0.0, 0.0, 0.0),
@@ -104,8 +102,7 @@ impl PresentUniform {
     }
   }
 
-  /// The same, the models the helpers marked tinted and outlined, and what neither they nor the selection cover faded,
-  /// as `marks` asks.
+  /// Returns the uniform with the models marked by helpers tinted and outlined, and the rest faded, as `marks` asks.
   pub(crate) fn with_marks(self, marks: PresentMarks) -> Self {
     Self {
       marks: Vec4::new(
@@ -118,7 +115,7 @@ impl PresentUniform {
     }
   }
 
-  /// The same, the mip-chain bloom screened over the frame in place of the engine's.
+  /// Returns the uniform with the mip-chain bloom in place of the engine's.
   pub(crate) fn with_mip_chain_bloom(self) -> Self {
     Self {
       is_bloomed: Self::BLOOM_MIP_CHAIN,
@@ -126,7 +123,7 @@ impl PresentUniform {
     }
   }
 
-  /// The same shown on the camera's film as `camera` sets it, its grains drawn for `frame`; none where it is off.
+  /// Returns the uniform with `camera`'s film grain for `frame`, or none when it is off.
   pub(crate) fn with_grain(self, camera: &RenderCameraSettings, frame: u32) -> Self {
     if !camera.is_grained {
       return self;
@@ -143,8 +140,8 @@ impl PresentUniform {
     }
   }
 
-  /// The same drawn into a screenshot `size` pixels across, apart from the window and without the selection's outline
-  /// or the helpers' marks and fading.
+  /// Returns the uniform for a screenshot of `size` pixels, without the selection's outline and the helpers' marks and
+  /// fading.
   pub(crate) fn for_screenshot(self, size: (u32, u32)) -> Self {
     Self {
       marks: Vec4::ZERO,
@@ -152,8 +149,8 @@ impl PresentUniform {
     }
   }
 
-  /// The same drawn into a screenshot `size` pixels across that keeps the helpers: apart from the window and without
-  /// the selection's outline, the helpers' marks and fading as the window draws them.
+  /// Returns the uniform for a screenshot of `size` pixels with the helpers' marks and fading, but without the
+  /// selection's outline.
   pub(crate) fn for_helped_screenshot(self, (width, height): (u32, u32)) -> Self {
     Self {
       origin: Vec2::ZERO,

@@ -2,11 +2,11 @@
 #import "common/water_reflection_read"
 #import "generated/frame/water_blur"
 
-// One way of the refractive water's reflection blurred into a target half the reflection's size, thirteen taps spaced
-// by half-size texels, mixed with the reflection as it was by the blur's share: of the water's texels alone, so nothing
-// standing in the water darkens the reflection about it.
+// Blurs the refractive water's reflection along one axis into a half-size target, with thirteen taps one half-size
+// texel or more apart, mixed with the sharp reflection by the blur's share. Only the water's texels are averaged, so an
+// object standing in the water does not darken the reflection around it.
 
-// Taps either side of the centre, which `WaterBlurUniform::REACH` counts to keep each way's rectangles.
+// Taps on each side of the centre; `WaterBlurUniform::REACH` uses the count to size each pass's rectangles.
 const TAPS: i32 = 6;
 
 @fragment
@@ -27,12 +27,12 @@ fn fs_water_blur(in: FullscreenVarying) -> @location(0) vec4<f32> {
     weight += read.a;
   }
 
-  // Nothing where no water stands about it, which the next way and the surface take for no water.
+  // Zero where there is no water around, which the next pass and the surface read as no water.
   if (weight <= 0.0) {
     return vec4<f32>(0.0);
   }
 
-  // The water's taps averaged, then by thirteen twelfths, as thirteen taps divided by twelve brightened it a little.
+  // The mean of the water's taps times 13/12, since the original divides thirteen taps by twelve.
   let blurred: vec3<f32> = sum / weight * (13.0 / 12.0);
 
   return vec4<f32>(mix(select(blurred, base.rgb, base.a > 0.0), blurred, refractive.reflection_blur), 1.0);

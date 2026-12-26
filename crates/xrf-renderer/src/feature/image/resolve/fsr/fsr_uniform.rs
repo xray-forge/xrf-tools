@@ -4,38 +4,39 @@ use xrf_renderer_core::ShaderStruct;
 
 use crate::feature::image::resolve::fsr::fsr_dispatch::FsrDispatch;
 
-/// `cbFSR3Upscaler` as `shaders/frame/fsr/common.wgsl`'s `Fsr` lays it out.
+/// Uniform `cbFSR3Upscaler`, laid out as `Fsr` in `shaders/frame/fsr/common.wgsl`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "Fsr")]
 pub(crate) struct FsrUniform {
   pub render_size: Vec2,
   pub display_size: Vec2,
-  /// In FSR's sense, the renderer's jitter turned: a drawn texel `m` stands at `m + 0.5 - jitter`.
+  /// Jitter with FSR's sign, the opposite of the renderer's: the sample of drawn texel `m` is at `m + 0.5 - jitter`.
   pub jitter: Vec2,
   pub previous_jitter: Vec2,
   pub downscale: Vec2,
-  /// The shading change's size, half the drawn size: `ShadingChangeRenderSize`.
+  /// Size of the shading change, half the drawn size: `ShadingChangeRenderSize`.
   pub shading_size: Vec2,
-  /// `fDeviceToViewDepth`: device depth to view depth, `y / (d - x)`, and the projection's inverse scales.
+  /// Terms from device depth to view depth, `y / (d - x)`, and the inverse scales of the projection:
+  /// `fDeviceToViewDepth`.
   pub device_to_view: Vec4,
   pub jitter_phase_count: f32,
-  /// Zero on the first frame after a reset.
+  /// Frames since the last reset, zero on the first.
   pub frame_index: f32,
-  /// `fVelocityFactor`: how far the view's motion cuts the history's weight.
+  /// Reduction of the history's weight by motion: `fVelocityFactor`.
   pub velocity_factor: f32,
-  /// One where the colour is linear light past the display's range: `FFX_FSR3UPSCALER_OPTION_HDR_COLOR_INPUT`.
+  /// One when the colour is linear light beyond the display's range: `FFX_FSR3UPSCALER_OPTION_HDR_COLOR_INPUT`.
   pub hdr: f32,
-  /// `fDeltaPreExposure`: this frame's pre-exposure over the last's, which the reprojected history is multiplied by.
+  /// This frame's pre-exposure over the last's, by which the reprojected history is multiplied: `fDeltaPreExposure`.
   pub delta_pre_exposure: f32,
   pub _pad: [f32; 3],
 }
 
 impl FsrUniform {
-  /// AMD's default `fVelocityFactor`: the history's weight falls to its least at half a 4K pixel of motion.
+  /// AMD's default `fVelocityFactor`, at which the history's weight reaches its minimum at half a 4K pixel of motion.
   pub(crate) const VELOCITY_FACTOR: f32 = 1.0;
 
-  /// The constants for a `dispatch`, its jitter `y` down, seen through `view`'s lens.
+  /// Creates the constants of a `dispatch` through `view`'s lens; its jitter has `y` down.
   pub(crate) fn new(dispatch: FsrDispatch, view: &CameraView) -> Self {
     let (near, far): (f32, f32) = view.get_depth_range();
     let shading: (u32, u32) = Self::get_shading_size(dispatch.render);
@@ -49,7 +50,7 @@ impl FsrUniform {
       previous_jitter: -dispatch.previous_jitter,
       downscale: render / display,
       shading_size: Vec2::new(shading.0 as f32, shading.1 as f32),
-      // Reversed: `d = n (f - z) / (z (f - n))`, so `z = (n f / (f - n)) / (d + n / (f - n))`.
+      // Reversed depth: `d = n (f - z) / (z (f - n))`, so `z = (n f / (f - n)) / (d + n / (f - n))`.
       device_to_view: Vec4::new(
         -near / (far - near),
         near * far / (far - near),
@@ -65,7 +66,7 @@ impl FsrUniform {
     }
   }
 
-  /// The same over colour written at a pre-exposure `delta` times the last frame's.
+  /// Returns the constants for colour written at `delta` times the last frame's pre-exposure.
   pub(crate) fn with_delta_pre_exposure(self, delta: f32) -> Self {
     Self {
       delta_pre_exposure: delta,
@@ -73,7 +74,7 @@ impl FsrUniform {
     }
   }
 
-  /// The shading change's size for a drawing: half of it, truncated, never none.
+  /// Returns the size of the shading change: half the drawn size, truncated, at least one.
   pub(crate) fn get_shading_size((width, height): (u32, u32)) -> (u32, u32) {
     ((width / 2).max(1), (height / 2).max(1))
   }

@@ -11,20 +11,21 @@ use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline;
 use crate::pass::build::pipeline_source::PipelineSource;
 
-/// Declares the frame's indirect arguments the passes about the refractive water's surface draw by
-/// (`WaterIndirectArgs`), which the water's depth pass sets where any of the water shows, and copies the frame before
-/// the water by them where the water alone reads that copy: water in the frustum that every nearer surface hides costs
-/// no copy or blur, with no frame's delay. Its owner, the water pass, refreshes it.
+/// Creates the frame's `WaterIndirectArgs`, and copies the frame before the water by them when only the water reads
+/// that copy.
+///
+/// Water that nearer surfaces hide completely costs no copy or blur, in the same frame. The water pass refreshes this
+/// pass.
 pub(crate) struct WaterIndirectPass {
-  /// The copy's parameters' layout, made once, so a pipeline made again keys the cache as the last did.
+  /// Layout of the copy's parameters, created once so that a rebuilt pipeline has the same cache key.
   layout: wgpu::BindGroupLayout,
   copy_pipeline: PipelineSet<wgpu::RenderPipeline>,
-  /// The arguments each frame's are reset to (`WaterIndirectArgs::RESET`), copied from.
+  /// Source of the reset arguments (`WaterIndirectArgs::RESET`), copied every frame.
   reset: wgpu::Buffer,
 }
 
 impl WaterIndirectPass {
-  /// The pass copying the frame before the water, named as the resolve's copy it stands in for.
+  /// Name of the copy pass, the same as that of the resolve's copy it stands in for.
   pub(crate) const SCENE_COPY_PASS: &'static str = "scene before water";
 
   /// # Errors
@@ -48,7 +49,7 @@ impl WaterIndirectPass {
     })
   }
 
-  /// Makes its pipeline again where the shader library was reloaded since (`PipelineSet::refresh`).
+  /// Rebuilds the pipeline after a shader library reload (`PipelineSet::refresh`).
   ///
   /// # Errors
   ///
@@ -59,7 +60,7 @@ impl WaterIndirectPass {
       .refresh(source.cache, || Self::create_copy_pipeline(source, &self.layout))
   }
 
-  /// Declares the frame's indirect arguments, reset to no instance, for the water's depth pass to set.
+  /// Adds the frame's indirect arguments, reset to no instance, for the water's depth pass to set.
   pub(crate) fn add_args<'a>(&'a self, graph: &mut FrameGraph<'a>) -> WaterIndirectArgs {
     let args: WaterIndirectArgs = WaterIndirectArgs {
       buffer: graph.create_buffer(GraphBufferDescriptor::new("water indirect", WaterIndirectArgs::BYTES)),
@@ -79,8 +80,8 @@ impl WaterIndirectPass {
     args
   }
 
-  /// Declares the copy of the frame as it stands now (`handles.scene`), drawn by `args`: texel for texel where any of
-  /// the water shows, nothing but the clear where none does. Answers the copy.
+  /// Adds a copy of the current frame (`handles.scene`), drawn by `args`, and returns it. Without visible water the
+  /// copy is only cleared.
   pub(crate) fn add_scene_copy<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,

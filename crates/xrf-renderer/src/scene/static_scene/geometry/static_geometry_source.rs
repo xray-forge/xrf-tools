@@ -1,14 +1,14 @@
 use xrf_renderer_contract::StaticLayout;
 
-/// Where one geometry's vertex words and indices are read from as an item is written: host memory, which the queue
-/// uploads, or a staging buffer a loader thread filled, which the GPU copies with nothing copied on the render thread.
+/// Source of a geometry's vertex words and indices: host memory uploaded by the queue, or a staging buffer a loader
+/// thread filled, copied on the GPU.
 #[derive(Clone, Copy)]
 pub(crate) enum StaticGeometrySource<'a> {
   Host {
     words: &'a [u32],
     indices: &'a [u32],
   },
-  /// `vertex_count` vertices at byte `vertex_offset` of `buffer`, then `index_count` indices at byte `index_offset`.
+  /// `vertex_count` vertices at byte `vertex_offset` of `buffer`, and `index_count` indices at byte `index_offset`.
   Staged {
     buffer: &'a wgpu::Buffer,
     vertex_offset: u64,

@@ -1,14 +1,14 @@
-/// What a pick does with glass and the other translucent surfaces.
+/// Treatment of glass and other translucent surfaces by a pick.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum PickGlass {
-  /// Glass is the nearest surface a click meets.
+  /// Glass can be picked.
   Meets,
-  /// The pick passes glass by, to what stands behind it.
+  /// The pick goes through glass to the surface behind it.
   PassesBy,
 }
 
 impl PickGlass {
-  /// A pick's way with glass where it passes it by (`is_through`) or not.
+  /// Returns `PassesBy` when `is_through`, otherwise `Meets`.
   pub(crate) fn of(is_through: bool) -> Self {
     if is_through { Self::PassesBy } else { Self::Meets }
   }

@@ -1,10 +1,8 @@
-// The refractive water's reflection read only where water drew it. Its targets hold nothing, alpha nought, where no
-// water stands, which is under whatever stands in the water too; a filtered read beside a reed or a pipe would mix
-// that nothing in as black and draw a dark band about it. Engines' reflection filters weigh only their valid samples
-// the same way.
+// Reads of the refractive water's reflection that skip texels without water. Those have zero alpha, and a plain
+// filtered read beside a reed or a pipe in the water would mix them in as a dark band.
 
-// The reflection at `at` filtered as a linear sampler would, the texels where no water drew left out and the rest
-// weighed back to a whole: its colour, and in `w` the share of the filter that was water, nought where none was.
+// Returns the reflection at `at`, filtered bilinearly over the texels with water, and in `w` the share of the filter
+// they cover, zero for none.
 fn read_water_reflection(reflection: texture_2d<f32>, at: vec2<f32>) -> vec4<f32> {
   let size: vec2<f32> = vec2<f32>(textureDimensions(reflection));
   let place: vec2<f32> = at * size - 0.5;

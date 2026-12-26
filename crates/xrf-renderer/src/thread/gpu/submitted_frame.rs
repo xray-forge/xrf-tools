@@ -1,7 +1,7 @@
 use xrf_renderer_core::ExecutedGroup;
 
-/// A frame's work handed to the GPU: its graph's encode groups as executed, and the submission that carries it, none
-/// where the queue answered none.
+/// Frame submitted to the GPU: its graph's executed encode groups, and its submission index where the queue returned
+/// one.
 pub(crate) struct SubmittedFrame {
   pub groups: Vec<ExecutedGroup>,
   pub index: Option<wgpu::SubmissionIndex>,

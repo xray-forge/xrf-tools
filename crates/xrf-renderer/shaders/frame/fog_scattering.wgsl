@@ -4,28 +4,28 @@
 #import "common/lighting"
 #import "common/debanding"
 
-// The height fog's scattering, over the finished scene before it blooms: the scene as shown blurred to a quarter of
-// its size, that blurred again to half, then the blur, debanded, laid over the scene wherever it is brighter, by how
-// much height fog lies there squared and by how alike the two are, so a lit window does not glow into the dark fog
-// around it. The fog's own colour is already in the scene; this carries its light into the fog.
+// Scattering of the height fog over the finished scene, before its bloom. The shown scene is blurred to a quarter of
+// its size, blurred again to half, then debanded and laid over the scene where it is brighter, weighted by the height
+// fog squared and by the similarity of the two, so a lit window does not glow into the dark fog around it. The fog's
+// own colour is already in the scene.
 
-// The image a stage blurs or scatters into, the blur a stage before it left, their sampler, the depth the fog is
-// measured by, the lighting and the stage's own target size, strength and clock.
+// A stage's source, the previous stage's blur, their sampler, the depth, the lighting, and the target size, strength
+// and clock.
 #import "generated/frame/fog_scattering"
 
-// The blur's spiral: each read turned this far round from the last.
+// Rotation between successive reads of the blur's spiral.
 const SPIRAL_TURN: mat2x2<f32> = mat2x2<f32>(-0.666276, -0.745705, 0.745705, -0.666276);
-// Reads the blur takes.
+// Reads of the blur.
 const SPIRAL_READS: i32 = 12;
-// The blur's debanding: its passes and the frame's pixels it reads out to at most.
+// Debanding passes of the blur, and their largest radius in frame pixels.
 const SCATTER_DEBAND_PASSES: u32 = 2u;
 const SCATTER_DEBAND_RADIUS: f32 = 48.0;
 
-// The spiral's start, the same at every pixel: interleaved gradient noise at a texel's centre, a quarter turn of it.
+// Start of the spiral at every pixel: interleaved gradient noise at a texel's centre, times a quarter turn.
 const SPIRAL_START: f32 = 1.4640113;
 
-// A blur stage: twelve reads of the source spiralling out from the pixel, each a target's texel times its turn further;
-// the scene's read as it is shown.
+// Averages twelve reads of the source on a spiral out from the pixel, in target texels. The first stage reads the scene
+// as it is shown.
 @fragment
 fn fs_scatter_blur(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let size: vec2<f32> = scattering.size;
@@ -46,9 +46,9 @@ fn fs_scatter_blur(in: FullscreenVarying) -> @location(0) vec4<f32> {
   return vec4<f32>(sum / f32(SPIRAL_READS), 1.0);
 }
 
-// The scattering: the scene where nothing scatters, else towards the brighter of it and the half-size blur by the fog's
-// share, squared and weighed by how alike the two are, past a tenth. Blended in the scene's own light, so a pixel
-// nothing scatters into keeps what it held, a linear scene's highlight past the shown range too.
+// Mixes the scene towards the brighter of itself and the half-size blur, weighted by the fog squared and the similarity
+// squared, from a tenth up. The mix is done in the scene's own light, so a pixel without scattering keeps its value,
+// highlights past the shown range included.
 @fragment
 fn fs_scattering(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let texel: vec2<i32> = vec2<i32>(in.clip.xy);
@@ -56,7 +56,7 @@ fn fs_scattering(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let image: vec3<f32> = scene_shown(held);
   let depth: f32 = textureLoad(depth_target, texel, 0);
 
-  // Where nothing was drawn, the fog the engine measures lies at the eye: none.
+  // The engine measures no fog where nothing is drawn.
   if (depth <= 0.0) {
     return vec4<f32>(held, 1.0);
   }

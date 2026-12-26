@@ -2,8 +2,8 @@ use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 
 use crate::feature::lighting::lights::tracing::light_trace_uniform::LightTraceUniform;
 
-/// What the lamps' traced visibility pass reads and writes: how it traces, and the visibility target, a share a slot,
-/// four slots a layer.
+/// Bindings of the lamps' traced visibility pass: its settings, and the visibility target, one light's share per slot
+/// and four slots a layer.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 2)]
 pub(crate) struct LightTracingParameters {

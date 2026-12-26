@@ -1,6 +1,5 @@
-//! Linear lighting's display transforms and grading run on the GPU as the present runs them, held to their published
-//! definitions (`display_curves`): Khronos PBR Neutral's reference, three.js's AgX, and the engine's curve; and
-//! the transforms' anchors solved from them.
+//! Display transforms and grading of linear lighting on the GPU against their published definitions (`display_curves`):
+//! Khronos PBR Neutral's reference, three.js's AgX, and the engine's curve; also the anchors solved from them.
 
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_contract::luminance;
@@ -11,8 +10,6 @@ use crate::feature::image::present::display::display_mode::DisplayMode;
 use crate::lighting::srgb::srgb_encoded;
 use crate::tests::shader::wgsl_probe::run_wgsl_probe;
 
-/// The grading before a physical transform: luminance to `contrast` in stops about middle grey, colour mixed from it by
-/// `saturation`.
 fn graded(light: Vec3, contrast: f32, saturation: f32) -> Vec3 {
   let luminance_was: f32 = luminance(light).max(1e-6);
   let luminance_is: f32 = 0.18 * (luminance_was / 0.18).powf(contrast);
@@ -26,16 +23,12 @@ fn encoded(colour: Vec3) -> Vec3 {
   colour.to_array().map(srgb_encoded).into()
 }
 
-/// A transform as its definition writes it, light to the shown linear colour.
 type Reference = fn(Vec3) -> Vec3;
 
-/// What the GPU shows each colour as under each display.
 fn show(cases: &[(Vec3, Vec4)]) -> Option<Vec<Vec3>> {
   run_probe("shown_for_display(probe.first.rgb, probe.second)", cases)
 }
 
-/// What the GPU answers each case with under `answer`, an expression over the case's colour, `probe.first.rgb`, and
-/// display, `probe.second`.
 fn run_probe(answer: &str, cases: &[(Vec3, Vec4)]) -> Option<Vec<Vec3>> {
   let cases: Vec<(Vec4, Vec4)> = cases
     .iter()
@@ -50,7 +43,6 @@ fn display(mode: DisplayMode, contrast: f32, saturation: f32) -> Vec4 {
   Vec4::new(mode.get_index() as f32, contrast, saturation, 0.0)
 }
 
-/// Light from the black end to well past white, greys and saturated colours, and the chart's orange.
 fn colours() -> Vec<Vec3> {
   vec![
     Vec3::ZERO,
@@ -74,8 +66,6 @@ fn assert_close(actual: Vec3, expected: Vec3, what: &str) {
   );
 }
 
-/// AgX's and PBR Neutral's anchors show the land's colour at the frame's key, graded, as bright as the engine's curve
-/// shows it, from a night's key to a bright day's, under a soft, a neutral and a hard contrast.
 #[test]
 fn the_anchors_show_the_key_as_the_engines_curve_does() {
   let daylit: f32 = ExposureHistogramUniform::get_daylit_key(ExposureHistogramUniform::get_daylight_scale(0.0));
@@ -91,7 +81,7 @@ fn the_anchors_show_the_key_as_the_engines_curve_does() {
         (DisplayMode::Agx, agx as Reference),
         (DisplayMode::PbrNeutral, pbr_neutral),
       ] {
-        // Under the least the transform shows, the key is held there rather than matched.
+        // Below the least the transform shows, the key is held there, not matched.
         if luminance(land) < get_least_shown(defined, hue) {
           continue;
         }
@@ -107,8 +97,8 @@ fn the_anchors_show_the_key_as_the_engines_curve_does() {
   }
 }
 
-/// A night's key under the least AgX shows is held there: its lift stays the lift at that key, so whatever the night
-/// lights above the key stays out of the shoulder, while PBR Neutral, which shows the darkest land, keeps matching.
+/// A night's key below AgX's black is held there, so whatever is brighter stays out of the shoulder. PBR Neutral shows
+/// the darkest land and keeps matching.
 #[test]
 fn a_key_under_the_transforms_black_is_held_at_it() {
   let least: f32 = get_least_shown(agx, DisplayMode::ANCHOR_HUE);
@@ -122,8 +112,6 @@ fn a_key_under_the_transforms_black_is_held_at_it() {
   assert!(get_least_shown(pbr_neutral, DisplayMode::ANCHOR_HUE) < 3e-5);
 }
 
-/// The anchors move smoothly with the key and stay inside their bounds from a key no display shows to one past white,
-/// under every contrast the grading offers.
 #[test]
 fn the_anchors_stay_bounded_and_continuous_over_every_key() {
   for mode in [DisplayMode::Agx, DisplayMode::PbrNeutral] {
@@ -143,7 +131,6 @@ fn the_anchors_stay_bounded_and_continuous_over_every_key() {
   }
 }
 
-/// Each physical transform and the engine's curve show light as their definitions do, ungraded.
 #[test]
 fn the_transforms_show_light_as_their_definitions_do() {
   let modes: [(DisplayMode, Reference); 3] = [
@@ -163,13 +150,11 @@ fn the_transforms_show_light_as_their_definitions_do() {
     let (mode, defined) = modes[index / colours().len()];
     let expected: Vec3 = encoded(defined(*colour).clamp(Vec3::ZERO, Vec3::splat(f32::MAX)));
 
-    // The engine's curve is not clamped: the encode of a value past one stays past one, as the present writes it.
+    // The engine's curve is not clamped: a value past one stays past one, as the present writes it.
     assert_close(shown[index], expected, &format!("{mode:?} {colour}"));
   }
 }
 
-/// PBR Neutral shows a colour under its shoulder as it is, a dark one too, keeping its chroma as the engine's curve
-/// does; AgX bleaches a saturated light towards white as it brightens.
 #[test]
 fn pbr_neutral_keeps_colour_and_agx_bleaches_bright_light() {
   let orange: Vec3 = Vec3::new(0.5, 0.2, 0.1);
@@ -199,8 +184,6 @@ fn pbr_neutral_keeps_colour_and_agx_bleaches_bright_light() {
   );
 }
 
-/// Grading of one leaves the light as it is; contrast pivots on middle grey; saturation of nought leaves the luminance
-/// alone, grey; a transform's stops lift the graded light before it.
 #[test]
 fn the_grading_pivots_on_middle_grey_and_keeps_luminance() {
   let colour: Vec3 = Vec3::new(0.41, 0.21, 0.03);
@@ -233,10 +216,9 @@ fn the_grading_pivots_on_middle_grey_and_keeps_luminance() {
   );
 }
 
-/// Under the transform's black the lift never shows the frame's bright end brighter than the engine's curve does: a
-/// night's key under AgX's black is held there, and its moonlit bright end, lifted with it, would show stops over the
-/// engine's; matched, the bright end shows as the engine's. With no bright end metered, or a key the transform shows,
-/// the lift is the key's anchor.
+/// With a night's key held at AgX's black, the lift would show the moonlit bright end stops over the engine's curve, so
+/// the bright end is matched instead. With no bright end metered, or a key the transform shows, the lift is the key's
+/// anchor.
 #[test]
 fn the_lift_never_shows_the_bright_end_brighter_than_the_engines_curve() {
   let (night, moonlit): (f32, f32) = (2e-5, 2e-3);
@@ -251,7 +233,7 @@ fn the_lift_never_shows_the_bright_end_brighter_than_the_engines_curve() {
   assert_eq!(DisplayMode::Agx.get_lift(night, None, 1.0), held);
   assert_eq!(DisplayMode::EngineEncoded.get_lift(night, Some(moonlit), 1.0), 0.0);
 
-  // Over the transform's range the key rules, whatever its bright end.
+  // Within the transform's range the key decides, whatever its bright end.
   let dusk: f32 = 5e-3;
 
   assert_eq!(
@@ -260,7 +242,6 @@ fn the_lift_never_shows_the_bright_end_brighter_than_the_engines_curve() {
   );
 }
 
-/// Display values across the range, greys and moderate colours as the game's pictures hold them.
 fn shown_colours() -> Vec<Vec3> {
   vec![
     Vec3::splat(0.03),
@@ -274,8 +255,6 @@ fn shown_colours() -> Vec<Vec3> {
   ]
 }
 
-/// `scene_for_display` undoes `shown_for_display`: the light it gives back is shown as the value it was given, under
-/// the engine's curve, AgX and PBR Neutral, whatever the grading's contrast and saturation and the transform's lift.
 #[test]
 fn the_display_inverse_shows_what_it_was_given() {
   let mut cases: Vec<(Vec3, Vec4)> = Vec::new();
@@ -303,7 +282,6 @@ fn the_display_inverse_shows_what_it_was_given() {
   }
 }
 
-/// A grey is shown as that grey under any grading, none of its saturation left included, as a view's backdrop is.
 #[test]
 fn the_display_inverse_shows_a_grey_under_any_grading() {
   let mut cases: Vec<(Vec3, Vec4)> = Vec::new();
@@ -334,7 +312,7 @@ fn the_display_inverse_shows_a_grey_under_any_grading() {
   }
 }
 
-/// AgX's sigmoid inverted gives back the log-encoded value each curved one came from, within 2e-5, across its range.
+/// The inverse is exact within 2e-5 across the sigmoid's range.
 #[test]
 fn agxs_sigmoid_inverse_finds_what_it_curved() {
   let cases: Vec<(Vec3, Vec4)> = (0..=40)
@@ -356,8 +334,8 @@ fn agxs_sigmoid_inverse_finds_what_it_curved() {
   }
 }
 
-/// PBR Neutral's inverse gives what shows as white, or past it, back as bounded light that the shoulder shows within
-/// half an eight-bit step of white, rather than as the near endless light its asymptote would ask for.
+/// White and above come back as bounded light, shown within half an eight-bit step of white, since the asymptote would
+/// ask for near endless light.
 #[test]
 fn pbr_neutrals_inverse_is_bounded_at_white() {
   let neutral: Vec4 = display(DisplayMode::PbrNeutral, 1.0, 1.0);
@@ -387,9 +365,8 @@ fn pbr_neutrals_inverse_is_bounded_at_white() {
   }
 }
 
-/// A picture of the game's enters the scene so that the frame's display shows it as the engine's curve shows its light,
-/// under AgX and PBR Neutral whatever lifts and grades the frame, as a display-referred plate comes in through the
-/// inverse of its view; under the engine's curve it enters as it stands.
+/// A display-referred picture enters the scene so that any display shows it as the engine's curve shows its light;
+/// under the engine's curve it enters unchanged.
 #[test]
 fn a_picture_shows_under_every_display_as_the_engines_curve_shows_it() {
   let mut cases: Vec<(Vec3, Vec4)> = Vec::new();
@@ -431,8 +408,6 @@ fn a_picture_shows_under_every_display_as_the_engines_curve_shows_it() {
   }
 }
 
-/// `picture_from_display` takes a picture back out of the display it entered by, so a reader of the seen sky as light
-/// gets the light the engine's curve shows, as the cube's sky is, under every display, grading and lift.
 #[test]
 fn a_picture_comes_back_out_of_the_display_it_entered_by() {
   let mut cases: Vec<(Vec3, Vec4)> = Vec::new();

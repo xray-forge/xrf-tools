@@ -1,4 +1,4 @@
-/// A linear congruential generator, so a test's random sequence is the same every run.
+/// Linear congruential generator, which gives a test the same random sequence every run.
 pub(crate) struct TestRandom {
   seed: u64,
 }
@@ -8,7 +8,7 @@ impl TestRandom {
     Self { seed }
   }
 
-  /// The next number below `bound`.
+  /// Returns the next number below `bound`.
   pub(crate) fn next(&mut self, bound: u64) -> u64 {
     self.seed = self
       .seed

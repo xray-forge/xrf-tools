@@ -4,8 +4,8 @@ use xrf_visual::{
   VisualDrawRange, VisualSection,
 };
 
-/// Sector `sector` of two sections: a ground quad two metres across at the origin, and a triangle five metres up ten
-/// along.
+/// Creates sector `sector` of two sections: a ground quad two metres across at the origin, and a triangle five metres
+/// up and ten along.
 pub(crate) fn create_sector(sector: u32) -> SectorPackage {
   let positions: Vec<[f32; 3]> = vec![
     [-1.0, 0.0, -1.0],
@@ -29,8 +29,8 @@ pub(crate) fn create_sector(sector: u32) -> SectorPackage {
   )
 }
 
-/// Sector `sector` of one section: a strip of `triangles` triangles a kilometre below the origin, out of every probe's
-/// way, large enough to make the scene's arenas grow.
+/// Creates sector `sector` of one strip of `triangles` triangles a kilometre below the origin, out of every probe's
+/// way, which makes the scene's arenas grow.
 pub(crate) fn create_large_sector(sector: u32, triangles: u32) -> SectorPackage {
   let positions: Vec<[f32; 3]> = (0..triangles + 2)
     .map(|vertex| [vertex as f32 * 0.01, -1000.0, (vertex % 2) as f32])
@@ -50,7 +50,7 @@ pub(crate) fn create_large_sector(sector: u32, triangles: u32) -> SectorPackage 
   )
 }
 
-/// The extent of the `positions` that `indices` reach, as the packer measures a section's.
+/// Returns the extent of the `positions` that `indices` use, as the packer measures a section.
 fn bound_indexed(positions: &[[f32; 3]], indices: &[u32]) -> Option<VisualBounds> {
   let bounding_box: Aabb = Aabb::from_points(indices.iter().map(|index| Vector3d::from(positions[*index as usize])))?;
   let center: Vector3d = bounding_box.get_center();
@@ -64,7 +64,7 @@ fn bound_indexed(positions: &[[f32; 3]], indices: &[u32]) -> Option<VisualBounds
   })
 }
 
-/// A sector of `positions` and `indices`, a section for each range of indices `sections` draws.
+/// Packs a sector of `positions` and `indices`, with a section for each index range of `sections`.
 fn pack_sector(sector: u32, positions: &[[f32; 3]], indices: &[u32], sections: &[VisualDrawRange]) -> SectorPackage {
   let mut buffer: Vec<u8> = bytemuck::cast_slice(positions).to_vec();
   let index_offset: u32 = buffer.len() as u32;

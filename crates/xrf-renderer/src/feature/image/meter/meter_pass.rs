@@ -5,8 +5,7 @@ use crate::feature::image::meter::meter_parameters::MeterParameters;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// Reads a spot of the finished scene at a view's centre, and what the G-buffer holds there, into a sample a report
-/// reads back.
+/// Pass that measures a spot of the finished scene and its G-buffer at a view's centre into a sample that is read back.
 pub(crate) struct MeterPass {
   layout: wgpu::BindGroupLayout,
   view_layout: wgpu::BindGroupLayout,
@@ -27,8 +26,7 @@ impl MeterPass {
     })
   }
 
-  /// Makes its pipeline again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last one where a reload is refused.
+  /// Rebuilds the pipeline after a shader library reload (`PipelineSet::refresh`), keeping the last one if it fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipeline.refresh(source.cache, || {
       Self::create_pipeline(source, &self.view_layout, &self.layout)
@@ -37,7 +35,7 @@ impl MeterPass {
     }
   }
 
-  /// Meters the spot into the sample its parameters write.
+  /// Meters the spot into the sample of `parameters`.
   pub(crate) fn record(&self, context: &mut ComputeContext<'_>, view: &ViewBinding, parameters: &MeterParameters) {
     context.bind(parameters);
 

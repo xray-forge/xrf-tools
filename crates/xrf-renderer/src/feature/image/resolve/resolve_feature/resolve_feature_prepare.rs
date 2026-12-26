@@ -27,11 +27,11 @@ use crate::frame::targets::history::History;
 use crate::frame::targets::view_targets::ViewTargets;
 
 impl ResolveFeature {
-  /// Takes this frame's resolve for targets `render` texels across, none before they are made, resolved and shown as
-  /// the `frame` asks: the temporal resolve's history made or kept and what it reads, and the frame at the viewport's
-  /// size while it is drawn or resolved at another. DLSS reconstructs rays where asked, the GPU has it and the scene
-  /// holds linear light, with the model the light asks; else it upscales alone. The light is written at
-  /// `pre_exposure`, which each resolve carries its history by. Answers what the units prepared after it read.
+  /// Prepares this frame's resolve for targets of `render` texels, `None` before they exist, and returns the values
+  /// other units read.
+  ///
+  /// DLSS ray reconstruction is used when requested, supported by the GPU, and the scene holds linear light; otherwise
+  /// DLSS only upscales. The light is written at `pre_exposure`, by which each resolve rescales its history.
   pub(crate) fn prepare(
     &mut self,
     frame: &ViewPrepare<'_>,
@@ -61,7 +61,7 @@ impl ResolveFeature {
       .map_or(Duration::ZERO, |before| now.duration_since(before));
     self.prepared_at = Some(now);
 
-    // A resolve's frames turn the screen-space effects' noise on; a reference's sample set it (`next_jitter`).
+    // Resolved frames turn the screen-space noise; a reference's sample already set it (`next_jitter`).
     if self.temporal.is_some() && self.reference.is_none() {
       self.noise_frame = self.noise_frame.wrapping_add(1);
     }
@@ -99,13 +99,12 @@ impl ResolveFeature {
     let Some(render) = render else {
       return self.get_decisions();
     };
-    // What reaches the viewport's rescale: what the temporal resolve resolved, or the frame as drawn.
+    // Input of the viewport's rescale: the temporal resolve's output, or the drawn frame.
     let source: (u32, u32) = if self.resolve.is_some() { display } else { render };
 
     self.rescale = Self::get_rescale(source, viewport);
-    // Sharpened where upscaled, and where a temporal resolve gathers frames at the viewport's size, whose filtering and
-    // resampled history soften what moves as an upscale does; never an FSR debug view, which shows its values as they
-    // stand.
+    // Sharpened when upscaled, or when a temporal resolve gathers frames at the viewport's size, since its filtering
+    // softens motion like an upscale. FSR's debug views are never sharpened, so they show exact values.
     self.is_sharpened =
       upscaling.sharpening > 0.0 && (render.0 < viewport.0 || self.resolve.is_some()) && self.fsr_view.is_none();
 
@@ -129,8 +128,8 @@ impl ResolveFeature {
     }
   }
 
-  /// TAA's history at the output's size, kept while it still fits, and what it reads: this frame's view projection,
-  /// the last one's, and the jitter.
+  /// Prepares TAA's history at the output's size, kept while it fits, and its uniform: this and the last view
+  /// projection, and the jitter.
   fn prepare_temporal(
     &mut self,
     device: &wgpu::Device,
@@ -192,7 +191,7 @@ impl ResolveFeature {
     *previous = Some((current, view.view));
   }
 
-  /// FSR's targets, kept while they still fit, and its constants, over colour of linear light where the scene holds it.
+  /// Prepares FSR's targets, kept while they fit, and its constants, for linear light when the scene holds it.
   fn prepare_fsr(
     &mut self,
     &ViewPrepare {
@@ -213,7 +212,7 @@ impl ResolveFeature {
       return;
     };
 
-    // The frame before's jitter, turned back from FSR's sense; none read on a fresh frame.
+    // Last frame's jitter, converted back from FSR's sign; unused on a fresh frame.
     let previous_offset: Vec2 = -uniform.jitter;
 
     *uniform = FsrUniform::new(
@@ -231,9 +230,10 @@ impl ResolveFeature {
     .with_delta_pre_exposure(self.pre_exposure.get_history_scale());
   }
 
-  /// DLSS's upscaler, kept while it still fits, upscaling targets `render` texels across into `display` pixels over
-  /// colour of linear light where the scene holds it; whether it resolves this frame, which FSR does where DLSS refuses
-  /// them.
+  /// Prepares the DLSS upscaler from `render` to `display` size, kept while it fits, for linear light when the scene
+  /// holds it.
+  ///
+  /// Returns whether it resolves this frame; FSR does when DLSS refuses the settings.
   fn prepare_dlss(
     &mut self,
     &ViewPrepare {
@@ -256,7 +256,7 @@ impl ResolveFeature {
       is_hdr: options.is_scene_linear(),
     };
 
-    // NGX refusing an evaluation at run time refuses every one after it.
+    // Once NGX refuses an evaluation at run time, it refuses every later one.
     if let Some(Resolve::Dlss(resolve)) = &mut self.resolve
       && let Some(error) = resolve.evaluation.take_refusal()
     {
@@ -274,7 +274,7 @@ impl ResolveFeature {
     };
 
     if !matches!(&self.resolve, Some(Resolve::Dlss(resolve)) if resolve.upscaler.is_fitting(settings)) {
-      // The last one goes first, and NGX releases it once the device has finished with it.
+      // The old one is dropped first; NGX releases it once the device has finished with it.
       self.resolve = None;
 
       match dlss.create_upscaler(settings) {
@@ -314,9 +314,10 @@ impl ResolveFeature {
     true
   }
 
-  /// DLSS's ray reconstructor, kept while it still fits, reconstructing targets `render` texels across into `display`
-  /// pixels, and this frame's view and projection with the camera's jitter taken out; whether it resolves this frame,
-  /// which super resolution does where it refuses them.
+  /// Prepares DLSS ray reconstruction from `render` to `display` size, kept while it fits, with this frame's unjittered
+  /// view and projection.
+  ///
+  /// Returns whether it resolves this frame; super resolution does when it refuses the settings.
   fn prepare_ray_reconstruction(
     &mut self,
     &ViewPrepare {
@@ -338,7 +339,7 @@ impl ResolveFeature {
       preset: modes.get_ray_preset(),
     };
 
-    // NGX refusing an evaluation at run time refuses every one after it.
+    // Once NGX refuses an evaluation at run time, it refuses every later one.
     if let Some(Resolve::RayReconstruction(resolve)) = &mut self.resolve
       && let Some(error) = resolve.evaluation.take_refusal()
     {
@@ -360,7 +361,7 @@ impl ResolveFeature {
     );
 
     if !is_fitting {
-      // The last one goes first, and NGX releases it once the device has finished with it.
+      // The old one is dropped first; NGX releases it once the device has finished with it.
       self.resolve = None;
 
       match dlss.create_ray_reconstructor(settings) {
@@ -404,8 +405,8 @@ impl ResolveFeature {
     true
   }
 
-  /// The view and projection DLSS ray reconstruction places hits through: the frame's `view` as prepared, unjittered,
-  /// since NGX takes the jitter apart.
+  /// Returns the view and projection by which DLSS ray reconstruction places hits, unjittered since NGX takes the
+  /// jitter separately.
   pub(crate) fn get_ray_camera(view: &CameraView) -> (Mat4, Mat4) {
     (view.view, view.projection)
   }

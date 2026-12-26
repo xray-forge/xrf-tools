@@ -6,27 +6,27 @@
 #import "common/fullscreen"
 #import "common/froxel"
 
-// `accum_volumetric_sun` and `combine_volumetric`: the light the air scatters towards the camera where the sun reaches
-// it, stepped along each ray from what it shows back to the camera through the sun's shadow, the steps jittered a pixel
-// apart, at half the frame's size and brought up by depth; the sky as dense as the whole ray. Weighted towards the sun,
-// in its colour, added to what the local lights' shafts gathered (`frame/volumetric_lights`), as both add up in
-// `rt_Generic_2`, tonemapped together and added to the frame. Where the froxel volume draws, neither: what its
-// froxels gathered along the view up to the pixel's depth, the sky's at its far end, added the same way. At the authored
-// levels all of them join the frame's display values as the engine's do (`fs_sun_shafts_over`).
+// `accum_volumetric_sun` and `combine_volumetric`: sunlight scattered by the air. Each ray is stepped back to the
+// camera through the sun's shadow, jittered per pixel, at half the frame's size, and upsampled by depth; the sky counts
+// as a whole ray. The sum is weighted towards the sun, takes its colour, and joins the local lights' shafts
+// (`frame/volumetric_lights`), as both add up in `rt_Generic_2`.
+//
+// Where the froxel volume draws, its light up to the pixel's depth is added instead of both. At the authored levels all
+// of them are added to the frame's display values, as in the engine (`fs_sun_shafts_over`).
 
 #import "generated/frame/sun_shafts"
 
-// Closer than this along the view, metres, the air adds nothing: `depth > 0.3`.
+// Metres along the view below which the air adds nothing: `depth > 0.3`.
 const NEAR: f32 = 0.3;
 
-// The light added to the scene, tonemapped, and to its high part, as `combine_volumetric.ps` adds to both.
+// Light added to the scene, tonemapped, and to its high part, as in `combine_volumetric.ps`.
 struct ShaftsOutput {
   @location(0) low: vec4<f32>,
   @location(1) high: vec4<f32>,
 };
 
-// How much of the light the air scatters a ray from the camera to what a frame's texel shows gathers: its steps back
-// through the sun's shadow, `(RAY_SAMPLES - J) / RAY_SAMPLES^2` of the way each, jittered by `noise`.
+// Returns the scattered light gathered along the ray to a frame's texel, stepping back through the sun's shadow by
+// `(RAY_SAMPLES - J) / RAY_SAMPLES^2` of the way, jittered by `noise`.
 fn shafts_gathered(texel: vec2<i32>, depth: f32, density: f32, steps: f32, noise: f32) -> f32 {
   let point: vec3<f32> = camera_view_position(vec2<f32>(texel) + 0.5, depth);
   let to_world: mat4x4<f32> = transpose(camera.view);
@@ -48,13 +48,12 @@ fn shafts_gathered(texel: vec2<i32>, depth: f32, density: f32, steps: f32, noise
   return shown;
 }
 
-// The frame's texel a half-size texel of the march stands for: the first of its two by two.
+// Returns the frame's texel that a half-size texel is marched from, the first of its 2x2.
 fn marched_texel(pixel: vec2<i32>) -> vec2<i32> {
   return min(pixel * 2, vec2<i32>(textureDimensions(depth_target)) - 1);
 }
 
-// The march at half the frame's size, the light shafts being soft: what each texel's frame texel gathers, the sky
-// left to the composite, which knows it as dense as the whole ray.
+// Marches the shafts at half the frame's size. The sky is left to the composite, which counts it as a whole ray.
 @fragment
 fn fs_sun_shafts_march(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let density: f32 = lighting.shafts.x;
@@ -69,9 +68,8 @@ fn fs_sun_shafts_march(in: FullscreenVarying) -> @location(0) vec4<f32> {
   return vec4<f32>(shafts_gathered(texel, depth, density, steps, gradient_noise(in.clip.xy)), 0.0, 0.0, 0.0);
 }
 
-// A half-size target brought up to a frame pixel, the march's or the volumetric lights': the four half-size texels
-// about it by their bilinear share and how near the distance each one's frame texel shows lies to the pixel's, so the
-// shafts keep to the edges the depth draws.
+// Upsamples a half-size target to a frame pixel from the four texels around it, weighted by their bilinear share and by
+// how close their distance is to the pixel's, so the shafts keep to the depth's edges.
 fn half_upsampled(source: texture_2d<f32>, pixel: vec2<f32>, distance: f32) -> vec4<f32> {
   let last: vec2<i32> = vec2<i32>(textureDimensions(source)) - 1;
   let at: vec2<f32> = pixel * 0.5 - 0.25;
@@ -97,9 +95,9 @@ fn half_upsampled(source: texture_2d<f32>, pixel: vec2<f32>, distance: f32) -> v
   return sum / max(weights, 1e-6);
 }
 
-// What the composite adds at a pixel: the sun's shafts, the shadowed lights' and the froxels' gathered light as light,
-// or where `is_display_added` as the engine's display value they add to the frame's (`shaft`; the lights' shafts and
-// the froxels gather it so at the authored levels, `volumetric_lights`, `froxel_inject`).
+// Light the composite adds at a pixel, from the sun's shafts, the local lights' and the froxels: in `light` as light,
+// or in `shaft` as the engine's display value when `is_display_added`. At the authored levels `volumetric_lights` and
+// `froxel_inject` gather display values.
 struct Composited {
   light: vec3<f32>,
   shaft: vec3<f32>,
@@ -112,10 +110,10 @@ fn composited(pixel: vec2<f32>, is_display_added: bool) -> Composited {
   var shaft: vec3<f32> = vec3<f32>(0.0);
 
   let depth: f32 = textureLoad(depth_target, vec2<i32>(pixel), 0);
-  // The distance along the view the pixel shows, the sky's far off.
+  // Distance along the view, far off for the sky.
   let distance: f32 = select(1e6, -camera_view_position(pixel, max(depth, 1e-7)).z, depth > 0.0);
 
-  // An empty texel stands in for a march or a volumetric light not drawn this frame.
+  // A single empty texel is bound where the march or the volumetric lights are not drawn.
   if (density > 0.0 && steps >= 1.0 && textureDimensions(shafts).x > 1u) {
     var shown: f32 = density;
 
@@ -123,7 +121,7 @@ fn composited(pixel: vec2<f32>, is_display_added: bool) -> Composited {
       shown = half_upsampled(shafts, floor(pixel), distance).r;
     }
 
-    // Facing the sun weighs one, facing away a fifth: `0.8 * (0.5 * cos + 0.5) + 0.2`.
+    // Weight 1 facing the sun and a fifth facing away: `0.8 * (0.5 * cos + 0.5) + 0.2`.
     let facing: f32 = 0.8 * (0.5 * -lighting.to_sun.z + 0.5) + 0.2;
 
     if (is_display_added) {
@@ -143,7 +141,7 @@ fn composited(pixel: vec2<f32>, is_display_added: bool) -> Composited {
     }
   }
 
-  // The froxels hold, at each, what was gathered up to its slice's far edge, so a depth reads half a slice short.
+  // A froxel holds the light gathered up to its slice's far edge, so a depth reads half a slice nearer.
   if (froxels.size.w > 0.0) {
     let screen: vec2<f32> = pixel / camera.viewport.xy;
     let along: f32 = froxel_share(froxels, distance) - 0.5 / froxels.size.z;
@@ -163,8 +161,7 @@ fn composited(pixel: vec2<f32>, is_display_added: bool) -> Composited {
 fn fs_sun_shafts(in: FullscreenVarying) -> ShaftsOutput {
   let light: vec3<f32> = composited(in.clip.xy, false).light;
 
-  // A pixel it adds nothing to is left out: the blend would read and write both targets over the whole frame for a few
-  // lamps' cones.
+  // Discard where nothing is added, which spares the blend a read and a write of both targets.
   if (max(light.r, max(light.g, light.b)) <= 0.0) {
     discard;
   }
@@ -174,12 +171,11 @@ fn fs_sun_shafts(in: FullscreenVarying) -> ShaftsOutput {
   return ShaftsOutput(vec4<f32>(scene_from_light(light, scale), 0.0), vec4<f32>(tonemap_high(light, scale), 0.0));
 }
 
-// The authored levels' composite, writing the frame (`scene_before`) into another target: the engine adds its shafts to
-// the combined image's display values (`combine_volumetric`) and the display decodes the sum, so they lift a pixel by
-// `(d + s)^2.2 - d^2.2`, each channel its own, `d` the frame's display value in the engine's units, held to the
-// tonemap's white as the engine's 8-bit image holds it, and `s` the shafts' or the froxels' in the lights' authored
-// colours: decoded alone and added as light they would lift a low sun's shade a thirtieth as far, where half its red in
-// the engine is its shafts'.
+// Composite at the authored levels, writing the frame (`scene_before`) into another target. The engine adds its shafts
+// to the combined image's display values (`combine_volumetric`) and the display decodes the sum, so each channel rises
+// by `(d + s)^2.2 - d^2.2`. `d` is the frame's display value in the engine's units, clamped to the tonemap's white like
+// the engine's 8-bit image, and `s` is the shafts' or the froxels' in the lights' authored colours. Decoded alone and
+// added as light, they would lift a low sun's shade a thirtieth as far.
 @fragment
 fn fs_sun_shafts_over(in: FullscreenVarying) -> ShaftsOutput {
   let added: Composited = composited(in.clip.xy, true);

@@ -9,35 +9,35 @@ use crate::frame::time_slicing::time_slice_owner::TimeSliceOwner;
 use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
 use crate::frame::timing::span::frame_span::FrameSpan;
 
-/// Grants the time-sliced and streaming work of every view and scene against one GPU budget, so each frame carries a
-/// similar share: owners offer due jobs, the scheduler grants, owners do what was granted.
+/// Grants the deferrable and streaming work of all views and scenes within one GPU budget per frame, so every frame
+/// carries a similar load.
 ///
-/// A frame decides in rounds sharing the budget: streaming as scenes take their updates, then draws once every view
-/// prepared. Grant order: jobs due now, whatever they cost, spending the budget so work that may wait fills only what
-/// they leave; then one a frame regardless of budget: the nearest to its hard deadline where hard deadlines crowd,
-/// more of them ahead than there are frames to take one each, else the one longest past its wait, unless due-now work
-/// already spent the budget and it is only just past, so two large draws do not share a frame; then the rest by how
-/// near their wait ends while they fit. A job offered in parts is granted as many as fit, and the one taken regardless
-/// at least its least, so work larger than what is left of a frame's budget still draws some of itself there rather
-/// than waiting for a frame it fits whole.
+/// Owners offer jobs, the scheduler grants them, and the owners draw what was granted. A frame has several rounds that
+/// share the budget: streaming as scenes take their updates, then draws once all views are prepared. Each round grants,
+/// in order:
+/// - all jobs due now, whatever they cost;
+/// - one job regardless of the budget: the nearest to its hard deadline when hard deadlines crowd, otherwise the
+///   longest overdue;
+/// - the remaining jobs by urgency, while they fit the budget.
 ///
-/// What a job costs is learned from the frames read back (`TimeSliceCosts`).
+/// Hard deadlines crowd when more of them fall within the coming frames than one per frame could meet. An overdue job
+/// is taken over the budget once per frame, and one only just due waits when due-now work has already spent the budget.
+/// A divisible job gets as many parts as fit, and at least its minimum when taken regardless.
 pub(crate) struct TimeSliceScheduler {
-  /// Milliseconds of GPU time a frame's work that may wait fills.
+  /// Milliseconds of GPU time for this frame's deferrable work.
   budget: f32,
-  /// Frames begun, which tags the timed frames.
+  /// Number of frames begun, which tags the GPU times.
   frame: u64,
-  /// Who offers what is offered next.
+  /// Owner of the jobs offered next.
   owner: TimeSliceOwner,
-  /// This frame's offers, by their owner, whether withdrawn and whether granted; those before `decided` were decided by
-  /// an earlier round.
+  /// This frame's offers; those before `decided` were decided in an earlier round.
   offers: Vec<TimeSliceOffer>,
   decided: usize,
-  /// Whether this frame took a job over the budget.
+  /// Whether a job was already taken over the budget this frame.
   is_forced: bool,
-  /// What the jobs cost, by which they fit the budget.
+  /// Learned costs of the jobs.
   costs: TimeSliceCosts,
-  /// Milliseconds this frame's grants of what may wait cost, and of what must draw.
+  /// Estimated milliseconds granted this frame to deferrable work, and to work that must draw.
   spent: f32,
   now_spent: f32,
 }
@@ -57,10 +57,10 @@ impl TimeSliceScheduler {
     }
   }
 
-  /// Starts a frame's offers with `budget` milliseconds for the work drawn once in so many frames, learning first from
-  /// the passes the timer read back since the last frame, and from the GPU's milliseconds on each frame read back
-  /// (`spans`, by the frame's tag) where its passes were not timed. What is offered next is the scenes' own until a
-  /// view is named.
+  /// Begins a frame with `budget` milliseconds for deferrable work and learns costs from the times read back.
+  ///
+  /// `times` holds pass times and `spans` whole-frame times, used for frames whose passes were not timed. Offers belong
+  /// to the scenes until `set_owner` names a view.
   pub(crate) fn begin(&mut self, budget: f32, times: &[GraphTaggedTime], spans: &[FrameSpan]) {
     self.costs.learn(times);
     self.costs.fit(times, spans);
@@ -74,29 +74,28 @@ impl TimeSliceScheduler {
     self.now_spent = 0.0;
   }
 
-  /// The frame begun last, which tags it for the timer.
+  /// Returns the number of the current frame, which tags its GPU times.
   pub(crate) fn get_frame(&self) -> u64 {
     self.frame
   }
 
-  /// Milliseconds this frame's grants cost, as estimated: of what may wait, which the budget bounds, and of what must
-  /// draw this frame.
+  /// Returns the estimated milliseconds granted this frame to deferrable work and to work that must draw.
   #[cfg(test)]
   pub(crate) fn get_spent(&self) -> (f32, f32) {
     (self.spent, self.now_spent)
   }
 
-  /// Names who offers the jobs offered from now on, which `withdraw` takes back together.
+  /// Sets the owner of the jobs offered from now on.
   pub(crate) fn set_owner(&mut self, owner: TimeSliceOwner) {
     self.owner = owner;
   }
 
-  /// Offers a job for this frame, granted or not once `grant` decides.
+  /// Offers a job for this frame, to be decided by `grant`.
   pub(crate) fn offer(&mut self, job: TimeSliceJob) -> TimeSliceTicket {
     self.offer_waited(job, 0)
   }
 
-  /// Offers a job that has `waited` so many frames for its draw, as its turn or its queue counts them.
+  /// Offers a job that has already `waited` that many frames.
   pub(crate) fn offer_waited(&mut self, job: TimeSliceJob, waited: u32) -> TimeSliceTicket {
     self.offers.push(TimeSliceOffer {
       owner: self.owner,
@@ -112,7 +111,7 @@ impl TimeSliceScheduler {
     }
   }
 
-  /// Takes back what `owner` offered this frame: a view that does not draw this frame draws none of it.
+  /// Withdraws everything `owner` offered this frame.
   pub(crate) fn withdraw(&mut self, owner: TimeSliceOwner) {
     for offer in self.offers.iter_mut().filter(|offer| offer.owner == owner) {
       offer.is_withdrawn = true;
@@ -120,12 +119,9 @@ impl TimeSliceScheduler {
     }
   }
 
-  /// Decides the offers since the last round: every one that must be done, then the one nearest its hard deadline where
-  /// those crowd, or else the one most overdue unless the frame took one over the budget already (one only just at its
-  /// deadline waits a frame where what must draw spent the budget), then the rest most urgent first while they fit what
-  /// is left of the budget; a job in parts as many of them as fit.
+  /// Decides the offers made since the last round, in the order described on `TimeSliceScheduler`.
   pub(crate) fn grant(&mut self) {
-    // What a part of each job costs.
+    // Cost of one part of each job.
     let costs: Vec<f32> = self
       .offers
       .iter()
@@ -135,7 +131,7 @@ impl TimeSliceScheduler {
       .filter(|index| !self.offers[*index].is_withdrawn)
       .collect();
 
-    // What must draw this frame draws whatever it costs; it is steady work, not what the budget evens out.
+    // Work that must draw is granted at any cost; it is not what the budget evens out.
     let now: Vec<usize> = open
       .iter()
       .copied()
@@ -149,8 +145,7 @@ impl TimeSliceScheduler {
       self.now_spent += costs[index] * parts as f32;
     }
 
-    // A frame whose must-draw work spent the budget already carries a large draw: a job just at its deadline waits for
-    // the next, which no frame defers further.
+    // When must-draw work has spent the budget, a job only just at its deadline waits one frame, but no longer.
     let is_heavy: bool = self.now_spent > self.budget;
     let overdue: Option<usize> = open
       .iter()
@@ -169,7 +164,7 @@ impl TimeSliceScheduler {
         }
       });
 
-    // One that is only late may be later still, while hard deadlines left to crowd are all met on one frame.
+    // A crowded hard deadline goes first, since an overdue job may be later still.
     let forced: Option<usize> = self.find_crowded(&open).or(overdue);
 
     if let Some(index) = forced {
@@ -179,8 +174,8 @@ impl TimeSliceScheduler {
 
       self.offers[index].granted = parts;
       self.spent += costs[index] * parts as f32;
-      // One that fits leaves the frame's turn over the budget to a later round: streaming, late for as long as it runs,
-      // would otherwise hold every late draw off.
+      // A job that fits the budget does not use up the frame's one turn over it. Streaming, which is overdue for as
+      // long as it runs, would otherwise block every late draw.
       self.is_forced = parts > fitting;
     }
 
@@ -205,12 +200,12 @@ impl TimeSliceScheduler {
     self.decided = self.offers.len();
   }
 
-  /// Whether a job offered this frame was granted, whole or some of its parts.
+  /// Returns whether an offered job was granted, in whole or in part.
   pub(crate) fn is_granted(&self, ticket: TimeSliceTicket) -> bool {
     self.get_granted_parts(ticket) > 0
   }
 
-  /// The parts of a job offered this frame that were granted; none while it is not.
+  /// Returns the granted parts of a job offered this frame, zero when none were.
   pub(crate) fn get_granted_parts(&self, ticket: TimeSliceTicket) -> u32 {
     if ticket.frame != self.frame {
       return 0;
@@ -219,9 +214,9 @@ impl TimeSliceScheduler {
     self.offers.get(ticket.index).map_or(0, |offer| offer.granted)
   }
 
-  /// Counts a job offered this frame as having drawn `units`, where its owner's work comes in pieces of their own size
-  /// and drew more or less than the parts it was granted: the frame's spend, and what the job's cost is learned from,
-  /// follow the work done rather than the grant.
+  /// Corrects a granted job to the `units` it actually drew, when the owner's work does not split into equal parts.
+  ///
+  /// Both the frame's spent time and the learned cost follow the corrected amount.
   pub(crate) fn settle(&mut self, ticket: TimeSliceTicket, units: f32) {
     if ticket.frame != self.frame {
       return;
@@ -248,8 +243,8 @@ impl TimeSliceScheduler {
     self.costs.settle(self.frame, &job, change);
   }
 
-  /// The offer of `open` nearest its hard deadline, where those crowd: more of them fall within some frames ahead than
-  /// those frames could take one each, so with none taken this frame two would have to share one.
+  /// Returns the offer nearest its hard deadline when deadlines crowd, meaning that more of them fall within some
+  /// number of frames than one per frame could meet.
   fn find_crowded(&self, open: &[usize]) -> Option<usize> {
     let mut deadlines: Vec<(u32, usize)> = open
       .iter()
@@ -266,7 +261,7 @@ impl TimeSliceScheduler {
       .then(|| deadlines[0].1)
   }
 
-  /// Parts of `parts`, each costing `cost` milliseconds, that fit what is left of the budget.
+  /// Returns how many of `parts`, at `cost` milliseconds each, fit the remaining budget.
   fn count_fitting(&self, parts: u32, cost: f32) -> u32 {
     let left: f32 = self.budget - self.spent - self.now_spent;
 
@@ -275,12 +270,12 @@ impl TimeSliceScheduler {
     } else if cost <= 0.0 {
       parts
     } else {
-      // The last part that only just fits counts, against rounding in the sums.
+      // The tolerance keeps a part that only just fits from being lost to rounding.
       ((left / cost + 1e-4).floor() as u32).min(parts)
     }
   }
 
-  /// Milliseconds a job costs, as learned.
+  /// Returns a job's estimated milliseconds.
   #[cfg(test)]
   pub(crate) fn get_cost(&self, job: &TimeSliceJob) -> f32 {
     self.costs.get_cost(job)

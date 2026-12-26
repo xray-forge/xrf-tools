@@ -12,19 +12,21 @@ use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 use crate::pass::level_passes::LevelPasses;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// The contact shadows, marched over the frame's depth where the view is lit and solid: the sun's under its cascades,
-/// at the frame's size or half of it into a target the sun brings up and multiplies its own by, none while the sun
-/// lights nothing (a weather's night); and the lights', which the lights march in their own pass.
+/// Contact shadows marched over the frame's depth while the view is lit and solid.
+///
+/// The sun's go into a target at the frame's size or half of it, which the sun's pass upsamples and multiplies its
+/// shadow by; none are marched while the sun lights nothing. The lights march theirs in their own pass.
 #[derive(Default)]
 pub(crate) struct ContactShadowFeature {
-  /// Whether the sun's are marched this frame.
+  /// Whether the sun's contact shadows are marched this frame.
   is_sun: bool,
   uniform: ContactShadowUniform,
 }
 
 impl ContactShadowFeature {
-  /// Takes this frame's contact shadows towards the sun as the frame's `lighting` gives it, for a frame drawn `height`
-  /// texels tall and resolved `resolved_height` tall, their noise turned by `noise_frame`.
+  /// Prepares this frame's contact shadows for a frame drawn `height` texels tall and resolved `resolved_height` tall.
+  ///
+  /// `noise_frame` turns the march's noise.
   pub(crate) fn prepare(
     &mut self,
     options: &RenderViewOptions,
@@ -52,21 +54,21 @@ impl ContactShadowFeature {
     };
   }
 
-  /// Whether a frame drawn `height` texels tall renders at half the scale of its resolved height or less (Performance,
-  /// Ultra Performance), where the sun's march takes the frame's full size: at half of it a march of a sixth of the
-  /// screen's texels each way set the grass's contact shadows jumping between frames, and at the full size it costs no
-  /// more than half of a frame drawn whole.
+  /// Returns whether a frame drawn `height` texels tall has at most half its resolved height (Performance, Ultra
+  /// Performance).
+  ///
+  /// The sun's march then runs at the frame's full size: at half of it, grass contact shadows jump between frames.
   pub(crate) fn is_half_scale_or_less(height: u32, resolved_height: u32) -> bool {
     height * 2 <= resolved_height + 1
   }
 
-  /// Lights each texel marches contact shadows towards at most this frame: none while the lights march none.
+  /// Returns the most lights each texel marches contact shadows towards this frame; zero when the lights march none.
   pub(crate) fn get_light_count(&self) -> u32 {
     self.uniform.lights
   }
 
-  /// Adds the sun's contact shadows, answering what the sun multiplies its own by, a lit texel where none are marched,
-  /// and the uniform the lights read theirs by.
+  /// Adds the sun's contact shadows and returns them, or a lit texel when none are marched, with the uniform the lights
+  /// march theirs by.
   pub(crate) fn add_passes<'a>(
     &self,
     GraphDeclaration {

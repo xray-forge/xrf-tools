@@ -1,7 +1,7 @@
 use xrf_renderer_contract::RenderWind;
 
-/// The weather the refractive water's maps move by this frame: the wind, and the falling rain's density, none once it
-/// stops.
+/// Weather that moves the refractive water's maps this frame: the wind, and the density of the falling rain, zero once
+/// it stops.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct WaterWeather {
   pub wind: RenderWind,

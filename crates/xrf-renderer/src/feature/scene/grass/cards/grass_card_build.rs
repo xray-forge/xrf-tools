@@ -1,25 +1,24 @@
 use crate::feature::scene::grass::cards::grass_card_layout::GrassCardLayout;
 
-/// Whether the cards are laid out and their structure built anew this frame, or their last layout kept and the
-/// structure refit in place, at a tenth of a build's cost (`shaders/grass/cards.wgsl`). A refit moves the triangles of
-/// its build and can neither add nor drop one, so the cards are laid out again where another layout stands
-/// (`GrassCardLayout`), while the ring still plants what a jump or a replanting staled, and after a frame that stood
-/// them untraced or not at all, which builds nothing. The ring plants whether or not the cards stand, so cards that
-/// come to stand over a ring planted whole are laid out once.
+/// Decides whether the cards and their structure are built anew this frame, or their last layout is refit in place at a
+/// tenth of the cost (`shaders/grass/cards.wgsl`).
+///
+/// A refit cannot add or drop triangles. The cards are laid out again when the layout changes (`GrassCardLayout`),
+/// while the ring still plants after a jump or a replanting, and after a frame that built no traced cards.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct GrassCardBuild {
-  /// The layout of the structure's last build; none while there is none to refit.
+  /// Layout of the structure's last build, `None` while there is nothing to refit.
   built: Option<GrassCardLayout>,
-  /// The layout the ring last planted about; none before it planted.
+  /// Layout the ring last planted for, `None` before it planted.
   planted: Option<GrassCardLayout>,
-  /// Frames the ring may still plant slots over, each laid out anew.
+  /// Frames the ring may still take to plant its slots, each of which lays the cards out anew.
   planting_frames: u32,
   is_rebuilt: bool,
 }
 
 impl GrassCardBuild {
-  /// Follows a frame the ring plants about `layout`, and decides how it stands the cards there, traced where
-  /// `is_traced`; `planting_frames` is how many the ring takes at most to plant every one of its slots.
+  /// Follows a frame that plants the ring for `layout` and decides how its cards are built, traced where `is_traced`.
+  /// `planting_frames` is the most frames the ring takes to plant every slot.
   pub(crate) fn advance(&mut self, layout: GrassCardLayout, is_traced: bool, planting_frames: u32) {
     let is_planting: bool = self.planting_frames > 0;
 
@@ -33,17 +32,17 @@ impl GrassCardBuild {
     self.built = is_traced.then_some(layout);
   }
 
-  /// Forgets the last build: the cards' structure made again.
+  /// Forgets the last build, when the cards' structure is made again.
   pub(crate) fn forget(&mut self) {
     self.built = None;
   }
 
-  /// Whether this frame lays the cards out and builds their structure anew.
+  /// Returns whether this frame lays the cards out and builds their structure anew.
   pub(crate) fn is_rebuilt(&self) -> bool {
     self.is_rebuilt
   }
 
-  /// How this frame builds the cards' structure: anew, or refit in place.
+  /// Returns the update mode of the cards' structure this frame: a build or a refit in place.
   pub(crate) fn get_update_mode(&self) -> wgpu::AccelerationStructureUpdateMode {
     if self.is_rebuilt {
       wgpu::AccelerationStructureUpdateMode::Build

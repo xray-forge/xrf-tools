@@ -5,19 +5,19 @@ use crate::pass::view::view_binding::ViewBinding;
 use crate::view::scene_view::SceneView;
 use crate::viewport::viewport_overlays::ViewportOverlays;
 
-/// A viewport taken apart for readying its frame (`RenderViewport::split`): what it is drawn with, read-only, and its
-/// own view, its camera's binding and its capture, which readying writes.
+/// Viewport split for readying its frame (`RenderViewport::split`): read-only inputs, and the view, camera binding and
+/// capture that readying writes.
 pub(crate) struct ViewportParts<'a> {
   pub options: &'a RenderViewOptions,
-  /// What its world gave it this frame.
+  /// World's answer for this frame.
   pub world: &'a RenderViewFrame,
   pub overlays: &'a ViewportOverlays,
   pub selection: Option<&'a RenderSelection>,
-  /// The scene it shows and its own view of it, none where it shows none.
+  /// Scene shown and the viewport's own view of it; `None` when none is shown.
   pub scene: Option<RenderSceneId>,
   pub view: Option<&'a mut SceneView>,
-  /// Its camera on the GPU, made by the first frame that needs it.
+  /// Camera's GPU binding, created by the first frame that needs it.
   pub binding: &'a mut Option<ViewBinding>,
-  /// The capture it draws beside its own frames, while one runs.
+  /// Running capture drawn beside the viewport's own frames.
   pub capture: Option<&'a mut CaptureJob>,
 }

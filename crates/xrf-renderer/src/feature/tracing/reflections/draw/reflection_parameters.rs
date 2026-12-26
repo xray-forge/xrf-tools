@@ -4,11 +4,14 @@ use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
 use crate::feature::tracing::reflections::reflection_uniform::ReflectionUniform;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
-/// What a stage of the screen-space reflections reads: the G-buffer, its light, occlusion and motion, the wet surface,
-/// the material table, the lighting, the exposure and the settings; the frame's nearest depth pyramid and the blue
-/// noise rays are scattered by; the last frame's scene and depth a hit reads its colour from; the stages before (the
-/// trace, the reprojected history and its variance, the eighth-size average, the prefiltered reflection); and the last
-/// frame's reflection, surface and held distance, read through a filtering sampler.
+/// Bindings of the screen-space reflections' stages:
+///
+/// - The G-buffer with its light, occlusion and motion, the wet surface, the material table, the lighting, the exposure
+///   and the settings.
+/// - The nearest depth pyramid, and the blue noise that scatters the rays.
+/// - The last frame's scene and depth, from which a hit reads its colour.
+/// - The outputs of the stages before.
+/// - The last frame's reflection, surface and held distance, with a filtering sampler.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 1)]
 pub(crate) struct ReflectionParameters<'a> {
@@ -69,7 +72,7 @@ pub(crate) struct ReflectionParameters<'a> {
   pub resolved: GraphTexture,
   #[texture(d2, float)]
   pub history_full: GraphTexture,
-  /// Each traced pixel's surface, worked out once a frame for the stages after the trace.
+  /// Surface of each traced pixel, computed once a frame for the stages after the trace.
   #[texture(d2, unfilterable)]
   pub guide: GraphTexture,
   #[sampler(filtering)]

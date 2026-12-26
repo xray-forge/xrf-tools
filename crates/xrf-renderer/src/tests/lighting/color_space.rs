@@ -50,9 +50,7 @@ fn lighting_at(options: &RenderViewOptions, lighting: &RenderLighting, pre_expos
   )
 }
 
-// The camera tells the shaders the light's level: nought under the engine's light, one where the lamps fall off by the
-// engine's falloff, two by the windowed inverse square (`is_falloff_inverse_square`): the physical levels always, the
-// anchored as their falloff setting asks, the authored never.
+// Zero is the engine's light, one linear light with the engine's falloff, and two with the windowed inverse square.
 #[test]
 fn the_camera_tells_the_shaders_the_lights_level() {
   let view: CameraView = CameraView::new(Vec3::ZERO, Mat4::IDENTITY, 60.0, 1.0, 0.5, 100.0);
@@ -78,7 +76,6 @@ fn the_camera_tells_the_shaders_the_lights_level() {
   assert_eq!(at(RenderLightLevel::Physical, RenderLightFalloff::Engine), 2.0);
 }
 
-/// The options drawn lit and solid, as a level's view draws them.
 fn lit(mut options: RenderViewOptions) -> RenderViewOptions {
   options.mode.is_lit = true;
   options.mode.is_wireframe = false;
@@ -86,8 +83,6 @@ fn lit(mut options: RenderViewOptions) -> RenderViewOptions {
   options
 }
 
-// The authored levels sum their diffuse light at the lights' gain and, unmetered, show the sky and the fog's colour alike;
-// the engine's light and the physical levels sum nothing.
 #[test]
 fn only_the_authored_levels_sum_their_diffuse_light() {
   let lighting: RenderLighting = RenderLighting::default();
@@ -107,9 +102,6 @@ fn only_the_authored_levels_sum_their_diffuse_light() {
   assert_eq!(authored.pictures.x, 1.0);
 }
 
-// The lights' specular weight follows their light only at the physical levels; under the engine's light and at the
-// authored levels it is the engine's over the authored colour, at the authored levels at the lights' gain and unit, so
-// `summed_specular` takes the engine's weight back as it joins the diffuse in display values.
 #[test]
 fn only_the_physical_levels_weigh_the_specular_by_the_light() {
   let lighting: RenderLighting = RenderLighting {
@@ -143,9 +135,8 @@ fn only_the_physical_levels_weigh_the_specular_by_the_light() {
   );
 }
 
-// The engine's curve and the engine's own showing take no anchor; AgX and PBR Neutral each lift a darker frame's key
-// further, the engine's curve near linear in the dark, where AgX's toe darkens, and bending a brighter key down more
-// than PBR Neutral's linear run under its shoulder.
+// The engine's curve is near linear in the dark, where AgX's toe darkens, and bends a bright key down more than PBR
+// Neutral, which is linear below its shoulder.
 #[test]
 fn only_agx_and_pbr_neutral_are_anchored() {
   let daylit: f32 = ExposureHistogramUniform::get_daylit_key(ExposureHistogramUniform::get_daylight_scale(0.0));
@@ -168,7 +159,7 @@ fn srgb_decoding_inverts_the_encoding_and_continues_past_white() {
     assert!((srgb_decoded(srgb_encoded(linear)) - linear).abs() < 1e-5, "{linear}");
   }
 
-  // An engine light brighter than white, as a lumscale of two makes the sun, decodes past one along the same curve.
+  // A lumscale of two makes the sun brighter than white.
   assert!(srgb_decoded(2.0) > 4.0);
 }
 
@@ -180,8 +171,6 @@ fn authored_colours_are_decoded_only_under_the_physical_light() {
   assert!((authored_colour(colour, true) - Vec3::new(1.0, srgb_decoded(0.5), srgb_decoded(0.25))).length() < 1e-6);
 }
 
-// A light keeps its strength and has its hue decoded, so two lights stand to each other as the game balanced them: a
-// grey keeps its value, a dim light keeps its share of a bright one, and a coloured one its luminance.
 #[test]
 fn authored_lights_keep_their_strength_and_decode_their_hue() {
   let warm: Vec3 = Vec3::new(2.2, 1.76, 1.43);
@@ -194,10 +183,7 @@ fn authored_lights_keep_their_strength_and_decode_their_hue() {
   assert_eq!(authored_light(Vec3::ZERO, true), Vec3::ZERO);
 }
 
-// The sun and the ambient reach the lit passes as light, their hue decoded and their strength kept, in the physical
-// light's units by the key light's gain, so the sun itself stands at its decoded luminance; the shaders are told; the
-// fog, the sky's tint and the forward passes' values stay the weather's display values, each pass converting them where
-// it lights with them.
+// The fog, the sky's tint and the forward passes' values stay display values, which each pass converts itself.
 #[test]
 fn the_lighting_decodes_what_it_lights_with_and_flags_the_shaders() {
   let lighting: RenderLighting = RenderLighting {
@@ -223,8 +209,6 @@ fn the_lighting_decodes_what_it_lights_with_and_flags_the_shaders() {
   assert_eq!(physical.forward_hemi, engine.forward_hemi);
 }
 
-// The sun's colour and specular weight and the ambient arrive at the pre-exposure, which the shaders are given with the
-// last frame's; what the shaders light with themselves (the fog, the sky's tint, the forward passes') does not carry it.
 #[test]
 fn the_lighting_arrives_at_the_pre_exposure() {
   let lighting: RenderLighting = RenderLighting {
@@ -249,8 +233,6 @@ fn the_lighting_arrives_at_the_pre_exposure() {
   assert_eq!(scaled.forward_sun, plain.forward_sun);
 }
 
-// The engine's scene is shown as it is, or by the engine's curve where it holds linear light; linear lighting's by
-// its display transform, the engine's curve unless the view asks for another.
 #[test]
 fn each_view_is_shown_by_its_color_spaces_display_mode() {
   let mut tonemapped: RenderViewOptions = RenderViewOptions::default();
@@ -277,10 +259,6 @@ fn each_view_is_shown_by_its_color_spaces_display_mode() {
   assert_eq!(DisplayMode::of(&unlit), DisplayMode::AsIs);
 }
 
-// A light of one in the engine's units is ten thousand cd/m² under linear lighting at its authored levels, the
-// weather's lights taking the key light's gain, and has no units under the engine's; at the physical levels the lamps
-// come to a thousandth, and the weather's light to what the GPU makes of its sky. The physical exposure starts, and
-// holds while it does not adapt, where a daylit exterior's average is shown, raised by the compensation's stops.
 #[test]
 fn the_physical_light_is_in_cd_per_square_metre() {
   let lighting: RenderLighting = RenderLighting::default();
@@ -317,7 +295,6 @@ fn the_physical_light_is_in_cd_per_square_metre() {
   assert!((daylight * ExposureHistogramUniform::DAYLIT_LOG.exp2() - shown).abs() < 1e-5);
   assert!((ExposureHistogramUniform::get_daylight_scale(1.0) / daylight - 2.0).abs() < 1e-4);
 
-  // The law exposes a daylit exterior at its daylight scale, and a scene a stop darker by less than a stop more.
   let land: f32 = ExposureHistogramUniform::DAYLIT_LOG;
   let law = |land: f32| ExposureHistogramUniform::get_law_scale(0.0, land);
 
@@ -325,9 +302,6 @@ fn the_physical_light_is_in_cd_per_square_metre() {
   assert!((law(land - 1.0) / law(land) - (1.0 - ExposureHistogramUniform::KEPT_SHARE).exp2()).abs() < 1e-4);
 }
 
-// The authored levels expose as the engine's own meter does, the sky with the land, by the engine's adaptation and
-// moving as far a frame; the physical levels by the law. Held, the authored levels stand at the engine's scale of one:
-// the engine's scale raised to the display's power over the light's unit, raised by the compensation.
 #[test]
 fn the_authored_levels_expose_as_the_engines_meter_does() {
   let settings: RenderExposureSettings = RenderExposureSettings {
@@ -368,7 +342,7 @@ fn the_authored_levels_expose_as_the_engines_meter_does() {
     ExposureHistogramUniform::get_daylight_scale(0.5)
   );
 
-  // The engine's scale comes back from the authored one as `engine_scale` in `frame/exposure_histogram` takes it.
+  // The inverse is `engine_scale` in `frame/exposure_histogram`.
   for scale in [1.0 / 128.0, 0.6, 1.5, 20.0] {
     let authored: f32 = ExposureHistogramUniform::get_engine_scale(scale, 0.5);
     let engine: f32 = (PHYSICAL_LIGHT_UNIT * authored / 0.5_f32.exp2()).powf(1.0 / 2.2);
@@ -377,9 +351,6 @@ fn the_authored_levels_expose_as_the_engines_meter_does() {
   }
 }
 
-// At the anchored levels each light is decoded over the lights under it: open shade shows the decoded hemisphere and
-// ambient, full sun the decoded sum of all three, as the engine's display shows them, and the lights add linearly
-// between, so half the sky's visibility gives half the hemisphere's anchored light where the summed decode gives less.
 #[test]
 fn the_anchored_levels_add_the_lights_the_engines_display_shows_at_their_anchors() {
   let (sun, hemisphere, ambient): (Vec3, Vec3, Vec3) =

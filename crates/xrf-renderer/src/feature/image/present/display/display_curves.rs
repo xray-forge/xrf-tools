@@ -1,33 +1,34 @@
-//! The display transforms as their published definitions write them, on the CPU: Khronos PBR Neutral's reference (its
-//! shoulder alone), three.js's AgX and the engine's curve in the engine's own domain, colours of linear
-//! light to the display's linear colours. `common/display_transform.wgsl` runs them on the GPU;
-//! `DisplayMode::get_anchor_stops` solves its anchors from them, and the transforms' GPU test holds the shader to them.
+//! CPU versions of the display transforms as published: Khronos PBR Neutral's reference (its shoulder only), three.js's
+//! AgX, and the engine's curve in the engine's own domain, all from linear light to linear display colour.
+//!
+//! `common/display_transform.wgsl` runs them on the GPU, and a GPU test compares the two.
+//! `DisplayMode::get_anchor_stops` solves its anchors from them.
 
 use xrf_math::glam::{Mat3, Vec3};
 use xrf_renderer_contract::luminance;
 
 use crate::lighting::srgb::{srgb_decoded, srgb_encoded};
 
-/// The engine's curve's white, as `tonemap` squares it.
+/// White point of the engine's curve, squared in `tonemap`.
 const WHITE: f32 = 1.7;
-/// The luminance the grading's contrast turns about, as `graded` turns it.
+/// Luminance that the grading's contrast pivots on, as in `graded`.
 const MIDDLE_GREY: f32 = 0.18;
 
-/// The engine's curve a channel, `x (1 + x / W²) / (1 + x)`.
+/// Applies the engine's curve per channel, `x (1 + x / W²) / (1 + x)`.
 fn engine_curve(light: Vec3) -> Vec3 {
   light * (Vec3::ONE + light / (WHITE * WHITE)) / (Vec3::ONE + light)
 }
 
-/// The engine's curve in the engine's domain: over the light encoded for the display, its output the display value,
-/// given back as the display's linear colour.
+/// Applies the engine's curve in its own domain, to display-encoded light, and returns the display's linear colour.
 pub(crate) fn engine_display(light: Vec3) -> Vec3 {
   let encoded: Vec3 = light.to_array().map(srgb_encoded).into();
 
   engine_curve(encoded).to_array().map(srgb_decoded).into()
 }
 
-/// Khronos PBR Neutral's shoulder, as the reference GLSL of the Khronos PBR Neutral specification writes it, without
-/// its toe: colours as they are below the shoulder, which starts where the reference's does.
+/// Applies the shoulder of Khronos PBR Neutral, from the reference GLSL of its specification, without the toe.
+///
+/// Colours below the shoulder's start are unchanged.
 pub(crate) fn pbr_neutral(colour: Vec3) -> Vec3 {
   let start: f32 = 0.8 - 0.04;
   let desaturation: f32 = 0.15;
@@ -46,8 +47,8 @@ pub(crate) fn pbr_neutral(colour: Vec3) -> Vec3 {
     .clamp(Vec3::ZERO, Vec3::ONE)
 }
 
-/// AgX's base look as three.js's `AgXToneMapping` writes it: Rec. 2020, the inset, a log encoding over −12.47 to +4.03
-/// stops, the polynomial sigmoid, the outset, the 2.2 power, back to sRGB.
+/// Applies AgX's base look as in three.js's `AgXToneMapping`: Rec. 2020, the inset, a log encoding from −12.47 to +4.03
+/// stops, the polynomial sigmoid, the outset, the 2.2 power, and back to sRGB.
 pub(crate) fn agx(colour: Vec3) -> Vec3 {
   let to_rec2020: Mat3 = Mat3::from_cols(
     Vec3::new(0.6274, 0.0691, 0.0164),
@@ -87,14 +88,15 @@ pub(crate) fn agx(colour: Vec3) -> Vec3 {
   (from_rec2020 * shown).clamp(Vec3::ZERO, Vec3::ONE)
 }
 
-/// A luminance as the grading's `contrast` in stops about middle grey shows it, as `graded` does.
+/// Returns a luminance after the grading's `contrast`, which pivots in stops on middle grey as in `graded`.
 pub(crate) fn get_graded(luminance: f32, contrast: f32) -> f32 {
   MIDDLE_GREY * (luminance / MIDDLE_GREY).powf(contrast)
 }
 
-/// The least luminance a colour of `hue` is shown above the display's first level, `(1/255)^2.2`, through `transform`:
-/// where its toe begins to show anything, solved by bisection over the log2 luminance, as the transform rises with the
-/// light.
+/// Returns the lowest luminance at which `transform` shows a colour of `hue` above the display's first level,
+/// `(1/255)^2.2`.
+///
+/// It is found by bisection over log2 luminance, since the transform rises with the light.
 pub(crate) fn get_least_shown(transform: fn(Vec3) -> Vec3, hue: Vec3) -> f32 {
   let first: f32 = srgb_decoded(1.0 / 255.0);
   let unit: Vec3 = hue / luminance(hue).max(1e-6);
@@ -113,8 +115,10 @@ pub(crate) fn get_least_shown(transform: fn(Vec3) -> Vec3, hue: Vec3) -> f32 {
   f32::midpoint(low, high).exp2()
 }
 
-/// The stops a colour of `hue` at luminance `key` is lifted by for `transform` to show it as bright as the engine's curve
-/// shows it, held to `bounds`: the transform's response solved by bisection, as it rises with the light.
+/// Returns the stops that make `transform` show a colour of `hue` at luminance `key` as bright as the engine's curve
+/// does, within the given bounds.
+///
+/// It is found by bisection, since the transform rises with the light.
 pub(crate) fn get_key_match(transform: fn(Vec3) -> Vec3, (key, hue): (f32, Vec3), (least, most): (f32, f32)) -> f32 {
   let colour: Vec3 = hue * (key / luminance(hue).max(1e-6));
   let wanted: f32 = luminance(engine_display(colour));

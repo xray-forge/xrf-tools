@@ -17,7 +17,6 @@ use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_source::EmptySource;
 use crate::tests::support::test_workers::create_workers;
 
-/// One triangle a part, each part of its own shader.
 fn create_model(parts: usize) -> StaticModel {
   StaticModel {
     words: vec![0; StaticLayout::STRIDE as usize * 3],
@@ -140,7 +139,6 @@ fn stands_objects_as_a_model_and_takes_them_out_again() {
   );
 }
 
-/// A blended model surface's descriptor, strictly sorted or not, as `models\window` and its kin describe one.
 fn blended(is_strict_sorting: bool) -> XraySurfaceDescriptor {
   XraySurfaceDescriptor {
     draw: XraySurfaceDraw::Blended { reference: 0 },
@@ -156,8 +154,8 @@ fn blended(is_strict_sorting: bool) -> XraySurfaceDescriptor {
   }
 }
 
-// A model's translucent parts are drawn only from the sorted list each of its objects carries, so a strictly sorted
-// part left off it would stand in the scene and never be drawn.
+// Strictly sorted parts are drawn only from the sorted list of each object, so one missing from it would never be
+// drawn.
 #[test]
 fn lists_every_translucent_part_of_a_model_to_be_drawn_sorted() {
   let Some(context) = create_test_context("to hold a scene") else {
@@ -226,14 +224,14 @@ fn tells_a_cache_only_of_changes_within_what_it_covers() {
     )
     .unwrap();
 
-  // A model alone stands nowhere: no cache is told of it.
+  // A model without objects is nowhere, so no cache is told of it.
   let before: usize = scene.get_contents();
   let near = |sphere: Vec4| sphere.truncate().distance(Vec3::new(20.0, 0.0, 0.0)) < sphere.w + 5.0;
   let far = |sphere: Vec4| sphere.truncate().distance(Vec3::new(500.0, 0.0, 0.0)) < sphere.w + 5.0;
 
   assert!(!scene.is_changed_since(before - 1, near));
 
-  // An object stood at 20 m along x is within the near volume and not the far one.
+  // An object at 20 m along x is within the near volume and not the far one.
   let handle: ProxyHandle<RenderObject> = objects.allocate();
 
   scene.add_object(device, queue, handle, model, &place(2)).unwrap();
@@ -242,7 +240,7 @@ fn tells_a_cache_only_of_changes_within_what_it_covers() {
   assert!(!scene.is_changed_since(before, far));
   assert!(!scene.is_changed_since(scene.get_contents(), near));
 
-  // Taken out again, it changes the near volume once more.
+  // Removing it changes the near volume once more.
   let stood: usize = scene.get_contents();
 
   scene.remove_object(handle);

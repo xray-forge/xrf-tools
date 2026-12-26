@@ -3,41 +3,43 @@
 #import "common/lens"
 #import "generated/frame/camera_effects"
 
-// The camera the resolved frame is shown through, each stage a triangle over its target. After the resolve, so the
-// temporal resolve and the upscalers never see a blurred edge whose motion no longer matches it; the drawn depth and
-// motion are read only by the inputs stage, over the drawn texels under each shown pixel, the nearest depth and the
-// longest motion among them.
+// Camera effects on the resolved frame, each stage a fullscreen triangle. They run after the resolve, so the temporal
+// resolve and the upscalers never see a blurred edge whose motion no longer matches. Only the inputs stage reads the
+// drawn depth and motion: the nearest depth and the longest motion of the drawn texels around each shown pixel.
 //
-// The depth of field is a thin lens's circle of confusion gathered at half the frame's size over tiles of the nearest
-// and farthest circles, the near tiles spread over those they reach (Jimenez, SIGGRAPH 2014; Abadie, SIGGRAPH 2018):
-// a far sample covers a pixel by no more than the pixel's own circle, so the background never bleeds over what stands
-// in focus, while the near field spreads over both sides of its silhouette. The motion blur is a reconstruction filter
-// along each tile's longest motion, weighing each sample by which of the two stands in front (McGuire et al., I3D 2012;
-// Guertin et al., HPG 2014). The lens dims its corners and splits its colours (`common/lens`).
+// Depth of field gathers a thin lens's circle of confusion at half size, over tiles of the widest near and far circles,
+// with the near circles spread to the tiles they reach (Jimenez, SIGGRAPH 2014; Abadie, SIGGRAPH 2018). A far sample
+// covers a pixel by no more than the pixel's own circle, so the background does not bleed over what is in focus, while
+// the near field spreads over both sides of its silhouette.
+//
+// Motion blur is a reconstruction filter along each tile's longest motion, which weights a sample by whether it stands
+// in front of the pixel (McGuire et al., I3D 2012; Guertin et al., HPG 2014). The lens stage adds a vignette and
+// chromatic aberration (`common/lens`).
 
-// The half-size texels a side of a depth of field tile, sixteen shown pixels (`CameraEffectsUniform::FOCUS_TILE`).
+// Side of a depth of field tile in half-size texels, 16 shown pixels (`CameraEffectsUniform::FOCUS_TILE`).
 const FOCUS_TILE_TEXELS: i32 = 8;
 const FOCUS_TILE_PIXELS: f32 = 16.0;
-// The shown pixels a side of a block of the motion's first reduction (`CameraEffectsUniform::MOTION_BLOCK`).
+// Side of a block of the first motion reduction, in shown pixels (`CameraEffectsUniform::MOTION_BLOCK`).
 const MOTION_BLOCK: i32 = 8;
-// A gather's samples over its circle, on a golden-angle spiral.
+// Samples of the depth of field gather, on a golden-angle spiral over the circle.
 const FOCUS_SAMPLES: u32 = 48u;
 const GOLDEN_ANGLE: f32 = 2.39996323;
-// How strongly a near sample's coverage of the gather's circle lays the near field over what lies behind it.
+// Gain from the near samples' share of the gather to the opacity of the near field.
 const NEAR_COVERAGE: f32 = 2.0;
-// Samples along a pixel's motion.
+// Motion blur samples per pixel.
 const MOTION_SAMPLES: u32 = 12u;
-// Shown pixels of motion below which a tile is left as it stands.
+// Shown pixels of motion below which a tile is not blurred.
 const MOTION_LEAST: f32 = 0.5;
-// How far apart two depths stand, as a share of the nearer and in metres, before one is wholly in front.
+// Depth difference at which one point is wholly in front of another: a share of the nearer distance, and at least so
+// many metres.
 const DEPTH_SOFTNESS: f32 = 0.02;
 const DEPTH_SOFTNESS_LEAST: f32 = 0.05;
 
-// Metres from the camera a stored depth stands at, by the projection's depth terms.
+// Converts a stored depth to metres from the camera, using the projection's depth terms.
 fn distance_of(stored: f32) -> f32 {
   let terms: vec4<f32> = camera_effects.depth;
 
-  // Parallel rays store `z` scaled and offset; a perspective stores it divided by `-z`.
+  // An orthographic projection stores `z` scaled and offset; a perspective one divides it by `-z`.
   if (terms.w > 0.0) {
     return (terms.y - stored) / terms.x;
   }
@@ -45,8 +47,8 @@ fn distance_of(stored: f32) -> f32 {
   return terms.y / max(terms.x - stored * terms.z, 1e-9);
 }
 
-// The circle of confusion's radius in shown pixels a point at `distance` metres blurs to: positive behind the focus,
-// negative before it, held to the widest.
+// Returns the radius of the circle of confusion in shown pixels at `distance` metres, clamped to the widest: positive
+// behind the focus, negative in front of it.
 fn confusion_of(distance: f32) -> f32 {
   let lens: vec4<f32> = camera_effects.lens;
   let z: f32 = max(distance, lens.y * 1.001);
@@ -56,18 +58,18 @@ fn confusion_of(distance: f32) -> f32 {
   return clamp(diameter * 0.5 * lens.w, -widest, widest);
 }
 
-// A texel of an image held to its edges.
+// Loads a texel, clamped to the image's edges.
 fn clamped(image: texture_2d<f32>, texel: vec2<i32>) -> vec4<f32> {
   return textureLoad(image, clamp(texel, vec2<i32>(0), vec2<i32>(textureDimensions(image)) - 1), 0);
 }
 
-// The longer of two motions.
+// Returns the longer of two motions.
 fn longer(first: vec2<f32>, second: vec2<f32>) -> vec2<f32> {
   return select(first, second, dot(second, second) > dot(first, first));
 }
 
-// The metres and the motion under a shown pixel: of the drawn texels about it, the nearest depth and the longest
-// motion, the motion in shown pixels over half the shutter, held to the longest blur.
+// Writes the distance in metres and the motion of a shown pixel: the nearest depth and the longest motion of the 3x3
+// drawn texels around it. The motion is in shown pixels over half the shutter, clamped to the longest blur.
 @fragment
 fn fs_inputs(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let drawn: vec2<f32> = in.clip.xy * camera_effects.shown.zw * camera_effects.drawn.xy;
@@ -80,7 +82,7 @@ fn fs_inputs(in: FullscreenVarying) -> @location(0) vec4<f32> {
     for (var x: i32 = -1; x <= 1; x++) {
       let texel: vec2<i32> = clamp(centre + vec2<i32>(x, y), vec2<i32>(0), last);
 
-      // Reversed depth: the nearest stores the most.
+      // Depth is reversed, so the nearest stores the greatest value.
       nearest = max(nearest, textureLoad(depth_target, texel, 0));
       motion = longer(motion, textureLoad(motion_target, texel, 0).xy);
     }
@@ -93,7 +95,7 @@ fn fs_inputs(in: FullscreenVarying) -> @location(0) vec4<f32> {
   return vec4<f32>(distance_of(nearest), held, 0.0);
 }
 
-// The longest motion over a block of the shown frame.
+// Writes the longest motion over a block of the shown frame.
 @fragment
 fn fs_motion_reduce(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let corner: vec2<i32> = vec2<i32>(in.clip.xy) * MOTION_BLOCK;
@@ -113,7 +115,7 @@ fn fs_motion_reduce(in: FullscreenVarying) -> @location(0) vec4<f32> {
   return vec4<f32>(motion, 0.0, 0.0);
 }
 
-// The longest motion over a tile, from its blocks.
+// Writes the longest motion over a tile, from its blocks.
 @fragment
 fn fs_motion_tiles(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let blocks: i32 = i32(camera_effects.motion.z) / MOTION_BLOCK;
@@ -134,7 +136,7 @@ fn fs_motion_tiles(in: FullscreenVarying) -> @location(0) vec4<f32> {
   return vec4<f32>(motion, 0.0, 0.0);
 }
 
-// The longest motion over a tile and its eight neighbours, which is the longest that can reach into it.
+// Writes the longest motion over a tile and its eight neighbours, the only ones that can blur into it.
 @fragment
 fn fs_motion_neighbours(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let tile: vec2<i32> = vec2<i32>(in.clip.xy);
@@ -149,24 +151,25 @@ fn fs_motion_neighbours(in: FullscreenVarying) -> @location(0) vec4<f32> {
   return vec4<f32>(motion, 0.0, 0.0);
 }
 
-// How much of `nearer` stands in front of `farther`, softly over a span growing with distance.
+// Returns from 0 to 1 how much `nearer` is in front of `farther`, softened over a span that grows with distance.
 fn in_front(nearer: f32, farther: f32) -> f32 {
   let softness: f32 = max(DEPTH_SOFTNESS * min(nearer, farther), DEPTH_SOFTNESS_LEAST);
 
   return saturate(1.0 - (nearer - farther) / softness);
 }
 
-// How much of a sample `offset` pixels away a blur of `radius` covers: falling off along it, or whole within it.
+// Weighs a sample `offset` pixels away under a blur of `radius`, falling linearly to zero at the radius.
 fn cone(offset: f32, radius: f32) -> f32 {
   return saturate(1.0 - offset / max(radius, 1e-3));
 }
 
+// Weighs a sample `offset` pixels away under a blur of `radius`, full within it, with a soft edge.
 fn cylinder(offset: f32, radius: f32) -> f32 {
   return 1.0 - smoothstep(0.95 * radius, 1.05 * radius, offset);
 }
 
-// The frame blurred along its tile's longest motion, its tile read a little off the pixel by noise so the tiles'
-// edges do not show, each sample weighed by whether it blurs over the pixel or the pixel over it.
+// Blurs the frame along its tile's longest motion, weighting each sample by whether it blurs over the pixel or the
+// pixel over it. Noise shifts the tile lookup, which hides the tile edges.
 @fragment
 fn fs_motion_blur(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let pixel: vec2<f32> = in.clip.xy;
@@ -205,8 +208,8 @@ fn fs_motion_blur(in: FullscreenVarying) -> @location(0) vec4<f32> {
   return vec4<f32>(sum / weight, colour.a);
 }
 
-// The frame at half its size, each texel the four shown pixels under it weighed down by their brightness so a lone
-// bright pixel does not flare into a disc, with the circle of the nearest of them.
+// Writes the frame at half size with the circle of confusion of the nearest of the four pixels in alpha. The average is
+// weighted down by brightness, so a lone bright pixel does not flare into a disc.
 @fragment
 fn fs_focus_reduce(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let corner: vec2<i32> = vec2<i32>(in.clip.xy) * 2;
@@ -229,7 +232,7 @@ fn fs_focus_reduce(in: FullscreenVarying) -> @location(0) vec4<f32> {
   return vec4<f32>(sum / weight, confusion_of(nearest));
 }
 
-// The widest near and far circles over a tile of the half-size frame.
+// Writes the widest near and far circles over a tile of the half-size frame.
 @fragment
 fn fs_focus_tiles(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let corner: vec2<i32> = vec2<i32>(in.clip.xy) * FOCUS_TILE_TEXELS;
@@ -253,8 +256,8 @@ fn fs_focus_tiles(in: FullscreenVarying) -> @location(0) vec4<f32> {
   return vec4<f32>(near, far, 0.0, 0.0);
 }
 
-// A tile's near circle widened to the widest near circle of the tiles about it that reaches it; its far circle its
-// own, as the background spreads over nothing in front of it.
+// Widens a tile's near circle to the widest neighbouring one that reaches it. The far circle stays its own, since the
+// background never spreads over what is in front.
 @fragment
 fn fs_focus_dilate(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let tile: vec2<i32> = vec2<i32>(in.clip.xy);
@@ -276,16 +279,16 @@ fn fs_focus_dilate(in: FullscreenVarying) -> @location(0) vec4<f32> {
   return vec4<f32>(near, own.y, 0.0, 0.0);
 }
 
-// The half-size frame gathered over the widest circle reaching each texel, near and far apart: a far sample covers
-// the texel by no more than the texel's own circle, a near one by its own; the near field is laid over the far by
-// how much of the circle it covers, which the combine lays over the sharp frame.
+// Gathers the half-size frame over the widest circle that reaches each texel, near and far apart. A far sample covers
+// the texel by no more than the texel's own circle, a near one by its own. Alpha holds the near field's coverage for
+// the combine.
 @fragment
 fn fs_focus_gather(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let pixel: vec2<f32> = in.clip.xy;
   let texel: vec2<i32> = vec2<i32>(pixel);
   let centre: vec4<f32> = textureLoad(source, texel, 0);
   let circles: vec4<f32> = clamped(tiles, texel / FOCUS_TILE_TEXELS);
-  // Radii in half-size texels from here on.
+  // Radii are in half-size texels from here on.
   let own: f32 = max(centre.a, 0.0) * 0.5;
   let radius: f32 = max(circles.x * 0.5, abs(centre.a) * 0.5);
 
@@ -322,7 +325,7 @@ fn fs_focus_gather(in: FullscreenVarying) -> @location(0) vec4<f32> {
   return vec4<f32>(mix(far_colour, near_colour, coverage), coverage);
 }
 
-// The gathered frame laid over the sharp one by the pixel's own circle, or by how much of a near field covers it.
+// Blends the gathered frame over the sharp one by the pixel's own circle or by the near field's coverage.
 @fragment
 fn fs_focus_combine(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let texel: vec2<i32> = vec2<i32>(in.clip.xy);
@@ -334,7 +337,7 @@ fn fs_focus_combine(in: FullscreenVarying) -> @location(0) vec4<f32> {
   return vec4<f32>(mix(sharp.rgb, blurred.rgb, share), sharp.a);
 }
 
-// The lens's colour split towards the edges and its falloff towards the corners, on the linear frame.
+// Applies chromatic aberration and the vignette to the linear frame.
 @fragment
 fn fs_lens(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let uv: vec2<f32> = in.clip.xy * camera_effects.shown.zw;

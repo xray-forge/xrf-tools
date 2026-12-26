@@ -1,7 +1,6 @@
 use xrf_renderer_core::{GraphTexture, PassParameters};
 
-/// What reducing the depth into a pyramid's first `DepthPyramidPass::TILE_LEVELS` levels a tile at a time reads and
-/// writes: the depth, and each of those levels.
+/// Bindings that reduce the depth into a pyramid's first `DepthPyramidPass::TILE_LEVELS` levels, a tile at a time.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 0)]
 pub(crate) struct PyramidDepthParameters {

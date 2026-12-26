@@ -12,24 +12,24 @@ use crate::scene::static_scene::item::static_sorted_run::StaticSortedRun;
 use crate::scene::static_scene::item::static_swaying_place::StaticSwayingPlace;
 use crate::scene::static_scene::static_scene::StaticScene;
 
-/// The mesh of a sector's instanced group as put into the scene, which each of its instances stands as.
+/// Mesh of a sector's instanced group, shared by its instances.
 pub(super) struct StaticInstancedMesh {
   pub(super) batch: StaticBatch,
-  /// Its surface's passes.
+  /// Surface passes of its surface.
   pub(super) passes: u32,
-  /// The slot of each of its progressive bands, finest first, and its clusters.
+  /// Slot and clusters of each progressive band, finest first.
   pub(super) slots: Vec<StaticWrittenSlot>,
-  /// The slide windows its bands share.
+  /// Slide windows shared by its bands.
   pub(super) windows: u32,
-  /// Its bounding sphere in its own space.
+  /// Bounding sphere in mesh space.
   pub(super) sphere: Vec4,
-  /// How far its vertices reach from its foot, each weighted by its rigidity; nought for one that does not sway.
+  /// Farthest reach of its vertices from its foot, weighted by rigidity; zero for one that does not sway.
   pub(super) sway_reach: f32,
 }
 
 impl StaticInstancedMesh {
-  /// Puts an instance of it where `matrix` stands it: its place, lit by its hemisphere's scale and bias, and a row a
-  /// band, under the impostor `lod` names; its sway is noted into `swaying`.
+  /// Appends an instance at `matrix`: its place with its hemisphere scale and bias, and a row a band under the impostor
+  /// `lod`. A swaying one is added to `swaying`.
   pub(super) fn put_place(
     &self,
     writer: &mut StaticSceneWriter<'_>,
@@ -55,7 +55,7 @@ impl StaticInstancedMesh {
       writer.sights.push(StaticSightSphere { sphere, sight });
     }
 
-    // A strictly sorted mesh is drawn place by place back to front, at its whole detail.
+    // A strictly sorted mesh is drawn place by place, back to front, at full detail.
     if self.batch.class == StaticClass::Sorted
       && let Some(finest) = self.slots.first()
     {

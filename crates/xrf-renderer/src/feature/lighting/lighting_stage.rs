@@ -22,9 +22,9 @@ use crate::feature::view::view_prepare::ViewPrepare;
 use crate::feature::view::view_units::view_units;
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
 
-/// The units of a view's lighting that draw in it alone: the sun with its contact shadows and its trace, the screen's
-/// occlusion and the bitmask search, the traced indirect light and the combine. The lights, the sky, the reflections,
-/// the resolve's guides and the water record between them.
+/// Lighting units of a view that draw in it alone.
+///
+/// The lights, the sky, the reflections, the resolve's guides and the water record between them.
 #[derive(Default)]
 pub(crate) struct LightingStage {
   sun: SunFeature,
@@ -37,9 +37,10 @@ pub(crate) struct LightingStage {
 }
 
 impl LightingStage {
-  /// Takes this frame's units from what the view decided (`shared`): the occlusion and the bitmask search at half the
-  /// frame's size, the indirect light traced where ray reconstruction denoises it and the search gathers light, the
-  /// combine, and the sun's contact shadows and trace by the frame's lighting.
+  /// Prepares every unit for this frame from the view's decisions (`shared`).
+  ///
+  /// The occlusion and the bitmask search run at half the frame's size. The indirect light is traced where ray
+  /// reconstruction denoises it and the search gathers light.
   pub(crate) fn prepare(&mut self, frame: &ViewPrepare<'_>, shared: &ViewFrame) {
     let (options, view) = (frame.options, frame.view);
     let (width, height) = frame.drawn;
@@ -63,17 +64,17 @@ impl LightingStage {
     self.sun_trace.prepare(options, &shared.lighting, resolve);
   }
 
-  /// Whether the screen's occlusion is drawn this frame.
+  /// Returns whether ambient occlusion is drawn this frame.
   pub(crate) fn is_occluded(&self) -> bool {
     self.ambient_occlusion.is_drawn()
   }
 
-  /// Whether the bitmask search gathers indirect light this frame.
+  /// Returns whether the bitmask search gathers indirect light this frame.
   pub(crate) fn is_indirect(&self) -> bool {
     self.bitmask.get_search().is_some_and(|search| search.is_lit)
   }
 
-  /// Writes into `applied` what it draws this frame: the occlusion and how it is found, and the indirect light.
+  /// Writes the occlusion, its method and the indirect light drawn this frame into `applied`.
   pub(crate) fn describe(&self, applied: &mut RenderAppliedReport) {
     let is_occluded: bool = self.is_occluded();
 
@@ -94,9 +95,10 @@ impl LightingStage {
         });
   }
 
-  /// Adds the sun's light: its contact shadows, its trace where DLSS ray reconstruction denoises it, then the sun drawn
-  /// into the light target, shadowed by its cascades where it is not traced. Answers how much of the sun reaches each
-  /// pixel and what the lights march their contact shadows by.
+  /// Adds the sun's contact shadows, its trace where ray reconstruction denoises it, and the sun into the light target.
+  ///
+  /// The cascades shadow the sun where it is not traced. Returns the share of the sun reaching each pixel and the
+  /// settings of the lights' contact shadows.
   pub(crate) fn add_direct<'a>(
     &'a self,
     GraphDeclaration {
@@ -143,9 +145,9 @@ impl LightingStage {
     }
   }
 
-  /// Adds the occlusion and the indirect light searched over the screen: GTAO on its own, or VBAO, the indirect light
-  /// or both from one bitmask search, RTAO through the scene's trace (`traced`). Answers the indirect light filtered,
-  /// none where it is not gathered.
+  /// Adds the occlusion and the indirect light: GTAO on its own, or the bitmask search with RTAO through `traced`.
+  ///
+  /// Returns the filtered indirect light, or `None` when none is gathered.
   pub(crate) fn add_occlusion<'a>(
     &'a self,
     GraphDeclaration {
@@ -176,7 +178,7 @@ impl LightingStage {
     )
   }
 
-  /// Adds the indirect light traced in the search's place where it is this frame, against the `sky` a missed ray reads.
+  /// Adds the traced indirect light, when it replaces the search this frame, with missed rays reading the `sky`.
   pub(crate) fn add_rtgi<'a>(
     &'a self,
     GraphDeclaration {
@@ -193,7 +195,7 @@ impl LightingStage {
       .add_passes(GraphDeclaration::new(graph, bindings, runtime), record, sky, traced)
   }
 
-  /// Adds the combine: the frame's light, the indirect light and the reflections over the G-buffer under the `sky`.
+  /// Adds the combine of the frame's light, the indirect light and the reflections, under the `sky`.
   pub(crate) fn add_combine<'a>(
     &'a self,
     GraphDeclaration {

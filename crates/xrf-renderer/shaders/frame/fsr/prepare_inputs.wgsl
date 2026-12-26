@@ -1,8 +1,8 @@
 #import "common/fullscreen"
 #import "frame/fsr/nearest"
 
-// `ffx_fsr3upscaler_prepare_inputs.h` less the scatter: the nearest depth of the nine and the motion found there, the
-// farthest depth in metres, and the frame's luma.
+// `ffx_fsr3upscaler_prepare_inputs.h` without its scatter: writes the nearest depth of the 3x3 texels with the motion
+// found there, the farthest depth in metres, and the frame's luma.
 
 @group(0) @binding(3) var color: texture_2d<f32>;
 
@@ -17,7 +17,7 @@ struct PrepareInputsOutput {
 fn fs_prepare_inputs(in: FullscreenVarying) -> PrepareInputsOutput {
   let position: vec2<f32> = floor(in.clip.xy);
   let extents: DepthExtents = find_depth_extents(position);
-  // `GetCurrentFrameLuma`: linear colour, kept off negative.
+  // `GetCurrentFrameLuma`: linear colour clamped to zero.
   let rgb: vec3<f32> = max(textureLoad(color, clamped_texel(position, fsr.render_size), 0).rgb, vec3<f32>(0.0));
   var out: PrepareInputsOutput;
 

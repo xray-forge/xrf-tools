@@ -7,8 +7,7 @@ use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::readback::value_readback::ValueReadback;
 
-/// A view's spot meter, while it meters a lit view: the sample its pass writes, the readback the sample is copied into
-/// without waiting, and the last reading that came back.
+/// Spot meter of a view, while it meters a lit view: the GPU sample, its asynchronous readback, and the last reading.
 #[derive(Default)]
 pub(crate) struct MeterFeature {
   sample: Option<(wgpu::Buffer, ValueReadback<MeterSample>)>,
@@ -16,7 +15,7 @@ pub(crate) struct MeterFeature {
 }
 
 impl MeterFeature {
-  /// Makes its sample and readback while the view meters a lit scene; lets them and the last reading go otherwise.
+  /// Creates the sample and readback while the view meters a lit scene, and otherwise drops them with the last reading.
   pub(crate) fn prepare(&mut self, device: &wgpu::Device, options: &RenderViewOptions) {
     if !(options.mode.is_metered && options.mode.is_lit) {
       self.release();
@@ -37,8 +36,8 @@ impl MeterFeature {
     }
   }
 
-  /// Meters the scene finished so far at the view's centre and copies the sample out, unless an earlier copy is still on
-  /// its way; nothing while it does not meter.
+  /// Meters the finished scene at the view's centre and copies the sample out, unless a copy is still pending or it
+  /// does not meter.
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,
@@ -79,7 +78,8 @@ impl MeterFeature {
       });
   }
 
-  /// The latest reading, refreshed once a sample is back; none while it does not meter or before its first.
+  /// Returns the latest reading, updated when a sample is read back; `None` while it does not meter or before the
+  /// first.
   pub(crate) fn take_reading(&mut self) -> Option<RenderMeterReading> {
     let (_, readback) = self.sample.as_ref()?;
 
@@ -90,7 +90,7 @@ impl MeterFeature {
     self.reading
   }
 
-  /// Lets go of everything it holds, made again once it is asked for.
+  /// Drops everything it holds, to be recreated when metering starts again.
   fn release(&mut self) {
     self.sample = None;
     self.reading = None;
@@ -98,14 +98,14 @@ impl MeterFeature {
 }
 
 impl ViewFeature for MeterFeature {
-  /// Asks for the sample this frame copied out.
+  /// Requests the readback of the sample this frame copied.
   fn end_frame(&mut self) {
     if let Some((_, readback)) = &self.sample {
       readback.request();
     }
   }
 
-  /// Drops the sample the frame copied out.
+  /// Drops the sample this frame copied.
   fn abandon_frame(&mut self) {
     if let Some((_, readback)) = &self.sample {
       readback.abandon();

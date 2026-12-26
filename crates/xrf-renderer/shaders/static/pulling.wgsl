@@ -3,15 +3,15 @@
 #import "static/vertex"
 #import "generated/static/draw"
 
-// A batch's visible clusters as its static draws pull them: every cluster one instance of `CLUSTER_VERTICES` vertices,
-// read from its layout's arena through the shared index arena.
+// Vertex pulling of a batch's visible clusters: each cluster is one instance of `CLUSTER_VERTICES` vertices, read from
+// its layout's arena through the shared index arena.
 
-// A tree's vertex as the draw's wind sways it (`static/sway`).
+// Returns a tree's vertex swayed by the draw's wind (`static/sway`).
 fn swayed(world: vec3<f32>, foot: f32, rigidity: f32, foliage: vec2<f32>) -> vec3<f32> {
   return tree_swayed(wind, world, foot, rigidity, foliage);
 }
 
-// The same vertex as the frame before's wind swayed it.
+// Returns the same vertex swayed by the previous frame's wind.
 fn swayed_before(world: vec3<f32>, foot: f32, rigidity: f32, foliage: vec2<f32>) -> vec3<f32> {
   return tree_swayed_before(wind, world, foot, rigidity, foliage);
 }

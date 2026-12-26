@@ -7,8 +7,7 @@ use crate::feature::lighting::sun::sun_filter_permutation::SunFilterPermutation;
 use crate::feature::scene::statics::draw::static_draw_permutation::StaticDrawPermutation;
 use crate::shader::shader_library::ShaderLibrary;
 
-/// Every permutation names override constants the modules it makes pipelines of declare, of the types its fields give
-/// them: one a module misnames or retypes is refused only when a GPU makes the pipeline.
+/// A module that misnames or retypes an override constant is otherwise refused only when a GPU creates the pipeline.
 #[test]
 fn every_permutation_matches_its_modules_overrides() {
   let library: ShaderLibrary = ShaderLibrary::default();
@@ -34,12 +33,10 @@ fn every_permutation_matches_its_modules_overrides() {
   }
 }
 
-/// A module a permutation makes pipelines of, and the override constants the permutation sets.
 fn of<P: ShaderPermutation>(module: &'static str) -> (&'static str, String) {
   (module, P::get_wgsl_overrides())
 }
 
-/// `override NAME: type;` for each override constant a module declares, its initializer left out.
 fn list_overrides(library: &ShaderLibrary, name: &str) -> BTreeSet<String> {
   let source: String = library.compose(name).expect("composes");
   let module: naga::Module = naga::front::wgsl::parse_str(&source).expect("parses");

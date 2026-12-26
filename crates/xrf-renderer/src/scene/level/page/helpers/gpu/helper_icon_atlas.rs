@@ -5,28 +5,30 @@ use xrf_renderer_contract::RENDER_HELPER_ICONS;
 
 use crate::asset::render_assets::RenderAssets;
 
-/// The helpers' icons as one texture: a cell each, [`RENDER_HELPER_ICONS`] row by row, white pictures outlined in
-/// black that a helper tints by its kind's colour, with mips down to an eighth of a cell.
+/// Texture atlas of the helper icons, one cell each in [`RENDER_HELPER_ICONS`] order, row by row, with mips down to an
+/// eighth of a cell.
+///
+/// The pictures are white with a black outline, and a helper tints them by its kind's colour.
 pub(crate) struct HelperIconAtlas {
   pub view: wgpu::TextureView,
   pub sampler: wgpu::Sampler,
 }
 
 impl HelperIconAtlas {
-  /// The atlas's path in the renderer's assets, which the generator writes (`cargo make generate-helper-icons`).
+  /// Path in the renderer's assets, written by `cargo make generate-helper-icons`.
   pub(crate) const PATH: &'static str = "helpers/icons.png";
 
-  /// Pixels a cell spans each way, cells a row, and the pixels a cell's picture leaves clear round it, so neither its
-  /// outline nor a smaller mip reaches the next cell.
+  /// Cell size in pixels, cells a row, and the clear margin in pixels that keeps a picture's outline and mips out of
+  /// the next cell.
   pub(crate) const CELL: u32 = 64;
   pub(crate) const COLUMNS: u32 = 8;
   #[cfg(test)]
   pub(crate) const MARGIN: u32 = 8;
 
-  /// Mips it keeps, the smallest a cell of eight pixels.
+  /// Mip levels; the smallest has cells of eight pixels.
   const MIPS: u32 = 4;
 
-  /// The atlas's size in pixels for `count` icons.
+  /// Returns the atlas size in pixels for `count` icons.
   pub(crate) fn get_size(count: usize) -> (u32, u32) {
     (
       Self::COLUMNS * Self::CELL,
@@ -34,11 +36,11 @@ impl HelperIconAtlas {
     )
   }
 
-  /// The atlas from the renderer's assets, with its mips.
+  /// Loads the atlas from the renderer's assets and builds its mips.
   ///
   /// # Errors
   ///
-  /// Returns an error where it does not decode or is not the size its icons make.
+  /// Returns an error when it does not decode or its size does not match the icon count.
   pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue) -> XrfResult<Self> {
     let image: RgbaImage =
       image::load_from_memory_with_format(RenderAssets::read(Self::PATH)?, image::ImageFormat::Png)

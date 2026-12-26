@@ -2,42 +2,42 @@ use std::time::Duration;
 
 use xrf_renderer_contract::{RENDER_TIME_SLICE_MOST, RenderFrameRate};
 
-/// What a frame gives the work that may wait. While a scene loads, `LOADING`. Otherwise, from the headroom its frames
-/// leave: where a frame cap or the display's refresh holds the frames, the interval they are held to less the GPU's
-/// smoothed frame time and a margin, between the settings' floor and `CEILING`; the floor alone where nothing holds
-/// them, as any more would slow every frame, and while the GPU's frame time is unknown. The GPU time and the refresh
-/// are smoothed over about half a second, and the budget moves only past `HYSTERESIS`, so it neither follows one slow
-/// frame nor wavers.
+/// GPU time a frame gives to deferrable work.
+///
+/// While a scene loads it is `LOADING`. When a frame cap or vsync limits the frame rate, it is the frame interval minus
+/// the smoothed GPU time and a margin, between the settings' floor and `CEILING`. Without a limit, or while the GPU
+/// time is unknown, it is the floor. The budget changes only by steps of at least `HYSTERESIS`, so one slow frame does
+/// not move it.
 #[derive(Debug, Default)]
 pub(crate) struct TimeSliceBudget {
-  /// Smoothed milliseconds the GPU spends a frame.
+  /// Smoothed GPU milliseconds per frame.
   gpu: Option<f32>,
-  /// Milliseconds between frames at the fastest the display presents them, as the frames found it.
+  /// Display refresh interval in milliseconds, estimated from the fastest frames.
   refresh: Option<f32>,
-  /// The budget granted last.
+  /// Budget granted last.
   budget: Option<f32>,
 }
 
 impl TimeSliceBudget {
-  /// Milliseconds a frame gives the work that may wait at most, so none takes a burst of it at once.
+  /// Maximum milliseconds per frame, which prevents bursts of deferred work.
   pub(crate) const CEILING: f32 = RENDER_TIME_SLICE_MOST;
-  /// Milliseconds a frame gives the work that may wait while a scene loads (`LevelScene::is_loading`): its intake at
-  /// the machine's pace, a frame still presented about 15 times a second for the loading view.
+  /// Milliseconds per frame while a scene loads (`LevelScene::is_loading`), which still presents about 15 frames a
+  /// second for the loading view.
   pub(crate) const LOADING: f32 = 64.0;
-  /// Seconds the GPU time is smoothed over.
+  /// Smoothing time of the GPU time, in seconds.
   const SMOOTHING: f32 = 0.5;
-  /// The headroom kept clear: this share of the interval, at least `MARGIN_LEAST` milliseconds.
+  /// Share of the frame interval kept free, at least `MARGIN_LEAST` milliseconds.
   const MARGIN: f32 = 0.1;
   const MARGIN_LEAST: f32 = 1.0;
-  /// Milliseconds the budget must move by before it is changed.
+  /// Smallest budget change applied, in milliseconds.
   const HYSTERESIS: f32 = 0.25;
-  /// How far a slower interval moves the refresh up a frame: it follows the fastest, and only slowly what is slower.
+  /// Rate at which a slower interval raises the refresh estimate each frame; a faster one is taken at once.
   const REFRESH_RISE: f32 = 0.01;
 
-  /// Takes a frame `delta` after the last, `span` the milliseconds of the latest GPU frame read back where one came
-  /// back, held to `frame_rate`: answers what the frame gives the work that may wait, at least `floor`, or `LOADING`
-  /// where `is_loading`. A load's frames are left out of what the GPU's time and the refresh are learned from, so the
-  /// budget played before it stands for the frames after.
+  /// Updates the estimates from a frame and returns its budget in milliseconds, at least `floor`.
+  ///
+  /// `delta` is the time since the last frame and `span` the GPU milliseconds of the latest frame read back. While
+  /// `is_loading` the estimates are left alone, so the earlier budget is still valid afterwards.
   pub(crate) fn update(
     &mut self,
     delta: Duration,

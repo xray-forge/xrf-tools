@@ -21,14 +21,12 @@ use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_textures::update_textures;
 use crate::tests::support::test_workers::create_workers;
 
-/// Longer than any of these loads should take, even with several suites sharing the machine, so a hung load fails
-/// rather than hangs; a load that lands ends its wait at once.
+/// Longer than any load should take, even with several suites on the machine, so a hung load fails the test.
 const WAIT: Duration = Duration::from_secs(30);
 
-/// How long a read that should not come is given to show up; such a wait always runs to its end.
+/// Time allowed for a read that should not come; such a wait always runs to its end.
 const QUIET: Duration = Duration::from_secs(5);
 
-/// A source holding nothing, whose `slow` texture answers only once the test lets it, and then with a failure.
 struct GatedSource {
   gate: Mutex<Receiver<()>>,
 }
@@ -55,7 +53,6 @@ fn create_source() -> (Arc<dyn RenderAssetSource>, Sender<()>) {
   (Arc::new(GatedSource { gate: Mutex::new(gate) }), open)
 }
 
-/// Updates the cache until a slot's texture is no longer loading.
 fn settle(cache: &mut TextureCache, context: &GpuContext, slot: u32) -> RenderTextureState {
   let started: Instant = Instant::now();
 
@@ -72,7 +69,6 @@ fn settle(cache: &mut TextureCache, context: &GpuContext, slot: u32) -> RenderTe
   }
 }
 
-/// A source answering every texture with one cube map.
 struct CubeSource;
 
 impl RenderAssetSource for CubeSource {
@@ -100,7 +96,7 @@ impl RenderAssetSource for CubeSource {
   }
 }
 
-// Answers `blue` with a DXT1 texture whose endpoints hold blue, any other reference with one without.
+// Returns a DXT1 texture with blue in its endpoints for `blue`, and one without for any other reference.
 struct DistortionSource;
 
 impl RenderAssetSource for DistortionSource {
@@ -128,8 +124,6 @@ impl RenderAssetSource for DistortionSource {
   }
 }
 
-/// Answers `anim` with a frame list of three frames at ten a second, its middle one missing, and each frame with a DXT1
-/// texture of two levels; any other reference with that texture and no list.
 struct SequenceSource;
 
 impl RenderAssetSource for SequenceSource {
@@ -189,7 +183,7 @@ fn plays_a_sequence_into_its_slot_by_the_frames_clock() {
   assert_eq!(cache.get_sequence_frame(anim), Some(0));
   assert_eq!(cache.get_sequence_frame(still), None);
 
-  // Two frames are left of three, a tenth of a second each: 250 ms in shows the first again, 150 ms the second.
+  // Two of three frames remain, a tenth of a second each: 250 ms in shows the first again, 150 ms the second.
   for (elapsed, frame) in [(150, 1), (250, 0), (199, 1)] {
     let mut encoder: wgpu::CommandEncoder = context.device.create_command_encoder(&Default::default());
 
@@ -207,8 +201,8 @@ fn plays_a_sequence_into_its_slot_by_the_frames_clock() {
   assert_eq!(cache.get_sequence_frame(anim), None);
 }
 
-// A cut-out's diffuse plays its sequence as any diffuse does, and one cutting no texel, as the sequence's solid frames
-// do, is drawn as shipped, the cache keeping its empty entry for the file rather than a rebuilt texture twice its size.
+// A sequence of solid frames cuts no texel, so it is drawn as shipped, and the cache keeps an empty entry, not a
+// rebuilt texture twice its size.
 #[test]
 fn reads_a_cut_out_diffuse_as_shipped_where_it_plays_or_cuts_nothing() {
   let Some(context) = create_test_context("to upload to") else {
@@ -272,8 +266,7 @@ fn tells_a_distortion_map_without_blue_once_it_is_up() {
   assert!(!cache.is_blue_free(TextureCache::MISSING_SLOT));
 }
 
-// The bindless array holds flat textures alone: a cube named as a level texture is refused, not drawn by its first
-// face.
+// The bindless array holds only flat textures, so a cube is refused.
 #[test]
 fn refuses_a_cube_named_as_a_level_texture() {
   let Some(context) = create_test_context("to upload to") else {
@@ -356,7 +349,6 @@ fn a_load_landing_after_its_slot_was_freed_is_not_drawn_in_the_slots_next_textur
   );
 }
 
-/// A source that says which thread read it.
 struct ThreadTellingSource {
   told: Mutex<Sender<String>>,
 }
@@ -374,7 +366,7 @@ impl RenderAssetSource for ThreadTellingSource {
   }
 }
 
-// The application hands the renderer its pool; a read on rayon's global pool would add a pool the size of the machine.
+// A read on rayon's global pool would add a pool the size of the machine beside the application's.
 #[test]
 fn reads_a_texture_on_the_pool_it_was_handed() {
   let Some(context) = create_test_context("to upload to") else {
@@ -392,7 +384,6 @@ fn reads_a_texture_on_the_pool_it_was_handed() {
   assert!(thread.starts_with(TEST_WORKER_NAME), "read on '{thread}'");
 }
 
-/// A source holding nothing, telling which texture it reads.
 struct ReadTellingSource {
   told: Mutex<Sender<String>>,
 }
@@ -409,9 +400,8 @@ impl RenderAssetSource for ReadTellingSource {
   }
 }
 
-/// Holds the one thread of `workers` until the sender it returns is dropped, so the loads submitted meanwhile start in
-/// the order the queue gives them. The pool is handed two loads at once, one running and one waiting: both are taken
-/// here, or the first load submitted could start ahead of a more urgent one after it.
+/// The pool is handed two loads at once, one running and one waiting, so both are taken here; otherwise the first load
+/// submitted could start ahead of a more urgent one.
 fn hold(workers: &LoadWorkers) -> Sender<()> {
   let (open, gate) = channel::<()>();
 
@@ -423,8 +413,7 @@ fn hold(workers: &LoadWorkers) -> Sender<()> {
   open
 }
 
-// A terrain's heights are the longest loads, so they start ahead of every other texture still queued, and a level's
-// load does not end on them.
+// Terrain heights take longest, so they start ahead of every other queued texture.
 #[test]
 fn starts_a_terrains_heights_ahead_of_the_loads_queued_before_them() {
   let Some(context) = create_test_context("to upload to") else {
@@ -457,8 +446,7 @@ fn starts_a_terrains_heights_ahead_of_the_loads_queued_before_them() {
   assert!(position("terrain") < position("first"), "read in the order {reads:?}");
 }
 
-// A texture loads at the priority of the most urgent scene asking for it: one queued for a scene kept loaded behind is
-// moved ahead once a shown scene asks for it too.
+// A texture queued for a scene in the background moves ahead once a shown scene asks for it.
 #[test]
 fn moves_a_texture_still_loading_for_a_scene_behind_under_a_scene_ahead_asking_for_it() {
   let Some(context) = create_test_context("to upload to") else {
@@ -499,7 +487,6 @@ fn moves_a_texture_still_loading_for_a_scene_behind_under_a_scene_ahead_asking_f
   );
 }
 
-/// A source holding nothing, counting its reads and what it was told to forget, its files stamped `stamp`.
 struct CountingSource {
   reads: Mutex<usize>,
   forgotten: Mutex<Vec<String>>,
@@ -540,7 +527,6 @@ impl RenderAssetSource for CountingSource {
   }
 }
 
-/// Updates the cache until `reads` sources' reads come to `count`, or `within` passes; answers the count.
 fn wait_reads(
   cache: &mut TextureCache,
   context: &GpuContext,
@@ -554,7 +540,7 @@ fn wait_reads(
     std::thread::sleep(Duration::from_millis(5));
   }
 
-  // A read past the count, had one come, lands in this time too.
+  // A read past the count would arrive within this time too.
   std::thread::sleep(Duration::from_millis(100));
   update_textures(cache, context);
 
@@ -601,7 +587,7 @@ fn reloads_a_texture_a_reopened_source_finds_changed_on_disk() {
 
   assert_eq!(settle(&mut cache, &context, slot), RenderTextureState::Missing);
 
-  // Asked again by a source opened since: read again only where the file's stamp moved.
+  // Requested by a source opened since, a texture is read again only if its file's stamp changed.
   cache.request(
     "ston_01",
     TextureRole::Base,
@@ -619,7 +605,6 @@ fn reloads_a_texture_a_reopened_source_finds_changed_on_disk() {
   assert_eq!(wait_reads(&mut cache, &context, &|| changed.get_reads(), 1, WAIT), 1);
 }
 
-/// Answers every texture with a DXT1 one until told its file is broken, then with a failure.
 struct BreakingSource {
   is_broken: AtomicBool,
 }
@@ -691,7 +676,7 @@ fn loads_a_texture_a_reopened_source_finds_where_none_was() {
   assert_eq!(wait_reads(&mut cache, &context, &|| with.get_reads(), 1, WAIT), 1);
 }
 
-// A scene asks for all its textures at once, so one closed early leaves most of them queued.
+// A scene requests all its textures at once, so one closed early leaves most of them queued.
 #[test]
 fn reads_nothing_queued_for_a_slot_freed_before_its_load_started() {
   let Some(context) = create_test_context("to upload to") else {
@@ -729,7 +714,6 @@ fn reads_nothing_queued_for_a_slot_freed_before_its_load_started() {
   assert_eq!(wait_reads(&mut cache, &context, &|| source.get_reads(), 1, WAIT), 1);
 }
 
-/// Answers every texture with a DXT1 one of three levels, loaded at a detail of its own where it has one.
 struct DetailedSource {
   lod: Option<u32>,
 }
@@ -763,7 +747,7 @@ impl RenderAssetSource for DetailedSource {
   }
 }
 
-// An icon's model and the level may show one texture at once, at whatever detail the level's settings leave it.
+// An icon's model and the level may show one texture at once, each at its own level of detail.
 #[test]
 fn loads_a_texture_apart_for_a_source_with_a_detail_of_its_own() {
   let Some(context) = create_test_context("to upload to") else {
@@ -790,13 +774,13 @@ fn loads_a_texture_apart_for_a_source_with_a_detail_of_its_own() {
   assert_ne!(level, icon);
   assert_eq!((width(&mut cache, level), width(&mut cache, icon)), (4, 16));
 
-  // Each is found again, and the one freed leaves the other be.
+  // Each is found again, and freeing one leaves the other.
   assert_eq!(request(&mut cache, &full), icon);
   cache.retain(&HashSet::from_iter([level]), &mut StreamingPool::new("textures"), true);
   assert_eq!(request(&mut cache, &following), level);
 }
 
-// A texture counts the bytes its levels hold on the GPU in whole blocks, once up, and nothing once its slot is freed.
+// A texture counts its levels' bytes in whole blocks once uploaded, and nothing once its slot is freed.
 #[test]
 fn counts_the_bytes_an_uploaded_texture_holds() {
   let Some(context) = create_test_context("to upload to") else {
@@ -819,7 +803,7 @@ fn counts_the_bytes_an_uploaded_texture_holds() {
   assert_eq!(cache.count_bytes([slot]), 0, "freed");
 }
 
-// A texture no scene samples stays uploaded while its pool holds it, and the same reference asked again takes it back.
+// An unsampled texture stays uploaded while its pool holds it, and the same reference takes it back.
 #[test]
 fn keeps_a_released_texture_within_its_pool_for_one_asked_again() {
   let Some(context) = create_test_context("to upload to") else {
@@ -873,7 +857,7 @@ fn binds_its_textures_with_each_filtering_asked_for() {
   assert_eq!(*cache.get_bind_group(Some(Anisotropic2)), own);
   assert_eq!(*cache.get_bind_group(Some(Anisotropic8)), own, "one nothing asked for");
 
-  // Asked for again each frame, and what is bound already stays so as a picture starts or ends.
+  // Requested each frame; existing bindings stay as a picture starts or ends.
   cache.set_filterings(&context.device, Anisotropic2, [Anisotropic16]);
   assert_eq!(*cache.get_bind_group(Some(Anisotropic16)), icon);
   cache.set_filterings(&context.device, Anisotropic2, []);
@@ -881,7 +865,6 @@ fn binds_its_textures_with_each_filtering_asked_for() {
   assert_eq!(*cache.get_bind_group(Some(Anisotropic16)), own);
 }
 
-/// A level over the shared tree: what it holds beside itself resolves in its own scope, the rest in the tree's.
 struct LevelSource {
   level: &'static str,
   beside: &'static [&'static str],
@@ -901,8 +884,7 @@ impl RenderAssetSource for LevelSource {
   }
 }
 
-// Two levels open at once load what both read from the shared tree once, and keep apart what either holds beside
-// itself.
+// Two open levels load a shared file once, and keep apart the files each holds itself.
 #[test]
 fn shares_a_slot_between_levels_reading_the_same_file() {
   let Some(context) = create_test_context("to upload to") else {
@@ -929,7 +911,7 @@ fn shares_a_slot_between_levels_reading_the_same_file() {
     request(&zaton, "map", TextureRole::Base),
     request(&jupiter, "map", TextureRole::Base)
   );
-  // Heights integrated from a bump one level holds beside itself are that level's own.
+  // Heights integrated from a level's own bump belong to that level alone.
   assert_ne!(
     request(&zaton, "rock_height", TextureRole::TerrainHeight),
     request(&jupiter, "rock_height", TextureRole::TerrainHeight)
@@ -940,7 +922,6 @@ fn shares_a_slot_between_levels_reading_the_same_file() {
   );
 }
 
-/// Answers `rock_bump` with a flat 8 by 8 bump of four bytes a texel, and nothing else.
 struct BumpSource;
 
 impl BumpSource {
@@ -973,7 +954,6 @@ impl RenderAssetSource for BumpSource {
   }
 }
 
-/// A cache held in memory, as the application keeps the renderer's entries on disk.
 #[derive(Default)]
 struct MemoryCache {
   entries: Mutex<HashMap<DerivedDataKey, Vec<u8>>>,
@@ -989,8 +969,8 @@ impl DerivedDataCache for MemoryCache {
   }
 }
 
-// A terrain's heights integrated from its bump are kept for the next run under the bump's content: what the store holds
-// there is read in place of the integration, and what it cannot read is integrated again and kept over.
+// Heights integrated from a bump are cached under the bump's content; an entry that cannot be read is integrated again
+// and replaced.
 #[test]
 fn keeps_a_terrains_integrated_heights_for_the_next_run() {
   let Some(context) = create_test_context("to upload to") else {

@@ -1,8 +1,9 @@
 use crate::scene::texture::environment_slots::EnvironmentSlots;
 
-/// The weather textures a frame's sky draws with, as the cache holds them when the frame is prepared, each its kind's
-/// placeholder until its file is up: both keyframes' sky cubes, irradiance cubes and clouds, the sun's sprite, and the
-/// environment cubes, the first standing for none.
+/// Weather textures of a frame's sky, with the placeholder of each kind for a file not loaded yet.
+///
+/// Both keyframes' sky cubes, irradiance cubes and clouds, the sun's sprite, and the environment cubes, of which the
+/// first stands for no environment.
 pub(crate) struct SkyViews {
   pub cubes: [wgpu::TextureView; 2],
   pub irradiance: [wgpu::TextureView; 2],

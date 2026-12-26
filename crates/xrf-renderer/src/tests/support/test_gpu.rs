@@ -7,7 +7,7 @@ use crate::thread::gpu::gpu_sources::GpuSources;
 use crate::thread::gpu::gpu_state::GpuState;
 use crate::thread::gpu::kept_pipelines::KeptPipelines;
 
-/// Builds every pass on `context` from `shaders` as the renderer start does, with no kept driver pipelines.
+/// Builds every pass on `context` from `shaders`, as at the renderer's start, without a driver pipeline cache.
 pub(crate) fn build_test_gpu(context: GpuContext, shaders: &ShaderLibrary) -> XrfResult<GpuState> {
   let kept: KeptPipelines = KeptPipelines::open(&context, None);
 

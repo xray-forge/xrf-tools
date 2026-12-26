@@ -5,12 +5,12 @@ use crate::feature::tracing::ray_guides::ray_guides::RayGuides;
 use crate::feature::tracing::view_tlas::traced_scene::TracedScene;
 use crate::feature::weather::sky::sky_views::SkyViews;
 
-/// What the water reads beside the view's record: the sky's views, none before the sky is prepared; the frame copied
-/// before it where the resolve copies it for its own readers, which the refractive water then shares to refract and
-/// reflect rather than copy it again; the cull's argument buffers; ray reconstruction's guides where it reads them; the
-/// rings the refractive drops leave; how much of the sun reaches each pixel; the scene's trace, which its rays the
-/// screen left are traced through where it and the sky's group are made; and the frame's nearest depth reduced once every
-/// opaque kind drew, which its reflection walks.
+/// Inputs of the water besides the view's record.
+///
+/// They are the views of the sky (none before it is prepared), the resolve's copy of the frame before the water, which
+/// the refractive water then shares, the cull's argument buffers, ray reconstruction's guides, the rings of the
+/// refractive drops, the sun's visibility, the scene trace, and the pyramid of the nearest depth that the reflection
+/// walks.
 pub(crate) struct WaterInputs<'a> {
   pub views: Option<&'a SkyViews>,
   pub before_water: Option<GraphTexture>,

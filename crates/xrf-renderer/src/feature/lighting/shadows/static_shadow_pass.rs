@@ -12,14 +12,16 @@ use crate::pass::toroidal_scroll::toroidal_scroll_parameters::ToroidalScrollPara
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
 use crate::scene::static_scene::draw::static_class::StaticClass;
 
-/// The variant every shadow draw is built with: it leaves out the surfaces casting none.
+/// Variant of every shadow draw, which leaves out the surfaces that cast none.
 const SHADOW_DRAW: StaticDrawPermutation = StaticDrawPermutation {
   is_shadow_draw: true,
   ..StaticDrawPermutation::DEFAULT
 };
 
-/// Draws the static scene's casters into one layer of a shadow's map, depth alone: one indirect draw a batch, a
-/// view's visible clusters as instances. Both faces cast, so a surface seen edge on from the sun leaks no light.
+/// Draws the static scene's casters into one layer of a shadow map, depth only: one indirect draw per batch, with a
+/// view's visible clusters as instances.
+///
+/// Both faces cast, so a surface edge-on to the sun leaks no light.
 pub(crate) struct StaticShadowPass {
   view_layout: wgpu::BindGroupLayout,
   layout: wgpu::BindGroupLayout,
@@ -56,8 +58,8 @@ impl StaticShadowPass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the last ones when the
+  /// rebuild fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipelines.refresh(source.cache, || {
       Self::create_pipelines(
@@ -72,9 +74,10 @@ impl StaticShadowPass {
     }
   }
 
-  /// Clears one region of the map the pass draws into (a light face's tile, a band of a cascade), or restores it from
-  /// the static atlas where `restore` is given, and draws the `casters` its list holds into it, the rest of the map
-  /// kept: its arguments start at their offset.
+  /// Clears one region of the pass's map, or restores it from the static atlas when `restore` is given, and draws the
+  /// `casters` of its list into it.
+  ///
+  /// The rest of the map is kept, and the draw arguments start at their offset.
   pub(crate) fn record_tile(
     &self,
     context: &mut RasterContext<'_>,
@@ -97,22 +100,22 @@ impl StaticShadowPass {
     self.record_casters(context, draw, args, casters);
   }
 
-  /// Clears one region of the map the pass draws into, which what follows draws into alone.
+  /// Clears one region of the pass's map and limits the draws that follow to it.
   pub(crate) fn record_clear(&self, context: &mut RasterContext<'_>, region: [u32; 4]) {
     Self::set_region(context, region);
     context.get_pass().set_pipeline(&self.pipelines.clear);
     context.get_pass().draw(0..3, 0..1);
   }
 
-  /// Shifts the whole of a top-down map that moved from its copy, each texel taking its old self's depth where the map
-  /// covered it before.
+  /// Shifts a top-down map that moved from its copy, each texel taking the depth it had where the map covered it
+  /// before.
   pub(crate) fn record_shift(&self, context: &mut RasterContext<'_>, shift: &ToroidalScrollParameters) {
     context.get_pass().set_pipeline(&self.pipelines.shift);
     context.bind(shift);
     context.get_pass().draw(0..3, 0..1);
   }
 
-  /// Draws the `casters` a list holds into a region of the map the pass draws into, the rest of it kept.
+  /// Draws the `casters` of a list into a region of the pass's map, keeping the rest.
   pub(crate) fn record_region(
     &self,
     context: &mut RasterContext<'_>,
@@ -125,7 +128,7 @@ impl StaticShadowPass {
     self.record_casters(context, draw, args, casters);
   }
 
-  /// Draws the `casters` a list holds of the kinds asked for, each batch's arguments from the offset `args` start at.
+  /// Draws the chosen `casters` of a list, each batch's arguments from the offset `args` starts at.
   pub(crate) fn record_casters(
     &self,
     context: &mut RasterContext<'_>,
@@ -177,7 +180,7 @@ impl StaticShadowPass {
           bias: Default::default(),
         });
 
-        // An opaque caster writes depth alone; a cut-out one is cut first.
+        // An opaque caster writes depth alone; a cut-out one runs its alpha test first.
         source.get_render_pipeline(&if batch.class == StaticClass::CutOut {
           description.with_fragment("fs_shadow_cut_out")
         } else {
@@ -212,7 +215,7 @@ impl StaticShadowPass {
     })
   }
 
-  /// Draws into a region of the map a pass draws into alone: its texels across and down, its width and its height.
+  /// Limits a pass's draws to a region of its map: x, y, width and height in texels.
   pub(crate) fn set_region(context: &mut RasterContext<'_>, [x, y, width, height]: [u32; 4]) {
     let pass: &mut wgpu::RenderPass<'static> = context.get_pass();
 
@@ -220,7 +223,7 @@ impl StaticShadowPass {
     pass.set_scissor_rect(x, y, width, height);
   }
 
-  /// A pipeline writing a shadow map's depth over its viewport from what its bind group reads, whatever stood there.
+  /// Creates a pipeline that overwrites a shadow map's depth over its viewport from the textures it binds.
   fn create_depth_writer(
     source: PipelineSource<'_>,
     module: &'static str,
@@ -237,7 +240,7 @@ impl StaticShadowPass {
     )
   }
 
-  /// A shadow map's depth written over whatever stood there.
+  /// Returns the depth state that writes a shadow map's depth whatever stood there.
   fn get_overwritten_depth() -> wgpu::DepthStencilState {
     wgpu::DepthStencilState {
       format: SunShadowMaps::FORMAT,
@@ -249,19 +252,19 @@ impl StaticShadowPass {
   }
 }
 
-/// The shadow pass's pipelines.
+/// Pipelines of the shadow pass.
 struct StaticShadowPipelines {
-  /// One a batch, by its index.
+  /// One pipeline per batch, by its index.
   batches: Vec<wgpu::RenderPipeline>,
-  /// Clears a tile of an atlas to the far plane, leaving the rest of it.
+  /// Clears a tile of an atlas to the far plane.
   clear: wgpu::RenderPipeline,
-  /// Restores a tile of the light atlas from the static atlas, leaving the rest of it.
+  /// Restores a tile of the light atlas from the static atlas.
   restore: wgpu::RenderPipeline,
   /// Shifts a top-down map that moved, from its copy.
   shift: wgpu::RenderPipeline,
 }
 
-/// What each pipeline writing a map's depth from a texture binds.
+/// Bind group layouts of the pipelines that write a map's depth from a texture.
 struct DepthWriterLayouts {
   restore: wgpu::BindGroupLayout,
   shift: wgpu::BindGroupLayout,

@@ -6,9 +6,10 @@ use crate::scene::texture::staged_level::StagedLevel;
 use crate::scene::texture::staged_texture::StagedTexture;
 
 impl DecodedTexture {
-  /// Makes a texture of its first `layers` on the GPU, sampled and copied to and used for `usage` besides, and writes
-  /// every level of them into a staging buffer, each row padded to the copy alignment, for the copies a frame records.
-  /// Safe on any thread: it holds no lock of the queue while it copies.
+  /// Creates a GPU texture of its first `layers` with `usage`, and writes every level into a staging buffer, with rows
+  /// padded to the copy alignment, for a frame to copy.
+  ///
+  /// Safe on any thread, since it does not lock the queue while copying.
   ///
   /// # Errors
   ///
@@ -68,7 +69,7 @@ impl DecodedTexture {
         let tight: usize = (staged.extent.width / block_width * block_bytes) as usize;
         let rows: usize = (staged.rows_per_image * layers) as usize;
 
-        // A level's bytes hold every layer's rows in turn, the first `layers` of them read.
+        // A level holds each layer's rows in turn; only the first `layers` are read.
         for (row, source) in bytes.chunks_exact(tight).take(rows).enumerate() {
           let start: usize = staged.offset as usize + row * staged.bytes_per_row as usize;
 
@@ -77,7 +78,7 @@ impl DecodedTexture {
       }
     });
 
-    // Told first: it names why, where a buffer that could not be written does not.
+    // Reported first, since it names the cause, unlike a failed buffer write.
     if let Some(error) = scopes.pop() {
       return Err(XrfError::internal(format!("The GPU refused it: {error}")));
     }

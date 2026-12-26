@@ -1,8 +1,8 @@
 use crate::scene::level::wetness::rain_wetness::RainWetness;
 use crate::tests::support::test_time::at;
 
-// Every rain starts on dry ground: the level builds up towards the rain's density while it rains, settles there, and
-// dries towards a lighter rain or none after.
+// Every rain starts on dry ground: the level wets towards the rain's density, settles there, and dries towards a
+// lighter rain or none.
 #[test]
 fn builds_up_towards_the_rain_and_dries_after() {
   let mut wetness: RainWetness = RainWetness::default();
@@ -31,7 +31,7 @@ fn builds_up_towards_the_rain_and_dries_after() {
   );
 }
 
-// It moves on the weather's clock: still while it stands still, ten times as far where it runs ten times as fast.
+// It follows the weather's clock: still while that is still, and ten times as far where it runs ten times as fast.
 #[test]
 fn dries_at_the_weather_clocks_pace() {
   let soaked = || {
@@ -54,7 +54,7 @@ fn dries_at_the_weather_clocks_pace() {
   assert!((dried_fast - dried_slowly * 10.0).abs() < 1e-5);
 }
 
-// The puddled rain wets twice as fast as the engine's, and dries as it does.
+// The puddled rain wets twice as fast as the engine's, and dries at the same rate.
 #[test]
 fn wets_twice_as_fast_with_puddles() {
   let wetted = |build_up: f32| {
@@ -67,8 +67,8 @@ fn wets_twice_as_fast_with_puddles() {
   assert!((wetted(RainWetness::ENHANCED_BUILD_UP) - wetted(RainWetness::ENGINE_BUILD_UP) * 2.0).abs() < 1e-6);
 }
 
-// A rain wets every surface it reaches alike, to the wet spell's peak; once it stops the peak holds and the share left
-// falls as the level dries, to none and no peak when it is dry; a new rain closes the peak on the wetness again.
+// A rain wets every surface alike up to the spell's peak. Once it stops, the peak holds while the share left falls to
+// none when dry; a new rain moves the peak to the current wetness.
 #[test]
 fn keeps_the_wet_spells_peak_to_dry_from() {
   let mut wetness: RainWetness = RainWetness::default();

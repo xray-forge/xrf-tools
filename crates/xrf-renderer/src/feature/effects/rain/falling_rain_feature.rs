@@ -30,31 +30,33 @@ use crate::pass::level_passes::LevelPasses;
 use crate::scene::level::level_time::LevelTime;
 use crate::scene::level::view_time::ViewTime;
 
-/// The falling rain, while the weather rains and the view shows it: the splash's model built for the level's weather,
-/// the uniform at the rain shadow map's window, the streak's and the splash's textures, and the drops drawn.
+/// Falling rain, while the weather rains and the view shows it: the splash's model, built once for the level's weather,
+/// the uniform, the streak's and the splash's textures, and the amounts drawn.
 #[derive(Default)]
 pub(crate) struct FallingRainFeature {
   splash: Option<WeatherBuilt<WeatherModelBuffers>>,
   uniform: RainUniform,
-  /// The streak's and the splash's textures, as the cache holds them when the frame is prepared.
+  /// Textures of the streak and the splash, from the cache at prepare time.
   views: Option<[wgpu::TextureView; 2]>,
-  /// How much of the rain is drawn; none while it does not rain.
+  /// Amounts of rain drawn, `None` while it does not rain.
   draw: Option<RainCounts>,
-  /// Where the drops' square stood from the eye last frame, eased towards the camera's way.
+  /// Offset of the drops' square from the eye last frame, eased towards the camera's direction.
   aim: Option<Vec2>,
-  /// The rain's clock in seconds, run on at its pace each frame, in `f64` so a frame's step still adds to a day's.
+  /// Clock of the rain in seconds, advanced at its pace each frame. It is `f64` so a frame's step still adds to a
+  /// day's.
   clock: f64,
-  /// The pace and the lean it fell at last frame, eased towards the weather's.
+  /// Pace and lean of last frame's fall, eased towards the weather's.
   eased: Option<(f32, Vec3)>,
-  /// The rings the refractive drops leave where they land, made once they first fall.
+  /// Rings the refractive drops leave where they land, made once they first fall.
   rings: Option<RainRings>,
 }
 
 impl FallingRainFeature {
-  /// Takes this frame's rain where the weather rains on a lit view, as the rain's settings say, blown by `gust` at
-  /// `time`: the splash's model built for the level's weather, the uniform at the rain shadow map's window and shape
-  /// (in `windows`), and the textures; answers the uniform, which the wet surfaces follow, none where the weather has
-  /// no rain to draw.
+  /// Prepares this frame's rain from the weather and the rain settings, blown by `gust` at `time`, with the rain shadow
+  /// map placed by `windows`.
+  ///
+  /// Returns the uniform, which the wet surfaces follow, or `None` where a view is unlit or the weather has no rain to
+  /// draw.
   pub(crate) fn prepare(
     &mut self,
     &ViewPrepare {
@@ -78,7 +80,7 @@ impl FallingRainFeature {
     self.draw = None;
     self.views = None;
 
-    // Held within a tenth of a second and never back, so a pause or a jump does not swing the drops' square.
+    // Clamped to a tenth of a second and never negative, so a pause or a jump does not swing the drops' square.
     let step: f32 = time.get_step().map_or(0.0, |step| step.clamp(0.0, 0.1) as f32);
     let aim: Vec2 = RainFall::ease_aim(self.aim, look, step);
 
@@ -142,12 +144,13 @@ impl FallingRainFeature {
     Some(uniform)
   }
 
-  /// The rain's clock in seconds at its last frame, which the wet surfaces' splashes, flow and ripples run by.
+  /// Returns the rain's clock in seconds at its last frame, which the wet surfaces' splashes, flow and ripples run by.
   pub(crate) fn get_clock(&self) -> f64 {
     self.clock
   }
 
-  /// The tile the refractive drops' rings wrap over this frame (`RainUniform::get_rings`), none while none are drawn.
+  /// Returns the tile the refractive drops' rings wrap over this frame (`RainUniform::get_rings`), or 0 while none are
+  /// drawn.
   pub(crate) fn get_rings(&self) -> f32 {
     match self.draw {
       Some(_) => self.uniform.get_rings(),
@@ -155,22 +158,22 @@ impl FallingRainFeature {
     }
   }
 
-  /// Where the drops' square stands from the eye this frame, in renderer `x` and `z`.
+  /// Returns the offset of the drops' square from the eye this frame, in renderer `x` and `z`.
   pub(crate) fn get_aim(&self) -> Vec2 {
     Vec2::new(self.uniform.aim.x, self.uniform.aim.y)
   }
 
-  /// Whether the rain falls this frame.
+  /// Returns whether the rain falls this frame.
   pub(crate) fn is_raining(&self) -> bool {
     self.draw.is_some()
   }
 
-  /// Whether the refractive splashes write into the distortion target this frame, bending the ground under them.
+  /// Returns whether the refractive splashes bend the ground under them through the distortion target this frame.
   pub(crate) fn is_distorting(&self) -> bool {
     self.uniform.is_refractive != 0 && self.draw.is_some_and(|counts| counts.splash_indices > 0)
   }
 
-  /// Follows the rain shadow map to where it stands once it has moved, as the drops read it.
+  /// Updates the rain shadow map's window after the map has moved.
   pub(crate) fn follow_cover(&mut self, windows: TopDownWindows) {
     let RainShadowShape { texels, reach } = windows.cover_shape;
 
@@ -178,14 +181,14 @@ impl FallingRainFeature {
     self.uniform.cover_shape = Vec4::new(texels, reach, 0.0, 0.0);
   }
 
-  /// Follows how the frame is shown (`DisplayMode::get_display`), which the streaks and the engine's splashes enter the
-  /// scene through.
+  /// Sets the frame's display parameters (`DisplayMode::get_display`), by which the streaks and the engine's splashes
+  /// enter the scene.
   pub(crate) fn follow_display(&mut self, display: Vec4) {
     self.uniform.display = display;
   }
 
-  /// Follows the level water's and the level surface's maps where `windows` gives them, none where the surfaces are not
-  /// drawn, which the refractive drops land on.
+  /// Sets the windows of the level water's and the level surface's maps, which the refractive drops land on, or clears
+  /// them where `windows` is `None`.
   pub(crate) fn follow_surfaces(&mut self, windows: Option<TopDownWindows>) {
     let landing: Option<TopDownWindows> = windows.filter(|_| self.uniform.is_refractive != 0);
 
@@ -194,8 +197,8 @@ impl FallingRainFeature {
     self.uniform.water_shape = landing.map_or(Vec4::ZERO, |it| it.surface_shape);
   }
 
-  /// Adds the rain over the scene, falling onto `covers`: the engine's streaks and splashes, or the refractive splashes
-  /// and the distortion under the refractive streaks, which draw after the resolve (`add_over_resolved`).
+  /// Adds the rain over the scene, falling onto `covers`: the engine's streaks and splashes, or only the refractive
+  /// splashes, whose streaks draw after the resolve (`add_over_resolved`).
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration {
@@ -214,8 +217,7 @@ impl FallingRainFeature {
     else {
       return;
     };
-    // The refractive splashes bend the ground and the streaks undo the water's distortion under them, which the window
-    // pass would bend the drops drawn after the resolve by; neither reads a blurred image.
+    // The refractive splashes bend the ground through the distortion target and read no blurred image.
     let look: Option<RainLookParameters<'a>> = (self.uniform.is_refractive != 0)
       .then(|| self.get_look(GraphDeclaration::new(graph, bindings, runtime), record, handles.nothing));
     let mut pass = add_over_scene(&mut *graph, handles, "rain").parameters(&parameters);
@@ -234,8 +236,8 @@ impl FallingRainFeature {
     });
   }
 
-  /// Adds the refractive streaks over a copy of the image the resolve shows (`chain`), so no history holds them;
-  /// answers the copy, which the window pass shows in its place, none without refractive drops.
+  /// Adds the refractive streaks over a copy of the image the resolve shows (`chain`), so no history holds them.
+  /// Returns the copy, which the window pass shows instead, or `None` without refractive drops.
   pub(crate) fn add_over_resolved<'a>(
     &'a self,
     GraphDeclaration {
@@ -264,12 +266,12 @@ impl FallingRainFeature {
       Some(size),
     )?;
     let layer: GraphTexture = passes.effects.rain.add_layer(&mut *graph, shown, size);
-    // `phase_ssfx_rain`: what the drops bend, the image as shown, blurred small.
+    // `phase_ssfx_rain`: the shown image blurred at a smaller size, which the drops bend.
     let refracted: GraphTexture = passes.effects.rain.add_blur(&mut *graph, shown, size);
     let look: RainLookParameters<'a> =
       self.get_look(GraphDeclaration::new(graph, bindings, runtime), record, refracted);
 
-    // The streaks read the depth behind them and the light about them bilinearly over four drawn texels.
+    // The streaks read the depth behind them and the light around them bilinearly over four drawn texels.
     graph
       .add_raster_pass("rain")
       .tag(JitterGuard::READS_DEPTH)
@@ -287,7 +289,7 @@ impl FallingRainFeature {
     Some(layer)
   }
 
-  /// Adds the rings the refractive drops leave where they land on `covers`; answers them, none without them.
+  /// Adds the rings the refractive drops leave where they land on `covers`. Returns them, or `None` without such drops.
   pub(crate) fn add_rings<'a>(
     &'a self,
     GraphDeclaration {
@@ -318,8 +320,8 @@ impl FallingRainFeature {
     Some(bindings.import_view(&mut *graph, "rain rings", &rings.view))
   }
 
-  /// The rain's parameters over `covers`, its uniform placed over an image of `over`'s size where given, and the
-  /// streaks, the near ones and the splash's indices to draw; none without rain or a cover.
+  /// Returns the amounts to draw and the rain's parameters over `covers`, or `None` without rain or a cover. The
+  /// uniform is placed over an image of `over`'s size where given.
   fn get_parameters<'a>(
     &'a self,
     GraphDeclaration {
@@ -361,7 +363,7 @@ impl FallingRainFeature {
     ))
   }
 
-  /// What the refractive drops read beside it, the image it bends being `refracted`.
+  /// Returns the refractive drops' bindings beside the rain's, which bend `refracted`.
   fn get_look<'a>(
     &'a self,
     GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,
@@ -385,8 +387,8 @@ impl FallingRainFeature {
 }
 
 impl ViewFeature for FallingRainFeature {
-  /// A motion restart starts the clock, the drops' square and the eased pace and lean over, as at a view's first frame;
-  /// a cut leaves them.
+  /// Restarts the clock, the drops' square and the eased pace and lean on a motion restart, as at a view's first frame.
+  /// A cut keeps them.
   fn restart(&mut self, restart: ViewRestart) {
     if restart == ViewRestart::Motion {
       self.clock = 0.0;

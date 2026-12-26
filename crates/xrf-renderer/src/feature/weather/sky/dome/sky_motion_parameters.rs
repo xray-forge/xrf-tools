@@ -1,6 +1,6 @@
 use xrf_renderer_core::{GraphTexture, PassParameters};
 
-/// What the sky's motion reads: the frame's depth, which says where nothing was drawn.
+/// Inputs of the sky's motion: the frame's depth, which marks the pixels where nothing was drawn.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 1)]
 pub(crate) struct SkyMotionParameters {

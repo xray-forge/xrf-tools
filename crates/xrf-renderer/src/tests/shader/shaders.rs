@@ -4,7 +4,6 @@ use crate::context::gpu_requirements::MAX_BUFFERS_PER_STAGE;
 use crate::shader::generated_shaders::list_generated_shaders;
 use crate::shader::shader_library::ShaderLibrary;
 
-/// Every module composes and validates, so a shader error fails a test on a machine without a GPU.
 #[test]
 fn every_module_composes_and_validates() {
   let library: ShaderLibrary = ShaderLibrary::default();
@@ -21,7 +20,6 @@ fn every_module_composes_and_validates() {
   }
 }
 
-/// A module composed for a device without ray queries, its traced imports in their fallbacks, validates without them.
 #[test]
 fn every_module_composes_without_ray_queries() {
   let library: ShaderLibrary = ShaderLibrary::default();
@@ -46,8 +44,6 @@ fn every_module_composes_without_ray_queries() {
   assert!(fallen_back > 0, "No module imports a fallback");
 }
 
-/// A reload stales the modules that compose from what changed and no others; a changed fallback stales the modules
-/// that import the module it replaces.
 #[test]
 fn a_reload_stales_only_the_modules_composing_from_a_change() {
   let library: ShaderLibrary = ShaderLibrary::default();
@@ -72,8 +68,7 @@ fn a_reload_stales_only_the_modules_composing_from_a_change() {
   assert!(!traced.contains(&"frame/present"));
 }
 
-/// The library embeds every file under `shaders/` as the build script lists them; a module the passes generate is
-/// embedded only once its file is checked in.
+/// A module the passes generate is embedded only once its file is checked in.
 #[test]
 fn embeds_every_generated_module() {
   let library: ShaderLibrary = ShaderLibrary::default();
@@ -84,8 +79,8 @@ fn embeds_every_generated_module() {
   }
 }
 
-/// Every module, traced ones included, binds within the buffers a stage Metal allows, so a layout past it fails here on
-/// any machine rather than on a Mac alone, or, for the traced passes a Mac without ray queries never builds, nowhere.
+/// A layout past Metal's buffer limit for a stage must fail on any machine; a Mac without ray queries never builds the
+/// traced passes.
 #[test]
 fn every_module_binds_at_most_the_buffers_a_stage_allows() {
   let library: ShaderLibrary = ShaderLibrary::default();

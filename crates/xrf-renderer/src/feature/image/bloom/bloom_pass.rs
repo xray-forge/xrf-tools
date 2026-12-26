@@ -7,11 +7,11 @@ use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline;
 use crate::pass::build::pipeline_source::PipelineSource;
 
-/// The engine's bloom (`phase_bloom`): the frame's high part built into the first bloom target, blurred across into the
-/// second and down back into the first, which the present adds over the frame.
+/// Engine's bloom (`phase_bloom`): the frame's high part built into the first bloom target, blurred across into the
+/// second and down back into the first.
 pub(crate) struct BloomPass {
   layout: wgpu::BindGroupLayout,
-  /// `smp_rtlinear`: filtered, clamped to the edge.
+  /// Sampler `smp_rtlinear`: filtered, clamped to the edge.
   sampler: wgpu::Sampler,
   pipelines: PipelineSet<BloomPipelines>,
 }
@@ -37,8 +37,7 @@ impl BloomPass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the last ones if it fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self
       .pipelines
@@ -48,12 +47,12 @@ impl BloomPass {
     }
   }
 
-  /// The sampler its draws read their source with, which their parameters bind.
+  /// Returns the sampler the stages read their source with.
   pub(crate) fn get_sampler(&self) -> &wgpu::Sampler {
     &self.sampler
   }
 
-  /// Draws one of its stages into the target the pass draws into.
+  /// Draws one stage into the pass's target.
   pub(crate) fn record(&self, context: &mut RasterContext<'_>, stage: BloomStage, parameters: &BloomParameters<'_>) {
     context.get_pass().set_pipeline(match stage {
       BloomStage::Prefilter => &self.pipelines.build,
@@ -75,7 +74,7 @@ impl BloomPass {
   }
 }
 
-/// The engine bloom's pipelines: the build of the high part, and the blur across or down.
+/// Pipelines of the engine's bloom: the build of the high part, and the blur across or down.
 struct BloomPipelines {
   build: wgpu::RenderPipeline,
   filter: wgpu::RenderPipeline,

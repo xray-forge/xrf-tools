@@ -1,5 +1,5 @@
-/// Drawable kind instance in a view's top level after the scene's: structure, custom index (a sentinel past the scene's
-/// instance table, or a movable object's own entry), mask, and transform as three row-major 3x4 rows.
+/// Instance of a drawable kind in a view's top level: structure, custom index, mask, and a row-major 3x4 transform. The
+/// index is past the scene's instance table, or a movable object's own entry in it.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct DrawableTraceInstance<'a> {
   pub blas: &'a wgpu::Blas,

@@ -5,12 +5,13 @@ use crate::frame::targets::previous_frame_handles::PreviousFrameHandles;
 use crate::frame::targets::view_target_uses::ViewTargetUses;
 use crate::frame::targets::view_targets::ViewTargets;
 
-/// A view's targets as its frame graph knows them, once a frame, for every pass drawing into or reading them: the
-/// G-buffer, depth, light and scene the view keeps, imported; and the targets each frame writes afresh, made in the
-/// graph where the frame writes them and a texel of nothing in their place where it does not.
+/// Graph handles of a view's targets for one frame.
+///
+/// The targets the view keeps (G-buffer, depth, light and scene) are imported. The per-frame ones are created in the
+/// graph when the frame writes them, and replaced by a one-texel placeholder when it does not.
 #[derive(Clone, Copy)]
 pub(crate) struct ViewTargetHandles {
-  /// The targets' size, which a pass's own transients take.
+  /// Size of the targets, also used for a pass's transient textures.
   pub size: (u32, u32),
   pub albedo: GraphTexture,
   pub normal: GraphTexture,
@@ -19,27 +20,28 @@ pub(crate) struct ViewTargetHandles {
   pub relief: GraphTexture,
   pub depth: GraphTexture,
   pub light: GraphTexture,
-  /// The coloured specular the sun and the lamps reflect, beside their diffuse in `light`, at the anchored levels.
+  /// Coloured specular light of the sun and lamps, split from the diffuse in `light` at the anchored light levels.
   pub specular: Option<GraphTexture>,
-  /// A texel of nothing, for a pass binding a target the frame does not make.
+  /// One-texel placeholder for targets the frame does not create.
   pub nothing: GraphTexture,
   pub scene: GraphTexture,
-  /// How far the water and the distorting particles move what is seen through them, cleared at the frame's start.
+  /// Screen offsets that water and distorting particles apply to the scene behind them, cleared at the frame's start.
   pub distortion: GraphTexture,
-  /// The ambient occlusion's two half-size targets, searched into the first and denoised through the second.
+  /// Two half-size ambient occlusion targets: the raw result and the denoised one.
   pub occlusion: [GraphTexture; 2],
   pub haze: GraphTexture,
-  /// The last frame, none where no pass reads it, and none from the sun shafts on, which draw into its scene's target.
+  /// Previous frame, when a pass reads it; `None` from the sun shafts on, which draw into its scene target.
   pub previous: Option<PreviousFrameHandles>,
-  /// `rt_Generic_1`: what combine, the sky and the sun shafts leave of the scene's light past the tonemap.
+  /// `rt_Generic_1`: scene light above the tonemap's range, written by combine, the sky and the sun shafts.
   pub high: GraphTexture,
-  /// `rt_Bloom_1` and `rt_Bloom_2`, the engine's bloom built and blurred to and fro between them.
+  /// `rt_Bloom_1` and `rt_Bloom_2`, between which the engine's bloom is built and blurred.
   pub bloom: [GraphTexture; 2],
 }
 
 impl ViewTargetHandles {
-  /// Imports the targets the view keeps and makes the frame's own by `uses`, `nothing` standing in for what is not made,
-  /// and tags those the view draws in its screen space as carrying the frame's jitter (`JitterGuard::JITTERED`).
+  /// Imports the view's own targets and creates the frame's according to `uses`, with `nothing` as the placeholder.
+  ///
+  /// Targets drawn in the view's screen space are tagged `JitterGuard::JITTERED`.
   pub(crate) fn import<'r>(
     graph: &mut FrameGraph<'_>,
     bindings: &mut GraphBindings<'r>,
@@ -106,8 +108,8 @@ impl ViewTargetHandles {
         [nothing; 2]
       },
     };
-    // What the view draws in its own screen space, at its size or half of it, under the frame's jitter; not the
-    // placeholders, nor the haze and the bloom, made at a fixed size from what was drawn.
+    // Targets drawn in the view's own screen space, at full or half size, and so under the frame's jitter. The haze and
+    // the bloom have fixed sizes, and the placeholders are not drawn.
     let drawn: Vec<GraphTexture> = handles
       .get_gbuffer()
       .into_iter()
@@ -129,7 +131,7 @@ impl ViewTargetHandles {
     handles
   }
 
-  /// The G-buffer's colour targets, in the order its draws attach them.
+  /// Returns the G-buffer's colour targets in attachment order.
   pub(crate) fn get_gbuffer(&self) -> [GraphTexture; 5] {
     [self.albedo, self.normal, self.material, self.motion, self.relief]
   }

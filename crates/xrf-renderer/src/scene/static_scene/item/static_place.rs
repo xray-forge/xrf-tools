@@ -2,34 +2,35 @@ use xrf_math::glam::{Mat4, UVec4, Vec4};
 use xrf_renderer_contract::StaticModelMobility;
 use xrf_renderer_core::ShaderStruct;
 
-/// Where something stands: its matrix, then what lights it.
+/// Place of a draw: its matrix, lighting and skinning words.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "Place")]
 pub(crate) struct StaticPlace {
   pub transform: Mat4,
-  /// The hemisphere's scale and bias, the impostor it stands for or `-1`, and the matrix's largest axis scale.
+  /// Hemisphere scale and bias, index of its impostor or `-1`, and the matrix's largest axis scale.
   pub info: Vec4,
-  /// A spawned object's hemisphere cube, its six faces (`+x +y +z -x -y -z`) as bytes in `x` and `y`; `w` one where it
-  /// has one.
+  /// Hemisphere cube of a spawned object, with its six faces (`+x +y +z -x -y -z`) as bytes in `x` and `y`; `w` is one
+  /// when it has a cube.
   pub cube: UVec4,
-  /// Skinning words: first bone matrix row, first link vertex, first model arena vertex, and bone count (zero when
-  /// rigid). Last frame's matrices follow this frame's. Movable places set [`StaticPlace::MOVABLE`] in `w` and store
-  /// last frame's transform as three more rows after the matrices (a rigid one's first row).
+  /// Skinning words: first bone matrix row, first link vertex, first model arena vertex, and bone count, zero when
+  /// rigid.
+  ///
+  /// Last frame's matrices follow this frame's. A movable place sets [`StaticPlace::MOVABLE`] in `w` and stores last
+  /// frame's transform as three rows after the matrices, or at the first row when rigid.
   pub skin: UVec4,
 }
 
 impl StaticPlace {
-  /// Skin `w` bit of a movable place, whose motion is read from last frame's transform; a first-person place sets it
-  /// too.
+  /// Bit in skin `w` of a movable place, first-person ones included, whose motion comes from last frame's transform.
   pub(crate) const MOVABLE: u32 = 1 << 31;
-  /// Skin `w` bit of a first-person place, whose transform is from the eye's space and which draws through the
+  /// Bit in skin `w` of a first-person place, whose transform is in the eye's space and which draws through the
   /// camera's first-person lens.
   pub(crate) const FIRST_PERSON: u32 = 1 << 30;
   /// Skin `w` bits holding the bone count.
   pub(crate) const BONES: u32 = !(Self::MOVABLE | Self::FIRST_PERSON);
 
-  /// The skin `w` bits a spawned object's place sets by how it moves.
+  /// Returns the skin `w` bits for an object's mobility.
   pub(crate) const fn get_mobility_flags(mobility: StaticModelMobility) -> u32 {
     match mobility {
       StaticModelMobility::Static => 0,

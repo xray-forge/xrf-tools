@@ -12,10 +12,8 @@ use crate::capture::object::object_capture_look::ObjectCaptureLook;
 use crate::capture::object::object_picture::ObjectPicture;
 use crate::capture::object::object_shot::ObjectShot;
 
-/// The most pixels a side the GPUs in use draw.
 const MOST_TEXTURE: u32 = 16_384;
 
-/// The corners of a box standing on the ground away from the origin: a metre along x, a fifth up, a tenth along z.
 const CORNERS: [Vec3; 8] = [
   Vec3::new(3.0, 1.0, -2.0),
   Vec3::new(4.0, 1.0, -2.0),
@@ -27,7 +25,6 @@ const CORNERS: [Vec3; 8] = [
   Vec3::new(4.0, 1.2, -1.9),
 ];
 
-/// The box's picture from the front, five by two cells.
 fn capture() -> RenderObjectCapture {
   RenderObjectCapture {
     center: [3.5, 1.1, -1.95],
@@ -47,7 +44,6 @@ fn capture() -> RenderObjectCapture {
   }
 }
 
-/// Where a point lands in what a shot draws, in its pixels from the top left.
 fn get_pixel(shot: &ObjectShot, point: Vec3) -> Vec2 {
   let clip: Vec4 = shot.get_view().get_view_projection() * point.extend(1.0);
   let (width, height): (u32, u32) = shot.get_drawn_size();
@@ -58,7 +54,6 @@ fn get_pixel(shot: &ObjectShot, point: Vec3) -> Vec2 {
   )
 }
 
-/// The first and last points of the box in what a shot draws.
 fn get_bounds(shot: &ObjectShot) -> (Vec2, Vec2) {
   CORNERS
     .iter()
@@ -68,7 +63,6 @@ fn get_bounds(shot: &ObjectShot) -> (Vec2, Vec2) {
     })
 }
 
-/// What a shot draws of the box: its bounds covered, over nothing.
 fn draw(shot: &ObjectShot) -> RenderCapture {
   let (least, most): (Vec2, Vec2) = get_bounds(shot);
   let (width, height): (u32, u32) = shot.get_drawn_size();
@@ -91,7 +85,6 @@ fn draw(shot: &ObjectShot) -> RenderCapture {
   }
 }
 
-/// The shot a capture's framing view leads to.
 fn fit(capture: RenderObjectCapture) -> XrfResult<ObjectShot> {
   let framing: ObjectShot = ObjectShot::new_framing(capture, MOST_TEXTURE)?;
 
@@ -103,13 +96,13 @@ fn fits_the_tighter_side_to_its_margin_and_centres_the_other() -> XrfResult {
   let long: ObjectShot = fit(capture())?;
   let (least, most): (Vec2, Vec2) = get_bounds(&long);
 
-  // Drawn twice over: a twentieth of a thousand pixels is kept empty on each side of a box this long.
+  // Drawn at twice the size: a twentieth of a thousand pixels stays empty on each side of a box this long.
   assert_eq!(long.get_drawn_size(), (1000, 400));
   assert!((least.x - 50.0).abs() < 3.0, "{least}");
   assert!((most.x - 950.0).abs() < 3.0, "{most}");
   assert!((least.y + most.y - 400.0).abs() < 3.0, "{least} {most}");
 
-  // Stood on its end it is as high as it was long, and the height is what holds it.
+  // On its end the box is as high as it was long, so the height limits it.
   let upright: ObjectShot = fit(RenderObjectCapture {
     roll: 90.0,
     ..capture()
@@ -138,7 +131,7 @@ fn keeps_the_viewer_and_the_proportions_through_the_fit() -> XrfResult {
     assert_eq!(framing.get_view().position, fitted.get_view().position);
     assert_eq!(fitted.get_view().is_orthographic(), field_of_view == 0.0);
 
-    // A fit scales what the framing view showed alike across and down, whatever the picture's own proportions.
+    // A fit scales the framing view equally across and down, whatever the picture's proportions.
     let side =
       |shot: &ObjectShot, from: usize, to: usize| get_pixel(shot, CORNERS[to]) - get_pixel(shot, CORNERS[from]);
     let along: Vec2 = side(&fitted, 0, 1) / side(&framing, 0, 1);
@@ -171,7 +164,7 @@ fn turns_the_viewer_about_the_object() -> XrfResult {
   assert!(get_side(&view(90.0, 0.0, 0.0)?).abs_diff_eq(Vec3::X, 1e-5));
   assert!(get_side(&view(0.0, 90.0, 0.0)?).abs_diff_eq(Vec3::Y, 1e-5));
 
-  // Turned counter-clockwise a quarter, what was to the right stands on top.
+  // After a quarter turn counter-clockwise, the right side is on top.
   let turned: ObjectShot = view(0.0, 0.0, 90.0)?;
   let (middle, right): (Vec2, Vec2) = (get_pixel(&turned, center), get_pixel(&turned, center + Vec3::X * 0.5));
 
@@ -204,7 +197,7 @@ fn stands_its_lights_about_the_picture() -> XrfResult {
   )?;
   let lighting: RenderLighting = ObjectCaptureLook::create_lighting(&shot.capture);
 
-  // Seen from +x the picture's right is -z: the key light shines down from the top, the rim in from the right.
+  // Seen from +x the picture's right is -z: the key light comes from the top, the rim light from the right.
   assert!(lighting.sun_direction.abs_diff_eq(Vec3::NEG_Y, 1e-5));
   assert_eq!(lighting.directional_lights.len(), 1, "a light switched off is none");
   assert!(lighting.directional_lights[0].direction.abs_diff_eq(Vec3::Z, 1e-5));
@@ -227,7 +220,7 @@ fn shows_its_whole_sphere_live_whatever_the_viewport() -> XrfResult {
     assert_eq!(live.get_view().position, framing.get_view().position);
 
     for corner in CORNERS {
-      // The framing view's square stands in the middle of the viewport, filling its shorter side.
+      // The framing view's square is centred in the viewport and fills its shorter side.
       let expected: Vec2 =
         (get_pixel(&framing, corner) / side - 0.5) * least + Vec2::new(width as f32, height as f32) * 0.5;
 
@@ -378,12 +371,12 @@ fn cuts_the_object_out_with_straight_alpha() -> XrfResult {
 
   assert_eq!(object, [200, 100, 50, 255]);
   assert!((90..200).contains(&edge[3]), "{edge:?}");
-  // The edge keeps the object's own colour, the glow the hue it adds.
+  // The edge keeps the object's own colour, and the glow keeps the hue it adds.
   assert!(edge[0].abs_diff(200) <= 12 && edge[1].abs_diff(100) <= 12, "{edge:?}");
   assert!(glow[0] >= 250 && glow[1].abs_diff(128) <= 6, "{glow:?}");
   assert!(nothing[3] < 12, "{nothing:?}");
 
-  // What was not drawn at the shot's size is refused.
+  // A frame not drawn at the shot's size is refused.
   assert!(
     ObjectPicture::reduce(
       &shot,
@@ -432,7 +425,7 @@ fn crispens_the_object_within_its_outline() -> XrfResult {
   let [even, beside, last, nothing]: [[u8; 4]; 4] = reduce(0.5)?;
 
   assert_eq!(reduce(0.0)?[2], [140, 100, 20, 255]);
-  // Flat colour stays, a change grows on both sides, and the background beside the outline has no say.
+  // Flat colour stays, a change grows on both sides, and the background beside the outline has no effect.
   assert_eq!(even, [100, 100, 100, 255]);
   assert_eq!(beside, [90, 100, 120, 255]);
   assert_eq!(last, [160, 100, 0, 255]);
@@ -457,7 +450,7 @@ fn a_stronger_glow_grows_more_opaque_and_keeps_its_hue() -> XrfResult {
         ..capture()
       })?
     };
-    // A glow covering nothing beside a surface it lies over.
+    // A glow without coverage beside a surface it lies over.
     let row: [[u8; 4]; 2] = [[100, 50, 20, 0], [100, 50, 20, 255]];
     let picture: RgbaImage = ObjectPicture::reduce(
       &shot,
@@ -477,7 +470,7 @@ fn a_stronger_glow_grows_more_opaque_and_keeps_its_hue() -> XrfResult {
 
   assert_eq!(faint, [255, 128, 51, 100]);
   assert_eq!(strong, [255, 128, 51, 200]);
-  // Past full, the brightest channel stops it rather than every channel washing out to white.
+  // Past full, the brightest channel is the limit, so the colour does not wash out to white.
   assert_eq!(full, [255, 128, 51, 255]);
   assert_eq!(same_surface, surface, "what the glow lies over is not made stronger");
 

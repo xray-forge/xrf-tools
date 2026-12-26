@@ -6,38 +6,36 @@ use xrf_streaming::LoadWorkers;
 
 use crate::scene::texture::texture_role::TextureRole;
 
-/// One slot of the bindless array: the texture it was given to, and what it shows of it.
+/// Slot of the bindless array: its texture and what it shows.
 pub(super) struct TextureSlot {
-  /// What the array binds: its texture once up, and until then, or where it cannot be had, what stands in for it.
+  /// View bound in the array: the texture once uploaded, else a placeholder.
   pub(super) view: wgpu::TextureView,
   pub(super) state: RenderTextureState,
   /// Empty for the missing texture's slot and for a freed one.
   pub(super) reference: String,
-  /// The scope it is kept under, as its source stated it when it was given out; empty with no reference.
+  /// Scope that keys the slot, from its source at the first request; empty without a reference.
   pub(super) scope: String,
-  /// What it is sampled as, which decides what stands in for it.
+  /// Role, which decides its placeholder.
   pub(super) role: TextureRole,
-  /// Whether it holds an uploaded distortion map with no blue.
+  /// Whether it holds an uploaded distortion map without blue.
   pub(super) is_blue_free: bool,
-  /// Where its texture is read from, in whose scope its reference resolves; `None` for the missing texture's slot and
-  /// for a freed one.
+  /// Source that reads the texture; `None` for the missing texture's slot and for a freed one.
   pub(super) source: Option<Arc<dyn RenderAssetSource>>,
-  /// Bumped each time it is freed or loaded again, so a load asked for its last texture is neither started nor uploaded
-  /// into its next; shared with its loads on the loader threads.
+  /// Counter raised each time the slot is freed or loaded again, shared with its loads, so an outdated load is neither
+  /// started nor uploaded.
   pub(super) generation: Arc<AtomicU32>,
-  /// The workers its last load went under, whose priority it runs at; none before its first.
+  /// Workers of its last load, which set its priority; `None` before the first.
   pub(super) loader: Option<LoadWorkers>,
-  /// The stamp of the file it was last read from, none where it has none.
+  /// Stamp of the file it was last read from, if it has one.
   pub(super) stamp: Option<u64>,
-  /// Bytes its texture holds on the GPU; none while something stands in for it.
+  /// GPU bytes of its texture; zero while it shows a placeholder.
   pub(super) bytes: u64,
-  /// The sweep that first found no scene sampling it, which keeps it released for a texture asked again; none while
-  /// sampled.
+  /// Sweep that first found the slot unused, which keeps it released; `None` while it is sampled.
   pub(super) released: Option<u64>,
 }
 
 impl TextureSlot {
-  /// A slot given to no texture, showing the `missing` one.
+  /// Creates a slot without a texture, showing the `missing` one.
   pub(super) fn new_free(missing: wgpu::TextureView, generation: Arc<AtomicU32>) -> Self {
     Self {
       view: missing,
@@ -55,7 +53,7 @@ impl TextureSlot {
     }
   }
 
-  /// A slot given to a texture still to be loaded, its role's `neutral` standing in.
+  /// Creates a slot for a texture still to be loaded, showing its role's `neutral`.
   pub(super) fn new_loading(
     reference: &str,
     scope: &str,
@@ -80,22 +78,22 @@ impl TextureSlot {
     }
   }
 
-  /// The generation its loads are asked under now.
+  /// Returns the generation for new loads.
   pub(super) fn get_generation(&self) -> u32 {
     self.generation.load(Ordering::Acquire)
   }
 
-  /// Lets go of every load asked of it so far.
+  /// Invalidates every load requested so far.
   pub(super) fn drop_loads(&self) {
     self.generation.fetch_add(1, Ordering::AcqRel);
   }
 
-  /// How coarsely its source has it load, `None` where the renderer says.
+  /// Returns the source's own `texture_lod`, or `None` where the renderer's applies.
   pub(super) fn get_own_lod(&self) -> Option<u32> {
     self.source.as_ref().and_then(|source| source.get_texture_lod())
   }
 
-  /// Whether it is given to a texture whose loads were asked for, so one is asked for again where its file changes.
+  /// Whether the slot has a texture whose load was requested, so a changed file must be loaded again.
   pub(super) fn is_resident(&self) -> bool {
     self.source.is_some() && self.state != RenderTextureState::NotResident
   }

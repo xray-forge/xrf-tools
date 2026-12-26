@@ -2,7 +2,7 @@ use xrf_math::glam::Vec4;
 use xrf_renderer_contract::{RenderThunderboltGlow, RenderThunderboltStrike};
 use xrf_renderer_core::ShaderStruct;
 
-/// What `shaders/frame/thunder.wgsl` reads as its `Thunder`: where the strike stands, and its glows.
+/// `Thunder` uniform of `shaders/frame/thunder.wgsl`: the strike's placement and its glows.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "Thunder")]

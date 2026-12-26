@@ -3,9 +3,9 @@ use xrf_renderer_core::{GraphTexture, PassParameters, StorageValue, UniformBindi
 use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
-/// What the refractive drops and splashes read beside the rain: the scene blurred at an eighth of its size, which they
-/// bend, the drop's and the splash's maps and their sampler, the depth the bend is checked against, the light their
-/// glint is taken from, and the lighting and exposure the light they scatter is shown at.
+/// Bindings of the refractive drops and splashes beside the rain: the blurred scene they bend, the drop's and the
+/// splash's maps and sampler, the depth the bend is checked against, the light of their glint, and the lighting and
+/// exposure of the light they scatter.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 2)]
 pub(crate) struct RainLookParameters<'a> {

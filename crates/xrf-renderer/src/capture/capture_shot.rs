@@ -7,7 +7,7 @@ use crate::capture::map::map_tile::MapTile;
 use crate::capture::object::object_capture_look::ObjectCaptureLook;
 use crate::capture::object::object_shot::ObjectShot;
 
-/// One view a capture draws beside its viewport's own: a level map's tile or an object's picture.
+/// View a capture draws beside the viewport's own: a level map's tile or an object's picture.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum CaptureShot {
   Tile(MapTile),
@@ -15,7 +15,7 @@ pub enum CaptureShot {
 }
 
 impl CaptureShot {
-  /// The pixels it is drawn at, across and down.
+  /// Returns the drawn width and height in pixels.
   pub fn get_drawn_size(&self) -> (u32, u32) {
     match self {
       Self::Tile(tile) => tile.get_drawn_size(),
@@ -23,7 +23,7 @@ impl CaptureShot {
     }
   }
 
-  /// Its view, renderer space, unjittered.
+  /// Returns the unjittered view in renderer space.
   pub fn get_view(&self) -> CameraView {
     match self {
       Self::Tile(tile) => tile.get_view(),
@@ -31,7 +31,7 @@ impl CaptureShot {
     }
   }
 
-  /// The options it is drawn with, from the viewport's `options`; an object's are its own.
+  /// Returns the options to draw the shot with, based on the viewport's `options`; an object uses its own.
   pub fn apply_look(&self, options: &RenderViewOptions) -> RenderViewOptions {
     match self {
       Self::Tile(tile) => MapCaptureLook::apply(options, tile),
@@ -39,7 +39,7 @@ impl CaptureShot {
     }
   }
 
-  /// The same, metering: its exposure adapts as its kind meters.
+  /// Returns the options of the metering frames, with a map's exposure adapting fast.
   pub fn apply_metering_look(&self, options: &RenderViewOptions) -> RenderViewOptions {
     match self {
       Self::Tile(tile) => MapCaptureLook::apply_metering(options, tile),
@@ -47,7 +47,7 @@ impl CaptureShot {
     }
   }
 
-  /// The lighting it is drawn under, from the viewport's; an object's is its own.
+  /// Returns the lighting to draw under, based on the viewport's; an object uses its own.
   pub fn apply_lighting<'a>(&self, lighting: Cow<'a, RenderLighting>) -> Cow<'a, RenderLighting> {
     match self {
       Self::Tile(_) => Cow::Owned(MapCaptureLook::apply_lighting(&lighting)),

@@ -13,28 +13,30 @@ use crate::scene::texture::weather_textures::WeatherTextures;
 /// Float copies of both keyframes' sky cubes and clouds, smoothed where their stored steps band
 /// (`common/sky_deband.wgsl`).
 ///
-/// Only the combine reads the copies; every other reader takes the textures as they are.
+/// Only the combine reads the copies. Other readers take the original textures.
 #[derive(Default)]
 pub(crate) struct SkyDeband {
-  /// Each keyframe's copies, none for a texture not up or not drawn.
+  /// Copies per keyframe; none for a texture that is not loaded or not drawn.
   cubes: [Option<SkyDebandSlot>; 2],
   clouds: [Option<SkyDebandSlot>; 2],
 }
 
 impl SkyDeband {
-  /// Each keyframe's passes.
+  /// Pass names per keyframe.
   const CUBE_PASSES: [&'static str; 2] = ["sky deband cube 0", "sky deband cube 1"];
   const CLOUD_PASSES: [&'static str; 2] = ["sky deband clouds 0", "sky deband clouds 1"];
 
-  /// Whether a view debands its sky: the smoothed debanding asked for, the sky shown, lit and solid.
+  /// Returns whether the view debands its sky: the smoothed debanding is on, and the sky is shown, lit and solid.
   pub(crate) fn is_asked(options: &RenderViewOptions) -> bool {
     let is_shown: bool = options.mode.is_lit && !options.mode.is_wireframe && options.show.is_sky_visible;
 
     is_shown && options.features.debanding.is_drawn()
   }
 
-  /// Prepares this frame's `sky`: a texture newly up, newly named or newly uploaded is copied again; one not up, or
-  /// clouds `options` do not show, keeps no copy.
+  /// Prepares the copies of this frame's `sky`.
+  ///
+  /// A texture is copied again when it is loaded, replaced or uploaded anew. A texture that is not loaded, and clouds
+  /// that `options` hide, keep no copy.
   pub(crate) fn prepare(
     &mut self,
     device: &wgpu::Device,
@@ -69,7 +71,7 @@ impl SkyDeband {
     }
   }
 
-  /// Forgets a smoothing this frame made, where its frame was not submitted: it smooths again on the next.
+  /// Marks the copies of an unsubmitted frame as not filled, so the next frame smooths them again.
   pub(crate) fn abandon_frame(&mut self) {
     for slot in self
       .cubes
@@ -82,7 +84,7 @@ impl SkyDeband {
     }
   }
 
-  /// `sky` with the copies in place of their textures, declaring the smoothing of those due this frame.
+  /// Adds the smoothing passes due this frame and returns `sky` with the copies in place of their textures.
   pub(crate) fn add_passes<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,

@@ -1,8 +1,9 @@
 use xrf_renderer_core::{GraphTexture, PassParameters};
 
-/// What the light contact pass writes at half the frame's size: the lights' contact shadows, a light's record and the
-/// share of it kept a slot, four slots a layer; and the weight a light must reach there to be among those marched
-/// towards, which the visibility and the lights find the marched lights by.
+/// Outputs of the light contact pass at half the frame's size.
+///
+/// Each slot of the contact shadows holds a light's record and the share of it kept, four slots a layer. The threshold
+/// is the weight a light must reach to be among those marched, by which later passes find them.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 3)]
 pub(crate) struct LightContactParameters {

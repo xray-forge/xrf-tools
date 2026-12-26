@@ -2,8 +2,8 @@ use xrf_math::glam::{Vec3, Vec4};
 
 use crate::tests::shader::gpu_probe::run_gpu_probe;
 
-// Every path shadowing a light, by its atlas or traced, takes the fade of the face the point stands in: a point light's
-// by its direction's longest axis, a spot's its one wherever the point stands.
+// Every path that shadows a light, by atlas or traced, uses the fade of the face the point is in: by the direction's
+// longest axis for a point light, the only one for a spot.
 #[test]
 fn a_shadowed_light_fades_by_the_face_a_point_stands_in() {
   const POINT: f32 = -1.0;

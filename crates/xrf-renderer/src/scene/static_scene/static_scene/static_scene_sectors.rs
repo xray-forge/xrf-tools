@@ -31,13 +31,13 @@ use crate::scene::static_scene::surface::static_surface_use::StaticSurfaceUse;
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
 
 impl StaticScene {
-  /// Puts one staged sector into the scene at the handle its poster allocated: its baked sections as single draws, its
-  /// tree groups as rows, their geometry copied on the GPU from where a loader thread staged it.
+  /// Adds a staged sector at the handle the world allocated: its baked sections as single draws and its tree groups as
+  /// rows, with the geometry copied on the GPU from its staging buffer.
   ///
   /// # Errors
   ///
-  /// Returns an error for a handle that holds a sector already, or when a buffer would outgrow what the device allows;
-  /// none of it stands in the scene, though the surfaces it put and the texture slots they asked for stay.
+  /// Returns an error when the handle is taken or a buffer would outgrow the device's limit; the sector is then not
+  /// added, but its surfaces and texture slots stay.
   pub(crate) fn add_sector(
     &mut self,
     context: &mut StaticItemContext<'_>,
@@ -122,8 +122,8 @@ impl StaticScene {
     Ok(())
   }
 
-  /// How far up a sector's baked `sections` and what stands on them, each in a sphere of `standing`, reach. A section
-  /// goes by its own extent: a sphere about wide ground is as high as the ground is wide.
+  /// Returns the height range of a sector's baked `sections` and of the spheres in `standing`. A section uses its own
+  /// extent, since a sphere around wide ground is as high as the ground is wide.
   fn measure_heights(sections: &[SectorSection], standing: &[Vec4]) -> StaticDepthRange {
     sections
       .iter()
@@ -140,7 +140,7 @@ impl StaticScene {
     self.sectors.as_slice().iter().find(|it| it.sector == sector)
   }
 
-  /// Puts a sector's baked sections, each a single draw cut in clusters, answering the sphere each holds in the world.
+  /// Appends a sector's baked sections, each a single draw, and returns their world spheres.
   fn put_sections<'a>(
     &mut self,
     writer: &mut StaticSceneWriter<'a>,
@@ -157,7 +157,7 @@ impl StaticScene {
       let clusters: GeometryClusters<'_> = GeometryClusters::new(&description.geometry, buffer);
 
       for (index, section) in description.sections.iter().enumerate() {
-        // A section drawing past the sector's indices would draw another's, or past the buffer.
+        // Skips a section past the sector's indices, which would draw another sector's or read past the buffer.
         if section
           .draw
           .start
@@ -228,7 +228,7 @@ impl StaticScene {
 
         let sight: StaticSight = StaticSight::of(class, passes);
 
-        // Cluster spheres bound a wide lake or a building's windows far tighter than the section's sphere.
+        // Cluster spheres fit a wide lake or a building's windows far tighter than the section's sphere.
         if !sight.is_empty() {
           writer.sights.extend(
             cluster_spheres
@@ -261,8 +261,8 @@ impl StaticScene {
     sections
   }
 
-  /// Puts a slot per band (`bands`, each a range of its indices) of an instanced group's geometry, each drawn as
-  /// `draw` asks. Answers the band slots with their clusters, and the bands' bounding sphere in the mesh's own space.
+  /// Appends a slot for each of an instanced group's `bands`, given as index ranges, drawn as `draw`. Returns the slots
+  /// with their clusters and the bands' bounding sphere in mesh space.
   pub(super) fn put_bands(
     writer: &mut StaticSceneWriter<'_>,
     base: &StaticGeometryBase,
@@ -281,7 +281,7 @@ impl StaticScene {
     StaticBandSlots { slots, sphere }
   }
 
-  /// A level's surface as `resolve_surface` takes one: its shader table entry, dressed by that entry's descriptor.
+  /// Returns a level's surface for `resolve_surface`: its shader table entry with that entry's descriptor.
   pub(super) fn level_surface<'a>(
     surface: &'a SectorSurface,
     descriptors: &'a [XraySurfaceDescriptor],
@@ -293,7 +293,7 @@ impl StaticScene {
     }
   }
 
-  /// A sphere holding every sphere: centred on their box, as far out as the farthest edge.
+  /// Returns a sphere around every sphere, centred on their box.
   fn bound_spheres(spheres: &[Vec4]) -> Vec4 {
     let (low, high): (Vec3, Vec3) = spheres.iter().fold((Vec3::MAX, Vec3::MIN), |(low, high), sphere| {
       (

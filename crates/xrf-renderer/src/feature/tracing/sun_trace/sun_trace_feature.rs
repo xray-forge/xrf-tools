@@ -12,18 +12,18 @@ use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 use crate::pass::level_passes::LevelPasses;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// The sun's shadow traced, where DLSS ray reconstruction resolves a lit, solid frame and the scene's trace is built:
-/// one ray a pixel towards the sun's disc, raw, which the sun's pass takes in its cascades' place.
+/// Traced sun shadow, which replaces the cascades when DLSS ray reconstruction resolves a lit, solid frame and the
+/// scene's trace is built. It traces one ray a pixel towards the sun's disc and is not denoised here.
 #[derive(Default)]
 pub(crate) struct SunTraceFeature {
-  /// Whether it traces this frame, the scene's trace allowing.
+  /// Whether it traces this frame, provided the scene's trace exists.
   is_traced: bool,
   uniform: SunTraceUniform,
 }
 
 impl SunTraceFeature {
-  /// Takes this frame's trace towards the sun as the frame's `lighting` gives it, where DLSS ray reconstruction resolves
-  /// the frame, its noise turned as the `resolve` decided.
+  /// Prepares this frame's trace towards the sun of `lighting` when `resolve` chose DLSS ray reconstruction, with the
+  /// noise it decided.
   pub(crate) fn prepare(&mut self, options: &RenderViewOptions, lighting: &LightingUniform, resolve: ResolveDecisions) {
     self.is_traced = Self::is_asked(options, lighting, resolve);
     self.uniform = SunTraceUniform::new(
@@ -33,14 +33,14 @@ impl SunTraceFeature {
     );
   }
 
-  /// Whether a view traces the sun's shadow, the scene's trace allowing: under DLSS ray reconstruction, lit and solid,
-  /// with a sun that has a colour.
+  /// Whether a view traces the sun's shadow, provided the scene's trace exists: under DLSS ray reconstruction, lit and
+  /// solid, with a sun that has a colour.
   pub(crate) fn is_asked(options: &RenderViewOptions, lighting: &LightingUniform, resolve: ResolveDecisions) -> bool {
     resolve.is_ray_reconstructed && options.mode.is_lit && !options.mode.is_wireframe && lighting.is_sunlit()
   }
 
-  /// Traces the sun's shadow where it does this frame and the scene's trace is built (`traced`), answering what the sun
-  /// sees at each pixel; none otherwise, the sun's cascades shadowing the frame.
+  /// Declares the trace and returns the sun's visibility at each pixel. Returns `None` when it does not run this frame
+  /// or the scene's trace is not built, and the cascades then shadow the frame.
   pub(crate) fn add_passes<'a>(
     &self,
     GraphDeclaration { graph, runtime, .. }: GraphDeclaration<'_, 'a>,

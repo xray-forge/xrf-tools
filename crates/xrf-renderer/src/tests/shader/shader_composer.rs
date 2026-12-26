@@ -56,7 +56,7 @@ fn rejects_what_it_cannot_resolve() {
   assert!(compose(&[("a", "#if A\nx")], "a").is_err());
 }
 
-// A compiler's error names lines of the composed text; each is told back as the module and line it came from.
+// A compiler's error names lines of the composed text; each is mapped back to its module and line.
 #[test]
 fn tells_a_composed_line_back_as_its_module_and_line() {
   let source: String = compose(

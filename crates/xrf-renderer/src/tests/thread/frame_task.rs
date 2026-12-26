@@ -7,16 +7,12 @@ use xrf_streaming::{LoadPriority, LoadWorkers};
 use crate::tests::support::test_workers::create_workers;
 use crate::thread::frame_task::FrameTask;
 
-/// Longer than any of these waits should take, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// Who ran a task: whether it was told it may spread over the pool, and the name of the thread it ran on.
 fn report(is_parallel: bool) -> (bool, Option<String>) {
   (is_parallel, std::thread::current().name().map(str::to_owned))
 }
 
-/// Holds both of the test pool's workers until the senders it answers are dropped, so neither takes what is offered
-/// meanwhile.
 fn hold_workers(workers: &LoadWorkers) -> Vec<mpsc::Sender<()>> {
   let mut releases: Vec<mpsc::Sender<()>> = Vec::new();
   let (started_sender, started) = mpsc::channel::<()>();
@@ -72,7 +68,7 @@ fn a_task_a_worker_took_is_waited_for() {
   assert!(thread.is_some_and(|name| name.starts_with(TEST_WORKER_NAME)));
 }
 
-// The work is let go with the task, so the worker reaching it later finds nothing to run and its sender is gone.
+// The work is dropped with the task, so the worker that reaches it finds nothing to run and its sender gone.
 #[test]
 fn a_task_dropped_before_a_worker_took_it_never_runs() {
   let workers: LoadWorkers = create_workers();

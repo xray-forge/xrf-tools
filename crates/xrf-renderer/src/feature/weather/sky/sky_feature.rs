@@ -31,30 +31,34 @@ use crate::pass::level_passes::LevelPasses;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::level_time::LevelTime;
 
-/// The sky a view draws and reflects: its textures as the weather holds them this frame, with the sun's sprite, the
-/// prefiltered cube the reflections and the screen-space specular read, filled again as the frame's scheduler grants it
-/// (`SkyRefill`), the haze map the distance fades into, and under linear lighting the sky's irradiance.
+/// Sky of a view, drawn and reflected.
+///
+/// It holds the weather's textures of this frame, the sun's sprite, the prefiltered cube of the reflections and the
+/// screen-space specular (refilled by `SkyRefill`), and under linear lighting the sky's irradiance. It also draws the
+/// haze map.
 #[derive(Default)]
 pub(crate) struct SkyFeature {
   views: Option<SkyViews>,
-  /// The sun's sprite as the sky draws it, where one is drawn.
+  /// Sun's sprite, when one is drawn.
   sun_sprite: Option<SunSprite>,
-  /// The sky's textures smoothed where they band, which the combine draws the sky with while the debanding smooths.
+  /// Smoothed copies of the sky's textures for the combine, while the debanding smooths.
   deband: Option<SkyDeband>,
-  /// The prefiltered cube, while the screen-space reflections and specular read it.
+  /// Prefiltered cube, while the screen-space reflections and specular read it.
   prefilter: Option<SkyPrefilter>,
-  /// What the sky group binds in the prefiltered cube's place while none is kept: the weather's placeholder cube.
+  /// Weather's placeholder cube, bound while there is no prefiltered cube.
   unfiltered: Option<wgpu::TextureView>,
   /// Whether the haze map is drawn this frame.
   is_hazing: bool,
-  /// The sky's irradiance, while the lighting is linear.
+  /// Sky's irradiance, while the lighting is linear.
   irradiance: Option<SkyIrradiance>,
 }
 
 impl SkyFeature {
-  /// The clouds' two layers' drift a second, `xy` the first's and `zw` the second's: the ways `setHP(PI_DIV_4, 0)` and
-  /// `setHP(PI_DIV_4 + PI_DIV_8, 0)` as `RenderClouds` packs them into bytes, times `CLOUD_SPEED0` and `CLOUD_SPEED1`
-  /// (`shared/cloudconfig.h`), on `timers.z`, which runs a tenth as fast.
+  /// Drift a second of the two cloud layers, the first in `xy` and the second in `zw`.
+  ///
+  /// The directions are `setHP(PI_DIV_4, 0)` and `setHP(PI_DIV_4 + PI_DIV_8, 0)` as `RenderClouds` packs them into
+  /// bytes, times `CLOUD_SPEED0` and `CLOUD_SPEED1` (`shared/cloudconfig.h`), on `timers.z`, which runs at a tenth of
+  /// real time.
   const CLOUD_DRIFT: [f64; 4] = [
     -0.709_803_9 * 0.1 * 0.1,
     0.701_960_8 * 0.1 * 0.1,
@@ -62,15 +66,14 @@ impl SkyFeature {
     0.380_392_2 * 0.05 * 0.1,
   ];
 
-  /// How far the clouds' layers have drifted at `time`, wrapped within the textures' repeat, the first in `xy` and the
-  /// second in `zw`.
+  /// Returns the drift of the cloud layers at `time`, wrapped to the textures' repeat, the first in `xy` and the second
+  /// in `zw`.
   pub(crate) fn get_cloud_drift(time: LevelTime) -> Vec4 {
     Vec4::from_array(Self::CLOUD_DRIFT.map(|rate| time.get_turns(rate)))
   }
 
-  /// Takes this frame's sky: its textures and the sun's sprite (`sun_sprite`) as the weather textures hold them, the
-  /// level's environment cubes beside them, and the prefiltered cube at the size the settings ask, made again where
-  /// that changed.
+  /// Prepares this frame's sky: its textures, the sun's sprite, the level's environment cubes and the prefiltered cube,
+  /// which is recreated when its size setting changes.
   pub(crate) fn prepare(
     &mut self,
     &ViewPrepare {
@@ -103,7 +106,7 @@ impl SkyFeature {
       self.deband = None;
     }
 
-    // The prefiltered cube is the screen-space reflections' and specular's alone.
+    // Only the screen-space reflections and specular read the prefiltered cube.
     if !options.features.reflections.is_drawn() {
       self.prefilter = None;
       self.unfiltered = Some(weather_textures.get_view(None, WeatherTextureKind::Cube).clone());
@@ -122,8 +125,9 @@ impl SkyFeature {
     self.unfiltered = None;
   }
 
-  /// Takes what brings the sky's irradiance to the light's level this frame, by the frame's `lighting_frame`: linear
-  /// lighting lights the hemisphere by it, the engine's by the weather's cubes.
+  /// Prepares the levels of the sky's irradiance from this frame's `lighting_frame`.
+  ///
+  /// Only linear lighting uses them; the engine's lighting takes the hemisphere from the weather's cubes.
   pub(crate) fn prepare_irradiance(
     &mut self,
     &ViewPrepare {
@@ -146,8 +150,8 @@ impl SkyFeature {
       .prepare(SkyLevelUniform::new(options, lighting, lighting_frame));
   }
 
-  /// Offers `scheduler` a refill of the prefiltered cube, while one is kept (`SkyRefill::offer`), the reflection probe
-  /// filling its first mip where `is_probed`.
+  /// Offers `scheduler` a refill of the prefiltered cube (`SkyRefill::offer`); with `is_probed` the reflection probe
+  /// fills the first mip.
   pub(crate) fn offer_refill(
     &mut self,
     scheduler: &mut TimeSliceScheduler,
@@ -159,24 +163,24 @@ impl SkyFeature {
     }
   }
 
-  /// Takes the parts of the refill `scheduler` granted (`SkyRefill::commit`).
+  /// Takes the refill parts that `scheduler` granted (`SkyRefill::commit`).
   pub(crate) fn commit_refill(&mut self, scheduler: &TimeSliceScheduler) {
     if let Some(prefilter) = &mut self.prefilter {
       prefilter.refill.commit(scheduler);
     }
   }
 
-  /// Writes into `applied` whether the sky is drawn with its textures smoothed where they band.
+  /// Writes into `applied` whether the sky is drawn from debanded textures.
   pub(crate) fn describe(&self, applied: &mut RenderAppliedReport) {
     applied.is_sky_debanded = self.deband.is_some();
   }
 
-  /// The sun's sprite as the sky draws it, where one is drawn.
+  /// Returns the sun's sprite, when one is drawn.
   pub(crate) fn get_sun_sprite(&self) -> Option<&SunSprite> {
     self.sun_sprite.as_ref()
   }
 
-  /// Writes the sky's motion where nothing was drawn, which the resolves carry its history by.
+  /// Adds the pass that writes the sky's motion where nothing was drawn, by which the resolves reproject the sky.
   pub(crate) fn add_motion_pass<'a>(
     &self,
     graph: &mut FrameGraph<'a>,
@@ -195,8 +199,9 @@ impl SkyFeature {
       .record(move |context| passes.weather.sky_motion.record(context, view, &sky_motion));
   }
 
-  /// What the lighting draws the sky with this frame. A keyframe whose textures are not all up is blended out, so a
-  /// sky still loading shows the other one.
+  /// Returns the sky's part of this frame's lighting.
+  ///
+  /// A keyframe whose textures are not all loaded is blended out, so the other keyframe shows meanwhile.
   pub(crate) fn get_lighting_frame(
     &self,
     &ViewPrepare {
@@ -244,18 +249,18 @@ impl SkyFeature {
     }
   }
 
-  /// The sky's textures this frame, once prepared.
+  /// Returns the sky's textures of this frame, or none before the sky is prepared.
   pub(crate) fn get_views(&self) -> Option<&SkyViews> {
     self.views.as_ref()
   }
 
-  /// Whether the haze map is drawn this frame.
+  /// Returns whether the haze map is drawn this frame.
   pub(crate) fn is_hazing(&self) -> bool {
     self.is_hazing && self.views.is_some()
   }
 
-  /// Imports the sky's textures and the prefiltered cube as the parameters every pass drawing or reflecting it binds;
-  /// none before it is prepared.
+  /// Imports the sky's textures and the prefiltered cube as the parameters of the passes that draw or reflect the sky.
+  /// Returns none before the sky is prepared.
   pub(crate) fn import<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,
@@ -270,8 +275,8 @@ impl SkyFeature {
     Some(passes.sky.import(self.views.as_ref()?, prefiltered, graph, bindings))
   }
 
-  /// Adds linear lighting's projection of the sky and answers the lighting levelled by it (`SkyIrradiance::add_pass`),
-  /// which every pass declared after it binds; under the engine's light the view's own as it is.
+  /// Adds the projection of the sky's irradiance and returns the levelled lighting (`SkyIrradiance::add_pass`), which
+  /// every later pass binds. Under the engine's lighting it returns the view's own.
   pub(crate) fn add_irradiance_pass<'a>(
     &'a self,
     declaration: GraphDeclaration<'_, 'a>,
@@ -283,8 +288,8 @@ impl SkyFeature {
     }
   }
 
-  /// Adds what the frame draws of the sky: the reflection probe's face drawn into the prefiltered cube's first mip
-  /// where `reflection_probe` draws one, the cube filled where this frame refills it, and the haze map drawn.
+  /// Adds the sky's passes: the reflection probe's face, the refill of the prefiltered cube and the haze map, each
+  /// where due.
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration {
@@ -329,8 +334,8 @@ impl SkyFeature {
     }
   }
 
-  /// The sky's parameters as the combine draws it: `sky`, with the smoothed debanding's smoothed copies in place of its
-  /// textures (`SkyDeband::add_passes`).
+  /// Returns the sky's parameters for the combine: `sky`, with the debanded copies in place of its textures
+  /// (`SkyDeband::add_passes`).
   pub(crate) fn add_drawn_sky<'a>(
     &'a self,
     GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,
@@ -345,7 +350,7 @@ impl SkyFeature {
 }
 
 impl ViewFeature for SkyFeature {
-  /// Fills the prefiltered cube again whole once the lighting cut to another: it holds the sky of the one before.
+  /// Refills the prefiltered cube whole after a cut of the lighting, as it holds the old sky.
   fn restart(&mut self, restart: ViewRestart) {
     if restart == ViewRestart::Light
       && let Some(prefilter) = &mut self.prefilter
@@ -354,7 +359,7 @@ impl ViewFeature for SkyFeature {
     }
   }
 
-  /// Forgets what the frame drew: the prefiltered cube's refill and the smoothed textures.
+  /// Drops what the unsubmitted frame drew: the refill of the prefiltered cube and the debanded textures.
   fn abandon_frame(&mut self) {
     if let Some(prefilter) = &mut self.prefilter {
       prefilter.refill.abandon_frame();

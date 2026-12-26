@@ -71,8 +71,8 @@ fn draws_a_terrain_by_its_own_batch_on_the_levels_geometry_alone() {
   );
 }
 
-// A swaying tree's cut-out leaves stand in a batch of their own, which a shadow map keeping foliage apart draws alone;
-// a wreck stored as a tree, a trunk and a fence stay among what shades whole.
+// A swaying tree's cut-out leaves have their own batch, drawn alone by a shadow map that keeps foliage apart; a wreck
+// stored as a tree, a trunk and a fence count as solid.
 #[test]
 fn draws_a_swaying_trees_cut_outs_as_foliage_and_nothing_else() {
   let dress = |class: StaticClass, is_still: bool, layout: StaticLayout| -> StaticBatch {

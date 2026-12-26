@@ -3,32 +3,33 @@ use crate::feature::image::resolve::fsr::targets::fsr_frame::FsrFrame;
 use crate::frame::targets::frame_texture::FrameTexture;
 use crate::frame::targets::history::History;
 
-/// What FSR keeps for one viewport: its working targets at the drawn size and at half of it, the reconstructed depth,
-/// and two frames of its own targets, one written while the other is read, swapped every frame.
+/// FSR's state for one viewport: working targets at the drawn size and half of it, the reconstructed depth, and two
+/// sets of history targets, swapped every frame.
 pub(crate) struct FsrTargets {
-  /// The drawn size, then the viewport's.
+  /// Drawn size; the next field is the viewport's.
   pub render: (u32, u32),
   pub display: (u32, u32),
-  /// The frame before the blended surfaces drew, which the reactive mask compares with.
+  /// Frame before the blended surfaces, which the reactive mask compares with.
   pub opaque: FrameTexture,
   pub reactive: FrameTexture,
-  /// The nearest depth about each drawn texel, and the motion found there.
+  /// Nearest depth around each drawn texel; the next field is the motion there.
   pub dilated_depth: FrameTexture,
   pub dilated_motion: FrameTexture,
-  /// The farthest depth in metres, at the drawn size, then averaged at half of it.
+  /// Farthest depth in metres at the drawn size; the next field is its average at half size.
   pub farthest_depth: FrameTexture,
   pub half_farthest_depth: FrameTexture,
-  /// The shading change pyramid's three levels from half the drawn size, then the shading change at half of it.
+  /// Three levels of the shading change pyramid, from half the drawn size; the next field is the shading change at half
+  /// size.
   pub shading_pyramid: [FrameTexture; 3],
   pub shading_change: FrameTexture,
-  /// The reactive, disocclusion, shading change and accumulation masks.
+  /// Reactive, disocclusion, shading change and accumulation masks.
   pub masks: FrameTexture,
-  /// How strongly each drawn texel is a thin feature to lock.
+  /// Strength of each drawn texel as a thin feature to lock.
   pub new_locks: FrameTexture,
   pub luma_instability: FrameTexture,
-  /// The depth of the frame before as each texel's nearest depth reprojected puts it, a depth's bits a drawn texel.
+  /// Last frame's depth, reconstructed by reprojecting each texel's nearest depth, as depth bits per drawn texel.
   pub reconstructed: wgpu::Buffer,
-  /// What each frame writes for the next; its frames swapped are FSR's `FrameIndex`.
+  /// Targets written for the next frame; the number of swaps is FSR's `FrameIndex`.
   pub frames: History<FsrFrame>,
 }
 
@@ -41,7 +42,7 @@ impl FsrTargets {
   pub(crate) const MASK: wgpu::TextureFormat = wgpu::TextureFormat::R8Unorm;
   pub(crate) const MASKS: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
   pub(crate) const PYRAMID: wgpu::TextureFormat = wgpu::TextureFormat::Rg16Float;
-  /// What a debug view is drawn into, at the display's size, made by the frame graph while one is shown.
+  /// Format of a debug view's target, created by the frame graph at the display's size while one is shown.
   pub(crate) const DEBUG: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 
   pub(crate) fn new(

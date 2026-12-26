@@ -4,42 +4,40 @@
 #import "static/records"
 #import "generated/static/cull"
 
-// Decides which clusters a frame draws: each visible one is appended to its batch's run of the list, which the
-// batch's indirect draw then draws as instances, and to the run of each surface pass its surface takes part in, which
-// that pass draws alone.
+// Decides which clusters a frame draws. Each visible cluster is appended to its batch's run of the list, which the
+// batch's indirect draw reads as instances, and to the run of every surface pass its surface takes part in.
 //
-// Occlusion is culled in two phases. The early phase keeps what last frame's depth pyramid, seen through last frame's
-// view, does not hide, and sets what it hides aside as candidates; once the kept clusters are drawn and this frame's
-// pyramid is reduced from their depth, the late phase tests the candidates again and appends those it now sees after
-// the early ones, for a second draw.
+// Occlusion is culled in two phases. The early phase tests clusters against last frame's depth pyramid through last
+// frame's view, and sets the hidden ones aside as candidates. Once the kept clusters are drawn and this frame's pyramid
+// is built from their depth, the late phase tests the candidates again and appends the visible ones after the early
+// ones, for a second draw.
 
-// A shadow view's flags (`ShadowCull`'s constants), what it keeps besides what its frustum holds. Every shadow view
-// casts its trees whatever their impostor says, at the band and discard the camera's distance picks, and is never
-// occluded.
+// Flags of a shadow view (`ShadowCull`'s constants), which narrow what its frustum holds. Every shadow view casts trees
+// whatever their impostor says, picks bands and discards by the camera's distance, and is never occluded.
 //
-// A sun cascade's view keeping only the trees whose shadows can fall in the camera's view (`params.receivers`): for
-// trees redrawn often enough to follow the camera, never for a layer kept across its turns.
+// Sun cascade view that keeps only the trees whose shadows can fall in the camera's view (`params.receivers`). It suits
+// trees redrawn often enough to follow the camera, never a layer kept over several frames.
 const VIEW_RECEIVED: u32 = 1u;
-// A light's face, kept while nothing it casts from changes: its trees cast at their finest band, and nothing too small
-// for the camera is dropped, so no move of the camera is drawn into it.
+// Light's face, kept while its casters do not change. Trees cast at their finest band and nothing small is dropped, so
+// the map does not depend on the camera.
 const VIEW_FINEST: u32 = 2u;
-// A top-down map of the level's water, which keeps its water alone.
+// Top-down map of the level's water, which keeps only water.
 const VIEW_WATER: u32 = 4u;
-// The movable rows alone, drawn every frame over what a cascade keeps; every other shadow view, kept across frames while
-// nothing it holds changes, leaves them out, since a transform update is no change it hears of.
+// Movable rows only, drawn every frame over a kept cascade. Every other shadow view leaves them out, since a kept view
+// is not told of transform updates.
 const VIEW_MOVABLE: u32 = 8u;
 
-// `EPS_S`, the least a fade's range is taken as.
+// `EPS_S`: smallest range a fade is divided by.
 const RANGE_EPSILON: f32 = 1e-6;
-// Workgroups a row of the late phase's dispatch holds: the most one dimension may.
+// Most workgroups in one row of the late phase's dispatch, the limit of one dimension.
 const LATE_ROW: u32 = 65535u;
 
-// Where the view appended to starts in the visible list and the draw arguments: nought for the camera, culled alone
-// into its own, a shadow view's range of the buffers its owner's views share (`shadow_views`).
+// Start of the current view's range in the visible list and in the draw arguments: 0 for the camera,
+// `shadow_views.ranges` for a shadow view, whose owner's views share the buffers.
 var<private> list_base: u32 = 0u;
 var<private> args_base: u32 = 0u;
 
-// Whether a sphere stands wholly outside a plane pointing inward.
+// Returns whether a sphere lies wholly outside an inward plane.
 fn is_outside(sphere: vec4<f32>, p: vec4<f32>) -> bool {
   return dot(p.xyz, sphere.xyz) + p.w < -sphere.w;
 }
@@ -58,7 +56,7 @@ fn is_in_frustum(sphere: vec4<f32>) -> bool {
   return true;
 }
 
-// Whether a sphere stands in a shadow view's frustum (`shadow_views`).
+// Returns whether a sphere touches a shadow view's frustum (`shadow_views`).
 fn is_in_view(sphere: vec4<f32>, view: u32) -> bool {
   if (sphere.w < 0.0) {
     return false;
@@ -73,8 +71,10 @@ fn is_in_view(sphere: vec4<f32>, view: u32) -> bool {
   return true;
 }
 
-// Whether a sun cascade's caster can shade what the camera sees: its sphere drawn out along the light to the cascade's
-// `far` plane stands inside every plane of the camera's frustum, widened for a turn (`params.receivers`).
+// Returns whether a sun cascade's caster can shade something the camera sees.
+//
+// Its sphere, swept along the light to the cascade's `far` plane, is tested against the camera's frustum, widened for a
+// turn (`params.receivers`).
 fn casts_into_view(sphere: vec4<f32>, far: vec4<f32>) -> bool {
   let end: vec3<f32> = sphere.xyz - far.xyz * max(dot(far.xyz, sphere.xyz) + far.w, 0.0);
 
@@ -89,14 +89,13 @@ fn casts_into_view(sphere: vec4<f32>, far: vec4<f32>) -> bool {
   return true;
 }
 
-// Whether a sun cascade keeping only what the camera sees, its far plane `far`, drops a slot's caster at `sphere`: a
-// tree's alone. Only trees redrawn often enough to follow the camera are kept so, never a layer kept across its turns.
+// Returns whether a `VIEW_RECEIVED` view with far plane `far` drops a caster at `sphere`. Only trees are dropped.
 fn is_tree_unreceived(slot: Slot, sphere: vec4<f32>, far: vec4<f32>) -> bool {
   return slot.vertex_layout == TREE_LAYOUT && !casts_into_view(sphere, far);
 }
 
-// The share of the screen a sphere takes, as the engine weighs it, `r / d²`; past every threshold for a view of parallel
-// rays, which draws everything at its finest.
+// Returns a sphere's share of the screen as the engine weighs it, `r / d²`. An orthographic view gets a value above
+// every threshold, so it draws everything at its finest.
 fn screen_area(sphere: vec4<f32>) -> f32 {
   if (params.lod_origin.w == 0.0) {
     return 3.0e38;
@@ -107,28 +106,29 @@ fn screen_area(sphere: vec4<f32>) -> f32 {
   return sphere.w / (dot(offset, offset) + 1e-7);
 }
 
-// The draw lists there are: one a batch, then one a layout and surface pass.
+// Returns the number of draw lists: one a batch, then one for each pair of layout and surface pass.
 fn list_count() -> u32 {
   return params.batch_count + LAYOUT_COUNT * SURFACE_PASS_COUNT;
 }
 
-// The draw list of a layout's surfaces taking part in a surface pass.
+// Returns the draw list of a layout's surfaces in a surface pass.
 fn pass_list(vertex_layout: u32, surface_pass: u32) -> u32 {
   return params.batch_count + vertex_layout * SURFACE_PASS_COUNT + surface_pass;
 }
 
-// The four words after the draw lists' arguments: clusters and triangles drawn, then occluded, for the readouts; the
-// impostors' draw arguments follow them, their instance count the sixth word.
+// Returns the index of a word after the draw lists' arguments. Words 0 to 3 count clusters and triangles drawn, then
+// occluded, for the readouts. The impostors' draw arguments follow, with their instance count in word 5.
 fn stats_at(word: u32) -> u32 {
   return list_count() * 4u + word;
 }
 
-// The word of the late buffer after the draw lists' late arguments: the dispatch's three, then the candidates'.
+// Returns the index of a word after the late arguments in the late buffer: three of the dispatch, then the candidate
+// count.
 fn late_at(word: u32) -> u32 {
   return list_count() * 4u + word;
 }
 
-// Writes a cluster at an index of a draw list's run; a cluster is counted for the readouts once, by its batch's.
+// Writes a cluster into a draw list's run. Only a batch's list counts it for the readouts, so it is counted once.
 fn put(list: u32, index: u32, cluster: u32, place: u32) {
   let region: Region = regions[list];
 
@@ -142,7 +142,7 @@ fn put(list: u32, index: u32, cluster: u32, place: u32) {
   }
 }
 
-// Appends a cluster to a draw list's run: the early phase from its start, the late one after where the early ended.
+// Appends a cluster to a draw list's run; the late phase appends after the early clusters.
 fn append(list: u32, cluster: u32, place: u32, is_late: bool) {
   let count: u32 = args_base + list * 4u + 1u;
 
@@ -153,7 +153,7 @@ fn append(list: u32, cluster: u32, place: u32, is_late: bool) {
   }
 }
 
-// Appends a cluster to its batch's list and to each surface pass's its slot takes part in.
+// Appends a cluster to its batch's list and to the list of each surface pass its slot takes part in.
 fn append_drawn(slot: Slot, cluster: u32, place: u32, is_late: bool) {
   append(slot.batch, cluster, place, is_late);
 
@@ -172,18 +172,18 @@ fn set_aside(cluster: u32, place: u32) {
   }
 }
 
-// Whether a sphere lies wholly behind the depth the pyramid holds, seen through a view.
+// Returns whether a sphere lies wholly behind the pyramid's depth, seen through a view.
 fn is_occluded(sphere: vec4<f32>, view: mat4x4<f32>, projection: mat4x4<f32>) -> bool {
   return is_sphere_occluded(pyramid, occlusion.size, occlusion.levels, sphere, view, projection);
 }
 
-// Whether the early phase sets a cluster aside: hidden by last frame's depth.
+// Returns whether last frame's depth hides a cluster, so the early phase sets it aside.
 fn is_hidden_early(sphere: vec4<f32>) -> bool {
   return params.is_occluding != 0u && occlusion.has_history != 0u &&
     is_occluded(sphere, occlusion.view, occlusion.projection);
 }
 
-// Appends a cluster the frustum keeps, or sets it aside for the late phase where last frame's depth hid it.
+// Appends a cluster in the frustum, or sets it aside for the late phase where last frame's depth hid it.
 fn keep(slot: Slot, cluster: u32, place: u32, sphere: vec4<f32>) {
   if (is_hidden_early(sphere)) {
     set_aside(cluster, place);
@@ -192,7 +192,7 @@ fn keep(slot: Slot, cluster: u32, place: u32, sphere: vec4<f32>) {
   }
 }
 
-// A cluster's sphere where its place stands it: moved by the place's matrix, grown by its largest scale.
+// Returns a cluster's sphere moved by its place's matrix and grown by the largest scale.
 fn placed_sphere(sphere: vec4<f32>, place: Place) -> vec4<f32> {
   let center: vec4<f32> = place.transform * vec4<f32>(sphere.xyz, 1.0);
 
@@ -221,10 +221,11 @@ fn cs_cull_singles(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_wo
   }
 }
 
-// `add_leafs_static`'s `MT_LOD` case and `render_lods`'s terms, one invocation an impostor. A clump's screen area is
-// its sphere's over its squared distance, times its `lod_factor`: above `r_ssaLOD_B` its trees draw, below `r_ssaLOD_A`
-// its impostor does, both between, neither below `r_ssaDISCARD`. For the impostor it picks the two facets facing the
-// camera best, how far to blend between them, and how far it has faded in, as `render_lods` writes them.
+// Picks trees, impostor or both for each clump, one thread an impostor, as `add_leafs_static`'s `MT_LOD` case does.
+//
+// A clump's screen area, times its `lod_factor`, is compared with the engine's thresholds: above `r_ssaLOD_B` the trees
+// draw, below `r_ssaLOD_A` the impostor does, between them both do, and below `r_ssaDISCARD` neither. For an impostor
+// it writes the two facets facing the camera best, their blend and the fade, as `render_lods` does.
 @compute @workgroup_size(64)
 fn cs_cull_impostors(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups) groups: vec3<u32>) {
   let index: u32 = compute_index(id, groups, 64u);
@@ -235,7 +236,7 @@ fn cs_cull_impostors(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_
 
   let impostor: Impostor = impostors[index];
   let sphere: vec4<f32> = impostor.sphere;
-  // An impostor without a sphere never stands in, so its clump always draws its trees.
+  // An impostor without a sphere is never drawn, so its clump always draws its trees.
   var state: u32 = select(LOD_TREES, 0u, sphere.w > 0.0);
   var best: u32 = 0u;
   var next: u32 = 0u;
@@ -288,7 +289,8 @@ fn cs_cull_impostors(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_
   }
 }
 
-// Whether a progressive mesh's band is the one its distance picks: windows are spread over bands evenly.
+// Returns whether a progressive mesh's band is the one its distance picks. Slide windows are spread evenly over the
+// bands.
 fn is_band_drawn(band_word: u32, area: f32) -> bool {
   let band: u32 = row_band(band_word);
   let bands: u32 = row_bands(band_word);
@@ -299,8 +301,7 @@ fn is_band_drawn(band_word: u32, area: f32) -> bool {
   return window * bands / max(windows, 1u) == band;
 }
 
-// Whether a row's band is drawn at the camera's distance, its screen share `area`: a place too small to see is dropped,
-// as `r_ssaDISCARD` drops it.
+// Returns whether a row's band is drawn at screen share `area`; one at or below `r_ssaDISCARD` is dropped.
 fn is_row_shown(band_word: u32, area: f32) -> bool {
   return area > params.discard_below && is_band_drawn(band_word, area);
 }
@@ -315,8 +316,8 @@ fn cs_cull_rows(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workg
 
   let row: Row = rows[index];
 
-  // A first-person place stands in the eye's space, in front of everything the camera sees: it draws whole, neither
-  // culled by the frustum nor occluded, as X-Ray draws its hud models.
+  // A first-person place is in the eye's space and in front of everything, so it draws whole, neither frustum culled
+  // nor occluded, as X-Ray draws hud models.
   if (is_row_first_person(row.band)) {
     let slot: Slot = slots[row.slot];
 
@@ -331,7 +332,7 @@ fn cs_cull_rows(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workg
     return;
   }
 
-  // A tree its clump's impostor stands in for is drawn only while the clump is near enough; a shadow casts it always.
+  // A tree with an impostor is drawn only while its clump is near enough; shadow views always cast it.
   if (row.lod != NO_LOD && (terms[row.lod].w & LOD_TREES) == 0u) {
     return;
   }
@@ -347,17 +348,15 @@ fn cs_cull_rows(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workg
     let cluster: u32 = slot.first_cluster + offset;
     let sphere: vec4<f32> = placed_sphere(spheres[cluster], place);
 
-    // A cluster of no whole triangle draws nothing, as `cs_cull_singles` leaves it: its draw would count its last index
-    // back from nought.
+    // A cluster without a whole triangle is skipped, since the vertex pull would compute its last index below 0.
     if (clusters[cluster].triangles != 0u && is_in_frustum(sphere)) {
       keep(slot, cluster, row.place, sphere);
     }
   }
 }
 
-// Clamps each draw list's instance count to its run once every cluster is appended, so an overflow draws what fits
-// rather than reading into the next list's run; its late draw starts where the early one ends, and the late phase is
-// sized to the candidates.
+// Clamps each draw list's instance count to its run, so an overflow draws what fits and never reads the next list's
+// run. It also starts each late draw where the early one ends, and sizes the late phase by the candidates.
 @compute @workgroup_size(64)
 fn cs_clamp_counts(@builtin(global_invocation_id) id: vec3<u32>) {
   let list: u32 = id.x;
@@ -366,7 +365,7 @@ fn cs_clamp_counts(@builtin(global_invocation_id) id: vec3<u32>) {
     let candidates: u32 = min(atomicLoad(&late[late_at(3u)]), params.candidate_capacity);
     let groups: u32 = (candidates + 63u) / 64u;
 
-    // Laid in rows a dimension can hold, as `compute_index` reads them back.
+    // Laid in rows one dimension can hold, as `compute_index` reads them back.
     atomicStore(&late[late_at(0u)], min(groups, LATE_ROW));
     atomicStore(&late[late_at(1u)], (groups + LATE_ROW - 1u) / LATE_ROW);
     atomicStore(&late[late_at(3u)], candidates);
@@ -383,30 +382,30 @@ fn cs_clamp_counts(@builtin(global_invocation_id) id: vec3<u32>) {
   atomicStore(&late[list * 4u + 3u], region.base + count);
 }
 
-// Every shadow view is culled with the others of its owner in one dispatch a phase (`shadow_views`): a cluster is read
-// once and tested against each view's frustum and flags, and appended to the lists of each that keeps it. Shadow views
-// bind no camera: what the camera's distance picks is the cull's own (`params`).
+// All shadow views of one owner are culled in one dispatch a phase (`shadow_views`): a cluster is read once, tested
+// against each view's frustum and flags, and appended to the lists of the views that keep it. No camera is bound; the
+// camera's distance comes from `params`.
 
 fn has_flag(view: u32, flag: u32) -> bool {
   return (shadow_views.ranges[view].z & flag) != 0u;
 }
 
-// Appends into a view's range of the shared visible list and draw arguments.
+// Selects a view's range of the shared visible list and draw arguments for appending.
 fn use_view(view: u32) {
   list_base = shadow_views.ranges[view].x;
   args_base = shadow_views.ranges[view].y;
 }
 
-// Whether a view takes a slot's casters at all: water, translucent surfaces and wall marks cast no shadow, and a map of
-// the water keeps its water alone.
+// Returns whether a view takes a slot's casters at all. Water, translucent surfaces and wall marks cast no shadow, and
+// a `VIEW_WATER` view takes only water.
 fn casts_into(slot: Slot, view: u32) -> bool {
   let is_water: bool = slot.batch >= DEFERRED_BATCH_COUNT && slot.batch < WATER_BATCH_END;
 
   return select(slot.batch < DEFERRED_BATCH_COUNT, is_water, has_flag(view, VIEW_WATER));
 }
 
-// Whether a view keeps a slot's caster at `sphere`: one it takes, in its frustum, and for a view keeping only what the
-// camera sees, a tree's shadow falling in view.
+// Returns whether a view keeps a slot's caster at `sphere`: one it takes, in its frustum, and for a `VIEW_RECEIVED`
+// view, not a tree whose shadow falls out of sight.
 fn is_kept_by(slot: Slot, sphere: vec4<f32>, view: u32) -> bool {
   let far: vec4<f32> = shadow_views.planes[view * 6u + 4u];
 
@@ -414,9 +413,10 @@ fn is_kept_by(slot: Slot, sphere: vec4<f32>, view: u32) -> bool {
     !(has_flag(view, VIEW_RECEIVED) && is_tree_unreceived(slot, sphere, far));
 }
 
-// Whether a view takes a row by whether it is movable: a view of the movable rows those alone, any other the rest.
-// Spelt out as two cases: compared as `is_movable == has_flag(..)`, the two bools kept static rows as movable on the
-// GPU (`a_kept_shadow_leaves_the_movable_rows_to_the_movable_cull`).
+// Returns whether a view takes a row by its mobility: `VIEW_MOVABLE` takes only movable rows, every other view only the
+// rest.
+//
+// The two cases are spelt out because `is_movable == has_flag(..)` keeps static rows as movable on the GPU.
 fn takes_mobility(is_movable: bool, view: u32) -> bool {
   if (has_flag(view, VIEW_MOVABLE)) {
     return is_movable;
@@ -425,7 +425,7 @@ fn takes_mobility(is_movable: bool, view: u32) -> bool {
   return !is_movable;
 }
 
-// A single draw stands at a sector's place, which is static, so a view of the movable rows takes none.
+// Culls single draws for every view. They stand at a sector's static place, so a `VIEW_MOVABLE` view takes none.
 @compute @workgroup_size(64)
 fn cs_cull_shadow_singles(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups) groups: vec3<u32>) {
   let index: u32 = compute_index(id, groups, 64u);
@@ -451,8 +451,8 @@ fn cs_cull_shadow_singles(@builtin(global_invocation_id) id: vec3<u32>, @builtin
   }
 }
 
-// `cs_cull_rows` for every view: a row is tested once a view, then its clusters against the frustum of each view that
-// kept the row.
+// Culls rows for every view, as `cs_cull_rows` does for the camera: the row is tested against each view, then its
+// clusters against the frustum of each view that kept it.
 @compute @workgroup_size(64)
 fn cs_cull_shadow_rows(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups) groups: vec3<u32>) {
   let index: u32 = compute_index(id, groups, 64u);
@@ -463,7 +463,7 @@ fn cs_cull_shadow_rows(@builtin(global_invocation_id) id: vec3<u32>, @builtin(nu
 
   let row: Row = rows[index];
 
-  // A first-person place stands in the eye's space and casts no shadow.
+  // A first-person place is in the eye's space and casts no shadow.
   if (is_row_first_person(row.band)) {
     return;
   }
@@ -506,7 +506,7 @@ fn cs_cull_shadow_rows(@builtin(global_invocation_id) id: vec3<u32>, @builtin(nu
   }
 }
 
-// Clamps each view's draw list counts to their runs once every cluster is appended, as `cs_clamp_counts` does.
+// Clamps each view's draw list counts to their runs, as `cs_clamp_counts` does.
 @compute @workgroup_size(64)
 fn cs_clamp_shadows(@builtin(global_invocation_id) id: vec3<u32>) {
   let list: u32 = id.x;
@@ -524,7 +524,7 @@ fn cs_clamp_shadows(@builtin(global_invocation_id) id: vec3<u32>) {
   }
 }
 
-// Tests each candidate again against this frame's pyramid, through this frame's view.
+// Tests each candidate again against this frame's pyramid through this frame's view.
 @compute @workgroup_size(64)
 fn cs_cull_late(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups) groups: vec3<u32>) {
   let index: u32 = compute_index(id, groups, 64u);
@@ -546,7 +546,7 @@ fn cs_cull_late(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workg
   }
 }
 
-// Clamps each draw list's late count to what is left of its run after the early draw.
+// Clamps each draw list's late count to the space its run has left after the early draw.
 @compute @workgroup_size(64)
 fn cs_clamp_late(@builtin(global_invocation_id) id: vec3<u32>) {
   let list: u32 = id.x;

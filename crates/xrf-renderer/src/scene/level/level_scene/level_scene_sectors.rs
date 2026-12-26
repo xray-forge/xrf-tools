@@ -13,22 +13,23 @@ use crate::scene::level::load::level_staged_sector::LevelStagedSector;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 use crate::scene::static_scene::item::static_staged_sector::StaticStagedSector;
 
-/// What taking a sector in is named as a job: nothing the timer measures, so its cost stays its seed.
+/// Job name of adding a sector. No timer measures it, so its cost stays at the seed.
 static SECTOR_PASSES: [&str; 1] = ["sector add"];
 
 impl LevelScene {
-  /// Sectors offered at most a frame once the level stands; milliseconds a byte of one costs to take in (its geometry
-  /// written and, traced, its acceleration structure built), and frames one waits at most.
+  /// Most sectors offered a frame once the level stands, the seed cost in milliseconds a byte, and the most frames a
+  /// sector waits.
   const SECTORS_OFFERED: usize = 8;
   const SECTOR_SEED: f32 = 1e-7;
   const SECTOR_WAIT_MOST: u32 = 4;
-  /// The render thread's time each frame gives to taking in the sectors of a level that loads (`LevelScene::is_loading`).
-  /// Half a frame at 60 frames a second leaves the rest of the frame its pace.
+  /// Render thread time a frame spends adding sectors while the level loads: half a frame at 60 frames a second.
   const LOADING_SLICE: Duration = Duration::from_millis(8);
 
-  /// Takes in the sectors waiting. While the level loads, it takes them in order for `LOADING_SLICE`, at least one a
-  /// frame. Otherwise `scheduler` grants the first `SECTORS_OFFERED` by their bytes in a round of their
-  /// own, and each waits at most `SECTOR_WAIT_MOST` frames. Sectors that fail are kept for the world to be told of.
+  /// Adds the waiting sectors.
+  ///
+  /// A loading level adds them in order for `LOADING_SLICE`, at least one a frame. Otherwise `scheduler` grants the
+  /// first `SECTORS_OFFERED` by their bytes, and each waits at most `SECTOR_WAIT_MOST` frames. Failed sectors are kept
+  /// for the world's feedback.
   pub(super) fn add_sectors(&mut self, context: &mut StaticItemContext<'_>, scheduler: &mut TimeSliceScheduler) {
     for LevelStagedSector {
       handle,
@@ -79,7 +80,7 @@ impl LevelScene {
     }
   }
 
-  /// Takes in one sector, timing it; one that fails is kept for the world to be told of.
+  /// Adds one sector and times it; a failed one is kept for the world's feedback.
   fn add_sector(
     &mut self,
     context: &mut StaticItemContext<'_>,

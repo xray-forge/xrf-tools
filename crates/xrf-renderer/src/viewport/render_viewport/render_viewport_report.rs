@@ -19,8 +19,8 @@ use crate::viewport::reported_graph::ReportedGraph;
 use crate::viewport::reported_reflex::ReportedReflex;
 
 impl RenderViewport {
-  /// Counts a frame presented and notes it for the next report: its `interval`, its time on the render thread (`cpu`),
-  /// the GPU's latest span read back, phases and encode groups.
+  /// Counts a presented frame for the next report: its `interval`, render thread time (`cpu`), latest GPU span, phases
+  /// and encode groups.
   pub(crate) fn count_frame(
     &mut self,
     interval: Duration,
@@ -33,20 +33,18 @@ impl RenderViewport {
     self.statistics.record(interval, cpu, span, phases, groups);
   }
 
-  /// Notes what NVIDIA Reflex is doing, which the next report states.
+  /// Records the state of NVIDIA Reflex for the next report.
   pub(crate) fn note_reflex(&mut self, reflex: ReportedReflex) {
     self.reflex = reflex;
   }
 
-  /// Whether its next report is due.
+  /// Returns whether the next report is due.
   pub(crate) fn is_report_due(&self, now: Instant) -> bool {
     self.statistics.is_due(now)
   }
 
-  /// Reports the frames since the last report, once one is due: `memory` the totals the renderer holds on the GPU and
-  /// what the GPU's own memory holds and allows, `scenes` every scene, its own among them, `timer` what the frames' passes cost, its own taken from
-  /// it, `composition` what the windows' own passes cost this report round, `graph` what the frame graph made of the
-  /// latest described frame, and `late_pipelines` how many pipelines were made after the first frame.
+  /// Sends the report of the frames since the last one, if due, from the renderer's `memory` totals, the `scenes` and
+  /// the frame graph's figures ([`ReportedGraph`]).
   pub(crate) fn report(
     &mut self,
     now: Instant,
@@ -80,7 +78,7 @@ impl RenderViewport {
     let owner: GraphOwner = ViewId::Own(self.id).get_graph_owner();
     let mut times: Vec<GraphPassTime> = timer.take(owner);
 
-    // What its capture's passes took is no part of its own frame, and is let go rather than summed on.
+    // The capture's pass times are not part of the viewport's own frame, so they are taken and dropped.
     timer.take(ViewId::Capture(self.id).get_graph_owner());
 
     times.extend_from_slice(composition);
@@ -107,7 +105,7 @@ impl RenderViewport {
       groups,
     } = summary;
     let rect: RenderRect = self.layout.as_ref().map(|layout| layout.rect).unwrap_or_default();
-    // What its frames are drawn with is told the page only while a view is shown.
+    // The applied settings are sent only while a view is shown.
     let is_shown: bool = reports.is_some();
     let ViewReports {
       static_draws,
@@ -166,7 +164,7 @@ impl RenderViewport {
     }
   }
 
-  /// Tells the page what its frames are drawn with (`applied`, the weather's light added here).
+  /// Sends the page the `applied` settings of its frames, with the weather's light added.
   fn publish_applied(&mut self, mut applied: RenderAppliedReport) {
     if self.options.asset.lighting.is_none() {
       applied.lighting = Some(Self::get_applied_lighting(
@@ -178,7 +176,7 @@ impl RenderViewport {
     self.page.tell_applied(applied);
   }
 
-  /// What `lighting` lights a scene with, as the passes bind it.
+  /// Returns the lighting values that `lighting` gives the passes.
   fn get_applied_lighting(lighting: &RenderLighting, scales: &RenderLightScales) -> RenderAppliedLighting {
     RenderAppliedLighting {
       sun_direction: lighting.get_sun_direction().to_array(),

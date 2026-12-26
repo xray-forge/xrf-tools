@@ -13,32 +13,34 @@ use crate::scene::level::lights::placed_light_proxy::PlacedLightProxy;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_role::TextureRole;
 
-/// The noise breaking the shafts (`s_noise`), and the projector the extended engine draws every light's shafts
-/// through (`s_accum_volume`, `r4_rendertarget.cpp`), which a point's faces and a spot without its own take on the
-/// vanilla engine too.
+/// Noise breaking the shafts (`s_noise`), and the projector the extended engine draws all shafts through
+/// (`s_accum_volume`, `r4_rendertarget.cpp`).
+///
+/// Point faces and spots without a projector use this projector on the vanilla engine too.
 const VOLUME_NOISE: &str = "fx\\fx_noise";
 const VOLUME_PROJECTOR: &str = "lights\\lights_spot01";
 
-/// A level's local lights: read once on a loader thread and moved by their motions, and the lights the world places beside
-/// them, which are unshadowed. Each frame a view picks those it sees (`LightAsks::pick`) and writes them out for its
-/// passes (`LightsFeature::write_lights`); what they cast stands beside them (`LevelLightShadows`).
+/// Local lights of a level, moved by their motions, and the unshadowed lights the world places beside them.
+///
+/// Each frame a view picks the lights it sees (`LightAsks::pick`) and writes them for its passes
+/// (`LightsFeature::write_lights`). Their shadows are in `LevelLightShadows`.
 pub(crate) struct LevelLights {
-  /// The level's lights, each reached by the handle it was added under.
+  /// The level's own lights.
   lights: ProxyStore<LightDescription>,
-  /// Raised whenever the level's lights are taken anew, their handles handed out again from the first.
+  /// Counter raised when the level's lights are replaced, which reuses their handles from the first.
   generation: u64,
-  /// The lights the world placed, by the handles it allocated; a level's lights taken anew leave them standing.
+  /// Lights the world placed, by the handles it allocated; replacing the level's lights keeps them.
   placed: ProxyStore<PlacedLightProxy, RenderPlacedLight>,
-  /// Those a motion carries, which move each frame.
+  /// Lights moved by a motion each frame.
   moving: Vec<ProxyHandle<LightDescription>>,
-  /// The animations replacing lights' colours, by the index a light names.
+  /// Colour animations, by the index a light names.
   animators: Vec<LightAnimatorDescription>,
-  /// Each projector's texture slot, by its index among the description's projectors.
+  /// Texture slot of each projector, by the index a light names.
   projectors: Vec<u32>,
   volume_textures: LightVolumeTextures,
-  /// Every texture slot they sample: the projectors, and the noise and projector of the shafts.
+  /// Every texture slot the lights sample: projectors, and the shafts' noise and projector.
   texture_slots: BTreeSet<u32>,
-  /// Where the level's campfires burn, by their idle lights' `x` and `z`.
+  /// Positions of the campfires, as `x` and `z` of their idle lights.
   fires: Vec<Vec2>,
 }
 
@@ -57,27 +59,27 @@ impl LevelLights {
     }
   }
 
-  /// The texture slots its lights and their shafts sample, none before its lights are read.
+  /// Returns the texture slots the lights and their shafts sample, none before the lights are read.
   pub(crate) fn list_texture_slots(&self) -> impl Iterator<Item = u32> + '_ {
     self.texture_slots.iter().copied()
   }
 
-  /// Where the level's campfires burn, lit or out, by `x` and `z`.
+  /// Returns the `x` and `z` of the campfires, lit or out.
   pub(crate) fn get_fires(&self) -> &[Vec2] {
     &self.fires
   }
 
-  /// Which reading of the level's lights its handles name: what is keyed by one is let go where this moves.
+  /// Returns the counter raised when the level's lights are replaced, which makes every light handle stale.
   pub(crate) fn get_generation(&self) -> u64 {
     self.generation
   }
 
-  /// The level light under `handle`, while it stands and asks for shadows.
+  /// Returns the level light under `handle`, if it exists and casts shadows.
   pub(crate) fn get_shadowed(&self, handle: ProxyHandle<LightDescription>) -> Option<&LightDescription> {
     self.lights.get(handle).filter(|light| light.is_shadowed)
   }
 
-  /// Takes a level's lights in place of any it held, asking for every projector they name and for their shafts' textures.
+  /// Replaces the level's lights and requests their projectors and the shafts' textures.
   pub(crate) fn add_lights(
     &mut self,
     lights: LightsDescription,
@@ -118,7 +120,7 @@ impl LevelLights {
     }
   }
 
-  /// Places or replaces a light the world placed under `handle`, unshadowed whatever it asks.
+  /// Places or replaces a world light under `handle`, always unshadowed.
   pub(crate) fn set_placed(&mut self, handle: ProxyHandle<RenderPlacedLight>, light: LightDescription) {
     let light: LightDescription = LightDescription {
       is_shadowed: false,
@@ -134,27 +136,27 @@ impl LevelLights {
     }
   }
 
-  /// Takes out a light the world placed; nothing for one gone.
+  /// Removes a light the world placed; does nothing if it is gone.
   pub(crate) fn remove_placed(&mut self, handle: ProxyHandle<RenderPlacedLight>) {
     self.placed.remove(handle);
   }
 
-  /// The animations replacing lights' colours, by the index a light names.
+  /// Returns the colour animations, by the index a light names.
   pub(crate) fn get_animators(&self) -> &[LightAnimatorDescription] {
     &self.animators
   }
 
-  /// Each projector's texture slot, by the index a light names.
+  /// Returns the texture slot of each projector, by the index a light names.
   pub(crate) fn get_projectors(&self) -> &[u32] {
     &self.projectors
   }
 
-  /// The slots of the shafts' noise and of the projector the extended engine draws them through.
+  /// Returns the slots of the shafts' noise and projector.
   pub(crate) fn get_volume_textures(&self) -> LightVolumeTextures {
     self.volume_textures
   }
 
-  /// Every light standing, the level's own and then the placed.
+  /// Returns every light, the level's own and then the placed ones.
   pub(crate) fn list(&self) -> impl Iterator<Item = (LightKey, &LightDescription)> {
     self
       .lights
@@ -168,7 +170,7 @@ impl LevelLights {
       )
   }
 
-  /// The light `key` names, while it stands; none for one that is the view's rather than the scene's.
+  /// Returns the light under `key`, or `None` when it is gone or belongs to the view rather than the scene.
   pub(crate) fn get(&self, key: LightKey) -> Option<&LightDescription> {
     match key {
       LightKey::Level(handle) => self.lights.get(handle),
@@ -177,13 +179,13 @@ impl LevelLights {
     }
   }
 
-  /// Starts a scene's frame: stands each light its motion carries.
+  /// Starts a frame by moving the lights their motions carry.
   pub(crate) fn begin_frame(&mut self, motions: &HashMap<String, RenderMotionPose>) {
     self.move_lights(motions);
   }
 
-  /// Stands each light a motion carries `height` over where the motion has its zone this frame (`UpdateIdleLight`);
-  /// one whose motion is still read stays where its zone spawned.
+  /// Moves each carried light to `height` above its zone's position this frame (`UpdateIdleLight`). A light whose
+  /// motion is still loading stays where its zone spawned.
   fn move_lights(&mut self, motions: &HashMap<String, RenderMotionPose>) {
     for handle in &self.moving {
       let Some(motion) = self
@@ -198,7 +200,7 @@ impl LevelLights {
       };
       let at: Vec3 = pose.transform.w_axis.truncate();
 
-      // Lights stand in renderer space, which mirrors the engine's z.
+      // Lights are in renderer space, which mirrors the engine's z.
       if let Some(light) = self.lights.get_mut(*handle) {
         light.position = Vector3d::new(at.x, at.y + motion.height, -at.z);
       }

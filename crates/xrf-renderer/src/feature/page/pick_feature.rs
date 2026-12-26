@@ -14,9 +14,10 @@ use crate::frame::readback::pick_target::PickTarget;
 use crate::pass::view::camera_uniform::CameraUniform;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// What a view's picks are drawn into and read back from: the one-texel target with its readbacks, and the narrowed
-/// camera the frame's visible clusters and its helpers' wires and icons are drawn again through, both made on the first
-/// pick.
+/// Targets and camera of a view's picks, created on the first pick.
+///
+/// A pick draws the frame's visible clusters and its helpers again through a narrowed camera into a one-texel target,
+/// which is copied to a readback.
 #[derive(Default)]
 pub(crate) struct PickFeature {
   target: Option<PickTarget>,
@@ -24,8 +25,8 @@ pub(crate) struct PickFeature {
 }
 
 impl PickFeature {
-  /// Readies a pick's `camera` and target, and answers the readback it will be copied into; none while every readback
-  /// is on its way.
+  /// Prepares the target and `camera` of a pick and returns its readback slot, or `None` while every readback is in
+  /// flight.
   pub(crate) fn ready(
     &mut self,
     device: &wgpu::Device,
@@ -46,9 +47,10 @@ impl PickFeature {
     Some(slot)
   }
 
-  /// Adds a pick into its readback slot: the frame's visible clusters drawn again into its texel, through its narrowed
-  /// camera, after every cull of the frame, passing the translucent surfaces by where it is through, then the helpers'
-  /// wires wide and icons whole over them; then the texel copied out into its readback.
+  /// Adds the passes of a pick into its readback slot, after every cull of the frame.
+  ///
+  /// They draw the visible clusters, skipping translucent surfaces when the pick goes through them, then the helpers'
+  /// widened wires and whole icons, and copy the texel to its readback.
   pub(crate) fn add_passes<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,
@@ -104,14 +106,15 @@ impl PickFeature {
       .record(move |context| target.copy_out(context.get_encoder(), slot));
   }
 
-  /// Asks for a pick's texel back, its frame just submitted.
+  /// Requests the texel of a pick whose frame was just submitted.
   pub(crate) fn request(&self, slot: usize) {
     if let Some(target) = &self.target {
       target.request(slot);
     }
   }
 
-  /// A pick's texel once it is back; a view made since the pick has no readback for it, and it met nothing still drawn.
+  /// Takes a pick's texel once it is back. A view created after the pick has no readback for it and answers that it met
+  /// nothing.
   pub(crate) fn take(&self, slot: usize) -> Option<XrfResult<[u32; 4]>> {
     match &self.target {
       Some(target) => target.take(slot),
@@ -121,7 +124,7 @@ impl PickFeature {
 }
 
 impl ViewFeature for PickFeature {
-  /// Drops the pick the frame copied out.
+  /// Drops the pick copied by the current frame.
   fn abandon_frame(&mut self) {
     if let Some(target) = &self.target {
       target.abandon();

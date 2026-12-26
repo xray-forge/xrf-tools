@@ -1,7 +1,7 @@
 use crate::pass::window::backdrop_uniform::BackdropUniform;
 
-/// What one window's backdrop is painted with: its uniform, what it holds so an unchanged backdrop writes nothing, and
-/// the bind group the backdrop pass binds it through.
+/// Page backdrop resources of one window: its uniform and last written value, so an unchanged backdrop writes nothing,
+/// and its bind group.
 pub(crate) struct WindowBackdrop {
   pub uniform: wgpu::Buffer,
   pub bind_group: wgpu::BindGroup,

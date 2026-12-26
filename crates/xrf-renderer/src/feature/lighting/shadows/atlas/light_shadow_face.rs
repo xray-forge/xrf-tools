@@ -5,19 +5,19 @@ use crate::feature::scene::drawable::drawable_kinds::DrawableKinds;
 use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
 use crate::scene::level::level_time::LevelTime;
 
-/// One face of a light's shadow: its square of the atlas, the camera it is drawn through, and what the scene held
-/// when it was last drawn, none before it is.
+/// One face of a light's shadow: its square of the atlas, its camera, and the scene contents at its last draw, `None`
+/// before the first.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct LightShadowFace {
   pub tile: ShadowTile,
   pub view: CameraView,
   pub drawn: Option<usize>,
-  /// What the scene held when its static tile was last drawn, none before it was or since it went stale.
+  /// Scene contents when its static tile was last drawn; `None` before that or once it is stale.
   pub drawn_static: Option<usize>,
   /// Level time of the last draw.
   pub drawn_at: LevelTime,
-  /// Its turn at the draws it wants.
+  /// Turn of the face at the draws it wants.
   pub turn: TimeSliceTurn,
-  /// The drawable kinds whose casters were drawn into it, which its light casting another set draws it again.
+  /// Drawable kinds drawn into it; it is drawn again when its light casts another set.
   pub casting: DrawableKinds,
 }

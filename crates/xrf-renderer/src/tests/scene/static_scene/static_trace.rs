@@ -31,9 +31,8 @@ use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_source::EmptySource;
 use crate::tests::support::test_workers::create_workers;
 
-/// A ray a probe traces, and what it met: its distance, below none for nothing; its record and triangle; and how far
-/// the hit triangle's corners, read back through its record from its arena, interpolated and stood where its instance
-/// stands them, are off the ray's point.
+/// A traced ray and its hit: the distance (negative for a miss), record and triangle, and how far the triangle's
+/// corners, read back through the record, are off the ray's point.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable)]
 struct Answer {
@@ -43,7 +42,6 @@ struct Answer {
   error: f32,
 }
 
-/// What a probe traces each ray by: the scene's structure, its records, the arenas the hit's corners are read from.
 const PROBE: &str = r"
 struct Probe {
   origin: vec4<f32>,
@@ -103,8 +101,6 @@ fn cs_probe(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 ";
 
-/// A model of one triangle two metres across, flat at its origin, in the model layout: its position in its first three
-/// words as floats.
 fn create_model() -> StaticModel {
   let positions: [[f32; 3]; 3] = [[-1.0, 0.0, -1.0], [1.0, 0.0, -1.0], [0.0, 0.0, 1.0]];
   let mut words: Vec<u32> = vec![0; StaticLayout::STRIDE as usize * positions.len()];
@@ -139,7 +135,6 @@ fn create_model() -> StaticModel {
   }
 }
 
-/// A headless device that traces rays; none, saying why, where no GPU or no ray query is there.
 fn create_tracing_context() -> Option<GpuContext> {
   let context: GpuContext = create_test_context("to trace with")?;
 
@@ -152,9 +147,6 @@ fn create_tracing_context() -> Option<GpuContext> {
   Some(context)
 }
 
-/// A sector's sections become a structure each traced against: a ray meets the ground and the raised triangle at their
-/// distances, each on its own record, the hit's corners read back through the record from the arenas landing where the
-/// ray met it; a ray past both meets nothing. Skipped, and says so, on a device without ray queries.
 #[test]
 fn traces_a_sector_through_its_records() {
   let Some(context) = create_tracing_context() else {
@@ -214,9 +206,7 @@ fn traces_a_sector_through_its_records() {
   assert!(answers[2].distance < 0.0, "{:?}", answers[2]);
 }
 
-/// A sector's structure is built once: a sector coming in after it that makes the vertex and index arenas grow builds
-/// only its own, and rays still meet the first sector's triangles exactly where they were. Skipped, and says so, on a
-/// device without ray queries.
+/// The second sector makes the arenas grow; the first keeps its structure, and rays still hit its triangles in place.
 #[test]
 fn keeps_a_sector_s_structure_when_the_arenas_grow() {
   let Some(context) = create_tracing_context() else {
@@ -278,9 +268,6 @@ fn keeps_a_sector_s_structure_when_the_arenas_grow() {
   assert!(answers[0].error < 1e-3 && answers[1].error < 1e-3, "{answers:?}");
 }
 
-/// Structures are built as a frame's budget of triangles allows, the first whatever it holds, and the instances are of
-/// those built alone: of two sectors, a budget of one triangle builds one a frame and stands it alone, then the other.
-/// Skipped, and says so, on a device without ray queries.
 #[test]
 fn builds_structures_a_budget_of_triangles_a_frame() {
   let Some(context) = create_tracing_context() else {
@@ -335,8 +322,6 @@ fn builds_structures_a_budget_of_triangles_a_frame() {
   );
 }
 
-/// A scene with nothing in it fills a top level all the same, which no ray meets anything in. Skipped, and says so, on
-/// a device without ray queries.
 #[test]
 fn traces_nothing_in_an_empty_scene() {
   let Some(context) = create_tracing_context() else {
@@ -370,7 +355,6 @@ fn traces_nothing_in_an_empty_scene() {
   assert!(answers.iter().all(|answer| answer.distance < 0.0), "{answers:?}");
 }
 
-/// Traces each probe's ray against a top level of the trace's instances alone and reads back what it met.
 fn run_probes(
   device: &wgpu::Device,
   queue: &wgpu::Queue,
@@ -379,7 +363,7 @@ fn run_probes(
   trace: &StaticTrace,
   probes: &[[f32; 8]],
 ) -> Vec<Answer> {
-  // Its structures are built in an encoder of their own first, as a frame builds them before its views' top levels.
+  // The scene's structures are built in their own encoder first, as a frame builds them before the views' top levels.
   queue.submit([encoder.finish().0]);
   encoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
 
@@ -398,14 +382,12 @@ fn run_probes(
   )
 }
 
-/// Probe targets: the static scene, its trace, and a top level over it.
 struct ProbedScene<'a> {
   scene: &'a StaticScene,
   trace: &'a StaticTrace,
   tlas: &'a wgpu::Tlas,
 }
 
-/// Traces each probe ray against a top level over the scene trace and reads back the hits.
 fn run_probes_through(
   device: &wgpu::Device,
   queue: &wgpu::Queue,
@@ -484,7 +466,7 @@ fn run_probes_through(
       },
     ],
   });
-  // `TraceParameters`' buffers in their order, after the structure.
+  // Buffers of `TraceParameters` in order, after the structure.
   let buffers: [&wgpu::Buffer; 8] = [
     trace.get_instances(),
     trace.get_records(),
@@ -495,7 +477,7 @@ fn run_probes_through(
     scene.geometry.indices.get_buffer(),
     scene.surfaces.buffer.get_buffer(),
   ];
-  // No light, an atlas of one texel for both its kinds of casters and no sun's cascade: the probe lights nothing.
+  // No light, a one-texel atlas for both kinds of casters and no sun cascade, so the probe is unlit.
   let lights: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
     label: Some("trace probe lights"),
     size: size_of::<LightRecord>() as u64,
@@ -556,7 +538,7 @@ fn run_probes_through(
     compare: Some(wgpu::CompareFunction::GreaterEqual),
     ..Default::default()
   });
-  // No grass either: its grid, slots, models, colours and cards nothing, its uniform naming no model.
+  // No grass either: its buffers are empty and its uniform names no model.
   let grass: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
     label: Some("trace probe grass"),
     size: size_of::<TraceGrassUniform>() as u64,
@@ -565,7 +547,7 @@ fn run_probes_through(
   });
 
   let empty: wgpu::BindingResource<'_> = trace.get_empty().as_entire_binding();
-  // `TraceParameters`' resources in their order, each bound at its place in it.
+  // Resources of `TraceParameters` in order, each bound at its index.
   let resources: Vec<wgpu::BindingResource<'_>> = [tlas.as_binding()]
     .into_iter()
     .chain(buffers.iter().map(|buffer| buffer.as_entire_binding()))
@@ -625,8 +607,6 @@ fn run_probes_through(
   bytemuck::cast_slice(&bytes).to_vec()
 }
 
-/// A spawned model is traced where each of its objects stands, both on the model's one record, its corners landing
-/// where the ray met it; an object taken out of the scene is traced no more.
 #[test]
 fn traces_spawned_objects_where_they_stand() {
   let Some(context) = create_tracing_context() else {
@@ -732,7 +712,6 @@ fn traces_spawned_objects_where_they_stand() {
   assert!((answers[1].distance - 7.0).abs() < 1e-3, "{:?}", answers[1]);
 }
 
-/// Builds a top level over `trace` as `ViewTlasFeature` does: every listed instance, then the `movable` ones.
 fn build_tlas(
   device: &wgpu::Device,
   encoder: &mut FrameEncoder,
@@ -765,7 +744,6 @@ fn build_tlas(
   tlas
 }
 
-/// Builds a view's top level over `trace`, each movable object of `scene` standing in it at its position.
 fn build_view_tlas(
   device: &wgpu::Device,
   encoder: &mut FrameEncoder,
@@ -777,8 +755,6 @@ fn build_view_tlas(
   build_tlas(device, encoder, trace, &movable)
 }
 
-/// Movable objects are in none of the trace's instances, and transform updates list none anew; a view's top level places
-/// them each frame by their own instance entry.
 #[test]
 fn traces_a_movable_object_through_a_view_s_own_top_level_where_it_stands_now() {
   let Some(context) = create_tracing_context() else {
@@ -872,8 +848,7 @@ fn traces_a_movable_object_through_a_view_s_own_top_level_where_it_stands_now() 
   assert!(answers[1].error < 1e-3, "{:?}", answers[1]);
   assert!(answers[2].distance < 0.0, "{:?}", answers[2]);
 
-  // Its transform updated, the scene's trace lists nothing anew; the view's next top level stands it where it moved
-  // to.
+  // A transform update lists nothing again; the view's next top level places the object where it moved.
   let version: u64 = trace.get_version();
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
 
@@ -917,7 +892,7 @@ fn traces_a_movable_object_through_a_view_s_own_top_level_where_it_stands_now() 
   assert!(answers[2].error < 1e-3, "{:?}", answers[2]);
 }
 
-// A model's structure is built as it comes into the scene, before any object stands as it, so its objects stand built.
+// A model's structure is built when it enters the scene, so its first object is traced at once.
 #[test]
 fn builds_a_models_structure_ahead_of_its_objects() {
   let Some(context) = create_tracing_context() else {
@@ -985,7 +960,7 @@ fn builds_a_models_structure_ahead_of_its_objects() {
   assert_eq!(trace.get_instance_count(), 1);
 }
 
-// A creature coming online changes nothing rays meet, so the level's instances stand as they were listed.
+// A creature coming online changes no static geometry, so the level's instances stay as listed.
 #[test]
 fn lists_no_instances_anew_for_what_no_ray_meets() {
   let Some(context) = create_tracing_context() else {

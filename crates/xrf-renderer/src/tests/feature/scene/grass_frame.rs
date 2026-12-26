@@ -40,17 +40,16 @@ use crate::tests::support::test_source::EmptySource;
 use crate::tests::support::test_time::frame_at;
 use crate::tests::support::test_workers::create_workers;
 
-/// Slots each way the grass is planted over, about the world's middle: past any radius the tests ask.
+/// Slots each way of the planted area about the origin, past any radius the tests ask for.
 const GRID_SIDE: u32 = 128;
 
-/// Triangles of the models `create_details` makes, in turn: uneven, as a level's are.
 const MODEL_TRIANGLES: [usize; 2] = [3, 1];
 
-/// A level's grass of `models` models, each of triangles about its foot, their first corner, the first two planted whole
-/// over flat ground at no height: every cell of the grid the same slot, over the same two triangles, one facing each way.
+/// Every cell of the grid is the same slot over flat ground at no height, over the same two triangles, one facing each
+/// way.
 fn create_details(models: usize) -> RenderLevelDetails {
-  /// `DetailSlot`'s stored words, then its bin: its base at no height and a metre over it, the first model at full
-  /// density in each corner, no other, and full light; and the same with the second model beside the first.
+  /// Stored words of `DetailSlot`, then its bin: base at zero, a metre high, the first model at full density in each
+  /// corner, full light; then the same with the second model.
   const SLOT: [u32; 6] = [1000 | (10 << 12) | (0x3f << 26), 0xffff_ffff, 0xffff, 0, 0, 2];
   const SLOT_OF_TWO: [u32; 6] = [1000 | (10 << 12) | (1 << 26), 0xffff_ffff, 0xffff_ffff, 0, 0, 2];
   const EDGE: f32 = 1000.0;
@@ -122,8 +121,6 @@ fn create_details(models: usize) -> RenderLevelDetails {
   }
 }
 
-/// What a view's grass is drawn with here: the pass, one view's targets, depth pyramid and sun cascades, the puddle
-/// sites it plants around, and the textures its models sample.
 struct GrassFrames {
   textures: TextureCache,
   assets: Arc<dyn RenderAssetSource>,
@@ -135,7 +132,6 @@ struct GrassFrames {
   _puddles: wgpu::Texture,
   puddles_view: wgpu::TextureView,
   settings: RenderGrassSettings,
-  /// Whether the view's water is asked to trace every pixel, whether or not any of it shows.
   is_reflection_asked: bool,
   camera: CameraView,
   runtime: GraphRuntime,
@@ -215,7 +211,6 @@ impl GrassFrames {
     );
   }
 
-  /// Draws `frame` of the grass, its cards traced by the water where `is_reflected`.
   fn draw(&mut self, context: &GpuContext, grass: &mut GrassView, level: &GrassLevel, frame: u32, is_reflected: bool) {
     let device: &wgpu::Device = &context.device;
 
@@ -302,7 +297,6 @@ impl GrassFrames {
     grass.end_frame();
   }
 
-  /// Draws traced frames at `eye` until the cards are refit rather than laid out, as they are once the ring is planted.
   fn settle(&mut self, context: &GpuContext, grass: &mut GrassView, level: &GrassLevel, eye: Vec3) {
     const MOST_FRAMES: u32 = 32;
 
@@ -310,7 +304,7 @@ impl GrassFrames {
 
     for frame in 0..MOST_FRAMES {
       self.draw(context, grass, level, frame, true);
-      // The cards' room follows what they asked, read back once the frame is done.
+      // The cards' capacity follows what they asked for, read back once the frame is done.
       context.device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
 
       if !grass.is_card_rebuilt() {
@@ -326,8 +320,6 @@ impl GrassFrames {
   }
 }
 
-/// A view's cards read back: which triangles the layout holds, by their corners being numbers, and how many of them
-/// stand, not collapsed onto their tuft's foot.
 #[derive(Debug, PartialEq)]
 struct StoodCards {
   laid_out: Vec<bool>,
@@ -335,7 +327,6 @@ struct StoodCards {
 }
 
 impl StoodCards {
-  /// Reads them, each tuft's triangles following one another about its foot, all its model's, both models among them.
   fn read(context: &GpuContext, grass: &GrassView) -> Self {
     let vertices: &wgpu::Buffer = &grass.get_cards().expect("cards stand").vertices;
     let bytes: Vec<u8> = read_buffer(context, vertices);
@@ -372,7 +363,6 @@ impl StoodCards {
   }
 }
 
-/// All of `buffer`, once the work queued finishes.
 fn read_buffer(context: &GpuContext, buffer: &wgpu::Buffer) -> Vec<u8> {
   let readback: wgpu::Buffer = context.device.create_buffer(&wgpu::BufferDescriptor {
     label: Some("grass test readback"),
@@ -392,9 +382,6 @@ fn read_buffer(context: &GpuContext, buffer: &wgpu::Buffer) -> Vec<u8> {
   bytes
 }
 
-/// Plants, culls, stands the cards of, draws and casts into a sun cascade a level's grass for two frames through the
-/// frame graph, each pass binding its declared parameters, without a validation error. Skipped, and says so, on a
-/// machine with no adapter at all.
 #[test]
 fn plants_draws_and_casts_the_grass_without_a_validation_error() {
   let Some(context) = create_test_context("to draw with") else {
@@ -419,9 +406,8 @@ fn plants_draws_and_casts_the_grass_without_a_validation_error() {
   assert!(pollster::block_on(scope.pop()).is_none());
 }
 
-// A refit can neither add nor drop a triangle of its build: while the layout is kept the cards hold the same ones
-// wherever the eye goes within its slot, and among them every tuft a view first planted there would stand; so again at
-// a smaller radius, whose ring keeps every slot in another cell of the same buffers.
+// A refit can neither add nor drop a triangle, so while the layout is kept its cards must include every tuft a view
+// planted there would have. The same holds at a smaller radius, whose slots are in other cells of the same buffers.
 #[test]
 fn a_kept_layout_holds_the_same_triangles_and_every_tuft_that_comes_to_stand() {
   let Some(context) = create_test_context("to trace with") else {
@@ -444,8 +430,8 @@ fn a_kept_layout_holds_the_same_triangles_and_every_tuft_that_comes_to_stand() {
   );
   let mut grass: GrassView = GrassView::new(&context.device);
 
-  // Past the slots a frame plants, so a ring planted again stands its cards over several, and short of where the cards
-  // of the half planted ring ask for less room, which alone would lay them out anew.
+  // Past the slots a frame plants, so a new ring takes several frames, and short of where a half planted ring asks for
+  // less room, which alone would force a new layout.
   frames.settings.shadow_radius = 47.0;
 
   for radius in [120.0, 110.0] {
@@ -480,7 +466,7 @@ fn a_kept_layout_holds_the_same_triangles_and_every_tuft_that_comes_to_stand() {
     }
   }
 
-  // Whether the structure took a frame never submitted is not known, so the cards are made again.
+  // Whether an unsubmitted frame changed the structure is unknown, so the cards are built again.
   grass.abandon_frame();
 
   assert!(grass.get_cards().is_none());
@@ -546,8 +532,7 @@ fn the_cards_stand_for_the_waters_trace_whether_or_not_they_shadow() {
   );
 }
 
-// While none of the water shows it traces no cards, but they are kept for when some does, and dropped once the water no
-// longer asks for them.
+// While no water shows, no cards are traced but they are kept; they are dropped once the water no longer asks for them.
 #[test]
 fn the_cards_are_kept_while_none_of_the_water_that_asks_for_them_shows() {
   let Some(context) = create_test_context("to trace with") else {
@@ -593,9 +578,6 @@ fn the_cards_are_kept_while_none_of_the_water_that_asks_for_them_shows() {
   assert_eq!(grass.get_cards().map(|cards| cards.capacity), None);
 }
 
-/// A scene's grass replaced by another read is planted again whole by a view drawing it, every pass binding the new
-/// level's buffers, without a validation error; the same level drawn again plants nothing anew, and the scene's grass
-/// posted as none leaves nothing to draw.
 #[test]
 fn a_replaced_grass_is_planted_again_and_drawn_without_a_validation_error() {
   let Some(context) = create_test_context("to draw with") else {
@@ -638,8 +620,6 @@ fn a_replaced_grass_is_planted_again_and_drawn_without_a_validation_error() {
   assert!(pollster::block_on(scope.pop()).is_none());
 }
 
-/// A level's grass is taken in, planted and drawn on a GPU lost before and between its frames without ending the
-/// process: what is made then draws nothing, until the renderer starts the GPU again.
 #[test]
 fn draws_nothing_of_the_grass_on_a_lost_gpu() {
   let Some(context) = create_test_context("to lose") else {
@@ -665,7 +645,7 @@ fn draws_nothing_of_the_grass_on_a_lost_gpu() {
 
   frames.draw(&context, &mut grass, &level, 2, false);
 
-  // The loss is told once the work submitted before it is done.
+  // The loss is reported once the work submitted before it is done.
   let _ = context.device.poll(wgpu::PollType::wait_indefinitely());
 
   assert!(context.is_lost());

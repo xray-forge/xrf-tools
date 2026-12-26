@@ -1,16 +1,17 @@
 use crate::feature::scene::statics::gbuffer::static_gbuffer_draw::StaticGBufferPart;
 
-/// Which of a frame's two G-buffer draws one is.
+/// One of a frame's two G-buffer draws.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum StaticGBufferPhase {
-  /// What last frame's depth does not hide, into a cleared G-buffer, with the impostors, which no occlusion sets aside.
+  /// Draws what last frame's depth does not hide into a cleared G-buffer, with the impostors, which occlusion never
+  /// sets aside.
   First,
-  /// What the first draw does not hide of the rest.
+  /// Draws the rest that the first draw does not hide.
   Late,
 }
 
 impl StaticGBufferPhase {
-  /// The passes it is drawn by, in order, by the names the frame times them by.
+  /// Lists its passes in order, by their timing names.
   pub(crate) fn list_passes(self) -> &'static [(&'static str, StaticGBufferPart)] {
     match self {
       Self::First => &[

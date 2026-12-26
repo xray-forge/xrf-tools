@@ -1,6 +1,8 @@
-//! A level as one viewport draws it: `SceneView` composes the features' units (`SceneFeatures`, `ViewStages`) over the
-//! scene it is given and records their frame. It imports the scene and the features; neither imports it, and what it
-//! hands the units each frame is in `feature/view/`.
+//! Level as drawn by one viewport: `SceneView` composes the features' units (`SceneFeatures`, `ViewStages`) over a
+//! scene and records their frame.
+//!
+//! It imports the scene and the features, and neither imports it; the data passed to units each frame is in
+//! `feature/view/`.
 
 pub(crate) mod record;
 pub(crate) mod scene_features;

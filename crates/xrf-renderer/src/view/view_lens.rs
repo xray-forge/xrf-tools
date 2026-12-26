@@ -6,18 +6,17 @@ use xrf_renderer_contract::{
   RenderViewFeatures, RenderViewOptions, RenderVolumetricMode,
 };
 
-/// What a view's lens lets it draw: the options a view is drawn with, once its camera is known, less what its lens
-/// cannot draw right, whichever view it is.
+/// Adapts a view's options to its lens by turning off what the lens cannot draw correctly.
 ///
-/// A perspective draws everything. Parallel rays, a level map's or an editor's view from a side, have no eye: what
-/// marches or looks up along the view from it (screen-space and traced reflections, froxels and shafts, contact
-/// marches, the sky's directions, the lens flare), measures from it (the occlusion pyramid's rectangles, impostors'
-/// facets) or models its lens (the upscalers) is turned off; their sun is one cascade over the box they see, and their
-/// grass is planted out to its corners.
+/// A perspective draws everything. Parallel rays, as in a level map or an editor's side view, have no eye point, so
+/// effects that march or look up along the view, measure from the eye or model the lens are turned off: screen-space
+/// and traced reflections, froxels and shafts, contact shadows, sky directions, the lens flare, the occlusion pyramid,
+/// impostors and the upscalers. Their sun has one cascade over the visible box, and their grass is planted out to its
+/// corners.
 pub(crate) struct ViewLens;
 
 impl ViewLens {
-  /// `options` as `view`'s lens lets them be drawn: unchanged through a perspective.
+  /// Returns `options` adapted to `view`'s lens, unchanged for a perspective.
   pub(crate) fn fit<'a>(options: &'a RenderViewOptions, view: &CameraView) -> Cow<'a, RenderViewOptions> {
     match view.get_orthographic_extent() {
       Some(extent) => Cow::Owned(Self::fit_parallel(options.clone(), extent)),
@@ -25,7 +24,7 @@ impl ViewLens {
     }
   }
 
-  /// `options` drawn through parallel rays seeing a box `extent` across, up and deep.
+  /// Returns `options` adapted to parallel rays that see a box of size `extent`: width, height and depth.
   fn fit_parallel(mut options: RenderViewOptions, extent: Vec3) -> RenderViewOptions {
     let show: &mut RenderShowFlags = &mut options.show;
 
@@ -45,13 +44,13 @@ impl ViewLens {
     features.shadows.contact.mode = RenderContactShadowMode::CascadesOnly;
     features.lod.is_impostors = false;
     features.is_occlusion_culled = false;
-    // One cascade holds the whole box whichever way the light comes: as wide as its diagonal.
+    // One cascade as wide as the box's diagonal holds the whole box for any light direction.
     features.shadows.cascades = vec![extent.length()];
     features.shadows.is_staggered = false;
-    // The ring is planted out to the box's corners, as far as the grass reaches at most.
+    // The grass reaches the box's corners, within its largest radius.
     features.grass.radius = (extent.x.hypot(extent.y) * 0.5).ceil();
 
-    // The upscalers need a perspective's lens; the temporal antialiasing alone settles.
+    // The upscalers need a perspective, so only temporal antialiasing remains.
     if matches!(
       features.antialiasing,
       RenderAntialiasing::Fsr | RenderAntialiasing::Dlss

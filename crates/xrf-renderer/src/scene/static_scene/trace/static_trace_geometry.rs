@@ -2,29 +2,29 @@ use xrf_renderer_contract::StaticLayout;
 
 use crate::scene::static_scene::trace::static_trace::StaticTrace;
 
-/// One deferred geometry as the level's acceleration structures take it: an index range of the shared index arena over
-/// vertices of its layout's arena, and the surface a hit on it is shaded with. A sector's baked section, or an
-/// instanced mesh's whole detail, in its own space.
+/// Deferred geometry for the acceleration structures: an index range, its vertices, and the surface that shades a hit.
+///
+/// It is a sector's baked section, or an instanced mesh at full detail in its own space.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub(crate) struct StaticTraceGeometry {
   pub layout: StaticLayout,
-  /// Its first index, in the shared index arena.
+  /// First index in the shared index arena.
   pub first_index: u32,
   pub index_count: u32,
-  /// Its geometry's first vertex in its layout's arena, which its indices count from, and how many it has.
+  /// First vertex in the layout's arena, to which the indices are relative, and the vertex count.
   pub vertex_start: u32,
   pub vertex_count: u32,
   pub surface: u32,
-  /// Whether its texels at or below its surface's alpha reference are holes a ray passes through.
+  /// Whether texels at or below the surface's alpha reference are holes for a ray.
   pub is_cut_out: bool,
-  /// Whether it is a swaying tree's leaves, which a ray towards the sun may leave out (`StaticMaterialType::Foliage`).
+  /// Whether it is a swaying tree's leaves (`StaticMaterialType::Foliage`), which a sun ray may leave out.
   pub is_foliage: bool,
-  /// Its first triangle's word in the shared density words (`StaticTraceDensity`); zero when not cut out.
+  /// Density word of its first triangle (`StaticTraceDensity`); zero when not cut out.
   pub first_density: u32,
 }
 
 impl StaticTraceGeometry {
-  /// The mask of an instance of its own, which a ray meets it by.
+  /// Returns the ray mask of its instances.
   pub(crate) const fn get_mask(&self) -> u8 {
     if self.is_foliage {
       StaticTrace::FOLIAGE_MASK
@@ -33,7 +33,7 @@ impl StaticTraceGeometry {
     }
   }
 
-  /// Its size as a structure over it takes it: indexed positions, opaque unless cut out.
+  /// Returns its size for a structure build: indexed positions, opaque unless cut out.
   pub(crate) fn get_size(&self) -> wgpu::BlasTriangleGeometrySizeDescriptor {
     wgpu::BlasTriangleGeometrySizeDescriptor {
       vertex_format: wgpu::VertexFormat::Float32x3,

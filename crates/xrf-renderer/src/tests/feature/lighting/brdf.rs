@@ -1,6 +1,5 @@
-//! `common/brdf` on the GPU: its direct light held to the published terms written out here, and its lobe integrated
-//! over the hemisphere, where a white surface under a uniform sky must reflect the sky whole; and the split-sum table
-//! it takes the multiple scattering's gift from.
+//! `common/brdf` on the GPU: direct light against the published terms, the lobe integrated over the hemisphere under a
+//! uniform sky, and the split-sum table of the multiple scattering.
 
 use std::f32::consts::PI;
 
@@ -9,15 +8,15 @@ use xrf_math::glam::{Vec2, Vec3, Vec4};
 use crate::feature::lighting::tables::brdf_table::BrdfTable;
 use crate::tests::shader::gpu_probe::run_gpu_probe;
 
-/// The probe's view, about +z at the cosine `first.x`, and its direct light from `second.xyz` at roughness `first.y`,
-/// reflectance head on `first.z` and white albedo `first.w`.
+/// `first` holds the view's cosine about +z, the roughness, the reflectance head on and the white albedo; `second.xyz`
+/// is the light's direction.
 const DIRECT: &str = "let to_eye: vec3<f32> = vec3<f32>(sqrt(1.0 - first.x * first.x), 0.0, first.x);
   let light: DirectLight =
     direct_light(vec3<f32>(0.0, 0.0, 1.0), to_eye, second.xyz, SphereLight(second.xyz, 1.0), first.y,
       vec3<f32>(first.z), first.w);";
 
-/// GGX's distribution, Smith's height-correlated visibility and Schlick's Fresnel for a grey reflectance head on, with
-/// the multiple scattering's gift over the lobe's white albedo, as Walter et al., Heitz and Fdez-Agüera write them.
+/// GGX's distribution, Smith's height-correlated visibility, Schlick's Fresnel and the multiple scattering, as Walter
+/// et al., Heitz and Fdez-Agüera write them.
 fn reference_specular(to_eye: Vec3, to_light: Vec3, roughness: f32, head_on: f32, white: f32) -> f32 {
   let lit: f32 = to_light.z;
   let facing: f32 = to_eye.z.max(1e-4);
@@ -35,22 +34,20 @@ fn reference_specular(to_eye: Vec3, to_light: Vec3, roughness: f32, head_on: f32
   PI * distribution * visibility * fresnel * lit * gift
 }
 
-/// A direction about +z at a polar cosine and an azimuth.
 fn direction(cosine: f32, azimuth: f32) -> Vec3 {
   let sine: f32 = (1.0 - cosine * cosine).max(0.0).sqrt();
 
   Vec3::new(sine * azimuth.cos(), sine * azimuth.sin(), cosine)
 }
 
-/// The lobe's directional albedo for white at a view's cosine and a roughness, from the split-sum table.
 fn white(facing: f32, roughness: f32) -> f32 {
   let split: Vec2 = BrdfTable::integrate(facing, roughness);
 
   split.x + split.y
 }
 
-// The direct light's diffuse is the cosine and its specular GGX's lobe over Smith's height-correlated visibility and
-// Schlick's Fresnel, given back what single scattering loses, as the terms are published, against +z.
+// The direct light's diffuse is the cosine and its specular GGX's lobe with the energy lost by single scattering added
+// back.
 #[test]
 fn the_direct_light_is_the_published_lobe() {
   let mut cases: Vec<(Vec4, Vec4)> = Vec::new();
@@ -85,7 +82,7 @@ fn the_direct_light_is_the_published_lobe() {
   }
 }
 
-// Zero roughness (a calm puddle) along the mirror direction would be GGX's zero over zero without a least alpha.
+// Zero roughness, as of a calm puddle, along the mirror direction would be zero over zero without a least alpha.
 #[test]
 fn a_smooth_surface_glints_finite_along_the_mirror() {
   let cases: Vec<(Vec4, Vec4)> = [0.9_f32, 0.5, 0.2]
@@ -120,9 +117,8 @@ fn a_smooth_surface_glints_finite_along_the_mirror() {
   }
 }
 
-// Under a uniform sky of radiance one, which lights a surface from each solid angle `dω` as a light of colour `dω/π`
-// would, a white metal's lobe reflects the sky whole at every roughness and view, the multiple scattering giving back
-// what one scattering loses on a rough lobe, and Lambert's cosine likewise: the white furnace.
+// White furnace: under a uniform sky of radiance one, each solid angle `dω` lights as a light of colour `dω/π`, and a
+// white metal and Lambert's cosine must reflect it whole at every roughness and view.
 #[test]
 fn a_white_surface_reflects_a_uniform_sky_whole() {
   let mut cases: Vec<(Vec4, Vec4)> = Vec::new();
@@ -179,10 +175,9 @@ fn a_white_surface_reflects_a_uniform_sky_whole() {
   );
 }
 
-// A sphere light taken from its nearest point gives about what its disc gives as the many point lights it is, each
-// direction of its cone a share of its colour: the glint widened and held to the energy the sphere sends, at the
-// reflection's peak and off it. Karis's approximation keeps a rough lobe within a quarter under the disc, and gives a
-// smooth lobe whose reflection falls just past the rim up to two thirds over, the nearest point's lobe at its peak.
+// A sphere light's nearest point against its disc sampled as many point lights. Karis's approximation stays within a
+// quarter under the disc for a rough lobe, and up to two thirds over for a smooth lobe whose reflection falls just past
+// the rim.
 #[test]
 fn a_sphere_light_glints_as_its_disc_does() {
   let mut cases: Vec<(Vec4, Vec4)> = Vec::new();
@@ -198,8 +193,8 @@ fn a_sphere_light_glints_as_its_disc_does() {
     }
   }
 
-  // The view about +z at the cosine `first.x`; the sphere a metre away about its reflection, turned `second.y` from it,
-  // its cone `second.x` wide, sampled in cells even in solid angle.
+  // The view about +z at the cosine `first.x`; the sphere, a metre away, turned `second.y` from the reflection, with a
+  // cone `second.x` wide.
   let body: &str = "let to_eye: vec3<f32> = vec3<f32>(sqrt(1.0 - first.x * first.x), 0.0, first.x);
   let normal: vec3<f32> = vec3<f32>(0.0, 0.0, 1.0);
   let reflected: vec3<f32> = reflect(-to_eye, normal);
@@ -257,8 +252,7 @@ fn a_sphere_light_glints_as_its_disc_does() {
   );
 }
 
-// The table falls from a mirror's whole reflection towards a rough lobe's less, and grazing views reflect more of the
-// Fresnel's share; every texel stays a share of the light.
+// A rougher lobe reflects less, and a grazing view reflects more of the Fresnel's share.
 #[test]
 fn the_split_sum_table_holds_shares_of_the_light() {
   let table: Vec<[f32; 2]> = BrdfTable::create_table();

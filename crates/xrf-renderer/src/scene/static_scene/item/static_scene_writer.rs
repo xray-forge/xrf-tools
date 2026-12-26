@@ -21,46 +21,46 @@ use crate::scene::static_scene::surface::static_surface::StaticSurface;
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
 use crate::scene::static_scene::trace::static_trace_group::StaticTraceGroup;
 
-/// What one scene item adds, gathered before its ranges are taken: its records name each other by their indices in
-/// here, and `relocate` moves them to where its ranges put them, so each buffer gets one range an item. Its geometry is
-/// borrowed where it lies, never copied in here.
+/// Records of one scene item, gathered before its ranges are allocated, so each buffer gets one range an item.
+///
+/// Records refer to each other by index in the writer until `relocate` moves them to the allocated ranges. Geometry is
+/// borrowed, not copied.
 #[derive(Default)]
 pub(crate) struct StaticSceneWriter<'a> {
-  /// Its vertices in each layout and its indices, counted over `geometry`.
+  /// Vertices in each layout and indices, totalled over `geometry`.
   pub vertex_counts: [u32; StaticLayout::COUNT],
   pub index_count: u32,
   pub geometry: Vec<StaticGeometryRun<'a>>,
   pub clusters: Vec<StaticCluster>,
-  /// Each cluster's layout, whose words its vertices are counted in.
+  /// Layout of each cluster, in whose words its vertices are counted.
   cluster_layouts: Vec<StaticLayout>,
   pub spheres: Vec<Vec4>,
   pub slots: Vec<StaticSlot>,
   pub places: Vec<StaticPlace>,
   pub rows: Vec<StaticRow>,
-  /// Surfaces first asked for by this item, which every item shares once they are in.
+  /// Surfaces first requested by this item; other items share them once added.
   pub surfaces: Vec<StaticSurface>,
   pub impostors: Vec<StaticImpostor>,
-  /// `StaticGeometry::CORNER_VECTORS` an impostor.
+  /// `StaticGeometry::CORNER_VECTORS` vectors an impostor.
   pub corners: Vec<Vec4>,
   /// Two words a vertex of a skinned model.
   pub skins: Vec<u32>,
   pub slot_infos: Vec<StaticSlotInfo>,
   pub cluster_slots: Vec<u32>,
   pub impostor_shaders: Vec<u16>,
-  /// Its deferred sections and instanced meshes for the acceleration structures, and its cut-out triangles' density
-  /// words.
+  /// Deferred sections and instanced meshes for ray tracing, and density words of their cut-out triangles.
   pub trace_geometries: Vec<StaticTraceGeometry>,
   pub trace_groups: Vec<StaticTraceGroup>,
   pub trace_densities: Vec<u32>,
-  /// Its strictly sorted translucent runs, which a view draws back to front.
+  /// Strictly sorted translucent runs, which a view draws back to front.
   pub sorted_runs: Vec<StaticSortedRun>,
-  /// World bounding spheres of its section clusters and own-pass meshes, with what each brings into sight.
+  /// World bounding spheres of its section clusters and own-pass meshes, with the parts each brings into sight.
   pub sights: Vec<StaticSightSphere>,
   pub capacities: [u32; StaticBatch::LIST_COUNT],
 }
 
 impl<'a> StaticSceneWriter<'a> {
-  /// Puts a geometry after those of its layout and the item's indices, read from `source` when the item is written.
+  /// Appends a geometry to its layout and to the item's indices; `source` is read when the item is written.
   pub(crate) fn put_geometry(&mut self, layout: StaticLayout, source: StaticGeometrySource<'a>) -> StaticGeometryBase {
     let base: StaticGeometryBase = StaticGeometryBase {
       vertex_start: self.vertex_counts[layout.get_index()],
@@ -74,8 +74,8 @@ impl<'a> StaticSceneWriter<'a> {
     base
   }
 
-  /// Appends a cut-out geometry's triangle density words, `densities` as `StaticTraceDensity::measure` gives them for
-  /// the triangles it draws, and points `first_density` at them; zero otherwise.
+  /// Appends the density words of a cut-out geometry's triangles (`StaticTraceDensity::measure`) and points
+  /// `first_density` at them. Any other geometry gets zero and no words.
   pub(crate) fn put_densities(&mut self, mut geometry: StaticTraceGeometry, densities: &[u32]) -> StaticTraceGeometry {
     geometry.first_density = 0;
 
@@ -87,7 +87,7 @@ impl<'a> StaticSceneWriter<'a> {
     geometry
   }
 
-  /// Puts the clusters covering one index range as one slot; answers its index and the run of clusters it took.
+  /// Appends the clusters of one index range as a slot, and returns its index and run of clusters.
   pub(crate) fn put_slot(
     &mut self,
     base: &StaticGeometryBase,
@@ -143,8 +143,7 @@ impl<'a> StaticSceneWriter<'a> {
     }
   }
 
-  /// Moves every record's references from indices in here to where the item's ranges put them; the CPU's cluster slots
-  /// stay counted from the item's own first.
+  /// Moves the records' references to the item's allocated ranges; the CPU's cluster slots stay relative.
   pub(crate) fn relocate(&mut self, spans: &StaticSpans) {
     let words: [u32; StaticLayout::COUNT] =
       std::array::from_fn(|layout| StaticSpans::get_offset(spans.words[layout].as_ref()));
@@ -165,7 +164,7 @@ impl<'a> StaticSceneWriter<'a> {
       slot.first_cluster += clusters;
     }
 
-    // An instance's impostor, as its place names it for the draw: -1 for none.
+    // Index of an instance's impostor in its place, or -1 for none.
     for place in &mut self.places {
       if place.info.z >= 0.0 {
         place.info.z = (place.info.z as u32 + impostors) as f32;

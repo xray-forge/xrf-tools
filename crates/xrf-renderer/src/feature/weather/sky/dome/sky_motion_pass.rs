@@ -7,8 +7,8 @@ use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// Fills the motion target where nothing was drawn with the motion the sky makes as the camera turns, so a resolve
-/// reading the target whole carries the sky's history with the view.
+/// Writes the sky's motion from the camera's turn into the pixels where nothing was drawn, so a temporal resolve can
+/// reproject the sky's history.
 pub(crate) struct SkyMotionPass {
   layout: wgpu::BindGroupLayout,
   view_layout: wgpu::BindGroupLayout,
@@ -31,8 +31,8 @@ impl SkyMotionPass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the last ones when the
+  /// rebuild fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipeline.refresh(source.cache, || {
       Self::create_pipeline(source, &self.view_layout, &self.layout)
@@ -41,7 +41,7 @@ impl SkyMotionPass {
     }
   }
 
-  /// Writes the sky's motion into the motion target the pass draws into, where nothing was drawn.
+  /// Writes the sky's motion into the motion target of the pass, where nothing was drawn.
   pub(crate) fn record(&self, context: &mut RasterContext<'_>, view: &ViewBinding, parameters: &SkyMotionParameters) {
     context.bind(parameters);
 

@@ -2,7 +2,7 @@ use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 
 use crate::feature::image::resolve::upscale::upscale_uniform::UpscaleUniform;
 
-/// What an upscale pass reads: the scene for EASU, the upscaled frame for RCAS, and the size and sharpness.
+/// Parameters of an upscale stage: the scene for EASU or the upscaled frame for RCAS, and the uniform.
 #[derive(PassParameters)]
 #[parameters(group = 0)]
 pub(crate) struct UpscaleParameters {

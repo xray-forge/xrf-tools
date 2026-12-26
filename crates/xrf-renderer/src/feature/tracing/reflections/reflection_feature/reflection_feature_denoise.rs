@@ -19,8 +19,8 @@ use crate::frame::targets::frame_texture::FrameTexture;
 use crate::pass::level_passes::LevelPasses;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// A stage of the denoiser as its pass draws it: what it reads, the trace and the history and what the stages before it
-/// wrote, and what it writes, cleared to what it writes where nothing is traced.
+/// Pass of a denoiser stage: its inputs, and its targets with the clear value the stage would write where nothing is
+/// traced.
 struct DenoiseStage<'a> {
   name: &'static str,
   stage: ReflectionStage,
@@ -29,16 +29,17 @@ struct DenoiseStage<'a> {
 }
 
 impl ReflectionFeature {
-  /// The trace (`parameters`' `traced`) denoised where the tiles in which a pixel traces reach (`tiles`), at the sizes
-  /// `history` traces and draws at: each traced pixel's surface worked out once, then the last frame's reflection
-  /// reprojected, an eighth-size average, the trace filtered across the surface, resolved over time into the history's
-  /// `frames`, and brought up to the frame's size. Answers the history written at the frame's size.
+  /// Declares the denoiser over the trace in `parameters`, at the sizes of `history`, and returns the history written
+  /// at the frame's size.
   ///
-  /// Each stage is depth tested against its size's tile mask, and each target cleared to what its stage writes where
-  /// nothing is traced, so a texel no listed tile reaches holds what the stage would have written there: none for the
-  /// guide, which no stage reads where nothing is traced, and for the reprojection, its variance and the surface and
-  /// distances the history keeps; an opaque nothing for an average over no traced pixel; and the untraced texel for the
-  /// prefiltered and the resolved reflection and the full-size history, which combine reads.
+  /// 1. The guide computes each traced pixel's surface once.
+  /// 2. The last frame's reflection is reprojected, and the trace averaged at an eighth of the size.
+  /// 3. The trace is filtered across the surface, and resolved over time into the history's `frames`.
+  /// 4. The upscale brings the result to the frame's size.
+  ///
+  /// Each stage is depth tested against its size's mask of `tiles`, and its targets are cleared to what it writes where
+  /// nothing is traced: zero for the guide, the reprojection, its variance and the history's surface and distances;
+  /// opaque black for the average; and the untraced texel for the prefiltered, resolved and full-size reflections.
   pub(super) fn add_denoise_passes<'a>(
     graph: &mut FrameGraph<'a>,
     passes: LevelPasses<'a>,
@@ -144,8 +145,7 @@ impl ReflectionFeature {
     };
     let (traced_mask, average_mask): (GraphTexture, GraphTexture) =
       (add_mask(DenoiserTileMask::Traced), add_mask(DenoiserTileMask::Average));
-    // Traced at the frame's own size, a tile's quad stands over the same texels in the frame's mask as in the traced
-    // one, which the upscale shares.
+    // A trace at the frame's own size covers the same texels in both masks, so the upscale shares the traced one.
     let frame_mask: GraphTexture = if frame == traced {
       traced_mask
     } else {
@@ -185,8 +185,7 @@ impl ReflectionFeature {
     written_full
   }
 
-  /// Marks a `mask`, `width` by `height` texels, by a quad for each of the `tiles` listed, which the stages at that size
-  /// are then tested against.
+  /// Declares the pass that marks a `mask` of `width` by `height` texels with a quad for each of the listed `tiles`.
   fn add_tile_mask<'a>(
     graph: &mut FrameGraph<'a>,
     passes: LevelPasses<'a>,
@@ -225,8 +224,8 @@ impl ReflectionFeature {
     target
   }
 
-  /// The denoiser's history as the frame's graph holds it, the side read and the side written of each, while it is
-  /// denoised.
+  /// Imports the denoiser's history into the frame's graph, the side read and the side written of each texture. `None`
+  /// for a raw trace.
   pub(super) fn import_frames<'a>(
     GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,
     history: &'a ReflectionHistory,

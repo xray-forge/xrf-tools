@@ -2,7 +2,7 @@ use xrf_renderer_core::{GraphTexture, PassParameters, StorageArray, UniformBindi
 
 use crate::feature::scene::ai_map::ai_map_uniform::AiMapUniform;
 
-/// What the AI map's view reads: the frame's depth, the map's grid of cells and its nodes, and the field it shows.
+/// Bindings of the AI map's view: the frame's depth, the map's cells and nodes, and the field shown.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 1)]
 pub(crate) struct AiMapParameters {

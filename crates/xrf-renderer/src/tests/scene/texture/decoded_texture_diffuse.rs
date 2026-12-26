@@ -4,7 +4,7 @@ use xrf_dds::{DdsFile, Rgba, RgbaImage};
 use crate::scene::texture::decoded_texture::DecodedTexture;
 use crate::scene::texture::diffuse_alpha::DiffuseAlpha;
 
-/// A BC1 block of one colour in its three-colour mode, each row's left `solid` texels that colour and the rest cut.
+/// BC1 block in three-colour mode, with each row's left `solid` texels in one colour and the rest cut.
 fn create_block(colour: u16, solid: u32) -> [u8; 8] {
   let row: u8 = (0..4).fold(0, |row, texel| {
     row | ((if texel < solid { 0 } else { 3 }) << (texel * 2))
@@ -14,8 +14,7 @@ fn create_block(colour: u16, solid: u32) -> [u8; 8] {
   [low, high, low, high, row, row, row, row]
 }
 
-/// An 8x8 DXT1 file of two levels: the largest white down its left half and cut on its right, the second solid grey
-/// throughout, as a compressor that averaged the cut texels' black into it ships it.
+/// An 8x8 DXT1 file whose second level is solid grey, as from a compressor that averaged the cut texels' black into it.
 fn create_darkened_atlas() -> Vec<u8> {
   let mut dds: Dds = Dds::new_d3d(NewD3dParams {
     width: 8,
@@ -44,7 +43,6 @@ fn create_darkened_atlas() -> Vec<u8> {
   bytes
 }
 
-/// A 16x16 file of one level, eight bits a channel, white with the alpha `alpha` gives each texel by its column and row.
 fn create_white_texture(alpha: impl Fn(u32, u32) -> u8) -> Vec<u8> {
   let mut dds: Dds = Dds::new_d3d(NewD3dParams {
     width: 16,
@@ -67,12 +65,10 @@ fn create_white_texture(alpha: impl Fn(u32, u32) -> u8) -> Vec<u8> {
   bytes
 }
 
-/// The cut-out `bytes` rebuild to, its levels decoded back to four channels, largest first.
 fn rebuild_levels(bytes: &[u8]) -> Vec<RgbaImage> {
   rebuild_levels_for(bytes, DiffuseAlpha::CutOut)
 }
 
-/// The diffuse `bytes` rebuild to for its `alpha`, as `rebuild_levels` decodes it.
 fn rebuild_levels_for(bytes: &[u8], alpha: DiffuseAlpha) -> Vec<RgbaImage> {
   let rebuilt: DdsFile = DdsFile::read_from_bytes(
     &DecodedTexture::rebuild_diffuse(bytes, 0, alpha)
@@ -86,17 +82,14 @@ fn rebuild_levels_for(bytes: &[u8], alpha: DiffuseAlpha) -> Vec<RgbaImage> {
     .collect()
 }
 
-/// The darkened atlas's rebuilt levels.
 fn rebuild() -> Vec<RgbaImage> {
   rebuild_levels(&create_darkened_atlas())
 }
 
-/// A rebuilt texel's alpha, which BC7 keeps within a few steps.
 fn get_alpha(level: &RgbaImage, column: u32, row: u32) -> u8 {
   level.get_pixel(column, row).0[3]
 }
 
-/// Whether a texel is `expected` within the rounding of BC7's endpoints.
 fn is_near(texel: &Rgba<u8>, expected: [u8; 4]) -> bool {
   texel
     .0
@@ -105,8 +98,8 @@ fn is_near(texel: &Rgba<u8>, expected: [u8; 4]) -> bool {
     .all(|(got, expected)| got.abs_diff(expected) <= 2)
 }
 
-// The compressor's darkened second level takes its solid texels' white back, its coverage as shipped, and the largest
-// level's cut texels take white too and stay white once stored, so no filtered edge reads black.
+// The darkened second level gets its white back with its shipped coverage, and the largest level's cut texels become
+// white, so no filtered edge reads black.
 #[test]
 fn rebuilds_a_cut_outs_colour_from_its_solid_texels() {
   let levels: Vec<RgbaImage> = rebuild();
@@ -128,7 +121,7 @@ fn rebuilds_a_cut_outs_colour_from_its_solid_texels() {
   );
 }
 
-// The rebuilt file is what the renderer uploads and its cache keeps: BC7, which keeps colour under a cut texel.
+// The rebuilt file is BC7, which keeps the colour under a cut texel.
 #[test]
 fn stores_a_rebuilt_cut_out_as_bc7() {
   let bytes: Vec<u8> = DecodedTexture::rebuild_diffuse(&create_darkened_atlas(), 0, DiffuseAlpha::CutOut)
@@ -142,9 +135,9 @@ fn stores_a_rebuilt_cut_out_as_bc7() {
   );
 }
 
-// A one-bit edge stepping down a texel a row, cut on and above the diagonal, takes the straight line it steps along: a
-// cut texel on the diagonal and the solid one below it ramp a third of a texel either side of half-way, near the 37 and
-// 218 a line through the steps' midpoints gives, where the shipped alpha holds nought and full.
+// A one-bit edge stepping a texel a row becomes the straight line through its steps. A cut texel on the diagonal and
+// the solid one below are a third of a texel either side of half-way, near 37 and 218, where the shipped alpha holds 0
+// and 255.
 #[test]
 fn smooths_a_one_bit_cut_outs_stepped_edge() {
   let levels: Vec<RgbaImage> = rebuild_levels(&create_white_texture(|column, row| if column < row { 255 } else { 0 }));
@@ -163,7 +156,7 @@ fn smooths_a_one_bit_cut_outs_stepped_edge() {
   }
 }
 
-// A blade a texel thin, which the smoothing alone would melt away, keeps its texels solid and its sides cut.
+// A blade one texel thin, which smoothing alone would remove, keeps its texels solid and its sides cut.
 #[test]
 fn keeps_a_one_texel_blade_whole() {
   let levels: Vec<RgbaImage> = rebuild_levels(&create_white_texture(|column, _| if column == 8 { 255 } else { 0 }));
@@ -177,7 +170,7 @@ fn keeps_a_one_texel_blade_whole() {
   }
 }
 
-// An alpha graded between cut and solid is the artist's own edge, and is kept as drawn.
+// An alpha graded between cut and solid is the artist's own edge, so it stays as drawn.
 #[test]
 fn keeps_a_graded_alpha_as_drawn() {
   let levels: Vec<RgbaImage> = rebuild_levels(&create_white_texture(|column, _| if column < 4 { 0 } else { 128 }));
@@ -185,7 +178,7 @@ fn keeps_a_graded_alpha_as_drawn() {
   assert!(get_alpha(&levels[0], 10, 5).abs_diff(128) <= 2);
 }
 
-// A blended sprite takes its colour back as a cut-out does, but its alpha weighs it, so even a one-bit one stays put.
+// A blended sprite's colour is rebuilt as a cut-out's is, but its alpha is a weight, so even a one-bit one stays.
 #[test]
 fn rebuilds_a_blended_diffuses_colour_and_keeps_its_alpha() {
   let darkened: Vec<RgbaImage> = rebuild_levels_for(&create_darkened_atlas(), DiffuseAlpha::Blended);
@@ -207,8 +200,7 @@ fn rebuilds_a_blended_diffuses_colour_and_keeps_its_alpha() {
   }
 }
 
-// A texture an alpha-tested surface names that cuts no texel, as the darkened atlas does with its largest level dropped
-// and its solid second level the largest kept, is left as shipped, so it keeps BC1's half a byte a texel.
+// With its largest level dropped, the atlas cuts no texel, so it stays as shipped, at BC1's half a byte a texel.
 #[test]
 fn leaves_a_texture_that_cuts_nothing_as_shipped() {
   assert!(

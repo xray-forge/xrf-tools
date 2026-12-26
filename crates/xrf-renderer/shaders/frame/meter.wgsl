@@ -3,13 +3,12 @@
 #import "common/luminance"
 #import "common/srgb"
 
-// A spot meter at the view's centre: the scene's light averaged over a square of texels, taken back from what the
-// scene holds at the frame's exposure, how many stops it was exposed above middle grey, and what the G-buffer holds of
-// the surfaces under it, averaged over the texels any surface covers.
+// Spot meter at the view's centre: the scene's light averaged over a square of texels, with the frame's exposure
+// undone, its stops above middle grey, and the G-buffer's values averaged over the texels a surface covers.
 
 #import "generated/frame/meter"
 
-// Texels the spot reaches out from its centre: a square of nine a side.
+// Texels from the spot's centre to its edge, for a 9x9 square.
 const SPOT_REACH: i32 = 4;
 
 @compute @workgroup_size(1)
@@ -17,8 +16,8 @@ fn cs_meter() {
   let size: vec2<i32> = vec2<i32>(textureDimensions(scene));
   let centre: vec2<i32> = size / 2;
   let scale: f32 = frame_exposure(lighting, exposure);
-  // The lights' target holds light at the pre-exposure, which the readings take off: cd/m² a white surface would
-  // show, under linear lighting.
+  // The light target is at the pre-exposure. Dividing it out gives, under linear lighting, the cd/m² of a white
+  // surface.
   let pre: f32 = pre_exposure(lighting);
   var light: vec3<f32> = vec3<f32>(0.0);
   var drawn: f32 = 0.0;

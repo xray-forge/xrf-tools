@@ -1,6 +1,6 @@
 #import "generated/structs"
 
-// `common/scene_trace` for a device without ray queries: the same functions, binding nothing, meeting nothing.
+// Stand-in for `common/scene_trace` on a device without ray queries: the same functions, which bind and meet nothing.
 
 struct SceneHit {
   distance: f32,

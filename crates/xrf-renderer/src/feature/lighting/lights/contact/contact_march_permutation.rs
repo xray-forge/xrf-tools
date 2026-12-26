@@ -7,7 +7,7 @@ pub(crate) struct ContactMarchPermutation {
 }
 
 impl ContactMarchPermutation {
-  /// The modules whose pipelines it makes: the lamps' visibility, and their light.
+  /// Shader modules of the pipelines: the lamps' visibility, and their light.
   pub(crate) const VISIBILITY_MODULE: &'static str = "frame/light_visibility";
   pub(crate) const LIGHTS_MODULE: &'static str = "frame/lights";
 }

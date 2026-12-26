@@ -1,8 +1,8 @@
-//! What the sun takes the GPU to light the G-buffer by (`shaders/frame/sun.wgsl`): at every pixel its plane read from
-//! the depth about it, the cascades' maps filtered and compared, and the one BRDF its light is split by.
+//! GPU time of the sun's lighting of the G-buffer (`shaders/frame/sun.wgsl`): each pixel's plane from the depth about
+//! it, the filtered cascades and the BRDF.
 //!
-//! The frame is the benches' own level (`static_clusters`), its walls seen by the eye and shadowing one another in the
-//! four default cascades, every wall lit as one facing the eye; the contact shadows are handed in lit.
+//! The frame is the benches' own level (`static_clusters`), whose walls shadow one another in the four default
+//! cascades. Every wall is lit as if it faced the eye, and the contact shadows are given as lit.
 
 use std::time::Duration;
 
@@ -16,7 +16,7 @@ use crate::gpu::{GpuPassTimer, RasterTarget, ShaderRecord, ShippedBindings, Ship
 use crate::static_clusters::{CLUSTERS, ClusterUse, ClusterView, StaticClusters, Surfaces};
 use crate::sun_cascades::{SUN, declare_cascades, draw_cascades};
 
-/// The texels the cascades' filter reaches each way, which the pipeline fixes.
+/// Texels the cascades' filter reaches each way, fixed by the pipeline.
 #[derive(Clone, Copy)]
 struct FilterReach(u8);
 
@@ -30,7 +30,7 @@ impl ShaderPermutation for FilterReach {
   }
 }
 
-/// The sun's pass over the level's frame, ready to record.
+/// Sun's pass over the level's frame, ready to record.
 struct SunLight {
   pipeline: wgpu::RenderPipeline,
   bindings: ShippedBindings,
@@ -38,7 +38,7 @@ struct SunLight {
 
 impl SunLight {
   const MODULE: &'static str = "frame/sun";
-  /// The light, how much of the sun is seen and the specular split from the light.
+  /// Light, visibility of the sun, and the specular split from the light.
   const TARGETS: [wgpu::TextureFormat; 3] = [RasterTarget::COLOR, wgpu::TextureFormat::R8Unorm, RasterTarget::COLOR];
 
   fn new(timer: &GpuPassTimer, depth: &RasterTarget, reach: FilterReach) -> Self {
@@ -54,7 +54,7 @@ impl SunLight {
         ("depth_target", depth.get_depth().create_view(&Default::default())),
         ("sun_maps_cascades", maps),
         ("albedo_target", picture(|x, y| [(x ^ y) as u8, 64])),
-        // Bumps of some degrees about the eye's own direction, and surfaces no flag marks.
+        // Bumps of a few degrees about the direction to the eye, and surfaces without flags.
         ("normal_target", picture(|x, y| [((x * 7 + y * 3) % 24) as u8, 0])),
         ("material_target", picture(|_, _| [128, 0])),
         ("contact_shadows", picture(|_, _| [255, 255])),
@@ -75,7 +75,7 @@ impl SunLight {
     Self { pipeline, bindings }
   }
 
-  /// The camera, the sun and the cascades as their maps were drawn, by the names the shader binds them under.
+  /// Returns the buffers of the camera, the sun and the cascades as drawn, by their shader names.
   fn fill(timer: &GpuPassTimer, code: &str, matrices: [Mat4; 4]) -> BTreeMap<&'static str, wgpu::Buffer> {
     let view: ClusterView = ClusterView::look_ahead();
     let camera: ShaderRecord = view.declare_camera(code);

@@ -1,20 +1,20 @@
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_offer::TimeSliceOffer;
 
-/// What a frame was granted of the jobs one pass names, which their cost is learned from.
+/// Units granted to a job in one frame, from which its cost is learned.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct TimeSliceGrant {
-  /// The first of its passes, which its cost is learned under.
+  /// First pass of the job, the key its cost is learned under.
   pub key: &'static str,
   pub passes: &'static [&'static str],
-  /// The units drawn.
+  /// Granted units.
   pub units: f32,
-  /// Milliseconds a unit costs before any was learned.
+  /// Milliseconds per unit before any were learned.
   pub seed: f32,
 }
 
 impl TimeSliceGrant {
-  /// What `offer` was granted; none where it was granted nothing, or names no pass its cost could be learned under.
+  /// Returns the grant of `offer`, or `None` when nothing was granted or the job names no pass.
   pub(crate) fn of(offer: &TimeSliceOffer) -> Option<Self> {
     let job: &TimeSliceJob = &offer.job;
 

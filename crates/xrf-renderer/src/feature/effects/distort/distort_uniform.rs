@@ -1,7 +1,7 @@
 use xrf_renderer_core::ShaderStruct;
 
-/// What the distortion before the resolve reads as its `Distort`: how far the distortion target moves the frame, a
-/// share of the screen (`def_distort`), and one where a bloom draws, which its `z` blurs the frame towards.
+/// `Distort` uniform of the distortion before the resolve: how far the target moves the frame, as a share of the screen
+/// (`def_distort`), and whether a bloom is drawn for its `z` to blur the frame towards.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "Distort")]

@@ -2,9 +2,11 @@ use xrf_math::glam::Vec4;
 use xrf_renderer_core::ShaderStruct;
 use xrf_visual::DetailsModel;
 
-/// One detail model as the grass's passes read it: its least and most scale, radius and height, whether it waves, its
-/// base texture's slot, its alpha reference, where its indices start in the grass's index arena, and how far its
-/// vertices reach from its foot across the ground, which a traced hit covers the ground by.
+/// Detail model as the grass's passes read it: its scale range, bounds, waving, texture slot, alpha reference and first
+/// index in the arena.
+///
+/// The spread is how far its vertices reach from its foot across the ground, by which a traced hit counts the ground as
+/// covered.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "GrassModel")]
@@ -20,8 +22,8 @@ pub(crate) struct GrassModelRecord {
 }
 
 impl GrassModelRecord {
-  /// `model`'s record, drawn with the texture in slot `texture`, cut at `reference` of 255, over the index range
-  /// `(first_index, index_count)` of the grass's arena, reaching `spread` across the ground.
+  /// Creates the record of `model`, with its texture slot, its alpha `reference` out of 255, its
+  /// `(first_index, index_count)` in the arena, and its `spread` across the ground.
   pub(crate) fn of(
     model: &DetailsModel,
     texture: u32,

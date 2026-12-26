@@ -23,7 +23,7 @@ fn places_the_sites_again_only_where_the_fires_changed() {
   );
 }
 
-// The level's last fire goes in a frame that is never submitted: the sites still stand clear of it.
+// The level's last fire leaves in a frame that is never submitted, so the sites still keep clear of it.
 #[test]
 fn places_the_sites_again_after_an_abandoned_frame_whose_fires_had_all_gone() {
   let mut fires: PuddleFires = PuddleFires::new();

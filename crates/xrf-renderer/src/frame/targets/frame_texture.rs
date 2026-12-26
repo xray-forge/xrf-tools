@@ -1,11 +1,12 @@
-/// A two-dimensional texture a feature owns across frames, with the view its passes bind.
+/// Two-dimensional texture that a feature keeps across frames, with its view.
 pub(crate) struct FrameTexture {
   pub texture: wgpu::Texture,
   pub view: wgpu::TextureView,
 }
 
 impl FrameTexture {
-  /// A texture of one level, `width` by `height` (each at least one), bound and drawn into, with `usage` besides.
+  /// Creates a texture with one level, at least one texel a side, usable as a render target and a binding besides
+  /// `usage`.
   pub(crate) fn new(
     device: &wgpu::Device,
     label: &str,

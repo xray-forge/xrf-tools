@@ -12,7 +12,6 @@ use crate::tests::thread::fixtures::{HELPER, SIZE, START, VIEWPORT, WAIT, captur
 use crate::thread::queue::render_command::RenderCommand;
 use crate::thread::queue::render_queue::RenderQueue;
 
-/// Reads the viewport's next frame back drawn apart, its helpers over it.
 fn screenshot(queue: &RenderQueue, wait: Duration) -> RenderCapture {
   let (reply, answer): (Sender<XrfResult<RenderCaptureCopy>>, Receiver<_>) = channel();
 
@@ -29,7 +28,6 @@ fn screenshot(queue: &RenderQueue, wait: Duration) -> RenderCapture {
     .expect("a frame captured")
 }
 
-/// The viewport's report of its frames up to now: the first made after the ask.
 fn describe_frame(queue: &RenderQueue) -> RenderFrameReport {
   let ask = || -> Option<RenderFrameReport> {
     let (reply, answer): (Sender<Option<RenderFrameReport>>, Receiver<_>) = channel();
@@ -51,7 +49,7 @@ fn describe_frame(queue: &RenderQueue) -> RenderFrameReport {
   panic!("No frame was reported");
 }
 
-// A pipeline made once frames are drawn stalls the frame that first asks for it.
+// A pipeline created once frames are drawn stalls the frame that first needs it.
 #[test]
 fn makes_no_pipeline_once_its_first_frame_is_drawn() {
   if create_test_context("to draw frames on").is_none() {

@@ -8,26 +8,26 @@ enable wgpu_binding_array;
 #import "common/reflection_trace"
 #import "generated/frame/light_visibility"
 
-// Every local light reaching a pixel, as the engine's `accum_omni` and `accum_spot` accumulate each:
-// `Ldynamic_color * plight_local(m, P, N) * lightmap * shadow`, a spot's `lightmap` its projector where the pixel
-// stands in its cone, and the shadow of a light that casts one. Diffuse in colour, specular in alpha, added to what the
-// sun accumulated. A shadowed light's shadow, and while contact shadows are marched towards lights the strongest few's
-// contact shadow, are what `frame/light_visibility` found in the pixel's slot of that light. At the anchored levels
-// (`fs_lights_split`) by the one BRDF instead: Lambert's cosine into the light, GGX's coloured specular into the
-// specular target beside it.
+// Adds every local light that reaches a pixel, as the engine's `accum_omni` and `accum_spot` do:
+// `Ldynamic_color * plight_local(m, P, N) * lightmap * shadow`. A spot's `lightmap` is its projector. Diffuse goes to
+// colour and specular to alpha, on top of the sun's. Shadows and contact shadows come from the light's slot in the
+// output of `frame/light_visibility`.
+//
+// At the anchored levels (`fs_lights_split`) one BRDF is used instead: Lambert's cosine into the light target, and
+// GGX's coloured specular into the specular target.
 
 @group(2) @binding(0) var textures: binding_array<texture_2d<f32>>;
 @group(2) @binding(1) var texture_sampler: sampler;
 
-// Whether contact shadows are marched towards the lights, which the slots are found by.
+// Whether contact shadows are marched towards the lights, which changes how slots are assigned.
 override CONTACT_MARCHED: bool = true;
 
-// The share of a light a pixel sees, in the slot the visibility pass wrote it to.
+// Returns the visible share of the light in a visibility slot.
 fn slot_visibility(texel: vec2<i32>, slot: u32) -> f32 {
   return textureLoad(light_visibility, texel, slot / VISIBILITY_LAYER_SLOTS, 0)[slot % VISIBILITY_LAYER_SLOTS];
 }
 
-// The lights' light at a pixel, and the coloured specular split from it.
+// Sum of the lights at a pixel, and its separate coloured specular.
 struct LightsSplitTargets {
   @location(0) light: vec4<f32>,
   @location(1) specular: vec4<f32>,
@@ -43,16 +43,16 @@ fn fs_lights_split(in: FullscreenVarying) -> LightsSplitTargets {
   return light_lights(in, true);
 }
 
-// Every light's light at a pixel: the engine's, or, where `is_split`, the one BRDF's diffuse and coloured specular.
+// Sums every light at a pixel with the engine's terms, or with the shared BRDF, diffuse and coloured specular apart,
+// when `is_split`.
 fn light_lights(in: FullscreenVarying, is_split: bool) -> LightsSplitTargets {
   let texel: vec2<i32> = vec2<i32>(in.clip.xy);
   let depth: f32 = textureLoad(depth_target, texel, 0);
 
   let view: u32 = light_view();
 
-  // Nothing drawn there, nothing to light: its depth rebuilds no point. A pixel no light adds to is left out rather
-  // than added nought to, sparing the blend reading and writing the light it already holds; and the cascades' and the
-  // overdraw's views keep the lamps out of what they show.
+  // Skip a pixel with nothing drawn, whose depth gives no point. Discarding instead of adding zero spares the blend a
+  // read and a write. The cascades and overdraw debug views show no lamps.
   if (depth <= 0.0 || lights.count == 0u || view == LIGHT_VIEW_CASCADES || view == LIGHT_VIEW_OVERDRAW) {
     discard;
   }
@@ -61,21 +61,20 @@ fn light_lights(in: FullscreenVarying, is_split: bool) -> LightsSplitTargets {
   let pixel: LitPixel = lit_pixel_by(in.clip.xy, texel, depth, select(0u, contact.lights, CONTACT_MARCHED),
     threshold);
 
-  // The lamps' view: how many lamps the pixel's cluster lists, which the sun left nought under.
+  // The lights per cluster debug view writes the cluster's count; the sun leaves the target at zero.
   if (view == LIGHT_VIEW_LIGHTS_PER_CLUSTER) {
     return LightsSplitTargets(vec4<f32>(f32(counts[pixel.cluster]), 0.0, 0.0, 0.0), vec4<f32>(0.0));
   }
   let material_texel: vec4<f32> = textureLoad(material_target, texel, 0);
   let slice: f32 = material_texel.z;
-  // Foliage is lit from each light's side, as the light passes through its leaves.
+  // Foliage is lit as if facing each light, since light passes through its leaves.
   let is_flora: bool = has_gbuffer_flag(material_texel.a, GBUFFER_FLAG_FLORA);
   let to_eye: vec3<f32> = -camera_view_ray(pixel.position);
   var slot: u32 = 0u;
   var contacted: u32 = 0u;
   var total: vec4<f32> = vec4<f32>(0.0);
   var specular: vec3<f32> = vec3<f32>(0.0);
-  // The one BRDF's surface where the specular is split, as every path takes it, its water film from the wet surface
-  // and the wet reach.
+  // Surface of the shared BRDF, with the water film of the wet surface and the wet reach.
   var surface: BrdfSurface = BrdfSurface(1.0, vec3<f32>(0.0), 1.0, 1.0);
 
   if (is_split) {
@@ -93,20 +92,20 @@ fn light_lights(in: FullscreenVarying, is_split: bool) -> LightsSplitTargets {
     let record: LightRecord = records[items[pixel.cluster * LIGHT_CLUSTER_CAPACITY + index]];
     let light: ReachingLight = reaching_light(pixel, record);
 
-    // Past the light's reach, and a spot's behind its apex and outside its cone, nothing is added.
+    // Skip a light out of range, or a spot behind its apex or outside its cone.
     if (!is_reaching(record, light)) {
       continue;
     }
 
     let is_spot: bool = record.axis.w > -1.0;
     let to_light: vec3<f32> = normalize(-light.to_point);
-    // Foliage's normal turns towards the light, halfway for a spot or a shadowed omni, wholly for an unshadowed one,
-    // and its gloss is cut as far.
+    // Foliage's normal turns towards the light, halfway for a spot or a shadowed omni and fully for an unshadowed one,
+    // and its gloss is cut to match.
     let is_unshadowed_omni: bool = !(is_spot || light.is_shadowed);
     let lit_normal: vec3<f32> = select(pixel.normal,
       select(normalize(pixel.normal + to_light), to_light, is_unshadowed_omni), is_flora);
     let flora_gloss: f32 = select(1.0, select(0.5, 0.3, is_unshadowed_omni), is_flora);
-    // What of the light reaches the pixel: its falloff, a spot's projector and its shadow.
+    // Light that reaches the pixel: falloff, projector and shadow.
     let share: f32 = light_share(record, light.to_point, is_falloff_inverse_square(), 0.0);
     var projected: vec4<f32> = vec4<f32>(1.0);
     var visible: f32 = 1.0;

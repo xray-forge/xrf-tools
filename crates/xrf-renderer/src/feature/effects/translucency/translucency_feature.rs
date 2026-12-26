@@ -26,24 +26,24 @@ use crate::scene::static_scene::draw::static_sight::StaticSight;
 use crate::scene::static_scene::item::static_sorted_place::StaticSortedPlace;
 use crate::scene::static_scene::surface::static_surface_pass::StaticSurfacePass;
 
-/// The static scene's translucent surfaces over the lit scene: the blended, added and multiplied ones in the cull's
-/// order, the strictly sorted ones back to front, the refractive glass, the distorting surfaces' special pass and the
+/// Translucent surfaces of the static scene over the lit scene: the blended, added and multiplied ones in the cull's
+/// order, the strictly sorted ones back to front, the refractive glass, the distorting surfaces' special pass, and the
 /// selected ones' mark.
 #[derive(Default)]
 pub(crate) struct TranslucencyFeature {
-  /// The sorted clusters in view, back to front, as `(cluster, place)` entries, and the runs of them.
+  /// Sorted clusters in view, back to front, as `(cluster, place)` entries, and their runs.
   sorted: Option<wgpu::Buffer>,
   sorted_count: u32,
   sorted_runs: Vec<SortedRun>,
-  /// What the refractive glass draws with, where it draws.
+  /// Uniform of the refractive glass, where it draws.
   glass: Option<GlassUniform>,
-  /// The tiles of the frame the distorting surfaces in sight of a lit view may touch, by the spheres about them.
+  /// Screen tiles the visible distorting surfaces of a lit view may touch, by their bounding spheres.
   distortion_tiles: ScreenTiles,
 }
 
 impl TranslucencyFeature {
   /// Prepares this frame's translucent surfaces of the `scene` in `sight`: writes their sorted list through `encoder`,
-  /// and settles whether the refractive glass draws and which tiles a distorting surface may touch.
+  /// and decides whether the refractive glass draws and which tiles a distorting surface may touch.
   pub(crate) fn prepare(
     &mut self,
     &ViewPrepare {
@@ -76,9 +76,11 @@ impl TranslucencyFeature {
     });
   }
 
-  /// Lists the sorted translucent clusters in view, the models' and the level's strictly sorted runs, back to front by
-  /// distance and each place's clusters in their parts' order, as the engine draws its sorted blended objects, and the
-  /// runs of them alike in layout, which each draw with their layout's program; binds the list for the sorted pass.
+  /// Lists the sorted translucent clusters in view, the models' and the level's strictly sorted ones, and binds the
+  /// list for the sorted pass.
+  ///
+  /// Places go back to front by distance, each place's clusters in their parts' order, as the engine draws its sorted
+  /// blended objects. Neighbours with one layout form a run, drawn with that layout's program.
   fn prepare_sorted(
     &mut self,
     scene: &LevelScene,
@@ -150,12 +152,12 @@ impl TranslucencyFeature {
     encoder.write_buffer(buffer, 0, bytes);
   }
 
-  /// The tiles of the frame a distorting surface of the scene in sight of a lit, solid view may touch.
+  /// Returns the screen tiles a visible distorting surface may touch, in a lit and solid view.
   pub(crate) fn get_distortion_tiles(&self) -> &ScreenTiles {
     &self.distortion_tiles
   }
 
-  /// Adds the blended, added and multiplied surfaces in the cull's order, over the lit scene.
+  /// Adds the blended, added and multiplied surfaces over the lit scene, in the cull's order.
   pub(crate) fn add_passes<'a>(
     &self,
     graph: &mut FrameGraph<'a>,
@@ -193,8 +195,8 @@ impl TranslucencyFeature {
       });
   }
 
-  /// Adds the sorted surfaces back to front, after the particles, as the engine draws `mapSorted` after its unsorted
-  /// forward passes; nothing where none is in view.
+  /// Adds the sorted surfaces back to front after the particles, as the engine draws `mapSorted` after its unsorted
+  /// forward passes. Adds nothing where none is in view.
   pub(crate) fn add_sorted<'a>(
     &'a self,
     GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,
@@ -231,9 +233,9 @@ impl TranslucencyFeature {
       });
   }
 
-  /// Adds the distorting surfaces' special pass, a window's glass bending what is behind it, into the distortion target
-  /// the water and the particles wrote, as the engine draws `mapDistort` after every forward pass; nothing where none
-  /// touches the frame.
+  /// Adds the distorting surfaces' special pass, such as window glass that bends its background, into the distortion
+  /// target after the water and the particles, as the engine draws `mapDistort` after every forward pass. Adds nothing
+  /// where none touches the frame.
   pub(crate) fn add_distortion<'a>(
     &self,
     graph: &mut FrameGraph<'a>,
@@ -277,7 +279,7 @@ impl TranslucencyFeature {
       });
   }
 
-  /// Adds the selected surfaces' mark into the material target, where the present outlines the selection.
+  /// Adds the selected surfaces' mark into the material target, by which the present outlines the selection.
   pub(crate) fn add_selection_passes<'a>(
     &self,
     graph: &mut FrameGraph<'a>,
@@ -292,7 +294,7 @@ impl TranslucencyFeature {
       args,
       ..
     } = *draw;
-    // The selected glass marked for the present's outline: an editor overlay, no light.
+    // Marks the selected glass for the present's outline: an editor overlay, not light.
     let pass: RasterPassBuilder<'_, 'a> = graph
       .add_raster_pass("translucency selection")
       .tag(JitterGuard::READS_DEPTH)

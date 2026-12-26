@@ -3,9 +3,8 @@ use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 use crate::feature::image::bloom::mip_chain::mip_chain_bloom_uniform::MipChainBloomUniform;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
-/// What a stage of the mip-chain bloom reads: the image it builds, blurs, halves, doubles or finishes, the coarser
-/// halving a doubling adds, their sampler, the depth and marks the build finds the sky and self-lit surfaces by, and
-/// its uniform.
+/// Parameters of a mip-chain bloom stage: its source image, the coarser halving a doubling adds, the sampler, the depth
+/// and marks by which the build finds sky and self-lit surfaces, and the uniform.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 1)]
 pub(crate) struct MipChainBloomParameters<'a> {
@@ -21,7 +20,7 @@ pub(crate) struct MipChainBloomParameters<'a> {
   pub material_target: GraphTexture,
   #[uniform]
   pub bloom: UniformBinding<MipChainBloomUniform>,
-  /// The frame's lighting, whose fog the build takes fogged light as the sky's by.
+  /// Frame's lighting, by whose fog the build treats fully fogged light as sky.
   #[uniform]
   pub lighting: UniformBinding<LightingUniform>,
 }

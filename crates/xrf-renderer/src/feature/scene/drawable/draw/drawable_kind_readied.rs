@@ -12,29 +12,28 @@ use crate::feature::view::record::view_record::ViewRecord;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// A drawable kind as the frame readied it ahead of the static scene's depth, a variant a kind: what the scene group's
-/// later phases cull, stand and draw, and the shadows draw its casters from.
+/// Drawable kind readied before the static scene's depth, for the later phases that cull it, draw it and cast its
+/// shadows.
 #[derive(Clone, Copy)]
 #[expect(
   clippy::large_enum_variant,
   reason = "a handful a frame, held in one short list; the kinds' phases copy it, which a box would not let them"
 )]
 pub(crate) enum DrawableKindReadied<'a> {
-  /// The grass planted this frame, and its cards once they stand.
+  /// Grass planted this frame, and its cards once they are built.
   Grass {
     view: &'a GrassView,
     source: GrassSource<'a>,
     planting: GrassPlanting,
     cards: Option<GrassCardHandles>,
   },
-  /// Static scene's movable objects casting into sun cascades this frame. They are culled and drawn into the G-buffer
-  /// with the static scene, so only their caster phases live here.
+  /// Static scene's movable objects casting into sun cascades this frame. The static scene culls and draws them, so
+  /// only their casters are here.
   Movable { view: &'a MovableView },
 }
 
 impl<'a> DrawableKindReadied<'a> {
-  /// Culls what the kind readied against the static scene's depth this frame: its `pyramid`, reduced through the view
-  /// `occlusion` holds.
+  /// Culls the kind against this frame's static depth: `pyramid`, reduced through the view in `occlusion`.
   pub(crate) fn add_cull(
     &self,
     graph: &mut FrameGraph<'a>,
@@ -49,7 +48,7 @@ impl<'a> DrawableKindReadied<'a> {
     }
   }
 
-  /// Stands the casters its shadows and its trace draw, where it casts any: the grass's cards.
+  /// Builds the casters its shadows and its trace use, which only the grass cards have.
   pub(crate) fn add_casters(&mut self, declaration: GraphDeclaration<'_, 'a>) {
     match self {
       Self::Grass {
@@ -62,7 +61,7 @@ impl<'a> DrawableKindReadied<'a> {
     }
   }
 
-  /// Declares its draw into the G-buffer `targets` hold, seen by `view`.
+  /// Declares its draw into the G-buffer `targets`, seen by `view`.
   pub(crate) fn add_draw(
     &self,
     graph: &mut FrameGraph<'a>,
@@ -81,8 +80,8 @@ impl<'a> DrawableKindReadied<'a> {
     }
   }
 
-  /// Declares its part of the quad overdraw: its draw replayed over the view's depth into `triangle_ids`, each pixel it
-  /// shows the triangle shading it. The movable objects draw with the static scene, which names their triangles.
+  /// Declares its quad overdraw pass, which replays its draw over the view's depth into `triangle_ids`. Movable objects
+  /// are covered by the static scene's.
   pub(crate) fn add_triangle_ids(
     &self,
     graph: &mut FrameGraph<'a>,
@@ -97,7 +96,7 @@ impl<'a> DrawableKindReadied<'a> {
     }
   }
 
-  /// Returns what it casts into the sun cascades and lamp faces this frame, recorded as `record` says.
+  /// Returns its casters for the sun cascades and lamp faces this frame, recorded as `record` says.
   pub(crate) fn get_shadow_casters(
     &self,
     declaration: GraphDeclaration<'_, 'a>,

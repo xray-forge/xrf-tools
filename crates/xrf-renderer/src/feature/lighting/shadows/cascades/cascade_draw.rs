@@ -1,25 +1,26 @@
 use crate::lighting::sun::sun_cascade::SunCascade;
 
-/// How a cascade due this frame is drawn.
+/// Way a cascade due this frame is drawn.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum CascadeDraw {
-  /// Every caster into its map: while the trees stand still.
+  /// Draws every caster into its map, while the trees stand still.
   Full,
-  /// What stands still into its static layer, copied into its map, the trees over it.
+  /// Draws the still casters into its static layer, copies that into its map, and draws the trees over.
   Static,
-  /// Its static layer copied into its map, the trees over it.
+  /// Copies its static layer into its map and draws the trees over.
   Swaying,
-  /// Its kept layer copied into its map, its dynamic casters over it: the trees as last drawn, waiting their turn.
+  /// Copies its kept layer, with the trees as last drawn, into its map and draws its dynamic casters over.
   Cached,
-  /// A run of its rows, from the first slice of `SWEEP_SLICES` to before the last: its static layer's rows restored,
-  /// the trees over them, so a sway redraw spreads over the frames of its interval. Into its kept layer where dynamic
-  /// casters land, copied into its map under them; else its map.
+  /// Draws the trees over a run of its rows, restored from its static layer, so a sway redraw spreads over frames.
+  ///
+  /// The run goes from the first slice of `SWEEP_SLICES` to before the last. It is drawn into the kept layer where
+  /// dynamic casters land, then copied into the map under them, and straight into the map elsewhere.
   Banded(u32, u32),
 }
 
 impl CascadeDraw {
-  /// The fit it is drawn at: the cascade's own (`current`) for a new static layer or a whole draw, the fit its static
-  /// layer was drawn at for the trees over it, and the fit its kept layer was last drawn at (`drawn`) for that copied.
+  /// Returns the fit it is drawn at: the cascade's `current` one for a static or whole draw, its static layer's for the
+  /// trees over it, and the last drawn one for a kept layer's copy.
   pub(crate) fn get_fit(self, current: SunCascade, static_fit: SunCascade, drawn: SunCascade) -> SunCascade {
     match self {
       Self::Swaying | Self::Banded(..) => static_fit,

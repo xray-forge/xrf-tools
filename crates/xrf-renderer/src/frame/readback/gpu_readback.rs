@@ -5,32 +5,33 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::frame::readback::pool::idle_readbacks::IdleReadbacks;
 
-/// Free for a copy, a copy recorded but not submitted, a map asked for, a map done, a map refused.
+/// Buffer states: free, copy recorded but not submitted, mapping requested, mapped, and mapping failed.
 const FREE: u8 = 0;
 const RECORDED: u8 = 1;
 const MAPPING: u8 = 2;
 const MAPPED: u8 = 3;
 const FAILED: u8 = 4;
 
-/// A GPU-to-CPU copy buffer read without waiting: mapped once a later poll reports its frame done, then read and freed.
+/// GPU-to-CPU copy buffer read without waiting: it is mapped once a later poll reports its frame done, then read and
+/// freed.
 ///
-/// Its state is shared, so another thread may read and free it once mapped. One leased from a `ReadbackPool` goes back
-/// to it when dropped, unless a copy is still on its way into it.
+/// The state is shared, so another thread may read and free it once mapped. A buffer leased from a `ReadbackPool`
+/// returns to the pool when dropped, unless a copy into it is still pending.
 #[derive(Debug)]
 pub(crate) struct GpuReadback {
   buffer: wgpu::Buffer,
   state: Arc<AtomicU8>,
-  /// The pool's idle buffers it returns to, dangling for one of its own.
+  /// Pool's idle buffers to return to; dangling for a buffer without a pool.
   home: Weak<Mutex<IdleReadbacks>>,
 }
 
 impl GpuReadback {
-  /// A readback of its own, `size` bytes, dropped with it.
+  /// Creates a buffer of `size` bytes that belongs to no pool.
   pub(crate) fn new(device: &wgpu::Device, label: &str, size: u64) -> Self {
     Self::new_leased(Self::create_buffer(device, label, size), Weak::new())
   }
 
-  /// A readback over a pool's `buffer`, returned to `home` when dropped.
+  /// Wraps a pool's `buffer`, which returns to `home` when dropped.
   pub(crate) fn new_leased(buffer: wgpu::Buffer, home: Weak<Mutex<IdleReadbacks>>) -> Self {
     Self {
       buffer,
@@ -39,7 +40,7 @@ impl GpuReadback {
     }
   }
 
-  /// A buffer of `size` bytes a copy goes into and the CPU maps to read.
+  /// Creates a mappable buffer of `size` bytes as a copy destination.
   pub(crate) fn create_buffer(device: &wgpu::Device, label: &str, size: u64) -> wgpu::Buffer {
     device.create_buffer(&wgpu::BufferDescriptor {
       label: Some(label),
@@ -53,34 +54,34 @@ impl GpuReadback {
     &self.buffer
   }
 
-  /// Whether a copy may go into it: nothing is on its way.
+  /// Returns whether no copy is pending, so a new one may be recorded.
   pub(crate) fn is_free(&self) -> bool {
     self.state.load(Ordering::Acquire) == FREE
   }
 
-  /// Whether a copy into it was recorded with a frame and not yet asked for.
+  /// Returns whether a copy was recorded but not yet requested.
   pub(crate) fn is_recorded(&self) -> bool {
     self.state.load(Ordering::Acquire) == RECORDED
   }
 
-  /// Whether what was copied is back, mapped or refused, so `take` answers.
+  /// Returns whether mapping finished or failed, so `take` returns a result.
   pub(crate) fn is_back(&self) -> bool {
     matches!(self.state.load(Ordering::Acquire), MAPPED | FAILED)
   }
 
-  /// Notes a copy into it recorded with this frame's work.
+  /// Marks a copy as recorded in this frame's commands.
   pub(crate) fn mark_recorded(&self) {
     self.state.store(RECORDED, Ordering::Release);
   }
 
-  /// Frees it of a copy recorded with a frame that was never submitted.
+  /// Frees the buffer when its recorded copy was never submitted.
   pub(crate) fn abandon(&self) {
     let _ = self
       .state
       .compare_exchange(RECORDED, FREE, Ordering::AcqRel, Ordering::Acquire);
   }
 
-  /// Asks for the copy recorded with the frame just submitted to be mapped.
+  /// Requests the mapping of the copy recorded with the frame just submitted.
   pub(crate) fn request(&self) {
     if self.state.load(Ordering::Acquire) == RECORDED {
       let state: Arc<AtomicU8> = Arc::clone(&self.state);
@@ -92,7 +93,7 @@ impl GpuReadback {
     }
   }
 
-  /// Reads what was copied once it is mapped, and frees the buffer for the next copy; nothing while it is on its way.
+  /// Reads the copied bytes and frees the buffer, or returns `None` while the copy is pending.
   pub(crate) fn take<R>(&self, read: impl FnOnce(&[u8]) -> R) -> Option<XrfResult<R>> {
     match self.state.load(Ordering::Acquire) {
       MAPPED => {
@@ -119,8 +120,9 @@ impl GpuReadback {
 }
 
 impl Drop for GpuReadback {
-  /// Returns a leased buffer to its pool when nothing is on its way into it: free, or mapped and unmapped here. A copy
-  /// recorded or mapping, or a map refused, drops the buffer instead, which wgpu keeps alive while it is used.
+  /// Returns a leased buffer to its pool when it is free, or mapped and unmapped here.
+  ///
+  /// In any other state the buffer is dropped, and wgpu keeps it alive while it is in use.
   fn drop(&mut self) {
     let Some(home) = self.home.upgrade() else {
       return;

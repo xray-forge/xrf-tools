@@ -1,6 +1,6 @@
 use xrf_renderer_contract::{CameraView, RenderCameraSettings};
 
-/// What the camera draws a frame with: its settings and the view it looks through.
+/// Inputs of a frame's camera effects: the settings and the camera view.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct CameraFrame {
   pub settings: RenderCameraSettings,

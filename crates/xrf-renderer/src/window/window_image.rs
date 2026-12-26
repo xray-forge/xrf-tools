@@ -1,8 +1,8 @@
-/// The image a window's frame is composed into.
+/// Image that a window's frame is composed into.
 pub(crate) enum WindowImage {
-  /// The one its swapchain gave, presented once drawn.
+  /// Swapchain image, presented once drawn.
   Swapchain(wgpu::SurfaceTexture),
-  /// Its own, of a window no display shows, presented nowhere.
+  /// Own image of a window that is not visible, never presented.
   Offscreen(wgpu::Texture),
 }
 
@@ -16,7 +16,7 @@ impl WindowImage {
     texture.create_view(&wgpu::TextureViewDescriptor::default())
   }
 
-  /// Hands it to the display once the work drawing it is submitted to `queue`, where one shows it.
+  /// Presents a swapchain image, once the work drawing it is submitted to `queue`; an offscreen one is only dropped.
   pub(crate) fn present(self, queue: &wgpu::Queue) {
     if let Self::Swapchain(image) = self {
       xrf_profiler::scope!("present");

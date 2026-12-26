@@ -3,49 +3,49 @@ use xrf_math::glam::Vec4;
 use crate::feature::weather::water::refractive::water_flow::WaterFlow;
 use crate::scene::level::level_time::LevelTime;
 
-/// The offsets `shaders/static/water_refractive.wgsl` adds to each of the refractive water's map reads this frame.
+/// Offsets that `shaders/static/water_refractive.wgsl` adds to the refractive water's map reads this frame.
 ///
-/// Worked out in `f64` and wrapped within the map's repeat, so a read moves as finely after a day as in the first
-/// minute. The waves' scroll is turned and tiled per read, so it is worked out here for each.
+/// They are computed in `f64` and wrapped to each map's repeat, so the maps scroll as smoothly after a day as in the
+/// first minute. The waves' scroll is turned and tiled per layer, so each layer has its own offset.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct RefractiveWaterScroll {
-  /// The heights' two scrolls, the first in `xy`, the second (read backwards) in `zw`.
+  /// Two scrolls of the heights: the first in `xy`, the second, read backwards, in `zw`.
   pub heights: Vec4,
-  /// The four wave layers' runs and scroll, two layers a vector.
+  /// Offsets of the four wave layers, two layers a vector.
   pub wave_layers: [Vec4; 2],
-  /// The rain ripples' three reads, then the wind layer's.
+  /// Offsets of the rain ripples' three reads, then of the wind layer.
   pub map_offsets: [Vec4; 2],
-  /// The caustics' two scrolls along `x`, the second read backwards, then the calm patches' drift.
+  /// Two scrolls of the caustics along `x`, the second read backwards, then the drift of the calm patches.
   pub flow_scrolls: Vec4,
-  /// The rain ripples' three layers' clocks, each from nought to one; `w` unused.
+  /// Clocks of the three layers of rain ripples, each from zero to one; `w` is unused.
   pub ripple_clocks: Vec4,
 }
 
 impl RefractiveWaterScroll {
-  /// The wave layers' turns, as their cosines and sines, and their tiling: the shader's `WAVE_TURN_COS`,
-  /// `WAVE_TURN_SIN` and `WAVE_TILES`.
+  /// Cosines and sines of the wave layers' turns, then their tiling: the shader's `WAVE_TURN_COS`, `WAVE_TURN_SIN` and
+  /// `WAVE_TILES`.
   pub(crate) const WAVE_TURN_COS: [f32; 4] = [1.0, 0.484810, -0.731354, -0.731354];
   pub(crate) const WAVE_TURN_SIN: [f32; 4] = [0.0, 0.874620, 0.681998, -0.681998];
   pub(crate) const WAVE_TILES: [f32; 4] = [1.0, std::f32::consts::GOLDEN_RATIO, 0.618034, 0.381966];
-  /// The wind layer's tiling of the waves' coordinates, and the rain ripples' map's, then its second and third reads':
+  /// Tiling of the wind layer over the waves' coordinates, of the rain ripples' map, and of its second and third reads:
   /// the shader's `GUST_SCALE`, `RIPPLE_MAP_SCALE` and `RIPPLE_LAYER_SCALES`.
   pub(crate) const GUST_SCALE: f32 = 0.1;
   pub(crate) const RIPPLE_MAP_SCALE: f32 = 0.6;
   pub(crate) const RIPPLE_LAYER_SCALES: [f32; 2] = [0.61, 0.87];
 
-  /// The waves' scroll across and down a second of their pace, then the map repeats a once-tiled layer runs along its
-  /// axis a wave-clock second.
+  /// Scroll of the waves across and down for each second of `WaterFlow::waves`, then the map repeats that a layer tiled
+  /// once runs along its axis in such a second.
   const WAVE_SCROLL: [f64; 2] = [0.065, 0.445];
   const WAVE_PACE: f64 = 0.3;
-  /// The heights' two scrolls a second of their pace.
+  /// Two scrolls of the heights for each second of `WaterFlow::heights`.
   const HEIGHT_SCROLLS: [f64; 4] = [0.065, 0.445, 0.105, 0.241];
-  /// The caustics' two scrolls and the calm patches' drift a second of the flow.
+  /// Two scrolls of the caustics and the drift of the calm patches for each second of `WaterFlow::seconds`.
   const FLOW_SCROLLS: [f64; 4] = [0.1, 0.07, 0.0021, 0.0013];
-  /// How fast each of the rain ripples' three layers ripples, a second at the ripples' pace (`WaterFlow::ripples`).
+  /// Cycles of the three layers of rain ripples for each second of `WaterFlow::ripples`.
   const RIPPLE_SPEEDS: [f64; 3] = [1.05, 1.31, 1.58];
 
-  /// The reads at the `flow`'s sums; no wave scroll where the parallax `is_marched`, as the march sets the waves'
-  /// coordinates instead.
+  /// Computes the offsets from the sums of `flow`. With parallax (`is_marched`) the waves do not scroll, as the march
+  /// sets their coordinates.
   pub(crate) fn new(flow: &WaterFlow, is_marched: bool) -> Self {
     let wrap = |value: f64| LevelTime::wrap(value, 1.0);
     let scroll: [f64; 2] = if is_marched {

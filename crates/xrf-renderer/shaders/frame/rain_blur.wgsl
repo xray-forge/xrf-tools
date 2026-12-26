@@ -1,16 +1,15 @@
 #import "common/fullscreen"
 #import "generated/frame/rain_blur"
 
-// `ssfx_rain.ps` in two passes: the image the temporal resolve shows, at an eighth of its size for the refractive drops
-// to bend, each texel the whole eight by eight block of the image under it rather than one filtered read, so the copy
-// holds still as the camera moves; then blurred as Screen Space Shaders blurs it, its middle four times and four taps
-// two of its texels off on the diagonals, over eight. The sun shafts are in the image already, where its
-// `volumetric_buffer` adds them.
+// `ssfx_rain.ps` in two passes, on the temporal resolve's image at an eighth of its size, for the refractive drops to
+// bend. Each texel first averages its whole 8x8 block, so the copy holds still as the camera moves. The blocks are then
+// blurred as in Screen Space Shaders: the middle at weight 4 plus four diagonal taps two texels away, over 8. The image
+// already holds the sun shafts, which its `volumetric_buffer` adds.
 
-// How many of the scene's texels a texel of the copy spans across.
+// Scene texels per texel of the copy, on each axis.
 const SCALE: f32 = 8.0;
 
-// The block of the scene a texel of the copy spans: sixteen filtered reads, each between four texels.
+// Averages the scene's block under a texel of the copy with sixteen filtered reads, each between four texels.
 @fragment
 fn fs_rain_block(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let texel: vec2<f32> = 1.0 / vec2<f32>(textureDimensions(source));
@@ -28,12 +27,12 @@ fn fs_rain_block(in: FullscreenVarying) -> @location(0) vec4<f32> {
   return vec4<f32>(sum / 16.0, 1.0);
 }
 
-// A block of the copy, held within it.
+// Returns a texel of the copy, clamped to its edges.
 fn block_at(texel: vec2<i32>) -> vec3<f32> {
   return textureLoad(source, clamp(texel, vec2<i32>(0), vec2<i32>(textureDimensions(source)) - 1), 0).rgb;
 }
 
-// The blocks blurred, each tap on a texel's middle.
+// Blurs the blocks, with each tap at a texel's centre.
 @fragment
 fn fs_rain_blur(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let at: vec2<i32> = vec2<i32>(in.clip.xy);
@@ -45,8 +44,7 @@ fn fs_rain_blur(in: FullscreenVarying) -> @location(0) vec4<f32> {
   return vec4<f32>(colour / 8.0, 1.0);
 }
 
-// The shown image copied whole into the refractive drops' own layer, which its streaks draw over, so a history the
-// temporal resolve reads again never holds them.
+// Copies the displayed image into the refractive drops' own layer, so the temporal history never holds their streaks.
 @fragment
 fn fs_rain_copy(in: FullscreenVarying) -> @location(0) vec4<f32> {
   return textureLoad(source, vec2<i32>(in.clip.xy), 0);

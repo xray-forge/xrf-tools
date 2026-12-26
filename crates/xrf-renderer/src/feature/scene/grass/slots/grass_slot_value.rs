@@ -1,7 +1,7 @@
 use xrf_renderer_contract::RenderDebugView;
 
-/// Which of a detail slot's stored light values a debug view shows over the ground, as `shaders/grass/slot_light.wgsl`
-/// numbers them.
+/// Stored light value of a detail slot that a debug view shows over the ground, numbered as in
+/// `shaders/grass/slot_light.wgsl`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[repr(u32)]
 pub(crate) enum GrassSlotValue {
@@ -14,7 +14,7 @@ pub(crate) enum GrassSlotValue {
 }
 
 impl GrassSlotValue {
-  /// The value a debug view shows, none for a view showing no slot.
+  /// Returns the value `view` shows, or `None` for a view without slots.
   pub(crate) fn of(view: RenderDebugView) -> Option<Self> {
     match view {
       RenderDebugView::DetailSun => Some(Self::Sun),

@@ -2,38 +2,37 @@ use xrf_math::glam::Vec4;
 use xrf_renderer_contract::StaticModelMobility;
 use xrf_renderer_core::ShaderStruct;
 
-/// One place of a listed slot: culled on its own, then drawn as its slot's clusters.
+/// A place of a listed slot, culled on its own and drawn as the slot's clusters.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "Row")]
 pub(crate) struct StaticRow {
-  /// The place's sphere in renderer space; a negative radius is none.
+  /// Bounding sphere in renderer space; a negative radius means none.
   pub sphere: Vec4,
   pub place: u32,
   pub slot: u32,
-  /// The impostor whose level of detail decides it, [`StaticRow::NO_LOD`] for none.
+  /// Impostor whose level of detail decides whether the row draws, or [`StaticRow::NO_LOD`].
   pub lod: u32,
-  /// Packed `band | bands << 4 | windows << 8`: progressive band, the mesh's band count and shared windows.
-  /// [`StaticRow::MOVABLE`] is set for movable places, [`StaticRow::FIRST_PERSON`] for first-person ones.
+  /// Packed `band | bands << 4 | windows << 8`: progressive band, the mesh's band count and its shared windows. May
+  /// also hold [`StaticRow::MOVABLE`] and [`StaticRow::FIRST_PERSON`].
   pub band: u32,
 }
 
 impl StaticRow {
   pub(crate) const NO_LOD: u32 = u32::MAX;
 
-  /// Band word bit of a movable row, above the sixteen window bits. Kept shadow culls skip it, and the movable cull
-  /// keeps only it.
+  /// Bit of a movable row in the band word, above the sixteen window bits. Kept shadow culls skip such rows, and the
+  /// movable cull keeps only them.
   pub(crate) const MOVABLE: u32 = 1 << 24;
 
-  /// Band word bit of a first-person row: drawn whole wherever the camera looks, never occluded, and cast into no
-  /// shadow, since its sphere stands in the eye's space.
+  /// Bit of a first-person row in the band word. Its sphere is in the eye's space, so it is drawn whole, never culled
+  /// or occluded, and casts no shadow.
   pub(crate) const FIRST_PERSON: u32 = 1 << 25;
 
-  /// The most slide windows a band word counts, its sixteen bits' worth; a mesh with more is graded as if it had
-  /// these.
+  /// Most slide windows a band word can count, in sixteen bits; a mesh with more is graded as if it had this many.
   pub(crate) const MAX_WINDOWS: u32 = 0xFFFF;
 
-  /// The band word bits a spawned object's row sets by how it moves.
+  /// Returns the band word bits for an object's mobility.
   pub(crate) const fn get_mobility_flags(mobility: StaticModelMobility) -> u32 {
     match mobility {
       StaticModelMobility::Static => 0,
@@ -42,7 +41,7 @@ impl StaticRow {
     }
   }
 
-  /// A progressive band, of the bands its mesh has, in four bits each, and the windows they share in sixteen.
+  /// Packs a band and the mesh's band count, four bits each, and their shared windows, sixteen bits.
   pub(crate) const fn pack_band(band: u32, bands: u32, windows: u32) -> u32 {
     let windows: u32 = if windows > Self::MAX_WINDOWS {
       Self::MAX_WINDOWS

@@ -26,9 +26,10 @@ use crate::scene::level::level_time::LevelTime;
 use crate::scene::static_scene::item::static_swaying_place::StaticSwayingPlace;
 
 impl LevelLightShadows {
-  /// Takes a shadowed light in view this frame, nearest first, or one out of view kept ready, after every one in view:
-  /// gives it faces where it has none at the size it wants, and puts forward those of its faces wanting a draw. One
-  /// kept ready keeps the faces it has, and takes new ones only from free room.
+  /// Gives a shadowed light faces of the size it wants and queues those wanting a draw.
+  ///
+  /// Lights in view come first, nearest first, then those kept ready out of view. One kept ready keeps its faces, and
+  /// takes new ones only from free room.
   pub(crate) fn ask(&mut self, ask: &LightShadowAsk<'_>) {
     let LightShadowAsk {
       light,
@@ -62,14 +63,15 @@ impl LevelLightShadows {
     self.push_candidates(ask, spatial, distance, cone);
   }
 
-  /// The size of the faces a light asks for, from the texels it wants: the size it has while that stays near enough,
-  /// else the nearest tile size; none where it asks nothing this frame, being kept ready already or asked for already
-  /// by a nearer view.
+  /// Returns the face size for the `wanted` texels: the current size while it is near enough, else the nearest tile
+  /// size.
+  ///
+  /// Returns `None` when the light is already kept ready this frame, or a nearer view already asked for it.
   fn choose_size(&mut self, ask: &LightShadowAsk<'_>, wanted: f32) -> Option<u32> {
     let frame: u64 = self.frame;
     let entry: &mut LightShadowEntry = self.entries.entry(ask.handle).or_default();
 
-    // Kept ready out of view once a frame, and never over a view's ask.
+    // A light is kept ready once a frame, and never over a view's ask.
     if !ask.is_in_view {
       if entry.seen == frame || entry.warmed == frame {
         return None;
@@ -85,7 +87,7 @@ impl LevelLightShadows {
       _ => get_light_shadow_tile_size(wanted),
     };
 
-    // Another view of the scene asked for it this frame already: the size the nearer one wants stands.
+    // Another view asked for it this frame already, and the larger size stands.
     if is_asked && current.is_some_and(|size| asked <= size) {
       return None;
     }
@@ -100,9 +102,9 @@ impl LevelLightShadows {
 
   /// Gives a light faces of the `asked` size, keeping a next or shown set already at that size.
   ///
-  /// A set made at smaller squares while the atlas was full grows back once room can be made (`grow_set`).
+  /// A set shrunk while the atlas was full grows back once there is room (`grow_set`).
   fn replace_set(&mut self, ask: &LightShadowAsk<'_>, asked: u32) {
-    // Out of the map while the faces are made, which may evict another light's.
+    // Taken out of the map while its faces are made, since making them may evict another light's.
     let Some(mut entry) = self.entries.remove(&ask.handle) else {
       return;
     };
@@ -135,16 +137,18 @@ impl LevelLightShadows {
     self.entries.insert(ask.handle, entry);
   }
 
-  /// Faces for `shrunk` at its size or the largest fitting square above its current one; none where none fits yet.
+  /// Creates faces for a `shrunk` set at its size, or at the largest square above its current one; `None` where none
+  /// fits.
   fn grow_set(&mut self, ask: &LightShadowAsk<'_>, shrunk: &LightShadowSet) -> Option<LightShadowSet> {
     let least: u32 = shrunk.faces.first().map_or(shrunk.size, |face| face.tile.size * 2);
 
     self.create_set_within(ask, shrunk.size, least)
   }
 
-  /// Puts forward the faces of a light wanting a draw: those holding nothing yet or changed under, those its light
-  /// carried, and those the sway or a drawable kind's casters move in: the light's bounding sphere (`spatial`),
-  /// `distance` metres from the eye, its cone as `cone`.
+  /// Queues the faces of a light that want a draw: stale ones, those its light carried away, and those with swaying
+  /// casters.
+  ///
+  /// `spatial` is the light's bounding sphere, `distance` its metres from the eye, and `cone` its cone.
   fn push_candidates(&mut self, ask: &LightShadowAsk<'_>, spatial: Vec4, distance: f32, cone: f32) {
     let LightShadowAsk {
       handle,
@@ -169,7 +173,7 @@ impl LevelLightShadows {
       .or(entry.shown.as_ref())
       .map_or(DEFAULT_NEAR, |set| set.near);
 
-    // Only an item coming or going within the light's reach changes what its faces hold or what sways in it.
+    // Only an item coming or going within the light's reach changes its faces or what sways in them.
     let contents: usize = statics.get_contents();
     let touches = |sphere: Vec4| spatial.truncate().distance(sphere.truncate()) < spatial.w + sphere.w;
 
@@ -181,9 +185,8 @@ impl LevelLightShadows {
       entry.swaying = Self::measure_swaying(basis.position, spatial, near, sway.places);
     }
 
-    // A kind's casters stand about the eye: a light near it whose reach meets them casts their shadow. The faces are
-    // drawn with the scene's driving view's casters, so only its asks say which lights cast them; another view's leave
-    // that be.
+    // A kind's casters stand about the eye, so a light near it whose reach meets them casts their shadow. The faces are
+    // drawn with the driving view's casters, so only that view's asks set them.
     if is_driving {
       let is_cast = |casters: &&LightCasters| {
         distance < casters.light_distance && eye.distance(spatial.truncate()) < spatial.w + casters.reach
@@ -204,11 +207,11 @@ impl LevelLightShadows {
 
     let casting: DrawableKinds = entry.casting;
     let swaying: f32 = entry.swaying.max(entry.casting_lean / near);
-    // A light in view with no faces drawn yet stands unlit, as the engine never lights one without its map: its faces
-    // holding nothing draw at once, as a cut's do, rather than light it a face a frame over the time slice.
+    // A light in view with no faces drawn stands unlit, so its empty faces draw at once rather than over the time
+    // slice.
     let is_unlit: bool = is_in_view && entry.shown.is_none();
 
-    // How wide a face's texels are, for each metre from the light, times the square's side.
+    // Width of a face per metre from the light, which the square's side divides into texels.
     let spread: f32 = 2.0 * f32::midpoint(cone, LIGHT_SHADOW_WIDENING).tan();
 
     for (set_kind, set) in [(FaceSet::Shown, &mut entry.shown), (FaceSet::Next, &mut entry.next)] {
@@ -219,8 +222,8 @@ impl LevelLightShadows {
             set: set_kind,
             face,
           };
-          // A light a motion carries has moved off where its faces look from: each looks from where it stands now,
-          // and is drawn again as a swaying one is, lighting with what it holds meanwhile.
+          // A motion carried the light away from where its faces look from, so each is moved to where it stands now and
+          // drawn again, and the light uses the old depth meanwhile.
           let is_moved: bool = state.view.position != basis.position;
 
           if is_moved {
@@ -228,8 +231,8 @@ impl LevelLightShadows {
             state.drawn_static = None;
           }
 
-          // Out of view, nothing it holds shows: it waits as long as a swaying face. In view of a camera that just cut
-          // away, or of an unlit light holding nothing yet, it waits none.
+          // Out of view nothing shows, so a stale face waits as long as a swaying one. After a cut, or while its light
+          // is unlit, it waits none.
           let is_urgent: bool = is_cut || (is_unlit && state.drawn.is_none());
           let (is_away, stale_wait, moved_wait): (bool, u32, u32) = if is_in_view {
             (false, if is_urgent { 0 } else { STALE_WAIT_MOST }, 0)
@@ -268,13 +271,14 @@ impl LevelLightShadows {
     }
   }
 
-  /// The faces a light asks for (`ask`) at a size, room made from the lights out of view longest where a view sees it,
-  /// and at smaller squares where there is still none.
+  /// Creates the faces a light asks for (`ask`) at `size`.
+  ///
+  /// A light in view evicts those out of view longest to make room. Where there is still none, the squares are halved.
   fn create_set(&mut self, ask: &LightShadowAsk<'_>, size: u32) -> Option<LightShadowSet> {
     self.create_set_within(ask, size, LIGHT_SHADOW_MIN_SIZE)
   }
 
-  /// [`Self::create_set`], giving up below squares of `least`.
+  /// Creates faces as [`Self::create_set`] does, giving up below squares of `least`.
   fn create_set_within(&mut self, ask: &LightShadowAsk<'_>, size: u32, least: u32) -> Option<LightShadowSet> {
     let LightShadowAsk {
       light,
@@ -317,7 +321,7 @@ impl LevelLightShadows {
     }
   }
 
-  /// Squares for every face of a light, all or none.
+  /// Allocates squares for every face of a light, or none.
   fn allocate(&mut self, count: usize, side: u32) -> Option<Vec<ShadowTile>> {
     let mut tiles: Vec<ShadowTile> = Vec::with_capacity(count);
 
@@ -335,7 +339,7 @@ impl LevelLightShadows {
     Some(tiles)
   }
 
-  /// Lets the light out of view longest give its faces back; false where every light holding any is in view.
+  /// Releases the faces of the light out of view longest; returns `false` when every light holding any is in view.
   fn evict_oldest(&mut self) -> bool {
     let Some(index) = self
       .entries
@@ -362,8 +366,10 @@ impl LevelLightShadows {
     set.faces.into_iter().for_each(|face| allocator.release(face.tile));
   }
 
-  /// The most any swaying place a light's sphere reaches leans for each metre it stands from the light, by its reach
-  /// over its nearest distance: what a face's texel, which widens with the distance, is weighed against.
+  /// Returns the largest lean of any swaying place within a light's sphere, per metre of its nearest distance to the
+  /// light.
+  ///
+  /// A face's texel also widens with the distance, so the two compare directly.
   fn measure_swaying(position: Vec3, sphere: Vec4, near: f32, places: &[StaticSwayingPlace]) -> f32 {
     places
       .iter()
@@ -372,8 +378,8 @@ impl LevelLightShadows {
       .fold(0.0, f32::max)
   }
 
-  /// A face's camera, built as `compute_xf_spot` builds its own: at the light, down its direction or the face's axis,
-  /// the cone widened, its depth reversed.
+  /// Returns a face's camera, built as `compute_xf_spot` builds it: at the light, along its direction or the face's
+  /// axis, with a widened cone and reversed depth.
   fn get_face_view(light: &LightDescription, basis: &LightBasis, face: usize, near: f32, far: f32) -> CameraView {
     let (direction, up, cone): (Vec3, Vec3, f32) = match light.kind {
       LightKind::Spot => (basis.direction, basis.up, light.cone),

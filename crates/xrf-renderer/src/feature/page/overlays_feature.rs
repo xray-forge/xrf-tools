@@ -8,22 +8,21 @@ use crate::scene::level::page::level_overlays::LevelOverlays;
 use crate::scene::static_scene::draw::static_selection::StaticSelection;
 use crate::scene::static_scene::item::object::static_object_box::StaticObjectBox;
 
-/// What a view draws over its frame and marks in it: the page's overlays with a selected spawned object's box, and the
-/// selection resolved against the scene.
+/// Overlays a view draws over its frame, including the box of a selected spawned object, and its selection resolved
+/// against the scene.
 #[derive(Default)]
 pub(crate) struct OverlaysFeature {
   overlays: Option<LevelOverlays>,
-  /// The selection box the overlays were made with, so a box that moved or came into the scene makes them again.
+  /// Selection box the overlays were built with, compared to rebuild them when it moves or appears.
   overlays_box: Option<RenderOverlay>,
-  /// What the selection marks, for the target it was resolved for and the scene's contents it was resolved with.
+  /// Resolved selection, with the target and the scene contents it was resolved for.
   selection: Option<(RenderSelectionTarget, usize, Option<StaticSelection>)>,
-  /// The colour the selection is outlined in this frame, where something is selected and resolved.
+  /// Outline colour of this frame's selection, `None` when nothing is selected or resolved.
   selection_color: Option<[f32; 3]>,
 }
 
 impl OverlaysFeature {
-  /// Makes what it draws over its frame where the page's overlays or the selection's box changed: the page's, then a
-  /// selected spawned object's box.
+  /// Rebuilds the overlays when the page's overlays or the selection's box changed. The box is drawn after the page's.
   pub(crate) fn set(
     &mut self,
     scene: &LevelScene,
@@ -48,15 +47,16 @@ impl OverlaysFeature {
     }
   }
 
-  /// Follows the scene's skeletons where the overlays draw them.
+  /// Updates the skeleton overlays from the scene.
   pub(crate) fn follow_skeletons(&mut self, scene: &LevelScene, device: &wgpu::Device, encoder: &mut FrameEncoder) {
     if let Some(overlays) = self.overlays.as_mut().filter(|it| it.skeleton.is_some()) {
       overlays.set_skeleton(device, encoder, &scene.skeleton_segments);
     }
   }
 
-  /// What a selection marks in the scene now, resolved again only once the target or the scene changed; none where
-  /// nothing is selected or what it names is not in the scene yet.
+  /// Resolves the selection against the scene, again only when the target or the scene changed.
+  ///
+  /// Returns `None` when nothing is selected or the selected object is not in the scene yet.
   pub(crate) fn resolve_selection(
     &mut self,
     scene: &LevelScene,
@@ -86,20 +86,20 @@ impl OverlaysFeature {
     Some(resolved)
   }
 
-  /// The colour the selection is outlined in this frame, where something is selected and resolved.
+  /// Returns the outline colour of this frame's selection, or `None` when nothing is selected or resolved.
   pub(crate) fn get_selection_color(&self) -> Option<[f32; 3]> {
     self.selection_color
   }
 
-  /// What it draws over its frame, once made.
+  /// Returns the overlays, or `None` before they are built.
   pub(crate) fn get_overlays(&self) -> Option<&LevelOverlays> {
     self.overlays.as_ref()
   }
 
-  /// CSS pixels a selected object's box edges are drawn wide.
+  /// Line width of a selected object's box, in CSS pixels.
   const BOX_WIDTH: f32 = 1.0;
 
-  /// A box's twelve edges as lines in one colour, seen through what is in front.
+  /// Returns the twelve edges of a box as lines in one colour, visible through what is in front.
   fn outline_box(object_box: StaticObjectBox, color: [f32; 3]) -> RenderOverlay {
     let segments: Vec<RenderOverlaySegment> = object_box
       .to_edges()

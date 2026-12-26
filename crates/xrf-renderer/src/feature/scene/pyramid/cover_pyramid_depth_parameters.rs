@@ -1,6 +1,6 @@
 use xrf_renderer_core::{GraphTexture, PassParameters};
 
-/// What reducing a rain shadow map into its pyramid's first level reads and writes.
+/// Bindings that reduce a rain shadow map into its pyramid's first level.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 0)]
 pub(crate) struct CoverPyramidDepthParameters {

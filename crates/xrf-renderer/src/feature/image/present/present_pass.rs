@@ -6,14 +6,14 @@ use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// Puts a viewport's finished scene into its rectangle of the window, moved where the water and the particles distort
-/// it and dithered to the window's eight bits; or, for a debug view, one of the targets the scene was built from.
+/// Draws a viewport's finished scene into its window rectangle, dithered to 8 bits, or one of the scene's targets for a
+/// debug view.
 pub(crate) struct PresentPass {
   layout: wgpu::BindGroupLayout,
-  /// The bloom's, `smp_rtlinear`: filtered, clamped to the edge.
+  /// Sampler of the bloom, `smp_rtlinear`: filtered, clamped to the edge.
   bloom_sampler: wgpu::Sampler,
   view_layout: wgpu::BindGroupLayout,
-  /// One a format drawn into: a window's, a capture's and a recording's, built as a window is readied.
+  /// Pipeline per target format, of windows, captures and recordings, built as a window is readied.
   pipelines: PipelineMap<wgpu::TextureFormat, wgpu::RenderPipeline>,
 }
 
@@ -36,8 +36,7 @@ impl PresentPass {
     }
   }
 
-  /// Builds the pipelines again from a library reloaded since they were built, one a window format each; a broken edit
-  /// keeps the last good ones.
+  /// Rebuilds the pipeline of every format after a shader reload, keeping the last ones if it fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     let layouts: [&wgpu::BindGroupLayout; 2] = [&self.view_layout, &self.layout];
 
@@ -49,7 +48,7 @@ impl PresentPass {
     }
   }
 
-  /// Builds the pipeline drawing into a window format, unless it is built.
+  /// Builds the pipeline for `format`, unless it exists.
   ///
   /// # Errors
   ///
@@ -76,13 +75,14 @@ impl PresentPass {
     )
   }
 
-  /// The bloom's sampler, which a viewport's parameters bind.
+  /// Returns the sampler of the bloom.
   pub(crate) fn get_bloom_sampler(&self) -> &wgpu::Sampler {
     &self.bloom_sampler
   }
 
-  /// Draws into the window's pass, whose viewport and scissor are the viewport's rectangle already; nothing into a
-  /// `format` whose pipeline could not be built, which `prepare` answered and the composition logged.
+  /// Draws into the window's pass, whose viewport and scissor are already set to the viewport's rectangle.
+  ///
+  /// Nothing is drawn for a `format` whose pipeline failed to build, which `prepare` reported.
   pub(crate) fn draw(
     &self,
     context: &mut RasterContext<'_>,

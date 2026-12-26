@@ -13,26 +13,25 @@ use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::scene::static_scene::static_scene::StaticScene;
 
-/// Movable objects as a view casts them into sun cascades: the cascades' reach while any stands, and a slot of the
-/// view's shadow culls per cascade, the culls' first, whose lists a cull of the movable rows fills, kept while nothing
-/// that cull reads changed. The cascade's own view draws them.
+/// View's casting of movable objects into the sun cascades. Each cascade has a slot at the start of the view's shadow
+/// culls, whose lists are kept while their cull's inputs stay the same.
 #[derive(Default)]
 pub(crate) struct MovableView {
-  /// The farthest cascade's reach from the eye, while any movable object stands and sun cascades shadow the view.
+  /// Farthest cascade's reach from the eye, `None` without a movable object or a sun cascade.
   reach: Option<f32>,
-  /// Cascades they reach this frame, each the slot of its index (`add_slots`).
+  /// Number of cascades reached this frame, each using the slot of its index (`add_slots`).
   count: usize,
-  /// What each slot's lists were last culled by, none where they hold nothing a draw may read.
+  /// Key of each slot's last cull, `None` where its lists hold nothing a draw may read.
   culled: [Option<MovableCullKey>; RENDER_MAX_SHADOW_CASCADES],
-  /// Slots readied this frame, by cascade: those this frame draws the movable objects into.
+  /// Cascades this frame draws the movable objects into.
   readied: [bool; RENDER_MAX_SHADOW_CASCADES],
-  /// Slots culled this frame, by cascade: the readied ones whose kept lists no longer hold.
+  /// Readied cascades culled this frame, since their kept lists no longer hold.
   is_culled: [bool; RENDER_MAX_SHADOW_CASCADES],
 }
 
 impl MovableView {
-  /// Takes the farthest cascade's reach while `statics` holds any movable object and `cascades` shadow the view; `None`
-  /// otherwise. Which cascades they land in, the cascades find from their bounds.
+  /// Takes the farthest cascade's reach while `statics` holds a movable object and `cascades` shadow the view, else
+  /// `None`.
   pub(crate) fn prepare(&mut self, statics: &StaticScene, cascades: Option<&RenderShadowSettings>) {
     self.readied = [false; RENDER_MAX_SHADOW_CASCADES];
     self.is_culled = [false; RENDER_MAX_SHADOW_CASCADES];
@@ -51,24 +50,24 @@ impl MovableView {
     self.reach.is_some()
   }
 
-  /// Whether the slot of `cascade` is culled this frame, rather than its kept lists drawn.
+  /// Returns whether the slot of `cascade` is culled this frame instead of drawing its kept lists.
   #[cfg(test)]
   pub(crate) fn is_culled(&self, cascade: usize) -> bool {
     self.is_culled[cascade]
   }
 
-  /// Claims a slot of `culls` for each cascade in `settings` they reach, its index, before any other view of the frame
-  /// claims one: so a slot stands where the lists its last cull left are.
+  /// Claims a slot of `culls` for each cascade in `settings` they reach, at the cascade's own index, where its last
+  /// cull left its lists.
   ///
   /// # Panics
   ///
-  /// Where `culls` gave a slot this frame before: the frame's order claims theirs first.
+  /// Panics if `culls` gave out a slot earlier this frame.
   pub(crate) fn add_slots(&mut self, culls: &mut ShadowCulls, settings: &RenderShadowSettings) {
     self.count = self
       .reach
       .map_or(0, |reach| LevelShadows::get_reached_count(settings, reach));
 
-    // A cascade they no longer reach keeps no lists.
+    // A cascade no longer reached keeps no lists.
     for culled in self.culled.iter_mut().skip(self.count) {
       *culled = None;
     }
@@ -82,9 +81,9 @@ impl MovableView {
     }
   }
 
-  /// Readies the slot of each cascade this frame draws the movable objects into, through the view it draws at (`drawn`)
-  /// once `culls` were reserved: its kept lists where they still stand and nothing their last cull read changed, else
-  /// a cull into it with the view's cull uniform `params`, its arguments reset through `encoder`.
+  /// Readies the slot of each cascade drawn this frame, through the view it draws at (`drawn`), after `culls` were
+  /// reserved. A slot keeps its lists while their key holds, and is otherwise culled with `params`, its arguments reset
+  /// through `encoder`.
   pub(crate) fn commit(
     &mut self,
     encoder: &mut FrameEncoder,
@@ -115,8 +114,7 @@ impl MovableView {
     }
   }
 
-  /// Returns the movable sun casters through the readied slots of the view's shadow culls; `None` when none was
-  /// readied.
+  /// Returns the movable sun casters of the readied slots, or `None` when none was readied.
   pub(crate) fn get_shadow_casters<'a>(
     &'a self,
     ViewRecord {
@@ -149,7 +147,7 @@ impl MovableView {
 }
 
 impl ViewFeature for MovableView {
-  /// Forgets what the slots were culled by: a cull the frame held never ran.
+  /// Forgets every slot's key, since the abandoned frame's culls never ran.
   fn abandon_frame(&mut self) {
     for (culled, is_culled) in self.culled.iter_mut().zip(self.is_culled) {
       if is_culled {

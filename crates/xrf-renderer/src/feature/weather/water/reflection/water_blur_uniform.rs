@@ -1,25 +1,25 @@
 use xrf_math::glam::Vec4;
 use xrf_renderer_core::ShaderStruct;
 
-/// What one way of the refractive water's reflection blur reads as its `WaterBlur`.
+/// Direction of the refractive water's reflection blur, as the shader's `WaterBlur`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "WaterBlur")]
 pub(crate) struct WaterBlurUniform {
-  /// The way it blurs, then how many times its target's size the source's is.
+  /// Direction in `xy`, then the ratio of the source's size to the target's.
   pub direction: Vec4,
 }
 
 impl WaterBlurUniform {
-  /// Half-size texels a blurred texel reads at most away, either way: `frame/water_blur.wgsl`'s six taps, at most two
-  /// texels apart, and one more for the filter.
+  /// Most half-size texels between a blurred texel and one it reads: the six taps of `frame/water_blur.wgsl` on each
+  /// side, at most two texels apart, and one more for the filter.
   pub(crate) const REACH: u32 = 13;
 
-  /// Across, from the reflection into a target half its size.
+  /// Horizontal blur, from the reflection into a target of half its size.
   pub(crate) const ACROSS: Self = Self {
     direction: Vec4::new(1.0, 0.0, 2.0, 0.0),
   };
-  /// Down, between targets of one size.
+  /// Vertical blur, between targets of the same size.
   pub(crate) const DOWN: Self = Self {
     direction: Vec4::new(0.0, 1.0, 1.0, 0.0),
   };

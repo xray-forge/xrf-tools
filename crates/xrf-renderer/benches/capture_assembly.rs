@@ -1,8 +1,8 @@
-//! What putting a level map's tile into its picture costs the thread a capture is gathered on, over drawings made here:
-//! reduced by Lanczos where it was drawn larger, and cut from the margin drawn past it.
+//! CPU time of placing a drawn tile into a level map's picture: a Lanczos reduction where it was drawn larger, and the
+//! cut of its margin.
 //!
-//! A tile is placed at [`TILE`] map pixels a side, a quarter of the area of the largest a capture asks, at every
-//! supersampling that draws it a different way: as it is, twice and four times over.
+//! A tile is [`TILE`] map pixels a side, a quarter of the area of the largest a capture asks for, at each supersampling
+//! that draws it differently: one, two and four.
 
 use std::hint::black_box;
 use std::time::Duration;
@@ -12,12 +12,12 @@ use xrf_renderer::{MapAssembly, MapTile};
 use xrf_renderer_contract::{RenderCapture, RenderRect};
 use xrf_testing::SyntheticNoise;
 
-/// Map pixels a tile is placed at on a side, and those drawn past each side of it.
+/// Map pixels a side of a tile, and the margin drawn past each side.
 const TILE: u32 = 1024;
 const MARGIN: u32 = 64;
 
-/// What was drawn of `width` by `height` pixels: a gradient per channel under a hashed byte of noise, so a filter meets
-/// edges everywhere.
+/// Returns a drawing of `width` by `height` pixels: a gradient per channel with a hashed byte of noise, so a filter
+/// meets edges everywhere.
 fn draw((width, height): (u32, u32)) -> RenderCapture {
   let pixels: Vec<u8> = (0..height)
     .flat_map(|y| {

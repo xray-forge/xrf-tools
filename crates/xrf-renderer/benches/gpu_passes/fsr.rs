@@ -1,9 +1,9 @@
-//! What FSR's reconstruction of the frame before takes the GPU (`shaders/frame/fsr/reconstruct.wgsl`): at every drawn
-//! texel the nearest depth about it found, and pushed by an atomic maximum to the four texels its surface stood over
-//! the frame before.
+//! GPU time of FSR's reconstruction of the previous depth (`shaders/frame/fsr/reconstruct.wgsl`): each drawn texel
+//! finds the nearest depth about it and writes it by an atomic maximum to the four texels its surface covered the frame
+//! before.
 //!
-//! The depth is the benches' own level's (`static_clusters`), under a camera panning some ten texels a frame. The
-//! buffer is cleared before the first pass alone: a texel it holds already is written as one it does not.
+//! The depth is the benches' own level's (`static_clusters`), under a camera that pans about ten texels a frame. The
+//! buffer is cleared only before the first pass, since a write costs the same over a value it already holds.
 
 use std::time::Duration;
 
@@ -16,11 +16,11 @@ use xrf_testing::TestSkip;
 use crate::gpu::{GpuPassTimer, RasterTarget, ShaderRecord, ShippedBindings, ShippedShader};
 use crate::static_clusters::{CLUSTERS, ClusterUse, ClusterView, StaticClusters, Surfaces};
 
-/// The reconstruction over the level's depth, ready to record.
+/// Reconstruction over the level's depth, ready to record.
 struct Reconstruction {
   pipeline: wgpu::ComputePipeline,
   bindings: ShippedBindings,
-  /// The frame before's depth it pushes into, a word a texel.
+  /// Previous frame's depth that it writes, a word per texel.
   reconstructed: wgpu::Buffer,
 }
 
@@ -29,7 +29,7 @@ impl Reconstruction {
   const ENTRY: &'static str = "cs_reconstruct";
   /// Invocations of a workgroup each way.
   const WORKGROUP: u32 = 8;
-  /// Where every texel moved in a frame, in half floats: a 256th of the screen across and a 512th down.
+  /// Motion of every texel in half floats: a 256th of the screen across and a 512th down.
   const PAN: [u16; 2] = [0x1C00, 0x1800];
 
   fn new(timer: &GpuPassTimer, depth: &RasterTarget, view: ClusterView) -> Self {
@@ -40,7 +40,7 @@ impl Reconstruction {
       .expect("the shipped reconstruction composes");
     let reconstructed: wgpu::Buffer =
       ShippedBindings::create_buffer(timer, "reconstructed depth", &vec![0; texels * size_of::<u32>()]);
-    // A device depth back to metres, as `FsrUniform` writes it: the projection's own two terms along the view.
+    // Terms that turn a device depth into metres, as `FsrUniform` writes them: the projection's two along the view.
     let fsr: ShaderRecord = ShippedShader::declare_record(&code, "Fsr")
       .with("render_size", &[Vec2::new(width as f32, height as f32)])
       .with(
@@ -106,7 +106,7 @@ impl Reconstruction {
     );
   }
 
-  /// The share of the frame before's texels the passes pushed any surface to.
+  /// Returns the share of the previous frame's texels that the passes wrote.
   fn measure_reached(&self, timer: &GpuPassTimer) -> f32 {
     let depths: Vec<u32> = timer.read_words(&self.reconstructed);
 

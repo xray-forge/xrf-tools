@@ -1,15 +1,15 @@
 #import "common/fullscreen"
 #import "frame/fsr/common"
 
-// `ffx_fsr3upscaler_shading_change_pyramid.h`'s first level: at half the drawn size, the mean over the two by two drawn
-// texels under each texel of how far the luma about each changed since the frame before (`SpdLoadSourceImage`), and of
-// that change's sign. `downsample` makes the levels after it.
+// First level of `ffx_fsr3upscaler_shading_change_pyramid.h`, at half the drawn size: for the 2x2 drawn texels under
+// each texel, the mean luma change since the last frame (`SpdLoadSourceImage`) and the mean of its sign. `downsample`
+// makes the later levels.
 
 @group(0) @binding(1) var dilated_motion: texture_2d<f32>;
 @group(0) @binding(2) var luma: texture_2d<f32>;
 @group(0) @binding(3) var previous_luma: texture_2d<f32>;
 
-// `SHADING_CHANGE_SET_SIZE` and its `iSampleOffsets`: the centre and the four beside it.
+// `SHADING_CHANGE_SET_SIZE` and `iSampleOffsets`: the centre and its four direct neighbours.
 const SET_SIZE: i32 = 5;
 const SET_OFFSETS: array<vec2<f32>, 5> = array<vec2<f32>, 5>(
   vec2<f32>(0.0, 0.0), vec2<f32>(-1.0, 0.0), vec2<f32>(1.0, 0.0), vec2<f32>(0.0, -1.0), vec2<f32>(0.0, 1.0),
@@ -23,7 +23,7 @@ fn compare_swap(samples: ptr<function, array<f32, 5>>, i: i32, j: i32) {
   (*samples)[i] = least;
 }
 
-// `SortSet`: a sorting network of five.
+// `SortSet`: a sorting network for five values.
 fn sort_set(samples: ptr<function, array<f32, 5>>) {
   compare_swap(samples, 0, 3);
   compare_swap(samples, 1, 4);
@@ -36,8 +36,8 @@ fn sort_set(samples: ptr<function, array<f32, 5>>) {
   compare_swap(samples, 2, 3);
 }
 
-// `ComputeMinimumDifference`: walking both sets sorted, the smallest signed relative difference between a luma of one
-// and a luma of the other; none where any two match.
+// `ComputeMinimumDifference`: returns the smallest signed relative difference between a luma of one set and one of the
+// other, walking both sorted; zero when any two match.
 fn minimum_difference(current: array<f32, 5>, previous: array<f32, 5>) -> f32 {
   var set0: array<f32, 5> = current;
   var set1: array<f32, 5> = previous;
@@ -55,7 +55,7 @@ fn minimum_difference(current: array<f32, 5>, previous: array<f32, 5>) -> f32 {
       if (abs(diff) > FSR_FP16_MIN) {
         diff = sign(diff) * (1.0 - min_over_max(set0[a], set1[b]));
         smallest = select(smallest, diff, abs(diff) < abs(smallest));
-        // AMD's order: `b` steps against `a` as already stepped.
+        // AMD's order: `b` advances after comparing with the already advanced `a`.
         a += i32(set0[a] < set1[b]);
         b += i32(set0[a] >= set1[b]);
       } else {
@@ -67,8 +67,8 @@ fn minimum_difference(current: array<f32, 5>, previous: array<f32, 5>) -> f32 {
   return smallest * f32(smallest < FSR_FP16_MAX - 1.0);
 }
 
-// The five lumas of a set about a texel of a texture of a size, kept off zero: `GetCurrentLumaBilinearSamples` and
-// `GetPreviousLumaBilinearSamples` with an exposure of one.
+// `GetCurrentLumaBilinearSamples` and `GetPreviousLumaBilinearSamples` with an exposure of 1: loads the five lumas
+// around a texel, kept above zero.
 fn load_set(source: texture_2d<f32>, base: vec2<f32>, size: vec2<f32>) -> array<f32, 5> {
   var samples: array<f32, 5>;
 
@@ -79,8 +79,8 @@ fn load_set(source: texture_2d<f32>, base: vec2<f32>, size: vec2<f32>) -> array<
   return samples;
 }
 
-// `ComputeDiff`: how far the luma about a drawn texel changed since the frame before, where its surface was on the
-// screen then.
+// `ComputeDiff`: returns the luma change around a drawn texel since the last frame, where its surface was on the screen
+// then.
 fn shading_difference(position: vec2<f32>) -> f32 {
   let texel: vec2<i32> = clamped_texel(position, fsr.render_size);
   let motion: vec2<f32> = textureLoad(dilated_motion, texel, 0).xy;
@@ -106,7 +106,7 @@ fn fs_shading_pyramid(in: FullscreenVarying) -> @location(0) vec4<f32> {
   for (var corner: i32 = 0; corner < 4; corner++) {
     let difference: f32 = shading_difference(base + footprint_corner(corner));
 
-    // `DIFFERENCE`, and `SIGN_SUM`: none where nothing changed.
+    // `DIFFERENCE` and `SIGN_SUM`; the sign is zero where nothing changed.
     sum += vec2<f32>(difference, select(0.0, sign(difference), difference != 0.0));
   }
 

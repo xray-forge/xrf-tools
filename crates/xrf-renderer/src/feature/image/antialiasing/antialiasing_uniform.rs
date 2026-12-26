@@ -1,7 +1,7 @@
 use xrf_renderer_core::ShaderStruct;
 
-/// What FXAA and SMAA read as their `Antialiasing`: one where the frame holds linear light, whose edges they find over
-/// its reversibly tonemapped colour.
+/// Uniform of FXAA and SMAA, matching WGSL's `Antialiasing`: one when the frame holds linear light, whose edges are
+/// found in its reversibly tonemapped colour.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "Antialiasing")]

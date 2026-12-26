@@ -1,9 +1,9 @@
 #import "common/fullscreen"
 
-// The quad overdraw's debug view: how many triangles each 2 by 2 quad of pixels sees in the G-buffer, from the triangle
-// each pixel shades (`static/triangle_ids`, `grass/triangle_ids`), written over the light target in red; nought where
-// the pixel shows neither the static scene nor the grass. The G-buffer shades a quad once a triangle seen in it, all
-// four lanes running for their derivatives whether their pixels are that triangle's or not.
+// Quad overdraw debug view: writes the number of triangles in each 2x2 quad of the G-buffer to the light target's red,
+// from the triangle each pixel shades (`static/triangle_ids`, `grass/triangle_ids`), and zero for a pixel with neither
+// static scene nor grass. The G-buffer shades a quad once per triangle in it, always with all four lanes for the
+// derivatives.
 
 #import "generated/frame/quad_overdraw"
 
@@ -15,7 +15,7 @@ fn fs_quad_overdraw(in: FullscreenVarying) -> @location(0) vec4<f32> {
     return vec4<f32>(0.0);
   }
 
-  // A quad starts at even texels; one past the target's edge reads its last texel again, which adds no triangle.
+  // A quad starts at even texels; one past the target's edge repeats the last texel, which adds no triangle.
   let corner: vec2<i32> = texel & vec2<i32>(~1);
   let last: vec2<i32> = vec2<i32>(textureDimensions(triangle_ids)) - 1;
   var seen: array<u32, 4>;

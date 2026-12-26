@@ -35,7 +35,7 @@ fn create_tree(index: u32, x: f32) -> StaticTraceSwaying {
   }
 }
 
-// Without wind the view keeps the scene's shared structures.
+// Without wind the view uses the scene's shared structures.
 #[test]
 fn sways_the_near_trees_only_while_the_wind_blows() {
   let trees: [StaticTraceSwaying; 3] = [create_tree(0, 30.0), create_tree(1, 10.0), create_tree(2, 500.0)];
@@ -50,8 +50,8 @@ fn sways_the_near_trees_only_while_the_wind_blows() {
   assert!(chosen(0.0).is_empty());
 }
 
-// One left standing after the scene changed would trace geometry that left; one built each frame for nothing holds up
-// every frame of a still view.
+// A top level kept after the scene changed would trace geometry that left; one built every frame would slow a still
+// view.
 #[test]
 fn builds_anew_only_for_what_moves_or_a_change_of_the_scenes_trace() {
   let Some(context) = create_test_context("to hold a view's top level") else {

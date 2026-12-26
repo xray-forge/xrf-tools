@@ -18,7 +18,6 @@ use crate::tests::support::test_time::at;
 
 const PROBE: RenderReflectionProbeResolution = RenderReflectionProbeResolution::R256;
 
-/// A cube over an empty scene, and what each of its frames is granted by.
 struct ProbedScene<'a> {
   device: &'a wgpu::Device,
   statics: StaticScene,
@@ -38,7 +37,6 @@ impl<'a> ProbedScene<'a> {
     }
   }
 
-  /// A frame with no time to spare, seen from `position`.
   fn frame(&mut self, position: Vec3) {
     let Self {
       device,
@@ -81,7 +79,6 @@ impl<'a> ProbedScene<'a> {
     cube.commit(&mut encoder, &shadow, PROBE, (&scheduler, culls));
   }
 
-  /// The faces last drawn from `position`.
   fn count_drawn_from(&self, position: Vec3) -> usize {
     let drawn: [Option<Vec3>; 6] = self.cube.list_drawn_from();
 
@@ -89,8 +86,8 @@ impl<'a> ProbedScene<'a> {
   }
 }
 
-// A cube draws every face on its first frame. A camera that jumped redraws the faces band by band, each in its turn, on
-// a frame with no time to spare; after a cut every face is drawn whole again from where it stands, all six that frame.
+// A cube draws every face on its first frame. After a jump the faces are redrawn band by band, even with no time to
+// spare; after a cut all six are drawn that frame.
 #[test]
 fn draws_every_face_again_from_where_the_camera_cut_to() {
   let Some(context) = create_test_context("to hold the reflection probe's faces") else {
@@ -125,8 +122,8 @@ fn draws_every_face_again_from_where_the_camera_cut_to() {
   }
 }
 
-// A cube at rest lights a face every few frames. Once the lighting cut to another it lights all six on that frame, from
-// the geometry it kept, though the camera strayed from where that was drawn; then each in its turn again.
+// A cube at rest lights a face every few frames. After a lighting cut it lights all six on that frame from its kept
+// geometry, though the camera moved since, then each in turn again.
 #[test]
 fn lights_every_face_again_the_frame_the_lighting_cut() {
   let Some(context) = create_test_context("to hold the reflection probe's faces") else {

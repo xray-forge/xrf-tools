@@ -1,20 +1,19 @@
 use xrf_renderer_contract::RenderDebugView;
 
-/// Which of an AI map node's values a debug view shows over the ground, as `shaders/ai_map/node_field.wgsl` numbers
-/// them.
+/// AI map node value a debug view shows over the ground, numbered as in `shaders/ai_map/node_field.wgsl`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[repr(u32)]
 pub(crate) enum AiMapField {
-  /// The mean of its four covers from standing height.
+  /// Mean of the four covers from standing height.
   HighCover = 0,
-  /// The mean of its four covers from crouching height.
+  /// Mean of the four covers from crouching height.
   LowCover = 1,
-  /// How many of its four neighbours it lacks.
+  /// Number of missing neighbours, out of four.
   Links = 2,
 }
 
 impl AiMapField {
-  /// The field a debug view shows, none for a view showing no node.
+  /// Returns the field `view` shows, or `None` for a view without AI map nodes.
   pub(crate) fn of(view: RenderDebugView) -> Option<Self> {
     match view {
       RenderDebugView::AiHighCover => Some(Self::HighCover),

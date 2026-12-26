@@ -3,9 +3,8 @@ use xrf_renderer_core::{PassParameters, StorageArray, StorageArrayMut, StorageVa
 use crate::feature::scene::grass::cards::grass_card_draw::GrassCardDraw;
 use crate::feature::scene::grass::draw::grass_wind_uniform::GrassWindUniform;
 
-/// What standing the grass's cards reads and writes (`grass/cards`): the models' arenas, the wind, and the cards'
-/// corners, their triangles' records, each window cell's first triangle and each tuft's within its cell, the tuft each
-/// triangle stands for, and their draw (`GrassCardDraw`); bound beside the ring (`GrassRingParameters`).
+/// Bindings of the cards' passes (`grass/cards`) beside the ring (`GrassRingParameters`): the models' arenas, the wind,
+/// and the cards' buffers and draw (`GrassCardDraw`).
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 1)]
 pub(crate) struct GrassCardsParameters {

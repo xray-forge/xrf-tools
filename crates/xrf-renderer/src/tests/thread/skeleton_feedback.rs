@@ -20,7 +20,6 @@ impl RenderEventSink for Silent {
   }
 }
 
-/// A viewport asking to show `scene`, its skeleton drawn over it where `has_skeleton`.
 fn asking(id: u32, scene: RenderSceneId, has_skeleton: bool) -> RenderViewport {
   let mut viewport: RenderViewport = RenderViewport::new(RenderViewportId(id), 1, Box::new(Silent), Instant::now());
 

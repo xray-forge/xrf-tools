@@ -3,8 +3,8 @@ use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 use crate::feature::weather::fog::fog_scattering_uniform::FogScatteringUniform;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
-/// What a stage of the fog scattering reads: the image it blurs or scatters into, the blur a stage before it left, the
-/// depth the fog is measured by, the lighting and the stage's own uniform.
+/// Inputs of one fog scattering stage: the image to blur or scatter, the previous blur, the depth, the lighting and the
+/// settings of the stage.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 1)]
 pub(crate) struct FogScatteringParameters<'a> {

@@ -3,17 +3,17 @@ use xrf_renderer_core::ShaderStruct;
 
 use crate::pass::view::noise_turn::NoiseTurn;
 
-/// What the lamps' traced shadows read, as `shaders/frame/light_tracing.wgsl` takes it.
+/// Settings of the lamps' traced shadows, as `shaders/frame/light_tracing.wgsl` takes them.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "LightTrace")]
 pub(crate) struct LightTraceUniform {
-  /// What this frame turns each pixel's noise by, each way, then nothing.
+  /// This frame's turn of each pixel's noise, in `x` and `y`.
   pub noise: Vec4,
 }
 
 impl LightTraceUniform {
-  /// On the noise's `frame`.
+  /// Creates the settings for the noise's `frame`.
   pub(crate) fn new(frame: u32) -> Self {
     let [x, y] = NoiseTurn::get_r2(frame, NoiseTurn::FRAMES);
 

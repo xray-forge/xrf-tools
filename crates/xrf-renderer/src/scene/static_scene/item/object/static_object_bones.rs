@@ -1,10 +1,10 @@
 use xrf_renderer_core::Span;
 
-/// A spawned object's bone arena rows: this and last frame's matrices, three rows per bone, when skinned; then, when
-/// movable, last frame's transform as three more rows.
+/// Bone arena rows of a spawned object: this frame's and last frame's matrices when skinned, three rows a bone, then
+/// last frame's transform as three rows when movable.
 #[derive(Debug)]
 pub(crate) struct StaticObjectBones {
   pub rows: Span,
-  /// The bones each frame's matrices hold: none for a rigid object.
+  /// Bones in each frame's matrices; zero for a rigid object.
   pub count: u32,
 }

@@ -2,24 +2,25 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::scene::texture::sequence::texture_sequence_timing::TextureSequenceTiming;
 
-/// A texture's `.seq` frame list as `CTexture::Load` reads it: an optional `cycled` line, the frame rate, then one frame
-/// texture a line.
+/// Frame list of a texture's `.seq` file as `CTexture::Load` reads it: an optional `cycled` line, the frame rate, then
+/// one texture a line.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct TextureSequence {
   pub timing: TextureSequenceTiming,
-  /// Each frame's texture reference, in the order shown, as written: a frame may repeat, or carry an image extension.
+  /// Texture references as written, in display order; a frame may repeat or carry an image extension.
   pub frames: Vec<String>,
 }
 
 impl TextureSequence {
-  /// The first line that makes a sequence play back and forth, read without regard to case.
+  /// First line, in any case, that makes a sequence play back and forth.
   const CYCLED: &'static str = "cycled";
 
-  /// Reads a frame list: lines trimmed and the blank ones skipped as the engine skips them.
+  /// Parses a frame list, trimming lines and skipping blank ones as the engine does.
   ///
   /// # Errors
   ///
-  /// Returns an error for a frame rate the engine would divide by zero with: none, nought, negative or past a thousand.
+  /// Returns an error for a frame rate that would make the engine divide by zero: missing, zero, negative or above
+  /// 1000.
   pub(crate) fn parse(text: &str) -> XrfResult<Self> {
     let mut lines = text.lines();
     let mut rate: &str = lines.next().unwrap_or_default();
@@ -51,8 +52,8 @@ impl TextureSequence {
     })
   }
 
-  /// The number a line starts with, as `atoi` reads it: leading blanks skipped, the digits up to the first other
-  /// character; none for a line starting with none, or a negative one.
+  /// Parses the number at the start of a line as `atoi` does, skipping leading blanks and stopping at the first other
+  /// character. `None` for no number or a negative one.
   fn parse_rate(line: &str) -> Option<u32> {
     let digits: &str = line.trim_start().strip_prefix('+').unwrap_or(line.trim_start());
     let end: usize = digits.find(|it: char| !it.is_ascii_digit()).unwrap_or(digits.len());

@@ -2,7 +2,6 @@ use std::path::{Path, PathBuf};
 
 use crate::asset::render_assets::RenderAssets;
 
-/// Every file in the checkout's `assets/`, by its path there.
 fn list_sources(directory: &Path, names: &mut Vec<String>) {
   for entry in xrf_fs::read_dir(directory).expect("the assets directory is readable") {
     let path: PathBuf = entry.expect("an assets entry is readable").path();

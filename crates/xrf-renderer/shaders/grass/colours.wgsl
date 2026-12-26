@@ -3,14 +3,16 @@ enable wgpu_binding_array;
 #import "grass/records"
 #import "generated/grass/colours"
 
-// Each detail model's colour where its tufts stand, which a traced hit on grassed ground blends towards: its base
-// texture's solid texels (alpha over its reference) averaged at the texture's own resolution, a workgroup a model: a
-// coarse mip would take the transparent texels' dark colour into the average.
+// Averages each detail model's base texture into the colour a traced hit on grassed ground blends towards, one
+// workgroup a model.
+//
+// It reads the solid texels (alpha over the reference) at full resolution, since a coarse mip mixes in the transparent
+// texels' dark colour.
 
 @group(1) @binding(0) var textures: binding_array<texture_2d<f32>>;
 @group(1) @binding(1) var texture_sampler: sampler;
 
-// Reads across and down the texture, a lane a column.
+// Reads across and down the texture, one lane a column.
 const COLOUR_READS: u32 = 64u;
 
 var<workgroup> sums: array<vec4<f32>, 64>;

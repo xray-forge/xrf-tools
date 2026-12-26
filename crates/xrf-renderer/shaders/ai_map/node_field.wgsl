@@ -2,30 +2,30 @@
 #import "common/debug_colours"
 #import "common/fullscreen"
 
-// A debug view of a level's AI map (`level.ai`): each drawn pixel's node, found by the cell the pixel stands in as
-// `CLevelGraph::vertex_id` packs one and, among that cell's nodes, the one whose height is nearest the pixel's within
-// reach of it; and the field the view shows, its sixteen steps as greys or its missing links as a colour, the cells'
-// edges darkened so neighbouring nodes tell apart. Written over the light target with one in alpha where a node is
-// shown, nothing where none is.
+// Debug view of a level's AI map (`level.ai`), written over the light target with alpha one where a node is shown and
+// zero elsewhere.
+//
+// A pixel's cell is packed as in `CLevelGraph::vertex_id`, and the cell's node nearest the pixel's height within range
+// is taken. It is shown as a grey cover value or a missing-links colour, with cell edges darkened.
 
 #import "generated/ai_map/node_field"
 
-// `AiMapField`.
+// Fields of a node to show, `AiMapField`.
 const FIELD_HIGH_COVER: u32 = 0u;
 const FIELD_LOW_COVER: u32 = 1u;
 const FIELD_LINKS: u32 = 2u;
 
-// Metres below a node's height and above it a surface still shows the node: its ground, a little off its plane, and
-// what stands low on it. What stands higher, a roof or a floor over the node, shows none.
+// Range below and above a node's height at which a surface still shows the node, in metres. It covers the ground and
+// low objects on it, but not a roof or a floor above.
 const NODE_BELOW: f32 = 0.5;
 const NODE_ABOVE: f32 = 2.0;
 
-// How much of a node's value its cell's edge keeps, over a band one drawn pixel wide; edges are drawn only where a pixel
-// spans at most this share of a cell.
+// Share of a node's value kept at its cell's edge, over a band one drawn pixel wide, and the largest share of a cell a
+// pixel may span for edges to be drawn.
 const CELL_EDGE_KEPT: f32 = 0.6;
 const CELL_EDGE_SPAN: f32 = 0.25;
 
-// The mean of four 4-bit covers, the first in the lowest bits, from 0 to 1.
+// Returns the mean of four 4-bit covers, the first in the lowest bits, from 0 to 1.
 fn cover_mean(covers: u32) -> f32 {
   let sum: u32 = (covers & 0xFu) + ((covers >> 4u) & 0xFu) + ((covers >> 8u) & 0xFu) + ((covers >> 12u) & 0xFu);
 
@@ -38,10 +38,10 @@ fn fs_node_field(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let depth: f32 = textureLoad(depth_target, texel, 0);
   let position: vec3<f32> = camera_view_position(in.clip.xy, depth);
   let world: vec3<f32> = (transpose(camera.view) * vec4<f32>(position, 0.0)).xyz + camera.position.xyz;
-  // The engine's ground plane in cells from the grid's corner, its `z` the renderer's negated; a node stands at its
-  // cell's centre, which the half moves to a whole number.
+  // Engine ground plane in cells from the grid's corner; the engine's `z` is the renderer's negated. A node stands at
+  // its cell's centre, which the half moves to a whole number.
   let grid: vec2<f32> = (vec2<f32>(world.x, -world.z) - ai_map.origin.xy) / ai_map.origin.z + 0.5;
-  // Taken before any branch, where every pixel of the quad still runs.
+  // Derivatives must be taken before any branch, while every pixel of the quad still runs.
   let pixel_cells: vec2<f32> = max(fwidth(grid), vec2<f32>(1e-6));
 
   if (depth <= 0.0) {

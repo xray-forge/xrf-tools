@@ -2,24 +2,23 @@
 #import "common/trace_interleave"
 #import "generated/common/trace_requests"
 
-// The list a pass leaves the rays it cannot answer in for the scene pass (`TraceRequestParameters`, group 3), the
-// surfaces' trace and the water's reflection alike.
+// The list in which a pass leaves the rays it cannot answer for the scene pass (`TraceRequestParameters`, group 3). The
+// surfaces' trace and the water's reflection both use it.
 
-// What the screen answered for a request's ray, packed as it carries it: `answer`'s colour already weighed by its
-// `share`, then the share.
+// Packs the screen's answer to a request's ray: the colour of `answer` weighted by its `share`, then the share.
 fn trace_request_screen(answer: vec3<f32>, share: f32) -> vec2<u32> {
   return vec2<u32>(pack2x16float(answer.rg * share), pack2x16float(vec2<f32>(answer.b * share, share)));
 }
 
-// What a list's pixels stretch their turns by this frame, so the rays they ask fit its room (`keep_trace_wait`), as the
-// head held it when the frame started.
+// Returns the factor by which a list's pixels stretch their turns this frame so their rays fit its room
+// (`keep_trace_wait`), as the head held it when the frame started.
 fn trace_request_wait() -> u32 {
   return clamp(trace_request_waits[0], 1u, TRACE_REQUEST_WAIT_MOST);
 }
 
-// Lists a request, counting the scene pass's dispatch a workgroup at a time; whether it was listed. A request past the
-// list's room is not, and its pass holds what it reflected the frame before: the list fills in the order pixels are
-// drawn, so a pixel dropped to the sky drew a straight edge along a triangle.
+// Lists a request, growing the scene pass's dispatch a workgroup at a time, and returns whether there was room. A pass
+// whose request did not fit must keep its reflection from the frame before: the list fills in drawing order, so a
+// switch to the sky would show a straight edge.
 fn list_trace_request(request: TraceRequest) -> bool {
   let index: u32 = atomicAdd(&trace_request_head[0], 1u);
 
@@ -27,8 +26,8 @@ fn list_trace_request(request: TraceRequest) -> bool {
     return false;
   }
 
-  // A new workgroup's first request widens the scene pass's dispatch to it and the head's spare one, laid in rows a
-  // dimension can hold, as `compute_index` reads them back.
+  // The first request of a workgroup grows the dispatch to that group and the head's spare one, in rows that fit one
+  // dimension, as `compute_index` reads them back.
   if (index % TRACE_REQUEST_WORKGROUP == 0u) {
     let groups: u32 = index / TRACE_REQUEST_WORKGROUP + 2u;
 

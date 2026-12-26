@@ -2,9 +2,8 @@ use crate::feature::tracing::reflections::reflections_recorded::ReflectionsRecor
 use crate::feature::tracing::rtgi::rtgi_output::RtgiOutput;
 use crate::feature::weather::wet::wet_targets::WetTargets;
 
-/// What the guides DLSS ray reconstruction reads are worked out from beside the G-buffer: what the wetting wrote, the
-/// reflections where they were traced (their trace's hit distances) and the indirect light where it was traced (its
-/// rays' hit distances).
+/// Inputs of DLSS ray reconstruction's guides beside the G-buffer: the wetting's outputs, the reflections and the
+/// indirect light. The last two are present when traced, for their rays' hit distances.
 #[derive(Clone, Copy)]
 pub(crate) struct RayGuideInputs {
   pub wet: WetTargets,

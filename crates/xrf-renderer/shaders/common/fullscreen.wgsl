@@ -1,4 +1,4 @@
-// One triangle covering the target, which a full-screen pass draws its fragments over.
+// Full-screen pass: one triangle covering the target.
 
 struct FullscreenVarying {
   @builtin(position) clip: vec4<f32>,
@@ -14,8 +14,8 @@ fn vs_fullscreen(@builtin(vertex_index) index: u32) -> FullscreenVarying {
   return out;
 }
 
-// A frame target read at a texel of the frame, held to the target's own size: one that stands in at a single texel
-// while its feature is off reads that texel, rather than whatever an out-of-bounds load returns.
+// Loads a frame target at a texel of the frame, clamped to the target's own size. A feature that is off binds a single
+// texel in place of its target, which any texel then reads.
 fn load_frame_target(frame_target: texture_2d<f32>, texel: vec2<i32>) -> vec4<f32> {
   return textureLoad(frame_target, min(texel, vec2<i32>(textureDimensions(frame_target)) - 1), 0);
 }

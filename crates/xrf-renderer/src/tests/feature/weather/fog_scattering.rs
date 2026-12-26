@@ -1,4 +1,4 @@
-//! The height fog in the lighting, and its scattering's stages.
+//! Height fog in the lighting, and the stages of its scattering.
 
 use xrf_math::glam::{Mat4, Vec2, Vec3, Vec4};
 use xrf_renderer_contract::{RenderFog, RenderFogMode, RenderFogSettings, RenderLighting, RenderViewOptions};
@@ -12,7 +12,7 @@ use crate::pass::frame_lighting::lighting_frame::LightingFrame;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 use crate::scene::level::level_time::LevelTime;
 
-// The height fog, scattering as the pack ships it.
+// Height fog with the scattering the pack ships.
 fn scattered_height_fog() -> RenderFogSettings {
   RenderFogSettings {
     mode: RenderFogMode::Height,
@@ -62,8 +62,7 @@ fn height_fog(options: &RenderViewOptions, lighting: &RenderLighting) -> Vec4 {
   .height_fog
 }
 
-// The height fog reaches the shaders only while drawn, lit and fogged; the engine's fog is drawn as it was
-// otherwise.
+// The height fog reaches the shaders only while drawn, lit and fogged; otherwise the engine's fog is unchanged.
 #[test]
 fn writes_the_height_fog_only_where_it_is_drawn() {
   assert_eq!(
@@ -92,7 +91,7 @@ fn writes_the_height_fog_only_where_it_is_drawn() {
   assert_eq!(height_fog(&unlit, &fogged()), Vec4::ZERO);
 }
 
-// No pass runs while the engine's fog is asked for, nothing scatters, no fog is drawn, unlit or in wireframe.
+// No pass runs under the engine's fog, without scattering or fog, unlit or in wireframe.
 #[test]
 fn scatters_only_a_height_fog_drawn_lit_and_solid() {
   let size: (u32, u32) = (1001, 503);
@@ -130,8 +129,8 @@ fn scatters_only_a_height_fog_drawn_lit_and_solid() {
   assert!(FogScatteringUniform::for_view(&unfogged, fog.as_ref(), size, 0.0).is_none());
 }
 
-// The applied height fog says how much of it the camera sees where it stands: whole under an open sky and where the
-// level gives no hemi, none indoors.
+// The applied height fog holds the share visible from the camera: whole under an open sky or without the level's hemi,
+// none indoors.
 #[test]
 fn reports_the_height_fog_faded_indoors() {
   let share = |camera_hemi: Option<f32>| {
@@ -153,7 +152,7 @@ fn reports_the_height_fog_faded_indoors() {
   assert!(share(Some(0.055)).is_some_and(|it| it > 0.0 && it < 1.0));
 }
 
-// A quarter, a half, then the frame's own size, rounding up; the strength held to one.
+// A quarter, a half, then the frame's own size, rounding up; the strength is clamped to one.
 #[test]
 fn blurs_to_a_quarter_and_a_half_before_scattering_at_full_size() {
   let stages: [FogScatteringUniform; 3] = FogScatteringUniform::stages((1001, 503), 1.5, 2.0);

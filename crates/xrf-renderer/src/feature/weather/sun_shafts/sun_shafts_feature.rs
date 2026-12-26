@@ -14,21 +14,24 @@ use crate::feature::weather::volumetric::volumetric_shafts::VolumetricShafts;
 use crate::frame::targets::texture_copy::add_texture_copy;
 use crate::frame::targets::view_targets::ViewTargets;
 
-/// The sun's shafts, marched at half size through its shadow while the weather shafts it, and the composite that adds
-/// them, the shadowed lights' shafts or the froxel volume's froxels in their place over the scene and its high part.
+/// Sun's shafts, marched at half size through the sun's shadow, and the composite that adds them over the scene and its
+/// high part.
+///
+/// The composite also adds the shadowed lights' shafts, or the froxel volume in place of both.
 #[derive(Default)]
 pub(crate) struct SunShaftsFeature {
-  /// Whether the sun's shafts are marched this frame: a lit view showing them, the weather shafting the sun, and its
-  /// cascades drawn.
+  /// Whether the sun's shafts are marched this frame: the view is lit and shows them, the weather has them, and the
+  /// sun's cascades are drawn.
   is_shafted: bool,
-  /// Whether they, the lights' shafts and the froxels' gathered light are added to the frame's display values as the
-  /// engine adds its shafts, at the authored levels of linear lighting (`SunShaftsDraw::Over`), rather than added as
-  /// light; the lights' shafts and the froxels gather display values there (`volumetric_lights`, `froxel_inject`).
+  /// Whether the composite adds display values, as the engine does, rather than light (`SunShaftsDraw::Over`).
+  ///
+  /// This holds at the authored levels of linear lighting, where the lights' shafts and the froxels also gather display
+  /// values (`volumetric_lights`, `froxel_inject`).
   is_display_added: bool,
 }
 
 impl SunShaftsFeature {
-  /// Takes this frame's shafts.
+  /// Prepares this frame's shafts.
   pub(crate) fn prepare(&mut self, options: &RenderViewOptions, lighting: &RenderLighting) {
     self.is_shafted = options.mode.is_lit
       && options.show.is_sun_shafted
@@ -37,13 +40,13 @@ impl SunShaftsFeature {
     self.is_display_added = options.is_light_linear() && options.features.light_level == RenderLightLevel::Authored;
   }
 
-  /// Adds the sun's shafts marched, unless the froxels draw in their place, and the composite of them with the shadowed
-  /// lights' shafts or the froxels (`shafts`); nothing where none of them is drawn. Answers the target the frame draws
-  /// into after them: the last frame's scene where the view keeps it, this frame's left as it stands for the next.
+  /// Adds the march of the sun's shafts and the composite, and returns the target the frame draws into after them.
   ///
-  /// At the authored levels the composite reads the scene and writes every pixel into that target, or into one of its
-  /// own, the shafts added to the frame's display values. Elsewhere it adds to the frame in place, copied first into
-  /// the last frame's target where there is one.
+  /// The froxels replace the march, and nothing is composited when there are no shafts at all. The returned target is
+  /// the last frame's scene when the view keeps one, so this frame's scene stays unchanged for the next frame.
+  ///
+  /// At the authored levels the composite reads the scene and writes every pixel into that target, or into a new one.
+  /// At other levels it blends into the frame, copied first into the last frame's target when there is one.
   pub(crate) fn add_passes<'a>(
     &self,
     GraphDeclaration {
@@ -153,7 +156,7 @@ impl SunShaftsFeature {
     scene
   }
 
-  /// Copies the `scene` into the target the frame draws into next, where one is given, and answers the one it does.
+  /// Copies `scene` into `next_scene`, when given, and returns the target that the frame draws into next.
   fn add_carry_over(graph: &mut FrameGraph<'_>, scene: GraphTexture, next_scene: Option<GraphTexture>) -> GraphTexture {
     let Some(next) = next_scene else {
       return scene;

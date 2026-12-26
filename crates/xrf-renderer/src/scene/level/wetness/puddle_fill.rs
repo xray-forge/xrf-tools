@@ -1,24 +1,22 @@
 use crate::scene::level::level_time::LevelTime;
 
-/// How full the level's puddles are, how stormy the rain has been and how soaked a long rain has left the level, on the
-/// weather's clock, from empty and dry before any rain.
+/// Puddle fill, storminess of the rain and soak of the ground, each in `[0, 1]` and zero before any rain.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct PuddleFill {
-  /// How full, how stormy, how soaked, and the clock they were last moved on at.
+  /// Fill, storm, soak and the time of the last advance.
   state: Option<(f32, f32, f32, LevelTime)>,
 }
 
 impl PuddleFill {
-  /// What a game second of rain of density one fills, scaled by `density × (0.5 + density)`.
+  /// Fill gained in a game second of rain, before the factor `density × (0.5 + density)`.
   const FILLING: f32 = 0.012;
-  /// What a dry game second drains.
+  /// Fill lost in a dry game second.
   const DRAINING: f32 = 0.0006;
-  /// Game seconds the storm takes to follow the rain by two thirds as it rises, and what a game second takes off it at
-  /// most as it eases: the puddles' own draining.
+  /// Time constant in game seconds of the storm rising with the rain, and its greatest fall in a game second.
   const STORM_LAG: f32 = 60.0;
   const STORM_EASING: f32 = Self::DRAINING;
-  /// What a game second of rain of density one soaks, and what a dry one dries: some hour and a half of a moderate
-  /// rain's game time to soak through, twice that to dry.
+  /// Soak gained in a game second of rain at density one, and lost in a dry one. A moderate rain soaks through in about
+  /// an hour and a half of game time, and drying takes twice that.
   const SOAKING: f32 = 0.0004;
   const SOAK_DRYING: f32 = 0.0001;
 
@@ -59,14 +57,14 @@ impl PuddleFill {
     (fill, storm, soak)
   }
 
-  /// How full, how stormy and how soaked, as last moved on; nothing before.
+  /// Returns the fill, storm and soak of the last advance; zeros before the first.
   pub(crate) fn get(&self) -> (f32, f32, f32) {
     self
       .state
       .map_or((0.0, 0.0, 0.0), |(fill, storm, soak, _)| (fill, storm, soak))
   }
 
-  /// How far a rain of a density is past a light one: none to half, all of it at one.
+  /// Returns the storminess of a rain density: zero up to 0.5, rising smoothly to one at 1.
   fn get_storminess(density: f32) -> f32 {
     let past: f32 = ((density - 0.5) / 0.5).clamp(0.0, 1.0);
 

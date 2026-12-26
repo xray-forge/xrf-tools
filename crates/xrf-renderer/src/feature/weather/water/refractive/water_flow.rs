@@ -3,29 +3,30 @@ use xrf_renderer_contract::RenderRefractiveWaterSettings;
 use crate::feature::weather::water::refractive::water_weather::WaterWeather;
 use crate::scene::level::view_time::ViewTime;
 
-/// How far the refractive water's maps have scrolled and its rain ripples have run.
+/// Clocks that scroll the refractive water's maps and run its rain ripples.
 ///
-/// Summed in `f64` at each frame's flow, wind and rain, so a change of them changes the maps' speed, never where they
-/// stand; read through `RefractiveWaterScroll`, which wraps each read by its map's repeat.
+/// They are summed in `f64` at each frame's flow, wind and rain, so a change of these changes the speed of the maps and
+/// never their position. `RefractiveWaterScroll` wraps each read to its map's repeat.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct WaterFlow {
-  /// Seconds at the flow, which the caustics scroll by.
+  /// Seconds scaled by the flow setting, which scroll the caustics.
   pub seconds: f64,
-  /// Seconds at the normals' pace, `clamp(0.97 * wind, 0.45, 0.97)` with its floor at the calm flow.
+  /// Seconds at the pace of the normals, `clamp(0.97 * wind, 0.45, 0.97)` with the floor scaled by the calm flow.
   pub waves: f64,
-  /// Seconds at the heights' pace, `clamp(0.67 * wind, 0.3, 0.67)` with its floor at the calm flow.
+  /// Seconds at the pace of the heights, `clamp(0.67 * wind, 0.3, 0.67)` with the floor scaled by the calm flow.
   pub heights: f64,
-  /// How far the wind layer has scrolled: seconds at the wind's strength, along the way it blew then.
+  /// Scroll of the wind layer: seconds scaled by the wind's strength, along its direction at the time.
   pub gusts: [f64; 2],
-  /// Seconds at the rain ripples' pace, `RIPPLE_RAIN` of the rain's density; the flow leaves them, as the rain does.
+  /// Seconds at the pace of the rain ripples, from the rain's density by `RIPPLE_RAIN`. The flow setting does not
+  /// affect them.
   pub ripples: f64,
 }
 
 impl WaterFlow {
-  /// The rain ripples' pace by the rain's density: its density 1.6 times over, held between these.
+  /// Factor from the rain's density to the pace of the ripples, then the least and the most pace.
   const RIPPLE_RAIN: (f64, f64, f64) = (1.6, 0.65, 1.0);
 
-  /// Moves the maps on by the view's step at this frame's settings and weather.
+  /// Advances the clocks by the view's time step under this frame's settings and weather.
   pub(crate) fn advance(
     &mut self,
     time: ViewTime,
@@ -43,7 +44,7 @@ impl WaterFlow {
     self.waves += elapsed * pace(0.97, 0.45);
     self.heights += elapsed * pace(0.67, 0.3);
     self.ripples += step * (f64::from(rain) * rain_scale).clamp(rain_least, rain_most);
-    // `Wind_Dir`: the way it blows, turned a quarter.
+    // `Wind_Dir`: the wind's direction, turned by a quarter.
     let (sine, cosine): (f64, f64) = (f64::from(wind.direction) + std::f64::consts::FRAC_PI_2).sin_cos();
 
     self.gusts[0] += elapsed * strength * cosine;

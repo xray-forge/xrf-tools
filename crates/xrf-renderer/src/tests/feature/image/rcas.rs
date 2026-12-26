@@ -9,7 +9,7 @@ struct RcasCase {
   sharpness: f32,
 }
 
-// `x` sharpened as a display-encoded frame, `y` as a linear-light one.
+// `x` is sharpened as a display-encoded frame, `y` as a linear-light one.
 fn sharpen(cases: &[RcasCase]) -> Option<Vec<Vec4>> {
   let probes: Vec<(Vec4, Vec4)> = cases
     .iter()
@@ -33,12 +33,12 @@ fn sharpen(cases: &[RcasCase]) -> Option<Vec<Vec4>> {
   )
 }
 
-// The reversible tonemap undone, as the upscale pass's `stored` does.
+// Undoes the reversible tonemap, as the upscale pass's `stored` does.
 fn undone(shown: f32) -> f32 {
   shown / (1.0 - shown).max(1e-4)
 }
 
-// The upscale pass undoes the tonemap, so a sharpened texel outside its range would undo to infinite light.
+// A sharpened texel outside the tonemap's range would undo to infinite light.
 #[test]
 fn rcas_keeps_a_sharpened_texel_within_the_range_it_undoes_from() {
   let default: f32 = RenderUpscalingSettings::default().get_sharpness();

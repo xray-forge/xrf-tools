@@ -14,40 +14,40 @@ use crate::frame::readback::stats_readback::StatsReadback;
 mod lights_feature_passes;
 mod lights_feature_records;
 
-/// Clusters the view is cut into, and lights one holds at most.
+/// Clusters of the view, and the most lights one holds.
 const LIGHT_CLUSTERS: u64 = LightsPass::LIGHT_CLUSTERS as u64;
 const LIGHT_CLUSTER_CAPACITY: u64 = LightsPass::LIGHT_CLUSTER_CAPACITY as u64;
 
-/// The bytes after the clusters' counts the binning counts its overflow in, as a readback copies them.
+/// Bytes of the binning's overflow words, which follow the clusters' counts, as a readback copies them.
 const OVERFLOW_BYTES: u64 = 16;
 
-/// A level's local lights as one view lights its frame with them: the nearest in its camera, written out
-/// in its view space, the clusters the lights pass bins them into, and what they came to.
+/// Local lights of a level as one view lights its frame with them: their view-space records, their clusters and their
+/// report.
 pub(crate) struct LightsFeature {
-  /// The lights as the view asks for them this frame.
+  /// Settings the view asks for this frame.
   settings: RenderLightsSettings,
-  /// The records written this frame, nearest first, `MAX_LIGHTS` at most.
+  /// Records written this frame, nearest first, at most `MAX_LIGHTS`.
   records: Vec<LightRecord>,
   pub record_buffer: wgpu::Buffer,
-  /// The shafts the shadowed lights draw this frame, the slices each draws beside it, and what they all share.
+  /// Shafts of the shadowed lights this frame, the slices of each, and their shared uniform.
   volumes: Vec<VolumetricLightRecord>,
   volume_slices: Vec<u32>,
   pub volume_buffer: wgpu::Buffer,
   volumes_uniform: VolumetricLightsUniform,
   pub counts: wgpu::Buffer,
   pub items: wgpu::Buffer,
-  /// What the passes bin and light the records with this frame.
+  /// Settings the passes bin and light this frame's records with.
   pub uniform: LightsUniform,
   count: u32,
-  /// What the last frame's lights came to, and the binning's count of the clusters it filled, read back.
+  /// Report of the last frame's lights, and the binning's overflow count read back.
   report: RenderLightsReport,
   overflow: StatsReadback,
-  /// What a zone's range strays by each frame.
+  /// State of the random numbers a zone's range jitters by.
   random: u64,
 }
 
 impl LightsFeature {
-  /// Lights standing in view at most in one frame: the nearest are kept.
+  /// Most lights in view in one frame; the nearest are kept.
   pub(crate) const MAX_LIGHTS: usize = 1024;
 
   pub(crate) fn new(device: &wgpu::Device) -> Self {
@@ -71,7 +71,7 @@ impl LightsFeature {
         (Self::MAX_LIGHTS * size_of::<VolumetricLightRecord>()) as u64,
       ),
       volumes_uniform: VolumetricLightsUniform::default(),
-      // The clusters' counts, then the binning's two words of overflow.
+      // The clusters' counts, then the binning's two overflow words.
       counts: device.create_buffer(&wgpu::BufferDescriptor {
         label: Some("light cluster counts"),
         size: LIGHT_CLUSTERS * 4 + OVERFLOW_BYTES,
@@ -87,7 +87,7 @@ impl LightsFeature {
     }
   }
 
-  /// Starts this frame's lights as the view asks for them (`settings`), their shafts sharing `volumes`: none written.
+  /// Starts a frame with no lights written, their shafts sharing `volumes`.
   pub(crate) fn begin(&mut self, settings: RenderLightsSettings, volumes: VolumetricLightsUniform) {
     self.settings = settings;
     self.records.clear();
@@ -97,12 +97,12 @@ impl LightsFeature {
     self.volumes_uniform = volumes;
   }
 
-  /// Counts the lights in view past those the records hold.
+  /// Records how many lights in view did not fit the records.
   pub(crate) fn set_excess(&mut self, excess: u32) {
     self.report.excess = excess;
   }
 
-  /// Writes a light's record after those written before; answers its index, none once `MAX_LIGHTS` are written.
+  /// Appends a light's record and returns its index, or `None` once `MAX_LIGHTS` are written.
   pub(crate) fn push(&mut self, record: LightRecord) -> Option<u32> {
     if self.records.len() >= Self::MAX_LIGHTS {
       return None;
@@ -113,7 +113,7 @@ impl LightsFeature {
     Some(self.records.len() as u32 - 1)
   }
 
-  /// The same, the light counted shadowed.
+  /// Appends a light's record as [`Self::push`] does, and counts it as shadowed.
   pub(crate) fn push_shadowed(&mut self, record: LightRecord) -> Option<u32> {
     let index: Option<u32> = self.push(record);
 
@@ -122,14 +122,13 @@ impl LightsFeature {
     index
   }
 
-  /// Adds the shafts a written record draws, and the slices they draw.
+  /// Adds a written record's shafts and the slices they draw.
   pub(crate) fn push_volume(&mut self, volume: VolumetricLightRecord, slices: u32) {
     self.volumes.push(volume);
     self.volume_slices.push(slices);
   }
 
-  /// The next of the view's random numbers a zone's range strays by: xorshift64, which needs nothing seeded but a
-  /// state that is never zero.
+  /// Returns the next random number a zone's range jitters by, from xorshift64, whose state is never zero.
   pub(crate) fn next_random(&mut self) -> u64 {
     self.random ^= self.random << 13;
     self.random ^= self.random >> 7;
@@ -138,28 +137,27 @@ impl LightsFeature {
     self.random
   }
 
-  /// Writes into `applied` the lights as the view asks for them this frame, none while they are off.
+  /// Writes this frame's light settings into `applied`, or none while the lights are off.
   pub(crate) fn describe(&self, applied: &mut RenderAppliedReport) {
     applied.lights = Some(self.settings).filter(|settings| settings.is_enabled);
   }
 
-  /// Whether a shadowed light draws shafts this frame.
+  /// Returns whether a shadowed light draws shafts this frame.
   pub(crate) fn has_volumes(&self) -> bool {
     !self.volumes.is_empty()
   }
 
-  /// The slices each of this frame's shafts draws, in their order.
+  /// Returns the slices of each of this frame's shafts, in their order.
   pub(crate) fn get_volume_slices(&self) -> &[u32] {
     &self.volume_slices
   }
 
-  /// What this frame's shafts share.
+  /// Returns the uniform this frame's shafts share.
   pub(crate) fn get_volumes_uniform(&self) -> &VolumetricLightsUniform {
     &self.volumes_uniform
   }
 
-  /// Writes the records written this frame and what the passes bin and light them with, and notes the share of the
-  /// scene's shadow atlas in use (`atlas`).
+  /// Writes this frame's records and settings to the GPU, and reports the use of the scene's shadow atlas (`atlas`).
   pub(crate) fn write(
     &mut self,
     encoder: &mut FrameEncoder,
@@ -188,12 +186,12 @@ impl LightsFeature {
     encoder.clear_buffer(&self.counts, LIGHT_CLUSTERS * 4, Some(OVERFLOW_BYTES));
   }
 
-  /// Copies the binning's overflow out with this frame's work, for a report a frame or more later.
+  /// Copies the binning's overflow out for a report a frame or more later.
   pub(crate) fn record_overflow(&self, encoder: &mut wgpu::CommandEncoder) {
     self.overflow.record(encoder, &self.counts, LIGHT_CLUSTERS * 4);
   }
 
-  /// What the last frame's lights came to, with the binning's overflow as last read back.
+  /// Returns the last frame's report, with the overflow last read back.
   pub(crate) fn take_report(&mut self) -> RenderLightsReport {
     let [full_clusters, dropped, ..] = self.overflow.take();
 
@@ -206,7 +204,7 @@ impl LightsFeature {
 }
 
 impl ViewFeature for LightsFeature {
-  /// Asks for the overflow this frame copied out.
+  /// Requests the readback of the overflow this frame copied out.
   fn end_frame(&mut self) {
     self.overflow.request();
   }

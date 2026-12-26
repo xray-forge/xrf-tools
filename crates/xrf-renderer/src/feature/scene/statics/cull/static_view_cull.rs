@@ -1,22 +1,22 @@
 use crate::scene::static_scene::draw::static_cull_scratch::StaticCullScratch;
 
-/// What a view's camera cull writes and its draws read.
+/// Buffers a view's camera cull writes and its draws read.
 ///
-/// Each view holds its own, so the views of one scene cull and draw apart in any order; the scene keeps what every
-/// cull starts from (`StaticCullScratch`).
+/// Each view has its own, so the views of one scene cull and draw in any order. The scene keeps what every cull starts
+/// from (`StaticCullScratch`).
 pub(crate) struct StaticViewCull {
   pub lists: wgpu::Buffer,
-  /// Clusters the early phase set aside, for the late phase to test again: as many entries as the visible list.
+  /// Clusters the early phase set aside for the late one, with as many entries as the visible list.
   pub candidates: wgpu::Buffer,
   pub args: wgpu::Buffer,
-  /// Each batch's late draw arguments, then the late phase's dispatch and the candidates' count.
+  /// Late draw arguments of each batch, then the late phase's dispatch and the number of candidates.
   pub late: wgpu::Buffer,
-  /// The late phase's dispatch, copied out of `late` so the dispatch reads no buffer it binds.
+  /// Late phase's dispatch, copied out of `late` since a dispatch cannot read a buffer it also binds.
   pub late_dispatch: wgpu::Buffer,
 }
 
 impl StaticViewCull {
-  /// Buffers whose lists hold `list_bytes` (`StaticCullScratch::get_list_bytes`).
+  /// Creates buffers whose lists hold `list_bytes` (`StaticCullScratch::get_list_bytes`).
   pub(crate) fn new(device: &wgpu::Device, list_bytes: u64) -> Self {
     let drawn: wgpu::BufferUsages = wgpu::BufferUsages::STORAGE
       | wgpu::BufferUsages::INDIRECT
@@ -46,8 +46,8 @@ impl StaticViewCull {
     }
   }
 
-  /// Makes `held` hold lists of at least `list_bytes`, remade at least doubled where too small, keeping nothing, as a
-  /// cull fills them whole.
+  /// Grows `held` to lists of at least `list_bytes`, at least doubling them. The contents are lost, since every cull
+  /// fills them whole.
   pub(crate) fn fit(held: &mut Option<Self>, device: &wgpu::Device, list_bytes: u64) {
     match held {
       Some(cull) if cull.lists.size() >= list_bytes => {}
@@ -59,7 +59,7 @@ impl StaticViewCull {
     }
   }
 
-  /// The bytes the lists are made at for `list_bytes`, aligned so a growing level remakes them seldom.
+  /// Returns the size to make lists of `list_bytes` at, aligned so a growing level seldom remakes them.
   fn get_list_size(list_bytes: u64) -> u64 {
     list_bytes.max(1).next_multiple_of(wgpu::COPY_BUFFER_ALIGNMENT * 64)
   }

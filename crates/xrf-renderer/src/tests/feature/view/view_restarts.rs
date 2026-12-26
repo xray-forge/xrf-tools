@@ -59,7 +59,7 @@ fn a_cut_and_a_restart_leave_the_reflections_nothing_of_the_place_before() {
   assert_eq!(history.frame, 0, "a restart turns the noise from none");
 }
 
-// The scene and depth a frame drew are read by the next in place, and the two they were traded for are drawn into.
+// The next frame reads the scene and depth this one drew, and draws into the other pair.
 #[test]
 fn a_view_draws_into_two_scenes_and_depths_in_turn_while_a_pass_reads_the_frame_before() {
   let Some(context) = create_test_context("to hold a view's targets") else {

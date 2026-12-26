@@ -1,5 +1,5 @@
-/// What an instance of a backend is made for: listing its GPUs, drawing on a hardware one ready for DLSS, or drawing on
-/// a software one (WARP under D3D12) where no hardware one exists.
+/// Purpose of a backend instance: listing GPUs, drawing on a hardware GPU with DLSS ready, or drawing on a software
+/// adapter (WARP on D3D12).
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum GpuInstanceUse {
   Listing,
@@ -8,12 +8,12 @@ pub(crate) enum GpuInstanceUse {
 }
 
 impl GpuInstanceUse {
-  /// Whether the instance is ready for DLSS.
+  /// Returns whether the instance is ready for DLSS.
   pub(crate) fn is_upscaled(self) -> bool {
     self == Self::Hardware
   }
 
-  /// Whether the backend's software adapter is asked for.
+  /// Returns whether the backend's software adapter is requested.
   pub(crate) fn is_fallback(self) -> bool {
     self == Self::Software
   }

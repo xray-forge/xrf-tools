@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_job::testing::create_test_pool;
 use xrf_streaming::LoadWorkers;
 
-/// A small pool of its own for a test's loaders, as the application hands the renderer its pool.
+/// Creates a small separate pool for a test's loaders, as the application gives the renderer its pool.
 pub(crate) fn create_workers() -> LoadWorkers {
   LoadWorkers::new(Arc::new(create_test_pool(2)))
 }

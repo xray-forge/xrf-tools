@@ -2,7 +2,7 @@ use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 
 use crate::feature::image::antialiasing::antialiasing_uniform::AntialiasingUniform;
 
-/// What FXAA reads: the scene as drawn, filtered.
+/// Parameters of FXAA: the drawn scene, filtered.
 #[derive(PassParameters)]
 #[parameters(group = 0)]
 pub(crate) struct FxaaParameters<'a> {

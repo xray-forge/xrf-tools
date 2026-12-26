@@ -5,7 +5,7 @@ use xrf_streaming::LoadWorkers;
 
 use crate::shader::shader_library::ShaderLibrary;
 
-/// Inputs for building GPU passes: shaders, host pool, and the cache the renderer keeps what it derives in, if any.
+/// Inputs for building GPU passes: the shaders, the host's pool, and the cache for derived data, if any.
 #[derive(Clone, Copy)]
 pub(crate) struct GpuSources<'a> {
   pub shaders: &'a ShaderLibrary,

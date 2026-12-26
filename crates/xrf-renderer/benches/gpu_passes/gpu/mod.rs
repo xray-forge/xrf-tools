@@ -1,5 +1,4 @@
-//! Timing one of the renderer's shipped passes on the GPU, compute or draw, over buffers and pictures a bench fills
-//! itself.
+//! Timing of the renderer's shipped passes on the GPU, compute or draw, over buffers and textures a bench fills.
 
 mod gpu_pass_timer;
 mod raster_target;

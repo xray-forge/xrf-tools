@@ -4,24 +4,23 @@ use crate::feature::image::resolve::fsr::fsr_uniform::FsrUniform;
 use crate::feature::image::resolve::fsr::targets::fsr_targets::FsrTargets;
 use crate::feature::image::resolve::temporal::temporal_resolve::TemporalResolve;
 
-/// The temporal resolve gathering a view's samples, and what it keeps from frame to frame.
+/// Temporal resolve of a view, with the state it keeps between frames.
 pub(crate) enum Resolve {
-  /// TAA.
+  /// Temporal antialiasing.
   Temporal(Box<TemporalResolve>),
-  /// FSR: its targets and its constants this frame.
+  /// FSR, with its targets and this frame's constants.
   Fsr {
     targets: Box<FsrTargets>,
     uniform: FsrUniform,
   },
-  /// DLSS.
+  /// DLSS super resolution.
   Dlss(Box<DlssResolve>),
-  /// DLSS ray reconstruction: denoised and upscaled in one network over the frame's guides.
+  /// DLSS ray reconstruction, which denoises and upscales in one network from the frame's guides.
   RayReconstruction(Box<RayReconstructionResolve>),
 }
 
 impl Resolve {
-  /// Drops what it gathered, so its next frame resolves the frame alone, as after a cut: TAA's last camera, which its
-  /// history is read by, FSR's frames counted from none, and DLSS's reset.
+  /// Drops the history, so the next frame is resolved on its own, as after a cut.
   pub(crate) fn reset(&mut self) {
     match self {
       Self::Temporal(temporal) => temporal.previous = None,
@@ -31,7 +30,7 @@ impl Resolve {
     }
   }
 
-  /// The written history becomes the one the next frame reads.
+  /// Makes the written history the one the next frame reads.
   pub(crate) fn swap(&mut self) {
     match self {
       Self::Temporal(temporal) => {

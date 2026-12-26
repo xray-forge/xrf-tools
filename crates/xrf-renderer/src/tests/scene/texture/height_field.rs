@@ -4,7 +4,6 @@ use crate::scene::texture::height_field::HeightField;
 
 const SIZE: usize = 64;
 
-/// A tiling surface of a few waves across and down, in texels.
 fn create_surface() -> Vec<f32> {
   (0..SIZE * SIZE)
     .map(|index| {
@@ -16,7 +15,6 @@ fn create_surface() -> Vec<f32> {
     .collect()
 }
 
-/// The normals of a surface `width` texels wide by its forward differences, wrapped, `y` taken with `sign`.
 fn list_normals(width: usize, surface: &[f32], sign: f32) -> Vec<[f32; 3]> {
   (0..surface.len())
     .map(|index| {
@@ -85,7 +83,7 @@ fn height_field_scales_heights_about_a_half_within_the_unit() {
 
 #[test]
 fn height_field_fades_relief_broader_than_its_low_cut() {
-  // One wave across and down, and eleven: the first faded nearly whole, the second all but kept.
+  // One wave across and down, and eleven: the first is almost removed, the second almost kept.
   let broad = |index: usize| (TAU * (index % SIZE) as f32 / SIZE as f32).sin() * 4.0;
   let fine = |index: usize| (TAU * 11.0 * (index / SIZE) as f32 / SIZE as f32).sin();
   let surface: Vec<f32> = (0..SIZE * SIZE).map(|index| broad(index) + fine(index)).collect();
@@ -97,7 +95,7 @@ fn height_field_fades_relief_broader_than_its_low_cut() {
 
 #[test]
 fn height_field_fades_relief_finer_than_its_high_cut() {
-  // Two waves across and twenty-four: the first all but kept, the second faded nearly whole.
+  // Two waves across and twenty-four: the first is almost kept, the second almost removed.
   let coarse = |index: usize| (TAU * 2.0 * (index % SIZE) as f32 / SIZE as f32).sin();
   let grain = |index: usize| (TAU * 24.0 * (index / SIZE) as f32 / SIZE as f32).sin() * 0.5;
   let surface: Vec<f32> = (0..SIZE * SIZE).map(|index| coarse(index) + grain(index)).collect();

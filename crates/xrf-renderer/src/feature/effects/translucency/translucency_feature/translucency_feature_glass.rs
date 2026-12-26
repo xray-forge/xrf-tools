@@ -17,7 +17,8 @@ use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::level_passes::LevelPasses;
 
 impl TranslucencyFeature {
-  /// Adds the refractive glass over the frame copied just before it, which it refracts; nothing where it does not draw.
+  /// Adds the refractive glass over the frame, refracting a copy taken just before it. Adds nothing where it does not
+  /// draw.
   pub(crate) fn add_glass<'a>(
     &self,
     GraphDeclaration { graph, runtime, .. }: GraphDeclaration<'_, 'a>,
@@ -71,8 +72,8 @@ impl TranslucencyFeature {
       });
   }
 
-  /// Copies the frame for the glass to refract, only where the cull lists glass to draw, early or late: the dispatch is
-  /// worked out on the GPU. Answers the copy.
+  /// Copies the frame for the glass to refract and returns the copy. The GPU sizes the dispatch, to nothing where the
+  /// cull lists no glass, early or late.
   fn add_glass_copy<'a>(
     graph: &mut FrameGraph<'a>,
     passes: LevelPasses<'a>,
@@ -97,7 +98,7 @@ impl TranslucencyFeature {
       copied: copy,
     };
 
-    // Written whole by the dispatch's pass, cleared first so the graph sees it written before that pass reads it.
+    // The sizing pass writes the whole dispatch; the clear lets the graph see it written before that pass reads it.
     graph
       .add_encoder_pass("glass copy dispatch clear")
       .buffer(dispatch, GraphBufferAccess::CopyDestination)

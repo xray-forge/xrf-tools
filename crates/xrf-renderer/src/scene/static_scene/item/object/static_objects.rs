@@ -4,8 +4,7 @@ use xrf_renderer_core::{ProxyHandle, ProxyStore};
 
 use crate::scene::static_scene::item::object::static_object_proxy::StaticObjectProxy;
 
-/// The spawned objects standing in a static scene, found by their handle, by the spawned object they are and by the
-/// place they stand at, and the movable ones listed apart.
+/// Spawned objects of a static scene by handle, object index or place, with the movable ones listed apart.
 #[derive(Default)]
 pub(crate) struct StaticObjects {
   store: ProxyStore<StaticObjectProxy, RenderObject>,
@@ -23,12 +22,12 @@ impl StaticObjects {
     self.store.get_mut(handle)
   }
 
-  /// The object standing as a spawned object, where one does.
+  /// Returns the object with a spawned object index, if it is in the scene.
   pub(crate) fn find(&self, object: u32) -> Option<&StaticObjectProxy> {
     self.store.get(*self.by_object.get(&object)?)
   }
 
-  /// The object standing at a place, where one does.
+  /// Returns the object at a place, if there is one.
   pub(crate) fn find_at(&self, place: u32) -> Option<&StaticObjectProxy> {
     self.store.get(*self.by_place.get(&place)?)
   }
@@ -46,7 +45,7 @@ impl StaticObjects {
     self.store.iter()
   }
 
-  /// The movable objects, without walking the static ones.
+  /// Returns the movable objects.
   pub(crate) fn list_movable(&self) -> impl Iterator<Item = (ProxyHandle<RenderObject>, &StaticObjectProxy)> {
     self
       .movable
@@ -54,12 +53,12 @@ impl StaticObjects {
       .filter_map(|handle| Some((*handle, self.store.get(*handle)?)))
   }
 
-  /// How many objects are movable.
+  /// Returns the number of movable objects.
   pub(crate) fn get_movable_count(&self) -> usize {
     self.movable.len()
   }
 
-  /// The objects standing as a model.
+  /// Returns the objects that use a model.
   pub(crate) fn list_standing(&self, model: ProxyHandle<RenderModel>) -> Vec<ProxyHandle<RenderObject>> {
     self
       .store
@@ -69,12 +68,12 @@ impl StaticObjects {
       .collect()
   }
 
-  /// Whether the handle's slot holds an object already, which `insert` would refuse.
+  /// Whether the handle's slot is already taken, so `insert` would refuse it.
   pub(crate) fn is_held(&self, handle: ProxyHandle<RenderObject>) -> bool {
     self.store.is_held(handle)
   }
 
-  /// Puts an object at its handle; answers the one standing as the same spawned object before, which it replaces.
+  /// Inserts an object at its handle, and returns the earlier object with the same index, which it replaces.
   pub(crate) fn insert(
     &mut self,
     handle: ProxyHandle<RenderObject>,
@@ -92,7 +91,7 @@ impl StaticObjects {
     self.by_object.insert(index, handle)
   }
 
-  /// Takes an object out, answering it; none for one already gone.
+  /// Removes and returns an object, or `None` if it is already gone.
   pub(crate) fn remove(&mut self, handle: ProxyHandle<RenderObject>) -> Option<StaticObjectProxy> {
     let object: StaticObjectProxy = self.store.remove(handle)?;
 

@@ -14,8 +14,7 @@ fn raining(density: f32) -> RenderLighting {
   }
 }
 
-// The level holds what its rain did, dry and empty before any, and moving it on again at the clock it stands at, as a
-// view asking a second time would, changes nothing whatever that view's rain.
+// The level is dry before any rain, and advancing it again at the same clock, as for a second view, changes nothing.
 #[test]
 fn keeps_the_rain_it_was_moved_on_by() {
   let mut level: LevelWetness = LevelWetness::default();
@@ -38,7 +37,7 @@ fn keeps_the_rain_it_was_moved_on_by() {
   assert_eq!(level.get_puddles(), puddles);
 }
 
-// A rain's wetting at a faster pace comes to what the game's own pace reaches over as many times as long.
+// Wetting at a faster pace equals the game's own pace over as many times as long.
 #[test]
 fn a_faster_pace_wets_and_fills_as_a_longer_rain() {
   let settings: RenderRainSettings = RenderRainSettings::default();

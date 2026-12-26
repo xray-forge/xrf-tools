@@ -4,34 +4,33 @@ use xrf_renderer_contract::{
 
 use crate::capture::map::map_tile::MapTile;
 
-/// How fast the metering view's exposure adapts, settling within its frames.
+/// Exposure adaptation speed of the metering view, fast enough to settle within its frames.
 const METERING_ADAPTATION: f32 = 100.0;
 
-/// Texels the sun's one cascade spans over a whole tile.
+/// Texels across the sun's single cascade, which spans a whole tile.
 const SUN_CASCADE_RESOLUTION: u32 = 4096;
 
-/// What a level map's tile is drawn with: the viewport's look, as `CDemoRecord`'s map draws the level, less what would
-/// differ from one tile to the next.
+/// Options and lighting of a level map's tile: the viewport's, less anything that would differ between tiles.
 ///
-/// What its parallel rays cannot draw is left out by the lens itself (`ViewLens`), as for any view drawn through them.
+/// `ViewLens` itself leaves out the effects that parallel rays cannot draw.
 pub(crate) struct MapCaptureLook;
 
 impl MapCaptureLook {
-  /// The options a tile is drawn with, from the viewport's `options`.
+  /// Returns the options to draw `tile` with, based on the viewport's `options`.
   pub(crate) fn apply(options: &RenderViewOptions, tile: &MapTile) -> RenderViewOptions {
     let mut look: RenderViewOptions = options.clone();
     let show: &mut RenderShowFlags = &mut look.show;
 
-    // Distance fog greys the low ground of a view from above, and particles stand about an eye a map has none of.
+    // Distance fog would grey low ground seen from above, and particles belong around a viewer the map has none of.
     show.is_fogged = false;
     show.is_particled = false;
     show.is_calibration_visible = false;
 
     let features: &mut RenderViewFeatures = &mut look.features;
 
-    // An experiment: the grass planted over the whole tile, its tufts alike from edge to edge.
+    // Experimental: grass is planted over the whole tile at an even density.
     features.grass.is_enabled = tile.is_grassed;
-    // Bloom reaches past a tile's margin and camera effects are per tile, so neighbouring tiles would not meet.
+    // Bloom reaches past a tile's margin and camera effects apply per tile, so either would leave seams.
     features.bloom.is_enabled = false;
     features.mip_chain_bloom.mode = RenderBloomMode::Separable;
     features.camera = features.camera.without_effects();
@@ -44,7 +43,7 @@ impl MapCaptureLook {
     look
   }
 
-  /// The options the metering view is drawn with: a tile's, its exposure adapting fast.
+  /// Returns the metering view's options: a tile's, with fast exposure adaptation.
   pub(crate) fn apply_metering(options: &RenderViewOptions, tile: &MapTile) -> RenderViewOptions {
     let mut look: RenderViewOptions = Self::apply(options, tile);
 
@@ -53,7 +52,7 @@ impl MapCaptureLook {
     look
   }
 
-  /// The lighting a tile is drawn under: nothing falling, striking or swaying, so neighbouring tiles meet.
+  /// Returns the lighting of a tile, without rain, lightning or wind, which would leave seams between tiles.
   pub(crate) fn apply_lighting(lighting: &RenderLighting) -> RenderLighting {
     RenderLighting {
       rain: None,

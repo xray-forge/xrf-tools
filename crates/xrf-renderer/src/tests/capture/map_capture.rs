@@ -11,7 +11,6 @@ use crate::capture::map::map_tile::MapTile;
 use crate::capture::map::map_tile_plan::MapTilePlan;
 use crate::view::view_lens::ViewLens;
 
-/// Zaton's `bound_rect`, 1200 metres a side, drawn between its lowest and highest ground.
 fn zaton(width: u32, height: u32, supersampling: u32) -> RenderMapCapture {
   RenderMapCapture {
     min_x: -600.0,
@@ -28,7 +27,6 @@ fn zaton(width: u32, height: u32, supersampling: u32) -> RenderMapCapture {
   }
 }
 
-/// Where an engine-space point lands in a tile's drawing, in its pixels from the top left.
 fn get_tile_pixel(tile: &MapTile, point: Vec3) -> (f32, f32) {
   let view: CameraView = tile.get_view();
   let clip: Vec4 = view.get_view_projection() * EngineSpace::mirror(point).extend(1.0);
@@ -99,7 +97,7 @@ fn draws_the_map_north_up_with_its_corners_on_the_area_corners() -> XrfResult {
   let plan: MapTilePlan = MapTilePlan::new(zaton(1200, 1200, 1), 8192)?;
   let tile: &MapTile = &plan.tiles[0];
   let margin: f32 = RENDER_MAP_TILE_MARGIN as f32;
-  // One map pixel a metre, so the area's corners are the placed pixels' corners, past the margin.
+  // One map pixel a metre, so the area's corners are the placed pixels' corners, inside the margin.
   let (left, top): (f32, f32) = get_tile_pixel(tile, Vec3::new(-600.0, 0.0, 585.0));
   let (right, bottom): (f32, f32) = get_tile_pixel(tile, Vec3::new(600.0, 0.0, -615.0));
 
@@ -120,7 +118,7 @@ fn meets_neighbouring_tiles_on_the_same_ground() -> XrfResult {
   let plan: MapTilePlan = MapTilePlan::new(zaton(4096, 4096, 1), 8192)?;
   let (first, second): (&MapTile, &MapTile) = (&plan.tiles[0], &plan.tiles[1]);
   let margin: f32 = RENDER_MAP_TILE_MARGIN as f32;
-  // The ground under the first tile's last column and the second's first, which must be one map pixel apart.
+  // The ground under the first tile's last column and the second's first must be one map pixel apart.
   let seam: Vec3 = Vec3::new(-600.0 + 2048.0 * 1200.0 / 4096.0, 0.0, 0.0);
 
   assert!((get_tile_pixel(first, seam).0 - margin - 2048.0).abs() < 1e-2);
@@ -169,7 +167,7 @@ fn refuses_maps_it_cannot_draw() {
   );
   assert!(MapTilePlan::new(zaton(0, 1024, 1), 8192).is_err());
   assert!(MapTilePlan::new(zaton(1024, 1024, 0), 8192).is_err());
-  // A full tile drawn four times over is past what an 8192 device draws.
+  // A full tile supersampled four times exceeds what an 8192 device draws.
   assert!(MapTilePlan::new(zaton(4096, 4096, 4), 8192).is_err());
 }
 
@@ -192,7 +190,7 @@ fn assembles_tiles_reduced_and_cut_to_their_places() -> XrfResult {
   let plan: MapTilePlan = MapTilePlan::new(zaton(2100, 30, 2), 16384)?;
   let mut assembly: MapAssembly = MapAssembly::new(2100, 30);
 
-  // Each tile drawn one flat colour, so its place in the map shows which it was.
+  // Each tile is one flat colour, so its place in the map identifies it.
   for (index, tile) in plan.tiles.iter().enumerate() {
     let (width, height): (u32, u32) = tile.get_drawn_size();
     let shade: u8 = 100 + index as u8 * 100;
@@ -258,11 +256,11 @@ fn draws_a_tile_as_the_engine_draws_its_map_through_the_lens_of_its_view() -> Xr
   assert!(!look.features.grass.is_enabled);
   assert_eq!(look.output.upscaling.scale, RenderScale::Native);
   assert_eq!(look.output.output_scale, 1.0);
-  // The view's own look stands otherwise.
+  // The view's other options stay the same.
   assert_eq!(look.mode, options.mode);
   assert_eq!(look.features.ambient_occlusion, options.features.ambient_occlusion);
 
-  // Drawn as the render thread draws it, through the tile's lens: one cascade holding the tile's whole box.
+  // Drawn through the tile's lens as on the render thread: one cascade holds the tile's whole box.
   let drawn: RenderViewOptions = ViewLens::fit(&look, &tile.get_view()).into_owned();
   let box_diagonal: f32 = Vec3::new(tile.max_x - tile.min_x, tile.top - tile.bottom, tile.max_z - tile.min_z).length();
 
@@ -292,7 +290,7 @@ fn plants_grass_over_a_tile_to_its_corners_only_when_asked() -> XrfResult {
 
   assert!(look.features.grass.is_enabled);
   assert!(look.features.grass.radius >= corner && look.features.grass.radius < corner + 1.0);
-  // The metering view plants none, nor a map not asking for it.
+  // The metering view plants no grass, nor does a map that does not ask for it.
   assert!(!plan.get_meter().is_grassed);
   assert!(
     !MapCaptureLook::apply(

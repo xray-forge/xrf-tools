@@ -6,26 +6,25 @@ Every viewer in the editor draws through it, under a transparent webview: the le
 texture view. The native game draws its levels through it too.
 
 - It is built on wgpu and on [xrf-renderer-core](../xrf-renderer-core/README.md)'s frame graph.
-- What it is told and tells back is [xrf-renderer-contract](../xrf-renderer-contract/README.md): settings, reports, host
-  traits and level content. A crate naming only those depends on that crate.
+- Its settings, reports, host traits and level content are defined in
+  [xrf-renderer-contract](../xrf-renderer-contract/README.md). A crate that names only those depends on that crate.
 - What moves and plays in a level comes from [xrf-world](../xrf-world/README.md).
 - DLSS comes from [xrf-dlss](../xrf-dlss/README.md).
 
 ## What the host provides
 
-The renderer takes what it draws in memory and never opens a file. It knows its host only through these types: traits
-the host implements, the cache it keeps derived data in, and the worker pool it hands in.
+The renderer takes what it draws in memory and never opens a file. It knows its host only through these types:
 
-| Type                | What the host gives                                                                          |
-| ------------------- | -------------------------------------------------------------------------------------------- |
-| `RenderLevelSource` | An open level as a scene draws it: its sector count and shader table's surfaces              |
-| `RenderAssetSource` | Texture bytes by reference, within a scope two sources share when they read the same files   |
-| `RenderWindowHost`  | A window to draw into: its surface target, if any, client size, and whether it is hidden     |
-| `RenderEventSink`   | Where one viewport's `RenderViewportEvent`s go; in the editor, the channel its page attached |
-| `RenderWorld`       | What moves and plays, run on the render thread before each frame (`xrf-world`'s `World`)     |
-| `DerivedDataCache`  | xrf-cache's store of what it derives: the driver's compiled pipelines, the terrain heights   |
-| `LibraryLocator`    | Where the application ships the native libraries the renderer loads: DXC, the DLSS runtimes  |
-| `LoadWorkers`       | The application's pool and load queue ([xrf-streaming](../xrf-streaming/README.md))          |
+| Type                | What the host gives                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------ |
+| `RenderLevelSource` | An open level as a scene draws it: its sector count and shader table's surfaces            |
+| `RenderAssetSource` | Texture bytes by reference, within a scope two sources share when they read the same files |
+| `RenderWindowHost`  | A window to draw into: its surface target, if any, client size, and whether it is hidden   |
+| `RenderEventSink`   | A receiver of one viewport's `RenderViewportEvent`s; in the editor, its page's channel     |
+| `RenderWorld`       | What moves and plays, run on the render thread before each frame (`xrf-world`'s `World`)   |
+| `DerivedDataCache`  | A store kept between runs: the driver's compiled pipelines and the terrain heights         |
+| `LibraryLocator`    | Paths of the native libraries the application ships: DXC, the DLSS runtimes                |
+| `LoadWorkers`       | The application's pool and load queue ([xrf-streaming](../xrf-streaming/README.md))        |
 
 `RenderWindowHost` is an `unsafe trait`. One with no surface target is offscreen: the renderer draws it into an image of
 its own and presents nothing. The surface target any other returns must name a live window (or a layer drawn in
@@ -59,8 +58,8 @@ Commands:
   so wait with a timeout.
 - `wait_handled(wait)` waits until every earlier command is handled; `stop(wait)` detaches every viewport and waits
   until the GPU is released.
-- `with_derived_data_cache` keeps what the renderer derives between runs: the driver's compiled pipelines and the
-  terrain heights it integrates. `with_device_sink` tells a sink the device drawn on each time it changes.
+- `with_derived_data_cache` sets the `DerivedDataCache`. `with_device_sink` tells a sink the device drawn on each time
+  it changes.
 - A scene stages its sectors and loads its textures through its level's workers (`RenderSceneFrame::workers`). These
   loads run at the level's priority, and a released level drops what it queued.
 - Released scenes and textures stay in streaming pools sized from the GPU. They are evicted oldest first once a pool
@@ -174,10 +173,10 @@ The renderer's WGSL lives in `shaders/`.
 
 - A module is named by its path under `shaders/`, without the extension; `#import` inlines another.
 - An import needing a feature the device lacks is composed as its fallback (the scene trace without ray queries).
-- Every file under `shaders/` is embedded (listed by `build.rs`), so adding a module is just adding its file.
+- `build.rs` embeds every file under `shaders/`, so adding a module is adding its file. A debug build also reads them
+  from the checkout and watches them, so an edit shows on the next reload.
 - Every file under `assets/` (SMAA's lookups, the water and rain maps, the helper icon atlas) is embedded the same way
-  and read by its path there (`RenderAssets`); the build fails on a Git LFS pointer, so pull LFS files first.
-- A debug build also reads them from the checkout and watches them, so an edit shows on the next reload.
+  and read by its path there (`RenderAssets`). The build fails on a Git LFS pointer, so pull LFS files first.
 - `EmbeddedShaders` lists the embedded modules and writes them out as files (`export`). An application overrides
   modules with `RenderCommand::ShaderOverrides`; the queue keeps the overrides for threads it starts later.
 - An override the same as its embedded module counts as no override. A module composing an override compiles with
@@ -206,6 +205,3 @@ credits.
 
 Run `cargo test --locked -p xrf-renderer`. Tests that draw open a device through `src/tests/support/test_context.rs`;
 they skip with a message on a machine without one, or fail where `XRF_TEST_REQUIRE_GPU` is set.
-
-Sources: the [host traits](../xrf-renderer-contract/src/host/), the [queue](src/thread/queue/render_queue.rs) and
-[commands](src/thread/queue/render_command.rs), and the [shader library](src/shader/shader_library.rs).

@@ -1,9 +1,8 @@
 #import "common/lighting"
 
-// The sky's irradiance as order-2 spherical harmonics (`frame/sky_irradiance.wgsl` projects it each frame): the
-// nine real harmonics a direction is weighed by, and the irradiance over π a normal facing them takes.
+// The sky's irradiance as order-2 spherical harmonics, which `frame/sky_irradiance.wgsl` projects each frame.
 
-// The nine real spherical harmonics of order 2 at a unit direction.
+// Returns the nine real spherical harmonics up to order 2 at a unit direction.
 fn sky_harmonics_basis(direction: vec3<f32>) -> array<f32, 9> {
   let x: f32 = direction.x;
   let y: f32 = direction.y;
@@ -22,8 +21,8 @@ fn sky_harmonics_basis(direction: vec3<f32>) -> array<f32, 9> {
   );
 }
 
-// The sky's irradiance over π at a world normal, at the light's scale: what a white surface facing it shows of the
-// whole sky, unoccluded.
+// Returns the sky's irradiance over π at a world normal, at the light's scale: the light a white surface facing it
+// shows, unoccluded.
 fn sky_irradiance_at(state: Lighting, normal: vec3<f32>) -> vec3<f32> {
   let basis: array<f32, 9> = sky_harmonics_basis(normal);
   var sum: vec3<f32> = vec3<f32>(0.0);

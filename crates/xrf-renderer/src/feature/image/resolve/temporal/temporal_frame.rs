@@ -1,7 +1,7 @@
 use xrf_math::glam::{Mat4, Vec2};
 
-/// What the temporal antialiasing resolves one frame by: this frame's view projection, the last frame's and its view,
-/// the texel's jitter, whether the history holds a frame, and how much brighter the history reads than it was drawn.
+/// Inputs of one frame's temporal antialiasing: this and the last view projection, the last view, the jitter, whether
+/// the history holds a frame, and the factor that brings the history to this frame's exposure.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct TemporalFrame {
   pub current: Mat4,

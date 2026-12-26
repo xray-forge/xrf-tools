@@ -11,45 +11,46 @@
 #import "common/studio"
 #import "common/display_transform"
 
-// `hmodel` and `combine_1` over the light the frame accumulated, then the fog and tonemap of `combine_2`, faded into
-// the weather's sky, into the viewport's scene; and `combine_1`'s and the sky's high part beside it, which the bloom is
-// built from. Unlit, a surface is its raw albedo.
+// Combines the frame: `hmodel` and `combine_1` over the accumulated light, then the fog and tonemap of `combine_2`,
+// faded into the weather's sky. A second target takes the high part of `combine_1` and of the sky, the bloom's source.
+// An unlit view shows the raw albedo.
 
-// The G-buffer and its light, the material table, the lighting and exposure, the ambient occlusion (visibility, then
-// distance along the view, at half the frame's size), the sky behind the fog (at half the frame's size), the indirect
-// light (colour, then distance along the view, gathered at half the frame's size or traced at its size) and the
-// reflections (what each surface reflects, then one, at the size they are traced at).
+// Inputs whose layout is not obvious:
+// - ambient occlusion: visibility, then distance along the view, at half the frame's size;
+// - the sky behind the fog, at half the frame's size;
+// - indirect light: colour, then distance along the view, gathered at half the frame's size or traced at its size;
+// - reflections: reflected colour, then 1, at the size they are traced at.
 #import "generated/frame/combine"
 
-// The fog's square below which the sky behind changes no pixel by half an eight-bit step: 1 / 512.
+// Sky share below which the sky behind changes no pixel by half an 8-bit step: 1 / 512.
 const UNSEEN_SKY: f32 = 0.001953125;
 
-// What shows where nothing was drawn and neither the sky nor the fog is: the level viewer's backdrop, #202428.
+// Default backdrop where nothing is drawn, not even sky or fog: the level viewer's #202428.
 const BACKDROP: vec3<f32> = vec3<f32>(32.0, 36.0, 40.0) / 255.0;
 
-// The view space direction through a pixel of the viewport.
+// Returns the view space direction through a pixel of the viewport.
 fn pixel_toward(pixel: vec2<f32>) -> vec3<f32> {
   return camera_view_ray(camera_view_position(pixel, 0.5));
 }
 
-// The same direction in the world.
+// Converts a view space direction to world space.
 fn world_direction(toward: vec3<f32>) -> vec3<f32> {
   return normalize((transpose(camera.view) * vec4<f32>(toward, 0.0)).xyz);
 }
 
-// A view space point's offset from the camera in the world's frame, metres.
+// Returns the offset in metres from the camera to a view space point, along the world's axes.
 fn world_offset(position: vec3<f32>) -> vec3<f32> {
   return (transpose(camera.view) * vec4<f32>(position, 0.0)).xyz;
 }
 
-// `hmodel` over the G-buffer's view space normal and point, its reflection of the environment apart.
+// Evaluates `hmodel` at the G-buffer's view space normal and point, with the environment reflection kept separate.
 fn shaded_terms(albedo: vec4<f32>, light: vec4<f32>, normal: vec3<f32>, position: vec3<f32>, slice: f32,
   occlusion: f32, visible: vec3<f32>) -> HmodelTerms {
   return hmodel_terms(lighting, material_lut, lut_sampler, sky_environment_0, sky_environment_1, sky_clamp, albedo,
     light, world_direction(normal), world_direction(camera_view_ray(position)), slice, occlusion, visible);
 }
 
-// What shows at a pixel where nothing was drawn: the backdrop, or its checkerboard with a second colour.
+// Returns the backdrop at an empty pixel, plain or as a checkerboard.
 fn backdrop_at(pixel: vec2<f32>) -> vec3<f32> {
   let backdrop: vec3<f32> = select(BACKDROP, camera.backdrop.rgb, camera.backdrop.w > 0.5);
   let checkerboard: vec4<f32> = camera.backdrop_checkerboard;
@@ -63,8 +64,8 @@ fn backdrop_at(pixel: vec2<f32>) -> vec3<f32> {
   return select(backdrop, checkerboard.rgb, ((cell.x + cell.y) & 1) == 1);
 }
 
-// A backdrop's colour as the scene holds it: no part of what is lit, so it enters as whatever the display shows as that
-// very colour, and no transform or grading of the light changes it.
+// Converts a backdrop colour to the scene value the display shows as exactly that colour, whatever the tonemap or
+// grading.
 fn scene_from_backdrop(shown: vec3<f32>) -> vec3<f32> {
   if (is_light_linear()) {
     return scene_for_display(shown, lighting.display);
@@ -73,25 +74,25 @@ fn scene_from_backdrop(shown: vec3<f32>) -> vec3<f32> {
   return scene_from_shown(shown);
 }
 
-// The scene, tonemapped, and its high part (`tonemap`'s `low` and `high`).
+// Tonemapped scene and its high part (`low` and `high` of `tonemap`).
 struct CombineOutput {
   @location(0) low: vec4<f32>,
   @location(1) high: vec4<f32>,
 };
 
-// What a pixel comes to, tonemapped and past the tonemap.
+// Packs a pixel's tonemapped colour and high part.
 fn combined(low: vec3<f32>, high: vec3<f32>) -> CombineOutput {
   return CombineOutput(vec4<f32>(low, 1.0), vec4<f32>(high, 1.0));
 }
 
-// How far the ground seen through a puddle's water shifts, metres a unit of its ripples' tilt, and the puddle over
-// which the shift comes in.
+// Shift of the ground seen through a puddle, in metres per unit of ripple tilt, and the puddle values over which it
+// fades in.
 const REFRACTION_SHIFT: f32 = 0.25;
 const REFRACTION_FROM: vec2<f32> = vec2<f32>(0.6, 0.8);
 
-// The ground seen through a puddle's water, its colour read where the ripples bend the view to: the ripples' tilt off
-// the level up, `REFRACTION_SHIFT` metres a unit of it on the ground, faded in as the puddle deepens into water as
-// Screen Space Shaders' refraction does; the pixel's own where the bent texel is no water.
+// Returns the albedo of the ground seen through a puddle, read where the ripples refract the view. The shift follows
+// the ripples' tilt from the level up and fades in as the puddle deepens, as in Screen Space Shaders. The pixel keeps
+// its own albedo where the shifted texel is not water.
 fn refracted_albedo(texel: vec2<i32>, albedo: vec4<f32>, normal: vec3<f32>, distance: f32) -> vec3<f32> {
   let puddle: f32 = load_frame_target(wet_surface, texel).g;
   let strength: f32 = smoothstep(REFRACTION_FROM.x, REFRACTION_FROM.y, puddle);
@@ -121,18 +122,18 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
   let scale: f32 = frame_scale(lighting, exposure);
   let exposed: f32 = picture_exposure(lighting, exposure);
   let is_fogged: bool = is_lit && lighting.fog_color.w > 0.5;
-  // A level's frame draws its sky behind everything, so an empty pixel is the sky there instead.
+  // Empty pixels show the sky when the frame draws one.
   let is_sky_drawn: bool = is_lit && lighting.fog.w > 0.5;
   let toward: vec3<f32> = pixel_toward(in.clip.xy);
   let direction: vec3<f32> = world_direction(toward);
   let position: vec3<f32> = camera_view_position(in.clip.xy, max(depth, 1e-7));
   let fog: f32 = select(0.0, fog_amount(lighting, position), is_fogged);
-  // The far plane ends where fog is total: past it is what anything there would have come to, the sky or the fog.
+  // Anything in total fog shows only the sky or the fog, so it counts as empty.
   let is_empty: bool = depth <= 0.0 || fog >= 1.0;
 
   if (is_empty) {
-    // `sky2.ps`: the sky's high part is the sky as drawn, within `def_hdr` (`sky_high`); where the height fog fades
-    // only past a share, the sky the far ground fades into, so where the fog ends it meets the faded ground.
+    // `sky2.ps`. When the height fog fades surfaces only past a share, use the sky the far ground fades into, so the
+    // two meet where the fog ends.
     if (is_sky_drawn) {
       var sky: vec3<f32> = sky_drawn(lighting, direction, toward, exposed);
 
@@ -140,8 +141,7 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
         sky = sky_over_ground(lighting, haze_map, direction, toward, exposed, lighting.fog.z > 0.5);
       }
 
-      // The scene takes the picture as the frame's display shows it as the engine's curve does; the high part is the
-      // engine's own, the picture as drawn, or under linear lighting the light the scene holds, as the land's is.
+      // Convert the picture so the frame's display shows it as the engine's curve would.
       let scene_sky: vec3<f32> = scene_from_shown(picture_for_display(sky, lighting.display));
 
       return combined(scene_sky, sky_high(sky, scene_sky));
@@ -170,16 +170,15 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
 
   albedo = vec4<f32>(refracted_albedo(texel, albedo, normal, -position.z), albedo.a);
 
-  // How much of the hemisphere and ambient light reaches the point, as `combine_1` multiplies them by `occ`.
+  // Share of the hemisphere and ambient light that reaches the point, `occ` in `combine_1`.
   let visible: f32 = select(1.0, upsampled_occlusion(occlusion_target, floor(in.clip.xy), -position.z),
     lighting.params.w > 0.5);
   let bounced: vec3<f32> = bounced_occlusion(visible, albedo.rgb, lighting.params.x);
   let occlusion: f32 = mix(1.0, material.x, camera.switches.z);
-  // The lights' specular, the engine's model, sees the gloss the engine's own wetting gave, not what the reflections'
-  // wet reach added for the trace; and of a puddle's water's gloss only as much as the water reflects at this angle (its
-  // Fresnel, by the coat's share of the puddle). The reflection gives the water its sky and the sun's glint; all of the
-  // mirror gloss would spread the engine's lobe over the puddle, brighter than the sky it reflects, and none of it would
-  // lose a lamp's glint, which water shows towards grazing.
+  // The lights' specular uses the gloss of the engine's own wetting, without the reach added for traced reflections. Of
+  // a puddle's water gloss it takes only the share the water reflects at this angle (its Fresnel times the coat's
+  // share). All of that gloss would spread the engine's lobe over the puddle, brighter than the sky it reflects; none
+  // of it would lose a lamp's glint at grazing angles.
   let reach: vec4<f32> = load_frame_target(wet_reach, texel);
   let wet: vec4<f32> = load_frame_target(wet_surface, texel);
   let facing: f32 = saturate(dot(normal, -camera_view_ray(position)));
@@ -187,9 +186,9 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
   let lit_gloss: f32 = max(albedo.a - reach.x - reach.y * (1.0 - saturate(water_seen)), 0.0);
   var lit_light: vec4<f32> = light;
 
-  // The sun's and the moon's own share of that specular takes none of the water's gloss: a distant light's broad lobe
-  // across the water lays a grey sheet over a moonlit puddle, where water shows the sun or the moon only as the glint
-  // below. Its share is the sun pass's own term (`light_sun`), as much of it as reached the pixel.
+  // Remove the water's gloss from the sun's or moon's share of that specular, taken from the sun pass's own term
+  // (`light_sun`) and its shadow. The broad lobe of a distant light would lay a grey sheet over a moonlit puddle; the
+  // water shows it as the glint below instead.
   if (reach.y > 0.0 && lit_gloss > 0.0) {
     let sun_lit: f32 = lighting.sun.w * light_terms(material_lut, lut_sampler, lighting.to_sun.xyz, normal,
       camera_view_ray(position), material.z).y * textureLoad(sun_seen, texel, 0).x;
@@ -201,10 +200,10 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
   let terms: HmodelTerms = shaded_terms(vec4<f32>(albedo.rgb, lit_gloss), lit_light, normal, position, material.z,
     occlusion, bounced);
   var shaded: vec3<f32> = terms.base;
-  // What the surface shows of the light it scatters, which the screen-space specular takes its share from.
+  // Diffuse light alone, which gives up the share the screen-space specular takes.
   var diffuse: vec3<f32> = terms.lit;
 
-  // The light the frame's surfaces bounce onto this one, lighting its albedo as the hemisphere does.
+  // Light bounced by the frame's surfaces, applied to the albedo like the hemisphere's.
   if (lighting.indirect.x > 0.5) {
     let indirect: vec3<f32> = albedo.rgb * upsampled_light(indirect_light, floor(in.clip.xy), -position.z);
 
@@ -212,20 +211,19 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
     diffuse += indirect;
   }
 
-  // What the surface reflects, before the fog, which lies between the camera and it alike. Cube map: the environment
-  // `hmodel` reflects by the engine's own weight. Screen space: a physically based specular in its place, the split-sum
-  // environment BRDF over the surface's reflectance head on (a dielectric's, a metal's by its gloss, water's under a
-  // puddle's coat) and roughness (its gloss's, widened by the ripples the wet patch filtered away), times the
-  // intensity, over the traced reflection where there is one and the prefiltered sky, seen as the hemisphere lets it,
-  // where there is none.
+  // Reflections come before the fog, which lies in front of them too. Cube map mode adds the environment of `hmodel` at
+  // the engine's own weight. Screen space mode replaces it with the split-sum environment BRDF, from the surface's
+  // head-on reflectance (dielectric, metal by gloss, or water under a puddle's coat) and its roughness (from the gloss,
+  // widened by the ripples the wet patch filtered away). It weights the traced reflection, or the prefiltered sky as
+  // far as the hemisphere sees it where nothing was traced.
   if (lighting.reflections.x > 0.5) {
     let surface: SurfaceMaterial = reflecting_surface(texel, albedo, material.z, wet, reach);
     let roughness: f32 = surface.roughness;
     let head_on: vec3<f32> = surface.head_on;
     let brdf: vec3<f32> = environment_brdf(head_on, roughness, facing) * surface.shadowing * lighting.reflections.z;
-    // The full-size history the reflections were resolved into; a texel of nothing where none is traced.
+    // Full-size history the reflections were resolved into, or an empty texel where none are traced.
     let traced: vec4<f32> = load_frame_target(reflections, texel);
-    // The traced reflection where there is one, faded into the prefiltered sky towards the trace's roughness cut.
+    // The traced reflection fades into the prefiltered sky towards the trace's roughness limit.
     let kept: f32 = select(0.0, smoothstep(lighting.reflection_cut.y, lighting.reflection_cut.x, roughness),
       traced.a >= 0.0);
     var radiance: vec3<f32> = max(traced.rgb, vec3<f32>(0.0));
@@ -239,10 +237,9 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
       radiance = mix(sky, radiance, kept);
     }
 
-    // The light the surface reflects is light its diffuse does not scatter: the diffuse gives up the specular's share,
-    // so the two never pass what reaches the surface. At the authored levels both join the surface's display values in
-    // the engine's units, as the engine's look adds its reflections to `hmodel`'s before its display decodes them, so a
-    // dim surface takes the share as the engine's display gives it.
+    // The diffuse gives up the specular's share, so the two never exceed the light that reaches the surface. At the
+    // authored levels both are summed as display values in the engine's units, as the engine adds its reflections to
+    // `hmodel`'s before its display decodes them.
     if (is_light_summed(lighting)) {
       let unit: f32 = light_scale(lighting);
       let shown: vec3<f32> = srgb_encoded(max(shaded, vec3<f32>(0.0)) / unit) +
@@ -253,9 +250,9 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
       shaded = max(shaded + (radiance - diffuse) * brdf, vec3<f32>(0.0));
     }
 
-    // The sun on a wet surface's water film, which the engine's specular leaves out with the gloss the wetness added:
-    // its disc in the film's lobe, as far as a puddle's coat or the wet reach covers the surface, shadowed as the sun's
-    // pass found it. The anchored levels' sun reflects off the wet gloss itself (below).
+    // Sun glint on a surface's water film, which the engine's specular leaves out: the sun's disc in the film's lobe,
+    // by the coverage of the puddle's coat or the wet reach and by the sun pass's shadow. At the anchored levels the
+    // sun reflects off the wet gloss itself (below).
     let film: f32 = saturate(wet.r + reach.x);
 
     if (film > 0.0 && !is_light_anchored(lighting)) {
@@ -268,7 +265,7 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
     shaded += terms.environment * terms.weight;
   }
 
-  // The panels of the studio an object is shown in, over whatever else it reflects.
+  // Studio panels an object is shown in, added over its other reflections.
   if (lighting.reflection_cut.z > 0.0) {
     let surface: SurfaceMaterial = reflecting_surface(texel, albedo, material.z, wet, reach);
     let seen: f32 = specular_occlusion(facing, reflected_visibility(lighting, occlusion * visible), surface.roughness);
@@ -278,16 +275,16 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
       light_scale(lighting);
   }
 
-  // At the anchored levels the sun and the lamps reflect by the one BRDF, the wet gloss in it, their coloured specular
-  // split into a target of its own beside the diffuse light.
+  // At the anchored levels the sun and the lamps share one BRDF, wet gloss included, and their coloured specular has
+  // its own target.
   if (is_light_anchored(lighting)) {
     shaded += textureLoad(specular_target, texel, 0).rgb;
   }
 
-  // The engine fogs towards `fog_color` before the tonemap, then fades into the sky itself by the fog squared, both
-  // parts alike (`skyblend` in either's alpha). The height fog thickens the first and tints it below its height;
-  // the sky's fade stays the distance fog's, by its square or, where the height fog asks, only past a share of it, so
-  // the middle distance is veiled rather than shown through to the sky.
+  // The engine fogs towards `fog_color` before the tonemap, then fades both parts into the sky by the fog squared
+  // (`skyblend` in either's alpha). The height fog thickens and tints only the first. The fade into the sky follows the
+  // distance fog, by its square or only past a share of it, so the middle distance is veiled rather than transparent to
+  // the sky.
   let height: f32 = camera.position.y + (transpose(camera.view) * vec4<f32>(position, 0.0)).y;
   let thickened: f32 = select(0.0, fog_amount_at(lighting, position, height), is_fogged);
   let fogged: vec3<f32> = fog_mixed(lighting, shaded, fog_color_at(lighting, position, direction, height),
@@ -298,14 +295,12 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
 
   let behind_share: f32 = select(fog * fog, smoothstep(lighting.sky_fade.x, 1.0, fog), lighting.sky_fade.w > 0.5);
 
-  // Where the fog is too thin for the sky behind, mixed in by its share, to move a pixel by half an eight-bit step
-  // whatever the two are, the sky is not built at all.
+  // Skip the sky where its share cannot change a pixel by half an 8-bit step.
   if (!is_sky_drawn || behind_share < UNSEEN_SKY) {
     return combined(finished, high);
   }
 
-  // At half the frame's size and read across it, its texels weighed by whether they were drawn: the sky behind is
-  // soft, and only the fog's square shows it.
+  // The sky behind is soft, so it is drawn at half size and filtered, with each texel weighted by whether it was drawn.
   let behind: vec4<f32> = textureSampleLevel(sky_behind_map, sky_clamp, in.clip.xy / camera.viewport.xy, 0.0);
   let sky: vec3<f32> = behind.rgb / max(behind.a, 1e-4);
 
@@ -314,16 +309,15 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
   return combined(mix(finished, behind_scene, behind_share), mix(high, sky_high(sky, behind_scene), behind_share));
 }
 
-// What the pixel's surface reflects its surroundings by, under the water on it.
+// Returns the reflective properties of the pixel's surface, under the water on it.
 fn reflecting_surface(texel: vec2<i32>, albedo: vec4<f32>, slice: f32, wet: vec4<f32>, reach: vec4<f32>)
   -> SurfaceMaterial {
   return surface_material(albedo, slice, water_film(wet, reach),
     wet.a + surface_variance(normal_target, depth_target, texel, wet.g), is_light_anchored(lighting));
 }
 
-// The sky's high part, which the engine's bloom grows from: the engine's own, its picture as drawn within `def_hdr`;
-// under linear lighting the light the scene holds of it (`held`), as the land's high part is its light, so the
-// bloom weighs the sky as it weighs the land rather than by its display values over the land's light.
+// Returns the sky's high part, the bloom's source: the picture as drawn over `def_hdr`, as in the engine. Under linear
+// lighting it takes the light the scene holds (`held`) instead, so the bloom weighs the sky as it weighs the land.
 fn sky_high(sky: vec3<f32>, held: vec3<f32>) -> vec3<f32> {
   if (is_light_linear()) {
     return held / DEF_HDR;

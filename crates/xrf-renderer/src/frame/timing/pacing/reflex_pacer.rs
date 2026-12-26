@@ -1,26 +1,27 @@
 use xrf_reflex::{Reflex, ReflexLatencyReport, ReflexMarker, ReflexSleepMode};
 
-/// NVIDIA Reflex pacing one GPU's frames while a low-latency window asks for it: started on that GPU the first time it
-/// is asked, its sleep mode set only as it changes, the sleep and markers of each frame, and the driver's latency
-/// report. Where it cannot start or a call fails, it says why in one log line and stays off for the GPU's life, the
-/// frames paced as without it.
+/// NVIDIA Reflex pacing of a GPU's frames, started the first time a low-latency window asks for it.
+///
+/// If it cannot start or a call fails, it logs the reason once and stays off for the GPU's lifetime, and the renderer
+/// paces the frames itself.
 #[derive(Default)]
 pub(crate) struct ReflexPacer {
   reflex: Option<Reflex>,
   /// Whether Reflex was found unavailable on this GPU.
   is_refused: bool,
-  /// The sleep mode last set, none while Reflex does not pace the frames.
+  /// Current sleep mode; `None` while Reflex is not pacing.
   mode: Option<ReflexSleepMode>,
 }
 
 impl ReflexPacer {
-  /// Whether Reflex paces the frames now.
+  /// Returns whether Reflex is pacing the frames.
   pub(crate) fn is_pacing(&self) -> bool {
     self.mode.is_some()
   }
 
-  /// Paces the frames from this one on as `mode` asks, none to stop, on `device`. A stop sets the driver's sleep mode
-  /// off, so no limit of its own outlives it.
+  /// Sets the pacing `mode` on `device` from this frame on, or stops pacing with `None`.
+  ///
+  /// Stopping also resets the driver's sleep mode, so its frame limit does not persist.
   pub(crate) fn drive(&mut self, device: &wgpu::Device, mode: Option<ReflexSleepMode>) {
     if mode == self.mode {
       return;
@@ -42,7 +43,7 @@ impl ReflexPacer {
       return;
     }
 
-    // A device of another vendor's GPU starts wherever NVIDIA's driver is installed too, and refuses its first mode.
+    // Reflex also starts on another vendor's GPU when NVIDIA's driver is installed, and then refuses its first mode.
     let is_starting: bool = self.reflex.is_none();
     let set: Result<Reflex, String> = self
       .reflex
@@ -63,7 +64,7 @@ impl ReflexPacer {
     }
   }
 
-  /// Sleeps where the driver times frame `frame` to start, and marks its start; nothing while Reflex does not pace.
+  /// Sleeps until the driver wants frame `frame` to start and marks its start; does nothing while Reflex is not pacing.
   pub(crate) fn sleep(&mut self, frame: u64) {
     let Some(reflex) = self.reflex.as_ref().filter(|_| self.is_pacing()) else {
       return;
@@ -75,7 +76,7 @@ impl ReflexPacer {
     self.check(slept);
   }
 
-  /// Marks frame `frame` reaching `marker`; nothing while Reflex does not pace.
+  /// Marks that frame `frame` reached `marker`; does nothing while Reflex is not pacing.
   pub(crate) fn mark(&mut self, frame: u64, marker: ReflexMarker) {
     let Some(reflex) = self.reflex.as_ref().filter(|_| self.is_pacing()) else {
       return;
@@ -85,19 +86,19 @@ impl ReflexPacer {
     self.check(marked);
   }
 
-  /// The driver's latency report of the recent frames while Reflex paces them.
+  /// Returns the driver's latency report of recent frames while Reflex is pacing.
   pub(crate) fn read_latency(&self) -> Option<ReflexLatencyReport> {
     self.reflex.as_ref().filter(|_| self.is_pacing())?.get_latency()
   }
 
-  /// Stops Reflex on this GPU for good where `result` failed.
+  /// Disables Reflex for good on this GPU when `result` is an error.
   fn check(&mut self, result: Result<(), String>) {
     if let Err(reason) = result {
       self.refuse(reason);
     }
   }
 
-  /// Logs why Reflex is unavailable and lets it go, the frames paced as without it.
+  /// Logs why Reflex is unavailable and disables it.
   fn refuse(&mut self, reason: String) {
     log::warn!("NVIDIA Reflex is unavailable: {reason}; the renderer paces the frames itself");
     self.reflex = None;

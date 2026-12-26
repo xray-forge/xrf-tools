@@ -30,7 +30,6 @@ use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_gpu::build_test_gpu;
 use crate::thread::gpu::gpu_state::GpuState;
 
-/// The levels a view's light stands at: the engine's own, then linear lighting's.
 const LEVELS: [Option<RenderLightLevel>; 4] = [
   None,
   Some(RenderLightLevel::Authored),
@@ -38,7 +37,6 @@ const LEVELS: [Option<RenderLightLevel>; 4] = [
   Some(RenderLightLevel::Physical),
 ];
 
-/// A lit view of the light's `level`.
 fn options_at(level: Option<RenderLightLevel>) -> RenderViewOptions {
   let mut options: RenderViewOptions = RenderViewOptions::default();
 
@@ -53,7 +51,6 @@ fn options_at(level: Option<RenderLightLevel>) -> RenderViewOptions {
   options
 }
 
-/// The default noon with every light at `share` of its own.
 fn noon_at(share: f32) -> RenderLighting {
   let noon: RenderLighting = RenderLighting::default();
 
@@ -65,7 +62,6 @@ fn noon_at(share: f32) -> RenderLighting {
   }
 }
 
-/// A positive half float's value.
 fn read_half(bits: u16) -> f32 {
   let (exponent, fraction): (i32, f32) = (i32::from(bits >> 10), f32::from(bits & 0x3ff) / 1024.0);
 
@@ -76,7 +72,6 @@ fn read_half(bits: u16) -> f32 {
   }
 }
 
-/// Clears the whole of a depth target to `depth`.
 fn clear_depth(device: &wgpu::Device, queue: &wgpu::Queue, view: &wgpu::TextureView, depth: f32) {
   let mut encoder: wgpu::CommandEncoder = device.create_command_encoder(&Default::default());
 
@@ -95,7 +90,6 @@ fn clear_depth(device: &wgpu::Device, queue: &wgpu::Queue, view: &wgpu::TextureV
   queue.submit([encoder.finish()]);
 }
 
-/// A cascade's map of one texel as near the sun as any, so everything it holds is in its shadow.
 fn create_shadow(device: &wgpu::Device, queue: &wgpu::Queue) -> wgpu::TextureView {
   let texture: wgpu::Texture = device.create_texture(&wgpu::TextureDescriptor {
     label: Some("particles test shadow"),
@@ -117,35 +111,28 @@ fn create_shadow(device: &wgpu::Device, queue: &wgpu::Queue) -> wgpu::TextureVie
   })
 }
 
-/// A mid grey sprite filling a view, what lights it and what stands in its way.
 #[derive(Clone, Copy)]
 struct SpriteCase<'a> {
   blend: ParticleBlend,
   options: &'a RenderViewOptions,
   lighting: &'a RenderLighting,
-  /// Whether the sun is shadowed there.
   is_shadowed: bool,
-  /// Metres ahead of the eye it stands.
+  /// Distance ahead of the eye in metres.
   distance: f32,
-  /// Whether its emitter is first-person.
   is_first_person: bool,
-  /// The view's first-person lens.
   lens: Option<FirstPersonLens>,
-  /// The depth the scene holds behind or before it; nothing by default.
+  /// Depth the scene holds behind or before it.
   depth: f32,
 }
 
-/// The view every sprite is drawn through.
 fn create_camera() -> CameraView {
   CameraView::new(Vec3::ZERO, Mat4::IDENTITY, 60.0, 1.0, 0.1, 100.0)
 }
 
-/// The depth a point `distance` metres straight ahead is stored at under `view_projection`.
 fn get_depth(view_projection: Mat4, distance: f32) -> f32 {
   view_projection.project_point3(Vec3::new(0.0, 0.0, -distance)).z
 }
 
-/// What an empty scene holds once the case's sprite is drawn over it.
 fn draw_sprite(gpu: &GpuState, shaders: &ShaderLibrary, case: SpriteCase<'_>) -> Vec3 {
   let SpriteCase {
     blend,
@@ -197,12 +184,12 @@ fn draw_sprite(gpu: &GpuState, shaders: &ShaderLibrary, case: SpriteCase<'_>) ->
     },
   );
 
-  // The sky the frame's first pass projects, here the same all over.
+  // Projected sky of the frame's first pass, uniform here.
   if options.is_light_linear() {
     uniform.sky_harmonics[0] = lighting.hemisphere_color.extend(0.0);
   }
 
-  // Every point lands in the middle of the one cascade.
+  // Every point falls in the middle of the one cascade.
   let shadow_uniform: ShadowUniform = ShadowUniform {
     matrices: [Mat4::from_cols(Vec4::ZERO, Vec4::ZERO, Vec4::ZERO, Vec4::new(0.0, 0.0, 0.5, 1.0)); 4],
     count: u32::from(is_shadowed),
@@ -233,7 +220,7 @@ fn draw_sprite(gpu: &GpuState, shaders: &ShaderLibrary, case: SpriteCase<'_>) ->
     )
   };
   let vertices: wgpu::Buffer = create_storage(bytemuck::cast_slice(&corners));
-  // The slot of no texture, a mid grey.
+  // Slot without a texture, a mid grey.
   let surfaces: wgpu::Buffer = create_storage(bytemuck::bytes_of(&ParticleSurfaceRecord::default()));
   let exposure: wgpu::Buffer = create_storage(bytemuck::bytes_of(&ExposureState {
     adapted: 1.0,
@@ -334,8 +321,8 @@ fn draw_sprite(gpu: &GpuState, shaders: &ShaderLibrary, case: SpriteCase<'_>) ->
   Vec3::new(read_half(texel[0]), read_half(texel[1]), read_half(texel[2]))
 }
 
-// Under linear lighting a sprite covering the scene is matter: it darkens with the light and in the sun's shadow. An
-// added one is light and shows as painted whatever lights the land, as every sprite does under the engine's light.
+// Under linear lighting a sprite covering the scene darkens with the light and in shadow. An added one shows as
+// painted, as does every sprite under the engine's light.
 #[test]
 fn only_covering_sprites_show_the_light_on_them_and_only_under_linear_lighting() {
   let Some(context) = create_test_context("to draw with") else {
@@ -395,9 +382,8 @@ fn only_covering_sprites_show_the_light_on_them_and_only_under_linear_lighting()
   }
 }
 
-// A first-person sprite stands among the first-person objects: no surface of the world covers it, a nearer first-person
-// one does, and it fades into a farther one by their true distances, as an ordinary sprite fades into the world. A view
-// without the lens draws none of it.
+// Only a nearer first-person surface covers a first-person sprite, and it fades into a farther one by their true
+// distances. A view without the lens draws none of it.
 #[test]
 fn first_person_sprites_draw_before_the_world_and_among_first_person_objects() {
   let Some(context) = create_test_context("to draw with") else {

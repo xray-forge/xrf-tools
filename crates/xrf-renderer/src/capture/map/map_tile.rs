@@ -2,32 +2,32 @@ use xrf_math::glam;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::{CameraView, EngineSpace, RenderRect};
 
-/// The height the camera stands above a capture's top, its near plane there, so nothing at the top is cut by it.
+/// Height of the camera and its near plane above the area's top, in metres, so nothing at the top is clipped.
 const EYE_LIFT: f32 = 1.0;
 
-/// One tile of a level map: the map pixels it fills and the area it is drawn over, a margin past each side.
+/// Tile of a level map: the map pixels it fills and the area drawn for it, with a margin on each side.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MapTile {
-  /// Where it is put in the map, in map pixels from its top left corner.
+  /// Rectangle the tile fills, in map pixels from the map's top left corner.
   pub placed: RenderRect,
-  /// Map pixels it is drawn past each side of `placed`, cut off when it is put in.
+  /// Extra map pixels drawn beyond each side of `placed` and cut off on assembly.
   pub margin: u32,
-  /// Times over on each side it is drawn.
+  /// Supersampling factor on each side.
   pub supersampling: u32,
-  /// The area it is drawn over in engine space, margin included: least and greatest `x`, then `z`.
+  /// Drawn area in engine space, margin included: minimum and maximum `x`, then `z`.
   pub min_x: f32,
   pub max_x: f32,
   pub min_z: f32,
   pub max_z: f32,
-  /// The heights it is drawn between, engine `y`.
+  /// Lowest and highest drawn heights, engine `y`.
   pub bottom: f32,
   pub top: f32,
-  /// Whether the grass is planted over it.
+  /// Whether grass is drawn over the tile.
   pub is_grassed: bool,
 }
 
 impl MapTile {
-  /// The pixels it is drawn at, across and down: its margin included, times its supersampling.
+  /// Returns the drawn width and height in pixels, margin and supersampling included.
   pub fn get_drawn_size(&self) -> (u32, u32) {
     (
       (self.placed.width + 2 * self.margin) * self.supersampling,
@@ -35,7 +35,8 @@ impl MapTile {
     )
   }
 
-  /// Its view straight down onto its area, renderer space, right engine `+x` and up engine `+z` as `CDemoRecord`'s.
+  /// Returns the view straight down onto the area, in renderer space, with engine `+x` right and engine `+z` up as in
+  /// `CDemoRecord`.
   pub fn get_view(&self) -> CameraView {
     let center: Vec3 = EngineSpace::mirror(Vec3::new(
       f32::midpoint(self.min_x, self.max_x),

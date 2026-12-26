@@ -1,11 +1,11 @@
-/// How much of the sun a kind's dynamic casters take, and so what of a cascade they are drawn into.
+/// Share of the sun a kind's dynamic casters block, which decides where in a cascade they are drawn.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum ShadowCasterOpacity {
-  /// All of it, as movable objects: into the cascade's map over its kept layer, again once the scene logs a change of
-  /// them where it reaches.
+  /// All of it, as movable objects: drawn into the cascade's map over its kept layer, and again when the scene logs a
+  /// change of them within its reach.
   Opaque,
-  /// `strength` of it, as the grass's swaying cards: every frame into a translucent layer of the cascade's own, which
-  /// the lookup weighs by it, as a map holds depth alone.
+  /// `strength` of it, as grass cards: drawn every frame into a translucent layer of the cascade's own, since a map
+  /// holds depth alone.
   Translucent { strength: f32 },
 }
 

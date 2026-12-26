@@ -8,7 +8,7 @@ fn answers_an_evaluation_ngx_took() {
   assert_eq!(evaluation.take_refusal(), None);
 }
 
-// Only the first refusal matters: the prepare hands the frame to another resolve on it.
+// Only the first refusal matters, since the prepare then hands the frame to another resolve.
 #[test]
 fn keeps_the_first_refusal_for_the_prepare_once() {
   let mut evaluation: NgxEvaluation = NgxEvaluation::default();

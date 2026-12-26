@@ -17,8 +17,7 @@ use crate::scene::static_scene::trace::static_trace_record::StaticTraceRecord;
 use crate::scene::static_scene::trace::static_trace_sector::StaticTraceSector;
 
 impl StaticTrace {
-  /// Lets go of the structures whose geometry left the scene, and makes those of each sector new or moved and each
-  /// model new, queued to be built.
+  /// Drops structures whose geometry left, and queues new ones for new or moved sectors and new models.
   pub(super) fn refresh(&mut self, device: &wgpu::Device, inputs: &TraceInputs<'_>) {
     let present: HashSet<u32> = inputs.sectors.iter().map(|sector| sector.sector).collect();
     let posted: HashSet<ProxyHandle<RenderModel>> = inputs.models.iter().map(|model| model.model).collect();
@@ -70,7 +69,7 @@ impl StaticTrace {
       );
     }
 
-    // A model's geometry never moves in its arena while it stays in the scene: one put in again comes by a new handle.
+    // A model's geometry never moves in its arena, and a model added again gets a new handle.
     for &StaticTraceModel { model, geometries } in &inputs.models {
       if !self.models.contains_key(&model) {
         self.unbuilt.push_back(TraceStructure::Model(model));
@@ -79,7 +78,7 @@ impl StaticTrace {
     }
   }
 
-  /// The triangles of the queued structures not built yet, whose geometry is still in the scene.
+  /// Returns the triangles of the queued structures whose geometry is still in the scene.
   pub(super) fn count_unbuilt_triangles(&self) -> u64 {
     self
       .unbuilt
@@ -90,10 +89,10 @@ impl StaticTrace {
       .sum()
   }
 
-  /// Takes the queued structures in the order their geometry came in, until the next would spend more than
-  /// `triangles`, the first one whatever it holds, so the largest is never held back, and marks them built: the build
-  /// that follows encodes them ahead of the views' top levels that stand them. A queued structure whose geometry left, or
-  /// that was built already, is passed over.
+  /// Takes queued structures in order until the next would exceed `triangles`, and marks them built.
+  ///
+  /// The first is taken whatever its size, so a large one is never held back. Structures already built, or whose
+  /// geometry left, are skipped. The caller must build the chosen ones before the views' top levels.
   pub(super) fn choose_structures<'s>(
     &mut self,
     inputs: &TraceInputs<'s>,
@@ -148,7 +147,7 @@ impl StaticTrace {
     chosen
   }
 
-  /// Lists the instances of every built structure, and writes the instance table and the records listed with them.
+  /// Lists the instances of every built structure, and writes the instance table and records.
   pub(super) fn list_instances(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, inputs: &TraceInputs<'_>) {
     let TraceListing {
       table,
@@ -189,7 +188,7 @@ impl StaticTrace {
             .zip(&build.sizes)
             .map(|(geometry, size)| wgpu::BlasTriangleGeometry {
               size,
-              // Each vertex's position is its first three words, so the arena is read in place.
+              // A vertex's position is its first three words, so the arena is read in place.
               vertex_buffer: inputs.geometry.words[geometry.layout.get_index()].get_buffer(),
               first_vertex: geometry.vertex_start,
               vertex_stride: u64::from(StaticLayout::STRIDE) * 4,
@@ -206,7 +205,7 @@ impl StaticTrace {
     encoder.build_acceleration_structures(entries.iter(), std::iter::empty());
   }
 
-  /// A structure made over `geometries`, not built yet.
+  /// Creates an unbuilt structure for `geometries`.
   fn create_blas(device: &wgpu::Device, geometries: &[StaticTraceGeometry]) -> TraceBlas {
     TraceBlas {
       triangles: geometries
@@ -227,12 +226,12 @@ impl StaticTrace {
     }
   }
 
-  /// The triangles a geometry of this size holds, which a build's cost goes by.
+  /// Returns the triangles in a geometry of this size, the measure of its build cost.
   fn count_triangles(size: &wgpu::BlasTriangleGeometrySizeDescriptor) -> u64 {
     u64::from(size.index_count.unwrap_or(size.vertex_count) / 3)
   }
 
-  /// Writes the instance table and the records, each buffer made again larger where outgrown.
+  /// Writes the instance table and the records, recreating a buffer that is too small.
   fn write_tables(
     &mut self,
     device: &wgpu::Device,

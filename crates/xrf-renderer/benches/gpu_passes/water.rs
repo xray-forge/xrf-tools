@@ -1,10 +1,9 @@
-//! What the refractive water takes the GPU to draw (`shaders/static/water_refractive.wgsl`): at every pixel its
-//! parallax marched, its waves' four layers and the wind's read, the scene refracted and clouded, its caustics, and its
-//! reflection read blurred and clear.
+//! GPU time of the refractive water's draw (`shaders/static/water_refractive.wgsl`): the parallax march, the four wave
+//! layers and the wind's, the refracted and clouded scene, the caustics, and the blurred and clear reflection reads.
 //!
-//! The water is one flat sheet out past what the eye sees, a metre and a half over a flat bottom, calm and under the
-//! heaviest rain, whose drops' rings ripple it. The scene before it and its reflection are handed in as pictures, and
-//! the reflection's own march is not timed: it walks a pyramid this bench does not make.
+//! The water is one flat sheet past what the eye sees, 1.5 m over a flat bottom, calm and under the heaviest rain with
+//! its ripples. The scene before it and its reflection are given as textures. The reflection's own march is not timed,
+//! since the bench has no depth pyramid.
 
 use std::time::Duration;
 
@@ -19,11 +18,11 @@ use crate::gpu::{GpuPassTimer, RasterTarget, ShaderRecord, ShippedBindings, Ship
 use crate::static_clusters::{ClusterView, StaticClusters};
 use crate::sun_cascades::SUN;
 
-/// The heights of the water and of its bottom under the eye, in metres.
+/// Heights of the water and of its bottom relative to the eye, in metres.
 const WATER: f32 = -1.8;
 const BOTTOM: f32 = -3.3;
 
-/// The water's surface over the bottom, ready to record.
+/// Water's surface over the bottom, ready to record.
 struct WaterSurface {
   pipeline: wgpu::RenderPipeline,
   bindings: ShippedBindings,
@@ -31,14 +30,14 @@ struct WaterSurface {
 
 impl WaterSurface {
   const MODULE: &'static str = "static/water_refractive";
-  /// The scene, the distortion and the motion.
+  /// Scene, distortion and motion.
   const TARGETS: [wgpu::TextureFormat; 3] = [
     RasterTarget::COLOR,
     wgpu::TextureFormat::Rgba8Unorm,
     wgpu::TextureFormat::Rg16Float,
   ];
 
-  /// The water under a rain of `rain`, from none to one.
+  /// Creates the water under a rain of strength `rain`, from 0 to 1.
   fn new(timer: &GpuPassTimer, view: ClusterView, bottom: &RasterTarget, rain: f32) -> Self {
     let code: String = ShippedShader
       .compose(Self::MODULE)
@@ -94,15 +93,15 @@ impl WaterSurface {
     Self { pipeline, bindings }
   }
 
-  /// The camera, a clear noon and the water at its default settings, as `RefractiveWaterUniform` writes them, by the
-  /// names the shader binds them under.
+  /// Returns the buffers of the camera, a clear noon and the water at its default settings (`RefractiveWaterUniform`),
+  /// by their shader names.
   fn fill(timer: &GpuPassTimer, code: &str, view: ClusterView, rain: f32) -> [(&'static str, wgpu::Buffer); 4] {
     let lighting: ShaderRecord = ShippedShader::declare_record(code, "Lighting")
       .with("to_sun", &[view.view.transform_vector3(-SUN.normalize()).extend(0.0)])
       .with("sun", &[Vec4::ONE])
       .with("sky", &[Vec4::new(1.0, 1.0, 1.0, 0.0)])
       .with("pre_exposure", &[Vec4::ONE])
-      // Lit, with no fog.
+      // Lit, without fog.
       .with("params", &[Vec4::Y])
       .with("forward_hemi", &[Vec4::splat(0.5)]);
     let water: ShaderRecord = ShippedShader::declare_record(code, "Water")

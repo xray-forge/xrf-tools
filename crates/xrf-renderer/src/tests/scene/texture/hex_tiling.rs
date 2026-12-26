@@ -1,14 +1,12 @@
-//! The terrain's hex tiling (`common/hex_tiling`), run on the GPU: its copies, their blend, and the engine's copy that
-//! leaves a coordinate where it is.
+//! Hex tiling of the terrain (`common/hex_tiling`) on the GPU: its copies, their blend, and the engine's copy, which
+//! leaves a coordinate in place.
 
 use xrf_math::glam::{Vec2, Vec4};
 
 use crate::tests::shader::wgsl_probe::run_wgsl_probe;
 
-/// The tiles about `probe.first.xy`, at a rate of one, turned freely.
 const TILES: &str = "hex_tiles(probe.first.xy, 1.0, 1.0)";
 
-/// Coordinates near the origin and as far out as a terrain's details reach, on and off the grid's corners.
 fn coordinates() -> Vec<Vec2> {
   vec![
     Vec2::new(0.13, 0.71),
@@ -41,7 +39,7 @@ fn the_engines_copy_leaves_every_coordinate_and_direction_as_it_is() {
     return;
   };
 
-  // Exactly: the default tiling must draw the terrain bit for bit as before.
+  // Exact, since the default tiling must leave every coordinate unchanged, bit for bit.
   for ((first, second), found) in cases.iter().zip(answered) {
     assert_eq!(found, Vec4::new(first.x, first.y, second.x, second.y));
   }
@@ -98,7 +96,7 @@ fn the_copies_nearness_and_their_weights_each_sum_to_one() {
 
 #[test]
 fn a_sharper_blend_gives_the_nearest_copy_more_of_its_seam() {
-  // Off the corners, where the copies blend; equal brightness and every copy read, so nearness alone decides.
+  // Off the corners, where the copies blend, with equal brightness, so nearness alone decides.
   let cases: Vec<(Vec4, Vec4)> = coordinates()
     .into_iter()
     .map(|uv| at(uv, Vec4::new(0.5, 0.5, 0.5, 0.0)))
@@ -138,7 +136,7 @@ fn a_sharper_blend_gives_the_nearest_copy_more_of_its_seam() {
 
 #[test]
 fn a_corner_of_the_grid_shows_its_own_copy_alone() {
-  // The origin is a corner: its copy shows whole there, however bright the others read.
+  // The origin is a corner, whose copy shows whole there, however bright the others are.
   let Some(answered) = run(
     "vec4<f32>(hex_weights(TILES, hex_shown(TILES, 7.0), probe.second.xyz, 7.0), f32(hex_nearest(TILES)))",
     &[at(Vec2::ZERO, Vec4::new(0.1, 0.9, 0.9, 0.0))],
@@ -151,19 +149,19 @@ fn a_corner_of_the_grid_shows_its_own_copy_alone() {
 
 #[test]
 fn a_copy_left_unread_would_change_no_8_bit_value() {
-  // A grid across many hexagons, their middles and seams alike.
+  // A grid across many hexagons, middles and seams alike.
   let cases: Vec<(Vec4, Vec4)> = (0..40)
     .flat_map(|row| (0..40).map(move |column| Vec2::new(column as f32 * 0.137, row as f32 * 0.113)))
     .map(|uv| at(uv, Vec4::ZERO))
     .collect();
-  // Which copies are read, and which is nearest.
+  // Copies read, and the nearest one.
   let Some(read) = run(
     "vec4<f32>(select(vec3<f32>(0.0), vec3<f32>(1.0), hex_shown(TILES, 7.0)), f32(hex_nearest(TILES)))",
     &cases,
   ) else {
     return;
   };
-  // Each copy's share at its widest, every copy read: white where the others are black.
+  // Each copy's share at its widest, with every copy read: white where the others are black.
   let mut widest: Vec<Vec4> = vec![Vec4::ZERO; cases.len()];
 
   for (index, bright) in [
@@ -207,8 +205,8 @@ fn a_copy_left_unread_would_change_no_8_bit_value() {
 
 #[test]
 fn a_copy_reads_a_step_away_as_its_neighbour_does_but_across_a_seam() {
-  // Each coordinate's nearest copy and the copy nearest a step away read the step's end alike unless the step crossed
-  // into another hexagon, which only a few of a fine sweep's steps do.
+  // The nearest copies at a coordinate and a step away read the step's end alike, unless the step crossed into another
+  // hexagon, which few steps of a fine sweep do.
   let step: Vec2 = Vec2::new(0.003, 0.002);
   let cases: Vec<(Vec4, Vec4)> = (0..400)
     .map(|index| Vec2::new(index as f32 * 0.0137 + 3.0, (index as f32 * 0.31).sin() * 2.0 + 5.0))
@@ -239,7 +237,7 @@ fn copies_stand_upright_without_turning_and_differ_from_hexagon_to_hexagon() {
   ) else {
     return;
   };
-  // The first two coordinates lie close enough to share a corner, so only those standing apart are compared.
+  // The first two coordinates are close enough to share a corner, so only those further apart are compared.
   let Some(shifts) = run("vec4<f32>(TILES.first.shift, TILES.second.shift)", &cases[2..]) else {
     return;
   };
@@ -248,7 +246,7 @@ fn copies_stand_upright_without_turning_and_differ_from_hexagon_to_hexagon() {
     assert_eq!(turn, Vec4::new(1.0, 0.0, 1.0, 0.0));
   }
 
-  // A copy's shift is its own: no two corners of their triangles draw the same.
+  // No two corners of a triangle shift their copies alike.
   let distinct: Vec<Vec2> = shifts
     .iter()
     .flat_map(|shift| [Vec2::new(shift.x, shift.y), Vec2::new(shift.z, shift.w)])

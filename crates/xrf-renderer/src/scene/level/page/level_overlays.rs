@@ -5,32 +5,33 @@ use xrf_renderer_core::BufferInit;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::scene::level::page::skeleton_style::SkeletonStyle;
 
-/// A viewport's overlays as their instances: every line segment, the points, and the sun's disc, uploaded once a set;
-/// and the skeleton's segments, written again every frame its pose may have moved.
+/// GPU instances of a viewport's overlays: line segments, points and the sun's disc, uploaded once per set, and the
+/// skeleton's segments, written every frame.
 pub(crate) struct LevelOverlays {
-  /// The set they were built from.
+  /// Version of the overlay set they were built from.
   pub version: u64,
-  /// Each end's position, then its colour with one in `w` where depth tests it, then the width in CSS pixels, a
-  /// segment; and how many segments.
+  /// Line segments and their count. Each end holds its position, its colour with one in `w` when depth tested, and its
+  /// width in CSS pixels.
   pub lines: Option<(wgpu::Buffer, u32)>,
-  /// Position and size in CSS pixels, then colour with one in `w` where depth tests it, a point; and how many points.
+  /// Points and their count. Each holds its position and size in CSS pixels, then its colour with one in `w` when depth
+  /// tested.
   pub points: Option<(wgpu::Buffer, u32)>,
   /// Colour, then size in CSS pixels.
   pub sun: Option<wgpu::Buffer>,
-  /// The skeleton's colour, width and whether depth tests it, while the set draws one.
+  /// Style of the skeleton, while the set draws one.
   pub skeleton: Option<SkeletonStyle>,
-  /// The skeleton's segments as `lines` holds its own, this frame, in a buffer kept while they fit it.
+  /// This frame's skeleton segments, packed as in `lines`, in a buffer reused while they fit.
   pub skeleton_lines: Option<(wgpu::Buffer, u32)>,
 }
 
 impl LevelOverlays {
-  /// Floats a line's end takes: position, then colour with the depth test in `w`, then width.
+  /// Floats in a line's end: position, then colour with the depth test in `w`, then width.
   pub(crate) const LINE_END_FLOATS: usize = 8;
-  /// Floats a line segment takes: its two ends.
+  /// Floats in a line segment: two ends.
   pub(crate) const LINE_FLOATS: usize = 2 * Self::LINE_END_FLOATS;
-  /// Floats a point takes: position and size, then colour with the depth test in `w`.
+  /// Floats in a point: position and size, then colour with the depth test in `w`.
   pub(crate) const POINT_FLOATS: usize = 8;
-  /// Floats the sun takes: colour, then size in CSS pixels.
+  /// Floats in the sun: colour, then size in CSS pixels.
   pub(crate) const SUN_FLOATS: usize = 4;
 
   pub(crate) fn new(device: &wgpu::Device, overlays: &[RenderOverlay], version: u64) -> Self {
@@ -102,7 +103,7 @@ impl LevelOverlays {
     }
   }
 
-  /// Takes this frame's skeleton segments, child then parent, in renderer space, while the set draws a skeleton.
+  /// Uploads this frame's skeleton segments, child then parent, in renderer space, while the set draws a skeleton.
   pub(crate) fn set_skeleton(&mut self, device: &wgpu::Device, encoder: &mut FrameEncoder, segments: &[(Vec3, Vec3)]) {
     let Some(SkeletonStyle {
       color,
@@ -147,8 +148,7 @@ impl LevelOverlays {
     }
   }
 
-  /// A segment's floats as the lines' pipeline reads them: each end's position, colour with `tested` in `w`, and
-  /// `width`.
+  /// Packs a segment for the line pipeline: each end's position, colour with `tested` in `w`, and `width`.
   fn pack_line(ends: [[f32; 3]; 2], colors: [[f32; 3]; 2], tested: f32, width: f32) -> [f32; Self::LINE_FLOATS] {
     let [[ax, ay, az], [bx, by, bz]] = ends;
     let [[ar, ag, ab], [br, bg, bb]] = colors;
@@ -158,7 +158,7 @@ impl LevelOverlays {
     ]
   }
 
-  /// A vertex buffer of what is given and how many, or none for nothing.
+  /// Creates a vertex buffer of the items with their count, or `None` for no items.
   fn create_vertices<T: bytemuck::Pod>(
     device: &wgpu::Device,
     label: &str,

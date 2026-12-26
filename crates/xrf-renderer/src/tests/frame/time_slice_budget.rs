@@ -14,7 +14,6 @@ fn capped(limit: u32) -> RenderFrameRate {
   }
 }
 
-/// Runs a second of frames `interval` milliseconds apart, the GPU spending `gpu` on each; the last frame's budget.
 fn settle(budget: &mut TimeSliceBudget, frame_rate: RenderFrameRate, interval: f32, gpu: Option<f32>) -> f32 {
   let frames: u32 = (1000.0 / interval) as u32;
 
@@ -75,7 +74,7 @@ fn takes_the_vsync_interval_from_the_fastest_frames() {
 
   settle(&mut budget, vsync, 16.7, Some(12.0));
 
-  // One frame missing its refresh neither makes the interval longer nor the budget larger.
+  // One frame that misses its refresh makes neither the interval longer nor the budget larger.
   let after_miss: f32 = budget.update(Duration::from_secs_f32(0.0334), Some(12.0), vsync, FLOOR, false);
 
   assert!((after_miss - 3.0).abs() < 0.3, "{after_miss}");

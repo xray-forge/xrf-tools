@@ -1,11 +1,11 @@
 #import "common/luminance"
 
-// How strongly a change over the opaque frame, relative to its brightness, marks a texel reactive.
+// Gain from a relative change over the opaque frame to a texel's reactivity.
 const REACTIVE_GAIN: f32 = 2.0;
 
-// How far what drew over the opaque frame (the rain, the particles, the water, the translucent surfaces) changed a
-// texel, `over` against `under`, relative to their brightness, from none to one: what the temporal resolve weighs its
-// history by, and the mask DLSS upscales by.
+// Returns the change from `under`, the opaque frame, to `over`, with the rain, particles, water and translucent
+// surfaces drawn, relative to their brightness and from 0 to 1. The temporal resolve weighs its history by it, and DLSS
+// takes it as its mask.
 fn reactive_change(over: vec3<f32>, under: vec3<f32>) -> f32 {
   return saturate(length(over - under) / (luminance(over) + luminance(under) + 0.05) * REACTIVE_GAIN);
 }

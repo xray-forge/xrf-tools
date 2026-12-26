@@ -2,11 +2,12 @@
 #import "common/fullscreen"
 #import "grass/records"
 
-// A debug view of the light the level's detail slots store (`xrDO_Light`'s output): each drawn pixel's slot, found by
-// where the pixel stands as `CDetailManager::QueryDB` finds it and kept only where the pixel stands within the slot's
-// heights, and the value the view shows as a grey, or the lamps' three as a colour; its sixteen steps as they are
-// stored, the slot's edges darkened so neighbouring slots tell apart. Written over the light target with one in alpha
-// where a slot is shown, nothing where none is.
+// Debug view of the light stored in the level's detail slots (`xrDO_Light`'s output), as a grey or, for the lamps, a
+// colour.
+//
+// Each drawn pixel finds its slot by world position as `CDetailManager::QueryDB` does, and shows it only within the
+// slot's heights. The sixteen stored steps are not smoothed, and slot edges are darkened. Alpha is 1 where a slot is
+// shown and 0 elsewhere.
 
 #import "generated/grass/slot_light"
 
@@ -15,13 +16,13 @@ const SLOT_VALUE_SUN: u32 = 0u;
 const SLOT_VALUE_HEMI: u32 = 1u;
 const SLOT_VALUE_LIGHT: u32 = 2u;
 
-// How much of a slot's value its edge keeps, over a band one drawn pixel wide; edges are drawn only where a pixel spans
-// at most this share of a slot, so a tuft's or a wall's silhouette, where the slots jump between pixels, draws none.
+// Share of a slot's value kept on its edge, a band one pixel wide, and the largest share of a slot a pixel may span for
+// edges to draw. The second keeps silhouettes, where slots jump between pixels, free of edges.
 const SLOT_EDGE_KEPT: f32 = 0.6;
 const SLOT_EDGE_SPAN: f32 = 0.25;
 
-// Metres below a slot's stored base and above its top a surface still shows the slot: its ground, a little off its
-// box, and the tufts planted on it. What stands higher, a tree or a roof over the slot, shows none.
+// Metres below a slot's stored base and above its top where a surface still shows the slot: its ground and its tufts,
+// but not a tree or a roof above.
 const SLOT_BELOW: f32 = 0.5;
 const SLOT_ABOVE: f32 = 1.5;
 
@@ -31,9 +32,9 @@ fn fs_slot_light(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let depth: f32 = textureLoad(depth_target, texel, 0);
   let position: vec3<f32> = camera_view_position(in.clip.xy, depth);
   let world: vec3<f32> = (transpose(camera.view) * vec4<f32>(position, 0.0)).xyz + camera.position.xyz;
-  // The engine's ground plane in slots, its `z` the renderer's negated.
+  // Engine ground plane in slots, with the renderer's `z` negated.
   let slots: vec2<f32> = vec2<f32>(world.x, -world.z) / GRASS_SLOT_METERS;
-  // Taken before any branch, where every pixel of the quad still runs.
+  // Taken before any branch, since a derivative needs every pixel of the quad running.
   let pixel_slots: vec2<f32> = max(fwidth(slots), vec2<f32>(1e-6));
 
   if (depth <= 0.0) {

@@ -29,7 +29,6 @@ fn new_flare(rise_time: f32, down_time: f32, flares: usize) -> RenderLensFlare {
   }
 }
 
-/// The rise and down times of the two lens flares the fades play.
 fn find(name: &str) -> Option<(f32, f32)> {
   match name {
     "day" => Some((10.0, 10.0)),
@@ -38,7 +37,7 @@ fn find(name: &str) -> Option<(f32, f32)> {
   }
 }
 
-// `blend_rise_time` and `blend_down_time` are game seconds: a factor of ten runs them ten times faster.
+// `blend_rise_time` and `blend_down_time` are in game seconds: a factor of ten runs them ten times faster.
 #[test]
 fn fades_a_lens_flare_in_over_its_rise_time_at_the_clock_rate() {
   let start: Instant = Instant::now();
@@ -57,7 +56,7 @@ fn fades_a_lens_flare_in_over_its_rise_time_at_the_clock_rate() {
   assert_eq!(fade.get_blend(), 1.0);
 }
 
-// The engine hides the lens flare shown before the next one rises, each over its own time.
+// The engine hides the shown lens flare before the next one rises, each over its own time.
 #[test]
 fn hides_the_lens_flare_shown_before_the_next_one_rises() {
   let start: Instant = Instant::now();
@@ -77,7 +76,7 @@ fn hides_the_lens_flare_shown_before_the_next_one_rises() {
   assert_eq!((fade.get_shown(), fade.get_blend()), (Some("moon"), 0.0));
 }
 
-// A paused clock never moves, so a fade waiting on it would never end; it completes at once instead.
+// A fade on a paused clock would never end, so it completes at once.
 #[test]
 fn completes_every_fade_at_once_while_the_clock_is_paused() {
   let start: Instant = Instant::now();
@@ -90,7 +89,7 @@ fn completes_every_fade_at_once_while_the_clock_is_paused() {
   assert_eq!((fade.get_shown(), fade.get_blend()), (Some("day"), 1.0));
 }
 
-// Two sequences from one time must show the same sun, whatever the frames before them faded.
+// Two sequences from one time must show the same sun, whatever earlier frames faded.
 #[test]
 fn settles_on_the_lens_flare_named_next_shown_whole() {
   let start: Instant = Instant::now();

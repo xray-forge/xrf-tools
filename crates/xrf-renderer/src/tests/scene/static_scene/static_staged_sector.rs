@@ -6,8 +6,8 @@ use crate::scene::static_scene::trace::static_trace_density::StaticTraceDensity;
 use crate::tests::scene::static_scene::sector_fixture::create_sector;
 use crate::tests::support::test_context::create_test_context;
 
-// A sector's triangle density words are measured as it is staged, for its cut-out sections alone, as the scene would
-// measure them; both of the fixture's sections wear shader 0.
+// Triangle density words are measured at staging for cut-out sections alone, as the scene measures them; both of the
+// fixture's sections use shader 0.
 #[test]
 fn measures_the_density_words_of_cut_out_sections_alone_as_it_stages() {
   let Some(context) = create_test_context("to stage a sector") else {
@@ -38,7 +38,6 @@ fn measures_the_density_words_of_cut_out_sections_alone_as_it_stages() {
   assert!(opaque.get_section_densities(0).is_empty() && opaque.get_section_densities(1).is_empty());
 }
 
-/// A sector staged on a lost GPU says so rather than ending the process on its loader thread.
 #[test]
 fn refuses_to_stage_a_sector_on_a_lost_gpu() {
   let Some(context) = create_test_context("to lose") else {

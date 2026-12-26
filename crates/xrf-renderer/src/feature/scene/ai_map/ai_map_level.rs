@@ -5,14 +5,14 @@ use xrf_renderer_core::BufferInit;
 use crate::feature::scene::ai_map::ai_map_field::AiMapField;
 use crate::feature::scene::ai_map::ai_map_uniform::AiMapUniform;
 
-/// A level's AI map as its debug views read it: a grid of cells, each naming the run of nodes standing on it, and each
-/// node's height, covers and missing links.
+/// Level's AI map for the debug views: a grid of cells naming their runs of nodes, and each node's height, covers and
+/// missing links.
 pub(crate) struct AiMapLevel {
-  /// One word a cell, x in rows of the cells along z: its first node shifted up by eight and its node count in the low
-  /// eight bits, zero for none. A cell's nodes are contiguous.
+  /// One word a cell, x in rows along z: the first node shifted up by eight, the node count in the low eight bits, 0
+  /// for none.
   pub cells: wgpu::Buffer,
-  /// Two words a node: its packed height with its missing links' bits above it, and its high covers with its low ones
-  /// above them.
+  /// Two words a node: the packed height with the missing link bits above it, then the high covers with the low ones
+  /// above.
   pub nodes: wgpu::Buffer,
   origin: Vec4,
   row_length: u32,
@@ -22,18 +22,18 @@ pub(crate) struct AiMapLevel {
 }
 
 impl AiMapLevel {
-  /// Cells the grid may hold, past which a map is not shown: four bytes a cell, a quarter of a gigabyte.
+  /// Most cells a shown map may have; at four bytes a cell, a quarter of a gigabyte.
   const MAX_CELLS: u64 = 1 << 26;
 
-  /// Nodes a cell's word can name the first of.
+  /// Most nodes a cell's word can index.
   const MAX_NODES: usize = 1 << 24;
 
-  /// The map's buffers; none where its grid or nodes exceed what the words or a storage binding hold.
+  /// Creates the map's buffers, or `None` when its grid or nodes exceed the words or a storage binding.
   pub(crate) fn new(device: &wgpu::Device, map: &RenderLevelAiMap) -> Option<Self> {
     let cell_count: u64 = u64::from(map.row_length) * u64::from(map.column_length);
     let limits: wgpu::Limits = device.limits();
     let bound: u64 = limits.max_buffer_size.min(limits.max_storage_buffer_binding_size);
-    // Saturating: two 32-bit sides from the file multiply to near 2^64, past which four bytes a cell would wrap.
+    // Saturating: two 32-bit sides from the file multiply to near 2^64, where four bytes a cell would wrap.
     let is_bound: bool = cell_count.saturating_mul(4) <= bound && (map.nodes.len() as u64).saturating_mul(8) <= bound;
 
     if cell_count == 0 || cell_count > Self::MAX_CELLS || map.nodes.len() >= Self::MAX_NODES || !is_bound {
@@ -83,7 +83,7 @@ impl AiMapLevel {
     })
   }
 
-  /// What the view reads beside the buffers to show `field`.
+  /// Returns the uniform that shows `field`.
   pub(crate) fn get_uniform(&self, field: AiMapField) -> AiMapUniform {
     AiMapUniform {
       origin: self.origin,

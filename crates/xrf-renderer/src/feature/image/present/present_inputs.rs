@@ -3,28 +3,28 @@ use xrf_math::glam::Vec4;
 use crate::feature::page::present_marks::PresentMarks;
 use crate::frame::targets::screen_tiles::ScreenTiles;
 
-/// What the other units settled this frame that the window pass reads.
+/// Values set by other units this frame for the present pass.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct PresentInputs {
   pub is_upscaled: bool,
   pub is_occluded: bool,
   pub is_indirect: bool,
-  /// Frame pixels a traced reflection pixel stands for each way, where reflections are traced.
+  /// Drawn pixels per side of a traced reflection pixel, while reflections are traced.
   pub reflection_ratio: Option<u32>,
-  /// The tiles anything distorts the frame in.
+  /// Tiles in which the frame is distorted.
   pub distortion: ScreenTiles,
   pub selection_color: Option<[f32; 3]>,
   pub marks: PresentMarks,
   pub is_engine_bloomed: bool,
   pub is_mip_chain_bloomed: bool,
-  /// Whether the engine's bloom is built this frame, shown or under the mip chain; the distortion blurs towards it.
+  /// Whether the engine's bloom is built this frame, shown or under the mip chain; distortion blurs toward it.
   pub is_engine_built: bool,
-  /// Metres from the camera the grass's cards cast the sun's shadow to, none where they cast none.
+  /// Distance in metres within which grass cards cast sun shadows; `None` when they cast none.
   pub grass_reach: Option<f32>,
-  /// How the frame is shown (`DisplayMode::get_display`), its transform lifted by what the exposure metered.
+  /// Display of the frame (`DisplayMode::get_display`), with its transform's lift for the metered exposure.
   pub display: Vec4,
-  /// The frame the film's grains are drawn for.
+  /// Frame number that seeds the film grain.
   pub grain_frame: u32,
-  /// How far the frame fades to black, its camera's host covering a jump.
+  /// Fade to black, while the camera's host covers a jump.
   pub fade: f32,
 }

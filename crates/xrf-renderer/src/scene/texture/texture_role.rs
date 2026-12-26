@@ -2,42 +2,41 @@ use xrf_material::XraySurfaceDraw;
 
 use crate::scene::texture::diffuse_alpha::DiffuseAlpha;
 
-/// What a texture is sampled as, which decides what stands in for it while it loads or where it cannot be had.
+/// Use of a texture, which decides its placeholder while it loads or when it is missing.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum TextureRole {
-  /// A diffuse, stood in for by a checker where it cannot be had, so the gap is seen.
+  /// Diffuse, replaced by a visible checker when missing.
   Base,
-  /// A cut-out diffuse with its colour rebuilt from its largest level (`DecodedTexture::rebuild_diffuse`), stood in
-  /// for as a diffuse is.
+  /// Diffuse of a cut-out surface, with its colour rebuilt from its largest level (`DecodedTexture::rebuild_diffuse`).
   CutOutBase,
-  /// A diffuse laid over the scene by its alpha, its colour rebuilt as a cut-out's is and its alpha as shipped.
+  /// Diffuse blended over the scene by its alpha, with its colour rebuilt and its alpha as shipped.
   BlendedBase,
-  /// A detail, neutral at mid grey since it is applied doubled.
+  /// Detail texture, neutral at mid grey since it is applied doubled.
   Detail,
-  /// A bump's normal and gloss, neutral along the surface normal.
+  /// Normal and gloss of a bump, neutral along the surface normal.
   Bump,
-  /// A bump's error companion, neutral at mid grey.
+  /// Error companion of a bump, neutral at mid grey.
   BumpCompanion,
-  /// A lightmap, neutral at white: the open sky and full sun.
+  /// Lightmap, neutral at white: open sky and full sun.
   Hemi,
-  /// An impostor's `_nm` companion, neutral facing the eye under the open sky.
+  /// `_nm` companion of an impostor, neutral facing the eye under open sky.
   ImpostorCompanion,
-  /// A spot's projector, neutral at white: the light passing whole.
+  /// Projector of a spot light, neutral at white, which passes all light.
   Projector,
-  /// A terrain's mask, neutral at white: its four details weighed alike.
+  /// Terrain mask, neutral at white, which weights the four details equally.
   TerrainMask,
-  /// A terrain detail's height, neutral at a half, the plane: the installation's own (`<detail>_height`, red), or
-  /// derived from the detail's bump where it brings none.
+  /// Height of a terrain detail, neutral at a half: the installation's own file (`<detail>_height`, red channel), or
+  /// derived from the detail's bump.
   TerrainHeight,
-  /// A water's normal map, neutral facing straight out of the surface: two reads of it summed less one give its normal.
+  /// Water normal map, neutral straight out of the surface; the normal is the sum of two reads minus one.
   WaterNormal,
-  /// A distortion map, neutral at mid grey; checked on load for blue, which blurs the frame
+  /// Distortion map, neutral at mid grey, checked on load for blue, which blurs the frame
   /// (`TextureCache::is_blue_free`).
   Distortion,
 }
 
 impl TextureRole {
-  /// Every role, in declaration order, so `role as usize` indexes what is kept a role.
+  /// Every role in declaration order, so `role as usize` can index per-role data.
   pub(crate) const ALL: [Self; 13] = [
     Self::Base,
     Self::CutOutBase,
@@ -54,11 +53,11 @@ impl TextureRole {
     Self::Distortion,
   ];
 
-  /// What a terrain detail's height is named by beside the detail, as the third-party pack names it, and its bump.
+  /// Suffixes of a terrain detail's height, as third-party packs name it, and of its bump.
   pub(crate) const HEIGHT_SUFFIX: &'static str = "_height";
   pub(crate) const BUMP_SUFFIX: &'static str = "_bump";
 
-  /// The bump a terrain detail's height is derived from, by the height's reference.
+  /// Returns the bump a terrain height is derived from, by the height's reference.
   pub(crate) fn get_heights_bump(reference: &str) -> String {
     format!(
       "{}{}",
@@ -67,8 +66,8 @@ impl TextureRole {
     )
   }
 
-  /// The role the diffuse of a surface drawn so is read as: rebuilt where its alpha cuts or weighs its colour, so the
-  /// black its file keeps under clear texels never reaches a filtered edge, and as shipped otherwise.
+  /// Returns the role of a diffuse on a surface with `draw`: rebuilt when its alpha cuts or blends it, so the black
+  /// under clear texels never reaches a filtered edge, else as shipped.
   pub(crate) const fn get_diffuse(draw: XraySurfaceDraw) -> Self {
     match draw {
       XraySurfaceDraw::AlphaTested { .. } => Self::CutOutBase,
@@ -77,7 +76,7 @@ impl TextureRole {
     }
   }
 
-  /// What the alpha of a diffuse rebuilt for this role does, none for a texture read as shipped.
+  /// Returns the alpha use a diffuse of this role is rebuilt for, or `None` for a texture read as shipped.
   pub(crate) const fn get_rebuilt_alpha(self) -> Option<DiffuseAlpha> {
     match self {
       Self::CutOutBase => Some(DiffuseAlpha::CutOut),
@@ -86,12 +85,12 @@ impl TextureRole {
     }
   }
 
-  /// Whether it is a diffuse, as shipped or rebuilt, which a checker stands in for where it cannot be had.
+  /// Whether it is a diffuse, as shipped or rebuilt, so a checker replaces it when missing.
   pub(crate) const fn is_diffuse(self) -> bool {
     matches!(self, Self::Base | Self::CutOutBase | Self::BlendedBase)
   }
 
-  /// The colour it is drawn as while its texture loads.
+  /// Returns the colour drawn while its texture loads.
   pub(crate) const fn get_neutral(self) -> [u8; 4] {
     match self {
       Self::Base | Self::CutOutBase | Self::BlendedBase | Self::Hemi | Self::Projector | Self::TerrainMask => {

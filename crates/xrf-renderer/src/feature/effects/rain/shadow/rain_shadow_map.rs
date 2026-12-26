@@ -16,9 +16,11 @@ use crate::feature::view::view_restart::ViewRestart;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 
-/// What stands over the rain around the camera, drawn straight down as both engines draw their rain shadow map, which
-/// stops the streaks and keeps what is under it dry: one top-down map, fitted to the wet reach where the wetting
-/// reaches past the engine's, and its pyramid of the lowest and highest under each texel, reduced whenever it is drawn.
+/// Cover over the rain around the camera, drawn straight down as both engines draw their rain shadow map. It stops the
+/// streaks and keeps what is under it dry.
+///
+/// It is one top-down map, widened to the wet reach where the wetting reaches past the engine's, with a pyramid of the
+/// lowest and highest depth under each texel, reduced whenever the map is drawn.
 pub(crate) struct RainShadowMap {
   map: TopDownMap,
   pyramid: CoverPyramid,
@@ -34,11 +36,11 @@ impl RainShadowMap {
     }
   }
 
-  /// Centres it over the camera, out to `reach` metres where the wetting reaches that far and over the near square
-  /// otherwise, and offers `scheduler` a draw where it moved, changed width or the scene changed under it.
+  /// Centres the map over the camera, wide enough for the wetting's `reach` in metres or over the near square without
+  /// one. Offers `scheduler` a draw where the map moved, changed width or the scene changed under it.
   pub(crate) fn offer(&mut self, frame: &ShadowFrame<'_>, reach: Option<f32>, scheduler: &mut TimeSliceScheduler) {
-    // Twice the reach across and a twentieth more, as the camera stands up to half a step off the centre, in whole
-    // 64 m.
+    // Twice the reach across and a twentieth more, since the camera may be half a step off the centre, rounded up to
+    // whole 64 m.
     let width: f32 = reach.map_or(TopDownShape::RAIN_SHADOW_MAP.width, |reach| {
       (reach * 2.1 / 64.0).ceil().max(2.0) * 64.0
     });
@@ -47,7 +49,7 @@ impl RainShadowMap {
     self.map.offer(frame, scheduler);
   }
 
-  /// Readies the draw `scheduler` granted, its regions views of `culls`; `encoder` takes what readying it writes.
+  /// Readies the draw `scheduler` granted, with its regions as views of `culls`, writing through `encoder`.
   pub(crate) fn commit(
     &mut self,
     encoder: &mut FrameEncoder,
@@ -57,17 +59,17 @@ impl RainShadowMap {
     self.map.commit(encoder, frame, granted);
   }
 
-  /// Its centre in `x` and `z`, its half width, and the height it is seen from.
+  /// Returns the map's centre in `x` and `z`, its half width, and the height it is seen from.
   pub(crate) fn get_window(&self) -> Vec4 {
     self.map.get_window()
   }
 
-  /// The window of a cover not made yet.
+  /// Returns the window of a cover not made yet.
   pub(crate) fn get_unmade_window() -> Vec4 {
     TopDownMap::get_unmade_window(TopDownShape::RAIN_SHADOW_MAP)
   }
 
-  /// The shape of a cover not made yet.
+  /// Returns the shape of a cover not made yet.
   pub(crate) fn get_unmade_shape() -> RainShadowShape {
     RainShadowShape::of(TopDownShape::RAIN_SHADOW_MAP)
   }
@@ -76,8 +78,8 @@ impl RainShadowMap {
     RainShadowShape::of(self.map.get_shape())
   }
 
-  /// Declares its draw and its pyramid's reduction where this frame's `commit` took it, and answers its depth
-  /// and pyramid as the graph knows them.
+  /// Declares the map's draw and its pyramid's reduction where this frame's `commit` took a draw, and returns the depth
+  /// and the pyramid in the graph.
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration {
@@ -95,7 +97,7 @@ impl RainShadowMap {
         .map
         .add_passes(GraphDeclaration::new(graph, bindings, runtime), record, depth, None);
 
-      // Each level as its own resource, the cover reduced into the first and each into the next.
+      // Each level is a graph resource of its own: the cover is reduced into the first, and each level into the next.
       let level_views: Vec<GraphTexture> = self
         .pyramid
         .level_views
@@ -132,12 +134,12 @@ impl RainShadowMap {
 }
 
 impl ViewFeature for RainShadowMap {
-  /// Forgets that the frame drew it.
+  /// Forgets the abandoned frame's draw.
   fn abandon_frame(&mut self) {
     self.map.abandon_frame();
   }
 
-  /// Draws the cover again at once after a cut, about where the camera stands now.
+  /// Draws the cover again at once after a cut, around the camera's new place.
   fn restart(&mut self, restart: ViewRestart) {
     if restart == ViewRestart::Cut {
       self.map.cut();

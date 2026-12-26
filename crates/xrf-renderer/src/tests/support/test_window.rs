@@ -5,11 +5,11 @@
 
 use xrf_renderer_contract::{RenderEventSink, RenderViewportEvent, RenderWindowHost};
 
-/// A window of no screen, drawn for its captures.
+/// Window without a screen, drawn only for its captures.
 pub(crate) struct OffscreenWindow;
 
 impl OffscreenWindow {
-  /// Its client size in pixels.
+  /// Client size in pixels.
   pub(crate) const SIZE: (u32, u32) = (640, 360);
 }
 
@@ -32,7 +32,7 @@ unsafe impl RenderWindowHost for OffscreenWindow {
   }
 }
 
-/// A viewport's page that stays open and reads nothing of what it is sent.
+/// Page of a viewport that stays open and ignores what it is sent.
 pub(crate) struct Unheard;
 
 impl RenderEventSink for Unheard {

@@ -8,10 +8,10 @@ use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::particles::particle_blend::ParticleBlend;
 
-/// What draws a strike: its model, then its top glow, then its middle one, as `shaders/frame/thunder.wgsl` names them.
+/// Vertex entries of a strike in `shaders/frame/thunder.wgsl`: its model, its top glow, then its middle one.
 const ENTRIES: [&str; 3] = ["vs_model", "vs_glow_top", "vs_glow_center"];
 
-/// The blends a bolt's shader composites by: blended, added, alpha added, multiplied, multiplied twice over.
+/// Blends a bolt's shader may use: blended, added, alpha added, multiplied, multiplied twice over.
 const BLENDS: [ParticleBlend; 5] = [
   ParticleBlend::Blend,
   ParticleBlend::Add,
@@ -20,13 +20,13 @@ const BLENDS: [ParticleBlend; 5] = [
   ParticleBlend::MultiplyDoubled,
 ];
 
-/// Draws the bolt striking over a viewport's finished scene, as `dxThunderboltRender` does after the rain: its model
-/// and its two glows, each composited as its shader says, tested against the G-buffer's depth without writing it.
+/// Draws the striking bolt over a viewport's finished scene, as `dxThunderboltRender` does after the rain: its model
+/// and its two glows, each blended as its shader says and tested against the G-buffer's depth without writing it.
 pub(crate) struct ThunderPass {
   layout: wgpu::BindGroupLayout,
   view_layout: wgpu::BindGroupLayout,
   sampler: wgpu::Sampler,
-  /// By `ENTRIES`, then by `BLENDS`.
+  /// Pipelines by `ENTRIES`, then by `BLENDS`.
   pipelines: PipelineSet<Vec<wgpu::RenderPipeline>>,
 }
 
@@ -53,8 +53,7 @@ impl ThunderPass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the old ones when it fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipelines.refresh(source.cache, || {
       Self::create_pipelines(source, &self.view_layout, &self.layout)
@@ -63,12 +62,12 @@ impl ThunderPass {
     }
   }
 
-  /// The sampler the strike's textures are read through, which its parameters bind.
+  /// Returns the sampler of the strike's textures.
   pub(crate) fn get_sampler(&self) -> &wgpu::Sampler {
     &self.sampler
   }
 
-  /// Draws the strike: its model's indices, when it has a model, then both glows, each by its own blend.
+  /// Draws the strike's model, if it has one, then both glows, each with its own blend.
   pub(crate) fn record(
     &self,
     context: &mut RasterContext<'_>,
@@ -105,7 +104,7 @@ impl ThunderPass {
       .map(|(entry, blend)| {
         let component: wgpu::BlendComponent = blend.get_component();
 
-        // Both sides, `CULL_NONE`, and a glow faces the view anyway.
+        // Both sides are drawn, as with `CULL_NONE`; a glow always faces the view.
         source.get_render_pipeline(
           &RenderPipelineDescription::new("thunder", "frame/thunder", entry)
             .with_fragment(if blend.is_multiplied() {
@@ -134,15 +133,15 @@ impl ThunderPass {
       .collect()
   }
 
-  /// A shader's blend among `BLENDS`; one that composites nothing, or writes over what is behind it, still lights the
-  /// air, as the engine's lightning is added.
+  /// Returns a shader's blend among `BLENDS`. One that blends nothing, or overwrites the background, is added, as the
+  /// engine adds its lightning.
   fn get_blend(draw: XraySurfaceDraw) -> ParticleBlend {
     ParticleBlend::of(draw)
       .filter(|blend| BLENDS.contains(blend))
       .unwrap_or(ParticleBlend::Add)
   }
 
-  /// A blend's pipelines among `BLENDS`, which `get_blend` answers from alone.
+  /// Returns the index in `BLENDS` of a blend from `get_blend`, which returns no other.
   fn get_blend_index(blend: ParticleBlend) -> usize {
     BLENDS
       .iter()

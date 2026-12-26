@@ -7,7 +7,7 @@ use crate::feature::scene::grass::cards::grass_card_layout::GrassCardLayout;
 use crate::feature::scene::grass::cards::grass_cards::GrassCards;
 use crate::tests::shader::wgsl_probe::run_wgsl_probe;
 
-// The largest chance `card_chance` gives from its 24 bits.
+// Largest chance `card_chance` gives from its 24 bits.
 const CHANCE_MOST: f32 = 1.0 - 1.0 / 16_777_216.0;
 
 fn thinned_from(cases: &[(f32, f32)], thin_from: f32) -> Option<Vec<f32>> {
@@ -28,7 +28,7 @@ fn thinned(cases: &[(f32, f32)]) -> Option<Vec<f32>> {
   thinned_from(cases, GrassCards::get_thin_from(false))
 }
 
-// A thinned traced card would change a reflection's look as the eye comes nearer.
+// Thinning traced cards would change a reflection as the eye comes nearer.
 #[test]
 fn stands_every_traced_tuft_whole_however_far() {
   let cases: Vec<(f32, f32)> = [40.0, 60.0, 150.0]
@@ -97,8 +97,7 @@ fn thins_the_tufts_smoothly_past_where_the_thinning_starts() {
   }
 }
 
-// A refit holds only over the layout it was built in: the eye within its slot, the planting and the reach as they
-// were.
+// A refit is valid only for its own layout: the eye within its slot, with the same planting and radius.
 #[test]
 fn refits_the_cards_while_their_layout_stands() {
   const PLANTING_FRAMES: u32 = 3;
@@ -115,7 +114,7 @@ fn refits_the_cards_while_their_layout_stands() {
     build.is_rebuilt()
   };
 
-  // The first layout stands over a ring still planting: laid out anew until every slot is.
+  // The first layout is over a ring still planting, so it is laid out again until every slot is planted.
   for frame in 0..=PLANTING_FRAMES {
     assert!(advance(&mut build, at(4.0, 1)), "frame {frame}");
   }
@@ -139,7 +138,7 @@ fn refits_the_cards_while_their_layout_stands() {
 
   assert!(!advance(&mut build, at(5.2, 2)), "planted whole");
 
-  // Another radius keeps each slot in another cell, so the ring plants every one again.
+  // Another radius puts each slot in another cell, so the whole ring is planted again.
   let widened: GrassCardLayout = GrassCardLayout {
     ring_reach: 150,
     ..at(5.2, 2)
@@ -163,8 +162,8 @@ fn refits_the_cards_while_their_layout_stands() {
   );
 }
 
-// Water coming into view makes the cards' structure over a ring planted long before: built once, not over every frame
-// a whole planting takes.
+// Water coming into view over a ring planted long before builds the cards' structure once, not on every frame a whole
+// planting takes.
 #[test]
 fn builds_the_cards_once_over_a_ring_planted_whole() {
   const PLANTING_FRAMES: u32 = 30;
@@ -177,7 +176,7 @@ fn builds_the_cards_once_over_a_ring_planted_whole() {
   let mut build: GrassCardBuild = GrassCardBuild::default();
   let mut x: f32 = 4.0;
 
-  // Walked untraced for longer than the planting takes, a slot's step now and then.
+  // Walked untraced for longer than the planting takes, with a slot's step now and then.
   for _ in 0..=PLANTING_FRAMES {
     build.advance(at(x), false, PLANTING_FRAMES);
     x += 0.1;
@@ -206,7 +205,7 @@ fn builds_the_cards_once_over_a_ring_planted_whole() {
   );
 }
 
-// A layout holds what comes within reach before the next: the eye moves its lead at most within a slot.
+// A layout includes what comes within reach before the next, since the eye moves at most its lead within a slot.
 #[test]
 fn leads_the_eye_across_its_slot() {
   let corner: Vec3 = Vec3::new(1.0, 1.0, 1.0);
@@ -216,7 +215,7 @@ fn leads_the_eye_across_its_slot() {
   assert!(corner.distance(across) <= GrassCardLayout::get_lead());
 }
 
-// The cards hold more than their tufts asked, as a power of two, and grow the frame more is asked.
+// The cards' capacity is the next power of two above what the tufts asked, and grows on the frame more is asked.
 #[test]
 fn sizes_the_cards_to_what_their_tufts_ask() {
   let mut capacity: GrassCardCapacity = GrassCardCapacity::default();
@@ -230,8 +229,8 @@ fn sizes_the_cards_to_what_their_tufts_ask() {
   assert_eq!(capacity.fit(grown, 36_000, true), grown);
 }
 
-// Cards the cascades alone draw ask for far less than the traced ones, so their capacity outlives water leaving sight;
-// it shrinks only where the traced cards ask for less for long.
+// Cards drawn only into the cascades ask for far less than traced ones, so the capacity outlives water leaving sight,
+// and shrinks only once the traced cards ask for less for long.
 #[test]
 fn the_cards_shrink_only_once_traced_ones_long_ask_for_less() {
   let mut capacity: GrassCardCapacity = GrassCardCapacity::default();
@@ -254,7 +253,7 @@ fn the_cards_shrink_only_once_traced_ones_long_ask_for_less() {
   assert_eq!(capacity.fit(grown, 20_000, true), 32_768);
 }
 
-// The water's rays meet the cards there rather than walking the grass's layers.
+// The water's rays hit the cards there and do not walk the grass's layers.
 #[test]
 fn stands_every_traced_tuft_whole_as_far_as_the_fade() {
   for shadow_radius in [5.0, 20.0, 45.0, 50.0, 60.0, 75.0, 100.0, 150.0] {
@@ -268,7 +267,7 @@ fn stands_every_traced_tuft_whole_as_far_as_the_fade() {
   }
 }
 
-// Drawn into the cascades alone, the cards stand no further than the last cascade's width they shadow.
+// Drawn only into the cascades, the cards reach no further than the last cascade they shadow.
 #[test]
 fn stands_the_cards_no_further_than_the_cascades_they_shadow() {
   let grass: RenderGrassSettings = RenderGrassSettings::default();

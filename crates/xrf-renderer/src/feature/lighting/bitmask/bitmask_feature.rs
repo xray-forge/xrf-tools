@@ -28,9 +28,9 @@ use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::level_passes::LevelPasses;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// The visibility-bitmask search at half the frame's size, for VBAO's occlusion, the indirect light or both, RTAO
-/// tracing the occlusion in its place where asked: what it searches for this frame, what its passes read, and its
-/// accumulations over frames, the occlusion's and, while it gathers light, the light's.
+/// Visibility-bitmask search at half the frame's size, for VBAO's occlusion, the indirect light or both.
+///
+/// RTAO traces the occlusion in the search's place. Both results can accumulate over frames.
 #[derive(Default)]
 pub(crate) struct BitmaskFeature {
   search: Option<BitmaskSearch>,
@@ -39,20 +39,22 @@ pub(crate) struct BitmaskFeature {
   /// Frames each pixel's occlusion and light are averaged over
   /// (`RenderAmbientOcclusionVbaoSettings::get_accumulation`).
   accumulation: u32,
-  /// Visibility, distance along the view and frames gathered, while it accumulates.
+  /// History of the visibility, the distance along the view and the frames gathered, kept while it accumulates.
   occlusion: Option<History<FrameTexture>>,
-  /// The indirect light, while it accumulates and gathers light.
+  /// History of the indirect light, kept while it accumulates and gathers light.
   light: Option<History<FrameTexture>>,
-  /// Which of `occlusion` and `light` this frame's passes write, noted as they are added: a frame whose search a
-  /// trace answers raw, or the indirect light's own trace replaces, writes neither or only the first.
+  /// Whether this frame's passes write `occlusion` and `light`, recorded as the passes are added.
+  ///
+  /// The indirect light's own trace leaves `light` unwritten.
   written: Cell<[bool; 2]>,
 }
 
 impl BitmaskFeature {
-  /// Takes this frame's search over `size`, half the frame's: its accumulations made while it accumulates, the light's
-  /// while it gathers light too, dropped otherwise, and what its passes read. A reference's sample turns the noise by
-  /// `reference_sample`, so each instant's samples cycle the same turns through the accumulation and their mean is its
-  /// settled value; the accumulation's own frames turn it otherwise.
+  /// Prepares this frame's search for targets of `size`, half the frame's.
+  ///
+  /// The histories are kept only while it accumulates, and the light's only while it also gathers light. A
+  /// `reference_sample` turns the noise in place of the history's own frame, so every instant cycles the same turns and
+  /// their mean is the accumulation's settled value.
   pub(crate) fn prepare(
     &mut self,
     &ViewPrepare {
@@ -131,22 +133,21 @@ impl BitmaskFeature {
     );
   }
 
-  /// What it searches for this frame, none where it does not run.
+  /// Returns this frame's search, or `None` when it does not run.
   pub(crate) fn get_search(&self) -> Option<BitmaskSearch> {
     self.search
   }
 
-  /// The indirect light as asked for, which it gathers while its search is lit.
+  /// Returns the indirect light settings, which apply while the search is lit.
   pub(crate) fn get_indirect_light(&self) -> RenderIndirectLightSettings {
     self.indirect_light
   }
 
-  /// Declares the search: the frame's light copied at half size while lit, searched (into the first occlusion target
-  /// while it occludes) or, where RTAO traces the occlusion through the scene's trace (`traced`), traced into it and
-  /// searched for the light alone; accumulated with the last frame's into its histories while it accumulates, and
-  /// filtered (into the second occlusion target, which combine reads). Answers the indirect light filtered while lit;
-  /// nothing where it does not run. RTAO asked for before the scene's trace is built searches as VBAO does meanwhile.
-  /// Where the indirect light is traced in its place (`is_light_traced`), it searches for the occlusion alone.
+  /// Adds the search's passes and returns the filtered indirect light, or `None` when it gathers none.
+  ///
+  /// The visibility is searched into the second occlusion target, or traced into it by RTAO through `traced`, and
+  /// filtered into the first, which combine reads. RTAO searches as VBAO does until the scene's trace is built. With
+  /// the indirect light traced instead (`is_light_traced`), it searches for the occlusion alone.
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration {
@@ -184,8 +185,7 @@ impl BitmaskFeature {
       graph.create_texture(GraphTextureDescriptor::new_2d(label, width, height, format))
     };
     let points: GraphTexture = create("vbao points", VbaoPass::POINTS);
-    // What every stage reads, with nothing before it: each stage names the occlusion before it and its history, the
-    // light copied, and the light before it and its history.
+    // Inputs common to every stage; each stage adds the results and histories it reads.
     let base: VbaoParameters = VbaoParameters {
       normal_target: targets.normal,
       depth_target: targets.depth,
@@ -202,7 +202,7 @@ impl BitmaskFeature {
       points,
     };
     let clear = |target: GraphTexture| GraphColorAttachment::new(target, wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT));
-    // The occlusion targets while it occludes; a search of the light alone has its own, its visibility unused.
+    // A search of the light alone writes its unused visibility into a target of its own.
     let [searched, filtered] = if search.is_occluding {
       [targets.occlusion[1], targets.occlusion[0]]
     } else {
@@ -215,7 +215,7 @@ impl BitmaskFeature {
     };
     let lit_searched: Option<GraphTexture> = is_lit.then(|| create("indirect gathered", VbaoPass::LIGHT));
     let lit_filtered: Option<GraphTexture> = is_lit.then(|| create("indirect light", VbaoPass::LIGHT));
-    // Traced, the search gathers the light alone, its visibility into a target of its own, unused.
+    // With the occlusion traced, the search gathers the light alone and its visibility is unused.
     let search_visibility: GraphTexture = if trace.is_some() && is_lit {
       create("indirect search", ViewTargets::OCCLUSION)
     } else {
@@ -280,7 +280,7 @@ impl BitmaskFeature {
     lit_filtered
   }
 
-  /// Traces the occlusion through the scene's trace (`trace`, its textures bound beside) into `searched`.
+  /// Adds the pass that traces the occlusion through the scene's `trace` into `searched`.
   fn add_trace_pass<'a>(
     graph: &mut FrameGraph<'a>,
     passes: LevelPasses<'a>,
@@ -300,9 +300,10 @@ impl BitmaskFeature {
       .record(move |context| passes.tracing.rtao.record(context, view, &tracing, &trace, textures));
   }
 
-  /// Accumulates the search with the last frame's into its histories while it accumulates, then filters it into the
-  /// occlusion target combine reads (`filtered`) and the indirect light (`lit_filtered`) while lit; `base` the stages'
-  /// parameters with nothing read, `searched` and `lit_searched` what the search wrote.
+  /// Adds the passes that accumulate the search into its histories, while it accumulates, and filter the result.
+  ///
+  /// `base` holds the stages' common inputs. The filter writes the occlusion target combine reads and, while lit, the
+  /// indirect light.
   fn add_gather_passes<'a>(
     &'a self,
     GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,
@@ -320,7 +321,7 @@ impl BitmaskFeature {
     let names: BitmaskPassNames = search.get_names();
     let (dark, is_lit): (GraphTexture, bool) = (base.light_source, search.is_lit);
     let clear = |target: GraphTexture| GraphColorAttachment::new(target, wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT));
-    // The last frame's accumulations and this frame's, while it accumulates.
+    // The last frame's history, then this frame's.
     let mut import = |label: &'static str, history: &'a History<FrameTexture>| {
       [
         bindings.import_view(&mut *graph, label, &history.get_read().view),
@@ -388,7 +389,7 @@ impl BitmaskFeature {
 }
 
 impl ViewFeature for BitmaskFeature {
-  /// The accumulations this frame wrote become the ones the next reads; one it did not write holds nothing to read.
+  /// Swaps the histories this frame wrote and invalidates those it did not.
   fn end_frame(&mut self) {
     for (history, is_written) in [&mut self.occlusion, &mut self.light]
       .into_iter()
@@ -402,9 +403,10 @@ impl ViewFeature for BitmaskFeature {
     }
   }
 
-  /// A motion restart starts the accumulations over as if just made, noise included; a cut only drops their history,
-  /// which no longer matches the place, the noise turning on. One of the lighting drops the occlusion's too, since the
-  /// frames it gathered weigh the light's.
+  /// Restarts the histories, noise included, on a motion restart, and only invalidates them on a cut or a lighting
+  /// change.
+  ///
+  /// A lighting change drops the occlusion's too, since the frames it gathered weigh the light's.
   fn restart(&mut self, restart: ViewRestart) {
     for history in [&mut self.occlusion, &mut self.light].into_iter().flatten() {
       match restart {
@@ -414,7 +416,7 @@ impl ViewFeature for BitmaskFeature {
     }
   }
 
-  /// The most any accumulation this frame writes owes of the frames it averages over.
+  /// Returns the most frames any history written this frame still needs to reach its average.
   fn count_warm_up_frames(&self) -> u32 {
     [&self.occlusion, &self.light]
       .into_iter()

@@ -1,16 +1,16 @@
 use std::path::{Path, PathBuf};
 use std::{env, fs};
 
-/// Git LFS pointer files start with this line; one in `assets/` would compile in a pointer instead of the picture.
+/// First line of a Git LFS pointer file, which must not be compiled in from `assets/` in place of the picture.
 const LFS_POINTER: &[u8] = b"version https://git-lfs";
 
 /// Lists every WGSL module under `shaders/` and every file under `assets/` for the renderer to embed, each named by its
-/// path there (a module without its extension), so a file is added by its file alone.
+/// path there, a module without its extension.
 fn main() {
   let manifest: PathBuf = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("Cargo sets the manifest's directory"));
   let out: PathBuf = PathBuf::from(env::var("OUT_DIR").expect("Cargo sets OUT_DIR"));
 
-  // A directory is watched whole: a file added, changed or removed lists them again.
+  // Cargo watches a whole directory, so an added, changed or removed file reruns the script.
   println!("cargo::rerun-if-changed=shaders");
   println!("cargo::rerun-if-changed=assets");
 
@@ -83,7 +83,7 @@ fn list_files(directory: &Path, files: &mut Vec<PathBuf>) {
   }
 }
 
-/// Names `path` by its path from `root`, joined by `/`.
+/// Returns the path of `path` relative to `root`, joined by `/`.
 fn name_relative(root: &Path, path: &Path) -> String {
   let parts: Vec<String> = path
     .strip_prefix(root)

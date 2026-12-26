@@ -19,8 +19,8 @@ fn reads_what_the_last_frame_wrote() {
   assert_eq!(history.get_frame(), 1, "an invalidation keeps the frames counted");
 }
 
-// A history counts the frames it holds since it last held nothing, and a feature accumulating over a length owes the
-// frames after the one it draws until the side it reads holds all but that one.
+// A history counts its frames since it was last empty, and an accumulating feature owes frames until the side it reads
+// holds all but one of its length.
 #[test]
 fn owes_warm_up_frames_until_it_holds_its_length() {
   let mut history: History<usize> = History::new(|side| side);

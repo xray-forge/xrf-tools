@@ -2,8 +2,7 @@ use xrf_renderer_core::{PassParameters, StorageArray};
 
 use crate::feature::scene::grass::level::grass_model_record::GrassModelRecord;
 
-/// What the grass cards' draw into a shadow's map reads past the textures (`grass/card_shadow`): the cards' corners,
-/// their triangles' records and the models.
+/// Bindings of the cards' draw into a shadow map beside the textures (`grass/card_shadow`).
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 2)]
 pub(crate) struct GrassCardShadowParameters {

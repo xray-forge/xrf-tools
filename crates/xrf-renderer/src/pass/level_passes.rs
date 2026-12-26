@@ -8,14 +8,14 @@ use crate::feature::weather::weather_passes::WeatherPasses;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::stand_ins::StandIns;
 
-/// The passes a level's frame runs, borrowed from the GPU state together, by the part of the frame they draw.
+/// Passes of a level's frame, borrowed together from the GPU state and grouped by the part of the frame they draw.
 #[derive(Clone, Copy)]
 pub(crate) struct LevelPasses<'a> {
-  /// Where the feature units ask for their pipelines.
+  /// Pipeline source of the feature units.
   pub pipelines: PipelineSource<'a>,
-  /// The sky's textures, which the lit and traced passes bind.
+  /// Sky textures bound by the lit and traced passes.
   pub sky: &'a SkyBindings,
-  /// What a pass binds for a texture the frame does not draw.
+  /// Textures bound in place of those the frame does not draw.
   pub stand_ins: &'a StandIns,
   pub scene: &'a ScenePasses,
   pub lighting: &'a LightingPasses,

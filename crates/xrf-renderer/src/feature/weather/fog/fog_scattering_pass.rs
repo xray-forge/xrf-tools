@@ -8,18 +8,20 @@ use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// The height fog's scattering: the finished scene blurred down to a quarter and back up to half its size, then
-/// blended into the scene where the fog lies and the blur is brighter, into a target the frame takes as its scene.
+/// Scatters light in the height fog.
+///
+/// The finished scene is blurred down to a quarter of its size and back up to half. The blur is then blended into the
+/// scene where fog lies and the blur is brighter, into a target that becomes the scene.
 pub(crate) struct FogScatteringPass {
   layout: wgpu::BindGroupLayout,
   view_layout: wgpu::BindGroupLayout,
-  /// `smp_rtlinear`: filtered, clamped to the edge.
+  /// `smp_rtlinear`: linear filtering, clamped to the edge.
   sampler: wgpu::Sampler,
   pipelines: PipelineSet<FogScatteringPipelines>,
 }
 
 impl FogScatteringPass {
-  /// The blurs' targets: eight bits a channel, as the engine's blur targets are.
+  /// Format of the blurs: eight bits a channel, as in the engine.
   pub(crate) const BLURRED: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 
   /// # Errors
@@ -44,8 +46,8 @@ impl FogScatteringPass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the last ones when the
+  /// rebuild fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipelines.refresh(source.cache, || {
       Self::create_pipelines(source, &self.view_layout, &self.layout)
@@ -54,12 +56,12 @@ impl FogScatteringPass {
     }
   }
 
-  /// The sampler its stages read with, which their parameters bind.
+  /// Returns the sampler that the stages bind in their parameters.
   pub(crate) fn get_sampler(&self) -> &wgpu::Sampler {
     &self.sampler
   }
 
-  /// Draws a `stage` into the target the pass draws into: a blur, or the scattering.
+  /// Draws one `stage` into the target of the pass.
   pub(crate) fn record(
     &self,
     context: &mut RasterContext<'_>,
@@ -96,7 +98,7 @@ impl FogScatteringPass {
   }
 }
 
-/// The scattering's pipelines: the blurs, and the scattering over the scene.
+/// Pipelines of the scattering: the blurs, and the scattering over the scene.
 struct FogScatteringPipelines {
   blur: wgpu::RenderPipeline,
   scatter: wgpu::RenderPipeline,

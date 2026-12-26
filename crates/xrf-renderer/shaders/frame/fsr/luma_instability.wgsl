@@ -1,9 +1,9 @@
 #import "common/fullscreen"
 #import "frame/fsr/common"
 
-// `ffx_fsr3upscaler_luma_instability.h`, at the drawn size: each texel's four last lumas, and whether this frame's
-// returns to an earlier one rather than the last, a flicker the accumulation then lets the history hold through. Only
-// where the history is trusted; elsewhere the lumas start again.
+// `ffx_fsr3upscaler_luma_instability.h`, at the drawn size: keeps each texel's last four lumas and detects a flicker,
+// where this frame's luma returns to an earlier one rather than the last. The accumulation keeps the history through a
+// flicker. It runs only where the history is trusted; elsewhere the lumas start again.
 
 @group(0) @binding(1) var dilated_motion: texture_2d<f32>;
 // The reactive, disocclusion, shading change and accumulation masks.
@@ -12,7 +12,7 @@
 @group(0) @binding(4) var previous_luma_history: texture_2d<f32>;
 @group(0) @binding(5) var linear_sampler: sampler;
 
-// The trust in the history past which the lumas are watched.
+// Trust in the history above which the lumas are tracked.
 const WATCHED_ACCUMULATION: f32 = 0.9;
 
 struct LumaInstabilityOutput {
@@ -20,8 +20,8 @@ struct LumaInstabilityOutput {
   @location(1) instability: vec4<f32>,
 };
 
-// `ComputeLumaInstabilityFactor`: whether this frame's luma is more like an earlier one, changed the same way, than the
-// last; once four lumas stand, the oldest kept being the history's third.
+// `ComputeLumaInstabilityFactor`: returns 1 when this frame's luma is closer to an earlier one, changed in the same
+// direction, than to the last. It needs four lumas, this frame's and three of the history.
 fn instability_factor(current: f32, history: vec4<f32>) -> f32 {
   let first_diff: f32 = current - history.x;
   let first_similarity: f32 = min_over_max_or(current, history.x, 1.0);
@@ -57,7 +57,7 @@ fn fs_luma_instability(in: FullscreenVarying) -> LumaInstabilityOutput {
       let current: f32 = textureSampleLevel(luma, linear_sampler, drawn_uv, 0.0).x;
       let previous: vec4<f32> = textureSampleLevel(previous_luma_history, linear_sampler,
         clamped_uv(reprojected, fsr.render_size), 0.0);
-      // A flicker is held less the faster the surface moves.
+      // A flicker counts less the faster the surface moves.
       let velocity_weight: f32 = 1.0 - saturate(to_4k_velocity(motion) / 20.0);
 
       factor = instability_factor(current, previous) * velocity_weight

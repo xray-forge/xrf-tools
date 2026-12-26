@@ -1,9 +1,9 @@
 #import "common/fullscreen"
 #import "frame/fsr/common"
 
-// `ffx_fsr3upscaler_shading_change.h`: at half the drawn size, how much the shading changed since the frame before, the
-// largest across the shading change pyramid's three levels of the mean change times the mean of its sign, so that a
-// change only counts where it agrees in direction.
+// `ffx_fsr3upscaler_shading_change.h`, at half the drawn size: writes how much the shading changed since the last
+// frame. It is the largest, over three levels of the shading change pyramid, of the mean change times the mean of its
+// sign, so a change counts only where its direction agrees.
 
 @group(0) @binding(1) var level0: texture_2d<f32>;
 @group(0) @binding(2) var level1: texture_2d<f32>;

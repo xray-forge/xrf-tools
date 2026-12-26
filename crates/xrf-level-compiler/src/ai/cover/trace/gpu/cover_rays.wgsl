@@ -1,15 +1,15 @@
-// How much light each of a batch of the AI map's corner rays lets through (`AiCoverGpuTracer`), traced through the ray
-// model of `ray_scene.wgsl`.
+// Traces the AI map's corner rays through the ray model of `ray_scene.wgsl` and writes the share of light each lets
+// through (`AiCoverGpuTracer`).
 //
-// A workgroup traces some of one node's rays from one height, a lane a ray. Each ray's direction and range come from the
-// CPU to the last bit, once for both heights.
+// A workgroup traces some of one node's rays from one height, a ray per lane. The CPU computes each ray's direction and
+// range once for both heights, so they are bit-exact.
 
 struct Group {
-  // Where the rays leave the node.
+  // Origin of the rays.
   origin: vec3<f32>,
   first_target: u32,
   target_count: u32,
-  // Where its first ray's transmittance goes.
+  // Index of the first ray's transmittance.
   first_ray: u32,
   _pad0: u32,
   _pad1: u32,
@@ -24,10 +24,10 @@ struct Aim {
 @group(1) @binding(1) var<storage, read> aims: array<Aim>;
 @group(1) @binding(2) var<storage, read_write> transmittances: array<f32>;
 
-// `AiCoverGpuGroup::MOST_RAYS`.
+// Most rays in a group, `AiCoverGpuGroup::MOST_RAYS`.
 const GROUP_LANES: u32 = 64u;
 
-// `RayGpuScene::MOST_WORKGROUPS`, a dispatch's row, and the rays' `RULE_*` bits.
+// Workgroups in a dispatch's row (`RayGpuScene::MOST_WORKGROUPS`), and the rays' `RULE_*` bits.
 override ROW: u32;
 override RULES: u32;
 

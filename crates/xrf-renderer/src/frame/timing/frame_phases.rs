@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use xrf_renderer_contract::RenderFramePhases;
 
-/// Where the render thread's time went over one frame, or over many summed.
+/// Render thread time per phase, for one frame or summed over many.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct FramePhases {
   pub update: Duration,
@@ -18,7 +18,7 @@ pub(crate) struct FramePhases {
 }
 
 impl FramePhases {
-  /// Each phase's mean milliseconds over the `frames` frames summed into it, as a report gives them.
+  /// Returns each phase's mean milliseconds over the `frames` frames summed here.
   pub(crate) fn to_report(self, frames: u32) -> RenderFramePhases {
     let mean = |phase: Duration| phase.as_secs_f32() * 1000.0 / frames.max(1) as f32;
 

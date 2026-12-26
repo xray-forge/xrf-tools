@@ -17,7 +17,6 @@ const SIZE: u32 = 16;
 const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 const WHITE: RenderUiOverlayTextureId = RenderUiOverlayTextureId(1);
 
-/// Creates a UI overlay with one white texture covering the window's left half.
 fn create_ui_overlay() -> ViewportUiOverlay {
   let mut ui_overlay: ViewportUiOverlay = ViewportUiOverlay::default();
   let half: f32 = (SIZE / 2) as f32;
@@ -60,7 +59,6 @@ fn create_ui_overlay() -> ViewportUiOverlay {
   ui_overlay
 }
 
-/// Draws `ui_overlay` with the running GPU's UI overlay pass into a red target and reads back both halves.
 fn draw_ui_overlay(running: &RunningGpu, ui_overlay: &ViewportUiOverlay) -> [[u8; 4]; 2] {
   let device: &wgpu::Device = &running.gpu.context.device;
   let texture: wgpu::Texture = device.create_texture(&wgpu::TextureDescriptor {
@@ -78,7 +76,7 @@ fn draw_ui_overlay(running: &RunningGpu, ui_overlay: &ViewportUiOverlay) -> [[u8
     view_formats: &[],
     texture_binding_view_dimension: None,
   });
-  // Rows padded to the copy's alignment.
+  // Rows padded to the copy alignment.
   let row: u32 = wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
   let readback: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
     label: None,
@@ -148,7 +146,6 @@ fn draw_ui_overlay(running: &RunningGpu, ui_overlay: &ViewportUiOverlay) -> [[u8
   [at(SIZE / 4), at(SIZE * 3 / 4)]
 }
 
-/// A UI overlay uploaded during pass building is drawn by the resulting running GPU, reusing its textures and buffers.
 #[test]
 fn hands_a_ui_overlay_brought_up_while_starting_on_to_the_running_gpu() {
   let Some(context) = create_test_context("to draw a ui_overlay with") else {

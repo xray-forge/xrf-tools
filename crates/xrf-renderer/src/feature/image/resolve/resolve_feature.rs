@@ -19,64 +19,62 @@ use crate::pass::view::view_motion::ViewMotion;
 mod resolve_feature_prepare;
 mod resolve_feature_record;
 
-/// How a view's frame becomes the image its viewport shows: the temporal resolve from the drawn size to the output's,
-/// then EASU's upscale or the box downscale to the viewport's, and RCAS's sharpening.
+/// Resolve of a view's frame into the image its viewport shows: the temporal resolve from the drawn size to the
+/// output's, then EASU's upscale or the box downscale to the viewport's, and RCAS's sharpening.
 pub(crate) struct ResolveFeature {
   jitter: TemporalJitter,
-  /// Where this frame's samples sit within their pixels, and the phases the jitter's sequence repeats over.
+  /// Offset of this frame's samples within their pixels; the next field is the jitter's phase count.
   offset: Vec2,
   phases: u32,
-  /// The antialiasing asked for where it resolves temporally and the view shows its final frame; FSR where the view
-  /// shows one of FSR's debug views.
+  /// Temporal antialiasing in use while the view shows its final frame, or FSR while it shows one of FSR's debug views.
   temporal: Option<RenderAntialiasing>,
-  /// The FSR debug view shown, which FSR draws in place of the frame it resolved.
+  /// FSR debug view shown in place of the resolved frame.
   fsr_view: Option<RenderDebugView>,
-  /// The mip bias the surfaces' textures are read at this frame (`get_texture_bias`).
+  /// Texture mip bias of this frame (`get_texture_bias`).
   texture_bias: f32,
   resolve: Option<Resolve>,
   upscaling: RenderUpscalingSettings,
-  /// Whether the view lights in physical light, which picks ray reconstruction's model where NVIDIA's is asked.
+  /// Whether the view uses physical light, which decides the ray reconstruction model when NVIDIA's default is
+  /// requested.
   is_light_linear: bool,
-  /// The size the frame is resolved at, which a temporal resolve resolves into.
+  /// Size the frame is resolved at.
   resolved: (u32, u32),
-  /// The viewport's size while the frame shown is apart from the frame drawn (`is_rescaled`), the size of the frame
-  /// graph textures the frame is rescaled and sharpened into.
+  /// Viewport's size while the shown frame is separate from the drawn one (`is_rescaled`), used for the rescaled and
+  /// sharpened textures.
   shown_size: Option<(u32, u32)>,
   /// Whether this frame may write the rescaled frame (`is_upscale_written`).
   is_upscaled: bool,
-  /// The stage rescaling what was resolved, or the frame, to the viewport's size where it is of another.
+  /// Stage that rescales the frame to the viewport's size, if the sizes differ.
   rescale: Option<UpscaleStage>,
-  /// Whether the frame shown is sharpened: drawn smaller than the viewport or resolved temporally, with a sharpness
-  /// asked.
+  /// Whether the shown frame is sharpened: drawn smaller than the viewport or resolved temporally, with a sharpness
+  /// set.
   is_sharpened: bool,
   upscale: UpscaleUniform,
-  /// The last frame's view and unjittered view projection, which every surface's motion is measured from.
+  /// Last frame's view and unjittered view projection, from which motion is measured.
   motion_previous: Option<(Mat4, Mat4)>,
-  /// The last frame's jittered view projection, which a read of its targets reprojects through.
+  /// Last frame's jittered view projection, by which its targets are reprojected.
   view_projection_previous: Option<Mat4>,
-  /// Frames a temporal resolve gathered, which the screen-space effects turn their noise by.
+  /// Number of frames gathered by the temporal resolve, which rotates screen-space noise.
   noise_frame: u32,
-  /// When the view was last prepared, and the time since the one before, which DLSS weighs its history by.
+  /// Time the view was last prepared; the next field is the time since the one before, which DLSS weighs its history
+  /// by.
   prepared_at: Option<Instant>,
   frame_time: Duration,
-  /// What DLSS last refused, which FSR resolves in its place until it changes.
+  /// DLSS settings last refused; FSR is used until they change.
   refused: Option<DlssUpscalerSettings>,
-  /// What ray reconstruction last refused, which super resolution upscales in its place until it changes.
+  /// Ray reconstruction settings last refused; super resolution is used until they change.
   refused_rays: Option<DlssRaySettings>,
-  /// The sample of a reference this frame is drawn at, and the samples it takes: unresolved, at that place of the
-  /// jitter's sequence.
+  /// Reference sample to draw and the number of samples, unresolved at that place of the jitter's sequence.
   reference: Option<(u32, u32)>,
-  /// The last frame's camera, its place and the way it looked, which an undeclared cut is told from (`is_cut`), and
-  /// its jumps, which a declared one is.
+  /// Last camera's position and direction, from which an undeclared cut is detected (`is_cut`); the next field holds
+  /// its declared jumps.
   last_camera: Option<(Vec3, Vec3)>,
   last_jumps: CameraJumps,
-  /// The jumps of the last frame submitted, which an abandoned frame's are set back to, so a cut whose frame was never
-  /// submitted is drawn as a cut by the next.
+  /// Jumps of the last submitted frame, restored when a frame is abandoned, so the next frame still draws its cut.
   submitted_jumps: CameraJumps,
-  /// Whether the camera cut away this frame, as its motion was taken (`next_motion`).
+  /// Whether the camera cut this frame, as found by `next_motion`.
   is_camera_cut: bool,
-  /// The scale this frame's light is written at and the last frame's, which each resolve is told so a history kept at
-  /// the last frame's scale matches this one's while the exposure adapts.
+  /// Pre-exposure of this frame and the last, by which each resolve rescales its history while the exposure adapts.
   pre_exposure: PreExposure,
 }
 
@@ -116,26 +114,26 @@ impl Default for ResolveFeature {
 }
 
 impl ResolveFeature {
-  /// The passes that resolve the frame: TAA, DLSS and DLSS's ray reconstruction.
+  /// Name of the passes that resolve the frame: TAA, DLSS and DLSS ray reconstruction.
   pub(crate) const TEMPORAL: &str = "temporal";
   pub(crate) const DLSS: &str = "dlss";
   pub(crate) const RAY_RECONSTRUCTION: &str = "dlss ray reconstruction";
-  /// Metres moved, and the cosine of the angle turned, in one frame past which the camera cut away rather than moved:
-  /// past a sprint or a fast fly at a low frame rate, and past a third of a turn.
+  /// Distance in metres, and cosine of the turn, in one frame beyond which the camera is taken to have cut: more than a
+  /// sprint or fast flight at a low frame rate, and more than a third of a turn.
   const CUT_DISTANCE: f32 = 10.0;
   const CUT_TURN_COSINE: f32 = 0.5;
 
-  /// Where the next frame's samples sit within their pixels, in drawn pixels, `y` down, for a viewport `ratio` times
-  /// the drawn size on a GPU that has DLSS where `dlss` gives it: jittered while it resolves frames temporally and
-  /// shows the finished frame or one of FSR's debug views, which FSR resolves whatever the antialiasing; still
-  /// otherwise.
+  /// Returns the next frame's sample offset within a pixel, in drawn pixels with `y` down, for a viewport `ratio` times
+  /// the drawn size.
+  ///
+  /// It is jittered while the finished frame is resolved temporally or an FSR debug view is shown, and zero otherwise.
+  /// `dlss` is `Some` on a GPU that has DLSS.
   pub(crate) fn next_jitter(&mut self, options: &RenderViewOptions, ratio: f32, dlss: Option<&Dlss>) -> Vec2 {
     let has_dlss: bool = dlss.is_some();
     let view: RenderDebugView = options.mode.debug_view;
 
-    // A reference's sample is drawn unresolved at its own place, its textures read at the bias DLSS reads them at
-    // unscaled, as a resolve converging on it would; the screen-space effects' noise turned by the sample, so every
-    // instant's mean averages the same turns and a still scene's reference holds still.
+    // A reference's sample is drawn unresolved at its own offset, with DLSS's unscaled mip bias, as a converged resolve
+    // would look. The noise turns by sample, so the average of a still scene does not change over time.
     if let Some((sample, samples)) = self.reference {
       self.fsr_view = None;
       self.temporal = None;
@@ -166,7 +164,7 @@ impl ResolveFeature {
     self.offset
   }
 
-  /// The mip bias textures are read at while `temporal` resolves a frame `ratio` times smaller than its output a side.
+  /// Returns the texture mip bias for a frame that `temporal` resolves to `ratio` times its size per side.
   pub(crate) fn get_bias(temporal: Option<RenderAntialiasing>, ratio: f32) -> f32 {
     let lost: f32 = -ratio.max(1.0).log2();
 
@@ -177,14 +175,14 @@ impl ResolveFeature {
     }
   }
 
-  /// The mip bias the surfaces' textures are read at this frame, as the last jitter decided it.
+  /// Returns this frame's texture mip bias, as decided by the last jitter.
   pub(crate) fn get_texture_bias(&self) -> f32 {
     self.texture_bias
   }
 
-  /// Whether the camera seems to have cut away since the last frame: moved or turned further in one frame than any
-  /// camera travels, after which no history leads anywhere true. The backstop for a camera whose driver does not
-  /// declare its jumps. Keeps this frame's camera for the next.
+  /// Returns whether the camera moved or turned more than a camera can in one frame, and stores it for the next frame.
+  ///
+  /// It detects cuts for camera drivers that do not declare their jumps.
   pub(crate) fn is_cut(&mut self, view: &CameraView) -> bool {
     let forward: Vec3 = -view.view.row(2).truncate();
     let is_cut: bool = self.last_camera.is_some_and(|(position, last_forward)| {
@@ -195,21 +193,22 @@ impl ResolveFeature {
     is_cut
   }
 
-  /// Whether this frame's camera cut away from the last one's, as `next_motion` found it.
+  /// Returns whether the camera cut this frame, as found by `next_motion`.
   pub(crate) fn is_camera_cut(&self) -> bool {
     self.is_camera_cut
   }
 
-  /// Draws the next frames as a reference's `sample` of `samples`, unresolved; none resolves them again.
+  /// Draws the next frames unresolved as `sample` of `samples` of a reference; `None` resolves them again.
   pub(crate) fn set_reference(&mut self, reference: Option<(u32, u32)>) {
     self.reference = reference;
   }
 
-  /// What this frame, seen through `view` and drawn by the `jittered` view projection after the camera's `jumps`,
-  /// measures its motion and reprojects by, each last frame's taking this one's place: this frame's own on a first
-  /// frame and across any jump, so nothing moves or streaks across a teleport. A cut, as its camera declared it or as
-  /// `is_cut` guesses one where its driver does not declare them all, is kept for the prepare, which drops the
-  /// histories; a snap keeps them, and a declaring camera's fast move or flick is only a move.
+  /// Returns the motion and reprojection of this frame, seen through `view` and drawn with the `jittered` view
+  /// projection, and stores its cameras for the next.
+  ///
+  /// The first frame and any of the camera's `jumps` give no motion, so nothing streaks across a teleport. A cut,
+  /// declared or detected by `is_cut` for a driver that does not declare them all, is kept for the prepare, which drops
+  /// the histories; a snap keeps them.
   pub(crate) fn next_motion(&mut self, view: &CameraView, jittered: Mat4, jumps: CameraJumps) -> ViewMotion {
     let current: Mat4 = view.get_view_projection();
     let jump: Option<CameraJump> = jumps.find_since(&self.last_jumps);
@@ -236,45 +235,47 @@ impl ResolveFeature {
     }
   }
 
-  /// Frames a temporal resolve gathered, or a reference's sample, which the screen-space effects turn their noise by.
+  /// Returns the number of frames gathered by the temporal resolve, or the reference's sample, which rotates
+  /// screen-space noise.
   #[cfg(test)]
   pub(crate) fn get_noise_frame(&self) -> u32 {
     self.noise_frame
   }
 
-  /// The reference's sample this frame is drawn as, which its noise turns by; none outside a reference.
+  /// Returns the reference sample this frame is drawn as, or `None` outside a reference.
   pub(crate) fn get_reference_sample(&self) -> Option<u32> {
     self.reference.map(|(sample, _)| sample)
   }
 
-  /// The antialiasing asked for where it resolves temporally.
+  /// Returns the temporal antialiasing in use, if any.
   pub(crate) fn get_temporal(&self) -> Option<RenderAntialiasing> {
     self.temporal
   }
 
-  /// Writes into `applied` what it resolves this frame at: the share of the output the scene is rendered at.
+  /// Writes the scene's render size as a share of the output into `applied`.
   pub(crate) fn describe(&self, applied: &mut RenderAppliedReport) {
     applied.render_scale = self.upscaling.scale;
   }
 
-  /// The size the frame is resolved at.
+  /// Returns the size the frame is resolved at.
   pub(crate) fn get_resolved(&self) -> (u32, u32) {
     self.resolved
   }
 
-  /// Whether DLSS reconstructs rays as it resolves this frame.
+  /// Returns whether DLSS ray reconstruction resolves this frame.
   pub(crate) fn is_ray_reconstructed(&self) -> bool {
     matches!(self.resolve, Some(Resolve::RayReconstruction(_)))
   }
 
-  /// Whether the frame shown is one at the viewport's size apart from the frame as drawn, which the present reads.
+  /// Returns whether the shown frame is a separate one at the viewport's size.
   pub(crate) fn is_rescaled(&self) -> bool {
     self.shown_size.is_some()
   }
 
-  /// Whether a frame drawn `render` texels across into a `viewport` writes the rescaled frame: where it is rescaled
-  /// (`rescale`), and where ray reconstruction resolves it at another size, since a frame it draws nothing for (before
-  /// its guides stand) leaves the frame at the drawn size for the rescale to take.
+  /// Returns whether a frame of `render` texels writes the rescaled frame for a `viewport`: when it is rescaled
+  /// (`rescale`), or when ray reconstruction resolves it at another size.
+  ///
+  /// Ray reconstruction draws nothing until its guides exist, and the rescale then takes the frame at the drawn size.
   pub(crate) fn is_upscale_written(
     rescale: Option<UpscaleStage>,
     is_ray_reconstructed: bool,
@@ -284,8 +285,8 @@ impl ResolveFeature {
     rescale.is_some() || (is_ray_reconstructed && render != viewport)
   }
 
-  /// The pass taking an image `source` texels across to the `viewport`'s size: up by EASU, down by the downsample;
-  /// none where they are the same.
+  /// Returns the stage that rescales `source` texels to the `viewport`'s size, EASU up or the downsample down, or
+  /// `None` for equal sizes.
   fn get_rescale(source: (u32, u32), viewport: (u32, u32)) -> Option<UpscaleStage> {
     (source != viewport).then_some(if source.0 < viewport.0 {
       UpscaleStage::Easu
@@ -294,14 +295,14 @@ impl ResolveFeature {
     })
   }
 
-  /// The size of the image shown, that of the frame as drawn (`drawn`) unless it is rescaled.
+  /// Returns the size of the shown image, which is `drawn` unless it is rescaled.
   pub(crate) fn get_shown_size(&self, drawn: (u32, u32)) -> (u32, u32) {
     self.shown_size.unwrap_or(drawn)
   }
 }
 
 impl ViewFeature for ResolveFeature {
-  /// The resolve's history this frame wrote becomes the one the next reads.
+  /// Makes the history written this frame the one the next frame reads.
   fn end_frame(&mut self) {
     self.submitted_jumps = self.last_jumps;
 
@@ -310,9 +311,9 @@ impl ViewFeature for ResolveFeature {
     }
   }
 
-  /// Forgets the cameras the frame kept as the next frame's previous, the motion's and the jittered camera's, and resets
-  /// the resolve, so the next frame reprojects nothing and resolves itself alone rather than over a history its motion
-  /// no longer leads back to. Its jumps go back to the last frame submitted's, so a cut it drew is drawn again.
+  /// Drops the stored cameras and resets the resolve, so the next frame does not reproject from an unsubmitted frame.
+  ///
+  /// The jumps return to those of the last submitted frame, so a cut is drawn again.
   fn abandon_frame(&mut self) {
     self.last_jumps = self.submitted_jumps;
     self.motion_previous = None;
@@ -323,10 +324,11 @@ impl ViewFeature for ResolveFeature {
     }
   }
 
-  /// Its motion restarted, it starts again from nothing at the next frame: no history, made anew; the jitter's
-  /// sequence from its first place; no last frame's cameras; and the noise from its first turn. Its frames from then on
-  /// follow from those alone. A cut it found itself (`is_cut`), and its prepare resets the history for it; one of the
-  /// lighting resets the history here, the cameras kept, as nothing moved for it.
+  /// Restarts the resolve for `restart`.
+  ///
+  /// Restarted motion drops the history, the jitter's phase, the last cameras and the noise's turn, so later frames
+  /// depend only on those since. For a camera cut, which this unit finds itself, the prepare resets the history. A
+  /// lighting cut resets the history here and keeps the cameras, since nothing moved.
   fn restart(&mut self, restart: ViewRestart) {
     match restart {
       ViewRestart::Motion => {

@@ -7,31 +7,31 @@ use crate::lighting::wind::foliage_motion::FoliageMotion;
 use crate::lighting::wind::grass_swing::GrassSwing;
 use crate::scene::level::view_time::ViewTime;
 
-/// What a frame's step is taken as where the time ran back or leapt past a second, as `hw_Render` takes it.
+/// Step in seconds for a frame whose time ran back or jumped by more than a second, as in `hw_Render`.
 const STEP_FALLBACK: f32 = 0.03;
 
-/// The first wave's direction through the level, over a turn (`CDetailManager::hw_Render`).
+/// Direction of the first wave through the level, before the division by a turn (`CDetailManager::hw_Render`).
 const FIRST_WAVE: [f32; 3] = [1.0 / 5.0, 1.0 / 7.0, 1.0 / 3.0];
 
-/// The second wave's, the same components in another order.
+/// Direction of the second wave, the same components in another order.
 const SECOND_WAVE: [f32; 3] = [1.0 / 3.0, 1.0 / 7.0, 1.0 / 5.0];
 
-/// The grass's sway, `CDetailManager::hw_Render`: two turning winds and a wave through the level.
+/// Sway of the grass (`CDetailManager::hw_Render`): two turning winds and a wave through the level.
 ///
-/// Each is advanced by the frame's step, so a change of strength does not jump them, and kept within a turn, so it
-/// moves as finely after a day as in the first minute.
+/// Each advances by the frame's step, so a change of strength does not make it jump, and stays within a turn, which
+/// keeps it precise over any time.
 #[derive(Debug, Default)]
 pub(crate) struct GrassWind {
   /// `m_time_rot_1`, `m_time_rot_2` and `m_time_pos`.
   first_turn: f32,
   second_turn: f32,
   phase: f32,
-  /// The sway the last frame drew with.
+  /// Sway of the last frame.
   last: Option<GrassWindUniform>,
 }
 
 impl GrassWind {
-  /// The sway at a time at the wind's strength; still where the grass is held still.
+  /// Advances the sway to `time` at the wind's `strength` and returns it. Grass held still does not sway.
   pub(crate) fn advance(&mut self, time: ViewTime, motion: FoliageMotion, strength: f32) -> GrassWindUniform {
     let wind: GrassWindUniform = self.turn(time, motion, strength).following(self.last.as_ref());
 
@@ -41,7 +41,7 @@ impl GrassWind {
   }
 
   fn turn(&mut self, time: ViewTime, motion: FoliageMotion, strength: f32) -> GrassWindUniform {
-    // A step back or past a second takes the fallback, as `hw_Render` does.
+    // As in `hw_Render`, a step back or of more than a second takes the fallback.
     let step: f32 = match time.get_step() {
       None => 0.0,
       Some(step) if (0.0..=1.0).contains(&step) => step as f32,
@@ -57,7 +57,7 @@ impl GrassWind {
 
     self.first_turn = (self.first_turn + turning(swing.rot1)).rem_euclid(TAU);
     self.second_turn = (self.second_turn + turning(swing.rot2)).rem_euclid(TAU);
-    // Wrapped at a turn, the period `cyclic` repeats over once divided into turns below.
+    // Wrapped to a turn, the period of `cyclic` after the division into turns below.
     self.phase = (self.phase + step * swing.speed).rem_euclid(TAU);
 
     let wave = |direction: [f32; 3]| Vec4::new(direction[0], direction[1], direction[2], self.phase) / TAU;

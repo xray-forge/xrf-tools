@@ -5,19 +5,18 @@ use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::targets::depth_pyramid::DepthPyramid;
 use crate::pass::level_passes::LevelPasses;
 
-/// The frame's depth reduced level by level to its nearest once every opaque kind has drawn, the grass with them: the
-/// pyramid the screen-space reflections and the water walk their rays over, made at the drawn size while either does.
+/// Pyramid of the frame's nearest depth after every opaque kind and the grass have drawn. The screen-space reflections
+/// and the water walk their rays over it, and it exists only while either does.
 #[derive(Default)]
 pub(crate) struct NearestDepthFeature {
   pyramid: Option<DepthPyramid>,
 }
 
 impl NearestDepthFeature {
-  /// The pass reducing the frame's depth into the pyramid.
+  /// Name of the pass that reduces the frame's depth into the pyramid.
   pub(crate) const PASS: &'static str = "nearest depth pyramid";
 
-  /// Makes the pyramid over a frame drawn at `drawn` while its rays are walked (`is_walked`), kept at that size, and
-  /// drops it otherwise.
+  /// Sizes the pyramid to a frame drawn at `drawn` while rays walk it (`is_walked`), and drops it otherwise.
   pub(crate) fn prepare(&mut self, device: &wgpu::Device, (width, height): (u32, u32), is_walked: bool) {
     if !is_walked {
       self.pyramid = None;
@@ -39,7 +38,7 @@ impl NearestDepthFeature {
     }
   }
 
-  /// Reduces the frame's `depth` as it stands now into the pyramid; answers the pyramid, none where it is not made.
+  /// Reduces the frame's current `depth` into the pyramid and returns it, or `None` where there is none.
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,

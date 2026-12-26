@@ -21,24 +21,24 @@ use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 use crate::pass::level_passes::LevelPasses;
 
-/// The bloom, the engine's or the mip chain in its place: the engine's build and blurs at its fixed size, read by
-/// the present; or the mip chain from the resolved image, its finish handed to the present.
+/// Bloom of a view: the engine's, built and blurred at its fixed size, or the mip chain, built from the resolved image.
 #[derive(Default)]
 pub(crate) struct BloomFeature {
-  /// What the engine's build and its two blurs read this frame, where the engine's bloom is built: where it is shown,
-  /// or under the mip-chain bloom where the frame's distortion blurs towards it.
+  /// Uniforms of the engine's build and its two blurs, when built: while shown, or under the mip-chain bloom when
+  /// distortion blurs toward it.
   engine: Option<[BloomUniform; 3]>,
-  /// Whether the engine's bloom is shown this frame, which the present adds.
+  /// Whether the present pass adds the engine's bloom this frame.
   is_engine_shown: bool,
-  /// What the mip-chain bloom draws with, where it draws in the engine's place.
+  /// Settings of the mip-chain bloom, when it replaces the engine's.
   mip_chain: Option<RenderMipChainBloomSettings>,
-  /// The mip-chain bloom's pipelines, one a stage, asked for once it draws.
+  /// Pipelines of the mip-chain bloom, one per stage, created on first use.
   pipelines: LazyPipeline<[wgpu::RenderPipeline; 5]>,
 }
 
 impl BloomFeature {
-  /// Takes this frame's bloom for a frame `size` texels across, drawn where the view is lit and not wireframe; the
-  /// mip-chain bloom's pipelines asked of the cache when it draws and the cache has changed since they were.
+  /// Selects this frame's bloom for a frame of `size` texels; none is drawn for an unlit or wireframe view.
+  ///
+  /// The mip-chain bloom's pipelines are requested when it draws and the cache has changed.
   pub(crate) fn prepare(
     &mut self,
     passes: LevelPasses<'_>,
@@ -87,30 +87,31 @@ impl BloomFeature {
       });
   }
 
-  /// Keeps the engine's bloom under the mip chain only where the distortion may blur towards it, as `combine_2`'s
-  /// does; called once every unit knows what it draws.
+  /// Keeps the engine's bloom under the mip chain only when distortion may blur toward it, as `combine_2` does.
+  ///
+  /// Call it once every unit knows what it draws.
   pub(crate) fn keep_for_distortion(&mut self, is_blurring: bool) {
     if !self.is_engine_shown && !is_blurring {
       self.engine = None;
     }
   }
 
-  /// Whether the engine's bloom is shown this frame, which the present adds.
+  /// Returns whether the present pass adds the engine's bloom this frame.
   pub(crate) fn is_engine_drawn(&self) -> bool {
     self.is_engine_shown && self.engine.is_some()
   }
 
-  /// Whether the engine's bloom is built this frame, shown or under the mip chain for the distortion's blur.
+  /// Returns whether the engine's bloom is built this frame, shown or only for the distortion's blur.
   pub(crate) fn is_engine_built(&self) -> bool {
     self.engine.is_some()
   }
 
-  /// Whether the mip-chain bloom draws this frame in the engine's place.
+  /// Returns whether the mip-chain bloom replaces the engine's this frame.
   pub(crate) fn is_mip_chain_drawn(&self) -> bool {
     self.mip_chain.is_some()
   }
 
-  /// Writes into `applied` which bloom it shows this frame, none where neither is.
+  /// Writes the bloom shown this frame into `applied`, or none.
   pub(crate) fn describe(&self, applied: &mut RenderAppliedReport) {
     applied.bloom = if self.is_mip_chain_drawn() {
       Some(RenderBloomMode::MipChain)
@@ -119,11 +120,12 @@ impl BloomFeature {
     };
   }
 
-  /// Adds the mip-chain bloom from `image`, the resolved image the present shows, answering what the present screens
-  /// over it: the half-size blur across and down, the build, six halvings, five doublings back to half size, and the
-  /// finish; none where the mip-chain bloom does not draw. Built after the resolve, as the major engines build theirs:
-  /// from the frame as drawn, a glint that comes and goes with the jitter bloomed into a halo nothing smoothed. Its
-  /// sizes and the depth and marks it reads are the frame's as drawn.
+  /// Adds the mip-chain bloom of the resolved `image` and returns the texture the present pass screens over it, or
+  /// `None` when it is not drawn.
+  ///
+  /// The stages are a half-size blur across and down, the build, six halvings, five doublings back to half size, and
+  /// the finish. It is built after the resolve, since bloom of the unresolved frame would flicker with the jitter. All
+  /// sizes, and the depth and marks it reads, are those of the drawn frame.
   pub(crate) fn add_mip_chain_passes<'a>(
     &'a self,
     GraphDeclaration { graph, runtime, .. }: GraphDeclaration<'_, 'a>,
@@ -149,7 +151,7 @@ impl BloomFeature {
     let across: GraphTexture = create("mip_chain bloom across", half_size, MipChainBloomPass::BLURRED);
     let blurred: GraphTexture = create("mip_chain bloom blurred", half_size, MipChainBloomPass::BLURRED);
     let built: GraphTexture = create("mip_chain bloom built", half_size, MipChainBloomPass::BLOOM);
-    // Each halving's target, the first at half the frame's size, then each doubling's, the last back at half size.
+    // Targets of the halvings, from half the frame's size, then of the doublings, back up to half size.
     let halved: Vec<(GraphTexture, (u32, u32))> = (1..=MipChainBloomUniform::LEVELS as u32)
       .map(|level| {
         let size: (u32, u32) = MipChainBloomUniform::get_level_size(frame, level);
@@ -166,7 +168,7 @@ impl BloomFeature {
       })
       .collect();
     let finished: GraphTexture = create("mip_chain bloom", half_size, MipChainBloomPass::BLOOM);
-    // Adds one stage: its pass, its pipeline, what it reads and what it adds, what it writes, and its uniform.
+    // Adds one stage with its pipeline, inputs, target and uniform.
     let mut add = |name: &'static str,
                    stage: MipChainBloomStage,
                    (source, coarser): (GraphTexture, GraphTexture),
@@ -182,8 +184,8 @@ impl BloomFeature {
         lighting,
       };
 
-      // The build reads the fog's depth and the self-lit marks over the four drawn texels under each of its half-size
-      // texels; the other stages share its layout and read neither.
+      // The build reads fog depth and self-lit marks over the four drawn texels under each half-size texel; the other
+      // stages share its layout and read neither.
       graph
         .add_raster_pass(name)
         .tag(JitterGuard::READS_DEPTH)
@@ -231,8 +233,8 @@ impl BloomFeature {
       source = *target;
     }
 
-    // The first doubling reads the smallest halving twice over; each after reads the doubling before and adds the
-    // halving of that one's size.
+    // The first doubling reads the smallest halving as both inputs; each later one reads the previous doubling and adds
+    // the halving of its size.
     for (index, (target, size)) in doubled.iter().enumerate() {
       let coarser: GraphTexture = halved[halved.len() - 1 - index].0;
 
@@ -257,10 +259,11 @@ impl BloomFeature {
     Some(finished)
   }
 
-  /// Adds the engine's bloom: built from the high target into the first, blurred across into the second, then down
-  /// into the first; nothing where it does not draw. The high part is the engine's own (the opaque surfaces, the sky
-  /// and the sun shafts), drawn before the resolve and never resolved, so the build averages the whole footprint of each
-  /// texel, the same light however the jitter falls.
+  /// Adds the engine's bloom, when built: the high target is reduced into the first target, blurred across into the
+  /// second and down back into the first.
+  ///
+  /// The high part holds the opaque surfaces, the sky and the sun shafts, drawn before the resolve. The build averages
+  /// the whole footprint of each texel, so the jitter does not change its light.
   pub(crate) fn add_engine_passes<'a>(
     &self,
     GraphDeclaration { graph, runtime, .. }: GraphDeclaration<'_, 'a>,

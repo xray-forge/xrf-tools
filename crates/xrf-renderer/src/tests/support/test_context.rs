@@ -4,9 +4,11 @@ use xrf_testing::GpuRequirement;
 use crate::context::gpu_context::GpuContext;
 use crate::tests::support::test_libraries::checkout_dxc;
 
-/// A headless context as the application starts one: the first of the platform's backends that starts, D3D12 compiling
-/// with the checkout's DXC. None where the machine has no adapter, the test skipped saying it had no GPU `what` it
-/// needed one for, or failed where the run requires one.
+/// Creates a headless context on the first backend of the platform that starts, as the application does, with D3D12
+/// compiling through the checkout's DXC.
+///
+/// Without an adapter it returns `None` after reporting that the test skipped `what`, or fails where the run requires a
+/// GPU.
 pub(crate) fn create_test_context(what: &str) -> Option<GpuContext> {
   let mut findings: Vec<String> = Vec::new();
 

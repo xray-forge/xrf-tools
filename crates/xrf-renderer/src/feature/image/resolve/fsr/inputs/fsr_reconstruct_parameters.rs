@@ -2,7 +2,7 @@ use xrf_renderer_core::{GraphTexture, PassParameters, ShaderAtomicU32, StorageAr
 
 use crate::feature::image::resolve::fsr::fsr_uniform::FsrUniform;
 
-/// FSR's depth reconstruction: the depth and motion drawn, and the previous depth it scatters into.
+/// Parameters of FSR's depth reconstruction: the drawn depth and motion, and the previous depth it scatters into.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 0)]
 pub(crate) struct FsrReconstructParameters {

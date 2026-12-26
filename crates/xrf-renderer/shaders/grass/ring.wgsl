@@ -1,29 +1,29 @@
 #import "grass/records"
 #import "generated/grass/ring"
 
-// The world slot a cell of the ring holds while the camera stands where it does, and how many rings out it is.
+// World slot a ring cell holds for the current camera, and its band, the number of rings out.
 struct RingSlot {
   x: i32,
   z: i32,
   band: i32,
 };
 
-// Cells the ring holds now: `dm_cache_line` squared.
+// Returns the number of cells in the ring: `dm_cache_line` squared.
 fn ring_cells() -> u32 {
   let line: u32 = u32(params.reach) * 2u + 1u;
 
   return line * line;
 }
 
-// One axis of the ring: the slot `first + ((cell - first) mod line)`, wrapped for a negative `first`.
+// Returns the slot of `cell` on one axis: `first + ((cell - first) mod line)`, wrapped for a negative `first`.
 fn ring_axis(center: i32, line: i32, cell: i32) -> i32 {
   let first: i32 = center - params.reach;
 
   return first + (((cell - first) % line) + line) % line;
 }
 
-// `cache_Update`'s ring: of the slots within reach of the camera's, the one a cell holds is the one whose place in the
-// ring, taken round, is the cell's, so a step of the camera changes only the row or column it steps into.
+// Returns the slot a cell holds, as `cache_Update` places it. Slots wrap round the ring, so a camera step changes only
+// the row or column it enters.
 fn ring_slot(cell: u32) -> RingSlot {
   let line: i32 = params.reach * 2 + 1;
   let x: i32 = ring_axis(params.center.x, line, i32(cell) % line);
@@ -32,7 +32,7 @@ fn ring_slot(cell: u32) -> RingSlot {
   return RingSlot(x, z, max(abs(x - params.center.x), abs(z - params.center.y)));
 }
 
-// Whether a cell was planted with the slot it holds now under this generation, so what it holds stands.
+// Returns whether a cell was planted with its current slot under this generation.
 fn is_current(cell: u32, slot: RingSlot) -> bool {
   let key: u32 = cell * GRASS_KEY_WORDS;
 
@@ -40,8 +40,8 @@ fn is_current(cell: u32, slot: RingSlot) -> bool {
     && keys[key + 2u] == params.generation;
 }
 
-// A current cell as the cull reads it: its slot's middle in the engine's space, its squared distance from the eye, the
-// share its tufts shrink to by it, from one at the eye to nought at `dm_fade` by squared metres, and its shape.
+// Current cell as the cull reads it: its slot's middle in the engine's space, its squared distance from the eye, its
+// shape, and its tufts' size share, from 1 at the eye to 0 at `dm_fade` by squared distance.
 struct RingCell {
   center: vec3<f32>,
   distance: f32,
@@ -53,8 +53,7 @@ fn ring_cell(cell: u32, slot: RingSlot) -> RingCell {
   let ground: vec4<f32> = shapes[cell];
   let center: vec3<f32> =
     vec3<f32>((f32(slot.x) + 0.5) * GRASS_SLOT_METERS, ground.x, (f32(slot.z) + 0.5) * GRASS_SLOT_METERS);
-  // Under a lens of parallel rays (`eye.w` nought) the ring is measured flat and no tuft shrinks: the eye stands far
-  // above every tile alike, and a level map's tiles must meet.
+  // Under an orthographic lens (`eye.w` 0) distance is measured flat and no tuft shrinks, so a level map's tiles match.
   let is_flat: bool = params.eye.w < 0.5;
   let offset: vec3<f32> = (params.eye.xyz - center) * vec3<f32>(1.0, select(1.0, 0.0, is_flat), 1.0);
   let distance: f32 = dot(offset, offset);
@@ -64,10 +63,11 @@ fn ring_cell(cell: u32, slot: RingSlot) -> RingCell {
   return RingCell(center, distance, shrink, ground);
 }
 
-// A cached tuft's look as the cull keeps it in `cell`: its size shrunk, its slot's hemisphere and sun, and its wave,
-// nought to two, with its ground's normal, a whole number of `GROUND_NORMAL_STEPS` squared, in one float it holds
-// exactly; a size of nought where its screen area is under `r_ssaDISCARD`, and no wave where it is small enough that
-// the engine stops waving it.
+// Returns a cached tuft's look in `cell`: its shrunk size, its slot's hemisphere and sun, and its wave (0 to 2) with
+// its packed ground normal in one float, which holds both exactly.
+//
+// The size is 0 where the screen area is under `r_ssaDISCARD`. The wave is 0 under 16 times that area, where the engine
+// stops waving a tuft.
 fn ring_tuft_look(cell: RingCell, kept: vec4<f32>) -> vec4<f32> {
   let model: GrassModel = models[u32(kept.y)];
   let shrunk: f32 = kept.x * params.height * cell.shrink;

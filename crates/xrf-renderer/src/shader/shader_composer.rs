@@ -6,13 +6,15 @@ use xrf_renderer_core::ShaderLines;
 pub(crate) struct ShaderComposer;
 
 impl ShaderComposer {
-  /// Inlines `#import "module"` lines, each module once. Directives sit alone on their line; WGSL's `enable` lines are
-  /// gathered to the top, each once, since they must come before any declaration; everything else passes through
-  /// unchanged, each run of a module's lines after a marker naming where it came from (`ShaderLines`).
+  /// Inlines `#import "module"` lines, each module once, and gathers WGSL's `enable` lines at the top, since they must
+  /// come before any declaration.
+  ///
+  /// A directive stands alone on its line. Every other line passes through unchanged, and each run of a module's lines
+  /// follows a marker naming its source (`ShaderLines`).
   ///
   /// # Errors
   ///
-  /// Returns an error for a module `read` cannot give, or a directive it does not know.
+  /// Returns an error for a module `read` cannot provide, or for an unknown directive.
   pub(crate) fn compose<'a>(entry: &str, read: &dyn Fn(&str) -> XrfResult<&'a str>) -> XrfResult<String> {
     let mut output: String = String::new();
     let mut imported: BTreeSet<String> = BTreeSet::new();
@@ -23,11 +25,11 @@ impl ShaderComposer {
     Ok(enables.into_iter().map(|line| line + "\n").collect::<String>() + &output)
   }
 
-  /// The modules `entry` composes from, itself included, each once.
+  /// Returns the modules `entry` is composed from, itself included.
   ///
   /// # Errors
   ///
-  /// Returns an error for a module `read` cannot give, or a directive it does not know.
+  /// Returns an error for a module `read` cannot provide, or for an unknown directive.
   pub(crate) fn list_modules<'a>(
     entry: &str,
     read: &dyn Fn(&str) -> XrfResult<&'a str>,
@@ -52,7 +54,7 @@ impl ShaderComposer {
       return Ok(());
     }
 
-    // A run of the module's lines starts again after each line it does not pass through.
+    // A directive ends a run of lines, so the next line needs a marker again.
     let mut is_run_started: bool = false;
 
     for (index, line) in read(name)?.lines().enumerate() {

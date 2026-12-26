@@ -3,8 +3,8 @@ use xrf_renderer_core::{RenderPipelineDescription, ShaderPermutation};
 
 use crate::pass::build::pipeline_source::PipelineSource;
 
-/// A pass drawing one triangle over its whole target, its vertices from `common/fullscreen`, into one target: a format,
-/// or a format with a blend.
+/// Creates a pipeline that draws one triangle over a whole target, with the vertices of `common/fullscreen`. `target`
+/// is a format, optionally with a blend.
 pub(crate) fn create_fullscreen_pipeline(
   source: PipelineSource<'_>,
   module: &'static str,
@@ -15,7 +15,7 @@ pub(crate) fn create_fullscreen_pipeline(
   create_fullscreen_pipeline_into(source, module, fragment, layouts, &[Some(target.into())])
 }
 
-/// The same, drawing into several targets at once.
+/// Creates a fullscreen pipeline that draws into several targets at once.
 pub(crate) fn create_fullscreen_pipeline_into(
   source: PipelineSource<'_>,
   module: &'static str,
@@ -26,7 +26,7 @@ pub(crate) fn create_fullscreen_pipeline_into(
   create_fullscreen_pipeline_with(source, module, fragment, &(), layouts, targets)
 }
 
-/// `create_fullscreen_pipeline_into` with the fragment's variant, its override constants, given by `permutation`.
+/// Creates the pipeline of `create_fullscreen_pipeline_into` with the fragment's override constants from `permutation`.
 pub(crate) fn create_fullscreen_pipeline_with<P: ShaderPermutation>(
   source: PipelineSource<'_>,
   module: &'static str,

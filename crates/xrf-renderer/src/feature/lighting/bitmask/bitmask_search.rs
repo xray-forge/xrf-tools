@@ -3,26 +3,28 @@ use xrf_renderer_contract::RenderViewOptions;
 use crate::context::gpu_tracing::GpuTracing;
 use crate::feature::lighting::bitmask::bitmask_pass_names::BitmaskPassNames;
 
-/// What a frame's visibility-bitmask search yields: VBAO's occlusion, the indirect light, or both from one search; or
-/// RTAO's occlusion traced in the search's place, accumulated and filtered as the search's is.
+/// Results of a frame's visibility-bitmask search: VBAO's occlusion, the indirect light, or both.
+///
+/// RTAO's occlusion is traced in the search's place, then accumulated and filtered the same way.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct BitmaskSearch {
   /// Whether its visibility is the frame's ambient occlusion.
   pub is_occluding: bool,
   /// Whether it gathers the indirect light.
   pub is_lit: bool,
-  /// Whether its occlusion is traced rather than searched: RTAO asked for on a GPU that traces rays.
+  /// Whether the occlusion is traced: RTAO is asked for and the GPU traces rays.
   pub is_traced: bool,
 }
 
 impl BitmaskSearch {
-  /// The pass that copies the frame's light for the search to gather.
+  /// Name of the pass that copies the frame's light for the search to gather.
   pub(crate) const SOURCE_PASS: &'static str = "indirect source";
-  /// The pass tracing the occlusion's rays.
+  /// Name of the pass that traces the occlusion's rays.
   pub(crate) const TRACE_PASS: &'static str = "rtao";
 
-  /// What the view searches for on a GPU with the `tracing` given, or none where it searches nothing: unlit,
-  /// wireframe, or neither VBAO, RTAO nor the indirect light asked for.
+  /// Creates the search a view asks for on a GPU with the given `tracing`.
+  ///
+  /// Returns `None` when the view is unlit or wireframe, or asks for neither VBAO, RTAO nor the indirect light.
   pub(crate) fn new(options: &RenderViewOptions, tracing: GpuTracing) -> Option<Self> {
     if !options.mode.is_lit || options.mode.is_wireframe {
       return None;

@@ -1,7 +1,9 @@
 use crate::frame::targets::frame_texture::FrameTexture;
 
-/// What FSR writes each frame for the next to read: at the drawn size the luma, how much each texel trusted the
-/// history, and the four last lumas; at the viewport's size the history, its colour and each pixel's lock.
+/// FSR targets that the next frame reads.
+///
+/// At the drawn size they are the luma, each texel's trust in the history, and the last four lumas; at the viewport's
+/// size, the history with its colour and locks.
 pub(crate) struct FsrFrame {
   pub luma: FrameTexture,
   pub accumulation: FrameTexture,

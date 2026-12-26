@@ -16,28 +16,28 @@ impl LevelTime {
     self.0.as_secs_f64()
   }
 
-  /// Seconds into the current repeat of `period`, in `[0, period)`; zero for a non-positive period.
+  /// Returns the seconds into the current repeat of `period`, in `[0, period)`; zero for a non-positive period.
   pub(crate) fn get_phase(self, period: f64) -> f32 {
     self.get_cycle(1.0, period)
   }
 
-  /// Fraction of a turn, in `[0, 1)`, for something turning `rate` times a second.
+  /// Returns the fraction of a turn, in `[0, 1)`, for something turning `rate` times a second.
   pub(crate) fn get_turns(self, rate: f64) -> f32 {
     self.get_cycle(rate, 1.0)
   }
 
-  /// Seconds times `rate`, wrapped into `[0, period)`, precise at any uptime for a reader that repeats over `period`.
-  /// Zero for a non-positive period or a non-finite product.
+  /// Returns the seconds times `rate`, wrapped into `[0, period)`, precise at any uptime. Zero for a non-positive
+  /// period or a non-finite product.
   pub(crate) fn get_cycle(self, rate: f64, period: f64) -> f32 {
     Self::wrap(self.get_seconds() * rate, period)
   }
 
-  /// The time `seconds` after it; itself for none or fewer.
+  /// Returns the time `seconds` later, or the same time for zero or fewer.
   pub(crate) fn get_after(self, seconds: f32) -> Self {
     Self(self.0 + Duration::try_from_secs_f32(seconds).unwrap_or_default())
   }
 
-  /// Seconds since `earlier`; zero when `earlier` is not earlier.
+  /// Returns the seconds since `earlier`; zero when `earlier` is not earlier.
   pub(crate) fn get_since(self, earlier: Self) -> f32 {
     self.0.saturating_sub(earlier.0).as_secs_f32()
   }
@@ -48,7 +48,7 @@ impl LevelTime {
       return 0.0;
     }
 
-    // `rem_euclid` can round up to the period itself for a value a hair under a multiple of it.
+    // `rem_euclid` can round up to the period itself for a value just under a multiple of it.
     let wrapped: f64 = value.rem_euclid(period);
 
     if wrapped >= period { 0.0 } else { wrapped as f32 }

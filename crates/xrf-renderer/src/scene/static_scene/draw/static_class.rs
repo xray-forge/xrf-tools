@@ -1,18 +1,17 @@
-/// How a static draw is blended into the frame, which splits draws into batches beside their layout and material type.
+/// Blending class of a static draw, which splits draws into batches with their layout and material type.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub(crate) enum StaticClass {
-  /// Every texel written into the G-buffer.
+  /// Writes every texel into the G-buffer.
   Opaque,
-  /// Texels at or below the surface's alpha reference killed.
+  /// Discards texels at or below the surface's alpha reference.
   CutOut,
   /// Drawn over the lit frame by the water's own pass, casting no shadow.
   Water,
   /// Blended, added or multiplied over the lit frame by the translucency pass, casting no shadow.
   Translucent,
-  /// A wall mark, composited into the G-buffer's albedo before any light, casting no shadow.
+  /// Wall mark, composited into the G-buffer's albedo before lighting, casting no shadow.
   Wallmark,
-  /// Drawn as `Translucent` is, but strictly sorted (`mapSorted`): drawn back to front from the view's own list
-  /// after the particles, never as the cull lists it.
+  /// Strictly sorted translucency (`mapSorted`), drawn back to front from the view's own list after the particles.
   Sorted,
 }
 
@@ -37,7 +36,7 @@ impl StaticClass {
     }
   }
 
-  /// Whether it is translucent, drawn over the lit frame in the cull's order or the view's sorted one.
+  /// Whether it is drawn over the lit frame, in the cull's order or the view's sorted one.
   pub(crate) const fn is_translucent(self) -> bool {
     matches!(self, Self::Translucent | Self::Sorted)
   }

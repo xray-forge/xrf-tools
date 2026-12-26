@@ -10,9 +10,10 @@ use crate::view::scene_view::SceneView;
 use crate::view::view_reports::ViewReports;
 
 impl SceneView {
-  /// Takes what it reports of its recent frames: the counts read back since the last report, its scene's particles'
-  /// simulation, whose mean only the scene's driving view starts again (`is_driving`), and what it draws with as
-  /// resolved from `options`.
+  /// Takes the reports of the view's recent frames: counts read back since the last report, the particles' simulation,
+  /// and the settings resolved from `options`.
+  ///
+  /// Only the scene's driving view (`is_driving`) resets the simulation's mean.
   pub(crate) fn take_reports(
     &mut self,
     scene: &mut LevelScene,
@@ -42,18 +43,18 @@ impl SceneView {
     }
   }
 
-  /// The size its scene is rendered at, once its targets are made.
+  /// Returns the size the scene is rendered at, once the targets exist.
   pub(crate) fn get_render_size(&self) -> Option<(u32, u32)> {
     self.targets.as_ref().map(|it| (it.width, it.height))
   }
 
-  /// What its window's present pass reads this frame.
+  /// Returns this frame's uniform for the window's present pass.
   pub(crate) fn get_present_uniform(&self) -> &PresentUniform {
     self.features.present.get_uniform()
   }
 
-  /// What its frames are drawn with, smoothed by `antialiasing`, as resolved from what `options` asked; each unit and
-  /// stage writes its own part.
+  /// Returns the settings the frames are drawn with, as resolved from `options` and smoothed by `antialiasing`; each
+  /// unit and stage fills in its own part.
   fn describe_applied(&self, options: &RenderViewOptions, antialiasing: RenderAntialiasing) -> RenderAppliedReport {
     let features: &SceneFeatures = &self.features;
     let mut applied: RenderAppliedReport = RenderAppliedReport {
@@ -80,7 +81,7 @@ impl SceneView {
     applied
   }
 
-  /// The static draws' pools and what the latest counted frame's cull kept and hid.
+  /// Returns the static draws' pools and the kept and hidden counts of the latest counted cull.
   fn take_static_report(&mut self, scene: &LevelScene) -> RenderStaticReport {
     let [kept_clusters, kept_triangles, occluded_clusters, occluded_triangles] = self.features.statics.take_stats();
     let pools: RenderStaticReport = scene.statics.get_pools();

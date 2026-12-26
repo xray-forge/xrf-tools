@@ -5,20 +5,19 @@ use xrf_error::{XrfError, XrfResult};
 use crate::scene::texture::decoded_texture::DecodedTexture;
 use crate::scene::texture::diffuse_alpha::DiffuseAlpha;
 
-/// Coverage below which a texel holds no colour of its own and takes its coarser level's.
+/// Coverage below which a texel has no colour of its own and takes the coarser level's.
 const LEAST_COVERAGE: f32 = 1.0 / 512.0;
 
 impl DecodedTexture {
-  /// The revision of the rebuild, among every cached diffuse's inputs: raised with any change to what a file rebuilds
-  /// to, so none cached from an older one is read.
+  /// Revision of the rebuild, part of every cached diffuse's key. Raise it with any change to the result.
   pub(crate) const DERIVED_DIFFUSE_REVISION: u32 = 3;
 
-  /// The layout a rebuilt diffuse is stored in: BC7 keeps the rebuilt colour under a cut texel, where BC1's cut-out
-  /// mode writes black again, at a byte a texel, twice BC1 and a quarter of eight bits a channel.
+  /// Layout of a rebuilt diffuse. BC7 keeps the colour under a cut texel, where BC1's cut-out mode writes black, and
+  /// takes a byte a texel, twice BC1's size.
   const DIFFUSE_LAYOUT: ImageFormat = ImageFormat::BC7RgbaUnorm;
 
-  /// What the renderer's cache keeps the diffuse a file rebuilds to for its `alpha` under, `dropped` levels below its
-  /// largest: the rebuild's revision, the levels dropped and the file's content, so an edited file is rebuilt again.
+  /// Returns the cache key of a file's diffuse rebuilt for `alpha`, `dropped` levels below its largest: the revision,
+  /// the dropped levels and the file's content.
   pub(crate) fn get_cached_diffuse_key(bytes: &[u8], dropped: u32, alpha: DiffuseAlpha) -> DerivedDataKey {
     DerivedDataKey::of(
       alpha.get_bucket(),
@@ -30,17 +29,16 @@ impl DecodedTexture {
     )
   }
 
-  /// A diffuse whose `alpha` cuts or weighs it with its colour rebuilt from its largest level, `dropped` below the
-  /// file's own as a texture quality drops them, written as a BC7 DDS file that `from_dds` reads: each level keeps the
-  /// coverage its file ships, so it thins with distance as it always did, and takes the colour of its solid texels
-  /// alone, averaged by their coverage. A compressor that averaged the cut texels' black into its smaller levels
-  /// darkened them (vanilla's grass atlas loses two fifths of its brightness by its fifth level, and an extended tree's
-  /// water splash turns from white to grey by its third), and BC1 stores every cut texel black, which the filter blends
-  /// into a cut-out's edge as a dark outline; a cut texel takes its coarser level's colour, so no filtered edge reads
-  /// black. A cut-out's level whose alpha is one bit takes a smooth outline in place of the texel grid's steps
-  /// (`smooth_cut_out_edge`), at the same coverage; a graded or blended alpha is kept as its artist drew it. None for a
-  /// file whose largest kept level cuts no texel, which has no black to keep from an edge and is drawn as shipped, at
-  /// its own layout's size.
+  /// Rebuilds the colour of a diffuse whose `alpha` cuts or blends it, starting `dropped` levels below its largest, as
+  /// a BC7 DDS file for `from_dds`.
+  ///
+  /// Compressors average the black of cut texels into the smaller levels, which darkens them, and BC1 stores every cut
+  /// texel black, which filtering shows as a dark outline. Here each level averages only its solid texels, weighted by
+  /// coverage, and a cut texel takes its coarser level's colour.
+  ///
+  /// Each level keeps the coverage its file ships. A cut-out level with one-bit alpha gets a smooth outline
+  /// (`smooth_cut_out_edge`); a graded or blended alpha stays as shipped. Returns `None` when the largest kept level
+  /// cuts no texel, so the file is drawn as shipped.
   ///
   /// # Errors
   ///
@@ -61,7 +59,7 @@ impl DecodedTexture {
       return Ok(None);
     }
 
-    // Summed down to one texel whatever the file ships, so a cut texel finds colour however far its solid ones lie.
+    // Summed down to one texel whatever the file ships, so every cut texel finds a colour.
     let coverage: Vec<Vec<[f32; 4]>> = Self::sum_coverage(
       width,
       height,
@@ -105,14 +103,16 @@ impl DecodedTexture {
       .map(Some)
   }
 
-  /// Whether a texel of this alpha holds colour of its own, which a rebuilt one keeps.
+  /// Whether a texel of this alpha keeps its own colour.
   fn is_covered(alpha: u8) -> bool {
     f32::from(alpha) / 255.0 >= LEAST_COVERAGE
   }
 
-  /// Each level below the largest's colour weighed by its coverage and the coverage, summed down from `top`'s texels:
-  /// `count` levels, the first left empty since the largest keeps its texels' own colour, and the second summed from
-  /// the largest's bytes, so a large atlas's top is never held in floats.
+  /// Sums coverage-weighted colour and coverage of each level from the one above, `count` levels down from `top`'s
+  /// texels.
+  ///
+  /// The first level is left empty, since the largest keeps its own colour. The second is summed from bytes, so a large
+  /// atlas's top is never held in floats.
   fn sum_coverage(width: u32, height: u32, top: &[u8], count: usize) -> Vec<Vec<[f32; 4]>> {
     let weighed = |index: usize| -> [f32; 4] {
       let texel: &[u8] = &top[index * 4..][..4];
@@ -152,8 +152,9 @@ impl DecodedTexture {
     levels
   }
 
-  /// The colour of every level below the largest, the first left empty: its summed colour over its summed coverage, and
-  /// a texel with no coverage its coarser level's, the smallest level's empty texels black.
+  /// Returns the colour of every level below the largest, with the first left empty: summed colour over summed
+  /// coverage, or the coarser level's colour for a texel without coverage. Empty texels of the smallest level are
+  /// black.
   fn fill_colours(width: u32, height: u32, coverage: &[Vec<[f32; 4]>]) -> Vec<Vec<[f32; 3]>> {
     let mut colours: Vec<Vec<[f32; 3]>> = vec![Vec::new(); coverage.len()];
 
@@ -177,8 +178,8 @@ impl DecodedTexture {
     colours
   }
 
-  /// The colour the texel `index` of `level`, `level_width` texels across, takes from the level below it: the coarser
-  /// texel it falls in, black where `level` is the smallest.
+  /// Returns the colour of the coarser texel that texel `index` of `level`, `level_width` texels wide, falls in; black
+  /// in the smallest level.
   fn get_coarser_colour(
     colours: &[Vec<[f32; 3]>],
     width: u32,

@@ -7,11 +7,12 @@ use crate::scene::level::lights::level_lights::LevelLights;
 use crate::scene::static_scene::static_scene::StaticScene;
 
 impl LevelLightShadows {
-  /// Settles what every view of the scene asked of its `lights` this frame, the driving view's first, whose casters the
-  /// faces are drawn with: every casting view's shadowed lights in view marked seen first, so a full atlas makes room
-  /// from none of them; then each casting view's nearest lights its records hold ask for faces, then the nearest it
-  /// keeps ready out of view, over the `statics` they cast from. Lights taken anew since the last frame start from no
-  /// faces: their handles name others now.
+  /// Settles the asks of every view of the scene for this frame, the driving view's first, whose casters the faces are
+  /// drawn with.
+  ///
+  /// Every casting view's shadowed lights in view are marked seen first, so a full atlas evicts none of them. Each view
+  /// then asks for faces for its lights in view, then for those kept ready, cast from the `statics`. When the level's
+  /// lights were replaced, every face is dropped, since the handles name other lights.
   pub(crate) fn settle(&mut self, views: &[&LightAsks], lights: &LevelLights, statics: &StaticScene) {
     if self.lights != lights.get_generation() {
       self.forget_lights();

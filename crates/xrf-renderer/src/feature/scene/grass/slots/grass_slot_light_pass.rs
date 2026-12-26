@@ -7,13 +7,12 @@ use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// Writes over the light target, for a debug view, the light value stored by the detail slot each drawn pixel stands
-/// on; the present shows it in place of the frame.
+/// Writes the stored light value of the detail slot under each drawn pixel over the light target, for a debug view.
 pub(crate) struct GrassSlotLightPass {
   layout: wgpu::BindGroupLayout,
   view_layout: wgpu::BindGroupLayout,
   pipeline: PipelineSet<wgpu::RenderPipeline>,
-  /// What the grid and the records bind while a level has no grass: a grid of no cells finds no slot.
+  /// Bound as grid and records while a level has no grass; the uniform's empty grid then finds no slot.
   empty: wgpu::Buffer,
 }
 
@@ -37,13 +36,12 @@ impl GrassSlotLightPass {
     })
   }
 
-  /// The grid and the records bound while a level has no grass.
+  /// Returns the buffer bound as grid and records while a level has no grass.
   pub(crate) fn get_empty(&self) -> &wgpu::Buffer {
     &self.empty
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the old ones when it fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipeline.refresh(source.cache, || {
       Self::create_pipeline(source, &self.view_layout, &self.layout)
@@ -52,7 +50,7 @@ impl GrassSlotLightPass {
     }
   }
 
-  /// Writes every pixel of the light target the pass draws into.
+  /// Draws over every pixel of the light target.
   pub(crate) fn record(
     &self,
     context: &mut RasterContext<'_>,

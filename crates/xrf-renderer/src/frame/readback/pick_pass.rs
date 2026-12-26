@@ -3,9 +3,8 @@ use crate::feature::scene::statics::gbuffer::static_gbuffer_pass::StaticGBufferP
 use crate::frame::static_scene_handles::StaticSceneHandles;
 use crate::scene::level::page::helpers::view::helper_draws::HelperDraws;
 
-/// What a view's pick is drawn with: the G-buffer pass and the pass its helpers are picked by, the scene's
-/// textures and draws, the helpers' wires and icons, the readback slot it is copied into, and whether it passes the
-/// translucent surfaces by.
+/// Inputs of a view's pick: the G-buffer and helper passes, the scene's textures and draws, the readback slot, and
+/// whether the pick ignores translucent surfaces.
 pub(crate) struct PickPass<'a, 'h> {
   pub gbuffer: &'a StaticGBufferPass,
   pub helper_pick: &'a HelperPickPass,

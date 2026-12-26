@@ -1,30 +1,28 @@
-// Places the puddles on the level's surface seen from overhead. Each time it is drawn: its lowest heights, so a railing
-// or a post over a deck is not taken for the deck; then a site a cell of the world, where a puddle may stand whole: a
-// spot in the cell, and the largest disc about it that is one level surface with no water near. Each frame: which
-// sites hold a puddle and how big, by the rain. Heights are metres in renderer space.
+// Places puddles on the level's surface seen from overhead. Each time the surface is drawn, it takes the lowest
+// heights, so a railing or post over a deck is not taken for the deck, then finds one site per cell of the world: a
+// spot and the largest level disc around it with no water near. Each frame, it decides by the rain which sites hold a
+// puddle and how large. Heights are metres in renderer space.
 
 #import "common/rain_shadow_map"
 #import "common/puddle_site"
 #import "generated/frame/puddle_sites"
 
-// Texels a side the lowest height is taken over: at half a metre a texel, a metre and a half.
+// Texels on each side over which the lowest height is taken: 1.5 m in all at 0.5 m per texel.
 const LOWEST_REACH: i32 = 1;
-// The radii a site is tried at, largest first, metres, each site starting at one its hash prefers so puddles come in
-// every size and not the largest the ground allows everywhere; the share more of each around it that must be level
-// too.
+// Radii tried for a site in metres, largest first, and the factor on each within which the ground must be level. A site
+// starts at a radius picked by its hash, so puddles come in every size.
 const SITE_RADII: vec4<f32> = vec4<f32>(3.5, 2.5, 1.8, 1.2);
 const SITE_MARGIN: f32 = 1.25;
-// Metres past a site's edge no water may lie within, and how far below the site it must be at most.
+// Metres past a site's edge that must be free of water, and the metres below the site at which water no longer counts.
 const SITE_SHORE: vec2<f32> = vec2<f32>(3.0, 1.0);
-// Metres past a site's edge no fire may burn within. A fire dries the ground about it and a camp is pitched on dry
-// ground, so a puddle under a campfire reads as a mistake; the engines place no puddles of their own to follow.
+// Metres past a site's edge that must be free of fires, since a fire dries the ground around it.
 const FIRE_CLEARANCE: f32 = 2.5;
-// Vectors of fires `PuddleSites` holds, two a vector, as `PuddleSitesUniform::FIRE_PAIRS`.
+// Vectors of fires in `PuddleSites`, two fires each, as `PuddleSitesUniform::FIRE_PAIRS`.
 const FIRE_PAIRS: u32 = 32u;
 const GOLDEN_ANGLE: f32 = 2.39996323;
 const NOTHING: f32 = -1e8;
 
-// The height a texel of the top-down depth stands at, nothing where nothing stands.
+// Returns the height at a texel of the top-down depth, below `NOTHING` where nothing is drawn.
 fn height_at(texel: vec2<i32>) -> f32 {
   let last: vec2<i32> = vec2<i32>(textureDimensions(surface)) - 1;
   let depth: f32 = textureLoad(surface, clamp(texel, vec2<i32>(0), last), 0);
@@ -51,7 +49,7 @@ fn cs_surface_lowest(@builtin(global_invocation_id) id: vec3<u32>) {
   textureStore(lowest, id.xy, vec4<f32>(least, 0.0, 0.0, 0.0));
 }
 
-// The lowest height at a world place, nothing outside the map.
+// Returns the lowest height at a world position, below `NOTHING` outside the map.
 fn lowest_at(place: vec2<f32>) -> f32 {
   let uv: vec2<f32> = (place - shape.window.xy) / (shape.window.z * 2.0) + 0.5;
 
@@ -62,13 +60,13 @@ fn lowest_at(place: vec2<f32>) -> f32 {
   return textureLoad(heights, vec2<i32>(uv * shape.shape.x), 0).x;
 }
 
-// The water's height at a world place, nothing where there is none: read through the water map's own window.
+// Returns the water's height at a world position, read through the water map's own window.
 fn water_at(place: vec2<f32>) -> f32 {
   return top_down_height(water, shape.water_window, shape.shape.x, shape.shape.y, vec3<f32>(place.x, 0.0, place.y));
 }
 
-// Whether a disc about a centre at a height is one level surface, every sample of it within reach of the centre's
-// height, and how far its heights spread.
+// Returns whether a disc is one level surface: every sample is within a tolerance of the centre's height, which grows
+// with the radius.
 fn is_level(centre: vec2<f32>, height: f32, radius: f32) -> bool {
   let reach: f32 = SITE_LEVEL.x + SITE_LEVEL.y * radius;
   let around: f32 = radius * SITE_MARGIN;
@@ -86,8 +84,8 @@ fn is_level(centre: vec2<f32>, height: f32, radius: f32) -> bool {
   return true;
 }
 
-// Whether water lies within `SITE_SHORE.x` of a disc's edge, or anywhere under it, no further than `SITE_SHORE.y`
-// below its height.
+// Returns whether water lies under a disc or within `SITE_SHORE.x` of its edge, no more than `SITE_SHORE.y` below its
+// height.
 fn is_near_water(centre: vec2<f32>, height: f32, radius: f32) -> bool {
   for (var ring: u32 = 0u; ring < 3u; ring++) {
     let along: f32 = (radius + SITE_SHORE.x) * f32(ring + 1u) / 3.0;
@@ -104,7 +102,7 @@ fn is_near_water(centre: vec2<f32>, height: f32, radius: f32) -> bool {
   return false;
 }
 
-// Whether a fire burns within `FIRE_CLEARANCE` of a disc's edge.
+// Returns whether a fire burns within `FIRE_CLEARANCE` of a disc's edge.
 fn is_near_fire(centre: vec2<f32>, radius: f32) -> bool {
   let reach: f32 = radius + FIRE_CLEARANCE;
 
@@ -119,8 +117,8 @@ fn is_near_fire(centre: vec2<f32>, radius: f32) -> bool {
   return false;
 }
 
-// A cell's site: the world place of its spot in `xy`, its height in `z`, and the largest radius it holds whole in
-// `w`, none where none fits.
+// Finds a cell's site: its world position in `xy`, height in `z`, and the largest radius that fits in `w`, zero for
+// none.
 @compute @workgroup_size(8, 8)
 fn cs_surface_sites(@builtin(global_invocation_id) id: vec3<u32>) {
   if (any(id.xy >= textureDimensions(sites))) {
@@ -129,12 +127,12 @@ fn cs_surface_sites(@builtin(global_invocation_id) id: vec3<u32>) {
 
   let cell: f32 = shape.shape.z;
   let corner: vec2<f32> = shape.window.xy - shape.window.z;
-  // The site's world cell, and its spot in it: of the world cell, not the map's corner, so the map moving by a step
-  // that is no whole number of cells moves no site.
+  // The spot is hashed from the world cell, not from the map's corner, so moving the map by a fraction of a cell moves
+  // no site.
   let world_cell: vec2<f32> = site_origin(corner, cell) + vec2<f32>(id.xy);
   let jitter: vec2<f32> = site_jitter(world_cell);
   let centre: vec2<f32> = (world_cell + 0.05 + jitter * 0.9) * cell;
-  // Which radius the site tries first: a third of the sites the largest, a third the next, a third the one after.
+  // First radius to try: each of the three largest for a third of the sites.
   let first: u32 = u32(fract(jitter.x * 7.31 + jitter.y * 3.17) * 3.0);
   let height: f32 = lowest_at(centre);
   var site: vec4<f32> = vec4<f32>(centre, height, 0.0);
@@ -154,13 +152,13 @@ fn cs_surface_sites(@builtin(global_invocation_id) id: vec3<u32>) {
   textureStore(sites, id.xy, site);
 }
 
-// Which sites hold a puddle, decided once a frame for each, so every pixel of a puddle sees the same: a share of them
-// (`SITE_SHARE` at the setting's one, nearly all at its two), set by the puddles setting and a broader noise at the
-// site, more in a storm and after a long rain soaked the level;
-// of those, no more than a few about each, the first by their hash keeping theirs so no stretch gathers a lake. A kept
-// site's puddle grows from nothing as the puddles fill and shrinks back to nothing as they drain, and a site newly
-// within the share or the neighbour limit grows in rather than popping, and one a neighbour newly within the share
-// crowds out shrinks as that neighbour grows in.
+// Shares and limits that decide once a frame which sites hold a puddle, so every pixel of a puddle agrees. `SITE_SHARE`
+// of the sites hold one at a puddles setting of 1 and nearly all at 2, varied by a regional noise and raised by a storm
+// and by soaked ground.
+//
+// Only a few neighbours around a site may hold a puddle, lowest hash first, so no stretch gathers a lake. Puddles grow
+// and shrink as they fill and drain, and `SITE_GROW_IN` ramps a site near the share or the neighbour limit instead of
+// letting it pop.
 const SITE_SHARE: f32 = 0.7;
 const STORM_SHARE: f32 = 0.6;
 const STORM_GROWTH: f32 = 0.15;
@@ -168,14 +166,14 @@ const SOAK_SHARE: f32 = 0.5;
 const SITE_NEIGHBOURS: f32 = 3.0;
 const SOAK_NEIGHBOURS: f32 = 3.0;
 const SITE_GROW_IN: f32 = 0.15;
-// Metres the regional noise repeats over, turned off the cells' grid, and how far it moves the share either way.
+// Period of the regional noise in metres, its rotation off the cells' grid, and its effect on the share either way.
 const REGION_TILE: f32 = 240.0;
 const REGION_TURN: mat2x2<f32> = mat2x2<f32>(0.8, 0.6, -0.6, 0.8);
 const REGION_SHAPE: f32 = 0.6;
 
-// The share of the sites holding a puddle about a site's spot, in renderer space.
+// Returns the share of sites that hold a puddle around a position in renderer space.
 fn share_at(spot: vec2<f32>) -> f32 {
-  // The engine's axes, as the noise was laid out for: `z` negated.
+  // The noise is laid out in the engine's axes, with `z` negated.
   let place: vec2<f32> = vec2<f32>(spot.x, -spot.y);
   let region: f32 = textureSampleLevel(region_noise, noise_sampler, REGION_TURN * place / REGION_TILE, 0.0).r;
 
@@ -183,8 +181,7 @@ fn share_at(spot: vec2<f32>) -> f32 {
     (1.0 + STORM_SHARE * wet.puddle_state.z) * (1.0 + SOAK_SHARE * wet.puddle_state.w);
 }
 
-// A cell's puddle: its site's spot in `xy`, its height in `z`, and its radius this frame in `w`, none where it holds
-// none.
+// Writes a cell's puddle: its site's position in `xy`, height in `z`, and this frame's radius in `w`, zero for none.
 @compute @workgroup_size(8, 8)
 fn cs_puddle_keep(@builtin(global_invocation_id) id: vec3<u32>) {
   let size: vec2<i32> = vec2<i32>(textureDimensions(puddles));
@@ -214,7 +211,7 @@ fn cs_puddle_keep(@builtin(global_invocation_id) id: vec3<u32>) {
         let neighbour: vec4<f32> = textureLoad(kept_sites, other, 0);
         let other_rank: f32 = site_hash(origin + vec2<f32>(other)).x;
 
-        // As far as the neighbour has grown in, so a site makes way as smoothly as its neighbour comes.
+        // Count the neighbour by how far it has grown in, so the site gives way as smoothly.
         if (neighbour.w > 0.0 && other_rank < rank) {
           before += saturate((share_at(neighbour.xy) - other_rank) / SITE_GROW_IN);
         }

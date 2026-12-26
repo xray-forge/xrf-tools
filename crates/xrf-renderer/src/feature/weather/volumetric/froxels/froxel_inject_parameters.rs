@@ -7,8 +7,10 @@ use crate::feature::lighting::shadows::shadow_uniform::ShadowUniform;
 use crate::feature::weather::volumetric::froxels::froxel_uniform::FroxelUniform;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
-/// What filling the froxels reads and writes: the frame's lighting, the sun's cascades, the local lights binned into
-/// the view's clusters and their shadow atlas, the grid, the history the last frame wrote and this frame's.
+/// Bindings of the froxel fill.
+///
+/// It reads the lighting, the sun's cascades, the local lights binned into the view's clusters, their shadow atlas, the
+/// grid and the last frame's history, and writes this frame's.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 1)]
 pub(crate) struct FroxelInjectParameters<'a> {

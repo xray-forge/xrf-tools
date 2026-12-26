@@ -6,9 +6,10 @@ use crate::frame::timing::pacing::frame_pacing::FramePacing;
 use crate::thread::gpu::running_gpu::RunningGpu;
 
 impl RenderThread {
-  /// Has NVIDIA Reflex sleep each frame to its just-in-time start while a window is low latency (`pacing`) and the
-  /// settings ask for it, or stop; the frame rate's limit stays the renderer's own pacer's either way. The starting
-  /// GPU's frames are never Reflex's.
+  /// Starts or stops NVIDIA Reflex's frame pacing, which runs while a window is low latency (`pacing`) and the settings
+  /// allow it.
+  ///
+  /// The frame rate limit always stays with the renderer's own pacer. Reflex never paces a GPU that is still starting.
   pub(super) fn drive_reflex(&mut self, pacing: FramePacing) {
     let Some(RunningGpu { gpu, reflex, .. }) = &mut self.running else {
       return;
@@ -24,7 +25,7 @@ impl RenderThread {
     reflex.drive(&gpu.context.device, mode);
   }
 
-  /// Sleeps where NVIDIA's driver times this frame to start, and marks its start, while Reflex paces the frames.
+  /// Sleeps until the driver wants this frame to start and marks its start, while Reflex paces the frames.
   pub(super) fn sleep_reflex(&mut self) {
     if let Some(running) = &mut self.running {
       xrf_profiler::scope!("reflex sleep");
@@ -33,7 +34,7 @@ impl RenderThread {
     }
   }
 
-  /// Marks this frame reaching `marker` while NVIDIA Reflex paces the frames.
+  /// Marks that this frame reached `marker`, while Reflex paces the frames.
   pub(super) fn mark_reflex(&mut self, marker: ReflexMarker) {
     if let Some(running) = &mut self.running {
       running.reflex.mark(self.latency_frame, marker);

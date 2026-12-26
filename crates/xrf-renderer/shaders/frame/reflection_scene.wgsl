@@ -15,21 +15,21 @@
 #import "generated/frame/water_rays"
 #import "generated/common/sky"
 
-// The reflections' scene pass: the rays the trace left unanswered on their turn (`TraceRequest`), traced against the
-// level's geometry by hardware ray query in waves of nothing but such rays, so the screen's walk runs without the
-// trace's registers and no wave waits on a few of its lanes. A ray meeting something writes its pixel's answer over the
-// sky the trace wrote: the screen's weighed answer and the hit's light by the share the screen left, the hit's length
-// where the screen held less than half, and the reason the trace gave it; a miss leaves the sky. A water's request
-// (`TRACE_REQUEST_WATER`) meets the grass's cards too where the view traces them, and is answered into the water's
-// reflection (`answer_water`) with the grass it passes past them. The rays come in two ways, each binding its own
-// group: a list's (`cs_scene`, group 5), or while every water pixel traces every frame a record at each pixel
-// (`cs_water_scene`, group 6, `common/water_rays`). A hit a screen showed takes its colour from that screen, so a traced
-// reflection reads as the screen's own: the surfaces' from the last frame's scene and depth, which their trace keeps,
-// the water's from this frame's copy before the water.
+// Scene pass of the reflections. It traces the rays that the screen trace left unanswered (`TraceRequest`) against the
+// level's geometry by hardware ray query, apart from the screen's walk so that neither pass holds idle lanes or the
+// other's registers.
+//
+// A hit writes its pixel's answer over the sky that the trace wrote: the screen's weighted answer plus the hit's light
+// by the share the screen left, the hit's length where the screen held less than half, and the trace's reason. A miss
+// leaves the sky. A water request (`TRACE_REQUEST_WATER`) also meets the grass's cards where the view traces them, and
+// is answered into the water's reflection with the grass it passes (`answer_water`).
+//
+// Rays come from a list (`cs_scene`, group 5), or, while every water pixel traces every frame, from a record per pixel
+// (`cs_water_scene`, group 6, `common/water_rays`). A hit that a screen shows takes its colour from that screen: a
+// surface's from the last frame's scene and depth, the water's from this frame's copy before the water.
 
-// Where the screen `view_projection` drew shows a world point, and in `w` one where it shows it: read where the
-// screen's depth agrees within `SOURCE_DEPTH_TOLERANCE` of the point's distance. None off the screen, or in front of or
-// behind what it shows.
+// Returns the texel at which the screen drawn by `view_projection` shows a world point, with 1 in `w`, or zero where
+// the point is off the screen or the depth there differs by more than `SOURCE_DEPTH_TOLERANCE` of the point's distance.
 fn screen_place(point: vec3<f32>, view_projection: mat4x4<f32>) -> vec4<f32> {
   let clip: vec4<f32> = view_projection * vec4<f32>(point, 1.0);
 
@@ -54,9 +54,9 @@ fn screen_place(point: vec3<f32>, view_projection: mat4x4<f32>) -> vec4<f32> {
   return vec4<f32>(vec2<f32>(texel), 0.0, 1.0);
 }
 
-// What the last frame showed of a surfaces' hit at a world point, as light, and in `w` one where it did: the tonemap
-// undone at the scale that frame used and its fog to the point taken off, as the surfaces' screen hits read it
-// (`remembered_radiance`). None where that frame did not show the point, or lost it in its fog.
+// Returns the light the last frame showed at a surface ray's hit, with 1 in `w`: its tonemap undone at that frame's
+// scale and its fog removed, as the screen hits read it (`remembered_radiance`). Zero where that frame did not show the
+// point or lost it in its fog.
 fn remembered_light(point: vec3<f32>) -> vec4<f32> {
   let place: vec4<f32> = screen_place(point, camera.view_projection_previous);
 
@@ -77,9 +77,9 @@ fn remembered_light(point: vec3<f32>) -> vec4<f32> {
     fog_color_at(lighting, position, normalize(point - camera.position.xyz), point.y)), 1.0);
 }
 
-// The wait the list's pixels stretch their turns by the next frame: as many times as the rays they asked this frame,
-// counted back to their turns unstretched, overrun the list's room. Past its room the list drops the pixels drawn last,
-// as a block of the screen holding what it reflected the frame before; stretched, each pixel waits a turn or two more.
+// Sets how many times longer the listed pixels wait for their turn next frame: by how much this frame's rays, had they
+// not waited, overrun the list. An overrun would drop the pixels drawn last, as a block of the screen left with its
+// older reflection.
 fn keep_trace_wait() {
   let wait: u32 = clamp(trace_request_head[TRACE_REQUEST_WAIT], 1u, TRACE_REQUEST_WAIT_MOST);
   let asked: f32 = f32(trace_request_head[0]) * f32(wait);
@@ -88,9 +88,8 @@ fn keep_trace_wait() {
   trace_request_head[TRACE_REQUEST_WAIT] = clamp(u32(ceil(asked / room)), 1u, TRACE_REQUEST_WAIT_MOST);
 }
 
-// The water's every-pixel rays (`WaterRays`): a thread a drawn pixel, its record traced as the request it stands in
-// for, its start read back from the water's depth there and lifted along the normal its reflection leaves by; a pixel
-// whose record asks for no ray this frame (the screen answered it whole), or where no water drew, passed over.
+// Traces the water's per-pixel rays (`WaterRays`), one thread per drawn pixel. The ray starts at the water's depth,
+// lifted along the normal its reflection leaves by. A pixel with no ray this frame, or with no water, is skipped.
 @compute @workgroup_size(8, 8)
 fn cs_water_scene(@builtin(global_invocation_id) id: vec3<u32>) {
   if (all(id.xy == vec2<u32>(0u))) {
@@ -105,8 +104,8 @@ fn cs_water_scene(@builtin(global_invocation_id) id: vec3<u32>) {
   }
 
   let last: u32 = water_rays[at + 3u];
-  // Where no water drew this frame there is nothing to answer, even where a record of a frame its stamp's half wraps
-  // to stands: its hit would mark a pixel of no water as some.
+  // A record's frame stamp wraps, so an old record can look current; a pixel with no water must still be skipped, or
+  // its hit would mark it as water.
   let depth: f32 = textureLoad(water_depth, vec2<i32>(id.xy), 0);
 
   if (!is_water_ray_of(last, water_rays_frame.frame) || depth <= 0.0) {
@@ -116,7 +115,7 @@ fn cs_water_scene(@builtin(global_invocation_id) id: vec3<u32>) {
   let centre: vec2<f32> = (vec2<f32>(id.xy) + 0.5) / vec2<f32>(size);
   let world: vec3<f32> = camera_unproject(vec2<f32>(centre.x * 2.0 - 1.0, 1.0 - centre.y * 2.0), depth);
   let toward: vec3<f32> = normalize(octahedral_decode(unpack2x16snorm(water_rays[at])));
-  // A mirror's ray leaves along its view turned about the normal: their difference is the normal.
+  // The normal of a mirror is the difference of its reflected and view directions.
   let leaving: vec3<f32> = toward - normalize(world - camera.position.xyz);
   let normal: vec3<f32> = select(vec3<f32>(0.0, 1.0, 0.0), normalize(leaving), dot(leaving, leaving) > 1e-8);
   let distance: f32 = -(camera.view * vec4<f32>(world, 1.0)).z;
@@ -141,26 +140,27 @@ fn cs_water_scene(@builtin(global_invocation_id) id: vec3<u32>) {
   }
 }
 
-// How the trace's own light of the water's hits is brought to the screen's: the screen's shown luminance and the
-// trace's of the same hits, where the screen's share fades into the trace's, summed a frame in steps (two slots, the
-// frame's parity choosing which this frame adds to) and their ratio kept in the fifth word, eased towards each frame's
-// and held within `WATER_CALIBRATION_BOUNDS`, so the light the trace leaves out (the frame's occlusion, its grass's
-// shadows, its indirect light) does not draw a line where the two meet. A step is a 256th of a shown unit, so a 4K
-// screen's whole edge band shown near one sums well within a word; a frame needs 64 units of both to count.
+// Calibration of the traced light of the water's hits to the screen's. Where the screen's share fades into the trace's,
+// the displayed luminances of both are summed per frame, in two slots alternating by the frame's parity. Their ratio,
+// in the fifth word, eases towards each frame's within `WATER_CALIBRATION_BOUNDS`. It hides the line that light missing
+// from the trace (occlusion, grass shadows, indirect light) would draw where the two meet.
+//
+// A step is a 256th of a displayed unit, so a 4K screen's whole edge band near 1 fits a word. A frame counts from 64
+// units of traced light.
 const WATER_CALIBRATION_STEPS: f32 = 256.0;
 const WATER_CALIBRATION_LEAST: f32 = 64.0 * WATER_CALIBRATION_STEPS;
 const WATER_CALIBRATION_EASING: f32 = 0.1;
 const WATER_CALIBRATION_BOUNDS: vec2<f32> = vec2<f32>(0.5, 2.0);
 const WATER_CALIBRATION_RATIO: u32 = 4u;
 
-// The ratio the trace's light is brought to the screen's by, one where none was kept.
+// Returns the ratio that scales the traced light to the screen's, or 1 where none is stored.
 fn water_calibration_ratio() -> f32 {
   let ratio: f32 = bitcast<f32>(atomicLoad(&water_calibration[WATER_CALIBRATION_RATIO]));
 
   return select(1.0, ratio, ratio >= WATER_CALIBRATION_BOUNDS.x && ratio <= WATER_CALIBRATION_BOUNDS.y);
 }
 
-// The last frame's sums taken into the ratio, where enough of the water showed both, and emptied for the next frame.
+// Eases the ratio towards the last frame's sums, if enough of the water showed both, and clears them.
 fn settle_water_calibration() {
   let slot: u32 = ((water_rays_frame.frame + 1u) & 1u) * 2u;
   let screen: f32 = f32(atomicLoad(&water_calibration[slot]));
@@ -177,8 +177,8 @@ fn settle_water_calibration() {
   atomicStore(&water_calibration[slot + 1u], 0u);
 }
 
-// A water's request traced against the level's geometry and the grass's cards, answered into the water's reflection,
-// the trace's own light brought to the screen's by `calibration`; what it measured of both where they meet.
+// Traces a water request against the level's geometry and the grass's cards and writes its answer, with the traced
+// light scaled by `calibration`. Returns the luminances measured by `answer_water`.
 fn trace_water_request(request: TraceRequest, calibration: f32) -> vec2<f32> {
   let toward: vec3<f32> = normalize(octahedral_decode(unpack2x16snorm(request.toward)));
   let cone: SceneCone = request_cone(request);
@@ -190,7 +190,7 @@ fn trace_water_request(request: TraceRequest, calibration: f32) -> vec2<f32> {
     trace_water_ray(trace_request_origin(request.origin), toward, 0.0, reach, cone), screen, pixel, calibration);
 }
 
-// A request's cone as it carries it, two halves.
+// Unpacks a request's cone.
 fn request_cone(request: TraceRequest) -> SceneCone {
   let cone: vec2<f32> = unpack2x16float(request.cone);
 
@@ -211,7 +211,7 @@ fn cs_scene(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroup
 
   let request: TraceRequest = trace_requests[index];
   if ((request.hit_end & TRACE_REQUEST_WATER) != 0u) {
-    // A listed water ray binds no calibration (group 6 stays empty here): its trace's light goes in as it is.
+    // Group 6 is not bound for listed rays, so their traced light is not calibrated.
     trace_water_request(request, 1.0);
 
     return;
@@ -222,7 +222,7 @@ fn cs_scene(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroup
   let screen: vec4<f32> = vec4<f32>(unpack2x16float(request.screen.x), unpack2x16float(request.screen.y));
   let pixel: vec2<u32> = vec2<u32>(request.pixel & 0xffffu, request.pixel >> 16u);
   let origin: vec3<f32> = trace_request_origin(request.origin);
-  // How far the ray reaches, then the length of what the screen answered.
+  // The ray's reach, then the length of the screen's answer.
   let lengths: vec2<f32> = unpack2x16float(request.reach);
   let hit: SceneHit = trace_scene_ray(origin, toward, 0.0, lengths.x, cone);
 
@@ -249,7 +249,7 @@ fn cs_scene(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroup
   textureStore(traced_out, pixel, answer);
   textureStore(ends_out, pixel, vec4<f32>(reflection_end_value(request.hit_end & TRACE_REQUEST_REASON), 0.0, 0.0, 0.0));
 
-  // Under ray budgets, the pixels of its quad that take its answer.
+  // Under ray budgets, the answer also goes to the pixels of the quad that share it.
   for (var corner: u32 = 0u; corner < 4u; corner++) {
     if ((mates & (1u << corner)) != 0u) {
       textureStore(traced_out, quad + vec2<u32>(corner & 1u, corner >> 1u), answer);
@@ -257,13 +257,12 @@ fn cs_scene(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroup
   }
 }
 
-// The share of the screen's width and height over which a water's hit fades from the screen's colour to its own light
-// towards the screen's edge, as HDRP's screen space reflections fade into their fallback, so the two meet over a band
-// rather than along the line where the hits leave the screen.
+// Share of the screen's width and height over which a water hit fades from the screen's colour to its traced light at
+// the screen's edge, as HDRP's screen space reflections fade into their fallback.
 const SCREEN_EDGE_FADE: f32 = 0.1;
 
-// What the frame's screen, copied before the water, shows of a water's hit at a world point, as the colour shown, and in
-// `w` how much of the answer it is: none where it does not show it, fading out over `SCREEN_EDGE_FADE` to its edge.
+// Returns the displayed colour of a water hit in the frame's copy before the water, with its share of the answer in
+// `w`: zero where it is not shown, fading over `SCREEN_EDGE_FADE` to the edge.
 fn screen_shown_at(point: vec3<f32>) -> vec4<f32> {
   let place: vec4<f32> = screen_place(point, camera.view_projection);
 
@@ -278,19 +277,20 @@ fn screen_shown_at(point: vec3<f32>) -> vec4<f32> {
     smoothstep(0.0, SCREEN_EDGE_FADE, min(edge.x, edge.y)));
 }
 
-// A water's ray answered: what it met as the screen shows it where it does, so a traced hit reads as the march's do,
-// else lit and tonemapped as the scene copy the water reads was, or where it met nothing the sky as the water reflects
-// it; a grass card it met lit as the frame lights its tufts where the screen does not show it, or past the cards the
-// grass it passed on the way over what it met; the screen's weighed answer over both. Its distance is where the mirror
-// shows the grass or the hit, the screen's where it met something; a ray meeting neither grass nor geometry keeps the
-// sky its pass wrote. The trace's own light is brought to the screen's by `calibration`; answers the screen's and the
-// trace's shown luminance where the screen's share fades into the trace's, before the calibration, none elsewhere.
+// Writes the answer of a water ray under the screen's weighted answer. A hit takes the screen's colour where it is
+// shown, else its own light, tonemapped like the scene copy that the water reads; a ray that met nothing takes the sky.
+// Grass, a card it hit or the blades it passed, is lit as the frame's tufts and laid over. A ray that met neither
+// geometry nor grass writes nothing and keeps the pass's sky.
+//
+// The distance is where the mirror shows the grass or the hit, or the screen's own where it met something. The traced
+// light is scaled by `calibration`. Returns the displayed luminance of the screen and of the trace, before the
+// calibration, where one fades into the other, else zero.
 fn answer_water(request: TraceRequest, toward: vec3<f32>, cone: SceneCone, hit: SceneHit, screen: vec4<f32>,
   pixel: vec2<u32>, calibration: f32) -> vec2<f32> {
   let is_card: bool = is_scene_grass_card(hit);
   let is_met: bool = hit.distance >= 0.0;
   let start: vec3<f32> = trace_request_origin(request.origin);
-  // How far the ray reaches, then the length of what the screen answered.
+  // The ray's reach, then the length of the screen's answer.
   let lengths: vec2<f32> = unpack2x16float(request.reach);
   var grass: SceneGrassPassed;
 
@@ -307,7 +307,7 @@ fn answer_water(request: TraceRequest, toward: vec3<f32>, cone: SceneCone, hit: 
   var measured: vec2<f32> = vec2<f32>(0.0);
 
   let scale: f32 = frame_scale(lighting, exposure);
-  // The sky's picture as the frame's display brings it in, as the water's own pass writes it.
+  // The sky as the water's own pass writes it, converted for the frame's display.
   var behind: vec3<f32> = picture_for_display(
     reflected_sky(toward, lighting, sky_cube_0, sky_cube_1, sky_clamp) * trace_request_sky_share(request.hit_end),
     lighting.display,
@@ -316,8 +316,8 @@ fn answer_water(request: TraceRequest, toward: vec3<f32>, cone: SceneCone, hit: 
   if (is_met) {
     let seen: vec4<f32> = screen_shown_at(hit.position);
 
-    // The hit's own light where the screen is not the whole answer, the screen's colour over it by its share; a card
-    // the screen shows reads as the screen shows its blades, by the same share.
+    // Light the hit itself where the screen is not the whole answer, with the screen's colour over it by its share. A
+    // card the screen shows takes the screen's blades by the same share.
     if (!is_card && seen.w < 1.0) {
       let shown: vec3<f32> = shade_scene_hit(hit, toward, cone, lighting, material_lut, lut_sampler, sky_environment_0,
         sky_environment_1, sky_clamp);
@@ -328,7 +328,7 @@ fn answer_water(request: TraceRequest, toward: vec3<f32>, cone: SceneCone, hit: 
       behind = lit * calibration;
     }
 
-    // A card's sky stays behind its blades, never between them and the screen's colour over them.
+    // The sky behind a card must not come between its blades and the screen's colour over them.
     behind = select(mix(behind, seen.rgb, seen.w), seen.rgb, is_card && seen.w > 0.0);
     grass.opacity = select(grass.opacity, grass.opacity * (1.0 - seen.w), is_card);
   }
@@ -355,7 +355,7 @@ fn answer_water(request: TraceRequest, toward: vec3<f32>, cone: SceneCone, hit: 
   return measured;
 }
 
-// A shown colour's luminance, Rec. 709's weights.
+// Returns a displayed colour's luminance by the Rec. 709 weights.
 fn shown_luminance(colour: vec3<f32>) -> f32 {
   return dot(colour, vec3<f32>(0.2126, 0.7152, 0.0722));
 }

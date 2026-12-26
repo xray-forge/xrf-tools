@@ -4,7 +4,6 @@ use crate::context::gpu_context::GpuContext;
 use crate::tests::support::test_context::create_test_context;
 use crate::thread::gpu::unpresented_latency::UnpresentedLatency;
 
-/// Submits an empty frame, answering its submission.
 fn submit(context: &GpuContext) -> wgpu::SubmissionIndex {
   let encoder: wgpu::CommandEncoder = context
     .device
@@ -16,7 +15,6 @@ fn submit(context: &GpuContext) -> wgpu::SubmissionIndex {
     .expect("a submission answers its index")
 }
 
-/// Whether the GPU finished `submitted`, asked without waiting.
 fn is_done(context: &GpuContext, submitted: wgpu::SubmissionIndex) -> bool {
   context
     .device

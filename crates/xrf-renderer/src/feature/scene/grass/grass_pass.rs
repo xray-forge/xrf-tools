@@ -22,12 +22,11 @@ use crate::pass::build::compute_grid::ComputeGrid;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// The planting's entry points, in the order a frame dispatches them: the ring's stale cells ranked and the nearest
-/// planted, before the frame's depth; then, against that depth, every current cell culled and what it keeps sorted.
+/// Entry points in dispatch order. Before the frame's depth, planting ranks the ring's stale cells and plants the
+/// nearest. After it, culling and sorting run over every current cell.
 const PLANTING_ENTRIES: [&str; 4] = ["cs_clear_schedule", "cs_rank", "cs_select_band", "cs_decompress"];
 const CULLING_ENTRIES: [&str; 2] = ["cs_clear_counts", "cs_cull"];
-/// The cards' entry points: laying them out, the window's tufts' triangles counted and summed into each one's first and
-/// the cascades' draw of them, every card cleared and each laid out named its tuft; then the cards stood in the layout.
+/// Entry points of the cards: four that lay them out (count, sum, clear, expand), then the one that writes them.
 const CARDS_ENTRIES: [&str; 5] = [
   "cs_count_cards",
   "cs_sum_cards",
@@ -36,45 +35,46 @@ const CARDS_ENTRIES: [&str; 5] = [
   "cs_grass_cards",
 ];
 
-/// How many of the cards' entry points lay them out.
+/// Number of the cards' entry points that lay them out.
 const CARDS_LAYOUT_ENTRIES: usize = 4;
 
-/// Items the lists hold past which the sort is dispatched over the items kept, read off the GPU, rather than over every
-/// item the lists hold. The indirect dispatch costs ~0.02 ms on D3D12, which patches its arguments in a pass of its
-/// own; dispatching over the lists costs ~0.035 ms a million items (RTX 5080), so the indirect one wins only past ~1M.
+/// List capacity above which the sort is dispatched indirectly over the kept items instead of over the whole capacity.
+///
+/// D3D12 patches an indirect dispatch's arguments in a pass of its own, which costs as much as sorting about 0.6M items
+/// directly, so the indirect one wins only past about 1M.
 const SORT_INDIRECT_ABOVE: u32 = 1 << 21;
 
-/// Plants the grass around the camera as `CDetailManager` does, on the GPU, and draws a model's tufts at a time into
-/// the G-buffer. Its draws bind the texture cache's group at 1, as every static draw does, and their own at 2.
+/// Plants the grass around the camera on the GPU, as `CDetailManager` does, and draws it into the G-buffer a model at a
+/// time. Its draws bind the texture cache at group 1, as static draws do, and their own bindings at group 2.
 pub(crate) struct GrassPass {
-  /// The ring, which the planting, the cull and the cards read at 0.
+  /// Ring, at group 0 of the planting, the cull and the cards.
   ring_layout: wgpu::BindGroupLayout,
-  /// The planting's and the cull's lists at 1.
+  /// Lists of the planting and the cull, at group 1.
   planting_layout: wgpu::BindGroupLayout,
   draw_layout: wgpu::BindGroupLayout,
   occlusion_layout: wgpu::BindGroupLayout,
-  /// The sort's indirect dispatch, which `arrange` alone writes.
+  /// Indirect dispatch of the sort, bound to `cs_arrange` alone.
   sort_layout: wgpu::BindGroupLayout,
-  /// The models' arenas, the wind and the cards, which standing them reads and writes at 1 beside the ring.
+  /// Models' arenas, wind and cards, at group 1 beside the ring.
   cards_layout: wgpu::BindGroupLayout,
-  /// The cards' corners and triangles and the models, which their draw into a sun cascade reads.
+  /// Cards and models read by their draw into a sun cascade.
   card_shadow_layout: wgpu::BindGroupLayout,
   view_layout: wgpu::BindGroupLayout,
   texture_layout: wgpu::BindGroupLayout,
-  /// Planting, culling, arranging the draws and sorting the items into them, and standing the cards.
+  /// Pipelines of the planting, the cull, the sort and the cards.
   compute: PipelineSet<GrassComputePipelines>,
   draw: PipelineSet<wgpu::RenderPipeline>,
-  /// The tufts' triangles named for the quad overdraw's debug view; none on a device that cannot name them.
+  /// Pipeline of the quad overdraw debug view's triangle ids, `None` on a device that cannot name triangles.
   triangle_ids: PipelineSet<Option<wgpu::RenderPipeline>>,
   card_shadow: PipelineSet<wgpu::RenderPipeline>,
   grid: ComputeGrid,
 }
 
 impl GrassPass {
-  /// Threads a planting workgroup runs.
+  /// Threads in a planting workgroup.
   pub(crate) const WORKGROUP: u32 = 64;
 
-  /// Bytes one indexed indirect draw takes.
+  /// Bytes of one indexed indirect draw.
   pub(crate) const DRAW_BYTES: u64 = 20;
 
   /// # Errors
@@ -132,8 +132,7 @@ impl GrassPass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the old ones when it fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     let planted: XrfResult = self.compute.refresh(source.cache, || {
       Self::create_planting(
@@ -165,8 +164,7 @@ impl GrassPass {
     }
   }
 
-  /// Draws the cards that stand into a sun cascade's map the pass draws into, seen by its `view`, as many corners as
-  /// `draw` holds.
+  /// Draws the cards into the pass's sun cascade map, seen by `view`, by the indirect arguments in `draw`.
   pub(crate) fn record_card_shadow(
     &self,
     context: &mut RasterContext<'_>,
@@ -185,8 +183,7 @@ impl GrassPass {
     pass.draw_indirect(draw, 0);
   }
 
-  /// Stands the cards, laid out anew first where `dispatch` lays them out: each tuft of the window stood where it is
-  /// near the eye.
+  /// Writes the cards near the eye, laying them out first where `dispatch` says so.
   pub(crate) fn record_cards(
     &self,
     context: &mut ComputeContext<'_>,
@@ -215,7 +212,7 @@ impl GrassPass {
     }
   }
 
-  /// Plants the frame's grass: the ring's stale cells ranked and the nearest planted.
+  /// Ranks the ring's stale cells and plants the nearest.
   pub(crate) fn record_plant(
     &self,
     context: &mut ComputeContext<'_>,
@@ -242,8 +239,7 @@ impl GrassPass {
     }
   }
 
-  /// Culls every current cell of the ring by the view and the frame's depth `occlusion`, and sorts what it keeps into a
-  /// draw a model.
+  /// Culls the ring's current cells by the view and by `occlusion`, and sorts what is kept into one draw a model.
   pub(crate) fn record_cull(
     &self,
     context: &mut ComputeContext<'_>,
@@ -272,8 +268,8 @@ impl GrassPass {
     context.get_pass().dispatch_workgroups(1, 1, 1);
     context.get_pass().set_pipeline(&self.compute.sort);
 
-    // Wide lists sort over the items kept, at a wide radius a hundredth of what they hold; narrow ones over all of
-    // them.
+    // A wide list is sorted over its kept items, about a hundredth of it at a wide radius, and a narrow one over its
+    // whole capacity.
     if dispatch.capacity > SORT_INDIRECT_ABOVE {
       let sort_dispatch: &wgpu::Buffer = context.get_buffer(sort.sort_dispatch.get_buffer());
 
@@ -283,8 +279,7 @@ impl GrassPass {
     }
   }
 
-  /// Draws every model's tufts the planting sorted into the G-buffer the pass draws into, over what the static draws
-  /// left.
+  /// Draws every model's sorted tufts into the G-buffer, over the static draws.
   pub(crate) fn record_draw(
     &self,
     context: &mut RasterContext<'_>,
@@ -297,8 +292,8 @@ impl GrassPass {
     Self::record_models(context.get_pass(), &self.draw, view, textures, draws);
   }
 
-  /// Draws every model's tufts again into the triangle ids the pass draws into, over the view's depth: each pixel the
-  /// grass shows the tuft's triangle shading it. Nothing on a device that cannot name triangles.
+  /// Draws every model's tufts into the triangle ids over the view's depth, so each grass pixel names the triangle that
+  /// shades it. Does nothing on a device that cannot name triangles.
   pub(crate) fn record_triangle_ids(
     &self,
     context: &mut RasterContext<'_>,
@@ -315,7 +310,7 @@ impl GrassPass {
     Self::record_models(context.get_pass(), pipeline, view, textures, draws);
   }
 
-  /// One indexed indirect draw a model, the model's index its immediate.
+  /// Records one indexed indirect draw a model, with the model's index as its immediate.
   fn record_models(
     pass: &mut wgpu::RenderPass<'static>,
     pipeline: &wgpu::RenderPipeline,
@@ -375,8 +370,7 @@ impl GrassPass {
     })
   }
 
-  /// The cards' depth into a sun cascade, cut out by their models' textures from both sides, as the shadows' casters
-  /// draw.
+  /// Creates the depth pipeline of the cards into a sun cascade, two-sided and cut out by their models' textures.
   fn create_card_shadow(
     source: PipelineSource<'_>,
     layouts: [&wgpu::BindGroupLayout; 3],
@@ -396,8 +390,8 @@ impl GrassPass {
   }
 
   fn create_draw(source: PipelineSource<'_>, layouts: [&wgpu::BindGroupLayout; 3]) -> XrfResult<wgpu::RenderPipeline> {
-    // A tuft marches no relief: what the ground under it wrote stands, which the wet pass, wetting terrain alone, reads
-    // nowhere grass is drawn.
+    // A tuft has no relief, so the ground's stays under it. The wet pass, which wets only terrain, reads it nowhere
+    // grass is drawn.
     let targets: [Option<wgpu::ColorTargetState>; 5] = ViewTargets::get_gbuffer_targets();
 
     source.get_render_pipeline(
@@ -410,7 +404,7 @@ impl GrassPass {
     )
   }
 
-  /// Each pixel names its tuft's triangle where its depth is the one kept, as the grass drew it.
+  /// Creates the pipeline that writes a tuft's triangle id where its depth equals the one kept.
   fn create_triangle_ids(
     source: PipelineSource<'_>,
     layouts: [&wgpu::BindGroupLayout; 3],
@@ -432,8 +426,8 @@ impl GrassPass {
       .map(Some)
   }
 
-  /// `description` over the tufts' bindings, their model's index as an immediate, and their models' positions and
-  /// coordinates, every face drawn: `CULL_NONE`, as `CDetailManager::Render` draws every tuft.
+  /// Completes `description` with the tufts' bindings, their model's index as an immediate and their vertex buffers. It
+  /// draws both faces (`CULL_NONE`), as `CDetailManager::Render` does.
   fn describe_tufts(
     description: RenderPipelineDescription,
     layouts: [&wgpu::BindGroupLayout; 3],
@@ -453,7 +447,7 @@ impl GrassPass {
       ))
   }
 
-  /// The view's depth tested by `compare`, written where `is_written`.
+  /// Returns a depth state that tests by `compare` and writes where `is_written`.
   fn depth_test(is_written: bool, compare: wgpu::CompareFunction) -> wgpu::DepthStencilState {
     wgpu::DepthStencilState {
       format: ViewTargets::DEPTH,

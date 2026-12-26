@@ -2,7 +2,7 @@ use xrf_renderer_contract::RenderTextureFiltering;
 
 use crate::scene::texture::texture_cache::texture_slot::TextureSlot;
 
-/// The bindless array bound with the sampler of one filtering.
+/// Bindless array bound with the sampler of one filtering.
 pub(super) struct TextureBinding {
   filtering: RenderTextureFiltering,
   sampler: wgpu::Sampler,
@@ -33,12 +33,12 @@ impl TextureBinding {
     &self.bind_group
   }
 
-  /// Binds the array again, as some of its `slots` show something else.
+  /// Binds the array again after some of its `slots` changed.
   pub(super) fn rebind(&mut self, device: &wgpu::Device, layout: &wgpu::BindGroupLayout, slots: &[TextureSlot]) {
     self.bind_group = Self::create_bind_group(device, layout, &self.sampler, slots);
   }
 
-  /// Trilinear, anisotropic as far as `filtering` goes, repeating, as the engine samples a level's surfaces.
+  /// Creates the engine's sampler for level surfaces: trilinear, repeating, and anisotropic up to `filtering`.
   fn create_sampler(device: &wgpu::Device, filtering: RenderTextureFiltering) -> wgpu::Sampler {
     device.create_sampler(&wgpu::SamplerDescriptor {
       label: Some("textures"),
@@ -53,14 +53,14 @@ impl TextureBinding {
     })
   }
 
-  /// Binds every slot, the ones never filled to the missing texture, since an array is bound whole.
+  /// Creates the bind group of every slot allocated so far.
   fn create_bind_group(
     device: &wgpu::Device,
     layout: &wgpu::BindGroupLayout,
     sampler: &wgpu::Sampler,
     slots: &[TextureSlot],
   ) -> wgpu::BindGroup {
-    // Only the slots asked for: the array is partially bound, and every view bound is tracked by each pass binding it.
+    // Only the allocated slots, since the array is partially bound and every bound view is tracked by each pass.
     let bound: Vec<&wgpu::TextureView> = slots.iter().map(|slot| &slot.view).collect();
 
     device.create_bind_group(&wgpu::BindGroupDescriptor {

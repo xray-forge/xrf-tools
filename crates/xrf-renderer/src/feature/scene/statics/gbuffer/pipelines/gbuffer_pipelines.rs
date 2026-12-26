@@ -13,22 +13,22 @@ use crate::pass::build::pipeline_source::PipelineSource;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
 use crate::scene::static_scene::draw::static_class::StaticClass;
 
-/// The static G-buffer's pipelines, by batch.
+/// Static G-buffer pipelines, by batch.
 pub(in crate::feature::scene::statics::gbuffer) struct GBufferPipelines {
-  /// A frame's draws without the inspections' code.
+  /// Draws of a frame without the inspections' code.
   pub plain: GBufferFramePipelines,
-  /// A frame's draws keeping it.
+  /// Draws of a frame with the inspections' code.
   pub inspected: GBufferFramePipelines,
-  /// One a batch in `StaticBatch::list_deferred` order, writing what is drawn rather than how it looks.
+  /// Picks, one a batch in `StaticBatch::list_deferred` order, which write what is drawn instead of its shading.
   pub picks: Vec<wgpu::RenderPipeline>,
-  /// One a batch in `list_translucent_picks` order, picking what of the translucent surfaces shows.
+  /// Picks of the translucent surfaces that show, one a batch in `list_translucent_picks` order.
   pub translucent_picks: Vec<wgpu::RenderPipeline>,
-  /// One a batch of every class, in `StaticBatch::list` order, counting what it draws for the overdraw's debug view.
+  /// Overdraw counts for the debug view, one a batch of every class in `StaticBatch::list` order.
   pub overdraws: Vec<wgpu::RenderPipeline>,
-  /// One a batch in `StaticBatch::list_deferred` order, naming the triangle each pixel shades for the quad overdraw's
-  /// debug view; none on a device that cannot name it.
+  /// Triangle ids for the quad overdraw's debug view, one a batch in `StaticBatch::list_deferred` order, empty on a
+  /// device that cannot name triangles.
   pub triangle_ids: Vec<wgpu::RenderPipeline>,
-  /// One a batch in `list_marked` order, marking the models a view's helpers mark.
+  /// Marks of the models with helpers, one a batch in `list_marked` order.
   pub marks: Vec<wgpu::RenderPipeline>,
 }
 
@@ -39,12 +39,12 @@ impl GBufferPipelines {
   };
   const INSPECTED: StaticDrawPermutation = StaticDrawPermutation::DEFAULT;
 
-  /// The batches a helper marks models in: the spawned models' deferred ones, translucent models left unmarked.
+  /// Lists the batches with models a helper can mark: the spawned models' deferred ones, not the translucent ones.
   pub(in crate::feature::scene::statics::gbuffer) fn list_marked() -> impl Iterator<Item = StaticBatch> {
     StaticBatch::list_deferred().filter(|batch| batch.layout == StaticLayout::Model)
   }
 
-  /// The batches a pick meets translucent surfaces in: either translucent class, of every layout.
+  /// Lists the batches a pick meets translucent surfaces in: both translucent classes, of every layout.
   pub(in crate::feature::scene::statics::gbuffer) fn list_translucent_picks() -> impl Iterator<Item = StaticBatch> {
     StaticBatch::list().filter(|batch| batch.class.is_translucent())
   }
@@ -64,7 +64,7 @@ impl GBufferPipelines {
     })
   }
 
-  /// A pick of each of `batches`, which keeps the inspections' code and draws its own depth.
+  /// Creates a pick of each of `batches`, with the inspections' code and its own depth.
   fn create_picks(
     source: PipelineSource<'_>,
     layouts: GBufferLayouts<'_>,
@@ -93,7 +93,7 @@ impl GBufferPipelines {
       .collect()
   }
 
-  /// Each fragment adds one into the light target, whatever stands in front of it.
+  /// Creates the overdraw pipelines, whose fragments each add one to the light target without a depth test.
   fn create_overdraws(source: PipelineSource<'_>, layouts: GBufferLayouts<'_>) -> XrfResult<Vec<wgpu::RenderPipeline>> {
     let counted: wgpu::ColorTargetState = wgpu::ColorTargetState {
       format: ViewTargets::LIGHT,
@@ -128,7 +128,7 @@ impl GBufferPipelines {
       .collect()
   }
 
-  /// Each pixel names its triangle where its depth is the one kept, as the G-buffer shades it.
+  /// Creates the triangle id pipelines, which write where the depth equals the one kept, as the G-buffer shades.
   fn create_triangle_ids(
     source: PipelineSource<'_>,
     layouts: GBufferLayouts<'_>,
@@ -154,7 +154,7 @@ impl GBufferPipelines {
       .collect()
   }
 
-  /// A model is marked only where its fragment is the one the frame kept.
+  /// Creates the mark pipelines, which mark a model only where its fragment is the one the frame kept.
   fn create_marks(source: PipelineSource<'_>, layouts: GBufferLayouts<'_>) -> XrfResult<Vec<wgpu::RenderPipeline>> {
     Self::list_marked()
       .map(|batch| {

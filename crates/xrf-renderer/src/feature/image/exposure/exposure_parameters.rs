@@ -3,7 +3,7 @@ use xrf_renderer_core::{GraphTexture, PassParameters, StorageValueMut, UniformBi
 use crate::feature::image::exposure::exposure_buffer::ExposureBuffer;
 use crate::feature::image::exposure::exposure_uniform::ExposureUniform;
 
-/// What the exposure's passes read and write: the frame's high part, the exposure's state, and how it adapts.
+/// Parameters of the exposure's passes: the frame's high part, the exposure's state, and the adaptation.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 0)]
 pub(crate) struct ExposureParameters {

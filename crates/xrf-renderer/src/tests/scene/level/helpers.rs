@@ -23,7 +23,6 @@ fn new_object(id: u32, kind: u32, at: Vec3, shapes: Vec<RenderHelperShape>) -> R
   }
 }
 
-/// A sphere of radius two at the origin of the object, which stands at `(10, 0, 0)`, and a cube of two at its origin.
 fn new_helpers() -> LevelHelpers {
   LevelHelpers::new(
     RenderLevelHelpers {
@@ -52,7 +51,6 @@ fn new_helpers() -> LevelHelpers {
   )
 }
 
-/// A scene standing no spawned object.
 fn no_boxes(_: u32) -> Option<StaticObjectBox> {
   None
 }
@@ -170,7 +168,7 @@ fn draws_the_kinds_switched_on_less_the_hidden_and_marks_the_selected_unfaded() 
     vec![7]
   );
 
-  // Every kept object's draw as none were singled out; the selected one's are drawn apart, over them.
+  // Every kept object's draw, as if none were singled out; the selected one's are drawn separately, over them.
   let selecting: RenderHelperOptions = RenderHelperOptions {
     selected: vec![7],
     distance_scale: 2.0,
@@ -215,8 +213,8 @@ fn lights_the_sounding_objects_apart_still_fading() {
   assert!(singled.iter().any(|it| it.object == 3));
 }
 
-// A model marks its place in its colour while it stands in the scene, by place, and draws its box only while hovered or
-// selected, its hovering lifting it half as far as a selection.
+// A model marks its place in its colour while in the scene, and draws its box only while hovered or selected, hovered
+// at half the lift.
 #[test]
 fn marks_each_standing_model_by_its_place_and_boxes_the_hovered_and_selected() {
   let helpers: LevelHelpers = LevelHelpers::new(
@@ -229,7 +227,7 @@ fn marks_each_standing_model_by_its_place_and_boxes_the_hovered_and_selected() {
     },
     1,
   );
-  // The second model stands at a lower place than the first, and the third stands nowhere yet.
+  // The second model has a lower place than the first, and the third has none yet.
   let places = |object: u32| -> Option<u32> {
     match object {
       40 => Some(900),
@@ -281,9 +279,8 @@ fn marks_each_standing_model_by_its_place_and_boxes_the_hovered_and_selected() {
   );
 }
 
-// A helper a motion carries stands where the motion has its object, renderer space mirroring the engine's z, its shapes
-// as they were; a frame that moves nothing, or a motion not posed yet, leaves it and the count of moves alone. It draws
-// in the moving part alone, so moving rebuilds none of the standing helpers.
+// A moving helper follows its object, with the engine's z mirrored; a frame without motion, or a motion not posed yet,
+// changes nothing. Only the moving part is rebuilt.
 #[test]
 fn stands_a_carried_helper_where_its_motion_has_its_object_drawn_apart() {
   let mut helpers: LevelHelpers = LevelHelpers::new(
@@ -307,7 +304,7 @@ fn stands_a_carried_helper_where_its_motion_has_its_object_drawn_apart() {
             ],
           )
         },
-        // A second sound of the same object, as a campfire's: both ride the motion.
+        // A second sound of the same object, as a campfire's: both follow the motion.
         RenderHelperObject {
           motion: Some(String::from("fireball.anm")),
           ..new_object(
@@ -387,7 +384,7 @@ fn stands_a_carried_helper_where_its_motion_has_its_object_drawn_apart() {
   assert_eq!(ids(HelperPart::Every), vec![3]);
   assert_eq!(ids(HelperPart::Moving), vec![7]);
 
-  // Only a part keeping a carried object is built again as it moves: none with its kind off, or singling out none.
+  // Only a part keeping a carried object is rebuilt as it moves, and none with its kind off or no object singled out.
   let carrying =
     |options: &RenderHelperOptions, part: HelperPart| HelpersFeature::is_carrying(&helpers, options, &[], part);
   let selecting: RenderHelperOptions = RenderHelperOptions {
@@ -402,7 +399,7 @@ fn stands_a_carried_helper_where_its_motion_has_its_object_drawn_apart() {
   assert!(carrying(&selecting, HelperPart::Singled));
 }
 
-// An icon stands where its object stands it and draws as its object's wires would, by its cell of the atlas.
+// An icon is placed at its object and draws as its object's wires would, from its cell of the atlas.
 #[test]
 fn stands_each_icon_at_its_point_by_its_cell_drawn_as_its_object() {
   let helpers: LevelHelpers = LevelHelpers::new(

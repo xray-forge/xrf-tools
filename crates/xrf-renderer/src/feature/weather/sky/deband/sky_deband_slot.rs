@@ -1,24 +1,25 @@
 use crate::scene::texture::weather_texture_upload::WeatherTextureUpload;
 
-/// One texture's smoothed copy, and the upload it was made from.
+/// Smoothed copy of one texture, and the upload it was made from.
 pub(crate) struct SkyDebandSlot {
   pub reference: String,
   pub upload: WeatherTextureUpload,
-  /// The copy as the sky reads it.
+  /// View through which the sky reads the copy.
   pub sampled: wgpu::TextureView,
-  /// The copy as the smoothing writes it.
+  /// View through which the smoothing writes the copy.
   pub written: wgpu::TextureView,
-  /// Whether this frame smooths it.
+  /// Whether this frame smooths the copy.
   pub is_due: bool,
   pub is_filled: bool,
 }
 
 impl SkyDebandSlot {
-  /// What every copy holds its texels as.
+  /// Format of every copy.
   const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 
-  /// A float copy of `upload` at its size (a face's, six faces for a cube), read as `dimension`, smoothed on the frame
-  /// it is made.
+  /// Creates a float copy of `upload`, due for smoothing this frame.
+  ///
+  /// The copy has the size of the upload (of a face, with six faces for a cube) and is read as `dimension`.
   pub(crate) fn new(
     device: &wgpu::Device,
     reference: &str,
@@ -54,7 +55,7 @@ impl SkyDebandSlot {
       reference: reference.to_owned(),
       upload,
       sampled: view(dimension),
-      // A cube is written a face a layer.
+      // A cube is written as an array, one layer a face.
       written: view(if is_cube {
         wgpu::TextureViewDimension::D2Array
       } else {

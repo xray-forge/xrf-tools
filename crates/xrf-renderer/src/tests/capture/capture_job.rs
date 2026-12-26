@@ -20,7 +20,6 @@ use crate::view::scene_view::SceneView;
 use crate::view::view_id::ViewId;
 use crate::viewport::render_viewport::RenderViewport;
 
-/// Frames its picture is drawn.
 const SETTLE_FRAMES: u32 = 2;
 
 fn capture() -> RenderObjectCapture {
@@ -57,7 +56,6 @@ fn start(scene: RenderSceneId) -> (CaptureJob, Receiver<CaptureEvent>) {
   (CaptureJob::new(plan, scene, events), receiver)
 }
 
-/// A target of `format` as wide and high as `job` draws.
 fn create_target(job: &CaptureJob, context: &GpuContext, format: wgpu::TextureFormat) -> wgpu::Texture {
   let (width, height): (u32, u32) = job.get_drawn_shot().expect("a shot is drawn").get_drawn_size();
 
@@ -78,7 +76,6 @@ fn create_target(job: &CaptureJob, context: &GpuContext, format: wgpu::TextureFo
   })
 }
 
-/// Ends the frame `job` draws, black and wholly covered or not at all, and waits for what it keeps of it back.
 fn draw_frame(job: &mut CaptureJob, context: &GpuContext, is_covered: bool) {
   let picture: wgpu::Texture = create_target(job, context, wgpu::TextureFormat::Rgba8Unorm);
   let depth: wgpu::Texture = create_target(job, context, wgpu::TextureFormat::Depth32Float);
@@ -198,7 +195,7 @@ fn stops_where_the_framing_view_shows_nothing() {
   assert!(matches!(events.try_iter().last(), Some(CaptureEvent::Stopped { .. })));
 }
 
-// A model is asked for before it is shown, the one before, if any, drawn until then: its capture outlives that alone.
+// A model is requested before it is shown, while the one before is drawn; its capture outlives only that.
 #[test]
 fn waits_for_its_scene_and_ends_with_it() {
   let Some(context) = create_test_context("to show a scene") else {
@@ -221,7 +218,7 @@ fn waits_for_its_scene_and_ends_with_it() {
   assert!(viewport.is_capturing());
   assert_eq!(viewport.get_held_time(), Some(Duration::from_millis(2_500)));
 
-  // Its own view is drawn on beside the capture's, each a part of the frame's graph by itself.
+  // The view is drawn beside the capture's, each as its own part of the frame graph.
   let [own, captured]: [ViewId; 2] = [ViewId::Own(viewport.get_id()), ViewId::Capture(viewport.get_id())];
 
   assert!(viewport.is_drawing_own_picture());

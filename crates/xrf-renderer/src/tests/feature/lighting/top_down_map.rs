@@ -47,8 +47,8 @@ fn draws_nothing_where_a_map_did_not_move() {
   assert_eq!(TopDownMap::get_strips((0, 0), 2048), [None, None]);
 }
 
-// A drawn map the camera moved off waits its turn on a frame with no time to spare, its window still the old place's;
-// after a cut it is drawn whole that frame, about where the camera stands.
+// A map the camera moved off waits its turn when no time is left, keeping the old window; after a cut it is drawn whole
+// that frame about the camera.
 #[test]
 fn draws_a_map_whole_at_once_after_a_cut() {
   let Some(context) = create_test_context("to hold a top-down map") else {

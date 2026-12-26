@@ -18,12 +18,10 @@ use crate::pass::frame_lighting::lighting_frame::LightingFrame;
 use crate::pass::frame_lighting::picture_law::PictureLaw;
 use crate::tests::shader::gpu_probe::run_gpu_probe;
 
-/// The authored hemisphere's zenith and first coefficient, its ambient and the look's hemisphere scale in every case.
 const ZENITH: Vec3 = Vec3::new(0.3, 0.35, 0.45);
 const EVEN: Vec3 = Vec3::new(0.6, 0.5, 0.7);
 const AMBIENT: Vec3 = Vec3::new(0.07, 0.06, 0.08);
 const HEMI: f32 = 2.0;
-/// The sun as the weather authors it, the light's scale and the fog's share the anchored levels are asked for.
 const SUN: Vec3 = Vec3::new(1.0, 0.93, 0.85);
 const SCALE: f32 = 16.0;
 const FOG_SHARE: f32 = 0.5;
@@ -32,8 +30,7 @@ fn wgsl(value: Vec3) -> String {
   format!("vec3<f32>({:?}, {:?}, {:?})", value.x, value.y, value.z)
 }
 
-/// The levelled lighting's `answer` in each case, `first` the projected sky's first coefficient and `second` its second,
-/// the levels as `setup` asks them; none without a GPU.
+/// In a case, `first` and `second` are the first two coefficients of the projected sky.
 fn run_levels(setup: &str, answer: &str, cases: &[(Vec4, Vec4)]) -> Option<Vec<Vec3>> {
   run_gpu_probe(
     "frame/sky_irradiance",
@@ -63,7 +60,6 @@ fn run_levels(setup: &str, answer: &str, cases: &[(Vec4, Vec4)]) -> Option<Vec<V
   )
 }
 
-/// What makes the light anchored under `SUN`.
 fn anchored() -> String {
   let sun: String = wgsl(SUN);
 
@@ -77,21 +73,15 @@ fn assert_close(found: Vec3, expected: Vec3, what: &str) {
   );
 }
 
-/// What the levelled lighting lights a level surface facing up by.
 const LIT_ZENITH: &str = "sky_irradiance_at(lit, vec3<f32>(0.0, 1.0, 0.0)) / light_scale(lit)";
 
-/// A sky of a colour with more light from above, one lacking a channel, and one drawn black.
+/// A sky with more light from above, one that lacks a channel, and a black one.
 const SKIES: [(Vec4, Vec4); 3] = [
   (Vec4::new(1.0, 0.5, 0.2, 0.0), Vec4::new(0.4, 0.2, 0.1, 0.0)),
   (Vec4::new(1.0, 0.5, 0.0, 0.0), Vec4::new(0.4, 0.2, 0.0, 0.0)),
   (Vec4::ZERO, Vec4::ZERO),
 ];
 
-// At the authored levels the sky's irradiance keeps its shape but gives a level surface facing up what the authored
-// hemisphere gives it, in its colour, each channel its own: an orange sunset sky lights the shade in the game's blue,
-// and a top-heavy sky lights level ground no brighter than the game's. A channel the sky lacks stays finite, and a sky
-// too dark to have a shape lights evenly at the authored hemisphere's first coefficient. The sun, the reflections and
-// the fog are left as they stand.
 #[test]
 fn the_authored_levels_light_the_shade_in_the_authored_hemispheres_colour() {
   let run = |answer: &str| run_levels("state.summed_light.x = 0.5;", answer, &SKIES);
@@ -114,9 +104,6 @@ fn the_authored_levels_light_the_shade_in_the_authored_hemispheres_colour() {
   assert_eq!(reflected, [Vec3::new(1.0, 1.0, 0.0); 3]);
 }
 
-// At the anchored levels the harmonics bring a level surface facing up to the hemisphere's light over the ambient, the
-// sun stands over both with the specular of its light, the sky's reflections take the harmonics' scale, and the fog its
-// share of the sky's colour: a sky too dark to have a shape is no sky to colour either by.
 #[test]
 fn the_anchored_levels_stand_the_sun_over_the_hemisphere_of_the_frames_sky() {
   let run = |answer: &str| run_levels(&anchored(), answer, &SKIES);
@@ -145,7 +132,6 @@ fn the_anchored_levels_stand_the_sun_over_the_hemisphere_of_the_frames_sky() {
   }
 }
 
-/// A view's options at the physical levels.
 fn physical() -> RenderViewOptions {
   let mut options: RenderViewOptions = RenderViewOptions::default();
 
@@ -169,8 +155,6 @@ fn exposed(current: f32, land: Option<f32>) -> ExposureDecisions {
   }
 }
 
-// At the physical levels the sky keeps its own light, by the look's hemisphere scale, in the unit that has it light a
-// level surface as the world's sky does; a sky giving no light leaves the unit as it stands.
 #[test]
 fn the_physical_levels_bring_the_sky_to_the_worlds() {
   let illuminance: f32 = 12_000.0;
@@ -193,14 +177,12 @@ fn the_physical_levels_bring_the_sky_to_the_worlds() {
   assert!((PI * luminance(zenith[0]) * units[0].x / illuminance - 1.0).abs() < 1e-3);
   assert_eq!(units[2].x, 8.0, "a sky giving no light");
 
-  // Nothing metered, the pictures take the whole of the pre-exposure.
+  // Without metering the pictures take the whole pre-exposure.
   for units in units {
     assert!((units.y - 1.0).abs() < 1e-3, "{units}");
   }
 }
 
-// At the physical levels a night's land, lifted past the authored law, leaves its pictures shown as the law exposes that
-// land in the authored levels' units, whatever the unit the sky gives the weather's light, the law's bounds held.
 #[test]
 fn the_pictures_show_as_the_authored_law_shows_them() {
   let (options, lighting): (RenderViewOptions, RenderLighting) = (physical(), RenderLighting::default());
@@ -237,8 +219,6 @@ fn the_pictures_show_as_the_authored_law_shows_them() {
   }
 }
 
-// The levels' uniform carries the look's hemisphere scale, the fog's share of the sky's colour the view asks for, and
-// the world's sky at the physical levels alone.
 #[test]
 fn the_levels_take_the_views_look() {
   let lighting: RenderLighting = RenderLighting::default();

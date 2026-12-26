@@ -5,42 +5,42 @@ mod decoded_texture_heights;
 mod decoded_texture_staging;
 mod decoded_texture_upload;
 
-/// A texture read off its file and laid out for upload: its mip chain as the GPU stores it, a cube's six faces each
-/// level, or a volume's slices as the layers of its top level alone.
+/// Texture decoded from its file and laid out for upload: its mip chain, with a cube's six faces in each level, or a
+/// volume's slices as layers of the top level only.
 pub(crate) struct DecodedTexture {
   pub format: wgpu::TextureFormat,
   pub width: u32,
   pub height: u32,
-  /// One, a cube's six faces, or a volume's slices.
+  /// One, a cube's six faces, or a volume's slice count.
   pub layers: u32,
-  /// Whether its layers are a volume's slices, which a shader blends between itself.
+  /// Whether the layers are a volume's slices, which the shader blends itself.
   pub is_volume: bool,
-  /// Each mip level's bytes, largest first, every layer's in turn.
+  /// Bytes of each mip level, largest first, layer after layer.
   pub levels: Vec<Vec<u8>>,
-  /// The file's own layout.
+  /// Name of the file's layout.
   pub layout: String,
-  /// Whether it was expanded to eight bits a channel rather than kept as stored.
+  /// Whether it was expanded to eight bits a channel instead of kept as stored.
   pub is_expanded: bool,
 }
 
 impl DecodedTexture {
-  /// Faces a cube holds.
+  /// Faces of a cube.
   pub(crate) const CUBE_FACES: u32 = 6;
 
-  /// Levels a texture of these sides can hold, down to one texel: a header claiming more is read for these.
+  /// Returns the most mip levels a texture of these sides can have, down to one texel.
   pub(crate) fn get_chain_length(width: u32, height: u32) -> u32 {
     u32::BITS - width.max(height).max(1).leading_zeros()
   }
 
-  /// Whether a device can hold it, its sides and its layers within the largest two dimensional texture the device makes.
+  /// Whether its sides and layers are within the device's limits for two dimensional textures.
   pub(crate) fn is_within(&self, limits: &wgpu::Limits) -> bool {
     self.width <= limits.max_texture_dimension_2d
       && self.height <= limits.max_texture_dimension_2d
       && self.layers <= limits.max_texture_array_layers
   }
 
-  /// Without its `count` largest levels, as the engine loads a texture coarser (`img_loaded_lod`): its smallest always
-  /// kept, and a block compressed one's top level a whole number of blocks.
+  /// Removes the `count` largest levels, as the engine loads a coarser texture (`img_loaded_lod`). Always keeps the
+  /// smallest level, and keeps a block compressed top level a whole number of blocks.
   pub(crate) fn without_levels(mut self, count: u32) -> Self {
     let (block_width, block_height) = self.format.block_dimensions();
     let mut dropped: usize = 0;
@@ -62,7 +62,7 @@ impl DecodedTexture {
     self
   }
 
-  /// Whether it is one flat image, neither a cube nor a volume: what a two dimensional binding samples.
+  /// Whether it is one flat image, neither a cube nor a volume.
   pub(crate) fn is_flat(&self) -> bool {
     !self.is_volume && self.layers == 1
   }
@@ -99,7 +99,7 @@ impl DecodedTexture {
     }
   }
 
-  /// How a shader reads it: a volume's slices as an array, a cube's faces as a cube, anything else flat.
+  /// Returns the view dimension: an array for a volume, a cube, or flat.
   pub(crate) fn get_view_dimension(&self) -> wgpu::TextureViewDimension {
     if self.is_volume {
       wgpu::TextureViewDimension::D2Array

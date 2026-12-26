@@ -4,34 +4,34 @@ use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::frame::timing::span::frame_span::FrameSpan;
 use crate::frame::timing::span::gpu_clock_calibration::GpuClockCalibration;
 
-/// How long the GPU spends on each frame from its first command to its last, whether or not its passes are timed: a
-/// stamp at the start of the frame's own encoder and one in a buffer submitted after every other, read back without
-/// waiting a few frames late. Where the GPU's clock can be placed on the CPU's, the last stamp also tells how long
-/// after its camera read the frame was done. A device without timestamps inside encoders measures nothing.
+/// Measures the GPU time of each frame from its first command to its last, whether or not its passes are timed.
+///
+/// One timestamp is written at the start of the frame's own encoder and one in a buffer submitted last; both are read
+/// back a few frames later without waiting. Without timestamp support inside encoders it measures nothing.
 pub(crate) struct FrameSpanTimer {
   queries: Option<wgpu::QuerySet>,
-  /// Each slot's two stamps resolved at its own aligned offset.
+  /// Resolved timestamps, two per slot at the slot's aligned offset.
   resolve: wgpu::Buffer,
   slots: Vec<GpuReadback>,
-  /// The slot the frame being recorded stamps into, where one was free.
+  /// Slot of the frame being recorded, if one was free.
   slot: Option<usize>,
-  /// The tag of the frame each slot holds.
+  /// Tag of the frame in each slot.
   tags: Vec<u64>,
-  /// When the frame each slot holds read its cameras.
+  /// Time the frame in each slot read its cameras.
   started: Vec<Instant>,
-  /// Milliseconds a timestamp tick lasts.
+  /// Milliseconds per timestamp tick.
   period: f32,
-  /// Where the GPU's clock last stood against the CPU's, none where the backend cannot tell; read again once older
-  /// than `GpuClockCalibration::KEPT`.
+  /// Latest calibration of the GPU clock to the CPU's, renewed after `GpuClockCalibration::KEPT`; `None` where the
+  /// backend has none.
   calibration: Option<GpuClockCalibration>,
-  /// When the calibration was last asked for, whether or not one came.
+  /// Time of the last calibration attempt, successful or not.
   calibrated: Option<Instant>,
 }
 
 impl FrameSpanTimer {
-  /// Frames on their way back at once.
+  /// Maximum number of frames being read back.
   const SLOTS: usize = 3;
-  /// Bytes between two slots' resolved stamps: a query resolve's offset alignment.
+  /// Bytes between two slots' resolved timestamps, the required alignment of a query resolve.
   const STRIDE: u64 = wgpu::QUERY_RESOLVE_BUFFER_ALIGNMENT;
 
   pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue) -> Self {
@@ -67,8 +67,10 @@ impl FrameSpanTimer {
     }
   }
 
-  /// Stamps the start of a frame tagged `tag`, which read its cameras at `started`, into the first free slot, at the
-  /// start of the frame's own encoder, which is submitted first; nothing while every slot is on its way back.
+  /// Writes the start timestamp of the frame `tag`, which read its cameras at `started`, into a free slot.
+  ///
+  /// It must be the first command of the frame's own encoder, which is submitted first. Nothing is written while all
+  /// slots are pending.
   pub(crate) fn begin(&mut self, encoder: &mut wgpu::CommandEncoder, tag: u64, started: Instant) {
     self.slot = None;
 
@@ -85,8 +87,9 @@ impl FrameSpanTimer {
     self.started[slot] = started;
   }
 
-  /// The commands stamping the end of the frame and copying its two stamps out, to submit after all of the frame's
-  /// others; none where its start was not stamped.
+  /// Returns the commands that write the end timestamp and copy both out, or `None` when the start was not written.
+  ///
+  /// They must be submitted after all other commands of the frame.
   pub(crate) fn end(&mut self, device: &wgpu::Device) -> Option<wgpu::CommandBuffer> {
     let (queries, slot) = (self.queries.as_ref()?, self.slot.take()?);
     let mut encoder: wgpu::CommandEncoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
@@ -103,15 +106,15 @@ impl FrameSpanTimer {
     Some(encoder.finish())
   }
 
-  /// Asks for the stamps of the frame just submitted; call after each submit.
+  /// Requests the timestamps of the frame just submitted; call it after each submit.
   pub(crate) fn request(&self) {
     for slot in &self.slots {
       slot.request();
     }
   }
 
-  /// Each frame read back since the last call, oldest first, its render latency placed by `queue`'s clock calibration,
-  /// read again once older than `GpuClockCalibration::KEPT`.
+  /// Returns the frames read back since the last call, oldest first, renewing the clock calibration when it has
+  /// expired.
   pub(crate) fn take(&mut self, queue: &wgpu::Queue) -> Vec<FrameSpan> {
     let period: f32 = self.period;
     let mut spans: Vec<FrameSpan> = Vec::new();
@@ -136,7 +139,7 @@ impl FrameSpanTimer {
 
       spans.push(FrameSpan {
         tag: *tag,
-        // A tick count running backwards is a driver's, not a negative span.
+        // Some drivers return ticks that run backwards; those count as zero.
         gpu: end.saturating_sub(start) as f32 * period,
         render_latency: self
           .calibration

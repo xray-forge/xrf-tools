@@ -42,18 +42,19 @@ use crate::window::window_image::WindowImage;
 use crate::window::window_viewport::WindowViewport;
 
 impl RenderThread {
-  /// Failure log key for undrawable window UI overlays.
+  /// Failure log key of window UI overlays that cannot be drawn.
   const UNDRAWN_UI_OVERLAY: &'static str = "A window's ui_overlay cannot be drawn";
 
-  /// Creates window `key`'s swapchain in `windows` if missing or lost, returning whether it has one. Failures retry
-  /// after backoff and are logged once per change and reported to viewports.
+  /// Creates window `key`'s swapchain in `windows` if it is missing or lost, and returns whether it has one.
+  ///
+  /// A failure is retried after a backoff, logged once per change and reported to the window's viewports.
   pub(super) fn open_window(
     &mut self,
     windows: &mut HashMap<u64, RenderWindow>,
     context: &GpuContext,
     key: u64,
   ) -> bool {
-    // A lost surface is let go, so this frame draws into a new one.
+    // A lost surface is dropped, so this frame draws into a new one.
     if windows.get(&key).is_some_and(RenderWindow::is_lost) {
       windows.remove(&key);
     }
@@ -104,7 +105,7 @@ impl RenderThread {
     }
   }
 
-  /// Returns window `key`'s page backdrop from its first viewport's layout; the default before any layout arrives.
+  /// Returns window `key`'s page backdrop from its first viewport's layout, or the default before any layout arrives.
   pub(super) fn get_window_backdrop(&self, key: u64) -> BackdropUniform {
     self
       .viewports
@@ -115,8 +116,8 @@ impl RenderThread {
       .unwrap_or_default()
   }
 
-  /// Prepares window `key`'s viewport UI overlays with `ui_overlay`, using `pipelines` for `format`; failures are
-  /// logged once per change.
+  /// Prepares the UI overlays of window `key`'s viewports, using `pipelines` for `format`; failures are logged once per
+  /// change.
   pub(super) fn prepare_ui_overlays(
     &mut self,
     ui_overlay: &mut UiOverlayPass,
@@ -146,9 +147,10 @@ impl RenderThread {
     }
   }
 
-  /// Readies each window drawn this frame: swapchain configured for its current size (recreated if new or lost), or its
-  /// offscreen image where no display shows it (`RenderWindow::ready`); viewport layout, and page backdrop. Images are
-  /// acquired later.
+  /// Prepares each window drawn this frame: its configured swapchain, recreated when lost, or its offscreen image
+  /// (`RenderWindow::ready`), its viewport layout and its page backdrop.
+  ///
+  /// Swapchain images are acquired later.
   fn ready_windows(&mut self, running: &mut RunningGpu, encoder: &mut FrameEncoder) -> Vec<WindowFrame> {
     let RunningGpu { gpu, surfaces, .. } = running;
     let frame_rate: RenderFrameRate = self.settings.frame_rate;
@@ -175,13 +177,13 @@ impl RenderThread {
 
       self.prepare_display(gpu, format);
 
-      // What a capture or a recording of the window draws into too, so none is made by the frame it is taken in. A
-      // refusal is kept, and told by the composition of the frame that draws into it.
+      // Captures and recordings draw into these formats, so their pipelines are built now rather than in the frame that
+      // needs them. A failure is reported when a composition uses the format.
       for format in [DisplayTarget::CAPTURE.format, RecordShot::FORMAT] {
         let _ = self.build_display(gpu, format);
       }
 
-      // The page's backdrop is painted once a viewport leaves some of the window to it, perhaps long after the first
+      // The backdrop is drawn only when viewports leave part of the window uncovered, perhaps long after the first
       // frame.
       let _ = gpu.backdrop.build(
         PipelineSource {
@@ -199,10 +201,10 @@ impl RenderThread {
         continue;
       };
       let drawn: Vec<WindowViewport> = self.list_drawn_viewports(*key, (width, height));
-      // The page's backdrop around the viewports, and where a layout change has not reached the renderer yet.
+      // Backdrop for the area around the viewports and for layout changes the renderer has not received yet.
       let backdrop: BackdropUniform = self.get_window_backdrop(*key);
 
-      // A viewport over the whole window, as a full screen view is, hides the backdrop; the clear stands in for it.
+      // A viewport covering the whole window hides the backdrop, so the clear is enough.
       let window_rect: RenderRect = RenderRect {
         x: 0,
         y: 0,
@@ -236,7 +238,7 @@ impl RenderThread {
         ..WindowFrame::new(*key, window, (width, height), drawn)
       });
 
-      // Each viewport's UI overlay, its host's own interface, drawn over the whole window.
+      // UI overlays, drawn over the whole window.
       self.prepare_ui_overlays(
         &mut surfaces.ui_overlay,
         FrameUpload {
@@ -253,8 +255,10 @@ impl RenderThread {
     windows
   }
 
-  /// The viewports laid out in window `key` at its `width` and `height`, but those whose level opens under its host's
-  /// cover (`LevelScene::is_drawing_skipped`): the window shows only its UI overlays over them.
+  /// Returns the viewports laid out in window `key` at the given size.
+  ///
+  /// A viewport whose level opens under its host's cover (`LevelScene::is_drawing_skipped`) is left out, so only UI
+  /// overlays show there.
   fn list_drawn_viewports(&self, key: u64, (width, height): (u32, u32)) -> Vec<WindowViewport> {
     self
       .viewports
@@ -276,9 +280,10 @@ impl RenderThread {
       .collect()
   }
 
-  /// Takes the next image of every low-latency window (`RenderWindowHost::is_low_latency`) before the frame reads its
-  /// cameras, so the wait for the swapchain falls before they are read rather than after the frame is recorded; the
-  /// frame then starts from the latest cameras the swapchain lets it draw. A window opens on a frame of its own first.
+  /// Acquires the next image of every low-latency window (`RenderWindowHost::is_low_latency`) before the frame reads
+  /// its cameras.
+  ///
+  /// The wait for the swapchain then does not age the cameras. A window's first frame acquires its image normally.
   pub(super) fn acquire_low_latency_windows(&mut self) {
     let Some(RunningGpu { gpu, surfaces, .. }) = &mut self.running else {
       return;
@@ -295,8 +300,8 @@ impl RenderThread {
     }
   }
 
-  /// How a limited frame rate paces the frames: their start timed exactly while any window is low latency, so the
-  /// cameras are read as late as still lets the frame present on its step; slept a looser lead ahead otherwise.
+  /// Returns the pacing of a limited frame rate: low latency while any window asks for it, so that cameras are read as
+  /// late as possible.
   pub(super) fn get_pacing(&self) -> FramePacing {
     if self.hosts.values().any(|host| host.is_low_latency()) {
       FramePacing::LowLatency
@@ -305,9 +310,9 @@ impl RenderThread {
     }
   }
 
-  /// Draws every window's viewports and returns whether they were presented, which paces the next frame.
+  /// Draws the viewports of every window and returns whether anything was presented, which paces the next frame.
   ///
-  /// `update` is the frame's time before any window; `span` the latest frame's GPU time and render latency read back.
+  /// `update` is the time the frame took before this call, and `span` the latest GPU time read back.
   pub(super) fn draw_windows(&mut self, update: Duration, span: Option<FrameSpan>, mut encoder: FrameEncoder) -> bool {
     let Some(mut running) = self.running.take() else {
       return false;
@@ -316,7 +321,8 @@ impl RenderThread {
 
     self.answer_unseen_picks(&windows);
 
-    // With nothing to draw into, what the scenes took in still goes up. A capture draws into textures of its own.
+    // With nothing to draw into, the scenes' uploads are still submitted. Captures draw into their own textures, so
+    // they need a frame.
     let is_presented: bool = if windows.is_empty() && !self.is_capturing() {
       let (commands, belt): (wgpu::CommandBuffer, StagingBelt) = encoder.finish();
 
@@ -328,7 +334,7 @@ impl RenderThread {
       self.draw_frame(&mut running, update, span, windows, encoder)
     };
 
-    // Every window's pipelines are made as it is readied, so whatever is made after a drawn frame is made on first use.
+    // Window pipelines are built when a window is prepared, so any created after a presented frame counts as late.
     if is_presented {
       running.gpu.pipelines.mark_started();
     }
@@ -338,8 +344,7 @@ impl RenderThread {
     is_presented
   }
 
-  /// Answers the picks of every viewport no window draws this frame, laid out nowhere or in a window with no image:
-  /// there is nothing to pick in.
+  /// Answers the picks of viewports that no window draws this frame with nothing.
   fn answer_unseen_picks(&mut self, windows: &[WindowFrame]) {
     let seen: HashSet<RenderViewportId> = windows
       .iter()
@@ -353,7 +358,7 @@ impl RenderThread {
     }
   }
 
-  /// Prepares, records, submits and presents the frame into `windows`; returns false where the frame was abandoned.
+  /// Prepares, records, submits and presents the frame into `windows`, and returns `false` when it was abandoned.
   fn draw_frame(
     &mut self,
     running: &mut RunningGpu,
@@ -415,7 +420,7 @@ impl RenderThread {
     let acquired: Duration = windows.iter().map(|window| window.acquire).sum();
     let SubmittedFrame { groups, index }: SubmittedFrame =
       self.submit_frame(running, executed, encoder, recording, acquired, &mut phases);
-    // A frame presenting nothing has no swapchain to hold it back.
+    // Without a present no swapchain limits this frame.
     let is_unpresented: bool = !windows
       .iter()
       .any(|window| matches!(window.image, Some(WindowImage::Swapchain(_))));
@@ -442,9 +447,10 @@ impl RenderThread {
     true
   }
 
-  /// Grants the frame's time-sliced work: each scene's light faces offered as every view of it asked for them, under
-  /// the view recording them, then what was granted readied by each view, and each scene's light faces from its
-  /// recording view's culling.
+  /// Grants the frame's time-sliced work and readies what was granted.
+  ///
+  /// Each scene's light faces are offered as its views requested them, under the view that records the scene, and are
+  /// readied from that view's culling.
   fn commit_time_sliced(
     &mut self,
     gpu: &GpuState,
@@ -492,7 +498,7 @@ impl RenderThread {
       view.commit_scene_shadows(scene, &gpu.context.device, encoder, &self.time_slicer);
     }
 
-    // Each view's shadow culls hold every view of the frame now, the scene's light faces included.
+    // Each view's shadow culls now hold all of the frame's shadow views, including the scene's light faces.
     for frame in frames {
       let Some(viewport) = self.viewports.get_mut(&frame.id.get_viewport()) else {
         continue;
@@ -511,8 +517,8 @@ impl RenderThread {
     }
   }
 
-  /// Prepares the present and overlay pipelines for the targets this frame draws into besides its windows: `copies` and
-  /// recordings, whose formats were readied with each window already, so this finds them made.
+  /// Prepares the present and overlay pipelines for the formats of `copies`; they were built with the windows, so this
+  /// finds them ready.
   fn prepare_composition(&mut self, gpu: &mut GpuState, copies: &FrameCopies) {
     let is_drawn_apart: bool = copies.captures.iter().any(|copy| copy.capture.is_screenshot())
       || !copies.shots.is_empty()
@@ -530,8 +536,8 @@ impl RenderThread {
     }
   }
 
-  /// Builds the present and overlay pipelines drawing into `format`, unless they are built. A pipeline that fails to
-  /// build is logged and its target left undrawn.
+  /// Builds the present and overlay pipelines for `format` if needed; a failure is logged and leaves the target
+  /// undrawn.
   fn prepare_display(&mut self, gpu: &mut GpuState, format: wgpu::TextureFormat) {
     let [presented, overlaid]: [XrfResult; 2] = self.build_display(gpu, format);
 
@@ -546,7 +552,7 @@ impl RenderThread {
     }
   }
 
-  /// Builds the present and overlay pipelines drawing into `format`, unless they are built, answering each one's result.
+  /// Builds the present and overlay pipelines for `format` if needed, and returns the result of each.
   fn build_display(&self, gpu: &mut GpuState, format: wgpu::TextureFormat) -> [XrfResult; 2] {
     let source: PipelineSource<'_> = PipelineSource {
       cache: &gpu.pipelines,
@@ -557,10 +563,12 @@ impl RenderThread {
     [gpu.present.prepare(source, format), gpu.overlay.prepare(source, format)]
   }
 
-  /// Records the frame's graph and executes it: each view's frame; each window's image, acquired once every view's
-  /// work is recorded (the wait for it, while the GPU still draws the last frame, comes after the frame's own work on the
-  /// render thread) unless a low-latency window's was taken ahead of the frame; then each window composed and what
-  /// `copies` takes copied out, its captures of a window that gave no image set aside for the next frame.
+  /// Records and executes the frame's graph: the views' frames, then the windows composed of them, then the copies in
+  /// `copies`.
+  ///
+  /// Window images are acquired only after all views are recorded, so the wait for them comes after the frame's own CPU
+  /// work; low-latency windows acquired theirs earlier. Captures of a window without an image are set aside for the
+  /// next frame.
   fn record_frame(
     &mut self,
     running: &mut RunningGpu,
@@ -574,7 +582,7 @@ impl RenderThread {
     let RunningGpu {
       gpu, runtime, surfaces, ..
     } = running;
-    // What the recorded passes draw into, so they outlive the recorder.
+    // Render targets of the recorded passes, which must outlive the recorder.
     let mut targets: Vec<Option<wgpu::TextureView>> = Vec::with_capacity(windows.len());
     let mut recorder: FrameRecorder<'_, '_> = FrameRecorder::new(&self.viewports, gpu, runtime);
 
@@ -620,8 +628,7 @@ impl RenderThread {
     )
   }
 
-  /// Takes the image of each of `windows`, answering what the composition draws into for each, none where the surface
-  /// gave none.
+  /// Acquires the image of each window and returns its view, or `None` where the surface gave no image.
   fn acquire_images(surfaces: &WindowSurfaces, windows: &mut [WindowFrame]) -> Vec<Option<wgpu::TextureView>> {
     windows
       .iter_mut()

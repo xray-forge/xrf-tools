@@ -12,10 +12,10 @@ use crate::scene::static_scene::surface::static_surface::StaticSurface;
 use crate::scene::static_scene::trace::static_trace_instance::StaticTraceInstance;
 use crate::scene::static_scene::trace::static_trace_record::StaticTraceRecord;
 
-/// What a pass tracing rays against the level's static geometry binds (`StaticTrace`): the structure and its records,
-/// the lights and shadows that light a hit, and the grass that covers a terrain hit.
+/// Bindings of a pass that traces rays against the level's static geometry (`StaticTrace`): the acceleration structure
+/// and its records, the lights and shadows that light a hit, and the grass that covers a terrain hit.
 ///
-/// The bindless textures a hit is shaded from are the texture cache's own group.
+/// The bindless textures that shade a hit are in the texture cache's own group.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 3)]
 pub(crate) struct TraceParameters<'a> {
@@ -61,14 +61,14 @@ pub(crate) struct TraceParameters<'a> {
   pub trace_grass_colours: StorageArray<Vec4>,
   #[uniform]
   pub trace_grass: UniformBinding<TraceGrassUniform>,
-  /// The grass the view stands near its eye as cards, four words a triangle: its model with how many of its texture's
-  /// widths a metre of it spans, then each corner's coordinate (`shaders/grass/cards.wgsl`).
+  /// Grass cards the view stands near its eye, four words a triangle: its model with the texture widths per metre it
+  /// spans, then each corner's coordinate (`shaders/grass/cards.wgsl`).
   #[storage]
   pub trace_grass_cards: StorageArray<u32>,
-  /// A word per cut-out triangle, from its record's first, that its holes are tested by (`StaticTraceDensity`).
+  /// Density word of each cut-out triangle, from its record's first, for the test of its holes (`StaticTraceDensity`).
   #[storage]
   pub trace_densities: StorageArray<u32>,
-  /// The comparison the sun's cascades are filtered through (`SunPass::get_compare`).
+  /// Comparison sampler of the sun's cascades (`SunPass::get_compare`).
   #[sampler(comparison)]
   pub trace_sun_compare: &'a wgpu::Sampler,
 }

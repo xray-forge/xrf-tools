@@ -1,29 +1,28 @@
 use xrf_collections::VecDeque;
 use xrf_math::glam::Vec4;
 
-/// A count of a scene's changes and the sphere in the world each of the latest stood at, which a cache drawn at an
-/// earlier count asks whether anything it holds changed since.
+/// Change count of a scene with the world sphere of each recent change, so a cache knows whether it is stale.
 #[derive(Default)]
 pub(crate) struct StaticChangeLog {
   /// Changes so far.
   count: usize,
-  /// The sphere of each change lately, the first the change after `count` was `from`; none (a negative radius) for a
-  /// change standing nowhere.
+  /// Spheres of the latest changes, the first being the one after `count` was `from`; a negative radius marks a change
+  /// without a position.
   spheres: VecDeque<Vec4>,
   from: usize,
 }
 
 impl StaticChangeLog {
-  /// Changes the log keeps, past which a cache drawn before them all counts as changed.
+  /// Changes the log keeps; a cache older than all of them counts as changed.
   pub(crate) const KEPT: usize = 1024;
 
-  /// Changes so far: what a cache notes it was drawn with, and asks `is_changed_since` about.
+  /// Returns the changes so far, which a cache stores and passes to `is_changed_since`.
   pub(crate) fn get_count(&self) -> usize {
     self.count
   }
 
-  /// Whether a change since the log held `since` stands where `touches` says a sphere in the world reaches what a cache
-  /// holds; anything did where the log no longer reaches back that far.
+  /// Whether a change after the count `since` has a sphere that `touches` accepts. Always true when the log no longer
+  /// reaches back that far.
   pub(crate) fn is_changed_since(&self, since: usize, touches: impl Fn(Vec4) -> bool) -> bool {
     if since >= self.count {
       return false;
@@ -40,7 +39,7 @@ impl StaticChangeLog {
       .any(|sphere| sphere.w >= 0.0 && touches(*sphere))
   }
 
-  /// Counts a change at `sphere`.
+  /// Records a change at `sphere`.
   pub(crate) fn note(&mut self, sphere: Vec4) {
     self.count += 1;
     self.spheres.push_back(sphere);

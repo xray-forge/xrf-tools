@@ -4,12 +4,12 @@ use xrf_renderer_contract::{RenderAssetSource, RenderSky, RenderSkyTextures, Wea
 
 use crate::scene::texture::weather_texture_cache::WeatherTextureCache;
 
-/// The weather textures a viewport's world asks for, read from its level's source; with no GPU or no level every sky
-/// counts as resident, so the weather plays on.
+/// Weather textures requested by a viewport's world from its level's source. Without a GPU or a level every sky counts
+/// as resident, so the weather keeps playing.
 pub(crate) struct SkyTextureRequests<'a> {
   pub cache: Option<&'a mut WeatherTextureCache>,
   pub source: Option<Arc<dyn RenderAssetSource>>,
-  /// Whether the clouds are drawn, so the sky waits for their layers too.
+  /// Whether clouds are drawn, so the sky also waits for their layers.
   pub is_clouded: bool,
 }
 
@@ -21,7 +21,7 @@ impl RenderSkyTextures for SkyTextureRequests<'_> {
     }
   }
 
-  /// Clouds are fetched only where the view draws them, as `request_sky` asks for them.
+  /// Clouds are fetched only where the view draws them, as in `request_sky`.
   fn prefetch(&mut self, reference: &str, kind: WeatherTextureKind) {
     if kind == WeatherTextureKind::Flat && !self.is_clouded {
       return;

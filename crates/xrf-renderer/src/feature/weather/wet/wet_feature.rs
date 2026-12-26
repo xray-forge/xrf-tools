@@ -28,21 +28,21 @@ use crate::scene::level::level_time::LevelTime;
 use crate::scene::level::wetness::level_wetness::LevelWetness;
 use crate::scene::level::wetness::rain_wetness::RainWetness;
 
-/// The wet surfaces: the G-buffer wetted by the level's wetness and its puddles' fill (`LevelWetness`, the scene's)
-/// while the rain falls and, with puddles, while the level is still wet after it stops.
+/// Wet surfaces: wets the G-buffer by the level's wetness and the fill of its puddles (`LevelWetness`), while rain
+/// falls and until the level is dry again.
 #[derive(Default)]
 pub(crate) struct WetFeature {
   uniform: WetUniform,
-  /// The splash volume and the flow, as the weather textures hold them, while the surfaces are wetted.
+  /// Splash volume and flow from the weather textures, while the surfaces are wet.
   views: Option<[wgpu::TextureView; 2]>,
-  /// The gusts' and calm waves' drift, stepped every frame wet or dry, so wet surfaces return where they would stand.
+  /// Drift of the gusts and calm waves, advanced every frame, wet or dry.
   drift: WetDrift,
 }
 
 impl WetFeature {
-  /// Prepares this frame's wetting from the level's wetness on `clock`, over the top-down maps where they stand
-  /// (`windows`); dry for an orthographic view, which has no eye for the maps to stand about. The drift steps on
-  /// whatever it draws.
+  /// Prepares this frame's wetting from the level's wetness, on `clock` and over the top-down maps at `windows`.
+  ///
+  /// An orthographic view stays dry, as it has no eye to place the maps around. The drift advances in every case.
   pub(crate) fn prepare(
     &mut self,
     &ViewPrepare {
@@ -73,10 +73,10 @@ impl WetFeature {
     let drying: &RainWetness = level.get_wetness();
     let wetness: f32 = drying.get();
     let (fill, storm, soak): (f32, f32, f32) = level.get_puddles();
-    // The traced reflections want the wet gloss as far as the rain reaches, whatever the rain's mode.
+    // The reflections need the wet gloss as far as the rain reaches, in every rain mode.
     let is_far: bool = options.features.reflections.is_drawn();
 
-    // Puddles are the puddled rain's alone; the surfaces dry on every engine.
+    // Only the puddled rain has puddles; the surfaces dry out in every mode.
     if !has_eye
       || !options.mode.is_lit
       || (falling.is_none() && wetness.max(if is_puddled { fill } else { 0.0 }) <= 0.0)
@@ -129,13 +129,13 @@ impl WetFeature {
     ]);
   }
 
-  /// Follows the refractive drops' rings this frame.
+  /// Takes this frame's rings of the refractive drops.
   pub(crate) fn follow_rings(&mut self, rings: DropRings) {
     self.uniform.rings = Vec4::new(rings.tile, rings.reach, rings.strength, 0.0);
     self.uniform.rings_aim = rings.aim.extend(0.0).extend(0.0);
   }
 
-  /// Follows the top-down maps to where they stand once they have moved, as the wet surfaces read them.
+  /// Takes the windows of the top-down maps after they have moved.
   pub(crate) fn follow(&mut self, windows: TopDownWindows) {
     let RainShadowShape { texels, reach } = windows.cover_shape;
 
@@ -147,39 +147,42 @@ impl WetFeature {
     self.uniform.water = windows.water;
   }
 
-  /// Whether the surfaces are wetted this frame.
+  /// Returns whether the surfaces are wetted this frame.
   pub(crate) fn is_wet(&self) -> bool {
     self.views.is_some()
   }
 
-  /// Whether the puddled wetting draws this frame, its puddles seated on the level's surface.
+  /// Returns whether the puddled wetting is drawn this frame, with puddles on the level's surface.
   pub(crate) fn is_puddled(&self) -> bool {
     self.is_wet() && self.uniform.is_puddled > 0.5
   }
 
-  /// Whether puddles stand this frame, which no tuft is planted in.
+  /// Returns whether there are puddles this frame, in which no grass is planted.
   pub(crate) fn has_puddles(&self) -> bool {
     self.is_puddled() && self.uniform.puddle_state.y > 0.0
   }
 
-  /// Metres from the eye the puddles are drawn to, where they stand this frame (`has_puddles`).
+  /// Returns the metres from the eye that puddles are drawn to, or none without puddles (`has_puddles`).
   pub(crate) fn get_puddle_distance(&self) -> Option<f32> {
     self.has_puddles().then_some(self.uniform.puddle_state.x)
   }
 
-  /// How far the rain shadow map reaches for the traced reflections' wet gloss, where it reaches past the engine's.
+  /// Returns the reach of the rain shadow map for the reflections' wet gloss, or none when only the engine's reach is
+  /// needed.
   pub(crate) fn get_reach(&self) -> Option<f32> {
     (self.is_wet() && self.uniform.reach.x > 0.5).then_some(self.uniform.reach.y)
   }
 
-  /// Pushes what its passes and the level surface's read, while the surfaces are wetted.
+  /// Pushes the uniform of the wet passes and the level surface, while the surfaces are wetted.
   pub(crate) fn push_uniform(&self, runtime: &mut GraphRuntime) -> Option<UniformBinding<WetUniform>> {
     self.is_wet().then(|| runtime.push_uniform(&self.uniform))
   }
 
-  /// Adds the wetting of the G-buffer before any light is drawn over it, through the rain shadow map and the level's
-  /// surface (its lowest heights, its puddle sites and its water) as the shadows phase drew them, the puddles rippled
-  /// by the refractive drops' `rings`; answers what it writes for the reflections and combine.
+  /// Adds the wetting of the G-buffer before any light is drawn, and returns its targets for the reflections and the
+  /// combine.
+  ///
+  /// It reads the rain shadow map and the level's surface from the shadows phase, and the refractive drops' `rings`,
+  /// which ripple the puddles.
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,
@@ -242,8 +245,8 @@ impl WetFeature {
       wet,
     };
 
-    // The patches go into the light, which the wet look over the normals and the albedo then reads; the puddled
-    // patch's wet surface beside them.
+    // The patches go into the light target, with the puddled patch's wet surface beside it. The apply stage then reads
+    // both.
     let builder = graph
       .add_raster_pass("wet patch")
       .parameters(&patch)
@@ -293,8 +296,7 @@ impl WetFeature {
 }
 
 impl ViewFeature for WetFeature {
-  /// A motion restart starts the drift over, as at a view's first frame; a cut leaves it, as it follows the time, not
-  /// the camera.
+  /// Resets the drift after a motion restart. A cut keeps it, as the drift follows the time and not the camera.
   fn restart(&mut self, restart: ViewRestart) {
     if restart == ViewRestart::Motion {
       self.drift = WetDrift::default();

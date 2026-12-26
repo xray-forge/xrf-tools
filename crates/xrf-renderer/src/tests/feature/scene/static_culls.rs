@@ -117,8 +117,8 @@ impl TestView {
   }
 }
 
-// Draws every view in one frame graph, as a frame draws the viewports of one level; answers the last view's cull
-// counts: clusters and triangles kept, then occluded.
+// Draws every view in one frame graph and returns the last view's cull counts: clusters and triangles kept, then
+// occluded.
 fn draw_views(
   gpu: &GpuState,
   shaders: &ShaderLibrary,
@@ -148,7 +148,7 @@ fn draw_views(
   });
   let mut runtime: GraphRuntime = GraphRuntime::new(device, queue);
 
-  // No shadow view is culled: the camera's passes alone.
+  // No shadow view is culled, only the camera's passes.
   let shadow_culls: ShadowCulls = ShadowCulls::new(device);
 
   {
@@ -236,7 +236,6 @@ fn draw_views(
   counts
 }
 
-/// Culls `scene` into a shadow of `kind` from `view` alone, returning the kept clusters.
 fn cull_shadow(
   gpu: &GpuState,
   shaders: &ShaderLibrary,
@@ -247,9 +246,6 @@ fn cull_shadow(
   cull_shadows(gpu, shaders, scene, std::slice::from_mut(view), &[(kind, false)])[0]
 }
 
-/// Culls `scene` into a shadow from each of `views` at once, as a frame culls an owner's views, the first view's levels
-/// of detail shared: each of the kind its entry of `kinds` says, keeping only the trees the camera sees where that says
-/// so too; returns each view's kept clusters.
 fn cull_shadows(
   gpu: &GpuState,
   shaders: &ShaderLibrary,
@@ -349,8 +345,8 @@ fn cull_shadows(
   counts.chunks(4).map(|cut| cut[0]).collect()
 }
 
-// A frame's cascades are culled together, each cluster read once for every cut: each cut keeps what its own cull keeps,
-// into its own range.
+// A frame's cascades are culled together, reading each cluster once; each keeps what its own cull keeps, in its own
+// range.
 #[test]
 fn a_cull_of_every_cascade_keeps_for_each_cut_what_its_own_cull_keeps() {
   let Some(context) = create_test_context("to draw with") else {
@@ -443,8 +439,8 @@ fn a_cull_of_every_cascade_keeps_for_each_cut_what_its_own_cull_keeps() {
   assert!(pollster::block_on(scope.pop()).is_none());
 }
 
-// A shadow kept across frames hears of no transform update, so it must hold nothing movable: the movable rows are
-// culled apart, into the movable rows' own lists drawn over it every frame.
+// A shadow kept across frames does not follow transform updates, so movable rows are culled into their own lists, drawn
+// over it every frame.
 #[test]
 fn a_kept_shadow_leaves_the_movable_rows_to_the_movable_cull() {
   let Some(context) = create_test_context("to draw with") else {
@@ -518,7 +514,7 @@ fn a_kept_shadow_leaves_the_movable_rows_to_the_movable_cull() {
     "a cascade's kept layer and a lamp's kept face hold what is static, the movable rows' cull the movable object \
      alone, and a water map no solid caster"
   );
-  // One cull of every kind of view at once keeps for each what its own cull keeps: a view's kind is its flags alone.
+  // Culling every kind of view together gives each what its own cull keeps, since only a view's flags set its kind.
   assert_eq!(
     cull_shadows(&gpu, &shaders, &mut scene, &mut views, &kinds.map(|kind| (kind, false))),
     alone
@@ -529,8 +525,7 @@ fn a_kept_shadow_leaves_the_movable_rows_to_the_movable_cull() {
   assert!(pollster::block_on(scope.pop()).is_none());
 }
 
-// A first-person object stands in the eye's space, so no frustum or occluder of the world's culls it: it is drawn whole
-// whichever way the view looks, and no shadow keeps it.
+// A first-person object is in the eye's space, so no world frustum or occluder culls it and no shadow keeps it.
 #[test]
 fn draws_a_first_person_object_whole_and_casts_no_shadow() {
   let Some(context) = create_test_context("to draw with") else {
@@ -627,7 +622,7 @@ fn a_second_view_of_a_shared_scene_counts_its_own_cull_alone() {
       )
       .unwrap();
 
-    // Ahead along `x`: seen looking along `x`, not looking back.
+    // Ahead along `x`: visible looking along `x`, not looking back.
     for object in 1..=3u32 {
       let place: StaticModelPlace = StaticModelPlace {
         object,

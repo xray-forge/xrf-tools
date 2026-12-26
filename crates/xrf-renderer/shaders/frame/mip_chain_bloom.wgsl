@@ -3,30 +3,32 @@
 #import "common/lighting"
 #import "common/fullscreen"
 
-// The mip-chain bloom, from the resolved image rather than the engine's high part: the image blurred to half its size
-// by a Gaussian across and down; its bright parts raised to the threshold's power, the sky's scaled, self-lit surfaces
-// added whole; halved six times and doubled back, each doubling adding the halving of its size; then split into its
-// colours a few pixels apart, lifted, tonemapped and saturated. The present screens it over the frame. Alpha carries
-// how much of a texel is self-lit through every stage.
+// Mip-chain bloom, built from the resolved image instead of the engine's high part:
+// 1. The image is blurred to half size by a Gaussian across and down.
+// 2. Its bright parts are raised to the threshold's power, the sky's scaled, and self-lit surfaces added.
+// 3. It is halved six times and doubled back, each doubling adding the halving of its source's size.
+// 4. The colours are split a few pixels apart, lifted, tonemapped and saturated.
+//
+// The present pass screens the result over the frame. Alpha carries the self-lit share through every stage.
 
-// The image a stage reads, the coarser halving a doubling adds, their sampler, the frame's depth and marks, and the
-// stage's sizes, spread and strengths.
+// A stage's source, the halving a doubling adds, their sampler, the frame's depth and flags, and the stage's sizes,
+// spread and strengths.
 #import "generated/frame/mip_chain_bloom"
 
-// The Gaussian blurring the scene to half its size: its deviation, in half-size texels, and the reads each side.
+// Deviation of the half-size Gaussian in half-size texels, and its reads on each side.
 const BLUR_SIGMA: f32 = 2.5;
 const BLUR_REACH: i32 = 3;
-// What a self-lit surface at the brightest fill adds to the bloom, in its own colour; a dimmer fill adds its share.
+// Bloom added by a self-lit surface at the brightest fill, in its own colour; a dimmer fill adds in proportion.
 const SELF_LIT: f32 = 0.25;
-// How far, in the frame's pixels, the finish reads the bloom's red one way and its blue the other.
+// Offsets of the red and the blue in the finish, in frame pixels.
 const RED_SHIFT: vec2<f32> = vec2<f32>(4.5, 5.3);
 const BLUE_SHIFT: vec2<f32> = vec2<f32>(-3.2, -4.1);
-// The luminance the vibrance pulls towards, `LUMINANCE_VECTOR`.
+// Luminance weights of the vibrance, `LUMINANCE_VECTOR`.
 const LUMINANCE: vec3<f32> = vec3<f32>(0.3, 0.38, 0.22);
 
-// The source's texel under a point, unfiltered. The scene's is taken as the display shows it, so the bloom grows from
-// the picture on the screen under every display, not from the scene's own round trip (`scene_shown`), which encodes
-// after the tonemap where the authored levels' display encodes before it.
+// Returns the source's texel under a point, unfiltered. The scene is read as the display shows it, so the bloom grows
+// from the visible picture under every display. `scene_shown` would not do: it encodes after the tonemap, where the
+// authored levels' display encodes before it.
 fn read_nearest(at: vec2<f32>) -> vec3<f32> {
   let size: vec2<i32> = vec2<i32>(textureDimensions(source));
   let texel: vec2<i32> = clamp(vec2<i32>(floor(at * vec2<f32>(size))), vec2<i32>(0), size - 1);
@@ -40,8 +42,8 @@ fn sample_at(image: texture_2d<f32>, at: vec2<f32>) -> vec4<f32> {
   return textureSampleLevel(image, source_sampler, at, 0.0);
 }
 
-// How brightly a texel of the frame is self-lit, held to the frame's edges: its fill over the brightest
-// (`EMISSIVE_LIGHT`), which the G-buffer keeps in a self-lit texel's sun channel; none where it is lit as any other.
+// Returns the self-lit fill of a frame texel relative to the brightest (`EMISSIVE_LIGHT`), or zero for a surface that
+// is lit normally. The G-buffer keeps it in the sun channel of a self-lit texel. The texel is clamped to the frame.
 fn self_lit(texel: vec2<i32>) -> f32 {
   let last: vec2<i32> = vec2<i32>(bloom.size.zw) - 1;
   let material: vec4<f32> = textureLoad(material_target, clamp(texel, vec2<i32>(0), last), 0);
@@ -49,7 +51,7 @@ fn self_lit(texel: vec2<i32>) -> f32 {
   return select(0.0, material.y, has_gbuffer_flag(material.a, GBUFFER_FLAG_EMISSIVE));
 }
 
-// A blur at half the frame's size, one way: seven unfiltered reads a half-size texel apart, weighed by the Gaussian.
+// Blurs to half the frame's size along one axis with seven unfiltered reads, one half-size texel apart.
 @fragment
 fn fs_bloom_blur(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let uv: vec2<f32> = in.clip.xy / bloom.size.xy;
@@ -66,7 +68,7 @@ fn fs_bloom_blur(in: FullscreenVarying) -> @location(0) vec4<f32> {
   return vec4<f32>(sum / total, 1.0);
 }
 
-// How much fog lies before a texel of the frame, held to its edges: all of it where nothing was drawn.
+// Returns the fog in front of a frame texel, 1 where nothing is drawn. The texel is clamped to the frame.
 fn fogged_at(texel: vec2<i32>) -> f32 {
   let last: vec2<i32> = vec2<i32>(bloom.size.zw) - 1;
   let at: vec2<i32> = clamp(texel, vec2<i32>(0), last);
@@ -75,14 +77,13 @@ fn fogged_at(texel: vec2<i32>) -> f32 {
   return select(fog_amount(lighting, camera_view_position(vec2<f32>(at) + 0.5, depth)), 1.0, depth <= 0.0);
 }
 
-// The build: the blurred scene, the sky's times its share, raised to the threshold's power; self-lit surfaces added in
-// their own colour, the scene's under the texel, by how much of the four frame texels under it they cover and how
-// brightly each is lit, so a dim `selflightl` artefact glows its own green or blue a sixteenth as much as a lamp's
-// `selflight` shade, rather than every self-lit surface laying the same white haze; that share kept in alpha.
-// Fogged light counts as
-// the sky's by how much fog lies before it, so far ground fading into the sky blooms as the sky does, not brighter.
-// The bloom is built from the resolved image while the depth and the marks are the frame's as drawn, jittered: both are
-// read over the four frame texels under the texel, so the share does not flip with the jitter at an edge.
+// Builds the bloom's source: the blurred scene raised to the threshold's power, with the sky scaled by its share, plus
+// the self-lit surfaces in the scene's own colour.
+//
+// A self-lit surface adds by its coverage of the four frame texels and by its fill, so a dim `selflightl` artefact
+// glows a sixteenth as much as a `selflight` lamp shade. That share goes to alpha. Fog counts as sky by its amount, so
+// far ground that fades into the sky blooms like it. The depth and the flags are jittered while the image is resolved,
+// so both are averaged over the four texels, which keeps edges from flickering.
 @fragment
 fn fs_bloom_build(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let uv: vec2<f32> = in.clip.xy / bloom.size.xy;
@@ -101,8 +102,7 @@ fn fs_bloom_build(in: FullscreenVarying) -> @location(0) vec4<f32> {
   return vec4<f32>(saturate(result + saturate(shown) * added), added * 3.0);
 }
 
-// A halving: the source's texel four times over and its four diagonal neighbours, half a texel of the target times the
-// spread out.
+// Halves the source: its centre at weight 4 and four diagonal neighbours, half a target texel times the spread away.
 @fragment
 fn fs_bloom_halve(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let uv: vec2<f32> = in.clip.xy / bloom.size.xy;
@@ -113,8 +113,8 @@ fn fs_bloom_halve(in: FullscreenVarying) -> @location(0) vec4<f32> {
   return (sample_at(source, uv) * 4.0 + around) / 8.0;
 }
 
-// A doubling: the coarser stage's nine texels about the point, a target's texel times the spread apart, and the halving
-// of that same size's four beside it.
+// Doubles the source: nine reads around the point, a target texel times the spread apart, plus four reads of the
+// halving of the source's size.
 @fragment
 fn fs_bloom_double(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let uv: vec2<f32> = in.clip.xy / bloom.size.xy;
@@ -133,7 +133,7 @@ fn fs_bloom_double(in: FullscreenVarying) -> @location(0) vec4<f32> {
   return saturate(sum / 13.0);
 }
 
-// Hable's filmic curve (`Uncharted2`) at an exposure, scaled so a linear white of 11.2 comes out one.
+// Applies Hable's filmic curve (`Uncharted2`) at an exposure, scaled to map a linear white of 11.2 to 1.
 fn filmic(color: vec3<f32>, exposure: f32) -> vec3<f32> {
   let a: f32 = 0.15;
   let b: f32 = 0.5;
@@ -148,8 +148,8 @@ fn filmic(color: vec3<f32>, exposure: f32) -> vec3<f32> {
   return (((x * (a * x + c * b) + d * e) / (x * (a * x + b) + d * f)) - e / f) * white;
 }
 
-// The finish: red and blue read a few frame pixels apart from green, the square root of each, lifted where self-lit,
-// tonemapped at the exposure and saturated by the vibrance.
+// Finishes the bloom: reads red and blue a few frame pixels from green, takes the square root, lifts self-lit parts,
+// then tonemaps and saturates.
 @fragment
 fn fs_bloom_finish(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let uv: vec2<f32> = in.clip.xy / bloom.size.xy;

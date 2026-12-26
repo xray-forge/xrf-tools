@@ -1,5 +1,4 @@
-//! What the GPU reads of a view's helpers: the wires' vertices, the icons' instances and atlas, and the buffers they are
-//! drawn from.
+//! GPU data of a view's helpers: wire vertices, icon instances, the icon atlas and their buffers.
 
 pub(crate) mod helper_buffer;
 pub(crate) mod helper_icon_atlas;

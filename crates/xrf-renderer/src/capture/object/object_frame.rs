@@ -1,7 +1,6 @@
 use xrf_math::glam::{UVec2, Vec2};
 
-/// The rectangle of an object's framing view its picture is cut to, in the view's normalized device coordinates, `y`
-/// up.
+/// Rectangle of an object's framing view that its picture is cut to, in normalized device coordinates with `y` up.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct ObjectFrame {
   pub center: Vec2,
@@ -9,13 +8,13 @@ pub(crate) struct ObjectFrame {
 }
 
 impl ObjectFrame {
-  /// The whole of the view.
+  /// Rectangle covering the whole view.
   pub(crate) const WHOLE: Self = Self {
     center: Vec2::ZERO,
     size: Vec2::splat(2.0),
   };
 
-  /// The least rectangle of `picture`'s proportions holding the whole of the view.
+  /// Returns the smallest rectangle of `picture`'s proportions that contains the whole view.
   pub(crate) fn around(picture: UVec2) -> Self {
     let picture: Vec2 = picture.max(UVec2::ONE).as_vec2();
 
@@ -25,15 +24,17 @@ impl ObjectFrame {
     }
   }
 
-  /// The least rectangle of `picture`'s proportions around what the view shows, with `margin` of each side kept empty;
-  /// `least` and `most` are the first pixel seen and the one past the last, from the top left of a view `drawn` pixels
-  /// a side.
+  /// Returns the smallest rectangle of `picture`'s proportions around the visible object, keeping `margin` of each side
+  /// empty.
+  ///
+  /// `least` is the first visible pixel and `most` is one past the last, from the top left of a view `drawn` pixels a
+  /// side.
   pub(crate) fn fit(least: UVec2, most: UVec2, drawn: u32, picture: UVec2, margin: f32) -> Self {
     let pixel: f32 = 2.0 / drawn as f32;
     let (least, most): (Vec2, Vec2) = (least.as_vec2() * pixel, most.as_vec2() * pixel);
     let middle: Vec2 = (least + most) * 0.5;
     let picture: Vec2 = picture.as_vec2();
-    // What a pixel of the picture spans where the tighter of its sides just holds the object.
+    // View units per picture pixel at which the object just fits the tighter side.
     let scale: f32 = ((most - least) / (picture * (1.0 - margin * 2.0))).max_element();
 
     Self {

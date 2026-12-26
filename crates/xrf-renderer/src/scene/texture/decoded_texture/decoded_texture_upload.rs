@@ -4,13 +4,13 @@ use xrf_renderer_core::GpuErrorScopes;
 use crate::scene::texture::decoded_texture::DecodedTexture;
 
 impl DecodedTexture {
-  /// Makes a texture of it on the GPU, every level of every layer written, and answers its view: a cube's, a volume's
-  /// slices as an array, or a two dimensional one.
+  /// Uploads every level and layer to a new GPU texture and returns its view: a cube, an array of a volume's slices, or
+  /// flat.
   ///
   /// # Errors
   ///
-  /// Returns an error when the device refuses the texture or is out of memory: bound, its view would have the GPU refuse
-  /// every draw beside it.
+  /// Returns an error when the device refuses the texture or is out of memory; its view would make every draw bound
+  /// with it fail.
   pub(crate) fn upload(&self, device: &wgpu::Device, queue: &wgpu::Queue, label: &str) -> XrfResult<wgpu::TextureView> {
     let scopes: GpuErrorScopes = GpuErrorScopes::push(device);
     let size: wgpu::Extent3d = wgpu::Extent3d {

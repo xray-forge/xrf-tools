@@ -4,19 +4,19 @@ use xrf_renderer_contract::{
 
 use crate::view::view_settle::ViewSettle;
 
-/// A viewport's page, with what it was last told, so what changes seldom is sent only as it changes.
+/// Channel to a viewport's page, with the last values sent, so rarely changing ones are sent only on a change.
 pub(crate) struct ViewportPage {
   sink: Box<dyn RenderEventSink>,
-  /// What it was last told the frames cost, answered to a caller polling rather than listening.
+  /// Last frame report sent, also returned to callers that poll.
   frame: Option<RenderFrameReport>,
-  /// What it was last told the frames are drawn with, and how far the scene has loaded.
+  /// Last applied settings and load progress sent.
   applied: Option<RenderAppliedReport>,
   load: Option<RenderLoadReport>,
-  /// How far it was told its view has caught up with its camera host's numbered cuts.
+  /// Last sent progress of settling after the camera's cuts.
   settle: RenderSettleReport,
-  /// Whether it was told the renderer cannot draw, so it is told once.
+  /// Whether the page was told that the renderer cannot draw, so it is told once.
   is_failed: bool,
-  /// Whether it stopped listening, after which its viewport is detached.
+  /// Whether the page stopped listening, after which its viewport is detached.
   is_gone: bool,
 }
 
@@ -33,7 +33,7 @@ impl ViewportPage {
     }
   }
 
-  /// What the frames cost when it was last told, none before the first time.
+  /// Returns the last frame report sent, or `None` before the first.
   pub(crate) fn get_frame(&self) -> Option<&RenderFrameReport> {
     self.frame.as_ref()
   }
@@ -42,7 +42,7 @@ impl ViewportPage {
     self.is_gone
   }
 
-  /// Tells it what the frames since the last report cost.
+  /// Sends the report of the frames since the last one.
   pub(crate) fn tell_frame(&mut self, report: RenderFrameReport) {
     self.frame = Some(report.clone());
     self.send(RenderViewportEvent::Frame {
@@ -50,7 +50,7 @@ impl ViewportPage {
     });
   }
 
-  /// Tells it what the frames are drawn with, where that changed.
+  /// Sends the applied settings of the frames, if changed.
   pub(crate) fn tell_applied(&mut self, report: RenderAppliedReport) {
     if self.applied.as_ref() != Some(&report) {
       self.applied = Some(report.clone());
@@ -58,7 +58,7 @@ impl ViewportPage {
     }
   }
 
-  /// Tells it how far the scene shown has loaded, where that changed.
+  /// Sends the load progress of the scene shown, if changed.
   pub(crate) fn tell_load(&mut self, report: RenderLoadReport) {
     if self.load != Some(report) {
       self.load = Some(report);
@@ -66,10 +66,10 @@ impl ViewportPage {
     }
   }
 
-  /// Tells it how far its view of the scene `load` reports on has caught up with its camera host's numbered cuts, where
-  /// that changed: a cut its view drew whole of a scene ready as the frame was prepared (`ViewSettle`) settles while
-  /// the scene is still ready, so the frame drew with every part resident and a cover lifted on it shows the place
-  /// whole. A scene newly shown starts with none settled. `is_hidden` says no frame of the view is drawn now
+  /// Sends the latest settled camera cut in the scene of `load`, if changed.
+  ///
+  /// A cut settled by `ViewSettle` is sent only while the scene is ready, so a cover lifted on it shows the place
+  /// whole. A newly shown scene starts with none settled. `is_hidden` tells that no frame of the view is drawn now
   /// (`RenderSettleReport::is_hidden`).
   pub(crate) fn tell_settle(&mut self, settle: ViewSettle, load: &RenderLoadReport, is_hidden: bool) {
     let before: u64 = if self.settle.scene == load.scene {
@@ -89,7 +89,7 @@ impl ViewportPage {
     }
   }
 
-  /// Tells it the renderer cannot draw, once until it can again.
+  /// Sends that the renderer cannot draw, once until it recovers.
   pub(crate) fn tell_failure(&mut self, message: &str) {
     if !self.is_failed {
       self.is_failed = true;
@@ -99,7 +99,7 @@ impl ViewportPage {
     }
   }
 
-  /// Tells it the renderer can draw again, where it was told it cannot; a later failure is told anew.
+  /// Sends that the renderer can draw again, if a failure was sent.
   pub(crate) fn recover(&mut self) {
     if self.is_failed {
       self.is_failed = false;

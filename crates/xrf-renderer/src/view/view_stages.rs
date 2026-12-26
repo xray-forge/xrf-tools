@@ -4,8 +4,7 @@ use crate::feature::lighting::lighting_stage::LightingStage;
 use crate::feature::scene::scene_stage::SceneStage;
 use crate::feature::view::view_feature::ViewFeature;
 
-/// A view's stages in the order its frame draws them: the scene, the lighting, the effects over the lit frame and the
-/// image it shows.
+/// Stages of a view in drawing order: the scene, the lighting, the effects over the lit frame, and the shown image.
 pub(crate) struct ViewStages {
   pub scene: SceneStage,
   pub lighting: LightingStage,
@@ -14,7 +13,7 @@ pub(crate) struct ViewStages {
 }
 
 impl ViewStages {
-  /// A view's stages, nothing of them drawn yet.
+  /// Creates stages that have drawn nothing yet.
   pub(crate) fn new() -> Self {
     Self {
       scene: SceneStage::default(),
@@ -24,7 +23,7 @@ impl ViewStages {
     }
   }
 
-  /// Every stage's units, to end a frame of or start over alike.
+  /// Iterates over every stage's units, to end their frame or restart them.
   pub(crate) fn list_mut(&mut self) -> impl Iterator<Item = &mut dyn ViewFeature> {
     let Self {
       scene,

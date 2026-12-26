@@ -3,32 +3,31 @@ use xrf_renderer_contract::{RenderMemoryReport, RenderMemorySection};
 
 use crate::context::gpu_memory_budget::GpuMemoryBudget;
 
-/// What the renderer holds on the GPU and what the GPU's own memory holds and allows, where the backend and driver say.
+/// GPU memory held by the renderer, and the GPU's own totals and budget, where the backend and driver report them.
 ///
-/// Its totals come from wgpu's running counters, kept as resources are made and freed, so they cost a few reads and are
-/// taken with every frame report. Its reserve and sections walk every allocation the allocator holds, copying their
-/// names under the lock every resource made or freed takes (0.3 ms at a level's few thousand): they are read only when
-/// asked for, never in the frame.
+/// The totals come from wgpu's running counters and are cheap enough for every frame report. The reserve and the
+/// sections walk every allocation under the allocator's lock (0.3 ms at a level's few thousand), so they are read only
+/// on request.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct GpuMemory {
-  /// Bytes allocated for the renderer's buffers, textures and acceleration structures.
+  /// Bytes allocated for buffers, textures and acceleration structures.
   pub allocated: Option<u64>,
-  /// Buffers and textures the renderer holds.
+  /// Number of buffers and textures held.
   pub resources: Option<u64>,
-  /// Bytes the allocator reserved in its blocks; none unless walked.
+  /// Bytes the allocator reserved in its blocks; `None` unless walked.
   pub reserved: Option<u64>,
-  /// What it holds allocated by the names the resources were made under; none listed unless walked.
+  /// Allocations grouped by resource name; empty unless walked.
   pub sections: Vec<RenderMemorySection>,
   pub budget: Option<GpuMemoryBudget>,
 }
 
 impl GpuMemory {
-  /// Sections listed, the largest first; the rest are summed into one.
+  /// Maximum number of listed sections, largest first; the smallest are summed into the last one.
   pub(crate) const SECTIONS_MOST: usize = 24;
-  /// The section the rest are summed into.
+  /// Name of the section that sums the smallest ones.
   pub(crate) const OTHER: &'static str = "Other";
 
-  /// The totals as wgpu counts them and the adapter's memory: cheap enough for every frame report.
+  /// Reads the totals and the adapter's memory, cheaply enough for every frame report.
   pub(crate) fn count(adapter: &wgpu::Adapter, device: &wgpu::Device) -> Self {
     let (allocated, resources): (Option<u64>, Option<u64>) = Self::read_counters(adapter, device);
 
@@ -41,7 +40,7 @@ impl GpuMemory {
     }
   }
 
-  /// The totals, and the allocator walked for its reserve and its allocations by name: for a reader that asks.
+  /// Reads the totals and walks the allocator for its reserve and named sections; too slow for every frame.
   pub(crate) fn walk(adapter: &wgpu::Adapter, device: &wgpu::Device) -> Self {
     let counted: Self = Self::count(adapter, device);
     let Some(report) = device.generate_allocator_report() else {
@@ -60,7 +59,7 @@ impl GpuMemory {
     }
   }
 
-  /// Its report, with `peak_allocated` the most allocated seen so far.
+  /// Returns the memory report, with `peak_allocated` as the highest allocation seen so far.
   pub(crate) fn report(&self, peak_allocated: Option<u64>) -> RenderMemoryReport {
     RenderMemoryReport {
       total: self.budget.map(|budget| budget.total),
@@ -76,8 +75,9 @@ impl GpuMemory {
     }
   }
 
-  /// Bytes allocated and the buffers and textures held, as wgpu's counters keep them; none on a backend that counts
-  /// no memory (Metal counts only its indirect command buffers, GL nothing).
+  /// Reads the allocated bytes and the number of buffers and textures from wgpu's counters.
+  ///
+  /// Both are `None` on a backend that counts no memory: Metal counts only its indirect command buffers, GL nothing.
   fn read_counters(adapter: &wgpu::Adapter, device: &wgpu::Device) -> (Option<u64>, Option<u64>) {
     if !matches!(adapter.get_info().backend, wgpu::Backend::Dx12 | wgpu::Backend::Vulkan) {
       return (None, None);
@@ -92,8 +92,10 @@ impl GpuMemory {
     )
   }
 
-  /// The allocations summed by their name, a trailing number and the space before it dropped so that the sides of a
-  /// history and the faces of a map read as one: the `SECTIONS_MOST` largest, the rest in `OTHER`.
+  /// Sums allocations by name and returns the largest sections, with those beyond `SECTIONS_MOST` merged into `OTHER`.
+  ///
+  /// A trailing number and the space before it are dropped from the name, so the sides of a history or the faces of a
+  /// cube map count as one section.
   pub(crate) fn list_sections<'a>(allocations: impl Iterator<Item = (&'a str, u64)>) -> Vec<RenderMemorySection> {
     let mut by_name: HashMap<String, (u64, u32)> = HashMap::new();
 

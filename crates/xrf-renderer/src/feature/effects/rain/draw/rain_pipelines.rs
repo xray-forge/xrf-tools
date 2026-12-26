@@ -7,19 +7,19 @@ use crate::feature::effects::rain::rings::rain_rings::RainRings;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::pipeline_source::PipelineSource;
 
-/// The rain's draws: each drop mode's streaks and splashes, and the rings the refractive drops leave.
+/// Pipelines of the rain: each drop mode's streaks and splashes, and the refractive drops' rings.
 pub(super) struct RainPipelines {
   pub streaks: wgpu::RenderPipeline,
   pub splashes: wgpu::RenderPipeline,
-  /// Over the shown image, which has no depth of its size.
+  /// Draws over the shown image, which has no depth of its size.
   pub refractive_streaks: wgpu::RenderPipeline,
-  /// In the scene, bending the ground under them through the distortion target.
+  /// Draws in the scene, and bends the ground under the splashes through the distortion target.
   pub refractive_splashes: wgpu::RenderPipeline,
   pub rings: wgpu::RenderPipeline,
 }
 
 impl RainPipelines {
-  /// Taken over what is behind by its alpha, as `blend(true, srcalpha, invsrcalpha)`.
+  /// Blend over the background by alpha, `blend(true, srcalpha, invsrcalpha)`.
   const OVER: wgpu::BlendComponent = wgpu::BlendComponent {
     src_factor: wgpu::BlendFactor::SrcAlpha,
     dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
@@ -32,7 +32,7 @@ impl RainPipelines {
     let describe = |vertex: &'static str, fragment: &'static str| {
       RenderPipelineDescription::new("rain", "frame/rain", vertex).with_fragment(fragment)
     };
-    // Both sides, as the engine's `CULL_NONE`, tested against the scene's depth.
+    // Both sides are drawn, as with the engine's `CULL_NONE`, and tested against the scene's depth.
     let tested: wgpu::DepthStencilState = wgpu::DepthStencilState {
       format: ViewTargets::DEPTH,
       depth_write_enabled: Some(false),
@@ -74,7 +74,7 @@ impl RainPipelines {
     })
   }
 
-  /// A target of `format` drawn over by alpha, the alpha kept under it.
+  /// Returns a target of `format` blended by alpha, which keeps its own alpha.
   fn get_blended(format: wgpu::TextureFormat) -> wgpu::ColorTargetState {
     wgpu::ColorTargetState {
       format,
@@ -89,7 +89,8 @@ impl RainPipelines {
     }
   }
 
-  /// The distortion under a refractive splash taken towards its own by its cover, the target's alpha kept.
+  /// Returns the distortion target blended towards a refractive splash's distortion by its cover, which keeps its own
+  /// alpha.
   fn get_distorting() -> wgpu::ColorTargetState {
     wgpu::ColorTargetState {
       format: ViewTargets::DISTORTION,
@@ -105,7 +106,7 @@ impl RainPipelines {
     }
   }
 
-  /// Each ring added over the others, all four of its values.
+  /// Returns the rings' target, which adds all four channels.
   fn get_added() -> wgpu::ColorTargetState {
     let added: wgpu::BlendComponent = wgpu::BlendComponent {
       src_factor: wgpu::BlendFactor::One,

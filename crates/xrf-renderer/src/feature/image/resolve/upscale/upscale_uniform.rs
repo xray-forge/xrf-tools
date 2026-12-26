@@ -1,8 +1,8 @@
 use xrf_math::glam::Vec2;
 use xrf_renderer_core::ShaderStruct;
 
-/// What the upscale passes read, as WGSL's `Upscale`: the frame's size at the viewport, RCAS's sharpness, and one where
-/// the frame holds linear light, which both read through its reversible tonemap.
+/// Uniform of the upscale passes, matching WGSL's `Upscale`: the viewport's size, RCAS's sharpness, and one when the
+/// frame holds linear light, which both read through their reversible tonemap.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "Upscale")]

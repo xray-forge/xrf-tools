@@ -1,10 +1,10 @@
 #import "common/fullscreen"
 #import "frame/fsr/common"
 
-// The single-pass downsampler's step (`ffx_spd.h`, `SpdReduce4` as both FSR pyramids define it), one level a pass:
-// each texel the mean of the two by two texels under it. It makes the farthest depth at half size, the one output of
-// `ffx_fsr3upscaler_luma_pyramid.h` read with an exposure of one (`StoreFarthestDepthMip1`), and the shading change
-// pyramid's levels after its first.
+// One level of the single-pass downsampler (`ffx_spd.h`, `SpdReduce4` as both FSR pyramids define it): each texel is
+// the mean of the 2x2 texels under it. It makes the farthest depth at half size, the one output of
+// `ffx_fsr3upscaler_luma_pyramid.h` read with an exposure of 1 (`StoreFarthestDepthMip1`), and every level of the
+// shading change pyramid after the first.
 
 @group(0) @binding(1) var source: texture_2d<f32>;
 

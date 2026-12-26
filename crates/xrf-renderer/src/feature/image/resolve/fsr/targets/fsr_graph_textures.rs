@@ -3,8 +3,8 @@ use xrf_renderer_core::{FrameGraph, GraphBindings, GraphBuffer, GraphTexture};
 use crate::feature::image::resolve::fsr::targets::fsr_frame::FsrFrame;
 use crate::feature::image::resolve::fsr::targets::fsr_targets::FsrTargets;
 
-/// FSR's targets imported into a frame's graph: the reconstruction's buffer, the frame's own targets, and this frame's
-/// side of the two the frames swap with the last frame's.
+/// FSR's targets imported into a frame's graph: the reconstruction's buffer, the working targets, and both sides of the
+/// history.
 #[derive(Clone, Copy)]
 pub(crate) struct FsrGraphTextures {
   pub reconstructed: GraphBuffer,
@@ -14,7 +14,7 @@ pub(crate) struct FsrGraphTextures {
   pub dilated_motion: GraphTexture,
   pub farthest_depth: GraphTexture,
   pub half_farthest_depth: GraphTexture,
-  /// The shading change pyramid's three levels, the finest first.
+  /// Three levels of the shading change pyramid, finest first.
   pub pyramid: [GraphTexture; 3],
   pub shading_change: GraphTexture,
   pub masks: GraphTexture,
@@ -34,7 +34,7 @@ impl FsrGraphTextures {
   pub(crate) fn import<'a>(graph: &mut FrameGraph<'a>, bindings: &mut GraphBindings<'a>, fsr: &'a FsrTargets) -> Self {
     let reconstructed: GraphBuffer = bindings.import_buffer(graph, "fsr reconstructed", &fsr.reconstructed);
     let mut import = |label: &'static str, view: &'a wgpu::TextureView| bindings.import_view(graph, label, view);
-    // This frame's targets, written, and the last frame's, read.
+    // This frame's targets, which are written, and the last frame's, which are read.
     let sides: [&'a FsrFrame; 2] = fsr.frames.get_sides();
     let [luma, previous_luma] = sides.map(|frame| import("fsr luma", &frame.luma.view));
     let [accumulation, previous_accumulation] = sides.map(|frame| import("fsr accumulation", &frame.accumulation.view));

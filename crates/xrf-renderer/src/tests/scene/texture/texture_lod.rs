@@ -1,7 +1,6 @@
 use crate::scene::texture::decoded_texture::DecodedTexture;
 use crate::scene::texture::texture_cache::TextureCache;
 
-/// A block compressed texture of `width` by `height` with every level down to four texels.
 fn create_texture(width: u32, height: u32) -> DecodedTexture {
   let levels: Vec<Vec<u8>> = (0..)
     .map(|level: u32| (width >> level, height >> level))

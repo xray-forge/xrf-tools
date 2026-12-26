@@ -3,20 +3,20 @@ use xrf_renderer_core::ShaderStruct;
 
 use crate::scene::static_scene::draw::static_cull_scratch::StaticCullScratch;
 
-/// The most views one shadow cull takes: a copy of the visible list each, as many as one storage binding holds.
+/// Most views in one shadow cull, each with its own copy of the visible list within one storage binding.
 pub(crate) const SHADOW_CULL_VIEWS: usize = StaticCullScratch::MOST_LIST_COPIES as usize;
 
-/// What a cull of several shadow views in one dispatch is told of each view (`cs_cull_shadow_*`): its frustum, where its
-/// range of the shared visible list and draw arguments starts, and what it keeps.
+/// Views of one shadow cull dispatch (`cs_cull_shadow_*`): each one's frustum, its start in the shared visible list and
+/// draw arguments, and its flags.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "ShadowCull")]
 pub(crate) struct ShadowCullUniform {
-  /// Each view's frustum, six planes pointing inward a view, as `CameraUniform::planes` holds them.
+  /// Six inward frustum planes a view, as in `CameraUniform::planes`.
   pub planes: [Vec4; 6 * SHADOW_CULL_VIEWS],
-  /// Each view's first entry of the visible list and first word of the draw arguments, and its flags (`ShadowCull`'s
-  /// constants), as `x`, `y` and `z`.
+  /// First entry of the visible list, first word of the draw arguments and flags (`ShadowCull`'s constants) of each
+  /// view, as `x`, `y` and `z`.
   pub ranges: [UVec4; SHADOW_CULL_VIEWS],
-  /// How many views there are, as `x`.
+  /// Number of views, as `x`.
   pub count: UVec4,
 }

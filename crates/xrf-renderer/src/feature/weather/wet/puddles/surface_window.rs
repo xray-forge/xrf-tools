@@ -1,7 +1,9 @@
 use xrf_math::glam::Vec4;
 
-/// Where the level's surface stands: its centre in `x` and `z`, its half width and the height it is seen from; then its
-/// texels across, the metres it reaches down, and the metres a cell of puddle sites is across.
+/// Place and shape of the level surface.
+///
+/// `window` holds its centre in `x` and `z`, its half width and the height it is seen from. `shape` holds its side in
+/// texels, its depth in metres and the side of a puddle site cell in metres.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct SurfaceWindow {
   pub window: Vec4,

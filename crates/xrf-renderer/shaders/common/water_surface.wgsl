@@ -5,55 +5,54 @@ enable wgpu_binding_array;
 #import "static/pulling"
 #import "generated/structs"
 
-// What every water program shares: the vertex the wave lifts, the fragment's textures, normals, eye, fog, sky and
-// vertex light, the depth behind it, and the distortion it writes. The water's own bindings are passed in, since each
-// program declares its group 3 from its own passes' parameters.
+// Vertex, fragment inputs and distortion shared by every water program. The water's uniform and depths are arguments,
+// since each program declares its own group 3.
 
 @group(1) @binding(0) var textures: binding_array<texture_2d<f32>>;
 @group(1) @binding(1) var texture_sampler: sampler;
 
-// `watermove`: the wave's direction through the level, in renderer space, where the engine's `z` is negated.
+// Direction of the wave through the level (`watermove`), in renderer space, where the engine's `z` is negated.
 const WAVE_DIRECTION: vec3<f32> = vec3<f32>(0.11, 0.13, -0.07);
 
-// `watermove_tc`: the scroll's direction across the level, over the engine's `x` and `z`; and the turns about its circle
-// a second of the water's clock, `timers.z` a tenth as fast, which with the wave's own `sin(time)` repeats a whole
-// number of times in `WaterUniform::PERIOD`.
+// Direction of the scroll over the engine's `x` and `z` (`watermove_tc`), and its rate about a circle in radians per
+// second of the water's clock, a tenth of `timers.z`. With the wave's `sin(time)` it repeats a whole number of times in
+// `WaterUniform::PERIOD`.
 const SCROLL_DIRECTION: vec2<f32> = vec2<f32>(0.2111, 0.2333);
 const SCROLL_RATE: f32 = 0.1;
 
-// `W_DISTORT_BASE_TILE_0` and `_1`, and `W_DISTORT_AMP_0` and `_1` (`shared/waterconfig.h`).
+// `W_DISTORT_BASE_TILE_0` and `_1`, then `W_DISTORT_AMP_0` and `_1` (`shared/waterconfig.h`).
 const LAYER_TILES: vec2<f32> = vec2<f32>(1.0, 1.1);
 const LAYER_AMPLITUDES: vec2<f32> = vec2<f32>(0.15, 0.55);
 
-// What the depth behind the water reads where nothing was drawn: farther than any water is deep.
+// Distance behind the water where nothing was drawn, farther than any water is deep.
 const FAR_BEHIND: f32 = 1e6;
 
 struct WaterVarying {
   // Invariant, so the depth pass and the surface pass place each surface alike.
   @builtin(position) @invariant clip: vec4<f32>,
-  // In renderer space, lifted by the wave.
+  // Position in renderer space, lifted by the wave.
   @location(0) world: vec3<f32>,
   @location(1) normal: vec3<f32>,
   @location(2) tangent: vec3<f32>,
   @location(3) binormal: vec3<f32>,
   @location(4) uv: vec2<f32>,
-  // The vertex's baked light, then its sun occlusion.
+  // Baked light of the vertex, then its sun occlusion.
   @location(5) baked: vec4<f32>,
   @location(6) hemi: f32,
   @location(7) @interpolate(flat) surface: u32,
-  // Where the wave held the same point the last frame, which its motion is measured from.
+  // Position of the same point in the last frame's wave, for its motion.
   @location(8) previous: vec3<f32>,
 };
 
 struct WaterOutput {
   @location(0) color: vec4<f32>,
-  // How far the water moves what is seen through it, around a half, blended in at a half.
+  // Offset of what is seen through the water, around a half, blended in at a half.
   @location(1) distortion: vec4<f32>,
-  // How far the surface moved on the screen since the last frame, in place of what lies under it.
+  // Motion of the surface on the screen since the last frame, replacing that of what lies under it.
   @location(2) motion: vec2<f32>,
 };
 
-// The vertex every water program draws, lifted by the wave; each program's `vs_water` calls it with its `water`.
+// Returns the vertex of every water program, lifted by the wave.
 fn water_vertex(vertex_index: u32, instance_index: u32, water: Water) -> WaterVarying {
   let pulled: PulledVertex = pull(vertex_index, instance_index);
   let at: u32 = pulled.word;
@@ -89,20 +88,20 @@ fn water_vertex(vertex_index: u32, instance_index: u32, water: Water) -> WaterVa
   return out;
 }
 
-// One normal layer's coordinates: the base's, tiled, scrolled around a circle by `timers.z`, `watermove_tc`.
+// Returns a normal layer's coordinates: the base's, tiled and scrolled around a circle (`watermove_tc`).
 fn scrolled(base: vec2<f32>, world: vec3<f32>, tile: f32, amplitude: f32, water: Water) -> vec2<f32> {
   let angle: f32 = water.time * SCROLL_RATE + dot(vec2<f32>(world.x, -world.z), SCROLL_DIRECTION * amplitude);
 
   return base * tile + vec2<f32>(sin(angle), cos(angle)) * amplitude * water.ripple;
 }
 
-// A slot's texture at `uv`, at the level the fragment's own derivatives pick.
+// Samples a slot's texture at `uv`, at the level the fragment's own derivatives pick.
 fn sample_slot_implicit(slot: u32, uv: vec2<f32>) -> vec4<f32> {
   return textureSample(textures[slot], texture_sampler, uv);
 }
 
-// What every water takes of a fragment: its surface's textures, its normals, the eye, the fog, the sky it reflects, the
-// light its vertices carry and the depth behind it.
+// Fragment inputs shared by every water: its surface's textures, normals, view ray, fog, reflected sky directions,
+// vertex light and the depth behind it.
 struct WaterFragment {
   flags: u32,
   base: vec4<f32>,
@@ -112,19 +111,18 @@ struct WaterFragment {
   normal: vec3<f32>,
   surface_normal: vec3<f32>,
   to_point: vec3<f32>,
-  // In view space.
+  // Position in view space.
   position: vec3<f32>,
   fog: f32,
   reflected: vec3<f32>,
   remapped: vec3<f32>,
   light: vec3<f32>,
-  // The G-buffer's depth under the fragment, and how far past the surface it lies along the view.
+  // Depth of the G-buffer under the fragment, and its distance behind the surface along the view.
   stored: f32,
   depth: f32,
 };
 
-// Samples a fragment's surface and works out what every water reads of it, discarding where the fog is total and where
-// a nearer fold of the surface covers it.
+// Reads a fragment's surface. Discards the fragment where the fog is total or a nearer fold of the surface covers it.
 fn read_water(
   in: WaterVarying,
   water: Water,
@@ -136,7 +134,7 @@ fn read_water(
   let flags: u32 = surface.flags;
   let first: vec2<f32> = scrolled(in.uv, in.world, LAYER_TILES.x, LAYER_AMPLITUDES.x, water);
   let second: vec2<f32> = scrolled(in.uv, in.world, LAYER_TILES.y, LAYER_AMPLITUDES.y, water);
-  // Sampled before any branch, where every derivative is taken alike; a texture the surface binds none of is ignored.
+  // Sampled before any branch, for uniform derivatives. The texture of an unbound slot is ignored below.
   let sampled: vec4<f32> = sample_slot_implicit(surface.textures[SLOT_BASE], in.uv);
   let normals: vec3<f32> = sample_slot_implicit(surface.textures[SLOT_WATER_NORMAL], first).xyz + sample_slot_implicit(surface.textures[SLOT_WATER_NORMAL], second).xyz - 1.0;
   let foam_texel: vec4<f32> = sample_slot_implicit(surface.textures[SLOT_FOAM], in.uv);
@@ -156,21 +154,21 @@ fn read_water(
   out.position = (camera.view * vec4<f32>(in.world, 1.0)).xyz;
   out.fog = select(0.0, fog_amount_at(lighting, out.position, in.world.y), lighting.params.y > 0.5);
 
-  // The far plane ends where fog is total, so nothing past it is drawn but the sky; a fold of the surface behind a
-  // nearer one is not drawn either, whatever order the two are drawn in.
+  // Nothing but the sky is drawn past total fog, nor a fold of the surface behind a nearer one, whatever the drawing
+  // order.
   let is_past_fog: bool = lighting.params.y > 0.5 && fog_amount(lighting, out.position) >= 1.0;
 
   if (is_past_fog || in.clip.z < textureLoad(nearest_water, vec2<i32>(in.clip.xy), 0)) {
     discard;
   }
 
-  // `vreflect.y = vreflect.y * 2 - 1`, the fake remapping of the DirectX 11 programs, which the fresnel reads as well.
+  // `vreflect.y = vreflect.y * 2 - 1`: the remapping of the DirectX 11 programs, which the fresnel reads too.
   out.reflected = reflect(out.to_point, out.surface_normal);
   out.remapped = vec3<f32>(out.reflected.x, out.reflected.y * 2.0 - 1.0, out.reflected.z);
 
-  // `c0`: the vertex's baked light, the hemisphere by its occlusion, the sun by its sun occlusion, and the ambient, as
-  // `L_hemi_color`, `L_sun_color` and `L_ambient` bind them raw: the weather's own, which the console's light scales
-  // and combine's doubling and floor never reach.
+  // `c0`: the vertex's baked light, the hemisphere by its occlusion, the sun by its own, and the ambient. The lights
+  // are the weather's raw ones, as `L_hemi_color`, `L_sun_color` and `L_ambient` bind them, without the console's light
+  // scales or combine's doubling and floor.
   let normal_view: vec3<f32> = (camera.view * vec4<f32>(out.normal, 0.0)).xyz;
 
   out.light = in.baked.rgb + lighting.forward_hemi.rgb * (0.5 + out.normal.y * 0.5) * in.hemi +
@@ -184,8 +182,8 @@ fn read_water(
   return out;
 }
 
-// `waterd.ps`: the distortion map at the normal layers' coordinates, gone where the base is opaque, faded by the depth
-// behind soft water, then halved around nothing; blended in at nothing while the water does not distort.
+// Returns the distortion of `waterd.ps`: the distortion map at the normal layers' coordinates, zero where the base is
+// opaque, faded over shallow soft water, then halved. It has no effect while the water does not distort.
 fn write_distortion(fragment: WaterFragment, water: Water) -> vec4<f32> {
   let is_soft: bool = (fragment.flags & SURFACE_IS_SOFT_WATER) != 0u;
   let opaque: vec2<f32> = mix(fragment.offset_texel, vec2<f32>(0.5), fragment.base.a);

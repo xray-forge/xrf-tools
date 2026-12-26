@@ -7,21 +7,23 @@ use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::build::texel::create_texel;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// Marches a ray towards the sun over the frame's depth from one drawn pixel of each two by two, into how much sunlight
-/// reaches it and how far along the view it stands, which the sun brings up to every pixel by depth.
+/// Marches a ray towards the sun over the frame's depth from every drawn pixel, or from one of each two by two at half
+/// size.
+///
+/// It writes the sunlight kept and the distance along the view, which the sun's pass upsamples by depth.
 pub(crate) struct ContactShadowPass {
   layout: wgpu::BindGroupLayout,
   view_layout: wgpu::BindGroupLayout,
   pipeline: PipelineSet<wgpu::RenderPipeline>,
-  /// What the sun reads while no contact shadow is drawn: one texel, all lit.
+  /// One lit texel, which the sun reads while no contact shadow is drawn.
   lit: wgpu::TextureView,
 }
 
 impl ContactShadowPass {
-  /// The sunlight each marched pixel keeps, from none to all, then its distance along the view.
+  /// Format of a marched pixel: the sunlight kept, from zero to one, then the distance along the view.
   pub(crate) const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rg16Float;
 
-  /// The stand-in's texel: all lit, as far as half floats reach.
+  /// Texel of the stand-in: fully lit, at the largest half float.
   const LIT: [u16; 2] = [0x3c00, 0x7bff];
 
   /// # Errors
@@ -51,8 +53,8 @@ impl ContactShadowPass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the last ones when the
+  /// rebuild fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipeline.refresh(source.cache, || {
       Self::create_pipeline(source, &self.view_layout, &self.layout)
@@ -61,12 +63,12 @@ impl ContactShadowPass {
     }
   }
 
-  /// The texel the sun reads in place of contact shadows not drawn.
+  /// Returns the lit texel the sun reads while no contact shadow is drawn.
   pub(crate) fn get_lit(&self) -> &wgpu::TextureView {
     &self.lit
   }
 
-  /// Marches the frame's pixels into the target the pass draws into.
+  /// Marches the frame's pixels into the pass's target.
   pub(crate) fn record(
     &self,
     context: &mut RasterContext<'_>,

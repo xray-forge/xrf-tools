@@ -8,8 +8,8 @@ use xrf_renderer_core::ShaderSource;
 use crate::gpu::shader_record::ShaderRecord;
 use crate::gpu::shipped_binding::ShippedBinding;
 
-/// The shipped WGSL as a bench compiles and binds it: what it declares is read from its own text, so a buffer or a
-/// field renamed, moved or added fails the bench rather than being timed over data the shader takes for something else.
+/// Shipped WGSL as a bench compiles and binds it. The declarations are read from its text, so a renamed, moved or added
+/// buffer or field fails the bench instead of being timed over wrong data.
 pub(crate) struct ShippedShader;
 
 impl ShippedShader {
@@ -36,7 +36,7 @@ impl ShippedShader {
     Ok(())
   }
 
-  /// An empty record of the struct `name`, as `code` declares it.
+  /// Returns a zeroed record of the struct `name` that `code` declares.
   pub(crate) fn declare_record(code: &str, name: &str) -> ShaderRecord {
     let (_, rest) = code
       .split_once(&format!("\nstruct {name} {{"))
@@ -45,7 +45,7 @@ impl ShippedShader {
     ShaderRecord::parse(code, rest.split_once('}').expect("a struct is closed").0)
   }
 
-  /// The layout of each bind group `code` declares and the names bound in it, by their places.
+  /// Returns the bindings of each bind group `code` declares, by their binding numbers.
   pub(crate) fn declare_groups(code: &str) -> Vec<BTreeMap<u32, ShippedBinding>> {
     let mut groups: Vec<BTreeMap<u32, ShippedBinding>> = Vec::new();
 

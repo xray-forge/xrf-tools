@@ -4,8 +4,8 @@ use crate::scene::level::level_time::LevelTime;
 use crate::scene::level::wetness::puddle_fill::PuddleFill;
 use crate::scene::level::wetness::rain_wetness::RainWetness;
 
-/// The level's wetness and its puddles' fill: the scene's own, moved on once a frame by its driving viewport's rain and
-/// clock, which every view of it wets its surfaces by.
+/// Wetness of the level and fill of its puddles, advanced once a frame by the driving viewport's rain and shared by
+/// every view.
 #[derive(Clone, Copy, Default)]
 pub(crate) struct LevelWetness {
   wetness: RainWetness,
@@ -13,8 +13,8 @@ pub(crate) struct LevelWetness {
 }
 
 impl LevelWetness {
-  /// Moves both on to the scene's real clock `time` under the rain `lighting` holds, at the rain's `settings`' pace times
-  /// the game's own whatever the weather's clock runs at, building up as they say.
+  /// Advances both to the scene's real time `time` under the rain in `lighting`, at the pace in `settings`, whatever
+  /// the weather clock's speed.
   pub(crate) fn advance(&mut self, lighting: &RenderLighting, settings: &RenderRainSettings, time: LevelTime) {
     let density: f32 = lighting.rain.map_or(0.0, |rain| rain.density);
     let build_up: f32 = if settings.is_puddled() {
@@ -27,12 +27,12 @@ impl LevelWetness {
     self.puddle_fill.advance(time, density, settings.pace);
   }
 
-  /// How wet the level is, from nothing to one.
+  /// Returns the wetness of the level, in `[0, 1]`.
   pub(crate) fn get_wetness(&self) -> &RainWetness {
     &self.wetness
   }
 
-  /// How full its puddles are, how stormy the rain has been and how soaked the level is.
+  /// Returns the puddles' fill, the storminess of the rain and the soak of the level.
   pub(crate) fn get_puddles(&self) -> (f32, f32, f32) {
     self.puddle_fill.get()
   }

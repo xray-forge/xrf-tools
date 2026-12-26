@@ -8,7 +8,7 @@ use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// Moves the frame where the distortion target says and blurs it by its `z`, at the drawn size before the resolve
+/// Moves the frame by the distortion target and blurs it by the target's `z`, at the drawn size before the resolve
 /// (`frame/distort.wgsl`).
 pub(crate) struct DistortPass {
   layout: wgpu::BindGroupLayout,
@@ -30,8 +30,7 @@ impl DistortPass {
     })
   }
 
-  /// Makes its pipeline again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last one where a reload is refused.
+  /// Rebuilds the pipeline after a shader library reload (`PipelineSet::refresh`), keeping the old one when it fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipeline.refresh(source.cache, || {
       Self::create_pipeline(source, &self.view_layout, &self.layout)
@@ -40,7 +39,7 @@ impl DistortPass {
     }
   }
 
-  /// Draws the frame moved by the distortion target into the scene target, within each of `rects`.
+  /// Draws the distorted frame into the scene target, within each of `rects`.
   pub(crate) fn record(
     &self,
     context: &mut RasterContext<'_>,

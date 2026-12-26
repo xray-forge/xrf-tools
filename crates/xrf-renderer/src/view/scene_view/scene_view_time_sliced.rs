@@ -13,9 +13,10 @@ use crate::view::scene_features::SceneFeatures;
 use crate::view::scene_view::SceneView;
 
 impl SceneView {
-  /// Offers `scheduler` what the view draws once in so many frames and wants this frame: the sun's cascades, the
-  /// reflection probe's face, the rain shadow map, the level's surface and the sky's refill. `commit_time_sliced` then
-  /// readies what was granted.
+  /// Offers `scheduler` the view's time-sliced work for this frame: the sun's cascades, a reflection probe face, the
+  /// rain shadow map, the level's surface and the sky's refill.
+  ///
+  /// `commit_time_sliced` then prepares what was granted.
   pub(crate) fn offer_time_sliced(
     &mut self,
     scene: &LevelScene,
@@ -47,14 +48,14 @@ impl SceneView {
 
     shadows.prepare_cascades(device, view_layout, &frame, scheduler);
 
-    // The cube is for the traced reflections alone; the engine's reflect its own.
+    // Only traced reflections read the cube; the engine's reflections use their own.
     if reflections.get_settings().is_drawn() {
       reflection_probe.offer(device, &frame, reflections.get_settings().probe, scheduler);
     } else {
       reflection_probe.rest();
     }
 
-    // Out to the wet reach where the wetting reaches past the engine's.
+    // Covers the wet surfaces' reach when it is larger than the engine's.
     if rain.is_raining() || wet.is_wet() {
       rain_shadow_map
         .get_or_insert_with(|| RainShadowMap::new(device, top_down_view_layout))
@@ -63,7 +64,7 @@ impl SceneView {
       *rain_shadow_map = None;
     }
 
-    // The puddles seat on it.
+    // Puddles are placed on it.
     if wet.is_puddled() {
       level_surface
         .get_or_insert_with(|| LevelSurface::new(device, top_down_view_layout))
@@ -79,10 +80,11 @@ impl SceneView {
     );
   }
 
-  /// Readies what `scheduler` granted of the time-slice offers, each view it culls added to the view's shadow culls,
-  /// and writes the top-down map positions. `encoder` records the readying. The movable objects take the culls' first
-  /// slots, so the lists their last cull left stand where they were; `finish_shadow_culls` culls them once every view of
-  /// the frame is added.
+  /// Prepares the time-sliced work `scheduler` granted, adds its views to the view's shadow culls, and updates the
+  /// top-down map positions.
+  ///
+  /// Movable objects take the culls' first slots, so the lists kept from their last cull stay in place.
+  /// `finish_shadow_culls` culls them once every view of the frame is added.
   pub(crate) fn commit_time_sliced(
     &mut self,
     scene: &LevelScene,
@@ -135,8 +137,8 @@ impl SceneView {
     self.follow_top_down_maps();
   }
 
-  /// Readies the scene's light shadow faces `scheduler` granted of those every view of it asked for this frame, from
-  /// this view's culling, each face a view of this view's shadow culls; `encoder` takes what readying them writes.
+  /// Prepares the scene's light shadow faces that `scheduler` granted out of all its views' requests, each as a view in
+  /// this view's shadow culls.
   pub(crate) fn commit_scene_shadows(
     &mut self,
     scene: &mut LevelScene,
@@ -159,8 +161,8 @@ impl SceneView {
     light_shadows.commit(device, encoder, &frame, (scheduler, &mut self.features.shadow_culls));
   }
 
-  /// Makes the shadow culls' lists hold every view this frame added, then culls the movable objects into the slots
-  /// whose kept lists no longer hold; `encoder` takes their draw arguments' resets.
+  /// Sizes the shadow culls' lists for every view added this frame, then culls movable objects into the slots whose
+  /// kept lists are outdated.
   pub(crate) fn finish_shadow_culls(&mut self, scene: &LevelScene, device: &wgpu::Device, encoder: &mut FrameEncoder) {
     let SceneFeatures {
       shadow_culls,
@@ -179,7 +181,7 @@ impl SceneView {
     );
   }
 
-  /// Lists what drawable kinds cast into the sun cascades as they move: grass cards and movable objects.
+  /// Lists the moving casters of the sun cascades: grass cards and movable objects.
   fn list_sun_casters(features: &SceneFeatures) -> Vec<DynamicCasters> {
     features
       .grass

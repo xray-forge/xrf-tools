@@ -1,15 +1,13 @@
 #import "common/camera"
 #import "common/fullscreen"
 
-// Where nothing was drawn, the motion a point of the sky makes as the camera turns, into the motion target the G-buffer
-// cleared there: the resolves reading the target whole, DLSS's above all, would otherwise hold the sky still on the
-// screen and drag the last frames' sky along as the view turns.
+// Writes the sky's motion as the camera turns to the motion target where nothing is drawn. Resolves that read the whole
+// target, DLSS's above all, would otherwise hold the sky still on the screen and drag its history along.
 
 // The frame's depth.
 #import "generated/frame/sky_motion"
 
-// Metres along its ray a pixel's sky point stands: far enough that the camera's own travel moves it by no visible
-// share.
+// Metres to a pixel's sky point, far enough that the camera's own travel does not visibly move it.
 const SKY_DISTANCE: f32 = 1e5;
 
 @fragment

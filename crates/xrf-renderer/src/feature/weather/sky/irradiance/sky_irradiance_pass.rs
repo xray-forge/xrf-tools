@@ -4,14 +4,14 @@ use xrf_renderer_core::{ComputeContext, ComputePipelineDescription, PassParamete
 use crate::feature::weather::sky::irradiance::sky_irradiance_parameters::SkyIrradianceParameters;
 use crate::pass::build::pipeline_source::PipelineSource;
 
-/// Projects the sky's irradiance into spherical harmonics and levels linear lighting by them, one workgroup a frame.
+/// Projects the sky's irradiance into spherical harmonics and levels linear lighting by them, in one workgroup a frame.
 pub(crate) struct SkyIrradiancePass {
   layout: wgpu::BindGroupLayout,
   pipeline: PipelineSet<wgpu::ComputePipeline>,
 }
 
 impl SkyIrradiancePass {
-  /// Invocations the workgroup runs, as `shaders/frame/sky_irradiance.wgsl` declares them.
+  /// Invocations of the workgroup, as `shaders/frame/sky_irradiance.wgsl` declares them.
   #[cfg(test)]
   pub(crate) const WORKGROUP: u32 = 64;
 
@@ -27,8 +27,8 @@ impl SkyIrradiancePass {
     })
   }
 
-  /// Makes its pipeline again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last one where a reload is refused.
+  /// Rebuilds the pipeline after a shader library reload (`PipelineSet::refresh`), keeping the last one when the
+  /// rebuild fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self
       .pipeline

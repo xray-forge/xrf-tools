@@ -1,13 +1,13 @@
 #import "common/light_clusters"
 
-// Bins the lights standing in view into the clusters of the view, an invocation a cluster: each keeps the lights whose
-// sphere reaches its box, up to its capacity. The two words after the clusters' counts count the clusters that ran out
-// of room and the lights they left out, for the readouts.
+// Bins the lights in view into the view's clusters, one invocation per cluster. A cluster keeps the lights whose sphere
+// reaches its box, up to its capacity. The two words after the counts hold the number of full clusters and of the
+// lights they left out, for the readouts.
 
 #import "generated/frame/light_binning"
 
-// A device coordinate across or up at a depth, in view space: `(ndc + offset) * depth / scale`, or the same at every
-// depth through parallel rays.
+// Converts a device coordinate at a depth to view space, `(ndc + offset) * depth / scale`; an orthographic view ignores
+// the depth.
 fn to_view(ndc: f32, offset: f32, scale: f32, depth: f32) -> f32 {
   return (ndc + offset) * select(depth, 1.0, lights.lens.x > 0.5) / scale;
 }
@@ -25,7 +25,7 @@ fn cs_bin(@builtin(global_invocation_id) id: vec3<u32>) {
   let z: f32 = f32(cluster / (LIGHT_CLUSTERS_X * LIGHT_CLUSTERS_Y));
   let near: f32 = light_slice_depth(lights, z);
   let far: f32 = light_slice_depth(lights, z + 1.0);
-  // The tile's edges in device coordinates, `y` up from the bottom as clip space runs, the first row the top one.
+  // Edges of the tile in device coordinates, with `y` up and the first row at the top.
   let left: f32 = x * (2.0 / f32(LIGHT_CLUSTERS_X)) - 1.0;
   let right: f32 = left + 2.0 / f32(LIGHT_CLUSTERS_X);
   let top: f32 = 1.0 - y * (2.0 / f32(LIGHT_CLUSTERS_Y));

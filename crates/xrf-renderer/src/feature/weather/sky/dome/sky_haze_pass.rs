@@ -7,8 +7,10 @@ use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline;
 use crate::pass::build::pipeline_source::PipelineSource;
 
-/// Draws the sky as the frame shows it, clouds and all, blurred into a viewport's haze map, which the distance fades
-/// into: a few thousand texels a frame, since the skies blend as the clock moves and the clouds drift.
+/// Blurs the sky as drawn, clouds included, into the view's haze map, which distant geometry fades into.
+///
+/// The map has a few thousand texels and is drawn every frame, since the skies blend with the clock and the clouds
+/// drift.
 pub(crate) struct SkyHazePass {
   layout: wgpu::BindGroupLayout,
   sky_layout: wgpu::BindGroupLayout,
@@ -31,8 +33,8 @@ impl SkyHazePass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the last ones when the
+  /// rebuild fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipeline.refresh(source.cache, || {
       Self::create_pipeline(source, &self.layout, &self.sky_layout)
@@ -41,7 +43,7 @@ impl SkyHazePass {
     }
   }
 
-  /// Blurs the sky into the haze map the fog's horizon and the sky behind read.
+  /// Blurs the sky into the haze map, which the fog's horizon and the sky behind it read.
   pub(crate) fn record(
     &self,
     context: &mut RasterContext<'_>,

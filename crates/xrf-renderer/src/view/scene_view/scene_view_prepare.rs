@@ -41,9 +41,9 @@ use crate::view::scene_features::SceneFeatures;
 use crate::view::scene_view::SceneView;
 
 impl SceneView {
-  /// The units the weather drives: the shadows' maps, the effects laid over the lit frame (whose flares give the sky its
-  /// sun), the sky, the water, the wind, the falling rain and the wet surfaces following it, and the bloom. Answers what
-  /// the lighting draws the sky with.
+  /// Prepares the units driven by the weather: shadow maps, effects, sky, water, wind, rain, wet surfaces and bloom.
+  ///
+  /// Returns the lighting's sky inputs. The effects' flares give the sky its sun.
   pub(super) fn prepare_weather(
     &mut self,
     scene: &LevelScene,
@@ -77,13 +77,13 @@ impl SceneView {
     );
     self.features.wind.prepare(options, lighting, time);
 
-    // The falling rain while the weather rains and the view shows it, then the wet surfaces, which follow it; the
-    // ambient effects blow the wind the rain reads this frame.
+    // Rain is prepared before the wet surfaces, which follow it, and reads the wind blown by this frame's ambient
+    // effects.
     let windows: TopDownWindows = self.get_top_down_windows();
     let falling: Option<RainUniform> = self.features.rain.prepare(frame, level.gust, time, windows);
 
     self.features.rain.follow_display(self.shared.display);
-    // The wet surfaces' splashes, flow and ripples run on the rain's clock while it falls; their drift on the view's.
+    // Splashes, flow and ripples on wet surfaces use the rain's clock while it falls; their drift uses the view's.
     let wet_clock: WetClock = WetClock {
       splashes: match falling {
         Some(_) => self.features.rain.get_clock(),
@@ -102,7 +102,7 @@ impl SceneView {
     );
     self.follow_rain_surfaces(windows);
 
-    // The refractive drops' rings, where they land on the level water's map, which the water and the puddles ripple by.
+    // Rings of refractive drops on the level water's map, which ripple the water and the puddles.
     let rings: DropRings = DropRings {
       tile: self.features.rain.get_rings(),
       reach: options.features.rain.ring_distance,
@@ -123,9 +123,11 @@ impl SceneView {
     lighting_frame
   }
 
-  /// The scene's units: the static cull; the grass, which reads its discard, plants around last frame's puddles and
-  /// casts by the trace or the cascades; then what the views off the viewport draw the scene with. Answers the lights it
-  /// sees by the cull's levels of detail, which the scene settles with every other view's.
+  /// Prepares the scene's units: the static cull, the grass and the views drawn outside the viewport.
+  ///
+  /// Returns the lights seen at the cull's levels of detail, which the scene settles together with every other view's.
+  /// The grass reads the cull's discard, avoids last frame's puddles, and casts shadows through the trace or the
+  /// cascades.
   pub(super) fn prepare_scene(
     &mut self,
     scene: &LevelScene,
@@ -143,7 +145,7 @@ impl SceneView {
 
     let is_scene_traced: bool = frame.passes.tracing.scene_trace.is_traced() && scene.trace.is_some();
     let is_traced: bool = options.is_light_traced() && is_scene_traced;
-    // The sun's cascades shadow the frame where they are asked for and the sun is not traced in their place.
+    // Sun cascades are used when requested, unless the sun is traced.
     let is_sun_traced: bool =
       is_traced && SunTraceFeature::is_asked(options, &self.shared.lighting, self.shared.resolve);
     let is_cascaded: bool = options.features.shadows.get_cascade_count() > 0 && !is_sun_traced;
@@ -151,19 +153,19 @@ impl SceneView {
     let grass: GrassViewFrame<'_> = GrassViewFrame {
       camera: view,
       discard_below: self.features.statics.get_cull().discard_below,
-      // The ambient effects blow the wind the grass reads this frame.
+      // The grass reads the wind blown by this frame's ambient effects.
       time,
       is_windy: lighting.trees.is_some(),
       strength: level.gust.strength,
       foliage: self.features.wind.get_values(),
-      // Where the puddles stood last frame, which no tuft is planted in: the wet readies after the grass.
+      // Last frame's puddles, where no grass is planted, since the wet surfaces are prepared after the grass.
       puddles: LevelSurface::get_grass_puddles(
         self.features.level_surface.as_ref(),
         &frame.passes.stand_ins.flat,
         &self.features.wet,
       ),
       is_traced,
-      // The water readies before the scene, in the weather's units.
+      // The water is already prepared, with the weather's units.
       is_reflected: is_scene_traced && self.features.water.is_fully_traced(),
       is_reflection_asked: is_scene_traced && self.features.water.is_full_trace_asked(),
       cascade_reach: is_cascaded
@@ -227,8 +229,8 @@ impl SceneView {
     self.shared.camera = *view;
     self.shared.first_person = frame.first_person;
     self.shared.sun_direction = lighting.get_sun_direction();
-    // A view off the viewport draws the static scene textured, bumped as the view is, by the hemisphere's strength, and
-    // never with parallax.
+    // Views outside the viewport draw the static scene textured, with the view's bump setting and hemisphere strength,
+    // and never with parallax.
     self.shared.switches = Vec4::new(
       1.0,
       u32::from(options.mode.is_normal_mapped) as f32,
@@ -242,8 +244,8 @@ impl SceneView {
     lights
   }
 
-  /// The view's own units: the reflections and the nearest depth's pyramid they and the water walk, the view's TLAS, the
-  /// translucent surfaces in the `level`'s sight, the scene's stage and the image's.
+  /// Prepares the view's own units: the reflections, the nearest depth pyramid, the TLAS, the translucent surfaces in
+  /// the `level`'s sight, the scene's stage and the image's.
   pub(super) fn prepare_view(
     &mut self,
     scene: &LevelScene,
@@ -257,7 +259,7 @@ impl SceneView {
       .features
       .reflections
       .prepare(frame, self.shared.resolve, &self.features.wet, has_previous);
-    // Kept while the water is asked to reflect, though none is in sight, as its reflection's histories are.
+    // Kept while water reflections are enabled even with no water in sight, as their histories are.
     let is_walked: bool =
       self.features.reflections.get_trace().is_some() || self.features.water.get_reflection().is_some();
 
@@ -288,8 +290,9 @@ impl SceneView {
     self.stages.image.prepare(frame);
   }
 
-  /// Makes the lighting the passes read, its height fog faded out indoors, before the scene's units, which ask whether
-  /// the sun shines this frame.
+  /// Builds the lighting the passes read, with height fog faded out indoors.
+  ///
+  /// It runs before the scene's units, which ask whether the sun shines this frame.
   pub(super) fn prepare_lighting(
     &mut self,
     frame: &ViewPrepare<'_>,
@@ -301,8 +304,9 @@ impl SceneView {
     self.features.sky.prepare_irradiance(frame, lighting_frame);
   }
 
-  /// Writes where the rain shadow map and the level's surface now stand into what reads them, once `commit_time_sliced`
-  /// has moved them: written before, a frame redrawing one would read it through where it stood the frame before.
+  /// Passes the new positions of the rain shadow map and the level's surface to their readers.
+  ///
+  /// Call it after `commit_time_sliced` moves them, or a frame that redraws one would read it at its previous position.
   pub(super) fn follow_top_down_maps(&mut self) {
     let windows: TopDownWindows = self.get_top_down_windows();
 
@@ -311,14 +315,14 @@ impl SceneView {
     self.follow_rain_surfaces(windows);
   }
 
-  /// Follows the rain to the level water's and surface's maps, which the refractive drops land on while they are drawn.
+  /// Gives the rain the maps of the level's water and surface that refractive drops land on, while they are drawn.
   fn follow_rain_surfaces(&mut self, windows: TopDownWindows) {
     let is_drawn: bool = self.features.level_surface.is_some() && self.features.wet.is_puddled();
 
     self.features.rain.follow_surfaces(is_drawn.then_some(windows));
   }
 
-  /// Where the rain shadow map and the level's surface stand now.
+  /// Returns the current positions of the rain shadow map and the level's surface.
   fn get_top_down_windows(&self) -> TopDownWindows {
     let cover: Option<&RainShadowMap> = self.features.rain_shadow_map.as_ref();
     let surface: Option<&LevelSurface> = self.features.level_surface.as_ref();
@@ -336,7 +340,7 @@ impl SceneView {
     }
   }
 
-  /// Screen tiles the bounding spheres of the visible water cover; empty where no water is in sight.
+  /// Returns the screen tiles covered by the bounding spheres of visible water, empty when none is in sight.
   fn get_water_tiles(scene: &LevelScene, frame: &ViewPrepare<'_>, level: &LevelPrepare) -> ScreenTiles {
     let mut tiles: ScreenTiles = ScreenTiles::default();
 
@@ -352,8 +356,8 @@ impl SceneView {
     tiles
   }
 
-  /// Screen tiles the frame's distortion touches: the whole screen for water or rain splashes, which keep no bound,
-  /// otherwise the particles' and distorting surfaces' tiles.
+  /// Returns the screen tiles touched by distortion: the whole screen for water or rain splashes, which have no bounds,
+  /// otherwise the tiles of particles and distorting surfaces.
   pub(super) fn get_distortion_tiles(&self, options: &RenderViewOptions) -> ScreenTiles {
     let features: &SceneFeatures = &self.features;
 
@@ -372,8 +376,10 @@ impl SceneView {
     tiles
   }
 
-  /// Whether the distortion may blur toward the engine's bloom, which then must be built: true for water, or for a
-  /// particle or surface whose map has blue or is not yet loaded. The refractive drops' splashes write no blue.
+  /// Returns whether distortion may blur toward the engine's bloom, which must then be built.
+  ///
+  /// It may for water, or for a particle or surface whose map has blue or is not loaded yet; splashes of refractive
+  /// drops write no blue.
   pub(super) fn is_distortion_blurring(
     &self,
     scene: &LevelScene,
@@ -392,7 +398,7 @@ impl SceneView {
         && scene.statics.surfaces.is_distortion_blurring(textures))
   }
 
-  /// Whether water draws distortion this frame; the refractive water refracts by itself and writes none.
+  /// Returns whether water draws distortion this frame; refractive water refracts by itself and writes none.
   fn is_water_distorting(&self, options: &RenderViewOptions) -> bool {
     let water: &RenderWaterSettings = &options.features.water;
 
@@ -402,7 +408,7 @@ impl SceneView {
       && options.mode.is_lit
   }
 
-  /// Prepares the window pass's inputs, after every other unit: the `distortion` tiles, the bloom, and the film grain
+  /// Prepares the present pass's inputs after every other unit: the `distortion` tiles, the bloom, and the film grain
   /// for `noise_frame`, into `output` at its layout's `scale`.
   pub(super) fn prepare_present(
     &mut self,

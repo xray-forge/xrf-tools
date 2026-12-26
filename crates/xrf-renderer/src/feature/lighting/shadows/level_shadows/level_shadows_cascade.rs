@@ -21,8 +21,7 @@ use crate::frame::targets::texture_layer::TextureLayer;
 use crate::pass::build::indirect_args::IndirectArgs;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// A cut's draw as a frame's graph knows it: the view it is drawn by, the buffer its draws' arguments stand in and where
-/// they start, and what it draws, layout by layout, from its range of the lists.
+/// A cut's draws in a frame's graph: its view, the buffer and offset of its draw arguments, and its draws by layout.
 #[derive(Clone, Copy)]
 pub(super) struct CutHandles<'a> {
   pub view: &'a ViewBinding,
@@ -32,8 +31,9 @@ pub(super) struct CutHandles<'a> {
 }
 
 impl<'a> CutHandles<'a> {
-  /// The cut in a `slot` of the view's shadow culls, drawn by `view`; without one, as a kept layer's copy draws
-  /// nothing, the camera's lists, never read.
+  /// Creates the handles of the cut in `slot` of the view's shadow culls, drawn by `view`.
+  ///
+  /// A kept layer's copy has no slot and draws nothing, so it takes the camera's lists, which are never read.
   pub(super) fn of(record: &ViewRecord<'a>, view: &'a ViewBinding, slot: Option<u32>) -> Self {
     let culled = &record.shadow_culls;
 
@@ -48,14 +48,13 @@ impl<'a> CutHandles<'a> {
     }
   }
 
-  /// Declares what its draws read on a pass drawing them.
+  /// Declares the buffers its draws read on `builder`.
   pub(super) fn declare<'g>(&self, builder: RasterPassBuilder<'g, 'a>) -> RasterPassBuilder<'g, 'a> {
     StaticDraws::declare_layouts(builder.buffer(self.args, GraphBufferAccess::Indirect), &self.layouts)
   }
 }
 
-/// What the cascades draw into as a frame's graph knows it: the maps the sun samples, and the static and kept layers
-/// where they are made.
+/// Textures the cascades draw into: the maps the sun samples, and the static and kept layers when they exist.
 #[derive(Clone, Copy)]
 pub(super) struct CascadeTextures {
   pub maps: GraphTexture,
@@ -63,8 +62,7 @@ pub(super) struct CascadeTextures {
   pub kept: Option<GraphTexture>,
 }
 
-/// What cascade `index` is drawn with this frame: its `cut` into the `textures`, and what of the drawable `kinds` moves
-/// and lands in it.
+/// Passes of cascade `index` this frame: its `cut`, its `textures`, and the drawable `kinds` that land in it.
 pub(super) struct CascadePasses<'a, 'k> {
   pub shadows: &'a LevelShadows,
   pub record: ViewRecord<'a>,
@@ -75,9 +73,10 @@ pub(super) struct CascadePasses<'a, 'k> {
 }
 
 impl<'a> CascadePasses<'a, '_> {
-  /// Declares the cascade drawn as `draw`: its layer of the maps copied from its kept layer, a run of its static
-  /// layer's rows restored or the layer copied in under the trees, or drawn whole; the trees' leaves into its foliage
-  /// layer wherever its trees are drawn; then what moves and lands in it, over a static or kept layer's copy.
+  /// Adds the cascade's passes for `draw`.
+  ///
+  /// The trees' leaves go into its foliage layer whenever its trees are drawn. The dynamic casters are then drawn over
+  /// a static or kept layer's copy.
   pub(super) fn add(&self, graph: &mut FrameGraph<'a>, bindings: &mut GraphBindings<'a>, draw: CascadeDraw) {
     let CascadeTextures { maps, statics, kept } = self.textures;
     let layer: u32 = self.index as u32;
@@ -135,14 +134,14 @@ impl<'a> CascadePasses<'a, '_> {
     }
   }
 
-  /// What the trees drawn as `draw` go into: the kept layer where anything moving lands, which later frames copy in
-  /// under what moves alone; else the maps.
+  /// Returns the target of the trees: the kept layer where dynamic casters land, so later frames can copy it, else the
+  /// maps.
   fn get_target(&self, draw: CascadeDraw) -> GraphTexture {
     LevelShadows::get_kept_target(draw, self.textures.kept, self.shadows.has_moving(self.index))
       .unwrap_or(self.textures.maps)
   }
 
-  /// Copies the `target` the trees were drawn into into the maps, where it is the kept layer.
+  /// Copies `target` into the maps when it is the kept layer.
   fn copy_target(&self, graph: &mut FrameGraph<'a>, target: GraphTexture) {
     if target != self.textures.maps {
       self.copy_kept(graph, target);
@@ -164,7 +163,7 @@ impl<'a> CascadePasses<'a, '_> {
     );
   }
 
-  /// Draws the cut's `casters` over the whole of a `target`, as the pass `name`.
+  /// Adds the pass `name`, which draws the cut's `casters` over the whole of `target`.
   fn add_casters(
     &self,
     graph: &mut FrameGraph<'a>,
@@ -195,7 +194,7 @@ impl<'a> CascadePasses<'a, '_> {
       });
   }
 
-  /// The cascade's foliage layer in the maps.
+  /// Returns the cascade's foliage layer in the maps.
   fn get_foliage_layer(&self) -> TextureLayer {
     TextureLayer {
       texture: self.textures.maps,
@@ -203,7 +202,7 @@ impl<'a> CascadePasses<'a, '_> {
     }
   }
 
-  /// Draws the cut's foliage alone over the whole of the cascade's foliage layer, as the pass `name`.
+  /// Adds the pass `name`, which draws the cut's foliage alone over the cascade's foliage layer.
   fn add_foliage(&self, graph: &mut FrameGraph<'a>, name: &'static str) {
     self.add_casters(
       graph,
@@ -214,9 +213,9 @@ impl<'a> CascadePasses<'a, '_> {
     );
   }
 
-  /// Draws the trees over the `slices` of a sweep: but their leaves in the cascade's layer of `target`, their rows of
-  /// its static layer restored first, by a draw, as a depth target takes no partial copy; and their leaves in its
-  /// foliage layer.
+  /// Draws the trees over the `slices` of a sweep, their leaves into the foliage layer and the rest into `target`.
+  ///
+  /// The rows of the static layer are restored first with a draw, since a depth target takes no partial copy.
   fn add_swept(
     &self,
     graph: &mut FrameGraph<'a>,
@@ -258,8 +257,8 @@ impl<'a> CascadePasses<'a, '_> {
     );
   }
 
-  /// Draws the cut's `casters` over the `slices` of a sweep in a `target`, as the pass `name`: over the rows `restore`
-  /// puts back, or over none.
+  /// Adds the pass `name`, which draws the cut's `casters` over the `slices` of a sweep in `target`, on the rows
+  /// `restore` puts back, if any.
   fn add_slices(
     &self,
     graph: &mut FrameGraph<'a>,
@@ -299,7 +298,7 @@ impl<'a> CascadePasses<'a, '_> {
       });
   }
 
-  /// Draws the opaque dynamic casters landing in the cascade over its whole map, each kind as `view` sees it.
+  /// Draws the opaque dynamic casters landing in the cascade over its whole map, seen by `view`.
   fn add_moving(&self, graph: &mut FrameGraph<'a>, view: &'a ViewBinding) {
     for landed in self.shadows.list_landed(self.index) {
       for kind in self.kinds.iter().filter(|kind| kind.get_kind() == landed.kind) {

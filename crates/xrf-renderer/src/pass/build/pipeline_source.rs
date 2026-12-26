@@ -3,8 +3,8 @@ use xrf_renderer_core::{ComputePipelineDescription, PipelineCache, RenderPipelin
 
 use crate::shader::shader_library::ShaderLibrary;
 
-/// Where a feature unit asks for its pipelines: the renderer's cache, making what it lacks on the device from the
-/// shader library, each module composed for the device's features.
+/// Source of pipelines for a feature unit: the renderer's cache, which creates a missing pipeline from the shader
+/// library with modules composed for the device's features.
 #[derive(Clone, Copy)]
 pub(crate) struct PipelineSource<'a> {
   pub cache: &'a PipelineCache,
@@ -13,7 +13,7 @@ pub(crate) struct PipelineSource<'a> {
 }
 
 impl<'a> PipelineSource<'a> {
-  /// The render pipeline `description` describes, made once.
+  /// Returns the render pipeline for `description`, creating it on first use.
   ///
   /// # Errors
   ///
@@ -22,7 +22,7 @@ impl<'a> PipelineSource<'a> {
     self.cache.get_render_pipeline(self.device, self, description)
   }
 
-  /// The compute pipeline `description` describes, made once.
+  /// Returns the compute pipeline for `description`, creating it on first use.
   ///
   /// # Errors
   ///
@@ -34,7 +34,7 @@ impl<'a> PipelineSource<'a> {
     self.cache.get_compute_pipeline(self.device, self, description)
   }
 
-  /// Makes the render pipelines described ahead of the frames that draw with them.
+  /// Creates the described render pipelines ahead of the frames that draw with them.
   ///
   /// # Errors
   ///

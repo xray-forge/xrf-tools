@@ -5,9 +5,8 @@ use xrf_renderer_contract::{LibraryLocator, RenderWorld};
 
 use crate::thread::queue::render_device_state::RenderDeviceState;
 
-/// What the application hands the render thread beside its commands: where it ships native libraries, the world it
-/// draws, where it keeps the driver's compiled pipelines between runs (none where nothing keeps them), and where it
-/// records the device it draws on.
+/// Application services for the render thread: its native libraries, the world to draw, the optional cache for the
+/// driver's pipelines, and the record of the device in use.
 pub(crate) struct RenderHosts {
   pub libraries: Arc<dyn LibraryLocator>,
   pub world: Arc<Mutex<dyn RenderWorld>>,

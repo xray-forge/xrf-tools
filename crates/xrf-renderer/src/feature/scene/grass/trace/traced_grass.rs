@@ -2,10 +2,9 @@ use xrf_renderer_core::{GraphBuffer, UniformBinding};
 
 use crate::feature::scene::grass::trace::trace_grass_uniform::TraceGrassUniform;
 
-/// What a traced hit reads of the grass this frame (`TraceParameters`' grass): the planting's slot grid, its slots, its
-/// models and each model's colour averaged, which cover a terrain hit, the planting as the hit reads it, and the cards
-/// the view stands near its eye, whose holes a ray passes; a buffer of nothing in place of what the frame holds none
-/// of.
+/// Grass bindings of a traced hit this frame (`TraceParameters`' grass), with an empty buffer where the frame has none.
+///
+/// The slots, the models and their average colours cover a terrain hit; the cards near the eye have holes a ray passes.
 #[derive(Clone, Copy)]
 pub(crate) struct TracedGrass {
   pub grid: GraphBuffer,

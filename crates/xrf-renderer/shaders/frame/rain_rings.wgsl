@@ -1,10 +1,9 @@
-// Reduces the rain's rings (`feature/effects/rain/rings/rain_rings.rs`) from their first level into the four after it in one
-// dispatch: each workgroup averages a block of 16 texels a side down to one, through workgroup memory, so no level
-// waits on another pass.
+// Reduces the rain's rings (`feature/effects/rain/rings/rain_rings.rs`) from their first level into the next four in
+// one dispatch. Each workgroup averages a 16x16 block down to one texel through workgroup memory.
 
 #import "generated/frame/rain_rings"
 
-// Each level's texels the workgroup holds, the second's 8 a side first.
+// The current level's texels held by the workgroup, starting with the second level's 8x8.
 var<workgroup> reduced: array<vec4<f32>, 64>;
 
 @compute @workgroup_size(8, 8)
@@ -19,8 +18,8 @@ fn cs_reduce_rings(@builtin(local_invocation_id) local: vec3<u32>, @builtin(work
   reduced[local.y * 8u + local.x] = second;
   workgroupBarrier();
 
-  // Each level from the four texels under it in the last, by a quarter of the invocations before; read in full before
-  // any is written over.
+  // Each level averages four texels of the last with a quarter of the invocations, and is read in full before it is
+  // overwritten.
   let is_third: bool = all(local.xy < vec2<u32>(4u));
   let is_fourth: bool = all(local.xy < vec2<u32>(2u));
   let under: u32 = local.y * 16u + local.x * 2u;

@@ -4,21 +4,22 @@ use crate::scene::texture::sequence::decoded_sequence::DecodedSequence;
 use crate::scene::texture::sequence::texture_sequence_timing::TextureSequenceTiming;
 use crate::scene::texture::staged_texture::StagedTexture;
 
-/// A sequence on the GPU: its frames as one array, and the texture its slot samples, into which the frame due is copied
-/// when the frame changes. The engine binds each frame's own texture in turn; copying into one keeps the slot, so no
-/// bind group is made again and every surface, map and particle naming it plays it.
+/// Sequence on the GPU: its frames as an array, and the texture its slot samples, into which the current frame is
+/// copied when it changes.
+///
+/// The slot's view never changes, so no bind group is rebuilt.
 pub(crate) struct PlayedSequence {
   frames: wgpu::Texture,
   shown: wgpu::Texture,
   count: u32,
   timing: TextureSequenceTiming,
-  /// The frame `shown` holds.
+  /// Frame currently in `shown`.
   current: u32,
 }
 
 impl PlayedSequence {
-  /// Stages a sequence's frames and its first shown (`DecodedTexture::stage_layers`), answering it with the view its
-  /// slot binds and the copies a frame records before it plays.
+  /// Stages a sequence's frames and its first shown one (`DecodedTexture::stage_layers`), and returns it with the view
+  /// for its slot and the copies a frame must record first.
   ///
   /// # Errors
   ///
@@ -55,7 +56,7 @@ impl PlayedSequence {
     ))
   }
 
-  /// Copies the frame due `elapsed_ms` into the clock into the shown texture, every level of it, where another shows.
+  /// Copies every level of the frame at `elapsed_ms` into the shown texture, if it is not already there.
   pub(crate) fn play(&mut self, encoder: &mut wgpu::CommandEncoder, elapsed_ms: u64) {
     let frame: u32 = self.timing.get_frame(elapsed_ms, self.count);
 
@@ -91,7 +92,7 @@ impl PlayedSequence {
     }
   }
 
-  /// The frame its slot shows.
+  /// Returns the frame currently shown.
   #[cfg(test)]
   pub(crate) fn get_current(&self) -> u32 {
     self.current

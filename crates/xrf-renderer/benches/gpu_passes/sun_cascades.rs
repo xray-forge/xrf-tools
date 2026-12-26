@@ -1,8 +1,8 @@
-//! What a cascade of the sun's shadow takes the GPU to draw (`shaders/static/gbuffer.wgsl`, as `IS_SHADOW_DRAW` builds
-//! it): the level's casters seen from the sun into a map of their depths, what stands still and the trees apart, and the
-//! static layer the trees are drawn over put back (`shaders/frame/shadow_tile_restore.wgsl`).
+//! GPU time of drawing one cascade of the sun's shadow (`shaders/static/gbuffer.wgsl` built with `IS_SHADOW_DRAW`): the
+//! still casters and the trees apart, and the copy of the static layer that the trees are drawn over
+//! (`shaders/frame/shadow_tile_restore.wgsl`).
 //!
-//! The level is the benches' own (`static_clusters`), the cascade the default third one, 160 m across at 2,048 texels.
+//! The level is the benches' own (`static_clusters`), and the cascade the default third, 160 m across at 2,048 texels.
 
 use std::time::Duration;
 
@@ -16,15 +16,15 @@ use xrf_testing::TestSkip;
 use crate::gpu::{GpuPassTimer, RasterTarget, ShaderRecord, ShippedBindings, ShippedShader};
 use crate::static_clusters::{CLUSTERS, ClusterUse, ClusterView, StaticClusters, Surfaces};
 
-/// Texels a side of a cascade's map, and the metres across each of the default cascades is.
+/// Texels a side of a cascade's map, and the width of each default cascade in metres.
 const RESOLUTION: u32 = 2048;
 const WIDTHS: [f32; 4] = [20.0, 40.0, 160.0, 480.0];
-/// Where the sun's light travels.
+/// Direction the sun's light travels in.
 pub(crate) const SUN: Vec3 = Vec3::new(-0.4, -0.8, -0.5);
-/// Metres towards the sun from a cascade's middle its map reaches, and as many away from it.
+/// Reach of a cascade's map from its middle, towards the sun and away from it, in metres.
 const REACH: f32 = 400.0;
 
-/// The level as a cascade `width` metres across sees it, from the sun and ahead of the eye.
+/// Returns the view of a cascade `width` metres across, from the sun and ahead of the eye.
 fn look_from_sun(width: f32) -> ClusterView {
   let middle: Vec3 = Vec3::NEG_Z * width * 0.4;
   let half: f32 = width / 2.0;
@@ -36,7 +36,7 @@ fn look_from_sun(width: f32) -> ClusterView {
   }
 }
 
-/// A static layer put back under the trees, over the whole of a map or a band of its rows.
+/// Copy of a static layer back under the trees, over a whole map or a band of its rows.
 struct Restore {
   pipeline: wgpu::RenderPipeline,
   bindings: ShippedBindings,
@@ -76,7 +76,7 @@ impl Restore {
     Self { pipeline, bindings }
   }
 
-  /// Puts back the first `1 / share` of the rows.
+  /// Copies back the first `1 / share` of the rows.
   fn record(&self, pass: &mut wgpu::RenderPass<'_>, share: u32) {
     self.bindings.bind(pass);
     pass.set_pipeline(&self.pipeline);
@@ -85,7 +85,7 @@ impl Restore {
   }
 }
 
-/// What of a cascade a timed pass draws.
+/// Part of a cascade that a timed pass draws.
 #[derive(Clone, Copy)]
 enum CascadePart {
   Walls,
@@ -101,7 +101,7 @@ impl CascadePart {
   ];
 }
 
-/// A cascade's draws, ready to record.
+/// Draws of a cascade, ready to record.
 struct Cascade {
   walls: StaticClusters,
   leaves: StaticClusters,
@@ -109,7 +109,7 @@ struct Cascade {
 }
 
 impl Cascade {
-  /// The cascade `view` sees, its static layer drawn.
+  /// Creates the cascade seen by `view`, with its static layer drawn.
   fn new(timer: &GpuPassTimer, view: ClusterView) -> Self {
     let layer: RasterTarget = RasterTarget::new_depth(timer, view.size);
     let [walls, leaves]: [StaticClusters; 2] =
@@ -173,8 +173,8 @@ pub(crate) fn bench(criterion: &mut Criterion, timers: &[GpuPassTimer]) {
   group.finish();
 }
 
-/// The four default cascades' maps of the level's walls, in one array as the passes lit by the sun read them, and the
-/// matrix each was drawn by.
+/// Draws the level's walls into the maps of the four default cascades, and returns them as one array with the matrix of
+/// each.
 pub(crate) fn draw_cascades(timer: &GpuPassTimer) -> (wgpu::TextureView, [Mat4; 4]) {
   let maps: wgpu::Texture = timer.device.create_texture(&wgpu::TextureDescriptor {
     label: Some("sun shadow maps"),
@@ -224,7 +224,7 @@ pub(crate) fn draw_cascades(timer: &GpuPassTimer) -> (wgpu::TextureView, [Mat4; 
   )
 }
 
-/// The cascades as the passes lit by the sun read them, drawn by `matrices`.
+/// Returns the shader record of the cascades drawn by `matrices`.
 pub(crate) fn declare_cascades(code: &str, matrices: [Mat4; 4]) -> ShaderRecord {
   ShippedShader::declare_record(code, "Shadows")
     .with("matrices", &matrices)

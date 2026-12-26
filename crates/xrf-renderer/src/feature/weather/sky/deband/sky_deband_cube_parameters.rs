@@ -1,6 +1,6 @@
 use xrf_renderer_core::{GraphTexture, PassParameters};
 
-/// What smoothing a sky cube reads and writes: the cube as the weather holds it, its sampler, and the copy's six faces.
+/// Bindings of the sky cube smoothing: the weather's cube, its sampler, and the six faces of the copy.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 0)]
 pub(crate) struct SkyDebandCubeParameters<'a> {

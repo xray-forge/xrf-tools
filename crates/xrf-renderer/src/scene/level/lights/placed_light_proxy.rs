@@ -1,7 +1,6 @@
 use xrf_visual::LightDescription;
 
-/// One light the world places in a level's scene beside the level's own, as a weapon lights its shot: lit as the
-/// level's lights are, but never shadowed.
+/// Light the world places beside the level's own, such as a muzzle flash. It never casts shadows.
 pub(crate) struct PlacedLightProxy {
   pub light: LightDescription,
 }

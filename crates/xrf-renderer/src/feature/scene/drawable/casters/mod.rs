@@ -1,5 +1,4 @@
-//! What a drawable kind casts: into the sun's cascades as it moves, into the local lights' faces within a light's
-//! reach, and the enum both draw it through.
+//! Shadow casters of drawable kinds, in the sun's cascades and in the local lights' faces.
 
 pub(crate) mod drawable_kind_ref;
 pub(crate) mod dynamic_casters;

@@ -2,25 +2,25 @@
 #import "frame/fsr/common"
 
 // `ffx_fsr3upscaler_accumulate.h`, with `ffx_fsr3upscaler_reproject.h` and `ffx_fsr3upscaler_upsample.h`, at the
-// display's size: the history, its colour and each pixel's lock in alpha.
+// display's size. Writes the history: colour, and each pixel's lock in alpha.
 
 @group(0) @binding(1) var color: texture_2d<f32>;
 @group(0) @binding(2) var dilated_motion: texture_2d<f32>;
 // The reactive, disocclusion, shading change and accumulation masks.
 @group(0) @binding(3) var masks: texture_2d<f32>;
 @group(0) @binding(4) var luma_instability: texture_2d<f32>;
-// The farthest depth in metres, at half the drawn size.
+// Farthest depth in metres, at half the drawn size.
 @group(0) @binding(5) var farthest_depth: texture_2d<f32>;
-// How strongly each drawn texel is a thin feature to lock.
+// Lock strength of each drawn texel, by how much of a thin feature it is.
 @group(0) @binding(6) var new_locks: texture_2d<f32>;
-// The frame before's history: colour, and each pixel's lock.
+// History of the last frame: colour, and each pixel's lock in alpha.
 @group(0) @binding(7) var history: texture_2d<f32>;
 @group(0) @binding(8) var linear_sampler: sampler;
 
-// `fRectificationCurveBias`: how sharply the box's weights fall off with distance.
+// `fRectificationCurveBias`: falloff of the box's weights with squared distance.
 const RECTIFICATION_CURVE_BIAS: f32 = -2.3;
 
-// `RectificationBox`, its spread the deviation once computed.
+// `RectificationBox`; `spread` is the standard deviation.
 struct Box {
   centre: vec3<f32>,
   spread: vec3<f32>,
@@ -28,8 +28,8 @@ struct Box {
   most: vec3<f32>,
 };
 
-// This frame's colour gathered about a display pixel, its weight among the frames, the box around it, and the weight
-// the history keeps, which an initial sample takes away.
+// Colour of this frame gathered around a display pixel, its weight, its rectification box, and the weight left to the
+// history, zero for an initial sample.
 struct Upsampled {
   color: vec3<f32>,
   weight: f32,
@@ -41,8 +41,8 @@ fn load_clamped(source: texture_2d<f32>, at: vec2<f32>, size: vec2<f32>) -> vec4
   return textureLoad(source, clamped_texel(at, size), 0);
 }
 
-// `DeclareCustomTextureSample(..., Lanczos2, FetchBicubicSamples)`: the history at a coordinate through a separable
-// Lanczos-2 over the sixteen texels around it, deringed to the four nearest.
+// `DeclareCustomTextureSample(..., Lanczos2, FetchBicubicSamples)`: samples the history with a separable Lanczos-2 over
+// 16 texels, deringed to the nearest four.
 fn lanczos2_history(uv: vec2<f32>, size: vec2<f32>) -> vec4<f32> {
   let position: vec2<f32> = uv * size - 0.5;
   let fraction: vec2<f32> = fract(position);
@@ -65,7 +65,7 @@ fn lanczos2_history(uv: vec2<f32>, size: vec2<f32>) -> vec4<f32> {
     var row: vec4<f32> = vec4<f32>(0.0);
 
     for (var x: i32 = 0; x < 4; x++) {
-      // `ClampCoord`: the taps kept a texel inside the border.
+      // `ClampCoord`: keeps the taps one texel inside the border.
       let tap: vec2<f32> = clamp(base + vec2<f32>(f32(x - 1), f32(y - 1)), vec2<f32>(1.0), size - 2.0);
       let sample: vec4<f32> = textureLoad(history, vec2<i32>(tap), 0);
 
@@ -83,10 +83,10 @@ fn lanczos2_history(uv: vec2<f32>, size: vec2<f32>) -> vec4<f32> {
   return clamp(filtered / down_total, least, most);
 }
 
-// `LoadRwNewLocks`, gathered: the lock the reactivity pass found for the one drawn sample landing in this display
-// pixel, the texel `m` whose `floor((m + 0.5 - jitter) / render * display)` is this pixel.
+// `LoadRwNewLocks`, as a gather: returns the lock of the drawn sample that lands in this display pixel, the texel `m`
+// whose `floor((m + 0.5 - jitter) / render * display)` is the pixel.
 fn new_lock(position: vec2<f32>) -> f32 {
-  // The candidate at or just past this pixel's own edge, and the ones before it, lest rounding put it a texel over.
+  // Test the texel at or past the pixel's edge and the ones before it, in case rounding shifts it by one.
   let candidate: vec2<f32> = ceil(position * fsr.downscale - 0.5 + fsr.jitter);
   var lock: f32 = 0.0;
 
@@ -101,16 +101,15 @@ fn new_lock(position: vec2<f32>) -> f32 {
   return lock;
 }
 
-// `ComputeUpsampledColorAndWeight`: the nine texels nearest the pixel through FSR 1's Lanczos approximation, the kernel
-// narrower the less the history is trusted, deringed to their box, and the box itself, weighed by nearness. Where
-// nothing is accumulated yet (`bIsInitialSample`) the box's centre stands for the colour, and the history counts for
-// nothing.
+// `ComputeUpsampledColorAndWeight`: gathers the nine nearest texels with FSR 1's Lanczos approximation, deringed to
+// their box, and builds the box, weighted by nearness. The kernel widens as trust in the history falls. With nothing
+// accumulated yet (`bIsInitialSample`) the box's centre is the colour and the history has no weight.
 fn upsampled(position: vec2<f32>, reactive_masks: vec4<f32>, history_weight: f32) -> Upsampled {
   let output: vec2<f32> = (position + 0.5) * fsr.downscale;
   let input: vec2<f32> = floor(output);
   let unjittered: vec2<f32> = input + 0.5 - fsr.jitter;
   let is_flipped: vec2<bool> = unjittered > output;
-  // `offsetTL`: two back where the sample stands past the pixel, else one.
+  // `offsetTL`: two texels back where the sample is past the pixel, else one.
   let top_left: vec2<f32> = select(vec2<f32>(-1.0), vec2<f32>(-2.0), is_flipped);
   let base_offset: vec2<f32> = unjittered - output;
   let is_initial: bool = reactive_masks[MASK_ACCUMULATION] == 0.0;
@@ -129,12 +128,11 @@ fn upsampled(position: vec2<f32>, reactive_masks: vec4<f32>, history_weight: f32
 
   for (var row: i32 = 0; row < 3; row++) {
     for (var column: i32 = 0; column < 3; column++) {
-      // Flipped, so the first three rows and columns are always the box's.
+      // Flipped, so the first three rows and columns always belong to the box.
       let place: vec2<f32> = select(vec2<f32>(f32(column), f32(row)), vec2<f32>(f32(3 - column), f32(3 - row)),
         is_flipped);
       let at: vec2<f32> = input + top_left + place;
-      // `LoadPreparedColor`: linear colour, kept off negative, in YCoCg; tonemapped for an initial sample of linear
-      // light.
+      // `LoadPreparedColor`: linear colour clamped to zero, in YCoCg; tonemapped for an initial sample of linear light.
       let rgb: vec3<f32> = max(load_clamped(color, at, fsr.render_size).rgb, vec3<f32>(0.0));
       let sample: vec3<f32> = to_ycocg(select(rgb, tonemapped(rgb), is_initial && is_hdr()));
       let offset: vec2<f32> = base_offset + top_left + place;
@@ -169,7 +167,7 @@ fn upsampled(position: vec2<f32>, reactive_masks: vec4<f32>, history_weight: f32
     return Upsampled(initial, 1.0, box, 0.0);
   }
 
-  // Normalized and deringed where anything was weighed, the weight scaled to a frame's share.
+  // Normalize and dering when any texel had weight, and scale the weight to one frame's share.
   if (weight > FSR_EPSILON) {
     return Upsampled(clamp(weighted / weight, least, most), weight * AVERAGE_LANCZOS_WEIGHT_PER_FRAME, box,
       history_weight);
@@ -178,7 +176,7 @@ fn upsampled(position: vec2<f32>, reactive_masks: vec4<f32>, history_weight: f32
   return Upsampled(weighted, 0.0, box, history_weight);
 }
 
-// A pixel's accumulation: the history it leaves, its colour and its lock, and how much of it this frame gave.
+// Result of one pixel's accumulation: its new history, and the share this frame contributed.
 struct Accumulated {
   history: vec4<f32>,
   frame_share: f32,
@@ -213,12 +211,12 @@ fn accumulate(position: vec2<f32>) -> Accumulated {
   if (!is_new) {
     let previous: vec4<f32> = lanczos2_history(reprojected, fsr.display_size);
 
-    // Kept at the last frame's pre-exposure, brought to this one's (`DeltaPreExposure`).
+    // Rescale from the last frame's pre-exposure (`DeltaPreExposure`).
     previous_color = to_ycocg(previous.rgb * fsr.delta_pre_exposure);
     lock = previous.w;
   }
 
-  // `UpdateLockStatus`: a lock wears away where the surface changes, takes in a new thin feature, and dies where the
+  // `UpdateLockStatus`: a lock wears off where the surface changes, takes in new thin features, and ends where the
   // surface leaves the screen next frame.
   let lifetime_cut: f32 = max(changed, max(reactive, disoccluded));
 
@@ -230,14 +228,14 @@ fn accumulate(position: vec2<f32>) -> Accumulated {
   lock = max(0.0, lock - 0.1 / fsr.jitter_phase_count * (1.0 - lifetime_cut));
   lock *= f32(is_uv_inside(uv - motion));
 
-  // `ComputeBaseAccumulationWeight`: the history trusted less the faster the view moves.
+  // `ComputeBaseAccumulationWeight`: trust in the history falls as the view moves faster.
   let base_weight: f32 = min(accumulation, mix(accumulation, 0.15,
     saturate(max(0.0, velocity * fsr.velocity_factor) / 0.5)));
   let gathered: Upsampled = upsampled(position, reactive_masks, base_weight);
   let box: Box = gathered.box;
 
-  // `RectifyHistory`: the history clamped into the box's ellipsoid, wider the more it is to be trusted, but kept where
-  // a lock or a flicker holds it.
+  // `RectifyHistory`: clamps the history into the box's ellipsoid, wider the more it is trusted, except where a lock or
+  // a flicker holds it.
   let box_scale_t: f32 = max(saturate(velocity / 20.0), max(saturate(0.75 - farthest_in_meters / 20.0),
     max(1.0 - accumulation, max(sqrt(reactive), changed))));
   let scaled_spread: vec3<f32> = box.spread * vec3<f32>(1.7, 1.0, 1.0) * mix(3.0, 1.0, box_scale_t);
@@ -250,7 +248,7 @@ fn accumulate(position: vec2<f32>) -> Accumulated {
     previous_color = mix(clamped, previous_color, saturate(contribution));
   }
 
-  // `Accumulate`: over linear light, both blended through the reversible tonemap and the result taken back out of it.
+  // `Accumulate`: linear light is blended through the reversible tonemap and converted back.
   let history_weight: f32 = max(FSR_EPSILON,
     gathered.history_weight * f32(gathered.history_weight > FSR_FP16_MIN) + gathered.weight);
   let blend: f32 = saturate(gathered.weight / history_weight);
@@ -273,8 +271,8 @@ fn fs_accumulate(in: FullscreenVarying) -> @location(0) vec4<f32> {
   return accumulate(floor(in.clip.xy)).history;
 }
 
-// The FSR frame share view: the same accumulation, showing how much of each pixel this frame gave, as its square root
-// so a frame's usual twentieth reads as a fifth.
+// FSR frame share debug view: the share of each pixel this frame contributed, as its square root, so the usual 1/20
+// reads as about 1/5.
 @fragment
 fn fs_frame_share(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let share: f32 = sqrt(accumulate(floor(in.clip.xy)).frame_share);

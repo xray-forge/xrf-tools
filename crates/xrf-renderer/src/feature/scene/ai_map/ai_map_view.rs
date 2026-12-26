@@ -10,21 +10,20 @@ use crate::feature::scene::ai_map::ai_map_uniform::AiMapUniform;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 
-/// A view's showing of the level's AI map over the ground, for its debug views.
+/// View's state for showing the level's AI map over the ground.
 #[derive(Default)]
 pub(crate) struct AiMapView {
-  /// The field the view's debug view shows, none while it shows no node.
+  /// Field shown, or `None` while the debug view shows no node.
   field: Option<AiMapField>,
 }
 
 impl AiMapView {
-  /// Takes the field `options`' debug view shows this frame.
+  /// Takes the field of this frame's debug view from `options`.
   pub(crate) fn prepare(&mut self, options: &RenderViewOptions) {
     self.field = AiMapField::of(options.mode.debug_view);
   }
 
-  /// Declares the map's view where the view shows it: each drawn pixel's node field of `level` written over `light`,
-  /// nothing where no node stands or the level has no map.
+  /// Declares the pass writing the shown node field of `level` over `light`. Nothing is written where no node stands.
   pub(crate) fn add_node_field<'a>(
     &self,
     GraphDeclaration {

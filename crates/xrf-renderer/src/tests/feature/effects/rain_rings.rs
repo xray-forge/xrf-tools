@@ -11,7 +11,6 @@ use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_gpu::build_test_gpu;
 use crate::thread::gpu::gpu_state::GpuState;
 
-/// One texel of `format`, standing for a map the rain's parameters bind.
 fn create_texel(device: &wgpu::Device, format: wgpu::TextureFormat) -> wgpu::TextureView {
   device
     .create_texture(&wgpu::TextureDescriptor {
@@ -32,8 +31,7 @@ fn create_texel(device: &wgpu::Device, format: wgpu::TextureFormat) -> wgpu::Tex
     .create_view(&Default::default())
 }
 
-// The rings are one texture of several levels, drawn into its first and reduced into the rest: the graph compiles the
-// two passes and the device takes them.
+// The rings are one texture, drawn into its first level and reduced into the rest.
 #[test]
 fn the_rings_draw_into_their_first_level_and_reduce_into_the_rest() {
   let Some(context) = create_test_context("to draw with") else {

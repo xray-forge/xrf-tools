@@ -1,29 +1,28 @@
 use xrf_renderer_core::ShaderStruct;
 
-/// One drawn part: a run of clusters, the surface it wears and the batch it is drawn in.
+/// A drawn part: a run of clusters with its surface and batch.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "Slot")]
 pub(crate) struct StaticSlot {
   pub first_cluster: u32,
   pub cluster_count: u32,
-  /// The place a single draw stands at; rows name their own.
+  /// Place of a single draw; rows name their own.
   pub place: u32,
   /// [`StaticSlot::SINGLE`] or [`StaticSlot::LISTED`].
   pub kind: u32,
-  /// Its batch's draw list, the batch's index in `StaticBatch::ALL`.
+  /// Index of its batch in `StaticBatch::ALL`, and so of its draw list.
   pub batch: u32,
   pub surface: u32,
-  /// The surface passes its surface takes part in, a bit each by the `StaticSurfacePass` index: the draw lists the
-  /// cull appends it to beside its batch's.
+  /// Surface passes it takes part in, one bit each by `StaticSurfacePass` index; the cull fills their draw lists.
   pub passes: u32,
-  /// Its batch's vertex layout, by the `StaticLayout` index, which the cull finds its surface passes' draw lists by.
+  /// Vertex layout, by `StaticLayout` index, which selects the draw lists of its surface passes.
   pub vertex_layout: u32,
 }
 
 impl StaticSlot {
-  /// Drawn once, at its own place: a sector's baked geometry.
+  /// Drawn once, at its own place, like a sector's baked geometry.
   pub(crate) const SINGLE: u32 = 1;
-  /// Drawn at every place its rows name: an instanced tree.
+  /// Drawn at every place its rows name, like an instanced tree.
   pub(crate) const LISTED: u32 = 2;
 }

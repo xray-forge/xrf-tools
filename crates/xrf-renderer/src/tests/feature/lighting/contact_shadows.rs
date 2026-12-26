@@ -8,7 +8,7 @@ use crate::feature::lighting::contact_shadows::contact_grass::ContactGrass;
 use crate::feature::lighting::contact_shadows::contact_shadow_feature::ContactShadowFeature;
 use crate::feature::lighting::contact_shadows::contact_shadow_uniform::ContactShadowUniform;
 
-// The noise turns with the frame and comes back to its start; a ray spans an eighth of the drawn height at most.
+// The noise turns with the frame and repeats; a ray spans at most an eighth of the drawn height.
 #[test]
 fn marches_by_the_settings_over_the_drawn_height() {
   let settings: RenderContactShadowSettings = RenderContactShadowSettings {
@@ -31,8 +31,8 @@ fn marches_by_the_settings_over_the_drawn_height() {
   );
 }
 
-// The sun's march takes the frame's full size once the frame is drawn at half its resolved height or less, Performance's
-// odd height rounded up among them; Balanced and above keep the half size.
+// The sun's march uses the full size once the frame is drawn at half its resolved height or less, including
+// Performance's odd height rounded up; Balanced and above keep half size.
 #[test]
 fn marches_at_full_size_under_half_size_upscaling() {
   assert!(ContactShadowFeature::is_half_scale_or_less(965, 1930));
@@ -42,7 +42,7 @@ fn marches_at_full_size_under_half_size_upscaling() {
   assert!(!ContactShadowFeature::is_half_scale_or_less(1930, 1930));
 }
 
-// The lights' half asks only the contact shadows' own settings; the sun's asks its cascades too.
+// The lights' half depends only on the contact shadow settings, the sun's also on its cascades.
 #[test]
 fn marches_towards_the_lights_with_or_without_the_sun_shadows() {
   let screen_space: RenderContactShadowSettings = RenderContactShadowSettings {
@@ -92,8 +92,8 @@ fn marches_towards_the_lights_with_or_without_the_sun_shadows() {
   assert_eq!(ContactShadowUniform::default().lights, 0);
 }
 
-// Grass hides a ray by its shadow's strength out to its shadows' radius, fading before it, and not at all where it is
-// not drawn, casts none or takes none of the light.
+// Grass blocks a ray by its shadow strength, fades towards its shadow radius, and blocks nothing where it is not drawn,
+// casts no shadow or is not lit.
 #[test]
 fn takes_grass_as_a_caster_by_its_shadows_strength() {
   let settings: RenderGrassSettings = RenderGrassSettings {

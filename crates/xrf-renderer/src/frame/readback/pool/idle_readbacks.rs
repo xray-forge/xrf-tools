@@ -1,26 +1,26 @@
-/// Readback buffers no copy holds, kept for the next copy of their size until they have idled too long.
+/// Unused readback buffers, kept for the next copy of the same size until they have been idle too long.
 #[derive(Default)]
 pub(crate) struct IdleReadbacks {
-  /// Frames ended so far, which an idle buffer's age is counted in.
+  /// Frames ended so far, from which idle time is counted.
   frame: u64,
   buffers: Vec<IdleBuffer>,
 }
 
-/// A buffer set aside and the frame it went idle in.
+/// Idle buffer and the frame it became idle in.
 struct IdleBuffer {
   buffer: wgpu::Buffer,
   since: u64,
 }
 
 impl IdleReadbacks {
-  /// Takes an idle buffer of exactly `size` bytes, if one waits.
+  /// Takes an idle buffer of exactly `size` bytes, if there is one.
   pub(crate) fn take(&mut self, size: u64) -> Option<wgpu::Buffer> {
     let index: usize = self.buffers.iter().position(|idle| idle.buffer.size() == size)?;
 
     Some(self.buffers.swap_remove(index).buffer)
   }
 
-  /// Sets `buffer` aside, unmapped and holding no copy on its way.
+  /// Adds an unmapped `buffer` with no pending copy.
   pub(crate) fn give(&mut self, buffer: wgpu::Buffer) {
     self.buffers.push(IdleBuffer {
       buffer,
@@ -28,7 +28,7 @@ impl IdleReadbacks {
     });
   }
 
-  /// Ends a frame, dropping each buffer idle for `frames` frames or more.
+  /// Ends a frame and drops buffers that have been idle for at least `frames` frames.
   pub(crate) fn end_frame(&mut self, frames: u64) {
     self.frame += 1;
 
@@ -37,7 +37,7 @@ impl IdleReadbacks {
     self.buffers.retain(|idle| frame - idle.since < frames);
   }
 
-  /// Buffers set aside.
+  /// Returns the number of idle buffers.
   #[cfg(test)]
   pub(crate) fn count(&self) -> usize {
     self.buffers.len()

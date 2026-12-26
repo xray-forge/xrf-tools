@@ -1,9 +1,9 @@
 use std::num::NonZeroU32;
 
-/// One binding a shipped shader declares.
+/// Binding that a shipped shader declares.
 pub(crate) struct ShippedBinding {
   pub name: String,
   pub ty: wgpu::BindingType,
-  /// How many it holds where it is an array, one picture as a bench binds it.
+  /// Length of a binding array, which a bench binds as one texture.
   pub count: Option<NonZeroU32>,
 }

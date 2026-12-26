@@ -8,25 +8,25 @@
 
 use std::time::{Duration, Instant};
 
-/// Where the GPU's timestamps fall on the CPU's clock: one GPU tick and the instant it was read at, and the GPU's ticks
-/// a second. Only D3D12 reads one (`ID3D12CommandQueue::GetClockCalibration`): wgpu enables no calibrated timestamps
-/// on Vulkan and correlates none on Metal, so a GPU stamp cannot be placed on the CPU's clock there.
+/// Mapping of GPU timestamps to the CPU clock: one GPU tick, the instant it was read at, and the tick rate.
+///
+/// Only D3D12 provides it (`ID3D12CommandQueue::GetClockCalibration`): wgpu enables no calibrated timestamps on Vulkan
+/// and correlates none on Metal.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct GpuClockCalibration {
-  /// A GPU timestamp, in the queue's ticks.
+  /// GPU timestamp in the queue's ticks.
   pub tick: u64,
-  /// When the GPU's clock read `tick`.
+  /// Instant at which the GPU clock read `tick`.
   pub at: Instant,
-  /// The GPU timestamp's ticks a second.
+  /// GPU timestamp ticks per second.
   pub frequency: u64,
 }
 
 impl GpuClockCalibration {
-  /// How long a calibration is kept before it is read again: the two clocks drift apart by parts in a million, a
-  /// microsecond a second at most.
+  /// Time before a calibration is renewed; the clocks drift apart by at most a microsecond per second.
   pub(crate) const KEPT: Duration = Duration::from_secs(1);
 
-  /// Reads where `queue`'s clock stands against the CPU's now; none on a backend that cannot tell.
+  /// Reads the calibration of `queue`'s clock, or `None` on a backend without one.
   pub(crate) fn read(queue: &wgpu::Queue) -> Option<Self> {
     #[cfg(windows)]
     return Self::read_dx12(queue);
@@ -39,13 +39,13 @@ impl GpuClockCalibration {
     }
   }
 
-  /// Whether the timestamps a query resolves tick at the calibrated rate, `period` milliseconds a tick as the queue
-  /// tells: not where wgpu normalises them to nanoseconds.
+  /// Returns whether query timestamps, at `period` milliseconds per tick, use the calibrated rate; they do not where
+  /// wgpu normalises them to nanoseconds.
   pub(crate) fn is_ticking_at(&self, period: f32) -> bool {
     (f64::from(period) * self.frequency as f64 / 1000.0 - 1.0).abs() < 1e-3
   }
 
-  /// The instant the GPU's clock read `tick`, earlier or later than the calibration's own.
+  /// Returns the instant at which the GPU clock read `tick`, before or after the calibration.
   pub(crate) fn get_instant(&self, tick: u64) -> Option<Instant> {
     let frequency: f64 = self.frequency as f64;
 
@@ -60,8 +60,9 @@ impl GpuClockCalibration {
     }
   }
 
-  /// D3D12's calibration: the queue's tick and the performance counter read together, the counter placed on
-  /// `Instant`'s clock by reading both again at once.
+  /// Reads D3D12's calibration: the queue's tick and a performance counter value taken together.
+  ///
+  /// The counter is converted to an `Instant` by reading both clocks again side by side.
   #[cfg(windows)]
   fn read_dx12(queue: &wgpu::Queue) -> Option<Self> {
     use windows::Win32::System::Performance::{QueryPerformanceCounter, QueryPerformanceFrequency};

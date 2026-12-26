@@ -3,9 +3,8 @@ use xrf_renderer_core::{GraphTexture, PassParameters, StorageValue, UniformBindi
 use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
-/// What the combine reads: the G-buffer and the light gathered over it, its specular split at the anchored levels, the
-/// material table, the frame's lighting and exposure, the ambient occlusion, the sky behind the fog, the indirect light,
-/// the reflections traced and how much of the sun reaches each pixel.
+/// Inputs of the combine: the G-buffer, its light and split specular, the material table, the frame's lighting and
+/// exposure, and the results of the earlier passes.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 1)]
 pub(crate) struct CombineParameters<'a> {
@@ -19,7 +18,7 @@ pub(crate) struct CombineParameters<'a> {
   pub depth_target: GraphTexture,
   #[texture(d2, unfilterable)]
   pub light_target: GraphTexture,
-  /// The coloured specular the sun and the lamps reflect at the anchored levels; a texel of nothing elsewhere.
+  /// Coloured specular of the sun and the lamps at the anchored levels; an empty texel elsewhere.
   #[texture(d2, unfilterable)]
   pub specular_target: GraphTexture,
   #[texture(d3, float)]
@@ -32,10 +31,10 @@ pub(crate) struct CombineParameters<'a> {
   pub exposure: StorageValue<ExposureState>,
   #[texture(d2, unfilterable)]
   pub occlusion_target: GraphTexture,
-  /// The sky the distance fog fades into, at half the frame's size.
+  /// Sky the distance fog fades into, at half the frame's size.
   #[texture(d2, float)]
   pub sky_behind_map: GraphTexture,
-  /// The sky's haze, which the far ground stands against under the horizon where the height fog fades it.
+  /// The sky's haze, which the far ground fades into under the horizon through the height fog.
   #[texture(d2, float)]
   pub haze_map: GraphTexture,
   #[texture(d2, unfilterable)]
@@ -44,10 +43,10 @@ pub(crate) struct CombineParameters<'a> {
   pub reflections: GraphTexture,
   #[texture(d2, unfilterable)]
   pub wet_surface: GraphTexture,
-  /// The gloss the reflections' wet reach added beyond the engine's own wetting, which the lights' specular leaves out.
+  /// Gloss the reflections' wet reach added beyond the engine's own wetting, which the lights' specular leaves out.
   #[texture(d2, unfilterable)]
   pub wet_reach: GraphTexture,
-  /// How much of the sun reaches each pixel, which the sun's glint on a wet surface's water film is shadowed by.
+  /// Share of the sun reaching each pixel, which shadows the sun's glint on a wet surface's water film.
   #[texture(d2, unfilterable)]
   pub sun_seen: GraphTexture,
 }

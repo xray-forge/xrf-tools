@@ -18,17 +18,17 @@ use crate::view::record::scene_output::SceneOutput;
 use crate::view::view_id::ViewId;
 
 impl<'a> FrameRecorder<'_, 'a> {
-  /// Declares what `copies` takes back of the viewports' finished frames: screenshots, captures' shots, sequences'
-  /// frames and recordings' frames, each presented into a texture of its own first. A viewport that drew no scene gives
-  /// none.
+  /// Declares the copies of finished frames for screenshots, capture shots, sequences and recordings.
+  ///
+  /// Each frame is first presented into a texture of its own. A viewport that drew no scene is skipped.
   pub(crate) fn declare_copies(&mut self, copies: &'a FrameCopies) {
     for readback in copies.list_readbacks() {
       self.declare_readback(readback);
     }
   }
 
-  /// Declares `readback`: its view's finished frame presented apart, then one pass copying it, and the view's target
-  /// beside it where it names one, into their buffers.
+  /// Declares one `readback`: its frame presented apart, then a pass that copies it, and the view's own target if it
+  /// names one, into their buffers.
   fn declare_readback(&mut self, readback: FrameReadback<'a>) {
     let FrameReadback {
       view,
@@ -66,8 +66,9 @@ impl<'a> FrameRecorder<'_, 'a> {
     });
   }
 
-  /// Declares the frame the view `id` drew presented into a texture of its own as `options` ask, without overlays
-  /// or selection outline; none where it drew no scene.
+  /// Declares the present of a view's frame into a texture of its own, without overlays or selection outline.
+  ///
+  /// Returns `None` when the view drew no scene.
   fn declare_finished_frame(&mut self, id: ViewId, options: FinishedFrameOptions) -> Option<FinishedFrame> {
     let FinishedFrameOptions {
       label,
@@ -88,7 +89,7 @@ impl<'a> FrameRecorder<'_, 'a> {
       present: uniform,
       ..self.get_present_parameters(&output)
     };
-    // The helpers are read against the frame's depth, placed by the capture's own size, as the window's are.
+    // The helpers are tested against the frame's depth and placed by the capture's size, as they are in a window.
     let overlay_parameters: Option<OverlayParameters> = is_helped.then_some(OverlayParameters {
       depth_target: output.targets.depth,
       present: uniform,
@@ -134,7 +135,7 @@ impl<'a> FrameRecorder<'_, 'a> {
   }
 }
 
-/// A finished frame presented apart: the texture it was presented into, to copy, and what its view's frame left.
+/// Finished frame presented into its own texture, with its view's output.
 struct FinishedFrame {
   texture: GraphTexture,
   output: SceneOutput,

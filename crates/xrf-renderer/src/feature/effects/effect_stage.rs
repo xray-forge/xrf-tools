@@ -22,9 +22,10 @@ use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::scene::level::level_prepare::LevelPrepare;
 use crate::scene::texture::weather_texture_cache::WeatherTextureCache;
 
-/// The units laid over a view's lit frame before it is resolved, each alone in that part of it: the volumetric lights
-/// and the sun shafts, the thunder's strike, the lens flares, the scattering fog, and the spot meter reading the frame
-/// they leave. The translucent surfaces, the particles, the rain and the engine's bloom record between them.
+/// Units laid over a view's lit frame before the resolve: the volumetric lights and the sun shafts, the thunder's
+/// strike, the lens flares, the scattering fog, and the spot meter that reads the result.
+///
+/// The translucent surfaces, the particles, the rain and the engine's bloom are recorded between them.
 pub(crate) struct EffectStage {
   volumetric: VolumetricFeature,
   sun_shafts: SunShaftsFeature,
@@ -35,7 +36,7 @@ pub(crate) struct EffectStage {
 }
 
 impl EffectStage {
-  /// The stage, nothing of it drawn yet.
+  /// Creates the stage with nothing drawn yet.
   pub(crate) fn new() -> Self {
     Self {
       volumetric: VolumetricFeature::default(),
@@ -47,7 +48,7 @@ impl EffectStage {
     }
   }
 
-  /// Asks for the textures of the lens flares the `weather` shows now and fades to.
+  /// Requests the textures of the lens flares the `weather` shows now and fades to.
   pub(crate) fn request_textures(
     &self,
     lighting: &RenderLighting,
@@ -58,9 +59,8 @@ impl EffectStage {
     self.flares.request(lighting, weather, weather_textures, assets);
   }
 
-  /// Takes this frame's units at the view's clock `now` and what the `level` gives it: the flares, the strike, the
-  /// shafts and the volumetric lights, the fog over the drawn frame at the level's time, and the meter. Answers the
-  /// sun's sprite as the sky draws it, none where no sprite is drawn.
+  /// Prepares this frame's units at the view's clock `now` and from what the `level` provides. Returns the sun's sprite
+  /// for the sky, or `None` where no sprite is drawn.
   pub(crate) fn prepare(&mut self, frame: &ViewPrepare<'_>, level: &LevelPrepare, now: Instant) -> Option<SunSprite> {
     let (device, options, lighting) = (frame.device, frame.options, frame.lighting);
     let sun_sprite: Option<SunSprite> = self.flares.prepare(frame, now);
@@ -76,26 +76,28 @@ impl EffectStage {
     sun_sprite
   }
 
-  /// Writes into `applied` what it draws this frame: the height fog, and the lens flare it shows where the sky
-  /// draws the sun (`is_sun_drawn`).
+  /// Writes into `applied` what it draws this frame: the height fog, and the lens flare where the sky draws the sun
+  /// (`is_sun_drawn`).
   pub(crate) fn describe(&self, applied: &mut RenderAppliedReport, is_sun_drawn: bool) {
     applied.height_fog = self.fog.get_applied();
     applied.sun = self.get_shown_flare().filter(|_| is_sun_drawn).map(str::to_owned);
   }
 
-  /// The lens flare it shows, none while it shows none.
+  /// Returns the name of the lens flare shown, if any.
   fn get_shown_flare(&self) -> Option<&str> {
     self.flares.get_shown()
   }
 
-  /// What the spot meter last read; none while the view does not meter.
+  /// Returns the spot meter's last reading, or `None` while the view does not meter.
   pub(crate) fn take_meter_reading(&mut self) -> Option<RenderMeterReading> {
     self.meter.take_reading()
   }
 
-  /// Adds the shafts: the shadowed lights' volumes, or the froxels in place of them, then the sun's shafts
-  /// composited from them over the scene. Answers the record every pass after them takes, its scene the target the
-  /// frame draws into from here on: the last frame's while it is kept, which nothing reads any more.
+  /// Adds the shadowed lights' volumes, or the froxels in place of them, then composites the sun's shafts over the
+  /// scene.
+  ///
+  /// Returns the record for every later pass. Its scene is the target the frame draws into from here on: the last
+  /// frame's while it is kept, since nothing reads it any more.
   pub(crate) fn add_shafts<'a>(
     &'a self,
     GraphDeclaration {
@@ -141,9 +143,10 @@ impl EffectStage {
       .add_passes(GraphDeclaration::new(graph, bindings, runtime), record);
   }
 
-  /// Adds what is laid over the frame after its transparent layers: the lens flares and the scattering fog, then the
-  /// spot meter reading what they leave. Answers the record every pass after them takes: its scene the target the fog
-  /// scattered into, where it scattered.
+  /// Adds the lens flares and the scattering fog over the frame after its transparent layers, then the spot meter that
+  /// reads the result.
+  ///
+  /// Returns the record for every later pass, whose scene is the fog's target where the fog scattered.
   pub(crate) fn add_over_lit<'a>(
     &'a self,
     GraphDeclaration {

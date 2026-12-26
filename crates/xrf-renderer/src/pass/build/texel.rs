@@ -1,7 +1,7 @@
 use wgpu::util::DeviceExt;
 
-/// A texture of one texel holding `texel`, `format`'s bytes, for a pass to read where the texture it stands for is not
-/// drawn and nothing (`StandIns`) would say otherwise.
+/// Creates a one-texel texture holding `texel`, the bytes of `format`, for a pass whose texture is not drawn and needs
+/// a value other than nothing (`StandIns`).
 pub(crate) fn create_texel(
   device: &wgpu::Device,
   queue: &wgpu::Queue,

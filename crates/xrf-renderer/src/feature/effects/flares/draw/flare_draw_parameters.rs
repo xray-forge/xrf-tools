@@ -3,8 +3,8 @@ use xrf_renderer_core::{PassParameters, StorageValue, UniformBinding};
 use crate::feature::effects::flares::flare_uniform::FlareUniform;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
-/// What drawing the flares reads: the lens flare, how much of the sun shows as measured, the sampler, and the frame's
-/// lighting, whose display the flares' pictures enter the scene through.
+/// Bindings of the flares' draw: the lens flare, the sun's measured visibility, the sampler, and the frame's lighting,
+/// whose display settings bring the flares' pictures into the scene.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 1)]
 pub(crate) struct FlareDrawParameters<'a> {

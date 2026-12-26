@@ -1,20 +1,20 @@
 use xrf_collections::HashSet;
 
-/// The cubes the scenes' surfaces name as their environment, by slot, each loaded as weather textures are. A slot no
-/// scene samples any more is freed and given to the next cube asked for.
+/// Environment cubes named by the scenes' surfaces, by slot, loaded as weather textures. A slot no scene samples is
+/// freed for the next cube.
 #[derive(Default)]
 pub(crate) struct EnvironmentSlots {
-  /// Each slot's cube past the first slot's, in turn, empty where freed.
+  /// Cube of each slot from the second on; empty when freed.
   references: Vec<String>,
-  /// Counts every change of `references`, so a view knows to bind them again.
+  /// Counter of changes to `references`, so a view knows to bind them again.
   generation: u64,
 }
 
 impl EnvironmentSlots {
-  /// Cubes the surfaces may mix toward at once, the first slot standing for none.
+  /// Number of slots, including the first, which means no cube.
   pub(crate) const COUNT: u32 = 16;
 
-  /// The slot a cube reference is sampled from, `0` for none or for one past the slots there are.
+  /// Returns the slot of a cube reference, or `0` for an empty reference or when every slot is taken.
   pub(crate) fn request(&mut self, reference: &str) -> u32 {
     if reference.is_empty() {
       return 0;
@@ -46,12 +46,12 @@ impl EnvironmentSlots {
     index as u32 + 1
   }
 
-  /// The cubes asked for, by slot from the second; a freed slot is empty.
+  /// Returns the requested cubes, by slot from the second; a freed slot is empty.
   pub(crate) fn list(&self) -> &[String] {
     &self.references
   }
 
-  /// The cube a slot is sampled from, or `None` for the first slot or a freed one.
+  /// Returns the cube of a slot, or `None` for the first slot or a freed one.
   pub(crate) fn get(&self, slot: u32) -> Option<&str> {
     let reference: &String = self.references.get((slot as usize).checked_sub(1)?)?;
 
@@ -62,7 +62,7 @@ impl EnvironmentSlots {
     self.generation
   }
 
-  /// Frees every slot no scene samples, so the next cubes asked for take their places.
+  /// Frees every slot no scene samples.
   pub(crate) fn retain(&mut self, sampled: &HashSet<u32>) {
     for (index, reference) in self.references.iter_mut().enumerate() {
       if !reference.is_empty() && !sampled.contains(&(index as u32 + 1)) {

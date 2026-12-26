@@ -8,11 +8,10 @@ use crate::pass::window::backdrop_uniform::BackdropUniform;
 use crate::pass::window::layout_entries::uniform_entry;
 use crate::window::window_backdrop::WindowBackdrop;
 
-/// Paints the page's backdrop over a window where it is transparent, under its viewports: each box the page paints
-/// there, and its gradient. Each window keeps its own backdrop's uniform.
+/// Paints the page's boxes and gradient under the viewports of a transparent window. Each window keeps its own uniform.
 pub(crate) struct BackdropPass {
   layout: wgpu::BindGroupLayout,
-  /// One a window format, built on first use.
+  /// Pipeline per window format, built on first use.
   pipelines: PipelineMap<wgpu::TextureFormat, wgpu::RenderPipeline>,
 }
 
@@ -31,8 +30,7 @@ impl BackdropPass {
     }
   }
 
-  /// Builds the pipelines again from a library reloaded since they were built, one a window format each; a broken edit
-  /// keeps the last good ones.
+  /// Rebuilds the pipelines from a reloaded library; a broken edit keeps the last good ones.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipelines.refresh(source.cache, |format| {
       Self::create_pipeline(source, &self.layout, format)
@@ -41,7 +39,7 @@ impl BackdropPass {
     }
   }
 
-  /// Builds the pipeline drawing into a window format, unless it is built.
+  /// Builds the pipeline for a window format unless it is built.
   ///
   /// # Errors
   ///
@@ -52,8 +50,8 @@ impl BackdropPass {
       .prepare(format, |format| Self::create_pipeline(source, &self.layout, format))
   }
 
-  /// Builds the pipeline drawing into a window format, unless it is built, and writes a window's backdrop where it
-  /// changed, making the window's uniform the first time.
+  /// Builds the pipeline for a window format unless it is built, and writes the window's backdrop when it changed,
+  /// creating its uniform on first use.
   ///
   /// # Errors
   ///
@@ -106,7 +104,7 @@ impl BackdropPass {
     create_fullscreen_pipeline(source, "frame/backdrop", "fs_backdrop", &[Some(layout)], format)
   }
 
-  /// Paints a window's backdrop over the whole window, before its viewports are drawn.
+  /// Paints a window's backdrop over the whole window; call it before the viewports are drawn.
   pub(crate) fn draw(&self, pass: &mut wgpu::RenderPass<'_>, format: wgpu::TextureFormat, window: &WindowBackdrop) {
     if let Some(pipeline) = self.pipelines.get(&format) {
       pass.set_pipeline(pipeline);

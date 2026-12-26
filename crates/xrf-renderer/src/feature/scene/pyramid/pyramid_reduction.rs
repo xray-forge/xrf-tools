@@ -1,17 +1,17 @@
-/// Which depth a depth pyramid's texel keeps of the four below it.
+/// Depth a pyramid's texel keeps of the four below it.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum PyramidReduction {
-  /// The farthest, which an occlusion cull tests against.
+  /// Farthest depth, for occlusion culling.
   Farthest,
-  /// The nearest, which the reflections' rays step over.
+  /// Nearest depth, for the reflections' rays.
   Nearest,
 }
 
 impl PyramidReduction {
-  /// Each reduction, in the order its pipelines are listed.
+  /// Every reduction, in the order of its pipelines.
   pub(crate) const ALL: [Self; 2] = [Self::Farthest, Self::Nearest];
 
-  /// Where its pipelines stand in a list of each reduction's.
+  /// Returns the index of its pipelines in a list by reduction.
   pub(crate) fn get_index(self) -> usize {
     match self {
       Self::Farthest => 0,

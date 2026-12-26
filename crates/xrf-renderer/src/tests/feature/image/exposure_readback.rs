@@ -8,7 +8,6 @@ use crate::feature::image::exposure::exposure_feature::ExposureFeature;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::tests::support::test_context::create_test_context;
 
-/// Puts a state metering `adapted` into the exposure's state and copies it out as a frame does, asking for it back.
 fn copy_out(device: &wgpu::Device, queue: &wgpu::Queue, exposure: &mut ExposureFeature, adapted: f32) {
   let state: ExposureState = ExposureState {
     adapted,
@@ -24,9 +23,8 @@ fn copy_out(device: &wgpu::Device, queue: &wgpu::Queue, exposure: &mut ExposureF
   exposure.end_frame();
 }
 
-/// A change of colour space starts the physical exposure afresh: a state copied out under the other model, back by the
-/// switch or still on its way then, never sets the scale the light is written at or what the pictures are shown by,
-/// while a state copied out since is taken as before. Skipped, and says so, on a machine with no adapter at all.
+/// A state copied out under the other colour space must never set the exposure, even when it is still pending at the
+/// switch; one copied out since is used.
 #[test]
 fn a_color_space_switch_drops_what_was_metered_before_it() {
   let Some(context) = create_test_context("to read back with") else {
@@ -45,7 +43,7 @@ fn a_color_space_switch_drops_what_was_metered_before_it() {
   let start: f32 = exposure.prepare(queue, &physical, false, now).pre_exposure.current;
   let metered: f32 = start * 4096.0;
 
-  // Back by the switch to the engine's light.
+  // Read back by the switch to the engine's light.
   copy_out(device, queue, &mut exposure, metered);
   wait();
   exposure.prepare(queue, &engine, false, now);
@@ -55,7 +53,7 @@ fn a_color_space_switch_drops_what_was_metered_before_it() {
     start
   );
 
-  // Still on its way across both switches, back only after them.
+  // Pending across both switches, and read back only after them.
   copy_out(device, queue, &mut exposure, metered);
   exposure.prepare(queue, &engine, false, now);
   exposure.prepare(queue, &physical, false, now);

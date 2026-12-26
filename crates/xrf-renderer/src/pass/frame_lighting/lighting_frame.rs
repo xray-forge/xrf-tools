@@ -4,25 +4,24 @@ use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDec
 use crate::lighting::unit::daylight::Daylight;
 use crate::lighting::unit::light_units::LightUnits;
 
-/// What a viewport's frame adds to its lighting before the uniform is written: the exposure, how the present shows the
-/// frame, what is up of the sky, and the clocks.
+/// Per-frame values a viewport adds to its lighting before the uniform is written: exposure, display, sky state and
+/// clocks.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct LightingFrame {
-  /// What the view's exposure decided for this frame.
+  /// Exposure decisions of the view for this frame.
   pub exposure: ExposureDecisions,
-  /// How the present shows the frame (`DisplayMode::get_display`), as the view decided it for this frame.
+  /// Display parameters of the present pass (`DisplayMode::get_display`).
   pub display: Vec4,
-  /// The cd/m² a light of one in the engine's units stands for, the weather's and the local lights'.
+  /// Luminance of one engine light unit in cd/m², for the weather and for the local lights.
   pub light_units: LightUnits,
-  /// The world's light the physical levels light the sun by; none at the authored levels or under the engine's light.
+  /// Real-world sun at the physical levels; `None` at the other levels and under the engine's light.
   pub daylight: Option<Daylight>,
-  /// How far from the first keyframe's sky to the second's, moved to the one up while the other is still going up.
+  /// Blend from the first keyframe's sky to the second's, moved to the uploaded one while the other still uploads.
   pub sky_blend: f32,
-  /// Whether both irradiance cubes are up, else the lighting's stand-in lights the hemisphere.
+  /// Whether both irradiance cubes are uploaded; until then a stand-in colour lights the hemisphere.
   pub is_irradiance_up: bool,
-  /// How far the clouds' layers have drifted over their textures (`SkyFeature::get_cloud_drift`).
+  /// Drift of the cloud layers over their textures (`SkyFeature::get_cloud_drift`).
   pub cloud_drift: Vec4,
-  /// The sun's sprite colour times how far it has faded in, then half its side as a share of the distance it stands
-  /// at; zero where none is drawn.
+  /// Sun sprite colour times its fade, then half its side as a share of its distance; zero when none is drawn.
   pub sun_sprite: Vec4,
 }

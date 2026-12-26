@@ -7,8 +7,8 @@ use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;
 use crate::tests::support::test_context::create_test_context;
 
-// A lightning strike reads as a flash: the physical levels' law takes no step while a bolt lights the frame, nor a
-// moment after, then steps on; the authored levels keep the engine's own adaptation through it, as the engine does.
+// The physical levels do not adapt while a lightning bolt lights the frame, nor for a moment after; the authored levels
+// keep the engine's own adaptation.
 #[test]
 fn a_strike_holds_the_physical_law_where_it_stands() {
   let Some(context) = create_test_context("to adapt with") else {
@@ -33,7 +33,7 @@ fn a_strike_holds_the_physical_law_where_it_stands() {
 
   assert_eq!(exposure.get_histogram().delta, 0.0, "a strike holds it");
 
-  // The strike's light is out; within the tail it still holds.
+  // The strike's light is out, but its tail still holds the exposure.
   exposure.prepare(queue, &physical, false, frame(10));
 
   assert_eq!(exposure.get_histogram().delta, 0.0, "and a moment after");
@@ -53,8 +53,7 @@ fn a_strike_holds_the_physical_law_where_it_stands() {
   );
 }
 
-// A camera cutting away under a strike still takes the place it lands in whole, in the frame it lands, then holds there
-// while the strike lasts.
+// A cut during a strike takes the new place whole in its first frame, then holds there while the strike lasts.
 #[test]
 fn a_cut_under_a_strike_still_takes_its_measure_whole() {
   let Some(context) = create_test_context("to adapt with") else {

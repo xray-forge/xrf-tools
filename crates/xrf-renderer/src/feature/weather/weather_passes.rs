@@ -18,8 +18,8 @@ use crate::pass::build::pipeline_source::PipelineSource;
 #[cfg(test)]
 use crate::shader::generated_modules::GeneratedModules;
 
-/// The passes drawing the weather: the sky, its haze, motion, light and debanding, the sun's shafts, the fog and the
-/// volumetric light, the water, and the wet surfaces with their puddles.
+/// Passes that draw the weather: the sky with its haze, motion, irradiance and debanding, the sun's shafts, the fog,
+/// the volumetric light, the water, and the wet surfaces with their puddles.
 pub(crate) struct WeatherPasses {
   pub sky_haze: SkyHazePass,
   pub sky_motion: SkyMotionPass,
@@ -37,7 +37,7 @@ pub(crate) struct WeatherPasses {
 }
 
 impl WeatherPasses {
-  /// Builds every pass at once, each on a thread of its own.
+  /// Builds every pass in parallel, each on its own thread.
   ///
   /// # Errors
   ///
@@ -86,7 +86,8 @@ impl WeatherPasses {
     })
   }
 
-  /// Rebuilds the pipelines a shader reload made stale, each pass keeping its last good ones where a rebuild fails.
+  /// Rebuilds the pipelines of every pass after a shader library reload, each keeping its last ones when the rebuild
+  /// fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     self.sky_haze.refresh(source);
     self.sky_motion.refresh(source);
@@ -103,8 +104,8 @@ impl WeatherPasses {
     self.puddle_sites.refresh(source);
   }
 
-  /// Declares the generated WGSL its passes draw with: the structs their uniforms share and each module's bindings, the
-  /// sky's among them, which every pass reading the sky binds.
+  /// Declares the generated WGSL of the passes: the shared uniform structs and the bindings of each module, those of
+  /// the sky included.
   ///
   /// # Errors
   ///

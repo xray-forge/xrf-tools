@@ -2,7 +2,7 @@ use xrf_renderer_contract::RenderMemorySection;
 
 use crate::frame::readback::gpu_memory::GpuMemory;
 
-// Allocations sum by their name, the sides of a history as one, the largest first.
+// Allocations sum by name, both sides of a history as one, the largest first.
 #[test]
 fn sums_allocations_by_their_name_the_largest_first() {
   let sections: Vec<RenderMemorySection> = GpuMemory::list_sections(
@@ -38,7 +38,7 @@ fn sums_allocations_by_their_name_the_largest_first() {
   );
 }
 
-// Past the most listed, the smallest are summed into one.
+// Past the listing limit, the smallest are summed into one.
 #[test]
 fn sums_the_smallest_into_one_past_the_most_listed() {
   let names: Vec<String> = (0..30)

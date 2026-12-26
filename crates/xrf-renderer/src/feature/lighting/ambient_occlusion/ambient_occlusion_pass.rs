@@ -8,8 +8,8 @@ use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// Ambient occlusion at half the frame's size: searched into its first target, denoised across into the second and
-/// down back into the first, which combine reads.
+/// GTAO at half the frame's size: searched into the first target, denoised across into the second, then down into the
+/// first, which combine reads.
 pub(crate) struct AmbientOcclusionPass {
   layout: wgpu::BindGroupLayout,
   view_layout: wgpu::BindGroupLayout,
@@ -17,7 +17,7 @@ pub(crate) struct AmbientOcclusionPass {
 }
 
 impl AmbientOcclusionPass {
-  /// The module its pipelines are made from.
+  /// Shader module of the pipelines.
   const MODULE: &'static str = "frame/ambient_occlusion";
 
   /// # Errors
@@ -35,8 +35,8 @@ impl AmbientOcclusionPass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the last ones when the
+  /// rebuild fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipelines.refresh(source.cache, || {
       Self::create_pipelines(source, &self.view_layout, &self.layout)
@@ -45,7 +45,7 @@ impl AmbientOcclusionPass {
     }
   }
 
-  /// Draws one of its stages into the target the pass draws into: the search, or a denoise.
+  /// Draws one stage, the search or a denoise, into the pass's target.
   pub(crate) fn record(
     &self,
     context: &mut RasterContext<'_>,
@@ -85,7 +85,7 @@ impl AmbientOcclusionPass {
   }
 }
 
-/// The occlusion's pipelines: the search, its slices and steps the uniform's, and the denoise across, then down.
+/// Pipelines of the search and of the denoise across and down.
 struct AmbientOcclusionPipelines {
   search: wgpu::RenderPipeline,
   denoises: [wgpu::RenderPipeline; 2],

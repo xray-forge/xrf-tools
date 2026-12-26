@@ -21,13 +21,14 @@ use crate::scene::level::particles::particle_surface_record::ParticleSurfaceReco
 use crate::scene::level::particles::particle_vertex::ParticleVertex;
 use crate::shader::generated_modules::GeneratedModules;
 
-/// The modules under `shaders/generated/`, written from Rust declarations, by name: the structs shaders share with
-/// Rust, and each module's bindings, gathered from the parameters of every pass drawing with it, importing the structs.
-/// Each group of passes declares its own; the window's passes and what no one group owns are declared here.
+/// Returns the name and WGSL of every module under `shaders/generated/`: the structs shared with Rust, and the bindings
+/// of each module's passes.
+///
+/// Each group of passes declares its own; the window's passes and those no group owns are declared here.
 ///
 /// # Errors
 ///
-/// Returns an error when passes sharing a module declare one of its bindings otherwise.
+/// Returns an error when passes that share a module declare one of its bindings differently.
 pub(crate) fn list_generated_shaders() -> XrfResult<Vec<(&'static str, String)>> {
   let mut modules: GeneratedModules = GeneratedModules::new();
 

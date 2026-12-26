@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use xrf_dlss::Dlss;
 use xrf_renderer_contract::{LibraryLocator, RenderLibraries};
 
-/// Describes this build's graphics libraries, looking for the DLSS runtime through `libraries`.
+/// Returns the versions of this build's graphics libraries, finding the DLSS runtime through `libraries`.
 pub(crate) fn describe_libraries(libraries: &dyn LibraryLocator) -> RenderLibraries {
   let library: Option<String> = Dlss::IS_BUILT
     .then(|| locate_dlss_runtime(libraries))
@@ -13,12 +13,13 @@ pub(crate) fn describe_libraries(libraries: &dyn LibraryLocator) -> RenderLibrar
   RenderLibraries { dlss: library }
 }
 
-/// The DLSS runtime library the application ships, none where it ships none.
+/// Returns the path of the DLSS runtime library the application ships, if any.
 pub(crate) fn locate_dlss_runtime(libraries: &dyn LibraryLocator) -> Option<PathBuf> {
   libraries.locate_library(Dlss::RUNTIME_LIBRARY)
 }
 
-/// Reads a Windows library's file version (`major.minor.build.revision`) from its version resource; none if absent.
+/// Reads a Windows library's file version (`major.minor.build.revision`) from its version resource, or `None` without
+/// one.
 #[cfg(windows)]
 #[expect(
   unsafe_code,
@@ -34,9 +35,9 @@ pub(crate) fn read_file_version(path: &Path) -> Option<String> {
 
   let wide: Vec<u16> = path.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
   let name: PCWSTR = PCWSTR(wide.as_ptr());
-  // SAFETY: `name` is a NUL-terminated path that outlives each call, and `block` is the size the first call asks. The
-  // fixed info `VerQueryValueW` points at lies inside `block`, which outlives the read; it is copied out unaligned, as
-  // a `Vec<u8>` promises no alignment, and only once the length it answers covers it.
+  // SAFETY: `name` is a NUL-terminated path that outlives each call, and `block` has the size the first call returned.
+  // The fixed info `VerQueryValueW` points at lies inside `block`, which outlives the read; it is copied out unaligned,
+  // since a `Vec<u8>` promises no alignment, and only after its reported length is checked to cover it.
   unsafe {
     let size: u32 = GetFileVersionInfoSizeW(name, None);
 
@@ -70,7 +71,7 @@ pub(crate) fn read_file_version(path: &Path) -> Option<String> {
   }
 }
 
-/// Libraries have no version resource to read outside Windows.
+/// Returns `None`: libraries have no version resource outside Windows.
 #[cfg(not(windows))]
 pub(crate) fn read_file_version(_path: &Path) -> Option<String> {
   None

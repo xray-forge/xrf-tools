@@ -1,4 +1,4 @@
 #import "generated/structs"
 
-// What the wet passes read of the rain, as `feature/weather/wet/wet_uniform.rs` writes it.
+// Rain inputs of the wet passes, as `feature/weather/wet/wet_uniform.rs` writes them.
 

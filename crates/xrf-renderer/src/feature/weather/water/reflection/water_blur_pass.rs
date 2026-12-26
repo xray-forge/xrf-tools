@@ -11,10 +11,10 @@ use crate::feature::weather::water::refractive::refractive_water_uniform::Refrac
 use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline;
 use crate::pass::build::pipeline_source::PipelineSource;
 
-/// Blurs the refractive water's reflection one way at a time into half-size targets. Its owner, the water pass,
-/// refreshes it.
+/// Blurs the refractive water's reflection into half-size targets, one direction at a time. The water pass refreshes
+/// this pass.
 pub(crate) struct WaterBlurPass {
-  /// Its parameters' layout, made once, so a pipeline made again keys the cache as the last did.
+  /// Layout of the parameters, created once so that a rebuilt pipeline has the same cache key.
   layout: wgpu::BindGroupLayout,
   pipeline: PipelineSet<wgpu::RenderPipeline>,
   sampler: wgpu::Sampler,
@@ -40,7 +40,7 @@ impl WaterBlurPass {
     })
   }
 
-  /// Makes its pipeline again where the shader library was reloaded since (`PipelineSet::refresh`).
+  /// Rebuilds the pipeline after a shader library reload (`PipelineSet::refresh`).
   ///
   /// # Errors
   ///
@@ -51,8 +51,9 @@ impl WaterBlurPass {
       .refresh(source.cache, || Self::create_pipeline(source, &self.layout))
   }
 
-  /// Declares one way of the blur, from its source into a transient of its size within its rectangles, drawn by its
-  /// arguments, and answers that transient, cleared outside them and wherever its arguments draw nothing.
+  /// Adds one direction of the blur and returns its target, a transient texture.
+  ///
+  /// It draws within the rectangles of `WaterBlurWay` by its indirect arguments; the rest of the target is cleared.
   pub(crate) fn add<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,

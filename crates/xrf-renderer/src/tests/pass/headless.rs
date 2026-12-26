@@ -13,8 +13,6 @@ use crate::tests::support::test_gpu::build_test_gpu;
 
 const SIZE: u32 = 64;
 
-/// Draws the grid offscreen and reads it back: sky above the horizon, ground below. Skipped, and says so, on a
-/// machine with no adapter at all; CI has WARP under D3D12.
 #[test]
 fn draws_sky_over_ground_offscreen() {
   let Some(context) = create_test_context("to draw with") else {
@@ -135,15 +133,13 @@ fn draws_sky_over_ground_offscreen() {
   let sky: [u8; 3] = at(SIZE / 2, 2);
   let ground: [u8; 3] = at(SIZE / 2, SIZE - 2);
 
-  // Nothing left as cleared: the pass covers every pixel.
+  // The pass covers every pixel, so none keeps the clear.
   assert_ne!(sky, [255, 0, 0]);
   assert_ne!(ground, [255, 0, 0]);
   // The sky is bluer than the ground under it.
   assert!(sky[2] > ground[2], "sky {sky:?} ground {ground:?}");
 }
 
-/// Builds every pass a frame draws with, each pipeline checked by an error scope as it is made, so a layout or shader
-/// that no longer matches its pass fails here rather than in the editor.
 #[test]
 fn builds_every_pass() {
   let Some(context) = create_test_context("to draw with") else {

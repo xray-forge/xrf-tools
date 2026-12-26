@@ -4,8 +4,7 @@ use xrf_renderer_core::{PassParameters, StorageArray, UniformBinding};
 use crate::feature::scene::grass::draw::grass_wind_uniform::GrassWindUniform;
 use crate::feature::scene::grass::level::grass_model_record::GrassModelRecord;
 
-/// What the grass's draw reads past the textures (`grass/grass`): the items the planting sorted by model, the models
-/// and the sway.
+/// Bindings of the grass's draw beside the textures (`grass/grass`): the sorted items, the models and the sway.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 2)]
 pub(crate) struct GrassDrawParameters {

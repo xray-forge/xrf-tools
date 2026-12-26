@@ -42,74 +42,71 @@ mod level_scene_sectors;
 mod level_scene_trace;
 mod level_scene_updates;
 
-/// A level as the renderer holds it, whatever views draw it: its static geometry, grass, lights and the effects and
-/// motions living in it, and the models its weather draws. The world streams it in and owns the files and their
-/// failures; the scene owns what is resident on the GPU, reports how far that is ready, and tells the world what it
-/// could not take in.
+/// Level as the renderer holds it, shared by every view: static geometry, grass, lights, effects and motions.
+///
+/// The world streams the level and owns its files; the scene owns what is resident on the GPU and reports its readiness
+/// and what it could not take in.
 pub(crate) struct LevelScene {
   pub source: Arc<dyn RenderLevelSource>,
-  /// The workers its level's loads go under (`RenderSceneFrame::workers`), its sectors' staging and the textures it
-  /// asks for among them.
+  /// Workers the level's loads run on (`RenderSceneFrame::workers`), sector staging and textures included.
   pub workers: LoadWorkers,
   pub grass: LevelGrass,
-  /// The level's AI map for the debug views; none until posted or for a level without one.
+  /// AI map for the debug views; `None` until posted or on a level without one.
   pub ai_map: Option<AiMapLevel>,
   pub statics: StaticScene,
-  /// The static geometry's acceleration structures, while a view of it traces rays on a device that can: tracing is
-  /// opted into, and the structures take some 150 MB on Zaton.
+  /// Acceleration structures of the static geometry, kept only while a view traces rays; about 150 MB on Zaton.
   pub trace: Option<StaticTrace>,
-  /// The cubes the scene's environment-mapped models mix toward, by environment slot from the second, as of the cache's
-  /// generation of them.
+  /// Cubes the environment-mapped models mix toward, by environment slot from the second, with the cache generation
+  /// they were read at.
   pub environments: (u64, Vec<String>),
   clock: LevelClock,
   pub lights: LevelLights,
-  /// The shadow faces the lights cast, which every view of it shares.
+  /// Shadow faces of the lights, shared by every view.
   pub light_shadows: LevelLightShadows,
   pub particles: LevelParticles,
-  /// Milliseconds the last sector taken in took to put into the scene.
+  /// Milliseconds spent adding the last sector.
   sector_time: f32,
-  /// What its load reports, from how far the world streamed it.
+  /// Loading progress and its report.
   load: LevelLoad,
-  /// Since when the world keeps it released, only for a level asked again; none while shown or kept loaded.
+  /// Time the world released the level; `None` while it is shown or kept loaded.
   released: Option<Instant>,
-  /// Every texture slot it samples, each once, as the last frame left them.
+  /// Every texture slot the scene samples, each once, as of the last frame.
   texture_slots: Vec<u32>,
-  /// The viewport driving what it simulates by its camera, as the world named it.
+  /// Viewport whose camera drives the simulation, as named by the world.
   driver: Option<RenderViewportId>,
-  /// Every skinned object's bones as segments, which the skeleton overlay draws.
+  /// Bones of every skinned object as segments, for the skeleton overlay.
   pub skeleton_segments: Arc<[(Vec3, Vec3)]>,
-  /// The level objects' helper wires, and the ids of those whose objects sound, ascending, which draw lit.
+  /// Helper wires of the level objects, and the ascending ids of the sounding ones, which draw lit.
   pub helpers: LevelHelpers,
   pub sounding: Vec<u32>,
-  /// The wind the ambient effects blow, how much of each campfire's idle light shows, and which zones run slow.
+  /// Wind of the ambient effects, visible share of each campfire's idle light, and the zones that run slow.
   pub gust: AmbientGust,
   pub campfire_shares: HashMap<u16, f32>,
   pub slow_zones: HashSet<u16>,
-  /// Whether the lights of the artefacts a detector must reveal are lit.
+  /// Whether the lights of artefacts only a detector reveals are lit.
   pub is_detector_hidden_lit: bool,
-  /// The driving camera's smoothed hemi, none where it is not estimated.
+  /// Smoothed hemi of the driving camera, or `None` where it is not estimated.
   pub camera_hemi: Option<f32>,
-  /// What bends the grass besides each view's camera.
+  /// Everything that bends the grass besides each view's camera.
   pub grass_benders: Vec<RenderGrassBender>,
-  /// How wet the level is and how full its puddles, which every view of it wets its surfaces by.
+  /// Wetness of the level and fill of its puddles, shared by every view.
   pub(super) wetness: LevelWetness,
-  /// The engine's time at this frame (`RenderSceneFrame::engine_time`), which the particles step and start by.
+  /// Engine time at this frame (`RenderSceneFrame::engine_time`), used to step and start particles.
   engine_time: Duration,
-  /// The sectors and the spawned models it could not take in since the world was last told.
+  /// Sectors and spawned models that failed since the last feedback to the world.
   sector_failures: Vec<RenderSectorFailure>,
   model_failures: Vec<RenderModelFailure>,
-  /// The sectors the world posted that loader threads stage, and those staged that wait to be taken in, in the order
-  /// staged.
+  /// Posted sectors being staged on loader threads, and the staged ones in the order they finished.
   staging: LevelSectorStaging,
   pending: TimeSliceQueue<(ProxyHandle<RenderSector>, StaticStagedSector, StagingReservation)>,
-  /// The wait of its acceleration structures' builds for their grant.
+  /// Wait of the queued acceleration structure builds for their grant.
   trace_turn: TimeSliceTurn,
-  /// Whether its driving viewport's host covers the picture, as the last frame said (`RenderSceneFrame::is_covered`).
+  /// Whether the driving viewport's host covers the picture (`RenderSceneFrame::is_covered`).
   is_covered: bool,
 }
 
 impl LevelScene {
-  /// Makes the scene of `source` on its first frame, its clock begun at `opened` (`RenderSceneFrame::opened`).
+  /// Creates the scene of `source` on its first frame, with its clock started at `opened` (`RenderSceneFrame::opened`).
   pub(crate) fn new(
     device: &wgpu::Device,
     queue: &wgpu::Queue,
@@ -118,7 +115,7 @@ impl LevelScene {
     workers: LoadWorkers,
     opened: Instant,
   ) -> Self {
-    // Taken first, so the load is timed from the start of making the scene.
+    // Taken first, so the load time includes making the scene.
     let made: Instant = Instant::now();
     let statics: StaticScene = StaticScene::new(device, queue);
 
@@ -159,10 +156,11 @@ impl LevelScene {
     }
   }
 
-  /// Takes a frame the world gave it: applies what it posted, the sectors as `scheduler` grants them, keeps what its
-  /// effects and motions do, moves the lights its motions carry, readies the static draws, and asks for the cubes its
-  /// surfaces mix toward; the sectors it could not take in are told back with its feedback. Its acceleration
-  /// structures follow (`update_trace`, `drop_trace`).
+  /// Applies a frame from the world: its updates, the sectors `scheduler` grants, motions, moving lights, static draws
+  /// and the cubes its surfaces need.
+  ///
+  /// Sectors that fail are reported with the feedback. Acceleration structures are updated separately (`update_trace`,
+  /// `drop_trace`).
   pub(crate) fn advance(
     &mut self,
     FrameUpload { device, queue, encoder }: FrameUpload<'_>,
@@ -174,7 +172,7 @@ impl LevelScene {
     let RenderSceneFrame {
       source,
       workers,
-      // The level's clock begins once, in `LevelScene::new`.
+      // The level's clock starts once, in `LevelScene::new`.
       opened: _,
       level_time,
       engine_time,
@@ -194,11 +192,11 @@ impl LevelScene {
       is_covered,
     } = frame;
 
-    // The world moves a scene onto a next source of its level, which every read from now on goes through.
+    // The world can move a scene to a new source of its level.
     self.source = source;
     self.workers = workers;
     self.released = is_released.then(|| self.released.unwrap_or_else(Instant::now));
-    // Set before the sectors are taken in, which it paces.
+    // Set before the sectors are added, since it changes their pace.
     self.is_covered = is_covered;
     // Set before the updates, which start effects at this time.
     self.engine_time = engine_time;
@@ -213,7 +211,7 @@ impl LevelScene {
       );
     }
 
-    // Only the cubes this scene samples are kept loaded; another scene's are bound as placeholders here.
+    // Only the cubes this scene samples are kept loaded; those of other scenes are bound as placeholders.
     for slot in &self.statics.surfaces.environment_slots {
       if let Some(reference) = textures.get_environments().get(*slot) {
         weather_textures.request(reference, WeatherTextureKind::Cube, &assets);
@@ -231,7 +229,7 @@ impl LevelScene {
     self.apply(&mut context, updates);
     self.add_sectors(&mut context, scheduler);
 
-    // Refilled in place, so a frame allocates nothing once the list is as long as it gets.
+    // Refilled in place to avoid a new allocation each frame.
     let mut slots: Vec<u32> = std::mem::take(&mut self.texture_slots);
 
     slots.clear();
@@ -259,7 +257,7 @@ impl LevelScene {
 
     self.load.advance(streaming, backlog, &self.texture_slots, textures);
 
-    // No view reports a level loaded with none showing it, so the scene tells it once.
+    // Without a view, nothing else reports the level as loaded, so the scene logs it once.
     if driver.is_none()
       && !was_ready
       && let Some(ready) = self.load.describe_ready(&self.texture_slots, textures)
@@ -281,20 +279,20 @@ impl LevelScene {
     self.statics.prepare_draws(device, queue, encoder);
   }
 
-  /// The viewport driving what it simulates by its camera, as the world named it; none while no viewport shows it.
+  /// Returns the viewport whose camera drives the simulation, or `None` while no viewport shows the scene.
   pub(crate) fn get_driver(&self) -> Option<RenderViewportId> {
     self.driver
   }
 
-  /// Milliseconds the last sector taken in took to put into the scene.
+  /// Returns the milliseconds spent adding the last sector.
   pub(crate) fn get_sector_time(&self) -> f32 {
     self.sector_time
   }
 
-  /// Begins this frame's step by the actor's view, once before any view prepares.
+  /// Starts the frame's step from the actor's view, once, before any view prepares.
   ///
-  /// Starts the particle step on the frame's `pool`, joined in [`Self::settle`], an effect in view where any of
-  /// `frustums`, the views the frame's windows draw of it, reaches it; and advances the wetness by the actor's rain.
+  /// Starts the particle step on `pool`, which [`Self::settle`] joins, counting an effect as in view when any of
+  /// `frustums` reaches it. Also advances the wetness by the rain at the actor.
   pub(crate) fn begin_frame(
     &mut self,
     actor: &CameraView,
@@ -311,9 +309,10 @@ impl LevelScene {
     self.wetness.advance(lighting, &options.features.rain, time);
   }
 
-  /// Settles what its views asked of it this frame, its driving view's first, once every one has readied its frame and
-  /// before any finishes it: the lights' faces every view wants, and the effects' step, which each view then fills its
-  /// quads from.
+  /// Settles the shadow faces every view asked for, the driving view's first, and joins the particle step.
+  ///
+  /// Runs after every view has prepared its frame and before any finishes it, since each view then fills its particle
+  /// quads.
   pub(crate) fn settle<'a>(&mut self, views: impl IntoIterator<Item = &'a SceneAsks>) {
     let lights: Vec<&LightAsks> = views.into_iter().map(|asks| &asks.lights).collect();
 
@@ -321,40 +320,39 @@ impl LevelScene {
     self.particles.settle();
   }
 
-  /// Offers `scheduler` the lights' faces its views' asks left wanting a draw this frame.
+  /// Offers `scheduler` the shadow faces that still need a draw this frame.
   pub(crate) fn offer_shadows(&mut self, scheduler: &mut TimeSliceScheduler) {
     self.light_shadows.offer(scheduler);
   }
 
-  /// Forgets the lights' faces this frame drew, where its frame was not submitted.
+  /// Forgets the shadow faces drawn this frame, when the frame was not submitted.
   pub(crate) fn abandon_shadows(&mut self) {
     self.light_shadows.abandon_frame();
   }
 
-  /// Moves it to the time this frame is drawn at on the frames' clock, which everything living in it moves by until
-  /// the world's frame says how long its level has played (`LevelClock::set_played`).
+  /// Moves the scene to this frame's time on the frame clock, until the world's frame sets how long the level has
+  /// played (`LevelClock::set_played`).
   pub(crate) fn set_now(&mut self, now: Instant) {
     self.clock.set_now(now);
   }
 
-  /// The time this frame is drawn at, on the frames' clock.
+  /// Returns the time this frame is drawn at, on the frame clock.
   pub(crate) fn get_now(&self) -> Instant {
     self.clock.get_now()
   }
 
-  /// How long it has played at this frame, its host's pauses left out: what its clouds, sway, water, lights and
-  /// effects move by.
+  /// Returns how long the level has played at this frame, without the host's pauses.
   pub(crate) fn get_time(&self) -> LevelTime {
     self.clock.get_time()
   }
 
-  /// The frames' clock instant `time` after the level began opening; none if the platform clock overflows.
+  /// Returns the instant `time` after the level began opening, or `None` when the platform clock overflows.
   pub(crate) fn get_instant(&self, time: Duration) -> Option<Instant> {
     self.clock.get_instant(time)
   }
 
-  /// Takes the feedback for the world since the last call: failed sectors and models, finished effects, readiness.
-  /// Whether its skeletons are drawn is its viewports' to add.
+  /// Takes the feedback for the world since the last call: failed sectors and models, finished effects, readiness. The
+  /// viewports add whether its skeletons are drawn.
   pub(crate) fn take_feedback(&mut self) -> RenderSceneFeedback {
     RenderSceneFeedback {
       sector_failures: std::mem::take(&mut self.sector_failures),
@@ -366,49 +364,49 @@ impl LevelScene {
     }
   }
 
-  /// How far the level, the scene `id`, has loaded.
+  /// Reports the loading progress of the level, scene `id`.
   pub(crate) fn describe_load(&self, id: RenderSceneId, textures: &TextureCache) -> RenderLoadReport {
     self.load.describe(id, &self.texture_slots, textures)
   }
 
-  /// Whether everything the level opens with is resident, so it draws as it will.
+  /// Whether everything the level opens with is resident.
   pub(crate) fn is_ready(&self, textures: &TextureCache) -> bool {
     self.load.is_ready(self.list_texture_slots(), textures)
   }
 
-  /// Whether the level has yet to first stand ready, within the bound `LevelLoad::is_opening` sets. What it asks for
-  /// after that, as a spawned model's textures, comes into a level being played, however unready it makes it.
+  /// Whether the level has not been ready once yet, within the time limit of `LevelLoad::is_opening`. Later requests,
+  /// such as a spawned model's textures, do not count as opening.
   pub(crate) fn is_opening(&self) -> bool {
     self.load.is_opening()
   }
 
-  /// Whether its driving viewport's host covers the picture (`RenderSceneFrame::is_covered`): nothing drawn of it is
-  /// seen.
+  /// Whether the driving viewport's host covers the picture (`RenderSceneFrame::is_covered`), so nothing drawn is seen.
   pub(crate) fn is_covered(&self) -> bool {
     self.is_covered
   }
 
-  /// Whether it takes in what it is given at a load's pace: while it opens for a viewport driving it, or while its host
-  /// covers the picture, as when a save is put in place under a loading view. Its sectors then take the render thread's
-  /// loading slice, and the frame's budget is a load's (`TimeSliceBudget::LOADING`). A level opening resident with no
-  /// viewport driving it loads at play's pace, beside the frames drawn of another.
+  /// Whether the scene loads at the loading pace: while it opens for a driving viewport, or while its host covers the
+  /// picture.
+  ///
+  /// Sectors then get the render thread's loading slice, and the frame gets `TimeSliceBudget::LOADING`. A level opening
+  /// without a driving viewport loads at the pace of play.
   pub(crate) fn is_loading(&self) -> bool {
     self.is_covered || (self.is_opening() && self.driver.is_some())
   }
 
-  /// Whether its views go undrawn: it opens under its host's cover, so nothing drawn of it would be seen, and its
-  /// frames then cost only its intake, with none of the GPU's time on a picture. Once it stands ready its views draw
-  /// again under the cover, which warms them before the host lifts it.
+  /// Whether the scene's views are not drawn, because it is opening under its host's cover.
+  ///
+  /// Once ready, the views draw again under the cover, which warms them before the host lifts it.
   pub(crate) fn is_drawing_skipped(&self) -> bool {
     self.is_covered && self.is_opening()
   }
 
-  /// What the level still waits for before it is ready, said for a log.
+  /// Describes what the level still waits for, for the log.
   pub(crate) fn describe_pending(&self, textures: &TextureCache) -> String {
     self.load.describe_pending(&self.texture_slots, textures)
   }
 
-  /// What became of every texture the level's surfaces sample, then each the grass samples that none of them does.
+  /// Reports every texture the surfaces sample, then each one only the grass samples.
   pub(crate) fn describe_textures(&self, textures: &TextureCache) -> Vec<RenderTextureReport> {
     let surfaces: BTreeSet<u32> = self.statics.surfaces.texture_slots.iter().copied().collect();
     let grass: BTreeSet<u32> = self
@@ -423,27 +421,27 @@ impl LevelScene {
     described
   }
 
-  /// A spawned object's bounding sphere in renderer space, once its model is in the scene.
+  /// Returns a spawned object's bounding sphere in renderer space, or `None` before its model is in the scene.
   pub(crate) fn get_object_sphere(&self, object: u32) -> Option<Vec4> {
     self.statics.get_object_sphere(object)
   }
 
-  /// Since when the world keeps it released, only for a level asked again; none while shown or kept loaded.
+  /// Returns when the world released the level, or `None` while it is shown or kept loaded.
   pub(crate) fn get_released(&self) -> Option<Instant> {
     self.released
   }
 
-  /// Pack bytes of its sectors resident, what it holds in the geometry pool.
+  /// Returns the pack bytes of the resident sectors.
   pub(crate) fn get_sector_bytes(&self) -> u64 {
     self.load.get_resident_bytes()
   }
 
-  /// Every environment slot it samples, so the cubes no scene samples can be freed.
+  /// Returns every environment slot the scene samples, so unused cubes can be freed.
   pub(crate) fn list_environment_slots(&self) -> impl Iterator<Item = u32> + '_ {
     self.statics.surfaces.environment_slots.iter().copied()
   }
 
-  /// Every texture slot it samples, once for each of its parts sampling it, so the slots no scene samples can be freed.
+  /// Returns the texture slot of every part that samples one, repeats included, so unused slots can be freed.
   pub(crate) fn list_texture_slots(&self) -> impl Iterator<Item = u32> + '_ {
     self
       .statics

@@ -1,30 +1,31 @@
 #import "common/math"
 
 // A slice's visibility as a mask of 32 bits, after Therrien, Levesque and Gilet's "Screen Space Indirect Lighting with
-// Visibility Bitmask" (2023): every sample an occluder of a thickness, covering the angles between the point the depth
-// shows and the point that far behind it, each bit set where an occluder covers it. The slice's set-up is GTAO's
-// (Jimenez et al., "Practical Real-Time Strategies for Accurate Indirect Occlusion", 2016). The bits here are spread
-// evenly over the slice's cosine-weighted measure rather than its angles, so a clear mask's share is the visibility
-// GTAO integrates and the bits along the tangent plane weigh least. Nothing is bound: a search passes its samples in,
-// and a caller gathering light weighs each sample by the bits it sets that were still clear.
+// Visibility Bitmask" (2023). The slice's set-up is GTAO's (Jimenez et al., "Practical Real-Time Strategies for
+// Accurate Indirect Occlusion", 2016).
+//
+// Each sample is an occluder of some thickness, and sets the bits of the angles between the point the depth shows and
+// the point that far behind it. The bits are spread evenly over the slice's cosine-weighted measure and not its angles,
+// so the clear share of a mask is the visibility GTAO integrates. A caller that gathers light weighs each sample by the
+// bits it newly sets.
 
 const BITMASK_BITS: u32 = 32u;
 
-// One slice through the view vector: where the normal lies in it, and how much its visible half-circle weighs.
+// Slice through the view vector: the projected normal's angle in it, and its weight.
 struct BitmaskSlice {
-  // The angle from the view vector to the normal projected into the slice, positive towards the slice's direction.
+  // Angle from the view vector to the normal projected into the slice, positive towards the slice's direction.
   normal_angle: f32,
   normal_cos: f32,
   normal_sin: f32,
-  // The cosine-weighted measure from the lower tangent to the view vector.
+  // Cosine-weighted measure from the lower tangent to the view vector.
   lower: f32,
-  // The whole half-circle's cosine-weighted measure.
+  // Cosine-weighted measure of the whole half-circle.
   measure: f32,
-  // What the slice weighs among the others: its projected normal's length times its measure.
+  // Weight among the slices: the projected normal's length times the measure.
   weight: f32,
 };
 
-// Arc cosine to within 7e-5, Abramowitz and Stegun's 4.4.45 mirrored below zero.
+// Returns the arc cosine to within 7e-5: Abramowitz and Stegun's 4.4.45, mirrored below zero.
 fn bitmask_acos(x: f32) -> f32 {
   let a: f32 = min(abs(x), 1.0);
   let r: f32 = sqrt(1.0 - a) * (1.5707288 + a * (-0.2121144 + a * (0.0742610 + a * -0.0187293)));
@@ -32,7 +33,7 @@ fn bitmask_acos(x: f32) -> f32 {
   return select(r, PI - r, x < 0.0);
 }
 
-// The slice along a view space `direction` across the view, at a point seen along `to_camera` with a `normal`.
+// Returns the slice along a view space `direction` across the view, at a point with a `normal` seen along `to_camera`.
 fn bitmask_slice(normal: vec3<f32>, to_camera: vec3<f32>, direction: vec3<f32>) -> BitmaskSlice {
   let across: vec3<f32> = direction - to_camera * dot(direction, to_camera);
   let axis: vec3<f32> = normalize(cross(across, to_camera));
@@ -48,8 +49,8 @@ fn bitmask_slice(normal: vec3<f32>, to_camera: vec3<f32>, direction: vec3<f32>) 
   return BitmaskSlice(angle, normal_cos, normal_sin, lower, measure, projected_length * measure);
 }
 
-// The share of the slice's cosine-weighted measure from its lower tangent up to an angle from the view vector, from
-// zero to one: `∫ cos(t - n) |sin t| dt`, which from the view vector is `(cos n + 2θ sin n - cos(2θ - n)) / 4`.
+// Returns the share of the slice's cosine-weighted measure from its lower tangent up to an angle from the view vector,
+// from 0 to 1: `∫ cos(t - n) |sin t| dt`, which from the view vector is `(cos n + 2θ sin n - cos(2θ - n)) / 4`.
 fn bitmask_share(slice: BitmaskSlice, angle: f32) -> f32 {
   let n: f32 = slice.normal_angle;
   let held: f32 = clamp(angle, n - HALF_PI, n + HALF_PI);
@@ -58,7 +59,7 @@ fn bitmask_share(slice: BitmaskSlice, angle: f32) -> f32 {
   return saturate((slice.lower + sign(held) * from_view) / slice.measure);
 }
 
-// The bits whose centres lie between two shares.
+// Returns the bits whose centres lie between two shares.
 fn bitmask_span(low: f32, high: f32) -> u32 {
   let first: u32 = u32(clamp(round(low * f32(BITMASK_BITS)), 0.0, f32(BITMASK_BITS)));
   let last: u32 = u32(clamp(round(high * f32(BITMASK_BITS)), 0.0, f32(BITMASK_BITS)));
@@ -72,9 +73,9 @@ fn bitmask_span(low: f32, high: f32) -> u32 {
   return select(0xffffffffu >> (BITMASK_BITS - count), 0xffffffffu, count >= BITMASK_BITS) << first;
 }
 
-// The bits an occluder covers: from the point the depth shows to the point its thickness behind, each an offset from
-// the shaded point in view space, on the side of the view vector `side` names (one along the slice's direction, minus
-// one against it).
+// Returns the bits an occluder covers between its `front`, the point the depth shows, and its `back`, its thickness
+// behind that. Both are view space offsets from the shaded point. `side` is 1 along the slice's direction and -1
+// against it.
 fn bitmask_occluder(slice: BitmaskSlice, to_camera: vec3<f32>, front: vec3<f32>, back: vec3<f32>, side: f32) -> u32 {
   let front_share: f32 = bitmask_share(slice, side * bitmask_acos(dot(normalize(front), to_camera)));
   let back_share: f32 = bitmask_share(slice, side * bitmask_acos(dot(normalize(back), to_camera)));
@@ -82,7 +83,7 @@ fn bitmask_occluder(slice: BitmaskSlice, to_camera: vec3<f32>, front: vec3<f32>,
   return bitmask_span(min(front_share, back_share), max(front_share, back_share));
 }
 
-// The share of the slice's cosine-weighted measure a mask leaves clear.
+// Returns the share of the slice's cosine-weighted measure that a mask leaves clear.
 fn bitmask_visibility(mask: u32) -> f32 {
   return 1.0 - f32(countOneBits(mask)) / f32(BITMASK_BITS);
 }

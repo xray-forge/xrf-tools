@@ -6,8 +6,9 @@ use crate::feature::image::exposure::exposure_parameters::ExposureParameters;
 use crate::feature::image::exposure::histogram::exposure_histogram_parameters::ExposureHistogramParameters;
 use crate::pass::build::pipeline_source::PipelineSource;
 
-/// `phase_luminance`: measures the scene combine finished, then adapts the scale the next frame's tonemap reads; under
-/// linear lighting, a histogram of the scene's light, then the scale brought towards middle grey.
+/// Exposure pass, `phase_luminance`: measures the finished scene and adapts the scale the next frame's tonemap reads.
+///
+/// Under linear lighting it counts a histogram of the scene's light instead and moves the scale toward middle grey.
 pub(crate) struct ExposurePass {
   layout: wgpu::BindGroupLayout,
   histogram_layout: wgpu::BindGroupLayout,
@@ -15,14 +16,14 @@ pub(crate) struct ExposurePass {
   histogram: PipelineSet<ExposurePipelines>,
 }
 
-/// One way of exposing: reading the scene's light, then bringing the scale towards what it read.
+/// Pipelines of one exposure method: measuring the light, then adapting the scale.
 struct ExposurePipelines {
   measure: wgpu::ComputePipeline,
   adapt: wgpu::ComputePipeline,
 }
 
 impl ExposurePipelines {
-  /// The engine's, from cells of the high part.
+  /// Creates the engine's pipelines, which measure cells of the high part.
   fn new(source: PipelineSource<'_>, layout: &wgpu::BindGroupLayout) -> XrfResult<Self> {
     Ok(Self {
       measure: Self::create(source, layout, "frame/exposure", "cs_measure")?,
@@ -30,7 +31,7 @@ impl ExposurePipelines {
     })
   }
 
-  /// Linear lighting's, from a histogram of the scene's light.
+  /// Creates linear lighting's pipelines, which count a histogram of the scene's light.
   fn new_histogram(source: PipelineSource<'_>, layout: &wgpu::BindGroupLayout) -> XrfResult<Self> {
     Ok(Self {
       measure: Self::create(source, layout, "frame/exposure_histogram", "cs_bin")?,
@@ -51,10 +52,10 @@ impl ExposurePipelines {
 }
 
 impl ExposurePass {
-  /// Invocations a measuring workgroup runs, as `shaders/frame/exposure.wgsl` declares them.
+  /// Invocations per measuring workgroup, as declared in `shaders/frame/exposure.wgsl`.
   pub(crate) const MEASURE_WORKGROUP: u32 = 64;
-  /// Invocations a counting workgroup runs each way, and texels each way a counted sample stands for, as
-  /// `shaders/frame/exposure_histogram.wgsl` declares them.
+  /// Invocations per side of a counting workgroup, and texels per side of a counted sample, as declared in
+  /// `shaders/frame/exposure_histogram.wgsl`.
   pub(crate) const HISTOGRAM_WORKGROUP: u32 = 16;
   pub(crate) const HISTOGRAM_STRIDE: u32 = 4;
 
@@ -78,8 +79,7 @@ impl ExposurePass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the last ones if it fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     let measured: XrfResult = self
       .pipelines
@@ -93,7 +93,7 @@ impl ExposurePass {
     }
   }
 
-  /// Measures the high part in cells, then adapts the exposure's scale towards what they read.
+  /// Measures the high part in cells, then adapts the scale toward them.
   pub(crate) fn record(&self, context: &mut ComputeContext<'_>, parameters: &ExposureParameters) {
     context.bind(parameters);
 
@@ -109,7 +109,7 @@ impl ExposurePass {
     pass.dispatch_workgroups(1, 1, 1);
   }
 
-  /// Counts a `size` scene's light into the histogram, then settles the scale from it.
+  /// Counts the light of a scene of `size` texels into the histogram, then settles the scale from it.
   pub(crate) fn record_histogram(
     &self,
     context: &mut ComputeContext<'_>,

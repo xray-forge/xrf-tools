@@ -5,29 +5,30 @@ use crate::frame::targets::frame_texture::FrameTexture;
 use crate::frame::targets::history::History;
 use crate::frame::targets::view_targets::ViewTargets;
 
-/// The refractive water's reflection, its histories and what it leaves the scene pass.
+/// Reflection of the refractive water: its histories, and the rays it leaves to the scene trace.
 pub(crate) struct WaterReflection {
-  /// Two histories at the drawn size, one written each frame over the other it reads.
+  /// Two histories at the drawn size; each frame reads one and writes the other.
   pub histories: History<FrameTexture>,
-  /// The rays left to the scene pass while they trace on their turns; a stub otherwise (`fit_trace`).
+  /// Rays left to the scene trace, while the water traces; a stub otherwise (`fit_trace`).
   pub requests: TraceRequestList,
-  /// The records left to the scene pass while every pixel is asked to trace; a stub otherwise (`fit_trace`).
+  /// Records left to the scene trace, while every pixel is asked to trace; a stub otherwise (`fit_trace`).
   pub rays: WaterRays,
-  /// The size it was made at, the targets' drawn size.
+  /// Drawn size of the targets it was created for.
   pub size: (u32, u32),
-  /// Whether any of the water it reflects shows, which every pixel's trace waits for.
+  /// Whether any of the reflecting water is visible, which tracing every pixel waits for.
   pub visibility: WaterVisibility,
 }
 
 impl WaterReflection {
   pub(crate) const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
-  /// This frame's reflection before the history keeps it: its colour, and the distance along the view of what it met.
+  /// Format of this frame's reflection before the history: the colour, and the distance along the view of the surface
+  /// it hit.
   pub(crate) const CURRENT_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
-  /// Drawn pixels a request the list holds stands for at most while it traces; past its room the pixels stretch their
-  /// turns by the list's wait.
+  /// Drawn pixels for each request the list has room for. When the list overflows, the pixels wait longer between their
+  /// rays.
   pub(crate) const REQUEST_SHARE: u32 = 8;
-  /// How many times its turns a still, dim reflection waits between its rays under the reflections' ray budgets, as the
-  /// surfaces' dim tier does.
+  /// Factor on the wait between rays for a still, dim reflection under the reflections' ray budgets, the same as for
+  /// the dim tier of the surfaces.
   pub(crate) const DIM_TURNS: u32 = 4;
 
   pub(crate) fn new(device: &wgpu::Device, targets: &ViewTargets) -> Self {
@@ -50,10 +51,11 @@ impl WaterReflection {
     }
   }
 
-  /// Fits what it leaves the scene pass to how it traces: nothing untraced; a list of an eighth of the drawn pixels
-  /// while the screen answers first, which is also while every pixel is asked to trace but none of its water shows; and
-  /// a record a drawn pixel while every pixel is asked to trace. Both are kept while it is asked, so water coming into
-  /// sight or leaving it makes neither anew.
+  /// Resizes the ray buffers for this frame's tracing.
+  ///
+  /// The list holds an eighth of the drawn pixels while the water traces. The records hold every drawn pixel while a
+  /// full trace is asked for, also when no water is visible, so water that appears or disappears recreates neither
+  /// buffer.
   pub(crate) fn fit_trace(&mut self, device: &wgpu::Device, is_traced: bool, is_full_trace_asked: bool) {
     let pixels: u32 = self.size.0 * self.size.1;
 

@@ -19,27 +19,27 @@ use crate::scene::static_scene::surface::static_surface::StaticSurface;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_role::TextureRole;
 
-/// What a level's lightmaps are named by, `lmap#<n>_1` and `lmap#<n>_2`.
+/// Name prefix of a level's lightmaps, `lmap#<n>_1` and `lmap#<n>_2`.
 const LIGHTMAP_PREFIX: &str = "lmap#";
 
-/// What `details_lod.s` appends to the atlas for its `s_hemi`.
+/// Suffix `details_lod.s` appends to the atlas name for its `s_hemi`.
 const IMPOSTOR_COMPANION_SUFFIX: &str = "_nm";
 
-/// The texture descriptor's default lighting model: Blinn, at full weight.
+/// Default lighting model of a texture descriptor: Blinn at full weight.
 const DEFAULT_MATERIAL: f32 = 1.0;
 
-/// The environment-mapped model class's tag.
+/// Class tag of environment-mapped models.
 const ENVIRONMENT_MAPPED_CLASS: &str = "MODELEbB";
-/// The level's flat and alpha-tested classes, the only ones the engines compile steep parallax for: `B_DEFAULT`,
+/// Flat and alpha-tested classes of the level, the only ones the engines compile steep parallax for: `B_DEFAULT`,
 /// `B_DEFAULT_AREF`, `B_VERT` and `B_VERT_AREF` (`r2_blenders.cpp`).
 const STEEP_CLASSES: [&str; 4] = ["LM", "LM_AREF", "V", "V_AREF"];
 
-/// The level's opaque classes, whose bumped surfaces the parallax occlusion marches where the engines leave them flat.
+/// Opaque classes of the level, whose bumped surfaces get parallax occlusion where the engines leave them flat.
 const RELIEF_CLASSES: [&str; 2] = ["LM", "V"];
 
-/// The engines' glass shaders: the level's blended panes (`def_trans`, `def_trans_v`, `def_refl_trans`) and the models'
-/// windows (`models\window`, `models\xwindows`), as their shader table names them. The level's blended fences and
-/// wire share them, so a pane is told apart by its base too (`GLASS_TEXTURES`).
+/// Glass shaders of the engines, for the level's blended panes and the models' windows.
+///
+/// The level's blended fences and wire use them too, so a pane must also match `GLASS_TEXTURES`.
 const GLASS_SHADERS: [&str; 5] = [
   "def_shaders\\def_trans",
   "def_shaders\\def_trans_v",
@@ -48,22 +48,24 @@ const GLASS_SHADERS: [&str; 5] = [
   "models\\xwindows",
 ];
 
-/// What a pane's base is named by, lower case: in the glass or window directories, or glass by name.
+/// Lower-case parts of a pane's base texture name: the glass and window directories, or `glass` itself.
 const GLASS_TEXTURES: [&str; 3] = ["glas\\", "wind\\", "glass"];
 
-/// Turns of the golden angle between consecutive shader ids, which spreads their colours rather than grouping them.
+/// Hue step between consecutive shader ids, in degrees: the golden angle, which spreads their colours.
 const HUE_STEP: f32 = 137.508;
 
-/// Builds the surfaces the static draws wear from shader table entries.
+/// Builder of static surfaces from shader table entries.
 pub(crate) struct StaticSurfaceBuilder;
 
 impl StaticSurfaceBuilder {
-  /// The material whose slice `lod.ps` writes: the default lighting model.
+  /// Lighting model whose material slice `lod.ps` writes.
   pub(crate) const IMPOSTOR_MATERIAL: f32 = 0.0;
 
-  /// A shader table entry as the static draws wear it, with its class and material type, asking for its textures, whose
-  /// slots are noted in `sampled`; `None` for an invisible one, which no static draw draws. A composited wall mark is
-  /// laid into the G-buffer's albedo rather than over the lit frame.
+  /// Builds a shader table entry's surface with its class and material type, requests its textures and adds their slots
+  /// to `sampled`.
+  ///
+  /// Returns `None` for an invisible entry. A composited wall mark is drawn into the G-buffer's albedo instead of over
+  /// the lit frame.
   pub(crate) fn build(
     surface: &SectorSurface,
     descriptor: Option<&XraySurfaceDescriptor>,
@@ -127,9 +129,10 @@ impl StaticSurfaceBuilder {
     ))
   }
 
-  /// What a shader table entry decides of a surface before its textures are asked for: its class, material type, alpha
-  /// reference and flags, and the textures it names; `None` for water, which `StaticWaterSurfaceBuilder` builds, and
-  /// for an invisible one.
+  /// Returns the class, material type, alpha reference, flags and texture names of a shader table entry, before any
+  /// texture is requested.
+  ///
+  /// Returns `None` for an invisible entry, and for water, which `StaticWaterSurfaceBuilder` builds.
   pub(crate) fn plan<'a>(
     surface: &'a SectorSurface,
     descriptor: Option<&'a XraySurfaceDescriptor>,
@@ -160,8 +163,8 @@ impl StaticSurfaceBuilder {
     let detail = descriptor
       .and_then(|it| it.detail.as_ref())
       .filter(|detail| detail.scale.is_finite());
-    // A terrain lays its own four details and bumps, at its detail's tiling; its single detail and bump pair are the
-    // low-quality path's, which it does not draw.
+    // A terrain uses its own four details and bumps at its detail's tiling. Its single detail and bump pair are only
+    // for the engines' low-quality path.
     let is_terrain: bool = descriptor.is_some_and(|it| it.terrain.is_some());
     let bump = descriptor.and_then(|it| it.bump.as_ref()).filter(|_| !is_terrain);
     let detail_bump = detail.and_then(|detail| detail.bump.as_ref()).filter(|_| !is_terrain);
@@ -204,8 +207,7 @@ impl StaticSurfaceBuilder {
 
     let mut flags: u32 = Self::get_flags(descriptor, &slots.map(|it| it.is_some()), class, reference, blend);
 
-    // A terrain is drawn by its own material type, whose shader holds the terrain's shading and no other's; every class
-    // a terrain blender compiles to is opaque, and no other type's shader can shade one.
+    // Only the terrain material type can shade a terrain, and every class a terrain blender compiles to is opaque.
     let terrain: Option<&'a XraySurfaceTerrain> = descriptor
       .and_then(|it| it.terrain.as_ref())
       .filter(|_| class == StaticClass::Opaque && flags & StaticSurface::HAS_BASE != 0);
@@ -213,8 +215,7 @@ impl StaticSurfaceBuilder {
       flags |= StaticSurface::IS_TERRAIN;
       StaticMaterialType::Terrain
     } else if class.is_deferred() && flags & (StaticSurface::IS_STEEP | StaticSurface::IS_RELIEF_BUMPED) != 0 {
-      // Only a surface its height may march is drawn by the pipeline holding the march; a translucent one is never
-      // marched.
+      // Only the parallax pipeline can march a height; a translucent surface is never marched.
       StaticMaterialType::Parallax
     } else {
       StaticMaterialType::Standard
@@ -224,8 +225,7 @@ impl StaticSurfaceBuilder {
       .and_then(|it| it.environment.as_deref())
       .filter(|_| flags & StaticSurface::IS_ENVIRONMENT_MAPPED != 0);
 
-    // A blended level surface is drawn forward as `lmapE` draws it, by its own lightmap, the shader entry's second
-    // texture where it names one.
+    // A blended level surface is lit by its own lightmap, as in `lmapE`: the shader entry's second texture, if any.
     let lightmap: Option<&'a str> = descriptor
       .filter(|_| class.is_translucent() && blend == 0)
       .and_then(|it| it.textures.get(1))
@@ -234,12 +234,12 @@ impl StaticSurfaceBuilder {
 
     if lightmap.is_some() {
       flags = (flags & !StaticSurface::HAS_DETAIL) | StaticSurface::HAS_LIGHTMAP;
-      // The lightmap takes the detail's slot, so the detail is never asked for, to be read and freed unused.
+      // The lightmap takes the detail's slot, so the detail is not requested.
       slots[StaticSurface::LIGHTMAP] = None;
     }
 
-    // A translucent surface whose special pass distorts (`r__dsgraph_build` files it under `mapDistort`) draws that
-    // pass into the distortion target too, by the texture it binds there: a window's `pfx\pfx_dist_glass`.
+    // The special pass of a distorting translucent surface (`mapDistort` in `r__dsgraph_build`) also draws into the
+    // distortion target, with its own texture, such as a window's `pfx\pfx_dist_glass`.
     let distortion: Option<&'a str> = descriptor
       .filter(|it| class.is_translucent() && it.is_distorting)
       .and_then(|it| it.find_sampler(XraySurfaceSampler::DISTORTION_ELEMENT, "s_distort"));
@@ -271,8 +271,8 @@ impl StaticSurfaceBuilder {
     })
   }
 
-  /// A surface's flags by what its shader entry (`descriptor`) asks for and which of its own slots name a texture
-  /// (`named`): its class and alpha `reference` deciding its test, and its `blend`.
+  /// Returns a surface's flags from its `descriptor`, class, alpha `reference` and `blend`, and from which of its slots
+  /// are `named`.
   fn get_flags(
     descriptor: Option<&XraySurfaceDescriptor>,
     named: &[bool; 7],
@@ -294,7 +294,7 @@ impl StaticSurfaceBuilder {
       }
     }
 
-    // A bump binds as a pair, and a detail's bump adds only to the surface's own.
+    // A bump needs both textures of its pair, and a detail's bump also needs the surface's own.
     if !named[StaticSurface::BUMP_COMPANION] {
       flags &= !(StaticSurface::HAS_BUMP | StaticSurface::HAS_DETAIL_BUMP);
     }
@@ -303,7 +303,7 @@ impl StaticSurfaceBuilder {
       flags &= !StaticSurface::HAS_DETAIL_BUMP;
     }
 
-    // A translucent surface tests its own reference where it has one.
+    // A translucent surface is alpha tested only when it has its own reference.
     if class == StaticClass::CutOut || (class.is_translucent() && reference > 0) {
       flags |= StaticSurface::IS_CUT_OUT;
     }
@@ -337,7 +337,7 @@ impl StaticSurfaceBuilder {
     flags
   }
 
-  /// A terrain's four details, bumps and heights and its mask, as the texture cache asks for them.
+  /// Requests a terrain's four details, bumps and heights, and its mask.
   fn request_terrain(
     terrain: &XraySurfaceTerrain,
     textures: &mut TextureCache,
@@ -370,7 +370,7 @@ impl StaticSurfaceBuilder {
     }
   }
 
-  /// Whether a shader entry's blender is strictly sorted, which the engine draws in `mapSorted`, back to front.
+  /// Whether a shader entry's blender is strictly sorted, so the engine draws it in `mapSorted`, back to front.
   fn is_strictly_sorted(descriptor: &XraySurfaceDescriptor) -> bool {
     matches!(
       descriptor.declaration,
@@ -381,7 +381,7 @@ impl StaticSurfaceBuilder {
     )
   }
 
-  /// A run of impostors' surface, asking for its atlas and the atlas's `_nm` companion.
+  /// Builds the surface of a run of impostors, requesting its atlas and the `_nm` companion.
   pub(crate) fn build_impostor(
     surface: &SectorSurface,
     textures: &mut TextureCache,
@@ -417,7 +417,7 @@ impl StaticSurfaceBuilder {
     }
   }
 
-  /// Whether a shader entry names one of the engines' glass shaders, whatever its case.
+  /// Whether a shader entry names one of the engines' glass shaders, ignoring case.
   fn is_glass(descriptor: &XraySurfaceDescriptor) -> bool {
     descriptor
       .shader
@@ -425,7 +425,7 @@ impl StaticSurfaceBuilder {
       .is_some_and(|shader| GLASS_SHADERS.iter().any(|glass| shader.eq_ignore_ascii_case(glass)))
   }
 
-  /// Whether a surface's base is named as a pane's.
+  /// Whether a surface's base texture name marks it as a pane.
   fn is_glass_texture(surface: &SectorSurface) -> bool {
     surface.texture_name.as_deref().is_some_and(|name| {
       let name: String = name.to_ascii_lowercase();
@@ -440,8 +440,10 @@ impl StaticSurfaceBuilder {
     })
   }
 
-  /// The fade flags of a surface its script draws unlit by its fade (`XraySurfaceFade`): its texel times the fade
-  /// (`models\xdistortcolor*`) or a grey of its faded alpha (`models\xdistort`), at its rim or facing the eye.
+  /// Returns the flags of a surface drawn unlit by its fade (`XraySurfaceFade`).
+  ///
+  /// It draws its texel times the fade (`models\xdistortcolor*`) or a grey of its faded alpha (`models\xdistort`),
+  /// strongest at the rim or facing the eye.
   fn get_fade(descriptor: &XraySurfaceDescriptor) -> u32 {
     descriptor.fade.map_or(0, |fade| {
       StaticSurface::IS_FADED
@@ -465,7 +467,7 @@ impl StaticSurfaceBuilder {
     )
   }
 
-  /// A level class's surface whose base's descriptor asks for parallax, `bUseSteepParallax`.
+  /// Whether a surface of a steep class has a base whose descriptor asks for parallax (`bUseSteepParallax`).
   fn is_steep(descriptor: &XraySurfaceDescriptor) -> bool {
     descriptor
       .bump
@@ -474,7 +476,7 @@ impl StaticSurfaceBuilder {
       && matches!(&descriptor.declaration, XraySurfaceDeclaration::Described { class, .. } if STEEP_CLASSES.contains(&class.as_str()))
   }
 
-  /// A level surface of an opaque class (`RELIEF_CLASSES`).
+  /// Whether a surface is of an opaque level class (`RELIEF_CLASSES`).
   fn is_relief_class(descriptor: &XraySurfaceDescriptor) -> bool {
     match &descriptor.declaration {
       XraySurfaceDeclaration::Described { class, .. } => RELIEF_CLASSES.contains(&class.as_str()),
@@ -482,12 +484,12 @@ impl StaticSurfaceBuilder {
     }
   }
 
-  /// `B_MODEL_EbB`'s, which blends toward an environment map where its base is thin.
+  /// Whether a surface is of `B_MODEL_EbB`, which blends toward an environment map where its base is thin.
   fn is_environment_mapped(descriptor: &XraySurfaceDescriptor) -> bool {
     matches!(&descriptor.declaration, XraySurfaceDeclaration::Described { class, .. } if class == ENVIRONMENT_MAPPED_CLASS)
   }
 
-  /// A stable colour per shader table entry, from a hue its id decides, so a surface reads the same in every sector.
+  /// Returns a flat colour whose hue depends only on the shader id, so a surface looks the same in every sector.
   fn get_surface_color(shader_id: u16) -> Vec3 {
     let hue: f32 = (f32::from(shader_id) * HUE_STEP) % 360.0;
     let (saturation, lightness): (f32, f32) = (0.45, 0.6);

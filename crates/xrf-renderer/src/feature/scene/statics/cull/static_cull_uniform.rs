@@ -1,7 +1,7 @@
 use xrf_math::glam::{UVec4, Vec4};
 use xrf_renderer_core::ShaderStruct;
 
-/// What the cull is told besides the camera: how much there is to test and the level of detail's thresholds.
+/// Parameters of the cull beside the camera: the counts to test and the level of detail's thresholds.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "CullParams")]
@@ -10,26 +10,26 @@ pub(crate) struct StaticCullUniform {
   pub row_count: u32,
   pub batch_count: u32,
   pub impostor_count: u32,
-  /// Screen areas a progressive mesh is drawn whole above and at its coarsest below.
+  /// Screen areas above which a progressive mesh is drawn whole and below which at its coarsest.
   pub glod_start: f32,
   pub glod_end: f32,
-  /// The screen area an instanced place is dropped at or below.
+  /// Screen area at or below which an instanced place is dropped.
   pub discard_below: f32,
-  /// Clusters the early phase can set aside for the late one.
+  /// Most clusters the early phase can set aside for the late one.
   pub candidate_capacity: u32,
-  /// Whether what the depth hides is culled.
+  /// Whether clusters hidden by the depth are culled.
   pub is_occluding: u32,
-  /// Screen areas an impostor draws below, and its trees above.
+  /// Screen areas below which an impostor is drawn and above which its trees are.
   pub lod_a: f32,
   pub lod_b: f32,
-  /// Whether impostors stand in for distant trees at all.
+  /// Whether impostors replace distant trees.
   pub is_impostors: u32,
-  /// Keeps `lod_origin` where it was; a uniform's arrays step sixteen bytes, so a vector.
+  /// Pads `lod_origin` to its offset, as a vector since a uniform's arrays step 16 bytes.
   pub pad: UVec4,
-  /// The camera every view's levels of detail are measured from, a shadow's too; `w` zero for a view of parallel rays,
-  /// which no distance shrinks, so it draws everything at its finest.
+  /// Camera position that every view measures levels of detail from, shadow views too. `w` is 0 for an orthographic
+  /// view, which draws everything at its finest.
   pub lod_origin: Vec4,
-  /// The camera's frustum widened for a turn, as planes pointing inward, which a sun cascade keeping only what the camera
-  /// sees tests its trees' shadows against; all nought, which keeps everything, where none is set.
+  /// Inward planes of the camera's frustum, widened for a turn, that a sun cascade keeping only received trees tests
+  /// their shadows against. All 0 keeps everything.
   pub receivers: [Vec4; 6],
 }

@@ -3,8 +3,7 @@ use std::sync::mpsc::Sender;
 use xrf_error::XrfResult;
 use xrf_renderer_contract::RenderPick;
 
-/// A pick waiting for its viewport's next frame: where, in CSS pixels from the viewport's corner, whether it passes the
-/// translucent surfaces by, and who to tell.
+/// Pick waiting for its viewport's next frame, at a point in CSS pixels from the viewport's corner.
 pub(crate) struct PendingPick {
   pub x: f32,
   pub y: f32,
@@ -13,7 +12,7 @@ pub(crate) struct PendingPick {
 }
 
 impl PendingPick {
-  /// Answers it as meeting nothing, as of its viewport's frame `frame`.
+  /// Replies that the pick hit nothing in the viewport's frame `frame`.
   pub(crate) fn miss(self, frame: u64) {
     let _ = self.reply.send(Ok(RenderPick { frame, hit: None }));
   }

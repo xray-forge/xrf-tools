@@ -7,10 +7,11 @@ use crate::feature::weather::water::reflection::water_reflection::WaterReflectio
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::pipeline_source::PipelineSource;
 
-/// What every water batch draws with: the nearest water's depth, alone or marking whether any of the refractive water
-/// shows, the refractive water's reflection and its resolve over the history, then the surface as the engine draws it
-/// or refractive, the refractive one also writing ray reconstruction's guides where it reads them, on a device whose
-/// targets hold them all (`GUIDED_BYTES`).
+/// Pipelines of the water batches.
+///
+/// The nearest depth, alone or also marking visible refractive water, the refractive water's reflection and its
+/// resolve, and the surface as the engine draws it or refractive. The guided refractive surface also writes ray
+/// reconstruction's guides, on a device whose targets hold them all (`GUIDED_BYTES`).
 pub(crate) struct WaterPipelines {
   pub depth: wgpu::RenderPipeline,
   pub depth_drawn: wgpu::RenderPipeline,
@@ -22,19 +23,19 @@ pub(crate) struct WaterPipelines {
 }
 
 impl WaterPipelines {
-  /// The guides the refractive water writes past the surface's own targets, over the guides pass's: its specular
-  /// albedo, its normal with its roughness, and its reflected ray's length.
+  /// Guides that the refractive water writes after the surface's own targets, over those of the guides pass: the
+  /// specular albedo, the normal with the roughness, and the length of the reflected ray.
   pub(crate) const GUIDES: [wgpu::TextureFormat; 3] = [
     RayGuidesPass::SPECULAR_ALBEDO,
     RayGuidesPass::NORMALS,
     RayGuidesPass::HIT_DISTANCE,
   ];
-  /// Bytes a sample of the guided surface's targets takes by WebGPU's count, past its default 32: D3D12's and Vulkan's
-  /// devices allow 64 and more.
+  /// Bytes a sample of the guided surface's targets, by WebGPU's count. WebGPU's default limit is 32, and D3D12 and
+  /// Vulkan devices allow 64 and more.
   pub(crate) const GUIDED_BYTES: u32 = 38;
 
-  /// The depth, alone or marking whether the water shows, and the engine's surface from `static/water`, the refractive
-  /// surface from `static/water_refractive`, its reflection and resolve from `static/water_reflection`.
+  /// Creates the pipelines from `static/water` (the depths and the engine's surface), `static/water_refractive` (the
+  /// refractive surface) and `static/water_reflection` (its reflection and resolve).
   ///
   /// # Errors
   ///
@@ -91,7 +92,7 @@ impl WaterPipelines {
       )?,
       refractive_guided: (source.device.limits().max_color_attachment_bytes_per_sample >= Self::GUIDED_BYTES)
         .then(|| {
-          // The guides are replaced where the refractive water draws.
+          // The refractive water replaces the guides where it is drawn.
           let guides = Self::GUIDES.map(|format| Some(format.into()));
 
           source.get_render_pipeline(
@@ -104,7 +105,7 @@ impl WaterPipelines {
     })
   }
 
-  /// A pipeline drawing the water's batches by `module`, tested against the depth and writing none.
+  /// Describes a pipeline that draws the water's batches with `module`, testing the depth without writing it.
   fn describe(
     label: &'static str,
     module: &'static str,
@@ -130,8 +131,8 @@ impl WaterPipelines {
     }
   }
 
-  /// What a surface draws into: blended over the scene and the distortion, and its motion replacing what lies under it,
-  /// which the resolve would carry the water's pixels by otherwise.
+  /// Returns the targets of a surface: blended over the scene and the distortion, and replacing the motion, so the
+  /// resolve does not reproject the water by the ground under it.
   fn list_targets() -> Vec<Option<wgpu::ColorTargetState>> {
     let blended = |format: wgpu::TextureFormat| {
       Some(wgpu::ColorTargetState {

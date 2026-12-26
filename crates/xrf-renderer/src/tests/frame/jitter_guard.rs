@@ -3,7 +3,6 @@ use xrf_renderer_core::{GraphOwner, GraphPassKind, GraphPassReport, GraphReport,
 use crate::frame::jitter_guard::JitterGuard;
 use crate::frame::jitter_guard::jittered_read::JitteredRead;
 
-/// A texture declared under `owner`, carrying no jitter of its own.
 fn texture(label: &str, owner: GraphOwner) -> GraphTextureReport {
   GraphTextureReport {
     label: label.to_string(),
@@ -12,7 +11,6 @@ fn texture(label: &str, owner: GraphOwner) -> GraphTextureReport {
   }
 }
 
-/// A target `owner` draws in its own screen space under the frame's jitter.
 fn jittered(label: &str, owner: GraphOwner) -> GraphTextureReport {
   GraphTextureReport {
     tags: vec![JitterGuard::JITTERED],
@@ -20,7 +18,6 @@ fn jittered(label: &str, owner: GraphOwner) -> GraphTextureReport {
   }
 }
 
-/// A compute pass, which carries what it reads to what it writes and nothing more.
 fn pass(name: &str, owner: GraphOwner, reads: &[usize], writes: &[usize]) -> GraphPassReport {
   GraphPassReport {
     name: name.to_string(),
@@ -69,9 +66,8 @@ fn read(pass: &str, texture: &str) -> JitteredRead {
   }
 }
 
-/// After a view's resolve, its own passes and the window's reading what carries its jitter are found; those reading
-/// the resolved image or a target drawn anew after it are not, nor a read the pass is tagged with such as the exposure
-/// meter's, nor anything of a view that resolves nothing.
+/// Not found: reads of the resolved image or of a target drawn after the resolve, reads the pass is tagged with, such
+/// as the exposure meter's, and anything in a view that resolves nothing.
 #[test]
 fn finds_the_reads_of_the_jittered_frame_after_a_resolve() {
   let (view, unresolved): (GraphOwner, GraphOwner) = (GraphOwner::View(1), GraphOwner::View(2));
@@ -105,8 +101,8 @@ fn finds_the_reads_of_the_jittered_frame_after_a_resolve() {
   );
 }
 
-/// Under ray reconstruction the present binds the indirect light and the reflections traced raw for its debug views,
-/// which show them as drawn: allowed as the gathered ones are, while the frame drawn before the resolve is still found.
+/// Under ray reconstruction the present's debug views show the raw traced light and reflections, so those are allowed,
+/// unlike the frame drawn before the resolve.
 #[test]
 fn allows_the_present_the_raw_traced_targets_of_ray_reconstruction() {
   let view: GraphOwner = GraphOwner::View(1);
@@ -133,8 +129,7 @@ fn allows_the_present_the_raw_traced_targets_of_ray_reconstruction() {
   assert_eq!(JitterGuard::list_jittered_reads(&report), [read("window", "frame")]);
 }
 
-/// The engine's bloom is built before the resolve from the jittered high part, so it carries the jitter; the present
-/// reads it as one of its allowed targets, while any other pass after the resolve reading it is still found.
+/// The engine's bloom is built from the jittered high part before the resolve; only the present may read it.
 #[test]
 fn allows_the_present_the_engines_bloom_built_before_the_resolve() {
   let view: GraphOwner = GraphOwner::View(1);
@@ -163,8 +158,7 @@ fn allows_the_present_the_engines_bloom_built_before_the_resolve() {
   );
 }
 
-/// The helper marks draw after the resolve over the view's depth, read-only: allowed by their tag, the marks target
-/// they draw anew left unjittered for the present's outline.
+/// The helper marks test the jittered depth, allowed by their tag, and the marks target they draw stays unjittered.
 #[test]
 fn allows_the_helper_marks_the_depth_they_are_tested_against() {
   let view: GraphOwner = GraphOwner::View(1);
@@ -191,7 +185,6 @@ fn allows_the_helper_marks_the_depth_they_are_tested_against() {
   assert!(JitterGuard::list_jittered_reads(&report).is_empty());
 }
 
-/// A view with no resolve, drawn and shown as it is, has no reads to find.
 #[test]
 fn finds_nothing_in_a_frame_never_resolved() {
   let view: GraphOwner = GraphOwner::View(1);
@@ -207,8 +200,6 @@ fn finds_nothing_in_a_frame_never_resolved() {
   assert!(JitterGuard::list_jittered_reads(&report).is_empty());
 }
 
-/// A top-down map the view draws before its resolve from nothing jittered, as the rain shadow map, is not found when a
-/// pass after the resolve reads it.
 #[test]
 fn finds_nothing_of_a_top_down_map_drawn_before_the_resolve() {
   let view: GraphOwner = GraphOwner::View(1);
@@ -231,8 +222,6 @@ fn finds_nothing_of_a_top_down_map_drawn_before_the_resolve() {
   assert!(JitterGuard::list_jittered_reads(&report).is_empty());
 }
 
-/// A compute pass before the resolve reading a jittered target makes what it writes jittered, found when read after
-/// the resolve.
 #[test]
 fn finds_what_a_compute_pass_wrote_from_the_jittered_frame() {
   let view: GraphOwner = GraphOwner::View(1);
@@ -255,7 +244,6 @@ fn finds_what_a_compute_pass_wrote_from_the_jittered_frame() {
   );
 }
 
-/// A raster pass drawing into a jittered target and another texture makes the other jittered, as one rasterisation.
 #[test]
 fn finds_what_a_raster_pass_drew_beside_a_jittered_target() {
   let view: GraphOwner = GraphOwner::View(1);
@@ -278,7 +266,6 @@ fn finds_what_a_raster_pass_drew_beside_a_jittered_target() {
   );
 }
 
-/// What the resolve writes is not found when read after it, though the resolve read the jittered frame.
 #[test]
 fn finds_nothing_of_what_the_resolve_wrote() {
   let view: GraphOwner = GraphOwner::View(1);
@@ -293,7 +280,6 @@ fn finds_nothing_of_what_the_resolve_wrote() {
   assert!(JitterGuard::list_jittered_reads(&report).is_empty());
 }
 
-/// A read after the resolve that its pass is tagged with is not found, and the same read untagged is.
 #[test]
 fn finds_a_read_after_the_resolve_unless_its_pass_is_tagged_with_it() {
   let view: GraphOwner = GraphOwner::View(1);

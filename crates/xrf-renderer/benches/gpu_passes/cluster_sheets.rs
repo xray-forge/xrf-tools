@@ -4,35 +4,34 @@ use xrf_math::glam::{Mat4, Vec2, Vec3, Vec4};
 use crate::gpu::{GpuPassTimer, ShippedBindings, ShippedShader};
 use crate::static_clusters::Surfaces;
 
-/// Clusters of a level made here, each a square sheet, and the arenas their vertices and indices lie in, each cluster's
-/// its own.
+/// Generated clusters of a level, each a square sheet, with the arenas of their vertices and indices.
 #[derive(Default)]
 pub(crate) struct ClusterSheets {
-  /// Each cluster's first index and first vertex.
+  /// First index and first vertex of each cluster.
   starts: Vec<[u32; 2]>,
   words: Vec<[u32; 8]>,
   indices: Vec<u32>,
 }
 
-/// The ways a sheet's vertices face, packed as `D3DCOLOR`s: the binormal, the normal and the tangent.
+/// Binormal, normal and tangent of a sheet's vertices, packed as `D3DCOLOR`s.
 type SheetFacing = [u32; 3];
 
 impl ClusterSheets {
-  /// Quads a cluster's sheet is a side, two triangles each: the 128 a cluster holds.
+  /// Quads a side of a cluster's sheet, which give the 128 triangles of a cluster.
   const SIDE: u32 = 8;
   /// Vertices a cluster draws.
   pub(crate) const VERTICES: u32 = Self::SIDE * Self::SIDE * 6;
-  /// Metres from the eye the standing sheets are, the nearest and the farthest.
+  /// Nearest and farthest distance of the standing sheets from the eye, in metres.
   const DISTANCE: [f32; 2] = [6.0, 120.0];
-  /// Metres a side of a flat sheet, and how far ahead of the eye its middle lies.
+  /// Side of a flat sheet, and the distance of its middle ahead of the eye, in metres.
   const FLAT_SIDE: f32 = 600.0;
   const FLAT_AHEAD: f32 = 250.0;
-  /// Directions straight along an axis, whose fourth bytes carry no fraction of the coordinate.
+  /// Directions along the axes, whose fourth bytes carry no fraction of the coordinate.
   const STANDING: SheetFacing = [0x0080_ff80, 0x00ff_8080, 0x0080_80ff];
-  /// Facing up, the whole hemisphere seen.
+  /// Directions of a sheet facing up, with a full hemisphere.
   const FLAT: SheetFacing = [0x0080_80ff, 0xff80_ff80, 0x00ff_8080];
 
-  /// `count` sheets of `surfaces` standing ahead of the eye, turned every way.
+  /// Creates `count` sheets of `surfaces` standing ahead of the eye, turned every way.
   pub(crate) fn stand(surfaces: Surfaces, count: u32) -> Self {
     let mut sheets: Self = Self::default();
     let mut random: u32 = 0x2545_f491;
@@ -60,7 +59,7 @@ impl ClusterSheets {
     sheets
   }
 
-  /// One flat sheet at `height`, facing up, from behind the eye out past what it sees.
+  /// Creates one flat sheet at `height`, facing up, from behind the eye to past what it sees.
   pub(crate) fn lay(height: f32) -> Self {
     let mut sheets: Self = Self::default();
 
@@ -73,7 +72,7 @@ impl ClusterSheets {
     sheets
   }
 
-  /// A sheet standing where `place` puts each share of it, across then down, its base coordinate running to
+  /// Adds a sheet with its points at `place`, given their shares across and down it, and base coordinates up to
   /// `coordinate`.
   fn push(&mut self, facing: SheetFacing, coordinate: f32, place: impl Fn(Vec2) -> Vec3) {
     self.starts.push([self.indices.len() as u32, self.words.len() as u32]);
@@ -102,7 +101,7 @@ impl ClusterSheets {
     }
   }
 
-  /// What a static draw pulls the sheets from, by the names the shader binds it under, every surface marked by `flags`.
+  /// Returns the buffers of a static draw of the sheets by their shader names, with every surface marked by `flags`.
   pub(crate) fn fill(&self, timer: &GpuPassTimer, code: &str, flags: u32) -> BTreeMap<&'static str, wgpu::Buffer> {
     let clusters: Vec<u8> = self
       .starts

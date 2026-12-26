@@ -7,11 +7,11 @@ use crate::feature::weather::water::draw::water_surface_parameters::WaterSurface
 use crate::feature::weather::water::reflection::water_reflection_parameters::WaterReflectionParameters;
 use crate::feature::weather::water::refractive::refractive_water_parameters::RefractiveWaterParameters;
 
-/// The layouts the water's pipelines bind, made once: a pipeline made again on a reload keys the cache as the last did.
+/// Bind group layouts of the water's pipelines, created once so that a rebuilt pipeline has the same cache key.
 pub(crate) struct WaterLayouts {
-  /// The view's, the bindless textures' and the static draws', which every pipeline binds below its own.
+  /// Layouts of the view, the bindless textures and the static draws, which every pipeline binds first.
   shared: [wgpu::BindGroupLayout; 3],
-  /// The list the reflection leaves the rays the screen does not answer in.
+  /// Layout of the list of rays that the reflection leaves to the scene trace.
   requests: wgpu::BindGroupLayout,
   pub engine: wgpu::BindGroupLayout,
   pub refractive: wgpu::BindGroupLayout,
@@ -33,14 +33,14 @@ impl WaterLayouts {
     }
   }
 
-  /// What a pipeline whose own group is `own` binds, that group the fourth.
+  /// Returns the layouts of a pipeline whose `own` group is the fourth.
   pub(crate) fn list_with<'a>(&'a self, own: &'a wgpu::BindGroupLayout) -> [Option<&'a wgpu::BindGroupLayout>; 4] {
     let [view, textures, scene] = &self.shared;
 
     [Some(view), Some(textures), Some(scene), Some(own)]
   }
 
-  /// What the reflection binds, its own group the fifth, past the request list it fills.
+  /// Returns the layouts of the reflection, whose own group is the fifth, after the request list.
   pub(crate) fn list_reflection(&self) -> [Option<&wgpu::BindGroupLayout>; 5] {
     let [view, textures, scene] = &self.shared;
 
@@ -53,7 +53,7 @@ impl WaterLayouts {
     ]
   }
 
-  /// What the reflection's resolve binds: the reflection's groups but for the request list.
+  /// Returns the layouts of the reflection's resolve: those of the reflection without the request list.
   pub(crate) fn list_reflection_resolve(&self) -> [Option<&wgpu::BindGroupLayout>; 5] {
     let [view, textures, scene] = &self.shared;
 

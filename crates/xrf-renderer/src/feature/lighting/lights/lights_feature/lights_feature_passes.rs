@@ -22,8 +22,9 @@ use crate::feature::view::record::view_record::ViewRecord;
 use crate::pass::level_passes::LevelPasses;
 
 impl LightsFeature {
-  /// Adds the binning's overflow words cleared and, while any light stands in view, the records binned into the
-  /// clusters; answers the lights as the graph holds them.
+  /// Adds the passes that clear the overflow words and, while any light is in view, bin the records into the clusters.
+  ///
+  /// Returns the lights' buffers in the graph.
   pub(crate) fn add_binning_passes<'a>(
     &'a self,
     GraphDeclaration {
@@ -63,11 +64,12 @@ impl LightsFeature {
     buffers
   }
 
-  /// Adds every light in view drawn into the light target over the sun: first the contact shadows marched by `contact`
-  /// towards each texel's `contact_lights` strongest at half the frame's size, where they are; then how much of each
-  /// shadowed light every pixel sees, traced through the scene where `traced` gives it, or through the scene's shadow
-  /// `atlas` and those contact shadows, unless no light in view is shadowed; then the lights, at the anchored levels
-  /// over the surface the wetting gives a water film. Nothing while none stands in view.
+  /// Adds every light in view to the light target, over the sun; adds nothing while none is in view.
+  ///
+  /// Unless the lights are traced, contact shadows are first marched towards each texel's `contact_lights` strongest at
+  /// half the frame's size. The share of each light every pixel sees is then traced through `traced`, or read from the
+  /// shadow `atlas` and the contact shadows; this is skipped when no light in view is shadowed and none was marched. At
+  /// the anchored levels the lights also light the water film of wet surfaces.
   pub(crate) fn add_draw_passes<'a>(
     &self,
     GraphDeclaration {
@@ -99,7 +101,7 @@ impl LightsFeature {
       noise_frame,
       ..
     } = inputs;
-    // Traced, the shadowed lights' rays find what the contact shadows would, so none are marched.
+    // Traced rays find what the contact shadows would, so none are marched.
     let contact_lights: u32 = if traced.is_some() { 0 } else { inputs.contact_lights };
     let parameters: LightsParameters<'a> = LightsParameters {
       albedo_target: targets.albedo,
@@ -183,8 +185,8 @@ impl LightsFeature {
     });
   }
 
-  /// Marches the contact shadows towards each texel's `contact_lights` strongest at half the frame's size, answering
-  /// what it writes.
+  /// Adds the march of contact shadows towards each texel's `contact_lights` strongest lights, at half the frame's
+  /// size, and returns its outputs.
   fn add_contact_pass<'a>(
     graph: &mut FrameGraph<'a>,
     ViewRecord {
@@ -222,7 +224,7 @@ impl LightsFeature {
     marching
   }
 
-  /// Traces how much of each shadowed light every pixel sees through the scene, answering it.
+  /// Adds the trace of how much of each shadowed light every pixel sees, and returns its target.
   fn add_tracing_pass<'a>(
     graph: &mut FrameGraph<'a>,
     ViewRecord {
@@ -259,7 +261,8 @@ impl LightsFeature {
     tracing.light_visibility_out
   }
 
-  /// Finds how much of each shadowed light every pixel sees by the shadow atlas and the contact shadows, answering it.
+  /// Adds the pass that finds how much of each shadowed light every pixel sees from the shadow atlas and the contact
+  /// shadows, and returns its target.
   fn add_visibility_pass<'a>(
     graph: &mut FrameGraph<'a>,
     ViewRecord {
@@ -283,7 +286,7 @@ impl LightsFeature {
     shadowing.light_visibility_out
   }
 
-  /// What a pass finds how much of each light the pixels of a `width` by `height` frame see into.
+  /// Creates the visibility target of a `width` by `height` frame.
   fn create_visibility(graph: &mut FrameGraph<'_>, (width, height): (u32, u32)) -> GraphTexture {
     graph.create_texture(
       GraphTextureDescriptor::new_2d("light visibility", width, height, LightsPass::VISIBILITY_FORMAT)
@@ -291,7 +294,7 @@ impl LightsFeature {
     )
   }
 
-  /// Whether a light in view this frame casts a shadow.
+  /// Returns whether a light in view this frame casts a shadow.
   fn is_any_shadowed(&self) -> bool {
     self
       .records
@@ -300,7 +303,7 @@ impl LightsFeature {
       .any(|record| record.shadow.z > 0.0)
   }
 
-  /// Adds the binning's overflow read back, for a report a frame or more later: an effect the graph cannot see.
+  /// Adds the readback of the binning's overflow, an effect the graph cannot see.
   pub(crate) fn add_overflow_pass<'a>(&'a self, graph: &mut FrameGraph<'a>, buffers: LightBuffers) {
     graph
       .add_encoder_pass("light overflow")

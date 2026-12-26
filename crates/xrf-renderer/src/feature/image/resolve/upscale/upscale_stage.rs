@@ -1,11 +1,11 @@
-/// The upscale pass's stages, by the pipeline each draws with.
+/// Stages of the upscale pass, one per pipeline.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum UpscaleStage {
-  /// EASU's upscale, of a frame smaller than the viewport.
+  /// EASU's upscale of a frame smaller than the viewport.
   Easu,
   /// RCAS's sharpening of an upscaled frame.
   Rcas,
-  /// The area-averaged downscale of a frame larger than the viewport.
+  /// Area-averaged downscale of a frame larger than the viewport.
   Downsample,
 }
 
@@ -13,12 +13,12 @@ impl UpscaleStage {
   pub(crate) const ALL: [Self; 3] = [Self::Easu, Self::Rcas, Self::Downsample];
   pub(crate) const COUNT: usize = Self::ALL.len();
 
-  /// Its place among the stages, which its pipeline is kept at.
+  /// Returns the stage's index, which is also its pipeline's.
   pub(crate) const fn get_index(self) -> usize {
     self as usize
   }
 
-  /// The stage's pass, as the frame graph names it.
+  /// Returns the stage's pass name in the frame graph.
   pub(crate) const fn get_name(self) -> &'static str {
     match self {
       Self::Easu => "upscale",
@@ -27,7 +27,7 @@ impl UpscaleStage {
     }
   }
 
-  /// The stage's fragment entry point of `frame/upscale.wgsl`.
+  /// Returns the stage's fragment entry point in `frame/upscale.wgsl`.
   pub(crate) const fn get_entry(self) -> &'static str {
     match self {
       Self::Easu => "fs_easu",

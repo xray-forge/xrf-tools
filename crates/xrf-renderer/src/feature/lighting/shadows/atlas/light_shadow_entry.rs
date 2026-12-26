@@ -1,24 +1,23 @@
 use crate::feature::lighting::shadows::atlas::light_shadow_set::LightShadowSet;
 use crate::feature::scene::drawable::drawable_kinds::DrawableKinds;
 
-/// What one light's shadow holds of the atlas: the faces it lights with, and those it is drawing at another size, which
-/// take their place once all are drawn.
+/// A light's share of the atlas: the faces it lights with, and those being drawn at another size to replace them.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct LightShadowEntry {
   pub shown: Option<LightShadowSet>,
   pub next: Option<LightShadowSet>,
-  /// The frame the light was last in view in any view, which room is made from the oldest of.
+  /// Last frame the light was in view of any view; the oldest is evicted first.
   pub seen: u64,
-  /// The frame a view last asked faces for it in view, whose size a farther view's ask that frame does not shrink.
+  /// Last frame a view asked for its faces in view; a farther view's ask that frame does not shrink them.
   pub asked: u64,
-  /// The frame the light was last kept ready out of view, standing near the camera.
+  /// Last frame the light was kept ready out of view, near the camera.
   pub warmed: u64,
-  /// What the scene held when the swaying places in its range were last looked for, none before they were.
+  /// Scene contents when the swaying places in its range were last searched for; `None` before the first search.
   pub swaying_contents: Option<usize>,
-  /// The most any swaying place in its range reaches for each metre it stands from the light: zero where none does.
+  /// Largest lean of any swaying place in its range, per metre from the light; zero without any.
   pub swaying: f32,
-  /// The drawable kinds whose casters its light casts this frame (their casters stand within its reach and it stands
-  /// near the eye), the most any of them leans, in metres, and the share of the light they take.
+  /// Drawable kinds the light casts this frame, the largest lean of their casters in metres, and the share of the light
+  /// they take.
   pub casting: DrawableKinds,
   pub casting_lean: f32,
   pub casting_strength: f32,

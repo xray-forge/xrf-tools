@@ -1,4 +1,4 @@
-/// Which of the kept objects a build of a view's helpers takes.
+/// Subset of the kept objects that one build of a view's helpers takes.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum HelperPart {
   /// Kept objects not moved by a motion, none singled out.

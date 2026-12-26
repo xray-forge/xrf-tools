@@ -7,20 +7,21 @@ use xrf_renderer_contract::{
 
 use crate::capture::object::object_shot::ObjectShot;
 
-/// Texels each of the key light's shadow cascades spans.
+/// Texels across each shadow cascade of the key light.
 const CASCADE_RESOLUTION: u32 = 4096;
 
-/// How wide the key light's cascades are, in the object's radii: a perspective's cascade surely holds no more than the
-/// first quarter of its width from the near plane, so the last one is four times the object's depth, and a nearer one
-/// shades most of it finer.
+/// Widths of the key light's cascades, in object radii.
+///
+/// A cascade of a perspective view is only sure to cover the first quarter of its width from the near plane. The last
+/// one is therefore four times the object's depth, and the nearer one shades most of the object more finely.
 const CASCADE_WIDTHS: [f32; 2] = [3.0, 8.0];
 
-/// What an object's picture is drawn with: its own look, over nothing of the viewport's, less all that stands about an
-/// object in a level or drifts from one picture to the next.
+/// Options and lighting of an object's picture: its own look, without the viewport's options, level effects, or
+/// anything that would change between pictures.
 pub(crate) struct ObjectCaptureLook;
 
 impl ObjectCaptureLook {
-  /// The options `capture` is drawn with.
+  /// Returns the options to draw `capture` with.
   pub(crate) fn create(capture: &RenderObjectCapture) -> RenderViewOptions {
     let look: &RenderObjectLook = &capture.look;
     let mut options: RenderViewOptions = RenderViewOptions::default();
@@ -46,7 +47,7 @@ impl ObjectCaptureLook {
     features.reflections.mode = RenderReflectionMode::CubeMap;
     features.is_occlusion_culled = false;
 
-    // An object is drawn whole however few pixels its picture has.
+    // Draws the object at full detail however small its picture is.
     features.lod.is_impostors = false;
     features.lod.ssa_discard = 0.0;
     features.lod.ssa_glod_start = 1.0;
@@ -78,7 +79,7 @@ impl ObjectCaptureLook {
     options
   }
 
-  /// The options a viewport shows `capture`'s object live with: the capture's, over the backdrop of the viewport's own
+  /// Returns the options for showing the object live: those of its capture, with the backdrop of the viewport's
   /// `options`.
   pub(crate) fn create_live(capture: &RenderObjectCapture, options: &RenderViewOptions) -> RenderViewOptions {
     let mut live: RenderViewOptions = Self::create(capture);
@@ -90,8 +91,8 @@ impl ObjectCaptureLook {
     live
   }
 
-  /// The lighting `capture` is drawn under: its studio's lights, turned with its viewer, over an ambient alike from
-  /// every side, with no sky for it to take a shade from.
+  /// Returns the lighting of `capture`: its studio lights, turned with the viewer, over a uniform ambient without a
+  /// sky.
   pub(crate) fn create_lighting(capture: &RenderObjectCapture) -> RenderLighting {
     let look: &RenderObjectLook = &capture.look;
     let studio: RenderLighting = RenderLighting::for_asset(&Self::get_rig(look));
@@ -116,7 +117,7 @@ impl ObjectCaptureLook {
     }
   }
 
-  /// The key light and the ambient as an asset viewer's rig; where the light stands is the shot's, not the rig's.
+  /// Returns the key light and ambient as an asset viewer's rig, without the light's direction, which the shot sets.
   fn get_rig(look: &RenderObjectLook) -> RenderAssetLighting {
     RenderAssetLighting {
       sun_elevation: 0.0,

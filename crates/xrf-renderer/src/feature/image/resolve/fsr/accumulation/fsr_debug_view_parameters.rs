@@ -2,7 +2,7 @@ use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 
 use crate::feature::image::resolve::fsr::fsr_uniform::FsrUniform;
 
-/// FSR's debug views: the masks, the new locks, the luma instability, and this frame's history.
+/// Parameters of FSR's debug views: the masks, the new locks, the luma instability, and this frame's history.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 0)]
 pub(crate) struct FsrDebugViewParameters {

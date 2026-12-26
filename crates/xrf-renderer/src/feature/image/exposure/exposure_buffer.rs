@@ -2,8 +2,7 @@ use xrf_renderer_core::ShaderStruct;
 
 use crate::feature::image::exposure::exposure_feature::ExposureFeature;
 
-/// The exposure's buffer as its pass adapts it: its state (`ExposureState`: the scale the tonemap multiplies by, the
-/// scale the last frame's used, what linear lighting's histogram metered), then each cell's luminance.
+/// GPU buffer of the exposure: its state (`ExposureState`), then the luminance of each cell.
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 pub(crate) struct ExposureBuffer {

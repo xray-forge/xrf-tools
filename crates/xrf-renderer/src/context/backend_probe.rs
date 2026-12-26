@@ -2,14 +2,18 @@ use xrf_renderer_contract::{RenderBackend, RenderBackendAvailability};
 
 use crate::context::gpu_context::GpuContext;
 
-/// Whether the renderer can draw with each backend on this machine, in `RenderBackend::ALL`'s order. Each probe starts
-/// an instance and asks for an adapter, some tens of milliseconds, so it runs off the render thread and on demand.
+/// Probes every backend, in the order of `RenderBackend::ALL`, for whether the renderer can draw with it on this
+/// machine.
+///
+/// Each probe starts an instance and requests an adapter, which takes tens of milliseconds, so call it off the render
+/// thread and only on demand.
 pub fn probe_render_backends() -> Vec<RenderBackendAvailability> {
   RenderBackend::ALL.iter().copied().map(probe_render_backend).collect()
 }
 
-/// Whether the renderer can draw with `backend` on this machine, and on which GPUs: one backend's part of
-/// `probe_render_backends`, run off the render thread and on demand as it is.
+/// Probes one backend for whether the renderer can draw with it on this machine, and on which GPUs.
+///
+/// It is as slow as one step of [`probe_render_backends`], so call it off the render thread and only on demand.
 pub fn probe_render_backend(backend: RenderBackend) -> RenderBackendAvailability {
   GpuContext::probe(backend)
 }

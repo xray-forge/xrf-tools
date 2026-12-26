@@ -2,45 +2,45 @@ use xrf_dds::RgbaImage;
 
 use crate::scene::texture::decoded_texture::DecodedTexture;
 
-/// The taps either side of a texel the edge's smoothing reads, which hold all but a thousandth of its Gaussian.
+/// Taps on each side of a texel, which hold all but a thousandth of the smoothing Gaussian.
 const EDGE_RADIUS: usize = 2;
 
-/// The taps the edge's smoothing reads across a row or down a column.
+/// Taps read along a row or a column.
 const EDGE_TAPS: usize = 2 * EDGE_RADIUS + 1;
 
 impl DecodedTexture {
-  /// How far a one-bit alpha may stray from nought or full, as a compressor leaves it: within a thirty-second.
+  /// Greatest distance of a one-bit alpha from 0 or 255, as compressors leave it.
   const ONE_BIT_TOLERANCE: u8 = 8;
 
-  /// The Gaussian a one-bit mask is smoothed by before its outline is taken, in texels: the outline loses the texel
-  /// grid's steps and the texture keeps what its reference cuts within a thirtieth (vanilla's grass atlas 3% less, its
-  /// reeds 0.4%); 1.0 rounds a leaf's teeth off, 0.6 leaves steps showing.
+  /// Standard deviation in texels of the Gaussian that smooths a one-bit mask before its outline is taken.
+  ///
+  /// It removes the texel grid's steps while the covered area stays within a thirtieth (3% less on vanilla's grass
+  /// atlas, 0.4% on its reeds). A value of 1.0 rounds off leaf teeth, and 0.6 leaves steps visible.
   const EDGE_SMOOTHING: f32 = 0.85;
 
-  /// Whether a level's alpha is one bit, every texel cut or solid, as BC1's cut-out mode stores it.
+  /// Whether every texel of a level is fully cut or solid, as BC1's cut-out mode stores alpha.
   pub(super) fn is_one_bit(image: &RgbaImage) -> bool {
     image
       .pixels()
       .all(|texel| texel.0[3] <= Self::ONE_BIT_TOLERANCE || texel.0[3] >= u8::MAX - Self::ONE_BIT_TOLERANCE)
   }
 
-  /// Rewrites a one-bit level's alpha as the coverage a bilinear filter reads across a smooth outline in place of the
-  /// texel grid's steps: its mask smoothed (`EDGE_SMOOTHING`), and each texel half-way plus its distance in texels to
-  /// the smoothed mask's half-way contour, the mask's value there over its slope. So the alpha still ramps from cut to
-  /// solid across one texel, as the shipped alpha read bilinearly does, and a surface's reference and the cut's lift
-  /// with distance keep their meaning, while the outline the cut follows runs between the texels, a straight edge
-  /// staying where its texels put it and a stepped one becoming the line or curve it steps along: a magnified blade no
-  /// longer shows the texel grid, a minified one no longer snaps to it. No texel changes side: a solid one the
-  /// smoothing would cut, in a blade a texel thin, keeps its full alpha, and a cut one it would fill, in a gap a texel
-  /// thin, stays cut. Valve's distance-field alpha test (Green, 2007), made from the one-bit mask itself.
+  /// Replaces a one-bit level's alpha with a smooth outline, so a magnified edge no longer shows the texel grid.
+  ///
+  /// The mask is smoothed (`EDGE_SMOOTHING`), and each texel's alpha becomes a half plus its distance in texels to the
+  /// smoothed mask's half-way contour, the mask's value over its slope. The alpha still ramps from cut to solid over
+  /// one texel, so the surface's alpha reference keeps its meaning.
+  ///
+  /// No texel changes side: a solid one in a blade one texel thin keeps full alpha, and a cut one in a gap one texel
+  /// thin stays cut. Based on Valve's distance-field alpha test (Green, 2007), computed from the one-bit mask itself.
   pub(super) fn smooth_cut_out_edge(image: &mut RgbaImage) {
     let (width, height): (usize, usize) = (image.width() as usize, image.height() as usize);
     let texels: &mut [[u8; 4]] = image.as_chunks_mut::<4>().0;
     let smoothing: [f32; EDGE_TAPS] = Self::get_edge_smoothing_taps();
     let slope: [f32; EDGE_TAPS] = Self::get_edge_slope_taps(&smoothing);
     let clamped = |at: usize, size: usize| at.saturating_sub(EDGE_RADIUS).min(size - 1);
-    // A row filtered across, smoothed and sloped, read off its shipped alpha: every row it reads lies below the last
-    // one written, so the rewrite needs no copy of the mask.
+    // Filters a row of the shipped alpha and its slope. The rows it reads are below the last one written, so the
+    // rewrite in place needs no copy of the mask.
     let filter_row = |texels: &[[u8; 4]], row: usize, filtered: &mut [[f32; 2]]| {
       let texels: &[[u8; 4]] = &texels[row * width..][..width];
 
@@ -52,8 +52,8 @@ impl DecodedTexture {
         });
       }
     };
-    // The filtered rows about the one written: while row `r` is written, rows `r - EDGE_RADIUS` through
-    // `r + EDGE_RADIUS` stand at `r % EDGE_TAPS` onwards, and the row the window leaves takes the one it reaches.
+    // Ring of filtered rows: while row `r` is written, row `n` from `r - EDGE_RADIUS` to `r + EDGE_RADIUS` is at
+    // `n % EDGE_TAPS`.
     let mut window: [Vec<[f32; 2]>; EDGE_TAPS] = std::array::from_fn(|_| vec![[0.0; 2]; width]);
 
     for (tap, filtered) in window.iter_mut().enumerate() {
@@ -87,12 +87,12 @@ impl DecodedTexture {
     }
   }
 
-  /// Whether a one-bit alpha keeps its texel.
+  /// Whether a one-bit alpha is solid.
   fn is_solid(alpha: u8) -> bool {
     alpha >= 128
   }
 
-  /// The smoothing's taps, from `-EDGE_RADIUS` to `EDGE_RADIUS` texels, summing to one.
+  /// Returns the smoothing taps, from `-EDGE_RADIUS` to `EDGE_RADIUS` texels, with a sum of one.
   fn get_edge_smoothing_taps() -> [f32; EDGE_TAPS] {
     let taps: [f32; EDGE_TAPS] = std::array::from_fn(|tap| {
       let offset: f32 = tap as f32 - EDGE_RADIUS as f32;
@@ -104,7 +104,7 @@ impl DecodedTexture {
     taps.map(|tap| tap / sum)
   }
 
-  /// The smoothing's slope taps: its derivative, scaled so a mask rising a unit a texel reads a slope of one.
+  /// Returns the slope taps, the smoothing's derivative scaled so a mask rising by one a texel has a slope of one.
   fn get_edge_slope_taps(smoothing: &[f32; EDGE_TAPS]) -> [f32; EDGE_TAPS] {
     let offset = |tap: usize| tap as f32 - EDGE_RADIUS as f32;
     let scale: f32 = (0..EDGE_TAPS).map(|tap| offset(tap).powi(2) * smoothing[tap]).sum();

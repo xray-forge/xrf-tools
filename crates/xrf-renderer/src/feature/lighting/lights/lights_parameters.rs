@@ -4,9 +4,8 @@ use crate::feature::lighting::contact_shadows::contact_shadow_uniform::ContactSh
 use crate::feature::lighting::lights::lights_uniform::LightsUniform;
 use crate::feature::lighting::lights::records::light_record::LightRecord;
 
-/// What the lights' pass and the light visibility pass before it read: the G-buffer's albedo, normals, material and
-/// depth, the material table and the BRDF's split-sum table, the lights binned into the view's clusters, and what the
-/// contact shadows towards the lights march by.
+/// Inputs of the lights' pass and the light visibility pass: the G-buffer, the material and BRDF tables, the binned
+/// lights, and the settings of the lights' contact shadows.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 1)]
 pub(crate) struct LightsParameters<'a> {
@@ -34,7 +33,7 @@ pub(crate) struct LightsParameters<'a> {
   pub lights: UniformBinding<LightsUniform>,
   #[uniform]
   pub contact: UniformBinding<ContactShadowUniform>,
-  /// The wet surface and the gloss the wet reach added, which the anchored levels' surface takes its water film from.
+  /// Wet surface and the gloss the wet reach added, which give the surface its water film at the anchored levels.
   #[texture(d2, unfilterable)]
   pub wet_surface: GraphTexture,
   #[texture(d2, unfilterable)]

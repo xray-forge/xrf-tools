@@ -30,17 +30,17 @@ use crate::window::window_viewport::WindowViewport;
 
 mod frame_recorder_copies;
 
-/// Records one frame's graph: each view's frame, its passes timed as its own, then each window composed of them and
-/// what is copied out of them; executed whole.
+/// Records and executes one frame's graph: the views' frames, each timed as its own, then the windows composed of them,
+/// then the copies out of both.
 pub(crate) struct FrameRecorder<'r, 'a> {
   viewports: &'a BTreeMap<RenderViewportId, RenderViewport>,
   gpu: &'a GpuState,
   runtime: &'r mut GraphRuntime,
   graph: FrameGraph<'a>,
   bindings: GraphBindings<'a>,
-  /// What each view's frame left, of those that drew a scene.
+  /// Outputs of the views that drew a scene.
   outputs: HashMap<ViewId, SceneOutput>,
-  /// Whether a view's targets were made again at another size this frame.
+  /// Whether a view's targets were recreated at another size this frame.
   is_resized: bool,
 }
 
@@ -61,7 +61,7 @@ impl<'r, 'a> FrameRecorder<'r, 'a> {
     }
   }
 
-  /// Records the frame of every view readied this frame (`frames`), of `scenes`.
+  /// Records the graph of every view in `frames`, drawing `scenes`.
   pub(crate) fn record_views(
     &mut self,
     frames: &[ReadiedView],
@@ -97,14 +97,15 @@ impl<'r, 'a> FrameRecorder<'r, 'a> {
     }
   }
 
-  /// Whether the viewport `id`'s own view drew a scene this frame.
+  /// Returns whether the viewport's own view drew a scene this frame.
   pub(crate) fn is_drawn(&self, id: RenderViewportId) -> bool {
     self.outputs.contains_key(&ViewId::Own(id))
   }
 
-  /// Declares each of `windows` composed into its image, in `targets` in the same order, none for a window that gave
-  /// none, and those of `captures` it shows copied out of it. What is declared from here on is the frame's own, whose
-  /// time belongs to no viewport.
+  /// Declares the composition of `windows` into their images and the copies of `captures` out of them.
+  ///
+  /// `targets` holds the images in the same order, `None` for a window without one. Passes declared from here on are
+  /// timed as the frame's own and belong to no viewport.
   pub(crate) fn declare_windows(
     &mut self,
     windows: &[WindowFrame],
@@ -159,12 +160,11 @@ impl<'r, 'a> FrameRecorder<'r, 'a> {
     }
   }
 
-  /// Compiles what was recorded, hands `describe` the graph it came to, and executes it inside `pool`, where its encode
-  /// groups record.
+  /// Compiles the graph, passes it to `describe`, and executes it with its encode groups recorded on `pool`.
   ///
   /// # Errors
   ///
-  /// Returns an error when the graph does not compile or a pass of it fails.
+  /// Returns an error when the graph does not compile or a pass fails.
   pub(crate) fn execute(
     self,
     options: &GraphCompileOptions,
@@ -192,8 +192,8 @@ impl<'r, 'a> FrameRecorder<'r, 'a> {
       pool.install(|| compiled.execute((&gpu.context.device, &gpu.context.queue), runtime, &bindings))
     });
 
-    // One graph draws every viewport, so after a resize its unused resources are freed now rather than frames later,
-    // which a window drag can slow to a few a second.
+    // All viewports share one graph, so its unused resources are freed right after a resize rather than some frames
+    // later; a window drag can slow frames to a few a second.
     if is_resized {
       runtime.forget_unused();
     }
@@ -201,8 +201,9 @@ impl<'r, 'a> FrameRecorder<'r, 'a> {
     executed
   }
 
-  /// A viewport as its window composes it: its picture from the frame it left and its overlays over it, or its grid
-  /// where it drew none; over its whole rectangle, cropped to the part the window shows.
+  /// Returns a viewport's content for its window: its picture and overlays, or its grid when it drew no scene.
+  ///
+  /// It covers the viewport's whole rectangle, cropped to the part the window shows.
   fn compose_view(&self, WindowViewport { id, rect, shown }: WindowViewport) -> Option<ComposedView<'a>> {
     let viewport: &'a RenderViewport = self.viewports.get(&id)?;
     let level: Option<&'a SceneView> = viewport.get_shown_view();
@@ -227,7 +228,7 @@ impl<'r, 'a> FrameRecorder<'r, 'a> {
     })
   }
 
-  /// What the present pass reads of a viewport's frame (`output`).
+  /// Returns the present pass's parameters for a viewport's frame `output`.
   fn get_present_parameters(&self, output: &SceneOutput) -> PresentParameters<'a> {
     PresentParameters {
       scene: output.scene,

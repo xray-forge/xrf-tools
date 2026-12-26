@@ -31,14 +31,15 @@ use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::frame::targets::view_targets::ViewTargets;
 
 impl ResolveFeature {
-  /// Whether the temporal resolve's reactive weight reads the frame's copy as it stood before the water.
+  /// Returns whether the temporal resolve's reactive weight reads the frame's copy from before the water.
   fn is_reading_scene_before_water(&self) -> bool {
     matches!(self.resolve, Some(Resolve::Temporal(_)))
   }
 
-  /// Copies the frame as it stands before the water, the translucent surfaces and the particles draw, once for all that
-  /// read it: the temporal resolve's reactive weight is what the rest change of it, and the `readers` besides; the
-  /// refractive water shares it. None where none of them reads it.
+  /// Copies the frame before the water, translucent surfaces and particles draw, once for all its readers.
+  ///
+  /// The temporal resolve takes its reactive weight from the difference, `readers` lists the others, and the refractive
+  /// water shares the copy. Returns `None` when nothing reads it.
   pub(crate) fn add_before_water(
     &self,
     graph: &mut FrameGraph<'_>,
@@ -60,8 +61,8 @@ impl ResolveFeature {
     })
   }
 
-  /// Copies the frame once its transparent layers, the rain last, drew, before the flares, the fog and the bloom, into
-  /// the `guides` ray reconstruction reads it by against the frame before them (`before_water`).
+  /// Copies the frame after its transparent layers, rain last, and before the flares, fog and bloom, into the ray
+  /// reconstruction `guides`, which compare it with `before_water`.
   pub(crate) fn add_transparency_guide(
     graph: &mut FrameGraph<'_>,
     handles: ViewTargetHandles,
@@ -83,9 +84,10 @@ impl ResolveFeature {
     guides.transparency = Some([before, after]);
   }
 
-  /// What the temporal resolve's reactive weight compares the finished frame with, the frame as it stood before the
-  /// water and the blended surfaces drew: TAA reads the frame's copy `before_water`, answered; FSR copies it into its
-  /// own target, which its passes read.
+  /// Provides the frame from before the water and blended surfaces, which the temporal resolve's reactive weight
+  /// compares with.
+  ///
+  /// TAA reads `before_water`, which is returned; FSR copies it into its own target.
   pub(crate) fn add_reactive_passes<'a>(
     &'a self,
     GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,
@@ -106,9 +108,10 @@ impl ResolveFeature {
     }
   }
 
-  /// Adds the guides DLSS ray reconstruction reads, where it resolves this frame, at the drawn size: worked out from
-  /// the G-buffer and `inputs`, the record's stand-ins for the reflections' trace and the indirect light's hit
-  /// distances where they are not drawn, after combine.
+  /// Adds the ray reconstruction guides at the drawn size after combine, when it resolves this frame.
+  ///
+  /// They come from the G-buffer and `inputs`, which hold stand-ins for reflections and indirect light that are not
+  /// drawn.
   pub(crate) fn add_guide_passes<'a>(
     &self,
     graph: &mut FrameGraph<'a>,
@@ -142,7 +145,7 @@ impl ResolveFeature {
       transparency: None,
       diffuse_hit_distance: None,
     };
-    // Written whether or not the indirect light is traced, given to the reconstruction only where it is.
+    // Always written, but passed to the reconstruction only when indirect light is traced.
     let diffuse_hit_distance: GraphTexture = create("ray guides diffuse hit distance", RayGuidesPass::HIT_DISTANCE);
     let parameters: RayGuidesParameters = RayGuidesParameters {
       albedo_target: handles.albedo,
@@ -174,11 +177,10 @@ impl ResolveFeature {
     })
   }
 
-  /// Adds the resolve of `frame`, the finished frame at the drawn size, against the frame as it stood before the
-  /// blended surfaces (`opaque`, the scene where none was kept), DLSS's ray reconstruction reading `guides`. At the
-  /// drawn size, the temporal resolve; then, at the viewport's, the upscale where nothing upscaled it and the
-  /// sharpening. Answers the frame at the drawn size and the image the viewport shows, which the layers after the
-  /// resolve are laid over.
+  /// Adds the resolve of the finished `frame`, then its upscale if needed and its sharpening at the viewport's size.
+  ///
+  /// `opaque` is the frame before the blended surfaces, or the scene when none was kept; ray reconstruction reads
+  /// `guides`. Returns the frame at the drawn size and the shown image.
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration {
@@ -193,7 +195,7 @@ impl ResolveFeature {
     opaque: Option<GraphTexture>,
     guides: Option<RayGuides>,
   ) -> ImageChain {
-    // The frames at the viewport's size are read within this frame alone, so the graph pools them.
+    // Frames at the viewport's size are read only within this frame, so the graph pools them.
     let mut shown_texture = |label: &'static str, is_written: bool| {
       self.shown_size.filter(|_| is_written).map(|(width, height)| {
         graph.create_texture(GraphTextureDescriptor::new_2d(
@@ -211,7 +213,7 @@ impl ResolveFeature {
       Some(Resolve::Fsr { targets, uniform }) => {
         let history: GraphTexture =
           bindings.import_view(&mut *graph, "fsr history", &targets.frames.get_written().history.view);
-        // An FSR debug view is drawn at the display's size and shown in place of the history.
+        // FSR's debug view is drawn at the display's size and shown instead of the history.
         let debug: Option<(RenderDebugView, GraphTexture)> = self.fsr_view.map(|view| {
           let (width, height) = targets.display;
 
@@ -287,8 +289,8 @@ impl ResolveFeature {
       }
       None => None,
     };
-    // A resolve that drew nothing this frame (ray reconstruction before its guides stand) leaves the frame at the drawn
-    // size, which the viewport's rescale then takes in its place.
+    // A resolve that drew nothing, such as ray reconstruction before its guides exist, leaves the frame at the drawn
+    // size for the viewport's rescale.
     let rescale: Option<UpscaleStage> = match (self.rescale, resolved) {
       (None, None) if self.resolve.is_some() => Self::get_rescale(handles.size, self.get_shown_size(handles.size)),
       (rescale, _) => rescale,
@@ -316,7 +318,7 @@ impl ResolveFeature {
       _ => (frame, None),
     };
 
-    // The sharpening reads what this frame wrote: the upscaled or resolved image, else the frame at the viewport's size.
+    // The sharpening reads this frame's upscaled or resolved image, otherwise the frame at the viewport's size.
     if let (true, Some(sharpened)) = (self.is_sharpened, sharpened) {
       let parameters: UpscaleParameters = UpscaleParameters {
         source: shown.unwrap_or(frame),
@@ -342,9 +344,9 @@ impl ResolveFeature {
     }
   }
 
-  /// Adds DLSS's upscale of `frame`, the finished frame at the drawn size, through the view's depth and motion, and
-  /// answers the frame it writes at the output's size. It is given no mask of what to take from this frame alone:
-  /// the transformer presets ignore one.
+  /// Adds DLSS's upscale of the finished `frame`, using the view's depth and motion, and returns its output.
+  ///
+  /// It gets no reactive mask, which the transformer presets ignore.
   fn add_dlss_pass<'a>(
     &'a self,
     GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,
@@ -353,7 +355,7 @@ impl ResolveFeature {
     frame: GraphTexture,
   ) -> GraphTexture {
     let output: GraphTexture = bindings.import_view(&mut *graph, "dlss output", &resolve.output.view);
-    // FSR's sense of the jitter, which DLSS shares: a drawn texel `m` stands at `m + 0.5 - jitter`.
+    // Jitter with FSR's sign, which DLSS shares: the sample of drawn texel `m` is at `m + 0.5 - jitter`.
     let jitter: [f32; 2] = (-self.offset).to_array();
     let is_reset: bool = resolve.is_reset;
     let frame_time: Duration = self.frame_time;
@@ -373,8 +375,8 @@ impl ResolveFeature {
           color: color.view,
           depth: context.get_texture(handles.depth).view,
           motion: context.get_texture(handles.motion).view,
-          // The motion is kept in texture coordinates, from where a point stood to where it stands; DLSS reads render
-          // pixels back to where it stood.
+          // Motion is stored in texture coordinates from the previous to the current position; DLSS reads render pixels
+          // toward the previous one.
           motion_scale: [-(render.0 as f32), -(render.1 as f32)],
           jitter,
           render,
@@ -395,8 +397,8 @@ impl ResolveFeature {
     output
   }
 
-  /// Adds DLSS's ray reconstruction of `frame`, the finished frame at the drawn size, through the view's depth, motion
-  /// and albedo and the frame's `guides`, and answers the frame it writes at the output's size.
+  /// Adds DLSS ray reconstruction of the finished `frame`, using the view's depth, motion and albedo and the frame's
+  /// `guides`, and returns its output.
   fn add_ray_reconstruction_pass<'a>(
     &'a self,
     GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,
@@ -406,7 +408,7 @@ impl ResolveFeature {
     guides: RayGuides,
   ) -> GraphTexture {
     let output: GraphTexture = bindings.import_view(&mut *graph, "ray reconstruction output", &resolve.output.view);
-    // FSR's sense of the jitter, which DLSS shares: a drawn texel `m` stands at `m + 0.5 - jitter`.
+    // Jitter with FSR's sign, which DLSS shares: the sample of drawn texel `m` is at `m + 0.5 - jitter`.
     let jitter: [f32; 2] = (-self.offset).to_array();
     let is_reset: bool = resolve.is_reset;
     let frame_time: Duration = self.frame_time;
@@ -441,7 +443,7 @@ impl ResolveFeature {
         color: color.view,
         depth: context.get_texture(handles.depth).view,
         motion: context.get_texture(handles.motion).view,
-        // As super resolution reads it: render pixels back to where a point stood.
+        // Render pixels toward the previous position, as for super resolution.
         motion_scale: [-(render.0 as f32), -(render.1 as f32)],
         diffuse_albedo: context.get_texture(guides.diffuse_albedo).view,
         specular_albedo: context.get_texture(guides.specular_albedo).view,

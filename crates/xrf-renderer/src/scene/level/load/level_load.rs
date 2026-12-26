@@ -8,11 +8,10 @@ use crate::scene::level::load::level_backlog::LevelBacklog;
 use crate::scene::level::load::level_load_blocker::LevelLoadBlocker;
 use crate::scene::texture::texture_cache::TextureCache;
 
-/// What a level's load reports: how far its world streamed it, what its scene still has to take in or make, and
-/// whether every texture the renderer samples of it is settled; how long each part took; and what blocked it again
-/// soon after it was ready.
+/// Loading progress of a level: how far the world streamed it, what its scene still has to do, whether its textures are
+/// settled, and how long each part took.
 pub(crate) struct LevelLoad {
-  /// When its scene was made, which its load is timed from until the world says when it began opening the level.
+  /// Start of the load: when the scene was made, until the world says when it began opening the level.
   started: Instant,
   progress: RenderStreamingProgress,
   backlog: LevelBacklog,
@@ -21,9 +20,10 @@ pub(crate) struct LevelLoad {
 }
 
 impl LevelLoad {
-  /// How long after its scene was made a level that has not been ready still counts as opening. After it, viewports
-  /// that wait for the level draw it as it is, and its sectors go in at the standing pace. The game's loading view
-  /// gives way later, so a load that never settles still leaves a level to play.
+  /// Time after its scene was made in which a level that was never ready counts as opening.
+  ///
+  /// After it, viewports waiting for the level draw it as it is, and its sectors are added at the pace of play. The
+  /// game's loading view gives way later than this.
   const OPENING_TIMEOUT: Duration = Duration::from_secs(30);
 
   pub(crate) fn new(started: Instant) -> Self {
@@ -36,8 +36,8 @@ impl LevelLoad {
     }
   }
 
-  /// Records this frame's streaming progress and its scene's `backlog`, and notes newly finished parts; has what blocks
-  /// the level audited once it timed out opening unready, or once it was ready; `slots` are every sampled texture slot.
+  /// Records this frame's streaming progress and `backlog`, and the parts that finished. Audits the blockers once the
+  /// level was ready or timed out; `slots` holds every sampled texture slot.
   pub(crate) fn advance(
     &mut self,
     progress: RenderStreamingProgress,
@@ -50,7 +50,7 @@ impl LevelLoad {
 
     let elapsed: Duration = progress.started.unwrap_or(self.started).elapsed();
 
-    // Every part has finished by the time the whole has.
+    // Every part has finished once the whole level has.
     if let Some(ready) = self.durations.ready {
       let since_ready: Duration = elapsed.saturating_sub(ready);
       let blockers: Vec<LevelLoadBlocker> = match self.audit.is_auditing(since_ready) {
@@ -81,7 +81,7 @@ impl LevelLoad {
     }
   }
 
-  /// Where the report times a part the load waits for; none for one it does not.
+  /// Returns the report's duration field of a part, or `None` for a part the load does not wait for.
   fn get_duration(durations: &mut RenderLoadDurations, part: LevelPart) -> Option<&mut Option<Duration>> {
     match part {
       LevelPart::Sectors => Some(&mut durations.sectors),
@@ -93,8 +93,8 @@ impl LevelLoad {
     }
   }
 
-  /// How far the level has loaded: its sectors taken in or failed, its objects' models read, its grass, lights and
-  /// particles read, and every texture it samples (`slots`) settled; and how long each took.
+  /// Reports the load: sectors added or failed, models, grass, lights and particles read, textures in `slots` settled,
+  /// and how long each took.
   pub(crate) fn describe(&self, scene: RenderSceneId, slots: &[u32], textures: &TextureCache) -> RenderLoadReport {
     let settled: u32 = textures.count_settled(slots.iter().copied());
     let total: u32 = slots.len() as u32;
@@ -114,17 +114,17 @@ impl LevelLoad {
     }
   }
 
-  /// Sectors resident in the scene: posted minus those still to take in.
+  /// Returns the resident sector count: posted minus those still to add.
   fn get_resident_sectors(&self) -> u32 {
     self.progress.sectors.saturating_sub(self.backlog.sectors)
   }
 
-  /// Pack bytes of the sectors resident in the scene.
+  /// Returns the pack bytes of the resident sectors.
   pub(crate) fn get_resident_bytes(&self) -> u64 {
     self.progress.bytes.saturating_sub(self.backlog.bytes)
   }
 
-  /// Whether it warned what blocked the level when its opening timed out unready.
+  /// Whether the opening timeout was already reported.
   #[cfg(test)]
   pub(crate) fn has_warned_timeout(&self) -> bool {
     self.audit.has_warned_timeout()
@@ -135,8 +135,8 @@ impl LevelLoad {
     self.durations.ready.is_some()
   }
 
-  /// How long the level took to stand ready, the sectors it holds and the textures it samples (`slots`), said for a
-  /// log; none before it was ready.
+  /// Describes for the log how long the level took to become ready, its sectors and its textures (`slots`); `None`
+  /// before it was ready.
   pub(crate) fn describe_ready(&self, slots: &[u32], textures: &TextureCache) -> Option<String> {
     let ready: Duration = self.durations.ready?;
     let mebibytes = |bytes: u64| bytes as f64 / (1024.0 * 1024.0);
@@ -150,17 +150,17 @@ impl LevelLoad {
     ))
   }
 
-  /// Whether the level is still opening: not yet ready once, within `OPENING_TIMEOUT` of its scene being made.
+  /// Whether the level is still opening: never ready yet, and within `OPENING_TIMEOUT` of its scene being made.
   pub(crate) fn is_opening(&self) -> bool {
     !self.has_been_ready() && self.started.elapsed() < Self::OPENING_TIMEOUT
   }
 
-  /// Whether everything the level opens with is resident, so it draws as it will.
+  /// Whether everything the level opens with is resident.
   pub(crate) fn is_ready(&self, slots: impl IntoIterator<Item = impl Borrow<u32>>, textures: &TextureCache) -> bool {
     textures.is_settled(slots) && self.is_unblocked()
   }
 
-  /// What the level still waits for, said for a log.
+  /// Describes what the level still waits for, for the log.
   pub(crate) fn describe_pending(&self, slots: &[u32], textures: &TextureCache) -> String {
     let blockers: Vec<String> = self
       .list_blockers(slots, textures)
@@ -171,8 +171,7 @@ impl LevelLoad {
     blockers.join(", ")
   }
 
-  /// Everything that keeps the level from being ready: the textures of `slots` not settled, and each of the rest
-  /// (`list_blockers_besides_textures`).
+  /// Returns everything that keeps the level from being ready, unsettled textures of `slots` included.
   fn list_blockers(&self, slots: &[u32], textures: &TextureCache) -> Vec<LevelLoadBlocker> {
     let unsettled: u32 = slots.len() as u32 - textures.count_settled(slots.iter().copied());
 
@@ -182,8 +181,8 @@ impl LevelLoad {
       .collect()
   }
 
-  /// What blocks the level besides its textures: each part the load waits for not finished (`LevelPart::LOADED`), the
-  /// sectors posted and not taken in, the skeletons being read, and the acceleration structures not built.
+  /// Returns the blockers other than textures: unfinished parts (`LevelPart::LOADED`), sectors not added, skeletons
+  /// being read and acceleration structures not built.
   fn list_blockers_besides_textures(&self) -> impl Iterator<Item = LevelLoadBlocker> + '_ {
     let counted: [LevelLoadBlocker; 3] = [
       LevelLoadBlocker::Sectors(self.backlog.sectors),
@@ -198,7 +197,7 @@ impl LevelLoad {
       .chain(counted.into_iter().filter(|blocker| blocker.count() > 0))
   }
 
-  /// Whether nothing but its textures blocks the level. The load is done once every texture settles too.
+  /// Whether nothing but textures blocks the level.
   fn is_unblocked(&self) -> bool {
     self.list_blockers_besides_textures().next().is_none()
   }

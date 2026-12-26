@@ -8,13 +8,13 @@ pub(crate) struct MaterialTable {
 }
 
 impl MaterialTable {
-  /// Columns: `dot(L, N)`, nearly linear, so few.
+  /// Columns, over `dot(L, N)`; few, since the response is nearly linear.
   pub(crate) const LUT_WIDTH: u32 = 128;
 
-  /// Rows: `dot(H, N)`, the specular lobe, so many.
+  /// Rows, over `dot(H, N)`; many, to resolve the specular lobe.
   pub(crate) const LUT_HEIGHT: u32 = 256;
 
-  /// Slices: the four lighting models a texture descriptor chooses between.
+  /// Slices, one for each lighting model a texture descriptor can choose.
   pub(crate) const LUT_DEPTH: u32 = 4;
 
   pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue) -> Self {
@@ -42,7 +42,7 @@ impl MaterialTable {
       .create_view(&Default::default());
     let sampler: wgpu::Sampler = device.create_sampler(&wgpu::SamplerDescriptor {
       label: Some("material table"),
-      // `smp_material`: a slice past the last wraps to the first, as a texture's material can pass it.
+      // As `smp_material` does: a texture's material can pass the last slice, which wraps to the first.
       address_mode_w: wgpu::AddressMode::Repeat,
       mag_filter: wgpu::FilterMode::Linear,
       min_filter: wgpu::FilterMode::Linear,
@@ -52,9 +52,9 @@ impl MaterialTable {
     Self { view, sampler }
   }
 
-  /// The engine's `$user$material` lookup, built as `r4_rendertarget_build_textures.cpp` builds it.
+  /// Creates the engine's `$user$material` lookup as `r4_rendertarget_build_textures.cpp` builds it.
   ///
-  /// `Rg8Unorm` texels, slice by slice, row by row, diffuse in red and specular in green.
+  /// Its texels are `Rg8Unorm`, slice by slice and row by row, diffuse in red and specular in green.
   pub(crate) fn create_lut() -> Vec<u8> {
     let mut data: Vec<u8> = Vec::with_capacity((Self::LUT_WIDTH * Self::LUT_HEIGHT * Self::LUT_DEPTH * 2) as usize);
 
@@ -76,8 +76,7 @@ impl MaterialTable {
     data
   }
 
-  /// One texel of one lighting model, quantised byte for byte as the engine's `r4_rendertarget_build_textures.cpp`
-  /// does.
+  /// Returns one texel of a lighting model, quantised as the engine's `r4_rendertarget_build_textures.cpp` does.
   fn sample_material(slice: u32, x: u32, y: u32) -> [u8; 2] {
     let ld: f64 = f64::from(x) / f64::from(Self::LUT_WIDTH - 1);
     let ls: f64 = (f64::from(y) / f64::from(Self::LUT_HEIGHT - 1) + f64::from(EPS_S)) * ld.powf(1.0 / 32.0);
@@ -102,7 +101,7 @@ impl MaterialTable {
     [Self::quantise(diffuse), Self::quantise(specular)]
   }
 
-  /// `clampr(iFloor(value * 255.5f), 0, 255)`.
+  /// Quantises as `clampr(iFloor(value * 255.5f), 0, 255)`.
   fn quantise(value: f64) -> u8 {
     (value * 255.5).floor().clamp(0.0, 255.0) as u8
   }

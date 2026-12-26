@@ -1,3 +1,3 @@
-//! The files the renderer draws with, compiled in.
+//! Assets the renderer draws with, compiled into the binary.
 
 pub(crate) mod render_assets;

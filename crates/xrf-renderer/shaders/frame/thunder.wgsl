@@ -3,17 +3,16 @@
 #import "common/display_transform"
 #import "common/quad"
 
-// The bolt striking, as `dxThunderboltRender` draws it over the finished scene and tested against its depth: its model
-// placed by the strike, its coordinates shifted down by it, and its two glows facing the view, each composited as its
-// shader says.
+// Lightning bolt of `dxThunderboltRender`, drawn over the finished scene and tested against its depth: its model placed
+// by the strike with shifted texture coordinates, and two glows facing the view, each blended as its shader says.
 
-// The strike, the draw's texture, and the bolt's model in renderer space (its position, then its coordinate, a vertex).
+// The strike, the draw's texture, and the bolt's model in renderer space (position, then coordinate per vertex).
 #import "generated/frame/thunder"
 
 struct ThunderVarying {
   @builtin(position) clip: vec4<f32>,
   @location(0) uv: vec2<f32>,
-  // What the texel's colour and alpha are both scaled by.
+  // Factor on the texel's colour and alpha.
   @location(1) opacity: f32,
 };
 
@@ -32,8 +31,7 @@ fn vs_model(@builtin(vertex_index) vertex_index: u32) -> ThunderVarying {
   return out;
 }
 
-// A glow (`SFlare`): a quad about its point, facing the view along its right and its top; the corner to its right and
-// top has the first texel, as the engine lays the quad out.
+// Emits a glow's quad (`SFlare`), facing the view. Its right top corner has the first texel, as in the engine.
 fn glow(vertex_index: u32, position: vec3<f32>, extent: vec4<f32>) -> ThunderVarying {
   var corners: array<vec2<f32>, 6> = QUAD_CORNERS;
   let corner: vec2<f32> = corners[vertex_index % 6u];
@@ -59,8 +57,8 @@ fn vs_glow_center(@builtin(vertex_index) vertex_index: u32) -> ThunderVarying {
   return glow(vertex_index, thunder.center.xyz, thunder.center_extent);
 }
 
-// The bolt's texel over the scene: a picture painted for the engine's display, so it enters as the frame's display
-// shows it as the engine's curve does (`picture_for_display`), as the sky does.
+// Draws the bolt's texel, a picture painted for the engine's display and converted like the sky
+// (`picture_for_display`).
 @fragment
 fn fs_thunder(in: ThunderVarying) -> @location(0) vec4<f32> {
   let drawn: vec4<f32> = textureSample(thunder_texture, thunder_sampler, in.uv) * in.opacity;
@@ -68,7 +66,7 @@ fn fs_thunder(in: ThunderVarying) -> @location(0) vec4<f32> {
   return vec4<f32>(scene_from_shown(picture_for_display(drawn.rgb, lighting.display)), drawn.a);
 }
 
-// A multiplied bolt's texel, a factor the scene is multiplied by rather than a colour, so left as it is.
+// Draws a multiplied bolt's texel unconverted, since it is a factor on the scene, not a colour.
 @fragment
 fn fs_thunder_multiplied(in: ThunderVarying) -> @location(0) vec4<f32> {
   return textureSample(thunder_texture, thunder_sampler, in.uv) * in.opacity;

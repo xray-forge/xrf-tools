@@ -1,10 +1,9 @@
-//! What standing the grass's shadow cards in a kept layout takes the GPU each frame the grass casts shadows
-//! (`shaders/grass/cards.wgsl`), by the GPU's own stamps at the pass's two ends.
+//! GPU time of placing the grass's shadow cards in a kept layout, which runs each frame the grass casts shadows
+//! (`shaders/grass/cards.wgsl`).
 //!
-//! The level is made here: a ring of 49 slots a side planted with 8 to 25 tufts a slot, four models of 2 to 72
-//! triangles, as uneven as a shipped set's, standing as cards to 50 m, two tufts in three waving in the engine's wind
-//! and four benders among them. It is dry, so no tuft is measured against a puddle. The pass is the renderer's: the
-//! shipped module with the pipeline cache's own runtime checks, the cards laid out once before the passes timed.
+//! The level is generated: a ring of 49 slots a side with 8 to 25 tufts a slot, and four models of 2 to 72 triangles,
+//! as uneven as a shipped set's. The cards reach 50 m, two tufts in three wave in the wind, and four benders stand
+//! among them. There are no puddles to test against. The cards are laid out once, before the timed passes.
 
 use std::time::Duration;
 
@@ -15,28 +14,28 @@ use xrf_renderer_core::{ComputePipelineDescription, PipelineCache, ShaderSource}
 
 use crate::gpu::{GpuPassTimer, ShaderRecord, ShippedBindings, ShippedShader};
 
-/// Slots the ring reaches each way from the eye's, the default radius of 49 m, and the slots a side of it.
+/// Slots the ring reaches each way from the eye's (the default radius of 49 m), and its slots a side.
 const REACH: i32 = 24;
 const LINE: i32 = REACH * 2 + 1;
-/// Metres a slot spans.
+/// Side of a slot, in metres.
 const SLOT_METERS: f32 = 2.0;
-/// Tufts a slot holds at most, the default density's.
+/// Most tufts in a slot, from the default density.
 const PER_CELL: u32 = 25;
-/// The slot the eye stands in, off the origin so the ring is turned round in its cells.
+/// Slot of the eye, off the origin so the ring wraps around in its cells.
 const CENTER: [i32; 2] = [131, -77];
-/// Metres from the eye the cards stand to, the default shadow radius.
+/// Reach of the cards from the eye in metres, the default shadow radius.
 const CARD_REACH: f32 = 50.0;
-/// Triangles the cards hold, and words one takes in their two buffers.
+/// Triangles the cards have room for, and the words of one in their two buffers.
 const CAPACITY: u32 = 1 << 20;
 const VERTEX_WORDS: u32 = 9;
 const TRIANGLE_WORDS: u32 = 4;
-/// Triangles of each model, two crossed quads a blade.
+/// Triangles of each model, made of blades of two crossed quads.
 const MODEL_TRIANGLES: [u32; 4] = [2, 8, 24, 72];
 const WORKGROUP: u32 = 64;
-/// A ground normal straight up, as a tuft packs it.
+/// Ground normal straight up, as a tuft packs it.
 const GROUND_UP: f32 = 512.0 * 1024.0 + 512.0;
 
-/// The grass cards' pass over a level made here, ready to record.
+/// Grass cards' pass over a generated level, ready to record.
 struct GrassCards {
   pipelines: Vec<wgpu::ComputePipeline>,
   bindings: ShippedBindings,
@@ -47,7 +46,7 @@ struct GrassCards {
 
 impl GrassCards {
   const MODULE: &'static str = "grass/cards";
-  /// The entry points laying the cards out, then the one standing them.
+  /// Entry points that lay the cards out, then the one that places them.
   const ENTRIES: [&'static str; 5] = [
     "cs_count_cards",
     "cs_sum_cards",
@@ -56,7 +55,7 @@ impl GrassCards {
     "cs_grass_cards",
   ];
 
-  /// The pass standing the cards within `reach` metres of the eye, laid out already.
+  /// Creates the pass that places the cards within `reach` metres of the eye, already laid out.
   fn new(timer: &GpuPassTimer, reach: f32) -> Self {
     let code: String = ShippedShader
       .compose(Self::MODULE)
@@ -79,7 +78,7 @@ impl GrassCards {
     );
 
     let cache: PipelineCache = PipelineCache::new();
-    // Without puddles, whose map is left a texel of nothing.
+    // Without puddles, so their map stays an empty texel.
     let bindings: ShippedBindings =
       ShippedBindings::new(timer, &code, wgpu::ShaderStages::COMPUTE, &buffers, &BTreeMap::new());
 
@@ -107,7 +106,7 @@ impl GrassCards {
     cards
   }
 
-  /// The level, the planting and the cards' own room over `window` cells, by the names the shader binds them under.
+  /// Returns the buffers of the level, the planting and the cards' room over `window` cells, by their shader names.
   fn fill(timer: &GpuPassTimer, code: &str, reach: f32, window: u32) -> BTreeMap<&'static str, wgpu::Buffer> {
     let eye: Vec4 = Vec4::new(
       CENTER[0] as f32 * SLOT_METERS + 0.7,
@@ -199,7 +198,7 @@ impl GrassCards {
     ])
   }
 
-  /// Stands the cards in the layout kept.
+  /// Places the cards in the kept layout.
   fn record(&self, pass: &mut wgpu::ComputePass<'_>) {
     self.record_from(pass, Self::ENTRIES.len() - 1);
   }
@@ -217,7 +216,7 @@ impl GrassCards {
   }
 }
 
-/// The models' records and the arenas their triangles lie in: blades of crossed quads.
+/// Models' records and the arenas of their triangles, blades of crossed quads.
 struct Models {
   records: Vec<u8>,
   positions: Vec<[f32; 3]>,
@@ -257,7 +256,7 @@ impl Models {
     models
   }
 
-  /// A quad standing on the ground, turned by `yaw` about its foot.
+  /// Adds a quad standing on the ground, turned by `yaw` about its foot.
   fn push_quad(&mut self, yaw: f32) {
     let first: u32 = self.positions.len() as u32;
     let way: Vec2 = Vec2::from_angle(yaw) * Self::RADIUS;
@@ -271,7 +270,7 @@ impl Models {
   }
 }
 
-/// The ring's cells and the tufts they hold, planted as the planting leaves them.
+/// Cells of the ring and the tufts in them, laid out as the planting writes them.
 struct Ring {
   keys: Vec<[u32; 4]>,
   shapes: Vec<Vec4>,
@@ -333,9 +332,9 @@ pub(crate) fn bench(criterion: &mut Criterion, timers: &[GpuPassTimer]) {
     let near: GrassCards = GrassCards::new(timer, CARD_REACH / 4.0);
     let time = |cards: &GrassCards, count: u64| timer.time(count, &|pass| cards.record(pass));
 
-    // A quarter of the reach stands a small share of the tufts, so a time that does not fall with it is no measure.
+    // A quarter of the reach places few of the tufts, so its time must be lower for the measure to be valid.
     let (whole, less): (Duration, Duration) = (time(&cards, 64), time(&near, 64));
-    // The draw's arguments, then the triangles asked for (`GrassCardDraw`).
+    // The draw's arguments come first, then the triangles asked for (`GrassCardDraw`).
     let stood: u32 = timer.read_words(&cards.draw)[4];
 
     assert!(less < whole, "the pass's time follows its work: {less:?} for {whole:?}");

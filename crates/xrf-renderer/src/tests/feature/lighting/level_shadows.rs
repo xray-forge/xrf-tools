@@ -35,7 +35,6 @@ use crate::scene::static_scene::static_scene::StaticScene;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_time::at;
 
-/// A camera at `position` looking along `heading` degrees about the up axis and `pitch` degrees down, through `fov`.
 fn camera(position: Vec3, (heading, pitch): (f32, f32), fov: f32) -> CameraView {
   let (heading, pitch): (f32, f32) = (heading.to_radians(), pitch.to_radians());
   let look: Vec3 = Vec3::new(heading.sin() * pitch.cos(), -pitch.sin(), -heading.cos() * pitch.cos());
@@ -87,7 +86,6 @@ fn widens_the_nearest_cascades_bands_alone() {
   assert_eq!(LevelShadows::get_cascade_blends(0.3).to_array(), [0.3, 0.3, 0.3, 0.3]);
 }
 
-/// A cascade keeping a static layer that still holds, drawn and nothing due.
 fn held() -> CascadeSplitState {
   CascadeSplitState {
     is_held: true,
@@ -95,7 +93,6 @@ fn held() -> CascadeSplitState {
   }
 }
 
-/// A held cascade whose trees' sway shows, a sweep of `due` slices starting.
 fn swayed(due: u32) -> CascadeSplitState {
   CascadeSplitState {
     is_swayed: true,
@@ -122,7 +119,7 @@ fn draws_a_new_static_layer_where_the_held_one_went_stale() {
   };
 
   assert_eq!(choose(stale), Some((CascadeDraw::Static, false)));
-  // One swapped for the layer drawn ahead still holds: the trees are drawn over it.
+  // One swapped for the layer drawn ahead still holds, with the trees drawn over it.
   assert_eq!(
     choose(CascadeSplitState {
       is_stale: true,
@@ -132,7 +129,7 @@ fn draws_a_new_static_layer_where_the_held_one_went_stale() {
   );
 }
 
-// Something added or taken away under a static layer shows in the main view at once, so its shadow must too.
+// A change under a static layer shows in the main view at once, so its shadow must too.
 #[test]
 fn draws_a_static_layer_what_stands_still_changed_under_at_once() {
   assert_eq!(
@@ -193,8 +190,8 @@ fn paces_a_sweep_s_slices_by_the_time_since_it_started() {
   );
 }
 
-// Each frame draws the nearest cascade's run and one other's at most, every cascade getting a turn within four frames,
-// each turn catching up the frames since its last.
+// Each frame draws the nearest cascade's run and at most one other's, so every cascade gets a turn within four frames
+// and catches up the frames since.
 #[test]
 fn sweeps_the_farther_cascades_on_frames_of_their_own() {
   for frame in 0..16_u64 {
@@ -231,7 +228,7 @@ fn sweeps_the_farther_cascades_on_frames_of_their_own() {
   );
 }
 
-// A sweep whose cascade waited frames for its turn starts where its cadence put it, so its rate holds.
+// A sweep that waited frames for its turn starts where its cadence put it, so its rate holds.
 #[test]
 fn starts_a_sweep_on_its_cadence_while_that_is_within_an_interval() {
   let sway = |seconds: f64| ShadowSway {
@@ -275,7 +272,7 @@ fn draws_what_moves_every_frame_over_the_kept_layer_while_the_trees_wait() {
   };
 
   assert_eq!(choose(moving), Some((CascadeDraw::Cached, true)));
-  // Not kept yet: its trees drawn over its static layer with what moves, at once.
+  // Not kept yet: its trees are drawn at once over its static layer, with what moves.
   assert_eq!(
     choose(CascadeSplitState {
       is_kept: false,
@@ -285,8 +282,8 @@ fn draws_what_moves_every_frame_over_the_kept_layer_while_the_trees_wait() {
   );
 }
 
-// Kept cascades whose trees are due for the sway alone sweep them slice by slice into their kept layers, as one with
-// nothing moving does into its map, each run as it falls due; what moves composed over the kept layer between them.
+// Kept cascades due only for the sway sweep their trees slice by slice into their kept layers, with moving casters
+// composed on top in between.
 #[test]
 fn sweeps_a_kept_cascade_s_sway_under_its_dynamic_casters() {
   let kept = |due: u32| CascadeSplitState {
@@ -315,7 +312,7 @@ fn sweeps_a_kept_cascade_s_sway_under_its_dynamic_casters() {
     Some((CascadeDraw::Cached, true)),
     "nothing due: what moves over the kept layer"
   );
-  // No kept layer to sweep into yet: drawn whole into one. Casters just gone: drawn whole, clearing their shadow.
+  // No kept layer yet: drawn whole into one. Casters just gone: drawn whole, which clears their shadow.
   assert_eq!(
     choose(CascadeSplitState {
       is_kept: false,
@@ -355,7 +352,7 @@ fn draws_a_band_into_the_kept_layer_where_dynamic_casters_land() {
   );
 }
 
-// What moved every frame left the cascade: drawn once more without it, at once, so its shadow does not stay behind.
+// The last moving caster left: the cascade is drawn once more at once, so no shadow stays behind.
 #[test]
 fn clears_what_moved_every_frame_once_it_leaves_the_cascade() {
   assert_eq!(
@@ -367,7 +364,6 @@ fn clears_what_moved_every_frame_once_it_leaves_the_cascade() {
   );
 }
 
-/// A cascade kept with dynamic casters landing in it whose map still shows them as they stand.
 fn current() -> CascadeSplitState {
   CascadeSplitState {
     has_moving: true,
@@ -391,7 +387,7 @@ fn composes_nothing_on_a_frame_nothing_it_drew_changed() {
   );
 }
 
-// Current dynamic casters hold back no redraw the rules already ask for: a stale static layer, trees due, casters gone.
+// Current dynamic casters delay no redraw due anyway: a stale static layer, trees due, or casters gone.
 #[test]
 fn draws_what_the_cascade_is_otherwise_due_though_its_dynamic_casters_are_current() {
   assert_eq!(
@@ -419,7 +415,6 @@ fn draws_what_the_cascade_is_otherwise_due_though_its_dynamic_casters_are_curren
   );
 }
 
-/// A far kept cascade whose static layer was swapped for the one drawn ahead, its map showing its dynamic casters.
 fn swapped() -> CascadeSplitState {
   CascadeSplitState {
     is_stale: true,
@@ -456,7 +451,7 @@ fn waits_a_stale_far_cascade_s_turn_and_composes_its_dynamic_casters_meanwhile()
 
 #[test]
 fn keeps_urgent_a_stale_cascade_its_kept_layer_cannot_stand_in_for() {
-  // What stands still changed under it: its kept layer shows that as it was, an object turned movable twice.
+  // The static scene changed under it, so its kept layer shows an object turned movable twice.
   assert_eq!(
     choose(CascadeSplitState {
       is_held: false,
@@ -540,9 +535,8 @@ fn bounds_a_waiting_cascade_s_turn_by_its_stagger() {
   }
 }
 
-// Every state a cascade's choice reads: its dynamic casters are drawn whenever they changed, over a kept layer alone,
-// and cleared at once once gone; a band goes over a layer holding none or over the kept one; only what the kept layer
-// stands in for waits.
+// Every state a cascade's choice reads. Dynamic casters are drawn whenever they changed, over a kept layer alone, and
+// cleared once gone; only what the kept layer stands in for waits.
 #[test]
 fn composes_dynamic_casters_only_over_a_kept_layer_in_every_state() {
   for bits in 0..1_u32 << 8 {
@@ -602,16 +596,13 @@ fn composes_dynamic_casters_only_over_a_kept_layer_in_every_state() {
   }
 }
 
-/// A layer's rows in the simulation below, slice by slice: the fit, by version, a slice's static rows were drawn at,
-/// and the frame its trees were drawn on.
 type SimulatedLayer = [Option<(u64, u32)>; SWEEP_SLICES as usize];
 
-// A far cascade through four seconds of wind at 120 frames a second, its trees swept 30 times a second, dynamic
-// casters changing every seven frames, leaving and coming back, a static layer swapped in, the camera leaving its kept
-// trees and the scene changing under it, under a scheduler with no budget. Every frame: its map is its kept layer with
-// the casters as they stand over it, at the fit the kept layer was drawn at, or holds none once they left; a sweep
-// redraws every slice over the static layer at that layer's fit within its interval, never more than `SWEEP_MOST` a
-// frame; no turn waits past its stagger.
+// A far cascade through four seconds of wind at 120 frames a second with no budget, its trees swept 30 times a second,
+// its casters changing every seven frames, and its layer, camera and scene changing under it.
+//
+// On every frame the map is its kept layer with the current casters, at the fit the layer was drawn at. A sweep redraws
+// every slice at that fit within its interval, at most `SWEEP_MOST` a frame, and no turn waits past its stagger.
 #[test]
 fn composes_a_far_cascade_s_map_from_its_kept_layer_through_sweeps_and_waits() {
   let Some(context) = create_test_context("to hold a cascade") else {
@@ -628,7 +619,7 @@ fn composes_a_far_cascade_s_map_from_its_kept_layer_through_sweeps_and_waits() {
     fit
   };
   let mut current: SunCascade = fit(1);
-  // The model's static layer by its fit, its kept layer and map, and the casters over the map by fit and state.
+  // Model of the static layer by its fit, the kept layer and map, and the casters over the map by fit and state.
   let mut static_layer: Option<u64> = None;
   let mut kept: SimulatedLayer = [None; SWEEP_SLICES as usize];
   let mut map: SimulatedLayer = [None; SWEEP_SLICES as usize];
@@ -904,8 +895,8 @@ fn recomposes_a_kind_starting_or_stopping() {
   );
 }
 
-// A moved caster is drawn again by every cascade whose box held it before or holds it now, and by no other: three
-// boxes looking north, east and south, the caster going from north to east.
+// A moved caster is redrawn by exactly the cascades whose box held it before or holds it now: three boxes north, east
+// and south, the caster going from north to east.
 #[test]
 fn recomposes_every_cascade_a_moved_caster_s_old_or_new_sphere_reaches_and_no_other() {
   let mut log: StaticChangeLog = StaticChangeLog::default();
@@ -950,7 +941,7 @@ fn forgets_its_dynamic_casters_when_abandoned_released_or_its_static_layer_forgo
   assert_eq!(cascade.drawn_dynamic, None, "released");
 }
 
-// A static layer swapped in is shown only once the map is drawn over it, so its cascade is drawn again until then.
+// A swapped-in static layer shows only once the map is drawn over it, so the cascade is redrawn until then.
 #[test]
 fn names_the_static_layer_its_map_was_drawn_over() {
   let Some(context) = create_test_context("to hold a cascade") else {
@@ -989,8 +980,8 @@ fn names_the_static_layer_its_map_was_drawn_over() {
   assert_eq!(cascade.shown_static, None, "a frame not submitted");
 }
 
-// The grass's cards beside a map leave its own draws alone: over the same flight none of its cascades is drawn for
-// them, no layer is kept under them, and each cascade they land in names its own translucent layer.
+// The grass's cards beside a map leave its own draws unchanged: no cascade is drawn and no layer kept for them, and
+// each cascade they land in names its own translucent layer.
 #[test]
 fn draws_translucent_casters_beside_the_maps_they_shadow() {
   let bare: Vec<Flown> = fly(&[]);
@@ -1012,8 +1003,8 @@ fn draws_translucent_casters_beside_the_maps_they_shadow() {
   }
 }
 
-// Flying 0.35 m a frame, the nearest cascade strays past the 1.25 m its map holds on every fourth, and asks for none
-// before: it never waits its turn, so asking ahead would only draw it more often.
+// At 0.35 m a frame the nearest cascade strays past the 1.25 m its map holds every fourth frame. It never waits its
+// turn, so asking ahead would only draw it more often.
 #[test]
 fn the_nearest_cascade_is_drawn_again_only_once_its_map_holds_no_more() {
   let flown: Vec<Flown> = fly(&[]);
@@ -1030,14 +1021,11 @@ fn the_nearest_cascade_is_drawn_again_only_once_its_map_holds_no_more() {
   assert!(flown.is_empty() || moved > 0);
 }
 
-/// What the sun samples the cascades by after a frame of a flight.
 struct Flown {
   matrices: [Mat4; RENDER_MAX_SHADOW_CASCADES],
   translucent_layers: [u32; RENDER_MAX_SHADOW_CASCADES],
 }
 
-/// Flies the camera over the swaying trees, `casters` standing about it, under a scheduler whose budget holds
-/// whatever is offered, so no draw waits on what else its frame draws.
 fn fly(casters: &[DynamicCasters]) -> Vec<Flown> {
   let mut flown: Vec<Flown> = Vec::new();
 
@@ -1089,8 +1077,6 @@ fn fly(casters: &[DynamicCasters]) -> Vec<Flown> {
   flown
 }
 
-/// The default cascades fitted, nearest first, to a camera at the origin looking north and down a little, the light
-/// travelling along `direction` over a level a kilometre deep each way along it.
 fn fit_cascades(direction: Vec3) -> [SunCascade; RENDER_MAX_SHADOW_CASCADES] {
   let view: CameraView = camera(Vec3::ZERO, (0.0, 10.0), 67.5);
   let settings: RenderShadowSettings = RenderShadowSettings::default();
@@ -1112,7 +1098,6 @@ fn fit_cascades(direction: Vec3) -> [SunCascade; RENDER_MAX_SHADOW_CASCADES] {
   })
 }
 
-/// A level standing `along` metres either way along the light, high enough to shadow all of it.
 fn create_extent(along: f32) -> SunLevelExtent {
   SunLevelExtent {
     along: StaticDepthRange {
@@ -1126,12 +1111,10 @@ fn create_extent(along: f32) -> SunLevelExtent {
   }
 }
 
-/// Which of `cascades` a movable caster at each of `bounds` lands in.
 fn land(cascades: &[SunCascade; RENDER_MAX_SHADOW_CASCADES], bounds: &[Vec4]) -> [bool; RENDER_MAX_SHADOW_CASCADES] {
   std::array::from_fn(|index| LevelShadows::is_cast_into(&[cascades[index].view.get_frustum()], bounds.iter().copied()))
 }
 
-/// The point of a cascade's map at `(x, y)` from its centre, as a share of its half width, halfway down its depth.
 fn on_map(cascade: &SunCascade, (x, y): (f32, f32)) -> Vec3 {
   cascade
     .view
@@ -1157,8 +1140,7 @@ fn lands_no_caster_where_none_stands_or_every_one_stands_past_the_last_cascade()
   );
 }
 
-// Whatever a cascade's map shows the shadow of stands over it along the light: a caster up-sun of any point of the
-// map, however far, lands in the cascade.
+// A caster up-sun of any point of a cascade's map, however far, lands in the cascade.
 #[test]
 fn lands_every_caster_whose_shadow_can_fall_in_a_cascade() {
   for sun in [HIGH_SUN, LOW_SUN] {
@@ -1179,8 +1161,8 @@ fn lands_every_caster_whose_shadow_can_fall_in_a_cascade() {
   }
 }
 
-// A low sun's long shadow: a caster 150 m up-sun and 22 m up, far past the nearest cascade's width from the eye, still
-// shades a point that cascade shows.
+// At low sun a caster 150 m up-sun and 22 m up, far past the nearest cascade's width, still shades a point that cascade
+// shows.
 #[test]
 fn lands_a_caster_far_outside_the_nearest_cascade_whose_shadow_falls_in_it() {
   let cascades: [SunCascade; RENDER_MAX_SHADOW_CASCADES] = fit_cascades(LOW_SUN);
@@ -1191,7 +1173,7 @@ fn lands_a_caster_far_outside_the_nearest_cascade_whose_shadow_falls_in_it() {
   assert!(land(&cascades, &[caster.extend(1.0)])[0]);
 }
 
-// A point in the nearest cascade's blend band is shaded by it and the next: a caster over it lands in both.
+// A point in the nearest cascade's blend band is shaded by it and the next, so a caster over it lands in both.
 #[test]
 fn lands_a_caster_over_a_blend_band_in_both_cascades_it_blends() {
   let cascades: [SunCascade; RENDER_MAX_SHADOW_CASCADES] = fit_cascades(HIGH_SUN);
@@ -1207,7 +1189,7 @@ fn lands_a_caster_over_a_blend_band_in_both_cascades_it_blends() {
   assert!(landed[0] && landed[1], "{landed:?}");
 }
 
-// A caster no fit of a cascade can draw lands in no draw of it: past the nearest map's side, it skips that cascade.
+// A caster past the nearest map's side can be drawn by no fit of it, so it skips that cascade.
 #[test]
 fn lands_no_caster_in_a_cascade_its_map_cannot_show() {
   let cascades: [SunCascade; RENDER_MAX_SHADOW_CASCADES] = fit_cascades(HIGH_SUN);
@@ -1223,8 +1205,8 @@ fn lands_no_caster_in_a_cascade_its_map_cannot_show() {
   );
 }
 
-// A far cascade whose map still holds its fit waits its stagger; after its camera cut away it is drawn at once, its
-// layers and the layer drawn ahead forgotten, so none shows where the camera was.
+// A far cascade whose map still holds waits its stagger; after a cut it is drawn at once with all its layers dropped,
+// so none shows the old place.
 #[test]
 fn draws_every_cascade_at_once_after_a_cut() {
   let Some(context) = create_test_context("to hold a cascade") else {
@@ -1292,8 +1274,8 @@ fn a_stray_tells_how_soon_its_map_stops_holding() {
   assert_eq!(slow.follow(1e-12), Some(u32::MAX), "too slow to count the frames of");
 }
 
-// Trees kept only about the camera's view are asked for anew while the view turning to still lies within those kept,
-// however narrow its lens, and only once it used up most of what they were kept wider by.
+// Trees kept about the camera's view are requested again while the view still lies within them, however narrow its
+// lens, once most of the extra width is used up.
 #[test]
 fn a_turning_view_stays_within_the_trees_kept_for_it_until_they_are_drawn_anew() {
   const STEP: f32 = 0.2;
@@ -1355,8 +1337,8 @@ fn a_view_that_moved_or_opened_its_lens_leaves_the_trees_kept_for_it() {
   );
 }
 
-// A sweep draws the trees anew for the camera it then has: a camera turning on needs no other draw of them, and one
-// turning back leaves the rows it drew though it is nowhere far from the view the map was first drawn for.
+// A sweep draws the trees for its current camera, so a camera turning on needs no other draw. One turning back leaves
+// the drawn rows though it is near the view the map was first drawn for.
 #[test]
 fn a_sweep_keeps_the_trees_of_its_rows_for_the_view_it_drew_them_at() {
   let look = |heading: f32| camera(Vec3::ZERO, (heading, 0.0), 67.5);
@@ -1377,7 +1359,7 @@ fn a_sweep_keeps_the_trees_of_its_rows_for_the_view_it_drew_them_at() {
   assert!(!is_left(&received, -9.0), "every slice of it");
 }
 
-// A map drawn anew before it stops holding is not where its next static layer, drawn ahead, is there in time.
+// A map drawn anew before it stops holding does not count where its next static layer, drawn ahead, is ready in time.
 #[test]
 fn a_cascade_is_renewed_only_where_its_next_layer_comes_too_late() {
   let Some(context) = create_test_context("to hold a cascade") else {
@@ -1402,7 +1384,7 @@ fn a_cascade_is_renewed_only_where_its_next_layer_comes_too_late() {
   fit_moved(&mut cascade, 0.0);
   cascade.note_drawn(CascadeDraw::Static, cascade.cascade, 0, at(0.0), (false, false));
 
-  // Each case: how far the fit strayed by the frame before, the bands of its next layer drawn, and the frames answered.
+  // Each case: how far the fit strayed by the frame before, the bands of its next layer drawn, and the frames expected.
   for (before, bands, held_for) in [
     (0.3, None, None),
     (0.5, None, Some(2)),
@@ -1425,8 +1407,8 @@ fn a_cascade_is_renewed_only_where_its_next_layer_comes_too_late() {
   }
 }
 
-// A turning camera strays the far cascades past their maps together: asked for ahead, their redraws share a
-// frame less than half as often, and come little oftener than the maps stop holding.
+// A turning camera strays the far cascades past their maps together. Asked for ahead, their redraws share a frame less
+// than half as often, at little extra cost.
 #[test]
 fn cascades_strayed_together_seldom_share_a_frame() {
   const FRAMES: u32 = 240;
@@ -1437,7 +1419,7 @@ fn cascades_strayed_together_seldom_share_a_frame() {
   let layout: wgpu::BindGroupLayout = ViewBinding::create_layout(device);
   let settings: RenderShadowSettings = RenderShadowSettings::default();
 
-  // The far cascades drawn on each frame of a turn of `pace` degrees a frame, asked for ahead or once they must.
+  // Far cascades drawn on each frame of a turn of `pace` degrees a frame, asked for ahead or once they must.
   let turn = |pace: f32, is_ahead: bool| -> Vec<u32> {
     let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();
     let mut cascades: Vec<ShadowCascadeView> = (0..RENDER_MAX_SHADOW_CASCADES)
@@ -1450,7 +1432,7 @@ fn cascades_strayed_together_seldom_share_a_frame() {
         let mut rays: SunViewRays = SunViewRays::new(&view);
 
         scheduler.begin(0.5, &[], &[]);
-        // What a turn draws beside them: the nearest cascade at once, and a small job always late.
+        // Other work during a turn: the nearest cascade at once, and a small job that is always late.
         scheduler.offer(LevelShadows::get_cascade_job(0, CascadeDraw::Static, true));
         scheduler.offer_waited(TimeSliceJob::new_waiting(&["light shadows"], 0.01, 1.0, 8), 10);
 

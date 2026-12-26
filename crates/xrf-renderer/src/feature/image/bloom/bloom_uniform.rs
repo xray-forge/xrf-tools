@@ -4,23 +4,23 @@ use xrf_renderer_core::ShaderStruct;
 use crate::feature::image::bloom::bloom_filter::BloomFilter;
 use crate::frame::targets::view_targets::ViewTargets;
 
-/// Taps each way of `bloom_filter.ps`, beside its centre.
+/// Taps on each side of the centre in `bloom_filter.ps`.
 const TAPS: usize = 7;
 
-/// What the bloom reads, as WGSL's `Bloom`: one for the build and one for each way the bloom is blurred.
+/// Uniform of one engine bloom stage, matching WGSL's `Bloom`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "Bloom")]
 pub(crate) struct BloomUniform {
-  /// The build: the threshold in `z`. A filter: one texel of the target along its way, then one where only the side
-  /// behind is read.
+  /// For the build, the threshold in `z`. For a blur, the target's texel size along its direction, then one when only
+  /// the side behind is read.
   pub params: Vec4,
-  /// `CalcGauss_wave`'s weights: the taps one to four out, then five to seven out and the centre.
+  /// Weights of `CalcGauss_wave`: taps one to four, then taps five to seven and the centre.
   pub weights: [Vec4; 2],
 }
 
 impl BloomUniform {
-  /// `bloom_build.ps`, losing `threshold` of the summed brightness.
+  /// Creates the uniform of `bloom_build.ps`, which subtracts `threshold` from the summed brightness.
   pub(crate) fn build(threshold: f32) -> Self {
     Self {
       params: Vec4::new(0.0, 0.0, threshold, 0.0),
@@ -28,8 +28,9 @@ impl BloomUniform {
     }
   }
 
-  /// `bloom_filter.ps` across the target, its radius `kernel_g` texels: the same radius down, by the frame's height
-  /// over its width, as the engine blurs it.
+  /// Creates the uniform of `bloom_filter.ps`, with a radius of `kernel_g` texels across.
+  ///
+  /// The radius down is scaled by the frame's height over its width, as in the engine.
   pub(crate) fn filter(filter: BloomFilter) -> Self {
     let (width, height) = ViewTargets::BLOOM_SIZE;
     let (along, radius): ([f32; 2], f32) = if filter.is_across {
@@ -44,7 +45,8 @@ impl BloomUniform {
     }
   }
 
-  /// `CalcGauss_wave`: two kernels added, one of the radius and one of a third of it, each of the strength.
+  /// Returns the weights of `CalcGauss_wave`: the sum of two kernels of `strength`, one of `radius` and one of a third
+  /// of it.
   pub(crate) fn get_wave(radius: f32, strength: f32) -> [Vec4; 2] {
     let [base, detail] = [radius, radius / 3.0].map(|it| Self::get_kernel(it, strength));
     let weights: [f32; TAPS + 1] = std::array::from_fn(|tap| base[tap] + detail[tap]);
@@ -55,9 +57,10 @@ impl BloomUniform {
     ]
   }
 
-  /// `CalcGauss_k7`: the centre and seven taps out of a Gaussian of a radius, all fifteen summing to the strength.
+  /// Returns the weights of `CalcGauss_k7`: the centre and seven taps of a Gaussian, all fifteen taps summing to
+  /// `strength`.
   fn get_kernel(radius: f32, strength: f32) -> [f32; TAPS + 1] {
-    // The console holds the radius at one or more; nothing below a hundredth reaches the division.
+    // The console keeps the radius at one or more; this only guards the division.
     let radius: f32 = radius.max(0.01);
     let weights: [f32; TAPS + 1] = std::array::from_fn(|tap| (-((tap * tap) as f32) / (2.0 * radius * radius)).exp());
     let total: f32 = weights[0] + 2.0 * weights[1..].iter().sum::<f32>();

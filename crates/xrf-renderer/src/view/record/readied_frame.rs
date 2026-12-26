@@ -1,6 +1,5 @@
-/// What a view's frame was readied with: the readback its pick is copied into and whether that pick passes the
-/// translucent surfaces by, and whether it records its scene's own work this frame (the lights' faces), as the first of
-/// its scene's views to ready a frame does.
+/// State of a readied view frame: the pick's readback, whether the pick ignores translucent surfaces, and whether this
+/// view records the scene's own work, the light faces, as the first of its views to ready a frame.
 pub(crate) struct ReadiedFrame {
   pub pick_slot: Option<usize>,
   pub is_pick_through: bool,

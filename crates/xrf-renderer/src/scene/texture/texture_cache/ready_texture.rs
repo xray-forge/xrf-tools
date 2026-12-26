@@ -7,28 +7,28 @@ use crate::scene::texture::sequence::played_sequence::PlayedSequence;
 use crate::scene::texture::staged_texture::StagedTexture;
 use crate::scene::texture::texture_role::TextureRole;
 
-/// A slot's texture made on the GPU and staged by the loader thread that read it (`StagedTexture`), so the render
-/// thread only records its copies and binds it.
+/// Texture of a slot, created and staged on a loader thread (`StagedTexture`), ready to record and bind.
 pub(super) struct ReadyTexture {
   pub(super) view: wgpu::TextureView,
-  /// Its levels, a sequence's frames and shown texture both, waiting for a frame to record their copies.
+  /// Staged levels, both of a sequence's frames and of its shown texture.
   pub(super) staged: Vec<StagedTexture>,
-  /// The sequence played into its texture, where it is one.
+  /// Sequence to play into the texture, if it is one.
   pub(super) sequence: Option<PlayedSequence>,
-  /// Its sides, levels and layout, as its slot reports it.
+  /// Size, levels and layout for the slot's report.
   pub(super) state: RenderTextureState,
-  /// Whether it is a distortion map with no blue, which never blurs the frame.
+  /// Whether it is a distortion map without blue, which never blurs the frame.
   pub(super) is_blue_free: bool,
-  /// Bytes its textures hold on the GPU, a sequence's frames with its shown texture.
+  /// GPU bytes of its textures, including a sequence's frames.
   pub(super) bytes: u64,
-  /// Its staging buffers' bytes, held against the loads' staging budget until their copies are recorded.
+  /// Reservation of the staging bytes in the loads' budget, held until the copies are recorded.
   pub(super) reservation: StagingReservation,
 }
 
 impl ReadyTexture {
-  /// Makes and stages a loaded texture of a `role`, its staging buffers' bytes reserved from `budget`, or says why it
-  /// cannot be: past what the device holds or has memory for, or a cube or volume, since the
-  /// bindless array holds two dimensional textures alone and a sequence stacks flat frames.
+  /// Creates and stages a loaded texture of a `role`, reserving its staging bytes from `budget`.
+  ///
+  /// Fails with the reason when the texture exceeds the device's limits or memory, or is a cube or volume, since the
+  /// bindless array holds only two dimensional textures.
   pub(super) fn stage(
     device: &wgpu::Device,
     budget: &StagingBudget,
@@ -36,7 +36,7 @@ impl ReadyTexture {
     role: TextureRole,
   ) -> Result<Self, String> {
     let texture: &DecodedTexture = loaded.get_decoded();
-    // One view the device refuses would make the whole bindless group invalid, and every surface with it.
+    // A single invalid view would invalidate the whole bindless group and every surface with it.
     let limits: wgpu::Limits = device.limits();
 
     if !texture.is_within(&limits) {
@@ -46,7 +46,7 @@ impl ReadyTexture {
       ));
     }
 
-    // Refused rather than drawn by its first face. A sequence's frames stand as layers of one flat texture.
+    // A sequence's frames are layers of one flat texture, so only a single texture is checked.
     if let LoadedTexture::Still(still) = &loaded
       && !still.is_flat()
     {

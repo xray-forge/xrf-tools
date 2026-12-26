@@ -2,21 +2,22 @@ use xrf_math::glam::Vec3;
 
 use crate::scene::static_scene::static_depth_range::StaticDepthRange;
 
-/// How far a level stands along the sun's light and up, which bounds where a cascade's casters stand and how long their
-/// shadows are.
+/// Extent of a level along the sun's light and up, which bounds the casters of a cascade and the length of their
+/// shadows.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct SunLevelExtent {
-  /// How far along the light it stands, nearest and farthest, which its casters and receivers stand within: measured
-  /// from the level rather than the camera, a caster's shadow does not come and go as the camera moves along the light.
+  /// Nearest and farthest place of the level along the light. It bounds casters and receivers by the level and not by
+  /// the camera, so shadows do not appear or vanish as the camera moves along the light.
   pub along: StaticDepthRange,
-  /// How far up it stands, its lowest place and its highest.
+  /// Lowest and highest place of the level.
   pub up: StaticDepthRange,
 }
 
 impl SunLevelExtent {
-  /// Metres of the longest shadow it casts on itself under light travelling along `light`, normalized: from its highest
-  /// place down to its lowest. Without end under a light that does not come from above, and where no sector says how
-  /// high it stands.
+  /// Returns the length in metres of the longest shadow in the level under light along the normalized `light`, from its
+  /// highest place to its lowest.
+  ///
+  /// It is infinite for light that does not come from above, and for a level without sectors to give its height.
   pub(crate) fn get_shadow_length(&self, light: Vec3) -> f32 {
     let height: f32 = self.up.farthest - self.up.nearest;
 

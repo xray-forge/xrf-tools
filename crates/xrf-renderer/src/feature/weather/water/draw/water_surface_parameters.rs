@@ -3,7 +3,7 @@ use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 use crate::feature::weather::water::water_uniform::WaterUniform;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
-/// What the engine's water reads beside the scene: the frame's lighting and depth, both skies, and the nearest water.
+/// Inputs of the engine's water besides the scene: the frame's lighting and depth, both skies, and the nearest water.
 #[derive(PassParameters)]
 #[parameters(group = 3)]
 pub(crate) struct WaterSurfaceParameters<'a> {
@@ -11,7 +11,7 @@ pub(crate) struct WaterSurfaceParameters<'a> {
   pub lighting: UniformBinding<LightingUniform>,
   #[uniform]
   pub water: UniformBinding<WaterUniform>,
-  /// The G-buffer's depth, which the water is tested against and fades by.
+  /// Depth of the G-buffer, which the water is tested against and fades by.
   #[texture(d2, depth)]
   pub depth_target: GraphTexture,
   #[texture(cube, float)]
@@ -20,7 +20,7 @@ pub(crate) struct WaterSurfaceParameters<'a> {
   pub sky_cube_1: GraphTexture,
   #[sampler(filtering)]
   pub sky_clamp: &'a wgpu::Sampler,
-  /// The nearest water along each pixel, which the depth pass wrote: only that surface draws.
+  /// Depth of the nearest water at each pixel, from the depth pass; only that surface is drawn.
   #[texture(d2, depth)]
   pub nearest_water: GraphTexture,
 }

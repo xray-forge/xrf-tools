@@ -2,9 +2,11 @@ use xrf_renderer_core::{GraphTexture, PassParameters};
 
 use crate::scene::texture::environment_slots::EnvironmentSlots;
 
-/// What every pass drawing the weather's sky binds: both keyframes' sky cubes, their irradiance cubes and their clouds,
-/// the two samplers they are read through, the cubes environment-mapped models mix toward, the sun's sprite, and the
-/// sky as drawn prefiltered by roughness into a cube's mips (`SkyPrefilter`), indexed by a renderer-space direction.
+/// Bindings of every pass that draws the weather's sky.
+///
+/// Both keyframes' sky cubes, irradiance cubes and clouds with their two samplers, the environment cubes of
+/// environment-mapped models, the sun's sprite, and the prefiltered sky (`SkyPrefilter`), indexed by a renderer-space
+/// direction.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 2)]
 pub(crate) struct SkyParameters<'a> {

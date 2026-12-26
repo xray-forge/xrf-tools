@@ -5,24 +5,24 @@ use xrf_renderer_contract::RenderCapture;
 use crate::capture::capture_reducer::CaptureReducer;
 use crate::capture::map::map_tile::MapTile;
 
-/// A level map put together from its tiles as each comes back, reduced to its pixels (`CaptureReducer`).
+/// Level map assembled from its tiles as they are read back, each reduced to map pixels.
 pub struct MapAssembly {
   map: RgbaImage,
 }
 
 impl MapAssembly {
-  /// An empty map `width` by `height` pixels, transparent until its tiles are put in.
+  /// Creates a transparent map of `width` by `height` pixels.
   pub fn new(width: u32, height: u32) -> Self {
     Self {
       map: RgbaImage::new(width, height),
     }
   }
 
-  /// Puts in a tile from what was drawn of it.
+  /// Reduces a drawn tile and copies it into the map.
   ///
   /// # Errors
   ///
-  /// Returns an error where what was drawn is not the tile's size.
+  /// Returns an error when `drawn` does not have the tile's drawn size.
   pub fn place(&mut self, tile: &MapTile, drawn: RenderCapture) -> XrfResult {
     let (width, height): (u32, u32) = tile.get_drawn_size();
 
@@ -49,7 +49,7 @@ impl MapAssembly {
     Ok(())
   }
 
-  /// The map, with every tile put in.
+  /// Returns the assembled map.
   pub fn finish(self) -> RgbaImage {
     self.map
   }

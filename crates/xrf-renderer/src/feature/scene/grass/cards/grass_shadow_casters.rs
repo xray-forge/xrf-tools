@@ -13,7 +13,7 @@ use crate::feature::scene::grass::cards::grass_card_shadow_parameters::GrassCard
 use crate::feature::scene::grass::grass_pass::GrassPass;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// The cards' draw into each sun cascade, as the frame's timings name it.
+/// Timing names of the cards' draw per sun cascade.
 static SUN_PASSES: [&str; RENDER_MAX_SHADOW_CASCADES] = [
   "sun shadow grass 0",
   "sun shadow grass 1",
@@ -21,8 +21,8 @@ static SUN_PASSES: [&str; RENDER_MAX_SHADOW_CASCADES] = [
   "sun shadow grass 3",
 ];
 
-/// The grass's cards a frame draws into its near sun cascades, where those shadow it: the pass, what their draw reads
-/// and the textures it cuts them by, and their indirect draw as the graph knows it.
+/// Grass cards a frame draws into its near sun cascades: the pass, its bindings, the textures that cut them out, and
+/// their indirect draw in the graph.
 #[derive(Clone, Copy)]
 pub(crate) struct GrassShadowCasters<'a> {
   pub pass: &'a GrassPass,
@@ -32,20 +32,19 @@ pub(crate) struct GrassShadowCasters<'a> {
 }
 
 impl<'a> GrassShadowCasters<'a> {
-  /// Metres the grass stands at most over the ground.
+  /// Greatest height of the grass over the ground, in metres.
   const STANDING: f32 = 3.0;
-  /// Milliseconds a cascade's draw of the cards costs before the timer measured one.
+  /// Estimated cost of one cascade's draw in milliseconds, until the timer measures one.
   const SUN_SEED: f32 = 0.03;
-  /// Metres from the eye within which a light casts the grass's shadow, as Screen Space Shaders' grass shadows for
-  /// non-directional lights default to: each of its faces draws the cards again as often as the trees' sway, so a few
-  /// nearest lights pay it.
+  /// Distance from the eye in metres within which a light casts the grass's shadow, the default of Screen Space
+  /// Shaders' grass shadows for non-directional lights. Each face redraws the cards as often as the trees sway, so only
+  /// a few near lights should.
   const LIGHT_DISTANCE: f32 = 30.0;
-  /// How far a tuft's tip leans for the wind's amplitude, in metres, which a face over the cards is drawn again for as a
-  /// tree is.
+  /// Lean of a tuft's tip in metres per unit of the wind's amplitude, by which a face over the cards is redrawn.
   const LEAN: f32 = 0.3;
 
-  /// The cards as the sun's cascades draw them every frame, standing out to `reach` metres from the eye and taking
-  /// `strength` of the sun.
+  /// Returns the cards as the sun cascades' casters, out to `reach` metres from the eye and blocking `strength` of the
+  /// sun.
   pub(crate) fn get_sun_casters(reach: f32, strength: f32) -> DynamicCasters {
     DynamicCasters {
       kind: DrawableKind::Grass,
@@ -58,8 +57,8 @@ impl<'a> GrassShadowCasters<'a> {
     }
   }
 
-  /// The cards as the local lights' faces draw them, standing out to `reach` metres from the eye and taking `strength`
-  /// of the light.
+  /// Returns the cards as the local lights' casters, out to `reach` metres from the eye and blocking `strength` of the
+  /// light.
   pub(crate) fn get_light_casters(reach: f32, strength: f32) -> LightCasters {
     LightCasters {
       kind: DrawableKind::Grass,
@@ -70,15 +69,14 @@ impl<'a> GrassShadowCasters<'a> {
     }
   }
 
-  /// Declares on `builder` what the cards' draw reads: its indirect arguments, their corners, their records and the
-  /// models.
+  /// Declares on `builder` what the cards' draw reads.
   pub(crate) fn declare<'g>(&self, builder: RasterPassBuilder<'g, 'a>) -> RasterPassBuilder<'g, 'a> {
     builder
       .buffer(self.draw, GraphBufferAccess::Indirect)
       .parameters(&self.parameters)
   }
 
-  /// Draws the cards into the map `context`'s pass draws into, seen by `view`, within the region already set.
+  /// Draws the cards seen by `view` into the map of `context`'s pass, within the region already set.
   pub(crate) fn record(&self, context: &mut RasterContext<'_>, view: &ViewBinding) {
     let draw: &wgpu::Buffer = context.get_buffer(self.draw);
 

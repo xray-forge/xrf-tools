@@ -13,9 +13,10 @@ use crate::scene::texture::sequence::texture_sequence_frame::TextureSequenceFram
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_role::TextureRole;
 
-/// How a slot's texture is read and decoded, taken to a loader thread: by its reference, as its role takes it, its
-/// levels cut as the engine cuts them at `texture_lod`, its source's own or the renderer's, and what it derives kept in
-/// the renderer's derived data cache, if there is one.
+/// Reader of a slot's texture on a loader thread, by its reference and role.
+///
+/// Drops levels as the engine does at `lod`, the source's own or the renderer's, and keeps derived textures in the
+/// renderer's cache, if there is one.
 pub(super) struct TextureReader {
   pub(super) source: Arc<dyn RenderAssetSource>,
   pub(super) reference: String,
@@ -25,16 +26,16 @@ pub(super) struct TextureReader {
 }
 
 impl TextureReader {
-  /// The stamp of the texture's file as it is now, none where it has none.
+  /// Returns the current stamp of the texture's file, or `None` where it has none.
   pub(super) fn get_stamp(&self) -> Option<u64> {
     self.source.get_texture_stamp(&self.reference)
   }
 
-  /// Reads the texture: none where its source holds nothing for it, or why it cannot be drawn.
+  /// Reads the texture. Returns `None` when its source has no file for it, or the reason it cannot be drawn.
   pub(super) fn read(&self) -> Result<Option<LoadedTexture>, String> {
     let texture: XrfResult<Option<LoadedTexture>> = match self.role {
       TextureRole::TerrainHeight => self.read_heights().map(|it| it.map(LoadedTexture::Still)),
-      // A sequence's frame list wins over a texture of the same name, as `CTexture::Load` looks for it first.
+      // A sequence's frame list wins over a texture of the same name, as in `CTexture::Load`.
       role => match self.source.read_texture_sequence(&self.reference) {
         Ok(Some(bytes)) => self.read_sequence(&bytes),
         Ok(None) => role
@@ -60,8 +61,7 @@ impl TextureReader {
       .transpose()
   }
 
-  /// A detail's height where the installation brings one, else integrated from its bump: what the cache kept from an
-  /// earlier run for the bump's content where it holds it, integrated and kept for the next run where it does not.
+  /// Reads a terrain detail's height from its own file, or integrates it from its bump, through the cache.
   fn read_heights(&self) -> XrfResult<Option<DecodedTexture>> {
     if let Some(own) = self.read_still()? {
       return Ok(Some(own));
@@ -94,9 +94,10 @@ impl TextureReader {
     Ok(Some(derived))
   }
 
-  /// A diffuse rebuilt for its alpha (`DecodedTexture::rebuild_diffuse`), or as shipped where that has nothing to mend:
-  /// what the cache kept from an earlier run for the file's content where it holds a file that reads or the empty entry
-  /// that keeps the file, rebuilt and kept for the next run where it holds neither.
+  /// Reads a diffuse rebuilt for its alpha (`DecodedTexture::rebuild_diffuse`), through the cache, or as shipped when
+  /// the rebuild changes nothing.
+  ///
+  /// An empty cache entry marks a file to use as shipped. A cached file that does not read is rebuilt.
   fn read_rebuilt(&self, alpha: DiffuseAlpha) -> XrfResult<Option<DecodedTexture>> {
     let Some(bytes) = self.source.read_texture(&self.reference)? else {
       return Ok(None);
@@ -132,8 +133,8 @@ impl TextureReader {
     DecodedTexture::from_dds(&rebuilt).map(Some)
   }
 
-  /// A sequence's frames as `CTexture::Load` reads a `.seq`: each loaded as any texture is by its own name and cut at
-  /// `texture_lod` by it, one that cannot be had left out; none where no frame can.
+  /// Reads a sequence's frames as `CTexture::Load` does, each by its own name and its own dropped levels. A frame that
+  /// fails is left out; `None` when none remains.
   fn read_sequence(&self, bytes: &[u8]) -> XrfResult<Option<LoadedTexture>> {
     let reference: &str = &self.reference;
     let sequence: TextureSequence = TextureSequence::parse(&String::from_utf8_lossy(bytes))?;
@@ -161,8 +162,8 @@ impl TextureReader {
     Ok(DecodedSequence::read(reference, frames, sequence.timing).map(LoadedTexture::Sequence))
   }
 
-  /// Levels cut off the top of a texture of its source. At full quality the listed textures load whole too, so the
-  /// list is never read.
+  /// Returns the largest levels to drop from a texture of its source. At full quality none are, so the engine's list of
+  /// reduced textures is not read.
   fn get_dropped_levels(&self, reference: &str) -> u32 {
     TextureCache::get_dropped_levels(self.lod, self.lod > 0 && self.source.is_texture_reduced(reference))
   }

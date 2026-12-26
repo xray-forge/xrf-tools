@@ -21,7 +21,6 @@ use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_source::EmptySource;
 use crate::tests::support::test_workers::create_workers;
 
-/// Creates a one-triangle, one-part model.
 fn create_model() -> StaticModel {
   StaticModel {
     words: vec![0; StaticLayout::STRIDE as usize * 3],
@@ -51,14 +50,12 @@ pub(crate) fn at(x: f32) -> Mat4 {
   Mat4::from_translation(Vec3::new(x, 0.0, 0.0))
 }
 
-/// Returns a transform as three row-major 3x4 rows, as the bones arena holds it.
 fn rows_of(transform: Mat4) -> [Vec4; 3] {
   let rows: Mat4 = transform.transpose();
 
   [rows.x_axis, rows.y_axis, rows.z_axis]
 }
 
-/// Scene with one model, a static object at 10 m along `x` and a movable one at 20 m.
 pub(crate) struct Scene {
   pub scene: StaticScene,
   pub static_object: ProxyHandle<RenderObject>,
@@ -110,7 +107,6 @@ pub(crate) fn stand(device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut Fr
   }
 }
 
-/// Reads back `size` bytes of `buffer` at `offset` once queued work finishes.
 fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, buffer: &wgpu::Buffer, offset: u64, size: u64) -> Vec<u8> {
   let readback: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
     label: Some("static scene transforms readback"),
@@ -130,7 +126,6 @@ fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, buffer: &wgpu::Buffer, 
   bytes
 }
 
-/// Uploads the scene frame and reads back the movable object's place and its last frame's transform.
 fn read_movable(device: &wgpu::Device, queue: &wgpu::Queue, scene: &mut StaticScene) -> (StaticPlace, [Vec4; 3]) {
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
 
@@ -218,12 +213,11 @@ fn updates_a_movable_object_s_transform_without_counting_a_change_and_lets_a_sta
   queue.submit([encoder.finish().0]);
 }
 
-/// Whether a sphere stands within a metre and a half of `x` along the `x` axis.
 fn near(x: f32) -> impl Fn(Vec4) -> bool {
   move |sphere: Vec4| (sphere.x - x).abs() < 1.5
 }
 
-// A draw of a moved object holds it where it left and must show it where it went: both are its change, nothing else.
+// A moved object changes both where it was and where it is, and nothing else.
 #[test]
 fn logs_a_moved_object_where_it_left_and_where_it_went_and_nowhere_else() {
   let Some(context) = create_test_context("to hold a scene") else {
@@ -362,7 +356,7 @@ fn keeps_a_movable_object_s_last_frame_transform_for_its_motion() {
 
   queue.submit([encoder.finish().0]);
 
-  // Stood, it came from nowhere: its last frame's transform is where it stands.
+  // A new object's last frame transform is its current one.
   let (place, previous): (StaticPlace, [Vec4; 3]) = read_movable(device, queue, &mut scene);
 
   assert_eq!(place.skin.w, StaticPlace::MOVABLE, "rigid, and movable");
@@ -385,12 +379,12 @@ fn keeps_a_movable_object_s_last_frame_transform_for_its_motion() {
     "its motion runs from the last frame's place"
   );
 
-  // A frame without a transform update settles it: at rest, it draws no motion.
+  // A frame without a transform update settles it, so it draws no motion.
   let (_, previous): (StaticPlace, [Vec4; 3]) = read_movable(device, queue, &mut scene);
 
   assert_eq!(previous, rows_of(at(21.0)));
 
-  // Teleported, it draws no motion from where it stood.
+  // Teleported, it draws no motion from its old place.
   scene.update_transforms(&[StaticObjectTransform {
     handle: movable,
     transform: at(90.0),

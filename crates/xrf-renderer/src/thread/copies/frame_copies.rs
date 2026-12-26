@@ -9,10 +9,11 @@ use crate::thread::copies::sequence_copy::SequenceCopy;
 use crate::thread::copies::shot_copy::ShotCopy;
 use crate::window::window_frame::WindowFrame;
 
-/// Everything a frame copies out of its viewports and windows: captures, shots, sequence frames and recording frames.
+/// All copies a frame makes out of its viewports and windows: captures, capture shots, sequence frames and recording
+/// frames.
 pub(crate) struct FrameCopies {
   pub captures: Vec<CaptureCopy>,
-  /// The captures of windows that gave no image this frame, minimised or out of time, for the next they present.
+  /// Captures of windows that gave no image this frame, minimised or timed out, to retry on their next present.
   pub retried: Vec<CaptureRetry>,
   pub shots: Vec<ShotCopy>,
   pub sequences: Vec<SequenceCopy>,
@@ -20,8 +21,10 @@ pub(crate) struct FrameCopies {
 }
 
 impl FrameCopies {
-  /// What it copies back of the viewports' finished frames: screenshots, captures' shots, sequences' frames and
-  /// recordings' frames, in that order. A capture is copied out of its window's image instead.
+  /// Iterates over the readbacks of finished frames: screenshots, capture shots, sequence frames and recording frames,
+  /// in that order.
+  ///
+  /// Captures are not included, since they are copied from their window's image.
   pub(crate) fn list_readbacks(&self) -> impl Iterator<Item = FrameReadback<'_>> {
     self
       .captures
@@ -32,9 +35,10 @@ impl FrameCopies {
       .chain(self.records.iter().map(RecordCopy::get_readback))
   }
 
-  /// Keeps the captures this frame copies out, once its `windows` took their images, and sets aside those to retry. A
-  /// screenshot is drawn apart from its window, so it needs no image of it, only a scene its viewport drew
-  /// (`is_drawn`), and is refused without one.
+  /// Keeps the captures that can be copied this frame, once `windows` acquired their images, and sets the rest aside to
+  /// retry.
+  ///
+  /// A screenshot needs no window image, only a scene drawn by its viewport (`is_drawn`), and is refused without one.
   pub(crate) fn keep_captures(&mut self, windows: &[WindowFrame], is_drawn: impl Fn(RenderViewportId) -> bool) {
     for copy in std::mem::take(&mut self.captures) {
       let viewport: RenderViewportId = copy.viewport;

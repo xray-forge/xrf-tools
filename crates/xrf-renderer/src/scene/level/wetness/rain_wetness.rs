@@ -1,24 +1,21 @@
 use crate::scene::level::level_time::LevelTime;
 
-/// How wet the level has become, built up towards the rain's density as the extended engine's weather accumulates
-/// `wetness_factor` and dried slowly after, beside the wet spell's peak the surfaces dry from in turn.
+/// Wetness of the level, which builds up to the rain's density like the extended engine's `wetness_factor` and dries
+/// slowly, with the peak of the current wet spell.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct RainWetness {
-  /// Its wetness, from nothing to one, the clock it was last moved on at, and the wet spell's peak.
+  /// Wetness in `[0, 1]`, the time of the last advance, and the wet spell's peak.
   state: Option<(f32, LevelTime, f32)>,
 }
 
 impl RainWetness {
-  /// What a real second of rain at full density adds in the game: the extended engine's `density / 10000` a frame, at
-  /// sixty frames.
+  /// Wetness a real second of full rain adds: the extended engine's `density / 10000` a frame, at 60 frames a second.
   pub(crate) const ENGINE_BUILD_UP: f32 = 0.006;
-  /// The puddled rain's: twice the engine's, so surfaces wet in step with a rain's first minutes, the puddles still
-  /// filling at their own pace.
+  /// Build-up with puddles on: twice the engine's, so surfaces are wet within a rain's first minutes.
   pub(crate) const ENHANCED_BUILD_UP: f32 = Self::ENGINE_BUILD_UP * 2.0;
-  /// What a dry real second takes away in the game: the extended engine's `0.0001 × 0.3` a frame, at sixty frames.
+  /// Wetness a dry real second removes: the extended engine's `0.0001 × 0.3` a frame, at 60 frames a second.
   const DRYING: f32 = 0.0018;
-  /// The share of the gap between the peak and the wetness a real second of rain closes, as the rain wets again what
-  /// had dried, about a game minute.
+  /// Rate a second at which rain closes the gap between the peak and the wetness.
   const REWETTING: f32 = 0.05;
 
   /// Advances to level time `time` under rain of `density` at `pace` times game pace, building up by `build_up` per
@@ -49,18 +46,17 @@ impl RainWetness {
     wetness
   }
 
-  /// Its wetness, nothing before it was first moved on.
+  /// Returns the wetness; zero before the first advance.
   pub(crate) fn get(&self) -> f32 {
     self.state.map_or(0.0, |(wetness, _, _)| wetness)
   }
 
-  /// The wet spell's peak, nothing while the level is dry.
+  /// Returns the wet spell's peak; zero while the level is dry.
   pub(crate) fn get_peak(&self) -> f32 {
     self.state.map_or(0.0, |(_, _, peak)| peak)
   }
 
-  /// The share of the peak the level still holds: one while it rains on, less as it dries, the surfaces holding water
-  /// least drying first.
+  /// Returns the share of the peak the level still holds: one while it rains on, falling as it dries.
   pub(crate) fn get_left(&self) -> f32 {
     self.state.map_or(
       1.0,

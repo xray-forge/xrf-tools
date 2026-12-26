@@ -1,4 +1,5 @@
-/// A band of a face drawn again: as many of its `PARTS` as the scheduler granted a frame, from the first not yet drawn.
+/// Band of a face being redrawn: as many of its `PARTS` as the scheduler granted this frame, from the first not yet
+/// drawn.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct ReflectionProbeBand {
   pub first: u32,
@@ -6,11 +7,11 @@ pub(crate) struct ReflectionProbeBand {
 }
 
 impl ReflectionProbeBand {
-  /// Equal column parts a face drawn again is cut in.
+  /// Equal column parts a redrawn face is cut into.
   pub(crate) const PARTS: u32 = 16;
 
-  /// The region of a face `drawn` texels across it covers: every row of its columns. Columns rather than rows, since a
-  /// side face's cost runs along its horizon: the band of rows holding it drew 0.5 of its face's cost in one frame.
+  /// Returns the region it covers of a face `drawn` texels across: every row of its columns. Bands are columns because
+  /// a side face's cost lies along its horizon, and a band of rows there drew 0.5 of the face's cost in one frame.
   pub(crate) fn get_region(self, drawn: u32) -> [u32; 4] {
     let first: u32 = self.first * drawn / Self::PARTS;
     let last: u32 = (self.first + self.parts).min(Self::PARTS) * drawn / Self::PARTS;

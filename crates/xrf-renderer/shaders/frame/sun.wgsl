@@ -10,22 +10,22 @@
 #import "common/brdf"
 #import "common/reflection_trace"
 
-// `accum_sun`: the sun at every drawn pixel, `Ldynamic_color * plight_infinity(m, P, N, L)`, times how much of it
-// reaches the pixel through the cascades' maps, or, traced, what the sun's traced shadow saw there, and past what its
-// contact shadows found. Diffuse in colour, specular in alpha, into the light the frame accumulates; and beside it how
-// much of the sun reaches the pixel, which combine's glint on a wet surface's water film is shadowed by. At the
-// anchored levels (`fs_sun_split`) by the one BRDF instead: Lambert's cosine into the light, and GGX's coloured
-// specular, widened by the sun's disc (`sun_glint`), into a specular target of its own.
+// `accum_sun`: lights every drawn pixel by the sun, `Ldynamic_color * plight_infinity(m, P, N, L)`, times its visible
+// share from the cascades' maps or the traced shadow, and from the contact shadows. Diffuse goes to colour and specular
+// to alpha. A second target keeps the visible share, which shadows combine's glint on a water film.
+//
+// At the anchored levels (`fs_sun_split`) one BRDF is used instead: Lambert's cosine into the light, and GGX's coloured
+// specular, widened by the sun's disc (`sun_glint`), into its own target.
 
 #import "generated/frame/sun"
 
-// The sun's light at a pixel, and how much of the sun reaches it.
+// The sun's light at a pixel and its visible share.
 struct SunTargets {
   @location(0) light: vec4<f32>,
   @location(1) seen: vec4<f32>,
 };
 
-// The same, and the coloured specular split from the light.
+// The sun's light, its visible share, and the coloured specular apart from the light.
 struct SunSplitTargets {
   @location(0) light: vec4<f32>,
   @location(1) seen: vec4<f32>,
@@ -56,23 +56,23 @@ fn fs_sun_split_traced(in: FullscreenVarying) -> SunSplitTargets {
   return light_sun(in, true, true);
 }
 
-// The plane a drawn pixel's surface lies in, in world space, from the depth about it: the receiver the sun's cascades
-// are compared against, which a bumped G-buffer normal would tilt by its bumps.
+// Returns the world normal of a drawn pixel's plane from the depth around it, as the receiver for the cascades'
+// compare; the G-buffer's normal would tilt it by its bumps.
 fn world_plane(texel: vec2<i32>, pixel: vec2<f32>, position: vec3<f32>) -> vec3<f32> {
   let plane: vec3<f32> = screen_plane_normal(depth_target, texel, pixel, position);
 
   return normalize((transpose(camera.view) * vec4<f32>(plane, 0.0)).xyz);
 }
 
-// The sun's light at a pixel, its shadow the cascades' or, `is_traced`, the traced shadow's; the engine's, or, where
-// `is_split`, the one BRDF's diffuse and coloured specular.
+// Lights a pixel by the sun, shadowed by the cascades or, when `is_traced`, by the traced shadow, with the engine's
+// terms or, when `is_split`, with the shared BRDF's diffuse and coloured specular.
 fn light_sun(in: FullscreenVarying, is_traced: bool, is_split: bool) -> SunSplitTargets {
   let texel: vec2<i32> = vec2<i32>(in.clip.xy);
   let depth: f32 = textureLoad(depth_target, texel, 0);
 
   let view: u32 = light_view();
 
-  // The lamps' and the overdraw's views keep the sun out of what they count.
+  // The lights per cluster and overdraw debug views count without the sun.
   if (depth <= 0.0 || view == LIGHT_VIEW_LIGHTS_PER_CLUSTER || view == LIGHT_VIEW_OVERDRAW) {
     return SunSplitTargets(vec4<f32>(0.0), vec4<f32>(0.0), vec4<f32>(0.0));
   }
@@ -81,8 +81,8 @@ fn light_sun(in: FullscreenVarying, is_traced: bool, is_split: bool) -> SunSplit
   let normal: vec3<f32> = octahedral_decode(textureLoad(normal_target, texel, 0).xy);
   let material: vec4<f32> = textureLoad(material_target, texel, 0);
 
-  // The cascades' view: the cascade the pixel reads, from one, none past them all, and how much of the sun it lets
-  // through there, self-lit surfaces alike.
+  // Cascades debug view: the pixel's cascade counted from one, zero past them all, and the visible share of the sun,
+  // for self-lit surfaces too.
   if (view == LIGHT_VIEW_CASCADES) {
     let world: vec3<f32> = (transpose(camera.view) * vec4<f32>(position, 0.0)).xyz + camera.position.xyz;
     let world_normal: vec3<f32> = normalize((transpose(camera.view) * vec4<f32>(normal, 0.0)).xyz);
@@ -94,11 +94,10 @@ fn light_sun(in: FullscreenVarying, is_traced: bool, is_split: bool) -> SunSplit
     return SunSplitTargets(vec4<f32>(order, seen, 0.0, 0.0), vec4<f32>(0.0), vec4<f32>(0.0));
   }
 
-  // A self-lit surface's light is filled with its own, which the local lights then add to: `accum_emissive` fills
-  // sixteen in colour and specular, `accum_emissivel` one in colour alone. Written at the scale a lamp is, the key
-  // light's gain with it where the light is summed (`authored_local_scale`), so the sum taken back to the engine's units
-  // reads the engine's fill; without the gain a dim key light's frame read it as one over the gain, and a self-lit
-  // surface's colour washed out to white.
+  // A self-lit surface is filled with its own light, to which the local lights add: `accum_emissive` fills sixteen in
+  // colour and specular, `accum_emissivel` one in colour alone. The fill uses a lamp's scale, with the key light's gain
+  // where the light is summed (`authored_local_scale`), so the sum converted back to the engine's units gives the
+  // engine's fill.
   if (has_gbuffer_flag(material.a, GBUFFER_FLAG_EMISSIVE)) {
     let scale: f32 = select(local_light_scale(lighting), authored_local_scale(lighting), is_light_summed(lighting));
     let fill: f32 = material.y * EMISSIVE_LIGHT * scale;
@@ -110,8 +109,8 @@ fn light_sun(in: FullscreenVarying, is_traced: bool, is_split: bool) -> SunSplit
   let to_light: vec3<f32> = lighting.to_sun.xyz;
   let world: vec3<f32> = (transpose(camera.view) * vec4<f32>(position, 0.0)).xyz + camera.position.xyz;
   let world_normal: vec3<f32> = normalize((transpose(camera.view) * vec4<f32>(normal, 0.0)).xyz);
-  // Marched at the frame's size and read where it is, or at half from the texel of each two by two its phase names and
-  // brought up by depth; a single lit texel stands in where none are drawn.
+  // Contact shadows are read directly at the frame's size, or upsampled by depth from half size, marched at the texel
+  // of each 2x2 named by the phase. A single lit texel is bound where none are drawn.
   var contacted: f32 = 1.0;
 
   if (all(textureDimensions(contact_shadows) >= vec2<u32>(camera.viewport.xy))) {
@@ -119,8 +118,8 @@ fn light_sun(in: FullscreenVarying, is_traced: bool, is_split: bool) -> SunSplit
   } else {
     contacted = upsampled_occlusion(contact_shadows, floor(in.clip.xy) - vec2<f32>(contact.phase), -position.z);
   }
-  // Terrain's and a marched steep surface's own sun term is what the parallax occlusion keeps from its hollows, one
-  // where none marches it.
+  // The sun term of terrain and of a marched steep surface is the parallax occlusion's self-shadow, 1 where nothing is
+  // marched.
   let is_marched: bool =
     has_gbuffer_flag(material.a, GBUFFER_FLAG_TERRAIN) || has_gbuffer_flag(material.a, GBUFFER_FLAG_RELIEF);
   let relief: f32 = select(1.0, material.y, is_marched);
@@ -139,11 +138,11 @@ fn light_sun(in: FullscreenVarying, is_traced: bool, is_split: bool) -> SunSplit
       dot(normal, to_light), world_plane(texel, in.clip.xy, position));
   }
 
-  // The lesser of the cascades' or the traced ray's share and the contact shadows': both see the casters near a pixel,
-  // and multiplied, a soft edge both draw darkened twice, a band under a rail on a sunlit hull.
+  // Take the lesser of the shadow and the contact shadow: both see the casters near a pixel, and a product would darken
+  // a soft edge twice.
   let shadow: f32 = min(seen, contacted) * relief;
 
-  // Foliage passes the sun through from behind.
+  // Foliage lets the sun through from behind.
   var through: vec3<f32> = vec3<f32>(0.0);
 
   if (lighting.flora.x > 0.5 && has_gbuffer_flag(material.a, GBUFFER_FLAG_FLORA)) {
@@ -151,14 +150,15 @@ fn light_sun(in: FullscreenVarying, is_traced: bool, is_split: bool) -> SunSplit
   }
 
   if (!is_split) {
-    // `plight_infinity`'s terms.
+    // Terms of `plight_infinity`.
     let lit: vec4<f32> = light_terms(material_lut, lut_sampler, to_light, normal, camera_view_ray(position), material.z);
 
     return SunSplitTargets(vec4<f32>(lighting.sun.rgb * lit.x + through, lighting.sun.w * lit.y) * shadow,
       vec4<f32>(shadow), vec4<f32>(0.0));
   }
 
-  // The one BRDF over the surface as every path takes it, its water film from the wet surface and the wet reach.
+  // Surface of the shared BRDF, with the water film of the wet surface and the wet reach.
+  //
   // todo: Give foliage a thin surface's specular and transmission in place of the lobe its turned normals take.
   let stored: vec4<f32> = textureLoad(albedo_target, texel, 0);
   let wet: vec4<f32> = load_frame_target(wet_surface, texel);

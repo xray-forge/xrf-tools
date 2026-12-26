@@ -6,31 +6,29 @@ use crate::feature::image::resolve::resolve_decisions::ResolveDecisions;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 use crate::pass::view::first_person_lens::FirstPersonLens;
 
-/// The values every unit of a view reads this frame, prepared before them: what its exposure and resolve decided and how
-/// the present shows the frame by them, the camera and the sun it is drawn by, the shading switches, the shadows asked
-/// for, whether it draws its edges alone, and the lighting uniform.
+/// Per-frame values every unit of a view reads, prepared before them.
 pub(crate) struct ViewFrame {
-  /// What the exposure decided, prepared before every other unit.
+  /// Exposure decisions, prepared before every other unit.
   pub exposure: ExposureDecisions,
-  /// What the resolve decided, prepared before every other unit but the exposure.
+  /// Resolve decisions, prepared after the exposure and before every other unit.
   pub resolve: ResolveDecisions,
-  /// How the present shows the frame (`DisplayMode::get_display`) by what the exposure metered, which the lighting and
-  /// the falling rain enter the game's pictures through.
+  /// Display parameters of the present pass at the metered exposure (`DisplayMode::get_display`). The lighting and the
+  /// rain invert them to place the game's pictures in the scene.
   pub display: Vec4,
   pub camera: CameraView,
-  /// The lens it draws first-person places through; none where it draws none.
+  /// Lens of first-person places, or `None` when the view draws none.
   pub first_person: Option<FirstPersonLens>,
-  /// Where the sunlight travels.
+  /// Direction the sunlight travels.
   pub sun_direction: Vec3,
-  /// What the static scene is drawn with off the viewport (the reflection probe): textured, the viewport's bumping
-  /// and the baked hemisphere's strength.
+  /// Shading switches of the static scene drawn off the viewport (the reflection probe): textured, bumped, and the
+  /// baked hemisphere's strength.
   pub switches: Vec4,
   pub shadow_settings: RenderShadowSettings,
-  /// The share of the sun the trees' leaves take (`RenderFoliageSettings::get_shadow_strength`).
+  /// Share of the sunlight blocked by tree leaves (`RenderFoliageSettings::get_shadow_strength`).
   pub foliage_shadow_strength: f32,
-  /// Whether the static surfaces draw as their edges, which nothing translucent or planted is drawn over.
+  /// Whether static surfaces draw as wireframe, which also leaves out translucent surfaces and plants.
   pub is_wireframe: bool,
-  /// The lighting the passes read, as the frame's weather and options make it.
+  /// Lighting uniform for the frame's weather and options.
   pub lighting: LightingUniform,
 }
 

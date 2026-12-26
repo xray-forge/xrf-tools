@@ -7,8 +7,8 @@ use crate::scene::static_scene::geometry::static_cluster::StaticCluster;
 use crate::scene::static_scene::item::static_place::StaticPlace;
 use crate::scene::static_scene::surface::static_surface::StaticSurface;
 
-/// What a static draw pulls its vertices through: a view's visible list, the clusters, slots and places it names, one
-/// layout's vertex words through the shared indices, the surfaces, the wind, and skinned models' links and bones.
+/// Bindings a static draw pulls its vertices through: a view's visible list, the clusters, slots and places it names,
+/// one layout's vertex words and the shared indices, the surfaces, the wind, and skinned models' links and bones.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 2)]
 pub(crate) struct StaticDrawParameters {
@@ -28,10 +28,10 @@ pub(crate) struct StaticDrawParameters {
   pub words: StorageArray<u32>,
   #[uniform]
   pub wind: UniformBinding<WindUniform>,
-  /// Skinned models' links, two words a vertex: four bones' indices as bytes, then their weights as bytes.
+  /// Skin links of skinned models, two words a vertex: four bone indices as bytes, then their weights as bytes.
   #[storage]
   pub skins: StorageArray<u32>,
-  /// Skinned objects' bone matrices, three rows a bone, from its bind to where it stands.
+  /// Bone matrices of skinned objects from bind to current pose, three rows a bone.
   #[storage]
   pub bones: StorageArray<Vec4>,
 }

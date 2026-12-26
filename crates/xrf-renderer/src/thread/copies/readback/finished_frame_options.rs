@@ -1,8 +1,8 @@
-/// How a view's finished frame is presented apart from its window: its pass, size and format, and whether the view's
-/// helpers are drawn over it.
+/// Options for presenting a view's finished frame apart from its window: pass name, size, format, and whether helpers
+/// are drawn over it.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct FinishedFrameOptions {
-  /// The present pass's name, which the frame timings list.
+  /// Name of the present pass in the frame timings.
   pub label: &'static str,
   pub size: (u32, u32),
   pub format: wgpu::TextureFormat,

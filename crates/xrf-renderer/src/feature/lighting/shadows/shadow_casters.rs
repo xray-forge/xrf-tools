@@ -3,26 +3,26 @@ use xrf_renderer_contract::StaticLayout;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
 use crate::scene::static_scene::draw::static_material_type::StaticMaterialType;
 
-/// Subset of static scene casters a shadow draw takes: all, the static ones (all but trees), the swaying ones (trees),
-/// or the movable models drawn every frame; and, for a map keeping foliage in a layer of its own, all or the swaying
-/// ones without it, and it alone.
+/// Subset of the static scene's casters a shadow draw takes.
+///
+/// `Solid`, `SwayingSolid` and `Foliage` serve maps that keep foliage in a layer of its own.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum ShadowCasters {
   All,
-  /// Casters that do not sway in the wind; the cull filling the list separates movable ones.
+  /// Casters that do not sway in the wind; the cull filling the list keeps movable ones apart.
   Static,
   Swaying,
   Movable,
   /// Every caster but foliage.
   Solid,
-  /// The trees' trunks and still parts.
+  /// Trunks and still parts of the trees.
   SwayingSolid,
-  /// The trees' swaying branches and leaves (`StaticMaterialType::Foliage`).
+  /// Swaying branches and leaves of the trees (`StaticMaterialType::Foliage`).
   Foliage,
 }
 
 impl ShadowCasters {
-  /// Whether it draws the casters of a batch.
+  /// Returns whether it draws the casters of a batch.
   pub(crate) fn has(self, batch: StaticBatch) -> bool {
     let is_tree: bool = batch.layout == StaticLayout::Tree;
     let is_foliage: bool = batch.material_type == StaticMaterialType::Foliage;

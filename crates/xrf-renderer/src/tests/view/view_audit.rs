@@ -3,7 +3,6 @@ use std::time::{Duration, Instant};
 use crate::view::view_audit::ViewAudit;
 use crate::view::view_settle::ViewSettle;
 
-/// A view that saw the host's cut `declared` and settled `drawn`, the latest it drew whole and warmed.
 fn settle(declared: u64, drawn: u64) -> ViewSettle {
   let mut settle: ViewSettle = ViewSettle::default();
 
@@ -15,8 +14,8 @@ fn settle(declared: u64, drawn: u64) -> ViewSettle {
   settle
 }
 
-// Owed work after a cut settled counts as late within the span, a later settle starts the span afresh, and past the
-// span nothing counts.
+// Work owed after a cut settled counts as late within the span; a later settle restarts the span, and past it nothing
+// counts.
 #[test]
 fn notes_owed_work_within_the_span_after_a_settled_cut() {
   let start: Instant = Instant::now();
@@ -46,7 +45,7 @@ fn notes_owed_work_within_the_span_after_a_settled_cut() {
   assert!(!audit.is_late(), "past the span");
 }
 
-// A newer cut on its way ends the span: the warm-up it owes is its own settle's, never late work of the cut before.
+// A newer pending cut ends the span: the warm-up it owes belongs to its own settle.
 #[test]
 fn ends_its_span_once_a_newer_cut_is_on_its_way() {
   let start: Instant = Instant::now();

@@ -1,15 +1,15 @@
-/// The mip-chain bloom's stages, by the pipeline each draws with.
+/// Stages of the mip-chain bloom, one per pipeline.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum MipChainBloomStage {
-  /// A blur of the frame at half its size, across or down.
+  /// Blurs the frame at half its size, across or down.
   Blur,
-  /// The bloom built from the blurred frame.
+  /// Builds the bloom from the blurred frame.
   Prefilter,
-  /// A halving of the bloom.
+  /// Halves the bloom.
   Downsample,
-  /// A doubling of the bloom, adding the halving of its size.
+  /// Doubles the bloom and adds the halving of its size.
   Upsample,
-  /// The bloom finished at half the frame's size.
+  /// Finishes the bloom at half the frame's size.
   Finish,
 }
 
@@ -23,7 +23,7 @@ impl MipChainBloomStage {
   ];
   pub(crate) const COUNT: usize = Self::ALL.len();
 
-  /// Its place among the stages, which its pipeline is kept at.
+  /// Returns the stage's index, which is also its pipeline's.
   pub(crate) const fn get_index(self) -> usize {
     self as usize
   }

@@ -14,42 +14,42 @@ use crate::viewport::pick::pick_in_flight::PickInFlight;
 use crate::viewport::pick::pick_unprojection::PickUnprojection;
 
 impl RenderViewport {
-  /// Frames drawn, which a pick's or capture's answer names its own by.
+  /// Returns the number of frames drawn, which identifies the frame of a pick or capture in its reply.
   pub(crate) fn get_frame(&self) -> u64 {
     self.frame
   }
 
-  /// Asks for a capture of its next presented frame.
+  /// Queues a capture of the next presented frame.
   pub(crate) fn ask_capture(&mut self, reply: CaptureReply) {
     self.captures.push(reply);
   }
 
-  /// Takes the first capture asked for, for this frame.
+  /// Takes the oldest waiting capture for this frame.
   pub(crate) fn take_capture(&mut self) -> Option<CaptureReply> {
     (!self.captures.is_empty()).then(|| self.captures.remove(0))
   }
 
-  /// Puts a capture taken for a frame that could not copy it back first, for its next presented frame.
+  /// Returns a capture its frame could not copy to the front of the queue.
   pub(crate) fn return_capture(&mut self, reply: CaptureReply) {
     self.captures.insert(0, reply);
   }
 
-  /// Asks for a screenshot drawn from its next frame.
+  /// Queues a screenshot of the next frame.
   pub(crate) fn ask_screenshot(&mut self, screenshot: PendingScreenshot) {
     self.screenshots.push(screenshot);
   }
 
-  /// Takes the first screenshot asked for, for this frame.
+  /// Takes the oldest waiting screenshot for this frame.
   pub(crate) fn take_screenshot(&mut self) -> Option<PendingScreenshot> {
     (!self.screenshots.is_empty()).then(|| self.screenshots.remove(0))
   }
 
-  /// Keeps a capture or screenshot copied out of this frame until it is back.
+  /// Keeps a capture or screenshot copied from this frame until it is read back.
   pub(crate) fn await_capture(&mut self, capture: FrameCapture, reply: CaptureReply) {
     self.captures_in_flight.push(CaptureInFlight { capture, reply });
   }
 
-  /// Asks for a pick of its next drawn frame; one asked while it shows no scene meets nothing at once.
+  /// Queues a pick for the next drawn frame, or replies at once that it hit nothing when no scene is shown.
   pub(crate) fn ask_pick(&mut self, pick: PendingPick) {
     if self.shown.is_some() {
       self.picks.push(pick);
@@ -58,17 +58,17 @@ impl RenderViewport {
     }
   }
 
-  /// Takes the first pick asked for, for this frame to draw.
+  /// Takes the oldest waiting pick for this frame.
   pub(crate) fn take_pick(&mut self) -> Option<PendingPick> {
     (!self.picks.is_empty()).then(|| self.picks.remove(0))
   }
 
-  /// Puts a pick taken for a frame that did not draw it back first, for the next frame.
+  /// Returns a pick its frame did not draw to the front of the queue.
   pub(crate) fn return_pick(&mut self, pick: PendingPick) {
     self.picks.insert(0, pick);
   }
 
-  /// Keeps a pick this frame drew into the readback `slot` until it is back.
+  /// Keeps a pick drawn into readback `slot` until it is read back.
   pub(crate) fn await_pick(&mut self, slot: usize, DrawnPick { pick, unprojection }: DrawnPick) {
     self.picks_in_flight.push(PickInFlight {
       pick,
@@ -78,23 +78,26 @@ impl RenderViewport {
     });
   }
 
-  /// Answers the picks waiting to be drawn as meeting nothing, for a frame in which it was not drawn.
+  /// Replies to all waiting picks that they hit nothing, for a frame in which the viewport was not drawn.
   pub(crate) fn answer_picks_unseen(&mut self) {
     for pick in std::mem::take(&mut self.picks) {
       pick.miss(self.frame);
     }
   }
 
-  /// Answers the picks and captures whose readbacks a poll found back, keeping those still on their way, and moves on
-  /// the long job it runs; a pick names what it hit in the scene it shows, among `scenes`.
+  /// Replies to the picks and captures whose readbacks completed, and advances the running long job.
+  ///
+  /// A pick is resolved in the scene shown, looked up in `scenes`.
   pub(crate) fn answer_readbacks(&mut self, scenes: &HashMap<RenderSceneId, LevelScene>) {
     self.answer_picks(scenes);
     self.answer_captures();
     self.poll_jobs();
   }
 
-  /// Answers every capture in flight as its GPU goes: what was read back, or a refusal where nothing came back, as on a
-  /// lost device, whose readbacks may never finish.
+  /// Replies to every capture in flight before the GPU is released, with its result or an error, and stops the long
+  /// jobs.
+  ///
+  /// It does not wait, since readbacks of a lost device may never finish.
   pub(crate) fn release_captures(&mut self) {
     self.stop_capture("The GPU went before the capture was read back");
     self.stop_sequence("The GPU went before the sequence was read back");

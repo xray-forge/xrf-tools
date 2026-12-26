@@ -1,24 +1,23 @@
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer_contract::CameraView;
 
-/// The lens a view draws first-person places through, as X-Ray draws hud models through their own projection and
-/// `rmNear`: magnified over the camera's own lens, in the nearest share of the depth range.
+/// Lens of first-person places. Like X-Ray's own hud projection and `rmNear`, it magnifies them over the camera's lens
+/// and draws them in the nearest share of the depth range.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct FirstPersonLens {
-  /// How far it magnifies a place over the camera's own lens.
+  /// Magnification over the camera's own lens.
   magnification: f32,
 }
 
 impl FirstPersonLens {
-  /// The share of the depth range nearest the eye a first-person place draws in, the depth `rmNear`'s viewport gives
-  /// hud models.
+  /// Share of the depth range nearest the eye for first-person places, as `rmNear`'s viewport gives hud models.
   const DEPTH_SHARE: f32 = 0.02;
 
-  /// Its near plane in metres, `R_VIEWPORT_NEAR`, which X-Ray's hud projection is built with.
+  /// Near plane in metres, X-Ray's `R_VIEWPORT_NEAR` for its hud projection.
   const NEAR: f32 = 0.005;
 
-  /// The lens of `field_of_view` vertical degrees over `view`'s own; none without one or where `view`'s has parallel
-  /// rays, which leaves first-person places out.
+  /// Creates the lens for a vertical `field_of_view` in degrees, or `None` without one or for an orthographic `view`,
+  /// which leaves first-person places out.
   pub(crate) fn of(view: &CameraView, field_of_view: Option<f32>) -> Option<Self> {
     let field_of_view: f32 = field_of_view.filter(|it| *it > 0.0 && !view.is_orthographic())?;
     let focal: f32 = 1.0 / (field_of_view.to_radians() * 0.5).tan();
@@ -28,17 +27,17 @@ impl FirstPersonLens {
     })
   }
 
-  /// What `shaders/common/camera.wgsl` reads it as (`Camera::first_person`).
+  /// Packs the lens as `Camera::first_person` in `shaders/common/camera.wgsl`.
   pub(crate) fn to_uniform(self) -> Vec4 {
     Vec4::new(self.magnification, Self::DEPTH_SHARE, Self::NEAR, 1.0)
   }
 
-  /// From a first-person place's true point in the world to where `view` draws it, as the shaders' camera does:
-  /// `camera_first_person_world` of the point in the eye's space, then `camera_first_person_clip`.
+  /// Returns the matrix from a first-person place's world position to clip space, matching `camera_first_person_world`
+  /// followed by `camera_first_person_clip` in the shaders.
   pub(crate) fn get_view_projection(self, view: &CameraView) -> Mat4 {
     let magnified: Mat4 = Mat4::from_scale(Vec3::new(self.magnification, self.magnification, 1.0));
     let clip: Mat4 = view.projection * magnified * view.view;
-    // The depth is of `w`, the distance, and a constant alone, so a row of the matrix still.
+    // The depth is linear in `w`, the distance, so it is still a row of the matrix.
     let depth: Vec4 = clip.row(3) * (1.0 - Self::DEPTH_SHARE) + Vec4::W * (Self::DEPTH_SHARE * Self::NEAR);
 
     Mat4::from_cols(clip.row(0), clip.row(1), depth, clip.row(3)).transpose()

@@ -6,7 +6,7 @@ use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline;
 use crate::pass::build::pipeline_source::PipelineSource;
 
-/// FXAA over a viewport's scene as drawn, into a target of its own, which the frame goes on from.
+/// FXAA over a viewport's drawn scene, into its own target.
 pub(crate) struct FxaaPass {
   layout: wgpu::BindGroupLayout,
   sampler: wgpu::Sampler,
@@ -34,8 +34,7 @@ impl FxaaPass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the last ones if it fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self
       .pipeline
@@ -45,7 +44,7 @@ impl FxaaPass {
     }
   }
 
-  /// The sampler it reads the scene with, which its parameters bind.
+  /// Returns the sampler the scene is read with.
   pub(crate) fn get_sampler(&self) -> &wgpu::Sampler {
     &self.sampler
   }

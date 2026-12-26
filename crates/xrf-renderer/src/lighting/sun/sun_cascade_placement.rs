@@ -4,22 +4,25 @@ use xrf_math::{EPS_L, EPS_S};
 use crate::lighting::sun::sun_cascade_basis::SunCascadeBasis;
 use crate::lighting::sun::sun_view_ray::SunViewRay;
 
-/// The engine's first guess at the nearest point behind a side, which any real one is nearer than.
+/// Initial distance of the engine's search for the point nearest to a side, larger than any real one.
 const FAR_BEHIND: f32 = 10_000.0;
 
-/// How deep from the near plane, in widths, a cascade holds the whole view whatever the engine's placement says.
+/// Depth from the near plane, in widths, over which a cascade always covers the whole view, whatever the engine's
+/// placement gives.
 const HELD: f32 = 0.25;
 
-/// The share of the width a held point is kept inside the square by: the sampling's own edge, and a little over.
+/// Margin inside the square for a held point, as a share of the width: the border that sampling needs, and a little
+/// more.
 const HELD_MARGIN: f32 = 0.03;
 
-/// Where a sun cascade stands: the engine's `compute_caster_model_fixed`, held where the view allows.
+/// Placement of a sun cascade by the engine's `compute_caster_model_fixed`, corrected to hold the start of the view.
 pub(crate) struct SunCascadePlacement;
 
 impl SunCascadePlacement {
-  /// Places a cascade's square across the light as the engine does (`compute_caster_model_fixed`): the sides the view
-  /// looks away from brought up to where the view's edges start, the first stretch of the view held in it, and the
-  /// edges carried on to where they leave it, for the next cascade to start there. Returns the square's centre.
+  /// Places the square of a cascade across the light and returns its centre.
+  ///
+  /// As in the engine, the sides behind the view move up to the start of the view's edges. The square is then moved to
+  /// hold the first stretch of the view, and the edges advance to where they leave it, the start of the next cascade.
   pub(crate) fn place(
     center: Vec3,
     look: Vec3,
@@ -28,7 +31,7 @@ impl SunCascadePlacement {
     basis: &SunCascadeBasis,
     width: f32,
   ) -> Vec3 {
-    // Looking along the light, no side faces away from the view and the edges stay where they are.
+    // For a view along the light no side is behind the camera, and the edges stay in place.
     if (1.0 - look.dot(basis.light).abs()).abs() < EPS_S {
       return Self::hold(center, look, near, basis, width);
     }
@@ -41,11 +44,11 @@ impl SunCascadePlacement {
     held
   }
 
-  /// Brings the sides the view looks away from up to the nearest point an edge starts from, then back by the share an
-  /// edge running out through them leaves at.
+  /// Moves the sides behind the view up to the nearest start of an edge, then back by the share at which an edge leaves
+  /// through them.
   fn align(center: Vec3, look: Vec3, rays: &[SunViewRay; 4], basis: &SunCascadeBasis, width: f32) -> Vec3 {
     let half: f32 = width / 2.0;
-    // The one or two sides the view looks away from, behind the camera; a plane faces the view only past `EPS_L`.
+    // The one or two sides behind the camera; a side counts only past `EPS_L`.
     let behind: Vec<Vec3> = basis
       .sides
       .iter()
@@ -55,7 +58,7 @@ impl SunCascadePlacement {
       .collect();
     let mut translation: Vec3 = Vec3::ZERO;
 
-    // Each brought up to the nearest point an edge starts from.
+    // Move each side up to the nearest start of an edge.
     for side in &behind {
       let nearest: f32 = rays
         .iter()
@@ -65,7 +68,7 @@ impl SunCascadePlacement {
       translation += *side * nearest;
     }
 
-    // An edge running back out through a side it was brought up to pulls that side back by the share it leaves at.
+    // An edge that leaves through a side moved up pulls that side back by its share.
     let mut push: Vec3 = Vec3::ZERO;
 
     for normal in &behind {
@@ -86,8 +89,8 @@ impl SunCascadePlacement {
     center + translation + push
   }
 
-  /// Moves the square across the light no further than it must to hold the view from the near plane to `HELD` of its
-  /// width deep; a slice wider than the square, under a wide lens or a wide view, is centred in it instead.
+  /// Moves the square across the light by the least that holds the view from the near plane to a depth of `HELD`
+  /// widths. A slice wider than the square, as in a very wide view, is centred in it.
   fn hold(center: Vec3, look: Vec3, near: &[SunViewRay; 4], basis: &SunCascadeBasis, width: f32) -> Vec3 {
     let along_right: Vec3 = Self::hold_along(center, look, near, basis.right, width);
 
@@ -120,7 +123,7 @@ impl SunCascadePlacement {
     center + axis * (held - at)
   }
 
-  /// Carries each edge to where it leaves the square, which is where the next cascade starts it.
+  /// Advances each edge to where it leaves the square, the start of the next cascade.
   fn advance(center: Vec3, rays: &mut [SunViewRay; 4], basis: &SunCascadeBasis, width: f32) {
     let half: f32 = width / 2.0;
 
@@ -137,7 +140,7 @@ impl SunCascadePlacement {
           distance = if leave > 0.0 || leave.abs() < EPS_S { leave } else { 0.0 };
         }
 
-        // A ray leaves a plane only past `EPS_L`.
+        // A ray leaves through a plane only past `EPS_L`.
         if distance > EPS_L && distance < nearest {
           nearest = distance;
         }
@@ -147,7 +150,7 @@ impl SunCascadePlacement {
     }
   }
 
-  /// How far inside a side of a square the point stands: the engine's `classify` against it.
+  /// Returns the distance of the point inside a side of the square, the engine's `classify`.
   fn get_inside(normal: Vec3, point: Vec3, center: Vec3, half: f32) -> f32 {
     normal.dot(point) - normal.dot(center) + half
   }

@@ -4,21 +4,21 @@ use crate::feature::scene::drawable::casters::shadow_caster_culling::ShadowCaste
 use crate::feature::scene::drawable::casters::shadow_caster_opacity::ShadowCasterOpacity;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 
-/// A drawable kind's moving shadow casters, as the sun's cascades draw them: into every near cascade they land in,
-/// while what stands still and sways waits its own redraws.
+/// Moving shadow casters of a drawable kind, drawn into every near sun cascade they land in, while still and swaying
+/// geometry waits for its own redraws.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct DynamicCasters {
   pub kind: DrawableKind,
-  /// How much of the sun they take, which says what of a cascade they are drawn into and how often.
+  /// Share of the sun they block, which decides where in a cascade they are drawn and how often.
   pub opacity: ShadowCasterOpacity,
-  /// How the cascades they land in are found.
+  /// Test that finds the cascades they land in.
   pub culling: ShadowCasterCulling,
-  /// Metres from the eye they stand within, which the nearest cascades covering it are drawn with them.
+  /// Farthest they stand from the eye, in metres.
   pub reach: f32,
-  /// Metres they stand at most over the ground, which where they land is sampled past their reach for.
+  /// Greatest height over the ground in metres, by which their shadow is searched past `reach`.
   pub standing: f32,
-  /// The pass drawing them into each cascade, as the frame's timings name it.
+  /// Timing names of the pass drawing them into each cascade.
   pub passes: &'static [&'static str; RENDER_MAX_SHADOW_CASCADES],
-  /// Milliseconds a cascade's draw of them costs before the timer measured one.
+  /// Estimated cost of one cascade's draw in milliseconds, until the timer measures one.
   pub seed: f32,
 }

@@ -2,8 +2,8 @@ use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 
 use crate::feature::weather::wet::puddles::puddle_sites_uniform::PuddleSitesUniform;
 
-/// What placing puddle sites on the level surface reads and writes: its shape, its lowest heights, its water, and a
-/// site a cell.
+/// Bindings of placing the puddle sites: the level surface's shape, its lowest heights, its water, and one site a cell
+/// to write.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 0)]
 pub(crate) struct PuddleSitesParameters {

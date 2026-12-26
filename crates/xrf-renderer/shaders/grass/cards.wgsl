@@ -5,51 +5,54 @@
 #import "grass/tuft"
 #import "generated/grass/cards"
 
-// The grass's cards, which cast its shadows: every tuft the ring holds within `card_reach` metres of the eye, kept as
-// the cull keeps it but whether the view sees it or not, its model's triangles stood, swayed and bent where the grass
-// draw stands them this frame, so the shadows meet the grass the frame draws, cut out by its texture's alpha: an
-// acceleration structure is built over them where the view traces its light (`GrassCards`), and
-// `grass/card_shadow.wgsl` draws them into the sun's nearest cascades where those shadow the frame. Over the reach's
-// last `card_fade` metres each tuft shrinks to its foot, so its shadow fades out smoothly as the eye moves rather than
-// popping at the reach; past it the grass casts no shadow. A triangle the frame leaves unwritten has every corner's `x`
-// not a number, which the build and the draw take as no triangle.
+// Builds the grass's cards, the triangles that cast its shadows, for every ring tuft within `card_reach` metres of the
+// eye, in the view or not.
 //
-// The tufts' triangles stand in a fixed order, the window's cells in turn and each cell's tufts in turn, laid out by
-// `cs_count_cards` to `cs_expand_tufts` and kept by the frames after, which write the same tufts to the same triangles
-// so the structure is refit in place (`GrassCardBuild`). A layout holds every tuft that stands or may before the eye
-// has moved `card_lead` metres, or a puddle has dried, as a refit can add none: one laid out and not standing collapses
-// onto its foot. A layout names the tuft each triangle stands for (`card_tufts`), so a frame stands a triangle a
-// thread: a thread a tuft left each group waiting for its largest model, 0.54 ms against 0.04 on a shipped set of 2 to
-// 73 triangles.
+// A card stands, sways and bends as the grass draw does this frame. An acceleration structure is built over the cards
+// where the view traces its light (`GrassCards`), and `grass/card_shadow.wgsl` draws them into the sun's nearest
+// cascades where those shadow the frame. Each tuft shrinks to its foot over the last `card_fade` metres of the reach.
+// An unwritten triangle has NaN in every corner's `x`, which the build and the draw skip.
+//
+// Triangles are ordered by window cell, then by tuft. `cs_count_cards`, `cs_sum_cards` and `cs_expand_tufts` lay them
+// out, and later frames write the same tufts to the same triangles so the structure is refit in place
+// (`GrassCardBuild`).
+//
+// A refit cannot add triangles, so a layout also holds tufts that may stand before the eye has moved `card_lead` metres
+// or a puddle has dried; one that does not stand collapses onto its foot.
+//
+// `card_tufts` names each triangle's tuft, so the pass runs one thread a triangle: one a tuft waits for the group's
+// largest model and takes 13 times as long.
 
-// It binds the ring at group 0 (`GrassRingParameters`), as the cull does, and at group 1 the models' arenas, the wind
-// and what is written (`GrassCardsParameters`): three floats a corner, then four words a triangle (its model and how
-// many of its texture's widths a metre of it spans, then each corner's coordinate), the triangles each window cell's
-// tufts take and then the first of them, each tuft's first within its cell, the window's tuft each triangle stands
-// for, and their draw (`GrassCardDraw`).
+// Group 0 is the ring (`GrassRingParameters`), as the cull binds it. Group 1 (`GrassCardsParameters`) holds the models'
+// arenas, the wind and the outputs:
+// - three floats a corner;
+// - four words a triangle: its model with its texture widths a metre, then each corner's coordinate;
+// - `card_cells`: triangles of each window cell, turned into its first triangle by the sum;
+// - `card_firsts`: each tuft's first triangle within its cell;
+// - `card_tufts`: the window tuft of each triangle;
+// - the triangles' draw (`GrassCardDraw`).
 
-// Words a triangle's corners and record take.
+// Words of a triangle's corners and of its record.
 const CARD_VERTEX_WORDS: u32 = 9u;
 const CARD_TRIANGLE_WORDS: u32 = 4u;
 
-// A quiet not-a-number's bits, which mark a corner as none.
+// Bits of a quiet NaN, which mark a corner as unwritten.
 const NOT_A_NUMBER: u32 = 0x7fc00000u;
-// A tuft's first triangle where the layout holds none for it.
+// First triangle of a tuft the layout does not hold.
 const NOT_LAID_OUT: u32 = 0xffffffffu;
 
 const WORKGROUP: u32 = 64u;
 // Threads summing the window's cells, each over a run of them.
 const SUM_WORKGROUP: u32 = 256u;
 
-// The ring's cell a window cell stands for and the tufts laid out for it, none where it stands for no current cell the
-// cards may reach.
+// Ring cell of a window cell and its tuft count, 0 where the cell is not current or is out of the cards' reach.
 struct CardCell {
   cell: u32,
   tufts: u32,
 }
 
-// A tuft as the cards stand it: where it is, what the cull kept of it, and how it looks once shrunk, thinned and
-// flooded; `look.x` nought for one that stands no card.
+// Tuft as a card: its place and yaw, its cached record, and its look once shrunk, thinned and flooded. `look.x` is 0
+// for a tuft that casts no card.
 struct CardTuft {
   place: vec4<f32>,
   kept: vec4<f32>,
@@ -58,7 +61,7 @@ struct CardTuft {
 
 var<workgroup> sums: array<u32, SUM_WORKGROUP>;
 
-// A tuft's own chance, from nothing to one, by where it stands, alike every frame.
+// Returns a tuft's fixed chance, 0 to 1, hashed from its place.
 fn card_chance(place: vec3<f32>) -> f32 {
   var bits: u32 = bitcast<u32>(place.x) * 0x9e3779b1u ^ bitcast<u32>(place.z) * 0x85ebca77u;
 
@@ -68,14 +71,12 @@ fn card_chance(place: vec3<f32>) -> f32 {
   return f32(bits >> 8u) / 16777216.0;
 }
 
-// The share of its size a tuft stands as a card at `from_eye` metres from the eye: whole short of the fade, nothing
-// past the reach.
+// Returns the size share of a card `from_eye` metres from the eye: 1 before the fade, 0 past the reach.
 fn card_share(from_eye: f32) -> f32 {
   return saturate((params.card_reach - from_eye) / params.card_fade);
 }
 
-// The ring's cell holding the slot of `window`, counted across the window from its corner: `ring_axis` holds a slot in
-// the cell its place is, taken round the ring's line.
+// Returns the ring cell of window cell `window`, wrapping its slot round the ring's line as `ring_axis` does.
 fn window_cell(window: u32) -> u32 {
   let line: i32 = params.reach * 2 + 1;
   let at: vec2<i32> = ((params.center + window_offset(window)) % line + line) % line;
@@ -83,19 +84,19 @@ fn window_cell(window: u32) -> u32 {
   return u32(at.y * line + at.x);
 }
 
-// Slots `window` stands from the eye's on each axis.
+// Returns the offset of `window` from the eye's slot, in slots.
 fn window_offset(window: u32) -> vec2<i32> {
   let side: u32 = window_side();
 
   return vec2<i32>(i32(window % side), i32(window / side)) - params.card_slots;
 }
 
-// Cells the window spans each way, `card_slots` about the eye's.
+// Returns the window's side in cells: `card_slots` on each side of the eye's.
 fn window_side() -> u32 {
   return u32(params.card_slots) * 2u + 1u;
 }
 
-// What `window` stands for: no tufts where it is past the ring, stale, or further than the cards may reach.
+// Returns the ring cell of `window`, with no tufts where it is outside the ring, stale or out of the cards' reach.
 fn card_cell(window: u32) -> CardCell {
   if (any(abs(window_offset(window)) > vec2<i32>(params.reach))) {
     return CardCell(0u, 0u);
@@ -103,7 +104,7 @@ fn card_cell(window: u32) -> CardCell {
 
   let cell: u32 = window_cell(window);
   let slot: RingSlot = ring_slot(cell);
-  // A slot's middle within which some of its tufts may stand: a slot's width past the reach.
+  // Distance to a slot's middle within which some of its tufts may stand: one slot past the reach.
   let slot_reach: f32 = min(params.fade, params.card_reach + GRASS_SLOT_METERS) + params.card_lead;
 
   if (!is_current(cell, slot) || ring_cell(cell, slot).distance > slot_reach * slot_reach) {
@@ -113,13 +114,15 @@ fn card_cell(window: u32) -> CardCell {
   return CardCell(cell, min(keys[cell * GRASS_KEY_WORDS + 3u], params.per_cell));
 }
 
-// Metres from the eye to a tuft at `place`.
+// Returns the distance from the eye to `place`, in metres.
 fn card_distance(place: vec3<f32>) -> f32 {
   return distance(place, vec3<f32>(params.eye.x, params.eye.y, -params.eye.z));
 }
 
-// Whether the layout holds the ring cell's `tuft`: it stands now, or, in a layout kept, may while the layout is, by its
-// distance alone. What the eye's place within its slot or the weather decides besides may change under a kept layout.
+// Returns whether the layout holds the ring cell's `tuft`.
+//
+// A layout kept over frames (`card_lead` above 0) goes by distance alone, since the slot's distance and the weather may
+// change under it.
 fn is_laid_out(cell: u32, tuft: u32) -> bool {
   if (params.card_lead <= 0.0) {
     return card_tuft(cell, tuft).look.x > 0.0;
@@ -132,7 +135,7 @@ fn is_laid_out(cell: u32, tuft: u32) -> bool {
     && card_thinned(card_kept(from_eye, params.card_thin_from), card_chance(place)) > 0.0;
 }
 
-// The ring cell's `tuft` as a card this frame.
+// Returns the ring cell's `tuft` as a card this frame.
 fn card_tuft(cell: u32, tuft: u32) -> CardTuft {
   let source: u32 = (cell * params.per_cell + tuft) * 2u;
   let place: vec4<f32> = cached[source];
@@ -147,7 +150,7 @@ fn card_tuft(cell: u32, tuft: u32) -> CardTuft {
   return CardTuft(place, kept, vec4<f32>(max(kept_look.x, 0.0) * share, kept_look.yzw));
 }
 
-// Each window cell's triangles counted, and each of its tufts' first within it: an invocation a window cell.
+// Counts each window cell's triangles and each tuft's first within the cell, one thread a window cell.
 @compute @workgroup_size(64)
 fn cs_count_cards(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups) groups: vec3<u32>) {
   let window: u32 = compute_index(id, groups, WORKGROUP);
@@ -173,8 +176,8 @@ fn cs_count_cards(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_wor
   card_cells[window] = total;
 }
 
-// The window cells' counts turned into each one's first triangle, and their total kept: one workgroup, each thread
-// over a run of cells.
+// Turns the window cells' counts into their first triangles and writes the draw, in one workgroup with a run of cells a
+// thread.
 @compute @workgroup_size(256)
 fn cs_sum_cards(@builtin(local_invocation_index) thread: u32) {
   let cells: u32 = arrayLength(&card_cells);
@@ -190,7 +193,7 @@ fn cs_sum_cards(@builtin(local_invocation_index) thread: u32) {
   sums[thread] = own;
   workgroupBarrier();
 
-  // An inclusive scan of the runs' sums, doubling its stride.
+  // Inclusive scan of the runs' sums, doubling its stride.
   for (var stride: u32 = 1u; stride < SUM_WORKGROUP; stride *= 2u) {
     let before: u32 = select(0u, sums[thread - min(stride, thread)], thread >= stride);
 
@@ -208,7 +211,7 @@ fn cs_sum_cards(@builtin(local_invocation_index) thread: u32) {
     at += count;
   }
 
-  // The cascades' draw of the triangles laid out, as many as the cards hold at most, and how many were asked for.
+  // The cascades' draw, clamped to the triangles the buffers hold; `asked` keeps the unclamped count.
   if (thread == SUM_WORKGROUP - 1u) {
     let asked: u32 = sums[thread];
 
@@ -220,7 +223,7 @@ fn cs_sum_cards(@builtin(local_invocation_index) thread: u32) {
   }
 }
 
-// Every triangle marked as none before the tufts laid out take theirs.
+// Marks every triangle as unwritten before the layout fills them.
 @compute @workgroup_size(64)
 fn cs_clear_cards(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups) groups: vec3<u32>) {
   let triangle: u32 = compute_index(id, groups, WORKGROUP);
@@ -234,12 +237,12 @@ fn cs_clear_cards(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_wor
   }
 }
 
-// The triangles laid out, as many as the cards hold at most.
+// Returns the number of triangles laid out, at most what the buffers hold.
 fn count_laid_out() -> u32 {
   return card_draw.vertex_count / 3u;
 }
 
-// The tufts laid out expanded into their triangles, each named its tuft: an invocation a tuft of each window cell.
+// Writes each laid out tuft's index to its triangles, one thread a tuft of each window cell.
 @compute @workgroup_size(64)
 fn cs_expand_tufts(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups) groups: vec3<u32>) {
   let index: u32 = compute_index(id, groups, WORKGROUP);
@@ -258,7 +261,7 @@ fn cs_expand_tufts(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_wo
   }
 }
 
-// One corner written.
+// Writes one corner's position.
 fn write_corner(triangle: u32, corner: u32, position: vec3<f32>) {
   let base: u32 = triangle * CARD_VERTEX_WORDS + corner * 3u;
 
@@ -267,7 +270,7 @@ fn write_corner(triangle: u32, corner: u32, position: vec3<f32>) {
   card_vertices[base + 2u] = bitcast<u32>(position.z);
 }
 
-// One card, stood as its tuft stands this frame: an invocation a triangle.
+// Writes one card as its tuft stands this frame, one thread a triangle.
 @compute @workgroup_size(64)
 fn cs_grass_cards(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups) groups: vec3<u32>) {
   let at: u32 = compute_index(id, groups, WORKGROUP);

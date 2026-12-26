@@ -2,8 +2,8 @@ use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 
 use crate::feature::weather::volumetric::froxels::froxel_uniform::FroxelUniform;
 
-/// What integrating the froxels reads and writes: the grid, what each froxel scatters and how thick it is, and what is
-/// scattered towards the camera up to each.
+/// Bindings of the froxel integration: the grid, the light scattered and the extinction of each froxel, and the light
+/// scattered towards the camera up to each froxel.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 1)]
 pub(crate) struct FroxelIntegrateParameters {

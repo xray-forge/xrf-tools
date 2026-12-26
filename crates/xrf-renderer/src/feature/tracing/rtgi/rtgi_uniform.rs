@@ -3,24 +3,24 @@ use xrf_renderer_core::ShaderStruct;
 
 use crate::pass::view::noise_turn::NoiseTurn;
 
-/// Metres a bounce's ray reaches at most: past them the light it would carry has fallen off.
+/// Longest reach of a bounce's ray in metres, past which its light has fallen off.
 const REACH: f32 = 30.0;
 
-/// What the traced indirect light reads, as `shaders/frame/rtgi.wgsl` takes it.
+/// Uniform of the traced indirect light (`shaders/frame/rtgi.wgsl`).
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "Rtgi")]
 pub(crate) struct RtgiUniform {
-  /// What this frame turns each pixel's noise by, each way.
+  /// Offset of each pixel's noise this frame, each way.
   pub noise: Vec2,
-  /// The metres a ray reaches.
+  /// Reach of a ray, in metres.
   pub reach: f32,
-  /// The light's intensity.
+  /// Intensity of the light.
   pub intensity: f32,
 }
 
 impl RtgiUniform {
-  /// On the noise's `frame`, at the indirect light's `intensity`.
+  /// Creates the uniform for the noise's `frame` and the light's `intensity`.
   pub(crate) fn new(frame: u32, intensity: f32) -> Self {
     let [x, y] = NoiseTurn::get_r2(frame, NoiseTurn::FRAMES);
 

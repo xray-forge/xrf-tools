@@ -1,23 +1,23 @@
 #import "generated/structs"
 
-// The local lights' records and the clusters of the view they are binned into, as
+// Records of the local lights and the view clusters they are binned into, as
 // `feature/lighting/lights/records/light_record.rs` and `feature/lighting/lights/lights_uniform.rs` write them.
 
-// Tiles the view is cut into across and down, and slices into along it.
+// Number of tiles across and down the view, of slices along it, and of clusters in all.
 const LIGHT_CLUSTERS_X: u32 = 16u;
 const LIGHT_CLUSTERS_Y: u32 = 9u;
 const LIGHT_CLUSTERS_Z: u32 = 24u;
 const LIGHT_CLUSTERS: u32 = 3456u;
 
-// Lights one cluster holds at most; any more reaching it go unlit there.
+// Most lights in one cluster; any more reaching it leave it unlit.
 const LIGHT_CLUSTER_CAPACITY: u32 = 64u;
 
-// How far along the view a slice starts: exponentially from the near plane to the far one.
+// Returns the view distance at which a slice starts, spaced exponentially from the near plane to the far one.
 fn light_slice_depth(lights: Lights, slice: f32) -> f32 {
   return lights.near * pow(lights.far / lights.near, slice / f32(LIGHT_CLUSTERS_Z));
 }
 
-// The cluster a point of the frame falls in: its tile across the screen, the first row the top one, and its slice.
+// Returns the cluster of a point of the frame: its tile across the screen, the top row first, and its slice.
 fn light_cluster(lights: Lights, screen: vec2<f32>, depth: f32) -> u32 {
   let tile: vec2<f32> = clamp(
     floor(screen * vec2<f32>(f32(LIGHT_CLUSTERS_X), f32(LIGHT_CLUSTERS_Y))),

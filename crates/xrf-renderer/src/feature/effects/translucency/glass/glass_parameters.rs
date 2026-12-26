@@ -6,8 +6,8 @@ use crate::feature::lighting::shadows::cascades::sun_shadow_map_parameters::SunS
 use crate::feature::lighting::shadows::shadow_uniform::ShadowUniform;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
-/// What the refractive glass reads beside its textures: the frame's lighting and exposure, the material table, the
-/// sun's shadow cascades, its strengths, and the frame as it stood before the glass with the depth it stands on.
+/// Bindings of the refractive glass beside its textures: the frame's lighting and exposure, the material table, the
+/// sun's shadow cascades, the glass strengths, and the frame before the glass with its depth.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 3)]
 pub(crate) struct GlassParameters<'a> {
@@ -31,7 +31,7 @@ pub(crate) struct GlassParameters<'a> {
   pub scene_sampler: &'a wgpu::Sampler,
   #[texture(d2, depth)]
   pub depth_target: GraphTexture,
-  /// The comparison the cascades' maps are filtered through (`SunPass::get_compare`).
+  /// Comparison sampler of the cascades' maps (`SunPass::get_compare`).
   #[sampler(comparison)]
   pub shadow_compare: &'a wgpu::Sampler,
 }

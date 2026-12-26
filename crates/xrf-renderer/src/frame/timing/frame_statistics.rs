@@ -7,7 +7,7 @@ use crate::frame::timing::frame_phases::FramePhases;
 use crate::frame::timing::frame_summary::FrameSummary;
 use crate::frame::timing::span::frame_span::FrameSpan;
 
-/// A viewport's frames since its last report.
+/// Statistics of a viewport's frames since its last report.
 #[derive(Clone, Debug)]
 pub(crate) struct FrameStatistics {
   since: Instant,
@@ -17,17 +17,17 @@ pub(crate) struct FrameStatistics {
   interval_max: f32,
   cpu_sum: f32,
   cpu_times: Vec<f32>,
-  /// The GPU's milliseconds on each frame read back, a few frames after it was drawn.
+  /// GPU milliseconds of each frame read back, which arrive a few frames late.
   gpu_times: Vec<f32>,
-  /// The render latency of each frame read back whose GPU clock could be placed on the CPU's.
+  /// Render latency of each frame read back whose GPU clock could be calibrated to the CPU's.
   render_latencies: Vec<f32>,
   phase_sums: FramePhases,
-  /// Each encode group's record and finish milliseconds summed, by name in the order first seen.
+  /// Summed record and finish milliseconds of each encode group, in the order first seen.
   group_sums: Vec<(&'static str, f32, f32)>,
 }
 
 impl FrameStatistics {
-  /// How often a viewport reports what its frames cost.
+  /// Interval between a viewport's frame cost reports.
   pub(crate) const REPORT_INTERVAL: Duration = Duration::from_millis(250);
 
   pub(crate) fn new(now: Instant) -> Self {
@@ -46,9 +46,8 @@ impl FrameStatistics {
     }
   }
 
-  /// Notes one presented frame: its distance from the one before, the render thread's own work on it, the GPU's time
-  /// and render latency of the frame read back with it where one came back, where the render thread's time went, and
-  /// what each encode group cost.
+  /// Records one presented frame: its interval, the render thread's work and phases, each encode group's cost, and the
+  /// GPU time and latency of a frame read back with it.
   pub(crate) fn record(
     &mut self,
     interval: Duration,
@@ -84,12 +83,12 @@ impl FrameStatistics {
     }
   }
 
-  /// Whether a report is due: its interval passed since the last, and a frame was drawn.
+  /// Returns whether a report is due: the interval has passed and at least one frame was drawn.
   pub(crate) fn is_due(&self, now: Instant) -> bool {
     now.duration_since(self.since) >= Self::REPORT_INTERVAL && self.frames > 0
   }
 
-  /// The summary of the frames since the last one taken, once a report is due.
+  /// Returns the summary of the frames since the last one, once a report is due.
   pub(crate) fn take(&mut self, now: Instant) -> Option<FrameSummary> {
     if !self.is_due(now) {
       return None;

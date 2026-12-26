@@ -15,8 +15,9 @@ use crate::window::window_frame::WindowFrame;
 use crate::window::window_viewport::WindowViewport;
 
 impl RenderThread {
-  /// Draws, while passes build, each window a host sent a UI overlay for: cleared to the page backdrop, UI overlays
-  /// drawn, presented and counted in viewport reports. Returns whether any window was presented.
+  /// Draws the windows that have a UI overlay while the passes build, and returns whether any was presented.
+  ///
+  /// Each is cleared to the page backdrop with its overlays drawn over it, and counted in its viewports' reports.
   pub(super) fn draw_starting(&mut self) -> bool {
     let Some(mut starting) = self.starting.take() else {
       return false;
@@ -49,8 +50,7 @@ impl RenderThread {
     is_presented
   }
 
-  /// Readies each window with a sent UI overlay: swapchain created and sized, and UI overlays synced, with texture
-  /// changes written before drawing.
+  /// Prepares each window with a UI overlay: its swapchain and size, and its overlays with their texture changes.
   fn ready_ui_overlay_windows(&mut self, starting: &mut StartingGpu, encoder: &mut FrameEncoder) -> Vec<WindowFrame> {
     let mut windows: Vec<WindowFrame> = Vec::new();
     let keys: Vec<u64> = self.hosts.keys().copied().collect();
@@ -73,7 +73,7 @@ impl RenderThread {
         continue;
       };
       let target: DisplayTarget = window.get_target();
-      // Its viewports, whose UI overlays it draws, are counted as drawn in it; none shows a picture yet.
+      // Viewports whose UI overlays are drawn count as drawn, although none shows a picture yet.
       let drawn: Vec<WindowViewport> = self
         .viewports
         .values()
@@ -127,7 +127,7 @@ impl RenderThread {
     }
   }
 
-  /// Reports each due viewport's frames.
+  /// Sends the frame reports of the viewports that are due.
   fn report_starting(&mut self, starting: &mut StartingGpu) {
     let now: Instant = Instant::now();
 

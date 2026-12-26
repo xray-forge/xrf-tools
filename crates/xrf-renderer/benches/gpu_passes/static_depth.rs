@@ -1,8 +1,8 @@
-//! What the static scene's depth alone takes the GPU ahead of its shading (`shaders/static/gbuffer.wgsl`): every cluster
-//! pulled from the arenas by the vertex shader, as the frame's other draws of it and every shadow map pull theirs.
+//! GPU time of the static scene's depth ahead of its shading (`shaders/static/gbuffer.wgsl`), with every vertex pulled
+//! from the arenas by the vertex shader, as in the frame's other static draws and the shadow maps.
 //!
-//! The level is the benches' own (`static_clusters`), seen by a camera among it and drawn into a depth of its own, where
-//! the frame keeps its G-buffer's targets attached.
+//! The level is the benches' own (`static_clusters`), seen from among its clusters. Only a depth is attached, while the
+//! frame also attaches its G-buffer.
 
 use std::time::Duration;
 

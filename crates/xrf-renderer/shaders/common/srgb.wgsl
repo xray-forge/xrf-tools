@@ -1,22 +1,23 @@
-// The sRGB display's transfer, which the engine's colours were authored on and its albedo holds as it is: the 2.2
-// power of the standard's reference display (IEC 61966-2-1), not the encoding's piecewise curve. The game's colours
-// were judged multiplied as display values, a dark texture's channel by a dim light's; the piecewise curve's linear toe
-// would drop such a product's weak channel several times under what the engine showed (a low sun's shade warmer and
-// more saturated than the game's), where the power gives each product back as the engine multiplied it.
+// Transfer of the sRGB display that the engine's colours were authored on: the 2.2 power of the standard's reference
+// display (IEC 61966-2-1), not the piecewise curve of its encoding.
+//
+// The game multiplies its colours as display values, and a power gives every such product back unchanged. The piecewise
+// curve's linear toe would make the weak channel of a dark product several times too dark.
 
-// The reference display's power.
+// Power of the reference display.
 const SRGB_DISPLAY_POWER: f32 = 2.2;
 
-// Encoded values back to linear light.
+// Returns encoded values as linear light.
 fn srgb_decoded(color: vec3<f32>) -> vec3<f32> {
   return pow(max(color, vec3<f32>(0.0)), vec3<f32>(SRGB_DISPLAY_POWER));
 }
 
-// One of the weather's lights the engine authors as a display value (its sun, ambient, hemisphere colour) as linear
-// light: its hue decoded, its luminance kept. The game balanced those lights against each other by their display
-// values, so their strengths stay linear and only their colour is decoded, as Unity's `lightsUseLinearIntensity` keeps
-// a light's intensity; decoding the whole value would raise every ratio between two of them to the transfer's power. It
-// scales as its colour does, so a gain can be given before or after.
+// Returns a weather light authored as a display value (sun, ambient, hemisphere colour) as linear light, with its hue
+// decoded and its luminance kept.
+//
+// The game balances these lights by their display values, and decoding them whole would raise every ratio between two
+// of them to the transfer's power. Unity's `lightsUseLinearIntensity` keeps a light's intensity the same way. The
+// result is proportional to the input, so a gain can be applied before or after.
 fn srgb_light(colour: vec3<f32>) -> vec3<f32> {
   let luminance_weights: vec3<f32> = vec3<f32>(0.2126, 0.7152, 0.0722);
   let peak: f32 = max(max(colour.r, colour.g), colour.b);
@@ -30,7 +31,7 @@ fn srgb_light(colour: vec3<f32>) -> vec3<f32> {
   return hue * (dot(colour, luminance_weights) / max(dot(hue, luminance_weights), 1e-12));
 }
 
-// A light `srgb_light` made back to the display value it was authored as: its hue encoded again, its luminance kept.
+// Returns the display value a light of `srgb_light` was authored as: its hue encoded, its luminance kept.
 fn srgb_light_authored(light: vec3<f32>) -> vec3<f32> {
   let luminance_weights: vec3<f32> = vec3<f32>(0.2126, 0.7152, 0.0722);
   let peak: f32 = max(max(light.r, light.g), light.b);
@@ -44,13 +45,13 @@ fn srgb_light_authored(light: vec3<f32>) -> vec3<f32> {
   return hue * (dot(light, luminance_weights) / max(dot(hue, luminance_weights), 1e-12));
 }
 
-// Linear light encoded by the sRGB display's transfer, as a display takes it.
+// Returns linear light encoded for an sRGB display.
 fn srgb_encoded(color: vec3<f32>) -> vec3<f32> {
   return pow(max(color, vec3<f32>(0.0)), vec3<f32>(1.0 / SRGB_DISPLAY_POWER));
 }
 
-// A light authored as a display value as additive linear light over the lights `under` it, both display values: what
-// the display's decode of their sum adds to its decode of `under` alone, per channel, as `anchored_light` on the CPU.
+// Returns the linear light that a light authored as a display value adds over the lights `under` it: per channel, the
+// decode of their sum less the decode of `under`, as `anchored_light` on the CPU.
 fn anchored_light(light: vec3<f32>, under: vec3<f32>) -> vec3<f32> {
   let below: vec3<f32> = max(under, vec3<f32>(0.0));
 

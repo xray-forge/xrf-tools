@@ -10,18 +10,18 @@ use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::build::texel::create_texel;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// The visibility-bitmask search at half the frame's size, for VBAO's occlusion, the indirect light or both:
-/// searched, accumulated over frames into the view's histories, then filtered into what combine reads.
+/// Visibility-bitmask search at half the frame's size: searched, accumulated into the view's histories, then filtered
+/// into what combine reads.
 pub(crate) struct VbaoPass {
   layout: wgpu::BindGroupLayout,
   view_layout: wgpu::BindGroupLayout,
   pipelines: PipelineSet<VbaoPipelines>,
-  /// What a stage reads in place of a history where there is none: one texel, all visible and nothing drawn.
+  /// One texel, all visible with nothing drawn, bound in place of a missing history.
   empty: wgpu::TextureView,
 }
 
-/// The search, unlit and gathering light, its slices and steps the uniform's; the accumulations; the filters by what
-/// they yield; and the light copied for the search.
+/// Pipelines of the search and the accumulation, unlit and gathering light, of the filters by output, and of the
+/// light's copy.
 struct VbaoPipelines {
   search: wgpu::RenderPipeline,
   lit_search: wgpu::RenderPipeline,
@@ -35,14 +35,15 @@ struct VbaoPipelines {
 }
 
 impl VbaoPass {
-  /// The module its pipelines are made from.
+  /// Shader module of the pipelines.
   const MODULE: &'static str = "frame/vbao";
 
-  /// The accumulations, the occlusion's and the light's: half floats.
+  /// Format of the occlusion's and the light's histories.
   pub(crate) const HISTORY: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
-  /// The light copied for the search, gathered and filtered: colour, then distance along the view where it says.
+  /// Format of the light copied, gathered and filtered: colour, then the distance along the view where a stage writes
+  /// it.
   pub(crate) const LIGHT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
-  /// The frame's points under the search's pixels: their view depth.
+  /// Format of the view depths under the search's pixels.
   pub(crate) const POINTS: wgpu::TextureFormat = wgpu::TextureFormat::R32Float;
   pub(crate) const POINTS_PASS: &'static str = "vbao points";
 
@@ -72,8 +73,8 @@ impl VbaoPass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the last ones when the
+  /// rebuild fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipelines.refresh(source.cache, || {
       Self::create_pipelines(source, &self.view_layout, &self.layout)
@@ -82,17 +83,17 @@ impl VbaoPass {
     }
   }
 
-  /// The texel a stage reads where no history is bound.
+  /// Returns the texel bound where there is no history.
   pub(crate) fn get_empty(&self) -> &wgpu::TextureView {
     &self.empty
   }
 
-  /// Lays out the frame's points under the search's pixels, once for every sample that reads them.
+  /// Writes the view depth under each of the search's pixels, once for every sample that reads it.
   pub(crate) fn record_points(&self, context: &mut RasterContext<'_>, view: &ViewBinding, parameters: &VbaoParameters) {
     Self::draw(context, &self.pipelines.points, view, parameters);
   }
 
-  /// Copies the light the frame's surfaces leave, at the search's size.
+  /// Copies the light leaving the frame's surfaces, at the search's size.
   pub(crate) fn record_light_source(
     &self,
     context: &mut RasterContext<'_>,
@@ -102,7 +103,7 @@ impl VbaoPass {
     Self::draw(context, &self.pipelines.light_source, view, parameters);
   }
 
-  /// Searches the frame's pixels into the targets the pass draws into, gathering the light too where asked.
+  /// Searches the frame's pixels into the pass's targets, gathering the light too when asked.
   pub(crate) fn record_search(
     &self,
     context: &mut RasterContext<'_>,
@@ -118,7 +119,7 @@ impl VbaoPass {
     Self::draw(context, pipeline, view, parameters);
   }
 
-  /// Blends the search with the last frame's accumulation into this frame's, the light's too where asked.
+  /// Blends the search with the last frame's history into this frame's, the light's too when asked.
   pub(crate) fn record_accumulate(
     &self,
     context: &mut RasterContext<'_>,
@@ -134,7 +135,7 @@ impl VbaoPass {
     Self::draw(context, pipeline, view, parameters);
   }
 
-  /// Filters the accumulation, or the search alone, into what combine reads: the occlusion, the light, or both.
+  /// Filters the history, or the search alone, into the occlusion, the light, or both.
   pub(crate) fn record_filter(
     &self,
     context: &mut RasterContext<'_>,

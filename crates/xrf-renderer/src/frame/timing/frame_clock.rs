@@ -1,25 +1,27 @@
 use std::time::{Duration, Instant};
 
-/// The time frames are drawn at: the wall time, or a fixed step after the last frame however long it took.
+/// Clock that frames are drawn at: wall time, or a fixed step per frame.
 ///
-/// A stepped clock advances the same at any frame rate, as a capture needs. Frames drawn faster than their step run it
-/// ahead of the wall, and it keeps that lead once the step is cleared rather than jumping back.
+/// A stepped clock advances equally at any frame rate, as a capture needs. If it runs ahead of the wall clock, it keeps
+/// that lead after the step is cleared and never jumps back.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct FrameClock {
   step: Option<Duration>,
   last: Option<Instant>,
-  /// How far the last frame stood ahead of the wall; an unstepped clock keeps it.
+  /// Lead of the last frame over the wall clock, kept by an unstepped clock.
   lead: Duration,
 }
 
 impl FrameClock {
-  /// Draws the frames `step` apart from the next on, or, none, at the time they are drawn.
+  /// Sets the fixed time between frames from the next frame on; `None` follows the wall clock.
   pub(crate) fn set_step(&mut self, step: Option<Duration>) {
     self.step = step;
   }
 
-  /// The draw time of the frame begun at `wall`: the last plus the step when stepped (held on overflow), else `wall`
-  /// plus the kept lead. Never before the last.
+  /// Returns the draw time of a frame begun at `wall`, never before the previous one.
+  ///
+  /// A stepped clock adds the step to the previous time, or holds it on overflow; an unstepped one adds the kept lead
+  /// to `wall`.
   pub(crate) fn tick(&mut self, wall: Instant) -> Instant {
     let now: Instant = match (self.last, self.step) {
       (Some(last), Some(step)) => last.checked_add(step).unwrap_or(last),

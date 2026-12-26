@@ -14,19 +14,19 @@ use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_prepare::ViewPrepare;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
-/// The strike, while a bolt strikes and the view shows it: every bolt model built for the level's weather, the uniform
-/// where the strike stands, and what its model and its two glows bind and draw.
+/// Thunderbolt strike, while a bolt strikes and the view shows it: every bolt model of the level's weather, the uniform
+/// placing the strike, and what its model and two glows bind and draw.
 #[derive(Default)]
 pub(crate) struct ThunderFeature {
   models: Option<WeatherBuilt<ThunderModels>>,
   uniform: ThunderUniform,
-  /// None while no bolt strikes.
+  /// Strike drawn, `None` while no bolt strikes.
   strike: Option<ThunderStrike>,
 }
 
 impl ThunderFeature {
-  /// Takes this frame's strike, while a bolt strikes and the view is lit: every bolt model built for the level's
-  /// weather, the uniform where the strike stands, and what its model and glows bind.
+  /// Prepares this frame's strike, while a bolt strikes and the view is lit, building the bolt models once for the
+  /// level's weather.
   pub(crate) fn prepare(
     &mut self,
     &ViewPrepare {
@@ -81,8 +81,8 @@ impl ThunderFeature {
     });
   }
 
-  /// Adds the bolt's model with its texture, then each glow's quad with its own, over the scene, through the frame's
-  /// `lighting`; nothing while no bolt strikes.
+  /// Adds the bolt's model, then each glow's quad, over the scene through the frame's `lighting`. Adds nothing while no
+  /// bolt strikes.
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration {

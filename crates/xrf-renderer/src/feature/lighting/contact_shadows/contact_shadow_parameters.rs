@@ -2,7 +2,7 @@ use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 
 use crate::feature::lighting::contact_shadows::contact_shadow_uniform::ContactShadowUniform;
 
-/// What the contact shadows' march reads: the G-buffer's normals, marks and depth, and its settings.
+/// Inputs of the contact shadows' march: the G-buffer's normals, marks and depth, and the settings.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 1)]
 pub(crate) struct ContactShadowParameters {

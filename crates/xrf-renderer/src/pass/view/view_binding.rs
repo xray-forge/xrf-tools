@@ -1,14 +1,14 @@
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::pass::view::camera_uniform::CameraUniform;
 
-/// One viewport's camera on the GPU: its uniform buffer and the bind group passes read it through.
+/// Camera of one viewport on the GPU: its uniform buffer and bind group.
 pub(crate) struct ViewBinding {
   pub buffer: wgpu::Buffer,
   pub bind_group: wgpu::BindGroup,
 }
 
 impl ViewBinding {
-  /// The layout every pass binds a viewport's camera with, at group zero.
+  /// Creates the layout of a viewport's camera, bound at group 0 of every pass.
   pub(crate) fn create_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
     device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
       label: Some("view"),
@@ -44,7 +44,7 @@ impl ViewBinding {
     Self { buffer, bind_group }
   }
 
-  /// Writes the camera uniform through the frame's encoder, ahead of every pass of the graph.
+  /// Writes the camera uniform through the frame's encoder, before every pass of the graph.
   pub(crate) fn write(&self, encoder: &mut FrameEncoder, uniform: &CameraUniform) {
     encoder.write_buffer(&self.buffer, 0, bytemuck::bytes_of(uniform));
   }

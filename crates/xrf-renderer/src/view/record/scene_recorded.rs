@@ -2,8 +2,8 @@ use xrf_renderer_core::GraphTexture;
 
 use crate::feature::scene::drawable::draw::drawable_kind_readied::DrawableKindReadied;
 
-/// What a view's scene phase hands the phases after it: the drawable kinds as the frame readied them, and the frame's
-/// nearest depth reduced once every opaque kind drew, none where no reflection walks it.
+/// Outputs of a view's scene phase: the prepared drawable kinds, and the nearest depth pyramid of all opaque kinds,
+/// `None` when no reflection marches it.
 pub(crate) struct SceneRecorded<'a> {
   pub kinds: Vec<DrawableKindReadied<'a>>,
   pub nearest_depth: Option<GraphTexture>,

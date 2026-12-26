@@ -19,22 +19,21 @@ use crate::thread::queue::render_link::RenderLink;
 use crate::thread::queue::render_wait::RenderWait;
 use crate::thread::render_thread::RenderThread;
 
-/// Handle to the render thread; cheap to make, and touching no GPU until a viewport is attached or a retain taken.
+/// Handle to the render thread, cheap to create; clones reach the same thread.
 ///
-/// The thread starts on the first attach or retain and stops a few seconds after the last detach and release. A clone
-/// reaches the same thread.
+/// The thread starts on the first attach or retain and stops a few seconds after the last detach and release.
 #[derive(Clone)]
 pub struct RenderQueue {
   link: Arc<Mutex<RenderLink>>,
-  /// The pool every thread it starts reads and decodes on.
+  /// Pool the render threads read and decode on.
   workers: LoadWorkers,
-  /// Where the application ships the native libraries the renderer loads.
+  /// Locator of the native libraries the application ships.
   libraries: Arc<dyn LibraryLocator>,
-  /// The world it draws, run on its thread before each frame.
+  /// World to draw, advanced on the render thread before each frame.
   world: Arc<Mutex<dyn RenderWorld>>,
-  /// Where the driver's compiled pipelines are kept between runs, none where nothing keeps them.
+  /// Cache that keeps the driver's compiled pipelines between runs, if any.
   derived_data: Option<Arc<dyn DerivedDataCache>>,
-  /// The device every thread it starts draws on, kept across them.
+  /// Device in use, kept across render threads.
   device: Arc<RenderDeviceState>,
 }
 
@@ -50,9 +49,9 @@ impl RenderQueue {
     }
   }
 
-  /// A queue whose commands land in the answered receiver instead of on a render thread, which it never starts, so a
-  /// test counts what its callers send with no GPU. A wait or a stop is answered only once the receiver is dropped,
-  /// as `NotRunning`.
+  /// Creates a queue whose commands go to the returned receiver instead of a render thread, for tests without a GPU.
+  ///
+  /// A wait or a stop returns only once the receiver is dropped, as `NotRunning`.
   #[cfg(any(test, feature = "testing"))]
   pub fn new_recording(
     workers: LoadWorkers,
@@ -67,39 +66,42 @@ impl RenderQueue {
     (queue, receiver)
   }
 
-  /// The same, keeping what the renderer derives in `derived_data` between runs: the driver's compiled pipelines and
-  /// the terrain heights it integrates.
+  /// Sets the cache that keeps derived data between runs: the driver's compiled pipelines and the integrated terrain
+  /// heights.
   pub fn with_derived_data_cache(mut self, derived_data: Arc<dyn DerivedDataCache>) -> Self {
     self.derived_data = Some(derived_data);
     self
   }
 
-  /// The same, telling `sink` the device drawn on each time it changes. Made before the first command is sent, since a
-  /// thread already started tells the sink it was made with.
+  /// Sets the sink that is told each time the device in use changes.
+  ///
+  /// Call it before sending the first command, since a running thread keeps the sink it started with.
   pub fn with_device_sink(mut self, sink: Arc<dyn RenderDeviceSink>) -> Self {
     self.device = Arc::new(RenderDeviceState::new(Some(sink)));
     self
   }
 
-  /// The graphics libraries the renderer ships, the DLSS runtime looked for where the application ships it.
+  /// Returns the versions of the graphics libraries in use, looking for the DLSS runtime where the application ships
+  /// it.
   pub fn describe_libraries(&self) -> RenderLibraries {
     describe_libraries(self.libraries.as_ref())
   }
 
-  /// The GPU drawn on now and what it can do; none while no GPU is started.
+  /// Returns the GPU in use and its capabilities, or `None` while no GPU is started.
   pub fn describe_device(&self) -> Option<RenderDeviceReport> {
     self.device.get()
   }
 
   /// Sends a command to the running thread, starting one for an attach or a retain; other commands are dropped while no
-  /// thread runs. Settings, whether the application is in the background and shader overrides are kept for threads
-  /// started later. Settings and a view's options are held to the bounds their schema describes on the way, whoever
-  /// sent them.
+  /// thread runs.
+  ///
+  /// Settings, the background state, the drawing of hidden windows and shader overrides are kept for threads started
+  /// later. Settings and view options are clamped to their schema's bounds.
   pub fn send(&self, command: RenderCommand) {
     self.dispatch(command);
   }
 
-  /// Waits up to `wait` until the running thread has handled every command sent before; at once where none runs.
+  /// Waits up to `wait` until the thread has handled every command sent before; returns at once when none runs.
   pub fn wait_handled(&self, wait: Duration) -> RenderWait {
     let (reply, answer): (Sender<()>, Receiver<()>) = channel();
 
@@ -110,8 +112,8 @@ impl RenderQueue {
     Self::await_reply(&answer, wait)
   }
 
-  /// Detaches every viewport and stops the running thread at once, waiting up to `wait` until it let everything it
-  /// made on the GPU go; at once where none runs.
+  /// Detaches all viewports and stops the thread, waiting up to `wait` for its GPU to be released; returns at once when
+  /// none runs.
   pub fn stop(&self, wait: Duration) -> RenderWait {
     let (reply, answer): (Sender<()>, Receiver<()>) = channel();
 
@@ -122,7 +124,7 @@ impl RenderQueue {
     Self::await_reply(&answer, wait)
   }
 
-  /// `send`, answering whether a thread took the command.
+  /// Sends a command as `send` does and returns whether a thread took it.
   fn dispatch(&self, mut command: RenderCommand) -> bool {
     match &mut command {
       RenderCommand::Settings { settings } => settings.hold_to_bounds(),
@@ -145,7 +147,7 @@ impl RenderQueue {
     let command: RenderCommand = match &link.sender {
       Some(sender) => match sender.send(command) {
         Ok(()) => return true,
-        // The thread died: its viewports with it.
+        // The thread died, and its viewports with it.
         Err(error) => error.0,
       },
       None => command,
@@ -157,7 +159,7 @@ impl RenderQueue {
       return false;
     }
 
-    // A failed start leaves the viewport undrawn or the retain untaken; the next attach or retain retries.
+    // A failed start leaves the viewport undrawn or the retain untaken; the next attach or retain tries again.
     let Some(sender) = self.spawn(&mut link) else {
       return false;
     };
@@ -171,7 +173,7 @@ impl RenderQueue {
     true
   }
 
-  /// How a wait for a thread that took the question ended.
+  /// Waits for an answer from a thread that took the question.
   fn await_reply(answer: &Receiver<()>, wait: Duration) -> RenderWait {
     match answer.recv_timeout(wait) {
       Ok(()) => RenderWait::Answered,
@@ -193,9 +195,8 @@ impl RenderQueue {
     let previous: Option<JoinHandle<()>> = link.thread.take();
     let started: std::io::Result<JoinHandle<()>> =
       std::thread::Builder::new().name("xrf-render".into()).spawn(move || {
-        // The thread before stopped taking commands, but may still be letting its GPU go: a device and a window's
-        // swapchain are started only once it has. Commands sent meanwhile wait in this thread's channel, so no sender
-        // waits for it.
+        // The previous thread may still be releasing its GPU, and a new device and swapchain can only start after that.
+        // Commands sent meanwhile wait in this thread's channel, so no sender blocks.
         if let Some(previous) = previous {
           let _ = previous.join();
         }
@@ -225,7 +226,7 @@ impl RenderQueue {
       }
     }
 
-    // Told before anything else, so its first frame is paced as the application stands; the channel keeps the order.
+    // Sent first, so the first frame is already paced correctly; the channel keeps the order.
     if link.is_background {
       let _ = sender.send(RenderCommand::Background { is_background: true });
     }

@@ -26,32 +26,31 @@ use crate::scene::static_scene::draw::static_batch::StaticBatch;
 use crate::scene::static_scene::draw::static_cull_scratch::StaticCullScratch;
 use crate::scene::static_scene::static_scene::StaticScene;
 
-/// What the camera's lens is scaled by for the frustum a sun cascade's trees are kept for: a third or so wider each way
-/// at the usual lenses, so a camera turning between the trees' redraws still finds their shadows drawn.
+/// Scale of the camera's lens for the frustum a sun cascade keeps trees in. It is about a third wider each way at the
+/// usual lenses, so a camera turning between the trees' redraws still finds their shadows drawn.
 pub(crate) const RECEIVER_WIDEN: f32 = 0.6;
 
-/// The static scene as the view culls and draws it, with the depth pyramid the next frame's occlusion is tested
-/// against.
+/// Static scene as the view culls and draws it, with the depth pyramid for the next frame's occlusion.
 pub(crate) struct StaticsFeature {
   cull: StaticCullUniform,
-  /// The camera cull's lists and arguments, made with the view's first cull as large as the scene's lists.
+  /// Lists and arguments of the camera cull, made at the view's first cull with the size of the scene's lists.
   camera: Option<StaticViewCull>,
   occlusion: StaticOcclusionUniform,
-  /// The farthest depth's pyramid over the frame's targets.
+  /// Pyramid of the farthest depth over the frame's targets.
   pyramid: Option<DepthPyramid>,
-  /// The view and projection the pyramid holds a frame's depth through, once one was reduced.
+  /// View and projection of the depth in the pyramid, `None` until one was reduced.
   history: Option<(Mat4, Mat4)>,
-  /// This frame's view and projection.
+  /// View and projection of this frame.
   matrices: (Mat4, Mat4),
   stats: StatsReadback,
   is_wallmarked: bool,
-  /// Whether the view inspects its surfaces, which draws them with the inspections' code.
+  /// Whether the view inspects its surfaces, drawn with the inspections' code.
   is_inspected: bool,
-  /// Whether the opaque surfaces' depth is drawn ahead of their shading this frame.
+  /// Whether the opaque surfaces' depth is drawn before their shading this frame.
   is_prepassed: bool,
-  /// Whether the view shows its overdraw, which draws its surfaces again to count them.
+  /// Whether the view shows its overdraw, drawing its surfaces again to count them.
   is_overdrawn: bool,
-  /// Whether the view shows its quad overdraw, which draws its surfaces again to name each pixel's triangle.
+  /// Whether the view shows its quad overdraw, drawing its surfaces again to name each pixel's triangle.
   is_quad_overdrawn: bool,
 }
 
@@ -73,15 +72,14 @@ impl StaticsFeature {
     }
   }
 
-  /// Makes the depth pyramid over targets `width` by `height`, after they were made again: a pyramid of another size
-  /// holds no depth this frame can be tested against.
+  /// Makes the depth pyramid for new targets of `width` by `height`. A pyramid of another size holds no depth to test
+  /// this frame against.
   pub(crate) fn fit(&mut self, device: &wgpu::Device, (width, height): (u32, u32)) {
     self.pyramid = Some(DepthPyramid::new(device, width, height));
     self.history = None;
   }
 
-  /// Prepares this frame's cull of `statics` through `view` over a `width` by `height` frame, and what the occlusion
-  /// tests against.
+  /// Prepares this frame's cull of `statics` through `view` over a `width` by `height` frame, and its occlusion test.
   pub(crate) fn prepare(
     &mut self,
     device: &wgpu::Device,
@@ -96,8 +94,8 @@ impl StaticsFeature {
 
     StaticViewCull::fit(&mut self.camera, device, statics.cull.get_list_bytes());
 
-    // The engine's screen: the viewport's pixels, widened for a lens narrower than its 90 degrees; parallel rays are
-    // drawn at their finest whatever it is.
+    // Screen size in the engine's terms: the viewport's pixels, widened for a lens narrower than its 90 degrees. An
+    // orthographic view is drawn at its finest in any case.
     let field_of_view: f32 = view.get_field_of_view().unwrap_or(90.0);
     let screen: f32 =
       (width * height) as f32 * (90.0 / field_of_view.max(1.0)).powi(2) * (EPS_S + options.features.lod.geometry_lod);
@@ -123,7 +121,7 @@ impl StaticsFeature {
     self.matrices = (view.view, view.projection);
     self.is_wallmarked = options.show.is_wallmarked;
     self.is_inspected = options.is_inspecting_surfaces();
-    // An inspection cuts surfaces the depth pass would draw whole, a wireframe the faces between its edges.
+    // An inspection cuts surfaces the depth pass would draw whole, such as the faces between a wireframe's edges.
     self.is_prepassed = options.features.is_depth_prepassed && !self.is_inspected;
     self.is_overdrawn = options.mode.debug_view == RenderDebugView::Overdraw;
     self.is_quad_overdrawn = options.mode.debug_view == RenderDebugView::QuadOverdraw;
@@ -141,8 +139,8 @@ impl StaticsFeature {
     }
   }
 
-  /// The planes a sun cascade's trees are kept within (`StaticCullUniform::receivers`): the camera's frustum through a
-  /// lens `RECEIVER_WIDEN` wider, its sides and the plane through the eye, the last none.
+  /// Returns the planes a sun cascade keeps trees within (`StaticCullUniform::receivers`): the camera's frustum through
+  /// a lens widened by `RECEIVER_WIDEN`, its four sides and the plane through the eye, with the last one unset.
   pub(crate) fn get_receivers(view: &CameraView) -> [Vec4; 6] {
     let mut projection: Mat4 = view.projection;
 
@@ -164,13 +162,13 @@ impl StaticsFeature {
     ]
   }
 
-  /// The cull's parameters this frame, which every cull of the view's own views reads.
+  /// Returns this frame's cull parameters, which every cull for the view shares.
   pub(crate) fn get_cull(&self) -> &StaticCullUniform {
     &self.cull
   }
 
-  /// What this frame's depth pyramid holds, for a cull after the G-buffer to test against: this frame's view, the
-  /// pyramid's shape, and whether it was reduced this frame at all, which only an occlusion cull does.
+  /// Returns this frame's depth pyramid for a cull after the G-buffer: the view, the pyramid's shape, and whether it
+  /// was reduced this frame, which only an occlusion cull does.
   pub(crate) fn get_frame_occlusion(&self) -> StaticOcclusionUniform {
     StaticOcclusionUniform {
       view: self.matrices.0,
@@ -180,19 +178,20 @@ impl StaticsFeature {
     .with_history(self.cull.is_occluding != 0)
   }
 
-  /// Whether a frame can be drawn: the pyramid is made with the targets.
+  /// Returns whether a frame can be drawn, which needs the pyramid made with the targets.
   pub(crate) fn is_ready(&self) -> bool {
     self.pyramid.is_some()
   }
 
-  /// Keeps this frame's camera as what the pyramid it reduces holds, while it culls occlusion.
+  /// Keeps this frame's camera as the pyramid's, while the view culls occlusion.
   pub(crate) fn begin_frame(&mut self) {
     if self.cull.is_occluding != 0 {
       self.history = Some(self.matrices);
     }
   }
 
-  /// The static scene's handles for this frame; none before the pyramid is made or the view first culled.
+  /// Imports the static scene's handles for this frame, or returns `None` before the pyramid is made or the view first
+  /// culled.
   pub(crate) fn import<'a>(
     &'a self,
     GraphDeclaration {
@@ -216,13 +215,13 @@ impl StaticsFeature {
     ))
   }
 
-  /// The draw arguments a forward pass replays: the early phase's, and the late phase's where occlusion culls.
+  /// Returns the draw arguments a forward pass replays: the early phase's, and the late phase's where occlusion culls.
   pub(crate) fn get_draw_args(&self, scene: &StaticSceneHandles) -> StaticDrawArgs {
     StaticDrawArgs::new(scene.args, (self.cull.is_occluding != 0).then_some(scene.late))
   }
 
-  /// Declares the overdraw's count where the view shows it: the frame's draws replayed into `light`, which the sun and
-  /// the lamps left nought, each surface adding one over every pixel it covers.
+  /// Declares the overdraw count while the view shows it. The frame's draws are replayed into `light`, which holds 0
+  /// then, and each surface adds one over every pixel it covers.
   pub(crate) fn add_overdraw_pass<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,
@@ -258,13 +257,14 @@ impl StaticsFeature {
     });
   }
 
-  /// Whether the view shows its quad overdraw, whose triangle ids the static scene and the drawable kinds write.
+  /// Returns whether the view shows its quad overdraw, for which the static scene and the drawable kinds write triangle
+  /// ids.
   pub(crate) fn is_quad_overdrawn(&self) -> bool {
     self.is_quad_overdrawn
   }
 
-  /// Declares the static scene's part of the quad overdraw: the frame's deferred draws replayed over its depth into
-  /// `triangle_ids`, cleared first, each pixel they show the triangle shading it.
+  /// Declares the static scene's part of the quad overdraw, which replays the frame's deferred draws over its depth
+  /// into a cleared `triangle_ids`.
   pub(crate) fn add_triangle_ids<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,
@@ -301,7 +301,7 @@ impl StaticsFeature {
     });
   }
 
-  /// Adds the cull's counts read back, for a report a frame or more later: an effect the graph cannot see.
+  /// Declares the readback of the cull's counts, an effect the graph cannot see, for a report a frame or more later.
   pub(crate) fn add_stats_pass<'a>(&'a self, graph: &mut FrameGraph<'a>, scene: &StaticSceneHandles) {
     let args: GraphBuffer = scene.args;
 
@@ -318,7 +318,7 @@ impl StaticsFeature {
       });
   }
 
-  /// Adds the wall marks into the G-buffer's albedo before any light, where they are drawn.
+  /// Declares the wall marks' draw into the G-buffer's albedo before any light, while they are shown.
   pub(crate) fn add_wallmark_passes<'a>(
     &self,
     graph: &mut FrameGraph<'a>,
@@ -356,26 +356,26 @@ impl StaticsFeature {
     });
   }
 
-  /// The camera cull's draw arguments, its counts after them (`StaticCullScratch::STATS_OFFSET`), once it first culled.
+  /// Returns the camera cull's draw arguments, followed by its counts (`StaticCullScratch::STATS_OFFSET`), or `None`
+  /// before the first cull.
   #[cfg(test)]
   pub(crate) fn get_camera_args(&self) -> Option<&wgpu::Buffer> {
     self.camera.as_ref().map(|camera| &camera.args)
   }
 
-  /// What the latest counted frame's cull kept and hid: clusters and triangles kept, then occluded.
+  /// Returns the latest counts read back: clusters and triangles kept, then clusters and triangles occluded.
   pub(crate) fn take_stats(&mut self) -> [u32; 4] {
     self.stats.take()
   }
 }
 
 impl ViewFeature for StaticsFeature {
-  /// Asks for the counts this frame copied out.
+  /// Requests the readback of this frame's counts.
   fn end_frame(&mut self) {
     self.stats.request();
   }
 
-  /// Drops the counts the frame copied out, and forgets the camera it kept as the pyramid's: the pyramid never reduced
-  /// its depth.
+  /// Drops the frame's counts and forgets its camera, since the pyramid never reduced its depth.
   fn abandon_frame(&mut self) {
     self.history = None;
     self.stats.abandon();

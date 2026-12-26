@@ -16,52 +16,57 @@ use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::static_scene_handles::StaticSceneHandles;
 use crate::scene::static_scene::draw::static_cull_scratch::StaticCullScratch;
 
-/// Every shadow view a view culls the static scene for in a frame, culled together in one compute pass
+/// Shadow views a view culls the static scene for in a frame, all in one compute pass
 /// (`StaticCullPass::record_shadows`): the sun's cascades and bands, the movable rows cast into them, the reflection
-/// probe's face or band, the top-down maps' regions, and the scene's light faces where the view records them. Each view
-/// culls into a slot, a range of its group's visible lists and of the draw arguments; a group's views are culled in one
-/// dispatch a phase, a cluster read once for all of them.
+/// probe's faces, the top-down maps' regions and the light faces.
 ///
-/// Every shadow view is culled this way, so the rules a shadow keeps casters by live once, in `static/cull`'s
-/// `cs_cull_shadow_*`, and a view's kind is data (`ShadowCull`), not a variant of the shader. A slot no view culls into
-/// this frame keeps what an earlier frame's cull left in it while its group's lists stand (`get_generation`).
+/// Each view culls into a slot, a range of its group's visible lists and of the draw arguments. A group's views share
+/// one dispatch a phase, which reads a cluster once for all of them. The rules by which a shadow keeps casters are only
+/// in `static/cull`'s `cs_cull_shadow_*`, and a view's kind is data (`ShadowCull`). A slot no view culls into keeps
+/// what an earlier frame's cull wrote while its group's lists stand (`get_generation`).
 ///
-/// A frame's slots are a budget of `MOST_SLOTS`, claimed in the order the frame readies its views, and a claim past it
-/// is refused (`claim_slot`): its owner draws none of that work this frame and owes it at once the next
-/// (`TimeSliceTurn::defer`). The order: the movable rows first, so their lists keep their slots from frame to frame;
-/// the sun's cascades, the nearest first, then their bands drawn ahead; the reflection probe's faces or band; the rain
-/// shadow map's, the level surface's and the level water's regions; last the scene's light faces, the nearest stale
-/// lights in view first. Each owner before the faces claims a bounded few (four rows, six cascade draws, six probe
-/// faces, six map regions), so the faces always find ten slots, and only a cut's, which ask for every face in view at
-/// once, meet the end: the rest of them draw the next frame.
+/// A frame has `MOST_SLOTS` slots, claimed in the order its views are readied. A claim past them is refused
+/// (`claim_slot`): its owner draws none of that work this frame and owes it the next one (`TimeSliceTurn::defer`).
+///
+/// The order of claims:
+///
+/// - the movable rows, first so that their lists keep their slots from frame to frame;
+/// - the sun's cascades, nearest first, then their bands drawn ahead;
+/// - the reflection probe's faces or band;
+/// - the regions of the rain shadow map, the level surface and the level water;
+/// - the light faces, nearest stale lights in view first.
+///
+/// Owners before the light faces claim at most 22 slots (four rows, six cascade draws, six probe faces, six map
+/// regions), so the faces always find ten. Only a cut, which asks for every face in view at once, runs out, and the
+/// rest draw the next frame.
 pub(crate) struct ShadowCulls {
   groups: [ShadowCullGroup; Self::GROUPS],
-  /// Bytes a slot's visible list takes: the scene's visible list, aligned.
+  /// Bytes of a slot's visible list: the scene's visible list, aligned.
   region: u64,
-  /// Slots this frame added, and claims it refused.
+  /// Slots claimed this frame, and claims refused.
   slots: u32,
   refused: u32,
-  /// Every slot's draw arguments, `args_stride` bytes apart.
+  /// Draw arguments of every slot, `args_stride` bytes apart.
   args: wgpu::Buffer,
   args_stride: u64,
-  /// What a slot's range of a buffer starts at a multiple of.
+  /// Alignment of a slot's range in a buffer.
   alignment: u64,
 }
 
 impl ShadowCulls {
-  /// Groups a frame fills at most, each a dispatch of the cull.
+  /// Most groups in a frame, each a dispatch of the cull.
   pub(crate) const GROUPS: usize = 4;
 
-  /// Slots a frame adds at most.
+  /// Most slots in a frame.
   pub(crate) const MOST_SLOTS: usize = Self::GROUPS * SHADOW_CULL_VIEWS;
 
-  /// What the cull pass is timed by.
+  /// Timing name of the cull pass.
   pub(crate) const PASS: &str = "shadow cull";
 
-  /// What each group's lists are named by, to the GPU and in a frame's graph.
+  /// Names of each group's lists, on the GPU and in the graph.
   const LISTS_LABELS: [&str; Self::GROUPS] = ["shadow lists 0", "shadow lists 1", "shadow lists 2", "shadow lists 3"];
 
-  /// What the draw arguments are named by.
+  /// Name of the draw arguments.
   const ARGS_LABEL: &str = "shadow draw arguments";
 
   pub(crate) fn new(device: &wgpu::Device) -> Self {
@@ -87,8 +92,8 @@ impl ShadowCulls {
     }
   }
 
-  /// Forgets the last frame's slots and views, this frame's slots each taking a copy of the scene's visible list
-  /// (`list_bytes`).
+  /// Forgets the last frame's slots and views. Each slot of this frame takes a copy of the scene's visible list,
+  /// `list_bytes` long.
   pub(crate) fn begin(&mut self, list_bytes: u64) {
     self.region = list_bytes.next_multiple_of(self.alignment);
     self.slots = 0;
@@ -99,9 +104,11 @@ impl ShadowCulls {
     }
   }
 
-  /// Claims the frame's next slot, which no view culls into unless `cull` is asked to; none once the frame's
-  /// `MOST_SLOTS` are claimed. The first slots of a frame keep their place from frame to frame, so an owner claiming
-  /// its slots first finds what its last cull left in them (`get_generation`).
+  /// Claims the frame's next slot, or returns `None` once `MOST_SLOTS` are claimed. No view culls into it until `cull`
+  /// is called.
+  ///
+  /// Slots are handed out in order, so an owner that claims first each frame finds what its last cull wrote
+  /// (`get_generation`).
   pub(crate) fn claim_slot(&mut self) -> Option<u32> {
     let slot: u32 = self.slots;
 
@@ -116,8 +123,8 @@ impl ShadowCulls {
     Some(slot)
   }
 
-  /// Claims the frame's next `count` slots together, for work drawn whole from several or not at all; none where fewer
-  /// are left.
+  /// Claims the next `count` slots together, for work drawn whole or not at all, or returns `None` where fewer are
+  /// left.
   pub(crate) fn claim_slots(&mut self, count: u32) -> Option<Range<u32>> {
     let first: u32 = self.slots;
     let Some(end) = first.checked_add(count).filter(|end| *end as usize <= Self::MOST_SLOTS) else {
@@ -131,24 +138,23 @@ impl ShadowCulls {
     Some(first..end)
   }
 
-  /// Notes `count` views an owner left for a later frame without a claim, the frame's slots spent before it could ask,
-  /// so the frame is not whole while they wait.
+  /// Counts as refused `count` views an owner left for a later frame without a claim, since the slots had run out.
   pub(crate) fn defer(&mut self, count: usize) {
     self.refused += count as u32;
   }
 
-  /// Whether the frame claimed every slot asked for, so no owner owes the next frame work it could not draw.
+  /// Returns whether no claim was refused this frame, so no owner owes the next frame work.
   pub(crate) fn is_whole(&self) -> bool {
     self.refused == 0
   }
 
-  /// Claims the frame refused, and views left without one, which the next frames draw.
+  /// Returns the number of claims refused and views left over this frame.
   pub(crate) fn get_refused(&self) -> u32 {
     self.refused
   }
 
-  /// Culls a view by the frustum `planes` into `slot`, keeping what `kind` keeps, its draw arguments started from those
-  /// every cull starts with (`scratch`).
+  /// Culls a view with the frustum `planes` into `slot`, keeping what `kind` keeps. Its draw arguments start from
+  /// `scratch`'s templates.
   pub(crate) fn cull(
     &mut self,
     encoder: &mut FrameEncoder,
@@ -164,8 +170,8 @@ impl ShadowCulls {
     scratch.reset_args_at(encoder, &self.args, args);
   }
 
-  /// Claims a slot and culls a view by the frustum `planes` into it (`claim_slot`, `cull`); answers the slot, none
-  /// where the frame has none left.
+  /// Claims a slot and culls a view into it (`claim_slot`, `cull`). Returns the slot, or `None` where the frame has
+  /// none left.
   pub(crate) fn add(
     &mut self,
     encoder: &mut FrameEncoder,
@@ -180,15 +186,14 @@ impl ShadowCulls {
     Some(slot)
   }
 
-  /// Has the sun cascade's view culled into `slot` keep only the trees whose shadows can fall in the camera's view, or
-  /// every tree.
+  /// Sets whether the sun cascade's view in `slot` keeps only the trees whose shadows can fall in the camera's view.
   pub(crate) fn set_received(&mut self, slot: u32, is_received: bool) {
     let args: u32 = (self.get_args_offset(slot) / 4) as u32;
 
     self.groups[slot as usize / SHADOW_CULL_VIEWS].set_received(args, is_received);
   }
 
-  /// Makes each group's lists hold the slots added this frame, once every owner added its own.
+  /// Sizes each group's lists to the slots claimed this frame, once every owner has claimed its own.
   pub(crate) fn reserve(&mut self, device: &wgpu::Device) {
     let slots: [u32; Self::GROUPS] = std::array::from_fn(|index| self.get_group_slots(index));
 
@@ -199,31 +204,30 @@ impl ShadowCulls {
     }
   }
 
-  /// Which lists `slot` lies in, once this frame's were reserved: it holds what an earlier cull into it left while this
-  /// answers what it did after that cull, whatever frames passed between.
+  /// Returns the generation of the lists holding `slot`, valid after this frame's `reserve`. The slot holds an earlier
+  /// cull's result as long as this equals its value after that cull.
   pub(crate) fn get_generation(&self, slot: u32) -> u64 {
     self.groups[slot as usize / SHADOW_CULL_VIEWS].get_generation()
   }
 
-  /// Views culled this frame, which a test reads the slots of back.
+  /// Returns the number of views culled this frame.
   #[cfg(test)]
   pub(crate) fn get_count(&self) -> u32 {
     self.groups.iter().map(ShadowCullGroup::get_count).sum()
   }
 
-  /// Where a slot's draw arguments start in the draw arguments.
+  /// Returns the byte offset of a slot's draw arguments.
   pub(crate) fn get_args_offset(&self, slot: u32) -> u64 {
     u64::from(slot) * self.args_stride
   }
 
-  /// Every slot's draw arguments, which a test reads back.
+  /// Returns every slot's draw arguments, for reading back in tests.
   #[cfg(test)]
   pub(crate) fn get_args(&self) -> &wgpu::Buffer {
     &self.args
   }
 
-  /// Imports the lists this frame reserved and the draw arguments into the graph: what the cull pass writes and the
-  /// slots' draws read.
+  /// Imports this frame's lists and the draw arguments into the graph.
   pub(crate) fn import<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,
@@ -245,8 +249,8 @@ impl ShadowCulls {
     }
   }
 
-  /// Declares the cull of every view culled this frame over `scene` as one compute pass where any is, a dispatch a
-  /// group, by the static `cull` and its uniform, into the lists and arguments `handles` imported.
+  /// Declares the compute pass that culls this frame's views over `scene` into `handles`, a dispatch a group. Declares
+  /// nothing when no view is culled.
   pub(crate) fn add_cull_pass<'a>(
     &'a self,
     GraphDeclaration {
@@ -297,7 +301,7 @@ impl ShadowCulls {
       });
   }
 
-  /// Slots of the group at `index` this frame added.
+  /// Returns the number of slots claimed this frame in the group at `index`.
   fn get_group_slots(&self, index: usize) -> u32 {
     self
       .slots

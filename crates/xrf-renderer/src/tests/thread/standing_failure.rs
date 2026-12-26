@@ -39,7 +39,6 @@ unsafe impl RenderWindowHost for UndrawnWindow {
   }
 }
 
-/// A viewport's page, hearing what it is told.
 struct Page(Sender<RenderViewportEvent>);
 
 impl RenderEventSink for Page {
@@ -101,7 +100,7 @@ fn tells_a_viewport_attached_between_tries_why_the_gpu_did_not_start() {
 
   assert_eq!(first.try_iter().chain(second.try_iter()).count(), 0);
 
-  // A window opening while the GPU starts again draws nothing yet.
+  // A window opened while the GPU restarts draws nothing yet.
   thread.tell_recovery();
 
   assert_eq!(first.try_iter().chain(second.try_iter()).count(), 0);

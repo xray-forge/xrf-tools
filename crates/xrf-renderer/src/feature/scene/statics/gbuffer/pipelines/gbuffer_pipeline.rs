@@ -5,9 +5,8 @@ use crate::feature::scene::statics::gbuffer::pipelines::gbuffer_depth_test::GBuf
 use crate::feature::scene::statics::gbuffer::pipelines::gbuffer_layouts::GBufferLayouts;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
 
-/// One of the static scene's G-buffer pipelines: the batch it draws and the fragment entry it draws it by, its
-/// permutation (specialised to the batch as it is made), its targets and its depth test, none where everything
-/// is drawn, hidden or not.
+/// Static G-buffer pipeline: its batch and fragment entry, its permutation (specialised to the batch when created), its
+/// targets and its depth test, `None` where hidden surfaces are drawn too.
 pub(super) struct GBufferPipeline<'a> {
   pub label: &'static str,
   pub batch: StaticBatch,
@@ -18,19 +17,20 @@ pub(super) struct GBufferPipeline<'a> {
 }
 
 impl GBufferPipeline<'_> {
-  /// Its description over what every static draw binds of `layouts`.
+  /// Returns its description over the static draws' part of `layouts`.
   pub(super) fn describe(&self, layouts: GBufferLayouts<'_>) -> RenderPipelineDescription {
     self.describe_in(StaticDrawPermutation::MODULE, layouts)
   }
 
-  /// The same, its entries from `module`, one composing the G-buffer's own with entries of its own.
+  /// Returns the same description with entries from `module`, which composes the G-buffer's module with its own
+  /// entries.
   pub(super) fn describe_in(&self, module: &'static str, layouts: GBufferLayouts<'_>) -> RenderPipelineDescription {
     let description: RenderPipelineDescription =
       RenderPipelineDescription::new(self.label, module, self.batch.layout.get_vertex_entry())
         .with_fragment(self.fragment)
         .with_permutation(&self.permutation.with_batch(self.batch))
         .with_bind_group_layouts(&[Some(layouts.view), Some(layouts.texture), Some(layouts.draw)])
-        // The packer reversed the winding with the z axis it flipped, so front faces wind counter clockwise.
+        // The packer reversed the winding when it flipped the z axis, so front faces are counter-clockwise.
         .with_primitive(wgpu::PrimitiveState {
           front_face: wgpu::FrontFace::Ccw,
           cull_mode: Some(wgpu::Face::Back),

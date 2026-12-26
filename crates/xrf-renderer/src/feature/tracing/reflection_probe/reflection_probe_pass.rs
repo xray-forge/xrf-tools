@@ -5,8 +5,8 @@ use crate::feature::tracing::reflection_probe::reflection_probe_parameters::Refl
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// Lights one face of the reflection probe from the G-buffer the static scene drew into it, the sky behind, into the
-/// prefiltered cube's first mip, which the mips after it blur.
+/// Lights one face of the reflection probe from its G-buffer, with the sky behind it, into the prefiltered cube's first
+/// mip.
 pub(crate) struct ReflectionProbePass {
   layout: wgpu::BindGroupLayout,
   view_layout: wgpu::BindGroupLayout,
@@ -14,7 +14,7 @@ pub(crate) struct ReflectionProbePass {
 }
 
 impl ReflectionProbePass {
-  /// Invocations a workgroup runs a side, as `shaders/frame/reflection_probe.wgsl` declares them.
+  /// Invocations per workgroup side, as in `shaders/frame/reflection_probe.wgsl`.
   pub(crate) const WORKGROUP: u32 = 8;
 
   pub(crate) const DRAW_PASS: &'static str = "reflection_probe g-buffer";
@@ -35,8 +35,8 @@ impl ReflectionProbePass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the last ones when it
+  /// fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipeline.refresh(source.cache, || {
       Self::create_pipeline(source, &self.view_layout, &self.layout)

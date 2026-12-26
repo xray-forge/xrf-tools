@@ -1,18 +1,17 @@
-//! The engine's bloom weights and offsets, as `phase_bloom` sets them.
+//! Weights and offsets of the engine's bloom, as set by `phase_bloom`.
 
 use xrf_math::glam::Vec4;
 
 use crate::feature::image::bloom::bloom_filter::BloomFilter;
 use crate::feature::image::bloom::bloom_uniform::BloomUniform;
 
-/// All fifteen taps a filter reads: the centre once, every other weight on either side.
 fn get_total(weights: &[Vec4; 2]) -> f32 {
   let [near, far] = weights;
 
   far.w + 2.0 * (near.element_sum() + far.truncate().element_sum())
 }
 
-/// The vanilla engine's blur across, `kernel_g 3` and `kernel_scale 0.7`, over a frame half as tall as it is wide.
+/// The engine's blur across, `kernel_g 3` and `kernel_scale 0.7`, over a frame half as tall as wide.
 fn blur_across() -> BloomFilter {
   BloomFilter {
     is_across: true,
@@ -25,12 +24,12 @@ fn blur_across() -> BloomFilter {
 
 #[test]
 fn a_blur_weighs_twice_its_strength_over_both_kernels() {
-  // The vanilla engine's defaults: `kernel_g 3`, `kernel_scale 0.7`; each of `CalcGauss_wave`'s two kernels sums to the
+  // The engine's defaults: `kernel_g 3`, `kernel_scale 0.7`; each of `CalcGauss_wave`'s two kernels sums to the
   // strength.
   let weights: [Vec4; 2] = BloomUniform::get_wave(3.0, 0.7);
 
   assert!((get_total(&weights) - 1.4).abs() < 1e-5);
-  // The centre weighs most, and the taps fall away from it.
+  // The centre weighs most, and the weights decrease away from it.
   assert!(weights[1][3] > weights[0][0]);
   assert!(weights[0][0] > weights[0][3] && weights[0][3] > weights[1][2]);
 }

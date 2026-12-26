@@ -26,11 +26,10 @@ use crate::thread::queue::render_queue::RenderQueue;
 use crate::thread::queue::render_wait::RenderWait;
 use crate::thread::render_thread::RenderThread;
 
-/// Longer than any of these waits should take, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(10);
 
-/// Holds the thread at its first look at the window until the test has sent everything it asks, so the commands are
-/// taken one after another, with no turn in between that would start a GPU for the attached viewport.
+/// Holds the thread until the test has sent every command, with no turn between that would start a GPU for the attached
+/// viewport.
 #[derive(Default)]
 struct Gate {
   is_open: Mutex<bool>,
@@ -52,8 +51,6 @@ impl Gate {
   }
 }
 
-/// A hidden window, which the thread never draws into: one asked for its surface fails the test rather than hand the
-/// GPU a window that is not there.
 struct HiddenWindow(Arc<Gate>);
 
 // SAFETY: it names no window, and a thread that would present through it panics in `get_surface_target` instead.
@@ -77,7 +74,6 @@ unsafe impl RenderWindowHost for HiddenWindow {
   }
 }
 
-/// A viewport's events, noting when the thread let the viewport go.
 struct DroppedSink(Arc<AtomicBool>);
 
 impl RenderEventSink for DroppedSink {
@@ -92,7 +88,6 @@ impl Drop for DroppedSink {
   }
 }
 
-/// A world whose every frame takes as long as the interval undrawn frames are due at, telling each it begins.
 struct SlowWorld(Sender<()>);
 
 impl RenderWorld for SlowWorld {
@@ -127,7 +122,6 @@ fn create_queue() -> RenderQueue {
   )
 }
 
-/// Attaches a hidden viewport behind `gate`, answering the flag its sink raises once the thread lets it go.
 fn attach(queue: &RenderQueue, id: RenderViewportId, gate: &Arc<Gate>) -> Arc<AtomicBool> {
   let dropped: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
 
@@ -189,7 +183,7 @@ fn starts_a_thread_for_a_retain_as_for_an_attach() {
   queue.send(RenderCommand::Release { id: RenderRetainId(1) });
   assert_eq!(queue.wait_handled(WAIT), RenderWait::NotRunning);
 
-  // Stopped before its first turn, so no GPU starts: a device made and dropped beside other tests' devices can crash
+  // Stopped before its first turn, so no GPU starts: a device created and dropped beside other tests' devices can crash
   // NVIDIA's driver.
   queue.send(RenderCommand::Retain { id: RenderRetainId(1) });
   assert_eq!(
@@ -200,7 +194,7 @@ fn starts_a_thread_for_a_retain_as_for_an_attach() {
   assert_eq!(queue.wait_handled(WAIT), RenderWait::NotRunning);
 }
 
-// The gate holds the thread, its viewport attached, until the queue is gone, so it goes on to no frame of its own.
+// The gate holds the thread, with its viewport attached, until the queue is gone, so it starts no frame of its own.
 #[test]
 fn stops_letting_every_viewport_go_once_its_last_queue_goes() {
   let queue: RenderQueue = create_queue();
@@ -243,7 +237,7 @@ fn hears_commands_while_its_undrawn_frames_outlast_their_interval() {
       },
     );
 
-    // Failed until its next try is a minute away, so no GPU starts beside other tests' devices.
+    // Failed until its next try a minute away, so no GPU starts beside other tests' devices.
     for _ in 0..6 {
       thread.fail_start(&XrfError::internal("no adapter"));
     }

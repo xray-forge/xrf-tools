@@ -7,13 +7,12 @@ use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// Writes over the light target, for a debug view, a field of each drawn pixel's AI map node, the node found by where
-/// the pixel stands; the present shows it in place of the frame.
+/// Writes a field of the AI map node under each drawn pixel over the light target, for a debug view.
 pub(crate) struct AiMapPass {
   layout: wgpu::BindGroupLayout,
   view_layout: wgpu::BindGroupLayout,
   pipeline: PipelineSet<wgpu::RenderPipeline>,
-  /// What the cells and the nodes bind while a level has no map: the uniform's grid of no cells finds no node.
+  /// Bound as cells and nodes while a level has no map; the uniform's empty grid then finds no node.
   empty: wgpu::Buffer,
 }
 
@@ -37,13 +36,12 @@ impl AiMapPass {
     })
   }
 
-  /// The cells and the nodes bound while a level has no map.
+  /// Returns the buffer bound as cells and nodes while a level has no map.
   pub(crate) fn get_empty(&self) -> &wgpu::Buffer {
     &self.empty
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping the last
-  /// ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the old ones when it fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipeline.refresh(source.cache, || {
       Self::create_pipeline(source, &self.view_layout, &self.layout)
@@ -52,7 +50,7 @@ impl AiMapPass {
     }
   }
 
-  /// Writes every pixel of the light target the pass draws into.
+  /// Draws over every pixel of the light target.
   pub(crate) fn record(&self, context: &mut RasterContext<'_>, view: &ViewBinding, parameters: &AiMapParameters) {
     context.bind(parameters);
 

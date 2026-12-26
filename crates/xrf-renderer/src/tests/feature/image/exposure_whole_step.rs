@@ -1,4 +1,4 @@
-//! Where an exposure that starts over lands: on the scale it would settle at, from however far off it starts.
+//! Exposure restart, which must land on the scale it would settle at, however far off it starts.
 
 use std::time::{Duration, Instant};
 
@@ -24,16 +24,14 @@ use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::create_test_context;
 
-/// Texels a side of the frames metered.
 const SIZE: u32 = 64;
-/// How bright each quarter of a place is against the place.
+/// Brightness of each quarter of a place relative to the place.
 const SPREAD: [f32; 4] = [0.4, 0.8, 1.0, 1.8];
-/// Frames an exposure eases over to settle, at sixty a second.
+/// Frames an exposure takes to settle, at sixty a second.
 const SETTLING: u32 = 300;
-/// Stops from the settled scale a whole step may land, for what the engine's meter clips and rounds at the old one.
+/// Stops a whole step may miss the settled scale by, since the engine's meter clips and rounds at the old one.
 const LANDING_STOPS: f32 = 0.3;
 
-/// A place's frames drawn at the exposure's own scale and metered by its passes, as a level's are.
 struct MeteredPlace<'a> {
   context: &'a GpuContext,
   pass: ExposurePass,
@@ -75,9 +73,7 @@ impl<'a> MeteredPlace<'a> {
     self.options.is_light_linear()
   }
 
-  /// Draws a place lit at `light` at the scale the exposure stands at and meters it, a sixtieth of a second on. The
-  /// light is a display value under the engine's light and the authored levels, and
-  /// cd/m² under the physical.
+  /// `light` is a display value under the engine's light and the authored levels, and cd/m² under the physical ones.
   fn meter(&mut self, light: f32) {
     let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&self.context.device, &self.context.queue);
 
@@ -150,7 +146,6 @@ impl<'a> MeteredPlace<'a> {
     queue.submit(commands);
   }
 
-  /// Eases in a place lit at `light` until the scale stands still, and answers it.
   fn settle(&mut self, light: f32) -> f32 {
     for _ in 0..SETTLING {
       self.meter(light);
@@ -181,7 +176,6 @@ impl<'a> MeteredPlace<'a> {
     scale
   }
 
-  /// A frame of four bands across, each of its colour, as `format` holds them.
   fn draw(&self, format: wgpu::TextureFormat, colours: [f32; 4]) -> wgpu::TextureView {
     let texture: wgpu::Texture = self.create_target(format, wgpu::TextureUsages::COPY_DST);
     let is_half: bool = format == wgpu::TextureFormat::Rgba16Float;
@@ -211,7 +205,6 @@ impl<'a> MeteredPlace<'a> {
     texture.create_view(&Default::default())
   }
 
-  /// A depth of land alone, no sky.
   fn draw_depth(&self) -> wgpu::TextureView {
     let view: wgpu::TextureView = self
       .create_target(
@@ -255,7 +248,6 @@ impl<'a> MeteredPlace<'a> {
     })
   }
 
-  /// `value`, not below zero, as a half float, the largest one at most.
   fn get_half(value: f32) -> u16 {
     if value >= 65_504.0 {
       return 0x7bff;
@@ -280,9 +272,8 @@ fn options(color_space: RenderColorSpace, light_level: RenderLightLevel) -> Rend
   options
 }
 
-// A cut's first frame is metered at the old place's scale, far too bright or far too dark, and the step taken whole
-// from it lands within a fraction of a stop of where the new place settles, rather than swinging past it: the engine's
-// meter reads what the frame shows, so its own step from far off overshoots by stops.
+// A cut's first frame is metered at the old scale, far too bright or dark, yet its whole step lands within a fraction
+// of a stop of the settled scale. The engine's own step from far off overshoots by stops.
 #[test]
 fn a_whole_step_lands_where_the_exposure_settles() {
   let Some(context) = create_test_context("to adapt with") else {
@@ -293,7 +284,7 @@ fn a_whole_step_lands_where_the_exposure_settles() {
   let authored: RenderViewOptions = options(RenderColorSpace::Linear, RenderLightLevel::Authored);
   let physical: RenderViewOptions = options(RenderColorSpace::Linear, RenderLightLevel::Physical);
 
-  // Each model's dark and bright places.
+  // Dark and bright places of each model.
   for (name, options, dark, bright) in [
     ("gamma", gamma, 0.05, 1.5),
     ("authored", authored, 0.05, 1.5),

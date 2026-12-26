@@ -2,21 +2,20 @@ use std::ops::{Deref, DerefMut};
 
 use wgpu::util::StagingBelt;
 
-/// The frame's own encoder, submitted before the frame graph's groups, and the staging belt its writes into existing
-/// buffers go through: each write is a copy out of a staging chunk the belt reuses frame after frame, where a queue's
-/// `write_buffer` makes a staging buffer of its own every call. A write lands where it is recorded among the encoder's
-/// commands, so it is recorded before whatever of this encoder reads it.
+/// The frame's own command encoder, submitted before the frame graph's groups, with a staging belt for buffer writes.
+///
+/// The belt reuses its chunks, while a queue's `write_buffer` allocates a staging buffer on every call. A write takes
+/// effect where it is recorded, so record it before the commands of this encoder that read it.
 pub(crate) struct FrameEncoder {
   encoder: wgpu::CommandEncoder,
   belt: StagingBelt,
 }
 
 impl FrameEncoder {
-  /// Bytes of each staging chunk: more than any one write but the largest a frame makes, which takes a chunk of its
-  /// own.
+  /// Bytes per staging chunk; a larger write gets a chunk of its own.
   pub(crate) const CHUNK: u64 = 1 << 20;
 
-  /// What a write's place in its chunk is a multiple of, as its copy asks.
+  /// Alignment of a write within its chunk, required by the copy.
   const ALIGNMENT: wgpu::BufferSize = wgpu::BufferSize::new(wgpu::COPY_BUFFER_ALIGNMENT).unwrap();
 
   pub(crate) fn new(device: &wgpu::Device, belt: StagingBelt) -> Self {
@@ -26,20 +25,21 @@ impl FrameEncoder {
     }
   }
 
-  /// A staging belt for frames of `device`.
+  /// Creates the staging belt for frames of `device`.
   pub(crate) fn create_belt(device: &wgpu::Device) -> StagingBelt {
     StagingBelt::new(device.clone(), Self::CHUNK)
   }
 
-  /// Writes `bytes` into `target` at `offset`, both multiples of four bytes; nothing for none. On a GPU lost or out of
-  /// memory the write is dropped, where the belt's own `write_buffer` panics.
+  /// Writes `bytes` into `target` at `offset`; both the length and the offset must be multiples of four bytes.
+  ///
+  /// When the GPU is lost or out of memory the write is dropped, where the belt's own `write_buffer` would panic.
   pub(crate) fn write_buffer(&mut self, target: &wgpu::Buffer, offset: u64, bytes: &[u8]) {
     let Some(size) = wgpu::BufferSize::new(bytes.len() as u64) else {
       return;
     };
     let chunk: wgpu::BufferSlice<'_> = self.belt.allocate(size, Self::ALIGNMENT);
 
-    // No copy of a chunk the GPU could not make: it would refuse the frame's every command with it.
+    // Copying from a chunk that failed to allocate would invalidate all commands of the frame.
     if let Ok(mut mapped) = chunk.get_mapped_range_mut() {
       mapped.copy_from_slice(bytes);
       self
@@ -48,8 +48,8 @@ impl FrameEncoder {
     }
   }
 
-  /// Ends the frame's writes and its encoder: answers its commands, which must be submitted, and the belt, which takes
-  /// its chunks back once they are.
+  /// Finishes the encoder and returns its commands, which must be submitted, and the belt, which reclaims its chunks
+  /// once they are.
   pub(crate) fn finish(mut self) -> (wgpu::CommandBuffer, StagingBelt) {
     self.belt.finish_and_recall_on_submit(&self.encoder);
 

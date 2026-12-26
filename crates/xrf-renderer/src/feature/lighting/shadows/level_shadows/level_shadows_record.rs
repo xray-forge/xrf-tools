@@ -13,10 +13,11 @@ use crate::feature::view::record::view_record::ViewRecord;
 use crate::pass::build::indirect_args::IndirectArgs;
 
 impl LevelShadows {
-  /// Declares the cascades due this frame and the bands drawn ahead, each from its slot of the view's shadow culls: each
-  /// cascade drawn into its layer of the maps, whole or over its static layer's copy with what of the drawable `kinds`
-  /// moves over those it lands in, each band into its cascade's hidden static layer, and the translucent kinds into the
-  /// translucent layers of those they land in.
+  /// Adds the passes of the cascades due this frame and of the bands drawn ahead, each from its slot of the shadow
+  /// culls.
+  ///
+  /// A cascade is drawn whole, or over its static layer's copy with the opaque drawable `kinds` that land in it. The
+  /// translucent kinds go into the translucent layers.
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,
@@ -62,8 +63,8 @@ impl LevelShadows {
     }
   }
 
-  /// Draws the translucent casters landing in a cascade into its translucent layer of the `maps` alone, the first kind
-  /// clearing it.
+  /// Draws the translucent casters landing in a cascade into its translucent layer of the `maps`; the first kind clears
+  /// it.
   fn add_translucents<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,
@@ -90,7 +91,7 @@ impl LevelShadows {
     }
   }
 
-  /// Declares a band of a far cascade's next static layer drawn ahead, its static casters over its rows alone.
+  /// Adds the pass of a band of a far cascade's next static layer, its static casters over its rows alone.
   fn add_band<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,

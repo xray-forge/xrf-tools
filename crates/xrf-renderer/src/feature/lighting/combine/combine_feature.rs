@@ -10,28 +10,28 @@ use crate::feature::weather::sky::sky_parameters::SkyParameters;
 use crate::feature::weather::wet::wet_targets::WetTargets;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
-/// The fog's square below which the sky behind changes no pixel by half an eight-bit step, as `frame/combine.wgsl`
-/// declares it.
+/// Squared fog below which the sky behind it changes no pixel by half an 8-bit step, as `frame/combine.wgsl` declares
+/// it.
 const UNSEEN_SKY: f32 = 1.0 / 512.0;
 
-/// The combine: the G-buffer and its light finished into the scene and its high part, with the sky, the haze, the
-/// fog, the ambient occlusion, the indirect light, the reflections and the wet surfaces' gloss.
+/// Combine: finishes the G-buffer and its light into the scene and its high part.
+///
+/// It adds the sky, haze, fog, ambient occlusion, indirect light, reflections and the wet surfaces' gloss.
 #[derive(Default)]
 pub(crate) struct CombineFeature {
-  /// Whether the sky behind the fog can show this frame: the sky is drawn, and the fog at the far plane reaches it.
+  /// Whether the sky behind the fog can show: the sky is drawn and the fog at the far plane reaches it.
   is_sky_behind: bool,
 }
 
 impl CombineFeature {
-  /// Takes this frame's `lighting`, through a lens reaching `far` metres.
+  /// Prepares the combine from this frame's `lighting` and the lens's `far` plane in metres.
   pub(crate) fn prepare(&mut self, lighting: &LightingUniform, far: f32) {
     let fog: f32 = (far * lighting.fog.y + lighting.fog.x).clamp(0.0, 1.0) * lighting.fog_color.w;
 
     self.is_sky_behind = lighting.params.y > 0.5 && lighting.fog.w > 0.5 && fog * fog >= UNSEEN_SKY;
   }
 
-  /// Adds the combine into the scene and the high target, reading what the units before it answered (`inputs`), the
-  /// record's stand-ins for what they did not draw.
+  /// Adds the combine into the scene and the high target, with stand-ins for the `inputs` that were not drawn.
   pub(crate) fn add_passes<'a>(
     &self,
     GraphDeclaration { graph, .. }: GraphDeclaration<'_, 'a>,

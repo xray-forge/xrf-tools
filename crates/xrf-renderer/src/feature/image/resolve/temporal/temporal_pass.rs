@@ -6,7 +6,7 @@ use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline_into;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// Resolves a viewport's jittered frame with its history into the next history, which is the frame shown.
+/// Resolves a viewport's jittered frame with its history into the next history, which is also the shown frame.
 pub(crate) struct TemporalPass {
   layout: wgpu::BindGroupLayout,
   view_layout: wgpu::BindGroupLayout,
@@ -15,9 +15,9 @@ pub(crate) struct TemporalPass {
 }
 
 impl TemporalPass {
-  /// Its history's format: colour and the distance along the view, at half floats.
+  /// Format of the history: colour and the distance along the view, in half floats.
   pub(crate) const HISTORY: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
-  /// How much each pixel flickers, which it keeps beside its history.
+  /// Format of each pixel's flicker, kept beside the history.
   pub(crate) const FLICKER: wgpu::TextureFormat = wgpu::TextureFormat::R16Float;
 
   /// # Errors
@@ -41,8 +41,7 @@ impl TemporalPass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the last ones if it fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipeline.refresh(source.cache, || {
       Self::create_pipeline(source, &self.view_layout, &self.layout)
@@ -51,12 +50,12 @@ impl TemporalPass {
     }
   }
 
-  /// The sampler the history is read through, which the parameters bind.
+  /// Returns the sampler the history is read with.
   pub(crate) fn get_sampler(&self) -> &wgpu::Sampler {
     &self.sampler
   }
 
-  /// Resolves this frame against its history into the history written, keeping each pixel's flicker beside it.
+  /// Resolves this frame with its history into the next history and flicker.
   pub(crate) fn record(
     &self,
     context: &mut RasterContext<'_>,

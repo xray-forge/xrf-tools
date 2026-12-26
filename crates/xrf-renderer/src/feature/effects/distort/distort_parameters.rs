@@ -2,9 +2,8 @@ use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 
 use crate::feature::effects::distort::distort_uniform::DistortUniform;
 
-/// What the distortion before the resolve reads: the frame as it stood, what the water, the particles, the rain and
-/// the distorting surfaces move it by and blur it by, the G-buffer's depth a move is refused nearer than, the engine's
-/// bloom the blur goes towards, and how far it moves.
+/// Bindings of the distortion before the resolve: the frame, the distortion target that moves and blurs it, the
+/// G-buffer's depth, past which nothing nearer is moved, the engine's bloom it is blurred towards, and the strength.
 #[derive(PassParameters)]
 #[parameters(group = 1)]
 pub(crate) struct DistortParameters<'a> {

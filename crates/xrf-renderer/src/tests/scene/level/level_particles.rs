@@ -29,10 +29,9 @@ use crate::tests::support::test_workers::create_workers;
 
 const EFFECT: &str = "smoke";
 
-/// How far from the eye the effect plays, where the scheduler steps it every 277 ms.
+/// Metres from the eye at which the scheduler steps the effect every 277 ms.
 const DISTANCE: f32 = 100.0;
 
-/// A view from the origin along `look`.
 fn look_along(look: Vec3) -> CameraView {
   CameraView::new(
     Vec3::ZERO,
@@ -44,7 +43,6 @@ fn look_along(look: Vec3) -> CameraView {
   )
 }
 
-/// A point domain, which is always its one place.
 fn stay_at(place: Vector3d) -> ParticleDomain {
   let zero: Vector3d = Vector3d::new(0.0, 0.0, 0.0);
 
@@ -59,7 +57,6 @@ fn stay_at(place: Vector3d) -> ParticleDomain {
   }
 }
 
-/// A source emitting still particles a metre wide where its emitter stands.
 fn emit() -> ParticleAction {
   let (zero, one): (Vector3d, Vector3d) = (Vector3d::new(0.0, 0.0, 0.0), Vector3d::new(1.0, 1.0, 1.0));
 
@@ -80,7 +77,6 @@ fn emit() -> ParticleAction {
   }))
 }
 
-/// Particles of one opaque effect playing at an emitter ahead of `+x` since `time`.
 fn create_particles(context: &GpuContext, is_first_person: bool, time: Duration) -> LevelParticles {
   let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
   let mut textures: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
@@ -136,8 +132,7 @@ fn create_particles(context: &GpuContext, is_first_person: bool, time: Duration)
   particles
 }
 
-/// Frames of 16 ms over 320 ms that step an effect playing ahead of `+x`, first-person or not, while `views` are
-/// drawn, the first standing for the actor; none where the machine has no GPU.
+/// 320 ms in frames of 16 ms, with the first view as the actor's; `None` without a GPU.
 fn count_stepped_frames(views: &[CameraView], is_first_person: bool) -> Option<u32> {
   let context: GpuContext = create_test_context("to hold a level's particle surfaces on")?;
   let pool: ThreadPool = create_test_pool(2);
@@ -152,8 +147,8 @@ fn count_stepped_frames(views: &[CameraView], is_first_person: bool) -> Option<u
     particles.take_report(0, true).simulated
   };
 
-  // Two steps the scheduler is due for wherever the effect is seen from: the first gives it its place to be seen at,
-  // the second spaces the next by it.
+  // Two steps the scheduler makes wherever the effect is seen from: the first gives it a place, the second spaces the
+  // next by it.
   for _ in 0..2 {
     time += Duration::from_secs(1);
     step(&mut particles, time);
@@ -170,8 +165,7 @@ fn count_stepped_frames(views: &[CameraView], is_first_person: bool) -> Option<u
   )
 }
 
-// The engine's one camera draws what it sees every frame and leaves the rest to its scheduler; with several, whatever
-// any of them draws moves every frame, the scheduler still spaced by the actor's distance.
+// Whatever any view draws moves every frame; the rest is left to the scheduler, spaced by the actor's distance.
 #[test]
 fn steps_an_effect_every_frame_where_any_view_sees_it() {
   let (towards, away, aside): (CameraView, CameraView, CameraView) =
@@ -195,8 +189,8 @@ fn steps_an_effect_every_frame_where_any_view_sees_it() {
   );
 }
 
-// The first-person lens sees what its camera's frustum may not, so a view with one draws every first-person effect; a
-// view without one draws none, even before it. The lens changes nothing of what is drawn of the world's effects.
+// The first-person lens sees what the camera's frustum may not, so a view with one draws every first-person effect and
+// a view without one none. World effects are unaffected.
 #[test]
 fn fills_first_person_effects_by_the_view_s_lens_and_the_world_s_by_its_frustum() {
   let Some(context) = create_test_context("to hold a level's particle surfaces on") else {

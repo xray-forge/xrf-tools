@@ -4,63 +4,62 @@
 #import "common/fullscreen"
 #import "common/visibility_bitmask"
 
-// The visibility-bitmask search at half the frame's size, a pixel per two by two of it: slices around the view searched
-// into a visibility bitmask (`common/visibility_bitmask`), each sample an occluder `thickness` deep, so light passes
-// behind grass, fences and branches; then accumulated over frames, carried by the motion target, and filtered. VBAO's
-// occlusion is visibility in red, from none to all, and the point's distance along the view in green; nothing drawn is
-// all visible at no distance. The accumulation adds the frames it gathered in blue.
+// Ambient occlusion by visibility bitmask (VBAO) at half the frame's size. Slices around the view are searched into a
+// bitmask (`common/visibility_bitmask`) where each sample is an occluder `thickness` deep, so light passes behind
+// grass, fences and branches. The result is accumulated over frames by the motion target and filtered. Red holds the
+// visibility, green the distance along the view, zero where nothing is drawn, and blue, in the accumulation, its frame
+// count.
 //
-// Lit, the same search gathers the indirect light: the light each sample's surface leaves (`fs_light_source`), through
-// the bits it sets that were still clear, which are the share of the hemisphere it is seen through, by how far it faces
-// the point. Colour, then the point's distance along the view once filtered.
+// When lit, the same search gathers indirect light: each sample adds the light its surface leaves (`fs_light_source`),
+// weighted by the bits it newly sets, which are its share of the hemisphere, and by how far it faces the point. The
+// filtered light keeps the distance along the view in alpha.
 
-// The normals, depth and motion, the settings, the stage before's result and the last frame's accumulation; and, lit,
-// the albedo, material and light, the light at the search's size, the stage before's light and the last frame's.
+// The normals, depth and motion, the settings, the earlier stage's result and the last accumulation; when lit, also the
+// albedo, material and light, the light source at the search's size, and the earlier stage's and last frame's light.
 #import "generated/frame/vbao"
 #import "common/math"
 #import "common/luminance"
 
-// The share of the radius past which a sample is dropped by noise, more of them the further out.
+// Share of the radius past which samples are dropped by noise, more of them farther out.
 const FALLOFF_START: f32 = 0.6;
-// The steps' distances along a slice go as this power of an even spread, crowding towards the point.
+// Power applied to the even spread of steps along a slice, which crowds them towards the point.
 const STEP_POWER: f32 = 1.6;
-// Search pixels the radius spans over which the occlusion fades in; under one nothing is searched.
+// Radius in search pixels, above 1, over which the occlusion fades in; below 1 nothing is searched.
 const FADE_PIXELS: f32 = 3.0;
-// Share of a point's distance its last frame's distance may differ by and still be carried.
+// Difference in distance, as a share of it, within which the last frame's result is reused.
 const HISTORY_TOLERANCE: f32 = 0.08;
-// How far the carried visibility may stand outside what this frame's search found around the pixel.
+// Margin by which the reused visibility may leave the range of this frame's search around the pixel.
 const HISTORY_MARGIN: f32 = 0.15;
-// How far the carried light may stand outside what this frame's search gathered around the pixel, a share of the
+// Margin by which the reused light may leave the range of this frame's search around the pixel, as a share of the
 // brightest channel there.
 const LIGHT_HISTORY_MARGIN: f32 = 0.25;
-// Share of a point's distance a neighbour may stand off the plane through it and still be filtered with it.
+// Distance off the plane through the point, as a share of its distance, at which a neighbour leaves the filter.
 const FILTER_TOLERANCE: f32 = 0.04;
-// The golden ratio's fraction, which spreads the steps' noise.
+// Fraction of the golden ratio, which spreads the steps' noise.
 const GOLDEN: f32 = 0.618034;
-// The luminance a surface's light is held to, so a lamp's hot spot does not flare what it bounces onto.
+// Most luminance a surface leaves, so a lamp's hot spot does not flare what it bounces onto.
 const SOURCE_LIMIT: f32 = 4.0;
-// How far a sample's surface must turn towards the point before all its light reaches it: a surface's light leaves
-// it alike every way it faces, so only the back faces and those seen edge on are dropped.
+// Cosine towards the point from which a sample's whole light counts. A diffuse surface's light leaves it alike in all
+// directions, so only back faces and edge-on ones are dropped.
 const FACING_FADE: f32 = 0.2;
 
 struct SearchPoint {
   depth: f32,
   position: vec3<f32>,
-  // The search pixel it lies under.
+  // Search pixel of the point.
   pixel: vec2<f32>,
 };
 
-// The view rays under a search pixel and one pixel along each axis from it, at a view depth of one: a perspective's
-// rays change evenly across the viewport, so any search pixel's ray is a sum of these, and its point that ray times its
-// depth.
+// View ray of a search pixel at a view depth of 1, and its change per pixel along each axis. A perspective's rays
+// change evenly across the viewport, so any pixel's ray is a sum of these, and its point is the ray times its depth.
 struct SearchRays {
   origin: vec3<f32>,
   along_x: vec3<f32>,
   along_y: vec3<f32>,
 };
 
-// The view ray under a search pixel's even texel, at a view depth of one; through parallel rays, where the ray stands
-// across the view, its depth left to the point.
+// Returns the view ray through a search pixel's even texel at a view depth of 1. For an orthographic view it is the
+// position across the view, whose depth the caller sets.
 fn search_ray(pixel: vec2<f32>) -> vec3<f32> {
   let point: vec3<f32> = camera_view_position(pixel * 2.0 + 0.5, 1.0);
 
@@ -81,8 +80,8 @@ fn search_rays(pixel: vec2<f32>) -> SearchRays {
   );
 }
 
-// The view depth under a search pixel, the even texel of its two by two, as the points pass lays it out, so the
-// search's samples read four bytes each rather than the depth and its unprojection; none where nothing was drawn.
+// Writes the view depth of each search pixel, the even texel of its 2x2, or zero where nothing is drawn, so a sample
+// reads four bytes and needs no unprojection.
 @fragment
 fn fs_points(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let texel: vec2<i32> = min(vec2<i32>(floor(in.clip.xy) * 2.0), vec2<i32>(textureDimensions(depth_target)) - 1);
@@ -91,7 +90,7 @@ fn fs_points(in: FullscreenVarying) -> @location(0) vec4<f32> {
   return vec4<f32>(select(0.0, camera_view_position(vec2<f32>(texel) + 0.5, depth).z, depth > 0.0), 0.0, 0.0, 0.0);
 }
 
-// The frame's point under a search pixel, from its view depth along its ray: none drawn where its depth reads none.
+// Returns the point at a search pixel from its view depth along its ray, with a `depth` of 0 where nothing is drawn.
 fn search_point(rays: SearchRays, origin: vec2<f32>, at: vec2<f32>, last: vec2<f32>) -> SearchPoint {
   let pixel: vec2<f32> = clamp(at, vec2<f32>(0.0), last);
   let depth: f32 = textureLoad(points, vec2<i32>(pixel), 0).x;
@@ -103,13 +102,12 @@ fn search_point(rays: SearchRays, origin: vec2<f32>, at: vec2<f32>, last: vec2<f
   return SearchPoint(select(0.0, 1.0, depth < 0.0), place, pixel);
 }
 
-// The view space normal under a search pixel's even texel.
+// Returns the view space normal at a search pixel's even texel.
 fn point_normal(pixel: vec2<i32>) -> vec3<f32> {
   return octahedral_decode(textureLoad(normal_target, pixel * 2, 0).xy);
 }
 
-// Bayer's four by four ordered dither, from zero to fifteen sixteenths: each value once in every tile, neighbours far
-// apart.
+// Returns Bayer's 4x4 ordered dither, from 0 to 15/16, with each value once per tile and neighbours far apart.
 fn bayer(pixel: vec2<u32>) -> f32 {
   let y: u32 = pixel.y & 3u;
   let mixed: u32 = (pixel.x & 3u) ^ y;
@@ -117,9 +115,8 @@ fn bayer(pixel: vec2<u32>) -> f32 {
   return f32(((mixed & 1u) << 3u) | ((y & 1u) << 2u) | (mixed & 2u) | ((y & 2u) >> 1u)) / 16.0;
 }
 
-// The light the frame's surfaces leave, at the search's size: the texel each search pixel is searched at, its albedo
-// as the sun and the lights lit it. Self-lit surfaces leave none, their light already being the lamps', and the
-// brightest are held to `SOURCE_LIMIT`.
+// Writes the light the frame's surfaces leave, at the search's size: the albedo times the light on it, limited to
+// `SOURCE_LIMIT`. Self-lit surfaces leave none, since the lamps already account for their light.
 @fragment
 fn fs_light_source(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let texel: vec2<i32> = min(vec2<i32>(floor(in.clip.xy) * 2.0), vec2<i32>(textureDimensions(depth_target)) - 1);
@@ -137,13 +134,13 @@ fn fs_light_source(in: FullscreenVarying) -> @location(0) vec4<f32> {
   return vec4<f32>(light * min(1.0, SOURCE_LIMIT / max(luminance(light), 1e-4)), 1.0);
 }
 
-// What a search gives: the occlusion, and the light gathered where it is lit.
+// Result of a search: the occlusion, and the gathered light when lit.
 struct Searched {
   occlusion: vec4<f32>,
   light: vec4<f32>,
 };
 
-// The search at a pixel, gathering the light through each sample's newly set bits where `is_lit`.
+// Searches at a pixel, gathering light through each sample's newly set bits when `is_lit`.
 fn search(clip: vec2<f32>, is_lit: bool) -> Searched {
   let frame: vec2<f32> = vec2<f32>(textureDimensions(depth_target));
   let last: vec2<f32> = floor((frame - 1.0) / 2.0);
@@ -160,11 +157,11 @@ fn search(clip: vec2<f32>, is_lit: bool) -> Searched {
   let distance: f32 = -position.z;
   let normal: vec3<f32> = point_normal(vec2<i32>(pixel));
   let to_camera: vec3<f32> = -camera_view_ray(position);
-  // Metres a pixel spans there: by the distance through a perspective, the same everywhere through parallel rays.
+  // Metres per search pixel: by the distance in a perspective, constant in an orthographic view.
   let pixel_metres: f32 = select(distance * occlusion.spread, occlusion.spread, camera_is_orthographic());
   let screen_radius: f32 = min(occlusion.radius / pixel_metres, occlusion.reach);
 
-  // A point whose radius is less than a pixel across has nothing to search.
+  // A radius under a pixel leaves nothing to search.
   if (screen_radius < 1.0) {
     return Searched(vec4<f32>(1.0, distance, 0.0, 1.0), dark);
   }
@@ -176,18 +173,18 @@ fn search(clip: vec2<f32>, is_lit: bool) -> Searched {
   var light: vec3<f32> = vec3<f32>(0.0);
   var weights: f32 = 0.0;
 
-  // Lit, the light reaches further than the occlusion: steps past the occlusion's radius gather light alone, so the
-  // occlusion's own samples are the same lit or not.
+  // Light reaches farther than the occlusion. The steps past the occlusion's radius gather light alone, so the
+  // occlusion's samples are the same lit or not.
   let light_radius: f32 = min(occlusion.light_radius / pixel_metres, occlusion.reach);
   let far_steps: u32 = select(0u, occlusion.light_steps, is_lit && light_radius > screen_radius + 1.0);
 
   for (var slice: u32 = 0u; slice < occlusion.slices; slice++) {
     let phi: f32 = (f32(slice) + slice_noise) / f32(occlusion.slices) * PI;
-    // Down the target is up the view.
+    // The target's `y` grows down and the view's grows up.
     let along_screen: vec2<f32> = vec2<f32>(cos(phi), -sin(phi));
     let frame_slice: BitmaskSlice = bitmask_slice(normal, to_camera, vec3<f32>(cos(phi), sin(phi), 0.0));
     var mask: u32 = 0u;
-    // What the light is seen through: every sample within the light's radius.
+    // Mask for the light, set by every sample within the light's radius.
     var light_mask: u32 = 0u;
     var slice_light: vec3<f32> = vec3<f32>(0.0);
 
@@ -198,7 +195,7 @@ fn search(clip: vec2<f32>, is_lit: bool) -> Searched {
       let far: f32 = mix(screen_radius, light_radius, (f32(step - min(step, occlusion.steps)) + jitter) / f32(max(far_steps, 1u)));
       let reach: f32 = max(select(far, near, is_near), 1.0);
       let offset: vec2<f32> = round(along_screen * reach);
-      // Where past the falloff's start this step's samples are dropped.
+      // Share of the radius at which this step's samples are dropped.
       let spread: f32 = mix(FALLOFF_START, 1.0, fract(jitter + 0.5 + slice_noise));
       let falloff: f32 = select(0.0, occlusion.radius * spread, is_near);
       let light_falloff: f32 = select(falloff, occlusion.light_radius * spread, is_lit);
@@ -208,7 +205,7 @@ fn search(clip: vec2<f32>, is_lit: bool) -> Searched {
         let front: vec3<f32> = sample.position - position;
         let reach_metres: f32 = length(front);
 
-        // Nothing drawn there hides nothing, and nothing past the radius does.
+        // Skip a sample with nothing drawn or past the radius.
         if (sample.depth <= 0.0 || reach_metres < 1e-4 || reach_metres > max(falloff, light_falloff)) {
           continue;
         }
@@ -224,7 +221,7 @@ fn search(clip: vec2<f32>, is_lit: bool) -> Searched {
           continue;
         }
 
-        // The bits the sample sets that nothing nearer did: the share of the slice it is seen through.
+        // Bits that nothing nearer has set: the share of the slice the sample is seen through.
         let fresh: u32 = bits & ~light_mask;
 
         light_mask |= bits;
@@ -257,7 +254,7 @@ fn fs_search(in: FullscreenVarying) -> @location(0) vec4<f32> {
   return search(in.clip.xy, false).occlusion;
 }
 
-// The occlusion and the light gathered, into two targets.
+// The occlusion and the gathered light as two targets.
 struct SearchedTargets {
   @location(0) occlusion: vec4<f32>,
   @location(1) light: vec4<f32>,
@@ -270,10 +267,10 @@ fn fs_search_lit(in: FullscreenVarying) -> SearchedTargets {
   return SearchedTargets(searched.occlusion, searched.light);
 }
 
-// This frame's search blended with the last frame's accumulation, carried to the pixel by the motion target and read
-// bilinearly where it held the same surface: a running average over at most `frames` frames, kept near what the
-// search finds around the pixel so a moved occluder's shadow, or a moved light's bounce, does not trail. The light's
-// too where `is_lit`, by the same weights.
+// Blends this frame's search with the last accumulation, reprojected by the motion target and read bilinearly where it
+// held the same surface: a running average over at most `frames` frames. It is kept near the range the search finds
+// around the pixel, so a moved occluder or light does not trail. When `is_lit`, the light is blended by the same
+// weights.
 fn accumulate(clip: vec2<f32>, is_lit: bool) -> Searched {
   let pixel: vec2<f32> = floor(clip);
   let size: vec2<f32> = vec2<f32>(textureDimensions(source));
@@ -298,7 +295,7 @@ fn accumulate(clip: vec2<f32>, is_lit: bool) -> Searched {
   let depth: f32 = textureLoad(depth_target, vec2<i32>(texel), 0);
   let uv: vec2<f32> = (texel + 0.5) / frame;
   let world: vec3<f32> = camera_unproject(vec2<f32>(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0), depth);
-  // How far along the last frame's view this point stood.
+  // Distance of this point along the last frame's view.
   let expected: f32 = (camera.motion_previous * vec4<f32>(world, 1.0)).w;
   let before: vec2<f32> = uv - textureLoad(motion_target, vec2<i32>(texel), 0).xy;
 
@@ -333,7 +330,7 @@ fn accumulate(clip: vec2<f32>, is_lit: bool) -> Searched {
     return Searched(fresh, fresh_light);
   }
 
-  // What the search found around the pixel, which the carried visibility and light are kept near.
+  // Range of the search around the pixel, which limits the reused visibility and light.
   var low: f32 = searched.x;
   var high: f32 = searched.x;
   var low_light: vec3<f32> = fresh_light.rgb;
@@ -384,26 +381,26 @@ fn fs_accumulate_lit(in: FullscreenVarying) -> SearchedTargets {
   return SearchedTargets(accumulated.occlusion, accumulated.light);
 }
 
-// A neighbour's distance against the plane through the centre: its slope towards whichever neighbour lies nearer, so
-// an edge does not tilt it, none where neither is drawn.
+// Returns the slope of the plane through the centre along one axis, towards the neighbour nearer in depth so an edge
+// does not tilt it, or zero where neither is drawn.
 fn filter_slope(center: f32, before: f32, after: f32) -> f32 {
   let is_after: bool = after > 0.0 && (before <= 0.0 || abs(after - center) < abs(center - before));
 
   return select(select(0.0, center - before, before > 0.0), after - center, is_after);
 }
 
-// The accumulation, or the search alone, filtered every neighbour weighed by how near it lies to the plane through the
-// centre: five by five with half-weight edges where few frames are gathered, which takes in each of the noise's four
-// by four phases once, narrowing to three by three as the frames gather them instead; then the strength's curve. The
-// light by the same weights where `is_lit`, times the intensity, its distance beside it.
+// Filters the accumulation, or the search alone, weighting each neighbour by its distance off the plane through the
+// centre. With few frames gathered the kernel is 5x5 with half-weight edges, which holds each of the noise's 4x4 phases
+// once; it narrows towards 3x3 as the frames gather them instead. The strength's curve is applied last. When `is_lit`,
+// the light is filtered by the same weights and scaled by the intensity, with the distance in alpha.
 fn filter_search(clip: vec2<f32>, is_lit: bool) -> Searched {
   let pixel: vec2<f32> = floor(clip);
   let last: vec2<f32> = vec2<f32>(textureDimensions(source)) - 1.0;
   let gathered_frames: vec3<f32> = textureLoad(source, vec2<i32>(pixel), 0).xyz;
   let center: vec2<f32> = gathered_frames.xy;
-  // How far the frames have gathered the noise's phases, from none (the search alone) to all.
+  // Share of the noise's phases gathered by the frames, zero for the search alone.
   let focus: f32 = saturate(gathered_frames.z / occlusion.frames);
-  // The weights one and two pixels out, against one at the centre.
+  // Weights one and two pixels out, relative to the centre's 1.
   let ring: vec2<f32> = vec2<f32>(mix(1.0, 0.75, focus), mix(0.5, 0.25, focus));
 
   if (center.y <= 0.0) {

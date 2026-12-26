@@ -19,16 +19,18 @@ use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// Bins the local lights in view into clusters of the view, marches the contact shadows towards the strongest at half
-/// the frame's size, finds how much of each shadowed light every pixel sees, from the shadow atlas or traced, then adds
-/// every light reaching each pixel to the light its frame accumulated after the sun.
+/// Lights the frame with the local lights in view.
+///
+/// It bins them into clusters of the view, marches contact shadows towards the strongest at half the frame's size,
+/// finds how much of each shadowed light every pixel sees, from the shadow atlas or traced, then adds every light to
+/// the frame's light after the sun.
 pub(crate) struct LightsPass {
   layouts: LightsLayouts,
   pipelines: PipelineSet<LightsPipelines>,
 }
 
-/// What the lights' passes bind: the view, the lights as every pass over them reads them, the textures a projector is
-/// sampled from, and what each pass reads or writes of its own.
+/// Bind group layouts of the lights' passes: the view, the shared lights, the projectors' textures, and each pass's
+/// own.
 struct LightsLayouts {
   view: wgpu::BindGroupLayout,
   texture: wgpu::BindGroupLayout,
@@ -38,7 +40,7 @@ struct LightsLayouts {
   shadowing: wgpu::BindGroupLayout,
   visibility: wgpu::BindGroupLayout,
   tracing: wgpu::BindGroupLayout,
-  /// The scene trace's layout, on a device with ray queries.
+  /// Layout of the scene's trace, on a device with ray queries.
   trace: Option<wgpu::BindGroupLayout>,
 }
 
@@ -58,26 +60,26 @@ impl LightsLayouts {
   }
 }
 
-/// The lights' pipelines: those finding the slots by the contact shadows each made without them and with them.
+/// Pipelines of the lights; those that read the contact shadows are made both without and with them.
 struct LightsPipelines {
   binning: wgpu::ComputePipeline,
   contact: wgpu::ComputePipeline,
   visibility: ContactPipelines<wgpu::ComputePipeline>,
-  /// The visibility traced, on a device with ray queries.
+  /// Traced visibility, on a device with ray queries.
   traced: Option<wgpu::ComputePipeline>,
-  /// The draw by the engine's light, and split into the anchored levels' diffuse and coloured specular.
+  /// Draws by the engine's light, and split into the anchored levels' diffuse and coloured specular.
   draw: ContactPipelines<wgpu::RenderPipeline>,
   split_draw: ContactPipelines<wgpu::RenderPipeline>,
 }
 
-/// A pipeline made without the contact shadows and with them.
+/// Pipelines made without the contact shadows and with them.
 struct ContactPipelines<P> {
   unmarched: P,
   marched: P,
 }
 
 impl<P> ContactPipelines<P> {
-  /// Makes both by `create`, each from its permutation.
+  /// Creates both pipelines by `create`, each from its permutation.
   fn new(create: impl Fn(&ContactMarchPermutation) -> XrfResult<P>) -> XrfResult<Self> {
     Ok(Self {
       unmarched: create(&ContactMarchPermutation { contact_marched: false })?,
@@ -94,34 +96,33 @@ impl<P> ContactPipelines<P> {
 }
 
 impl LightsPass {
-  /// Invocations a binning workgroup runs, as the source declares it.
+  /// Invocations of a binning workgroup, as the shader declares it.
   pub(crate) const BINNING_WORKGROUP: u32 = 64;
-  /// Pixels a side of the square a visibility workgroup covers, as the source declares it.
+  /// Pixels along a side of a visibility workgroup's square, as the shader declares it.
   pub(crate) const VISIBILITY_WORKGROUP: u32 = 8;
 
-  /// Clusters the view is cut into, sixteen across, nine down and twenty four along it, as `common/light_clusters`
-  /// declares them.
+  /// Clusters of the view, 16 across, 9 down and 24 along it, as `common/light_clusters` declares them.
   pub(crate) const LIGHT_CLUSTERS: u32 = 16 * 9 * 24;
 
-  /// Lights one cluster holds at most; any more reaching it go unlit there.
+  /// Most lights in one cluster; any more reaching it go unlit there.
   pub(crate) const LIGHT_CLUSTER_CAPACITY: u32 = 64;
 
-  /// Where the traced visibility binds the texture cache's group, after the scene trace's.
+  /// Bind group of the texture cache in the traced visibility, after the scene's trace.
   const TEXTURE_GROUP: u32 = 4;
 
-  /// What the visibility is held in: a share a light, four lights a layer.
+  /// Format of the visibility: one light's share per channel, four lights a layer.
   pub(crate) const VISIBILITY_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 
-  /// Layers of the visibility a pixel's slots fill.
+  /// Layers of the visibility.
   pub(crate) const VISIBILITY_LAYERS: u32 = 2;
 
-  /// What the lights' contact shadows are held in: a light's record and the share of it kept a slot, four a layer.
+  /// Format of the lights' contact shadows: each channel holds a light's record and the share of it kept, four a layer.
   pub(crate) const CONTACT_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba32Uint;
 
-  /// Slots of the lights' contact shadows a layer holds.
+  /// Contact shadow slots in one layer.
   pub(crate) const CONTACT_LAYER_SLOTS: u32 = 4;
 
-  /// What the weight a light must reach to be among those marched towards is held in.
+  /// Format of the weight a light must reach to be among those marched towards.
   pub(crate) const THRESHOLD_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::R32Float;
 
   /// # Errors
@@ -143,8 +144,8 @@ impl LightsPass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the last ones when the
+  /// rebuild fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self
       .pipelines
@@ -154,7 +155,7 @@ impl LightsPass {
     }
   }
 
-  /// Bins the view's light records into the 16×9×24 clusters the lights pass reads.
+  /// Bins the view's light records into the 16x9x24 clusters the lights pass reads.
   pub(crate) fn record_binning(&self, context: &mut ComputeContext<'_>, parameters: &LightBinningParameters) {
     context.bind(parameters);
 
@@ -164,7 +165,7 @@ impl LightsPass {
     pass.dispatch_workgroups(Self::LIGHT_CLUSTERS.div_ceil(Self::BINNING_WORKGROUP), 1, 1);
   }
 
-  /// Marches the contact shadows towards each texel's strongest lights into a target `size` texels across, half the
+  /// Marches contact shadows towards each texel's strongest lights into a target `size` texels across, half the
   /// frame's.
   pub(crate) fn record_contact(
     &self,
@@ -188,8 +189,7 @@ impl LightsPass {
     );
   }
 
-  /// Finds how much of each shadowed light every pixel of a `size` view sees, reading the contact shadows where they
-  /// were marched.
+  /// Finds how much of each shadowed light every pixel of a `size` view sees, reading the contact shadows when marched.
   pub(crate) fn record_visibility(
     &self,
     context: &mut ComputeContext<'_>,
@@ -213,8 +213,7 @@ impl LightsPass {
     );
   }
 
-  /// Traces how much of each shadowed light every pixel of a `size` view sees, the contact shadows not marched; nothing
-  /// on a device without ray queries.
+  /// Traces how much of each shadowed light every pixel of a `size` view sees; does nothing without ray queries.
   pub(crate) fn record_tracing(
     &self,
     context: &mut ComputeContext<'_>,
@@ -243,8 +242,8 @@ impl LightsPass {
     );
   }
 
-  /// Adds every light to the light target as `draw` says: with the contact shadows' marched shares where they were
-  /// marched, and its specular split into the specular target the pass draws into second.
+  /// Adds every light to the light target as `draw` says; a split draw writes the specular into the pass's second
+  /// target.
   pub(crate) fn record_draw(
     &self,
     context: &mut RasterContext<'_>,
@@ -285,7 +284,7 @@ impl LightsPass {
       }),
       write_mask: wgpu::ColorWrites::ALL,
     };
-    // Drawn by `fragment` into as many `targets`, every one added to.
+    // Draws `fragment` into `targets` targets, adding to each.
     let create_draws = |fragment: &'static str, targets: usize| {
       ContactPipelines::new(|permutation| {
         source.get_render_pipeline(
@@ -345,7 +344,7 @@ impl LightsPass {
         })
         .transpose()?,
       draw: create_draws("fs_lights", 1)?,
-      // The light, then the specular split from it, added as the light is.
+      // The light, then the specular split from it, both added.
       split_draw: create_draws("fs_lights_split", 2)?,
     })
   }

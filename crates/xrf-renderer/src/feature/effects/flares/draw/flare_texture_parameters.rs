@@ -1,6 +1,6 @@
 use xrf_renderer_core::{GraphTexture, PassParameters};
 
-/// One flare's texture, or the gradient's.
+/// Texture of one flare, or of the gradient.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 2)]
 pub(crate) struct FlareTextureParameters {

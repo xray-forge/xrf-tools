@@ -21,59 +21,59 @@ use crate::frame::jitter_guard::JitterGuard;
 use crate::frame::readback::value_readback::ValueReadback;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 
-/// The longest step between frames the adaptation takes, so a stall does not snap it to what one frame measured.
+/// Longest frame time the adaptation uses, so a stall does not snap it to one frame's measurement.
 const LONGEST_STEP: Duration = Duration::from_millis(250);
-/// How long after a strike's last lit frame the physical law still holds, so the frames as its light goes out, and a
-/// second strike following at once, do not pull the scale between them.
+/// Time the physical law still holds after a strike's last lit frame, so its fading light or a second strike does not
+/// move the scale.
 const STRIKE_TAIL: Duration = Duration::from_millis(250);
 
-/// One viewport's exposure: the scale its tonemap multiplies by, adapted on the GPU, the cells it was measured from,
-/// and the adaptation's rate, which the CPU advances by the time between frames; under linear lighting, a histogram
-/// of the scene's light in place of the cells (at the authored levels reading the frame as the engine's cells do, for
-/// the engine's own step), or a fixed scale where it does not adapt, the scale read back as the one the next frames
+/// Exposure of one viewport: the tonemap scale, adapted on the GPU from luminance cells, with a rate the CPU advances.
+///
+/// Under linear lighting a histogram of the scene's light replaces the cells; at the authored levels it also reads the
+/// frame as the engine's cells do. The scale is fixed when it does not adapt, and is read back for the next frames to
 /// write their light at.
 pub(crate) struct ExposureFeature {
-  /// The adapted scale, then each cell's luminance.
+  /// Adapted scale, then each cell's luminance.
   pub state: wgpu::Buffer,
-  /// Linear lighting's histogram, emptied by each frame's settling.
+  /// Histogram of linear lighting, cleared each time the scale settles.
   bins: wgpu::Buffer,
-  /// How it adapts this frame.
+  /// Adaptation of this frame.
   pub params: ExposureUniform,
-  /// How linear lighting meters this frame.
+  /// Metering of linear lighting this frame.
   histogram: ExposureHistogramUniform,
-  /// `f_luminance_adapt`, how far this frame moves the scale.
+  /// Share by which this frame moves the scale, `f_luminance_adapt`.
   rate: f32,
   last: Option<Instant>,
-  /// Whether the passes read the state's scale, rather than one.
+  /// Whether the passes read the state's scale rather than one.
   is_adapting: bool,
-  /// Whether the frame is metered and the scale moved this frame.
+  /// Whether this frame is metered and moves the scale.
   is_measuring: bool,
-  /// Whether the lighting is linear, which the histogram meters.
+  /// Whether the lighting is linear and metered by the histogram.
   is_linear: bool,
-  /// The scale linear lighting holds while it does not adapt, as last written.
+  /// Last written scale held by linear lighting while it does not adapt.
   held: Option<f32>,
-  /// The state copied out without waiting, whose scale linear lighting's next frames write their light at.
+  /// Asynchronous readback of the state, whose scale the next frames of linear lighting are written at.
   readback: ValueReadback<ExposureState>,
-  /// Whether the copy on its way was made before the colour space changed, so what it brings is dropped.
+  /// Whether the pending readback was made before the colour space changed and must be dropped.
   is_readback_stale: bool,
-  /// The scale this frame's light is written at, and the last frame's.
+  /// Scale at which this frame's light is written, and the last frame's.
   pre_exposure: PreExposure,
-  /// What linear lighting's histogram last metered: the key it is shown at, the histogram's or a daylit exterior's
-  /// at the scale it starts at or holds, and the bright end and the land's level, none while it holds.
+  /// Last metering of linear lighting, or a daylit exterior's key without a bright end and land level while the scale
+  /// is held or starts.
   metering: ExposureMetering,
-  /// Whether the scale holds where it stands, metered no more: a capture's tiles share one exposure, or their seams
-  /// show.
+  /// Whether the scale is frozen without metering, as for a capture whose tiles must share one exposure to hide their
+  /// seams.
   is_frozen: bool,
-  /// Whether the next metered frame takes its measure whole, the view having restarted.
+  /// Whether the next metered frame takes its measurement at once, after a restart.
   is_restarted: bool,
-  /// When a lightning strike last lit a frame.
+  /// Time a lightning strike last lit a frame.
   struck_at: Option<Instant>,
 }
 
 impl ExposureFeature {
-  /// Cells a side the frame's luminance is measured over, as `rt_LUM_64` is.
+  /// Cells per side over which luminance is measured, as in `rt_LUM_64`.
   pub(crate) const CELLS: u32 = 64;
-  /// The adaptation's rate a view starts from, and starts again from when its colour space changes or it restarts.
+  /// Initial adaptation rate, also set by a restart or a change of colour space.
   const START_RATE: f32 = 0.5;
 
   pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue) -> Self {
@@ -115,13 +115,12 @@ impl ExposureFeature {
     exposure
   }
 
-  /// Advances the rate by the time since the last frame and writes what the adaptation reads; off, the scale goes back
-  /// to one, the engine's answer at noon. Under linear lighting (`is_linear`) the histogram meters instead, or,
-  /// off, the scale holds at its level's (`ExposureHistogramUniform::get_held_scale`); a change of colour space starts
-  /// the scale afresh, dropping what the other model metered. Then the scale the frame's light is written at: the
-  /// physical light's last read back, one under the engine's. While a lightning strike lights the frame
-  /// (`is_striking`), and a moment after, the physical levels' law holds its scale. Answers what it decided, which
-  /// every other unit reads.
+  /// Prepares this frame's exposure and returns the values that other units read.
+  ///
+  /// Adaptation advances by the time since the last frame. When it is off, the scale is one, or the level's held scale
+  /// under linear lighting (`ExposureHistogramUniform::get_held_scale`). A change of colour space restarts it and drops
+  /// earlier metering. While lightning lights the frame (`is_striking`) and for `STRIKE_TAIL` after, the physical
+  /// levels hold their scale.
   pub(crate) fn prepare(
     &mut self,
     queue: &wgpu::Queue,
@@ -152,7 +151,7 @@ impl ExposureFeature {
       .filter(|adapted| adapted.is_finite() && *adapted > 0.0);
 
     if self.is_frozen && !is_switched {
-      // The scale the passes read stays in the state unmeasured, and the light is written at the last frame's.
+      // A frozen scale stays in the state, and light is written at the last frame's.
       self.is_measuring = false;
       self.pre_exposure.previous = self.pre_exposure.current;
 
@@ -160,9 +159,8 @@ impl ExposureFeature {
     }
 
     if is_switched {
-      // Linear lighting starts where it holds without adapting (the engine's scale at the authored levels, a daylit
-      // exterior's at the physical), its light written there from the first frame; a copy still on its way measured
-      // the other model's scale.
+      // Linear lighting starts at its held scale: the engine's at the authored levels, a daylit exterior's at the
+      // physical ones. A pending readback holds the other model's scale and is dropped.
       let start: f32 = if is_linear {
         ExposureHistogramUniform::get_held_scale(options.features.light_level, settings.compensation)
       } else {
@@ -244,18 +242,20 @@ impl ExposureFeature {
     };
   }
 
-  /// Advances the rate by `delta`, `f_luminance_adapt = .9 * f + .1 * dt * adaptation`, and gives how far this frame
-  /// moves the scale: by the rate, at most all the way, since past one the move overshoots and a slow frame under a fast
-  /// adaptation would swing the scale about its target.
+  /// Advances the rate by `delta`, `f_luminance_adapt = .9 * f + .1 * dt * adaptation`, and returns the share by which
+  /// this frame moves the scale.
+  ///
+  /// The share is limited to one, since a larger one would overshoot and make the scale oscillate on slow frames.
   fn advance_rate(&mut self, delta: Duration, settings: &RenderExposureSettings) -> f32 {
     self.rate = 0.9 * self.rate + 0.1 * delta.as_secs_f32() * settings.adaptation;
 
     self.rate.min(1.0)
   }
 
-  /// Linear lighting's metering for this frame: the histogram from the time since the last frame, straight to its
-  /// target on the first, the engine's rate advanced as its own exposure advances it, for the authored levels' engine
-  /// step; or, off, the level's held scale (`ExposureHistogramUniform::get_held_scale`), raised by the compensation.
+  /// Prepares the metering of linear lighting: the histogram and the engine's rate, which the authored levels use, or
+  /// the held scale (`ExposureHistogramUniform::get_held_scale`) when exposure is off.
+  ///
+  /// The first frame goes straight to its target.
   fn prepare_physical(
     &mut self,
     queue: &wgpu::Queue,
@@ -300,27 +300,28 @@ impl ExposureFeature {
     self.held = None;
   }
 
-  /// How linear lighting meters this frame.
+  /// Returns the metering of linear lighting this frame.
   #[cfg(test)]
   pub(crate) fn get_histogram(&self) -> &ExposureHistogramUniform {
     &self.histogram
   }
 
-  /// Holds the scale where it stands, or lets it adapt again.
+  /// Freezes the scale, or lets it adapt again.
   pub(crate) fn set_frozen(&mut self, is_frozen: bool) {
     self.is_frozen = is_frozen;
     self.last = None;
   }
 
-  /// The time this frame advances the adaptation by: the time since the last frame, at most its longest step, none
-  /// on the first.
+  /// Returns the time the adaptation advances by: the time since the last frame, at most `LONGEST_STEP`, or zero on the
+  /// first.
   fn get_delta(&self, now: Instant) -> Duration {
     self.last.map_or(Duration::ZERO, |last| (now - last).min(LONGEST_STEP))
   }
 
-  /// The state a copy brought back since the last frame, none from a copy made before the colour space changed. Any
-  /// scale it holds writes the light right, since the passes divide it out again (`frame_scale`); the latest keeps the
-  /// light near the range it is shown in.
+  /// Takes the state read back since the last frame, or `None` for one copied before the colour space changed.
+  ///
+  /// The light is correct at any scale, since the passes divide it out (`frame_scale`); the latest one keeps it near
+  /// the displayed range.
   fn take_readback(&mut self) -> Option<ExposureState> {
     let state: XrfResult<ExposureState> = self.readback.take()?;
 
@@ -331,10 +332,10 @@ impl ExposureFeature {
     state.ok()
   }
 
-  /// Adds the adaptation into the exposure's state the lit passes share: the frame's luminance measured from the high
-  /// target and the scale moved towards it, or under linear lighting the scene's light counted into the histogram
-  /// and the scale settled from it, at the authored levels the frame read as the engine's meter reads it
-  /// through the frame's lighting; nothing while it does not measure.
+  /// Adds the passes that measure the frame and move the shared scale, or nothing while it does not measure.
+  ///
+  /// The engine's exposure measures the high target. Linear lighting counts the scene into the histogram, and at the
+  /// authored levels reads it as the engine's meter does, through the frame's lighting.
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration {
@@ -404,13 +405,12 @@ impl ExposureFeature {
       .record(move |context| passes.image.exposure.record(context, &parameters));
   }
 
-  /// Copies the exposure's state out of its buffer (`source`) with the frame `encoder` records, unless a copy is still
-  /// on its way.
+  /// Records a copy of the exposure's state from `source` into the readback, unless one is still pending.
   pub(crate) fn record_readback(&self, encoder: &mut wgpu::CommandEncoder, source: &wgpu::Buffer) {
     self.readback.record(encoder, source, 0);
   }
 
-  /// Writes the state's scale and the scale the last frame used as `scale`.
+  /// Writes `scale` as both the state's scale and the last frame's.
   fn reset(&self, queue: &wgpu::Queue, scale: f32) {
     let state: ExposureBuffer = ExposureBuffer {
       adapted: scale,
@@ -425,21 +425,21 @@ impl ExposureFeature {
 }
 
 impl ViewFeature for ExposureFeature {
-  /// Asks for the state this frame copied out.
+  /// Requests the readback of the state this frame copied.
   fn end_frame(&mut self) {
     self.readback.request();
   }
 
-  /// Drops the state the frame copied out.
+  /// Drops the state this frame copied.
   fn abandon_frame(&mut self) {
     self.readback.abandon();
   }
 
-  /// Its adaptation starts again from nothing: the next frame it meters takes its measure whole, as a first frame does,
-  /// its rate back where a new view's starts, rather than easing from the scale the frames before left. What a view
-  /// draws from a restarted motion then follows from its frames since alone, as two sequences from one time must, and
-  /// the place a cut lands in is never shown by the light of the place before. A frozen scale holds, and takes the
-  /// measure whole once it adapts again.
+  /// Restarts the adaptation: the next metered frame takes its measurement at once, as a first frame does, and the rate
+  /// is reset.
+  ///
+  /// Later frames then depend only on those since the restart, and a cut never shows the previous place's exposure. A
+  /// frozen scale is held and does the same once it adapts again.
   fn restart(&mut self, _: ViewRestart) {
     self.last = None;
     self.rate = Self::START_RATE;

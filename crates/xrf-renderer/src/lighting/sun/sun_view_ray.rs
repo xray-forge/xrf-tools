@@ -1,9 +1,9 @@
 use xrf_math::glam::Vec3;
 
-/// One edge of the view, from where it starts towards where it runs.
+/// One edge of the view: a start and a direction.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct SunViewRay {
   pub origin: Vec3,
-  /// Normalized.
+  /// Normalized direction.
   pub direction: Vec3,
 }

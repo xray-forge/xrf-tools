@@ -1,8 +1,7 @@
 use crate::pass::window::overlay_parameters::OverlayParameters;
 use crate::scene::level::page::level_overlays::LevelOverlays;
 
-/// The page's overlays a window draws over one viewport's picture: what the overlay pass reads of the frame, and the
-/// overlays themselves.
+/// Page overlays drawn over one viewport's picture, with the inputs of the overlay pass.
 pub(crate) struct ComposedOverlays<'a> {
   pub parameters: OverlayParameters,
   pub overlays: &'a LevelOverlays,

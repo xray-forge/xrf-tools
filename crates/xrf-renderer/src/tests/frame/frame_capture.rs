@@ -7,7 +7,6 @@ use crate::frame::readback::frame_capture::FrameCapture;
 use crate::frame::readback::pool::readback_pool::ReadbackPool;
 use crate::tests::support::test_context::create_test_context;
 
-/// Its width, whose rows a copy pads.
 const WIDTH: u32 = 3;
 const HEIGHT: u32 = 2;
 
@@ -29,7 +28,6 @@ fn create_target(context: &GpuContext, format: wgpu::TextureFormat) -> wgpu::Tex
   })
 }
 
-/// A red frame's capture with its depth's coverage, nothing drawn in it, submitted and asked back.
 fn capture_red(context: &GpuContext) -> FrameCapture {
   let picture: wgpu::Texture = create_target(context, wgpu::TextureFormat::Bgra8Unorm);
   let depth: wgpu::Texture = create_target(context, wgpu::TextureFormat::Depth32Float);
@@ -96,7 +94,7 @@ fn hands_its_copy_over_unread_for_another_thread_to_convert() {
     "what was handed over still holds the GPU's copy, nothing having converted and freed it"
   );
 
-  // The renderer lets its own hold go and draws on while the other thread reads.
+  // The renderer drops its own reference and draws on while the other thread reads.
   drop(capture);
 
   let read: RenderCapture = thread::spawn(move || copy.read())
@@ -140,7 +138,7 @@ fn reads_a_frame_drawn_apart_as_its_present_wrote_it() {
     FrameCapture::new_screenshot(&pool, picture.format(), (WIDTH, HEIGHT), 3).expect("a screenshot reads the format");
   let mut encoder: wgpu::CommandEncoder = context.device.create_command_encoder(&Default::default());
 
-  // Clear, which no present writes, so the read shows it converted nothing.
+  // Clear, which no present writes, so the read must convert nothing.
   encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
     color_attachments: &[Some(wgpu::RenderPassColorAttachment {
       view: &picture.create_view(&Default::default()),

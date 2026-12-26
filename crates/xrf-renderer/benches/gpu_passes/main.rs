@@ -1,9 +1,8 @@
-//! What the renderer's heavy passes take the GPU, each over inputs made in code, by the GPU's own stamps on each backend
-//! the machine has hardware for: the shipped modules with the pipeline cache's own runtime checks.
+//! GPU time of the renderer's heavy passes over generated inputs, from the GPU's own timestamps on each backend the
+//! machine has hardware for. The benches use the shipped shader modules with the pipeline cache's runtime checks.
 //!
-//! A time holds for its machine, GPU, backend and power state alone. Every backend is timed the same way, a backend that
-//! writes no timestamps skipped and told. One pass is timed by naming its group, as
-//! `cargo bench -p xrf-renderer --bench gpu_passes -- rain`.
+//! A time is valid only for its machine, GPU, backend and power state. A backend without timestamps is skipped with a
+//! message. Name a group to time one pass: `cargo bench -p xrf-renderer --bench gpu_passes -- rain`.
 
 #![expect(
   clippy::print_stderr,

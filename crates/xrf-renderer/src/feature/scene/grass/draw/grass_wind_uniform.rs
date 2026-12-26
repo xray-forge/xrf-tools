@@ -4,12 +4,13 @@ use xrf_renderer_core::ShaderStruct;
 
 use crate::feature::scene::wind::foliage_wind_values::FoliageWindValues;
 
-/// Rows of [`GrassWindUniform::benders`]: each slot's place, then its way, the camera's slot first.
+/// Rows of [`GrassWindUniform::benders`]: a place and a direction a slot, the camera's slot first.
 const BENDER_ROWS: usize = (RenderGrassBender::LIMIT + 1) * 2;
 
-/// How the grass sways and bends this frame, as `shaders/grass/tuft.wgsl` reads it: in the engine's space each wave's
-/// lean across the ground, then each wave's direction with its phase in `w`, both over a turn; the benders in renderer
-/// space.
+/// Sway and bend of the grass this frame, as `shaders/grass/tuft.wgsl` reads it.
+///
+/// Each of the two waves has a lean across the ground and a direction with its phase in `w`, both over a turn, in the
+/// engine's space. The benders are in renderer space.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "GrassWind")]
@@ -19,13 +20,13 @@ pub(crate) struct GrassWindUniform {
   pub wind_2: Vec4,
   pub wave_1: Vec4,
   pub wave_2: Vec4,
-  /// The same four the frame before, which a tuft's motion is measured from.
+  /// The same four of the previous frame, for a tuft's motion.
   pub previous_wind_1: Vec4,
   pub previous_wind_2: Vec4,
   pub previous_wave_1: Vec4,
   pub previous_wave_2: Vec4,
-  /// The flow-field foliage motion's wind, grass and trees strengths, its flow fields' drift this frame and the last,
-  /// and the last frame's wind (`FoliageWindValues`).
+  /// Flow-field foliage motion (`FoliageWindValues`): the wind, the grass's and trees' strengths, the fields' drift in
+  /// this frame and the last, and the last frame's wind.
   pub foliage_wind: Vec4,
   pub foliage_grass: Vec4,
   pub foliage_trees: Vec4,
@@ -33,29 +34,29 @@ pub(crate) struct GrassWindUniform {
   pub foliage_previous_anim: Vec4,
   pub foliage_flora: Vec4,
   pub foliage_previous_wind: Vec4,
-  /// The gusts, this frame and the last.
+  /// Gusts of this frame and of the last.
   pub foliage_gusts: Vec4,
   pub foliage_previous_gusts: Vec4,
-  /// One in `x` where a tuft stands along its ground's normal rather than straight up.
+  /// `x` is 1 where a tuft stands along its ground's normal instead of straight up.
   pub alignment: Vec4,
-  /// The benders in renderer space, as Screen Space Shaders' `benders_pos` holds them, two rows a slot and the camera's
-  /// first: its place with its reach in `w` (nought or less for the settings' radius), then its way with its strength in
-  /// `w` (a `y` under minus one for every way).
+  /// Benders in renderer space, as Screen Space Shaders' `benders_pos` holds them, two rows a slot with the camera's
+  /// first: the place with its reach in `w`, at most 0 for the settings' radius, then the direction with its strength
+  /// in `w`. A `y` under -1 pushes every way.
   pub benders: [Vec4; BENDER_ROWS],
-  /// The same the frame before, which a bent tuft's motion is measured from (`benders_prevpos`).
+  /// Benders of the previous frame, for a bent tuft's motion (`benders_prevpos`).
   pub previous_benders: [Vec4; BENDER_ROWS],
-  /// `benders_setup`: the radius, sideways and downward strengths of a bender of no reach of its own, then how many
-  /// slots the shader loops over, the camera's counted, none where the grass is not bent.
+  /// `benders_setup`: the radius, sideways and downward strengths of a bender without its own reach, then the number of
+  /// slots in use, the camera's included, 0 where the grass is not bent.
   pub bending: Vec4,
-  /// The same the frame before, so last frame's bend loops over last frame's slots.
+  /// Setup of the previous frame, so its bend covers its own slots.
   pub previous_bending: Vec4,
 }
 
 impl GrassWindUniform {
-  /// A way that pushes every way and no strength, as `GrassBendersReset` leaves a slot (`0, -99, 0`).
+  /// Direction that pushes every way with no strength, as `GrassBendersReset` leaves a slot (`0, -99, 0`).
   const EVERY_WAY: Vec4 = Vec4::new(0.0, -99.0, 0.0, 0.0);
 
-  /// This sway after the one before it, or after itself for a first frame.
+  /// Returns this sway with `before` as its previous frame, or itself for a first frame.
   pub(crate) fn following(mut self, before: Option<&Self>) -> Self {
     let before: Self = before.copied().unwrap_or(self);
 
@@ -66,7 +67,7 @@ impl GrassWindUniform {
     self
   }
 
-  /// This sway with the flow-field foliage motion's values.
+  /// Returns this sway with the flow-field foliage motion's values.
   pub(crate) fn with_foliage(mut self, foliage: &FoliageWindValues) -> Self {
     self.foliage_wind = foliage.wind;
     self.foliage_grass = foliage.grass;
@@ -80,21 +81,24 @@ impl GrassWindUniform {
     self
   }
 
-  /// The same wind, the tufts standing along their ground's normal where `is_aligned`.
+  /// Returns this sway with tufts standing along their ground's normal where `is_aligned`.
   pub(crate) fn with_alignment(mut self, is_aligned: bool) -> Self {
     self.alignment = Vec4::new(f32::from(u8::from(is_aligned)), 0.0, 0.0, 0.0);
     self
   }
 
-  /// The same wind bent by the camera standing at `eye` and the first `benders` up to [`RenderGrassBender::LIMIT`], as
-  /// `CDetailManager::hw_Render_dump` fills `benders_pos`; after them the benders and setup `before` bent by, or these
-  /// for a first frame. A bender of no strength stands in every slot left.
+  /// Returns this sway bent by the camera at `eye` and by the first [`RenderGrassBender::LIMIT`] of `benders`, as
+  /// `CDetailManager::hw_Render_dump` fills `benders_pos`.
+  ///
+  /// The previous bend comes from `before`, or is this one for a first frame. Unused slots get a bender without
+  /// strength.
   pub(crate) fn with_bending(
     mut self,
     (settings, eye, benders): (&RenderGrassBendingSettings, Vec3, &[RenderGrassBender]),
     before: Option<&Self>,
   ) -> Self {
-    // Only the benders standing are looped over, unlike Screen Space Shaders' every slot the settings allow.
+    // Only slots in use are looped over, unlike in Screen Space Shaders, which loops over every slot the settings
+    // allow.
     let count: usize = if settings.is_enabled {
       benders.len().min(RenderGrassBender::LIMIT)
     } else {

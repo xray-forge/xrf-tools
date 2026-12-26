@@ -15,34 +15,34 @@ pub(crate) struct StaticCullScratch {
   pub args_template: wgpu::Buffer,
   /// Initial late draw arguments, copied into a camera cull's own before it runs.
   pub late_template: wgpu::Buffer,
-  /// Entries of the visible list each draw list may need: its clusters, each counted once per place drawing it.
+  /// Entries of the visible list each draw list may need: its clusters, once per place that draws them.
   capacities: [u32; StaticBatch::LIST_COUNT],
-  /// The capacities the regions and the templates were last written for.
+  /// Capacities the regions and templates were last written for.
   written: Option<[u32; StaticBatch::LIST_COUNT]>,
-  /// Entries the visible list and the candidates hold.
+  /// Entries in the visible list, and in the candidate list.
   list_capacity: u32,
 }
 
 impl StaticCullScratch {
-  /// Where the cull's counts follow every draw list's arguments in their buffer.
+  /// Byte offset of the cull's counts, after every draw list's arguments.
   pub(crate) const STATS_OFFSET: u64 = (StaticBatch::LIST_COUNT * 16) as u64;
 
-  /// Where the impostors' draw arguments follow the cull's counts.
+  /// Byte offset of the impostors' draw arguments, after the cull's counts.
   pub(crate) const IMPOSTOR_ARGS_OFFSET: u64 = Self::STATS_OFFSET + 16;
 
-  /// Where the late phase's dispatch follows every draw list's late arguments in theirs.
+  /// Byte offset of the late phase's dispatch, after every draw list's late arguments.
   pub(crate) const LATE_DISPATCH_OFFSET: u64 = (StaticBatch::LIST_COUNT * 16) as u64;
 
-  /// Bytes a cull's draw arguments take.
+  /// Size of a cull's draw arguments in bytes.
   pub(crate) const ARGS_SIZE: u64 = Self::IMPOSTOR_ARGS_OFFSET + 16;
 
-  /// Bytes of the late draw arguments, including the late dispatch and the candidate count.
+  /// Size in bytes of the late draw arguments, with the late dispatch and the candidate count.
   pub(crate) const LATE_SIZE: u64 = Self::LATE_DISPATCH_OFFSET + 16;
 
-  /// Bytes an entry of the visible list takes.
+  /// Size of a visible list entry in bytes.
   pub(crate) const ENTRY_BYTES: u64 = 8;
 
-  /// The most copies of the visible list one frame's buffer holds: the slots of one shadow cull (`ShadowCulls`).
+  /// Most copies of the visible list in one frame's buffer, one a slot of a shadow cull (`ShadowCulls`).
   pub(crate) const MOST_LIST_COPIES: u64 = 8;
 
   pub(crate) fn new(device: &wgpu::Device) -> Self {
@@ -70,8 +70,8 @@ impl StaticCullScratch {
     }
   }
 
-  /// Refuses an item whose clusters would grow the visible list, at the most copies of it one buffer holds, past what
-  /// the device binds as one storage buffer; asked before the item allocates anything.
+  /// Fails when an item's clusters would grow the visible list, times `MOST_LIST_COPIES`, past the device's storage
+  /// binding limit. Called before the item allocates anything.
   pub(crate) fn check_capacities(&self, device: &wgpu::Device, added: &[u32; StaticBatch::LIST_COUNT]) -> XrfResult {
     let limits: wgpu::Limits = device.limits();
     let entries: u64 = self
@@ -94,14 +94,14 @@ impl StaticCullScratch {
     Ok(())
   }
 
-  /// Adds an item's clusters to each draw list's capacity, which sizes the lists' regions.
+  /// Adds an item's clusters to each draw list's capacity.
   pub(crate) fn add_capacities(&mut self, capacities: &[u32; StaticBatch::LIST_COUNT]) {
     for (total, added) in self.capacities.iter_mut().zip(capacities) {
       *total += added;
     }
   }
 
-  /// Takes an item's clusters back off each draw list's capacity.
+  /// Subtracts an item's clusters from each draw list's capacity.
   pub(crate) fn remove_capacities(&mut self, capacities: &[u32; StaticBatch::LIST_COUNT]) {
     for (total, removed) in self.capacities.iter_mut().zip(capacities) {
       *total -= removed;
@@ -115,23 +115,22 @@ impl StaticCullScratch {
     }
   }
 
-  /// Empties the draw arguments of one cull, those at `offset` of a buffer holding several culls' arguments, as every
-  /// draw list starts a frame.
+  /// Resets one cull's draw arguments, at `offset` in a buffer shared by several culls.
   pub(crate) fn reset_args_at(&self, encoder: &mut wgpu::CommandEncoder, args: &wgpu::Buffer, offset: u64) {
     encoder.copy_buffer_to_buffer(&self.args_template, 0, args, offset, Self::ARGS_SIZE);
   }
 
-  /// Entries the visible list holds, and the candidates as many.
+  /// Returns the entries in the visible list, and in the candidate list.
   pub(crate) fn get_list_capacity(&self) -> u32 {
     self.list_capacity
   }
 
-  /// Bytes of one copy of the visible list, at least one entry; every cull's lists are sized by it.
+  /// Returns the size in bytes of one copy of the visible list, at least one entry.
   pub(crate) fn get_list_bytes(&self) -> u64 {
     u64::from(self.list_capacity.max(1)) * Self::ENTRY_BYTES
   }
 
-  /// Writes each draw list's run of the visible list and the templates its draw arguments are reset from.
+  /// Writes each draw list's region of the visible list and the templates of the draw arguments.
   fn write(&mut self, encoder: &mut FrameEncoder) {
     let mut base: u32 = 0;
     let mut regions: Vec<StaticRegion> = Vec::with_capacity(StaticBatch::LIST_COUNT);
@@ -140,14 +139,14 @@ impl StaticCullScratch {
 
     for capacity in self.capacities {
       regions.push(StaticRegion { base, capacity });
-      // Every visible cluster is an instance of one cluster's vertices, its entry found by its instance index; the
-      // late draw's first instance is set once the early phase has counted its own.
+      // Each visible cluster is one instance, whose index finds its entry. The late draw's first instance is set after
+      // the early phase has counted its own.
       args.extend_from_slice(&[StaticGeometry::CLUSTER_VERTICES, 0, 0, base]);
       late.extend_from_slice(&[StaticGeometry::CLUSTER_VERTICES, 0, 0, base]);
       base += capacity;
     }
 
-    // The cull's counts, then the impostors' draw: a quad an impostor.
+    // The cull's counts, then the impostors' draw, one quad each.
     args.extend_from_slice(&[0; 4]);
     args.extend_from_slice(&[6, 0, 0, 0]);
     late.extend_from_slice(&[0, 1, 1, 0]);

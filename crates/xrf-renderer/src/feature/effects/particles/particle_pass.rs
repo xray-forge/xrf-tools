@@ -10,10 +10,11 @@ use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::particles::particle_blend::ParticleBlend;
 
-/// Draws a level's particle sprites over its finished scene after the translucent surfaces, as `render_forward` draws
-/// them after combine: each run of quads with its effect's equation, tested against the scene's depth without writing
-/// it and reading it to fade where they meet it; then the distorting effects' quads into the distortion target, as
-/// `mapDistort` draws their `l_special` passes.
+/// Draws a level's particle sprites over its finished scene after the translucent surfaces, as `render_forward` does
+/// after combine. Each run of quads blends as its effect does, and reads the scene's depth to test and fade against it
+/// without writing it.
+///
+/// The distorting effects' quads then draw into the distortion target, as `mapDistort` draws their `l_special` passes.
 pub(crate) struct ParticlePass {
   layout: wgpu::BindGroupLayout,
   view_layout: wgpu::BindGroupLayout,
@@ -22,11 +23,11 @@ pub(crate) struct ParticlePass {
   pipelines: PipelineSet<ParticlePipelines>,
 }
 
-/// The pass's pipelines, made again together whenever the source change.
+/// Pipelines of the pass, rebuilt together when the shader source changes.
 struct ParticlePipelines {
-  /// One a blend, in [`ParticleBlend::ALL`]'s order.
+  /// Colour pipeline of each blend, in [`ParticleBlend::ALL`]'s order.
   colour: Vec<wgpu::RenderPipeline>,
-  /// `particle_distort`'s, blended over the distortion target by its alpha.
+  /// Pipeline of `particle_distort`, blended over the distortion target by its alpha.
   distortion: wgpu::RenderPipeline,
 }
 
@@ -48,7 +49,7 @@ impl ParticlePass {
         source.cache,
         Self::create_pipelines(source, view_layout, &layout, texture_layout)?,
       ),
-      // As the textures' own sampler, clamped to the edge as `Texture clamp` addresses a sprite.
+      // Like the textures' own sampler, but clamped to the edge, as `Texture clamp` addresses a sprite.
       clamped_sampler: device.create_sampler(&wgpu::SamplerDescriptor {
         label: Some("particles clamped"),
         address_mode_u: wgpu::AddressMode::ClampToEdge,
@@ -66,8 +67,7 @@ impl ParticlePass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the old ones when it fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipelines.refresh(source.cache, || {
       Self::create_pipelines(source, &self.view_layout, &self.layout, &self.texture_layout)
@@ -76,12 +76,12 @@ impl ParticlePass {
     }
   }
 
-  /// The sampler its draws read a sprite through where its surface clamps, which their parameters bind.
+  /// Returns the sampler of sprites whose surface clamps.
   pub(crate) fn get_clamped_sampler(&self) -> &wgpu::Sampler {
     &self.clamped_sampler
   }
 
-  /// Draws every batch into the scene the pass draws into, each blended as its own.
+  /// Draws every batch into the scene, each with its own blend.
   pub(crate) fn record_colour(
     &self,
     context: &mut RasterContext<'_>,
@@ -98,7 +98,7 @@ impl ParticlePass {
     }
   }
 
-  /// Draws the distorting sprites' runs into the distortion target the pass draws into.
+  /// Draws the distorting sprites' runs into the distortion target.
   pub(crate) fn record_distortion(
     &self,
     context: &mut RasterContext<'_>,
@@ -130,7 +130,7 @@ impl ParticlePass {
     pass
   }
 
-  /// The vertices drawing a run of quads, six a quad as `QuadIB` indexes them.
+  /// Returns the vertices of a run of quads, six a quad as `QuadIB` indexes them.
   fn get_vertices(quads: Range<u32>) -> Range<u32> {
     quads.start * 6..quads.end * 6
   }
@@ -181,7 +181,7 @@ impl ParticlePass {
           create("particles", entry_points, ViewTargets::SCENE, blend.get_blend_state())
         })
         .collect::<XrfResult<_>>()?,
-      // `blend(true, blend.srcalpha, blend.invsrcalpha)`, as the water blends what it writes there.
+      // `blend(true, blend.srcalpha, blend.invsrcalpha)`, as the water blends into the same target.
       distortion: create(
         "particle distortion",
         ("vs_particle", "fs_distort"),

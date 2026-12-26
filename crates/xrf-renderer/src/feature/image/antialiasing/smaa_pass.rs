@@ -8,16 +8,15 @@ use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline;
 use crate::pass::build::pipeline_source::PipelineSource;
 
-/// `AreaTex` and `SearchTex` of SMAA v2.8 (MIT, Jorge Jimenez et al.), as three.js's `SMAANode` carries them, by their
-/// paths in the renderer's assets.
+/// Asset paths of `AreaTex` and `SearchTex` from SMAA v2.8 (MIT, Jorge Jimenez et al.), as shipped in three.js's
+/// `SMAANode`.
 const AREA_TEXTURE: &str = "smaa/area.png";
 const SEARCH_TEXTURE: &str = "smaa/search.png";
 
-/// SMAA 1x over a viewport's scene as drawn: its edges, their blending weights, then the scene blended across them into
-/// a target of its own, which the frame goes on from.
+/// SMAA 1x over a viewport's drawn scene, into its own target: edges, blend weights, then the blend.
 pub(crate) struct SmaaPass {
   layout: wgpu::BindGroupLayout,
-  /// The edges', the weights' and the blend's.
+  /// Pipelines of the edges, the weights and the blend.
   pipelines: PipelineSet<[wgpu::RenderPipeline; SmaaStage::COUNT]>,
   area: wgpu::TextureView,
   search: wgpu::TextureView,
@@ -26,7 +25,7 @@ pub(crate) struct SmaaPass {
 }
 
 impl SmaaPass {
-  /// The edges' and the blend weights' format.
+  /// Format of the edges and the blend weights.
   pub(crate) const TARGET_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 
   /// # Errors
@@ -76,8 +75,7 @@ impl SmaaPass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the last ones if it fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self
       .pipelines
@@ -87,17 +85,17 @@ impl SmaaPass {
     }
   }
 
-  /// The area and search lookups.
+  /// Returns the area and search lookups.
   pub(crate) fn get_lookups(&self) -> [&wgpu::TextureView; 2] {
     [&self.area, &self.search]
   }
 
-  /// The linear and point samplers its stages read with.
+  /// Returns the linear and point samplers of the stages.
   pub(crate) fn get_samplers(&self) -> [&wgpu::Sampler; 2] {
     [&self.linear, &self.point]
   }
 
-  /// Draws one of its three stages into the target the pass draws into: the edges, the blend weights, then the blend.
+  /// Draws one of the three stages into the pass's target.
   pub(crate) fn record(&self, context: &mut RasterContext<'_>, stage: SmaaStage, parameters: &SmaaParameters<'_>) {
     context.get_pass().set_pipeline(&self.pipelines[stage.get_index()]);
     context.bind(parameters);

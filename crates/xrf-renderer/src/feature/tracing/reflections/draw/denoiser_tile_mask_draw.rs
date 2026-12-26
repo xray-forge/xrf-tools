@@ -2,8 +2,8 @@ use crate::feature::tracing::reflections::draw::denoiser_tile_mask::DenoiserTile
 use crate::feature::tracing::reflections::draw::reflection_parameters::ReflectionParameters;
 use crate::feature::tracing::reflections::trace::denoiser_tile_list::DenoiserTileList;
 
-/// One of the reflection denoiser's tile masks as a pass marks it: which mask, what its quads read their target's size
-/// by, and the tiles they stand over, a quad an entry by the list's indirect arguments.
+/// Draw of one tile mask of the reflection denoiser: the mask, the parameters its quads size it by, and the list of
+/// tiles with its indirect arguments.
 #[derive(Clone, Copy)]
 pub(crate) struct DenoiserTileMaskDraw<'a> {
   pub mask: DenoiserTileMask,

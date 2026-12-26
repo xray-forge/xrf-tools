@@ -1,8 +1,8 @@
 use xrf_renderer_contract::RenderWeatherModel;
 use xrf_renderer_core::BufferInit;
 
-/// A model the weather draws, on the GPU: rain's splash, which every landing drop draws a copy of, or a thunderbolt.
-/// Its vertices in renderer space, a position then a coordinate each, and its indices.
+/// Weather model on the GPU: rain's splash, which every landing drop draws a copy of, or a thunderbolt. Vertices are in
+/// renderer space, a position then a coordinate each.
 pub(crate) struct WeatherModelBuffers {
   pub vertices: wgpu::Buffer,
   pub indices: wgpu::Buffer,
@@ -10,9 +10,9 @@ pub(crate) struct WeatherModelBuffers {
 }
 
 impl WeatherModelBuffers {
-  /// The model as the weather draws it; an empty one for none, which draws nothing.
+  /// Uploads `model`, or creates an empty one that draws nothing for `None`.
   pub(crate) fn new(device: &wgpu::Device, model: Option<&RenderWeatherModel>) -> Self {
-    // A model naming a vertex it does not hold draws nothing.
+    // A model that indexes a vertex it does not have draws nothing.
     let model: Option<&RenderWeatherModel> = model.filter(|model| {
       let count: usize = (model.positions.len() / 3).min(model.uvs.len() / 2);
 

@@ -5,32 +5,32 @@ use xrf_job::{CpuSets, CpuTopology, ExecutionRequest, ThreadPriority};
 use xrf_renderer_contract::RenderThreadAffinity;
 use xrf_streaming::LoadWorkers;
 
-/// The threads a frame runs on: the render thread, and the pool its parallel work (the particle step, then the encode
-/// groups) runs on, both kept on the cores chosen once from the machine's topology. Those threads share a frame's
-/// trackers and reference counts, whose cache lines cost most where they move between last-level caches: kept under
-/// one, the slowest frames' recording shortens. The pool is the frame's own, as wide as the cores it is kept on, so its
-/// work neither spreads past them nor queues behind the application's loaders. Both run above normal priority
-/// (`FRAME_PRIORITY`), so background work, of this process or another, cannot hold a frame back while it takes every
-/// core.
+/// Threads a frame runs on: the render thread and a pool for its parallel work, both kept on cores chosen from the
+/// machine's topology.
+///
+/// These threads share a frame's trackers and reference counts, which are slowest when their cache lines move between
+/// last-level caches, so they are kept under one cache. The frame has its own pool, as wide as those cores, so its work
+/// does not queue behind the application's loaders. Both run at `FRAME_PRIORITY`, so background work cannot hold a
+/// frame back.
 pub(crate) struct FrameThreads {
-  /// The CPU sets `Auto` keeps the threads on, none where the topology suits no narrower placement.
+  /// CPU sets used by `Auto`, or `None` when the topology suits no narrower placement.
   cpu_sets: Option<CpuSets>,
   processor_count: usize,
-  /// The affinity last applied, none before the first.
+  /// Affinity applied last.
   applied: Option<RenderThreadAffinity>,
-  /// The frame's pool, built for the affinity applied; none before the first, or where its workers did not start.
+  /// Frame pool for the applied affinity; `None` before the first one or when its workers failed to start.
   pool: Option<ThreadPool>,
-  /// The application's pool, which the frame's work runs on while the frame has none of its own.
+  /// Application's pool, used while the frame has none of its own.
   workers: LoadWorkers,
 }
 
 impl FrameThreads {
-  /// The prefix of the frame pool's thread names, as a profiler lists them.
+  /// Thread name prefix of the frame pool, as shown by profilers.
   const POOL_NAME: &'static str = "xrf-frame";
-  /// The priority of the render thread and the frame's pool.
+  /// Priority of the render thread and the frame pool.
   const FRAME_PRIORITY: ThreadPriority = ThreadPriority::AboveNormal;
-  /// Logical processors enough to record a frame on: one CCD of a two-CCD Ryzen held the sky view's frames at their
-  /// median with all of them, so a cache domain this large is enough whatever share of the machine it is.
+  /// Logical processors that are enough to record a frame, whatever share of the machine they are: one CCD of a two-CCD
+  /// Ryzen matched the median frame time of all its cores.
   const RECORDING_PROCESSORS: usize = 16;
 
   pub(crate) fn new(workers: &LoadWorkers) -> Self {
@@ -45,13 +45,12 @@ impl FrameThreads {
     }
   }
 
-  /// The pool a frame's parallel work runs on: the frame's own, else the application's.
+  /// Returns the frame's own pool, or the application's while there is none.
   pub(crate) fn get_pool(&self) -> &ThreadPool {
     self.pool.as_ref().unwrap_or_else(|| self.workers.get_pool())
   }
 
-  /// Applies `affinity`: keeps the calling thread, which must be the render thread, where it asks, and builds the
-  /// frame's pool again with its workers kept there; each runs at `FRAME_PRIORITY`.
+  /// Applies `affinity` to the calling thread, which must be the render thread, and rebuilds the frame pool to match.
   pub(crate) fn apply(&mut self, affinity: RenderThreadAffinity) {
     if self.applied.replace(affinity) == Some(affinity) {
       return;
@@ -70,7 +69,7 @@ impl FrameThreads {
       "normal"
     };
 
-    // The old pool's workers finish what they hold and end as it drops, after the new one starts.
+    // The old pool's workers finish their work and exit when it is dropped, after the new pool starts.
     self.pool = Self::build_pool(width, selected);
 
     match (&self.pool, is_placed, kept) {
@@ -84,7 +83,7 @@ impl FrameThreads {
     }
   }
 
-  /// A pool of `width` workers at `FRAME_PRIORITY`, each kept on `cpu_sets` as it starts where they name any.
+  /// Builds a pool of `width` workers at `FRAME_PRIORITY`, each bound to `cpu_sets` when they name any.
   fn build_pool(width: NonZeroUsize, cpu_sets: CpuSets) -> Option<ThreadPool> {
     ExecutionRequest::Workers(width)
       .resolve()

@@ -12,35 +12,35 @@ use crate::feature::scene::grass::level::grass_model_record::GrassModelRecord;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_role::TextureRole;
 
-/// A level's grass on the GPU as it is planted from, made once: the slot grid, the planted slots and their triangle
-/// bins, the dither, the models with their vertices, and what each frame counts and draws them into.
+/// Level's grass on the GPU, made once: the slot grid, the planted slots with their triangle bins, the dither, the
+/// models with their vertices, and the buffers each frame counts and draws them by.
 pub(crate) struct GrassLevel {
-  /// What names it among every grass level made, so a view planting another replants every slot.
+  /// Unique key among all grass levels made, so a view that planted another replants every slot.
   pub key: u64,
-  /// The grid's size in slots, and the world slot its first cell stands for, negated.
+  /// Grid's size in slots, then the negated world slot of its first cell.
   pub grid: [i32; 4],
   pub model_count: u32,
-  /// Metres the largest tuft reaches past the ground it stands on, at a height of one.
+  /// Reach of the largest tuft past the ground under it at a height of 1, in metres.
   pub tuft_reach: f32,
-  /// The texture slots its models sample, each once.
+  /// Texture slots its models sample.
   pub texture_slots: BTreeSet<u32>,
   pub models: wgpu::Buffer,
-  /// Each grid cell's planted slot, one past its index, none for an empty cell; and the planted slots' records.
+  /// Planted slot of each grid cell, one past its index and 0 for an empty cell, then the planted slots' records.
   pub cells: wgpu::Buffer,
   pub slots: wgpu::Buffer,
-  /// Each planted slot's triangle bin, the collision triangles they index, and the engine's dither.
+  /// Triangle bin of each planted slot, the collision triangles they index, and the engine's dither.
   pub bins: wgpu::Buffer,
   pub triangles: wgpu::Buffer,
   pub dither: wgpu::Buffer,
-  /// Each model's colour where its tufts stand and the share of its texture they cover, which the colour pass writes
-  /// while the scene is traced.
+  /// Average colour of each model and the share of its texture that is solid, written by the colour pass while the
+  /// scene is traced.
   pub colours: wgpu::Buffer,
   pub positions: wgpu::Buffer,
   pub uvs: wgpu::Buffer,
   pub indices: wgpu::Buffer,
-  /// What the cull counted, each model's tufts then their total, padded so a copy of four words starts at the total.
+  /// Counts of the cull: each model's tufts, then their total, padded so a copy of four words can start at the total.
   pub counts: wgpu::Buffer,
-  /// Where each model's range goes on filling as the items are sorted into it, and one indexed draw a model.
+  /// Fill position of each model's range while the items are sorted, and one indexed draw a model.
   pub cursors: wgpu::Buffer,
   pub args: wgpu::Buffer,
 }
@@ -55,7 +55,7 @@ impl GrassLevel {
     let description: &DetailsDescription = &details.package.description;
     let buffer: &[u8] = &details.package.buffer;
     let storage = |label: &str, bytes: &[u8], usage: wgpu::BufferUsages| -> wgpu::Buffer {
-      // A binding cannot be empty: an empty array is bound as one element.
+      // A binding cannot be empty, so an empty array is bound as one element.
       let padded: Vec<u8> = if bytes.is_empty() { vec![0; 4] } else { bytes.to_vec() };
 
       BufferInit::create(
@@ -93,8 +93,8 @@ impl GrassLevel {
       let model_uvs: Vec<f32> = read_pods(buffer, &model.uvs);
       let vertices: usize = model_positions.len() / 3;
 
-      // A model whose sections disagree draws nothing but keeps its place, which the slots name it by, and every later
-      // model's vertices stay its own.
+      // A model whose sections disagree draws nothing but keeps its index, which the slots name, and later models keep
+      // their own vertices.
       if !model_positions.len().is_multiple_of(3)
         || model_uvs.len() != vertices * 2
         || model_indices.iter().any(|it| usize::from(*it) >= vertices)
@@ -144,7 +144,7 @@ impl GrassLevel {
       &vec![0; (u64::from(model_count.max(1)) * GrassPass::DRAW_BYTES) as usize],
       wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::INDIRECT,
     );
-    // The draws read the arenas as vertices, and the trace's cards as storage (`GrassCards`).
+    // The draws read the arenas as vertices, and the cards' passes as storage (`GrassCards`).
     let vertex = wgpu::BufferUsages::VERTEX | read;
 
     Self {
@@ -187,19 +187,19 @@ impl GrassLevel {
     }
   }
 
-  /// A key no grass level made before holds.
+  /// Returns a key no earlier grass level has.
   fn next_key() -> u64 {
     static NEXT: AtomicU64 = AtomicU64::new(1);
 
     NEXT.fetch_add(1, Ordering::Relaxed)
   }
 
-  /// The engine's dither (`bwdithermap(2, dither)` over `magic4x4`), indexed `column * 16 + row` as the planting reads
-  /// it: `dither[(x + shift_x) % 16][(z + shift_z) % 16]`.
+  /// Creates the engine's dither (`bwdithermap(2, dither)` over `magic4x4`), indexed `column * 16 + row` as the
+  /// planting reads it: `dither[(x + shift_x) % 16][(z + shift_z) % 16]`.
   pub(crate) fn create_dither() -> [u32; 256] {
     const MAGIC: [[u32; 4]; 4] = [[0, 14, 3, 13], [11, 5, 8, 6], [12, 2, 15, 1], [7, 9, 4, 10]];
-    // `N = 255 / (levels - 1)` for two levels, and `magicfact = (N - 1) / 16`, single precision as the engine keeps it,
-    // the sum then taken in double precision as its `16.` literal makes it.
+    // `N = 255 / (levels - 1)` for two levels, and `magicfact = (N - 1) / 16` in single precision, as in the engine.
+    // The sum is in double precision, as its `16.` literal makes it.
     let factor: f64 = f64::from((255.0_f32 - 1.0) / 16.0);
     let mut dither: [u32; 256] = [0; 256];
 

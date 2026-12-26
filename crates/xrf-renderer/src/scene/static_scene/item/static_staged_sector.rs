@@ -10,35 +10,35 @@ use crate::scene::static_scene::item::static_staged_range::StaticStagedRange;
 use crate::scene::static_scene::surface::build::static_surface_builder::StaticSurfaceBuilder;
 use crate::scene::static_scene::trace::static_trace_density::StaticTraceDensity;
 
-/// A sector the world posted, made ready by a loader thread: its baked and instanced geometry written into one staging
-/// buffer, so taking it in records copies on the GPU and copies no geometry on the render thread, and what its geometry
-/// and shader table alone decide measured beside it, its cut-out triangles' density words and how far its trees sway.
-/// Its geometry words are let go once staged, so a sector waiting to be taken holds its package and staging buffer.
+/// Sector prepared on a loader thread, with its geometry in one staging buffer, so adding it only records GPU copies.
+///
+/// Also holds the density words of its cut-out triangles and the sway reach of its trees, measured from the geometry.
+/// The geometry words themselves are freed once staged.
 pub(crate) struct StaticStagedSector {
   pub package: SectorPackage,
-  /// None for a sector whose geometries hold nothing.
+  /// `None` for a sector without geometry.
   staging: Option<wgpu::Buffer>,
   baked: StaticStagedRange,
-  /// Each instanced mesh's, in the package's order.
+  /// Range of each instanced mesh, in package order.
   instances: Vec<StaticStagedRange>,
-  /// Each baked section's triangle density words: for a cut-out section drawing within the sector's indices, else none.
+  /// Triangle density words of each baked section; empty unless it is cut out and within the sector's indices.
   section_densities: Vec<Vec<u32>>,
-  /// Each instanced mesh's finest band's triangle density words: for a cut-out mesh, else none.
+  /// Triangle density words of each instanced mesh's finest band; empty unless it is cut out.
   instance_densities: Vec<Vec<u32>>,
-  /// How far each instanced mesh's vertices reach from its foot, each weighted by its rigidity
-  /// (`StaticVertexWords::measure_sway_reach`); nought for one not of the tree layout, which does not sway.
+  /// Farthest reach of each instanced mesh's vertices from its foot, weighted by rigidity
+  /// (`StaticVertexWords::measure_sway_reach`); zero outside the tree layout.
   sway_reaches: Vec<f32>,
 }
 
 impl StaticStagedSector {
-  /// Writes `sector`'s geometries into a staging buffer of `device` and measures what its geometry decides, its
-  /// surfaces' classes read from `descriptors`, the level's shader table, as the scene reads them. Safe on any thread:
-  /// it holds no lock of the queue.
+  /// Writes `sector`'s geometry into a staging buffer of `device` and measures its densities and sway reach, taking
+  /// surface classes from `descriptors`, the level's shader table.
+  ///
+  /// Safe on any thread, since it does not lock the queue.
   ///
   /// # Errors
   ///
-  /// Returns an error when the sector's geometry is past the largest buffer the device makes, or the device is
-  /// out of memory or lost.
+  /// Returns an error when the geometry exceeds the device's largest buffer, or the device is out of memory or lost.
   pub(crate) fn stage(
     device: &wgpu::Device,
     sector: StaticSector,
@@ -154,13 +154,13 @@ impl StaticStagedSector {
       sway_reaches,
     })
   }
-  /// Bytes its staging buffer holds until the scene takes it in.
+  /// Returns the size of its staging buffer in bytes.
   pub(crate) fn get_staging_bytes(&self) -> u64 {
     self.staging.as_ref().map_or(0, wgpu::Buffer::size)
   }
 
-  /// The progressive bands of an instanced group, finest first, and the slide windows they share; one band of its whole
-  /// geometry in one window for a group with none.
+  /// Returns the progressive bands of an instanced group, finest first, and their shared slide windows. A group without
+  /// bands has one band of its whole geometry in one window.
   pub(crate) fn list_bands(group: &SectorInstanceGroup) -> SectorProgressive {
     match &group.progressive {
       Some(progressive) if !progressive.bands.is_empty() => SectorProgressive {
@@ -177,27 +177,27 @@ impl StaticStagedSector {
     }
   }
 
-  /// Its baked sections' geometry, as the scene's writer reads it.
+  /// Returns the source of the baked sections' geometry.
   pub(crate) fn get_baked(&self) -> StaticGeometrySource<'_> {
     self.get_source(self.baked)
   }
 
-  /// An instanced mesh's geometry, as the scene's writer reads it.
+  /// Returns the source of an instanced mesh's geometry.
   pub(crate) fn get_instance(&self, mesh: u32) -> StaticGeometrySource<'_> {
     self.get_source(self.instances[mesh as usize])
   }
 
-  /// A baked section's triangle density words; none unless it is cut out and draws within the sector's indices.
+  /// Returns a baked section's triangle density words; empty unless it is cut out and within the sector's indices.
   pub(crate) fn get_section_densities(&self, section: usize) -> &[u32] {
     &self.section_densities[section]
   }
 
-  /// An instanced mesh's finest band's triangle density words; none unless it is cut out.
+  /// Returns the triangle density words of an instanced mesh's finest band; empty unless it is cut out.
   pub(crate) fn get_instance_densities(&self, mesh: u32) -> &[u32] {
     &self.instance_densities[mesh as usize]
   }
 
-  /// How far an instanced mesh sways from its foot; nought for one that does not.
+  /// Returns the sway reach of an instanced mesh from its foot; zero for one that does not sway.
   pub(crate) fn get_sway_reach(&self, mesh: u32) -> f32 {
     self.sway_reaches[mesh as usize]
   }

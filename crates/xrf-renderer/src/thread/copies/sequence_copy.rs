@@ -7,15 +7,14 @@ use crate::thread::copies::readback::readback_plane::ReadbackPlane;
 use crate::thread::copies::readback::readback_target::ReadbackTarget;
 use crate::view::view_id::ViewId;
 
-/// A sequence's frame copied out of a viewport's frame, on its way back.
+/// Sequence frame copied out of a viewport, awaiting readback.
 pub(crate) struct SequenceCopy {
   pub viewport: RenderViewportId,
   pub shot: SequenceShot,
 }
 
 impl SequenceCopy {
-  /// Its readback: the viewport's frame at its whole size, as a screenshot is, with the G-buffer's material target,
-  /// whose alpha holds the G-buffer flags.
+  /// Returns the readback of the viewport's whole frame, with the G-buffer's material target for its flags.
   pub(crate) fn get_readback(&self) -> FrameReadback<'_> {
     FrameReadback {
       view: ViewId::Own(self.viewport),

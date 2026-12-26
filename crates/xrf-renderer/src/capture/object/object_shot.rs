@@ -11,25 +11,26 @@ use xrf_renderer_contract::{
 use crate::capture::object::object_frame::ObjectFrame;
 use crate::capture::object::object_picture::ObjectPicture;
 
-/// A view of an object: the framing one, holding its whole sphere, or its picture, cut out of the framing view to what
-/// that one showed. The viewer stands in the same place for both, so the fit changes no perspective.
+/// View of an object: its framing view, which holds the whole sphere, or its picture, cut out of the framing view.
+///
+/// The viewer stands in the same place for both, so the crop does not change the perspective.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ObjectShot {
   pub(crate) capture: RenderObjectCapture,
-  /// Pixels across and down it is drawn at.
+  /// Drawn width and height in pixels.
   pub(crate) drawn: (u32, u32),
   pub(crate) frame: ObjectFrame,
 }
 
 impl ObjectShot {
-  /// Pixels the framing view is drawn at on a side: a pixel of it is a five hundredth of the object.
+  /// Side of the framing view in pixels, about a five hundredth of the object per pixel.
   pub(crate) const FRAMING_PIXELS: u32 = 1024;
 
-  /// Refuses a viewer who cannot stand about the object: by its sphere, its turn or its lens.
+  /// Validates the object's sphere, its rotation and the viewer's lens.
   ///
   /// # Errors
   ///
-  /// Returns an error for a sphere, angle or lens nothing can be seen by.
+  /// Returns an error for a sphere, angle or lens that shows nothing.
   pub(crate) fn require_viewer(capture: &RenderObjectCapture) -> XrfResult {
     let RenderObjectCapture {
       center,
@@ -62,7 +63,7 @@ impl ObjectShot {
     Ok(())
   }
 
-  /// The object's whole sphere in a viewport `drawn` pixels across and down, as a picture of it is taken from.
+  /// Creates a view of the object's whole sphere for a viewport of `drawn` pixels, seen as in its picture.
   pub(crate) fn new_live(capture: RenderObjectCapture, drawn: (u32, u32)) -> Self {
     Self {
       capture,
@@ -71,11 +72,11 @@ impl ObjectShot {
     }
   }
 
-  /// The framing view of an object, for a device whose textures are at most `most_texture` pixels a side.
+  /// Creates the framing view of an object, for a device whose textures are at most `most_texture` pixels a side.
   ///
   /// # Errors
   ///
-  /// Returns an error for a sphere, lens, moment, margin, size or supersampling nothing can be drawn by.
+  /// Returns an error for a sphere, lens, time, margin, size or supersampling that cannot be drawn.
   pub(crate) fn new_framing(capture: RenderObjectCapture, most_texture: u32) -> XrfResult<Self> {
     let RenderObjectCapture {
       time,
@@ -129,11 +130,11 @@ impl ObjectShot {
     })
   }
 
-  /// The object's picture, from what its framing view showed.
+  /// Creates the object's picture, cropped to what its framing view shows.
   ///
   /// # Errors
   ///
-  /// Returns an error where it showed nothing.
+  /// Returns an error when the framing view shows nothing.
   pub(crate) fn fit(&self, framed: &RenderCapture) -> XrfResult<Self> {
     let RenderObjectCapture {
       width,
@@ -152,12 +153,12 @@ impl ObjectShot {
     })
   }
 
-  /// The pixels it is drawn at, across and down.
+  /// Returns the drawn width and height in pixels.
   pub fn get_drawn_size(&self) -> (u32, u32) {
     self.drawn
   }
 
-  /// Its view, renderer space.
+  /// Returns the view in renderer space.
   pub fn get_view(&self) -> CameraView {
     let RenderObjectCapture {
       center,
@@ -167,7 +168,7 @@ impl ObjectShot {
     } = self.capture;
     let center: Vec3 = Vec3::from(center);
     let [_, up, toward]: [Vec3; 3] = Self::get_axes(&self.capture);
-    // Where the lens's cone just touches the sphere, or anywhere before it for parallel rays.
+    // Distance at which the lens's cone touches the sphere; with parallel rays any distance in front of it works.
     let distance: f32 = if field_of_view > 0.0 {
       radius / (field_of_view.to_radians() * 0.5).sin()
     } else {
@@ -185,12 +186,12 @@ impl ObjectShot {
     whole.narrow_to(self.frame.center, self.frame.size)
   }
 
-  /// How far into its animations its scene stands still.
+  /// Returns the fixed animation time of the scene.
   pub(crate) fn get_time(&self) -> Duration {
     Duration::try_from_secs_f32(self.capture.time).unwrap_or_default()
   }
 
-  /// The direction a `light` of `capture` travels, in renderer space.
+  /// Returns the direction a `light` of `capture` travels, in renderer space.
   pub(crate) fn get_light_direction(capture: &RenderObjectCapture, light: &RenderObjectLight) -> Vec3 {
     let [right, up, toward]: [Vec3; 3] = Self::get_axes(capture);
     let (sin, cos): (f32, f32) = light.angle.to_radians().sin_cos();
@@ -199,7 +200,7 @@ impl ObjectShot {
     -((right * cos + up * sin) * flat + toward * raised).normalize()
   }
 
-  /// The right and up of `capture`'s picture and the way towards the viewer, in renderer space.
+  /// Returns the picture's right and up axes and the direction towards the viewer, in renderer space.
   fn get_axes(capture: &RenderObjectCapture) -> [Vec3; 3] {
     let (yaw_sin, yaw_cos): (f32, f32) = capture.yaw.to_radians().sin_cos();
     let (pitch_sin, pitch_cos): (f32, f32) = capture.pitch.to_radians().sin_cos();
@@ -208,7 +209,7 @@ impl ObjectShot {
     let level: Vec3 = Vec3::new(yaw_cos, 0.0, -yaw_sin);
     let upright: Vec3 = toward.cross(level);
 
-    // The camera rolls the other way than the object is turned.
+    // The camera rolls opposite to the object's rotation.
     [
       level * roll_cos - upright * roll_sin,
       level * roll_sin + upright * roll_cos,

@@ -1,5 +1,4 @@
-//! The camera's lens and film (`common/lens`), run on the GPU, and the physical camera Rust gives the camera effects
-//! (`CameraEffectsUniform`).
+//! Camera lens and film effects (`common/lens`) on the GPU, and the physical camera of `CameraEffectsUniform`.
 
 use xrf_math::glam;
 use xrf_math::glam::{Mat4, Vec2, Vec4};
@@ -41,7 +40,7 @@ fn the_vignette_leaves_the_centre_and_dims_the_corners_by_cos_to_the_fourth() {
     answered[2]
   );
 
-  // Half the strength stands halfway to the falloff; none leaves every pixel whole.
+  // Half the strength is reached halfway to the falloff; zero strength leaves every pixel unchanged.
   for found in &answered {
     assert!((found.y - f32::midpoint(1.0, found.x)).abs() < 1e-5, "{found}");
     assert_eq!(found.z, 1.0);
@@ -96,7 +95,6 @@ fn the_grain_stays_within_reach_averages_out_and_changes_every_frame() {
   );
 }
 
-/// A view 60° high, 16 by 9, as `CameraView::new` makes it.
 fn view() -> CameraView {
   CameraView::new(glam::Vec3::ZERO, Mat4::IDENTITY, 60.0, 16.0 / 9.0, 0.1, 1000.0)
 }
@@ -172,7 +170,7 @@ fn a_motion_tile_spans_whole_blocks_and_reaches_the_longest_blur() {
   let tile: u32 = uniform.get_motion_tile_size();
 
   assert_eq!(tile % CameraEffectsUniform::MOTION_BLOCK, 0);
-  // 4% of 1930 pixels is a radius of 77.2, which the tile of 80 holds whole.
+  // 4% of 1930 pixels is a radius of 77.2, which fits the tile of 80.
   assert_eq!(tile, 80);
   assert!((uniform.motion.y - 77.2).abs() < 1e-3, "{}", uniform.motion);
   assert_eq!(uniform.drawn.truncate().truncate(), Vec2::new(1416.0, 965.0));

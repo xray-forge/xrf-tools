@@ -1,6 +1,6 @@
 use xrf_renderer_core::GraphTexture;
 
-/// The indirect light traced in a frame: the light, and how far each pixel's ray went, which ray reconstruction reads.
+/// Traced indirect light of a frame, and the distance each pixel's ray went, for ray reconstruction.
 #[derive(Clone, Copy)]
 pub(crate) struct RtgiOutput {
   pub light: GraphTexture,

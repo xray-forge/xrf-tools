@@ -1,4 +1,4 @@
-/// Where a draw's indirect arguments start: their buffer, and the byte offset in it.
+/// Location of a draw's indirect arguments: their buffer and the byte offset in it.
 #[derive(Clone, Copy)]
 pub(crate) struct IndirectArgs<'a> {
   pub buffer: &'a wgpu::Buffer,
@@ -6,7 +6,7 @@ pub(crate) struct IndirectArgs<'a> {
 }
 
 impl<'a> IndirectArgs<'a> {
-  /// A buffer's arguments from its start.
+  /// Creates the location of the arguments at the start of `buffer`.
   pub(crate) fn of(buffer: &'a wgpu::Buffer) -> Self {
     Self { buffer, offset: 0 }
   }

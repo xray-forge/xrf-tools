@@ -28,9 +28,6 @@ use crate::pass::build::pipeline_source::PipelineSource;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::create_test_context;
 
-/// Builds FSR for a drawing upscaled half again, binds it to real targets and runs a frame plain and then one with
-/// each of its debug views, each reading the last one's history, without a validation error and with no stage culled.
-/// Skipped, and says so, on a machine with no adapter at all.
 #[test]
 fn upscales_two_frames_without_a_validation_error() {
   let Some(context) = create_test_context("to draw with") else {
@@ -134,7 +131,7 @@ fn upscales_two_frames_without_a_validation_error() {
   );
 }
 
-/// The constants FSR reads, for a lens with reversed depth: device depth to view depth by `y / (d - x)`.
+/// Reversed device depth to view depth is `y / (d - x)`.
 #[test]
 fn reads_view_depth_back_from_reversed_device_depth() {
   let view: CameraView = CameraView::new(Vec3::ZERO, Mat4::IDENTITY, 60.0, 1.0, 0.5, 100.0);
@@ -161,8 +158,8 @@ fn reads_view_depth_back_from_reversed_device_depth() {
   assert_eq!(constants.frame_index, 3.0);
 }
 
-/// FSR's stages share their modules' declarations (`common` binds the uniform, `nearest` the depth and motion), so
-/// their WGSL keeps its own bindings: each stage's parameters must declare every binding as its module does.
+/// FSR's stages share their modules' declarations (`common` binds the uniform, `nearest` the depth and motion), so each
+/// stage's parameters must declare every binding of its module.
 #[test]
 fn every_stage_declares_its_parameters_as_its_module_does() {
   let shaders: ShaderLibrary = ShaderLibrary::default();

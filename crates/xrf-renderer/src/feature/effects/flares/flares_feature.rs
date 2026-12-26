@@ -24,15 +24,15 @@ use crate::feature::view::view_restart::ViewRestart;
 use crate::scene::texture::weather_texture_cache::WeatherTextureCache;
 use crate::scene::texture::weather_textures::WeatherTextures;
 
-/// The sun a level's viewport draws as `CLensFlare` does: the lens flare its keyframes name, faded between them, its
-/// sprite in the sky and its flares and gradient over the frame, each shown as much as the sun is.
+/// Sun of a level's viewport, drawn as `CLensFlare` does: the lens flare its keyframes name, faded between them, with a
+/// sprite in the sky and flares and a gradient over the frame, all as visible as the sun.
 pub(crate) struct FlaresFeature {
   fade: LensFlareFade,
-  /// What the flares draw this frame by.
+  /// Uniform of this frame's flares.
   values: FlareUniform,
-  /// How much of the sun shows, eased on the GPU from frame to frame while the flares draw.
+  /// Visibility of the sun, eased on the GPU from frame to frame while the flares draw.
   state: Option<wgpu::Buffer>,
-  /// Each flare's instance and texture as the weather textures hold it this frame, the gradient's last.
+  /// Instance and texture of each flare this frame, the gradient last.
   textures: Vec<(u32, wgpu::TextureView)>,
   is_drawn: bool,
   /// Whether this frame draws the flares as well as the gradient.
@@ -53,7 +53,7 @@ impl FlaresFeature {
     }
   }
 
-  /// Asks for the textures of the lens flare drawn now and of the one the keyframes name, so a fade has both.
+  /// Requests the textures of the lens flare drawn now and of the one the keyframes name, so a fade has both.
   pub(crate) fn request(
     &self,
     lighting: &RenderLighting,
@@ -80,9 +80,10 @@ impl FlaresFeature {
     }
   }
 
-  /// Steps the fade and notes what the flares draw by and with, their visibility made while they draw and let go of
-  /// while they do not; answers the sun's sprite as the sky draws it, its texture and its colour and radius, none where
-  /// no sprite is drawn.
+  /// Steps the fade and prepares the flares' uniform and textures. The visibility buffer is made while they draw and
+  /// released while they do not.
+  ///
+  /// Returns the sun's sprite for the sky: its texture, its colour and its radius, or `None` where no sprite is drawn.
   pub(crate) fn prepare(&mut self, frame: &ViewPrepare<'_>, now: Instant) -> Option<SunSprite> {
     let sprite: Option<SunSprite> = self.prepare_drawn(frame, now);
     let device: &wgpu::Device = frame.device;
@@ -165,12 +166,12 @@ impl FlaresFeature {
     sprite
   }
 
-  /// The lens flare drawn now, faded in or out, if any.
+  /// Returns the name of the lens flare drawn now, if any, even while it fades.
   pub(crate) fn get_shown(&self) -> Option<&str> {
     self.fade.get_shown()
   }
 
-  /// Measures how much of the sun shows and draws the flares and the gradient, where this frame draws them.
+  /// Measures how much of the sun shows and draws the flares and the gradient, where this frame has them.
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration {
@@ -217,8 +218,7 @@ impl FlaresFeature {
       })
       .collect();
 
-    // How much of the sun shows, measured from the depth, which the draw reads on the GPU: kept, since what it writes
-    // is the flares' own.
+    // The measure writes a buffer of the flares' own, which only their draw reads, so the pass is kept explicitly.
     graph
       .add_compute_pass("flare visibility")
       .parameters(&measure)
@@ -235,7 +235,7 @@ impl FlaresFeature {
       .record(move |context| pass.record_draw(context, view, &draw, &draws));
   }
 
-  /// Each flare's texture and the gradient's, as the weather textures hold them now.
+  /// Collects the current textures of each flare and of the gradient.
   fn collect_textures(&mut self, flare: &RenderLensFlare, weather_textures: WeatherTextures<'_>) {
     let view = |reference: &str| {
       weather_textures
@@ -258,8 +258,8 @@ impl FlaresFeature {
 }
 
 impl ViewFeature for FlaresFeature {
-  /// A motion restart settles the fade (`LensFlareFade::settle`) and eases the sun's visibility from none again, as at
-  /// a view's first frame; a cut leaves them, the visibility easing to the new place.
+  /// Settles the fade (`LensFlareFade::settle`) and eases the sun's visibility from 0 again on a motion restart, as at
+  /// a view's first frame. A cut keeps them, and the visibility eases to the new place.
   fn restart(&mut self, restart: ViewRestart) {
     if restart == ViewRestart::Motion {
       self.fade.settle();

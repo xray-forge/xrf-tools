@@ -5,8 +5,7 @@ use xrf_testing::SnapshotFile;
 
 use crate::shader::generated_shaders::list_generated_shaders;
 
-/// Each generated module is what its Rust declarations write, held as a snapshot: a stale one fails this until it is
-/// rewritten.
+/// A stale module fails this until its snapshot is rewritten.
 #[test]
 fn keeps_every_generated_module_as_its_snapshot() {
   let shaders: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("shaders");

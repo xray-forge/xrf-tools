@@ -8,7 +8,7 @@ use xrf_renderer_contract::{
 
 use crate::capture::map::map_tile::MapTile;
 
-/// How a level map is drawn: its tiles row by row from its top left, after a metering view of the whole.
+/// Tiles of a level map, row by row from the top left, and its metering view.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct MapTilePlan {
   pub capture: RenderMapCapture,
@@ -16,14 +16,14 @@ pub(crate) struct MapTilePlan {
 }
 
 impl MapTilePlan {
-  /// The most pixels the metering view spans on its longer side.
+  /// Maximum pixels on the metering view's longer side.
   pub(crate) const METER: u32 = 512;
 
   /// Plans `capture` for a device whose textures are at most `most_texture` pixels a side.
   ///
   /// # Errors
   ///
-  /// Returns an error for an area or heights spanning nothing, or a map, supersampling or tile past what is drawn.
+  /// Returns an error when the area or heights are empty, or the map, supersampling or tile exceeds its limit.
   pub(crate) fn new(capture: RenderMapCapture, most_texture: u32) -> XrfResult<Self> {
     let RenderMapCapture {
       min_x,
@@ -71,7 +71,7 @@ impl MapTilePlan {
       )));
     }
 
-    // One map pixel's ground, which may differ slightly between the axes: the map covers the area exactly.
+    // Ground size of a map pixel; the axes may differ slightly, since the map covers the area exactly.
     let (pixel_x, pixel_z): (f32, f32) = ((max_x - min_x) / width as f32, (max_z - min_z) / height as f32);
     let margin: f32 = RENDER_MAP_TILE_MARGIN as f32;
     let mut tiles: Vec<MapTile> = Vec::new();
@@ -85,7 +85,7 @@ impl MapTilePlan {
           height: RENDER_MAP_TILE.min(height - y),
         };
 
-        // The map's rows run from its top, the greatest `z`, down.
+        // Map rows run down from the greatest `z`.
         tiles.push(MapTile {
           placed,
           margin: RENDER_MAP_TILE_MARGIN,
@@ -104,7 +104,7 @@ impl MapTilePlan {
     Ok(Self { capture, tiles })
   }
 
-  /// The view its exposure is metered over first: the whole area, at most `METER` pixels, with no margin.
+  /// Returns the metering view: the whole area without a margin, at most `METER` pixels on its longer side.
   pub(crate) fn get_meter(&self) -> MapTile {
     let RenderMapCapture {
       min_x,
@@ -134,7 +134,7 @@ impl MapTilePlan {
       max_z,
       bottom,
       top,
-      // The grass would cost the metering much and move its exposure little.
+      // Grass would cost much and barely change the metered exposure.
       is_grassed: false,
     }
   }

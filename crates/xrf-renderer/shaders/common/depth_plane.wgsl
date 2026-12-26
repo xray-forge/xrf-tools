@@ -1,8 +1,8 @@
-// The plane the frame's depth lies in about a pixel, from the points its neighbours show: the surface's own, where the
-// G-buffer's normal is bumped by tens of degrees. A point carries one in `w` where something was drawn there.
+// Plane of the frame's depth about a pixel, from its neighbours' points. It follows the geometry, which the G-buffer's
+// normal can leave by tens of degrees. A point carries one in `w` where something is drawn.
 
-// Of the steps from a point to its two neighbours along an axis, the one along its own surface: the nearer in depth, a
-// drawn one before none.
+// Returns the step from a point to the neighbour on its own surface along one axis: the drawn one, or the nearer in
+// depth when both are drawn.
 fn surface_step(center: vec3<f32>, before: vec4<f32>, after: vec4<f32>) -> vec3<f32> {
   let behind: vec3<f32> = center - before.xyz;
   let ahead: vec3<f32> = after.xyz - center;
@@ -11,8 +11,8 @@ fn surface_step(center: vec3<f32>, before: vec4<f32>, after: vec4<f32>) -> vec3<
   return select(behind, ahead, is_ahead);
 }
 
-// The normal of the plane through a view space point and its neighbours across and down the screen (`left`, `right`,
-// `up`, `down`), each axis's step along its own surface so an edge does not lean it; facing the eye.
+// Returns the eye-facing normal of the plane through a view space point and its four screen neighbours. Each axis steps
+// along the point's own surface, so an edge does not tilt it.
 fn surface_normal(center: vec3<f32>, left: vec4<f32>, right: vec4<f32>, up: vec4<f32>, down: vec4<f32>) -> vec3<f32> {
   let crossed: vec3<f32> = normalize(cross(surface_step(center, up, down), surface_step(center, left, right)));
 

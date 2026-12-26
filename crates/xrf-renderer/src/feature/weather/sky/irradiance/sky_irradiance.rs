@@ -6,11 +6,12 @@ use crate::feature::weather::sky::irradiance::sky_level_uniform::SkyLevelUniform
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
-/// Linear lighting's sky irradiance: the frame's first pass projects the sky as the frame draws it into harmonics and
-/// writes the frame's lighting with the levels they give it, so every pass after it lights by the sky it shows, a
-/// weather's or a clock's jump in the same frame.
+/// Irradiance of the sky under linear lighting.
+///
+/// The first pass of the frame projects the sky as drawn into harmonics and writes the frame's lighting levelled by
+/// them. Every later pass is lit by the sky of the same frame, also when the weather or the clock jumps.
 pub(crate) struct SkyIrradiance {
-  /// The lighting as levelled last, a `LightingUniform` every pass binds as its uniform.
+  /// Lighting as last levelled: the `LightingUniform` that the later passes bind.
   levelled: wgpu::Buffer,
   level: SkyLevelUniform,
 }
@@ -28,13 +29,13 @@ impl SkyIrradiance {
     }
   }
 
-  /// Takes what brings this frame's sky to the light's `level`.
+  /// Takes the `level` that scales this frame's sky to the light.
   pub(crate) fn prepare(&mut self, level: SkyLevelUniform) {
     self.level = level;
   }
 
-  /// Projects the `sky` this frame and answers the view's lighting at the levels it gives, which every pass declared
-  /// after this one binds in its place.
+  /// Adds the projection of this frame's `sky` and returns the levelled lighting, which every later pass binds in place
+  /// of the view's own.
   pub(crate) fn add_pass<'a>(
     &'a self,
     GraphDeclaration {

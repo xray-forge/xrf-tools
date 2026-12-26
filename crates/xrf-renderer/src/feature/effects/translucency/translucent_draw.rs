@@ -10,9 +10,9 @@ use crate::frame::static_scene_handles::StaticSceneHandles;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// What the translucent surfaces' passes draw with in a frame: the view and the bindless textures, the targets, the
-/// static scene's handles and the camera's layout draws, its draw arguments (the early phase's, and the late phase's
-/// where occlusion culls), and the parameters every one of them binds.
+/// Inputs of the translucent surfaces' passes in a frame: the view and the bindless textures, the targets, the static
+/// scene's handles, the camera's layout draws and draw arguments (the early phase's, and the late phase's where
+/// occlusion culls), and the parameters they all bind.
 #[derive(Clone, Copy)]
 pub(crate) struct TranslucentDraw<'a> {
   pub view: &'a ViewBinding,
@@ -25,7 +25,7 @@ pub(crate) struct TranslucentDraw<'a> {
 }
 
 impl<'a> TranslucentDraw<'a> {
-  /// The draws of a frame's `record`, from the cull's argument buffers `args`.
+  /// Creates the draws of a frame's `record` from the cull's argument buffers `args`.
   pub(crate) fn new(record: ViewRecord<'a>, args: StaticDrawArgs) -> Self {
     let lit: LightingHandles<'a> = record.lit;
 

@@ -10,8 +10,7 @@ use crate::pass::view::light_view::LightView;
 use crate::pass::view::view_motion::ViewMotion;
 use crate::scene::static_scene::draw::static_selection::StaticSelection;
 
-/// What every pass drawing a viewport knows of its camera and the frame's switches: WGSL's `Camera`, which
-/// `shaders/common/camera.wgsl` binds.
+/// Camera and frame switches of a viewport, WGSL's `Camera` bound by `shaders/common/camera.wgsl`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "Camera")]
@@ -21,67 +20,68 @@ pub(crate) struct CameraUniform {
   pub view: Mat4,
   pub projection: Mat4,
   pub inverse_projection: Mat4,
-  /// The eye in renderer space.
+  /// Eye position in renderer space.
   pub position: Vec4,
-  /// The viewport's size in device pixels, then its top left corner in the window.
+  /// Viewport size in device pixels, then its top left corner in the window.
   pub viewport: Vec4,
-  /// The frustum's planes in renderer space, pointing inward.
+  /// Frustum planes in renderer space, pointing inward.
   pub planes: [Vec4; 6],
-  /// Textured, bumped, the baked hemisphere's strength, and the surfaces' bits: one where the engines' steep parallax
-  /// is drawn, two, four and eight where the G-buffer draws the parallax, the bumps or the heights in place of the
-  /// albedo for their debug views, sixteen where the parallax occlusion is marched, thirty two where it draws the
-  /// sampled mip.
+  /// Textured, bumped, the baked hemisphere's strength, and the surface bits:
+  /// - 1: the engines' steep parallax;
+  /// - 2, 4, 8: the parallax, bump and height debug views in place of the albedo;
+  /// - 16: parallax occlusion;
+  /// - 32: the sampled mip debug view;
+  /// - 64: hex tiled terrain details.
   pub switches: Vec4,
-  /// One where the static surfaces draw as their triangles' edges; times a uv checker repeats in place of every
-  /// surface's textures, zero for none; one where surfaces draw solid, their alpha ignored; one where an untextured
-  /// surface is clay rather than its shader's tint.
+  /// 1 for wireframe static surfaces, the repeats of a UV checker in place of every texture (zero for none), 1 where
+  /// surfaces draw solid with alpha ignored, and 1 where an untextured surface is clay rather than its shader's tint.
   pub modes: Vec4,
-  /// World to clip without the jitter, this frame and the last, which a surface's motion is measured by.
+  /// World to clip without the jitter, for this frame and the last, which measure a surface's motion.
   pub motion_current: Mat4,
   pub motion_previous: Mat4,
-  /// World to clip with the jitter the last frame drew by, which a read of that frame's targets reprojects through.
+  /// World to clip with the last frame's jitter, for reprojecting into its targets.
   pub view_projection_previous: Mat4,
-  /// The last frame's view, which a first-person place stood in the world by for its motion.
+  /// View matrix of the last frame, which gives a first-person place its motion.
   pub view_previous: Mat4,
-  /// The first-person lens a first-person place is drawn through (`camera_first_person_world`): how far it magnifies
-  /// over the camera's own, the share of the depth range nearest the eye it draws in, its near plane in metres, and one
-  /// where the view draws first-person places at all.
+  /// First-person lens (`camera_first_person_world`): magnification over the camera's own, the share of the depth range
+  /// nearest the eye, the near plane in metres, and 1 where the view draws first-person places.
   pub first_person: Vec4,
-  /// What shows where nothing was drawn and neither the sky nor the fog is; `w` one where it is set.
+  /// Colour shown where nothing is drawn, not even sky or fog; `w` is 1 where it is set.
   pub backdrop: Vec4,
-  /// What a surface naming no base texture is drawn; `w` one where it is set, white where it is not.
+  /// Colour of a surface with no base texture; `w` is 1 where it is set, and the surface is white where it is not.
   pub plain: Vec4,
-  /// The backdrop's second colour, and in `w` the side of a square in render pixels; zero for a plain backdrop.
+  /// Second colour of a checkerboard backdrop, then its square's side in render pixels; zero for a plain backdrop.
   pub backdrop_checkerboard: Vec4,
-  /// One while something is selected; the place its clusters are drawn in, or `u32::MAX` for any; how many runs follow.
+  /// 1 while something is selected, the place its clusters are drawn in or `u32::MAX` for any, and the number of runs.
   pub selection: UVec4,
-  /// The selection's runs of clusters, two a row: each its first and the one past its last.
+  /// Selected cluster runs, two per row, each as its first cluster and the one past its last.
   pub selection_runs: [UVec4; SELECTION_ROWS],
-  /// The parallax occlusion's steps at most, its range in metres, its depth in detail coordinates, and one where its
-  /// march is refined; the sun's direction in view space and how much of it its relief keeps from its hollows; how far
-  /// a terrain's layers blend by height, how much its low ground darkens, and a steep surface's depth and range.
+  /// Parallax settings over three vectors:
+  /// - `parallax`: the most steps, the range in metres, the depth in detail coordinates, and 1 for a refined march;
+  /// - `parallax_light`: the sun's direction in view space, and how much sunlight the relief blocks in its hollows;
+  /// - `parallax_mix`: the height blend of terrain layers, the darkening of low ground, and a steep surface's depth and
+  ///   range.
   pub parallax: Vec4,
   pub parallax_light: Vec4,
   pub parallax_mix: Vec4,
-  /// The terrain's varied tiling (`RenderTerrainSettings`): its hexagons' scale, how far a copy turns, and how sharply
-  /// the copies meet; read where `switches.w` varies the terrain.
+  /// Hex tiling of the terrain (`RenderTerrainSettings`), read where `switches.w` enables it: the hexagons' scale, the
+  /// rotation of a copy, and the sharpness where copies meet.
   pub terrain: Vec4,
-  /// One where the scene holds linear light at its exposure, which the window pass tonemaps; zero where every pass
-  /// writes tonemapped colour, as the engine's do. Then the mip bias the surfaces' textures are read at, negative
-  /// sharper; none for any camera but a viewport's own. Then what the sun and the lamps draw in place of their light
-  /// for a debug view (`LightView`): nought their light. Then nought where the light is the engine's, and where it is
-  /// computed in linear light, every authored colour decoded (`RenderColorSpace::Linear`), one at the authored levels
-  /// and two at the physical ones (`RenderLightLevel`).
+  /// Output switches:
+  /// - `x`: 1 where the scene holds linear light that the window pass tonemaps, 0 where passes write tonemapped colour
+  ///   as the engine does;
+  /// - `y`: mip bias of surface textures, negative sharper, zero for any camera but a viewport's own;
+  /// - `z`: debug view the sun and the lamps draw (`LightView`), 0 for their light;
+  /// - `w`: 0 for the engine's light, 1 for linear light with the engine's lamp falloff, 2 for linear light with the
+  ///   windowed inverse square falloff.
   pub output: Vec4,
 }
 
-/// Rows of the camera's selection runs, two runs each.
+/// Rows of selection runs, two runs each.
 const SELECTION_ROWS: usize = 32;
 
 impl CameraUniform {
-  /// What a viewport's own camera draws the static scene with by its `options`: textured, bumped, the hemisphere's
-  /// strength, then the surfaces' bits (steep, the parallax, bumps and heights debug views, parallax occlusion, the
-  /// sampled mip's debug view, the terrain's details hex tiled).
+  /// Returns the `switches` of a viewport's own camera for its `options`.
   pub(crate) fn get_switches(options: &RenderViewOptions) -> Vec4 {
     Vec4::new(
       f32::from(u8::from(options.mode.surface_color == RenderSurfaceColor::Textured)),
@@ -131,14 +131,13 @@ impl CameraUniform {
     }
   }
 
-  /// The same camera varying the terrain's tiling by `settings`.
+  /// Sets the terrain's hex tiling.
   pub(crate) fn with_terrain(mut self, settings: &RenderTerrainSettings) -> Self {
     self.terrain = Vec4::new(settings.scale, settings.rotation, settings.sharpness, 0.0);
     self
   }
 
-  /// The same camera marching the parallax occlusion by `settings`, shadowing towards the sun along `to_sun`, a view
-  /// space direction.
+  /// Sets the parallax, with relief shadows towards `to_sun`, a view space direction.
   pub(crate) fn with_parallax(mut self, settings: &RenderParallaxSettings, to_sun: Vec3) -> Self {
     self.parallax = Vec4::new(
       settings.steps as f32,
@@ -156,9 +155,8 @@ impl CameraUniform {
     self
   }
 
-  /// The same camera drawing as an asset viewer asks: a uv checker in place of every texture, surfaces solid where
-  /// their alpha is not shown, its backdrop and the colour of a surface with no texture. `scale` is render pixels a
-  /// viewport pixel, which a backdrop square's side is measured in.
+  /// Sets the options of an asset viewer: the UV checker, solid surfaces where alpha is hidden, the backdrop, and the
+  /// colour of untextured surfaces. `scale` is render pixels per viewport pixel, for the size of a backdrop square.
   pub(crate) fn with_asset_view(mut self, options: &RenderViewOptions, scale: f32) -> Self {
     let to_set = |color: Option<[f32; 3]>| color.map_or(Vec4::ZERO, |it| Vec4::from((Vec3::from(it), 1.0)));
 
@@ -173,8 +171,7 @@ impl CameraUniform {
     self
   }
 
-  /// The same camera measuring motion between the last frame's unjittered view projection and this one's, and
-  /// remembering the jittered one the last frame drew by.
+  /// Sets the matrices that measure motion and reproject into the last frame.
   pub(crate) fn with_motion(mut self, motion: ViewMotion) -> Self {
     self.motion_current = motion.current;
     self.motion_previous = motion.previous;
@@ -183,14 +180,14 @@ impl CameraUniform {
     self
   }
 
-  /// The same camera drawing first-person places through `lens`, or leaving them out without one.
+  /// Sets the lens of first-person places, which are left out without one.
   pub(crate) fn with_first_person(mut self, lens: Option<FirstPersonLens>) -> Self {
     self.first_person = lens.map_or(Vec4::ZERO, FirstPersonLens::to_uniform);
     self
   }
 
-  /// The same camera marking what a selection names where the G-buffer draws it; past the runs it holds, the runs
-  /// nearest each other are joined, which marks the fewest clusters it does not name.
+  /// Sets the selection the G-buffer marks. Runs past the limit are joined with their nearest neighbours, which marks
+  /// the fewest clusters outside the selection.
   pub(crate) fn with_selection(mut self, selection: Option<&StaticSelection>) -> Self {
     let Some(selection) = selection.filter(|it| !it.runs.is_empty()) else {
       return self;
@@ -207,28 +204,27 @@ impl CameraUniform {
     self
   }
 
-  /// The same camera drawing an untextured surface as clay, or as its shader's tint.
+  /// Sets whether an untextured surface draws as clay or as its shader's tint.
   pub(crate) fn with_surface_color(mut self, color: RenderSurfaceColor) -> Self {
     self.modes.w = f32::from(u8::from(color == RenderSurfaceColor::Clay));
     self
   }
 
-  /// The same camera reading its surfaces' textures `bias` mips away from what their footprint picks, negative
-  /// sharper: a temporal resolve gathers the detail a frame drawn smaller than its output would lose.
+  /// Sets the mip bias of surface textures, negative sharper, so a temporal resolve can recover detail in a frame drawn
+  /// below its output size.
   pub(crate) fn with_texture_bias(mut self, bias: f32) -> Self {
     self.output.y = bias;
     self
   }
 
-  /// The same camera with the sun and the lamps drawing what `view` shows in place of their light, or their light.
+  /// Sets what the sun and the lamps draw: their light, or what a debug `view` shows in its place.
   pub(crate) fn with_light_view(mut self, view: RenderDebugView) -> Self {
     self.output.z = LightView::of(view) as u32 as f32;
     self
   }
 
-  /// The same camera lighting as the view's options ask: as the engine does (nought), or in linear light, its authored
-  /// colours decoded, its lamps falling off by the engine's falloff (one) or the windowed inverse square
-  /// (`RenderViewOptions::is_falloff_inverse_square`, two).
+  /// Sets the light model from the view's options: the engine's, or linear light with the engine's lamp falloff or the
+  /// windowed inverse square (`RenderViewOptions::is_falloff_inverse_square`).
   pub(crate) fn with_physical_light(mut self, options: &RenderViewOptions) -> Self {
     self.output.w = if !options.is_light_linear() {
       0.0
@@ -240,25 +236,25 @@ impl CameraUniform {
     self
   }
 
-  /// The same camera over a scene holding linear light (`is_linear`), or tonemapped colour.
+  /// Sets whether the scene holds linear light or tonemapped colour.
   pub(crate) fn with_linear_scene(mut self, is_linear: bool) -> Self {
     self.output.x = f32::from(u8::from(is_linear));
     self
   }
 
-  /// The same camera drawing every static surface as its triangles' edges, or as itself.
+  /// Sets whether static surfaces draw as wireframe.
   pub(crate) fn with_wireframe(mut self, is_wireframe: bool) -> Self {
     self.modes.x = f32::from(u8::from(is_wireframe));
     self
   }
 
-  /// Runs in order joined across their narrowest gaps, the earlier first among equals, until at most `most` remain.
+  /// Joins sorted runs across their narrowest gaps, the earlier first among equals, until at most `most` remain.
   fn join_nearest(runs: &[[u32; 2]], most: usize) -> Vec<[u32; 2]> {
     if runs.len() <= most {
       return runs.to_vec();
     }
 
-    // A join leaves every other gap as wide as it was, so the runs stay apart only across the gaps joined last.
+    // A join leaves every other gap unchanged, so only the widest gaps still split the runs.
     let mut gaps: Vec<(u32, usize)> = (1..runs.len())
       .map(|index| (runs[index][0].saturating_sub(runs[index - 1][1]), index))
       .collect();

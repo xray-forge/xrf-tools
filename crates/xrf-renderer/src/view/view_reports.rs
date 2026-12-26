@@ -3,28 +3,26 @@ use xrf_renderer_contract::{
   RenderParticlesReport, RenderStaticReport,
 };
 
-/// What a view reports of its recent frames, taken at once each report round: the counts its frames recorded once read
-/// back, the sizes it draws and resolves at, how it smooths its frame, and what it draws with.
+/// Reports of a view's recent frames, taken together each report round.
 #[derive(Default)]
 pub(crate) struct ViewReports {
-  /// The static draws' pools and what the latest counted frame's cull kept and hid.
+  /// Static draws' pools, and the kept and hidden counts of the latest counted cull.
   pub static_draws: RenderStaticReport,
   pub lights: RenderLightsReport,
-  /// The scene's particle simulation since the last report and the quads this view drew.
+  /// Scene's particle simulation since the last report, and the quads this view drew.
   pub particles: RenderParticlesReport,
-  /// What each drawable kind beside the static scene came to, read back as the static draws' counts are.
+  /// Counts of each drawable kind besides the static scene, read back like the static draws'.
   pub drawables: Vec<RenderDrawableReport>,
-  /// What the spot meter last read; none while the view does not meter.
+  /// Last reading of the spot meter; `None` while the view does not meter.
   pub meter: Option<RenderMeterReading>,
-  /// The size its scene is drawn at, none before its targets are made.
+  /// Size the scene is drawn at; `None` before the targets exist.
   pub render_size: Option<(u32, u32)>,
-  /// The size its frame is resolved at, none before its targets are made.
+  /// Size the frame is resolved at; `None` before the targets exist.
   pub output_size: Option<(u32, u32)>,
-  /// The temporal resolve, else the antialiasing; none where neither runs.
+  /// Temporal resolve in use, otherwise the antialiasing, or none.
   pub antialiasing: RenderAntialiasing,
-  /// Whether DLSS reconstructs rays as it resolves the frame.
+  /// Whether DLSS ray reconstruction resolves the frame.
   pub is_ray_reconstructed: bool,
-  /// What its frames are drawn with, as resolved from what its options asked; the weather's light is the viewport's to
-  /// add.
+  /// Settings the frames are drawn with, resolved from the requested options; the viewport adds the weather's light.
   pub applied: RenderAppliedReport,
 }

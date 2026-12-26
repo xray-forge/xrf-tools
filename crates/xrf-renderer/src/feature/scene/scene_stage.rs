@@ -7,7 +7,7 @@ use crate::feature::scene::calibration::calibration_feature::CalibrationFeature;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_units::view_units;
 
-/// The units of a view's scene that draw in it alone: the calibration props and the AI map's debug views.
+/// Units of a scene that one view alone draws: the calibration props and the AI map's debug views.
 #[derive(Default)]
 pub(crate) struct SceneStage {
   calibration: CalibrationFeature,
@@ -15,13 +15,13 @@ pub(crate) struct SceneStage {
 }
 
 impl SceneStage {
-  /// Takes this frame's units as `options` ask, looking through `camera`.
+  /// Prepares this frame's units from `options` and `camera`.
   pub(crate) fn prepare(&mut self, options: &RenderViewOptions, camera: &CameraView) {
     self.calibration.prepare(options, camera);
     self.ai_map.prepare(options);
   }
 
-  /// Draws into the G-buffer over what the static scene drew: the calibration props, while they are shown.
+  /// Draws the calibration props into the G-buffer over the static scene, while they are shown.
   pub(crate) fn add_passes<'a>(
     &self,
     GraphDeclaration {
@@ -39,7 +39,7 @@ impl SceneStage {
     );
   }
 
-  /// Writes the AI map's debug view of `level` over `light` where the view shows one.
+  /// Writes the AI map's debug view of `level` over `light`, while the view shows one.
   pub(crate) fn add_ai_map<'a>(
     &self,
     declaration: GraphDeclaration<'_, 'a>,

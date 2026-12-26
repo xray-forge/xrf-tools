@@ -2,9 +2,8 @@ use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 
 use crate::feature::image::camera::camera_effects_uniform::CameraEffectsUniform;
 
-/// What a stage of the camera effects reads, every stage the one layout: the frame it works on and a second image
-/// beside it, the distance and motion under each shown pixel, the tiles, and the drawn depth and motion, which only
-/// the inputs stage reads, over the drawn texels under each pixel.
+/// Parameters shared by every camera effects stage: the source frame and a second image, the distance and motion of
+/// each shown pixel, the tiles, and the drawn depth and motion, which only the inputs stage reads.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 0)]
 pub(crate) struct CameraEffectsParameters<'a> {

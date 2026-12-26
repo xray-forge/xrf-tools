@@ -23,8 +23,8 @@ use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::level_time::LevelTime;
 
 impl LevelShadows {
-  /// Fits the first `count` cascades and offers `scheduler` the draws they want this frame, with the dynamic casters
-  /// landing in them and the bands of the far ones' next static layers.
+  /// Fits the first `count` cascades and offers `scheduler` their draws, their dynamic casters, and the bands of the
+  /// far ones' next static layers.
   pub(super) fn offer_cascades(
     &mut self,
     device: &wgpu::Device,
@@ -76,7 +76,7 @@ impl LevelShadows {
       );
 
       let has_moving: bool = self.dynamic.iter().any(|landed| landed.is_opaque_in(index));
-      // Its last draw of what lands in it still stands where nothing it drew changed within the box it drew at.
+      // The last draw of its dynamic casters still holds when nothing drawn changed within the box it drew at.
       let drawn: CameraFrustum = cascade.drawn_fit.view.get_frustum();
       let is_dynamic_current: bool = Self::is_dynamic_current(
         cascade.drawn_dynamic.as_ref(),
@@ -98,8 +98,8 @@ impl LevelShadows {
         scheduler,
       );
 
-      // The opaque dynamic casters are drawn with the cascade wherever they land and it draws, the translucent ones
-      // every frame: offered for what they cost, a job a kind.
+      // Opaque dynamic casters are drawn whenever the cascade they land in draws, and translucent ones every frame;
+      // each kind is offered as a job for its cost.
       for landed in self
         .dynamic
         .iter()
@@ -131,9 +131,9 @@ impl LevelShadows {
     }
   }
 
-  /// The points of each kind's reach the camera sees, as the sun's pass shades them (`sun_shadow`): the cascades tile
-  /// the view, the far ones starting where the near ones end, so each shades a part of it. A kind landing by its
-  /// bounds samples none.
+  /// Samples the points of each kind's reach the camera sees, to be shaded by cascade as `sun_shadow` does.
+  ///
+  /// A kind that lands by its bounds has no samples.
   fn sample_landing(&self, camera: &CameraView) -> Vec<Vec<SeenPoint>> {
     self
       .dynamic
@@ -152,10 +152,11 @@ impl LevelShadows {
       .collect()
   }
 
-  /// Marks which of the `dynamic` casters land in cascade `index`, fitted for this frame and blending into the next over
-  /// `blend` of its map where there is one: a kind landing by its bounds wherever any of its casters can be drawn into
-  /// the map; one landing by its reach where the cascade first shades a point of it (`sampled`), or blends into it from
-  /// the one nearer, while its reach draws into the cascade at all.
+  /// Marks which of the `dynamic` casters land in cascade `index`, which blends into the next over `blend` of its map.
+  ///
+  /// A kind culled by bounds lands wherever one of its casters can be drawn into the map. One culled by reach lands
+  /// where the cascade is the first to shade one of its `sampled` points, or the nearer cascade blends into it there,
+  /// as long as its reach covers the cascade.
   fn land_casters(
     dynamic: &mut [LandedCasters],
     sampled: &mut [Vec<SeenPoint>],
@@ -165,7 +166,7 @@ impl LevelShadows {
     blend: Option<f32>,
   ) {
     let projection: Mat4 = cascade.cascade.view.get_view_projection();
-    // Every fit the cascade may draw at this frame: its own, its static layer's and its last draw's, where drawn.
+    // Every fit the cascade may draw at this frame: its own, its static layer's and its last draw's.
     let current: CameraFrustum = cascade.cascade.view.get_frustum();
     let fits: [CameraFrustum; 3] = [
       current,
@@ -199,8 +200,8 @@ impl LevelShadows {
     }
   }
 
-  /// Offers the draw a cascade drawn whole wants this frame, while the trees stand still: where its box moved, the
-  /// scene changed under it or the sway shows.
+  /// Offers the draw of a cascade without a static layer, when its box moved, the scene changed under it or the sway
+  /// shows.
   fn offer_whole(
     index: usize,
     cascade: &mut ShadowCascadeView,
@@ -209,8 +210,8 @@ impl LevelShadows {
   ) -> Option<CascadeOffer> {
     let scene = frame.scene;
     let fit: SunCascade = cascade.cascade;
-    // A map holds depth in the world, sampled with the matrix it was drawn with, so a still one is still exact; only an
-    // item coming or going within what it covers changes it.
+    // A map is sampled with the matrix it was drawn with, so a still one stays exact; only an item coming or going
+    // within it changes it.
     let is_changed: bool = cascade.has_drawn_moving
       || cascade.drawn.is_none_or(|(version, contents)| {
         let frustum: CameraFrustum = fit.view.get_frustum();
@@ -246,11 +247,11 @@ impl LevelShadows {
     ))
   }
 
-  /// Offers the draw a cascade keeping a static layer wants this frame, while the trees sway or anything moves, as
-  /// [`CascadeSplitState::choose`] chooses it: over its static layer, at the fit that layer was drawn at, while the
-  /// cascade's fit holds by it and nothing changed under it; else a new static layer at the cascade's fit. One opaque
-  /// dynamic casters land in (`has_moving`) draws them at once every frame they changed. Where its own draw waits, its
-  /// kept layer's copy with them over it is offered too, drawn in its place.
+  /// Offers the draw of a cascade keeping a static layer, as [`CascadeSplitState::choose`] chooses it.
+  ///
+  /// It draws over its static layer at that layer's fit while the layer holds, else it draws a new one at the cascade's
+  /// fit. Changed opaque dynamic casters (`has_moving`) are drawn at once. Where the cascade's own draw waits, its kept
+  /// layer's copy with them over it is offered in its place.
   fn offer_split(
     index: usize,
     cascade: &mut ShadowCascadeView,
@@ -269,20 +270,20 @@ impl LevelShadows {
 
       scene.is_changed_since(contents, |sphere| frustum.reaches(sphere))
     });
-    // The nearest is drawn at once whenever it asks, so asking ahead would only draw it more often.
+    // The nearest is always drawn at once, so asking ahead would only draw it more often.
     let is_ahead: bool = index > 0;
-    // A map about to stop holding is drawn anew while its draw may still wait.
+    // A map about to stop holding is asked for while its draw may still wait.
     let held_for: Option<u32> = cascade.follow_stray().filter(|_| is_ahead);
     let is_held: bool =
       cascade.drawn_static.is_some() && !is_changed && held_for.is_none() && current.is_held_by(&static_fit);
-    // Trees kept only where the camera saw their shadows are drawn again before it turns or moves past those kept.
+    // Trees kept only near the camera's view are drawn again before it turns or moves past them.
     let received_for: Option<u32> = cascade
       .received
       .as_mut()
       .and_then(|received| received.follow(frame.camera))
       .filter(|frames| is_ahead || *frames == 0);
     let interval: f32 = frame.settings.get_sway_interval(index);
-    // The sweep under way, or one starting now, draws the slices its interval reached since it started, on its turns.
+    // The sweep under way, or one starting now, draws the slices its interval has reached, on its turns.
     let (started, first): (LevelTime, u32) = cascade
       .sway_sweep
       .unwrap_or_else(|| (frame.sway.get_sweep_start(cascade.drawn_at, interval), 0));
@@ -313,7 +314,7 @@ impl LevelShadows {
       return None;
     };
 
-    // A sweep starting keeps the start its cadence gave it, which its slices are paced from once drawn.
+    // A new sweep keeps the start its cadence gave it, which paces its slices.
     if matches!(draw, CascadeDraw::Banded(0, _)) && cascade.sway_sweep.is_none() {
       cascade.sway_sweep = Some((started, 0));
     }
@@ -333,9 +334,10 @@ impl LevelShadows {
     ))
   }
 
-  /// Offers the draw a cascade asks for (`request`): at once for the nearest, one never drawn, staggering off, one whose
-  /// box strayed past its map, or an urgent one; else within its stagger and before its map stops holding, its kept
-  /// layer's copy offered at once beside it where that is drawn in its place while it waits.
+  /// Offers the draw a cascade asks for (`request`), at once when `is_drawn_now` says so, else within its stagger and
+  /// before its map stops holding.
+  ///
+  /// A waiting draw's kept layer copy is offered at once beside it when it is drawn in its place.
   fn offer(
     index: usize,
     cascade: &mut ShadowCascadeView,
@@ -366,9 +368,9 @@ impl LevelShadows {
     }
   }
 
-  /// Whether a cascade's draw is offered at once rather than within its stagger: the nearest, seen closest; and one
-  /// never drawn (or forgotten, as by a cut) or strayed past its map, which shows wrong until drawn; and any while
-  /// staggering is off or its draw is urgent.
+  /// Returns whether a cascade's draw is offered at once rather than within its stagger.
+  ///
+  /// It is for the nearest cascade, one never drawn or strayed past its map, an urgent draw, or with staggering off.
   pub(crate) fn is_drawn_now(index: usize, cascade: &ShadowCascadeView, is_staggered: bool, is_urgent: bool) -> bool {
     index == 0
       || is_urgent
@@ -377,8 +379,9 @@ impl LevelShadows {
       || !cascade.cascade.is_held_by(&cascade.drawn_fit)
   }
 
-  /// The job a cascade's `draw` is offered as: at once where `is_now`, else within its stagger of `2^index` frames; a
-  /// run of a sweep's slices as its share of a whole redraw of the trees.
+  /// Creates the job of a cascade's `draw`: at once when `is_now`, else within `2^index` frames.
+  ///
+  /// A run of a sweep's slices costs its share of a whole redraw of the trees.
   pub(crate) fn get_cascade_job(index: usize, draw: CascadeDraw, is_now: bool) -> TimeSliceJob {
     let (passes, seed, units): (&'static [&'static str], f32, f32) = match draw {
       CascadeDraw::Full => (&WHOLE_PASSES[index], WHOLE_SEEDS[index], 1.0),
@@ -399,9 +402,11 @@ impl LevelShadows {
     }
   }
 
-  /// The slice cascade `index`'s sweep from slice `first` draws up to on `frame`, of those its interval reached
-  /// (`swept`): none past `first` off its turn (`SWEEP_TURNS`, every frame while staggering is off), at most
-  /// `SWEEP_MOST` for each frame its turns are apart.
+  /// Returns the slice cascade `index`'s sweep draws up to on `frame`, from slice `first` towards those its interval
+  /// reached (`swept`).
+  ///
+  /// Off its turn it returns `first`; turns follow `SWEEP_TURNS`, or come every frame with staggering off. A turn draws
+  /// at most `SWEEP_MOST` slices for each frame between turns.
   pub(crate) fn get_sweep_due(index: usize, frame: u64, is_staggered: bool, (first, swept): (u32, u32)) -> u32 {
     let (every, from): (u64, u64) = SWEEP_TURNS
       .get(index)
@@ -416,10 +421,11 @@ impl LevelShadows {
     swept.min(first + SWEEP_MOST * every as u32)
   }
 
-  /// Offers a band of a far cascade's next static layer, drawn ahead once its fit strayed past `PREFETCH_HOLD` of what
-  /// its static layer holds, at the fit it strayed to; started again where the fit strays as far from that or the scene
-  /// changes under it. Answers whether it did: not while its static layer holds well or is drawn again whole this
-  /// frame.
+  /// Offers a band of a far cascade's next static layer and returns whether it did.
+  ///
+  /// It starts once the fit has strayed past `PREFETCH_HOLD` of what the static layer holds, at that fit, and restarts
+  /// when the fit strays as far again or the scene changes under it. It offers nothing while the static layer holds
+  /// well or must be redrawn whole.
   fn offer_band(
     index: usize,
     cascade: &mut ShadowCascadeView,
@@ -466,8 +472,8 @@ impl LevelShadows {
     true
   }
 
-  /// How far in from its map's edge a cascade drawn by `projection` holds a point, past the edge the sun's pass keeps
-  /// off (`EDGE` in `common/sun_shadow.wgsl`), as a share of the map; none where it does not hold it.
+  /// Returns how far inside the map drawn by `projection` a point lies, as a share of the map past the edge the sun's
+  /// pass keeps off (`EDGE` in `common/sun_shadow.wgsl`); `None` outside it.
   fn get_cascade_inset(projection: Mat4, point: Vec3) -> Option<f32> {
     let clip: Vec4 = projection * point.extend(1.0);
     let (u, v): (f32, f32) = (clip.x * 0.5 + 0.5, clip.y * -0.5 + 0.5);
@@ -476,7 +482,7 @@ impl LevelShadows {
     (inset > 0.0 && clip.z > 0.0 && clip.z < 1.0).then_some(inset)
   }
 
-  /// Each cascade's blend band, the settings' `blend` widened to `NEAR_BLEND` for the nearest.
+  /// Returns each cascade's blend band: `blend`, raised to at least `NEAR_BLEND` for the nearest.
   pub(crate) fn get_cascade_blends(blend: f32) -> Vec4 {
     Vec4::from_array(std::array::from_fn(|index| {
       if index < NEAR_BLENDED {
@@ -487,9 +493,10 @@ impl LevelShadows {
     }))
   }
 
-  /// Points of the sphere `reach` metres about the `camera` that it sees, where the shadows of what stands within it
-  /// land: along rays through a grid over the screen, its edges included, at shares of the reach, so a view of any
-  /// width samples it. What the camera does not see casts onto nothing it shows, and no cascade's box reaches behind it.
+  /// Samples points within `reach` metres of the `camera` that it sees, where the shadows of casters in reach can land.
+  ///
+  /// The points lie at shares of the reach along rays through a grid over the screen, its edges included, so a view of
+  /// any width is covered.
   pub(crate) fn sample_seen(camera: &CameraView, reach: f32) -> Vec<Vec3> {
     let inverse: Mat4 = camera.get_view_projection().inverse();
     let last: f32 = (SEEN_GRID - 1) as f32;
@@ -505,8 +512,8 @@ impl LevelShadows {
       .collect()
   }
 
-  /// Takes a cascade's static layer drawn ahead in place of its current, once every band of it is drawn; its map shows
-  /// the last until its next draw (`ShadowCascadeView::is_swapped`).
+  /// Swaps in a cascade's static layer drawn ahead once every band of it is drawn; the map shows the old one until its
+  /// next draw (`ShadowCascadeView::is_swapped`).
   fn swap_prefetched(index: usize, cascade: &mut ShadowCascadeView) {
     let Some(prefetch) = cascade.prefetch.filter(|prefetch| prefetch.bands == BANDS) else {
       return;
@@ -518,15 +525,15 @@ impl LevelShadows {
     cascade.prefetch = None;
   }
 
-  /// The static layer far cascade `index` draws ahead into, the one of its two that is not its `current`.
+  /// Returns the static layer far cascade `index` draws ahead into, the one of its two that is not `current`.
   pub(super) fn get_hidden_layer(index: usize, current: u32) -> u32 {
     let second: u32 = (RENDER_MAX_SHADOW_CASCADES + index - BANDED_FROM) as u32;
 
     if current == index as u32 { second } else { index as u32 }
   }
 
-  /// The region of a map `resolution` texels across that slices `first` to before `last` of `slices` cover: every
-  /// column of their rows, all the slices together covering every row.
+  /// Returns the region of a map `resolution` texels across that slices `first` to before `last` of `slices` cover:
+  /// every column of their rows.
   pub(crate) fn get_slices_region((first, last): (u32, u32), slices: u32, resolution: u32) -> [u32; 4] {
     let (top, bottom): (u32, u32) = (first * resolution / slices, last * resolution / slices);
 

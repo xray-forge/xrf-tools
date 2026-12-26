@@ -1,34 +1,34 @@
 #import "common/display_transform"
 
-// Debanding: a pixel averaged with four neighbours scattered around it wherever none of them, nor their mean, differs
-// from it by more than a band's step, so a gradient's eight-bit bands blend into each other and edges stay. Each pass
-// reads further out, by a radius and a direction drawn from noise. Taking the image and its sampler as arguments, so
-// the present's frame and the fog scattering's blur share it; an image of linear light has its reads tonemapped, so
-// the steps compared are the shown ones.
+// Debanding: averages a pixel with four neighbours scattered around it where neither they nor their mean differ from it
+// by more than `DEBAND_THRESHOLD`, so eight-bit bands blend and edges stay.
+//
+// Each pass reads further out, by a radius and a direction drawn from noise. Reads of linear light are tonemapped
+// first, so the compared steps are the displayed ones.
 
-// What a neighbour, or the mean, may differ from the pixel by and still blend: ten eight-bit steps.
+// Largest difference of a neighbour or the mean from the pixel that still blends: ten eight-bit steps.
 const DEBAND_THRESHOLD: f32 = 0.039215;
 
 fn deband_wrap(value: f32) -> f32 {
   return value - floor(value / 289.0) * 289.0;
 }
 
-// A permutation polynomial over the integers below 289, scrambling a value into another of that range.
+// Returns a permutation of the integers below 289, by a polynomial.
 fn deband_permute(value: f32) -> f32 {
   return deband_wrap((value * 34.0 + 1.0) * value);
 }
 
-// A hash of the coordinates moving with the clock, from nothing to a quarter.
+// Returns a hash of the coordinates that changes with `time`, from 0 to 0.25.
 fn deband_noise(uv: vec2<f32>, time: f32) -> f32 {
   return fract(sin(dot(uv, vec2<f32>(12.0, 78.0) + time)) * 43758.0) * 0.25;
 }
 
-// A read of the image as the display shows it under `display` (`shown_for_display`).
+// Reads the image as `display` shows it (`shown_for_display`).
 fn deband_read(image: texture_2d<f32>, image_sampler: sampler, uv: vec2<f32>, display: vec4<f32>) -> vec3<f32> {
   return shown_for_display(textureSampleLevel(image, image_sampler, uv, 0.0).rgb, display);
 }
 
-// One pass: the four diagonal neighbours `offset` away, blended in by how close they and their mean lie to the shown
+// Runs one pass: blends in the four diagonal neighbours `offset` away by how close they and their mean are to the
 // colour.
 fn deband_pass(image: texture_2d<f32>, image_sampler: sampler, color: vec3<f32>, uv: vec2<f32>, offset: vec2<f32>,
   display: vec4<f32>) -> vec3<f32> {
@@ -44,8 +44,8 @@ fn deband_pass(image: texture_2d<f32>, image_sampler: sampler, color: vec3<f32>,
   return mix(color, mean, blend);
 }
 
-// A shown colour read at `uv` debanded over `passes` passes reaching `radius` pixels of `pixel` at most, the noise
-// turning with `time`; `display` how its reads are shown, as `deband_read` takes it.
+// Returns the displayed colour at `uv` debanded over `passes` passes, reaching at most `radius` pixels of size `pixel`.
+// The noise turns with `time`.
 fn debanded(image: texture_2d<f32>, image_sampler: sampler, color: vec3<f32>, uv: vec2<f32>, pixel: vec2<f32>,
   passes: u32, radius: f32, time: f32, display: vec4<f32>) -> vec3<f32> {
   var noise: f32 = deband_permute(deband_permute(deband_permute(uv.x) + uv.y) + deband_noise(uv, time));

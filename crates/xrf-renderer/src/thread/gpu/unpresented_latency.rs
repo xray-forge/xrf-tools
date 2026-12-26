@@ -1,18 +1,18 @@
 use std::time::{Duration, Instant};
 
-/// Holds drawn frames that present nothing, a hidden window's composed into its stand-in or a minimised one's captures,
-/// to the latency a swapchain holds presented ones to: after each, the render thread waits until the GPU finished the
-/// one before. With no image to wait for, the thread would otherwise run ahead until the GPU's queue is full, every
-/// readback of a frame, a capture among them, then waiting behind all the frames queued before it.
+/// Limits the latency of drawn frames that present nothing, such as those of hidden windows or a minimised window's
+/// captures.
+///
+/// After each such frame the render thread waits until the GPU finished the previous one. Without a swapchain image to
+/// wait for, it would fill the GPU's queue, and every readback would wait behind all queued frames.
 #[derive(Default)]
 pub(crate) struct UnpresentedLatency {
-  /// The last such frame submitted, none once a frame presents.
+  /// Last such frame submitted; `None` once a frame presents.
   previous: Option<wgpu::SubmissionIndex>,
 }
 
 impl UnpresentedLatency {
-  /// Notes `submitted`, a frame presenting nothing, and waits until the GPU finished the one noted before it; answers
-  /// how long it waited.
+  /// Records the submission of a frame that presents nothing and waits for the previous one; returns the time waited.
   pub(crate) fn hold(&mut self, device: &wgpu::Device, submitted: wgpu::SubmissionIndex) -> Duration {
     let Some(previous) = self.previous.replace(submitted) else {
       return Duration::ZERO;
@@ -22,7 +22,7 @@ impl UnpresentedLatency {
     {
       xrf_profiler::scope!("unpresented latency");
 
-      // A lost device answers at once, as it waits for nothing more.
+      // A lost device returns at once.
       let _ = device.poll(wgpu::PollType::Wait {
         submission_index: Some(previous),
         timeout: None,
@@ -32,7 +32,7 @@ impl UnpresentedLatency {
     waiting.elapsed()
   }
 
-  /// Forgets the frame noted, once a frame presents: its swapchain holds the frames from then.
+  /// Forgets the recorded frame, since a presenting frame is held back by its swapchain.
   pub(crate) fn release(&mut self) {
     self.previous = None;
   }

@@ -8,29 +8,26 @@ use crate::scene::static_scene::static_depth_range::StaticDepthRange;
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
 use crate::scene::static_scene::trace::static_trace_group::StaticTraceGroup;
 
-/// One sector as the scene holds it: the ranges its geometry, clusters, slots, places and impostors take, and
-/// on the CPU what turns a pick of it back into names.
+/// Sector in the scene: the ranges it holds, and the CPU data that resolves its picks.
 #[derive(Debug)]
 pub(crate) struct StaticSectorProxy {
-  /// The sphere holding all it draws, in the world.
+  /// World sphere around all it draws.
   pub sphere: Vec4,
-  /// How far up all it draws stands, its lowest and its highest: tighter than the sphere, as high as the sector is
-  /// wide.
+  /// Lowest and highest height of all it draws, tighter than the sphere, which is as high as the sector is wide.
   pub heights: StaticDepthRange,
-  /// The sector, by its index in the level.
+  /// Index in the level.
   pub sector: u32,
   pub spans: StaticSpans,
-  /// Each of its slots' part, and each of its clusters' slot, both counted from its own first.
+  /// Origin of each slot, and slot of each cluster, both counted from the sector's first.
   pub slot_infos: Vec<StaticSlotInfo>,
   pub cluster_slots: Vec<u32>,
-  /// Each of its impostors' shader table entry, from its own first.
+  /// Shader table entry of each impostor, counted from the sector's first.
   pub impostor_shaders: Vec<u16>,
-  /// Its deferred baked sections and instanced meshes, which the level's acceleration structures take.
+  /// Deferred baked sections and instanced meshes for the acceleration structures.
   pub trace_geometries: Vec<StaticTraceGeometry>,
   pub trace_groups: Vec<StaticTraceGroup>,
-  /// Its strictly sorted translucent runs, which a view draws back to front.
+  /// Strictly sorted translucent runs, which a view draws back to front.
   pub sorted_runs: Vec<StaticSortedRun>,
-  /// World bounding spheres of its section clusters and own-pass meshes, with what each brings into sight, tested
-  /// against a view's frustum.
+  /// World bounding spheres of its section clusters and own-pass meshes, with the parts each brings into sight.
   pub sights: Vec<StaticSightSphere>,
 }

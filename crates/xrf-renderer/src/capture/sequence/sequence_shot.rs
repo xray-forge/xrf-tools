@@ -10,23 +10,24 @@ use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::frame::readback::pool::readback_pool::ReadbackPool;
 use crate::frame::readback::readback_copy::ReadbackCopy;
 
-/// A sequence's frame on its way back: the finished frame as a screenshot draws it, and the G-buffer's material target
-/// beside it, whose alpha holds the flags.
+/// Sequence frame being read back: the finished frame and its G-buffer material target, whose alpha holds the flags.
 pub(crate) struct SequenceShot {
   frame: SequenceFrame,
   picture: FrameCapture,
   material: GpuReadback,
-  /// How the material target's copy lies in its buffer, four bytes a texel as the frame is.
+  /// Row layout of the material target's copy, four bytes a texel.
   material_rows: CopiedRows,
 }
 
 impl SequenceShot {
-  /// A frame `size` pixels across, drawn in `format`, the viewport's frame `drawn`, and its material target
-  /// `material_size` texels across, waiting for their copies; `frame` says which of the sequence's frames it is.
+  /// Creates a shot for `frame`, with buffers for the picture and the material target.
+  ///
+  /// The picture is `size` pixels in `format`, showing the viewport's frame number `drawn`; the material target is
+  /// `material_size` texels.
   ///
   /// # Errors
   ///
-  /// Returns an error for a frame of a format a capture cannot read.
+  /// Returns an error when a capture cannot read `format`.
   pub(crate) fn new(
     pool: &ReadbackPool,
     format: wgpu::TextureFormat,
@@ -45,12 +46,12 @@ impl SequenceShot {
     })
   }
 
-  /// The finished frame's copy, which the present draws into.
+  /// Returns the finished frame's copy, which the present pass draws into.
   pub(crate) fn get_picture(&self) -> &FrameCapture {
     &self.picture
   }
 
-  /// The copy of the frame's material target beside the picture, whose alpha holds the flags.
+  /// Returns the copy of the material target, whose alpha holds the flags.
   pub(crate) fn get_flags_copy(&self) -> ReadbackCopy<'_> {
     ReadbackCopy {
       rows: self.material_rows,
@@ -58,18 +59,18 @@ impl SequenceShot {
     }
   }
 
-  /// Whether both copies were recorded with the frame, which a frame that drew nothing of it did not.
+  /// Returns whether both copies were recorded; a frame that drew nothing records neither.
   pub(crate) fn is_recorded(&self) -> bool {
     self.picture.is_recorded() && self.material.is_recorded()
   }
 
-  /// Asks for both copies back, after the frame copying them is submitted.
+  /// Requests both copies back; call it after submitting the frame that records them.
   pub(crate) fn request(&self) {
     self.picture.request();
     self.material.request();
   }
 
-  /// The frame once both copies are back, as its sequence tells it; nothing while either is on its way.
+  /// Returns the frame as an event once both copies are back, or `None` before that.
   pub(crate) fn take(&self) -> Option<XrfResult<SequenceEvent>> {
     if !self.material.is_back() {
       return None;

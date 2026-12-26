@@ -4,23 +4,24 @@ use crate::feature::weather::wet::wet_uniform::WetUniform;
 use crate::scene::level::level_time::LevelTime;
 use crate::scene::level::view_time::ViewTime;
 
-/// How far gusts have drifted across the puddles and their calm waves have scrolled.
+/// Drift of the gusts across the puddles, and scroll of their calm waves.
 ///
-/// Summed in `f64` at each frame's gust and rain, so a change of either changes their speed, never where they stand,
-/// whether the rain falls or not.
+/// Both are summed in `f64` at each frame's gust and rain, so a change of these changes the speed and never the
+/// position. They also advance without rain.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct WetDrift {
-  /// Metres the gusts have drifted along renderer `x` and `z`.
+  /// Drift of the gusts in metres along renderer `x` and `z`.
   gusts: [f64; 2],
-  /// How far the calm waves have scrolled, in their map's repeats.
+  /// Scroll of the calm waves, in repeats of their map.
   waves: f64,
 }
 
 impl WetDrift {
-  /// The calm waves' scroll a second, and what the rain's density adds to it, 1.5 times over and held to one.
+  /// Scroll of the calm waves a second, the most that rain adds to it, and the factor on the rain's density, whose
+  /// product is clamped to one.
   const WAVE_PACE: (f64, f64, f64) = (0.01, 0.008, 1.5);
 
-  /// Moves on by the view's step, the gusts blowing `gust` (`WetUniform::get_gust`) under a rain of `density`.
+  /// Advances by the view's time step, with the wind drift `gust` (`WetUniform::get_gust`) and rain of `density`.
   pub(crate) fn advance(&mut self, time: ViewTime, gust: Vec2, density: f32) {
     let step: f64 = time.get_advance();
     let (pace, rain_pace, rain_share): (f64, f64, f64) = Self::WAVE_PACE;
@@ -30,7 +31,7 @@ impl WetDrift {
     self.waves += step * (pace + (f64::from(density) * rain_share).clamp(0.0, 1.0) * rain_pace);
   }
 
-  /// The drift as `WetUniform::drift` holds it: the gusts' within `WetUniform::GUST_REPEAT`, the waves' within one.
+  /// Returns the drift for `WetUniform::drift`: the gusts within `WetUniform::GUST_REPEAT`, the waves within one.
   pub(crate) fn get(&self) -> Vec4 {
     Vec4::new(
       LevelTime::wrap(self.gusts[0], WetUniform::GUST_REPEAT),

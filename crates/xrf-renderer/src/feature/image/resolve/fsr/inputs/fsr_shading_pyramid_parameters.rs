@@ -2,7 +2,7 @@ use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 
 use crate::feature::image::resolve::fsr::fsr_uniform::FsrUniform;
 
-/// The shading change pyramid's first level: the dilated motion, and this frame's and the last frame's luma.
+/// Parameters of the shading change pyramid's first level: the dilated motion, and the luma of this frame and the last.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 0)]
 pub(crate) struct FsrShadingPyramidParameters {

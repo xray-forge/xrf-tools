@@ -3,17 +3,17 @@ use xrf_renderer_core::GraphTexture;
 use crate::frame::jitter_guard::JitterGuard;
 use crate::view::record::scene_output::SceneOutput;
 
-/// One of a view's own targets a readback copies beside its finished frame, taken as drawn, for a tool.
+/// View target that a readback can copy beside the finished frame.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum ReadbackTarget {
-  /// The depth, whose coverage cuts a level map's tile.
+  /// Depth, which gives a level map tile its coverage.
   Depth,
-  /// The G-buffer's material target, whose alpha holds the G-buffer flags.
+  /// G-buffer material target, whose alpha holds the G-buffer flags.
   Material,
 }
 
 impl ReadbackTarget {
-  /// The view's texture it names among those `output` left.
+  /// Returns the target's texture from the view's `output`.
   pub(crate) fn get_texture(self, output: &SceneOutput) -> GraphTexture {
     match self {
       Self::Depth => output.targets.depth,
@@ -21,7 +21,7 @@ impl ReadbackTarget {
     }
   }
 
-  /// The tag the jitter guard knows a read of it by.
+  /// Returns the jitter guard tag that allows reading the target.
   pub(crate) fn get_jitter_tag(self) -> &'static str {
     match self {
       Self::Depth => JitterGuard::READS_DEPTH,
@@ -29,7 +29,7 @@ impl ReadbackTarget {
     }
   }
 
-  /// The part of its texture a copy takes.
+  /// Returns the texture aspect to copy.
   pub(crate) fn get_aspect(self) -> wgpu::TextureAspect {
     match self {
       Self::Depth => wgpu::TextureAspect::DepthOnly,

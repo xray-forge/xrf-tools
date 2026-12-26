@@ -1,30 +1,30 @@
 use crate::frame::targets::view_targets::ViewTargets;
 
-/// The reflection probe's faces' G-buffers as last drawn, so a face whose geometry still stands is lit again rather
-/// than drawn again, and a spare a face redrawn band by band is drawn into before it takes the face's place.
+/// G-buffers of the reflection probe's faces as last drawn, which let a face be relit without a redraw; and a spare
+/// that a redrawn face fills band by band before it takes the face's place.
 ///
-/// Each target is one array, a layer a face or the spare, imported into the frame graph whole: a draw attaches its
-/// layer and the resolve reads it by index. A one-layer view imported alone would be declared as the array behind it,
-/// so a draw into it would attach the first layer whatever layer the view shows.
+/// Each target is one array with a layer per face and the spare, imported into the frame graph whole. A draw attaches
+/// its layer and the resolve reads it by index. An imported one-layer view would be declared as its whole array, and
+/// every draw would attach the first layer.
 pub(crate) struct ReflectionProbeFaces {
   /// Texels a side each face is drawn at.
   pub drawn: u32,
-  /// The arrays in the order `ReflectionProbeFaces::FORMATS` names them, viewed whole.
+  /// Arrays in the order of `ReflectionProbeFaces::FORMATS`, viewed whole.
   arrays: [wgpu::TextureView; 4],
-  /// The layer each face keeps, and the spare.
+  /// Layer of each face. The spare has the one left over.
   slots: [u32; 6],
   spare: u32,
 }
 
 impl ReflectionProbeFaces {
-  /// What each face keeps: the G-buffer the reflection probe's resolve reads.
+  /// Labels and formats of a face's G-buffer.
   pub(crate) const FORMATS: [(&'static str, wgpu::TextureFormat); 4] = [
     ("reflection_probe albedo", ViewTargets::ALBEDO),
     ("reflection_probe normal", ViewTargets::NORMAL),
     ("reflection_probe material", ViewTargets::MATERIAL),
     ("reflection_probe depth", ViewTargets::DEPTH),
   ];
-  /// Layers kept: a face each, and the spare.
+  /// Layers of an array: one per face, and the spare.
   const LAYERS: u32 = 7;
 
   pub(crate) fn new(device: &wgpu::Device, drawn: u32) -> Self {
@@ -58,22 +58,22 @@ impl ReflectionProbeFaces {
     }
   }
 
-  /// The albedo, normal, material and depth arrays, viewed whole.
+  /// Returns the albedo, normal, material and depth arrays, viewed whole.
   pub(crate) fn get_arrays(&self) -> &[wgpu::TextureView; 4] {
     &self.arrays
   }
 
-  /// The layer of the arrays a face keeps its G-buffer in.
+  /// Returns the layer that holds a face's G-buffer.
   pub(crate) fn get_face_layer(&self, face: u32) -> u32 {
     self.slots[face as usize]
   }
 
-  /// The layer a face drawn again band by band is drawn into.
+  /// Returns the layer a face is redrawn into band by band.
   pub(crate) fn get_spare_layer(&self) -> u32 {
     self.spare
   }
 
-  /// Lets the spare, once drawn whole, take a face's place, the face's old layer becoming the spare.
+  /// Swaps the completed spare into a face's place. The face's old layer becomes the spare.
   pub(crate) fn swap(&mut self, face: u32) {
     std::mem::swap(&mut self.slots[face as usize], &mut self.spare);
   }

@@ -9,25 +9,23 @@ use crate::scene::level::page::helpers::gpu::helper_icon_instance::HelperIconIns
 use crate::scene::level::page::helpers::gpu::helper_vertex::HelperVertex;
 use crate::scene::level::page::level_overlays::LevelOverlays;
 
-/// Draws a viewport's overlays into the window's pass after its frame: line segments as quads and points as discs,
-/// sized by the viewport's layout scale and depth tested against the scene by the shader since the window's pass holds
-/// no depth, the sun's disc, and the helpers' wires and icons, blended by how they show behind the scene and how far
-/// off they stand.
+/// Draws a viewport's overlays into the window's pass after its frame: lines as quads, points as discs, the sun's disc,
+/// and the helpers' wires and icons.
+///
+/// Sizes follow the viewport's layout scale. The window's pass has no depth, so the shader tests against the scene's.
 pub(crate) struct OverlayPass {
   layout: wgpu::BindGroupLayout,
   view_layout: wgpu::BindGroupLayout,
-  /// The helper icon atlas and its sampler, bound as the icons' third group.
+  /// Layout of the helper icon atlas and its sampler, the icons' third group.
   atlas_layout: wgpu::BindGroupLayout,
-  /// None where the atlas does not decode, and no icon is drawn.
+  /// Icon atlas, or `None` when it does not decode, in which case no icon is drawn.
   atlas: Option<wgpu::BindGroup>,
-  /// The lines', the sun's, the points', the helpers' wires' and icons', one set a format drawn into: a window's, a
-  /// capture's and a recording's, built as a window is readied.
+  /// Pipelines per target format (a window's, a capture's or a recording's), built when a window is prepared.
   pipelines: PipelineMap<wgpu::TextureFormat, OverlayPipelines>,
 }
 
 impl OverlayPass {
-  /// The helpers' blend: their colour by their alpha, their alpha composited over the frame's ("over"), so a frame
-  /// drawn opaque stays opaque under them and a screenshot reads it as copied.
+  /// Alpha blend of the helpers, with alpha composited "over", so an opaque frame stays opaque under them.
   const HELPER_BLEND: wgpu::BlendState = wgpu::BlendState {
     color: wgpu::BlendComponent {
       src_factor: wgpu::BlendFactor::SrcAlpha,
@@ -71,7 +69,7 @@ impl OverlayPass {
     }
   }
 
-  /// The helper icons' atlas, which their corners measure their cells by, and its filtering sampler.
+  /// Creates the layout of the icon atlas, whose size gives an icon's cell, and its filtering sampler.
   fn create_atlas_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
     device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
       label: Some("helper icon atlas"),
@@ -96,8 +94,7 @@ impl OverlayPass {
     })
   }
 
-  /// Builds the pipelines again from a library reloaded since they were built, one a window format each; a broken edit
-  /// keeps the last good ones.
+  /// Rebuilds the pipelines from a reloaded library; a broken edit keeps the last good ones.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     let layouts: [&wgpu::BindGroupLayout; 3] = [&self.view_layout, &self.layout, &self.atlas_layout];
 
@@ -109,7 +106,7 @@ impl OverlayPass {
     }
   }
 
-  /// Builds the pipelines drawing into a window format, unless they are built.
+  /// Builds the pipelines for a window format unless they are built.
   ///
   /// # Errors
   ///
@@ -122,14 +119,13 @@ impl OverlayPass {
       .prepare(format, |format| Self::create_pipeline(source, layouts, format))
   }
 
-  /// The lines', the sun's, the points', the helpers' wires' and icons' pipelines drawing into a window format, bound
-  /// by the view's, the overlays' and the atlas's `layouts`.
+  /// Creates every overlay pipeline for a window format, with the `layouts` of the view, the overlays and the atlas.
   fn create_pipeline(
     source: PipelineSource<'_>,
     [view_layout, layout, atlas_layout]: [&wgpu::BindGroupLayout; 3],
     format: wgpu::TextureFormat,
   ) -> XrfResult<OverlayPipelines> {
-    // The camera and the overlays' parameters every pipeline binds; only the icons bind the atlas, as a third group.
+    // Every pipeline binds the camera and the overlays' parameters; only the icons bind the atlas, as a third group.
     let groups: [Option<&wgpu::BindGroupLayout>; 2] = [Some(view_layout), Some(layout)];
     let iconed: [Option<&wgpu::BindGroupLayout>; 3] = [groups[0], groups[1], Some(atlas_layout)];
     let create = |kind: OverlayPipelineKind| -> XrfResult<wgpu::RenderPipeline> {
@@ -151,7 +147,7 @@ impl OverlayPass {
     };
 
     Ok(OverlayPipelines {
-      // A segment an instance, its six corners a quad as wide as it asks, since a line list draws one pixel wide.
+      // A segment is an instance of a six-vertex quad as wide as it asks, since a line list draws one pixel wide.
       lines: create(OverlayPipelineKind {
         vertex: "vs_line",
         fragment: "fs_line",
@@ -215,9 +211,8 @@ impl OverlayPass {
     })
   }
 
-  /// Draws into a pass whose viewport and scissor are the view's already, the window's or a screenshot's own: the
-  /// page's overlays where given, then every kept object's helpers and the singled out ones' over them, two vertices a
-  /// wire and six corners an icon.
+  /// Draws the page's overlays, where given, then the helpers of every kept object and over them those of the singled
+  /// out ones. The pass must already have the view's viewport and scissor.
   pub(crate) fn draw(&self, context: &mut RasterContext<'_>, format: wgpu::TextureFormat, draw: OverlayDraw<'_>) {
     let Some(pipelines) = self.pipelines.get(&format) else {
       return;
@@ -266,8 +261,7 @@ impl OverlayPass {
   }
 }
 
-/// The overlay pass's pipelines drawing into one format: the page's lines, sun and points, and the helpers' wires and
-/// icons.
+/// Overlay pipelines for one target format.
 struct OverlayPipelines {
   lines: wgpu::RenderPipeline,
   sun: wgpu::RenderPipeline,
@@ -276,8 +270,7 @@ struct OverlayPipelines {
   icons: wgpu::RenderPipeline,
 }
 
-/// One of the overlay pass's pipelines: its vertex and fragment entries, its primitives and how their vertices are
-/// read, how it blends, and whether it binds the helper icon atlas.
+/// Settings that differ between the overlay pipelines.
 struct OverlayPipelineKind {
   vertex: &'static str,
   fragment: &'static str,

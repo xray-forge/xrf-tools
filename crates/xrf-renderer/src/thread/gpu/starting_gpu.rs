@@ -21,9 +21,10 @@ use crate::thread::gpu::running_gpu::RunningGpu;
 use crate::thread::gpu::unpresented_latency::UnpresentedLatency;
 use crate::thread::gpu::window_surfaces::WindowSurfaces;
 
-/// GPU while its passes build on another thread, about three seconds. It can already draw window UI overlays (a native
-/// host's interface, such as a loading view); everything else waits. Its surfaces, pipelines and frame state carry over
-/// into the running GPU.
+/// GPU while its passes build on another thread, which takes about three seconds.
+///
+/// It can already draw window UI overlays, such as a native host's loading view; everything else waits. Its surfaces,
+/// pipelines and frame state carry over into the running GPU.
 pub(crate) struct StartingGpu {
   /// Second handle on the device the passes build on.
   pub context: GpuContext,
@@ -31,7 +32,7 @@ pub(crate) struct StartingGpu {
   pub pipelines: Arc<PipelineCache>,
   /// Swapchains of windows a UI overlay was drawn into, and the UI overlay pass.
   pub surfaces: WindowSurfaces,
-  /// Frame state kept between frames, including the timer viewport reports read.
+  /// Frame graph state kept between frames, including the timer that viewport reports read.
   pub runtime: GraphRuntime,
   /// Staging belt for UI overlay writes, kept between frames; `None` while an encoder holds it.
   pub belt: Option<StagingBelt>,
@@ -40,7 +41,7 @@ pub(crate) struct StartingGpu {
 }
 
 impl StartingGpu {
-  /// Starts building passes on `context`'s device on their own thread, from that thread's copies of the sources.
+  /// Starts building the passes on `context`'s device on a new thread, with that thread's own copies of the sources.
   ///
   /// # Errors
   ///
@@ -93,7 +94,7 @@ impl StartingGpu {
     })
   }
 
-  /// Returns whether the pass build finished or failed, so `finish` does not wait.
+  /// Returns whether the build has ended, successfully or not, so `finish` does not wait.
   pub(crate) fn is_built(&self) -> bool {
     self.build.is_finished()
   }
@@ -106,12 +107,13 @@ impl StartingGpu {
     FrameEncoder::new(device, belt)
   }
 
-  /// Returns the running GPU once passes are built, waiting if needed and carrying over surfaces, frame state and belt.
+  /// Waits for the passes if needed and returns the running GPU with the surfaces, frame state and belt carried over.
+  ///
   /// On failure everything is released, swapchains before the device.
   ///
   /// # Errors
   ///
-  /// Returns the build error, or a panic error.
+  /// Returns the error of the build, or one describing its panic.
   pub(crate) fn finish(self) -> XrfResult<RunningGpu> {
     let Self {
       surfaces,
@@ -136,8 +138,8 @@ impl StartingGpu {
     })
   }
 
-  /// Releases the GPU: swapchains first, then the device once the pass thread ends, so the next backend finds windows
-  /// free and no second device.
+  /// Releases the swapchains, then the device once the pass thread ends, so the next backend finds the windows free and
+  /// no second device.
   pub(crate) fn release(mut self) {
     self.surfaces.swapchains.clear();
 

@@ -13,8 +13,8 @@ use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::level_time::LevelTime;
 use crate::view::scene_view::SceneView;
 
-/// Where a capture stands: metering its exposure, or drawing the view its shot is framed by and waiting for it back; then
-/// settling a shot, or waiting for the last shots back.
+/// Stage of a capture: metering its exposure, drawing or awaiting an object's framing view, settling a shot, or
+/// awaiting the last readbacks.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum CaptureStage {
   Metering { frames: u32 },
@@ -24,28 +24,28 @@ enum CaptureStage {
   Reading,
 }
 
-/// A level map or an object's picture captured in a viewport beside its own frames, through a view of the scene of its
-/// own.
+/// Capture of a level map or an object's picture, drawn in a viewport beside its own frames through a separate scene
+/// view.
 pub(crate) struct CaptureJob {
   plan: CapturePlan,
-  /// The scene it was asked of, which its viewport may have yet to show.
+  /// Captured scene, which the viewport may not show yet.
   scene: RenderSceneId,
-  /// The time all that is animated stands still at while it draws, an object's; none for the level's clock.
+  /// Fixed time of all animation in an object's capture; `None` follows the level's clock.
   held_time: Option<Duration>,
   stage: CaptureStage,
-  /// Its view of the scene and its camera on the GPU, made once a GPU is there.
+  /// Scene view and camera binding, created once a GPU is available.
   view: Option<(SceneView, ViewBinding)>,
-  /// The shots copied out and on their way back, by their place in the plan.
+  /// Shots being read back, with their index in the plan.
   in_flight: Vec<(usize, FrameCapture)>,
-  /// The framing view copied out and on its way back.
+  /// Framing view being read back.
   framed: Option<FrameCapture>,
   events: Sender<CaptureEvent>,
   is_ended: bool,
 }
 
 impl CaptureJob {
-  /// The time its view's frames are drawn apart: a frame at sixty a second, however long each took, so its metering
-  /// settles alike however fast it draws.
+  /// Clock step of each drawn frame, a sixtieth of a second whatever the real frame time, so metering always settles
+  /// alike.
   const FRAME_STEP: Duration = Duration::from_micros(16_667);
 
   pub(crate) fn new(plan: CapturePlan, scene: RenderSceneId, events: Sender<CaptureEvent>) -> Self {
@@ -73,8 +73,7 @@ impl CaptureJob {
     job
   }
 
-  /// The shot this frame draws: a metering or framing view, a shot settling, or none while those before it come
-  /// back.
+  /// Returns the shot this frame draws, or `None` while the capture waits for a readback.
   pub(crate) fn get_drawn_shot(&self) -> Option<CaptureShot> {
     match self.stage {
       CaptureStage::Metering { .. } => self.plan.meter,
@@ -84,33 +83,33 @@ impl CaptureJob {
     }
   }
 
-  /// The scene it was asked of.
+  /// Returns the captured scene.
   pub(crate) fn get_scene(&self) -> RenderSceneId {
     self.scene
   }
 
-  /// The time all that is animated stands still at while it draws, none for the level's clock.
+  /// Returns the fixed time of all animation, or `None` for the level's clock.
   pub(crate) fn get_held_time(&self) -> Option<Duration> {
     self.held_time
   }
 
-  /// How its view samples its textures, an object's; `None` where the renderer says.
+  /// Returns the texture filtering of an object's capture, or `None` for the renderer's own.
   pub(crate) fn get_texture_filtering(&self) -> Option<RenderTextureFiltering> {
     self.plan.texture_filtering
   }
 
-  /// Whether this frame meters the exposure rather than drawing a shot.
+  /// Returns whether this frame meters the exposure rather than drawing a shot.
   pub(crate) fn is_metering(&self) -> bool {
     matches!(self.stage, CaptureStage::Metering { .. })
   }
 
-  /// Whether it has yet to draw the view its shot is framed by.
+  /// Returns whether the framing view is still to be drawn.
   pub(crate) fn is_framing(&self) -> bool {
     self.stage == CaptureStage::Framing
   }
 
-  /// Whether this frame's shot is the one copied out: the last of its settling frames, or a framing view's first, which
-  /// shows where the object stands before anything settles.
+  /// Returns whether this frame is copied out: a shot's last settling frame, or the framing view's first, which needs
+  /// no settling.
   pub(crate) fn is_kept_frame(&self) -> bool {
     match self.stage {
       CaptureStage::Framing => true,
@@ -119,8 +118,9 @@ impl CaptureJob {
     }
   }
 
-  /// Its view and its camera's binding, made with `make` the first time, its clock stepped by its frames and an
-  /// object's animations held at their moment.
+  /// Returns the scene view and its camera binding, creating them with `make` on the first call.
+  ///
+  /// The new view's clock advances by a fixed step each frame, and an object's animations are held at their time.
   pub(crate) fn get_view_mut(
     &mut self,
     make: impl FnOnce() -> (SceneView, ViewBinding),
@@ -141,18 +141,19 @@ impl CaptureJob {
     (view, binding)
   }
 
-  /// Its view and its camera's binding, none before they are made.
+  /// Returns the scene view and its camera binding, or `None` before they are created.
   pub(crate) fn get_view(&self) -> Option<(&SceneView, &ViewBinding)> {
     self.view.as_ref().map(|(view, binding)| (view, binding))
   }
 
-  /// Its view, none before it is made.
+  /// Returns the scene view, or `None` before it is created.
   pub(crate) fn get_scene_view_mut(&mut self) -> Option<&mut SceneView> {
     self.view.as_mut().map(|(view, _)| view)
   }
 
-  /// Ends the frame its view drew and moves on, with `kept` the shot copied out of it; a shot whose copy was not
-  /// recorded is drawn again.
+  /// Ends the drawn frame and moves to the next stage, taking the copied shot in `kept`.
+  ///
+  /// A shot whose copy was not recorded is drawn again.
   pub(crate) fn advance(&mut self, kept: Option<FrameCapture>) {
     if let Some((view, _)) = self.view.as_mut() {
       view.end_frame();
@@ -204,12 +205,12 @@ impl CaptureJob {
     };
   }
 
-  /// Tells the caller of the shots come back since, and of its end once every shot is back; plans the shot its framing
-  /// view is for once that one is.
+  /// Sends the caller each shot read back, and the end once all are, and plans an object's shot once its framing view
+  /// is back.
   pub(crate) fn poll(&mut self) {
     if let Some(framed) = self.framed.take() {
       match framed.take() {
-        // Read here, the one small view the next frame's shot is planned from.
+        // Reading here is cheap: the framing view is one small picture.
         Some(framed) => match framed.read().and_then(|framed| self.plan.frame(&framed)) {
           Ok(()) => self.stage = CaptureStage::Shot { index: 0, frames: 0 },
           Err(error) => return self.stop(error),
@@ -238,7 +239,7 @@ impl CaptureJob {
     }
   }
 
-  /// Stops it, telling the caller why; nothing more is drawn or read back.
+  /// Stops the capture and sends the caller `error`; nothing more is drawn or read back.
   pub(crate) fn stop(&mut self, error: XrfError) {
     if !self.is_ended {
       self.is_ended = true;
@@ -248,12 +249,12 @@ impl CaptureJob {
     }
   }
 
-  /// Whether it finished or stopped, and draws nothing more.
+  /// Returns whether the capture finished or stopped.
   pub(crate) fn is_ended(&self) -> bool {
     self.is_ended
   }
 
-  /// Tells the caller; a caller gone ends it, as nothing would hear what it draws.
+  /// Sends `event` to the caller, ending the capture when the receiver is gone.
   fn send(&mut self, event: CaptureEvent) {
     if self.events.send(event).is_err() {
       self.is_ended = true;

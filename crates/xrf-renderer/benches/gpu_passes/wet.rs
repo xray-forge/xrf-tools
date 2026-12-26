@@ -1,9 +1,8 @@
-//! What the puddled rain takes the GPU to wet the G-buffer by (`shaders/frame/wet_patch.wgsl`): at every pixel how far
-//! the rain reaches it, how long it holds its water, the puddles about it and how their water ripples.
+//! GPU time of the puddled rain's wetting of the G-buffer (`shaders/frame/wet_patch.wgsl`): the rain's reach, the water
+//! held, the puddles nearby and their ripples at each pixel.
 //!
-//! The ground is flat terrain under an open sky, two cells in three holding a puddle, in the middle of a storm that
-//! soaked it: every puddle full and rippled by the drops' rings. The maps it reads have no smaller levels, and no
-//! relief is marched under it.
+//! The ground is flat terrain under an open sky, soaked in the middle of a storm, with a full, rippled puddle in two
+//! cells of three. The maps have no smaller levels, and no relief is marched.
 
 use std::time::Duration;
 
@@ -16,20 +15,20 @@ use xrf_testing::TestSkip;
 use crate::gpu::{GpuPassTimer, RasterTarget, ShaderRecord, ShippedBindings, ShippedShader};
 use crate::static_clusters::{ClusterView, StaticClusters};
 
-/// The ground's height under the eye, in metres.
+/// Height of the ground relative to the eye, in metres.
 const GROUND: f32 = -1.8;
-/// The level surface's map: the metres across it, its texels a side, the height it is seen from and the metres it
+/// Map of the level surface: its width in metres, its texels a side, the height it is seen from and the metres it
 /// reaches down.
 const SURFACE: f32 = 1024.0;
 const SURFACE_TEXELS: u32 = 2048;
 const SURFACE_HEIGHT: f32 = 200.0;
 const SURFACE_DEPTH: f32 = 400.0;
-/// Metres a cell of puddle sites is across, the cells a side of the map, and a puddle's radius.
+/// Side of a cell of puddle sites in metres, the cells a side of the map, and a puddle's radius in metres.
 const CELL: f32 = 6.0;
 const CELLS: u32 = (SURFACE / CELL) as u32;
 const RADIUS: f32 = 3.0;
 
-/// The puddled patch over the ground's G-buffer, ready to record.
+/// Puddled patch over the ground's G-buffer, ready to record.
 struct WetPatch {
   pipeline: wgpu::RenderPipeline,
   bindings: ShippedBindings,
@@ -37,13 +36,13 @@ struct WetPatch {
 
 impl WetPatch {
   const MODULE: &'static str = "frame/wet_patch";
-  /// The patched normals and gloss, the wet surface, and the gloss the reflections' reach adds.
+  /// Patched normals and gloss, the wet surface, and the gloss the reflections' reach adds.
   const TARGETS: [wgpu::TextureFormat; 3] = [
     RasterTarget::COLOR,
     RasterTarget::COLOR,
     wgpu::TextureFormat::Rgba8Unorm,
   ];
-  /// The wet surface among them, which only a puddle writes.
+  /// Index of the wet surface, which only a puddle writes.
   const SURFACE: usize = 1;
 
   fn new(timer: &GpuPassTimer, view: ClusterView, depth: &RasterTarget) -> Self {
@@ -53,7 +52,7 @@ impl WetPatch {
     let frame = |shade: fn(u32, u32) -> [u8; 2]| ShippedBindings::create_picture(timer, RasterTarget::FRAME, shade);
     let map = |shade: fn(u32, u32) -> [u8; 2]| ShippedBindings::create_picture(timer, [256; 2], shade);
     let [width, height] = RasterTarget::FRAME;
-    // Facing up in the view, some degrees of bumps about it.
+    // Facing up in view space, with a few degrees of bumps.
     let normals: Vec<[u8; 2]> = (0..width * height)
       .map(|texel| [(texel * 7 % 13) as u8, 255 - (texel * 3 % 11) as u8])
       .collect();
@@ -96,7 +95,7 @@ impl WetPatch {
     Self { pipeline, bindings }
   }
 
-  /// The level surface's lowest heights, the ground's all over.
+  /// Creates the map of the level surface, at the ground's height everywhere.
   fn lay_surface(timer: &GpuPassTimer) -> wgpu::TextureView {
     ShippedBindings::create_texels(
       timer,
@@ -106,7 +105,7 @@ impl WetPatch {
     )
   }
 
-  /// A puddle in the middle of two cells in three: its place, its height and its radius.
+  /// Creates the map of puddles, one in the middle of two cells in three: its place, height and radius.
   fn lay_puddles(timer: &GpuPassTimer) -> wgpu::TextureView {
     let first: f32 = (-SURFACE / 2.0 / CELL + 0.5).floor();
     let puddles: Vec<Vec4> = (0..CELLS * CELLS)
@@ -125,14 +124,14 @@ impl WetPatch {
     ShippedBindings::create_texels(timer, [CELLS; 2], wgpu::TextureFormat::Rgba32Float, &puddles)
   }
 
-  /// The camera and the storm, as `WetUniform` writes it, by the names the shader binds them under.
+  /// Returns the buffers of the camera and the storm (`WetUniform`), by their shader names.
   fn fill(timer: &GpuPassTimer, code: &str, view: ClusterView) -> BTreeMap<&'static str, wgpu::Buffer> {
     let window: Vec4 = Vec4::new(0.0, 0.0, SURFACE / 2.0, SURFACE_HEIGHT);
     let wet: ShaderRecord = ShippedShader::declare_record(code, "Wet")
       .with("density", &[1.0_f32])
       .with("time", &[10.0_f32])
       .with("is_puddled", &[1.0_f32])
-      // A cover of one texel, far under the ground.
+      // Cover map of one texel, far under the ground.
       .with("cover", &[Vec4::new(0.0, 0.0, 64.0, 20.0)])
       .with("cover_state", &[Vec4::new(1.0, 40.0, 1.5, 0.0)])
       .with("surface", &[window])

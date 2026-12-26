@@ -8,7 +8,7 @@ use crate::scene::level::particles::placed::particle_stop::ParticleStop;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 
 impl LevelScene {
-  /// Applies what the world posted this frame, in the order posted, the sectors queued to be taken in.
+  /// Applies the frame's updates in the order posted, and queues the sectors to be added.
   pub(super) fn apply(&mut self, context: &mut StaticItemContext<'_>, updates: Vec<RenderSceneUpdate>) {
     for update in updates {
       match update {
@@ -45,7 +45,7 @@ impl LevelScene {
         RenderSceneUpdate::RemoveModel(handle) => {
           self.statics.remove_model(handle);
         }
-        // The objects of a model refused are told back with it: the world takes them out.
+        // A refused model is reported with its objects, so the world removes them.
         RenderSceneUpdate::AddObject { model, .. }
           if self.model_failures.iter().any(|failure| failure.handle == model) => {}
         RenderSceneUpdate::AddObject { handle, model, place } => {

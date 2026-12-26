@@ -1,18 +1,16 @@
 #import "frame/light_selection"
 #import "generated/frame/light_shadowing"
 
-// How much of each of its shadowed lights a pixel sees, before the lights pass lights it: a light's shadow from the
-// atlas, as `shadow_hw` or `shadow_pcss` compares it, and for the strongest few its contact shadow, marched at half the
-// frame's size by `frame/light_contact` and brought up here by depth. Each light `frame/light_selection` gives a slot
-// writes its share there, so the lights pass, which runs over every light reaching every pixel, carries none of the
-// shadows' work or registers.
+// Visible share of each shadowed light at a pixel, computed before the lights pass: the shadow from the atlas, filtered
+// as by `shadow_hw` or `shadow_pcss`, and for the strongest few the contact shadow that `frame/light_contact` marched
+// at half size, upsampled here by depth. Each light writes to its slot from `frame/light_selection`, which keeps the
+// shadow work and its registers out of the lights pass's loop over every light.
 
-// Whether this pipeline reads contact shadows at all.
+// Whether this pipeline reads contact shadows.
 override CONTACT_MARCHED: bool = true;
 
-// The four marched texels around a pixel, as the light contact pass marched them, and how much each speaks for it: by
-// how near it lies, and by how near its distance along the view lies to the pixel's, so an edge never takes the other
-// side's; none where nothing was drawn there.
+// The four half-size contact texels around a pixel and their weights: bilinear, times the closeness of their distance
+// along the view to the pixel's, so an edge never takes the other side. The weight is zero where nothing is drawn.
 struct ContactNeighbours {
   base: vec2<i32>,
   weights: vec4<f32>,
@@ -38,8 +36,8 @@ fn contact_neighbours(pixel: vec2<f32>, distance: f32) -> ContactNeighbours {
   return ContactNeighbours(vec2<i32>(base), weights);
 }
 
-// The share of the light at record `item` a pixel keeps past what its contact shadow meets: the marches towards it of
-// the texels around the pixel, by how much each speaks for it; all where none of them marched towards it.
+// Returns the share of the light at record `item` kept by its contact shadow, a weighted mean over the neighbours that
+// marched towards it, or 1 where none did.
 fn contact_seen(neighbours: ContactNeighbours, item: u32, layers: u32) -> f32 {
   let last: vec2<i32> = vec2<i32>(textureDimensions(light_contact)) - 1;
   var sum: f32 = 0.0;
@@ -81,7 +79,7 @@ fn cs_visibility(@builtin(global_invocation_id) id: vec3<u32>) {
   let clip: vec2<f32> = vec2<f32>(id.xy) + 0.5;
   let depth: f32 = textureLoad(depth_target, texel, 0);
 
-  // Nothing drawn there, nothing the lights pass lights.
+  // The lights pass skips a pixel with nothing drawn.
   if (depth <= 0.0 || lights.count == 0u) {
     return;
   }
@@ -117,8 +115,8 @@ fn cs_visibility(@builtin(global_invocation_id) id: vec3<u32>) {
         pixel.normal, record.axis.w > -1.0, lights.shadow_filter == 1u);
     }
 
-    // Among the strongest at the pixel and still reaching it past its shadow: the lesser of its shadow and what its
-    // march met, as the sun takes them, so a soft edge both draw is not darkened twice.
+    // Take the lesser of the shadow and the contact shadow, as for the sun, so a soft edge both draw is not darkened
+    // twice.
     if (is_contacted && visible > 0.0) {
       if (!has_neighbours) {
         neighbours = contact_neighbours(floor(clip), -pixel.position.z);

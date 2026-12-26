@@ -12,17 +12,18 @@ use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::level_passes::LevelPasses;
 
-/// The antialiasing pass over the frame as drawn, FXAA or SMAA, while one smooths it.
+/// Antialiasing pass over the drawn frame, FXAA or SMAA, while one is on.
 #[derive(Default)]
 pub(crate) struct AntialiasingFeature {
   mode: Option<RenderAntialiasing>,
-  /// What its passes read: whether the frame holds linear light.
+  /// Uniform telling whether the frame holds linear light.
   uniform: AntialiasingUniform,
 }
 
 impl AntialiasingFeature {
-  /// Takes this frame's antialiasing, where the antialiasing asked for is FXAA or SMAA and the view shows its final
-  /// frame; SMAA whose lookup textures could not be read smooths as FXAA does, which needs none.
+  /// Selects this frame's antialiasing: FXAA or SMAA, when requested and the view shows its final frame.
+  ///
+  /// SMAA falls back to FXAA when its lookup textures could not be read.
   pub(crate) fn prepare(&mut self, &ViewPrepare { passes, options, .. }: &ViewPrepare<'_>) {
     let is_shown: bool = options.mode.debug_view == RenderDebugView::Final;
 
@@ -39,13 +40,13 @@ impl AntialiasingFeature {
     self.mode = (is_shown && matches!(mode, RenderAntialiasing::Fxaa | RenderAntialiasing::Smaa)).then_some(mode);
   }
 
-  /// The pass antialiasing the frame, where one does.
+  /// Returns the active antialiasing, if any.
   pub(crate) fn get_mode(&self) -> Option<RenderAntialiasing> {
     self.mode
   }
 
-  /// Adds the antialiasing of the view's scene as drawn, answering the target holding it smoothed; the scene itself where
-  /// nothing smooths it.
+  /// Adds the antialiasing of the view's scene and returns the smoothed target, or the scene itself when none is
+  /// active.
   pub(crate) fn add_passes<'a>(
     &self,
     GraphDeclaration {
@@ -78,7 +79,7 @@ impl AntialiasingFeature {
           .map(|(label, view)| bindings.import_view(&mut *graph, label, view));
         let [linear_sampler, point_sampler] = pass.get_samplers();
 
-        // Each stage reads nothing where it would read what it writes or what comes after it.
+        // A stage gets an empty texture in place of one it writes or that a later stage writes.
         for (stage, ((edges_texture, weights_texture), written)) in SmaaStage::ALL.into_iter().zip([
           ((nothing, nothing), edges),
           ((edges, nothing), weights),

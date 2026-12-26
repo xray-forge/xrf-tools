@@ -2,8 +2,6 @@ use crate::feature::weather::sky::prefilter::sky_refill::SkyRefill;
 use crate::feature::weather::sky::prefilter::sky_refill_parts::SkyRefillParts;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 
-/// Frames a budget of `budget` milliseconds over: the parts a refill fills in it, the probe filling the first mip or
-/// not.
 fn frame(
   refill: &mut SkyRefill,
   scheduler: &mut TimeSliceScheduler,
@@ -13,7 +11,6 @@ fn frame(
   frame_completing(refill, scheduler, budget, (is_probed, false))
 }
 
-/// A frame as `frame`, the probe drawing the faces it held none of where `is_probe_completing`.
 fn frame_completing(
   refill: &mut SkyRefill,
   scheduler: &mut TimeSliceScheduler,
@@ -29,7 +26,6 @@ fn frame_completing(
   refill.get_drawn()
 }
 
-/// The one part of a refill whole.
 const WHOLE: Option<SkyRefillParts> = Some(SkyRefillParts {
   first: 0,
   count: 1,
@@ -88,15 +84,15 @@ fn fills_whole_again_at_once_after_a_fill_that_was_never_submitted() {
 
   assert_eq!(frame(&mut refill, &mut scheduler, 0.0, false), WHOLE);
 
-  // Nothing filled in the frame abandoned: what the cube holds stands.
+  // The abandoned frame filled nothing, so the cube keeps its content.
   assert_eq!(frame(&mut refill, &mut scheduler, 0.0, false), None);
   refill.abandon_frame();
 
   assert_eq!(frame(&mut refill, &mut scheduler, 0.0, false), None);
 }
 
-// The lighting cut to another partway through a refill: the cube holds the sky of the one before in every mip, so it is
-// filled whole that frame, whether or not the probe fills its first mip.
+// After a lighting cut partway through a refill every mip holds the old sky, so the cube is filled whole that frame,
+// with or without the probe's first mip.
 #[test]
 fn fills_whole_again_at_once_after_the_lighting_cut() {
   for is_probed in [false, true] {
@@ -111,8 +107,8 @@ fn fills_whole_again_at_once_after_the_lighting_cut() {
   }
 }
 
-// Partway through a refill in parts, the probe draws every face a cut left it none of: the refill starts over and fills
-// every part that frame, so no rougher mip blurs a face of where the camera was; then it goes on a part a frame.
+// The probe draws every face after a cut partway through a refill, so the refill restarts and fills every part that
+// frame; otherwise a rougher mip would blur faces of the old place.
 #[test]
 fn fills_every_part_at_once_the_frame_the_probe_completes_its_faces() {
   let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();

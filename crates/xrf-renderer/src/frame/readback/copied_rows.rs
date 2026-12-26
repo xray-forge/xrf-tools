@@ -1,8 +1,8 @@
 use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::frame::readback::pool::readback_pool::ReadbackPool;
 
-/// A texture of four bytes a texel as a copy lays it in a buffer: its rows top to bottom, each padded to what copies
-/// align to.
+/// Layout of a texture with four bytes a texel copied into a buffer: rows top to bottom, each padded to the copy
+/// alignment.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct CopiedRows {
   width: u32,
@@ -10,29 +10,29 @@ pub(crate) struct CopiedRows {
 }
 
 impl CopiedRows {
-  /// Bytes a texel takes.
+  /// Bytes per texel.
   const TEXEL: u32 = 4;
 
   pub(crate) fn new((width, height): (u32, u32)) -> Self {
     Self { width, height }
   }
 
-  /// Texels across and down.
+  /// Returns the width and height in texels.
   pub(crate) fn get_size(self) -> (u32, u32) {
     (self.width, self.height)
   }
 
-  /// Bytes a row of the copy takes, its padding in it.
+  /// Returns the bytes per row, padding included.
   pub(crate) fn get_stride(self) -> u32 {
     (self.width * Self::TEXEL).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT)
   }
 
-  /// A buffer the copy fits whole, leased from `pool`.
+  /// Leases a buffer from `pool` that fits the whole copy.
   pub(crate) fn lease_readback(self, pool: &ReadbackPool) -> GpuReadback {
     pool.lease(u64::from(self.get_stride()) * u64::from(self.height))
   }
 
-  /// Copies the rows standing at `source` into `readback`, asked for once the copy is submitted.
+  /// Records a copy of the rows at `source` into `readback`, to be requested once the copy is submitted.
   pub(crate) fn record(
     self,
     encoder: &mut wgpu::CommandEncoder,
@@ -58,8 +58,9 @@ impl CopiedRows {
     readback.mark_recorded();
   }
 
-  /// The copied texels as they are, without the padding: one copy where the rows carry none, as a width of a multiple
-  /// of 64 texels does.
+  /// Returns the copied texels without the row padding.
+  ///
+  /// Rows whose width is a multiple of 64 texels have no padding, so they are copied in one go.
   pub(crate) fn read(self, copied: &[u8]) -> Vec<u8> {
     if self.get_stride() == self.width * Self::TEXEL
       && let Some(texels) = copied.get(..self.get_tight_size())
@@ -76,7 +77,7 @@ impl CopiedRows {
     texels
   }
 
-  /// Each copied texel's last byte, its alpha.
+  /// Returns the alpha, the last byte, of each copied texel.
   pub(crate) fn read_alpha(self, copied: &[u8]) -> Vec<u8> {
     self
       .list_rows(copied)
@@ -85,11 +86,11 @@ impl CopiedRows {
       .collect()
   }
 
-  /// The copied picture of `format` as RGBA texels, opaque; a format other than BGRA is taken for RGBA.
+  /// Returns the copied picture as opaque RGBA texels; any `format` other than BGRA is read as RGBA.
   pub(crate) fn read_opaque(self, copied: &[u8], format: wgpu::TextureFormat) -> Vec<u8> {
     let mut pixels: Vec<u8> = vec![0; self.get_tight_size()];
 
-    // The format is asked once rather than a texel, so each loop over the texels is vectorised.
+    // Matching the format outside the loops lets each loop vectorise.
     match format {
       wgpu::TextureFormat::Bgra8Unorm => {
         self.rewrite(&mut pixels, copied, |_, [blue, green, red, _]| [red, green, blue, 255]);
@@ -100,15 +101,15 @@ impl CopiedRows {
     pixels
   }
 
-  /// Writes the copied reversed depth into the alpha of `pixels`, RGBA texels of the same size: opaque where anything
-  /// was drawn, clear where the depth stayed at the far plane's zero.
+  /// Writes coverage from a copied reversed depth into the alpha of `pixels`, RGBA texels of the same size: opaque
+  /// where something was drawn, transparent where the depth is the far plane's zero.
   pub(crate) fn write_coverage(self, copied: &[u8], pixels: &mut [u8]) {
     self.rewrite(pixels, copied, |[red, green, blue, _], depth| {
       [red, green, blue, if f32::from_le_bytes(depth) > 0.0 { 255 } else { 0 }]
     });
   }
 
-  /// Makes every texel of `pixels` what `convert` answers for it and the copied texel at its place.
+  /// Replaces every texel of `pixels` with the result of `convert` for it and the copied texel at the same place.
   fn rewrite(self, pixels: &mut [u8], copied: &[u8], convert: impl Fn([u8; 4], [u8; 4]) -> [u8; 4]) {
     for (pixels, copied) in pixels
       .chunks_exact_mut((self.width * Self::TEXEL) as usize)
@@ -120,7 +121,7 @@ impl CopiedRows {
     }
   }
 
-  /// The copied rows, each without its padding.
+  /// Iterates over the copied rows without their padding.
   fn list_rows(self, copied: &[u8]) -> impl Iterator<Item = &[u8]> {
     copied
       .chunks_exact(self.get_stride() as usize)
@@ -128,7 +129,7 @@ impl CopiedRows {
       .map(move |row| &row[..(self.width * Self::TEXEL) as usize])
   }
 
-  /// Bytes its texels take without the padding.
+  /// Returns the bytes of all texels without padding.
   fn get_tight_size(self) -> usize {
     self.width as usize * self.height as usize * Self::TEXEL as usize
   }

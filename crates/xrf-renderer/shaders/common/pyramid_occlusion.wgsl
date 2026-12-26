@@ -1,9 +1,9 @@
-// Occlusion against a depth pyramid of the farthest depth (reversed: the least value) under each texel, each level half
-// the one before.
+// Occlusion against a depth pyramid holding the farthest depth under each texel (reversed: the least value), each level
+// half the size of the one before.
 
-// Whether a sphere lies wholly behind the depth `pyramid` holds, seen through a view: its screen rectangle is read at
-// the level where it spans at most two texels a side, and its nearest point compared with the farthest depth there.
-// `size` is the pyramid's first level's, `levels` how many it has.
+// Returns whether a sphere lies wholly behind the depth in `pyramid`, seen through a view. Its screen rectangle is read
+// at the level where it spans at most two texels a side, and its nearest point is compared with the farthest depth
+// there. `size` is the size of the pyramid's first level, and `levels` the number of levels.
 fn is_sphere_occluded(
   pyramid: texture_2d<f32>,
   size: vec2<f32>,
@@ -21,7 +21,7 @@ fn is_sphere_occluded(
     return false;
   }
 
-  // Its tangent lines in each axis, as the projection of a sphere bounds it.
+  // Tangent lines of the sphere on each axis, which bound its projection.
   let cx: vec2<f32> = vec2<f32>(center.x, ahead);
   let vx: vec2<f32> = vec2<f32>(sqrt(dot(cx, cx) - radius * radius), radius);
   let min_x: vec2<f32> = mat2x2<f32>(vx.x, vx.y, -vx.y, vx.x) * cx;

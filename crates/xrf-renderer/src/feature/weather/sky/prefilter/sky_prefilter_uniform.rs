@@ -4,8 +4,10 @@ use xrf_renderer_core::ShaderStruct;
 use crate::feature::weather::sky::prefilter::sky_prefilter::SkyPrefilter;
 use crate::feature::weather::sky::prefilter::sky_prefilter_pass::SkyPrefilterPass;
 
-/// What filling one mip of the prefiltered sky cube reads as its `SkyPrefilter`: the mip, the roughness it stands for,
-/// the directions sampled a texel, and its texels a side; then the first mip's texels a side and the first face filled.
+/// Settings of filling one mip of the prefiltered sky cube, as the shader's `SkyPrefilter`.
+///
+/// `level` holds the mip, its roughness, the directions sampled for each texel and its side in texels. `shape` holds
+/// the side of the first mip and the first face to fill.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "SkyPrefilter")]
@@ -15,7 +17,7 @@ pub(crate) struct SkyPrefilterUniform {
 }
 
 impl SkyPrefilterUniform {
-  /// Mip `level` of a cube, its faces filled from `face`.
+  /// Creates the settings of mip `level` of a cube, filled from `face` on.
   pub(crate) fn new(cube: &SkyPrefilter, level: usize, face: u32) -> Self {
     Self {
       level: Vec4::new(

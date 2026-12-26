@@ -1,6 +1,7 @@
-/// What a draw of the sun's shafts does: the half-size march; the composite adding its light to the frame; or, at the
-/// authored levels, the composite writing the frame into another target, the shafts added to its display values as the
-/// engine adds them (`fs_sun_shafts_over`).
+/// Draw of the sun's shafts: the half-size march, or a composite.
+///
+/// `Added` adds the light to the frame. `Over` serves the authored levels: it writes the frame into another target with
+/// the shafts added to its display values, as the engine does (`fs_sun_shafts_over`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum SunShaftsDraw {
   March,

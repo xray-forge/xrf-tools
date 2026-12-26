@@ -6,13 +6,12 @@
 #import "common/ray_guides"
 #import "common/reflection_trace"
 
-// The guides DLSS ray reconstruction reads beside the frame, at the frame's size: each surface's specular albedo, the
-// environment BRDF over its reflectance as combine weighs its reflection; its world normal, its roughness in the fourth
-// channel; how far its reflection ray went before it met what it reflects, and its indirect light ray where that is
-// traced; and its diffuse albedo as combine lights with it, linear as the guides must be, none over the sky.
+// Guides that DLSS ray reconstruction reads, at the frame's size: the specular albedo (the environment BRDF as combine
+// weighs the reflection), the world normal with the roughness in alpha, the hit distances of the reflection ray and of
+// the indirect light ray where one is traced, and the linear diffuse albedo that combine lights, zero over the sky.
 
-// The G-buffer, the wet surface, the lighting, and the reflections' trace: what each traced pixel met, the ray's length
-// in alpha, at the size they are traced at, below none where untraced.
+// The G-buffer, the wet surface, the lighting, and the reflections' trace at its own size: the light each pixel met,
+// with the ray's length in alpha, negative where untraced.
 #import "generated/frame/ray_guides"
 
 struct RayGuides {
@@ -23,7 +22,7 @@ struct RayGuides {
   @location(4) diffuse_albedo: vec4<f32>,
 };
 
-// The texel of a target traced at a size of its own over the frame's point `clip`.
+// Returns the texel under the frame position `clip` in a target of another size.
 fn texel_over(clip: vec2<f32>, size: vec2<u32>) -> vec2<i32> {
   return min(vec2<i32>(clip * vec2<f32>(size) / camera.viewport.xy), vec2<i32>(size) - 1);
 }
@@ -52,8 +51,8 @@ fn fs_ray_guides(in: FullscreenVarying) -> RayGuides {
   let intensity: f32 = select(1.0, lighting.reflections.z, lighting.reflections.x > 0.5);
   let specular: vec3<f32> = environment_brdf(head_on, roughness, facing) * surface.shadowing * intensity;
   let world_normal: vec3<f32> = normalize((transpose(camera.view) * vec4<f32>(normal, 0.0)).xyz);
-  // How far the reflection's ray and the indirect light's went, each at the size it was traced at: none where the
-  // indirect light's met nothing.
+  // Lengths of the reflection ray and of the indirect light ray, each at its traced size; the latter is zero where it
+  // met nothing.
   let met: f32 = textureLoad(traced, texel_over(in.clip.xy, textureDimensions(traced)), 0).a;
   let bounced: f32 = textureLoad(diffuse_hits, texel_over(in.clip.xy, textureDimensions(diffuse_hits)), 0).r;
 

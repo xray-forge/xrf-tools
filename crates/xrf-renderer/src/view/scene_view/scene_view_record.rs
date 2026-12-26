@@ -45,9 +45,10 @@ use crate::view::record::scene_recorded::SceneRecorded;
 use crate::view::scene_view::SceneView;
 
 impl SceneView {
-  /// Declares the quad overdraw where the view shows it and the device names triangles: the static scene's and the
-  /// drawable kinds' draws replayed over the frame's depth into one target of triangle ids, then each pixel's quad's
-  /// triangles counted into `light`, which the sun and the lamps left nought.
+  /// Declares the quad overdraw view, when it is shown and the device supports triangle ids.
+  ///
+  /// The static scene and the drawable kinds are redrawn over the frame's depth into a target of triangle ids, and the
+  /// triangles of each pixel's quad are counted into `light`, which the lights left at zero.
   fn add_quad_overdraw<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,
@@ -85,9 +86,10 @@ impl SceneView {
       .record(move |context| passes.scene.quad_overdraw.record(context, &parameters));
   }
 
-  /// Declares the direct light: the lights binned into the view's clusters, the sun with its contact shadows drawn into
-  /// the light target, every light drawn over it, and the binning's overflow read back. Answers how much of the sun
-  /// reaches each pixel.
+  /// Declares the direct light: light binning, the sun with its contact shadows, all lights, and the readback of the
+  /// binning's overflow.
+  ///
+  /// Returns the sun's visibility at each pixel.
   fn add_direct_light<'a>(
     &'a self,
     scene: &'a LevelScene,
@@ -122,7 +124,7 @@ impl SceneView {
         wet,
         contact: direct.contact,
         contact_lights: direct.contact_lights,
-        // The shadowed lights traced where DLSS ray reconstruction denoises them, their atlas faces otherwise.
+        // Shadowed lights are traced when DLSS ray reconstruction denoises them, and use their atlas faces otherwise.
         traced: traced.filter(|_| self.shared.resolve.is_ray_reconstructed),
         noise_frame: self.shared.resolve.noise_frame,
       },
@@ -132,8 +134,8 @@ impl SceneView {
     direct.sun_seen
   }
 
-  /// The lighting every lit pass binds: the view's lighting uniform, the exposure, the material table and the sun's
-  /// shadow maps with what they were drawn with.
+  /// Imports the lighting bound by every lit pass: its uniform, the exposure, the material table and the sun's shadow
+  /// maps.
   pub(super) fn import_lighting<'a>(
     &'a self,
     GraphDeclaration {
@@ -160,10 +162,10 @@ impl SceneView {
     }
   }
 
-  /// The scene's group, in the phases every drawable kind draws by: the distortion cleared, the kinds readied, the
-  /// static scene culled and drawn into the G-buffer, the kinds culled against its depth, their casters stood and drawn,
-  /// the nearest depth's pyramid reduced over them all, the wall marks and the sky's motion. Answers the kinds as the
-  /// frame readied them and the pyramid.
+  /// Records the scene group: the static cull and G-buffer, the drawable kinds, the nearest depth pyramid, the wall
+  /// marks and the sky's motion.
+  ///
+  /// Returns the prepared drawable kinds and the pyramid.
   pub(super) fn record_scene<'a>(
     &'a self,
     scene: &'a LevelScene,
@@ -203,8 +205,8 @@ impl SceneView {
         .add_passes(GraphDeclaration::new(graph, bindings, runtime), record);
     }
 
-    // The kinds are culled once the static scene's depth is reduced, so what stands behind it draws nothing; then their
-    // casters stand, which the sun's cascades, the lamps' faces and the trace draw.
+    // The kinds are culled against the static scene's reduced depth. Their casters come next, for the sun's cascades,
+    // the light faces and the trace.
     if !kinds.is_empty() {
       let occlusion: UniformBinding<StaticOcclusionUniform> =
         runtime.push_uniform(&self.features.statics.get_frame_occlusion());
@@ -226,7 +228,7 @@ impl SceneView {
       }
     }
 
-    // The depth the reflections and the water walk their rays over, every opaque kind in it, while either does.
+    // Depth of every opaque kind, built while reflections or water march rays through it.
     let is_walked: bool = self.features.reflections.get_trace().is_some() || self.features.water.is_reflecting();
     let nearest_depth: Option<GraphTexture> = is_walked
       .then(|| {
@@ -245,9 +247,10 @@ impl SceneView {
     SceneRecorded { kinds, nearest_depth }
   }
 
-  /// The shadows' group: the cull of every shadow view, then the sun's cascades with what the drawable `kinds` cast, the
-  /// rain shadow map while it rains or the surfaces are wet, the level's surface the puddled wetting places its puddles
-  /// by, and the lamps' faces where this view draws the scene's first (as `frame` notes).
+  /// Records the shadow group: the cull of every shadow view, the sun's cascades with the casters of `kinds`, the rain
+  /// shadow map, the level's surface for puddles, and the light faces.
+  ///
+  /// The light faces are recorded only by the first view that draws the scene this frame, as `frame` tells.
   pub(super) fn record_shadows<'a>(
     &'a self,
     scene: &'a LevelScene,
@@ -260,7 +263,7 @@ impl SceneView {
     kinds: &[DrawableKindReadied<'a>],
     frame: &ReadiedFrame,
   ) -> ShadowsRecorded {
-    // Every shadow view's cull, before any of them draws.
+    // All shadow views are culled before any is drawn.
     self.features.shadow_culls.add_cull_pass(
       GraphDeclaration::new(graph, bindings, runtime),
       &record.statics,
@@ -278,7 +281,7 @@ impl SceneView {
       .shadows
       .add_passes(GraphDeclaration::new(graph, bindings, runtime), record, &casters);
 
-    // The rain shadow map, which its passes draw and reduce and the rain and the wet surfaces read.
+    // Rain shadow map, read by the rain and the wet surfaces.
     let covers: Option<RainShadowTextures> = self
       .features
       .rain_shadow_map
@@ -286,8 +289,7 @@ impl SceneView {
       .filter(|_| self.features.rain.is_raining() || self.features.wet.is_wet())
       .map(|rain_shadow_map| rain_shadow_map.add_passes(GraphDeclaration::new(graph, bindings, runtime), record));
     let wet: Option<UniformBinding<WetUniform>> = self.features.wet.push_uniform(runtime);
-    // The level's surface seen from overhead, its lowest heights, its puddle sites and its water, which the puddled
-    // wetting places its puddles by.
+    // Level's surface seen from above, with its lowest heights, puddle sites and water, from which puddles are placed.
     let surface: LevelSurfaceTextures = LevelSurface::add_surface_passes(
       self
         .features
@@ -309,9 +311,8 @@ impl SceneView {
     ShadowsRecorded { covers, wet, surface }
   }
 
-  /// The lighting's group and the reflections': the scene's trace, the lights and the sun, the sky, the traced indirect
-  /// light, the reflections and combine, the guides ray reconstruction reads, the frame copied before the water, and
-  /// the water.
+  /// Records the lighting and reflection groups: the scene trace, the lights, the sky, indirect light, the reflections
+  /// and their combine, the ray reconstruction guides, a copy of the frame before the water, and the water.
   pub(super) fn record_lighting<'a>(
     &'a self,
     scene: &'a LevelScene,
@@ -327,8 +328,7 @@ impl SceneView {
   ) -> LightingRecorded {
     let ViewRecord { handles, statics, .. } = record;
     let nearest_depth: Option<GraphTexture> = *nearest_depth;
-    // Each kind's part of the scene's trace, where the view traces it, recorded whether or not the kind readied: the
-    // trace's shaders bind it regardless.
+    // Every kind's part of the scene trace, even of kinds that are not ready, because the trace's shaders bind it.
     let mut kinds_traced: Vec<DrawableKindTraced> = Vec::new();
 
     if let Some(trace) = ViewTlasFeature::get_scene_trace(scene, record.passes) {
@@ -342,7 +342,7 @@ impl SceneView {
       }
     }
 
-    // The scene's trace, which RTAO, the reflections and the water trace their rays through.
+    // Scene trace, used by RTAO, the reflections and the water.
     let traced: Option<TracedScene<'_>> = self.features.view_tlas.add_scene_trace(
       scene,
       GraphDeclaration::new(graph, bindings, runtime),
@@ -358,7 +358,7 @@ impl SceneView {
       wet,
     );
 
-    // The occlusion and the indirect light recorded beside the lights, so neither group bounds the frame's encoding.
+    // Occlusion and indirect light are recorded beside the lights, so neither group limits the encoding time.
     graph.begin_group("occlusion");
 
     let mut indirect_light: Option<GraphTexture> =
@@ -394,11 +394,11 @@ impl SceneView {
     let mut reflections: Option<ReflectionsRecorded> = None;
     let mut ray_guides: Option<RayGuides> = None;
 
-    // The reflections and combine record in a group of their own, encoded beside the lights before them.
+    // Reflections and combine have a group of their own, encoded beside the lights.
     graph.begin_group("reflections");
 
     if let Some(sky) = record.sky {
-      // The traced indirect light, where it is traced, in place of the bitmask's.
+      // Traced indirect light, which replaces the bitmask's.
       let indirect: Option<RtgiOutput> =
         self
           .stages
@@ -418,7 +418,7 @@ impl SceneView {
         },
       );
 
-      // The sky as drawn: its textures smoothed where they band, while the debanding smooths.
+      // Sky with its textures smoothed against banding, while debanding does that.
       let drawn: SkyParameters<'_> =
         self
           .features
@@ -448,7 +448,7 @@ impl SceneView {
     }
 
     let water_views: Option<&SkyViews> = self.features.sky.get_views();
-    // Shared by the refractive water where taken; where not, the water copies the frame itself where any of it draws.
+    // Shared with the refractive water when made; otherwise the water makes its own copy if any of it draws.
     let before_water: Option<GraphTexture> = self.features.resolve.add_before_water(
       &mut *graph,
       handles,

@@ -1,4 +1,4 @@
-/// How an overlay set's skeleton is drawn: its colour, its width in CSS pixels and whether depth tests it.
+/// Skeleton overlay style: colour, width in CSS pixels and whether depth tests it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct SkeletonStyle {
   pub color: [f32; 3],

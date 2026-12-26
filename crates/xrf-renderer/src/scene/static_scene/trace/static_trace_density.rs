@@ -9,14 +9,15 @@ use xrf_renderer_contract::StaticLayout;
 pub(crate) struct StaticTraceDensity;
 
 impl StaticTraceDensity {
-  /// Fixed-point steps per unit of the logarithm (a 256th of a level of detail), and the bias that keeps it unsigned
-  /// over densities 2⁻¹²⁸ to 2¹²⁸.
+  /// Fixed-point steps per unit of the logarithm, a 256th of a mip level, and the bias that keeps it unsigned for
+  /// densities from 2⁻¹²⁸ to 2¹²⁸.
   pub(crate) const STEPS: f32 = 256.0;
   pub(crate) const BIAS: f32 = 128.0;
 
-  /// Density words of a geometry's triangles, `indices` naming vertices of the layout's `words`.
+  /// Returns the density word of each triangle in `indices`, over vertices in the layout's `words`.
   ///
-  /// A zero-area triangle stores densest and a zero-UV-area one sparsest; a corner past `words` reads as zero.
+  /// A triangle without area gets the highest density, and one without UV area the lowest. A corner past `words` reads
+  /// as zero.
   pub(crate) fn measure(layout: StaticLayout, words: &[u32], indices: &[u32]) -> Vec<u32> {
     let corner = |index: u32| -> (Vec3, Vec2) {
       let at: usize = index as usize * StaticLayout::STRIDE as usize;
@@ -61,8 +62,8 @@ impl StaticTraceDensity {
     stored | (x << 16) | (y << 24)
   }
 
-  /// A vertex's base UV as `scene_base_uvs` decodes it: tree shorts over 2048, model floats, or baked shorts plus the
-  /// tangent and binormal fourth-byte fractions over 1024.
+  /// Returns a vertex's base UV as `scene_base_uvs` decodes it: tree shorts over 2048, model floats, or baked shorts
+  /// plus the fractions in the fourth bytes of the tangent and binormal, over 1024.
   fn get_base_uv(layout: StaticLayout, vertex: &[u32]) -> Vec2 {
     let word: u32 = vertex[StaticLayout::UV];
     let shorts: Vec2 = Vec2::new(
@@ -86,7 +87,7 @@ impl StaticTraceDensity {
     }
   }
 
-  /// Octahedral encoding of a unit direction, as `octahedral_encode` in `shaders/common/octahedral.wgsl`.
+  /// Encodes a unit direction as `octahedral_encode` in `shaders/common/octahedral.wgsl` does.
   fn encode_direction(direction: Vec3) -> Vec2 {
     let folded: Vec3 = direction / (direction.x.abs() + direction.y.abs() + direction.z.abs());
     let sign = |value: f32| if value >= 0.0 { 1.0 } else { -1.0 };

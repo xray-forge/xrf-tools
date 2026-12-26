@@ -1,11 +1,10 @@
-/// The grass's compute pipelines: planting the ring, then culling it, arranging the draws and sorting into them; and
-/// standing the trace's cards.
+/// Compute pipelines of the grass: planting, culling, sorting and the cards.
 pub(crate) struct GrassComputePipelines {
   pub planting: Vec<wgpu::ComputePipeline>,
-  /// Clearing the counts, then culling.
+  /// Clears the counts, then culls.
   pub culling: Vec<wgpu::ComputePipeline>,
   pub arrange: wgpu::ComputePipeline,
   pub sort: wgpu::ComputePipeline,
-  /// Clearing the cards, then standing them.
+  /// Lays the cards out, then writes them.
   pub cards: Vec<wgpu::ComputePipeline>,
 }

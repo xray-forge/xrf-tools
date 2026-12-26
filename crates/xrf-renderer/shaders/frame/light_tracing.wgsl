@@ -5,23 +5,23 @@
 #import "generated/frame/light_tracing"
 #import "common/math"
 
-// How much of each of its shadowed lights a pixel sees, traced, in the visibility pass's place where DLSS ray
-// reconstruction denoises the frame: per light one ray towards a point of its bulb, drawn anew each frame, traced
-// against the level's static geometry and its spawned models, cut-out leaves by their alpha, stopping its light's near
-// plane short of it as the atlas's faces do, so its own fitting does not shadow it. Each shadowed light takes the slot
-// `frame/light_selection` gives it, the contact shadows not marched. The grass near the eye stands in the trace as the
-// view's cards where it is shadowed (`GrassCards`).
+// Ray-traced visibility of each shadowed light at a pixel, used in place of the visibility pass where DLSS ray
+// reconstruction denoises the frame. Each light gets one ray towards a random point of its bulb, new every frame,
+// traced against the static geometry, the spawned models and the nearby grass cards (`GrassCards`), with alpha-tested
+// leaves. The ray stops the light's near plane short of it, like the atlas's faces, so the lamp's fitting casts
+// nothing.
+//
+// A shadowed light takes the slot `frame/light_selection` gives it; contact shadows are not marched here.
 
-// Metres a ray starts off its surface along its normal, and how much more each metre away, so it leaves the surface it
-// starts on.
+// Offset of a ray's origin along the surface normal in metres, and the offset added per metre of distance, so the ray
+// leaves its own surface.
 const LIFT: f32 = 0.03;
 const LIFT_PER_METRE: f32 = 0.002;
-// Metres a plant's ray starts towards its light past it, clear of its own leaf's card and its neighbours'.
+// Offset in metres of a plant's ray towards its light, which clears its own card and its neighbours'.
 const PLANT_LIFT: f32 = 0.3;
 
-// How much of a shadowed light a pixel sees, as far as the light's map has faded (`shadow_fade`): all of it where a ray
-// reaches a point of the light's bulb, `drawn` placing the point, none where something solid stands between them,
-// and what the grass lets through past its blades alone.
+// Returns the visible share of a shadowed light at a pixel, times the fade of its shadow map (`shadow_fade`): 1 where
+// the ray reaches the bulb point chosen by `drawn`, 0 behind something solid, and in between through grass.
 fn traced_seen(pixel: LitPixel, record: LightRecord, is_plant: bool, drawn: vec2<f32>) -> f32 {
   let to_world: mat4x4<f32> = transpose(camera.view);
   let distance: f32 = -pixel.position.z;
@@ -34,7 +34,7 @@ fn traced_seen(pixel: LitPixel, record: LightRecord, is_plant: bool, drawn: vec2
     is_plant,
   );
   let origin: vec3<f32> = point + lift;
-  // A point of the bulb, on the disc it shows the pixel.
+  // Random point on the disc the bulb shows to the pixel.
   let frame: AxisFrame = axis_frame(to_light);
   let across: vec3<f32> = frame.across;
   let along: vec3<f32> = frame.along;
@@ -44,7 +44,7 @@ fn traced_seen(pixel: LitPixel, record: LightRecord, is_plant: bool, drawn: vec2
   let target_point: vec3<f32> = light + (across * cos(angle) + along * sin(angle)) * radius;
   let toward: vec3<f32> = target_point - origin;
   let length_to: f32 = length(toward);
-  // Its light's near plane short of it, as the atlas's faces leave out what stands nearer the light.
+  // Stop at the light's near plane, since the atlas's faces leave out what is nearer.
   let reach: f32 = length_to - max(record.shadow.x, 0.0);
 
   let fade: f32 = shadow_fade(record, point - light);
@@ -55,7 +55,7 @@ fn traced_seen(pixel: LitPixel, record: LightRecord, is_plant: bool, drawn: vec2
 
   let cone: SceneCone = SceneCone(camera_pixel_footprint(distance), bulb / max(length_to, 1e-3));
 
-  // Leaves take a lamp's light whole, as its shadow map draws them.
+  // Leaves block a lamp's light whole, as in its shadow map.
   return fade * trace_scene_lit(origin, toward / length_to, reach, cone, SCENE_NO_INSTANCE, true);
 }
 
@@ -69,7 +69,7 @@ fn cs_visibility_traced(@builtin(global_invocation_id) id: vec3<u32>) {
   let clip: vec2<f32> = vec2<f32>(id.xy) + 0.5;
   let depth: f32 = textureLoad(depth_target, texel, 0);
 
-  // Nothing drawn there, nothing the lights pass lights.
+  // The lights pass skips a pixel with nothing drawn.
   if (depth <= 0.0 || lights.count == 0u) {
     return;
   }

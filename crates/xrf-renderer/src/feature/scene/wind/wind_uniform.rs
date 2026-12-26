@@ -7,22 +7,22 @@ use xrf_renderer_core::ShaderStruct;
 use crate::feature::scene::wind::foliage_wind_values::FoliageWindValues;
 use crate::scene::level::level_time::LevelTime;
 
-/// The sway of the trees as `shaders/static/pulling.wgsl` reads it, built each frame as `FTreeVisual_setup::calculate`
-/// builds it: a wind turning once every `rotation` seconds at the amplitude's length, and a wave travelling through the
-/// level at the speed. In renderer space, where the engine's `z` is negated.
+/// Sway of the trees as `shaders/static/pulling.wgsl` reads it, built each frame as in `FTreeVisual_setup::calculate`:
+/// a wind of the amplitude's length that turns once every `rotation` seconds, and a wave that travels through the level
+/// at the speed. It is in renderer space, where the engine's `z` is negated.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "Wind")]
 pub(crate) struct WindUniform {
-  /// The engine's `wind`: which way the trees lean, and how far, across the ground.
+  /// Engine's `wind`: the direction and distance the trees lean across the ground.
   pub wind: Vec4,
-  /// The engine's `wave`: its direction through the level, and its phase in `w`, both over a turn.
+  /// Engine's `wave`: its direction through the level, and its phase in `w`, both over a turn.
   pub wave: Vec4,
-  /// The same two the frame before, which a swaying vertex's motion is measured from.
+  /// Same two of the previous frame, for a swaying vertex's motion.
   pub previous_wind: Vec4,
   pub previous_wave: Vec4,
-  /// The flow-field foliage motion's wind, grass and trees strengths, its flow fields' drift this frame and the last,
-  /// and the last frame's wind (`FoliageWindValues`).
+  /// Flow-field foliage motion (`FoliageWindValues`): the wind, the grass's and trees' strengths, the fields' drift in
+  /// this frame and the last, and the last frame's wind.
   pub foliage_wind: Vec4,
   pub foliage_grass: Vec4,
   pub foliage_trees: Vec4,
@@ -30,14 +30,14 @@ pub(crate) struct WindUniform {
   pub foliage_previous_anim: Vec4,
   pub foliage_flora: Vec4,
   pub foliage_previous_wind: Vec4,
-  /// The gusts, this frame and the last.
+  /// Gusts of this frame and of the last.
   pub foliage_gusts: Vec4,
   pub foliage_previous_gusts: Vec4,
 }
 
 impl WindUniform {
-  /// The sway at a time, still without `trees` or amplitude; the wind's turn and the wave's phase are wrapped within
-  /// their periods (`cyclic` in `shaders/static/sway.wgsl`).
+  /// Creates the sway at `time`, still without `trees` or amplitude. The wind's turn and the wave's phase are wrapped
+  /// within their periods (`cyclic` in `shaders/static/sway.wgsl`).
   pub(crate) fn new(trees: Option<&RenderTreeWind>, time: LevelTime) -> Self {
     let Some(trees) = trees.filter(|trees| trees.amplitude > 0.0) else {
       return Self::default();
@@ -61,7 +61,7 @@ impl WindUniform {
     }
   }
 
-  /// This sway after the one before it, or after itself for a first frame.
+  /// Returns this sway with `before` as its previous frame, or itself for a first frame.
   pub(crate) fn following(mut self, before: Option<&Self>) -> Self {
     if let Some(before) = before {
       self.previous_wind = before.wind;
@@ -71,7 +71,7 @@ impl WindUniform {
     self
   }
 
-  /// This sway with the flow-field foliage motion's values.
+  /// Returns this sway with the flow-field foliage motion's values.
   pub(crate) fn with_foliage(mut self, foliage: &FoliageWindValues) -> Self {
     self.foliage_wind = foliage.wind;
     self.foliage_grass = foliage.grass;
@@ -85,13 +85,13 @@ impl WindUniform {
     self
   }
 
-  /// Whether the trees move at all.
+  /// Returns whether the trees move at all.
   #[cfg(test)]
   pub(crate) fn is_swaying(&self) -> bool {
     self.wind != Vec4::ZERO
   }
 
-  /// How far the trees lean for each metre of a vertex's rigid reach from its foot.
+  /// Returns how far the trees lean per metre of a vertex's rigid reach from its foot.
   pub(crate) fn get_amplitude(&self) -> f32 {
     self.wind.length()
   }

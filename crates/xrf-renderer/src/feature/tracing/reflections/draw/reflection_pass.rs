@@ -20,25 +20,28 @@ use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::build::texel::create_texel;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// Stochastic screen-space reflections at the size their quality traces at: each glossy pixel's ray scattered by its
-/// roughness and walked up and down the frame's nearest depth pyramid, what it met lit; then denoised, the last frame's
-/// reflection reprojected, an eighth-size average taken, filtered across the surface and resolved over time into the
-/// view's history, which combine reads. A ray the screen does not answer is listed for the scene pass
-/// (`SceneTracePass`), which traces such rays alone against the level's static geometry. The denoiser's stages shade
-/// only where a tile in which a pixel traces reaches (`DenoiserTileList`, `DenoiserTileMask`).
+/// Stochastic screen-space reflections, at the size their quality sets.
+///
+/// 1. Each glossy pixel's ray is scattered by its roughness and walked through the nearest depth pyramid, and its hit
+///    is lit. A ray the screen cannot answer is listed for the scene pass (`SceneTracePass`).
+/// 2. The denoiser reprojects the last frame's reflection, takes an eighth-size average, filters across the surface and
+///    resolves over time into the view's history, which combine reads.
+///
+/// The denoiser's stages shade only the texels that a tile with a traced pixel reaches (`DenoiserTileList`,
+/// `DenoiserTileMask`).
 pub(crate) struct ReflectionPass {
   layouts: ReflectionLayouts,
   pipelines: PipelineSet<ReflectionPipelines>,
-  /// What combine and the debug view read where nothing is traced: one texel marked untraced.
+  /// One texel marked untraced, for combine and the debug view when nothing is traced.
   untraced: wgpu::TextureView,
-  /// The history's bilinear reads.
+  /// Bilinear sampler of the history.
   sampler: wgpu::Sampler,
-  /// What the denoiser's tile list is reset from each frame (`DenoiserTileList::RESET`).
+  /// Reset values of the denoiser's tile list (`DenoiserTileList::RESET`).
   tile_reset: wgpu::Buffer,
 }
 
-/// The layouts its pipelines bind: the view's, what every pass of it reads and the sky's; the list the trace leaves rays
-/// to the scene pass in, and where the trace writes under ray budgets; and the tiles the denoiser's masks mark.
+/// Bind group layouts of the pipelines: the view, the stages' shared parameters, the sky, the request list, the
+/// budgeted trace's outputs, and the denoiser's tiles.
 struct ReflectionLayouts {
   view: wgpu::BindGroupLayout,
   parameters: wgpu::BindGroupLayout,
@@ -48,8 +51,8 @@ struct ReflectionLayouts {
   tiles: wgpu::BindGroupLayout,
 }
 
-/// The trace, under ray budgets too, the denoiser's four stages (reproject, average, prefilter and resolve), the
-/// upscale to full size, and the guide ray reconstruction reads; and the denoiser's tile masks, one a size.
+/// Pipelines of the trace with and without ray budgets, the denoiser's stages, the upscale, the guide, and the tile
+/// masks, one per size.
 struct ReflectionPipelines {
   trace: wgpu::RenderPipeline,
   trace_budgeted: wgpu::ComputePipeline,
@@ -65,24 +68,24 @@ struct ReflectionPipelines {
 }
 
 impl ReflectionPass {
-  /// Each traced pixel's surface: its world normal packed, its roughness, its depth and its frame texel packed.
+  /// Surface of each traced pixel: its packed world normal, roughness, depth and packed frame texel.
   pub(crate) const GUIDED: wgpu::TextureFormat = wgpu::TextureFormat::Rgba32Float;
-  /// What the trace writes: what is reflected, then the ray's length in metres, below none where nothing is traced.
+  /// Trace output: the reflected light, then the ray's length in metres, negative where nothing is traced.
   pub(crate) const TRACED: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
-  /// How each ray ended, a reason's number over 255 (`common/reflection_end.wgsl`), which the ends view colours.
+  /// End reason of each ray, a number over 255 (`common/reflection_end.wgsl`).
   pub(crate) const ENDS: wgpu::TextureFormat = wgpu::TextureFormat::R32Float;
-  /// The reprojected history, then how many frames it holds; and its variance.
+  /// Reprojected history with the number of frames it holds in alpha, and its variance.
   pub(crate) const REPROJECTED: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
   pub(crate) const VARIANCE: wgpu::TextureFormat = wgpu::TextureFormat::R32Float;
-  /// The eighth-size average, and the prefiltered reflection, then its variance.
+  /// Eighth-size average, the prefiltered reflection, and its variance.
   pub(crate) const AVERAGE: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
   pub(crate) const PREFILTERED: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
-  /// Traced pixels a side each texel of the average stands for.
+  /// Traced pixels a side per texel of the average.
   pub(crate) const AVERAGE_RATIO: u32 = 8;
-  /// Traced pixels a side each workgroup of the budgeted trace takes (`BUDGET_TILE`).
+  /// Traced pixels a side per workgroup of the budgeted trace (`BUDGET_TILE`).
   pub(crate) const BUDGET_TILE: u32 = 16;
-  /// What a stage's target is cleared to where its stage writes the untraced texel there (`UNTRACED`): nothing, and an
-  /// alpha of minus one, as `get_untraced` holds.
+  /// Clear value of the targets whose stage writes `UNTRACED` where nothing is traced: black, with an alpha of minus
+  /// one.
   pub(crate) const UNTRACED_CLEAR: wgpu::Color = wgpu::Color {
     r: 0.0,
     g: 0.0,
@@ -112,7 +115,7 @@ impl ReflectionPass {
     Ok(Self {
       pipelines: PipelineSet::new(source.cache, Self::create_pipelines(source, &layouts)?),
       layouts,
-      // Half floats: nothing, with an alpha of minus one.
+      // Black in half floats, with an alpha of minus one.
       untraced: create_texel(
         device,
         queue,
@@ -137,8 +140,8 @@ impl ReflectionPass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the last ones when it
+  /// fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self
       .pipelines
@@ -148,18 +151,18 @@ impl ReflectionPass {
     }
   }
 
-  /// The texel combine and the debug view read where nothing is traced.
+  /// Returns the texel combine and the debug view read when nothing is traced.
   pub(crate) fn get_untraced(&self) -> &wgpu::TextureView {
     &self.untraced
   }
 
-  /// The history's bilinear sampler.
+  /// Returns the history's bilinear sampler.
   pub(crate) fn get_sampler(&self) -> &wgpu::Sampler {
     &self.sampler
   }
 
-  /// Traces every reflecting pixel's ray over the screen into the targets the pass draws into, listing in `requests`
-  /// those it leaves to the scene pass.
+  /// Traces every reflecting pixel's ray over the screen into the pass's targets, listing in `requests` the rays it
+  /// leaves to the scene pass.
   pub(crate) fn record_trace(
     &self,
     context: &mut RasterContext<'_>,
@@ -179,7 +182,7 @@ impl ReflectionPass {
     pass.draw(0..3, 0..1);
   }
 
-  /// Traces under ray budgets into the `outputs`' targets, `size` traced pixels across, listing in their requests the
+  /// Traces under ray budgets into the targets of `outputs`, `size` traced pixels across, listing in their requests the
   /// rays it leaves to the scene pass.
   pub(crate) fn record_trace_budgeted(
     &self,
@@ -202,13 +205,12 @@ impl ReflectionPass {
     pass.dispatch_workgroups(width.div_ceil(Self::BUDGET_TILE), height.div_ceil(Self::BUDGET_TILE), 1);
   }
 
-  /// What the denoiser's tile list is reset from each frame (`DenoiserTileList::RESET`).
+  /// Returns the reset values of the denoiser's tile list (`DenoiserTileList::RESET`).
   pub(crate) fn get_tile_reset(&self) -> &wgpu::Buffer {
     &self.tile_reset
   }
 
-  /// Marks one of the denoiser's tile masks in the depth target the pass draws into: a quad over each tile its list
-  /// holds, by the list's indirect arguments.
+  /// Marks a tile mask in the pass's depth target, a quad per tile of its list, by the list's indirect arguments.
   pub(crate) fn record_tile_mask(
     &self,
     context: &mut RasterContext<'_>,
@@ -232,7 +234,7 @@ impl ReflectionPass {
     pass.draw_indirect(args, 0);
   }
 
-  /// Draws one of the denoiser's stages into the targets the pass draws into, where its tile mask lets it through.
+  /// Draws a stage of the denoiser into the pass's targets, where its tile mask passes.
   pub(crate) fn record_stage(
     &self,
     context: &mut RasterContext<'_>,
@@ -273,7 +275,7 @@ impl ReflectionPass {
       Some(&layouts.out),
     ];
     let stage_layout: [Option<&wgpu::BindGroupLayout>; 2] = [Some(&layouts.view), Some(&layouts.parameters)];
-    // The masks' tiles take the group past the trace's, its others left gaps.
+    // The masks' tiles use the group past the trace's, whose slots stay empty.
     let mask_layout: [Option<&wgpu::BindGroupLayout>; 6] = [
       Some(&layouts.view),
       Some(&layouts.parameters),
@@ -282,7 +284,7 @@ impl ReflectionPass {
       None,
       Some(&layouts.tiles),
     ];
-    // A tile's quad marks its mask; a stage's full-screen triangle, at none, passes only where one did.
+    // A tile's quad writes its mask's depth. A stage's full-screen triangle, at zero, passes only where one did.
     let marked: wgpu::DepthStencilState = wgpu::DepthStencilState {
       format: DenoiserTileMask::FORMAT,
       depth_write_enabled: Some(true),

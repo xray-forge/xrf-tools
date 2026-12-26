@@ -3,36 +3,35 @@
 #import "common/fullscreen"
 #import "common/wet"
 
-// `rain_apply_normal` and `rain_apply_gloss` in one pass: the normal the patch bent written back, and the albedo
-// darkened and the gloss raised by how wet it is, wherever anything was drawn.
+// `rain_apply_normal` and `rain_apply_gloss` in one pass: writes back the normal the patch bent, darkens the albedo and
+// raises the gloss by the wetness, wherever anything is drawn.
 
-// The depth, the material marks, the patch (the light target, borrowed before any light is drawn: the normal packed
-// into `xy`, what the wetness and, puddled, a puddle's water add to the gloss into `z` and how wet the engine reads
-// the surface into `w`), the puddled wetting's wet surface, how much of a puddle in `g` and the water's depth over the
-// ground in `b`, and the settings.
+// The depth, the material flags, the patch, the wet surface and the settings. The patch borrows the light target before
+// any light is drawn: the packed normal in `xy`, the gloss added in `z`, and the engine's wetness in `w`. The wet
+// surface of the puddled wetting holds the share of a puddle in `g` and its water's depth in metres in `b`.
 #import "generated/frame/wet_apply"
 
-// Whether anything was drawn at a pixel, reversed: nought where nothing was.
+// Returns whether anything is drawn at a pixel.
 fn is_drawn(texel: vec2<i32>) -> bool {
   return textureLoad(depth_target, texel, 0) > 0.0;
 }
 
-// The wet look: the normal written back, and what the albedo is multiplied by with the gloss added, which the albedo
-// target's blend applies.
+// The normal to write back, and the factor on the albedo with the gloss to add in alpha, applied by the albedo target's
+// blend.
 struct WetLook {
   @location(0) normal: vec2<f32>,
   @location(1) albedo: vec4<f32>,
 };
 
-// What the albedo is multiplied by for a wetness, darker the wetter, as the engine darkens it.
+// Returns the engine's factor on the albedo for a wetness, darker the wetter. The extended engine adds half the level's
+// wetness, which brightens what is least wet.
 fn wet_darkening(gloss: f32) -> f32 {
   let darker: f32 = 1.0 - sqrt(gloss);
 
   return select(max(darker, 0.5), darker + wet.puddles.x * 0.5, wet.is_extended > 0.5);
 }
 
-// The normal written back; what the albedo is multiplied by, darker the wetter, and the gloss the wetness adds, as the
-// patch worked it out. The extended engine brightens by half the rain what it wets least.
+// Writes the engine's wet look: the bent normal, the albedo's factor and the patch's added gloss.
 @fragment
 fn fs_wet_apply(in: FullscreenVarying) -> WetLook {
   let texel: vec2<i32> = vec2<i32>(in.clip.xy);
@@ -46,17 +45,15 @@ fn fs_wet_apply(in: FullscreenVarying) -> WetLook {
   return WetLook(wetted.xy, vec4<f32>(vec3<f32>(wet_darkening(wetted.w)), wetted.z));
 }
 
-// How a puddle darkens the ground it covers, soaked through and under water, darker than the wet ground about it as a
-// puddle's floor reads; what its muddy water takes away a metre deep, each way, blue first; and what the silt in it
-// gives back in the floor's place, as a share of the ground's own colour, since a puddle's water scatters as much as
-// it absorbs: a shallow puddle reads dark neutral grey over its floor, never brown and never black.
+// Look of a puddle: the factor on the soaked floor's albedo, the absorption of its muddy water per metre, strongest in
+// blue, and the share of the ground's own colour that silt scatters back in the floor's place. A shallow puddle reads
+// as a dark neutral grey, neither brown nor black.
 const PUDDLE_TINT: vec3<f32> = vec3<f32>(0.32, 0.31, 0.3);
 const PUDDLE_ABSORPTION: vec3<f32> = vec3<f32>(1.5, 2.2, 3.5);
 const PUDDLE_SILT: vec3<f32> = vec3<f32>(0.45, 0.42, 0.38);
 
-// The puddled wet look: the normal written back, the albedo darkened as the engine darkens a wet surface, or under a
-// puddle tinted as its soaked floor and taken from by its water down to the ground and back, and the gloss raised by
-// the engine's wetness or to the water's, which the reflection's specular weighs.
+// Writes the puddled wet look: the bent normal, the albedo's factor for a wet surface or, under a puddle, for its floor
+// seen through the water, and the patch's added gloss.
 @fragment
 fn fs_wet_apply_puddled(in: FullscreenVarying) -> WetLook {
   let texel: vec2<i32> = vec2<i32>(in.clip.xy);
@@ -67,7 +64,7 @@ fn fs_wet_apply_puddled(in: FullscreenVarying) -> WetLook {
 
   let wetted: vec4<f32> = textureLoad(patched, texel, 0);
   let surface: vec4<f32> = textureLoad(wet_surface, texel, 0);
-  // The light down to the floor and back, and the silt's share in its place.
+  // Light that reaches the floor and returns, with the silt's share in place of the rest.
   let through: vec3<f32> = exp(-PUDDLE_ABSORPTION * 2.0 * surface.b);
   let water: vec3<f32> = mix(PUDDLE_SILT, PUDDLE_TINT * through, through);
 

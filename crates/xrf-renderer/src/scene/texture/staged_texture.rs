@@ -1,9 +1,9 @@
 use crate::scene::texture::staged_level::StagedLevel;
 
-/// A texture made on the GPU whose levels were written into a host-visible staging buffer off the render thread,
-/// waiting for its copies to be recorded on a frame's encoder (`record`). The bytes are copied into the buffer with no
-/// lock of the queue held, so loader threads fill buffers side by side and the render thread only records copies: the
-/// staging pattern engines upload asynchronously with.
+/// GPU texture whose levels are in a staging buffer, waiting for its copies to be recorded on a frame's encoder
+/// (`record`).
+///
+/// Loader threads fill the buffers without locking the queue, so the render thread only records copies.
 pub(crate) struct StagedTexture {
   texture: wgpu::Texture,
   staging: wgpu::Buffer,
@@ -19,17 +19,17 @@ impl StagedTexture {
     }
   }
 
-  /// The texture its levels are copied into.
+  /// Returns the texture its levels are copied into.
   pub(crate) fn get_texture(&self) -> &wgpu::Texture {
     &self.texture
   }
 
-  /// Bytes its staging buffer holds until its copies are recorded.
+  /// Returns the size of the staging buffer in bytes.
   pub(crate) fn get_staging_bytes(&self) -> u64 {
     self.staging.size()
   }
 
-  /// Bytes its texture holds on the GPU: every level of every layer, in whole blocks of its format.
+  /// Returns the bytes its texture takes on the GPU, over every level and layer in whole blocks.
   pub(crate) fn get_bytes(&self) -> u64 {
     let format: wgpu::TextureFormat = self.texture.format();
     let (block_width, block_height) = format.block_dimensions();
@@ -47,8 +47,7 @@ impl StagedTexture {
       .sum()
   }
 
-  /// Records copying every staged level into its texture on `encoder`, which must be submitted before a draw samples
-  /// it; the staging buffer is let go once the GPU is done with it.
+  /// Records the copies of every staged level on `encoder`, which must be submitted before a draw samples the texture.
   pub(crate) fn record(self, encoder: &mut wgpu::CommandEncoder) {
     for level in &self.levels {
       encoder.copy_buffer_to_texture(

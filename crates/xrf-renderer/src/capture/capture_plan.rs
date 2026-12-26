@@ -5,28 +5,29 @@ use crate::capture::capture_shot::CaptureShot;
 use crate::capture::map::map_tile_plan::MapTilePlan;
 use crate::capture::object::object_shot::ObjectShot;
 
-/// What a capture draws: a view metered until its exposure settles, or a framing view its one shot is fitted by; then
-/// each of its shots in order, the exposure held for all of them.
+/// Shots of a capture and the view drawn before them: a metering view for a map, a framing view for an object.
+///
+/// The exposure is held for all shots.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct CapturePlan {
   pub shots: Vec<CaptureShot>,
-  /// The framing view of an object, whose shot is planned once it is read back (`CapturePlan::frame`).
+  /// Framing view of an object, taken by [`Self::frame`] once it is read back.
   pub framing: Option<ObjectShot>,
-  /// The view its exposure is metered over, none for an object, which holds its own.
+  /// View that meters the exposure; `None` for an object, whose exposure is fixed.
   pub meter: Option<CaptureShot>,
   /// Frames metered before the first shot.
   pub meter_frames: u32,
-  /// Frames each shot is drawn from where it stands before the one kept.
+  /// Frames each shot is drawn from its view, the last of which is kept.
   pub settle_frames: u32,
-  /// How an object's textures are sampled; `None` for a map's, sampled as its viewport's are.
+  /// Texture filtering of an object's capture; `None` for a map, which uses the viewport's.
   pub texture_filtering: Option<RenderTextureFiltering>,
 }
 
 impl CapturePlan {
-  /// Frames a map meters its whole area, as long as a fast adaptation takes to settle.
+  /// Metering frames of a map, enough for the fast adaptation to settle.
   pub(crate) const MAP_METER_FRAMES: u32 = 60;
 
-  /// A level map's tiles, row by row from its top left, after a view of the whole area.
+  /// Plans a level map: a metering view of the whole area, then its tiles row by row from the top left.
   ///
   /// # Errors
   ///
@@ -44,7 +45,7 @@ impl CapturePlan {
     })
   }
 
-  /// An object's picture, after a view of its whole sphere it is fitted by.
+  /// Plans an object's picture, starting with a framing view of its whole sphere.
   ///
   /// # Errors
   ///
@@ -60,11 +61,11 @@ impl CapturePlan {
     })
   }
 
-  /// Plans the shot its framing view is for, from what that `framed`; nothing for a plan without one.
+  /// Plans the object's shot from its framing view `framed`; does nothing for a plan without one.
   ///
   /// # Errors
   ///
-  /// Returns an error where the framing view showed nothing.
+  /// Returns an error when the framing view shows nothing.
   pub(crate) fn frame(&mut self, framed: &RenderCapture) -> XrfResult {
     if let Some(framing) = self.framing.take() {
       self.shots.push(CaptureShot::Object(framing.fit(framed)?));
@@ -73,7 +74,7 @@ impl CapturePlan {
     Ok(())
   }
 
-  /// How many shots it draws, one still to be framed among them.
+  /// Returns the number of shots, counting one still to be framed.
   pub(crate) fn get_shot_count(&self) -> u32 {
     self.shots.len() as u32 + u32::from(self.framing.is_some())
   }

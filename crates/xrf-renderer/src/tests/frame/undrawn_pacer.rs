@@ -13,7 +13,7 @@ fn runs_an_undrawn_frame_an_interval_after_the_last_whatever_came_between() {
     BACKGROUND,
     "a whole interval to wait"
   );
-  // A command taken 20 ms in moves nothing: what is left is waited, not the interval again.
+  // A command taken 20 ms in moves nothing: only the rest of the interval is waited.
   assert_eq!(
     UndrawnPacer::get_wait(last, BACKGROUND, last + Duration::from_millis(20)),
     Some(Duration::from_nanos(13_333_333))

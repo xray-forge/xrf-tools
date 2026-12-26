@@ -24,10 +24,11 @@ use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::pass::level_passes::LevelPasses;
 
-/// The level's surface around the camera, which the puddled rain places its puddles on: its top-down map without its
-/// trees, its water over the same square, and what is placed from them each time they are drawn, kept until they are
-/// drawn again: the surface's lowest heights, and a puddle site a cell where a puddle may stand whole, clear of the
-/// level's fires; and each frame, the puddle each site holds, which the wetting draws.
+/// Level's surface around the camera, on which the puddled rain places its puddles.
+///
+/// It holds a top-down map without trees and the water over the same square. Each time a map is drawn, the lowest
+/// heights and one puddle site a cell are placed from them, where a puddle fits whole and clear of the level's fires.
+/// Each frame then decides the puddle of each site, which the wetting draws.
 pub(crate) struct LevelSurface {
   pub map: TopDownMap,
   pub water: TopDownMap,
@@ -40,8 +41,8 @@ pub(crate) struct LevelSurface {
 impl LevelSurface {
   pub(crate) const HEIGHT_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::R32Float;
   pub(crate) const SITES_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba32Float;
-  /// Metres a cell of sites is across; the cells are the world's, not the map's, so a site stays put as the map moves
-  /// by its step, which is no whole number of them.
+  /// Side of a site cell in metres. The cells are fixed to the world, so a site stays in place as the map moves, by
+  /// steps that are no whole number of cells.
   pub(crate) const SITE_CELL: f32 = 6.0;
 
   pub(crate) fn new(device: &wgpu::Device, view_layout: &wgpu::BindGroupLayout) -> Self {
@@ -77,21 +78,23 @@ impl LevelSurface {
     }
   }
 
-  /// Cells of sites a side of a map of a shape.
+  /// Returns the site cells along a side of a map of `shape`.
   fn get_cells(shape: TopDownShape) -> u32 {
     (shape.width / Self::SITE_CELL) as u32
   }
 
-  /// Centres it and its water over the camera, offering `scheduler` a draw of each where it moved or the scene changed
-  /// under it; both alike, as the sites read the water through the surface's window. Takes the level's `fires`,
-  /// placing the sites again where they changed: a level's lights may stream in after its surface was drawn.
+  /// Centres the surface and its water over the camera, and offers `scheduler` a draw of each map that moved or whose
+  /// scene changed.
+  ///
+  /// Both maps take the same frame, as the sites read the water through the surface's window. Changed `fires` place the
+  /// sites again, since a level's lights may stream in after its surface was drawn.
   pub(crate) fn offer(&mut self, frame: &ShadowFrame<'_>, fires: &[Vec2], scheduler: &mut TimeSliceScheduler) {
     self.map.offer(frame, scheduler);
     self.water.offer(frame, scheduler);
     self.fires.offer(fires);
   }
 
-  /// Readies the draws `scheduler` granted, their regions views of `culls`; `encoder` takes what readying them writes.
+  /// Prepares the draws that `scheduler` granted, with their regions as views of `culls`; `encoder` takes the uploads.
   pub(crate) fn commit(
     &mut self,
     encoder: &mut FrameEncoder,
@@ -109,8 +112,9 @@ impl LevelSurface {
     }
   }
 
-  /// Last frame's puddles for the grass to plant around: a surface's and its window, or the `dry` stand-in where none
-  /// is made; marked as puddles only where the `wet` surfaces draw any, as far as they draw them.
+  /// Returns the last frame's puddles for planting the grass, or the `dry` stand-in without a surface.
+  ///
+  /// The uniform marks puddles only when the `wet` surfaces draw them, out to their distance.
   pub(crate) fn get_grass_puddles<'a>(
     surface: Option<&'a Self>,
     dry: &'a wgpu::TextureView,
@@ -127,7 +131,7 @@ impl LevelSurface {
     )
   }
 
-  /// The window of a surface not made yet.
+  /// Returns the window of a surface that does not exist yet.
   pub(crate) fn get_unmade_window() -> SurfaceWindow {
     let shape: TopDownShape = TopDownShape::LEVEL_SURFACE;
 
@@ -137,24 +141,26 @@ impl LevelSurface {
     }
   }
 
-  /// The water's window of a surface not made yet.
+  /// Returns the water window of a surface that does not exist yet.
   pub(crate) fn get_unmade_water_window() -> Vec4 {
     TopDownMap::get_unmade_window(TopDownShape::LEVEL_WATER)
   }
 
-  /// A surface map's texels across and the metres it reaches down, beside the metres a cell of sites is across.
+  /// Returns the side of a surface map in texels, its depth in metres and the side of a site cell in metres.
   fn pack_shape(shape: TopDownShape) -> Vec4 {
     Vec4::new(shape.resolution as f32, shape.depth, Self::SITE_CELL, 0.0)
   }
 
-  /// The water map's centre in `x` and `z`, its half width and the height it is seen from, its shape the surface's.
+  /// Returns the window of the water map: its centre in `x` and `z`, its half width and the height it is seen from. Its
+  /// shape is that of the surface.
   pub(crate) fn get_water_window(&self) -> Vec4 {
     self.water.get_window()
   }
 
-  /// Adds a surface's passes where the puddled wetting places its puddles by it (`surface`, with the wet surfaces'
-  /// uniform), `water` lifting the water's waves: its draws, what is placed from them, then this frame's puddles.
-  /// Answers what the wetting reads of it; the dry stand-ins otherwise.
+  /// Adds the passes of a `surface` for the puddled wetting and returns its textures, or dry stand-ins without a
+  /// surface or without the `wet` uniform.
+  ///
+  /// `water` lifts the waves of the level's water.
   pub(crate) fn add_surface_passes<'a>(
     surface: Option<&'a Self>,
     GraphDeclaration {
@@ -186,8 +192,8 @@ impl LevelSurface {
     }
   }
 
-  /// Declares the level surface's passes: the top-down maps where due, the puddle sites placed again where either map
-  /// or the fires changed, and this frame's puddles kept. Answers what the wet passes read of it.
+  /// Adds the due top-down maps, the placing of the sites after either map or the fires changed, and this frame's
+  /// puddles. Returns the textures that the wet passes read.
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration {
@@ -213,8 +219,8 @@ impl LevelSurface {
       Some(water),
     );
 
-    // Sites are placed again whenever either map is drawn: the two are drawn on frames of their own, and sites placed
-    // over a water map not yet drawn where the level's water has streamed in would stand under it.
+    // The maps are drawn on different frames, so either one places the sites again. Sites placed before newly streamed
+    // water is drawn would stand under it.
     if self.map.is_due() || self.water.is_due() || self.fires.is_due() {
       self.add_placing_passes(GraphDeclaration::new(graph, bindings, runtime), record, water_depth);
     }
@@ -239,7 +245,7 @@ impl LevelSurface {
     }
   }
 
-  /// Draws the surface where it is due, and places its lowest heights and sites from it and the water.
+  /// Draws the surface map where due, and places the lowest heights and the sites from it and the water.
   fn add_placing_passes<'a>(
     &'a self,
     GraphDeclaration {
@@ -294,14 +300,14 @@ impl LevelSurface {
 }
 
 impl ViewFeature for LevelSurface {
-  /// Forgets what the frame drew: drawn again, and the sites placed again.
+  /// Drops what the unsubmitted frame drew, so the maps are drawn and the sites placed again.
   fn abandon_frame(&mut self) {
     self.map.abandon_frame();
     self.water.abandon_frame();
     self.fires.abandon_frame();
   }
 
-  /// Draws the surface and the water again at once after a cut, about where the camera stands now.
+  /// Draws both maps again at once after a cut, around the new place of the camera.
   fn restart(&mut self, restart: ViewRestart) {
     if restart == ViewRestart::Cut {
       self.map.cut();

@@ -4,17 +4,18 @@ use xrf_collections::BTreeMap;
 
 use crate::gpu::shipped_shader::ShippedShader;
 
-/// One value of a WGSL struct, its fields written by the names and at the places the shader gives them.
+/// Value of a WGSL struct, with its fields written by name at the offsets the shader gives them.
 #[derive(Clone)]
 pub(crate) struct ShaderRecord {
   fields: BTreeMap<String, Range<usize>>,
   bytes: Vec<u8>,
-  /// What its place among others is a multiple of.
+  /// Alignment of the struct in bytes.
   align: usize,
 }
 
 impl ShaderRecord {
-  /// A record of zeroes for the struct whose fields `body` lists, one a line, `code` declaring the structs among them.
+  /// Creates a zeroed record of the struct whose fields `body` lists, one a line. `code` declares the structs among
+  /// them.
   pub(crate) fn parse(code: &str, body: &str) -> Self {
     let mut fields: BTreeMap<String, Range<usize>> = BTreeMap::new();
     let mut end: usize = 0;
@@ -37,7 +38,7 @@ impl ShaderRecord {
     }
   }
 
-  /// The same with `values` from the start of the field `name`.
+  /// Returns the record with `values` written from the start of the field `name`.
   pub(crate) fn with<T: bytemuck::Pod>(mut self, name: &str, values: &[T]) -> Self {
     let values: &[u8] = bytemuck::cast_slice(values);
     let place: Range<usize> = self
@@ -57,7 +58,7 @@ impl ShaderRecord {
   }
 }
 
-/// The room a WGSL type takes.
+/// Size and alignment of a WGSL type.
 struct TypePlace {
   size: usize,
   align: usize,

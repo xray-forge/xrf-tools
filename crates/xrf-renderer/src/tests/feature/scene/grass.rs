@@ -8,11 +8,11 @@ use crate::lighting::wind::grass_wind::GrassWind;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_time::frame_at;
 
-/// What one storage binding holds at least on every adapter the renderer starts on: 128 MiB.
+/// Least storage binding size of any supported adapter: 128 MiB.
 const BINDING_LIMIT: u64 = 128 << 20;
 
-// `bwdithermap(2, dither)`: `magic4x4` spread over sixteen by sixteen, the coarse cell's value scaled by 254 / 16 and
-// the fine one's by a sixteenth of that.
+// `bwdithermap(2, dither)`: `magic4x4` over sixteen by sixteen, the coarse cell's value scaled by 254 / 16 and the fine
+// one's by a sixteenth of that.
 #[test]
 fn lays_out_the_engines_dither_column_by_row() {
   let dither: [u32; 256] = GrassLevel::create_dither();
@@ -31,7 +31,7 @@ fn lays_out_the_engines_dither_column_by_row() {
 
 #[test]
 fn holds_a_cell_a_slot_the_planting_reaches_and_rebuilds_for_a_want_past_it_or_under_half() {
-  // The engine's radius of 49 reaches 24 slots each way; its density of 0.6 lays out five by five candidates.
+  // The engine's radius of 49 reaches 24 slots each way; its density of 0.6 gives five by five candidates.
   let held: GrassBuildSize = GrassBuildSize::wanted(24, 25, BINDING_LIMIT);
 
   assert_eq!(held.cells, 49 * 49);
@@ -45,7 +45,7 @@ fn holds_a_cell_a_slot_the_planting_reaches_and_rebuilds_for_a_want_past_it_or_u
   assert!(!held.is_fitting(&GrassBuildSize::wanted(8, 25, BINDING_LIMIT)));
 }
 
-// A reach and a spacing no setting offers still ask for no more than one binding holds, rather than overflowing.
+// A radius and a spacing beyond the settings still fit one binding, with no overflow.
 #[test]
 fn bounds_a_want_past_any_setting_by_the_binding() {
   let wanted: GrassBuildSize = GrassBuildSize::wanted(u32::MAX, u32::MAX, BINDING_LIMIT);
@@ -76,7 +76,7 @@ fn sways_the_grass_on_its_two_winds_and_stills_it_without_wind() {
   );
 }
 
-// The clock runs back for a sequence at an earlier time; `hw_Render` falls back to a fixed step past a second.
+// The clock runs back for a sequence at an earlier time; `hw_Render` uses a fixed step past a second.
 #[test]
 fn turns_by_the_fallback_step_where_the_clock_ran_back_or_leapt() {
   let turned = |previous: f64, now: f64| {
@@ -96,7 +96,7 @@ fn carries_the_last_frames_sway_for_the_tufts_motion() {
   let mut wind: GrassWind = GrassWind::default();
   let first = wind.advance(frame_at(0.0, None), FoliageMotion::Blowing, 0.5);
 
-  // A first frame moved from nowhere.
+  // A first frame has no motion.
   assert_eq!(first.previous_wind_1, first.wind_1);
   assert_eq!(first.previous_wave_2, first.wave_2);
 
@@ -108,9 +108,8 @@ fn carries_the_last_frames_sway_for_the_tufts_motion() {
   assert_ne!(second.wind_1, first.wind_1);
 }
 
-// A view plants the ring a jump staled within a budget a frame, nearest first; after a cut it plants all of it at once,
-// so the new place never shows with its grass missing, and again where that frame was abandoned, but not where a frame
-// after it was. A restart of its motion alone keeps the budget.
+// The ring left stale by a jump is planted within a budget a frame, nearest first. After a cut it is planted whole at
+// once, and again if that frame was abandoned; a motion restart alone keeps the budget.
 #[test]
 fn plants_the_whole_ring_at_once_after_a_cut() {
   let Some(context) = create_test_context("to hold the grass's readbacks") else {
@@ -130,12 +129,12 @@ fn plants_the_whole_ring_at_once_after_a_cut() {
   assert_eq!(grass.get_budget(false), u32::MAX);
   assert_eq!(grass.get_budget(true), u32::MAX);
 
-  // The cut's frame plants the whole ring, but is abandoned: the next plants it whole again.
+  // The cut's frame plants the whole ring but is abandoned, so the next plants it whole again.
   assert_eq!(grass.take_budget(false), u32::MAX);
   grass.abandon_frame();
   assert_eq!(grass.take_budget(false), u32::MAX);
 
-  // Submitted, the cut is spent: a later frame abandoned plants within the budget again.
+  // Once submitted, the cut is spent: a later abandoned frame plants within the budget again.
   assert_eq!(grass.take_budget(false), 2048);
   grass.abandon_frame();
   assert_eq!(grass.get_budget(false), 2048);

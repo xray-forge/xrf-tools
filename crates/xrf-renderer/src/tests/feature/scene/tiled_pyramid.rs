@@ -1,4 +1,4 @@
-//! The tiled depth pyramids against a reference reduced on the CPU a level at a time, texel for texel.
+//! Tiled depth pyramids against a CPU reference reduced one level at a time, texel for texel.
 
 use crate::feature::scene::pyramid::depth_pyramid_pass::DepthPyramidPass;
 use crate::feature::scene::pyramid::pyramid_reduction::PyramidReduction;
@@ -7,9 +7,8 @@ use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_depth_pyramid::{TestDepthLevel, reduce_reference};
 
-/// A depth of every texel its own value, never none, and where `HAS_SKY` a share of them the sky's none, drawn as a
-/// fullscreen triangle. A farthest-depth pyramid's is sky-free: a level of the sky's zeros would read as one nothing
-/// wrote.
+/// Every texel has its own nonzero depth, except a share of sky texels where `HAS_SKY`. A farthest-depth pyramid's has
+/// no sky, since a level of zeros would read as never written.
 const DEPTH_FILL: &str = r#"
 override HAS_SKY: bool = true;
 
@@ -37,7 +36,6 @@ fn fs_fill(@builtin(position) position: vec4<f32>) -> FillOut {
 }
 "#;
 
-/// Counts the texels of every level the two pyramids differ at.
 const COMPARE: &str = r#"
 @group(0) @binding(0) var first: texture_2d<f32>;
 @group(0) @binding(1) var second: texture_2d<f32>;
@@ -135,7 +133,6 @@ fn create_texture(
   })
 }
 
-/// Draws a depth of `size` for `reduction` and reads it back.
 fn draw_depth(
   (device, queue): (&wgpu::Device, &wgpu::Queue),
   depth: &wgpu::Texture,
@@ -234,8 +231,6 @@ fn draw_depth(
   TestDepthLevel { size, texels }
 }
 
-/// Reduces a depth of `size` to `reduction`'s pyramid tiled as the pass dispatches it; answers the texels it differs
-/// from the reference at, none without a GPU to run on.
 fn count_differing(size: (u32, u32), reduction: PyramidReduction) -> Option<u32> {
   let context = create_test_context("to reduce a depth pyramid")?;
   let (device, queue) = (&context.device, &context.queue);
@@ -370,9 +365,8 @@ fn count_differing(size: (u32, u32), reduction: PyramidReduction) -> Option<u32>
   Some(count)
 }
 
-/// Every level of the nearest-depth pyramid is the reference's, texel for texel: over a drawn size, a tile's own, odd
-/// sizes whose last texels take a third row or column at several levels, strips too thin for the top levels to halve,
-/// and a viewport too small for a whole tile.
+/// Sizes: a drawn size, a tile's own, odd sizes whose last texels take a third row or column, strips too thin for the
+/// top levels to halve, and a viewport smaller than a tile.
 #[test]
 fn the_tiled_nearest_pyramid_matches_the_reference() {
   for size in [
@@ -392,9 +386,8 @@ fn the_tiled_nearest_pyramid_matches_the_reference() {
   }
 }
 
-/// Every level of the farthest-depth pyramid is the reference's: over 4K's 2048 square in two dispatches, 1080p's 1024,
-/// an ultrawide's 2048 by 1024, a tile's own size in one, strips that reach a texel one way levels before the other, an
-/// 8192-wide strip in three, and viewports too small for a whole tile.
+/// Sizes: 4K's 2048 square in two dispatches, 1080p's 1024, an ultrawide's 2048 by 1024, a tile's own in one, strips
+/// that reach a texel one way first, an 8192-wide strip in three, and viewports smaller than a tile.
 #[test]
 fn the_tiled_farthest_pyramid_matches_the_reference() {
   for size in [

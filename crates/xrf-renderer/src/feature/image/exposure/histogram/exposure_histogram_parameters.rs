@@ -6,9 +6,8 @@ use crate::feature::image::exposure::exposure_buffer::ExposureBuffer;
 use crate::feature::image::exposure::histogram::exposure_histogram_uniform::ExposureHistogramUniform;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
-/// What linear lighting's exposure reads and writes: the scene as drawn and its depth, the exposure's state, the
-/// histogram's bins and how it meters, and the lighting, whose light unit and display the authored levels' engine meter
-/// reads the frame by.
+/// Parameters of linear lighting's exposure: the drawn scene and its depth, the exposure's state, the histogram's bins
+/// and settings, and the lighting, whose light unit and display the engine's meter needs at the authored levels.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 0)]
 pub(crate) struct ExposureHistogramParameters {

@@ -10,12 +10,12 @@ use crate::scene::level::load::level_backlog::LevelBacklog;
 use crate::scene::level::load::level_staged_sector::LevelStagedSector;
 use crate::scene::static_scene::item::static_staged_sector::StaticStagedSector;
 
-/// The sectors a level's scene was posted that loader threads are staging (`StaticStagedSector`), and those staged,
-/// waiting to be taken: the render thread never copies a sector's geometry.
+/// Sectors being staged on loader threads (`StaticStagedSector`) and the staged ones waiting to be taken, so the render
+/// thread never copies sector geometry.
 pub(crate) struct LevelSectorStaging {
   sender: Sender<LevelStagedSector>,
   receiver: LoaderReceiver<LevelStagedSector>,
-  /// Sectors sent to be staged and not received yet, and their pack bytes.
+  /// Sectors sent and not received yet, and their pack bytes.
   sectors: u32,
   bytes: u64,
 }
@@ -32,9 +32,10 @@ impl LevelSectorStaging {
     }
   }
 
-  /// Sends `sector` to be staged under `workers`, its level's, at their priority, its surfaces read from `source`'s
-  /// shader table. It is launched rather than submitted, so a level let go stages it last rather than drops it, and the
-  /// backlog it counts in always empties; as a staging load, it waits while the loads' staged bytes reach their budget.
+  /// Sends `sector` to be staged on `workers`, reading its surfaces from `source`'s shader table.
+  ///
+  /// The job is launched, not submitted, so a released level stages it last instead of dropping it, and the backlog
+  /// always empties. It waits while staged bytes are at their budget.
   pub(crate) fn submit(
     &mut self,
     workers: &LoadWorkers,
@@ -63,7 +64,7 @@ impl LevelSectorStaging {
     });
   }
 
-  /// The sectors staged since the last call, each with its handle, or why it could not be.
+  /// Takes the sectors staged since the last call, each with its handle, or the error that stopped it.
   pub(crate) fn take_staged(&mut self) -> Vec<LevelStagedSector> {
     let staged: Vec<LevelStagedSector> = self.receiver.try_iter().collect();
 
@@ -75,7 +76,7 @@ impl LevelSectorStaging {
     staged
   }
 
-  /// Sectors still being staged and their pack bytes; it builds no structures.
+  /// Returns the count and pack bytes of sectors still being staged; its structure count is zero.
   pub(crate) fn get_backlog(&self) -> LevelBacklog {
     LevelBacklog {
       sectors: self.sectors,

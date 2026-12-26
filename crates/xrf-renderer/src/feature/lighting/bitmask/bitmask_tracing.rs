@@ -1,7 +1,7 @@
 use crate::feature::tracing::view_tlas::traced_scene::TracedScene;
 
-/// How the bitmask search meets the frame's tracing: the scene's trace, where it is built, and whether the indirect
-/// light is traced in the search's place.
+/// Tracing the bitmask search works with: the scene's trace, once built, and whether the indirect light is traced in
+/// the search's place.
 #[derive(Clone, Copy)]
 pub(crate) struct BitmaskTracing<'a> {
   pub traced: Option<TracedScene<'a>>,

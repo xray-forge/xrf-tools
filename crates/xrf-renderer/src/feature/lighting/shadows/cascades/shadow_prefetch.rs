@@ -1,8 +1,10 @@
 use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
 use crate::lighting::sun::sun_cascade::SunCascade;
 
-/// A cascade's next static layer, drawn band by band into its hidden layer ahead of the turn that would stale the one
-/// shown: the fit it is drawn at, what the scene held when its first band was drawn, the bands drawn, and their turn.
+/// A cascade's next static layer, drawn band by band into its hidden layer before a turning camera makes the shown one
+/// stale.
+///
+/// It holds its fit, the scene contents at its first band, the count of bands drawn, and their turn.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct ShadowPrefetch {
   pub fit: SunCascade,

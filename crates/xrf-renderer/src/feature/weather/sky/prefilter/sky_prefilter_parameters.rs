@@ -4,9 +4,11 @@ use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
 use crate::feature::weather::sky::prefilter::sky_prefilter_uniform::SkyPrefilterUniform;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
-/// What filling one mip of the prefiltered sky cube reads and writes: both keyframes' sky cubes and clouds and their
-/// samplers, the mips filled before it (a texel of nothing for the first), the lighting that blends and tints the sky,
-/// the exposure whose scale the sky is drawn on, the mip's own settings, and the mip's six faces.
+/// Bindings of filling one mip of the prefiltered sky cube.
+///
+/// It reads both keyframes' sky cubes and clouds with their samplers, the mips before it (an empty texture for the
+/// first), the lighting that blends and tints the sky, the exposure and the settings of the mip, and writes the six
+/// faces.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 0)]
 pub(crate) struct SkyPrefilterParameters<'a> {

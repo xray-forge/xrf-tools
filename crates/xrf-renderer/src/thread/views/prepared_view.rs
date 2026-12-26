@@ -4,16 +4,17 @@ use crate::scene::level::scene_asks::SceneAsks;
 use crate::thread::views::readied_view::ReadiedView;
 use crate::view::view_id::ViewId;
 
-/// A view of a scene readied this frame, waiting for its scene to settle every view's asks: the scene, what
-/// it asked of it, the options and the rectangle its frame was prepared with, which it finishes with, and its graph's
-/// frame, none where it readied none.
+/// View prepared this frame that waits for its scene to settle the requests of all views.
+///
+/// It holds the scene, the view's requests, the options and rectangle to finish with, and the graph frame if one was
+/// readied.
 pub(crate) struct PreparedView {
   pub id: ViewId,
   pub scene: RenderSceneId,
   pub asks: SceneAsks,
   pub options: RenderViewOptions,
   pub output: RenderRect,
-  /// Device pixels per CSS pixel of the viewport's layout, which the overlays are sized by.
+  /// Device pixels per CSS pixel of the viewport's layout, which scales the overlays.
   pub scale: f32,
   pub frame: Option<ReadiedView>,
 }

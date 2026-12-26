@@ -58,8 +58,7 @@ fn material_lut_samples_every_lighting_model() {
   }
 }
 
-// Where the specular is linear (the physical levels) a light's specular follows it as its diffuse does: a moon of 0.04
-// at `r2_sun_lumscale` 2.2 gives a specular of its strength, 0.088, where the engine's curve softens it to 0.2.
+// A moon of 0.04 at `r2_sun_lumscale` 2.2 is 0.088, which the engine's curve would soften to 0.2.
 #[test]
 fn a_linear_specular_follows_its_light() {
   let lighting: RenderLighting = RenderLighting {
@@ -78,8 +77,7 @@ fn a_linear_specular_follows_its_light() {
 
 #[test]
 fn srgb_encodes_linear_light_as_a_colour_texture_holds_it() {
-  // Middle grey, 0.18, is stored as about 117 of 255; the reference display's power holds to black, with no linear toe,
-  // so a product of two encoded values decodes to the product of their decodes.
+  // The curve is a plain power down to black, without a linear toe, so products of encoded values decode exactly.
   assert!((srgb_encoded(0.18) - 0.458_659).abs() < 1e-5);
   assert!((srgb_encoded(0.002) - 0.002_f32.powf(1.0 / 2.2)).abs() < 1e-7);
   assert!((srgb_decoded(0.1 * 0.15) - srgb_decoded(0.1) * srgb_decoded(0.15)).abs() < 1e-9);
@@ -89,11 +87,11 @@ fn srgb_encodes_linear_light_as_a_colour_texture_holds_it() {
 
 #[test]
 fn material_slice_is_what_the_g_buffer_keeps_of_a_texture_material() {
-  // Blinn, the default, packed down from 0.375 to 8 of 31 steps over four thirds.
+  // Blinn, the default, packs from 0.375 to 8 of 31 steps over four thirds.
   assert!((material_slice(1.0) - 32.0 / 93.0).abs() < 1e-6);
   assert!((material_slice(0.0) - 8.0 / 93.0).abs() < 1e-6);
-  // A tree's `MAT_FLORA` six passes as it stands and wraps in the packing to between Blinn and Phong.
+  // A tree's `MAT_FLORA` of six is not scaled and wraps in the packing to between Blinn and Phong.
   assert!((material_slice(6.0) - 44.0 / 93.0).abs() < 1e-6);
-  // Metal with a heavy weight passes the last slice, which the table's sampler wraps.
+  // Heavily weighted metal passes the last slice, and the table's sampler wraps it.
   assert!(material_slice(3.8) > 1.0);
 }

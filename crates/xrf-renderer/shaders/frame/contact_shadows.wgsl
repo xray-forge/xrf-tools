@@ -3,14 +3,14 @@
 #import "common/fullscreen"
 #import "common/contact_march"
 
-// Contact shadows towards the sun at the frame's size or half of it (`stride`): from each drawn pixel facing it, or one
-// of each two by two (`phase`, turning with the noise's frames), a ray marched over the frame's depth as
-// `common/contact_march` marches it, as long as the settings make it. The sunlight kept, then the pixel's distance along
-// the view, by which the sun brings a half-size march up to its own pixels.
+// Contact shadows towards the sun, at the frame's size or half of it (`stride`). A ray is marched over the frame's
+// depth (`common/contact_march`) from each pixel facing the sun, or from one of each 2x2 (`phase`, which changes with
+// the noise's frames). It writes the sunlight kept, then the distance along the view, which the sun pass uses to
+// upsample a half-size march.
 
 #import "generated/frame/contact_shadows"
 
-// What a pixel stands for where nothing was drawn: lit, as far as a half float reaches.
+// Value where nothing is drawn: lit, at the greatest half float distance.
 const NOTHING_DRAWN: vec4<f32> = vec4<f32>(1.0, 65504.0, 0.0, 0.0);
 
 @fragment
@@ -28,14 +28,14 @@ fn fs_contact_shadows(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let normal: vec3<f32> = octahedral_decode(textureLoad(normal_target, texel, 0).xy);
   let to_sun: vec3<f32> = contact.to_sun.xyz;
 
-  // A surface facing away is unlit by the sun already.
+  // The sun does not light a surface facing away.
   if (dot(normal, to_sun) <= 0.0) {
     return vec4<f32>(1.0, -position.z, 0.0, 0.0);
   }
 
   let plane_normal: vec3<f32> = screen_plane_normal(depth_target, texel, pixel, position);
 
-  // Every hit inside the thickness whole and every step taken, as the sun's shadows were tuned.
+  // A hit within the thickness counts whole and no step is skipped, as the sun's shadows are tuned for.
   let lit: f32 = contact_lit(depth_target, material_target, contact, pixel, position, plane_normal, to_sun,
     contact.length, 0.0, 0.0, contact.foliage_strength);
 

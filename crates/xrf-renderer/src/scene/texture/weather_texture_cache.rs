@@ -9,17 +9,16 @@ use crate::scene::texture::decoded_texture::DecodedTexture;
 use crate::scene::texture::weather_texture_upload::WeatherTextureUpload;
 use crate::scene::texture::weather_textures::WeatherTextures;
 
-/// Frames a texture no viewport asks for is kept, so the skies of a weather faded away a moment ago come back at once.
+/// Frames an unused texture is kept, so the skies of a recently faded weather return at once.
 const KEPT_FRAMES: u64 = 600;
 
-/// A half in every channel, which ripples nothing, for a volume until its file is up.
+/// Colour of a volume until its file is uploaded: a half in every channel, which gives no ripples.
 const PLACEHOLDER_VOLUME: [u8; 4] = [128, 128, 128, 128];
 
-/// The mean of `default_clear`'s noon irradiance, which a sky cube shows until its file is up.
+/// Colour of a sky cube until its file is uploaded: the mean of `default_clear`'s noon irradiance.
 const PLACEHOLDER_SKY: [u8; 4] = [128, 130, 140, 255];
 
-/// What a texture load came to, sent from a loader thread: the texture, by its source's scope and its reference, and
-/// the number the load was asked under.
+/// Result of a texture load, sent from a loader thread, with the texture's scope, reference and load number.
 struct SkyTextureLoad {
   scope: String,
   reference: String,
@@ -27,22 +26,22 @@ struct SkyTextureLoad {
   texture: Result<Option<DecodedTexture>, String>,
 }
 
-/// One weather texture: its view once up, whether its load settled, and the sources it is read for.
+/// Weather texture: its view once uploaded, its load state and its sources.
 struct SkyTextureEntry {
   kind: WeatherTextureKind,
-  /// The sources that asked for it, in the order they first did, held weakly since a texture outlives a closed level.
+  /// Sources that asked for it, in order of their first request, held weakly since a texture outlives a closed level.
   sources: Vec<Weak<dyn RenderAssetSource>>,
   view: Option<(wgpu::TextureView, WeatherTextureUpload)>,
-  /// The number its last load was asked under: an earlier one still on its way is dropped when it lands.
+  /// Number of its last load; an earlier one is dropped when it finishes.
   asked: u64,
-  /// Whether it is up, or given up on for good.
+  /// Whether it is uploaded or has failed.
   is_settled: bool,
-  /// The frame it was last asked for.
+  /// Frame of the last request.
   used: u64,
 }
 
 impl SkyTextureEntry {
-  /// Notes that `source` asks for it; answers whether it never did before.
+  /// Records that `source` asks for it, and returns whether this is its first request.
   fn note_source(&mut self, source: &Arc<dyn RenderAssetSource>) -> bool {
     if self
       .sources
@@ -59,9 +58,10 @@ impl SkyTextureEntry {
   }
 }
 
-/// The weather's textures, skies and their irradiance cubes, clouds, rain and what it wets with, by the scope their
-/// source resolves them in and their reference, so two installations' files of one reference stay apart: loaded the
-/// first time a viewport asks for one, and let go once none has asked for a while.
+/// Weather textures by scope and reference: skies, irradiance cubes, clouds and rain.
+///
+/// Each is loaded on its first request and dropped after a while without one. The scope keeps files of the same
+/// reference from two installations apart.
 pub(crate) struct WeatherTextureCache {
   entries: HashMap<String, HashMap<String, SkyTextureEntry>>,
   sender: Sender<SkyTextureLoad>,
@@ -70,9 +70,9 @@ pub(crate) struct WeatherTextureCache {
   placeholder_flat: wgpu::TextureView,
   placeholder_volume: wgpu::TextureView,
   frame: u64,
-  /// Loads so far, which numbers each load.
+  /// Loads so far, which number each load.
   loads: u64,
-  /// Uploads so far, which numbers each upload.
+  /// Uploads so far, which number each upload.
   uploads: u64,
   workers: LoadWorkers,
 }
@@ -107,7 +107,7 @@ impl WeatherTextureCache {
     }
   }
 
-  /// Asks for a texture, loading it on a loader thread the first time; answers whether it is up or given up on.
+  /// Requests a texture, loading it the first time, and returns whether it is uploaded or has failed.
   pub(crate) fn request(
     &mut self,
     reference: &str,
@@ -119,8 +119,8 @@ impl WeatherTextureCache {
     if let Some(entry) = self.get_entry_mut(scope, reference) {
       entry.used = frame;
 
-      // Asked for by a source opened since, as a level reopened: the file may have changed meanwhile, so it is read
-      // again, once for each source however many ask in turn, the texture shown until it lands.
+      // Requested by a newer source, such as a reopened level, so its file may have changed. It is read again once a
+      // source, showing the old texture until then.
       let is_opened_since: bool = entry.note_source(source);
       let is_settled: bool = entry.is_settled;
 
@@ -147,14 +147,16 @@ impl WeatherTextureCache {
     false
   }
 
-  /// The textures as one source reads them, each by the scope it resolves that one in.
+  /// Returns the textures as `source` resolves them.
   pub(crate) fn scoped<'a>(&'a self, source: &'a dyn RenderAssetSource) -> WeatherTextures<'a> {
     WeatherTextures::new(self, source)
   }
 
-  /// Loads again every texture of these file names (lowercase, without directory or extension), its sources first
-  /// forgetting where it resolved: its file changed. Each keeps what it shows until it lands again; one whose sources
-  /// are all closed is read again by the next to ask for it.
+  /// Loads again every texture with one of these file names (lowercase, without directory or extension), after its
+  /// sources forget where they resolved.
+  ///
+  /// Each shows its old texture until the new one arrives. One whose sources are all closed is read again on its next
+  /// request.
   pub(crate) fn reload(&mut self, names: &[String]) {
     let mut reloaded: Vec<(String, Arc<dyn RenderAssetSource>)> = Vec::new();
 
@@ -174,13 +176,13 @@ impl WeatherTextureCache {
       }
     }
 
-    // Once every source has forgotten, which refuses what an earlier read finds.
+    // Loaded only after every source has forgotten, which also refuses results of earlier reads.
     for (reference, source) in reloaded {
       self.load(&reference, &source);
     }
   }
 
-  /// Reads and decodes an entry's texture on a loader thread, in place of any load of it still on its way.
+  /// Loads an entry's texture on a loader thread, replacing any load still running for it.
   fn load(&mut self, reference: &str, source: &Arc<dyn RenderAssetSource>) {
     let (sender, source, reference) = (self.sender.clone(), Arc::clone(source), reference.to_owned());
     let scope: String = source.get_texture_scope(&reference).to_owned();
@@ -212,7 +214,7 @@ impl WeatherTextureCache {
     });
   }
 
-  /// Asks for every texture a sky draws with; answers whether each is up or given up on, the clouds only where shown.
+  /// Requests every texture of a sky, its clouds only when shown, and returns whether each is uploaded or has failed.
   pub(crate) fn request_sky(&mut self, sky: &RenderSky, is_clouded: bool, source: &Arc<dyn RenderAssetSource>) -> bool {
     let cubes = sky.textures.iter().chain(&sky.environments).flatten();
     let clouds = sky.clouds.textures.iter().flatten().filter(|_| is_clouded);
@@ -229,19 +231,19 @@ impl WeatherTextureCache {
     is_settled
   }
 
-  /// Whether a texture of a scope is up or given up on for good; none counts as settled.
+  /// Whether a scope's texture is uploaded or has failed; true for `None`.
   pub(crate) fn is_settled(&self, scope: &str, reference: Option<&str>) -> bool {
     reference.is_none_or(|reference| self.get_entry(scope, reference).is_some_and(|entry| entry.is_settled))
   }
 
-  /// Whether a texture of a scope is up, rather than standing in for itself.
+  /// Whether a scope's texture is uploaded, rather than shown by its placeholder.
   pub(crate) fn is_up(&self, scope: &str, reference: &str) -> bool {
     self
       .get_entry(scope, reference)
       .is_some_and(|entry| entry.view.is_some())
   }
 
-  /// What samples a texture of a scope: its own once up, its kind's placeholder before, or for none.
+  /// Returns the view of a scope's texture, or its kind's placeholder before the upload or for `None`.
   pub(crate) fn get_view(&self, scope: &str, reference: Option<&str>, kind: WeatherTextureKind) -> &wgpu::TextureView {
     reference
       .and_then(|reference| self.get_entry(scope, reference))
@@ -254,7 +256,7 @@ impl WeatherTextureCache {
       })
   }
 
-  /// The upload of a scope's texture; none until uploaded.
+  /// Returns the last upload of a scope's texture, or `None` before the first.
   pub(crate) fn get_upload(&self, scope: &str, reference: &str) -> Option<WeatherTextureUpload> {
     self
       .get_entry(scope, reference)
@@ -262,7 +264,7 @@ impl WeatherTextureCache {
       .map(|(_, upload)| *upload)
   }
 
-  /// Takes what the loaders finished and uploads it, and lets go of what nobody asked for in a while.
+  /// Uploads the textures the loaders finished, and drops those not requested for a while.
   pub(crate) fn update(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) {
     self.frame += 1;
 
@@ -323,7 +325,7 @@ impl WeatherTextureCache {
     self.entries.get_mut(scope)?.get_mut(reference)
   }
 
-  /// Whether a texture read is the kind it is drawn as.
+  /// Whether a decoded texture has the dimension its kind is drawn with.
   fn is_kind(texture: &DecodedTexture, kind: WeatherTextureKind) -> bool {
     match kind {
       WeatherTextureKind::Cube => !texture.is_volume && texture.layers == DecodedTexture::CUBE_FACES,
@@ -332,7 +334,7 @@ impl WeatherTextureCache {
     }
   }
 
-  /// One texel of a colour on every layer, viewed as asked.
+  /// Creates a texture of one texel of a colour on every layer, viewed as asked.
   fn create_solid(
     device: &wgpu::Device,
     queue: &wgpu::Queue,

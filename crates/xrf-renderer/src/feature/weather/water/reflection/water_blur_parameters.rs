@@ -3,8 +3,8 @@ use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 use crate::feature::weather::water::reflection::water_blur_uniform::WaterBlurUniform;
 use crate::feature::weather::water::refractive::refractive_water_uniform::RefractiveWaterUniform;
 
-/// What one way of the refractive water's reflection blur reads: its source, the refractive water's uniform, and its
-/// way.
+/// Inputs of one direction of the refractive water's reflection blur: its source, the refractive water's uniform, and
+/// the direction.
 #[derive(PassParameters)]
 #[parameters(group = 0)]
 pub(crate) struct WaterBlurParameters<'a> {

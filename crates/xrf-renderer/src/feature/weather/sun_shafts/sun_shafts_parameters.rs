@@ -6,11 +6,12 @@ use crate::feature::lighting::shadows::shadow_uniform::ShadowUniform;
 use crate::feature::weather::volumetric::froxels::froxel_uniform::FroxelUniform;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
-/// What the sun's shafts read: the depth, the sun's shadow cascades, the frame's lighting and exposure, the half-size
-/// march the composite brings up, nothing while it is marched or where the sun's shafts are not drawn, and the local
-/// lights' shafts the composite adds with them, nothing where none draws any; or the froxel volume's froxels in place
-/// of both, integrated along the view, a volume of one where none is drawn; and the frame as it stood before them, which
-/// the authored levels' composite writes into another target (`SunShaftsDraw::Over`), nothing elsewhere.
+/// Inputs of the sun's shafts: the depth, the sun's cascades, the lighting and the exposure, and for the composite the
+/// images it adds.
+///
+/// Those are the half-size march, the local lights' shafts, or the integrated froxels in place of both, and the frame
+/// before the shafts for `SunShaftsDraw::Over`. An image that is not drawn or not read is bound as a single empty
+/// texel.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 1)]
 pub(crate) struct SunShaftsParameters<'a> {

@@ -8,25 +8,25 @@ use crate::lighting::wind::foliage_motion::FoliageMotion;
 use crate::lighting::wind::foliage_wind::FoliageWind;
 use crate::scene::level::view_time::ViewTime;
 
-/// The sway amplitude the shadows are redrawn at while the flow-field foliage motion blows: its largest move a metre of
+/// Sway amplitude the shadows are redrawn at while the flow-field foliage motion blows: its largest move per metre of
 /// reach, a tall crown's trunk swing over its height.
 const FOLIAGE_SHADOW_AMPLITUDE: f32 = 0.02;
 
-/// How the wind moves the view's trees and grass: the flow-field foliage motion, the trees' sway every static draw
-/// reads, and the amplitude the shadows sway by.
+/// Wind of the view's trees and grass: the flow-field foliage motion, the trees' sway read by every static draw, and
+/// the amplitude the shadows sway by.
 #[derive(Default)]
 pub(crate) struct WindFeature {
   foliage: FoliageWind,
   values: FoliageWindValues,
   uniform: WindUniform,
-  /// The last frame's sway, which this frame's follows.
+  /// Sway of the last frame.
   last: Option<WindUniform>,
-  /// The wind's amplitude, which decides when still shadows are drawn again.
+  /// Wind's amplitude, which decides when still shadows are redrawn.
   sway_amplitude: f32,
 }
 
 impl WindFeature {
-  /// Steps the foliage motion to `time` in the weather's wind and rain, and takes this frame's sway.
+  /// Steps the foliage motion to `time` in the weather's wind and rain, and updates this frame's sway.
   pub(crate) fn prepare(&mut self, options: &RenderViewOptions, lighting: &RenderLighting, time: ViewTime) {
     let settings: RenderFoliageSettings = options.features.grass.foliage;
     let foliage: FoliageWindValues = self.foliage.advance(
@@ -43,8 +43,8 @@ impl WindFeature {
     self.last = Some(wind);
     self.values = foliage;
     self.uniform = wind;
-    // The flow-field motion moves a tree by more than the engine's lean for a given reach, so its shadows redraw at the
-    // flow field's reach whenever it blows.
+    // The flow-field motion moves a tree further than the engine's lean at the same reach, so while it blows its own
+    // amplitude decides the shadows' redraws.
     self.sway_amplitude = if settings.is_flow_field() && foliage.wind.z > 0.0 {
       FOLIAGE_SHADOW_AMPLITUDE
     } else {
@@ -52,25 +52,25 @@ impl WindFeature {
     };
   }
 
-  /// How the trees sway this frame, which every static draw reads.
+  /// Returns the trees' sway this frame, read by every static draw.
   pub(crate) fn get_uniform(&self) -> &WindUniform {
     &self.uniform
   }
 
-  /// What the foliage motion reads this frame, which the grass takes as the trees do.
+  /// Returns the foliage motion's values this frame, shared by the trees and the grass.
   pub(crate) fn get_values(&self) -> &FoliageWindValues {
     &self.values
   }
 
-  /// The wind's amplitude, which a tree's reach is multiplied by to give how far it leans.
+  /// Returns the wind's amplitude: how far a tree leans per metre of reach.
   pub(crate) fn get_sway_amplitude(&self) -> f32 {
     self.sway_amplitude
   }
 }
 
 impl ViewFeature for WindFeature {
-  /// A motion restart starts the foliage's drift and the trees' sway over, as at a view's first frame; a cut leaves
-  /// them, as they follow the time, not the camera.
+  /// Restarts the foliage's drift and the trees' sway on a motion restart, as at a view's first frame. A cut keeps
+  /// them, since they follow time and not the camera.
   fn restart(&mut self, restart: ViewRestart) {
     if restart == ViewRestart::Motion {
       *self = Self::default();

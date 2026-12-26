@@ -25,7 +25,7 @@ fn every_turns() -> Vec<u32> {
 
 #[test]
 fn a_quad_s_rays_start_at_each_pixel_in_four_frames() {
-  // The probe's cases are floats, so each start's bits ride one.
+  // The probe's cases are floats, so each start's bits are carried in one.
   let starts: [u32; 5] = [0, 4, 1_000, 1 << 20, u32::MAX - 3];
   let cases: Vec<(Vec4, Vec4)> = starts
     .iter()
@@ -55,7 +55,7 @@ fn a_quad_s_rays_start_at_each_pixel_in_four_frames() {
   }
 }
 
-// So a pixel traces each cell of its block in turn, whatever its noise picks.
+// A pixel must trace each cell of its block in turn, whatever its noise picks.
 #[test]
 fn a_one_ray_quad_traces_each_pixel_on_every_residue_of_four() {
   let cases: Vec<(Vec4, Vec4)> = [0_u32, 1_000, 1 << 20]
@@ -69,7 +69,7 @@ fn a_one_ray_quad_traces_each_pixel_on_every_residue_of_four() {
       })
     })
     .collect();
-  // Four bits per corner, one per residue of four.
+  // Four bits a corner, one for each residue of four.
   let body: &str = "let start: u32 = u32(second.x);
   var seen: u32 = 0u;
 
@@ -89,7 +89,7 @@ fn a_one_ray_quad_traces_each_pixel_on_every_residue_of_four() {
   }
 }
 
-// A quad missing its turn holds its last reflection, so past `turns` frames it would lag the pixels around it.
+// A quad that misses its turn holds its last reflection, so past `turns` frames it would lag the pixels around it.
 #[test]
 fn a_one_ray_quad_asks_the_scene_within_its_turns() {
   const STARTS: [u32; 12] = [0, 1, 2, 3, 5, 8, 13, 101, 997, 4_093, 65_537, 1_048_573];

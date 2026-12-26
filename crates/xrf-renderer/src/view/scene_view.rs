@@ -54,39 +54,40 @@ mod scene_view_record;
 mod scene_view_reports;
 mod scene_view_time_sliced;
 
-/// A scene as one viewport draws it: the values its units share this frame (`ViewFrame`), its targets, its units shared
-/// across its frame's parts (`SceneFeatures`) and its stages (`ViewStages`), whose units draw in one part alone; each
-/// unit keeps what it keeps between frames. The scene (`LevelScene`) is shared by every view of it and passed in; this
-/// prepares the view's frame from it and records it into the frame's graph.
+/// Scene as drawn by one viewport: its frame values (`ViewFrame`), targets and units, which keep their own state
+/// between frames.
+///
+/// The scene (`LevelScene`) is shared by all its views and passed in. The view prepares its frame from the scene and
+/// records it into the frame's graph.
 pub(crate) struct SceneView {
-  /// The values every unit reads this frame.
+  /// Values every unit reads this frame.
   shared: ViewFrame,
-  /// The G-buffer, depth, light and scene it draws into, once its size is known.
+  /// G-buffer, depth, light and scene targets, once the size is known.
   targets: Option<ViewTargets>,
-  /// Whether this frame's prepare remade the targets at a new size, leaving what the old size keyed unused.
+  /// Whether this frame's prepare recreated the targets at a new size, leaving resources of the old size unused.
   is_resized: bool,
-  /// Its units shared across its frame's parts.
+  /// Units shared between the parts of the frame.
   features: SceneFeatures,
-  /// Its units drawing in one part of its frame alone, by part.
+  /// Units that draw in one part of the frame, by part.
   stages: ViewStages,
-  /// The time its frames are drawn at: its scene's, or a step a frame of its own.
+  /// Clock of the frames: the scene's, or a fixed step per frame.
   clock: FrameClock,
-  /// Level time of the last frame, which units step from; none before the first frame and after a motion restart.
+  /// Level time of the last frame, from which units step; `None` before the first frame and after a motion restart.
   last_time: Option<LevelTime>,
-  /// The level's time its frames stand still at; none for the level's own.
+  /// Level time the frames are held at; `None` to follow the level's own.
   held_time: Option<LevelTime>,
-  /// How far it has caught up with its camera's cuts.
+  /// Progress of settling after the camera's cuts.
   settle: ViewSettle,
-  /// The cuts its lighting made as of its last frame (`RenderViewFrame::lighting_cuts`).
+  /// Number of lighting cuts as of the last frame (`RenderViewFrame::lighting_cuts`).
   lighting_cuts: u64,
-  /// What it owed again after its latest cut settled.
+  /// Log of work owed again after the latest cut settled.
   audit: ViewAudit,
-  /// How far this frame fades to black, as its camera's host covers a jump (`CameraFrame::fade`).
+  /// Fade to black of this frame, while the camera's host covers a jump (`CameraFrame::fade`).
   fade: f32,
 }
 
 impl SceneView {
-  /// A view of a scene, nothing of it drawn yet.
+  /// Creates a view that has drawn nothing yet.
   pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue, view_layout: &wgpu::BindGroupLayout) -> Self {
     Self {
       shared: ViewFrame::default(),
@@ -104,7 +105,7 @@ impl SceneView {
     }
   }
 
-  /// Asks for the textures its weather draws with: the rain's, the bolts', the flares' and the sky's.
+  /// Requests the textures the weather draws with: rain, bolts, flares and sky.
   pub(crate) fn request_textures(
     &mut self,
     scene: &LevelScene,
@@ -131,7 +132,7 @@ impl SceneView {
       }
     }
 
-    // Every bolt's textures are held while the level's weather has bolts, so a strike has them.
+    // All bolt textures are held while the weather has bolts, so they are ready for a strike.
     if let Some(thunder) = weather.and_then(|weather| weather.thunder.as_ref())
       && options.mode.is_lit
     {
@@ -154,17 +155,17 @@ impl SceneView {
         .request_textures(lighting, weather, weather_textures, &assets);
       weather_textures.request_sky(&lighting.sky, options.show.is_clouded, &assets);
     } else {
-      // The irradiance cubes light the hemisphere whether or not the sky is drawn.
+      // The irradiance cubes light the hemisphere even when the sky is not drawn.
       for reference in lighting.sky.environments.iter().flatten() {
         weather_textures.request(reference, WeatherTextureKind::Cube, &assets);
       }
     }
   }
 
-  /// Sizes the targets to the viewport and readies every unit's frame, in the order each reads what an earlier one
-  /// decided: the resolve's decisions, the weather and the sky, the lighting the passes read, the scene, the view's own
-  /// units, then the lighting's stage. Answers what it asks of the scene, which settles every view's asks before each
-  /// finishes its frame (`finish_prepare`).
+  /// Sizes the targets to the viewport and prepares every unit in dependency order: the resolve, the weather and sky,
+  /// the lighting, the scene, the view's own units, then the lighting's stage.
+  ///
+  /// Returns the requests to the scene, which settles those of all views before `finish_prepare`.
   pub(crate) fn prepare(
     &mut self,
     scene: &LevelScene,
@@ -215,13 +216,13 @@ impl SceneView {
     SceneAsks { lights }
   }
 
-  /// Whether this frame's [`Self::prepare`] remade the targets at a new size.
+  /// Returns whether this frame's [`Self::prepare`] recreated the targets at a new size.
   pub(crate) fn is_resized(&self) -> bool {
     self.is_resized
   }
 
-  /// Writes the lights and fills the particle quads once the scene has settled every view's asks
-  /// (`LevelScene::settle`); [`Self::finish_present`] follows.
+  /// Writes the lights and fills the particle quads after the scene settled all views' requests (`LevelScene::settle`);
+  /// [`Self::finish_present`] follows.
   pub(crate) fn finish_prepare(
     &mut self,
     scene: &LevelScene,
@@ -245,7 +246,7 @@ impl SceneView {
     self.features.particles.upload(device, &mut *encoder);
   }
 
-  /// Prepares the window pass after [`Self::finish_prepare`] into `output` at its layout's `scale`, keeping the
+  /// Prepares the present pass after [`Self::finish_prepare`] into `output` at its layout's `scale`, keeping the
   /// engine's bloom where distortion may blur it.
   pub(crate) fn finish_present(
     &mut self,
@@ -261,9 +262,9 @@ impl SceneView {
     self.prepare_present(options, output, self.shared.resolve.noise_frame, distortion);
   }
 
-  /// What every other unit reads of the frame's exposure and resolve, prepared before any of them, which the view's frame
-  /// holds: the exposure, whose scale the resolve carries its history by and whose metering the present shows the frame
-  /// by, then the resolve.
+  /// Prepares the exposure and then the resolve, which every other unit reads.
+  ///
+  /// The resolve scales its history by the exposure, and the present pass shows the frame by its metering.
   fn decide(&mut self, frame: &ViewPrepare<'_>, now: Instant) {
     let options: &RenderViewOptions = frame.options;
     let is_striking: bool = frame.lighting.thunderbolt.is_some();
@@ -279,9 +280,8 @@ impl SceneView {
     );
   }
 
-  /// Ends a frame that was submitted: the cuts it drew after are drawn where its caches drew whole and its histories
-  /// owed no frames, what it owed after a settled cut audited, then what every unit copied out is asked for and every
-  /// history it wrote becomes the one the next frame keeps.
+  /// Ends a submitted frame: settles the cuts it drew, audits work owed after a settled cut, requests the readbacks,
+  /// and makes the written histories the ones the next frame reads.
   pub(crate) fn end_frame(&mut self) {
     let warm_up_frames: u32 = self
       .features
@@ -309,8 +309,10 @@ impl SceneView {
     }
   }
 
-  /// Readies a frame for its graph, none before the view's targets are made: a pick's camera narrowed to the texel
-  /// picked and the readback it is copied into while one is free, and the depth the next frame's occlusion tests.
+  /// Readies a frame for its graph: a pick's narrowed camera and free readback, and the depth the next frame's
+  /// occlusion tests.
+  ///
+  /// Returns `None` before the targets exist.
   pub(crate) fn begin_frame(
     &mut self,
     device: &wgpu::Device,
@@ -333,12 +335,11 @@ impl SceneView {
     })
   }
 
-  /// Declares the frame `begin_frame` readied into the frame's graph, in the encode groups the frame is recorded in: the
-  /// scene (culled and drawn into the G-buffer, the drawable kinds
-  /// readied and drawn), its shadows (the cascades, the rain shadow map, the level's surface and the lamps' faces), its
-  /// lighting with the reflections and the water, and what blends over it and resolves it; the pick last. Which passes
-  /// run is decided by the units; each reads the view, which recording leaves as it is. The present pass reads what it
-  /// leaves.
+  /// Declares the readied frame into the frame's graph, in its encode groups: the scene, its shadows, its lighting with
+  /// reflections and water, the post passes, and last the pick.
+  ///
+  /// The units decide which passes run, and recording does not change the view. The present pass reads the returned
+  /// output.
   pub(crate) fn record<'a>(
     &'a self,
     scene: &'a LevelScene,
@@ -387,7 +388,7 @@ impl SceneView {
 
     graph.begin_group("scene");
 
-    // The sky settles the light's levels, so what it lights reads them of this frame's sky.
+    // The sky settles the light's levels first, so that what it lights reads this frame's sky.
     record.lit.lighting = self
       .features
       .sky
@@ -407,7 +408,7 @@ impl SceneView {
 
     graph.begin_group("lighting");
 
-    // The rings the refractive drops leave where they land, while the puddles or the refractive water ripple by them.
+    // Rings left by refractive drops, drawn while puddles or refractive water ripple by them.
     let is_rippled: bool = self.features.wet.has_puddles() || self.features.water.is_refractive();
     let rings: GraphTexture = is_rippled
       .then(|| {

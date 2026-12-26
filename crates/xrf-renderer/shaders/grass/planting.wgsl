@@ -7,22 +7,22 @@
 #import "generated/grass/sort"
 #import "common/math"
 
-// The passes planting the grass, as `CDetailManager` does. A ring of slots around the camera is its cache: a slot
-// coming into it is planted once, the nearest first within a budget a frame, and every frame culls what the ring holds,
-// then sorts what it keeps into a draw a model.
+// Plants and culls the grass as `CDetailManager` does. A ring of slots around the camera is the cache: a slot entering
+// it is planted once, nearest first within a budget a frame. Every frame then culls the ring's tufts and sorts the kept
+// ones into one draw a model.
 
-// The sort's indirect dispatch (`sort_dispatch`), sized by what the cull kept, is bound to `arrange` alone, since the
-// sort reads it as its arguments while the rest stay bound.
+// `sort_dispatch`, the sort's indirect dispatch, is bound to `cs_arrange` alone, since the sort reads it as its
+// arguments while the rest stays bound.
 
-// Workgroups a row of the sort's dispatch holds at most: D3D12's limit, the least Vulkan guarantees.
+// Most workgroups in one row of the sort's dispatch: the D3D12 limit, and the least Vulkan guarantees.
 const SORT_ROW: u32 = 65535u;
 
-// A share from nought to one drawn of a foot's place alone, apart from the planting's generators.
+// Returns a random share, 0 to 1, of a foot's place, independent of the planting's generators.
 fn place_share(x: f32, z: f32) -> f32 {
   return fract(sin(dot(vec2<f32>(x, z), vec2<f32>(12.9898, 78.233))) * 43758.547);
 }
 
-// A ground normal facing up as a whole number: its `x` and `z` on `GROUND_NORMAL_STEPS` steps each, `y` following.
+// Packs an upward ground normal into an integer: `x` and `z` on `GROUND_NORMAL_STEPS` steps each, `y` derived.
 fn pack_ground_normal(normal: vec3<f32>) -> u32 {
   let steps: vec2<u32> = vec2<u32>(round((normal.xz * 0.5 + 0.5) * f32(GROUND_NORMAL_STEPS - 1u)));
 
@@ -33,16 +33,16 @@ const STOP_WORD: u32 = 0u;
 const LEFT_WORD: u32 = 1u;
 const TICKET_WORD: u32 = 2u;
 
-// The seed `cache_Decompress` starts every one of a slot's four generators from, before its slot is mixed in.
+// Seed of a slot's four generators in `cache_Decompress`, before the slot is mixed in.
 const SEED: u32 = 0x12071980u;
 
-// `EPS`: the determinant below which a ray is taken to lie in a triangle's plane.
+// `EPS`: determinant below which a ray counts as lying in the triangle's plane.
 const RAY_EPSILON: f32 = 0.0000100;
 
-// `EPS_L`, which every slot's box grows by.
+// `EPS_L`: growth of every slot's box, in metres.
 const BOX_GROWTH: f32 = 0.0010000;
 
-// `CRandom::randI()`: the state advanced, and bits 16 to 30 of it.
+// `CRandom::randI()`: advances the state and returns its bits 16 to 30.
 fn random(state: ptr<function, u32>) -> u32 {
   *state = *state * 214013u + 2531011u;
 
@@ -59,7 +59,7 @@ fn random_signed(state: ptr<function, u32>, range: f32) -> f32 {
   return random_float(state) * range * 2.0 - range;
 }
 
-// Whether a sphere lies wholly outside one of the view's planes.
+// Returns whether a sphere lies wholly outside one of the view's planes.
 fn is_outside(center: vec3<f32>, radius: f32) -> bool {
   for (var plane: u32 = 0u; plane < 6u; plane++) {
     if (dot(params.planes[plane].xyz, center) + params.planes[plane].w < -radius) {
@@ -79,7 +79,7 @@ fn cs_clear_schedule(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_
   }
 }
 
-// `cache_Update`'s task list: every stale cell of the ring, counted into the band it stands in.
+// Counts every stale cell of the ring into its band, as `cache_Update`'s task list.
 @compute @workgroup_size(64)
 fn cs_rank(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups) groups: vec3<u32>) {
   let cell: u32 = compute_index(id, groups, 64u);
@@ -95,15 +95,14 @@ fn cs_rank(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups
   }
 }
 
-// The task performer's pick, nearest first: the band the frame's budget runs out in, and how many of its cells it still
-// plants there.
+// Finds the band where the frame's budget runs out, nearest first, and how many of its cells are still planted.
 @compute @workgroup_size(1)
 fn cs_select_band() {
   var taken: u32 = 0u;
-  // Past every band: all that is stale is planted.
+  // Past the last band: every stale cell is planted.
   var stop: u32 = params.bands;
   var left: u32 = 0u;
-  // Slots a frame plants at most, as the view sets it (`GrassView::get_budget`): all of them after a cut.
+  // Most slots planted in a frame (`GrassView::get_budget`); every slot after a cut.
   let budget: u32 = params.budget;
 
   for (var band: u32 = 0u; band < params.bands; band++) {
@@ -123,8 +122,8 @@ fn cs_select_band() {
   atomicStore(&schedule[TICKET_WORD], 0u);
 }
 
-// Whether a stale cell is planted this frame: any in a band nearer than the one the budget runs out in, and in that one
-// the first to take a ticket, as many as the budget has left.
+// Returns whether a stale cell is planted this frame: always in a band before the stop band, and in that band only
+// while tickets last.
 fn is_admitted(band: i32) -> bool {
   let stop: u32 = atomicLoad(&schedule[STOP_WORD]);
 
@@ -139,8 +138,8 @@ fn is_admitted(band: i32) -> bool {
   return false;
 }
 
-// `InterpolateAndDither`'s density: an object's four corner densities, each `255 * a / 15`, interpolated both ways over
-// the slot and averaged, as `Interpolate` does.
+// Returns `InterpolateAndDither`'s density: four corner densities, each `255 * a / 15`, interpolated along both axes
+// and averaged, as `Interpolate` does.
 fn density(palette: u32, column: u32, row: u32) -> i32 {
   let c0: f32 = f32(palette & 0xfu) * 255.0 / 15.0;
   let c1: f32 = f32((palette >> 4u) & 0xfu) * 255.0 / 15.0;
@@ -157,8 +156,7 @@ fn density(palette: u32, column: u32, row: u32) -> i32 {
   return clamp(i32(floor(interpolated + 0.5)), 0, 255);
 }
 
-// `CDB::TestRayTri` straight down, culling back faces as the planting asks: how far below the origin the ray meets the
-// triangle, or minus one where it misses.
+// `CDB::TestRayTri` straight down with back faces culled: returns the distance below the origin, or -1 on a miss.
 fn ray_range(origin: vec3<f32>, p0: vec3<f32>, p1: vec3<f32>, p2: vec3<f32>) -> f32 {
   let direction: vec3<f32> = vec3<f32>(0.0, -1.0, 0.0);
   let edge1: vec3<f32> = p1 - p0;
@@ -183,9 +181,10 @@ fn triangle_corner(triangle: u32, corner: u32) -> vec3<f32> {
   return vec3<f32>(triangles[at], triangles[at + 1u], triangles[at + 2u]);
 }
 
-// The model a place plants of a slot's four (`ids`, their densities `palettes`) whose density at its dither `cell`
-// passes its `threshold`, one drawn of them by `selection` where several pass; none (`GRASS_EMPTY_ID`) where none
-// passes.
+// Returns the model a place plants out of a slot's four, or `GRASS_EMPTY_ID` when none passes.
+//
+// A model passes when its density (`palettes`) at the dither `cell` is over `threshold`. `selection` picks one when
+// several pass.
 fn choose_model(ids: array<u32, 4>, palettes: array<u32, 4>, cell: vec2<u32>, threshold: i32,
   selection: ptr<function, u32>) -> u32 {
   var mask: u32 = 0u;
@@ -224,14 +223,14 @@ fn choose_model(ids: array<u32, 4>, palettes: array<u32, 4>, cell: vec2<u32>, th
   return ids[chosen];
 }
 
-// Where a ray cast down meets a slot's ground: its height and the triangle it meets.
+// Height and triangle where a ray cast down meets a slot's ground.
 struct GroundHit {
   y: f32,
   triangle: u32,
 }
 
-// The highest of a slot's triangles (its bin's first entry and count, `bin`) a ray cast straight down from `origin`
-// meets; at `lowest` where it meets none.
+// Casts a ray straight down from `origin` and returns the highest hit among a slot's triangles, or `lowest` on a miss.
+// `bin` is the slot's first bin entry and count.
 fn cast_ground(origin: vec3<f32>, bin: vec2<u32>, lowest: f32) -> GroundHit {
   var hit: GroundHit = GroundHit(lowest, 0u);
 
@@ -248,9 +247,10 @@ fn cast_ground(origin: vec3<f32>, bin: vec2<u32>, lowest: f32) -> GroundHit {
   return hit;
 }
 
-// `cache_Decompress`, a thread a cell of the ring: a stale cell the schedule admits plants the world slot it holds now,
-// with the same generators seeded the same way and drawn in the same order, the same dither, the same ray cast down
-// onto the slot's own triangles, so a slot plants what the engine plants in it.
+// `cache_Decompress`, one thread a ring cell: plants the current world slot of a stale cell the schedule admits.
+//
+// The generators, their seeds and draw order, the dither and the ray cast match the engine's, so a slot grows the same
+// tufts.
 @compute @workgroup_size(64)
 fn cs_decompress(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups) groups: vec3<u32>) {
   let cell: u32 = compute_index(id, groups, 64u);
@@ -261,7 +261,7 @@ fn cs_decompress(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_work
 
   let slot: RingSlot = ring_slot(cell);
 
-  // Asking takes a ticket, which only a stale cell may spend.
+  // Asking takes a ticket, so only a stale cell may ask.
   if (is_current(cell, slot) || !is_admitted(slot.band)) {
     return;
   }
@@ -331,12 +331,12 @@ fn cs_decompress(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_work
         continue;
       }
 
-      // `Item_P.set(rx + randFs, vMax.y, rz + randFs)`: MSVC evaluates the arguments right to left, so `z` draws first.
+      // `Item_P.set(rx + randFs, vMax.y, rz + randFs)`: MSVC evaluates arguments right to left, so `z` draws first.
       let jitter_z: f32 = random_signed(&jitter, params.jitter);
       let jitter_x: f32 = random_signed(&jitter, params.jitter);
       let px: f32 = f32(x) / f32(steps) * GRASS_SLOT_METERS + min_x + jitter_x;
       let pz: f32 = f32(z) / f32(steps) * GRASS_SLOT_METERS + min_z + jitter_z;
-      // The slot is walked in the engine's space and its triangles are in the renderer's, whose z runs the other way.
+      // The slot is walked in the engine's space, while its triangles are in the renderer's with `z` negated.
       let hit: GroundHit = cast_ground(vec3<f32>(px, max_y, -pz), vec2<u32>(bin_start, bin_count), min_y - 5.0);
       let y: f32 = hit.y;
       let ground: u32 = hit.triangle;
@@ -345,13 +345,13 @@ fn cs_decompress(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_work
         continue;
       }
 
-      // The ground's normal under the foot, facing up, which a slope's limit reads and an aligned tuft stands along.
+      // Upward ground normal under the foot, for the slope limit and for aligned tufts.
       let corner: vec3<f32> = triangle_corner(ground, 0u);
       let face: vec3<f32> = cross(triangle_corner(ground, 1u) - corner, triangle_corner(ground, 2u) - corner);
       let normal: vec3<f32> = normalize(face) * select(1.0, -1.0, face.y < 0.0);
 
-      // Past the limit a tuft stands nowhere, short of it by a fifth by a share drawn of the place, so the grass thins
-      // out up a bank rather than ending at a line; its own draw, so a limit at none leaves every tuft where it was.
+      // No tuft stands past the slope limit. A random draw lowers the limit by up to `SLOPE_THINNING`, so the grass
+      // thins out up a bank. The draw is separate from the generators, so without a limit every tuft keeps its place.
       if (params.slope_limit < SLOPE_NONE
         && acos(clamp(normal.y, -1.0, 1.0)) > params.slope_limit * mix(1.0 - SLOPE_THINNING, 1.0, place_share(px, pz))) {
         continue;
@@ -359,10 +359,10 @@ fn cs_decompress(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_work
 
       let shape: vec4<f32> = models[model].shape;
       let least: f32 = shape.x * 0.5;
-      // Before the settings' height scales it, which a frame applies, so a height changed plants nothing again.
+      // Size before the height setting, which is applied every frame, so changing the height does not replant.
       let size: f32 = random_float(&scale) * (shape.y * 0.9 - least) + least;
       let turn: f32 = random_float(&yaw) * TAU;
-      // The engine picks a waving tuft's wave by its own unseeded generator; this picks it by place, so it holds.
+      // The engine picks a tuft's wave with an unseeded generator. This picks it by place, so it stays the same.
       let wave: f32 = select(1.0, 2.0, abs((x + z * 7 + slot.x * 3 + slot.z * 5) % 3) == 0);
 
       if (held < params.per_cell) {
@@ -387,9 +387,11 @@ fn cs_clear_counts(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_wo
   }
 }
 
-// `UpdateVisibleM`, a thread a cell of the ring: a cell not planted with the slot it holds now, outside the view or
-// past `dm_fade` passes over, and each of its tufts is shrunk by the slot's distance, dropped where too small to see,
-// stilled where too small to see sway, culled by the view, and appended.
+// `UpdateVisibleM`, one thread a ring cell: skips a cell that is stale, hidden, outside the view or past `dm_fade`,
+// then culls its tufts.
+//
+// Each tuft shrinks with the slot's distance, is dropped when too small to see, stops swaying when small, is tested
+// against the view, and is appended.
 @compute @workgroup_size(64)
 fn cs_cull(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups) groups: vec3<u32>) {
   let cell: u32 = compute_index(id, groups, 64u);
@@ -401,7 +403,7 @@ fn cs_cull(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups
   let slot: RingSlot = ring_slot(cell);
   let held: u32 = keys[cell * GRASS_KEY_WORDS + 3u];
 
-  // A stale cell still waiting on the schedule holds another slot's tufts, or tufts of another density.
+  // A stale cell still holds another slot's tufts, or tufts of another density.
   if (held == 0u || !is_current(cell, slot)) {
     return;
   }
@@ -413,15 +415,14 @@ fn cs_cull(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups
     return;
   }
 
-  // `testSAABB`: a slot outside the view passes over whole, its sphere grown by the largest tuft.
+  // `testSAABB`: skips a slot whose sphere, grown by the largest tuft, is outside the view.
   let bound: f32 = sqrt(2.0 + ring.ground.y * ring.ground.y) + BOX_GROWTH + params.height * params.tuft_reach;
 
   if (is_outside(vec3<f32>(center.x, center.y, -center.z), bound)) {
     return;
   }
 
-  // A slot the static scene's depth hides whole passes over too, tested against this frame's pyramid where it holds
-  // one.
+  // Skips a slot hidden by the static scene's depth, tested against this frame's pyramid when it exists.
   if (occlusion.has_history != 0u && is_sphere_occluded(pyramid, occlusion.size, occlusion.levels,
     vec4<f32>(center.x, center.y, -center.z, bound), occlusion.view, occlusion.projection)) {
     return;
@@ -435,7 +436,7 @@ fn cs_cull(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups
     let kept: vec4<f32> = cached[source + 1u];
     let model: u32 = u32(kept.y);
     let shape: vec4<f32> = models[model].shape;
-    // Nothing grows under a puddle's water where the wetting draws it, a tuft at its shore shrunk.
+    // Grass under a drawn puddle is removed, and a tuft at its shore shrinks.
     let from_eye: f32 = distance(placed.xyz, vec3<f32>(params.eye.x, params.eye.y, -params.eye.z));
     let ringed: vec4<f32> = ring_tuft_look(ring, kept);
     let look: vec4<f32> = vec4<f32>(ringed.x * puddle_kept(placed.xyz, from_eye), ringed.yzw);
@@ -457,8 +458,8 @@ fn cs_cull(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups
   }
 }
 
-// Lays each model's items out after the last's and writes its indexed draw, the range's start as its first instance;
-// then sizes the sort's dispatch by the items kept, over rows as `ComputeGrid` lays them.
+// Writes each model's item range and indexed draw, with the range's start as the first instance. Then sizes the sort's
+// dispatch by the kept items, in rows as `ComputeGrid` lays them.
 @compute @workgroup_size(1)
 fn cs_arrange() {
   var first: u32 = 0u;
@@ -483,7 +484,7 @@ fn cs_arrange() {
   sort_dispatch[2] = 1u;
 }
 
-// Sorts the items into each model's range, a thread an item.
+// Sorts the items into each model's range, one thread an item.
 @compute @workgroup_size(64)
 fn cs_scatter(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups) groups: vec3<u32>) {
   let item: u32 = compute_index(id, groups, 64u);

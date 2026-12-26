@@ -1,36 +1,37 @@
-/// How a top-down map of the level around the camera is drawn: its names, metres across, texels across, metres above
-/// the camera it is seen from and how far down it reaches, the step it moves by, and whether trees stand in it. The
-/// view's shadow cull culls it with its other views, so none of its passes culls.
+/// Layout of a top-down map of the level around the camera.
+///
+/// `width` is in metres and `resolution` in texels across. The map is seen from `height` metres above the camera,
+/// reaches `depth` metres down, and moves by `step` metres. The view's shadow cull culls it, so its own passes do not.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct TopDownShape {
   pub label: &'static str,
   pub draw_pass: &'static str,
-  /// Every pass a draw of it runs, as the timer names them, which the frame's scheduler measures its cost by.
+  /// Timer names of every pass a draw of it runs, which the frame's scheduler measures its cost by.
   pub passes: &'static [&'static str],
-  /// Every pass a shifted draw of it runs: its copy, its shift with its strips over, and what follows a draw.
+  /// Timer names of every pass a shifted draw runs: its copy, its shift with the strips, and what follows a draw.
   pub shift_passes: &'static [&'static str],
-  /// Milliseconds a texel of a draw costs before the timer measured one.
+  /// Cost of one drawn texel in milliseconds, before the timer has measured one.
   pub seed: f32,
   pub width: f32,
   pub resolution: u32,
   pub height: f32,
   pub depth: f32,
   pub step: f32,
-  /// Metres up or down the camera moves before it is seen from another height.
+  /// Step of the height it is seen from, in metres.
   pub height_step: f32,
-  /// Frames a change of what the scene holds alone waits after the last draw before it draws again: a level streaming
-  /// in redraws it no more often.
+  /// Least frames between draws when only the scene's contents changed, so a streaming level redraws it no more often.
   pub content_delay: u32,
   pub is_tree_drawn: bool,
-  /// Whether it is of the level's water alone, rather than what stands over it.
+  /// Whether it holds the level's water alone.
   pub is_water: bool,
 }
 
 impl TopDownShape {
-  /// What stands over the rain, trees and all, as their leaves shelter: 64 m wide where only the streaks and the
-  /// engine's wetting near the camera read it, three centimetres a texel, and fitted to the wet reach where the traced
-  /// reflections want the wetness that far (`TopDownMap::fit_width`, 28 cm a texel at the default 250 m); its step a
-  /// whole 64 texels of whatever width it has, so a thin edge never shifts in it as it moves.
+  /// Cover over the rain, trees included, since their leaves shelter.
+  ///
+  /// It is 64 m wide at 3 cm a texel for the rain streaks and the engine's wetting. `TopDownMap::fit_width` widens it
+  /// to the wet reach for the traced reflections, 28 cm a texel at the default 250 m. Its step is always 64 texels, so
+  /// a thin edge never shifts in it.
   pub(crate) const RAIN_SHADOW_MAP: Self = Self {
     label: "rain shadow map",
     draw_pass: "rain shadow map",
@@ -52,9 +53,10 @@ impl TopDownShape {
     is_water: false,
   };
 
-  /// The level's own surface, which puddles are placed on: out past the farthest they are drawn, so its edge never
-  /// shows, half a metre a texel, moving a whole 64 texels at a time so the static level never shifts in it; the trees
-  /// left out, so the ground under their crowns is still the ground.
+  /// The level's own surface, which puddles are placed on, half a metre a texel.
+  ///
+  /// It reaches past the farthest puddles, so its edge never shows, and steps by 64 texels, so the static level never
+  /// shifts in it. Trees are left out, so the ground under their crowns is kept.
   pub(crate) const LEVEL_SURFACE: Self = Self {
     label: "level surface",
     draw_pass: "level surface",
@@ -72,7 +74,7 @@ impl TopDownShape {
     is_water: false,
   };
 
-  /// The level's water around the camera, laid as the level's surface is, which puddles stay above and away from.
+  /// The level's water around the camera, laid out as the level's surface, which puddles stay above and away from.
   pub(crate) const LEVEL_WATER: Self = Self {
     label: "level water",
     draw_pass: "level water",

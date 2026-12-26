@@ -3,9 +3,9 @@ use xrf_error::XrfError;
 use crate::asset::render_assets::RenderAssets;
 use crate::scene::texture::decoded_texture::DecodedTexture;
 
-/// The refractive water's maps from the renderer's assets (`water/`), uploaded once: the reflection's blue noise, the
-/// perlin noise over the level, the waves' normal map, the wind layer, the caustics, the heights the parallax marches
-/// and the rain's ripples.
+/// Maps of the refractive water from the renderer's assets (`water/`), uploaded once: the reflection's blue noise, the
+/// perlin noise over the level, the waves' normals, the wind layer, the caustics, the heights of the parallax and the
+/// rain's ripples.
 pub(crate) struct RefractiveWaterMaps {
   pub blue_noise: wgpu::TextureView,
   pub perlin: wgpu::TextureView,
@@ -25,8 +25,8 @@ impl RefractiveWaterMaps {
   const HEIGHT: &str = "water/height.dds";
   const RIPPLES: &str = "water/ripples.dds";
 
-  /// Reads every map; one that does not decode, or the GPU cannot make, is `nothing`: the reflection's march unjittered,
-  /// its blur unmixed, the waves flat.
+  /// Loads every map. `nothing` stands in for a map that does not decode or cannot be created on the GPU, which leaves
+  /// the march without jitter, the blur without noise, or the waves flat.
   pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue, nothing: &wgpu::TextureView) -> Self {
     let load = |path: &str| -> wgpu::TextureView {
       RenderAssets::read(path)

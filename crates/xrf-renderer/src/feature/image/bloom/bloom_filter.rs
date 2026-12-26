@@ -1,14 +1,14 @@
-/// One way the engine's bloom is blurred, `bloom_filter.ps`.
+/// Parameters of one blur of the engine's bloom, `bloom_filter.ps`.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct BloomFilter {
-  /// Whether it blurs across the target; down otherwise.
+  /// Whether it blurs across the target rather than down.
   pub is_across: bool,
-  /// The blur's radius across, `kernel_g` texels.
+  /// Radius of the blur across in texels, `kernel_g`.
   pub radius: f32,
-  /// What the weights sum to, `kernel_scale`.
+  /// Sum of the weights, `kernel_scale`.
   pub strength: f32,
-  /// The frame's height over its width, which the radius down is taken by.
+  /// Height of the frame over its width, which scales the radius down.
   pub aspect: f32,
-  /// Whether only the side behind is read, as the extended engine's filter does.
+  /// Whether only the side behind is read, as in the extended engine's filter.
   pub is_one_sided: bool,
 }

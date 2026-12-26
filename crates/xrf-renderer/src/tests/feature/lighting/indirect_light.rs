@@ -49,8 +49,8 @@ fn lighting_with(options: &RenderViewOptions) -> LightingUniform {
   )
 }
 
-// VBAO and the indirect light share one search; GTAO or no occlusion leaves the light a search of its own; nothing
-// searches while neither is asked for, unlit or in wireframe.
+// VBAO and the indirect light share one search; under GTAO or no occlusion the light searches alone. Nothing searches
+// when neither is on, unlit or in wireframe.
 #[test]
 fn searches_once_for_whatever_the_bitmask_yields() {
   let engine: RenderIndirectLightSettings = RenderIndirectLightSettings::default();
@@ -110,8 +110,7 @@ fn searches_once_for_whatever_the_bitmask_yields() {
 
   assert_eq!(search(&unlit), None);
 
-  // RTAO traces the occlusion where the GPU traces rays, the search gathering the light beside it; VBAO's search finds
-  // it where the GPU does not.
+  // RTAO traces the occlusion and the search only gathers light; without ray queries VBAO's search finds the occlusion.
   let traced: RenderViewOptions = options_with(RenderAmbientOcclusionMethod::Rtao, screen_space());
 
   assert_eq!(
@@ -159,7 +158,7 @@ fn adds_the_light_only_where_it_is_gathered() {
   assert_eq!(lighting_with(&options).indirect.x, 0.0);
 }
 
-// The light's history is carried only beside the occlusion's, and only while frames are gathered.
+// The light's history is kept only beside the occlusion's, and only while frames accumulate.
 #[test]
 fn carries_the_light_only_with_the_search_history() {
   let settings: RenderAmbientOcclusionSettings = RenderAmbientOcclusionSettings::default();

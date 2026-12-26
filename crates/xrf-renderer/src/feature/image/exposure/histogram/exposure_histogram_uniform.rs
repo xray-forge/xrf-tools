@@ -6,11 +6,8 @@ use crate::feature::image::exposure::exposure_uniform::ExposureUniform;
 use crate::lighting::srgb::SRGB_DISPLAY_POWER;
 use crate::lighting::unit::light_unit::PHYSICAL_LIGHT_UNIT;
 
-/// How linear lighting's exposure meters and adapts, as `shaders/frame/exposure_histogram.wgsl` reads it: the log2
-/// luminance the histogram's bins span, the luminance a daylit exterior's average is brought to, how much of a scene's
-/// distance from a daylit exterior it keeps, how far it may move this frame each way, the share of the darkest and the
-/// brightest light the average leaves out, and the scale's bounds; then whether the scale is the engine's own, as at
-/// the authored levels, and the engine's adaptation.
+/// Uniform of linear lighting's exposure, read by `shaders/frame/exposure_histogram.wgsl`: the histogram's range, the
+/// law that sets the scale, its speeds and bounds, and the engine's adaptation used at the authored levels.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "ExposureHistogram")]
@@ -20,96 +17,100 @@ pub(crate) struct ExposureHistogramUniform {
   pub aim: f32,
   pub reference_log: f32,
   pub kept_share: f32,
-  /// The log2 luminance the frame's average is never shown under: the dark's limit.
+  /// Lowest log2 luminance the frame's average is shown at, which limits how dark a scene looks.
   pub darkest_log: f32,
-  /// Seconds the law steps by this frame; none while a flash holds it.
+  /// Seconds by which the law steps this frame; zero while a flash holds it.
   pub delta: f32,
   pub brightening: f32,
   pub darkening: f32,
-  /// Stops from its target within which the scale eases in exponentially rather than at its full rate.
+  /// Distance from the target, in stops, within which the scale eases in exponentially.
   pub easing_stops: f32,
   pub low_share: f32,
   pub high_share: f32,
   pub least_scale_log: f32,
   pub most_scale_log: f32,
-  /// One where the scale goes straight to its target, as on the first frame metered.
+  /// One to take the target scale at once, as on the first metered frame.
   pub snap: f32,
-  /// One where the scale is the engine's own (the authored and anchored levels): the frame read as the engine's meter reads its high
-  /// part, the sky with the land, as the authored levels show the game as the engine model does; an open frame's
-  /// bright sky darkening its ground as the engine's does, which the land's histogram alone left half a stop bright.
+  /// One when the scale is the engine's own, at the authored and anchored levels.
+  ///
+  /// The frame is then read as the engine's meter reads its high part, with the sky, so a bright sky darkens the ground
+  /// as it does in the engine.
   pub is_engine_metered: f32,
-  /// The engine's adaptation (`ExposureUniform`): its middle gray, the measured luminance's weight, its floor and how
-  /// far this frame moves.
+  /// Engine's adaptation (`ExposureUniform`): its middle grey, luminance weight, floor, and this frame's step.
   pub engine_target: f32,
   pub engine_weight: f32,
   pub engine_floor: f32,
   pub engine_blend: f32,
-  /// The compensation as a factor of the scale, which the engine's step is taken without.
+  /// Compensation as a factor of the scale, left out of the engine's step.
   pub compensation_scale: f32,
 }
 
 impl ExposureHistogramUniform {
-  /// Bins the frame's log2 luminance is counted in.
+  /// Number of bins for the frame's log2 luminance.
   pub(crate) const BINS: u32 = 128;
-  /// The bins' slots after the histogram's: the engine meter's sum and its count.
+  /// Slots after the histogram's bins: the engine meter's sum and count.
   pub(crate) const ENGINE_SLOTS: u32 = 2;
-  /// The share of the frame under its bright end, which the display transforms never show brighter than the engine's
-  /// curve does (`DisplayMode::get_lift`): the brightest few of what is lit, a night's moonlit metal over its dark land.
+  /// Share of the frame below its bright end, which display transforms never show brighter than the engine's curve does
+  /// (`DisplayMode::get_lift`).
   #[cfg(test)]
   pub(crate) const BRIGHT_SHARE: f32 = 0.99;
-  /// The luminance the bins span, log2: about 1/16 000 cd/m², under starlight, to 65 000, sunlit snow and past it.
+  /// Range of the bins in log2 luminance: from about 1/16 000 cd/m², below starlight, to 65 000, above sunlit snow.
   pub(crate) const LEAST_LOG: f32 = -14.0;
   pub(crate) const MOST_LOG: f32 = 16.0;
-  /// The luminance the compensation's aim stands at: middle grey.
+  /// Luminance the compensation aims at, middle grey.
   pub(crate) const MIDDLE_GREY: f32 = 0.18;
-  /// The log2 luminance of a daylit exterior's average as the level meters it, the sky left out (about 510 cd/m²).
+  /// Log2 luminance of a daylit exterior's average as the level meters it, without the sky, about 510 cd/m².
   pub(crate) const DAYLIT_LOG: f32 = 9.0;
-  /// The stops under the aim a daylit exterior's average is shown at, as the engine's display shows the game's noon.
+  /// Stops below the aim at which a daylit exterior's average is shown, as the engine's display shows noon.
   pub(crate) const DAYLIT_STOPS: f32 = -1.21;
-  /// The share of a scene's distance from a daylit exterior it keeps, as the engine's own exposure adapts only a
-  /// little of the way.
+  /// Share of a scene's distance from a daylit exterior that is kept; the engine's own exposure also adapts only
+  /// slightly.
   pub(crate) const KEPT_SHARE: f32 = 0.81;
-  /// What the law's scale changes by a stop its land brightens, log2: what it does not keep.
+  /// Change of the law's scale per stop of brighter land, in log2.
   pub(crate) const LAW_SLOPE: f32 = Self::KEPT_SHARE - 1.0;
-  /// Stops under the aim the physical light levels show the darkest scene at most, so a moonlit night shows dark but
-  /// readable; the authored levels' dark never reaches it.
+  /// Lowest level of the darkest scene at the physical levels, in stops below the aim, so a moonlit night stays
+  /// readable; the authored levels never reach it.
   pub(crate) const PHYSICAL_DARKEST_STOPS: f32 = 4.0;
-  /// Stops a second the scale moves: faster darkening a brighter frame than brightening a darker one, as the eye does,
-  /// and quick enough that a night under the physical levels, eleven stops under noon, settles in about three seconds.
+  /// Speeds of the scale in stops a second, faster toward a darker image than a brighter one, as the eye adapts.
+  ///
+  /// A night at the physical levels, eleven stops below noon, settles in about three seconds.
   pub(crate) const DARKENING: f32 = 12.0;
   pub(crate) const BRIGHTENING: f32 = 4.0;
-  /// Stops from its target within which the scale eases in, its step a share of what is left rather than its full
-  /// rate, as Unreal's eye adaptation turns exponential 1.5 stops out (`r.EyeAdaptation.ExponentialTransitionDistance`):
-  /// a flickering light or a brief flash nudges the scale rather than pulling it at full speed.
+  /// Distance from the target, in stops, within which the scale moves by a share of what is left, so a flicker or short
+  /// flash barely moves it.
+  ///
+  /// Unreal's eye adaptation also becomes exponential at 1.5 stops (`r.EyeAdaptation.ExponentialTransitionDistance`).
   pub(crate) const EASING_STOPS: f32 = 1.5;
-  /// The darkest and the brightest shares of the frame the average leaves out.
+  /// Range of the metered light that is averaged, from darkest to brightest, as shares of its total count.
   pub(crate) const LOW_SHARE: f32 = 0.1;
   pub(crate) const HIGH_SHARE: f32 = 0.9;
-  /// The scale's bounds, log2: middle grey shown at about 47 000 cd/m², or at about 1/1 400.
+  /// Bounds of the scale in log2: middle grey shown at about 47 000 cd/m², or at about 1/1 400.
   pub(crate) const LEAST_SCALE_LOG: f32 = -18.0;
   pub(crate) const MOST_SCALE_LOG: f32 = 8.0;
 
-  /// The scale a daylit exterior is shown at, raised by `compensation` stops: linear lighting's first, the one it
-  /// holds while it does not adapt.
+  /// Returns the scale for a daylit exterior, raised by `compensation` stops: linear lighting's first scale, also held
+  /// while it does not adapt.
   pub(crate) fn get_daylight_scale(compensation: f32) -> f32 {
     (Self::MIDDLE_GREY.log2() + compensation + Self::DAYLIT_STOPS - Self::DAYLIT_LOG).exp2()
   }
 
-  /// A daylit exterior's average as `scale` exposes it, the key the display transforms' anchors stand at where nothing
-  /// is metered: at `get_daylight_scale`, middle grey `DAYLIT_STOPS` under, raised by the compensation.
+  /// Returns a daylit exterior's average as exposed by `scale`, the display transforms' key when nothing is metered.
+  ///
+  /// At `get_daylight_scale` it is `DAYLIT_STOPS` from middle grey, raised by the compensation.
   pub(crate) fn get_daylit_key(scale: f32) -> f32 {
     scale * Self::DAYLIT_LOG.exp2()
   }
 
-  /// The scale the law exposes a frame whose land averages one cd/m² at, log2, raised by `compensation`: each stop its
-  /// land is brighter changes it by `LAW_SLOPE`. As `cs_settle` settles it with no dark's limit: a daylit exterior's
-  /// average brought `DAYLIT_STOPS` under the aim, a frame keeping `KEPT_SHARE` of its distance from it, within the
-  /// scale's bounds.
+  /// Returns the log2 scale the law gives a frame whose land averages 1 cd/m², raised by `compensation`; each brighter
+  /// stop changes it by `LAW_SLOPE`.
+  ///
+  /// It follows `cs_settle` without the limit on the dark: a daylit exterior lands at `DAYLIT_STOPS`, and other frames
+  /// keep `KEPT_SHARE` of their distance from it, within the scale's bounds.
   pub(crate) fn get_law_offset(compensation: f32) -> f32 {
     Self::MIDDLE_GREY.log2() + compensation + Self::DAYLIT_STOPS - Self::KEPT_SHARE * Self::DAYLIT_LOG
   }
 
-  /// The scale the law exposes a frame whose `land` averages so much (log2 at a scale of one) at (`get_law_offset`).
+  /// Returns the scale the law gives a frame whose `land` has this log2 average at a scale of one (`get_law_offset`).
   #[cfg(test)]
   pub(crate) fn get_law_scale(compensation: f32, land: f32) -> f32 {
     (Self::get_law_offset(compensation) + Self::LAW_SLOPE * land)
@@ -117,16 +118,17 @@ impl ExposureHistogramUniform {
       .exp2()
   }
 
-  /// The authored levels' scale for the engine's scale `engine`, raised by `compensation`: the authored frame is the
-  /// engine's display values decoded at the light's unit, so the engine's scale is raised to the display's power and
-  /// taken over the unit, as `engine_scale` in `frame/exposure_histogram` brings it back. The unit is the authored
-  /// levels' weather unit (`LightUnits::of`), which the shader reads from the lighting.
+  /// Returns the authored levels' scale for the engine's scale `engine`, raised by `compensation`.
+  ///
+  /// The authored frame holds the engine's display values decoded at the light's unit, so the scale is raised to the
+  /// display's power and divided by the unit; `engine_scale` in `frame/exposure_histogram` inverts this. The unit is
+  /// the authored levels' weather unit (`LightUnits::of`).
   pub(crate) fn get_engine_scale(engine: f32, compensation: f32) -> f32 {
     engine.powf(SRGB_DISPLAY_POWER) * compensation.exp2() / PHYSICAL_LIGHT_UNIT
   }
 
-  /// The scale the light's `level` holds where its exposure does not adapt, raised by `compensation`: at the authored
-  /// and anchored levels the engine's, one; at the physical levels a daylit exterior's.
+  /// Returns the scale held at the light's `level` without adaptation, raised by `compensation`: one, the engine's, at
+  /// the authored and anchored levels, or a daylit exterior's at the physical levels.
   pub(crate) fn get_held_scale(level: RenderLightLevel, compensation: f32) -> f32 {
     match level {
       RenderLightLevel::Authored | RenderLightLevel::Anchored => Self::get_engine_scale(1.0, compensation),
@@ -134,8 +136,9 @@ impl ExposureHistogramUniform {
     }
   }
 
-  /// The metering for a frame at the light's `level`, moved one `step` on: straight to its target where it snaps; at
-  /// the authored and anchored levels the engine's adaptation, moving its blend of the way.
+  /// Creates the metering of a frame at the light's `level`, advanced by `step`.
+  ///
+  /// The authored and anchored levels use the engine's adaptation, moved by its blend.
   pub(crate) fn new(settings: &RenderExposureSettings, level: RenderLightLevel, step: ExposureStep) -> Self {
     let aim: f32 = Self::MIDDLE_GREY.log2() + settings.compensation;
     let engine: ExposureUniform = ExposureUniform::new(settings, step.engine_blend);

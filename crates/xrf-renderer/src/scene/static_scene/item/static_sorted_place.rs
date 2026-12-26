@@ -3,16 +3,15 @@ use xrf_renderer_contract::StaticLayout;
 
 use crate::scene::static_scene::geometry::static_cluster_run::StaticClusterRun;
 
-/// What a view draws back to front by its distance after the particles, as the engine sorts its blended objects
-/// (`mapSorted`), rather than in the order a cull lists them: a spawned object whose model's surfaces are composited
-/// over the frame, or a run of a level's strictly sorted translucent clusters.
+/// Something a view draws back to front after the particles, as the engine's `mapSorted` does: a spawned object with
+/// translucent surfaces, or a run of strictly sorted clusters.
 pub(crate) struct StaticSortedPlace<'a> {
-  /// Its bounding sphere in the world.
+  /// World bounding sphere.
   pub sphere: Vec4,
   pub place: u32,
-  /// The layout its clusters' vertices are in, whose program draws them.
+  /// Vertex layout of its clusters.
   pub layout: StaticLayout,
-  /// The runs of clusters its translucent parts are cut into, in their parts' order.
+  /// Runs of clusters of its translucent parts, in part order.
   pub clusters: &'a [StaticClusterRun],
 }
 

@@ -2,10 +2,9 @@ use crate::scene::texture::decoded_texture::DecodedTexture;
 use crate::scene::texture::sequence::texture_sequence_frame::TextureSequenceFrame;
 use crate::scene::texture::sequence::texture_sequence_timing::TextureSequenceTiming;
 
-/// A sequence's frames read off their files, laid out for upload as one texture whose layers are the frames in order,
-/// with when each shows.
+/// Decoded frames of a sequence as the layers of one texture, with their timing.
 pub(crate) struct DecodedSequence {
-  /// Every frame, one layer each: its `layers` is how many frames the sequence holds.
+  /// Frames in order, one layer each.
   pub frames: DecodedTexture,
   pub timing: TextureSequenceTiming,
 }
@@ -14,11 +13,12 @@ impl DecodedSequence {
   /// Number of left-out frames named in a sequence warning; the rest are counted.
   const NAMED_LEFT_OUT: usize = 3;
 
-  /// Stacks the frames read from their DDS files into one texture, each cut by its own dropped levels, as stored when
-  /// every frame has the first's layout, size and levels. The engine binds each frame as a texture of its own, so
-  /// frames unlike each other play too: then every frame is expanded to eight bits a channel at the largest width and
-  /// height among them, in the most levels a frame of that size has. A frame that does not decode or is not flat is
-  /// left out with one warning a sequence; `None` when no frame remains.
+  /// Stacks the frames of DDS files into one texture, each without its own dropped levels; `None` when no frame
+  /// remains.
+  ///
+  /// Frames with the same layout, size and levels are kept as stored. Otherwise every frame is expanded to eight bits a
+  /// channel at the largest width and height among them, since the engine also plays frames that differ. A frame that
+  /// does not decode or is not flat is left out, with one warning a sequence.
   pub(crate) fn read(
     reference: &str,
     frames: impl IntoIterator<Item = TextureSequenceFrame>,
@@ -59,7 +59,7 @@ impl DecodedSequence {
     })
   }
 
-  /// Frames it holds.
+  /// Returns the number of frames.
   pub(crate) fn get_count(&self) -> u32 {
     self.frames.layers
   }
@@ -81,8 +81,8 @@ impl DecodedSequence {
     )
   }
 
-  /// Expands every frame of `read` to eight bits a channel at the sequence's largest sides, a frame that does not
-  /// expand added to `left_out`.
+  /// Expands every frame of `read` to eight bits a channel at the sequence's largest sides, and adds a frame that fails
+  /// to `left_out`.
   fn expand(
     reference: &str,
     read: Vec<(TextureSequenceFrame, DecodedTexture)>,
@@ -124,7 +124,7 @@ impl DecodedSequence {
     let mut stacked: DecodedTexture = frames.next()?;
 
     for frame in frames {
-      // Each level holds every layer's bytes in turn, which is how an array is uploaded.
+      // Each level holds every layer's bytes in turn, as an array is uploaded.
       for (level, bytes) in stacked.levels.iter_mut().zip(frame.levels) {
         level.extend_from_slice(&bytes);
       }
@@ -143,8 +143,7 @@ impl DecodedSequence {
       && first.levels.len() == second.levels.len()
   }
 
-  /// Describes the distinct layouts among `read`, in the order first met, such as `512 by 512 Bc3RgbaUnorm in 10 levels,
-  /// 512 by 512 Bc1RgbaUnorm in 10 levels`.
+  /// Lists the distinct layouts among `read`, in the order first met, such as `512 by 512 Bc3RgbaUnorm in 10 levels`.
   fn describe_layouts(read: &[(TextureSequenceFrame, DecodedTexture)]) -> String {
     let mut layouts: Vec<String> = Vec::new();
 

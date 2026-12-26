@@ -2,17 +2,16 @@ use xrf_math::glam::{Vec2, Vec4};
 
 use crate::feature::weather::wet::puddles::puddle_sites_uniform::PuddleSitesUniform;
 
-/// The level's fires, by `x` and `z`, which the puddle sites keep clear of, and whether the sites are due again for
-/// them.
+/// Level's fires in `x` and `z`, which the puddle sites keep clear of, and whether they place the sites again.
 #[derive(Debug)]
 pub(crate) struct PuddleFires {
-  /// Those the sites were placed clear of; none where the frame that placed them was not submitted.
+  /// Fires that the sites were last placed by; none when that frame was not submitted.
   placed: Option<Vec<Vec2>>,
   is_due: bool,
 }
 
 impl PuddleFires {
-  /// No fires, which sites never placed keep clear of already.
+  /// Creates the state without fires, with nothing due.
   pub(crate) fn new() -> Self {
     Self {
       placed: Some(Vec::new()),
@@ -20,7 +19,7 @@ impl PuddleFires {
     }
   }
 
-  /// Takes the level's `fires` for a frame, the sites due where they are not those last placed clear of.
+  /// Takes the level's `fires` for a frame; the sites are due when these differ from the last placed.
   pub(crate) fn offer(&mut self, fires: &[Vec2]) {
     self.is_due = self.placed.as_deref() != Some(fires);
 
@@ -29,8 +28,7 @@ impl PuddleFires {
     }
   }
 
-  /// Forgets what this frame placed, where its frame was not submitted: the next one places the sites again, whatever
-  /// fires it has.
+  /// Drops what an unsubmitted frame placed, so the next frame places the sites again with any fires.
   pub(crate) fn abandon_frame(&mut self) {
     if self.is_due {
       self.is_due = false;
@@ -38,12 +36,13 @@ impl PuddleFires {
     }
   }
 
-  /// Whether the fires changed this frame, which places the sites again.
+  /// Returns whether the fires changed this frame, which places the sites again.
   pub(crate) fn is_due(&self) -> bool {
     self.is_due
   }
 
-  /// Those nearest a centre, as many as the sites' uniform holds, two a vector, far off where there are fewer.
+  /// Returns the fires nearest to `centre`, two a vector, as many as the sites' uniform holds. Empty places hold
+  /// `PuddleSitesUniform::NO_FIRE`.
   pub(crate) fn get_nearest(&self, centre: Vec2) -> [Vec4; PuddleSitesUniform::FIRE_PAIRS] {
     let mut nearest: Vec<Vec2> = self.placed.clone().unwrap_or_default();
     let mut pairs: [Vec4; PuddleSitesUniform::FIRE_PAIRS] =

@@ -13,7 +13,6 @@ use crate::scene::static_scene::surface::build::static_surface_plan::StaticSurfa
 use crate::scene::static_scene::surface::static_surface::StaticSurface;
 use crate::scene::texture::texture_role::TextureRole;
 
-/// A level surface of shader table entry 1, dressed by `texture`.
 fn create_surface(texture: &str) -> SectorSurface {
   SectorSurface {
     shader_id: 1,
@@ -23,7 +22,6 @@ fn create_surface(texture: &str) -> SectorSurface {
   }
 }
 
-/// A described blender of `class`, drawn as `draw`, named `shader`.
 fn create_descriptor(shader: &str, class: &str, draw: XraySurfaceDraw) -> XraySurfaceDescriptor {
   XraySurfaceDescriptor {
     shader: Some(shader.to_string()),
@@ -40,7 +38,6 @@ fn create_descriptor(shader: &str, class: &str, draw: XraySurfaceDraw) -> XraySu
   }
 }
 
-/// The bump pair a base texture's descriptor declares, in `mode`.
 fn create_bump(mode: XrayBumpMode) -> XrayMaterialBump {
   let input = |reference: &str| XrayMaterialBumpInput {
     reference: reference.to_string(),
@@ -55,7 +52,6 @@ fn create_bump(mode: XrayBumpMode) -> XrayMaterialBump {
   }
 }
 
-/// Plans each surface, answering its flags and class.
 fn build(cases: &[(SectorSurface, XraySurfaceDescriptor)]) -> Vec<(u32, StaticClass)> {
   cases
     .iter()
@@ -67,7 +63,6 @@ fn build(cases: &[(SectorSurface, XraySurfaceDescriptor)]) -> Vec<(u32, StaticCl
     .collect()
 }
 
-/// Plans each surface, answering its flags, class and material type.
 fn build_typed(cases: &[(SectorSurface, XraySurfaceDescriptor)]) -> Vec<(u32, StaticClass, StaticMaterialType)> {
   cases
     .iter()
@@ -345,8 +340,8 @@ fn names_each_texture_at_its_slot_with_the_role_it_is_asked_for_as() {
   assert_eq!(plan.slots[StaticSurface::HEMI], Some(("lmap#3_2", TextureRole::Hemi)));
 }
 
-// `models\selflight` fills sixteen and `models\selflightl` one, which keeps a self-lit artefact's colour; a surface
-// lit as any other fills none.
+// `models\selflight` fills sixteen and `models\selflightl` one, which keeps a self-lit artefact's colour; a normally
+// lit surface fills none.
 #[test]
 fn fills_a_self_lit_surface_with_its_own_emission() {
   let surface: SectorSurface = create_surface("artifact\\artifact_electra");
@@ -366,7 +361,6 @@ fn fills_a_self_lit_surface_with_its_own_emission() {
   assert_eq!(emissions, [16.0, 1.0, 0.0]);
 }
 
-/// A script's surface drawn faded as `fade` says, blended, or opaque where `draw` says so.
 fn create_faded(fade: Option<XraySurfaceFade>, draw: XraySurfaceDraw) -> XraySurfaceDescriptor {
   XraySurfaceDescriptor {
     draw,
@@ -376,7 +370,7 @@ fn create_faded(fade: Option<XraySurfaceFade>, draw: XraySurfaceDraw) -> XraySur
 }
 
 // `models\xdistortcolor*` draws its texel unlit by the rim's fade, `model_distort_inv` by the fade facing the eye, and
-// `models\xdistort` its faded alpha as a grey; a surface not faded, or not translucent, takes none of it.
+// `models\xdistort` its faded alpha as grey. A surface not faded or not translucent has none of it.
 #[test]
 fn fades_a_distortion_models_colour_pass_unlit() {
   let blended: XraySurfaceDraw = XraySurfaceDraw::Blended { reference: 0 };

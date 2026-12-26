@@ -3,7 +3,7 @@ use xrf_renderer_core::{FrameGraph, GraphTexture, GraphTextureAccess};
 
 use crate::frame::targets::texture_layer::TextureLayer;
 
-/// Adds a pass copying the whole of one texture into another of its size.
+/// Adds a pass that copies a whole texture into another of the same size.
 pub(crate) fn add_texture_copy(
   graph: &mut FrameGraph<'_>,
   name: &'static str,
@@ -25,7 +25,7 @@ pub(crate) fn add_texture_copy(
     });
 }
 
-/// Adds a pass copying `rects` between two textures of the same size.
+/// Adds a pass that copies `rects` between two textures of the same size.
 pub(crate) fn add_texture_rects_copy(
   graph: &mut FrameGraph<'_>,
   name: &'static str,
@@ -66,7 +66,7 @@ pub(crate) fn add_texture_rects_copy(
     });
 }
 
-/// Adds a pass copying one layer of a layered texture, whole, into a layer of another whose layers are its size.
+/// Adds a pass that copies one whole layer of a layered texture into a layer of another with the same layer size.
 pub(crate) fn add_layer_copy(
   graph: &mut FrameGraph<'_>,
   name: &'static str,

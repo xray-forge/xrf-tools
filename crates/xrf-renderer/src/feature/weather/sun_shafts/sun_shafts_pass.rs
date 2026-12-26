@@ -8,8 +8,8 @@ use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline_into;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// Adds the sun's light shafts to a viewport's frame after its forward surfaces, as `phase_combine_volumetric` adds
-/// what `accum_direct_volumetric` gathered: `one, one`; marched at half the frame's size first.
+/// Marches the sun's shafts at half the frame's size and adds them after the forward surfaces, blended `one, one`, as
+/// `phase_combine_volumetric` adds the result of `accum_direct_volumetric`.
 pub(crate) struct SunShaftsPass {
   layout: wgpu::BindGroupLayout,
   view_layout: wgpu::BindGroupLayout,
@@ -17,7 +17,7 @@ pub(crate) struct SunShaftsPass {
 }
 
 impl SunShaftsPass {
-  /// What the half-size march gathers: how much of the shafts' light each texel's ray takes.
+  /// Format of the half-size march: the share of the shafts' light that each texel's ray gathers.
   pub(crate) const MARCHED: wgpu::TextureFormat = wgpu::TextureFormat::R16Float;
 
   /// # Errors
@@ -35,8 +35,8 @@ impl SunShaftsPass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the last ones when the
+  /// rebuild fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipelines.refresh(source.cache, || {
       Self::create_pipelines(source, &self.view_layout, &self.layout)
@@ -45,7 +45,7 @@ impl SunShaftsPass {
     }
   }
 
-  /// Draws the shafts as `draw` asks.
+  /// Records one `draw` of the shafts.
   pub(crate) fn record(
     &self,
     context: &mut RasterContext<'_>,
@@ -107,7 +107,7 @@ impl SunShaftsPass {
   }
 }
 
-/// Each draw's pipeline (`SunShaftsDraw`).
+/// Pipelines of the draws (`SunShaftsDraw`).
 struct SunShaftsPipelines {
   march: wgpu::RenderPipeline,
   added: wgpu::RenderPipeline,

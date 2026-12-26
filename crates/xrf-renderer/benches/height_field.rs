@@ -1,8 +1,8 @@
-//! What deriving a bump's heights from its normals costs a load, over relief made here: waves from a few across the
-//! texture to some of a few texels, each tiling as a ground's bump does.
+//! CPU time of deriving a bump's heights from its normals (`HeightField::integrate_normals`), on one thread and cut as
+//! a load cuts it.
 //!
-//! `HeightField::integrate_normals` runs on one thread, cut as a load cuts it, over the largest bump it is given, 2048
-//! texels a side, and a common one of 512.
+//! The relief is a sum of tiling waves, from a few across the texture to a few texels long. The textures are 2048
+//! texels a side, the largest bump a load meets, and a common 512.
 
 use std::f32::consts::TAU;
 use std::hint::black_box;
@@ -10,10 +10,10 @@ use std::hint::black_box;
 use xrf_bench::{BenchmarkId, Criterion, Throughput, bench_main};
 use xrf_renderer::HeightField;
 
-/// Texels a side.
+/// Texels a side of each texture.
 const SIDES: [usize; 2] = [2048, 512];
 
-/// The relief's waves: how many across the texture and down it, and how steep each is.
+/// Waves of the relief: the number across the texture and down it, and the steepness of each.
 const WAVES: [(f32, f32, f32); 4] = [
   (9.0, 4.0, 0.3),
   (5.0, 17.0, 0.25),
@@ -21,7 +21,7 @@ const WAVES: [(f32, f32, f32); 4] = [
   (120.0, 90.0, 0.1),
 ];
 
-/// The normals of the relief over a texture `side` texels a side, in tangent space.
+/// Returns the tangent space normals of the relief over a texture `side` texels a side.
 fn normals(side: usize) -> Vec<[f32; 3]> {
   (0..side * side)
     .map(|index| {

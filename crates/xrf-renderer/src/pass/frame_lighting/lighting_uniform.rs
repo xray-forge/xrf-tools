@@ -13,112 +13,112 @@ use crate::feature::tracing::reflections::trace::reflection_trace::ReflectionTra
 use crate::lighting::srgb::{anchored_light, authored_light};
 use crate::pass::frame_lighting::lighting_frame::LightingFrame;
 
-/// The lighting the shaders read as their `Lighting`: one viewport's, since the sun is given in its view space.
+/// Lighting of one viewport, read by the shaders as `Lighting`. The sun is in that viewport's view space.
 ///
-/// Linear lighting takes its levels from the sky as the frame draws it, which only the GPU knows: the frame's first
-/// pass (`SkyIrradiance`) projects the sky and writes this again with them (`levelled_lighting` in
-/// `common/sky_level.wgsl`), and every pass reads that one. What that pass writes is named so here; the CPU leaves it
-/// as if there were no sky.
+/// Linear lighting takes its levels from the sky as the frame draws it. The frame's first pass (`SkyIrradiance`)
+/// projects the sky and writes this uniform again with those levels (`levelled_lighting` in `common/sky_level.wgsl`).
+/// Fields marked "from the projected sky" are filled there; the CPU writes them as if there were no sky.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "Lighting")]
 pub(crate) struct LightingUniform {
-  /// Towards the sun, in view space.
+  /// Direction to the sun, in view space.
   pub to_sun: Vec4,
-  /// The sun's colour, then its specular weight, at the pre-exposure. At the anchored levels the projected sky's: the
-  /// sun anchored over the hemisphere and the ambient, here over the ambient alone.
+  /// Sun colour, then its specular weight, at the pre-exposure. At the anchored levels it comes from the projected sky,
+  /// anchored over the hemisphere and the ambient; the CPU anchors it over the ambient alone.
   pub sun: Vec4,
-  /// The ambient light, at the pre-exposure.
+  /// Ambient light, at the pre-exposure.
   pub ambient: Vec4,
-  /// `env_color` by the lights' gain, then one where the hemisphere is the engine's own square, at the anchored levels.
+  /// `env_color` times the lights' gain, then 1 at the anchored levels, where the hemisphere is the engine's own
+  /// square.
   pub environment: Vec4,
-  /// The irradiance's stand-in, then one once both cubes are up.
+  /// Stand-in for the sky's irradiance, then 1 once both irradiance cubes are uploaded.
   pub sky_irradiance: Vec4,
-  /// The sky's irradiance over π as order-2 spherical harmonics in the engine's units, which linear lighting lights the
-  /// hemisphere by, the projected sky's; none under the engine's light.
+  /// Sky irradiance over π as order-2 spherical harmonics in the engine's units, from the projected sky. Linear
+  /// lighting lights the hemisphere by it; zero under the engine's light.
   pub sky_harmonics: [Vec4; 9],
-  /// What the sky's light the reflections read is multiplied by, per channel, the projected sky's: at the anchored
-  /// levels the scale its harmonics take to the anchored hemisphere, so a rough reflection of the sky and the diffuse
-  /// light the sky gives agree where both join as linear light; one elsewhere, and while the sky is too dark to have a
-  /// shape. Then the share of the fog's colour the sky along the view gives (`RenderFogColour`) at the anchored levels
-  /// while the harmonics hold the sky's shape; nought elsewhere, the fog the weather's colour.
+  /// Per-channel scale of the sky light reflections read, then the sky's share of the fog colour (`RenderFogColour`),
+  /// from the projected sky.
+  ///
+  /// At the anchored levels the scale is the one that takes the harmonics to the anchored hemisphere, so a rough
+  /// reflection of the sky agrees with its diffuse light. Elsewhere, or while the sky is too dark to have a shape, the
+  /// scale is 1 and the share 0, which leaves the fog the weather's colour.
   pub sky_reflected: Vec4,
-  /// The fog's colour as the weather authors it (a display value: the passes take it along their view through
-  /// `common/fog_colour`), then one where it fogs.
+  /// Fog colour as the weather authors it, a display value that passes convert with `common/fog_colour`, then 1 where
+  /// fog is drawn.
   pub fog_color: Vec4,
-  /// `fog_params.x` and `.w`, then one where far geometry fades into the sky's haze above the fold, then one where the
-  /// sky is drawn.
+  /// `fog_params.x` and `.w`, then 1 where far geometry fades into the sky's haze above the fold, then 1 where the sky
+  /// is drawn.
   pub fog: Vec4,
   /// `sky_color`, then the blend between the keyframes' skies.
   pub sky: Vec4,
-  /// The sky's rotation and the clouds'; the rest unused.
+  /// Rotations of the sky and of the clouds; the rest is unused.
   pub sky_params: Vec4,
-  /// The clouds' two layers' drift over their textures, wrapped within the repeat (`SkyFeature::get_cloud_drift`):
-  /// the first in `xy`, the second in `zw`.
+  /// Drift of the two cloud layers over their textures, wrapped within the repeat (`SkyFeature::get_cloud_drift`): the
+  /// first in `xy`, the second in `zw`.
   pub cloud_drift: Vec4,
-  /// The clouds' colour and cover; nothing where they are hidden.
+  /// Cloud colour and cover; zero where clouds are hidden.
   pub clouds: Vec4,
-  /// One for the extended engine's shading, the rain's density, one where the refractive glass draws glass in place of
-  /// the translucent surfaces, and one where the lighting is linear (`RenderColorSpace`): the colours here lit as
-  /// linear light, the irradiance cubes decoded where they are read.
+  /// 1 for the extended engine's shading, the rain's density, 1 where refractive glass replaces the translucent
+  /// surfaces, and 1 where lighting is linear (`RenderColorSpace`): the colours here are linear and the irradiance
+  /// cubes are decoded when read.
   pub engine: Vec4,
-  /// The scale the frame's light is written at per cd/m² (`PreExposure`), then the last frame's, by which a history is
-  /// brought to this one's, then the cd/m² a light of one in the engine's units stands for (`LightUnits`), the weather's
-  /// (at the physical levels the projected sky's) and the local lights'. The sun and the ambient here arrive at the
-  /// weather's and the pre-exposure; the shaders give the light they make from the engine's values the same.
+  /// Pre-exposure per cd/m² (`PreExposure`) of this frame and of the last, which rescales a history, then the luminance
+  /// of one engine light unit in cd/m² (`LightUnits`) for the weather, from the projected sky at the physical levels,
+  /// and for the local lights.
+  ///
+  /// `sun` and `ambient` already include the weather's unit and the pre-exposure; shaders apply both to the light they
+  /// compute from engine values.
   pub pre_exposure: Vec4,
-  /// How much light the occlusion's creases bounce back (VBAO's alone), then ones where the scene is
-  /// lit, the exposure adapts and the occlusion darkens.
+  /// Bounced light of the occlusion's creases (VBAO only), then 1 each where the scene is lit, the exposure adapts and
+  /// the occlusion darkens.
   pub params: Vec4,
-  /// `L_ambient`, `L_hemi_color` and `L_sun_color` as a forward pass binds them: the weather's own, neither doubled
-  /// nor scaled by the console, nor decoded under linear lighting, since the forward passes light as the engine does
-  /// and hand the scene a shown colour.
+  /// `L_ambient`, `L_hemi_color` and `L_sun_color` as a forward pass binds them: the weather's own values, not doubled,
+  /// scaled by the console or decoded, since forward passes light as the engine does and output a display colour.
   pub forward_ambient: Vec4,
   pub forward_hemi: Vec4,
   pub forward_sun: Vec4,
-  /// The sun's sprite colour times how far it has faded in, then half its side as a share of the distance it stands
-  /// at; zero where none is drawn.
+  /// Sun sprite colour times its fade, then half its side as a share of its distance; zero when none is drawn.
   pub sun_sprite: Vec4,
-  /// The sun shafts' density, then the steps along a ray `accum_volumetric_sun` takes as the settings ask; nothing
-  /// where they are not drawn.
+  /// Density of the sun shafts, then the ray steps of `accum_volumetric_sun`; zero where they are not drawn.
   pub shafts: Vec4,
-  /// One while flora is lit as foliage, how much sunlight it passes through from behind, and how much of the sun's
-  /// colour that light keeps.
+  /// 1 while flora is lit as foliage, the sunlight it transmits from behind, and the share of the sun's colour that
+  /// light keeps.
   pub flora: Vec4,
-  /// One where the indirect light is gathered and added.
+  /// 1 where indirect light is gathered and added.
   pub indirect: Vec4,
-  /// One where the reflections are traced and blended in, the frame's pixels a traced pixel stands for each way, their
-  /// intensity, and how far the sky's highlights are expanded as their light (`sky_as_light`).
+  /// 1 where reflections are traced and blended in, the frame pixels per traced pixel along each axis, their intensity,
+  /// and the expansion of the sky's highlights as light (`sky_as_light`).
   pub reflections: Vec4,
-  /// The height fog's height, density and sun colour, then one where it is drawn; nothing where the engine's alone
-  /// is.
+  /// Height, density and sun colour of the height fog, then 1 where it is drawn; zero where only the engine's fog is.
   pub height_fog: Vec4,
-  /// The fog's share past which the height fog fades fogged surfaces into the sky behind them, then one where it
-  /// does; nothing where they fade by the fog's square, as the engine fades them.
+  /// Fog share past which the height fog fades surfaces into the sky behind them, then 1 where it does; zero where they
+  /// fade by the square of the fog, as in the engine.
   pub sky_fade: Vec4,
-  /// The roughness from which a traced reflection fades into the prefiltered sky, and past which a surface is not
-  /// traced; then how bright the studio's panels are that surfaces reflect (`common/studio`), nothing for none.
+  /// Roughness from which a traced reflection fades into the prefiltered sky, roughness past which a surface is not
+  /// traced, then the brightness of the studio panels surfaces reflect (`common/studio`), zero for none.
   pub reflection_cut: Vec4,
-  /// The share of the frame's exposure the game's pictures (the sky, the clouds, the fog's colour) are shown at, the
-  /// whole of it but at the physical levels, where it is the projected sky's (`PictureLaw`) and, the second one, of the
-  /// pre-exposure.
+  /// Share of the frame's exposure that the game's pictures (sky, clouds, fog colour) are shown at, then 1 where that
+  /// is a share of the pre-exposure. The share is 1 except at the physical levels, where it comes from the projected
+  /// sky (`PictureLaw`).
   pub pictures: Vec4,
-  /// The gain the lights took (`LightUnits::light_gain`) where their diffuse sum is decoded once, as the engine's display
-  /// shows it (`authored_diffuse` in `common/hmodel`), at the authored levels, nought elsewhere; then the sun's colour as
-  /// the weather authors it, a display value by the look's sun scale, which the sun's shafts add to the frame's display
-  /// values (`fs_sun_shafts_over`) at the authored levels and the forward passes take as the engine binds it
-  /// (`sun_shown`) at the anchored, where the sun itself is anchored; nought elsewhere.
+  /// Gain of the lights (`LightUnits::light_gain`) at the authored levels, where their diffuse sum is decoded once
+  /// (`authored_diffuse` in `common/hmodel`), zero elsewhere, then the sun's display colour as the weather authors it,
+  /// times the look's sun scale.
+  ///
+  /// The sun shafts add that colour to the frame's display values at the authored levels (`fs_sun_shafts_over`), and
+  /// forward passes take it at the anchored levels (`sun_shown`). It is zero elsewhere.
   pub summed_light: Vec4,
-  /// How the present shows the frame (`DisplayMode::get_display`), which the game's pictures and a view's backdrop
-  /// enter the scene through the inverse of (`picture_for_display`, `scene_for_display` in `common/display_transform`).
+  /// Display parameters of the present pass (`DisplayMode::get_display`), inverted to place the game's pictures and a
+  /// view's backdrop in the scene (`picture_for_display`, `scene_for_display` in `common/display_transform`).
   pub display: Vec4,
-  /// The eye's world position, then nothing: the height fog is taken along the ray from it (`fog_amount_at`).
+  /// World position of the eye, the origin of the height fog's ray (`fog_amount_at`); `w` is unused.
   pub eye: Vec4,
 }
 
 impl LightingUniform {
   pub(crate) fn new(lighting: &RenderLighting, view: Mat4, options: &RenderViewOptions, frame: &LightingFrame) -> Self {
-    // The direction the light travels, turned to face the sun and into view space.
+    // The light's travel direction, negated and taken into view space.
     let to_sun: Vec3 = view
       .transform_vector3(-lighting.get_sun_direction())
       .normalize_or_zero();
@@ -127,11 +127,11 @@ impl LightingUniform {
     let flag = |is: bool| u32::from(is) as f32;
     let occlusion: &RenderAmbientOcclusionSettings = &options.features.ambient_occlusion;
     let height_fog: &RenderFogSettings = &options.features.fog;
-    // Searched only where the view is lit and solid.
+    // Occlusion runs only where the view is lit and solid.
     let is_occluded: bool = occlusion.is_enabled && options.mode.is_lit && !options.mode.is_wireframe;
-    // The weather's colours lit as light: display values, their hue decoded and their strength kept where the light is
-    // physical, in its units at the pre-exposure. The sky's, the clouds' and the sprite's colour the pictures they
-    // tint, which the shaders decode with them; the forward passes' as the engine binds them.
+    // The weather's colours are display values. Where light is linear their hue is decoded and their strength kept, in
+    // the weather's unit at the pre-exposure. The shaders decode the sky's, the clouds' and the sprite's colours with
+    // their pictures, and the forward passes take colours as the engine binds them.
     let is_linear: bool = options.is_light_linear();
     let pre_exposure: PreExposure = frame.exposure.pre_exposure;
     let light_scale: f32 = frame.light_units.weather * pre_exposure.current;
@@ -143,10 +143,9 @@ impl LightingUniform {
     let ambient: Vec3 = lighting.get_ambient(scales);
     let environment: Vec3 = lighting.get_environment(scales);
 
-    // The sun as the world lights it at the physical levels, a white surface facing it showing its illuminance over π;
-    // at the anchored levels anchored over the ambient, its specular following it; else the weather's, its specular
-    // weighed as the engine weighs it, which the authored levels' `hmodel` adds to the diffuse in display values as the
-    // engine's does (`hmodel_terms`).
+    // At the physical levels a white surface facing the sun shows its illuminance over π. At the anchored levels the
+    // sun is anchored over the ambient and its specular follows it. Otherwise it is the weather's sun with the engine's
+    // specular weight, which `hmodel` adds to the diffuse in display values at the authored levels (`hmodel_terms`).
     let sun: Vec4 = match frame.daylight {
       Some(daylight) => {
         let sun: Vec3 = daylight.sun / std::f32::consts::PI;
@@ -164,14 +163,14 @@ impl LightingUniform {
     Self {
       to_sun: to_sun.extend(0.0),
       sun,
-      // The flat ambient the game lifts its nights by, kept but at the physical levels, which have the world's dark.
+      // The game's flat ambient lifts its nights; the physical levels drop it for a real night's dark.
       ambient: match level {
         Some(RenderLightLevel::Physical) => Vec4::ZERO,
         Some(RenderLightLevel::Anchored) => (anchored_light(ambient, Vec3::ZERO) * light_scale).extend(0.0),
         Some(RenderLightLevel::Authored) | None => light(ambient).extend(0.0),
       },
-      // The hemisphere's colour by the weather's lights' gain, which `srgb_light` keeps as it scales; then one where
-      // the hemisphere is the engine's own square, which the anchored levels anchor.
+      // `srgb_light` keeps the gain as a scale. The flag marks the hemisphere that is the engine's own square, which
+      // the anchored levels anchor.
       environment: (environment * gain).extend(flag(is_anchored)),
       sky_irradiance: lighting.sky_irradiance.extend(flag(frame.is_irradiance_up)),
       sky_harmonics: [Vec4::ZERO; 9],
@@ -234,7 +233,7 @@ impl LightingUniform {
         0.0,
       ),
       indirect: Vec4::new(
-        // Whether the search gathers light does not hang on whether its occlusion is traced.
+        // Whether the search gathers light does not depend on whether its occlusion is traced.
         flag(BitmaskSearch::new(options, GpuTracing::Unavailable).is_some_and(|search| search.is_lit)),
         0.0,
         0.0,
@@ -273,14 +272,13 @@ impl LightingUniform {
     }
   }
 
-  /// Whether the light stands at the anchored levels, as `is_light_anchored` in `common/lighting` reads it: the sun and
-  /// the lamps shaded by the one BRDF, their specular coloured in a target of its own.
+  /// Returns whether lighting uses the anchored levels, as `is_light_anchored` in `common/lighting` does: the sun and
+  /// the lamps share one BRDF, with coloured specular in its own target.
   pub(crate) fn is_light_anchored(&self) -> bool {
     self.environment.w > 0.5
   }
 
-  /// Whether the sun has a colour; a black one, as in a weather's night between sun and moon, lights and shadows
-  /// nothing.
+  /// Returns whether the sun has a colour. A black sun, as at night between sun and moon, lights and shadows nothing.
   pub(crate) fn is_sunlit(&self) -> bool {
     self.sun.truncate() != Vec3::ZERO
   }

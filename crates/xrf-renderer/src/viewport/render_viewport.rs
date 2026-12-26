@@ -29,52 +29,53 @@ mod render_viewport_jobs;
 mod render_viewport_readbacks;
 mod render_viewport_report;
 
-/// One rectangle of a window drawn by the renderer, with what its world gave this frame and its page's channel. It owns
-/// what its page asked of it: the captures, screenshots and picks waiting for a frame and on their way back, each taken
-/// for a frame and put back where the frame could not draw it.
+/// Rectangle of a window drawn by the renderer, with the world's data for this frame and the page's channel.
+///
+/// It owns the captures, screenshots and picks its page requested, both waiting and in flight. Each is taken for a
+/// frame and returned if the frame could not draw it.
 pub(crate) struct RenderViewport {
   id: RenderViewportId,
-  /// The window it is drawn into.
+  /// Key of the window it is drawn into.
   window: u64,
-  /// Where the page last laid it out, or `None` before it has.
+  /// Latest layout sent by the page, or `None` before the first.
   layout: Option<RenderViewportLayout>,
   options: RenderViewOptions,
   overlays: ViewportOverlays,
-  /// What of its level is selected, marked as it draws.
+  /// Selected part of the level, marked when drawn.
   selection: Option<RenderSelection>,
   /// Host UI overlay drawn over its window, with its GPU state.
   ui_overlay: ViewportUiOverlay,
-  /// The scene it shows and its view of it, made once a GPU is there; a scene of models alone keeps showing the one it
-  /// replaces while its successor loads.
+  /// Scene shown and the view of it, created once a GPU runs.
+  ///
+  /// A scene of models only keeps the previous one shown while it loads.
   shown: Option<ShownView>,
-  /// The scene it asks to show, where its camera stands and what lights it this frame, as its world answered.
+  /// World's answer for this frame: the requested scene, the camera and the lighting.
   world: RenderViewFrame,
-  /// Captures asked for, copied out of the next frames presented, one a frame in the order asked, and those copied,
-  /// answered once they are back.
+  /// Captures waiting for the next presented frames, taken one a frame in order, and those in flight.
   captures: Vec<CaptureReply>,
-  /// Screenshots asked for, drawn from the next frames, one a frame in the order asked; in flight with the captures.
+  /// Screenshots waiting for the next frames, taken one a frame in order; in flight with the captures.
   screenshots: Vec<PendingScreenshot>,
   captures_in_flight: Vec<CaptureInFlight>,
-  /// The level map or object it captures, drawn beside its own frames until it ends.
+  /// Running capture of a level map or an object, drawn beside the viewport's own frames.
   capture: Option<CaptureJob>,
-  /// The sequence its own view draws, pacing the frames' clock until it ends.
+  /// Running sequence, drawn by the viewport's own view, which sets the frames' clock.
   sequence: Option<SequenceJob>,
-  /// Its recording, until the recorder goes.
+  /// Running recording, until its receiver is dropped.
   record: Option<RecordJob>,
-  /// Picks asked for, drawn one a frame while a readback is free, and those drawn, answered once they are back.
+  /// Picks waiting to be drawn, one a frame while a readback is free, and those in flight.
   picks: Vec<PendingPick>,
   picks_in_flight: Vec<PickInFlight>,
-  /// Frames drawn, which a pick's or capture's answer names its own by.
+  /// Number of frames drawn, which identifies the frame of a pick or capture in its reply.
   frame: u64,
-  /// Its camera on the GPU, made once a GPU is there.
+  /// Camera's GPU binding, created once a GPU runs.
   binding: Option<ViewBinding>,
   page: ViewportPage,
   statistics: FrameStatistics,
-  /// What NVIDIA Reflex was doing as its frames were last noted, which its next report states.
+  /// State of NVIDIA Reflex as of the last recorded frames, for the next report.
   reflex: ReportedReflex,
 }
 
-/// The scene a viewport shows, and its own view of it.
+/// Scene shown by a viewport and the viewport's own view of it.
 struct ShownView {
   scene: RenderSceneId,
   view: SceneView,
@@ -112,12 +113,12 @@ impl RenderViewport {
     self.id
   }
 
-  /// The window it is drawn into.
+  /// Returns the key of the window it is drawn into.
   pub(crate) fn get_window(&self) -> u64 {
     self.window
   }
 
-  /// Its page, and what it was last told.
+  /// Returns its page and what was last sent to it.
   pub(crate) fn get_page(&self) -> &ViewportPage {
     &self.page
   }
@@ -126,7 +127,7 @@ impl RenderViewport {
     &mut self.page
   }
 
-  /// Where the page last laid it out, none before it has.
+  /// Returns the latest layout sent by the page, or `None` before the first.
   pub(crate) fn get_layout(&self) -> Option<&RenderViewportLayout> {
     self.layout.as_ref()
   }
@@ -139,8 +140,9 @@ impl RenderViewport {
     &self.options
   }
 
-  /// Draws with `options` from now on, an object they show live with its capture's look in their place; one no viewer
-  /// can stand about is shown by the viewport's own camera and options.
+  /// Sets the options to draw with; for an object shown live, its capture look replaces them.
+  ///
+  /// An object that cannot be viewed live is logged, and the viewport keeps its own camera and options.
   pub(crate) fn set_options(&mut self, mut options: RenderViewOptions) {
     if let Some(object) = options.asset.object.take() {
       match ObjectShot::require_viewer(&object) {
@@ -161,15 +163,14 @@ impl RenderViewport {
     &mut self.ui_overlay
   }
 
-  /// Sets its overlays, at once without a `scene`, else from the first frame showing `scene`.
+  /// Sets the overlays, at once without a `scene`, otherwise from the first frame that shows `scene`.
   pub(crate) fn set_overlays(&mut self, overlays: Vec<RenderOverlay>, scene: Option<RenderSceneId>) {
     let shown: Option<RenderSceneId> = self.get_shown_scene();
 
     self.overlays.set(overlays, scene, shown);
   }
 
-  /// The scenes it draws the skeletons of: the one it shows and the one it asks to show, where the overlays each is
-  /// drawn with hold them.
+  /// Lists the scenes whose skeletons it draws, out of the scene shown and the one requested, as their overlays ask.
   pub(crate) fn list_skeleton_scenes(&self) -> impl Iterator<Item = RenderSceneId> + '_ {
     [self.get_shown_scene(), self.world.scene]
       .into_iter()
@@ -177,27 +178,27 @@ impl RenderViewport {
       .filter(|scene| self.overlays.has_skeleton(*scene))
   }
 
-  /// Takes what of its level is selected from now on, none for nothing.
+  /// Sets the selected part of the level, or clears the selection with `None`.
   pub(crate) fn select(&mut self, selection: Option<RenderSelection>) {
     self.selection = selection;
   }
 
-  /// The scene it asks to show, where its camera stands and what lights it this frame, as its world answered.
+  /// Returns the world's answer for this frame: the requested scene, the camera and the lighting.
   pub(crate) fn get_world(&self) -> &RenderViewFrame {
     &self.world
   }
 
-  /// Takes what its world answered for this frame.
+  /// Sets the world's answer for this frame.
   pub(crate) fn follow_world(&mut self, world: RenderViewFrame) {
     self.world = world;
   }
 
-  /// The scene it shows, none where it shows none.
+  /// Returns the scene shown, if any.
   pub(crate) fn get_shown_scene(&self) -> Option<RenderSceneId> {
     self.shown.as_ref().map(|shown| shown.scene)
   }
 
-  /// Its own view of the scene it shows, whether or not it captures.
+  /// Returns the viewport's own view of the scene shown, whether or not it captures.
   pub(crate) fn get_shown_view(&self) -> Option<&SceneView> {
     self.shown.as_ref().map(|shown| &shown.view)
   }
@@ -206,17 +207,17 @@ impl RenderViewport {
     self.shown.as_mut().map(|shown| &mut shown.view)
   }
 
-  /// Its camera on the GPU, once a frame made it.
+  /// Returns the camera's GPU binding, once a frame created it.
   pub(crate) fn get_binding(&self) -> Option<&ViewBinding> {
     self.binding.as_ref()
   }
 
-  /// Lets its camera on the GPU go with the GPU, made again by the next GPU's first frame.
+  /// Drops the camera's GPU binding together with its GPU; the next GPU's first frame recreates it.
   pub(crate) fn forget_binding(&mut self) {
     self.binding = None;
   }
 
-  /// Takes it apart for readying its frame: what it is drawn with, and its own view, binding and capture to write.
+  /// Splits the viewport for readying its frame: the inputs to read, and its view, binding and capture to write.
   pub(crate) fn split(&mut self) -> ViewportParts<'_> {
     let (scene, view): (Option<RenderSceneId>, Option<&mut SceneView>) = match self.shown.as_mut() {
       Some(shown) => (Some(shown.scene), Some(&mut shown.view)),
@@ -235,7 +236,7 @@ impl RenderViewport {
     }
   }
 
-  /// Its view `id` of the scene it shows and that view's camera on the GPU, once a frame made them.
+  /// Returns view `id` with its scene and its camera's GPU binding, once a frame created them.
   pub(crate) fn get_view(&self, id: ViewId) -> Option<(RenderSceneId, &SceneView, &ViewBinding)> {
     let ShownView { scene, view }: &ShownView = self.shown.as_ref()?;
 
@@ -248,7 +249,7 @@ impl RenderViewport {
     }
   }
 
-  /// How its view `id` samples its textures, an object's shown live or captured; `None` where the renderer says.
+  /// Returns the texture filtering of view `id` when it shows or captures an object, or `None` to use the renderer's.
   pub(crate) fn get_texture_filtering(&self, id: ViewId) -> Option<RenderTextureFiltering> {
     match id {
       ViewId::Own(_) => self.options.asset.object.map(|object| object.texture_filtering),
@@ -256,7 +257,7 @@ impl RenderViewport {
     }
   }
 
-  /// The filterings its views ask for of their own.
+  /// Iterates over the texture filterings its views set for themselves.
   pub(crate) fn list_texture_filterings(&self) -> impl Iterator<Item = RenderTextureFiltering> {
     [ViewId::Own(self.id), ViewId::Capture(self.id)]
       .into_iter()
@@ -270,21 +271,21 @@ impl RenderViewport {
     }
   }
 
-  /// Shows `scene` through its own `view`, with the overlays pending for it.
+  /// Shows `scene` through `view`, with the overlays waiting for it.
   pub(crate) fn show(&mut self, scene: RenderSceneId, view: SceneView) {
     self.leave_shown(Some(scene));
     self.shown = Some(ShownView { scene, view });
     self.overlays.show(scene);
   }
 
-  /// Shows no scene.
+  /// Stops showing any scene.
   pub(crate) fn hide(&mut self) {
     self.leave_shown(None);
     self.shown = None;
   }
 
-  /// Leaves the view it showed: the picks asked of it, drawn or still waiting, meet nothing, since what they were
-  /// asked of is drawn no more, and what it captures stops, unless it was asked of the scene shown `next`.
+  /// Ends work tied to the view it showed: all picks reply with nothing and the sequence stops, as does a capture
+  /// unless its scene is `next`.
   fn leave_shown(&mut self, next: Option<RenderSceneId>) {
     if self
       .get_capture()
@@ -302,17 +303,17 @@ impl RenderViewport {
     self.answer_picks_unseen();
   }
 
-  /// Where it is drawn in a window frame of the given size, or `None` when nothing of it shows.
+  /// Returns the visible rectangle in a window frame of the given size, or `None` when none of it is visible.
   pub(crate) fn get_drawn_rect(&self, width: u32, height: u32) -> Option<RenderRect> {
     self.layout.as_ref().and_then(|layout| layout.rect.clip(width, height))
   }
 
-  /// Device pixels per CSS pixel.
+  /// Returns the device pixels per CSS pixel.
   pub(crate) fn get_scale(&self) -> f32 {
     self.layout.as_ref().map_or(1.0, |layout| layout.scale.max(0.1))
   }
 
-  /// The viewport's height in CSS pixels, which drags are measured in.
+  /// Returns the viewport's height in CSS pixels, in which drags are measured.
   pub(crate) fn get_css_height(&self) -> f32 {
     self
       .layout

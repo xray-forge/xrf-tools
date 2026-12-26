@@ -4,39 +4,44 @@ use xrf_renderer_contract::{RenderLightLevel, RenderLighting, RenderViewOptions,
 use crate::lighting::srgb::{authored_colour, authored_light};
 use crate::lighting::unit::light_unit::PHYSICAL_LIGHT_UNIT;
 
-/// The cd/m² a light of one in the engine's units stands for, the weather's and the local lights' apart, and the gain
-/// the lights take: one each under the engine's light; at the authored levels linear lighting's unit for both, every
-/// light by the key light's gain; at the anchored levels the unit with no gain, each light decoded where it is anchored
-/// (`anchored_light`); at the physical levels the local lights' brought to real lamps', and the weather's set on the
-/// GPU so its sky lights a level surface as the world's does (`physical_sky` in `common/sky_level.wgsl`), the unit here
-/// what it stands at while its sky gives no light.
+/// Units of a view's light: the cd/m² of a light of one in the engine's units, for the weather and for the local
+/// lights, and the gain on the lights.
+///
+/// - Engine lighting: one for all three.
+/// - Authored levels: the unit of linear lighting for both, with the gain of the key light.
+/// - Anchored levels: the same unit without a gain, as each light is decoded where it is anchored (`anchored_light`).
+/// - Physical levels: real lamps for the local lights.
+///
+/// At the physical levels the GPU sets the weather's unit, so that its sky lights a level surface as the real sky does
+/// (`physical_sky` in `common/sky_level.wgsl`). The value here applies while the sky gives no light.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct LightUnits {
-  /// The sky's, the clouds', the hemisphere's, the ambient's and the fog's, and at the authored levels the sun's.
+  /// Unit of the sky, the clouds, the hemisphere, the ambient and the fog, and of the sun at the authored levels.
   pub weather: f32,
-  /// The lamps' and the self-lit surfaces'.
+  /// Unit of the lamps and the self-lit surfaces.
   pub local: f32,
-  /// What the lights (the weather's sun, ambient and hemisphere colour and the lamps, kept at their strength by
-  /// `authored_light`) take on top of their unit: the key light's gain at the authored levels, else one. The pictures
-  /// (the sky, the clouds, the fog, the self-lit surfaces) are decoded as they are shown and take none.
+  /// Gain on the lights besides their unit: the key light's at the authored levels, else one.
+  ///
+  /// It applies to the weather's sun, ambient and hemisphere and to the lamps, whose strength `authored_light` keeps.
+  /// Pictures (the sky, the clouds, the fog, the self-lit surfaces) are decoded as shown and take no gain.
   pub light_gain: f32,
 }
 
 impl LightUnits {
-  /// The engine's light, whose values have no units.
+  /// Units of the engine's lighting, whose values have none.
   pub(crate) const NONE: Self = Self {
     weather: 1.0,
     local: 1.0,
     light_gain: 1.0,
   };
-  /// The local lights' share of the unit at the physical levels: an engine lamp's 130 000 to 500 000 cd, from its range
-  /// (`LIGHT_ENERGY_SHARE`), brought to a real lamp's 130 to 500.
+  /// Share of the unit for the local lights at the physical levels. It brings an engine lamp's 130 000 to 500 000 cd,
+  /// from its range (`LIGHT_ENERGY_SHARE`), to a real lamp's 130 to 500.
   pub(crate) const PHYSICAL_LOCAL: f32 = 1e-3;
-  /// The least gain the weather's key light gives: the sRGB encoding's slope at black, under which a darkening key
-  /// would take the night's fill with it.
+  /// Least gain of the weather's key light: the slope of the sRGB encoding at black. A lower gain would darken the
+  /// night's fill along with a fading key light.
   pub(crate) const LEAST_KEY_GAIN: f32 = 1.0 / 12.92;
 
-  /// The units a view's light is in under `lighting`.
+  /// Returns the units of a view's light under `lighting`.
   pub(crate) fn of(options: &RenderViewOptions, lighting: &RenderLighting) -> Self {
     if !options.is_light_linear() {
       return Self::NONE;
@@ -58,12 +63,13 @@ impl LightUnits {
     }
   }
 
-  /// The gain the authored levels give the lights: what decoding the key light (the weather's sun, by night its moon)
-  /// does to its luminance, decoded over kept. The lights keep their strengths against each other, as the game
-  /// balanced them (`authored_light`), so a night keeps the fill the game gives it and a lamp its pool, and the day's
-  /// range follows the key light's decode, as the engine's display shows it: the key light itself stands at its
-  /// decoded luminance, and a moon twenty times dimmer than the sun in display values shows hundreds of times darker.
-  /// A key gone dark, between the sun's last keyframe and the moon's first, gives no less than `LEAST_KEY_GAIN`.
+  /// Returns the gain of the lights at the authored levels: the decoded luminance of the key light (the weather's sun,
+  /// or its moon by night) over its kept luminance.
+  ///
+  /// The lights keep their strengths relative to each other, as the game balances them (`authored_light`), while the
+  /// range of the day follows the decode of the key light, as on the engine's display. A moon 20 times dimmer than the
+  /// sun in display values is then shown hundreds of times darker. The gain is at least `LEAST_KEY_GAIN`, which covers
+  /// the dark key between the last keyframe of the sun and the first of the moon.
   pub(crate) fn get_key_gain(key: Vec3) -> f32 {
     let kept: f32 = luminance(authored_light(key, true));
 

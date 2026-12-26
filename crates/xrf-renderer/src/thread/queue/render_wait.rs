@@ -1,13 +1,12 @@
-/// How a wait on the render thread ended.
+/// Result of a wait on the render thread.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RenderWait {
-  /// The thread answered within the wait.
+  /// The thread answered in time.
   Answered,
-  /// No thread ran to ask, so there was nothing to wait for.
+  /// No thread was running, so there was nothing to wait for.
   NotRunning,
-  /// The thread let the question go unanswered: it ended without taking it, or, for a stop, an attach sent after it
-  /// keeps the thread running.
+  /// The thread dropped the question: it ended first, or an attach sent after a stop kept it running.
   Unanswered,
-  /// No answer came within the wait.
+  /// No answer came in time.
   TimedOut,
 }

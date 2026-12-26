@@ -1,4 +1,4 @@
-/// A square of the light shadow atlas, in texels: its corner and side.
+/// Square of the light shadow atlas in texels: its corner and side.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub(crate) struct ShadowTile {
   pub x: u32,
@@ -7,7 +7,7 @@ pub(crate) struct ShadowTile {
 }
 
 impl ShadowTile {
-  /// Its region of the atlas: texels across, down, wide and high.
+  /// Returns its region of the atlas in texels: x, y, width and height.
   pub(crate) fn get_region(self) -> [u32; 4] {
     [self.x, self.y, self.size, self.size]
   }

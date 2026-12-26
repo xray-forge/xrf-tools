@@ -9,32 +9,33 @@ use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::frame::readback::pool::readback_pool::ReadbackPool;
 use crate::frame::readback::readback_copy::ReadbackCopy;
 
-/// Where a capture's reply goes.
+/// Channel a capture's result is sent through.
 pub(crate) type CaptureReply = Sender<XrfResult<RenderCaptureCopy>>;
 
-/// A viewport's rectangle of a presented frame on its way back, for a capture asked of the renderer rather than of the
-/// screen, which another window may cover: copied out with the frame, handed over once a later frame's poll finds it
-/// mapped.
-/// A screenshot's is the viewport's finished frame whole, drawn apart from the window without its overlays, its level
-/// object helpers over it where asked.
+/// Capture of a viewport's rectangle of a presented frame, copied from the renderer's own image so other windows cannot
+/// cover it.
+///
+/// The copy is recorded with the frame and handed over once a later poll finds it mapped. A screenshot instead takes
+/// the viewport's whole finished frame, drawn apart from the window without overlays and optionally with the level
+/// object helpers.
 pub(crate) struct FrameCapture {
   readback: Arc<GpuReadback>,
   rect: RenderRect,
   format: wgpu::TextureFormat,
   frame: u64,
   is_screenshot: bool,
-  /// How a screenshot is drawn, the defaults for any other capture.
+  /// Screenshot options; the defaults for any other capture.
   screenshot: RenderScreenshot,
-  /// A level map's tile's depth on its way back beside it, its coverage (`CopiedRows::write_coverage`).
+  /// Depth copy that gives a level map tile its coverage (`CopiedRows::write_coverage`).
   coverage: Option<Arc<GpuReadback>>,
 }
 
 impl FrameCapture {
-  /// A capture of `rect` of a frame of `format`, the frame `frame`, waiting for its copy in a buffer of `pool`'s.
+  /// Creates a capture of `rect` of the frame number `frame`, with a buffer leased from `pool`.
   ///
   /// # Errors
   ///
-  /// Returns an error for a frame of a format a capture cannot read.
+  /// Returns an error when a capture cannot read `format`.
   pub(crate) fn new(pool: &ReadbackPool, format: wgpu::TextureFormat, rect: RenderRect, frame: u64) -> XrfResult<Self> {
     if !matches!(
       format,
@@ -54,11 +55,11 @@ impl FrameCapture {
     })
   }
 
-  /// A screenshot of a viewport `size` pixels across, drawn in `format`, the frame `frame`, waiting for its copy.
+  /// Creates a screenshot of the frame number `frame` of a viewport of the given size in pixels.
   ///
   /// # Errors
   ///
-  /// Returns an error for a frame of a format a capture cannot read.
+  /// Returns an error when a capture cannot read `format`.
   pub(crate) fn new_screenshot(
     pool: &ReadbackPool,
     format: wgpu::TextureFormat,
@@ -78,7 +79,7 @@ impl FrameCapture {
     })
   }
 
-  /// The same, its depth's coverage waiting for its copy too, as a map's tile's is.
+  /// Adds a depth copy for the coverage, as a map tile needs.
   pub(crate) fn with_coverage(self, pool: &ReadbackPool) -> Self {
     Self {
       coverage: Some(Arc::new(self.get_rows().lease_readback(pool))),
@@ -86,37 +87,37 @@ impl FrameCapture {
     }
   }
 
-  /// The same, drawn as `screenshot` asks.
+  /// Sets the screenshot options.
   pub(crate) fn with_screenshot(self, screenshot: RenderScreenshot) -> Self {
     Self { screenshot, ..self }
   }
 
-  /// Whether it is a screenshot, which its viewport's own pass copies out rather than the window's.
+  /// Returns whether this is a screenshot, which the viewport's own pass copies out instead of the window's.
   pub(crate) fn is_screenshot(&self) -> bool {
     self.is_screenshot
   }
 
-  /// Whether its view's level object helpers are drawn over it.
+  /// Returns whether the view's level object helpers are drawn over the capture.
   pub(crate) fn is_helped(&self) -> bool {
     self.screenshot.is_helped
   }
 
-  /// How its copies lie in their buffers, its picture's and its depth's alike.
+  /// Returns the row layout shared by the picture's and the depth's copies.
   fn get_rows(&self) -> CopiedRows {
     CopiedRows::new(self.get_size())
   }
 
-  /// The pixels it copies across and down.
+  /// Returns the captured width and height in pixels.
   pub(crate) fn get_size(&self) -> (u32, u32) {
     (self.rect.width, self.rect.height)
   }
 
-  /// The format it reads.
+  /// Returns the format of the captured frame.
   pub(crate) fn get_format(&self) -> wgpu::TextureFormat {
     self.format
   }
 
-  /// Copies its rectangle out of `texture`, the frame drawn; asked for once the copy is submitted.
+  /// Records the copy of the rectangle out of `texture`, to be requested once the copy is submitted.
   pub(crate) fn encode(&self, encoder: &mut wgpu::CommandEncoder, texture: &wgpu::Texture) {
     self.get_rows().record(
       encoder,
@@ -134,7 +135,7 @@ impl FrameCapture {
     );
   }
 
-  /// The copy of a finished frame presented apart at its size, a screenshot's or a shot's.
+  /// Returns the copy of a finished frame drawn apart at the capture's size.
   pub(crate) fn get_picture_copy(&self) -> ReadbackCopy<'_> {
     ReadbackCopy {
       rows: self.get_rows(),
@@ -142,7 +143,7 @@ impl FrameCapture {
     }
   }
 
-  /// The copy of a level map's tile's depth, the frame's depth target, beside its picture; none for any other capture.
+  /// Returns the copy of a map tile's depth target, or `None` for any other capture.
   pub(crate) fn get_coverage_copy(&self) -> Option<ReadbackCopy<'_>> {
     self.coverage.as_deref().map(|coverage| ReadbackCopy {
       rows: self.get_rows(),
@@ -150,12 +151,12 @@ impl FrameCapture {
     })
   }
 
-  /// Whether its copies were recorded with the frame, which a frame that drew nothing of it did not.
+  /// Returns whether all copies were recorded; a frame that drew nothing records none.
   pub(crate) fn is_recorded(&self) -> bool {
     self.readback.is_recorded() && self.coverage.as_ref().is_none_or(|coverage| coverage.is_recorded())
   }
 
-  /// Asks for the copy back, after the frame copying it is submitted.
+  /// Requests the copies back; call it after submitting the frame that records them.
   pub(crate) fn request(&self) {
     self.readback.request();
 
@@ -164,8 +165,9 @@ impl FrameCapture {
     }
   }
 
-  /// The capture once it is back, for whoever asked to read on a thread of their own: eight bit RGBA rows top to bottom,
-  /// a map tile's alpha its coverage. Nothing while it, or a map tile's depth, is on its way.
+  /// Returns the capture once all its copies are back, or `None` before that.
+  ///
+  /// The result can be read on any thread, as 8-bit RGBA rows from top to bottom, with a map tile's coverage in alpha.
   pub(crate) fn take(&self) -> Option<RenderCaptureCopy> {
     if !self.readback.is_back() || self.coverage.as_ref().is_some_and(|coverage| !coverage.is_back()) {
       return None;
@@ -180,8 +182,8 @@ impl FrameCapture {
 
     Some(RenderCaptureCopy::new(move || {
       let (width, height): (u32, u32) = rows.get_size();
-      // A frame drawn apart in RGBA lands opaque, as its present and helpers write it, so it is read as copied; a
-      // window's image is read in its swapchain's format, its alpha whatever the window's composition left.
+      // A frame drawn apart in RGBA is already opaque and read as copied. A window's image has its swapchain's format
+      // and an alpha left over from the window's composition.
       let mut pixels: Vec<u8> = Self::read_back(&readback, |copied| {
         if is_opaque_rgba {
           rows.read(copied)
@@ -203,7 +205,7 @@ impl FrameCapture {
     }))
   }
 
-  /// What `read` makes of `readback`, found back before it was handed over.
+  /// Reads `readback` with `read`, failing when it is not back yet.
   fn read_back<R>(readback: &GpuReadback, read: impl FnOnce(&[u8]) -> R) -> XrfResult<R> {
     readback
       .take(read)

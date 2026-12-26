@@ -9,8 +9,8 @@ use crate::scene::level::page::helpers::gpu::helper_icon_instance::HelperIconIns
 use crate::scene::level::page::helpers::gpu::helper_vertex::HelperVertex;
 use crate::scene::level::page::helpers::view::helper_draws::HelperDraws;
 
-/// Draws a view's helpers into a pick's texel over whatever the clusters left, with no depth test: their wires wide,
-/// then their icons whole.
+/// Draws a view's helpers into a pick's texel over the picked clusters, without a depth test: widened wires, then whole
+/// icons.
 pub(crate) struct HelperPickPass {
   view_layout: wgpu::BindGroupLayout,
   pipelines: PipelineSet<HelperPickPipelines>,
@@ -22,10 +22,10 @@ struct HelperPickPipelines {
 }
 
 impl HelperPickPass {
-  /// Vertices of the quad each wire and each icon is drawn as.
+  /// Vertices of the quad that draws a wire or an icon.
   const QUAD: u32 = 6;
 
-  /// Items of a wire buffer one wire takes: its two ends.
+  /// Wire buffer items per wire: its two ends.
   const WIRE_ENDS: u32 = 2;
 
   /// # Errors
@@ -38,8 +38,7 @@ impl HelperPickPass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping the last
-  /// ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the last ones if it fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self
       .pipelines
@@ -49,7 +48,7 @@ impl HelperPickPass {
     }
   }
 
-  /// Draws `helpers` through `view`, the pick's narrowed camera.
+  /// Draws `helpers` through `view`, the narrowed camera of the pick.
   pub(crate) fn draw(&self, pass: &mut wgpu::RenderPass<'_>, view: &ViewBinding, helpers: HelperDraws<'_>) {
     let draw = |pass: &mut wgpu::RenderPass<'_>, buffer: &HelperBuffer, instances: u32| {
       pass.set_vertex_buffer(0, buffer.buffer.slice(..));

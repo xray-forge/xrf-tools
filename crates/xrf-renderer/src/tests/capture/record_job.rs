@@ -55,7 +55,7 @@ fn present(context: &GpuContext) -> Presented {
   Presented { texture, pixels }
 }
 
-// Draws a frame as the render thread does, its copy left on its way back.
+// Draws a frame as the render thread does, leaving its copy pending.
 fn submit(job: &mut RecordJob, context: &GpuContext, presented: &Presented, now: Instant) -> bool {
   let shot: Option<RecordShot> = job.take_shot(&ReadbackPool::new(context.device.clone()), now);
   let is_shot: bool = shot.is_some();
@@ -74,7 +74,7 @@ fn submit(job: &mut RecordJob, context: &GpuContext, presented: &Presented, now:
   is_shot
 }
 
-// Waits on the GPU, as a later frame would find it done, and looks for what came back.
+// Waits on the GPU, as if a later frame came, and polls for the copy.
 fn settle(job: &mut RecordJob, context: &GpuContext) {
   context
     .device
@@ -171,14 +171,14 @@ fn drops_a_frame_rather_than_waits_while_the_recorder_holds_every_buffer() {
     [(6, 2)]
   );
 
-  // A frame dropped unread frees its buffer too.
+  // A frame dropped unread also frees its buffer.
   drop(held.remove(0));
   job.poll();
 
   assert!(draw(&mut job, &context, &presented, at(7)));
 }
 
-// The first buffer is read and taken again while the second is on its way, so it holds the later of the two frames.
+// The first buffer is read and reused while the second is pending, so it holds the later of the two frames.
 #[test]
 fn sends_frames_back_at_once_in_the_order_they_were_drawn() {
   let Some(context) = create_test_context("to record frames") else {

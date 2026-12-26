@@ -2,8 +2,7 @@ use xrf_math::glam::{Vec3, Vec4};
 
 use crate::tests::shader::gpu_probe::run_gpu_probe;
 
-/// The light of a drop before the eye, or the light `answer` reads otherwise: the weather's hemisphere the same in each
-/// case, `first` the sky's projected light on the land with `w` one under linear lighting, `second` the sun's colour.
+/// `first` is the sky's projected light on the land, with `w` one under linear lighting; `second` is the sun's colour.
 fn run_light(answer: &str, cases: &[(Vec4, Vec4)]) -> Option<Vec<Vec3>> {
   run_gpu_probe(
     "frame/rain",
@@ -21,8 +20,8 @@ fn run_light(answer: &str, cases: &[(Vec4, Vec4)]) -> Option<Vec<Vec3>> {
   )
 }
 
-// A drop is as bright as the land's sky lights matter beside it, whatever hemisphere the weather gives the engine's
-// forward passes: taken from that, a night's rain stood four times over its land. Under the engine's light it keeps it.
+// A drop is as bright as the land's sky lights matter beside it, whatever hemisphere the weather gives. The engine's
+// light keeps that hemisphere.
 #[test]
 fn a_drop_follows_the_light_on_the_land_under_linear_lighting_alone() {
   let (day, night): (Vec3, Vec3) = (Vec3::new(1.0, 0.9, 0.8), Vec3::new(0.01, 0.009, 0.008));
@@ -54,7 +53,7 @@ fn a_drop_follows_the_light_on_the_land_under_linear_lighting_alone() {
   );
 }
 
-// Rain between the eye and the sun glows: a drop sends most of the sun's light on past it.
+// Rain between the eye and the sun glows, since a drop scatters most sunlight forward.
 #[test]
 fn a_drop_scatters_the_sun_forwards() {
   let sun: Vec4 = Vec4::new(12.0, 10.0, 7.0, 0.0);

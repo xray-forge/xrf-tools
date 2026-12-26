@@ -23,7 +23,7 @@ use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline_into;
 use crate::pass::build::pipeline_source::PipelineSource;
 
-/// The layouts FSR's stages bind, in their order, each its parameters'.
+/// Bind group layouts of FSR's stages, in order, each created from the stage's parameters.
 struct FsrLayouts {
   reconstruct: wgpu::BindGroupLayout,
   prepare_inputs: wgpu::BindGroupLayout,
@@ -54,7 +54,7 @@ impl FsrLayouts {
   }
 }
 
-/// The pipelines of FSR's stages; the downsample once for each format it writes.
+/// Pipelines of FSR's stages; the downsample has one for each format it writes.
 struct FsrPipelines {
   reconstruct: wgpu::ComputePipeline,
   prepare_inputs: wgpu::RenderPipeline,
@@ -69,18 +69,18 @@ struct FsrPipelines {
   debug_views: FsrDebugPipelines,
 }
 
-/// The pipelines of FSR's debug views, each drawing into a target of `FsrTargets::DEBUG`.
+/// Pipelines of FSR's debug views, which draw into a target of format `FsrTargets::DEBUG`.
 struct FsrDebugPipelines {
   masks: wgpu::RenderPipeline,
   history_trust: wgpu::RenderPipeline,
   locks: wgpu::RenderPipeline,
   luma_instability: wgpu::RenderPipeline,
-  /// The accumulation again, showing how much of each pixel this frame gave.
+  /// Accumulation drawn again to show this frame's share of each pixel.
   frame_share: wgpu::RenderPipeline,
 }
 
-/// FSR 3.1.5's upscaler (AMD, MIT) over a viewport's frame, with an exposure of one and motion drawn at the render
-/// size; each of FSR's stages a pass.
+/// Upscaler of FSR 3.1.5 (AMD, MIT) over a viewport's frame, one pass per stage, with an exposure of one and motion at
+/// the drawn size.
 pub(crate) struct FsrPass {
   layouts: FsrLayouts,
   pipelines: PipelineSet<FsrPipelines>,
@@ -88,9 +88,9 @@ pub(crate) struct FsrPass {
 }
 
 impl FsrPass {
-  /// Drawn texels a side of one workgroup of the depth reconstruction.
+  /// Drawn texels per side of a depth reconstruction workgroup.
   pub(crate) const RECONSTRUCT_WORKGROUP: u32 = 8;
-  /// The stage that resolves the frame into the history, after those preparing what it accumulates.
+  /// Name of the stage that resolves the frame into the history, after the stages that prepare its inputs.
   pub(crate) const ACCUMULATE: &str = "fsr accumulate";
 
   /// # Errors
@@ -112,8 +112,7 @@ impl FsrPass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the last ones if it fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self
       .pipelines
@@ -123,11 +122,11 @@ impl FsrPass {
     }
   }
 
-  /// Declares FSR's stages, which leave the upscaled frame in this frame's history: the reconstruction's buffer cleared
-  /// to the far plane, zero reversed; the reconstruction and the inputs; the farthest depth at half size; the shading
-  /// change pyramid and the shading change; the reactive mask; the reactivity; the luma instability; and the
-  /// accumulation, each full-screen stage into its targets cleared first. Where `debug` names one of FSR's debug
-  /// views (`RenderDebugView::is_fsr`), it is drawn last into the target beside it.
+  /// Declares FSR's stages, which leave the upscaled frame in this frame's history.
+  ///
+  /// They are the depth reconstruction and inputs, the shading change, the reactive mask, the reactivity, the luma
+  /// instability and the accumulation. If `debug` names one of FSR's debug views (`RenderDebugView::is_fsr`), it is
+  /// drawn last into the given target.
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration {
@@ -153,8 +152,10 @@ impl FsrPass {
     }
   }
 
-  /// The reconstruction's buffer cleared to the far plane, zero reversed, the previous depth reconstructed into it, and
-  /// the inputs prepared: the dilated depth and motion, the farthest depth and its half, and the frame's luma.
+  /// Declares the depth reconstruction and the inputs: dilated depth and motion, farthest depth at full and half size,
+  /// and luma.
+  ///
+  /// The reconstruction's buffer is first cleared to the far plane, zero in reversed depth.
   fn add_reconstruction<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,
@@ -227,7 +228,7 @@ impl FsrPass {
     );
   }
 
-  /// The shading change pyramid, built from the luma of this frame and the last, and the shading change read off it.
+  /// Declares the shading change pyramid, built from the luma of this frame and the last, and the shading change.
   fn add_shading_change<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,
@@ -275,8 +276,9 @@ impl FsrPass {
     );
   }
 
-  /// The reactive mask, the reactivity, the luma instability and the accumulation into this frame's history; answers
-  /// the accumulation's parameters, which a debug view of its share reads.
+  /// Declares the reactive mask, the reactivity, the luma instability and the accumulation into this frame's history.
+  ///
+  /// Returns the accumulation's parameters, which the frame share debug view reuses.
   fn add_accumulation<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,
@@ -354,7 +356,7 @@ impl FsrPass {
     accumulate
   }
 
-  /// One of FSR's debug views drawn into the target beside it; nothing for a view that is not FSR's.
+  /// Draws one of FSR's debug views into the given target; other views draw nothing.
   fn add_debug_view<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,
@@ -377,7 +379,7 @@ impl FsrPass {
       RenderDebugView::FsrHistoryTrust => &debug_views.history_trust,
       RenderDebugView::FsrLocks => &debug_views.locks,
       RenderDebugView::FsrLumaInstability => &debug_views.luma_instability,
-      // The frame share reads what the accumulation read.
+      // The frame share reads the accumulation's parameters.
       RenderDebugView::FsrFrameShare => {
         Self::add_stage(graph, "fsr debug view", &[shown], &debug_views.frame_share, accumulate);
 
@@ -389,7 +391,7 @@ impl FsrPass {
     Self::add_stage(graph, "fsr debug view", &[shown], pipeline, parameters);
   }
 
-  /// A full-screen stage drawing into its targets, cleared first, with its parameters.
+  /// Adds a full-screen stage that clears and draws its targets.
   fn add_stage<'a, P: PassParameters + Send + Sync + 'a>(
     graph: &mut FrameGraph<'a>,
     name: &'static str,
@@ -399,7 +401,7 @@ impl FsrPass {
   ) {
     let mut stage = graph.add_raster_pass(name).parameters(&parameters);
 
-    // The accumulation resolves the frame; the stages before it prepare what it accumulates.
+    // Only the accumulation resolves the frame; the earlier stages prepare its inputs.
     if name == Self::ACCUMULATE {
       stage = stage.tag(JitterGuard::RESOLVES);
     }

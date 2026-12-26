@@ -5,7 +5,7 @@ use crate::thread::copies::readback::finished_frame_options::FinishedFrameOption
 use crate::thread::copies::readback::frame_readback::FrameReadback;
 use crate::view::view_id::ViewId;
 
-/// A capture or screenshot copied out of a viewport's frame, on its way back, and where its answer goes.
+/// Capture or screenshot being read back from a viewport's frame, with the channel for its result.
 pub(crate) struct CaptureCopy {
   pub viewport: RenderViewportId,
   pub capture: FrameCapture,
@@ -13,9 +13,10 @@ pub(crate) struct CaptureCopy {
 }
 
 impl CaptureCopy {
-  /// A screenshot's readback: the viewport's frame at its whole size, as its window shows it but without its overlays
-  /// or its selection's outline, its helpers drawn over it where it asks. None for a capture, which is copied out of
-  /// its window's image.
+  /// Returns a screenshot's readback, or `None` for a capture, which is copied from its window's image.
+  ///
+  /// A screenshot shows the viewport's whole frame as in its window, without overlays or the selection outline, and
+  /// with helpers when requested.
   pub(crate) fn get_readback(&self) -> Option<FrameReadback<'_>> {
     self.capture.is_screenshot().then(|| FrameReadback {
       view: ViewId::Own(self.viewport),

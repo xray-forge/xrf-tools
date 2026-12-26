@@ -4,8 +4,8 @@ use crate::frame::timing::frame_phases::FramePhases;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::thread::gpu::gpu_state::GpuState;
 
-/// What readying the frame's views works with: the GPU and the shader library, the frame's encoder, the time-sliced
-/// work's scheduler, and the phases the time loading and preparing takes is added to.
+/// Resources for readying a frame's views: the GPU, the shaders, the frame's encoder, the time slicing scheduler, and
+/// the phases that loading and preparing are timed in.
 pub(crate) struct ViewWork<'w> {
   pub gpu: &'w mut GpuState,
   pub shaders: &'w ShaderLibrary,

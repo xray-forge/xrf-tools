@@ -8,22 +8,22 @@ use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// The sun's shadow traced at the frame's size: one ray a pixel towards a point of the sun's disc, traced against the
-/// level's geometry by hardware ray query (`frame/sun_trace`), its visibility written for the sun's pass, where DLSS
-/// ray reconstruction denoises it. Nothing traces on a device without ray queries.
+/// Traces the sun's shadow at the frame's size (`frame/sun_trace`): one ray per pixel towards a point of the sun's
+/// disc, against the level's geometry by hardware ray query. DLSS ray reconstruction denoises the result. Nothing is
+/// traced on a device without ray queries.
 pub(crate) struct SunTracePass {
   view_layout: wgpu::BindGroupLayout,
-  /// Its own, the trace's and the texture cache's layouts, on a device with ray queries.
+  /// Layouts of the pass, the trace and the texture cache, on a device with ray queries.
   layouts: Option<[wgpu::BindGroupLayout; 3]>,
-  /// None on a device without ray queries.
+  /// `None` on a device without ray queries.
   pipeline: PipelineSet<Option<wgpu::RenderPipeline>>,
 }
 
 impl SunTracePass {
-  /// How much of the sun a pixel sees: one or none, a ray at a time.
+  /// Visibility of the sun at a pixel, zero or one per ray.
   pub(crate) const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::R8Unorm;
 
-  /// Where the pass binds the trace's group, and the texture cache's after it.
+  /// Group of the scene's trace. The texture cache's follows it.
   const TRACE_GROUP: u32 = 3;
   const TEXTURE_GROUP: u32 = 4;
 
@@ -55,8 +55,8 @@ impl SunTracePass {
     })
   }
 
-  /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
-  /// the last ones where a reload is refused.
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the last ones when it
+  /// fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipeline.refresh(source.cache, || {
       Self::create_pipeline(source, &self.view_layout, self.layouts.as_ref())
@@ -65,7 +65,7 @@ impl SunTracePass {
     }
   }
 
-  /// Traces the frame's pixels towards the sun into the target the pass draws into.
+  /// Traces the frame's pixels towards the sun into the pass's target.
   pub(crate) fn record(
     &self,
     context: &mut RasterContext<'_>,

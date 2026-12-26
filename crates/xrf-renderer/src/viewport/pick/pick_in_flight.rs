@@ -1,8 +1,7 @@
 use crate::viewport::pick::pending_pick::PendingPick;
 use crate::viewport::pick::pick_unprojection::PickUnprojection;
 
-/// A pick drawn and on its way back: the readback it went into, how its depth unprojects, and the frame it was drawn
-/// in.
+/// Drawn pick awaiting readback, with its readback slot, unprojection data and frame.
 pub(crate) struct PickInFlight {
   pub pick: PendingPick,
   pub slot: usize,

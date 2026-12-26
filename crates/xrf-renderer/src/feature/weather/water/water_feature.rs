@@ -22,34 +22,34 @@ use crate::feature::weather::water::water_uniform::WaterUniform;
 use crate::frame::targets::screen_tiles::ScreenTiles;
 use crate::pass::level_passes::LevelPasses;
 
-/// A view's water as it lasts between frames: its settings and what they make its uniforms this frame, how far the
-/// refractive water's maps have scrolled, and its reflection histories, kept only while it is asked to reflect.
+/// Water of a view, kept between frames: its settings, this frame's uniforms, the scroll of the refractive water's
+/// maps, and the reflection, which exists only while it is asked for.
 #[derive(Default)]
 pub(crate) struct WaterFeature {
   settings: RenderWaterSettings,
-  /// Whether this frame draws the water at all: it is on, some is in sight, and the view is not wireframe.
+  /// Whether this frame draws water: it is on, some is in the frustum, and the view is not wireframe.
   is_drawn: bool,
-  /// The tiles of the frame the water in sight may touch, which its reflection's blur keeps to.
+  /// Screen tiles that the water in the frustum may touch, which bound the reflection's blur.
   tiles: ScreenTiles,
   uniform: WaterUniform,
   refractive: RefractiveWaterUniform,
   reflection: Option<WaterReflection>,
-  /// How far the refractive water's maps have scrolled.
+  /// Clocks of the refractive water's maps.
   flow: WaterFlow,
-  /// Frames prepared, which turns which of its pixels trace.
+  /// Count of prepared frames, which picks the pixels that trace.
   frame: u32,
-  /// Whether this frame's refractive water traces every pixel's reflected ray.
+  /// Whether this frame traces the reflected ray of every water pixel.
   is_fully_traced: bool,
-  /// Whether the refractive water reflects and is asked to trace every pixel's reflected ray where the view traces,
-  /// which it does only while any of its water shows (`WaterVisibility`).
+  /// Whether tracing every pixel is asked for. The water does so only while it is visible (`WaterVisibility`).
   is_full_trace_asked: bool,
 }
 
 impl WaterFeature {
-  /// Draws the water of a frame's `record` where it draws, from what it reads beside it (`inputs`): the refractive
-  /// water rippled by the refractive drops' rings and shone on by the sun where it reaches the bottom, its rays the
-  /// screen left traced where the scene's trace is built. Answers the G-buffer's depth with the nearest water's over it
-  /// where the water draws.
+  /// Adds the frame's water and returns the G-buffer's depth with the nearest water over it, or none when no water is
+  /// drawn.
+  ///
+  /// `inputs` carries the rings of the refractive drops, the sun's visibility and the scene trace; rays the screen
+  /// cannot resolve are traced only when the trace is built.
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration {
@@ -94,7 +94,7 @@ impl WaterFeature {
     Some(passes.weather.water.add_passes(graph, bindings, runtime, draw))
   }
 
-  /// Takes this frame's settings: makes or drops the reflection's histories, and works out the uniforms.
+  /// Prepares this frame's water: creates or drops the reflection's histories and computes the uniforms.
   pub(crate) fn prepare(&mut self, device: &wgpu::Device, options: &RenderViewOptions, frame: WaterFrame<'_>) {
     let settings: RenderWaterSettings = options.features.water;
     let was_drawn: bool = self.is_drawn;
@@ -102,9 +102,9 @@ impl WaterFeature {
     self.settings = settings;
     self.is_drawn = settings.is_enabled && !frame.tiles.is_empty() && !options.mode.is_wireframe;
     self.tiles = frame.tiles;
-    // The wave's motion runs from where it stood the last frame; still on a first frame.
+    // The waves' motion is measured from the last frame, and is zero on a first frame.
     self.uniform = WaterUniform::new(&settings, frame.intensity, frame.time.now).following(frame.time.get_previous());
-    // Advanced while the engine's water draws too, so switching back does not lurch the maps by the time between.
+    // Also advanced for the engine's water, so switching back does not make the maps jump.
     self.flow.advance(
       frame.time,
       &settings.refractive,
@@ -116,8 +116,8 @@ impl WaterFeature {
     self.is_fully_traced = false;
     self.is_full_trace_asked = false;
 
-    // Kept while the refractive water is asked for, though none is in sight, so water coming back into view takes no
-    // new histories; a frame drawing none forgets the history in them (`end_frame`).
+    // The reflection is kept while no water is in the frustum, so water that returns creates no new histories.
+    // `end_frame` invalidates the history of a frame without water.
     if !settings.is_enabled || settings.mode != RenderWaterMode::Refractive || options.mode.is_wireframe {
       self.reflection = None;
 
@@ -141,7 +141,7 @@ impl WaterFeature {
 
     let is_traced: bool = reflections.is_traced && can_trace(device);
     let is_full_trace_asked: bool = is_traced && reflections.is_water_fully_traced;
-    // Water coming into the frustum counts as seen at once: what is read back of it comes a frame or more late.
+    // Water that enters the frustum counts as visible at once, as its readback arrives a frame or more late.
     let is_entering: bool = self.is_drawn && !was_drawn;
     let is_seen: bool = self.reflection.as_mut().is_some_and(|reflection| {
       reflection.visibility.take_readback();
@@ -152,8 +152,8 @@ impl WaterFeature {
 
       reflection.visibility.is_visible()
     });
-    // Fully traced, every pixel traces every frame and never waits dim. Asked to, it does so while any of its water
-    // shows, and otherwise lists the rays the screen leaves on their turns, as where it is not asked.
+    // With a full trace every pixel traces every frame, without the dim wait. While no water is visible the rays go
+    // through the list instead, as without a full trace.
     let is_fully_traced: bool = is_full_trace_asked && is_seen;
 
     self.frame = self.frame.wrapping_add(1);
@@ -195,28 +195,27 @@ impl WaterFeature {
     self.is_drawn
   }
 
-  /// Whether this frame's refractive water draws and traces every pixel's reflected ray, which meets the grass's cards.
+  /// Returns whether this frame traces the reflected ray of every water pixel, which can hit the grass cards.
   pub(crate) fn is_fully_traced(&self) -> bool {
     self.is_fully_traced
   }
 
-  /// Whether the refractive water is asked to trace every pixel's reflected ray, though it does so only while it shows
-  /// (`is_fully_traced`).
+  /// Returns whether tracing every pixel is asked for; the water does so only while it is visible (`is_fully_traced`).
   pub(crate) fn is_full_trace_asked(&self) -> bool {
     self.is_full_trace_asked
   }
 
-  /// Whether the refractive water draws, reading the scene before it to refract.
+  /// Returns whether the refractive water is drawn, which refracts the scene before it.
   pub(crate) fn is_refractive(&self) -> bool {
     self.is_drawn && self.settings.mode == RenderWaterMode::Refractive
   }
 
-  /// Whether the refractive water draws and reflects, walking the frame's nearest depth.
+  /// Returns whether the refractive water is drawn with its reflection, which walks the frame's nearest depth.
   pub(crate) fn is_reflecting(&self) -> bool {
     self.is_refractive() && self.reflection.is_some()
   }
 
-  /// The tiles of the frame the water in sight may touch.
+  /// Returns the screen tiles that the water in the frustum may touch.
   pub(crate) fn get_tiles(&self) -> &ScreenTiles {
     &self.tiles
   }
@@ -225,7 +224,7 @@ impl WaterFeature {
     &self.uniform
   }
 
-  /// Follows the refractive drops' rings this frame.
+  /// Takes this frame's rings of the refractive drops.
   pub(crate) fn follow_rings(&mut self, rings: DropRings) {
     self.refractive.rings_tile = rings.tile;
     self.refractive.rings_reach = rings.reach;
@@ -233,8 +232,10 @@ impl WaterFeature {
     self.refractive.rings_aim = rings.aim;
   }
 
-  /// Follows the grass's cards, readied after the water: while every pixel traces, the screen leaves plants within
-  /// `card_reach` (`TraceGrassUniform::card_reach`) to the trace and answers them beyond it.
+  /// Takes the reach of the grass cards (`TraceGrassUniform::card_reach`), which are prepared after the water.
+  ///
+  /// While every pixel traces, plants within `card_reach` are left to the trace, and the screen resolves those beyond
+  /// it.
   pub(crate) fn follow_grass_cards(&mut self, card_reach: f32) {
     self.refractive.plant_reach = if self.is_fully_traced { card_reach } else { 0.0 };
   }
@@ -243,15 +244,15 @@ impl WaterFeature {
     &self.refractive
   }
 
-  /// The refractive water's reflection, while it reflects.
+  /// Returns the reflection of the refractive water, while it reflects.
   pub(crate) fn get_reflection(&self) -> Option<&WaterReflection> {
     self.reflection.as_ref()
   }
 }
 
 impl ViewFeature for WaterFeature {
-  /// Asks for whether the water showed, as this frame copied it out; the reflection it wrote becomes the history, or
-  /// the history is forgotten where no water drew.
+  /// Requests the visibility that this frame copied, and swaps the reflection's histories, or invalidates them when no
+  /// water was drawn.
   fn end_frame(&mut self) {
     let Some(reflection) = self.reflection.as_mut() else {
       return;
@@ -266,16 +267,17 @@ impl ViewFeature for WaterFeature {
     }
   }
 
-  /// Drops whether the water showed, as the frame copied it out.
+  /// Drops the visibility copied by an unsubmitted frame.
   fn abandon_frame(&mut self) {
     if let Some(reflection) = &self.reflection {
       reflection.visibility.abandon();
     }
   }
 
-  /// A motion restart starts the maps' scroll, the traced pixels' turn and the reflection's histories over; a cut drops
-  /// the reflection's history and counts its water seen, which may come into sight whole at once; one of the lighting
-  /// drops the history alone.
+  /// Resets the water's state by the kind of restart.
+  ///
+  /// A motion restart resets the maps' clocks, the traced pixels' turn and the reflection. A cut invalidates the
+  /// reflection's history and counts the water as visible. A lighting cut only invalidates the history.
   fn restart(&mut self, restart: ViewRestart) {
     match restart {
       ViewRestart::Motion => {

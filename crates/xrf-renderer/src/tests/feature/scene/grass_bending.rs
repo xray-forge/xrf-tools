@@ -18,15 +18,16 @@ fn stands_the_camera_first_then_the_hosts_benders_and_counts_them_for_the_shader
   let settings: RenderGrassBendingSettings = RenderGrassBendingSettings::default();
   let bent: GrassWindUniform = GrassWindUniform::default().with_bending((&settings, eye, &[shot(5.0)]), None);
 
-  // The camera bends as the player: the settings' radius over two metres of height, every way, at full strength.
+  // The camera bends grass as the player does: the settings' radius over two metres of height, every way, at full
+  // strength.
   assert_eq!(bent.benders[0], Vec4::new(1.0, 2.0, 3.0, -1.0));
   assert_eq!(bent.benders[1], Vec4::new(0.0, -99.0, 0.0, 1.0));
   assert_eq!(bent.benders[2], Vec4::new(5.0, 0.0, 0.0, 2.0));
   assert_eq!(bent.benders[3], Vec4::new(0.0, 0.0, 1.0, 0.3));
-  // A slot left bends nothing.
+  // A freed slot bends nothing.
   assert_eq!(bent.benders[4], Vec4::ZERO);
   assert_eq!(bent.benders[5], Vec4::new(0.0, -99.0, 0.0, 0.0));
-  // Only the slots standing are looped over: the camera's and the one bender's.
+  // Only the used slots are looped over: the camera's and the one bender's.
   assert_eq!(bent.bending, Vec4::new(1.0, 1.0, 1.0, 2.0));
 }
 
@@ -74,7 +75,7 @@ fn bends_last_frame_over_last_frames_slots_when_a_bender_leaves() {
   let without: GrassWindUniform =
     GrassWindUniform::default().with_bending((&settings, Vec3::ZERO, &[]), Some(&with_shot));
 
-  // The tufts the shot bent are measured from the bend it left, not from standing straight.
+  // The tufts are measured from the bend the shot left, not from upright.
   assert_eq!(without.bending.w, 1.0);
   assert_eq!(without.previous_bending.w, 2.0);
   assert_eq!(without.previous_benders[2], Vec4::new(5.0, 0.0, 0.0, 2.0));

@@ -1,8 +1,8 @@
-//! What a level's frame draws, one directory a group of passes, named for the part of the frame they draw. A group
-//! holds its passes, built once for every view, its view stage where it has one, and a directory a feature: its unit,
-//! passes, parameters, uniforms and the other types it owns. Beside the groups, `view` holds what a view's units share
-//! (the `ViewFeature` trait) and what it hands them each frame, and `page` the units the page drives between frames:
-//! the overlays, helpers and picks.
+//! Passes that draw a level's frame, grouped by the part of the frame they draw.
+//!
+//! A group holds its passes, built once for all views, its view stage where it has one, and a directory per feature
+//! with that feature's unit, passes, parameters and uniforms. `view` holds what a view's units share, including the
+//! `ViewFeature` trait, and `page` holds the units the page drives between frames: overlays, helpers and picks.
 
 pub(crate) mod effects;
 pub(crate) mod image;

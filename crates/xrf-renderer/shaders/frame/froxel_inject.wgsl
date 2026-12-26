@@ -6,24 +6,24 @@
 #import "common/local_lights"
 #import "common/froxel"
 
-// The froxel volumetric lighting's froxels filled: at a point jittered along each froxel's slice, the light the air
-// scatters towards the camera, from the sun through its cascades and from every local light binned where the froxel
-// stands through its shadow, by the phase; and how thick the air is, its own haze and the height fog. Kept
-// over frames: the froxel's history read where its point stood the frame before.
+// Fills the froxels of the volumetric lighting at a point jittered along each slice: the light the air scatters towards
+// the camera, from the sun through its cascades and from every binned local light through its shadow, times the phase,
+// and the density of the air from its haze and the height fog. The result is blended with the history at the point's
+// previous position.
 
 #import "generated/frame/froxel_inject"
 
-// Scattering a metre of clear air holds for the sun at the weather's full shafts, so a sunlit ray of 40 m adds what the
-// engine's march adds over a whole ray; and how much the height fog thickens it at its densest.
+// Sun scattering per metre of clear air at the weather's full shafts, so 40 m of sunlit air adds what the engine's
+// march adds over a whole ray, then the largest gain from the height fog.
 const FROXEL_SUN: f32 = 1.0 / 40.0;
 const FROXEL_FOG: f32 = 4.0;
-// The share of a local light's shafts its air scatters (`LightRecord::scatter`): well under the engine's slices, as
-// the froxels take no noise or projector to thin them and the phase leans them towards the eye, so a campfire's reads
-// as a soft glow through the haze rather than a ball of fog (by eye at Zaton's campfire by Skadovsk against the game).
+// Share of a local light's shafts that the air scatters (`LightRecord::scatter`). It is well below the engine's slices:
+// the froxels have no noise or projector to thin the light, and the phase leans it towards the eye, so more would turn
+// a campfire's glow into a ball of fog.
 const FROXEL_LAMP: f32 = 0.1;
-// How thick a metre of the air is, beside what scatters the sun.
+// Extinction per metre of the air, besides what scatters the sun.
 const FROXEL_HAZE: f32 = 0.004;
-// How much of the history a froxel keeps; `FroxelVolume::WARM_UP` is the frames it weighs.
+// Share of the history a froxel keeps; `FroxelVolume::WARM_UP` is the matching number of frames.
 const FROXEL_HISTORY: f32 = 0.9;
 
 @compute @workgroup_size(8, 8, 1)
@@ -43,18 +43,16 @@ fn cs_froxel_inject(@builtin(global_invocation_id) id: vec3<u32>) {
   let position: vec3<f32> = along * (depth / max(-along.z, 1e-6));
   let world: vec3<f32> = (transpose(camera.view) * vec4<f32>(position, 0.0)).xyz + camera.position.xyz;
   let to_eye: vec3<f32> = -normalize(position);
-  // Half the froxel's extent, along the view (its slice's depth) or across it, whichever is wider.
+  // Half the froxel's extent, along the view or across it, whichever is wider.
   let spread: f32 = 0.5 * max(2.0 * froxels.size.w * t / f32(size.z),
     depth * 2.0 / (camera.projection[1][1] * f32(size.y)));
   let intensity: f32 = froxels.params.x;
   let g: f32 = froxels.params.y;
   let fog: f32 = 1.0 + height_fog_share(lighting, world.y) * lighting.height_fog.y * FROXEL_FOG;
 
-  // The sun, scattered as thickly as the weather's shafts, through one tap of its cascades; none while no cascade is
-  // drawn, as the engine marches no shafts without them, rather than through every wall. At the authored levels the
-  // light the air scatters is gathered as the engine gathers its shafts, the authored colours by the densities as
-  // display values in the engine's units, which the composite adds to the frame's display values
-  // (`fs_sun_shafts_over`); elsewhere as light.
+  // Sunlight scatters by the weather's shafts through one tap of the cascades, and not at all without cascades, as in
+  // the engine, since it would pass through walls. At the authored levels it is summed as display values in the
+  // engine's units, which the composite adds to the frame's display values (`fs_sun_shafts_over`); elsewhere as light.
   let is_display: bool = is_light_summed(lighting);
   let sun_density: f32 = lighting.shafts.x * FROXEL_SUN * fog * intensity;
   var scattered: vec3<f32> = vec3<f32>(0.0);
@@ -67,10 +65,8 @@ fn cs_froxel_inject(@builtin(global_invocation_id) id: vec3<u32>) {
     scattered += sun * sunlit * froxel_phase(g, dot(-lighting.to_sun.xyz, to_eye));
   }
 
-  // Every local light binned where the froxel stands that the level gives shafts, through its shadow, at a share of its
-  // shafts' density (`LightRecord::scatter`), as the engine draws only those lights' shafts: an unshadowed lamp would
-  // scatter through the walls between it and the air it lights, and a campfire or a wall lamp would hang a ball of
-  // glowing fog about itself.
+  // Only binned lights with shafts scatter (`LightRecord::scatter`), through their shadow, as in the engine. An
+  // unshadowed lamp would scatter through walls, and a campfire or wall lamp would sit in a ball of glowing fog.
   if (lights.count > 0u) {
     let cluster: u32 = light_cluster(lights, screen, depth);
 
@@ -100,7 +96,7 @@ fn cs_froxel_inject(@builtin(global_invocation_id) id: vec3<u32>) {
   let thickness: f32 = sun_density + FROXEL_HAZE * fog * intensity;
   var current: vec4<f32> = vec4<f32>(scattered, thickness);
 
-  // Where the point stood the frame before, through the last unjittered view: its froxel there, as far along.
+  // Reproject the point with the last unjittered view.
   let previous: vec4<f32> = camera.motion_previous * vec4<f32>(world, 1.0);
 
   if (froxels.params.w > 0.5 && previous.w > 0.05) {
@@ -112,7 +108,7 @@ fn cs_froxel_inject(@builtin(global_invocation_id) id: vec3<u32>) {
       let kept: vec4<f32> = textureSampleLevel(froxel_history, froxel_sampler,
         vec3<f32>(previous_screen, previous_share), 0.0);
 
-      // Light kept at the last frame's pre-exposure is brought to this one's; display values have no exposure.
+      // Rescale history from the last frame's pre-exposure; display values have no exposure.
       let carried: f32 = select(history_scale(lighting), 1.0, is_display);
 
       current = mix(current, vec4<f32>(kept.rgb * carried, kept.a), FROXEL_HISTORY);

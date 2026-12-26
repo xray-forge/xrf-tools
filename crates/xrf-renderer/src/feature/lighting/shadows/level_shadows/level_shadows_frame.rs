@@ -22,7 +22,7 @@ use crate::pass::view::camera_uniform::CameraUniform;
 use crate::pass::view::view_binding::ViewBinding;
 
 impl LevelShadows {
-  /// Fits the cascades, offers those wanting a draw to `scheduler` while the sun lights anything, and takes what the
+  /// Fits the cascades, offers their draws to `scheduler` while the sun lights anything, and updates the uniform the
   /// sun samples them by.
   pub(crate) fn prepare_cascades(
     &mut self,
@@ -36,7 +36,7 @@ impl LevelShadows {
 
     self.values.count = count as u32;
 
-    // A cascade past those asked for holds nothing, drawn afresh once it is asked for again.
+    // A cascade past those asked for is released, and drawn afresh when asked for again.
     for (index, cascade) in self.cascades.iter_mut().enumerate().skip(count) {
       cascade.release(index);
     }
@@ -58,7 +58,7 @@ impl LevelShadows {
 
     self.fit_layers(device, frame, count);
 
-    // A sun of no colour lights nothing its shadow could take away: no cascade is drawn, the maps keeping their last.
+    // A sun without colour has no light to shadow, so no cascade is drawn and the maps keep their last contents.
     if count > 0 && frame.is_sunlit {
       self.offer_cascades(device, view_layout, frame, count, scheduler);
     }
@@ -71,7 +71,7 @@ impl LevelShadows {
     self.values.bias = settings.bias;
   }
 
-  /// The share of the sun the translucent ones of `casters` take: the most any does, as they share a layer.
+  /// Returns the largest share of the sun any translucent one of `casters` takes, since they share a layer.
   pub(crate) fn get_translucent_strength(casters: &[DynamicCasters]) -> f32 {
     casters
       .iter()
@@ -82,8 +82,7 @@ impl LevelShadows {
       .fold(0.0, f32::max)
   }
 
-  /// How many of the nearest cascades the opaque ones of the frame's dynamic casters reach (`is_opaque`), or the
-  /// translucent.
+  /// Returns how many of the nearest cascades the frame's opaque (`is_opaque`) or translucent dynamic casters reach.
   fn get_layer_count(frame: &ShadowFrame<'_>, is_opaque: bool) -> u32 {
     frame
       .casters
@@ -94,9 +93,9 @@ impl LevelShadows {
       .unwrap_or(0)
   }
 
-  /// Makes the static and kept layers the first `count` cascades are drawn over this frame, letting go of those nothing
-  /// is drawn over, and the translucent layers they are read beside, held until the maps are made anew so casters
-  /// coming and going never have every cascade drawn again.
+  /// Creates the static and kept layers the first `count` cascades need this frame, and releases those not needed.
+  ///
+  /// Translucent layers stay until the maps are made anew, so casters coming and going never redraw every cascade.
   fn fit_layers(&mut self, device: &wgpu::Device, frame: &ShadowFrame<'_>, count: usize) {
     let translucents: u32 = Self::get_layer_count(frame, false);
 
@@ -109,8 +108,8 @@ impl LevelShadows {
       self.make_maps(device, resolution, translucents);
     }
 
-    // The static layers pay only while the trees sway or any dynamic casters cast: still, a cascade draws again only
-    // where its static layer would.
+    // Static layers pay only while the trees sway or dynamic casters cast; otherwise a cascade redraws exactly when its
+    // static layer would.
     let is_moving: bool = frame.sway.amplitude * frame.sway.reach > 0.0 || !frame.casters.is_empty();
 
     match (&self.maps, is_moving && count > 0) {
@@ -153,9 +152,9 @@ impl LevelShadows {
     }
   }
 
-  /// Readies the cascades and bands `scheduler` granted to be culled and drawn, each a view of the view's shadow
-  /// `culls`, marking each drawn; one not granted waits a frame more, and one the culls had no slot left for is owed
-  /// the next. `encoder` takes what readying them writes.
+  /// Readies the cascades and bands `scheduler` granted, each as a view of the shadow `culls`, and marks them drawn.
+  ///
+  /// One not granted waits another frame, and one without a slot left is owed the next.
   pub(crate) fn commit_cascades(
     &mut self,
     encoder: &mut FrameEncoder,
@@ -173,8 +172,8 @@ impl LevelShadows {
     self.commit_translucents(encoder);
   }
 
-  /// Readies the translucent layer of every cascade translucent casters land in, at the fit its map holds, which is
-  /// sampled with it.
+  /// Readies the translucent layer of every cascade translucent casters land in, at the fit its map holds, since both
+  /// are sampled together.
   fn commit_translucents(&mut self, encoder: &mut FrameEncoder) {
     let resolution: u32 = self.maps.as_ref().map_or(1, |maps| maps.resolution);
 
@@ -194,8 +193,7 @@ impl LevelShadows {
     }
   }
 
-  /// Readies an offered cascade's draw; one that waits its turn has its kept layer's copy drawn in its place, where
-  /// that was offered, at the fit the kept layer was drawn at.
+  /// Readies an offered cascade's draw, or its kept layer's copy when the draw waits and the copy was offered.
   fn commit_cascade(
     &mut self,
     encoder: &mut FrameEncoder,
@@ -220,13 +218,13 @@ impl LevelShadows {
     };
 
     let slot: Option<u32> = match draw {
-      // A kept layer's copy culls nothing, so it takes no slot; its view stays the fit's.
+      // A kept layer's copy culls nothing, so it takes no slot.
       CascadeDraw::Cached => {
         cascade.view.write(encoder, &Self::create_camera(&fit.view, whole));
 
         None
       }
-      // A band's view sees its rows alone, so the dynamic casters drawn over the whole map take a view of their own.
+      // A band's view covers its rows alone, so the dynamic casters over the whole map need a view of their own.
       CascadeDraw::Banded(first, last) => {
         let rows: [u32; 4] = Self::get_slices_region((first, last), SWEEP_SLICES, resolution);
         let Some(slot) = Self::ready_rows(encoder, frame, &mut *culls, &cascade.view, &fit, rows, resolution) else {
@@ -270,7 +268,7 @@ impl LevelShadows {
       .has_drawn_moving
       .then(|| (frame.scene.get_movable_contents(), landed));
 
-    // Swaying or kept trees are drawn only where their shadows can fall in view, so they follow the camera.
+    // Swaying or kept trees are drawn only where their shadows can fall in view, so they depend on the camera.
     match draw {
       CascadeDraw::Static | CascadeDraw::Swaying => {
         cascade.received =
@@ -293,7 +291,7 @@ impl LevelShadows {
     self.values.texels[offer.index] = fit.texel;
   }
 
-  /// Readies an offered band of a far cascade's next static layer, its next undrawn.
+  /// Readies the next undrawn band of a far cascade's next static layer.
   fn commit_band(
     &mut self,
     encoder: &mut FrameEncoder,
@@ -330,7 +328,7 @@ impl LevelShadows {
     prefetch.bands += 1;
   }
 
-  /// Readies the cut of `rows` of a map `resolution` texels across drawn at `fit` (`ready`).
+  /// Readies the cut of a map's `rows` as `ready` does, for a map `resolution` texels across drawn at `fit`.
   fn ready_rows(
     encoder: &mut FrameEncoder,
     frame: &ShadowFrame<'_>,
@@ -346,8 +344,7 @@ impl LevelShadows {
     Self::ready(encoder, frame, culls, view, &camera)
   }
 
-  /// Readies a cut to be culled with the frame's others and drawn, both by `camera`, written into `view`: answers its
-  /// slot of the `culls`, none where they have none left.
+  /// Adds a cut to `culls`, writes its `camera` into `view`, and returns its slot, or `None` when none is left.
   fn ready(
     encoder: &mut FrameEncoder,
     frame: &ShadowFrame<'_>,
@@ -362,7 +359,7 @@ impl LevelShadows {
     Some(slot)
   }
 
-  /// The camera a `region` of a map is drawn by as `view` sees it.
+  /// Creates the camera uniform for a `region` of a map seen by `view`.
   fn create_camera(view: &CameraView, [x, y, width, height]: [u32; 4]) -> CameraUniform {
     let viewport: RenderRect = RenderRect {
       x: x.cast_signed(),

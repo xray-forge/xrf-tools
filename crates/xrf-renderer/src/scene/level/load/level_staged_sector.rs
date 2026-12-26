@@ -5,12 +5,12 @@ use xrf_streaming::StagingReservation;
 
 use crate::scene::static_scene::item::static_staged_sector::StaticStagedSector;
 
-/// A sector a loader thread staged for its scene (`LevelSectorStaging`), or why it could not.
+/// Sector staged on a loader thread (`LevelSectorStaging`), or the error that stopped it.
 pub(crate) struct LevelStagedSector {
   pub handle: ProxyHandle<RenderSector>,
-  /// The bytes of its pack, counted in the staging backlog until it is taken.
+  /// Pack bytes, counted in the staging backlog until the sector is taken.
   pub bytes: u64,
   pub staged: XrfResult<StaticStagedSector>,
-  /// Its staging buffer's bytes, held against the loads' staging budget until the scene takes it in.
+  /// Reservation of the staging buffer's bytes in the loads' budget, held until the scene adds the sector.
   pub reservation: StagingReservation,
 }

@@ -9,9 +9,8 @@ use crate::feature::view::view_units::view_units;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::pass::level_passes::LevelPasses;
 
-/// The units turning a view's frame into the image it shows, each alone in that part of it: the antialiasing before the
-/// resolve, and the layers laid over the resolved image (the camera's). The present's distortion, the resolve, the
-/// mip-chain bloom, the selection, the streaks and the exposure record between them.
+/// Units that only take part in turning a view's frame into its shown image: the antialiasing before the resolve, and
+/// the camera effects over the resolved image.
 #[derive(Default)]
 pub(crate) struct ImageStage {
   antialiasing: AntialiasingFeature,
@@ -19,18 +18,18 @@ pub(crate) struct ImageStage {
 }
 
 impl ImageStage {
-  /// Takes this frame's antialiasing and camera as the view's options ask.
+  /// Prepares this frame's antialiasing and camera effects from the view's options.
   pub(crate) fn prepare(&mut self, frame: &ViewPrepare<'_>) {
     self.antialiasing.prepare(frame);
     self.camera.prepare(frame.passes, frame.options, frame.view);
   }
 
-  /// The pass antialiasing the frame, where one does.
+  /// Returns the active antialiasing pass, if any.
   pub(crate) fn get_antialiasing(&self) -> Option<RenderAntialiasing> {
     self.antialiasing.get_mode()
   }
 
-  /// Adds the antialiasing of the view's scene, answering the frame smoothed, or the scene where nothing smooths it.
+  /// Adds the antialiasing of the view's scene and returns the smoothed frame, or the scene when none is active.
   pub(crate) fn add_antialiasing<'a>(
     &self,
     GraphDeclaration {
@@ -46,8 +45,8 @@ impl ImageStage {
       .add_passes(GraphDeclaration::new(graph, bindings, runtime), passes, handles)
   }
 
-  /// Lays the stage's layers over the image the resolve shows (`chain`), in order, reading the drawn depth and motion of
-  /// `handles`, and answers the chain with what they laid over it, so no history carries them: the camera's effects.
+  /// Adds the camera effects over the resolved image of `chain`, reading the drawn depth and motion of `handles`, and
+  /// returns the chain with the result, so no history carries them.
   pub(crate) fn add_over_resolved<'a>(
     &'a self,
     GraphDeclaration {

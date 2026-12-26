@@ -2,8 +2,7 @@ use xrf_math::glam::Vec3;
 
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
 
-/// A top-level instance of a tree's geometry, which the wind sways: its index in the top level, its place, where it
-/// stands, in renderer space, its instance's transform and its geometry.
+/// Top-level instance of a swaying tree, with its place, position in renderer space, transform and geometry.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct StaticTraceSwaying {
   pub index: u32,

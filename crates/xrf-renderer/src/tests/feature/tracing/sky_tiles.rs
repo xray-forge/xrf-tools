@@ -1,4 +1,4 @@
-//! The budgeted trace's skip of a tile of the sky alone (`is_sky_tile`), held to the depth it stands for.
+//! Budgeted trace's skip of tiles that hold only sky (`is_sky_tile`), against the depth.
 
 use xrf_math::glam::Vec4;
 use xrf_renderer_contract::RenderTraceSize;
@@ -10,7 +10,6 @@ use crate::tests::shader::gpu_probe::run_pyramid_gpu_probe;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_depth_pyramid::{TestDepthLevel, reduce_reference};
 
-/// A depth of `size`, the sky's none but for a few texels, its last among them where `is_last_drawn`.
 fn create_depth(size: (u32, u32), is_last_drawn: bool) -> TestDepthLevel {
   let mut texels: Vec<f32> = (0..size.0 * size.1)
     .map(|index| {
@@ -27,8 +26,8 @@ fn create_depth(size: (u32, u32), is_last_drawn: bool) -> TestDepthLevel {
   TestDepthLevel { size, texels }
 }
 
-/// A tile the trace skips holds no drawn texel, whatever the frame's size and the size it is traced at; and a tile with
-/// none is skipped wherever its cell of the pyramid stands over it alone, short of the frame's far edges.
+/// A skipped tile never holds a drawn texel at any frame or traced size. A tile without one is always skipped, except
+/// along the frame's far edges, where its pyramid cell may cover more.
 #[test]
 fn a_skipped_tile_shows_the_sky_alone() {
   let Some(context) = create_test_context("to find the sky's tiles") else {

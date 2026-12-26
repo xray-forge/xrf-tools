@@ -1,16 +1,15 @@
 use xrf_dlss::{DlssPreset, DlssQuality, DlssRayPreset};
 use xrf_renderer_contract::{RenderDlssPreset, RenderRayReconstructionPreset, RenderScale, RenderUpscalingSettings};
 
-/// The quality mode and models DLSS is asked for, as the view's upscaling settings choose them.
+/// Quality mode and models requested from DLSS, chosen by the view's upscaling settings.
 pub(crate) struct DlssModes {
   pub upscaling: RenderUpscalingSettings,
-  /// Whether the view is lit in linear light, which NVIDIA's pick of a ray reconstruction model breaks on.
+  /// Whether the view is lit in linear light, for which NVIDIA's default ray reconstruction model fails.
   pub is_light_linear: bool,
 }
 
 impl DlssModes {
-  /// The quality mode drawing at about the scale's share: Ultra Quality draws within Quality's range, DLSS offering no
-  /// mode of its own for it.
+  /// Returns the quality mode closest to the scale; Ultra Quality uses Quality's range, since DLSS has no mode for it.
   pub(crate) fn get_quality(&self) -> DlssQuality {
     match self.upscaling.scale {
       RenderScale::Native => DlssQuality::Native,
@@ -21,7 +20,7 @@ impl DlssModes {
     }
   }
 
-  /// The render preset hint NGX takes for the model upscaling.
+  /// Returns the NGX render preset for the upscaling model.
   pub(crate) fn get_preset(&self) -> DlssPreset {
     match self.upscaling.dlss_preset {
       RenderDlssPreset::Default => DlssPreset::Default,
@@ -32,9 +31,11 @@ impl DlssModes {
     }
   }
 
-  /// The render preset hint NGX takes for the model reconstructing rays: F, NVIDIA's pick, breaks linear lighting's
-  /// dark canopy against a bright sky into single-colour blotches, the darker the input the more, which D and E take
-  /// clean; D keeps a moving sun's glint on water as a burn for seconds, which E clears at once.
+  /// Returns the NGX render preset for the ray reconstruction model.
+  ///
+  /// Preset F, NVIDIA's default, turns dark canopy against a bright sky into single-colour blotches under linear
+  /// lighting, the more so the darker the input; D and E do not. D leaves a moving sun glint on water burnt in for
+  /// seconds, which E clears at once.
   pub(crate) fn get_ray_preset(&self) -> DlssRayPreset {
     match self.upscaling.ray_reconstruction_preset {
       RenderRayReconstructionPreset::Default if self.is_light_linear => DlssRayPreset::E,

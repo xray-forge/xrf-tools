@@ -11,7 +11,6 @@ use crate::scene::level::level_time::LevelTime;
 use crate::scene::level::lights::level_lights::LevelLights;
 use crate::scene::level::lights::light_key::LightKey;
 
-/// What a view standing at `eye` asks of a scene holding no light of its own, lit from afar by `lights`.
 fn ask(eye: Vec3, is_enabled: bool, lights: &[RenderDirectionalLight]) -> LightAsks {
   LightAsks::pick(
     &LevelLights::new(),
@@ -68,7 +67,7 @@ fn lights_a_view_from_afar_wherever_it_looks() {
   for (it, light) in asks.in_view.iter().zip(&lights) {
     let bound: Vec4 = it.bound;
 
-    // It stands against the way its light travels, all the view sees within its reach.
+    // The light is placed against its direction, with all the view sees in reach.
     assert!((eye - it.basis.position).normalize().abs_diff_eq(light.direction, 1e-4));
     assert!(bound.truncate().distance(eye) + 10.0 < bound.w);
   }

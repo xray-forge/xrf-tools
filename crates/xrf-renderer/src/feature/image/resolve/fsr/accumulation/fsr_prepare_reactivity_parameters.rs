@@ -2,8 +2,8 @@ use xrf_renderer_core::{GraphTexture, PassParameters, StorageArray, UniformBindi
 
 use crate::feature::image::resolve::fsr::fsr_uniform::FsrUniform;
 
-/// FSR's reactivity: the dilated depth and motion, the reconstructed previous depth, the reactive mask, the shading
-/// change, the luma, the accumulation the frame before left, and the surface marks.
+/// Parameters of FSR's reactivity: the dilated depth and motion, the reconstructed previous depth, the reactive mask,
+/// the shading change, the luma, the last frame's accumulation, and the surface marks.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 0)]
 pub(crate) struct FsrPrepareReactivityParameters<'a> {
