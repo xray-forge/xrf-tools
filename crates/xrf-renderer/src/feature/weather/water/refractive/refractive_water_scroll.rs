@@ -57,7 +57,9 @@ impl RefractiveWaterScroll {
       let cos: f64 = f64::from(Self::WAVE_TURN_COS[index]);
       let sin: f64 = f64::from(Self::WAVE_TURN_SIN[index]);
       let tile: f64 = f64::from(Self::WAVE_TILES[index]);
-      let run: f64 = flow.waves * Self::WAVE_PACE / tile.sqrt();
+      // A deep-water wave's speed grows with the root of its length, so by `1 / sqrt(tile)`. Counted in the layer's own
+      // repeats rather than over the surface, that is `tile` times more.
+      let run: f64 = flow.waves * Self::WAVE_PACE * tile.sqrt();
 
       [
         wrap((cos * scroll[0] - sin * scroll[1]) * tile + run),

@@ -111,6 +111,30 @@ fn a_frame_moves_the_maps_alike_after_a_day() {
 }
 
 #[test]
+fn waves_run_over_the_surface_by_the_root_of_their_length() {
+  // Short enough that no layer wraps.
+  let flow: WaterFlow = WaterFlow {
+    waves: 0.5,
+    ..WaterFlow::default()
+  };
+  let [first, second] = RefractiveWaterScroll::new(&flow, true).wave_layers;
+  let runs: [f32; 4] = [first.x, first.z, second.x, second.z];
+
+  // A layer's repeat spans `1 / tile` of the surface.
+  let lengths: [f32; 4] = RefractiveWaterScroll::WAVE_TILES.map(|tile| 1.0 / tile);
+  let get_speed = |layer: usize| runs[layer] * lengths[layer];
+
+  for layer in 1..4 {
+    let expected: f32 = (lengths[layer] / lengths[0]).sqrt();
+
+    assert!(
+      (get_speed(layer) / get_speed(0) - expected).abs() < 1e-5,
+      "layer {layer}"
+    );
+  }
+}
+
+#[test]
 fn each_read_stands_where_the_sums_put_it() {
   let mut flow: WaterFlow = WaterFlow::default();
 
@@ -124,9 +148,9 @@ fn each_read_stands_where_the_sums_put_it() {
 
   assert!((scroll.heights.x - wrap(3.5 * 0.065)).abs() < 1e-6);
   assert!((scroll.heights.w - wrap(3.5 * 0.241)).abs() < 1e-6);
-  assert!((scroll.wave_layers[0].z - wrap((cos * across - sin * down) * tile + 7.25 * 0.3 / tile.sqrt())).abs() < 1e-5);
+  assert!((scroll.wave_layers[0].z - wrap((cos * across - sin * down) * tile + 7.25 * 0.3 * tile.sqrt())).abs() < 1e-5);
   assert!((scroll.wave_layers[0].w - wrap((sin * across + cos * down) * tile)).abs() < 1e-5);
-  assert!((marched.wave_layers[0].z - wrap(7.25 * 0.3 / tile.sqrt())).abs() < 1e-5);
+  assert!((marched.wave_layers[0].z - wrap(7.25 * 0.3 * tile.sqrt())).abs() < 1e-5);
   assert_eq!(marched.wave_layers[0].w, 0.0);
   assert!((scroll.map_offsets[1].z - wrap((across + 0.75) * 0.1)).abs() < 1e-6);
   assert!((marched.map_offsets[1].w - wrap(-1.5 * 0.1)).abs() < 1e-6);
