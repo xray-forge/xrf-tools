@@ -18,6 +18,10 @@ impl DefinitionPathError {
     }
   }
 
+  pub(crate) fn is_unknown(&self) -> bool {
+    matches!(self, Self::Unknown { .. })
+  }
+
   /// Returns what is wrong with that path, said of it.
   pub(crate) fn describe(&self) -> String {
     match self {

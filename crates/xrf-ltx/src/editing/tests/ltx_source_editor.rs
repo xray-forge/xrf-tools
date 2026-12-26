@@ -219,3 +219,52 @@ fn a_file_is_written_back_in_the_bytes_it_was_read_from() -> XrfResult {
 
   Ok(())
 }
+
+#[test]
+fn a_section_added_after_another_stands_above_the_comment_of_the_next() {
+  const TEXT: &str = "[a]\nx = 1\n; about x\n\n; about b\n[b]\ny = 2\n";
+
+  assert_eq!(
+    edit(TEXT, |editor| {
+      editor.add_section_after("a", "a.part")?;
+      editor.set("a.part", "z", "3")?;
+      editor.set("b", "y", "4")
+    }),
+    "[a]\nx = 1\n; about x\n\n[a.part]\nz = 3\n\n; about b\n[b]\ny = 4\n"
+  );
+  assert_eq!(
+    edit("[a]\nx = 1\n; about x", |editor| editor.add_section_after("a", "b")),
+    "[a]\nx = 1\n; about x\r\n\r\n[b]\r\n".replace("\r\n", "\n")
+  );
+
+  // An include is no comment of what follows it, so it stays where it was read.
+  assert_eq!(
+    edit("[a]\nx = 1\n\n#include \"c.ltx\"\n[b]\n", |editor| editor
+      .add_section_after("a", "d")),
+    "[a]\nx = 1\n\n#include \"c.ltx\"\n\n[d]\n\n[b]\n"
+  );
+
+  let mut editor: LtxSourceEditor = LtxSourceEditor::new(TEXT).expect("the text parses");
+
+  assert!(editor.add_section_after("a", "B").is_err());
+  assert!(editor.add_section_after("c", "d").is_err());
+  assert_eq!(editor.get_text(), TEXT);
+}
+
+#[test]
+fn an_empty_section_goes_and_its_comments_stay() {
+  assert_eq!(
+    edit("[a]\nx = 1\n\n[b]\ny = 2\n\n; about c\n[c]\nz = 3\n", |editor| {
+      assert!(editor.remove_empty_section("b").is_err());
+
+      editor.remove("b", "y")?;
+      editor.remove_empty_section("b")?;
+      editor.set("c", "z", "4")
+    }),
+    "[a]\nx = 1\n\n; about c\n[c]\nz = 4\n"
+  );
+  assert_eq!(
+    edit("[a]\nx = 1\n\n[b]\n", |editor| editor.remove_empty_section("b")),
+    "[a]\nx = 1\n"
+  );
+}

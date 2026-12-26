@@ -20,7 +20,7 @@ pub(crate) struct DefinitionFile {
 
 impl DefinitionFile {
   /// The mark some editors open a UTF-8 file with.
-  const BYTE_ORDER_MARK: &'static [u8] = b"\xEF\xBB\xBF";
+  pub(crate) const BYTE_ORDER_MARK: &'static [u8] = b"\xEF\xBB\xBF";
 
   /// Reads `source`; `None` where anything in it does not read, each such thing a failure in `issues`. A file is
   /// taken whole or not at all, so a header that does not read is never told again as the fields it would have held.
@@ -100,9 +100,14 @@ impl DefinitionFile {
     (issues.count_failures() == failures).then_some(Self { parts })
   }
 
+  /// Returns `bytes` without their byte order mark.
+  pub(crate) fn strip_mark(bytes: &[u8]) -> &[u8] {
+    bytes.strip_prefix(Self::BYTE_ORDER_MARK).unwrap_or(bytes)
+  }
+
   /// Decodes and parses `bytes`, or returns the line that stops it and why.
   fn read_document(bytes: &[u8]) -> Result<LtxDocument, (u32, String)> {
-    let bytes: &[u8] = bytes.strip_prefix(Self::BYTE_ORDER_MARK).unwrap_or(bytes);
+    let bytes: &[u8] = Self::strip_mark(bytes);
     let text: &str = std::str::from_utf8(bytes).map_err(|error| {
       let breaks: usize = bytes[..error.valid_up_to()].iter().filter(|it| **it == b'\n').count();
 

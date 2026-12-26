@@ -60,6 +60,13 @@ impl LtxSourceLine {
     self.key.as_deref()
   }
 
+  /// Whether the line is only a comment.
+  pub(crate) fn is_comment(&self) -> bool {
+    let text: &str = self.text.trim_start();
+
+    text.starts_with(';') || text.starts_with("//")
+  }
+
   pub(crate) fn is_blank(&self) -> bool {
     self.text.trim().is_empty()
   }

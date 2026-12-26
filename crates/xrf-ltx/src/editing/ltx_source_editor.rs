@@ -57,13 +57,13 @@ impl LtxSourceEditor {
           parents,
           ..
         }) => {
-          let section: LtxSourceSection = LtxSourceSection::new(LtxSourceLine::new(line, None), !parents.is_empty());
+          let name: Option<&str> = (operation == LtxSectionOperation::Declare).then_some(name);
 
-          if operation == LtxSectionOperation::Declare {
-            editor.declare_section(name, section);
-          } else {
-            editor.sections.push(section);
-          }
+          editor.push_section(LtxSourceSection::new(
+            name,
+            LtxSourceLine::new(line, None),
+            !parents.is_empty(),
+          ));
         }
         // A comment opened by `//` parses to a field with no name.
         Some(LtxItemKind::Key { name, .. }) if !name.is_empty() => {
@@ -123,6 +123,20 @@ impl LtxSourceEditor {
     self.positions.contains_key(&*fold_section_name(section))
   }
 
+  /// Returns the sections the file declares, in order.
+  pub fn list_sections(&self) -> impl Iterator<Item = &str> {
+    self.sections.iter().filter_map(LtxSourceSection::get_name)
+  }
+
+  /// Returns the names of the fields `section` writes, in order. Empty when the file does not declare it.
+  pub fn list_fields(&self, section: &str) -> impl Iterator<Item = &str> {
+    self
+      .positions
+      .get(&*fold_section_name(section))
+      .into_iter()
+      .flat_map(|at| self.sections[*at].list_fields())
+  }
+
   /// Whether the file declares `section` with parents, which may answer for a field taken out of it.
   pub fn is_inheriting(&self, section: &str) -> bool {
     self
@@ -180,15 +194,82 @@ impl LtxSourceEditor {
       kept.retain_fields(|name| fields.iter().any(|(key, _)| key == name));
       *held = write(kept)?;
     } else {
-      let header: LtxSourceLine = LtxSourceLine::new_header(section, line_break)
-        .ok_or_else(|| XrfError::invalid(format!("Section '{section}' would not read back by that name")))?;
-      let added: LtxSourceSection = write(LtxSourceSection::new(header, false))?;
+      let added: LtxSourceSection = write(self.create_section(section)?)?;
 
       self.end_with_blank_line();
-      self.declare_section(section, added);
+      self.push_section(added);
     }
 
     Ok(())
+  }
+
+  /// Adds an empty `section` after the section `beside`. Comments right above the next header stay with that header.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error, and changes nothing, when the file already declares `section`, does not declare `beside`, or the
+  /// name is not a valid header.
+  pub fn add_section_after(&mut self, beside: &str, section: &str) -> XrfResult {
+    if self.has_section(section) {
+      return Err(XrfError::invalid(format!("The file declares [{section}] already")));
+    }
+
+    let at: usize = self.require_position(beside)?;
+    let mut added: LtxSourceSection = self.create_section(section)?;
+    let mut after: Vec<LtxSourceSection> = self.sections.split_off(at + 1);
+
+    if !after.is_empty() {
+      let comments: Vec<LtxSourceLine> = self.sections[at].take_next_comments();
+
+      added.push(LtxSourceLine::new(self.line_break, None));
+
+      for comment in comments {
+        added.push(comment);
+      }
+    }
+
+    self.end_with_blank_line();
+    self.sections.push(added);
+    self.sections.append(&mut after);
+    self.index_sections();
+
+    Ok(())
+  }
+
+  /// Removes the header of `section`, which has no fields. Its comments move to the section before it.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error, and changes nothing, when the file does not declare `section` or it has a field.
+  pub fn remove_empty_section(&mut self, section: &str) -> XrfResult {
+    let at: usize = self.require_position(section)?;
+
+    if let Some(key) = self.sections[at].list_fields().next() {
+      return Err(XrfError::invalid(format!(
+        "Section [{section}] holds the field '{key}', so its header stays"
+      )));
+    }
+
+    let removed: LtxSourceSection = self.sections.remove(at);
+    // The lines before the first header are a section too, so `at` is never 0.
+    let before: &mut LtxSourceSection = &mut self.sections[at - 1];
+
+    before.absorb(removed);
+
+    if at == self.sections.len() {
+      self.sections[at - 1].trim_end();
+    }
+
+    self.index_sections();
+
+    Ok(())
+  }
+
+  /// Creates a section with only its header.
+  fn create_section(&self, section: &str) -> XrfResult<LtxSourceSection> {
+    LtxSourceLine::new_header(section, self.line_break)
+      .map(|header| LtxSourceSection::new(Some(section), header, false))
+      .ok_or_else(|| XrfError::invalid(format!("Section '{section}' would not read back by that name")))
   }
 
   /// Writes a field into `held`, the lines of `section`, saying what is wrong with one that would not read back.
@@ -218,13 +299,32 @@ impl LtxSourceEditor {
     }
   }
 
-  /// Puts `section`, declared as `name`, after the others.
-  fn declare_section(&mut self, name: &str, section: LtxSourceSection) {
-    self
-      .positions
-      .entry(fold_section_name(name).into_owned())
-      .or_insert(self.sections.len());
+  /// Appends `section`.
+  fn push_section(&mut self, section: LtxSourceSection) {
+    self.index_section(self.sections.len(), section.get_name());
     self.sections.push(section);
+  }
+
+  /// Rebuilds the index of sections after one moved.
+  fn index_sections(&mut self) {
+    let names: Vec<Option<String>> = self
+      .sections
+      .iter()
+      .map(|section| section.get_name().map(String::from))
+      .collect();
+
+    self.positions.clear();
+
+    for (at, name) in names.iter().enumerate() {
+      self.index_section(at, name.as_deref());
+    }
+  }
+
+  /// Records the position of the section `name`, unless an earlier one has that name.
+  fn index_section(&mut self, at: usize, name: Option<&str>) {
+    if let Some(name) = name {
+      self.positions.entry(fold_section_name(name).into_owned()).or_insert(at);
+    }
   }
 
   /// Adds `line` to the last section.
@@ -235,8 +335,16 @@ impl LtxSourceEditor {
   }
 
   fn require_section_mut(&mut self, section: &str) -> XrfResult<&mut LtxSourceSection> {
+    let at: usize = self.require_position(section)?;
+
+    Ok(&mut self.sections[at])
+  }
+
+  fn require_position(&self, section: &str) -> XrfResult<usize> {
     self
-      .find_section_mut(section)
+      .positions
+      .get(&*fold_section_name(section))
+      .copied()
       .ok_or_else(|| XrfError::not_found(format!("The file declares no section [{section}]")))
   }
 
