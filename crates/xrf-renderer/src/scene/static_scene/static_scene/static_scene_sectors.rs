@@ -3,7 +3,7 @@ use xrf_material::XraySurfaceDescriptor;
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_contract::{RenderSector, StaticLayout, StaticMeshCluster};
 use xrf_renderer_core::ProxyHandle;
-use xrf_visual::{SectorPackage, SectorSurface, VisualDrawRange};
+use xrf_visual::{SectorPackage, SectorSection, SectorSurface, VisualDrawRange};
 
 use crate::scene::static_scene::draw::slot::static_slot::StaticSlot;
 use crate::scene::static_scene::draw::slot::static_slot_draw::StaticSlotDraw;
@@ -22,6 +22,7 @@ use crate::scene::static_scene::item::static_sector_proxy::StaticSectorProxy;
 use crate::scene::static_scene::item::static_sorted_run::StaticSortedRun;
 use crate::scene::static_scene::item::static_staged_sector::StaticStagedSector;
 use crate::scene::static_scene::item::static_swaying_place::StaticSwayingPlace;
+use crate::scene::static_scene::static_depth_range::StaticDepthRange;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::scene::static_scene::static_scene::static_band_slots::StaticBandSlots;
 use crate::scene::static_scene::surface::build::static_surface_ask::StaticSurfaceAsk;
@@ -80,18 +81,19 @@ impl StaticScene {
       self.geometry.add_row(*row);
     }
 
+    let standing: Vec<Vec4> = writer
+      .rows
+      .iter()
+      .map(|row| row.sphere)
+      .chain(writer.impostors.iter().map(|impostor| impostor.sphere))
+      .filter(|it| it.w >= 0.0)
+      .collect();
+    let heights: StaticDepthRange = Self::measure_heights(&description.sections, &standing);
     let sphere: Vec4 = Self::bound_spheres(
       &sections
         .into_iter()
-        .chain(writer.rows.iter().map(|row| row.sphere))
-        .chain(
-          writer
-            .impostors
-            .iter()
-            .map(|impostor| impostor.sphere)
-            .filter(|it| it.w >= 0.0),
-        )
         .filter(|it| it.w >= 0.0)
+        .chain(standing)
         .collect::<Vec<Vec4>>(),
     );
 
@@ -104,6 +106,7 @@ impl StaticScene {
       handle,
       StaticSectorProxy {
         sphere,
+        heights,
         sector: description.sector,
         spans,
         slot_infos: writer.slot_infos,
@@ -117,6 +120,20 @@ impl StaticScene {
     );
 
     Ok(())
+  }
+
+  /// How far up a sector's baked `sections` and what stands on them, each in a sphere of `standing`, reach. A section
+  /// goes by its own extent: a sphere about wide ground is as high as the ground is wide.
+  fn measure_heights(sections: &[SectorSection], standing: &[Vec4]) -> StaticDepthRange {
+    sections
+      .iter()
+      .filter_map(|section| section.bounds.as_ref())
+      .map(|bounds| StaticDepthRange {
+        nearest: bounds.bounding_box.min.y,
+        farthest: bounds.bounding_box.max.y,
+      })
+      .chain(standing.iter().map(|it| StaticDepthRange::from_sphere(*it, Vec3::Y)))
+      .fold(StaticDepthRange::EMPTY, StaticDepthRange::union)
   }
 
   pub(super) fn find_sector(&self, sector: u32) -> Option<&StaticSectorProxy> {

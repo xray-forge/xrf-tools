@@ -1,6 +1,7 @@
+use xrf_math::{Aabb, Sphere, Vector3d};
 use xrf_visual::{
-  SectorDescription, SectorGeometry, SectorPackage, SectorSection, SectorSurface, VisualClusters, VisualDrawRange,
-  VisualSection,
+  SectorDescription, SectorGeometry, SectorPackage, SectorSection, SectorSurface, VisualBounds, VisualClusters,
+  VisualDrawRange, VisualSection,
 };
 
 /// Sector `sector` of two sections: a ground quad two metres across at the origin, and a triangle five metres up ten
@@ -49,6 +50,20 @@ pub(crate) fn create_large_sector(sector: u32, triangles: u32) -> SectorPackage 
   )
 }
 
+/// The extent of the `positions` that `indices` reach, as the packer measures a section's.
+fn bound_indexed(positions: &[[f32; 3]], indices: &[u32]) -> Option<VisualBounds> {
+  let bounding_box: Aabb = Aabb::from_points(indices.iter().map(|index| Vector3d::from(positions[*index as usize])))?;
+  let center: Vector3d = bounding_box.get_center();
+
+  Some(VisualBounds {
+    bounding_sphere: Sphere {
+      center,
+      radius: center.distance(&bounding_box.max),
+    },
+    bounding_box,
+  })
+}
+
 /// A sector of `positions` and `indices`, a section for each range of indices `sections` draws.
 fn pack_sector(sector: u32, positions: &[[f32; 3]], indices: &[u32], sections: &[VisualDrawRange]) -> SectorPackage {
   let mut buffer: Vec<u8> = bytemuck::cast_slice(positions).to_vec();
@@ -66,7 +81,7 @@ fn pack_sector(sector: u32, positions: &[[f32; 3]], indices: &[u32], sections: &
     },
     drawables: Vec::new(),
     draw: VisualDrawRange { start, count },
-    bounds: None,
+    bounds: bound_indexed(positions, &indices[start as usize..(start + count) as usize]),
   };
 
   SectorPackage {

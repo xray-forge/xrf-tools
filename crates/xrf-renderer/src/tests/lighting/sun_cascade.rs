@@ -7,16 +7,14 @@ use crate::capture::map::map_tile::MapTile;
 use crate::capture::map::map_tile_plan::MapTilePlan;
 use crate::lighting::sun::sun_cascade::SunCascade;
 use crate::lighting::sun::sun_cascade_basis::SunCascadeBasis;
+use crate::lighting::sun::sun_level_extent::SunLevelExtent;
 use crate::lighting::sun::sun_view_rays::SunViewRays;
 use crate::scene::static_scene::static_depth_range::StaticDepthRange;
 
 const DOWN: Vec3 = Vec3::new(0.0, -1.0, 0.0);
 
 /// A level standing four hundred metres either way along the light from the origin.
-const RANGE: StaticDepthRange = StaticDepthRange {
-  nearest: -400.0,
-  farthest: 400.0,
-};
+const EXTENT: SunLevelExtent = create_extent(-400.0, 400.0);
 
 const LEVEL: [Vec4; 4] = [
   Vec4::new(-150.0, 0.0, -120.0, 90.0),
@@ -24,6 +22,22 @@ const LEVEL: [Vec4; 4] = [
   Vec4::new(60.0, 40.0, 240.0, 100.0),
   Vec4::new(-220.0, -10.0, 200.0, 80.0),
 ];
+
+/// The heights of a level whose highest place stands `height` metres over its lowest.
+const fn create_heights(height: f32) -> StaticDepthRange {
+  StaticDepthRange {
+    nearest: 0.0,
+    farthest: height,
+  }
+}
+
+/// A level standing from `nearest` to `farthest` along the light, high enough to shadow all of it.
+const fn create_extent(nearest: f32, farthest: f32) -> SunLevelExtent {
+  SunLevelExtent {
+    along: StaticDepthRange { nearest, farthest },
+    up: create_heights(f32::INFINITY),
+  }
+}
 
 // As `StaticScene::get_depth_range` measures a level.
 fn get_depth_range(sectors: &[Vec4], light: Vec3) -> StaticDepthRange {
@@ -74,7 +88,7 @@ fn fit_chain(camera: &CameraView, light: Vec3) -> Vec<SunCascade> {
     .map(|width| {
       let mut cascade: SunCascade = SunCascade::default();
 
-      cascade.fit(camera, &mut rays, light, *width, 2048, RANGE);
+      cascade.fit(camera, &mut rays, light, *width, 2048, EXTENT);
 
       cascade
     })
@@ -85,16 +99,32 @@ fn fit_first(camera: &CameraView, light: Vec3, width: f32) -> SunCascade {
   let mut rays: SunViewRays = SunViewRays::new(camera);
   let mut cascade: SunCascade = SunCascade::default();
 
-  cascade.fit(camera, &mut rays, light, width, 2048, RANGE);
+  cascade.fit(camera, &mut rays, light, width, 2048, EXTENT);
 
   cascade
 }
 
 fn fit_over(camera: &CameraView, light: Vec3, width: f32, sectors: &[Vec4]) -> SunCascade {
+  fit_over_heights(camera, light, width, sectors, create_heights(f32::INFINITY))
+}
+
+/// As `fit_over`, the level standing `up` high.
+fn fit_over_heights(
+  camera: &CameraView,
+  light: Vec3,
+  width: f32,
+  sectors: &[Vec4],
+  up: StaticDepthRange,
+) -> SunCascade {
   let mut rays: SunViewRays = SunViewRays::new(camera);
   let mut cascade: SunCascade = SunCascade::default();
 
-  cascade.fit(camera, &mut rays, light, width, 2048, get_depth_range(sectors, light));
+  let level: SunLevelExtent = SunLevelExtent {
+    along: get_depth_range(sectors, light),
+    up,
+  };
+
+  cascade.fit(camera, &mut rays, light, width, 2048, level);
 
   cascade
 }
@@ -160,7 +190,7 @@ fn sun_cascade_moves_a_whole_texel_at_a_time_and_says_so_only_when_it_does() {
     let camera: CameraView = create_forward_camera(Vec3::new(x, 1.7, 0.0));
     let mut rays: SunViewRays = SunViewRays::new(&camera);
 
-    cascade.fit(&camera, &mut rays, DOWN, 20.0, 2048, RANGE);
+    cascade.fit(&camera, &mut rays, DOWN, 20.0, 2048, EXTENT);
   };
 
   fit(0.0, &mut cascade);
@@ -188,7 +218,7 @@ fn sun_cascade_keeps_its_place_along_an_oblique_light_to_a_step() {
     let camera: CameraView = create_forward_camera(light * along);
     let mut rays: SunViewRays = SunViewRays::new(&camera);
 
-    cascade.fit(&camera, &mut rays, light, 20.0, 2048, RANGE);
+    cascade.fit(&camera, &mut rays, light, 20.0, 2048, EXTENT);
   };
 
   fit(0.0, &mut cascade);
@@ -266,6 +296,46 @@ fn sun_cascade_is_held_by_its_map_through_a_clocks_turn_but_not_a_seek() {
   assert!(!fit_over(&camera, turned(0.01), 160.0, &LEVEL).is_held_by(&drawn));
 }
 
+// No shadow is longer than the level is high enough to cast, so a low level under a high sun holds its maps longer than
+// its width would let them, and one a low sun shades from end to end, or of no known height, holds them only as its width does.
+#[test]
+fn sun_cascade_is_held_through_the_turn_its_longest_shadow_allows() {
+  let camera: CameraView = create_forward_camera(Vec3::new(0.0, 1.7, 0.0));
+
+  for (light, up, is_longer) in [
+    (Vec3::new(0.3, -1.0, 0.2), create_heights(60.0), true),
+    (Vec3::new(0.3, -1.0, 0.2), create_heights(4000.0), false),
+    (Vec3::new(0.3, -1.0, 0.2), StaticDepthRange::EMPTY, false),
+    (Vec3::new(1.0, -0.05, 0.3), create_heights(60.0), false),
+    (Vec3::new(1.0, 0.0, 0.3), create_heights(60.0), false),
+  ] {
+    let light: Vec3 = light.normalize();
+    let axis: Vec3 = light.any_orthonormal_vector();
+    let fit = |angle: f32| {
+      fit_over_heights(
+        &camera,
+        glam::Quat::from_axis_angle(axis, angle) * light,
+        160.0,
+        &LEVEL,
+        up,
+      )
+    };
+    let drawn: SunCascade = fit(0.0);
+    let nearest: f32 = get_depth_range(&LEVEL, light).nearest;
+    // Half a texel of 160 m at 2048 over the level's reach towards the sun, and over its longest shadow.
+    let by_reach: f32 = 0.5 * 160.0 / 2048.0 / (-nearest + 160.0 / 16.0);
+    let by_shadow: f32 = 0.5 * 160.0 / 2048.0 / (up.farthest / -light.y);
+
+    assert!(fit(by_reach * 0.8).is_held_by(&drawn), "{light} at {up:?}");
+    assert_eq!(fit(by_reach * 1.5).is_held_by(&drawn), is_longer, "{light} at {up:?}");
+
+    if is_longer {
+      assert!(fit(by_shadow * 0.9).is_held_by(&drawn));
+      assert!(!fit(by_shadow * 1.1).is_held_by(&drawn));
+    }
+  }
+}
+
 // The nearest map, twenty metres across, holds through the clock's turn and a step's walk, and not a walk of a few.
 #[test]
 fn the_nearest_sun_cascade_is_held_through_a_clocks_turn_and_a_step() {
@@ -332,17 +402,14 @@ fn sun_cascade_holds_every_caster_the_level_stands_towards_the_sun() {
   let light: Vec3 = Vec3::new(1.0, -0.08, 0.3).normalize();
   let ground: Vec3 = Vec3::new(0.0, 0.0, 10.0);
   let caster: Vec3 = ground - light * 1200.0;
-  let range: StaticDepthRange = StaticDepthRange {
-    nearest: caster.dot(light) - 1.0,
-    farthest: ground.dot(light) + 50.0,
-  };
+  let level: SunLevelExtent = create_extent(caster.dot(light) - 1.0, ground.dot(light) + 50.0);
 
   for height in [1.7, 30.0] {
     let camera: CameraView = create_forward_camera(Vec3::new(0.0, height, 0.0));
     let mut rays: SunViewRays = SunViewRays::new(&camera);
     let mut cascade: SunCascade = SunCascade::default();
 
-    cascade.fit(&camera, &mut rays, light, 160.0, 2048, range);
+    cascade.fit(&camera, &mut rays, light, 160.0, 2048, level);
 
     assert!(is_inside(&cascade, ground));
     assert!(is_inside(&cascade, caster));
@@ -356,12 +423,7 @@ fn sun_cascade_is_not_held_by_a_map_drawn_over_another_level() {
   let mut rays: SunViewRays = SunViewRays::new(&camera);
   let mut wider: SunCascade = SunCascade::default();
 
-  let range: StaticDepthRange = StaticDepthRange {
-    nearest: -600.0,
-    farthest: 400.0,
-  };
-
-  wider.fit(&camera, &mut rays, DOWN, 160.0, 2048, range);
+  wider.fit(&camera, &mut rays, DOWN, 160.0, 2048, create_extent(-600.0, 400.0));
 
   assert!(!wider.is_held_by(&drawn));
 }
@@ -373,7 +435,7 @@ fn sun_cascade_is_not_held_by_a_map_drawn_at_other_settings() {
   let mut rays: SunViewRays = SunViewRays::new(&camera);
   let mut finer: SunCascade = SunCascade::default();
 
-  finer.fit(&camera, &mut rays, DOWN, 160.0, 4096, RANGE);
+  finer.fit(&camera, &mut rays, DOWN, 160.0, 4096, EXTENT);
 
   assert!(fit_first(&camera, DOWN, 160.0).is_held_by(&drawn));
   assert!(!finer.is_held_by(&drawn));
@@ -471,10 +533,7 @@ fn sun_cascade_holds_a_map_tile_whole_in_its_diagonal() -> XrfResult {
       light,
       camera.get_orthographic_extent().map_or(0.0, |extent| extent.length()),
       4096,
-      StaticDepthRange {
-        nearest: -2000.0,
-        farthest: 2000.0,
-      },
+      create_extent(-2000.0, 2000.0),
     );
 
     for x in [tile.min_x, tile.max_x] {

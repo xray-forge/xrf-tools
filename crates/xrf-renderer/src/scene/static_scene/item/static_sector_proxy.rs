@@ -4,6 +4,7 @@ use crate::scene::static_scene::draw::slot::static_slot_info::StaticSlotInfo;
 use crate::scene::static_scene::draw::static_sight_sphere::StaticSightSphere;
 use crate::scene::static_scene::geometry::static_spans::StaticSpans;
 use crate::scene::static_scene::item::static_sorted_run::StaticSortedRun;
+use crate::scene::static_scene::static_depth_range::StaticDepthRange;
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
 use crate::scene::static_scene::trace::static_trace_group::StaticTraceGroup;
 
@@ -13,6 +14,9 @@ use crate::scene::static_scene::trace::static_trace_group::StaticTraceGroup;
 pub(crate) struct StaticSectorProxy {
   /// The sphere holding all it draws, in the world.
   pub sphere: Vec4,
+  /// How far up all it draws stands, its lowest and its highest: tighter than the sphere, as high as the sector is
+  /// wide.
+  pub heights: StaticDepthRange,
   /// The sector, by its index in the level.
   pub sector: u32,
   pub spans: StaticSpans,

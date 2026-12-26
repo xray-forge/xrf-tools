@@ -268,6 +268,17 @@ impl StaticScene {
       .fold(StaticDepthRange::EMPTY, StaticDepthRange::union)
   }
 
+  /// How far up all the level's sectors draw stands, its lowest and its highest, empty while it holds no sector: tighter
+  /// than `get_depth_range` upwards, whose spheres are as high as a sector is wide.
+  pub(crate) fn get_heights(&self) -> StaticDepthRange {
+    self
+      .sectors
+      .as_slice()
+      .iter()
+      .map(|sector| sector.heights)
+      .fold(StaticDepthRange::EMPTY, StaticDepthRange::union)
+  }
+
   /// What the wind's amplitude is multiplied by to give the farthest any tree leans, in metres.
   pub(crate) fn get_sway_reach(&self) -> f32 {
     self.sway_reach

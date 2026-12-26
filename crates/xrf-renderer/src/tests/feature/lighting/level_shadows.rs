@@ -25,6 +25,7 @@ use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
 use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
 use crate::lighting::sun::sun_cascade::SunCascade;
+use crate::lighting::sun::sun_level_extent::SunLevelExtent;
 use crate::lighting::sun::sun_view_rays::SunViewRays;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::level_time::LevelTime;
@@ -1104,14 +1105,25 @@ fn fit_cascades(direction: Vec3) -> [SunCascade; RENDER_MAX_SHADOW_CASCADES] {
       direction.normalize(),
       settings.get_cascade_width(index),
       2048,
-      StaticDepthRange {
-        nearest: -1000.0,
-        farthest: 1000.0,
-      },
+      create_extent(1000.0),
     );
 
     cascade
   })
+}
+
+/// A level standing `along` metres either way along the light, high enough to shadow all of it.
+fn create_extent(along: f32) -> SunLevelExtent {
+  SunLevelExtent {
+    along: StaticDepthRange {
+      nearest: -along,
+      farthest: along,
+    },
+    up: StaticDepthRange {
+      nearest: 0.0,
+      farthest: f32::INFINITY,
+    },
+  }
 }
 
 /// Which of `cascades` a movable caster at each of `bounds` lands in.
@@ -1232,10 +1244,7 @@ fn draws_every_cascade_at_once_after_a_cut() {
       Vec3::new(0.3, -1.0, 0.2),
       40.0 * (1_u32 << index) as f32,
       2048,
-      StaticDepthRange {
-        nearest: -200.0,
-        farthest: 200.0,
-      },
+      create_extent(200.0),
     );
 
     cascade.cascade = fit;
@@ -1386,10 +1395,7 @@ fn a_cascade_is_renewed_only_where_its_next_layer_comes_too_late() {
       Vec3::NEG_Y,
       160.0,
       2048,
-      StaticDepthRange {
-        nearest: -200.0,
-        farthest: 200.0,
-      },
+      create_extent(200.0),
     );
   };
 
@@ -1455,10 +1461,7 @@ fn cascades_strayed_together_seldom_share_a_frame() {
             HIGH_SUN.normalize(),
             settings.get_cascade_width(index),
             2048,
-            StaticDepthRange {
-              nearest: -1000.0,
-              farthest: 1000.0,
-            },
+            create_extent(1000.0),
           );
 
           if index == 0 {

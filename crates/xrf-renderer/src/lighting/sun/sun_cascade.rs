@@ -4,6 +4,7 @@ use xrf_renderer_contract::CameraView;
 
 use crate::lighting::sun::sun_cascade_basis::SunCascadeBasis;
 use crate::lighting::sun::sun_cascade_placement::SunCascadePlacement;
+use crate::lighting::sun::sun_level_extent::SunLevelExtent;
 use crate::lighting::sun::sun_view_rays::SunViewRays;
 use crate::scene::static_scene::static_depth_range::StaticDepthRange;
 
@@ -16,9 +17,8 @@ const DEPTH_STEP: f32 = 1.0 / 16.0;
 /// How far, in widths, a cascade may stray from where its map was drawn and still wait for its stagger to draw it.
 const DRIFT: f32 = 1.0 / 16.0;
 
-/// Texels a caster as far towards the sun as the map reaches may see its shadow move as the sun turns before a map
-/// stops holding: a clock running turns the light a little every frame, which alone would draw every cascade every
-/// frame.
+/// Texels the end of the longest shadow a map may show moves as the sun turns before the map stops holding: a clock
+/// running turns the light a little every frame, which alone would draw every cascade every frame.
 const TURN_TEXELS: f32 = 0.5;
 
 /// One cascade of the sun's shadow: a square of the level seen from the sun, placed every frame as the engine places it
@@ -34,6 +34,9 @@ pub(crate) struct SunCascade {
   pub version: u64,
   /// How far towards the sun from its square's centre its map reaches, which its farthest caster stands within.
   back: f32,
+  /// Metres of the longest shadow its map may show: no longer than the level is high enough to cast, nor than from its
+  /// farthest caster.
+  shadow_length: f32,
   /// How far down the light its map reaches, from where it is seen.
   far: f32,
   /// What it was last fitted by: its square's place, width, resolution, the level's span along the light and the light.
@@ -51,6 +54,7 @@ impl Default for SunCascade {
       texel: 0.0,
       version: 0,
       back: 0.0,
+      shadow_length: 0.0,
       far: 0.0,
       key: [f32::NAN; 10],
     }
@@ -63,9 +67,7 @@ impl SunCascade {
   /// whichever way the light comes.
   ///
   /// `direction` is where the sun's light travels; `width` and `resolution` are the map's metres and texels across;
-  /// `range` is how far along the light the level stands, nearest and farthest, which its casters and receivers stand
-  /// within: measured from the level rather than the camera, a caster's shadow does not come and go as the camera moves
-  /// along the light.
+  /// `level` is how far the level stands along that light and up.
   pub(crate) fn fit(
     &mut self,
     camera: &CameraView,
@@ -73,7 +75,7 @@ impl SunCascade {
     direction: Vec3,
     width: f32,
     resolution: u32,
-    range: StaticDepthRange,
+    level: SunLevelExtent,
   ) {
     let basis: SunCascadeBasis = SunCascadeBasis::new(direction);
     let look: Vec3 = -camera.view.inverse().z_axis.truncate().normalize_or_zero();
@@ -92,7 +94,7 @@ impl SunCascade {
     let y: f32 = (center.dot(basis.up) / texel).round() * texel;
     let z: f32 = (center.dot(basis.light) / step).round() * step;
     let half: f32 = width / 2.0;
-    let StaticDepthRange { nearest, farthest } = range;
+    let StaticDepthRange { nearest, farthest } = level.along;
     // A step further each way than the rounding strays, towards the sun as far as the level stands and below the centre
     // to its far side, the engine's margin at least: a camera flying high still has its ground in the map.
     let back: f32 = (z - nearest).max(0.0) + step;
@@ -119,6 +121,7 @@ impl SunCascade {
 
     self.texel = texel;
     self.back = back;
+    self.shadow_length = level.get_shadow_length(basis.light).min(back);
     self.far = far;
     self.view = CameraView {
       position: eye,
@@ -131,10 +134,10 @@ impl SunCascade {
   /// Whether a map drawn at `drawn` still holds this fit near enough to wait for its turn to be redrawn.
   ///
   /// It holds at the same width and resolution, within `DRIFT` of the drawn centre on each axis across the light, under
-  /// a light turned by less than moves a caster `TURN_TEXELS` texels, and with each end of the level's span along the
-  /// light moved by less than the `DEPTH_STEP` that `fit` keeps past it, less the turn's own move. The map is sampled
-  /// with the matrix it was drawn with, so this keeps every caster and receiver the span names within its depth,
-  /// wherever along the light the centre went.
+  /// a light turned by less than moves the end of its longest shadow `TURN_TEXELS` texels, and with each end of the
+  /// level's span along the light moved by less than the `DEPTH_STEP` that `fit` keeps past it, less the turn's own
+  /// move. The map is sampled with the matrix it was drawn with, so this keeps every caster and receiver the span names
+  /// within its depth, wherever along the light the centre went.
   pub(crate) fn is_held_by(&self, drawn: &Self) -> bool {
     self.is_held_within(drawn, 1.0)
   }
@@ -187,7 +190,7 @@ impl SunCascade {
 
     across
       .max(span)
-      .max(turn * self.back.max(1.0) / (TURN_TEXELS * self.texel))
+      .max(turn * self.shadow_length.max(1.0) / (TURN_TEXELS * self.texel))
   }
 
   /// The camera rows `first` to `last` (past the end) of its map `resolution` texels across are drawn by: its own, its

@@ -7,6 +7,7 @@ use crate::frame::frame_encoder::FrameEncoder;
 use crate::scene::static_scene::draw::static_pick::StaticPick;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 use crate::scene::static_scene::item::static_staged_sector::StaticStagedSector;
+use crate::scene::static_scene::static_depth_range::StaticDepthRange;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::tests::scene::static_scene::sector_fixture::create_sector;
@@ -28,7 +29,7 @@ fn select(scene: &StaticScene, sector: u32) -> Vec<u32> {
 }
 
 // A sector put after another stands past it in every buffer: each cluster its selection marks picks back to it, none
-// of the first's, and the scene holds the clusters of both.
+// of the first's, and the scene holds the clusters of both and stands as high as what they draw.
 #[test]
 fn picks_each_sector_through_where_it_was_put() {
   let Some(context) = create_test_context("to hold a scene") else {
@@ -61,6 +62,15 @@ fn picks_each_sector_through_where_it_was_put() {
   }
 
   queue.submit([encoder.finish().0]);
+
+  // From the ground to the triangle five metres over it, though the sector's sphere is over ten metres across.
+  assert_eq!(
+    scene.get_heights(),
+    StaticDepthRange {
+      nearest: 0.0,
+      farthest: 5.0
+    }
+  );
 
   let (first, second): (Vec<u32>, Vec<u32>) = (select(&scene, 7), select(&scene, 9));
 
