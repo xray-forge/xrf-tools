@@ -25,17 +25,21 @@ import { NATIVE_VIEWPORT_BEHAVIORS, NativeViewportService } from "@/core/render/
 import { mockSessionResponse } from "@/fixtures/mocks/session.mocks";
 import { mockContainer } from "@/fixtures/utils/container";
 
-/** The viewport and the scene the mocked renderer answers with. */
+/**
+ * Viewport and scene ids the mocked renderer answers with.
+ */
 export const LEVEL_VIEWPORT: number = 7;
 export const LEVEL_SCENE: number = 3;
 
-/** The kinds of the overlays last sent, in order. */
+/**
+ * Returns the kinds of the overlays last sent, in order.
+ */
 export function sentOverlayKinds(): Array<string> {
   return (listMockInvokeCalls(ERenderCommand.SET_OVERLAYS).at(-1)?.overlays ?? []).map(({ kind }) => kind);
 }
 
 /**
- * The level viewer's level and viewport services, its viewport behaviors in the viewer's order.
+ * Returns the bindings of the level viewer's services, with the viewport behaviors in the viewer's order.
  */
 export function mockLevelRenderBindings(): Array<Binding> {
   return [
@@ -67,7 +71,9 @@ export function mockLevelRenderBindings(): Array<Binding> {
   ];
 }
 
-/** The level viewer's viewport services as a test drives them, the viewport attached. */
+/**
+ * Level viewer services with an attached viewport.
+ */
 export interface IAttachedLevelRender {
   container: Container;
   nativeViewportService: NativeViewportService;
@@ -81,9 +87,9 @@ export interface IAttachedLevelRender {
 }
 
 /**
- * A level open and provisioned as the tool provisions it, its viewport attached to `element`.
+ * Opens a level, provisions the container and attaches the viewport.
  *
- * @param element - Where the viewport is attached.
+ * @param element - Element the viewport is attached to.
  */
 export async function mockAttachedLevelRender(
   element: HTMLElement = document.createElement("div")
@@ -98,14 +104,14 @@ export async function mockAttachedLevelRender(
 
   const container: Container = mockContainer(mockLevelRenderBindings());
 
-  // Provisioned as the tool provisions it, so the level's look and weather open with the level.
+  // Provisions the services so the level's look and weather open with it.
   container.provision();
   await waitFor(() => expect(container.get(LevelLoadService).selection.isRestored).toBe(true));
 
   const nativeViewportService: NativeViewportService = container.get(NativeViewportService);
 
   nativeViewportService.attach(element);
-  // Attaching ends with the level shown.
+  // Attaching shows the level last.
   await waitFor(() => expect(listMockInvokeCalls(ELevelsCommand.SHOW_LEVEL)).toHaveLength(1));
 
   return {
@@ -121,7 +127,9 @@ export async function mockAttachedLevelRender(
   };
 }
 
-/** Tells the attached viewport's channel an event. */
+/**
+ * Emits an event on the attached viewport's channel.
+ */
 export function emitViewportEvent(event: ViewportEvent): void {
   getMockViewportEvents().onmessage(event);
 }

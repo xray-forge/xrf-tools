@@ -10,7 +10,9 @@ import {
 } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { RenderSettingsService } from "@/core/render/services/render-settings";
 
-/** What the renderer leaves out of a frame because none of it would show. */
+/**
+ * Settings of occlusion culling and the depth prepass.
+ */
 export function SettingsRendererCulling(): ReactElement {
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);
   const features: IRenderFeatureSettings = renderSettingsService.rendererFeatures;

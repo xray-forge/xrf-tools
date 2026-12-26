@@ -5,9 +5,10 @@ import { VIEWPORT } from "@xrf/ui/theme";
 import { EPictureBackdrop, PICTURE_BACKDROP_COLORS } from "@/core/render/lib/surface/picture-backdrop";
 
 /**
- * @param backdrop - What the picture is judged against.
- * @param pixelRatio - Device pixels a css pixel, which the checkerboard's squares are measured in.
- * @returns The same as a native viewport's backdrop.
+ * Converts a picture's backdrop to a native viewport's.
+ *
+ * @param backdrop - Backdrop behind the picture.
+ * @param pixelRatio - Device pixels per CSS pixel, which scales the checkerboard's squares.
  */
 export function toNativePictureBackdrop(
   backdrop: EPictureBackdrop,

@@ -8,8 +8,7 @@ import { ApplicationStatusSegment } from "@/core/shell/status-bar/ApplicationSta
 import { TShellStatusSegment } from "@/core/shell/status-bar/shell-status-segment";
 
 /**
- * Bottom status strip: what the open tool publishes, then what the shell publishes, then what the process holds in
- * memory.
+ * Status strip at the bottom of the window: the open tool's segments, the shell's, then memory use.
  */
 export function ApplicationStatusBar({
   "data-testid": dataTestId = "application-status-bar",

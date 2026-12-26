@@ -25,8 +25,7 @@ describe("toEquipmentLayout", () => {
   });
 
   it("keeps every section sharing a slot, in declaration order", () => {
-    // The `_nimble` and `_snag` variants inherit their base weapon's position, so several sections legitimately claim
-    // one slot. A cell that answers only the last of them cannot explain what is drawn there.
+    // Variants such as `_nimble` and `_snag` inherit their base weapon's position, so several sections share one slot.
     const slot = { cells: mockRect({ x: 2, y: 1, width: 2, height: 2 }) };
     const layout: IEquipmentLayout = mockLayout([
       mockEquipmentSprite("wpn_ak74", slot),
@@ -54,14 +53,13 @@ describe("toEquipmentLayout", () => {
       "over_the_right_edge",
       "below_the_bottom_edge",
     ]);
-    // Still indexed, so clicking the part that does sit on the sheet explains what claims it.
+    // The part on the sheet still answers with the section.
     expect(getSectionsAt(layout, 0, 19)).toEqual(["over_the_right_edge"]);
     expect(getSectionsAt(layout, 0, 21)).toEqual(["over_the_right_edge"]);
   });
 
   it("builds a lattice that spans every rectangle it indexes", () => {
-    // The guarantee the layout exists for. A lattice narrower than its own sprites folds one cell onto another, and
-    // a cell then answers with a neighbour's sections instead of its own.
+    // On a lattice narrower than its sprites, one cell would answer with another's sections.
     const layout: IEquipmentLayout = mockLayout([
       mockEquipmentSprite("wide", { cells: mockRect({ x: 25 }) }),
       mockEquipmentSprite("second_row", { cells: mockRect({ x: 5, y: 1 }) }),

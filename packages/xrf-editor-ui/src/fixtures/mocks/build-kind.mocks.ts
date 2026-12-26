@@ -1,7 +1,7 @@
 /**
- * Records a build kind the way the binary's initialization script does, or removes it with `undefined`.
+ * Records a build kind as the binary's initialization script does.
  *
- * @param kind - Value the binary would have written.
+ * @param kind - Value to record, or undefined to remove it.
  */
 export function setMockBuildKind(kind: string | undefined): void {
   if (kind === undefined) {
@@ -12,7 +12,7 @@ export function setMockBuildKind(kind: string | undefined): void {
 }
 
 /**
- * Leaves the document as no binary hosts it.
+ * Removes the recorded build kind, as on a page no binary hosts.
  */
 export function resetMockBuildKind(): void {
   Reflect.deleteProperty(window, "__XRF_BUILD_KIND__");

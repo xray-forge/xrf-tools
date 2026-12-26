@@ -13,7 +13,9 @@ import { RenderSettingsService } from "@/core/render/services/render-settings";
 
 import { useRendererOverride } from "./use-renderer-override";
 
-/** Whether the sky's colour bands are smoothed. */
+/**
+ * Setting that smooths the sky's colour bands.
+ */
 export function SettingsRendererDebanding(): ReactElement {
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);
 

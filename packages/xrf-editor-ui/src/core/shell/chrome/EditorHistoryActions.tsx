@@ -9,7 +9,9 @@ import { REDO_KEYBIND_COMMAND, UNDO_KEYBIND_COMMAND } from "@/core/shell/command
 import { toCommandShortcut } from "@/core/shell/menu/components/Menubar";
 import { ShellKeybindsService } from "@/core/shell/services/shell-keybinds";
 
-/** Undo and redo for the open document, each naming the step it would move through and its chord. */
+/**
+ * Undo and redo buttons of the open document, each naming its step and its chord.
+ */
 export function EditorHistoryActions(): ReactElement {
   const commandsService: KeybindCommandsService = useInjection(KeybindCommandsService);
   const keymapService: KeymapService = useInjection(KeymapService);

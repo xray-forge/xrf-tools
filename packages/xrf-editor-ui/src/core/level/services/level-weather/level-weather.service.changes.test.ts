@@ -18,14 +18,12 @@ import { mockContainer } from "@/fixtures/utils/container";
 import { flush } from "@/fixtures/utils/promise";
 
 const READ_WEATHER: string = ELevelsCommand.DESCRIBE_WEATHER;
-/** The level `restore_level` restores, as `mockSessionResponse` names a call carrying no session. */
 const SESSION: string = "fixture-session";
 
 function countReads(): number {
   return mockInvoke.mock.calls.filter(([name]) => name === READ_WEATHER).length;
 }
 
-/** Provisions the weather over a restored level, once its first cycle plays. */
 async function openWeather(): Promise<{ container: Container; service: LevelWeatherService }> {
   mockIpcCommands({
     [ELevelsCommand.RESTORE_LEVEL]: mockSessionResponse(mockSelectedLevelDescription()),
@@ -75,8 +73,7 @@ describe("LevelWeatherService changes", () => {
     container.deprovision();
   });
 
-  // The catch-up after an open derives the level while its weather is first read: the weather plays the read that
-  // overtook the first, rather than falling back on the keyframe set by hand.
+  // A change right after the open can overtake the first read of the weather.
   it("plays the weather read again while it was first being read", async () => {
     const answers: Array<() => void> = [];
 

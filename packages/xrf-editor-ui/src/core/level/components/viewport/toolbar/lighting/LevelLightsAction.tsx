@@ -19,8 +19,8 @@ import { RENDER_LIGHTS_SETTINGS } from "@/core/render/lib/features/lighting/rend
 import { TRenderLightsSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 
 /**
- * Whether this view lights the level with its spawned lights, how they fall off, and with the level file's own lights
- * too; their shadows; which lights draw shafts how strongly; and how the light the air scatters is drawn.
+ * Toolbar popover for the view's spawned lights: falloff, the level file's own lights, shadows, light shafts and
+ * volumetric lighting.
  */
 export function LevelLightsAction({
   "data-testid": dataTestId = "level-lights-action",

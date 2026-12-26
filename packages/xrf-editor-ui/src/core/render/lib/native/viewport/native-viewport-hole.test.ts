@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import { NativeViewportHole } from "@/core/render/lib/native/viewport/native-viewport-hole";
 import { flush } from "@/fixtures/utils/promise";
 
-/** A panel painted by the scheme shown, as the theme paints the shell, holding the viewport's element. */
 function mockSchemedPage(): { panel: HTMLElement; element: HTMLElement } {
   const style: HTMLStyleElement = document.createElement("style");
   const panel: HTMLElement = document.createElement("div");
@@ -29,7 +28,7 @@ describe("NativeViewportHole", () => {
     document.documentElement.removeAttribute("data-color-scheme");
   });
 
-  // Until the renderer has drawn the window it is bare, black while the renderer starts its device.
+  // The window is black until the renderer has drawn it.
   it("tells the planes at once but keeps the page painted until opened, and puts it back when disposed", () => {
     const { element, panel } = mockSchemedPage();
     const hole: NativeViewportHole = new NativeViewportHole(element);
@@ -47,7 +46,6 @@ describe("NativeViewportHole", () => {
     expect(panel.style.background).toBe("red");
   });
 
-  // A theme switched while a viewport is open repaints the page's backdrop under it, not the colour it opened with.
   it("reads the page again when its colour scheme changes, staying open", async () => {
     const { element, panel } = mockSchemedPage();
 

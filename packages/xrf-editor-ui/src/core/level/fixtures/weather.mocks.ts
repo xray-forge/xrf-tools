@@ -6,10 +6,10 @@ import { WorldWeatherReport } from "@xrf/ipc/types/xrf-world";
 import { DEFAULT_LEVEL_MANUAL_WEATHER, toLevelManualDescriptor } from "@/core/level/lib/weather/level-manual-weather";
 
 /**
- * Creates a keyframe fixture, a clear noon unless told otherwise.
+ * Creates a weather keyframe, a clear noon by default.
  *
- * @param overrides - Field values to override.
- * @returns A keyframe as the engine loads it.
+ * @param overrides - Fields to replace.
+ * @returns The keyframe as the engine loads it.
  */
 export function mockWeatherDescriptor(overrides: Partial<WeatherDescriptor> = {}): WeatherDescriptor {
   return {
@@ -59,10 +59,10 @@ export function mockWeatherDescriptor(overrides: Partial<WeatherDescriptor> = {}
 }
 
 /**
- * Creates a cycle fixture: a midnight and a noon.
+ * Creates a weather cycle with a midnight and a noon keyframe.
  *
- * @param overrides - Field values to override.
- * @returns A cycle as the engine loads it.
+ * @param overrides - Fields to replace.
+ * @returns The cycle as the engine loads it.
  */
 export function mockLevelWeatherCycle(overrides: Partial<LevelWeatherCycle> = {}): LevelWeatherCycle {
   return {
@@ -79,10 +79,10 @@ export function mockLevelWeatherCycle(overrides: Partial<LevelWeatherCycle> = {}
 }
 
 /**
- * Creates a level weather fixture offering one cycle.
+ * Creates a level weather description with one cycle.
  *
- * @param overrides - Field values to override.
- * @returns What a level's weather reads as.
+ * @param overrides - Fields to replace.
+ * @returns The description.
  */
 export function mockLevelWeatherDescription(overrides: Partial<LevelWeatherDescription> = {}): LevelWeatherDescription {
   return {
@@ -106,10 +106,10 @@ export function mockLevelWeatherDescription(overrides: Partial<LevelWeatherDescr
 }
 
 /**
- * Creates a renderer weather report fixture: noon of `default_clear`, halfway between two keyframes.
+ * Creates a renderer weather report at noon of `default_clear`, halfway between two keyframes.
  *
- * @param overrides - Field values to override.
- * @returns Where the renderer's weather stands.
+ * @param overrides - Fields to replace.
+ * @returns The report.
  */
 export function mockWorldWeatherReport(overrides: Partial<WorldWeatherReport> = {}): WorldWeatherReport {
   const time: number = overrides.time ?? 43_200;

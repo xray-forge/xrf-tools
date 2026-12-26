@@ -1,20 +1,19 @@
 import { Nullable } from "@xrf/types";
 
 /**
- * Layouts the root catalog offers, in the order its switch presents them.
+ * Views of the home catalog, in the order its switch shows them.
  */
 const CATALOG_VIEWS = ["rows", "grid"] as const;
 
 export type TCatalogView = (typeof CATALOG_VIEWS)[number];
 
-/** A first run reads the whole catalog at once, which only the dense rows fit; cards are asked for. */
+/**
+ * View of a first run; the dense rows fit the whole catalog on screen.
+ */
 const DEFAULT_CATALOG_VIEW: TCatalogView = "rows";
 
 /**
- * Narrows a stored value to a view the home screen can render.
- *
- * @param value - Raw stored value, or `null` when absent.
- * @returns The matching view, or `DEFAULT_CATALOG_VIEW` when there is none.
+ * Converts a stored value to a catalog view, or to `DEFAULT_CATALOG_VIEW` when it is absent or unknown.
  */
 export function toCatalogView(value: Nullable<string>): TCatalogView {
   return CATALOG_VIEWS.find((view: TCatalogView) => view === value) ?? DEFAULT_CATALOG_VIEW;

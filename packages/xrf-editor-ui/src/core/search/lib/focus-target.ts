@@ -3,14 +3,15 @@ import { useOnCommand } from "@wirestate/react";
 import { Nullable } from "@xrf/types";
 import { RefObject } from "react";
 
-/**  Asks the search field that is on screen for the caret. */
+/**
+ * Command bus message that focuses the search field on screen.
+ */
 export const FOCUS_SEARCH_FIELD_COMMAND: CommandType = Symbol("@/search/focus-field");
 
 /**
- * Makes a field the one the caret goes to, for as long as it is mounted.
+ * Makes a field the target of `FOCUS_SEARCH_FIELD_COMMAND` while it is mounted.
  *
- * Registration is the whole state: `CommandBus.hasHandler` answers whether a field is on screen, and the handler
- * stack makes the newest mounted field the one that answers.
+ * The newest mounted field handles the command, and `CommandBus.hasHandler` returns whether there is one.
  *
  * @param inputRef - Field to focus and select.
  */

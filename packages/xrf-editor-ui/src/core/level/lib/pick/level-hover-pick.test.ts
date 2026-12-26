@@ -10,7 +10,7 @@ import { NativeViewport } from "@/core/render/lib/native/viewport/native-viewpor
 
 const HIT: RenderLevelHit = { depth: 1, kind: ERenderLevelHit.SPAWN, object: 3, point: [0, 0, 0] };
 
-// Each point takes over the last, as a service's hover does.
+// A new point cancels the flow of the previous one, as in the service.
 class Pointer {
   public hovered: Array<Nullable<RenderLevelHit>> = [];
 

@@ -2,11 +2,13 @@ import { ComponentType, ReactElement } from "react";
 
 import { IKeybindCommand } from "@/core/commands/lib/command-descriptor";
 import { IMenu } from "@/core/routing/menu-descriptor";
-// Type-only: an extension names its owner by `EToolId`, so a value import would close a load cycle.
+// Type-only, since `menu-extension` uses `EToolId` and a value import would create a load cycle.
 import type { IMenuExtension } from "@/core/routing/menu-extension";
 import { IContainerDefinition } from "@/lib/container/container-definition";
 
-/** Canonical tool identity shared by its directory, route, descriptor, and component stem. */
+/**
+ * Tool id, also used for its directory, route and component names.
+ */
 export enum EToolId {
   ARCHIVES_EXPLORER = "archives-explorer",
   ARCHIVES_PACKER = "archives-packer",
@@ -68,15 +70,16 @@ export enum EToolId {
 }
 
 /**
- * The route a tool answers on, read from its id rather than the catalog, which loads every tool, so a tool can open
- * another without an import cycle.
+ * Returns the route of a tool from its id.
+ *
+ * It avoids the catalog, which loads every tool, so a tool can open another without an import cycle.
  */
 export function getToolRoute(tool: EToolId): string {
   return `/${tool}`;
 }
 
 /**
- * The family a tool belongs to.
+ * Group a tool belongs to.
  */
 export enum EToolGroupId {
   ARCHIVES = "archives",
@@ -99,7 +102,7 @@ export enum EToolGroupId {
 }
 
 /**
- * Whether a tool does anything yet.
+ * Whether a tool is usable yet.
  */
 export enum EToolStatus {
   PLANNED = "planned",
@@ -107,55 +110,58 @@ export enum EToolStatus {
 }
 
 /**
- * What a tool tells its user about itself, beyond the home screen one-liner.
+ * Help of a tool, beyond its home screen description.
  *
- * The shape is the rubric: nuances and limitations over a walkthrough of controls the screen already
- * shows. Backticked spans render as code; that is the only markup any string carries.
+ * It covers nuances and limitations rather than the visible controls. Backticks render as code; no other markup works.
  */
 export interface IToolHelp {
-  /** What the tool is for and when to reach for it, in a few sentences. */
+  /** Purpose of the tool and when to use it, in a few sentences. */
   summary: string;
-  /** The typical run, as ordered steps. */
+  /** Typical use, as ordered steps. */
   workflow?: ReadonlyArray<string>;
-  /** Behaviors worth knowing that the screen does not make obvious. */
+  /** Behaviours the screen does not make obvious. */
   nuances?: ReadonlyArray<string>;
-  /** What the tool deliberately does not do, and its known constraints. */
+  /** Known constraints, and work the tool deliberately leaves out. */
   limitations?: ReadonlyArray<string>;
   /** Tools belonging to the same workflow. */
   relatedTools?: ReadonlyArray<EToolId>;
 }
 
-/** The component and service bindings that make up a tool. */
+/**
+ * Component and service bindings of a tool.
+ */
 export interface IToolRuntime {
   Component: ComponentType;
-  /** Omit the container to use root services only. */
+  /** Service container of the tool; omit it to use root services only. */
   container?: IContainerDefinition;
 }
 
-/** Identity and presentation available before a tool's runtime loads. */
+/**
+ * Identity and presentation available before a tool's runtime loads.
+ */
 export interface IToolMetadata {
   id: EToolId;
   group: EToolGroupId;
-  /** The one name this tool answers to, everywhere. */
+  /** Name of the tool, the same everywhere. */
   label: string;
   description: string;
   icon: ReactElement;
   path: string;
   status: EToolStatus;
-  /** In-tool help. Required for `READY` tools once the roster is covered. */
+  /** Help of the tool, or absent when it has none. */
   help?: IToolHelp;
-  /** Every command reachable inside this tool, root ones excluded. */
+  /** Commands available inside this tool, except the root ones. */
   keybindCommands?: ReadonlyArray<IKeybindCommand>;
-  /** The menus this tool adds between File and Help, in bar order. */
+  /** Menus the tool adds between File and Help, in order. */
   menus?: ReadonlyArray<IMenu>;
-  /** Sections this tool adds to File or Help while it is open. */
+  /** Sections the tool adds to File or Help while it is open. */
   menuExtensions?: ReadonlyArray<IMenuExtension>;
 }
 
 export interface IToolDescriptor extends IToolMetadata, IToolRuntime {
-  /** Returns the cached runtime promise, including any load failure. */
+  /** Returns the cached runtime promise, including a failed one. */
   load?: () => Promise<IToolRuntime>;
-  /** Warms the runtime and resolves silently on failure; opening still reports the error. */
+  /** Loads the runtime ahead of use and resolves even on failure; opening the tool still reports the error. */
   preload?: () => Promise<void>;
 }
 

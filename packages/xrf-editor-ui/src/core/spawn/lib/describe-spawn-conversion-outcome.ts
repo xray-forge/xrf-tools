@@ -5,13 +5,12 @@ import { describeJobFailure, IJobNotice, IJobOutcome } from "@/core/jobs/lib";
 import { ENotificationSeverity } from "@/core/notifications/lib";
 
 /**
- * Describes the backend's actual conversion outcome, including a cancellation accepted before writing.
+ * Describes how a spawn conversion ended, for a notification.
  *
  * @param operation - Requested conversion.
  * @param source - Input path.
  * @param destination - Output path.
- * @param outcome - Result or normalized failure from the jobs service.
- * @returns Notification independent of the lifetime of the initiating form.
+ * @param outcome - Result or failure from the jobs service; a run cancelled before writing is a result.
  */
 export function describeSpawnConversionOutcome(
   operation: SpawnConversion,

@@ -12,25 +12,26 @@ interface IRootValue<T> {
   value: T;
 }
 
-/** Which engine a game root is opened as, and what Auto would read it as. */
+/**
+ * Engine choice of a game root, and what Auto resolves to.
+ */
 export interface IEngineChoice {
-  /** The override remembered for the root, or Auto. */
+  /** Engine remembered for the root, or Auto. */
   choice: EXrayEngineChoice;
-  /** What detection found for the root, or null before it answered, with no root, or where it could not. */
+  /** Detected engine, or null with no root, before detection answers or after it fails. */
   detection: Nullable<XrayEngineResolution>;
   /** Whether detection is still running for the root. */
   isDetecting: boolean;
-  /** Chooses, and remembers the choice for the root. */
+  /** Sets the choice and remembers it for the root. */
   setChoice: (choice: EXrayEngineChoice) => void;
 }
 
 /**
- * The engine choice of one game root: remembered per root, and detected in the backend as an open left to Auto would.
+ * Reads the engine remembered for a game root and detects the one Auto would use.
  *
- * A failed detection reports nothing rather than a problem: Auto still resolves when the root is opened.
+ * A failed detection is not reported, since Auto still resolves when the root is opened.
  *
- * @param field - The game root, or null or empty while none is picked.
- * @returns The choice, the detection and a setter.
+ * @param field - Game root; null or empty while none is picked.
  */
 export function useEngineChoice(field: Nullable<string>): IEngineChoice {
   const root: Nullable<string> = field === "" ? null : field;

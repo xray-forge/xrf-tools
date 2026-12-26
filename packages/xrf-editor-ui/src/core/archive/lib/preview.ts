@@ -4,7 +4,9 @@ import { getFoldedFileExtension } from "@xrf/path";
 
 import { IArchiveEntry } from "./entry";
 
-/** A preview representation, or the policy reason an entry cannot be previewed. */
+/**
+ * Kind of preview an entry gets, or the size limit that prevents one.
+ */
 export type TArchivePreviewSupport =
   | { kind: "supported" }
   | { kind: "texture" }
@@ -15,25 +17,25 @@ export type TArchivePreviewSupport =
   | { kind: "too-large"; maximumSize: number };
 
 /**
- * Classifies an entry's preview using the backend's extensions and size limits.
+ * Classifies the preview of an entry by its extension and size.
  *
- * @param descriptor - Browsed entry used to validate type and size.
- * @param policy - Read policy to classify by, the one generated from the backend unless a test narrows it.
- * @returns A discriminated result describing preview support or the reason it is unavailable.
+ * @param descriptor - Entry to classify.
+ * @param policy - Extensions and size limits, by default those generated from the backend.
+ * @returns Kind of preview, or `too-large` with the limit in bytes.
  */
 export function getArchivePreviewSupport(
   descriptor: IArchiveEntry,
   policy: ArchiveReadPolicy = ARCHIVE_READ_POLICY
 ): TArchivePreviewSupport {
-  // Policy extensions are lower case; normalize the entry's spelling once for every preview kind.
+  // Policy extensions are lower case.
   const extension: string = getFoldedFileExtension(descriptor.name);
 
-  // Models are read through the asset roots rather than through this project, so no policy limit applies to them.
+  // Models are read through the asset roots, so no size limit applies.
   if (extension === EXrayExtension.OGF) {
     return { kind: "model" };
   }
 
-  // Media reads have their own limits. Stored compression is handled by the native readers.
+  // Limits apply to the unpacked size.
   if (policy.audioExtensions.some((candidate: XrayExtension) => candidate === extension)) {
     return descriptor.sizeReal > policy.maximumAudioSize
       ? { kind: "too-large", maximumSize: policy.maximumAudioSize }

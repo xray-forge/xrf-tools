@@ -17,7 +17,9 @@ import { RenderSettingsService } from "@/core/render/services/render-settings";
 
 import { useRendererOverride } from "./use-renderer-override";
 
-/** What the ground, puddles and wet and glossy surfaces reflect: the sky's cube alone, or traced over the screen. */
+/**
+ * Reflection settings of the ground, puddles, and wet and glossy surfaces: the sky's cube map alone, or screen space.
+ */
 export function SettingsRendererReflections(): ReactElement {
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);
 

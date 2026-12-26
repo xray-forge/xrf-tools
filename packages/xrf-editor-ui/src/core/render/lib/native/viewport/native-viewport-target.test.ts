@@ -55,7 +55,7 @@ function mockTree(): { outer: HTMLElement; inner: HTMLElement; element: HTMLElem
 function pointer(type: string, init: MouseEventInit): Event {
   const event: Event = new MouseEvent(type, { bubbles: true, ...init });
 
-  // jsdom has no pointer events: the two fields a mouse event lacks are put on it.
+  // jsdom has no pointer events, so the two fields a mouse event lacks are added.
   Object.defineProperties(event, { isPrimary: { value: true }, pointerId: { value: 1 } });
 
   return event;
@@ -77,7 +77,7 @@ describe("NativeViewportTarget", () => {
     const { layouts, viewport } = mockViewport();
     const target: NativeViewportTarget = new NativeViewportTarget(element, viewport);
 
-    // The page paints itself until the renderer has drawn the window, which shows black while its device starts.
+    // The page paints itself until the renderer has drawn the window.
     expect(inner.style.backgroundColor).toBe("rgb(40, 50, 60)");
     expect(outer.style.backgroundColor).toBe("rgb(10, 20, 30)");
 
@@ -131,7 +131,7 @@ describe("NativeViewportTarget", () => {
     element.dispatchEvent(pointer("pointerdown", { button: 0, buttons: 1, clientX: 22, clientY: 31 }));
     element.dispatchEvent(pointer("pointerup", { button: 0, clientX: 22, clientY: 31 }));
 
-    // In css pixels from the element's own corner.
+    // In CSS pixels from the element's corner.
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(onClick).toHaveBeenCalledWith({ isThrough: false, isToggling: false, point: { x: 12, y: 11 } });
     expect(inputs).toEqual([]);
@@ -155,7 +155,7 @@ describe("NativeViewportTarget", () => {
 
     expect(inputs).toEqual([
       { buttons: MAIN, kind: EWorldInputEvent.DRAG_START, modifiers: NO_MODIFIERS },
-      // The travel before it became a drag included, so the view does not jump.
+      // Includes the travel before the press became a drag, so the view does not jump.
       { dx: 20, dy: 5, kind: EWorldInputEvent.DRAG_MOVE },
       { kind: EWorldInputEvent.DRAG_END, reason: EWorldDragEndReason.RELEASED },
     ]);
@@ -173,7 +173,7 @@ describe("NativeViewportTarget", () => {
 
     element.dispatchEvent(pointer("pointerdown", { button: 2, buttons: 2, clientX: 20, clientY: 30 }));
 
-    // Held before the pointer moves, so a key pressed now already flies.
+    // Sent before the pointer moves, so a key pressed now already flies.
     expect(inputs).toEqual([{ buttons: SECONDARY, kind: EWorldInputEvent.DRAG_START, modifiers: NO_MODIFIERS }]);
 
     element.dispatchEvent(pointer("pointerup", { button: 2, clientX: 20, clientY: 30 }));
@@ -203,7 +203,7 @@ describe("NativeViewportTarget", () => {
 
     element.dispatchEvent(pointer("pointerdown", { button: 2, buttons: 3, clientX: 20, clientY: 30 }));
     element.dispatchEvent(pointer("pointermove", { button: -1, buttons: 3, clientX: 40, clientY: 30 }));
-    // The secondary is let go while the main is held, so the menu its release asks for is the drag's.
+    // The secondary goes up while the main is held, so the menu event belongs to the drag.
     element.dispatchEvent(pointer("contextmenu", { button: 2 }));
 
     expect(inputs.map((input) => input.kind)).not.toContain(EWorldInputEvent.CONTEXT_MENU);
@@ -278,7 +278,7 @@ describe("NativeViewportTarget", () => {
     element.dispatchEvent(pointer("pointermove", { buttons: 0, clientX: 22, clientY: 31 }));
     jest.advanceTimersByTime(100);
 
-    // The latest point of the frame alone, in css pixels from the element's own corner, as the world hears it.
+    // Only the latest point of the frame is sent, in CSS pixels from the element's corner.
     expect(onHover).toHaveBeenCalledTimes(1);
     expect(onHover).toHaveBeenLastCalledWith({ x: 12, y: 11 });
     expect(inputs).toEqual([{ kind: EWorldInputEvent.HOVER, x: 12, y: 11 }]);

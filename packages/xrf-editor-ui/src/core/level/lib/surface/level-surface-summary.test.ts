@@ -11,7 +11,7 @@ import {
 import { mockSurfaceDescriptor } from "@/core/visuals/fixtures/visual.mocks";
 
 describe("listLevelSurfaces", () => {
-  // The position **is** the shader id: it is what every surface of the level refers to its entry by.
+  // The position is the shader id that surfaces refer to.
   it("numbers the rows by their place in the table", () => {
     const summaries: Array<ILevelSurfaceSummary> = listLevelSurfaces([
       mockSurfaceDescriptor({ shader: "default" }),
@@ -32,8 +32,7 @@ describe("listLevelSurfaces", () => {
 });
 
 describe("listNamedLevelSurfaces", () => {
-  // A level's table carries entries holding the place of every later one, and a reader scanning how surfaces are
-  // drawn is not looking for the gaps.
+  // Unnamed entries only keep the positions of later ones.
   it("drops the entries holding a place and keeps the rest in order", () => {
     const table: Array<XraySurfaceDescriptor> = [
       mockSurfaceDescriptor({ shader: "default" }),

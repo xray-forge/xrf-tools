@@ -55,7 +55,7 @@ describe("ToolHelp", () => {
     const container: Container = mockContainer();
     const { getByText } = renderWithProviders(<RoutedToolHelp />, { container, route: "/archives-explorer" });
 
-    // `F1` reaching this is the dispatcher's, and is tested there against the command rather than the dialog.
+    // The `F1` chord is tested with the keymap.
     act(() => container.get(HelpService).open());
 
     await waitFor(() => expect(getByText("Typical workflow")).toBeInTheDocument());

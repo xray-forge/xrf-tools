@@ -4,7 +4,7 @@ import { ReactElement } from "react";
 import { EditorPanel } from "@/core/shell/chrome/EditorPanel";
 
 /**
- * The docked Problems panel: a tool's findings under the panel's heading.
+ * Docked Problems panel with a tool's findings.
  */
 export function EditorFindingsPanel({
   "data-testid": dataTestId = "editor-problems-panel",

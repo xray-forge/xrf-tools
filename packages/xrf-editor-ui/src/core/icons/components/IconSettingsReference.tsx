@@ -5,13 +5,13 @@ import { IIconSettings } from "@/core/icons/lib/icon-settings";
 import { readRenderFeatureNumber, TRenderFeaturePath } from "@/core/render/lib/settings/schema/render-feature-path";
 
 interface IIconSettingsReferenceProps {
-  /** What each value is marked by and goes back to. */
+  /** Default each slider marks and resets to. */
   defaults: IIconSettings;
   children: ReactNode;
 }
 
 /**
- * Marks every slider of an icon's settings below by its default, which it goes back to.
+ * Provides the default value of every icon settings slider below it.
  */
 export function IconSettingsReference({ defaults, children }: IIconSettingsReferenceProps): ReactElement {
   const reference: ISliderReferenceSource = useMemo(

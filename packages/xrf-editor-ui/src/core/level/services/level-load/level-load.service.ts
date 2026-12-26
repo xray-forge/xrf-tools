@@ -31,38 +31,41 @@ import { describeLevelSource } from "@/core/level/lib/source/level-source";
 import { EMPTY_LEVEL_SPAWN_REPORT, ILevelSpawnReport } from "@/core/level/lib/spawn/level-spawn-report";
 import { SessionRootResource } from "@/core/session/lib/session-root-resource";
 
-/** A level that is open: the level itself, its root, as its session holds it. */
+/**
+ * Open level, as its session holds it.
+ */
 export interface IOpenLevel {
   selected: SessionSnapshot<SelectedLevelDescription>;
 }
 
 /**
- * Opens a compiled level, the level itself, and keeps each part of it the page shows - where it starts, its map, its
- * surfaces and their textures, its level objects - as a resource read apart from it and again apart from it: the
- * renderer reads and draws everything else the level holds itself.
+ * Service that opens a compiled level and holds the parts of it that the page shows.
+ *
+ * Each part is a resource with its own reads. The renderer reads and draws the rest of the level by itself.
  */
 @Injectable()
 export class LevelLoadService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** Where the open level opens, or none for a viewer to decide. */
+  /** Start of the open level, or null when it names none. */
   public readonly start: SessionPartResource<Nullable<LevelStart>>;
 
-  /** Where the open level's map lies over it, or none where its config places none. */
+  /** Placement of the level's map, or null when its config has none. */
   public readonly levelMap: SessionPartResource<Nullable<LevelMapDescription>>;
 
-  /** How the renderer draws each entry of the open level's shader table, indexed by the shader id a surface carries. */
+  /** Shader table of the open level, indexed by shader id. */
   public readonly surfaces: SessionPartResource<Array<XraySurfaceDescriptor>>;
 
-  /** What every texture the open level's surfaces bind resolved to. */
+  /** Texture references of the open level's surfaces, with the files they resolve to. */
   public readonly textures: SessionPartResource<Array<LevelTextureReference>>;
 
-  /** Every object placed in the open level, which the Outliner lists and a pick names. */
+  /** Objects placed in the open level. */
   public readonly levelObjects: SessionPartResource<LevelObjectsDescription>;
 
   /**
-   * The open level, read again once its session derives it anew. A level that fails to open, or to close, is let go
-   * all the same: the viewer shows the failure rather than the level it was asked to leave.
+   * Open level, read again after its session derives it anew.
+   *
+   * A level that fails to open or close is dropped, so the viewer shows the failure instead of the previous level.
    */
   public readonly selection: SessionRootResource<SelectedLevelDescription> = new SessionRootResource(this.log, {
     subject: "level",
@@ -74,19 +77,20 @@ export class LevelLoadService {
     adopted: (selected: SessionSnapshot<SelectedLevelDescription>) => this.attachParts(selected.sessionId),
   });
 
-  /** The last open asked for, which a retry asks for again. */
+  /** Last open request, repeated by `retry`. */
   private request: Nullable<LevelOpenRequest> = null;
 
-  /** The level being opened, named before it is open: what a viewer heads its viewport with while it waits. */
+  /** Source of the level being opened, or null. */
   @RefObservable()
   public opening: Nullable<LevelSource> = null;
 
-  /** Opens begun, so one taken over by a later open leaves that one's name. */
+  /** Number of the latest open, so an earlier one does not clear its `opening`. */
   private openings: number = 0;
 
   /**
-   * The scene the open level streams as, moved on each time the backend streams it afresh: the level derived anew, or
-   * what its sectors are packed and drawn from changed. Kept with the opening it streams, so a level let go has none.
+   * Streamed scene of the last adopted level, renewed each time the backend streams the level from scratch.
+   *
+   * The backend does so when the level is derived anew, or when the data its sectors are drawn from changes.
    */
   @RefObservable()
   private streamed: Nullable<ILevelScene> = null;
@@ -103,31 +107,41 @@ export class LevelLoadService {
     );
   }
 
-  /** The open level, its lifecycle and failure kept. */
+  /**
+   * Open level with its loading state and failure.
+   */
   @Computed()
   public get level(): AsyncState<IOpenLevel> {
     return this.selection.mapSnapshot((selected: SessionSnapshot<SelectedLevelDescription>) => ({ selected }));
   }
 
-  /** The scene the open level streams as, or none while no level is open. */
+  /**
+   * Streamed scene of the open level, or null while none is open.
+   */
   @Computed()
   public get scene(): Nullable<ILevelScene> {
     return this.streamed?.sessionId === this.selection.sessionId ? this.streamed : null;
   }
 
-  /** Whether a change moved what the open level was read from: it shows as it opened until it is read again. */
+  /**
+   * Whether the level's source changed since it was read.
+   */
   @Computed()
   public get isStale(): boolean {
     return this.selection.isStale;
   }
 
-  /** Every object placed in the open level, once listed; null before, and for a spawn that could not be read. */
+  /**
+   * Objects of the open level, or null before they are listed and after a failed read.
+   */
   @Computed()
   public get objects(): Nullable<LevelObjectsDescription> {
     return this.levelObjects.error ? null : this.levelObjects.value;
   }
 
-  /** How listing the level's objects out of its spawn went. */
+  /**
+   * Result of listing the level's objects.
+   */
   @Computed()
   public get spawnReport(): ILevelSpawnReport {
     const { error, value } = this.levelObjects;
@@ -141,14 +155,16 @@ export class LevelLoadService {
       : EMPTY_LEVEL_SPAWN_REPORT;
   }
 
-  /** The revision the level's objects were listed at; null before they are. */
+  /**
+   * Revision the objects were listed at, or null before that.
+   */
   @Computed()
   public get objectsRevision(): Nullable<XrayRevision> {
     return this.levelObjects.snapshot?.revision ?? null;
   }
 
   /**
-   * Takes back whatever level the backend still has open.
+   * Restores the level the backend still has open.
    */
   @OnProvision()
   public async onProvision(): Promise<void> {
@@ -156,8 +172,7 @@ export class LevelLoadService {
   }
 
   /**
-   * Restores the native selection unless a user action has taken the level flow: where it starts read before it shows,
-   * the rest of its parts after.
+   * Restores the level the backend holds, unless a user action has started meanwhile.
    */
   @BoundAction()
   public restore(): Promise<void> {
@@ -165,11 +180,12 @@ export class LevelLoadService {
   }
 
   /**
-   * Open a level and report what it is built out of: where it starts read before it shows, the rest of its parts
-   * after. One that fails closes the level open before it, so the viewer shows the failure rather than the level it was
-   * asked to replace.
+   * Opens a level.
    *
-   * @param request - The level to open, the roots it is searched in, and how the game's configs beside it are read.
+   * Its start is read before it shows, and the other parts after. A failure also closes the previous level, so the
+   * viewer shows the failure.
+   *
+   * @param request - Level to open, its search roots, and how the game's configs are read.
    */
   @BoundAction()
   public async open(request: LevelOpenRequest): Promise<void> {
@@ -183,18 +199,18 @@ export class LevelLoadService {
         this.selection.open(describeLevelSource(request.source), levelsCommands.openLevel, request)
       );
 
-      // Failed rather than superseded: a later open's answer decides what the parts read.
+      // False means failed; a superseded open returns nothing, and the later one decides about the parts.
       if (isOpened === false) {
         this.detachParts();
       }
     } finally {
-      // A later open took the flow over meanwhile, and names its own level.
+      // Has no effect when a later open has set its own `opening`.
       this.forgetOpening(opening);
     }
   }
 
   /**
-   * Opens the last level asked for again, after it failed.
+   * Repeats the last open request.
    */
   public async retry(): Promise<void> {
     if (this.request) {
@@ -203,21 +219,22 @@ export class LevelLoadService {
   }
 
   /**
-   * Closes this loader's level without clearing a newer one. The view is cleared even where the backend failed to let
-   * the level go, which stays owned for the next close to release.
+   * Closes the open level, unless a later open replaced it.
+   *
+   * The view is cleared even when the backend fails to close the level, which stays owned for the next close.
    */
   @BoundAction()
   public async close(): Promise<void> {
     const isClosed: Maybe<boolean> = await flowResult(this.selection.close());
 
-    // Superseded rather than settled: a later open's answer decides what the parts read.
+    // A superseded close returns nothing, and the later open decides about the parts.
     if (isClosed !== undefined) {
       this.detachParts();
     }
   }
 
   /**
-   * Abandons pending work and releases the level at once, for a surface leaving while its tool stays.
+   * Cancels pending work and releases the level at once, for a view that closes while its tool stays open.
    */
   @BoundAction()
   public clear(): void {
@@ -226,20 +243,20 @@ export class LevelLoadService {
   }
 
   /**
-   * Tells a listener the level open now, then again each time another opens or it closes, until stopped.
+   * Calls a listener with the open level, now and each time it changes.
    *
-   * @param listener - Hears the open level, or null for none.
-   * @returns What stops it.
+   * @param listener - Receives the open level, or null for none.
+   * @returns Function that stops the calls.
    */
   public followLevel(listener: (selected: Nullable<SessionSnapshot<SelectedLevelDescription>>) => void): () => void {
     return reaction(() => this.level.value?.selected ?? null, listener, { fireImmediately: true });
   }
 
   /**
-   * Tells a listener each time the open level's scene moves on, streamed afresh, until stopped.
+   * Calls a listener each time the open level's streamed scene changes.
    *
-   * @param listener - Hears the scene the level now streams as, or null for none.
-   * @returns What stops it.
+   * @param listener - Receives the new scene, or null for none.
+   * @returns Function that stops the calls.
    */
   public followScene(listener: (scene: Nullable<ILevelScene>) => void): () => void {
     return reaction(() => this.scene, listener);
@@ -253,10 +270,11 @@ export class LevelLoadService {
   }
 
   /**
-   * Reads where an opening starts before it shows, then takes the scene it streams as with it, letting the parts of the
-   * level held before go at once, so nothing shows one level's parts beside another.
+   * Reads the level's start before it shows, then sets its scene and clears the parts of the previous level.
    *
-   * @param selected - The opening the backend holds, from an open or a restore.
+   * Clearing them at once keeps one level's parts from showing beside another's.
+   *
+   * @param selected - Level from an open or a restore.
    */
   private *meet(selected: SessionSnapshot<SelectedLevelDescription>): TFlow {
     yield* call(this.start.attach(selected.sessionId));
@@ -268,7 +286,9 @@ export class LevelLoadService {
     this.levelObjects.detach();
   }
 
-  /** Moves the scene on for a change past the one it streams as that streams it afresh, as the backend says. */
+  /**
+   * Renews the scene for a newer change that makes the backend stream the level from scratch.
+   */
   @BoundAction()
   private noteScene(change: SessionChange): void {
     if (this.streamed && change.isViewRenewed && isSessionMovedPast(this.streamed, change)) {
@@ -277,8 +297,7 @@ export class LevelLoadService {
   }
 
   /**
-   * Reads the parts of an adopted opening the page shows beside its start, side by side, each settling on its own; a
-   * part that fails is told by its resource.
+   * Reads the other parts of an adopted level in parallel; a failure is reported by the part's resource.
    */
   private *attachParts(sessionId: SessionId): TFlow {
     yield* call(

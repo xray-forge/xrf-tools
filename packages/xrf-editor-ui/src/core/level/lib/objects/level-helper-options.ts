@@ -5,42 +5,51 @@ import { isRecord } from "@xrf/types";
 import { getLevelObjectKind } from "@/core/level/lib/objects/level-object-kinds";
 import { IRenderLimits } from "@/core/render/lib/features/render-limits";
 
-/** Which helpers the viewer draws over its level objects, and how: a preference, kept over runs. */
+/**
+ * Stored options of the helpers drawn over level objects.
+ */
 export interface ILevelHelperOptions {
-  /** Draws the helpers at all: off is the photo mode, on the inspector, each kind keeping its choice either way. */
+  /** Whether helpers are drawn at all; each kind keeps its own choice while they are off. */
   isShown: boolean;
-  /** Each kind's helper as switched, by kind name; a kind not named draws as the kind table says by default. */
+  /** Helper switch of each kind; a missing kind uses the default of the kind table. */
   kinds: Partial<Record<LevelObjectKind, boolean>>;
-  /** Draws each static and zone sound's spheres out to its minimum and maximum distance, the playing ones lit. */
+  /** Whether static and zone sounds draw spheres at their minimum and maximum distance, with playing ones lit. */
   isEmitterShown: boolean;
-  /** How strongly a wire shows behind what the level draws in front of it, from none to whole. */
+  /** Opacity of a wire hidden behind the level, from 0 to 1. */
   occludedStrength: number;
-  /** What every kind's draw distance is scaled by. */
+  /** Scale of every kind's draw distance. */
   distanceScale: number;
-  /** Dims and greys what no marked model or selection covers, so the helped objects stand out ("Fade the rest"). */
+  /** Whether everything without a helper or selection is dimmed and greyed ("Fade the rest"). */
   isRestFaded: boolean;
-  /** Draws the helpers into a screenshot too, while they are drawn ("Include in screenshots"). */
+  /** Whether visible helpers are also drawn into screenshots ("Include in screenshots"). */
   isScreenshotHelped: boolean;
 }
 
-/** Kinds of level object whose helpers are switched together, and whether they are drawn from now on. */
+/**
+ * Change of the helper switches of several kinds.
+ */
 export interface ILevelHelperKindsChange {
   kinds: ReadonlyArray<LevelObjectKind>;
   isOn: boolean;
 }
 
-/** Why a helper switch cannot be turned while helpers are off. */
+/**
+ * Reason shown on helper switches that are disabled while helpers are off.
+ */
 export const LEVEL_HELPERS_OFF_REASON: string = "Helpers are off: turn them on with G";
 
-/** How strongly an occluded wire shows: from none to whole. */
+/**
+ * Range and step of the occluded wire opacity.
+ */
 export const LEVEL_HELPER_OCCLUDED_LIMITS: IRenderLimits = { max: 1, min: 0, step: 0.05 };
 
-/** How far every kind's draw distance is scaled: from a quarter to four times. */
+/**
+ * Range and step of the draw distance scale.
+ */
 export const LEVEL_HELPER_DISTANCE_LIMITS: IRenderLimits = { max: 4, min: 0.25, step: 0.25 };
 
 /**
- * The photo mode, each kind left to the kind table, no sound emitter, an occluded wire at a quarter, nothing faded or
- * screenshotted.
+ * Default helper options, with helpers off.
  */
 export const DEFAULT_LEVEL_HELPER_OPTIONS: ILevelHelperOptions = {
   distanceScale: 1,
@@ -53,22 +62,24 @@ export const DEFAULT_LEVEL_HELPER_OPTIONS: ILevelHelperOptions = {
 };
 
 /**
- * @param options - Which helpers are drawn.
- * @param kind - A kind of level object.
- * @returns Whether its helper is switched on, the master switch aside.
+ * Returns whether a kind's helper is switched on, regardless of the main switch.
  */
 export function isLevelHelperOn(options: ILevelHelperOptions, kind: LevelObjectKind): boolean {
   return options.kinds[kind] ?? getLevelObjectKind(kind).isHelpedByDefault;
 }
 
-/** A stored number within its limits, or the default where none was stored. */
+/**
+ * Returns a stored number within its limits, or the default when none was stored.
+ */
 function toLimited(stored: unknown, limits: IRenderLimits, fallback: number): number {
   return typeof stored === "number" && Number.isFinite(stored) ? clamp(stored, limits.min, limits.max) : fallback;
 }
 
 /**
- * @param stored - The parsed stored options, `null` where none were stored.
- * @returns What was stored, a switch it does not hold or a kind the table no longer has left to its default.
+ * Reads stored helper options.
+ *
+ * @param stored - Parsed stored value, or null when nothing was stored.
+ * @returns The options, with defaults for missing values and without unknown kinds.
  */
 export function toLevelHelperOptions(stored: unknown): ILevelHelperOptions {
   if (!isRecord(stored)) {

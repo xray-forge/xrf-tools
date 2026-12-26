@@ -9,11 +9,9 @@ import { IPanelSideCommand, PANEL_CLOSE_COMMAND } from "@/core/shell/panels/pane
 import { TShellPanelSide } from "@/core/shell/panels/shell-panel";
 
 /**
- * Closes the panel it is drawn in, and draws nothing anywhere else.
+ * Button that closes the docked panel it is drawn in.
  *
- * The side is read from the slot rather than handed down: a panel renders without props, so every header would
- * otherwise repeat what its own descriptor already declares. Reading it also answers whether there is a panel to
- * close at all, which is what keeps the control off the two surfaces that borrow a panel header without being docked.
+ * It reads its side from the slot around it, and draws nothing outside one.
  */
 export function PanelCloseAction(): ReactElement {
   const commandBus: CommandBus = useInjection(CommandBus);

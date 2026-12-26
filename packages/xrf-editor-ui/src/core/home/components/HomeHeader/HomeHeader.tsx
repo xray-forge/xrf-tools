@@ -14,13 +14,13 @@ import { HomeViewToggle } from "./HomeViewToggle";
 
 interface IHomeHeaderProps extends BaseComponentProps {
   filters: ReadonlyArray<ICatalogGroupFilter>;
-  /** Lets the home screen's keyboard shortcut reach the field it does not own. */
+  /** Search field, which the home screen's shortcut focuses. */
   inputRef: RefObject<Nullable<HTMLInputElement>>;
   query: string;
-  /** `null` is every group rather than none. */
+  /** Selected group, or null for all groups. */
   selectedGroupId: Nullable<EToolGroupId>;
   totalCount: number;
-  /** Counts the catalog below in a line, narrowed the same way the chips narrow it. */
+  /** Count of the tools and groups shown, after the group filter. */
   summary: string;
   view: TCatalogView;
   onClear: () => void;
@@ -31,7 +31,7 @@ interface IHomeHeaderProps extends BaseComponentProps {
 }
 
 /**
- * Everything above the catalog: what it is, how much of it there is, and the ways to narrow it.
+ * Header of the home screen: title, tool counts, search field, group filters and view switch.
  */
 export function HomeHeader({
   "data-testid": dataTestId = "home-header",

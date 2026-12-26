@@ -8,8 +8,7 @@ import {
 } from "@xrf/ipc/types/xrf-renderer-contract";
 
 /**
- * What the level viewport shows of its surfaces: the finished frame, the frame with every surface clay or tinted by
- * its shader, or one of the targets the frame is built from.
+ * Picture that the level viewport shows: the finished frame, the frame with recoloured surfaces, or a render target.
  */
 export enum ELevelShading {
   FINAL = "final",
@@ -53,21 +52,25 @@ export enum ELevelShading {
   FSR_FRAME_SHARE = "fsrFrameShare",
 }
 
-/** One shading as it is offered to choose. */
+/**
+ * Shading as the menu offers it.
+ */
 export interface ILevelShadingChoice {
   value: ELevelShading;
   label: string;
-  /** The heading it is listed under: `Frame` for the frame's own looks, the others for the targets it is built from. */
+  /** Menu section: `Frame` for looks of the finished frame, the others for render targets. */
   section: "Frame" | "Surfaces" | "Light" | "AI map" | "Temporal";
   /** One line on what it shows and how to read its colours. */
   description: string;
-  /** The surfaces' colour it draws with. */
+  /** Surface colour it draws with. */
   surfaceColor: RenderSurfaceColor;
-  /** The picture it shows. */
+  /** Debug view it draws. */
   debugView: RenderDebugView;
 }
 
-/** FSR's own targets, offered only while FSR resolves the frame. */
+/**
+ * Shadings of FSR's own targets, offered only while FSR resolves the frame.
+ */
 const FSR_SHADINGS: ReadonlySet<ELevelShading> = new Set([
   ELevelShading.FSR_MASKS,
   ELevelShading.FSR_HISTORY_TRUST,
@@ -77,8 +80,7 @@ const FSR_SHADINGS: ReadonlySet<ELevelShading> = new Set([
 ]);
 
 /**
- * Every shading, in the order offered: the frame's three looks and its two overdraws, the surfaces' targets, the
- * light's, the AI map's nodes, then what the frame carries over from the last one.
+ * Shadings, in menu order.
  */
 export const LEVEL_SHADINGS: ReadonlyArray<ILevelShadingChoice> = (
   [
@@ -364,31 +366,32 @@ export const LEVEL_SHADINGS: ReadonlyArray<ILevelShadingChoice> = (
   ] satisfies ReadonlyArray<Omit<ILevelShadingChoice, "surfaceColor">>
 ).map((choice) => ({ ...choice, surfaceColor: toSurfaceColor(choice.value) }));
 
-/** The same without FSR's own targets, for a frame FSR does not draw. */
+/**
+ * Shadings without FSR's own targets.
+ */
 const LEVEL_SHADINGS_WITHOUT_FSR: ReadonlyArray<ILevelShadingChoice> = LEVEL_SHADINGS.filter(
   (choice) => !FSR_SHADINGS.has(choice.value)
 );
 
 /**
- * @param shading - What the viewport shows.
- * @returns How it is offered: its label, section, description, the surfaces' colour and the picture.
+ * Returns the menu entry of a shading.
  */
 export function getLevelShading(shading: ELevelShading): ILevelShadingChoice {
   return LEVEL_SHADINGS.find((choice) => choice.value === shading) ?? LEVEL_SHADINGS[0];
 }
 
 /**
- * @param antialiasing - What smooths the view's frame.
- * @returns The shadings offered with it: FSR's own targets only while FSR resolves the frame.
+ * Returns the shadings a view offers; FSR's own targets need FSR as the antialiasing mode.
  */
 export function getLevelShadings(antialiasing: RenderAntialiasing): ReadonlyArray<ILevelShadingChoice> {
   return antialiasing === ERenderAntialiasing.FSR ? LEVEL_SHADINGS : LEVEL_SHADINGS_WITHOUT_FSR;
 }
 
 /**
- * @param shading - What the view asks to show.
- * @param antialiasing - What smooths the view's frame.
- * @returns What it shows: the final frame in place of one of FSR's targets while FSR does not resolve the frame.
+ * Returns the shading to draw, replacing FSR's own targets with the final frame while FSR does not run.
+ *
+ * @param shading - Chosen shading.
+ * @param antialiasing - Antialiasing mode of the view.
  */
 export function toShownLevelShading(shading: ELevelShading, antialiasing: RenderAntialiasing): ELevelShading {
   return FSR_SHADINGS.has(shading) && antialiasing !== ERenderAntialiasing.FSR ? ELevelShading.FINAL : shading;

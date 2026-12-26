@@ -1,41 +1,38 @@
 import { Nullable } from "@xrf/types";
 
 /**
- * What became of one texture a shader table entry dresses with.
+ * State of a texture that a shader table entry uses.
  *
- * The entry says what the level asked for; this says what the renderer got. The two part company often enough that
- * reading the first alone explains nothing: a surface whose file could not be read is drawn from a checker, and a
- * checker multiplied into a wall is a rectangle that looks like a blending fault and is not one.
+ * A texture that could not be read is drawn as a checker, which can look like a blending fault in the frame.
  */
 export enum ETextureResidency {
-  /** Uploaded: the surface is drawn from the file the level names. */
+  /** Uploaded from the level's file. */
   RESIDENT = "resident",
-  /** Asked for: the renderer is fetching the file, and draws nothing with it until it is up. */
+  /** Requested, and not drawn until its upload finishes. */
   LOADING = "loading",
-  /** A checker stands in, because the file could not be read. */
+  /** Replaced by a checker, because the file could not be read. */
   FALLBACK = "fallback",
-  /** Held unread on purpose, until a mode that reads it draws: no problem, and not uploaded either. */
+  /** Left unread until a mode that uses it draws, which is not a problem. */
   NOT_RESIDENT = "not-resident",
-  /** Never asked for, because no resident sector names it yet. */
+  /** Not requested, because no resident sector uses it yet. */
   UNREQUESTED = "unrequested",
 }
 
-/** One texture of an entry, and what the renderer had to draw from. */
+/**
+ * Texture of a shader table entry with its state.
+ */
 export interface ILevelSurfaceTexture {
-  /** The reference as the shader table spells it. */
+  /** Reference as the shader table spells it. */
   reference: string;
   state: ETextureResidency;
-  /** Why there is no texture, for the one state that has a reason. */
+  /** Reason for a fallback, or null in every other state. */
   reason: Nullable<string>;
-  /** How it was uploaded, described where it was uploaded rather than read off the texture here. */
+  /** Size, format and mip levels of an uploaded texture, or null. */
   upload: Nullable<string>;
 }
 
 /**
- * What one texture of an entry is called in a panel, quiet where there is nothing to report.
- *
- * @param texture - What became of the texture.
- * @returns The reference, and what happened to it where that is not simply that it arrived.
+ * Formats a texture's reference with its state or upload details.
  */
 export function describeLevelSurfaceTexture(texture: ILevelSurfaceTexture): string {
   switch (texture.state) {

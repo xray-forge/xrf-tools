@@ -190,12 +190,12 @@ describe("SessionRootResource", () => {
     await newer;
     first.resolve(mockSessionSnapshot("first"));
     await older;
-    // The cancelled flow settles at once; the session releases what it then answers in its own time.
+    // The cancelled flow settles at once; its session is released only when the late answer arrives.
     await flush();
 
     expect(root.value).toBe("opened");
     expect(open).toHaveBeenCalledTimes(2);
-    // The older opening lands after the newer published, so it is released rather than shown.
+    // The older session arrives after the newer one is shown, so it is released.
     expect(close).toHaveBeenCalledWith([open.mock.calls[0][0]]);
   });
 

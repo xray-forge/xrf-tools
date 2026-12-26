@@ -14,17 +14,23 @@ import {
 } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-feature-schema";
 
-/** @returns Stops of exposure compensation, signed, in tenths. */
+/**
+ * Formats stops of exposure compensation, signed, to one decimal.
+ */
 export function formatStops(stops: number): string {
   return `${stops > 0 ? "+" : ""}${formatNumber(stops, 1)} EV`;
 }
 
-/** @returns An exposure value that reads in hundredths: its middle gray, amount or adaptation speed. */
+/**
+ * Formats the middle gray, amount or adaptation speed to two decimals.
+ */
 export function formatExposure(value: number): string {
   return formatNumber(value, 2);
 }
 
-/** @returns The luminance the measured one is floored at, which is set in ten-thousandths. */
+/**
+ * Formats the lowest luminance the meter reads to four decimals.
+ */
 export function formatLowLuminance(luminance: number): string {
   return formatNumber(luminance, 4);
 }
@@ -36,30 +42,34 @@ const RENDER_TONEMAP_MODE_DESCRIPTIONS: Readonly<Record<RenderTonemapMode, strin
 };
 
 /**
- * @param mode - A tonemap mode.
- * @returns What it does, in a sentence.
+ * Describes a tonemap mode.
  */
 export function explainRenderTonemapMode(mode: RenderTonemapMode): string {
   return RENDER_TONEMAP_MODE_DESCRIPTIONS[mode];
 }
 
-/** The tonemap's places, in the order they are offered. */
+/**
+ * Options of the tonemap mode.
+ */
 export const RENDER_TONEMAP_MODE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderTonemapMode>> = [
   { label: "At combine", value: ERenderTonemapMode.COMBINE },
   { label: "At output", value: ERenderTonemapMode.OUTPUT },
 ];
 
-/** Whether the lighting is linear, which meters by its histogram and takes no engine meter's value. */
+/**
+ * Returns whether lighting is linear, which meters by a histogram and ignores the engine meter's values.
+ */
 function isPhysicalLight(_: TRenderExposureSettings, features: IRenderFeatureSettings): boolean {
   return features.colorSpace === ERenderColorSpace.LINEAR;
 }
 
 /**
- * @param label - What it is called.
- * @param description - What it does, and the console variable it is.
- * @param limits - Between what it is offered: the console's own bounds.
- * @param format - How it reads.
- * @returns One of the engine meter's values, read only while it adapts under the engine's light.
+ * Creates the slider of an engine meter value, inert unless the exposure adapts in gamma lighting.
+ *
+ * @param label - Name of the value.
+ * @param description - Effect of the value and its console variable.
+ * @param limits - Bounds of the console variable.
+ * @param format - Formats the value with its unit.
  */
 function toMeterSlider(
   label: string,
@@ -78,7 +88,9 @@ function toMeterSlider(
   };
 }
 
-/** How each exposure setting is set, in the settings and the Look popover alike, the look's values edited by it. */
+/**
+ * Control declarations of the exposure settings, which also edit the look's values.
+ */
 export const RENDER_EXPOSURE_SETTINGS: TRenderSettings<TRenderExposureSettings> = {
   adaptation: toMeterSlider(
     "Adaptation speed",

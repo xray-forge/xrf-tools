@@ -1,6 +1,8 @@
 import { defineMenu, IMenu } from "@/core/routing/menu-descriptor";
 
-/** The window's first menu: what the open tool adds, then settings, then closing. */
+/**
+ * First menu of the window: the open tool's sections, then settings and closing.
+ */
 export const FILE_MENU: IMenu<"settings" | "close"> = defineMenu({
   id: "shell/file",
   label: "File",
@@ -8,14 +10,18 @@ export const FILE_MENU: IMenu<"settings" | "close"> = defineMenu({
   extensionsBefore: "settings",
 });
 
-/** Beside File on every screen: undo and redo for the open document. */
+/**
+ * Second menu of the window: undo and redo of the open document.
+ */
 export const EDIT_MENU: IMenu<"history"> = defineMenu({
   id: "shell/edit",
   label: "Edit",
   sections: ["history"],
 });
 
-/** The window's last menu: help for what is open, what the open tool adds, then where the project lives and what it is. */
+/**
+ * Last menu of the window: help, the open tool's sections, then links about the project.
+ */
 export const HELP_MENU: IMenu<"help" | "about"> = defineMenu({
   id: "shell/help",
   label: "Help",

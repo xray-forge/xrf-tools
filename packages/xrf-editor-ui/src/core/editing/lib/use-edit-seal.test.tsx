@@ -52,7 +52,7 @@ function renderControls() {
   return { ...mocked, ...renderWithProviders(<Controls {...mocked} />, { container }) };
 }
 
-// jsdom's pointer events hold no coordinates; a mouse event of the same name does.
+// jsdom's pointer events have no coordinates; a mouse event of the same name does.
 function firePointer(target: Element, type: string, clientX: number): void {
   fireEvent(
     target,
@@ -67,7 +67,7 @@ describe("useEditSeal", () => {
 
     slider.getBoundingClientRect = () => ({ bottom: 10, height: 10, left: 0, top: 0, width: 100 }) as DOMRect;
 
-    // Told at most once an interval, so the last value of each drag is sent by letting go.
+    // Changes are throttled, so releasing the pointer sends the last value of each drag.
     for (const start of [10, 60]) {
       firePointer(slider, "pointerdown", start);
       firePointer(document.body, "pointermove", start + 10);

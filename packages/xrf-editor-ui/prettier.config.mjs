@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import base from "@xrf/toolchain/prettier";
 
 /**
- * The workspace formatting, plus the Tailwind class ordering only this application's sources need.
+ * Workspace formatting with Tailwind class ordering.
  *
  * Both paths resolve from this file, since the commit hook runs Prettier from the workspace root.
  *

@@ -11,7 +11,7 @@ interface IHomeGroupHeadingProps extends BaseComponentProps {
 }
 
 /**
- * The heading that opens one group's tools, in either view.
+ * Heading above the tools of one group, in either view.
  */
 export function HomeGroupHeading({
   "data-testid": dataTestId = "home-group-heading",

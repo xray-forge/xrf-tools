@@ -7,16 +7,22 @@ import {
   TRenderSettingField,
 } from "@/core/render/lib/settings/schema/render-setting-field";
 
-/** A node of a schema: one setting's field, or a group of nodes by key. */
+/**
+ * Node of a schema: a setting's field, or a group of nodes by key.
+ */
 export type TRenderSettingNode = TRenderSettingField | { readonly [key: string]: TRenderSettingNode };
 
-/** A group of values by key, as a group of settings or of their overrides is. */
+/**
+ * Values of a group by key, for settings or their overrides.
+ */
 type TValues = Record<string, unknown>;
 
 /**
- * @param node - A schema's node.
- * @param stored - What was stored for it, parsed from wherever it is kept.
- * @returns The values the node takes of that, each number held to its bounds; undefined for none.
+ * Reads the values a schema node takes from stored ones, with numbers clamped to their bounds.
+ *
+ * @param node - Schema node.
+ * @param stored - Parsed stored value.
+ * @returns The values, or undefined when none are valid.
  */
 export function parseRenderSettings(node: TRenderSettingNode, stored: unknown): unknown {
   if (isRenderSettingField(node)) {
@@ -29,10 +35,11 @@ export function parseRenderSettings(node: TRenderSettingNode, stored: unknown): 
 }
 
 /**
- * @param node - A schema's node.
- * @param base - Every value of it.
- * @param overrides - What was changed on top, as `parseRenderSettings` reads it.
- * @returns Every value, each change in place of what it changes.
+ * Returns every value of a schema node with the overrides applied.
+ *
+ * @param node - Schema node.
+ * @param base - Value of every setting.
+ * @param overrides - Overrides, as `parseRenderSettings` returns them.
  */
 export function resolveRenderSettings(node: TRenderSettingNode, base: unknown, overrides: unknown): unknown {
   if (isRenderSettingField(node)) {
@@ -47,10 +54,7 @@ export function resolveRenderSettings(node: TRenderSettingNode, base: unknown, o
 }
 
 /**
- * @param node - A schema's node.
- * @param a - Every value of it.
- * @param b - The same from another source.
- * @returns Whether the two are the same setting by setting.
+ * Returns whether two full sets of a schema node's values are the same, setting by setting.
  */
 export function isSameRenderSettings(node: TRenderSettingNode, a: unknown, b: unknown): boolean {
   if (isRenderSettingField(node)) {
@@ -63,10 +67,12 @@ export function isSameRenderSettings(node: TRenderSettingNode, a: unknown, b: un
 }
 
 /**
- * @param node - A schema's node.
- * @param a - Some values of it.
- * @param b - What changes among them.
- * @returns The two together, each change in place of what it changes; undefined for none.
+ * Merges two partial sets of a schema node's values, setting by setting.
+ *
+ * @param node - Schema node.
+ * @param a - Values so far.
+ * @param b - Changes, which replace the values of the same settings.
+ * @returns The merged values, or undefined when both are empty.
  */
 export function mergeRenderSettings(node: TRenderSettingNode, a: unknown, b: unknown): unknown {
   if (isRenderSettingField(node)) {
@@ -78,7 +84,9 @@ export function mergeRenderSettings(node: TRenderSettingNode, a: unknown, b: unk
   return toGroup(node, (key: string, child: TRenderSettingNode) => mergeRenderSettings(child, first[key], second[key]));
 }
 
-/** A group's values, each its key's; undefined where none is defined. */
+/**
+ * Builds a group from the value of each key, or returns undefined when none has one.
+ */
 function toGroup(
   node: { readonly [key: string]: TRenderSettingNode },
   toValue: (key: string, child: TRenderSettingNode) => unknown

@@ -9,12 +9,16 @@ import { formatLevelGoTo, ILevelGoTo, parseLevelGoTo, toLevelGoTo } from "@/core
 import { LevelCameraService } from "@/core/level/services/level-camera";
 import { LevelViewportService } from "@/core/level/services/level-viewport";
 
-/** What the field says of text stating no place, and what it takes instead. */
+/**
+ * Hint shown while the typed text names no place.
+ */
 const UNREAD: string = "Names no place: x 0 y 0 z 0 h 0 p 0, part of it, or numbers in that order";
 
 /**
- * The camera readout turned into a field holding where the camera stood: `Enter` goes to the place typed, `Escape` or a
- * click away closes it. A value the text leaves out stays as it was.
+ * Coordinate field that replaces the camera readout.
+ *
+ * `Enter` moves the camera to the typed place; `Escape` or a click away closes the field. Values missing from the text
+ * stay unchanged.
  */
 export function LevelViewportGoTo({
   "data-testid": dataTestId = "level-viewport-go-to",
@@ -23,7 +27,7 @@ export function LevelViewportGoTo({
 }: BaseComponentProps): ReactElement {
   const viewportService: LevelViewportService = useInjection(LevelViewportService);
   const cameraService: LevelCameraService = useInjection(LevelCameraService);
-  // Where the camera stood as the field opened: what it starts at, and what a value the text leaves out keeps.
+  // Camera place when the field opened, which fills in values missing from the text.
   const [start] = useState<Nullable<ILevelGoTo>>(() =>
     cameraService.reading ? toLevelGoTo(cameraService.reading) : null
   );
@@ -44,7 +48,7 @@ export function LevelViewportGoTo({
     [parsed, cameraService, viewportService]
   );
 
-  // `Escape` leaves the field alone, rather than reaching the scene as the key that drops the selection.
+  // Keeps `Escape` from reaching the scene, where it clears the selection.
   const onKeyDown = useCallback(
     (event: KeyboardEvent<HTMLInputElement>) => {
       if (event.key === "Escape") {

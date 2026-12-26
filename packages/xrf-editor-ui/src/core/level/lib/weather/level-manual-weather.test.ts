@@ -11,7 +11,7 @@ import {
 } from "@/core/level/lib/weather/level-manual-weather";
 
 describe("level manual weather", () => {
-  // `default_clear`'s noon: `setHP(-69, -30)` stands the light travelling down at thirty degrees.
+  // Noon of `default_clear`: `setHP(-69, -30)` sends the light down at 30 degrees.
   it("stands the sun as setHP does, and reads the same angles back out of the direction", () => {
     const keyframe: WeatherDescriptor = toLevelManualDescriptor(DEFAULT_LEVEL_MANUAL_WEATHER, 43_200, null);
     const [x, y, z] = (keyframe.sunDirection ?? [0, 0, 0]).map((it) => it ?? 0);
@@ -51,8 +51,7 @@ describe("level manual weather", () => {
     expect(toLevelManualSun({ x: 0, y: 0, z: 0 })).toBeNull();
   });
 
-  // A keyframe seeded from what the weather shows describes that weather until a key is set: the keys it has no field
-  // for, as the ambient effects the world picks by name, come from what it was seeded from.
+  // Keys without a manual field, such as the ambient effects, come from the seeded weather.
   it("describes what it was seeded from, keys it does not set included, until a key is set", () => {
     const base: WeatherDescriptor = {
       ...toLevelManualDescriptor(DEFAULT_LEVEL_MANUAL_WEATHER, 43_200, null),

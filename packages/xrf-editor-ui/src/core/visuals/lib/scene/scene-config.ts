@@ -1,32 +1,29 @@
 /**
- * Everything about how the preview looks, as one value.
- *
- * A parameter rather than module constants so the look is adjustable without editing the scene: a settings surface, a
- * light theme, or a test that needs a known camera can hand over its own.
+ * Colours, sizes and camera of the visual preview.
  */
 export interface IVisualPreviewSceneConfig {
   backgroundColor: number;
   gridColor: number;
-  /** Colour of the two grid lines crossing at the origin, so a model's own zero is never guessed. */
+  /** Colour of the two grid lines that cross at the origin. */
   gridOriginColor: number;
   gridCells: number;
   meshColor: number;
-  /** Colour of the bind pose overlay, chosen to read against both the mesh and the background. */
+  /** Colour of the skeleton overlay, readable against the mesh and the background. */
   skeletonColor: number;
-  /** Colour of the marker for a joint selected in the bones panel. */
+  /** Colour of the joint selected in the bones panel. */
   highlightColor: number;
-  /** Marker size in pixels, unattenuated so it reads the same on a pistol part and on an actor. */
+  /** Size of the joint marker in pixels, the same at any distance. */
   highlightSize: number;
-  /** Vertical field of view in degrees, which also sets how far a fitted camera has to stand back. */
+  /** Vertical field of view in degrees. */
   cameraFieldOfView: number;
-  /** How much room to leave around a fitted model, so it does not touch the viewport edges. */
+  /** Factor of room around a fitted model; 1 leaves none. */
   cameraFitMargin: number;
   /**
-   * Direction the camera is placed in, scaled by the fitted distance: in front of a model, which faces the engine's `+z`
-   * and so renderer `-z`.
+   * Direction from the model to the camera, scaled by the fitted distance. A model faces the engine's `+z`, which is
+   * the renderer's `-z`, so the camera stands in front of it.
    */
   cameraDirection: [number, number, number];
-  /** How many times the procedural uv checkerboard repeats across the uv range. */
+  /** Number of times the checkerboard repeats across the uv range. */
   checkerRepeat: number;
 }
 

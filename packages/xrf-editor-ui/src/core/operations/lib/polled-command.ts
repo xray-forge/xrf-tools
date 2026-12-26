@@ -3,24 +3,23 @@ import { Logger } from "@xrf/logging";
 import { Nullable } from "@xrf/types";
 
 export interface IPolledCommandOptions<T> {
-  /** Reads the current value; null clears the last reading, and a throw keeps it. */
+  /** Reads the current value; null clears the last reading, and an error keeps it. */
   read: () => Promise<Nullable<T>>;
-  /** How long to wait between reads. */
+  /** Time between reads, in milliseconds. */
   interval: number;
   /**
-   * Whether two readings are the same, so the later notifies no watcher; `Object.is` by default. A native read answers
-   * a new value every time, so a structural one suits a reading that rarely changes.
+   * Returns whether two readings are equal, so the second notifies no observer; `Object.is` by default.
+   *
+   * Native reads always return a new object, so compare by content when the reading rarely changes.
    */
   equals?: (previous: T, next: T) => boolean;
 }
 
 /**
- * A native read asked again on an interval while any view watches it, every view sharing one poll: the sibling of
- * `CommandOperation` for a reading that changes on its own, such as memory or the jobs listing.
+ * Native read repeated on an interval while at least one view watches it.
  *
- * A hidden document skips its ticks and reads once shown again. The reading is forgotten once the last view stops
- * watching, so the next starts from nothing. A failed read raises no notice: the owner's `read` logs it and says what
- * it leaves.
+ * All views share one poll. It pauses while the document is hidden and reads at once when shown again. The reading is
+ * cleared when the last view stops watching. A failed read raises no notification, so the owner's `read` should log it.
  */
 export class PolledCommand<T> {
   @Observable()
@@ -32,30 +31,32 @@ export class PolledCommand<T> {
 
   private isReading: boolean = false;
 
-  /** Counts the polls started, so a read landing after its poll stopped publishes nothing. */
+  /** Number of the current poll, so a read that finishes after its poll stopped is dropped. */
   private generation: number = 0;
 
-  /** Reads once as the document is shown again, having skipped the ticks it was hidden for. */
+  /** Reads once when the document is shown again. */
   private readonly onVisibilityChange = (): void => void this.poll();
 
   public constructor(
     private readonly log: Logger,
     private readonly options: IPolledCommandOptions<T>
   ) {
-    // Composed state is not activated by the container's observable plugin.
+    // The container's observable plugin does not activate objects a service creates itself.
     makeObservable(this);
   }
 
-  /** The most recent reading, or null before the first lands and while nothing watches. */
+  /**
+   * Latest reading, or null before the first and while nothing watches.
+   */
   @Computed()
   public get value(): Nullable<T> {
     return this.reading;
   }
 
   /**
-   * Starts polling for one more watcher; the first starts the poll with a read at once.
+   * Adds a watcher; the first one starts the poll with an immediate read.
    *
-   * @returns Stops this watcher; the last to stop ends the poll. Calling it again does nothing.
+   * @returns Removes this watcher; the poll stops with the last one. Repeated calls do nothing.
    */
   public watch(): () => void {
     let isWatching: boolean = true;
@@ -128,7 +129,7 @@ export class PolledCommand<T> {
 
   @BoundAction()
   private accept(next: Nullable<T>): void {
-    // A reading equal to the last one notifies nothing.
+    // An equal reading notifies no observer.
     if (!this.isSame(this.reading, next)) {
       this.reading = next;
     }

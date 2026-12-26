@@ -30,10 +30,8 @@ function emit(event: ViewportEvent): void {
   getMockViewportEvents().onmessage(event);
 }
 
-/** The scene the mocked renderer draws every texture shown as. */
 const SCENE: number = 6;
 
-/** The bindings a texture tool's viewport needs. */
 function mockTextureContainer(): Container {
   return mockContainer([
     TextureSelectionService,
@@ -117,7 +115,7 @@ describe("TextureRenderService", () => {
     viewport.dispose();
   });
 
-  // What the drag swung to is the view's to keep: the toolbar shows the number the body is lit by.
+  // The view keeps the dragged light, so the toolbar shows the light on the body.
   it("keeps what a drag over the body swung the light to", async () => {
     const { container, service, viewport } = await mockAttached();
 
@@ -140,7 +138,7 @@ describe("TextureRenderService", () => {
         },
       ],
     });
-    // A ready report of the texture shown before, still in the channel, asks nothing.
+    // A late ready report of the previous texture is ignored.
     emit({ kind: ERenderViewportEvent.LOAD, report: mockRenderLoadReport({ isReady: true, scene: SCENE - 1 }) });
     await flush();
 

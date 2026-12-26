@@ -41,7 +41,7 @@ describe("RevealPathButton", () => {
 
     fireEvent.click(getByRole("button"));
 
-    // The button comes back rather than staying stuck, which is what says the failure was handled.
+    // The button is enabled again after the failure.
     await waitFor(() => expect(getByRole("button")).not.toBeDisabled());
   });
 });

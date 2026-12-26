@@ -116,7 +116,7 @@ describe("LevelRenderService", () => {
     });
     expect(residencyService.isRevealed).toBe(false);
 
-    // A ready report of the level drawn before it reveals nothing.
+    // This ready report belongs to the previous level.
     emitViewportEvent({
       kind: ERenderViewportEvent.LOAD,
       report: mockRenderLoadReport({ isReady: true, scene: LEVEL_SCENE - 1 }),
@@ -149,7 +149,6 @@ describe("LevelRenderService", () => {
     });
     expect(residencyService.isRevealed).toBe(true);
 
-    // Counted once everything is resident, so it counts the level whole.
     await waitFor(() => expect(residencyService.resident.isLoading).toBe(false));
 
     const resident: ILevelResident = residencyService.resident.value as ILevelResident;
@@ -190,8 +189,7 @@ describe("LevelRenderService", () => {
     expect(listMockInvokeCalls(ERenderCommand.MEASURE_SURFACES)).toHaveLength(1);
   });
 
-  // The backend moves the scene onto a level its session read again, so the page neither shows it again nor stands the
-  // camera anew.
+  // The backend moves the scene by itself, so the page must not show the level again or reset the camera.
   it("reveals a level read again in its session once the scene it streams as is resident", async () => {
     const { container, residencyService } = await mockAttachedLevelRender();
     const load: LevelLoadService = container.get(LevelLoadService);
@@ -263,8 +261,7 @@ describe("LevelRenderService", () => {
     expect(residencyService.isRevealed).toBe(true);
   });
 
-  // The backend streams a level afresh on its geometry without reading the level itself again: the viewport waits for
-  // the scene it streams as, the camera kept.
+  // A geometry change streams the level from scratch without a new read of the level itself.
   it("waits for the scene a level streams as afresh on its geometry, reading the level itself nowhere again", async () => {
     const { container, residencyService } = await mockAttachedLevelRender();
     const load: LevelLoadService = container.get(LevelLoadService);
@@ -297,7 +294,6 @@ describe("LevelRenderService", () => {
     expect(residencyService.isRevealed).toBe(true);
   });
 
-  // A show the renderer refused would otherwise leave the cover spinning over nothing.
   it("states why the viewport could not show the level, until the next show", async () => {
     const { container, nativeViewportService } = await mockAttachedLevelRender();
 
@@ -351,7 +347,7 @@ describe("LevelRenderService", () => {
     ]);
   });
 
-  // What was asked of a scene names that scene alone: its answer lands on no level opened or streamed since.
+  // Answers about a dropped scene must not apply to the next one.
   it("drops a description and a pick asked of a scene let go before they answered", async () => {
     const { container, residencyService, picksService } = await mockAttachedLevelRender();
     const load: LevelLoadService = container.get(LevelLoadService);

@@ -1,7 +1,9 @@
 import { IIpcCommandMetrics } from "@xrf/ipc";
 import { Nullable } from "@xrf/types";
 
-/** What the table can be ordered by, each of them a different question about the same calls. */
+/**
+ * Measure the command table is ordered by.
+ */
 export enum EIpcSort {
   DURATION = "duration",
   CALLS = "calls",
@@ -15,11 +17,11 @@ export const IPC_SORT_LABELS: Record<EIpcSort, string> = {
 };
 
 /**
- * Orders commands by what is being asked of the table, largest first.
+ * Sorts commands by a measure, largest first, then by name.
  *
- * @param commands - Commands to order, which are copies and may be sorted in place.
- * @param sort - Which measure to order by.
- * @returns The same commands, ordered.
+ * @param commands - Commands to sort, in place.
+ * @param sort - Measure to order by.
+ * @returns The same array.
  */
 export function sortIpcCommands(commands: Array<IIpcCommandMetrics>, sort: EIpcSort): Array<IIpcCommandMetrics> {
   return commands.sort((left: IIpcCommandMetrics, right: IIpcCommandMetrics) => {
@@ -30,10 +32,10 @@ export function sortIpcCommands(commands: Array<IIpcCommandMetrics>, sort: EIpcS
 }
 
 /**
- * Formats one call's share of a command's time.
+ * Formats an average call duration, with one decimal below 10 ms.
  *
  * @param durationMs - Duration in milliseconds.
- * @returns The duration, with enough precision to tell two fast commands apart.
+ * @returns The formatted duration.
  */
 export function formatCallDuration(durationMs: number): string {
   if (durationMs >= 1000) {
@@ -44,10 +46,10 @@ export function formatCallDuration(durationMs: number): string {
 }
 
 /**
- * Says what a size is true of, when it is not true of every call.
+ * Describes how many of a command's calls its size covers.
  *
  * @param entry - Command to describe.
- * @returns The qualification, or null when the size covers every call.
+ * @returns The note, or null when the size covers every call.
  */
 export function describeWeighedCalls(entry: IIpcCommandMetrics): Nullable<string> {
   if (entry.weighed >= entry.calls) {
@@ -58,9 +60,10 @@ export function describeWeighedCalls(entry: IIpcCommandMetrics): Nullable<string
 }
 
 /**
+ * Returns the measure a command is ordered by.
+ *
  * @param entry - Command to measure.
- * @param sort - Which measure is wanted.
- * @returns That measure of the command.
+ * @param sort - Measure to return; calls include failed ones.
  */
 function measureOf(entry: IIpcCommandMetrics, sort: EIpcSort): number {
   switch (sort) {

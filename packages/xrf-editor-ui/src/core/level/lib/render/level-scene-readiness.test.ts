@@ -24,7 +24,7 @@ describe("LevelSceneReadiness", () => {
     expect(show.open("level", null)).toBe(true);
     expect(onLeft).toHaveBeenCalledTimes(1);
 
-    // Ready before the renderer named the scene, which is still the level drawn before it.
+    // The report arrives before the scene is named, so it belongs to the previous level.
     ready(3);
     expect(show.isRevealed).toBe(false);
 
@@ -77,7 +77,7 @@ describe("LevelSceneReadiness", () => {
     expect(show.open("level", null)).toBe(true);
   });
 
-  // The backend moves the scene onto a level its session streams afresh; the renderer names it in its reports.
+  // The backend moves a session's level to a new scene, which the renderer names in its reports.
   it("follows the level into the scene it streams as afresh, revealed once that scene is resident", () => {
     const opened: ILevelScene = { revision: 0, sessionId: "level" };
 
@@ -86,7 +86,7 @@ describe("LevelSceneReadiness", () => {
     ready(4);
     onLeft.mockClear();
 
-    // The scene the level opened as, or another session's, is the opening's own.
+    // The scene the level opened with, and those of other sessions, are not moves.
     show.move(opened);
     show.move({ revision: 1, sessionId: "other" });
     expect(show.isRevealed).toBe(true);
@@ -96,7 +96,7 @@ describe("LevelSceneReadiness", () => {
     expect(show.isRevealed).toBe(false);
     expect(onLeft).toHaveBeenCalledTimes(1);
 
-    // The scene followed out of reports nothing of the one streamed afresh.
+    // Reports of the old scene do not count for the new one.
     ready(4);
     expect(show.isRevealed).toBe(false);
 
@@ -105,7 +105,7 @@ describe("LevelSceneReadiness", () => {
     expect(onResident).toHaveBeenCalledTimes(2);
   });
 
-  // The renderer reports the scene it streams as from the moment the backend moved it, which can be before the page hears.
+  // The report of the new scene can arrive before the page learns about the move.
   it("reveals a level moved into a scene already reported resident", () => {
     show.open("level", null);
     show.noteShown(4);

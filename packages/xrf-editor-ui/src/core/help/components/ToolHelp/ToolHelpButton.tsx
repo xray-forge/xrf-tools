@@ -8,7 +8,7 @@ export interface IToolHelpButtonProps {
 }
 
 /**
- * The rail affordance opening the current tool's help.
+ * Rail button that opens the current tool's help.
  */
 export function ToolHelpButton({ isDisabled, onClick }: IToolHelpButtonProps): ReactElement {
   return (

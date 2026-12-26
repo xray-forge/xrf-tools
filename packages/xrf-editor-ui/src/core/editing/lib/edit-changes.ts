@@ -1,6 +1,8 @@
 import { Optional } from "@xrf/types";
 
-/** The keyed values a step changes, as it needs them to go back and forth. */
+/**
+ * Keyed values that a step changes and restores.
+ */
 export interface IEditedValues {
   isSame(left: unknown, right: unknown): boolean;
   put(key: string, value: unknown): void;
@@ -13,14 +15,17 @@ interface IValueChange {
 }
 
 /**
- * The values before and after of every key one step was given, whichever parts of the document they belong to. A key
- * given the value it had is kept, so a control that sends several keys names the same ones each time, and is passed
- * over by everything that goes back and forth.
+ * Values before and after one step, by key, across every part of the document.
+ *
+ * A key set to the value it already had is recorded but skipped by undo and redo, so a control that sends several keys
+ * names the same ones each time.
  */
 export class EditChanges {
   private readonly changes: Map<IEditedValues, Map<string, IValueChange>> = new Map();
 
-  /** Whether any value differs from what it was. */
+  /**
+   * Whether any value differs from the one before the step.
+   */
   public get hasEffect(): boolean {
     return [...this.changes.keys()].some((values: IEditedValues) => this.getChangedKeys(values).length > 0);
   }
@@ -34,8 +39,10 @@ export class EditChanges {
   }
 
   /**
-   * @param later - What was changed after these.
-   * @returns Both as one: from the values before these to the values after the later ones.
+   * Joins these changes with later ones.
+   *
+   * @param later - Changes made after these.
+   * @returns Changes from the values before these to the values after the later ones.
    */
   public join(later: EditChanges): EditChanges {
     const joined: EditChanges = new EditChanges();
@@ -63,9 +70,11 @@ export class EditChanges {
   }
 
   /**
-   * @param values - A part of the document.
-   * @param key - One of its keys.
-   * @returns The values on both sides of the step for that key, where it was given one.
+   * Returns the values a step holds for one key.
+   *
+   * @param values - Part of the document.
+   * @param key - Key of the part.
+   * @returns The values before and after the step, or none when the step did not set the key.
    */
   public getValues(values: IEditedValues, key: string): Array<unknown> {
     const change: Optional<IValueChange> = this.changes.get(values)?.get(key);
@@ -79,7 +88,9 @@ export class EditChanges {
       .map(([key]: [string, IValueChange]) => key);
   }
 
-  /** Puts every changed value on one side of the step in place. */
+  /**
+   * Restores every changed value from one side of the step.
+   */
   public put(side: keyof IValueChange): void {
     for (const [values, changes] of this.changes) {
       for (const key of this.getChangedKeys(values)) {
@@ -88,7 +99,9 @@ export class EditChanges {
     }
   }
 
-  /** Tells each part once which of its keys changed. */
+  /**
+   * Notifies each part once of its changed keys.
+   */
   public reveal(): void {
     for (const values of this.changes.keys()) {
       const keys: Array<string> = this.getChangedKeys(values);

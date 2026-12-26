@@ -2,26 +2,24 @@ import { EXrayResolution, XrayAsset, XrayResolution } from "@xrf/ipc/types/xrf-v
 import { assertExhaustive, Nullable } from "@xrf/types";
 
 /**
- * The asset a resolution located, or null when it located none.
+ * Returns the first asset a resolution located.
  *
- * A substituted reference counts: the engine's dummy is a real file and rendering it is what the game does, which is
- * the point of substituting rather than leaving the submesh blank.
+ * A substituted reference counts, because the engine's dummy is a real file that the game renders.
  *
- * @param resolution - What the backend reported for one reference.
- * @returns The located asset, or null when the outcome located nothing.
+ * @param resolution - Outcome the backend reported for one reference.
+ * @returns The located asset, or null when there is none.
  */
 export function getLocatedAsset(resolution: XrayResolution): Nullable<XrayAsset> {
   return listLocatedAssets(resolution)[0] ?? null;
 }
 
 /**
- * Every asset an outcome located, which for a masked reference is more than one.
+ * Lists every asset a resolution located.
  *
- * A texture reference answers with exactly one file, but a motion reference may be a mask - `wpn\wpn_ak74_*.omf` - so
- * naming only the first would misreport what was found.
+ * A texture reference locates one file, but a motion reference may be a mask such as `wpn\wpn_ak74_*.omf`.
  *
- * @param resolution - What the backend reported for one reference.
- * @returns The located assets, empty when the outcome located nothing.
+ * @param resolution - Outcome the backend reported for one reference.
+ * @returns The located assets, or none.
  */
 export function listLocatedAssets(resolution: XrayResolution): Array<XrayAsset> {
   return resolution.kind === EXrayResolution.RESOLVED || resolution.kind === EXrayResolution.SUBSTITUTED
@@ -30,14 +28,12 @@ export function listLocatedAssets(resolution: XrayResolution): Array<XrayAsset> 
 }
 
 /**
- * What the backend did with the reference, in the user's terms.
+ * Describes the outcome of a reference in one line for the user.
  *
- * Substitution is called out rather than presented as a plain resolution, because the file on screen is then not the
- * file the model asked for - which is what the game does too, and is worth knowing when a mesh looks wrong. A resolved
- * outcome names the step that answered, since with overlay trees which tree won is the thing that explains a surprise.
+ * A resolved outcome names the search step that found it, and a substituted one says the placeholder is shown.
  *
- * @param resolution - What the backend reported for one reference.
- * @returns A single line naming the outcome.
+ * @param resolution - Outcome the backend reported for one reference.
+ * @returns The description.
  */
 export function describeResolution(resolution: XrayResolution): string {
   switch (resolution.kind) {

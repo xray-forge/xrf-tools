@@ -46,7 +46,7 @@ describe("useToolBusy", () => {
   it("blocks navigation while a command is running", () => {
     const { getByRole } = renderToolbar(<Busy isBusy />);
 
-    // Walking away used to leave the command running against a screen nobody could see.
+    // Leaving would keep the command running with no screen to show it.
     expect(getByRole("button", BACK)).toBeDisabled();
   });
 

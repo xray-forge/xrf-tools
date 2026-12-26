@@ -11,20 +11,20 @@ import { IArchiveConfigEditor, IArchiveEditedConfig } from "@/core/archive/servi
 
 interface IArchiveConfigHeaderSectionProps extends BaseComponentProps {
   editor: IArchiveConfigEditor;
-  /** The editor's open configuration. */
+  /** Open configuration. */
   config: IArchiveEditedConfig;
-  /** Prefix of the fields' control ids. */
+  /** Prefix of the control ids. */
   fieldId: string;
   entryPointDescription: string;
-  /** Why volumes without an entry point are a problem for this tool. */
+  /** Warning shown when the header has no entry point. */
   missingEntryPointWarning: string;
-  /** What to know about an entry point other than the default, or nothing where any is as good. */
+  /** Notice shown for an entry point other than the default; absent when any is fine. */
   customEntryPointNotice?: Nullable<string>;
   isDisabled?: boolean;
 }
 
 /**
- * The header written into the volumes, which is how the engine decides where their contents mount.
+ * Section for the header written into the volumes, which tells the engine where to mount them.
  */
 export function ArchiveConfigHeaderSection({
   "data-testid": dataTestId = "archive-config-header-section",

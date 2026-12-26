@@ -6,9 +6,7 @@ import { noop } from "@/lib/callbacks/noop";
 export type TConsoleChannel = "debug" | "error" | "info" | "log" | "warn";
 
 /**
- * Silences one console channel for the enclosing block.
- *
- * @param channel - Console method to silence for each test in the enclosing block.
+ * Silences a console method for every test of the enclosing block.
  */
 export function muteConsole(channel: TConsoleChannel): void {
   let muted: Nullable<jest.SpiedFunction<Console[TConsoleChannel]>> = null;

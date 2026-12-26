@@ -1,8 +1,10 @@
 import { ILevelViewOptions } from "@/core/level/lib/view/level-view-options";
 
-/** One overlay laid over the level, switched from the toolbar's Show popover and the level viewer's menu. */
+/**
+ * Overlay of the level that a view option switches.
+ */
 export interface ILevelOverlay {
-  /** Kebab case, for the ids of what switches it. */
+  /** Kebab-case id, used in the ids of its switches. */
   readonly id: string;
   readonly option: keyof Pick<
     ILevelViewOptions,
@@ -12,7 +14,9 @@ export interface ILevelOverlay {
   readonly description: string;
 }
 
-/** The overlays, in the order every surface lists them. */
+/**
+ * Overlays, in display order.
+ */
 export const LEVEL_OVERLAYS: ReadonlyArray<ILevelOverlay> = [
   {
     id: "grid",

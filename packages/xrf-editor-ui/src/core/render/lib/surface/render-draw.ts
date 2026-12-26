@@ -1,5 +1,5 @@
 /**
- * How a surface reaches the frame, as the engine's blender for it decides.
+ * Way a surface is drawn into the frame, as its blender in the engine decides.
  */
 export enum ERenderDraw {
   /** Into the G-buffer, every texel. */

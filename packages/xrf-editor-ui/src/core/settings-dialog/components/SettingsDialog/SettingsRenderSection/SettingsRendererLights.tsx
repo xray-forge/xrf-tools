@@ -10,8 +10,8 @@ import { RenderSettingsService } from "@/core/render/services/render-settings";
 import { useRendererOverride } from "./use-renderer-override";
 
 /**
- * The local lights: whether they light the level, whether the level file's own join the spawned ones, and which draw
- * shafts how strongly.
+ * Settings of point and spot lights: their shadows, falloff and shafts, and whether the level file's own lights join
+ * the spawned ones.
  */
 export function SettingsRendererLights(): ReactElement {
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);

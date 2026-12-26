@@ -24,14 +24,13 @@ export function VisualBonesPanel({
 
   const { expandAll } = tree;
 
-  // Highlighting is how the selected bone is drawn - in the viewport rather than only in the list - so it follows
-  // selection rather than waiting for an activation. A surface offering no controls simply does not select.
+  // Selecting a bone highlights it in the viewport. A tool without bone controls selects nothing.
   const onSelectBone = useCallback(
     (node: ITreeNode<VisualBone>) => boneControls?.highlightBone(node.id),
     [boneControls]
   );
 
-  // A bone has nothing to open: activating one only folds it, which the tree has already done by this point.
+  // A bone has nothing to open; the tree itself folds an activated row.
   const onActivateBone = useCallback(() => undefined, []);
 
   useEffect(() => expandAll(items.map((it: ITreeNode<VisualBone>) => it.id)), [expandAll, items]);

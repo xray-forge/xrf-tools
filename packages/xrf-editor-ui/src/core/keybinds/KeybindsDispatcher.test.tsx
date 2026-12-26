@@ -89,7 +89,6 @@ describe("KeybindsDispatcher", () => {
   });
 
   it("leaves the key alone when the command's own guard refuses it", () => {
-    // The tool authored no help, so nothing should consume F1 on its behalf.
     const { container } = renderDispatcher(UNHELPED_TOOL);
     const helpService: HelpService = container.get(HelpService);
 
@@ -159,7 +158,7 @@ describe("KeybindsDispatcher", () => {
     const warn = jest.spyOn(Logger, "warn").mockImplementation(() => undefined);
 
     try {
-      // No fixture service, so the archives explorer's search chord resolves to a command with no handler at all.
+      // No fixture service, so the archives explorer's search chord resolves to a command without a handler.
       const container: Container = mockContainer();
 
       renderWithProviders(<KeybindsDispatcher />, { container, route: UNHELPED_TOOL.path });
@@ -171,7 +170,7 @@ describe("KeybindsDispatcher", () => {
 
       expect(warn).toHaveBeenCalledTimes(1);
 
-      // Help is implemented and its guard refuses, which is enablement working rather than anything to report.
+      // Help is implemented and its guard refuses, which is not worth a warning.
       fireEvent.keyDown(document.body, { key: "F1" });
 
       expect(warn).toHaveBeenCalledTimes(1);
@@ -184,14 +183,14 @@ describe("KeybindsDispatcher", () => {
     [SPRITE_EQUIPMENT_EDITOR_TOOL, 1],
     [ARCHIVES_EXPLORER_TOOL, 0],
   ])("reaches a tool's own command in $path and nowhere else", (tool: IToolDescriptor, expected: number) => {
-    // Left unprovisioned: the container provider provisions it, which is also what binds the fixture's handler.
+    // The provider provisions the service, which binds the fixture's handler.
     const container: Container = mockContainer([ReloadFixtureService]);
 
     renderWithProviders(<KeybindsDispatcher />, { container, route: tool.path });
     route(container, tool);
     fireEvent.keyDown(document.body, { key: "F5" });
 
-    // The handler is bound either way; only the routed tool's declarations put F5 in the keymap.
+    // The handler is always bound; only the routed tool's declarations put F5 in the keymap.
     expect(container.get(ReloadFixtureService).calls).toBe(expected);
   });
 

@@ -5,8 +5,7 @@ const { createJestConfig, SOURCE_PATTERN } = require("@xrf/toolchain/jest");
 const ROOT_DIR = path.resolve(__dirname, "../../");
 
 /**
- * Jest configuration for the desktop frontend: the workspace base, plus jsdom, the application's own transforms and
- * its setup.
+ * Jest configuration of the desktop frontend: the workspace base with jsdom, the application's transforms and setup.
  *
  * @type {import('jest').Config}
  */

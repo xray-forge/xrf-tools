@@ -5,20 +5,20 @@ import { Nullable } from "@xrf/types";
 import { urlToImage } from "@/core/assets/lib/url-to-image";
 
 /**
- * Owns the lifetime of every object url an editor hands to the webview.
+ * Service that owns the object URLs an editor creates.
  */
 @Injectable()
 export class AssetService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** Urls held against a caller supplied key, so a new one can displace the old automatically. */
+  /** URLs held by a caller's key, so a new one replaces the old. */
   private readonly keyed: Map<string, string> = new Map();
 
-  /** Urls the caller owns outright and must release itself. */
+  /** URLs that the caller must release. */
   private readonly loose: Set<string> = new Set();
 
   /**
-   * Sweep whatever the editor still held on the way out.
+   * Releases every URL still held.
    */
   @OnDeactivation()
   public onDeactivation(): void {
@@ -30,13 +30,10 @@ export class AssetService {
   }
 
   /**
-   * Create a url the caller is responsible for releasing.
-   *
-   * Prefer `swap` where there is a natural key - a selection, a sprite - so releasing is not something
-   * anyone has to remember.
+   * Creates a URL the caller must release. Prefer `swap` when there is a natural key, such as a selection.
    *
    * @param blob - Data for the object URL.
-   * @returns An object URL the caller must release.
+   * @returns The object URL.
    */
   public create(blob: Blob): string {
     const url: string = URL.createObjectURL(blob);
@@ -49,10 +46,10 @@ export class AssetService {
   }
 
   /**
-   * Decodes a picture from a url of its own.
+   * Decodes a picture through a new object URL, which is released when decoding fails.
    *
-   * @param blob - The encoded picture.
-   * @returns The decoded picture, whose `src` the caller must release.
+   * @param blob - Encoded picture.
+   * @returns The decoded picture; the caller must release its `src`.
    */
   public async createImage(blob: Blob): Promise<HTMLImageElement> {
     const url: string = this.create(blob);
@@ -66,15 +63,13 @@ export class AssetService {
   }
 
   /**
-   * Replace whatever url is held under `key` and return the new one.
+   * Replaces the URL held under a key.
    *
-   * The new url is created before the old is revoked, which is the ordering that matters: revoking
-   * first leaves anything still rendering the old url pointing at nothing for as long as the
-   * replacement takes, and permanently if creating it fails.
+   * The new URL is created before the old one is revoked, so nothing renders a revoked URL, even when creating fails.
    *
-   * @param key - Key whose current object URL is replaced.
-   * @param blob - Data for the replacement object URL.
-   * @returns The replacement object URL held under the key.
+   * @param key - Key whose URL is replaced.
+   * @param blob - Data for the new URL.
+   * @returns The new URL.
    */
   public swap(key: string, blob: Blob): string {
     const previous: Nullable<string> = this.keyed.get(key) ?? null;
@@ -92,11 +87,9 @@ export class AssetService {
   }
 
   /**
-   * Releases one URL obtained from `create`.
+   * Releases a URL obtained from `create`; any other URL is ignored.
    *
-   * Unknown URLs are ignored rather than revoked blindly.
-   *
-   * @param url - Caller-owned object URL to release.
+   * @param url - Object URL to release.
    */
   public release(url: Nullable<string>): void {
     if (url && this.loose.delete(url)) {
@@ -107,9 +100,9 @@ export class AssetService {
   }
 
   /**
-   * Releases the object URL held under a key.
+   * Releases the URL held under a key.
    *
-   * @param key - Key whose object URL should be released.
+   * @param key - Key whose URL is released.
    */
   public releaseKey(key: string): void {
     const url: Nullable<string> = this.keyed.get(key) ?? null;
@@ -123,9 +116,7 @@ export class AssetService {
   }
 
   /**
-   * Counts the object URLs still held by the service.
-   *
-   * @returns The number of keyed and caller-owned object URLs.
+   * Number of URLs held, both keyed and owned by callers.
    */
   public get heldCount(): number {
     return this.keyed.size + this.loose.size;

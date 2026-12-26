@@ -6,13 +6,10 @@ import { EVisualTextureState } from "@/core/visuals/lib/visual-texture";
 import { describeTextureState } from "./VisualSubmeshTexture.utils";
 
 /**
- * What became of the bump pair on the frontend, when anything short of both halves uploaded.
+ * Describes the upload of a bump pair when either half is not applied.
  *
- * The one part of a material row that is the viewer's rather than the material's: what a renderer managed to upload
- * says nothing about what the game binds, which is why the rest of these describers live in `core/materials`.
- *
- * @param status - Each half's outcome, or null for a material that bound no pair.
- * @returns A line for the row, or null when there is nothing to explain.
+ * @param status - Status of the pair, or null when the material has none.
+ * @returns Text of the row, or null when both halves are applied or there is no pair.
  */
 export function describeBumpUpload(status: Nullable<IVisualBumpStatus>): Nullable<string> {
   if (!status || (status.bump === EVisualTextureState.APPLIED && status.companion === EVisualTextureState.APPLIED)) {

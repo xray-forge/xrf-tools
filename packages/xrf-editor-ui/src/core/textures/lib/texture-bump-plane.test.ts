@@ -3,7 +3,9 @@ import { describe, expect, it } from "@jest/globals";
 import { ETextureBumpPlane, toTextureBumpPlane } from "@/core/textures/lib/texture-bump-plane";
 import { ITextureBumpTexels } from "@/core/textures/lib/texture-surface";
 
-/** One texel a half: the bump `(gloss, z, y, x)` and the companion `(error x, y, z, height)`, as bytes. */
+/**
+ * One texel per half: the bump `(gloss, z, y, x)` and the companion `(error x, y, z, height)`, as bytes.
+ */
 function mockTexels(bump: Array<number>, companion: Array<number>): ITextureBumpTexels {
   return {
     bump: { data: new Uint8Array(bump), height: 1, width: 1 },

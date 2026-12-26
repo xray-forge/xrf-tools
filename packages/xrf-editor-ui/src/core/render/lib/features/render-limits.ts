@@ -3,8 +3,7 @@ import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-
 import { IRenderNumberField } from "@/core/render/lib/settings/schema/render-setting-field";
 
 /**
- * The bounds a value is offered between, the step it moves by, and what a slider measures it by: its place among the
- * settings and the range xrf recommends, where the schema rates it.
+ * Slider bounds and step of a number setting, with its path among the settings and the schema's rating of the range.
  */
 export interface IRenderLimits {
   min: number;
@@ -15,15 +14,17 @@ export interface IRenderLimits {
   wastedAbove?: number;
 }
 
-/** Every number field of the feature settings by its place among them. */
+/**
+ * Path of every number field among the feature settings.
+ */
 const FIELD_PATHS: Map<IRenderNumberField, TRenderFeaturePath> = listRenderNumberFieldPaths(RENDER_FEATURE_SCHEMA);
 
 /**
- * @param field - What the renderer takes of a setting.
- * @param step - The step it is offered by.
- * @param paths - Every field's place among the settings it is one of, the feature settings' unless told.
- * @returns Its bounds as the renderer holds them, the step as offered, its place among the settings and the range the
- *   schema recommends.
+ * Returns the slider limits of a number field.
+ *
+ * @param field - Schema field of the setting.
+ * @param step - Slider step.
+ * @param paths - Path of each field, among the feature settings by default.
  */
 export function toRenderLimits(
   field: IRenderNumberField,

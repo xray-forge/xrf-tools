@@ -5,7 +5,9 @@ import { Tooltip } from "@xrf/ui/overlay";
 import { cn } from "@xrf/ui/theme";
 import { ReactElement } from "react";
 
-/** What each long job is called and the colour its mark takes: red recording, amber a sequence, blue a capture. */
+/**
+ * Label and colour of each long job: red for a recording, amber for a sequence, blue for a capture.
+ */
 const JOBS: Readonly<Record<ERenderViewportJob, { label: string; className: string }>> = {
   [ERenderViewportJob.RECORDING]: { label: "Recording", className: "text-error" },
   [ERenderViewportJob.SEQUENCE]: { label: "Drawing a sequence", className: "text-warning" },
@@ -13,12 +15,12 @@ const JOBS: Readonly<Record<ERenderViewportJob, { label: string; className: stri
 };
 
 export interface IRenderViewportJobMarkProps extends BaseComponentProps {
-  /** The long job the viewport runs. */
+  /** Long job the viewport runs. */
   job: RenderViewportJob;
 }
 
 /**
- * A dot by a viewport's frame rate while it runs a long job, coloured by the job and named by it.
+ * Coloured dot that names the long job a viewport runs.
  */
 export function RenderViewportJobMark({
   "data-testid": dataTestId = "render-viewport-job-mark",

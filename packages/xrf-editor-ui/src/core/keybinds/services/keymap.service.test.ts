@@ -34,7 +34,6 @@ const RELOAD: IKeybindCommand = defineKeybindCommand({
 
 const RELOAD_ID: string = RELOAD.id;
 
-/** A tool whose one declaration is the fixture's reload, which is all these cases need of one. */
 const RELOADING_TOOL: IToolDescriptor = createToolDescriptor(
   {
     description: "Reloads.",
@@ -50,7 +49,7 @@ const RELOADING_TOOL: IToolDescriptor = createToolDescriptor(
 );
 
 describe("KeymapService", () => {
-  // The service reads storage once, when it is constructed, so each case needs its own starting state.
+  // The service reads storage once, on construction.
   beforeEach(() => clearLocalStorage());
 
   it("answers with the declared chords when nothing was rebound", () => {
@@ -159,7 +158,7 @@ describe("KeymapService", () => {
 
     route(container, RELOADING_TOOL);
 
-    // The home screen's own declarations go with it: a routed tool replaces them rather than adding to them.
+    // A routed tool replaces the home screen's commands.
     expect(toIds(service.commands)).toEqual([...toIds(ROOT_KEYBIND_COMMANDS), RELOAD_ID]);
 
     route(container, null);
@@ -189,7 +188,7 @@ describe("KeymapService", () => {
 
     service.setChords(RELOAD_ID, ["/"]);
 
-    // The keymap is derived, so a rebinding moves the command across the suppression split with nothing to invalidate.
+    // The rebinding moves the command to the bindings suppressed in text fields.
     expect(service.keymap).not.toBe(declared);
     expect(toIds(service.keymap.outsideTextEntry.map((binding: IKeybinding) => binding.command))).toContain(RELOAD_ID);
   });

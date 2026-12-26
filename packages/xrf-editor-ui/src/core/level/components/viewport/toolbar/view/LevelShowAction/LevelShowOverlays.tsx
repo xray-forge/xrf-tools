@@ -13,8 +13,7 @@ import {
 import { RenderSettingsService } from "@/core/render/services/render-settings";
 
 /**
- * What is laid over the level, a switch each: the grid with its extent, the axes, the sun's direction, the readouts
- * with whether the settings time every pass for them, the spot meter and the calibration props.
+ * Popover section that switches the grid, axes, sun direction, readouts, spot meter and calibration props.
  */
 export function LevelShowOverlays({
   "data-testid": dataTestId = "level-show-overlays",

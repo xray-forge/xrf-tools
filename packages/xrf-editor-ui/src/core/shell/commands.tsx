@@ -3,7 +3,9 @@ import { UndoIcon } from "@xrf/ui/icons/undo";
 
 import { defineKeybindCommand, EKeybindCommandCategory, IKeybindCommand } from "@/core/commands";
 
-/** Closes the open tool and goes back to all tools, asking first about unsaved work. */
+/**
+ * Closes the open tool and returns to all tools, asking first about unsaved work.
+ */
 export const CLOSE_TOOL_KEYBIND_COMMAND: IKeybindCommand = defineKeybindCommand({
   category: EKeybindCommandCategory.APPLICATION,
   chords: ["mod+w"],
@@ -12,7 +14,9 @@ export const CLOSE_TOOL_KEYBIND_COMMAND: IKeybindCommand = defineKeybindCommand(
   label: "Close",
 });
 
-/** Takes back the last change to the open document. */
+/**
+ * Undoes the last change to the open document.
+ */
 export const UNDO_KEYBIND_COMMAND: IKeybindCommand = defineKeybindCommand({
   category: EKeybindCommandCategory.EDITING,
   chords: ["mod+z"],
@@ -24,7 +28,9 @@ export const UNDO_KEYBIND_COMMAND: IKeybindCommand = defineKeybindCommand({
   label: "Undo",
 });
 
-/** Makes the change last taken back again. */
+/**
+ * Redoes the last undone change.
+ */
 export const REDO_KEYBIND_COMMAND: IKeybindCommand = defineKeybindCommand({
   category: EKeybindCommandCategory.EDITING,
   chords: ["mod+shift+z", "mod+y"],
@@ -36,7 +42,9 @@ export const REDO_KEYBIND_COMMAND: IKeybindCommand = defineKeybindCommand({
   label: "Redo",
 });
 
-/** Commands the shell owns, reachable from every screen. */
+/**
+ * Keybind commands of the shell, available on every screen.
+ */
 export const SHELL_KEYBIND_COMMANDS: ReadonlyArray<IKeybindCommand> = [
   CLOSE_TOOL_KEYBIND_COMMAND,
   UNDO_KEYBIND_COMMAND,

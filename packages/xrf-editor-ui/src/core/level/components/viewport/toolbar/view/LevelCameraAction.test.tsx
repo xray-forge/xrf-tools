@@ -12,10 +12,6 @@ import {
 import { DEFAULT_LEVEL_CAMERA_OPTIONS } from "@/core/level/lib/camera/level-camera-options";
 import { clearLocalStorage } from "@/core/storage";
 
-/**
- * @param setup - What the case sets on the services before it draws.
- * @returns The camera's action and the services behind it.
- */
 function renderAction(setup: (descriptor: ILevelViewContainerDescriptor) => void = () => {}): TLevelViewRenderResult {
   const descriptor: ILevelViewContainerDescriptor = mockLevelViewContainer();
 

@@ -4,11 +4,13 @@ import { Nullable, Optional } from "@xrf/types";
 import { isApplePlatform } from "@/lib/env/platform";
 
 /**
- * Modifier spelled in a chord, resolved per platform when the chord is matched.
+ * Platform modifier in a chord: Cmd on Apple platforms, Ctrl elsewhere.
  */
 const MOD: string = "mod";
 
-/** Modifiers in the one order a canonical chord spells them, so two spellings of one chord compare equal. */
+/**
+ * Modifiers in canonical order, so two spellings of one chord compare equal.
+ */
 const MODIFIER_ORDER: ReadonlyArray<string> = [MOD, "ctrl", "meta", "alt", "shift"];
 
 /**
@@ -32,23 +34,29 @@ const NAMED_KEYS: ReadonlyMap<string, string> = new Map([
   ["tab", "Tab"],
 ]);
 
-/** How a named key is written in a shortcuts listing, where a raw `" "` would be invisible. */
+/**
+ * Labels of named keys whose canonical spelling is not readable.
+ */
 const KEY_LABELS: ReadonlyMap<string, string> = new Map([[" ", "Space"]]);
 
 const FUNCTION_KEY_PATTERN: RegExp = /^f([1-9]|1[0-9]|2[0-4])$/;
 
 /**
- * A letter outside plain `a` to `z`, such as Cyrillic `п`, Greek `π` or German `ö`, read by its key's place; a symbol
- * such as `!` or AZERTY's `&` reads as itself.
+ * Letter outside plain `a` to `z`, such as Cyrillic `п`, Greek `π` or German `ö`, which is read by its key's position.
+ *
+ * A symbol such as `!` or AZERTY's `&` reads as itself.
  */
 const NON_ASCII_LETTER_PATTERN: RegExp = /^(?![a-z])\p{L}$/u;
 
-/** A letter key by its place on the keyboard, as `event.code` names it whatever the layout: `KeyG`. */
+/**
+ * `event.code` of a letter key, such as `KeyG`, which names its position regardless of the layout.
+ */
 const LETTER_CODE_PATTERN: RegExp = /^Key([A-Z])$/;
 
 /**
- * What a US keyboard prints on each punctuation key, by its place: where a Cyrillic layout prints a letter on one, as
- * Ukrainian `б` on the comma's, `mod+,` still reaches it.
+ * Characters a US keyboard prints on its punctuation keys, by `event.code`.
+ *
+ * They keep `mod+,` reachable on a layout that prints a letter there, such as Ukrainian `б` on the comma's key.
  */
 const PUNCTUATION_CODE_KEYS: ReadonlyMap<string, string> = new Map([
   ["Backquote", "`"],
@@ -64,9 +72,11 @@ const PUNCTUATION_CODE_KEYS: ReadonlyMap<string, string> = new Map([
   ["Slash", "/"],
 ]);
 
-/** One parsed chord, with every spelling variation already resolved. */
+/**
+ * Parsed chord with its spelling variations resolved.
+ */
 export interface IKeyChord {
-  /** `event.key` as this chord expects it: a lowercase character, or a canonical key name. */
+  /** Expected `event.key`: a lowercase character or a canonical key name. */
   readonly key: string;
   readonly hasMod: boolean;
   readonly hasCtrl: boolean;
@@ -76,10 +86,12 @@ export interface IKeyChord {
 }
 
 /**
- * Parses an authored chord such as `mod+shift+p`, `/` or `F1`.
+ * Parses a chord such as `mod+shift+p`, `/` or `F1`.
  *
- * @param chord - Chord as authored on a command declaration.
+ * @param chord - Chord as written on a command declaration.
  * @returns The parsed chord.
+ *
+ * @throws {XrfApplicationError} When the chord does not name exactly one key.
  */
 export function parseChord(chord: string): IKeyChord {
   const tokens: Array<string> = chord
@@ -119,8 +131,10 @@ export function parseChord(chord: string): IKeyChord {
 }
 
 /**
- * @param key - Key token as authored, already lowercased.
- * @returns The spelling `event.key` uses.
+ * Converts a key token to the spelling `event.key` uses.
+ *
+ * @param key - Lowercase key token.
+ * @returns The canonical key name.
  */
 function toCanonicalKey(key: string): string {
   const named: Optional<string> = NAMED_KEYS.get(key);
@@ -133,7 +147,7 @@ function toCanonicalKey(key: string): string {
 }
 
 /**
- * The one string two equal chords share, whatever order they were authored in.
+ * Formats a chord as a canonical string, equal for equal chords.
  *
  * @param chord - Parsed chord.
  * @returns Its canonical form.
@@ -158,7 +172,7 @@ export function toChordKey(chord: IKeyChord): string {
 }
 
 /**
- * How a chord is written for a person.
+ * Formats a chord for display, with the platform's modifier names.
  *
  * @param chord - Parsed chord.
  * @returns A display string such as `Ctrl + Shift + P`.
@@ -195,14 +209,12 @@ export function formatChord(chord: IKeyChord): string {
 }
 
 /**
- * Whether a chord is suppressed while a text field has the key.
+ * Returns whether a chord is suppressed while a text field has the focus.
  *
- * Derived from the chord rather than declared per command: a bare printable character is what someone is typing, and
- * anything carrying a modifier, or a named key such as `Escape` or `F1`, is not. This is the rule the hand-written
- * home screen hotkey already applied to `/` and `mod+k`.
+ * Only a bare printable character is, with or without Shift. A chord with another modifier, or a named key such as
+ * `Escape` or `F1`, still fires.
  *
  * @param chord - Parsed chord.
- * @returns Whether text entry keeps the key.
  */
 export function isSuppressedInTextEntry(chord: IKeyChord): boolean {
   const isModified: boolean = chord.hasMod || chord.hasCtrl || chord.hasMeta || chord.hasAlt;
@@ -211,11 +223,10 @@ export function isSuppressedInTextEntry(chord: IKeyChord): boolean {
 }
 
 /**
- * Whether a key event is this chord.
+ * Returns whether a key event matches a chord, modifiers included.
  *
  * @param event - Keyboard event being dispatched.
  * @param chord - Parsed chord to test.
- * @returns Whether they match, modifiers included.
  */
 export function matchesChord(event: KeyboardEvent, chord: IKeyChord): boolean {
   const isApple: boolean = isApplePlatform();
@@ -234,9 +245,7 @@ export function matchesChord(event: KeyboardEvent, chord: IKeyChord): boolean {
 }
 
 /**
- * The key an event presses, as a chord spells it.
- *
- * @returns A lowercase character, or a canonical key name.
+ * Returns the key of an event as a chord spells it: a lowercase character or a canonical key name.
  */
 function toChordEventKey(event: KeyboardEvent): string {
   if (event.key.length !== 1) {

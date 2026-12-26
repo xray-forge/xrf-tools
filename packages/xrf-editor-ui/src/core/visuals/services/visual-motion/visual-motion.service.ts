@@ -14,26 +14,25 @@ import { clampMotionFps, MOTION_SAMPLE_FPS } from "@/core/visuals/lib/visual-mot
 import { VisualLoadService } from "@/core/visuals/services/visual-load";
 
 /**
- * Playing one of the open visual's motions.
+ * Plays the motions of the open visual.
  *
- * The motion is baked once to learn how long it is, and the clock runs here; the renderer bakes and poses the model by
- * itself, told only the motion's name and the frame.
+ * The backend bakes a motion for its length, and the playback clock runs here. The renderer poses the model itself from
+ * the motion's name and the frame.
  */
 @Injectable()
 export class VisualMotionService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** The posed motion, an opening of this viewer's own beside the model's: what it plays is its view, not the model. */
+  /** Posed motion, held in its own session because it belongs to the viewer and not to the model. */
   public readonly posed: SessionRootResource<VisualMotionBake> = new SessionRootResource(this.log, {
     subject: "motion",
     close: visualsCommands.closeMotion,
   });
 
   /**
-   * Names the open visual can play, listed on demand.
+   * Names of the motions the open visual can play, listed on demand.
    *
-   * Not fetched with the model: naming them means reading every animation file it references, about fifty milliseconds
-   * each, and most models are opened to be looked at rather than played.
+   * Listing reads every animation file the model references, so opening a model does not do it.
    */
   public readonly motions: CommandOperation<Array<string>> = new CommandOperation(this.log);
 
@@ -49,17 +48,15 @@ export class VisualMotionService {
   public isLooping: boolean = true;
 
   /**
-   * Frames a second playback advances at, which starts at the rate the format samples.
+   * Playback rate in frames per second, by default the rate motions are sampled at.
    *
-   * A viewing aid rather than a property of the motion: the reported duration stays the time the engine would take,
-   * which the motion's own speed already scales, and playing it at another rate only changes how long looking at it
-   * takes. Slowing a two second animation down is the only way to see what a foot does in three frames.
+   * It changes only the playback here, not the reported duration, which is the time the engine takes.
    */
   @Observable()
   public fps: number = MOTION_SAMPLE_FPS;
 
   /**
-   * @returns Frames the posed motion holds, or zero when nothing is posed.
+   * Frame count of the posed motion, or zero when none is posed.
    */
   @Computed()
   public get frameCount(): number {
@@ -68,13 +65,17 @@ export class VisualMotionService {
 
   public constructor(private readonly loadService: VisualLoadService = inject(VisualLoadService)) {}
 
-  /** Stops the ticker when the tool goes away, so a hidden viewer is not still animating. */
+  /**
+   * Stops playback and drops the posed motion when the tool deactivates.
+   */
   @OnDeactivation()
   public onDeactivation(): void {
     this.clear();
   }
 
-  /** Lists what the open visual can play, once. */
+  /**
+   * Lists the motions of the open visual, unless they are already listed.
+   */
   @LeadingFlow("motions")
   public *list(): TFlow {
     const sessionId: Nullable<string> = this.loadService.sessionId;
@@ -92,17 +93,12 @@ export class VisualMotionService {
   }
 
   /**
-   * Poses one motion and shows it from its first frame.
+   * Poses a motion and shows it from its first frame.
    *
-   * Playback carries over: a motion picked while another was playing plays, and one picked while another was paused
-   * stays paused on frame zero, so comparing two motions frame by frame does not mean pausing each one again. The first
-   * pick of a session plays, because picking a motion with nothing posed is asking to see it move.
+   * It plays if the previous motion was playing or none was posed, and otherwise stays paused. The previous motion and
+   * its frame stay on screen until the new one is baked.
    *
-   * The pose on screen is kept while the next one bakes, rather than dropped. Dropping it put the model back in its bind
-   * pose for the length of a read, so switching between two motions meant watching the skeleton snap flat in between -
-   * the frame stays put with it, since a frame index means nothing without the bake it counts into.
-   *
-   * @param name - Motion to pose, as `list` reported it.
+   * @param name - Motion name, as `list` reported it.
    */
   @BoundAction()
   public async open(name: string): Promise<void> {
@@ -116,12 +112,10 @@ export class VisualMotionService {
     }
 
     this.stopTicker();
-    // Cleared rather than left standing: `play` is a no-op while this says playback is already running, which would
-    // leave the controls claiming to play a motion whose ticker was just stopped.
+    // The ticker is stopped, and `play` does nothing while this is set.
     this.isPlaying = false;
 
-    // A pose that failed answers false and one a newer pose superseded answers nothing, so only the latest picked, once
-    // it lands, shows its first frame.
+    // A failed or superseded open is falsy, so only the latest motion shows its first frame.
     if (
       await flowResult(
         this.posed.open(name, (motionId: SessionId) => visualsCommands.openMotion(sessionId, motionId, name))
@@ -131,7 +125,9 @@ export class VisualMotionService {
     }
   }
 
-  /** Shows one frame, stopping playback so a dragged slider is not fought over. */
+  /**
+   * Shows one frame and stops playback, so the ticker does not move a dragged slider.
+   */
   @BoundAction()
   public seek(frame: number): void {
     this.stopTicker();
@@ -145,8 +141,7 @@ export class VisualMotionService {
       return;
     }
 
-    // Play on the last frame restarts, rather than starting a ticker whose first tick has nowhere to go: a motion that
-    // ran to its end without looping is parked there, and pressing play on it means play it again.
+    // Playing from the last frame restarts the motion.
     if (this.frame >= this.frameCount - 1) {
       this.frame = 0;
     }
@@ -156,9 +151,9 @@ export class VisualMotionService {
   }
 
   /**
-   * Plays at another rate, restarting the ticker so a change is felt without pressing play again.
+   * Sets the playback rate, which applies at once to a playing motion.
    *
-   * @param fps - Frames a second, clamped to something a `setInterval` can actually keep up with.
+   * @param fps - Frames per second, clamped to the supported range.
    */
   @BoundAction()
   public setFps(fps: number): void {
@@ -181,12 +176,10 @@ export class VisualMotionService {
   }
 
   /**
-   * Drops the posed motion, letting the backend's bake go, and stops playing, which is what leaving or opening another
-   * model means.
+   * Stops playback, releases the posed motion and clears the motion list, for leaving the tool or opening another
+   * model.
    *
-   * The playback rate survives: it is a preference about looking at motions rather than a property of the one that was
-   * open. The list does not, because it named the previous model's motions; whoever shows them lists again for the
-   * model that replaced it.
+   * The playback rate and looping stay, because they are the viewer's preferences.
    */
   @BoundAction()
   public clear(): void {
@@ -200,9 +193,9 @@ export class VisualMotionService {
   }
 
   /**
-   * Shows a motion just posed from its first frame, playing on where playback ran before it.
+   * Shows the first frame of the motion just posed.
    *
-   * @param resume - Whether to play.
+   * @param resume - Whether to play it.
    */
   @BoundAction()
   private showFirstFrame(resume: boolean): void {
@@ -213,7 +206,9 @@ export class VisualMotionService {
     }
   }
 
-  /** One frame on, wrapping or stopping at the end depending on the loop toggle. */
+  /**
+   * Advances one frame. At the end it wraps when looping and pauses otherwise.
+   */
   @BoundAction()
   private advance(): void {
     const last: number = this.frameCount - 1;
@@ -235,7 +230,9 @@ export class VisualMotionService {
     this.frame += 1;
   }
 
-  /** (Re)starts the frame ticker at the current rate, replacing any ticker already running. */
+  /**
+   * Starts the frame ticker at the current rate, replacing a running one.
+   */
   private startTicker(): void {
     this.stopTicker();
 

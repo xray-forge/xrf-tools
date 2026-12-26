@@ -15,19 +15,27 @@ import { XrayMaterialDescriptor } from "@xrf/ipc/types/xrf-material";
 import { EGenerateBumpFormat } from "@xrf/ipc/types/xrf-texture";
 import { EXrayMountMode, XrayAsset, XrayRoots } from "@xrf/ipc/types/xrf-vfs";
 
-/** The engine reference of a texture, its bump, and that bump's companion, which most cases need together. */
+/**
+ * Engine references of a texture, its bump and the bump's companion.
+ */
 export const MOCK_TEXTURE: string = "ston\\ston_beton05";
 export const MOCK_BUMP: string = "ston\\ston_beton05_bump";
 export const MOCK_COMPANION: string = "ston\\ston_beton05_bump#";
-/** The backend document a texture's comparisons and saves name. */
+/**
+ * Id of the backend document that a texture's comparisons and saves name.
+ */
 export const MOCK_TEXTURE_DOCUMENT_ID: string = "f57e0fd0-9098-4bb1-8e7f-d29733d9f68e";
 
-/** A loose file of the browsed tree. */
+/**
+ * Creates a loose file of the browsed tree.
+ */
 export function mockTextureAsset(logicalPath: string, root: string = "C:\\gamedata"): XrayAsset {
   return { container: { kind: "directory", relativePath: logicalPath, root }, logicalPath };
 }
 
-/** An entry served out of an archive volume rather than a loose tree. */
+/**
+ * Creates an entry served from an archive volume.
+ */
 export function mockArchivedTextureAsset(logicalPath: string): XrayAsset {
   return { container: { kind: "archive", path: "C:\\game\\db\\textures.db0" }, logicalPath };
 }
@@ -44,10 +52,7 @@ export function mockTextureBadges(overrides: Partial<TextureBadges> = {}): Textu
 }
 
 /**
- * One row of the catalog listing.
- *
- * Both files by default, since a texture with neither would not be listed at all; a case wanting an orphan descriptor
- * or a bare file overrides one of them with `null`.
+ * Creates a row of the catalog listing, with both files unless one is overridden with `null`.
  */
 export function mockTextureEntry(reference: string, overrides: Partial<TextureEntry> = {}): TextureEntry {
   return {
@@ -60,7 +65,9 @@ export function mockTextureEntry(reference: string, overrides: Partial<TextureEn
   };
 }
 
-/** What the sweep made of one descriptor. */
+/**
+ * Creates the summary of one descriptor.
+ */
 export function mockTextureSummary(
   reference: string,
   overrides: Partial<TextureMaterialSummary> = {}
@@ -68,7 +75,9 @@ export function mockTextureSummary(
   return { badges: mockTextureBadges(), bump: null, reference, ...overrides };
 }
 
-/** A summary declaring a bump pair, which is what folds both halves under this texture. */
+/**
+ * Creates a summary that declares a bump pair.
+ */
 export function mockBumpedTextureSummary(
   reference: string = MOCK_TEXTURE,
   bump: string = MOCK_BUMP,
@@ -99,7 +108,9 @@ export function mockTextureCatalog(
   };
 }
 
-/** A material the engine reads nothing from, which is what most textures have. */
+/**
+ * Creates a flat material, one without a descriptor or a bump.
+ */
 export function mockFlatMaterial(overrides: Partial<XrayMaterialDescriptor> = {}): XrayMaterialDescriptor {
   return {
     bump: null,
@@ -112,7 +123,9 @@ export function mockFlatMaterial(overrides: Partial<XrayMaterialDescriptor> = {}
   };
 }
 
-/** A descriptor's editable fields, neutral where a case does not set them. */
+/**
+ * Creates a descriptor's editable fields, neutral unless overridden.
+ */
 export function mockTextureDescriptorForm(overrides: Partial<TextureDescriptorForm> = {}): TextureDescriptorForm {
   return {
     borderColor: 0,
@@ -159,7 +172,9 @@ export function mockTextureDescription(
   };
 }
 
-/** The role the backend reads off a name, mirrored here so a fixture does not have to state the obvious. */
+/**
+ * Returns the role the backend reads off a name.
+ */
 function roleOf(reference: string): TextureRole {
   if (reference.endsWith("#")) {
     return "bumpCompanion";
@@ -169,10 +184,7 @@ function roleOf(reference: string): TextureRole {
 }
 
 /**
- * The names the SDK gives a descriptor's numbers, as the backend answers them.
- *
- * Short rather than complete: a test asserting how a field is named needs one entry it can point at, and a full table
- * would make every one of them a place to remember when the format gains a value.
+ * Creates the SDK's names for a descriptor's numbers, with only a few entries of each kind.
  *
  * @param overrides - Fields to replace.
  * @returns A vocabulary a form can render.
@@ -221,7 +233,9 @@ export function mockTextureVocabulary(overrides: Partial<TextureVocabulary> = {}
   };
 }
 
-/** A completed comparison of a described texture's reading, held by its document. */
+/**
+ * Creates a completed encoding comparison of a described texture, held by its document.
+ */
 export function mockTextureEncodingComparison(
   overrides: Partial<TextureEncodingComparison> = {}
 ): TextureEncodingComparison {

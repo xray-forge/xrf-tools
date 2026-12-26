@@ -4,19 +4,22 @@ import { ColorScheme, getGradientStops, IGradientStops, readColorScheme, watchCo
 import { readNativePageBackdrop } from "@/core/render/lib/native/contract/native-page-backdrop";
 import { INativePagePlanes, readNativePagePlanes } from "@/core/render/lib/native/contract/native-page-planes";
 
-/** An element's inline background, put back as it was when the hole closes. */
+/**
+ * Inline background of an element, restored when the hole closes.
+ */
 interface IClearedBackground {
   element: HTMLElement;
   background: string;
 }
 
 /**
- * A hole down to the window through the page, which a native viewport is drawn into: every plane painting under the
- * viewport is told to the renderer, which paints each in its own box instead, and its background is taken off the page.
+ * Hole through the page down to the window, which a native viewport is drawn into.
  *
- * The planes are read at once, so the first layout carries them, but the backgrounds come off only when the hole opens,
- * once the renderer has drawn the window: until then the window is bare, black while the renderer starts its device.
- * The planes' colours follow the colour scheme, so the page is read again whenever it changes.
+ * The renderer paints every plane under the viewport in its own box, and the page clears their backgrounds.
+ *
+ * The planes are read at once, so the first layout has them. The backgrounds are cleared only when the hole opens,
+ * after the renderer has drawn the window, which is black until then. The page is read again when the colour scheme
+ * changes.
  */
 export class NativeViewportHole {
   private readonly stopWatching: () => void;
@@ -31,7 +34,9 @@ export class NativeViewportHole {
     this.stopWatching = watchColorScheme(this.onSchemeChange);
   }
 
-  /** Takes the planes' backgrounds off the page, the renderer painting them now; again does nothing. */
+  /**
+   * Clears the planes' backgrounds, which the renderer now paints; later calls do nothing.
+   */
   public open(): void {
     if (!this.isOpen) {
       this.isOpen = true;
@@ -45,8 +50,9 @@ export class NativeViewportHole {
   }
 
   /**
-   * @param scale - Device pixels a CSS pixel.
-   * @returns What the page shows under the viewport where it lays out now.
+   * Returns the page's backdrop under the viewport in the current layout.
+   *
+   * @param scale - Device pixels per CSS pixel.
    */
   public getBackdrop(scale: number): RenderPageBackdrop {
     return readNativePageBackdrop(this.page, this.stops, scale);
@@ -65,7 +71,7 @@ export class NativeViewportHole {
     }
   }
 
-  /** Reads the page with its backgrounds back, before it paints, so they show for no frame. */
+  /** Restores the backgrounds to read the page again, before it paints, so no frame shows them. */
   private readonly onSchemeChange = (scheme: ColorScheme): void => {
     this.restore();
     this.page = readNativePagePlanes(this.element);

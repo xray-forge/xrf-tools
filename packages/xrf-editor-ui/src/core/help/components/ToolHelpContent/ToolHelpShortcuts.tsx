@@ -8,14 +8,16 @@ import { EKeybindCommandCategory, IKeybindCommand, KEYBIND_COMMAND_CATEGORY_LABE
 import { formatChord, parseChord } from "@/core/keybinds";
 import { KeymapService } from "@/core/keybinds/services/keymap.service";
 
-/** One command and the chords it currently answers to. */
+/**
+ * Command and its current chords.
+ */
 interface IShortcutRow {
   command: IKeybindCommand;
   chords: ReadonlyArray<string>;
 }
 
 /**
- * The keyboard, for the tool that is open.
+ * List of the open tool's keyboard shortcuts.
  */
 export function ToolHelpShortcuts({
   "data-testid": dataTestId = "tool-help-shortcuts",

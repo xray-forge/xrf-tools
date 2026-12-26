@@ -25,8 +25,7 @@ import { RenderSettingsService } from "@/core/render/services/render-settings";
 import { jsonCodec, LEVEL_CONSOLE_PROFILE_STORAGE_KEY, StoredValue } from "@/core/storage";
 
 /**
- * How a level is exposed, lit and corrected: the game's console defaults, the settings', a built-in engine's, or a
- * console profile of the viewer's own, edited by hand. The choice is kept over runs.
+ * Service for the console profile of the level viewer: its stored choice, and the defaults of the open level's game.
  */
 @Injectable()
 export class LevelConsoleProfileService {
@@ -34,13 +33,13 @@ export class LevelConsoleProfileService {
 
   private readonly storedChoice: StoredValue<ILevelConsoleProfileChoice>;
 
-  /** The open level's console defaults, read again where a commit lets the shipped ones go. */
+  /** Console defaults of the open level's game, read again after a change makes them stale. */
   private readonly console: SessionPartResource<LevelConsoleDefaults>;
 
-  /** The level whose game's defaults are held or being read. */
+  /** Session whose game defaults are held or being read. */
   private sessionId: Nullable<string> = null;
 
-  /** Stops following the open level, while provisioned. */
+  /** Stops following the open level, or null while not provisioned. */
   private unfollow: Nullable<() => void> = null;
 
   public constructor(
@@ -49,29 +48,33 @@ export class LevelConsoleProfileService {
     private readonly renderSettingsService: RenderSettingsService = inject(RenderSettingsService)
   ) {
     this.console = new SessionPartResource(eventBus, [LEVEL_CONSOLE_PART], levelsCommands.describeConsoleDefaults);
-    // Built here rather than as a field, as reading a stored console profile takes the exposure the render settings
-    // hold.
+    // Created here because reading a stored profile needs the exposure of the render settings service.
     this.storedChoice = new StoredValue(
       LEVEL_CONSOLE_PROFILE_STORAGE_KEY,
       jsonCodec((stored: unknown) => toLevelConsoleProfileChoice(stored, this.exposure))
     );
   }
 
-  /** Where the console profile comes from, and the custom one's values. */
+  /**
+   * Stored choice of the console profile, with the custom values.
+   */
   @Computed()
   public get choice(): ILevelConsoleProfileChoice {
     return this.storedChoice.value;
   }
 
-  /** What the open level's game ships as its console defaults: idle with no level open, then read, or failed to. */
+  /**
+   * Console defaults of the open level's game, idle while no level is open.
+   */
   @Computed()
   public get defaults(): AsyncState<LevelConsoleDefaults> {
     return this.console.state;
   }
 
   /**
-   * The engine the open level is read as, which a console profile the game leaves to its engine follows, as the weather
-   * does; null with none open.
+   * Engine the open level is read as, or null while none is open.
+   *
+   * It supplies the values that the game leaves out.
    */
   @Computed()
   public get engine(): Nullable<XrayEngine> {
@@ -79,8 +82,7 @@ export class LevelConsoleProfileService {
   }
 
   /**
-   * The console profile the open level's game ships, its engine's own where the game leaves a command to it; null
-   * before its defaults are read or with none open.
+   * Console profile of the open level's game, or null before its defaults are read or while no level is open.
    */
   @Computed()
   public get game(): Nullable<ILevelConsoleProfile> {
@@ -89,7 +91,9 @@ export class LevelConsoleProfileService {
     return defaults && this.engine ? toGameLevelConsoleProfile(defaults, this.exposure, this.engine) : null;
   }
 
-  /** The console profile the level is drawn with. */
+  /**
+   * Console profile the level is drawn with.
+   */
   @Computed()
   public get consoleProfile(): ILevelConsoleProfile {
     return resolveLevelConsoleProfile(this.choice, this.game, this.exposure);
@@ -99,7 +103,9 @@ export class LevelConsoleProfileService {
     return this.renderSettingsService.rendererFeatures.exposure;
   }
 
-  /** Reads each level's defaults as it opens, whether or not a viewport draws it. */
+  /**
+   * Starts reading the defaults of each level that opens, with or without a viewport.
+   */
   @OnProvision()
   public onProvision(): void {
     this.unfollow = this.loadService.followLevel((selected) => void this.open(selected));
@@ -114,9 +120,9 @@ export class LevelConsoleProfileService {
   }
 
   /**
-   * @param source - Where the console profile comes from; the values edited by hand only once some were, since editing
-   * is what
-   *   makes them.
+   * Chooses the source of the console profile.
+   *
+   * @param source - New source; the custom one is ignored until values were edited.
    */
   @BoundAction()
   public setSource(source: ELevelConsoleProfileSource): void {
@@ -126,9 +132,9 @@ export class LevelConsoleProfileService {
   }
 
   /**
-   * Draws with values edited by hand, from whatever the console profile was.
+   * Stores edited values and switches to the custom profile.
    *
-   * @param consoleProfile - The values.
+   * @param consoleProfile - Edited values.
    */
   @BoundAction()
   public edit(consoleProfile: ILevelConsoleProfile): void {
@@ -136,9 +142,9 @@ export class LevelConsoleProfileService {
   }
 
   /**
-   * Follows the console defaults of a level's game, read as the level opens and again as commits let them go.
+   * Follows the console defaults of the open level's game.
    *
-   * @param selected - The level open now, or null for none.
+   * @param selected - Open level, or null for none.
    */
   private async open(selected: Nullable<SessionSnapshot<SelectedLevelDescription>>): Promise<void> {
     const sessionId: Nullable<string> = selected?.sessionId ?? null;

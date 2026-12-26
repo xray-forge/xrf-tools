@@ -4,15 +4,16 @@ import { useCallback, useMemo } from "react";
 import { ILevelViewOptions } from "@/core/level/lib/view/level-view-options";
 import { LevelViewService } from "@/core/level/services/level-view";
 
-/** One of the toolbar's switches, and how it is turned over. */
+/**
+ * State of a toolbar switch and its toggle.
+ */
 export interface ILevelViewToggle {
   isOn: boolean;
   toggle: () => void;
 }
 
 /**
- * @param option - The switch.
- * @returns Whether it is on, and how a click turns it over.
+ * Returns the state and toggle of one view option.
  */
 export function useLevelViewToggle(option: keyof ILevelViewOptions): ILevelViewToggle {
   const viewService: LevelViewService = useInjection(LevelViewService);

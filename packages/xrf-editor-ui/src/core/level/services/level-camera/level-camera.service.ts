@@ -21,20 +21,19 @@ import {
 } from "@/core/render/services/native-viewport";
 
 /**
- * The open level's fly camera, flown with the toolbar's speeds and lens: at the level's start as it opens, at a place
- * gone to, and read back for the readouts as it moves.
+ * Service for the open level's fly camera: its start, moves to a place, and the reading for the readouts.
  */
 @Injectable()
 export class LevelCameraService implements INativeViewportBehavior {
-  /** Where the camera stands, gone to and flown on from. */
+  /** Camera of the attached viewport. */
   private readonly camera: LevelRenderCamera;
 
   private viewport: Nullable<NativeViewport> = null;
 
   /**
-   * @param loadService - The open level, whose start the camera stands at.
-   * @param nativeViewportService - Where the viewport's camera stands, read back as it moves.
-   * @param viewService - The toolbar's speeds and lens.
+   * @param loadService - Source of the open level and its start.
+   * @param nativeViewportService - Source of the camera's reported pose.
+   * @param viewService - Source of the camera options.
    */
   public constructor(
     private readonly loadService: LevelLoadService = inject(LevelLoadService),
@@ -53,7 +52,9 @@ export class LevelCameraService implements INativeViewportBehavior {
     });
   }
 
-  /** Where the camera is and where it faces, in the level's own coordinates; null until the viewport says. */
+  /**
+   * Camera position and facing in the level's own coordinates, or null before the viewport reports.
+   */
   @Computed()
   public get reading(): Nullable<ILevelCamera> {
     const pose: Nullable<WorldCameraPose> = this.nativeViewportService.camera;
@@ -62,9 +63,9 @@ export class LevelCameraService implements INativeViewportBehavior {
   }
 
   /**
-   * Stands the camera at a place, facing the way asked.
+   * Moves the camera to a place.
    *
-   * @param goTo - Where, as the readout states it.
+   * @param goTo - Place in the readout's units.
    */
   public goTo(goTo: ILevelGoTo): void {
     this.camera.goTo(goTo);
@@ -74,8 +75,8 @@ export class LevelCameraService implements INativeViewportBehavior {
     this.viewport = viewport;
 
     return [
-      // Each level opened, and each view mounted, starts from the level's start; a level read again in its session
-      // keeps where the camera has flown.
+      // A new session or a newly mounted view starts at the level's start. A level read again in its session keeps the
+      // camera's place.
       reaction(
         (): Nullable<SessionId> => this.loadService.level.value?.selected.sessionId ?? null,
         () => this.camera.standAtStart(),
@@ -87,7 +88,9 @@ export class LevelCameraService implements INativeViewportBehavior {
     ];
   }
 
-  /** Forgets where the camera stood, with the viewport it stood in. */
+  /**
+   * Clears the camera's place when the viewport is detached.
+   */
   private release(): void {
     this.camera.release();
     this.viewport = null;

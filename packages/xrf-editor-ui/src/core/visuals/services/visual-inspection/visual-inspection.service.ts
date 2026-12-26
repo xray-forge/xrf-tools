@@ -11,20 +11,20 @@ import { IVisualModelViews } from "@/core/visuals/lib/visual-views";
 import { IOpenVisual, VisualLoadService } from "@/core/visuals/services/visual-load";
 
 /**
- * The visual a tool has open, forwarded from the loader for the panels that inspect it.
+ * Base service of a tool that inspects a visual, forwarding the loader's state to the panels.
  *
- * Forwarded rather than mirrored: two copies of one state is how a screen ends up disagreeing with itself. What an
- * tool decides for itself - where a source is searched, how the model stands, whether bones can be marked -
- * stays with the tool's own service.
+ * Source roots, pose and bone controls belong to the tool's own service.
  */
 export abstract class VisualInspectionService implements IVisualInspection {
   protected constructor(protected readonly loadService: VisualLoadService) {}
 
-  /** Bone marking and hiding, or null on a surface that offers neither. */
+  /**
+   * Returns the bone controls, or null when the tool offers none.
+   */
   public abstract get boneControls(): Nullable<IVisualBoneControls>;
 
   /**
-   * @returns The visual being shown, straight from the loader.
+   * Open visual with its loading state.
    */
   @Computed()
   public get visual(): AsyncState<IOpenVisual> {
@@ -67,10 +67,7 @@ export abstract class VisualInspectionService implements IVisualInspection {
   }
 
   /**
-   * @returns What the backend reported about the open visual, or null when nothing is open.
-   *
-   * The one place the async state is unwrapped for its contents, so a panel asking what the model contains does not also
-   * acquire an opinion about whether it is still arriving.
+   * Description of the open visual, or null when nothing is open.
    */
   @Computed()
   public get selected(): Nullable<SelectedVisualDescription> {
@@ -78,7 +75,7 @@ export abstract class VisualInspectionService implements IVisualInspection {
   }
 
   /**
-   * @returns The open model's skeleton, or no bones at all when nothing is open.
+   * Bones of the open model; empty when nothing is open.
    */
   @Computed()
   public get bones(): Array<VisualBone> {

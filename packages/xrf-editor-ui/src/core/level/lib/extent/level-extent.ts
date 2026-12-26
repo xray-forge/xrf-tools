@@ -2,22 +2,26 @@ import { VisualBounds } from "@xrf/ipc/types/xrf-visual";
 import { IPoint3, toPoint3 } from "@xrf/math";
 import { Nullable } from "@xrf/types";
 
-/** What an empty box answers for a reach, so a grid built from one is still a grid rather than a point. */
+/**
+ * Reach of an empty box, so a grid built from it still has a size.
+ */
 const EMPTY_REACH: number = 1;
 
-/** The extent a level claims, or none. */
+/**
+ * Extent of a level as a box.
+ */
 export interface ILevelBox {
   min: IPoint3;
   max: IPoint3;
-  /** Whether nothing was measured, which draws no extent at all rather than a dot at the origin. */
+  /** Whether nothing was measured, in which case no extent is drawn. */
   isEmpty: boolean;
 }
 
 /**
- * The measured extent as a box.
+ * Converts measured bounds to a box.
  *
- * @param bounds - What the backend measured, or null for a level that reports none and for no level at all.
- * @returns The box, empty when there is nothing to measure.
+ * @param bounds - Measured bounds, or null for a level that reports none or for no level.
+ * @returns The box, empty when nothing was measured.
  */
 export function toLevelBox(bounds: Nullable<VisualBounds>): ILevelBox {
   if (!bounds) {
@@ -38,10 +42,7 @@ export function toLevelBox(bounds: Nullable<VisualBounds>): ILevelBox {
 }
 
 /**
- * How far something centred on a box has to reach to cover it, which is its longer horizontal half.
- *
- * @param box - The extent.
- * @returns The reach, in the scene's own unit.
+ * Returns the distance from a box's centre that covers it: half of its longer horizontal side.
  */
 export function toBoxReach(box: ILevelBox): number {
   if (box.isEmpty) {
@@ -52,13 +53,9 @@ export function toBoxReach(box: ILevelBox): number {
 }
 
 /**
- * How far something centred on the origin has to reach to cover a box, which is its furthest corner.
+ * Returns the distance from the origin to a box's furthest corner.
  *
- * Not the same question as {@link toBoxReach}: a level lying a kilometre off the origin needs something that reaches
- * the level, not something the size of it.
- *
- * @param box - The extent.
- * @returns The reach, in the scene's own unit.
+ * Unlike {@link toBoxReach}, it depends on the box's place: a level can lie a kilometre from the origin.
  */
 export function toOriginReach(box: ILevelBox): number {
   if (box.isEmpty) {
@@ -69,10 +66,7 @@ export function toOriginReach(box: ILevelBox): number {
 }
 
 /**
- * The middle of a box's floor, which is where anything lying flat under it sits.
- *
- * @param box - The extent.
- * @returns The point, the origin for an empty box.
+ * Returns the middle of a box's floor, or the origin for an empty box.
  */
 export function toBoxFloor(box: ILevelBox): IPoint3 {
   if (box.isEmpty) {

@@ -1,13 +1,15 @@
-/** What every control that only makes sense over a lit body says while the flat picture is on screen. */
+/**
+ * Reason shown on lit-body controls while the flat picture is on screen.
+ */
 export const SURFACE_ONLY: string = "Lit surface only";
 
 /**
- * Why shading with the bump pair is unavailable, in the order a person would ask.
+ * Explains why shading with the bump pair is unavailable.
  *
- * @param isSurface - Whether the lit body is on screen at all.
+ * @param isSurface - Whether the lit body is on screen.
  * @param hasBump - Whether the open texture declares a pair.
- * @param isLit - Whether a light is shading the body.
- * @returns The reason, or undefined when the toggle is available.
+ * @param isLit - Whether a light shades the body.
+ * @returns The first reason that applies, or undefined when the toggle is available.
  */
 export function describeUnavailableBump(isSurface: boolean, hasBump: boolean, isLit: boolean): string | undefined {
   if (!isSurface) {

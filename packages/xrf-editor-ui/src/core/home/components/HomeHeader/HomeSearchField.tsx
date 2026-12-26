@@ -14,7 +14,7 @@ import { KeymapService } from "@/core/keybinds/services/keymap.service";
 import { FOCUS_SEARCH_KEYBIND_COMMAND } from "@/core/search/commands";
 
 interface IHomeSearchFieldProps extends BaseComponentProps {
-  /** Lets the home screen's keyboard shortcut reach the field it does not own. */
+  /** Search field, which the home screen's shortcut focuses. */
   inputRef: RefObject<Nullable<HTMLInputElement>>;
   query: string;
   onClear: () => void;
@@ -23,7 +23,7 @@ interface IHomeSearchFieldProps extends BaseComponentProps {
 }
 
 /**
- * The catalog's filter-as-you-type field.
+ * Field that searches the catalog as the user types.
  */
 export function HomeSearchField({
   "data-testid": dataTestId = "home-search-field",
@@ -36,7 +36,7 @@ export function HomeSearchField({
   onQueryChange,
 }: IHomeSearchFieldProps): ReactElement {
   const keymapService: KeymapService = useInjection(KeymapService);
-  // Read rather than written down: the overlay can rebind the command, and a hint nobody updates is a hint that lies.
+  // The hint shows the current chord, since the user can rebind the command.
   const chord: Optional<string> = keymapService.getReachableChords(FOCUS_SEARCH_KEYBIND_COMMAND).at(0);
 
   const onFieldKeyDown = useCallback(
@@ -78,7 +78,7 @@ export function HomeSearchField({
               <SearchIcon fontSize={"small"} />
             </InputAdornment>
           ),
-          // The shortcut hint stands where the clear button will be, so neither moves the field's width.
+          // The shortcut hint takes the clear button's place, so the field keeps its width.
           endAdornment: (
             <InputAdornment position={"end"}>
               {query ? (

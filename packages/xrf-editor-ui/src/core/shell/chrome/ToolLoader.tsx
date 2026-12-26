@@ -6,7 +6,7 @@ import { ReactElement } from "react";
 import { EditorToolbar } from "@/core/shell/chrome/EditorToolbar";
 
 /**
- * Shown while a tool is still arriving - its chunk fetched, or its services provisioning.
+ * Placeholder shown while a tool's code loads or its services start.
  */
 export function ToolLoader({ "data-testid": dataTestId, id, className }: BaseComponentProps): ReactElement {
   return (

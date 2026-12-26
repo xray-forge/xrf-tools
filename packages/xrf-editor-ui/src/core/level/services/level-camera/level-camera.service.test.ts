@@ -46,7 +46,7 @@ describe("LevelCameraService", () => {
     mockInvoke.mockClear();
     emitViewportEvent({ kind: EWorldViewportEvent.FLY_SPEED, steps: 1 });
 
-    // A step up from the default twelve metres a second.
+    // One step up from the default of 12 m/s.
     expect(view.cameraOptions.speed).toBe(15);
     await waitFor(() =>
       expect(listMockInvokeCalls(ERenderCommand.SET_CAMERA)).toEqual([
@@ -63,7 +63,7 @@ describe("LevelCameraService", () => {
 
     emitViewportEvent({ kind: EWorldViewportEvent.CAMERA, pose: { position: [1, 2, 3], target: [1, 2, 2] } });
 
-    // The readout states the engine's space, which mirrors renderer space along z.
+    // Engine space mirrors renderer space along z.
     expect(cameraService.reading?.position).toEqual({ x: 1, y: 2, z: -3 });
   });
 });

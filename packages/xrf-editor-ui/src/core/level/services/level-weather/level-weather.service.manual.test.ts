@@ -132,8 +132,7 @@ describe("LevelWeatherService, set by hand", () => {
     ).toBe("sky\\sky_noon");
   });
 
-  // The renderer reports a few times a second while its clock runs, and the level's toolbar is drawn from the keyframe
-  // shown.
+  // The renderer reports a few times a second, and the toolbar redraws with the shown keyframe.
   it("shows the same keyframe for a report the same as the last, and reads no report lit by hand", async () => {
     mockIpcCommands({
       [ELevelsCommand.DESCRIBE_WEATHER]: mockSessionResponse(mockLevelWeatherDescription()),

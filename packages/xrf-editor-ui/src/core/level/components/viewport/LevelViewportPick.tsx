@@ -12,7 +12,9 @@ import { describeLevelSurface, toLevelSurfaceSummary } from "@/core/level/lib/su
 import { LevelLoadService } from "@/core/level/services/level-load";
 import { LevelViewportService } from "@/core/level/services/level-viewport";
 
-/** The sector, the entry, and which mesh or impostor of the sector's it is. */
+/**
+ * Formats the sector, the shader table entry, and the mesh or impostor within the sector.
+ */
 function toSurfaceHeading(picked: Extract<TLevelPick, { kind: ELevelPick.SURFACE }>): string {
   const { sector, shaderId, mesh, place, isImpostor } = picked;
   const drawn: string = isImpostor ? ` · impostor ${place}` : mesh === null ? "" : ` · mesh ${mesh}, place ${place}`;
@@ -20,7 +22,9 @@ function toSurfaceHeading(picked: Extract<TLevelPick, { kind: ELevelPick.SURFACE
   return `sector ${sector} · entry ${shaderId}${drawn}`;
 }
 
-/** The shader an entry names and its base texture, as the Surfaces panel names it. */
+/**
+ * Describes the entry's shader and base texture as the Surfaces panel does.
+ */
 function toSurfaceNaming(surfaces: ReadonlyArray<XraySurfaceDescriptor>, shaderId: number): string {
   const descriptor: Maybe<XraySurfaceDescriptor> = surfaces[shaderId];
 
@@ -28,8 +32,9 @@ function toSurfaceNaming(surfaces: ReadonlyArray<XraySurfaceDescriptor>, shaderI
 }
 
 /**
- * What the last click in the viewport picked, over the scene: the sector and shader table entry drawing a surface, or
- * the level object, its section and the visual it is drawn as, and where the click met it.
+ * Overlay describing the last pick in the viewport, with the picked point.
+ *
+ * A surface shows its sector and shader table entry; an object shows its name, section and visual.
  */
 export function LevelViewportPick({
   "data-testid": dataTestId = "level-viewport-pick",

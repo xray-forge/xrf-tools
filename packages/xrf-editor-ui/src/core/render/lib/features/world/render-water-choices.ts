@@ -15,32 +15,44 @@ import {
 } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-feature-schema";
 
-/** @returns A wave's height, in centimetres, which is the size the engine's are. */
+/**
+ * Formats a wave's height in centimetres.
+ */
 export function formatWaveHeight(height: number): string {
   return formatCentimetres(height, 1);
 }
 
-/** @returns How fast the waves travel, in the engine's own units. */
+/**
+ * Formats the waves' speed in the engine's own units.
+ */
 export function formatWaveSpeed(speed: number): string {
   return formatNumber(speed, 0);
 }
 
-/** @returns A multiple of the engine's own value. */
+/**
+ * Formats a multiple of the engine's value.
+ */
 export function formatWaterMultiple(multiple: number): string {
   return `${formatNumber(multiple, 2)}×`;
 }
 
-/** @returns One of the refractive water's strengths. */
+/**
+ * Formats a strength of the refractive water.
+ */
 export function formatWaterStrength(strength: number): string {
   return formatNumber(strength, 2);
 }
 
-/** @returns The depth the refractive water's edge fades over. */
+/**
+ * Formats the depth the refractive water's edge fades over, in metres.
+ */
 export function formatWaterBorder(depth: number): string {
   return `${formatNumber(depth, 2)} m`;
 }
 
-/** @returns How far the distortion moves what is behind the water and distorting particles, a share of the screen. */
+/**
+ * Formats how far the distortion moves the scene behind it, as a percentage of the screen.
+ */
 export function formatWaterDistortion(distortion: number): string {
   return `${formatNumber(distortion * 100, 1)}%`;
 }
@@ -52,27 +64,29 @@ const RENDER_WATER_MODE_DESCRIPTIONS: Readonly<Record<RenderWaterMode, string>> 
 };
 
 /**
- * @param mode - A water mode.
- * @returns What it does, in a sentence.
+ * Describes a water mode.
  */
 export function explainRenderWaterMode(mode: RenderWaterMode): string {
   return RENDER_WATER_MODE_DESCRIPTIONS[mode];
 }
 
-/** The water modes, in the order they are offered. */
+/**
+ * Options of the water mode.
+ */
 export const RENDER_WATER_MODE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderWaterMode>> = [
   { label: "Sky reflection", value: ERenderWaterMode.SKY_REFLECTION },
   { label: "Refractive", value: ERenderWaterMode.REFRACTIVE },
 ];
 
-/** Whether no water is drawn, which none of its values tune. */
+/**
+ * Returns whether water is off, so its values change nothing.
+ */
 function isUndrawnWater(water: TRenderWaterSettings): boolean {
   return !water.isEnabled;
 }
 
 /**
- * How each water setting is set, in the settings and the Water popover alike, for the engine's and the refractive water
- * both.
+ * Control declarations of the settings both water modes share.
  */
 export const RENDER_WATER_SETTINGS: TRenderSettings<TRenderWaterSettings> = {
   distortion: {
@@ -139,10 +153,7 @@ export const RENDER_WATER_SETTINGS: TRenderSettings<TRenderWaterSettings> = {
 };
 
 /**
- * @param label - What it is called.
- * @param limits - Between what it is offered.
- * @param format - How it reads.
- * @returns One of the refractive water's values, which tune nothing of the game's water.
+ * Creates the slider of a refractive water value, inert in the game's water.
  */
 function toRefractiveWaterSlider(
   label: string,
@@ -159,7 +170,9 @@ function toRefractiveWaterSlider(
   };
 }
 
-/** How each of the refractive water's values is set, in the Water popover. */
+/**
+ * Control declarations of the refractive water's values.
+ */
 export const RENDER_ENHANCED_WATER_SETTINGS: TRenderSettings<TRenderRefractiveWaterSettings> = {
   blurNoise: toRefractiveWaterSlider(
     "Blur noise",

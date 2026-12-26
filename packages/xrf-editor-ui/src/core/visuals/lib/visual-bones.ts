@@ -2,28 +2,27 @@ import { VisualBone } from "@xrf/ipc/types/xrf-visual";
 import { WEAPON_ADDON_KINDS, WeaponAddonKindEntry } from "@xrf/ipc/types/xrf-weapon";
 import { Optional } from "@xrf/types";
 
-/** Every bone a weapon's addon hangs from, which the engine hides while the addon is not attached. */
+/**
+ * Names of the bones that weapon addons hang from, which the engine hides while the addon is not attached.
+ */
 const ADDON_BONE_NAMES: ReadonlyArray<string> = WEAPON_ADDON_KINDS.flatMap((it: WeaponAddonKindEntry) => it.bones);
 
 /**
- * How many bones the engine's visibility mask reaches.
+ * Number of bones the engine's visibility mask covers.
  *
- * `visimask` is a `Flags64` indexed by bone id (`xray-16/src/Layers/xrRender/SkeletonCustom.cpp:494`), so a skeleton
- * with more bones than this has some the engine cannot hide at all - hiding one of those is a viewer-only state.
+ * The mask, `visimask`, is a `Flags64` indexed by bone id, so the engine cannot hide a bone past it. Only the viewer
+ * can.
  */
 export const VISIBILITY_MASK_BONES: number = 64;
 
 /**
- * Every bone a hidden selection covers, as indices into the bone list.
+ * Finds every bone a hidden selection covers, including the descendants, as the engine hides bones recursively.
  *
- * Hiding is inherited, because the engine hides recursively: a scope bone that carries a lens bone hides both, and
- * leaving the child behind would strand it in mid air. Resolved by parent **name** rather than by `parentIndex`, which
- * is the rule the bone tree already follows - ogf stores the hierarchy as names, and a bone naming a parent the file
- * does not contain is a root.
+ * Parents are resolved by name, as in the bone tree. A bone whose parent is not in the file is a root.
  *
- * @param bones - Bones as the visual lists them, each naming its parent.
- * @param hidden - Bone names the viewer is hiding.
- * @returns Indices of every bone that should be posed as hidden.
+ * @param bones - Bones of the visual.
+ * @param hidden - Names of the bones to hide.
+ * @returns Indices of the hidden bones in `bones`.
  */
 export function selectHiddenBoneIndices(bones: Array<VisualBone>, hidden: ReadonlySet<string>): Set<number> {
   const indices: Set<number> = new Set();
@@ -35,8 +34,7 @@ export function selectHiddenBoneIndices(bones: Array<VisualBone>, hidden: Readon
   const byName: Map<string, number> = new Map(bones.map((bone: VisualBone, index: number) => [bone.name, index]));
 
   for (let index: number = 0; index < bones.length; index += 1) {
-    // A malformed skeleton can name itself or close a loop, so the walk stops on a bone it has already passed rather
-    // than trusting the file to be a tree.
+    // A malformed skeleton can contain a loop, so the walk stops at a bone it already passed.
     const walked: Set<string> = new Set();
 
     let cursor: Optional<VisualBone> = bones[index];
@@ -60,10 +58,10 @@ export function selectHiddenBoneIndices(bones: Array<VisualBone>, hidden: Readon
 }
 
 /**
- * The addon bones this visual actually carries, in engine order.
+ * Lists the weapon addon bones of a visual, in engine order.
  *
- * @param bones - Bones as the visual lists them.
- * @returns Their names.
+ * @param bones - Bones of the visual.
+ * @returns Names of the bones present.
  */
 export function selectAddonBones(bones: Array<VisualBone>): Array<string> {
   const present: Set<string> = new Set(bones.map((bone: VisualBone) => bone.name));

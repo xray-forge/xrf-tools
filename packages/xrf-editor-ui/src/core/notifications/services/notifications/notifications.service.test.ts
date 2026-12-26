@@ -56,7 +56,6 @@ describe("NotificationsService", () => {
 
     expect(service.unreadCount).toBe(0);
     expect(service.highestUnreadSeverity).toBeNull();
-    // Read, not removed - the panel is the record of what happened, and the badge is only the alert.
     expect(service.notifications).toHaveLength(1);
   });
 

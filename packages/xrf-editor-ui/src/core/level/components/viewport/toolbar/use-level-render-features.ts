@@ -12,23 +12,26 @@ import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render
 import { ERenderResolution } from "@/core/render/lib/settings/device/render-resolution";
 import { RenderSettingsService } from "@/core/render/services/render-settings";
 
-/** What a view's features resolve from, and what they resolve to. */
+/**
+ * Render features of a view, with the settings and overrides they resolve from.
+ */
 export interface ILevelRenderFeatures {
-  /** What the settings draw every viewport with. */
+  /** Features from the settings, shared by every viewport. */
   settings: IRenderFeatureSettings;
-  /** What the view sets over them. */
+  /** Overrides of this view. */
   features: ILevelFeatureOptions;
   /**
-   * Every feature as the view draws it with every toolbar toggle on: its own values over the settings', a dev light
-   * level drawn as the authored one outside dev mode (`LevelRenderDrawing.features`).
+   * Resolved features, as drawn with every toolbar toggle on.
+   *
+   * Outside dev mode, a dev light level is replaced by the authored one (`LevelRenderDrawing.features`).
    */
   drawn: IRenderFeatureSettings;
-  /** What the view resolves its frame at: its own resolution and scale over the settings'. */
+  /** Resolved output resolution and scale. */
   output: Required<TLevelOutputOptions>;
 }
 
 /**
- * @returns The settings' features, the view's own, and what they resolve to, for a popover to show and change.
+ * Returns the render features of the current view for popovers to show and change.
  */
 export function useLevelRenderFeatures(): ILevelRenderFeatures {
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);

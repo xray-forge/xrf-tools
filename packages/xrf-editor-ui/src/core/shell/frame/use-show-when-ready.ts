@@ -6,8 +6,9 @@ import { useEffect, useRef } from "react";
 const log: Logger = new Logger(__MODULE_NAME__);
 
 /**
- * Asks the backend once to show the window when the page's first screen is drawn, as the window is built hidden and
- * would stand empty until then. The backend reveals each window once, so a page reload changes nothing.
+ * Asks the backend once to show the window, which is created hidden, when the first screen is drawn.
+ *
+ * The backend shows each window only once, so a page reload changes nothing.
  */
 export function useShowWhenReady(): void {
   const isAsked = useRef<boolean>(false);
@@ -19,7 +20,7 @@ export function useShowWhenReady(): void {
 
     isAsked.current = true;
 
-    // The frame after the commit lays the screen out and paints it; the one after that follows the paint.
+    // The first frame after the commit paints the screen, and the second follows that paint.
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         systemCommands.revealWindow().catch((error: unknown) => {

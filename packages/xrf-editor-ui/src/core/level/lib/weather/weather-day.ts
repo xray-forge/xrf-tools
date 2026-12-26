@@ -1,11 +1,12 @@
 import { wrap } from "@xrf/math";
 
-/** Seconds a day lasts, `DAY_LENGTH`. */
+/**
+ * Length of a day in seconds, the engine's `DAY_LENGTH`.
+ */
 export const WEATHER_DAY_LENGTH: number = 86_400;
 
 /**
- * @param time - Seconds, any number of days either way.
- * @returns The time of day it falls at, in seconds since midnight.
+ * Wraps a time in seconds to a time of day, in seconds since midnight.
  */
 export function toWeatherTimeOfDay(time: number): number {
   return wrap(time, WEATHER_DAY_LENGTH);

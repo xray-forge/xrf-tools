@@ -8,17 +8,21 @@ import {
   toLevelTextureReport,
 } from "@/core/level/lib/texture/level-texture-report";
 
-/** What the renderer says of the open level once it is resident whole. */
+/**
+ * Renderer data about the open level, available once the level is fully resident.
+ */
 export interface ILevelResident {
-  /** What each shader table entry draws across the level, keyed by shader id. */
+  /** Geometry drawn by each shader table entry, keyed by shader id. */
   surfaces: ReadonlyMap<number, ILevelSurfaceGeometry>;
-  /** What the level's textures came to. */
+  /** State of the level's textures. */
   textures: ILevelTextureReport;
-  /** What the level could not draw the way it asked. */
+  /** Parts of the level the renderer could not draw as requested. */
   findings: WorldLevelFindings;
 }
 
-/** Nothing measured, uploaded or failed, which is what a level not yet resident reports. */
+/**
+ * Data of a level that is not resident yet.
+ */
 export const EMPTY_LEVEL_RESIDENT: ILevelResident = {
   findings: { models: [], sectors: [], skipped: [] },
   surfaces: new Map(),
@@ -26,10 +30,12 @@ export const EMPTY_LEVEL_RESIDENT: ILevelResident = {
 };
 
 /**
- * @param measured - What a native viewport counted each shader table entry of its level drawing.
- * @param textures - What it said became of each texture the level samples.
- * @param findings - What it could not draw the way the level asked.
- * @returns The same, as the level's panels read it.
+ * Converts renderer reports to the form the level's panels read.
+ *
+ * @param measured - Geometry of each shader table entry.
+ * @param textures - State of each texture the level samples.
+ * @param findings - Parts the renderer could not draw as requested.
+ * @returns The resident data.
  */
 export function toLevelResident(
   measured: Array<WorldSurfaceGeometry>,

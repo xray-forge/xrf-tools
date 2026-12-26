@@ -15,14 +15,18 @@ import { describeRenderGpu } from "@/core/render/lib/settings/device/render-gpu-
 
 import { IAboutRow } from "./about-row";
 
-/** The attribution NVIDIA's DLSS licence requires in the About box. */
+/**
+ * Attribution that NVIDIA's DLSS licence requires in the About box.
+ */
 export const DLSS_ATTRIBUTION: string =
   "Upscaling and ray reconstruction by NVIDIA DLSS. NVIDIA and DLSS are trademarks and/or registered trademarks of " +
   "NVIDIA Corporation in the U.S. and other countries.";
 
 /**
- * @param backend - One graphics API as the renderer probed it.
- * @returns Every GPU it can use with its driver, or why it is unavailable.
+ * Describes the GPUs of one graphics API.
+ *
+ * @param backend - Graphics API as the renderer probed it.
+ * @returns Every GPU it can use with its driver, or the reason it is unavailable.
  */
 function describeAvailability(backend: RenderBackendAvailability): string {
   if (backend.gpus.length === 0) {
@@ -33,10 +37,12 @@ function describeAvailability(backend: RenderBackendAvailability): string {
 }
 
 /**
- * @param choice - The graphics API chosen in the settings.
- * @param gpu - The GPU chosen in the settings, or null for the automatic one.
+ * Describes the graphics API and GPU in use.
+ *
+ * @param choice - Graphics API chosen in the settings.
+ * @param gpu - GPU chosen in the settings, or null for the automatic one.
  * @param availability - Each graphics API as the renderer probed it.
- * @returns The API and GPU in use, and why the API was picked.
+ * @returns The API and GPU, and why the API was picked when the user did not choose it.
  */
 function describeDrawing(
   choice: TRenderBackendChoice,
@@ -59,11 +65,13 @@ function describeDrawing(
 }
 
 /**
- * @param choice - The graphics API chosen in the settings.
- * @param gpu - The GPU chosen in the settings, or null for the automatic one.
+ * Describes the machine's graphics.
+ *
+ * @param choice - Graphics API chosen in the settings.
+ * @param gpu - GPU chosen in the settings, or null for the automatic one.
  * @param availability - Each graphics API as the renderer probed it, or null until it answers.
- * @param libraries - The graphics libraries the renderer ships with, or null until it answers.
- * @returns The rows to show, in display order.
+ * @param libraries - Graphics libraries the renderer ships with, or null until it answers.
+ * @returns Rows for the known facts, in display order.
  */
 export function describeGraphics(
   choice: TRenderBackendChoice,

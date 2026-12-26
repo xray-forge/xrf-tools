@@ -4,16 +4,19 @@ import { EToolId } from "@/core/routing/tool";
 import { getFieldValueStorageKey, setLocalStorageValueSafe } from "@/core/storage";
 import { PATH_LIST_CODEC } from "@/core/ui/form/path-list-codec";
 
-/** What a hand-over fills one field with: a path field's path, null to empty it, or a list field's paths. */
+/**
+ * Value handed over to a field: a path, null to empty it, or the paths of a list field.
+ */
 export type THandedOverPath = Nullable<string> | ReadonlyArray<string>;
 
 /**
- * Fills another tool's path fields before it is opened, as picking each path there would, since each `usePathField`
- * and `useRememberedPaths` reads its remembered value as it mounts. A field handed null or no paths opens empty; one
- * left out keeps what it remembered.
+ * Fills another tool's path fields before it opens, as if each path had been picked there.
  *
- * @param tool - The tool the fields belong to.
- * @param fields - Each field's path or paths, by the field's id within that tool.
+ * It works because `usePathField` and `useRememberedPaths` read their stored value on mount. A field given null or no
+ * paths opens empty; an omitted one keeps its remembered value.
+ *
+ * @param tool - Tool the fields belong to.
+ * @param fields - Path or paths of each field, by field id within that tool.
  */
 export function handOverPathFields(tool: EToolId, fields: Readonly<Record<string, THandedOverPath>>): void {
   for (const [id, path] of Object.entries(fields)) {

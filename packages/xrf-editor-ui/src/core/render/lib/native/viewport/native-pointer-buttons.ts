@@ -1,20 +1,24 @@
 import { WorldInputButtons } from "@xrf/ipc/types/xrf-world";
 
-/** No button held. */
+/**
+ * No button held.
+ */
 export const NO_POINTER_BUTTONS: WorldInputButtons = { auxiliary: false, main: false, secondary: false };
 
 /**
- * @param buttons - `PointerEvent.buttons`: a bit a button held, 1 the main, 2 the secondary and 4 the auxiliary.
- * @returns The buttons held among those a drag tells the world of.
+ * Converts `PointerEvent.buttons` to the buttons a drag reports.
+ *
+ * @param buttons - Bit mask: 1 the main button, 2 the secondary, 4 the auxiliary.
  */
 export function toPointerButtons(buttons: number): WorldInputButtons {
   return { auxiliary: (buttons & 4) !== 0, main: (buttons & 1) !== 0, secondary: (buttons & 2) !== 0 };
 }
 
 /**
- * @param buttons - The buttons held.
- * @param button - `PointerEvent.button`, the one that went down or up: 0 the main, 1 the auxiliary, 2 the secondary.
- * @returns The buttons held once that one changed; the same for a button a drag does not tell of.
+ * Returns the buttons held after one goes down or up.
+ *
+ * @param buttons - Buttons held before.
+ * @param button - `PointerEvent.button`: 0 the main, 1 the auxiliary, 2 the secondary; any other changes nothing.
  */
 export function togglePointerButton(buttons: WorldInputButtons, button: number): WorldInputButtons {
   switch (button) {
@@ -32,22 +36,30 @@ export function togglePointerButton(buttons: WorldInputButtons, button: number):
   }
 }
 
-/** @returns Whether two sets hold the same buttons. */
+/**
+ * Returns whether two sets hold the same buttons.
+ */
 export function isSamePointerButtons(first: WorldInputButtons, second: WorldInputButtons): boolean {
   return first.main === second.main && first.secondary === second.secondary && first.auxiliary === second.auxiliary;
 }
 
-/** @returns Whether a set holds no button. */
+/**
+ * Returns whether no button is held.
+ */
 export function isNoPointerButton(buttons: WorldInputButtons): boolean {
   return isSamePointerButtons(buttons, NO_POINTER_BUTTONS);
 }
 
-/** @returns Whether the main button is held and no other. */
+/**
+ * Returns whether the main button is held and no other.
+ */
 export function isMainPointerButtonOnly(buttons: WorldInputButtons): boolean {
   return buttons.main && !buttons.secondary && !buttons.auxiliary;
 }
 
-/** @returns Whether the secondary button is held and no other. */
+/**
+ * Returns whether the secondary button is held and no other.
+ */
 export function isSecondaryPointerButtonOnly(buttons: WorldInputButtons): boolean {
   return buttons.secondary && !buttons.main && !buttons.auxiliary;
 }

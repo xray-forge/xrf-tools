@@ -14,7 +14,7 @@ interface IHomeViewToggleProps extends BaseComponentProps {
 }
 
 /**
- * Chooses how the catalog body draws its tools; what it draws is the same either way.
+ * Switch between the catalog's list and grid views.
  */
 export function HomeViewToggle({
   "data-testid": dataTestId = "home-view-toggle",
@@ -32,7 +32,7 @@ export function HomeViewToggle({
       exclusive={true}
       size={"small"}
       value={view}
-      // Releasing the active button would leave the catalog with no view at all.
+      // Pressing the active button gives null, which would leave the catalog without a view.
       onChange={(_, next: Nullable<TCatalogView>) => next && onSelectView(next)}
     >
       <Tooltip title={"Row view"}>

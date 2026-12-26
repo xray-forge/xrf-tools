@@ -9,10 +9,10 @@ import { IShellStatusDetail } from "@/core/shell/status-bar/shell-status-detail"
 import { IShellStatusSegment } from "@/core/shell/status-bar/shell-status-segment";
 
 /**
- * Polls memory into a status bar segment, each source adding its row to the hover as every reading lands.
+ * Polls memory use into a status bar segment.
  *
- * @param sources - Further hover rows, in order; a stable list, since a new one describes the reading again.
- * @returns The segment, or `null` before the first reading and on a platform that cannot say.
+ * @param sources - Sources of further hover rows, in order; keep the list stable, since a new one rebuilds the segment.
+ * @returns The segment, or `null` before the first reading and on a platform that gives none.
  */
 export function useMemoryUsageSegment(sources: ReadonlyArray<TMemoryDetailSource>): Nullable<IShellStatusSegment> {
   const usage: Nullable<MemoryUsage> = useMemoryUsage();

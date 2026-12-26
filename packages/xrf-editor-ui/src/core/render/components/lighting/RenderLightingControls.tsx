@@ -6,7 +6,9 @@ import { ReactElement } from "react";
 
 import { IRenderLighting, RENDER_LIGHTING_LIMITS } from "@/core/render/lib/lighting/render-lighting";
 
-/** Decimals a strength reads with, which is read against the other strength rather than in any unit. */
+/**
+ * Decimals of a light strength, which has no unit.
+ */
 const STRENGTH_DIGITS: number = 2;
 
 interface IRenderLightingControlsProps extends BaseComponentProps {
@@ -15,7 +17,7 @@ interface IRenderLightingControlsProps extends BaseComponentProps {
 }
 
 /**
- * The four values every preview is lit by, wherever one offers them.
+ * Sliders of a preview's sun elevation, sun azimuth, light and ambient strengths.
  */
 export function RenderLightingControls({
   "data-testid": dataTestId = "render-lighting-controls",

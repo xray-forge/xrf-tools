@@ -51,7 +51,7 @@ describe("useWindowCloseGuard", () => {
     await waitFor(() => expect(mockAppWindow.close).toHaveBeenCalledTimes(1));
     expect(mockInvoke).toHaveBeenCalledWith(APPROVE);
 
-    // Asked again, the close must go through: the page stopped listening before asking.
+    // The page stopped listening before it asked to close, so the second close goes through.
     expect(await requestClose()).toBe(false);
   });
 

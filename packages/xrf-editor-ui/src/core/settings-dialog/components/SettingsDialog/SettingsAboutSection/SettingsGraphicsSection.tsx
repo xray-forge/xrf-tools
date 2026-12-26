@@ -16,8 +16,7 @@ import { SettingsAboutPending } from "./SettingsAboutPending";
 import { describeGraphics, DLSS_ATTRIBUTION } from "./SettingsGraphicsSection.utils";
 
 /**
- * The GPU each graphics API would use, the API in use, and the DLSS version with the attribution NVIDIA's licence
- * requires.
+ * GPUs of each graphics API, the API in use, and the DLSS version with the attribution NVIDIA's licence requires.
  */
 export function SettingsGraphicsSection(): ReactElement {
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);
@@ -31,7 +30,7 @@ export function SettingsGraphicsSection(): ReactElement {
     libraries
   );
 
-  // The backends are probed again, as in Display; the libraries are read once, with the rest of the section.
+  // The backends are probed again, as in Display; the libraries are read once with the rest of the section.
   useMountEffect(() => {
     void renderSettingsService.refreshRenderBackends();
   });

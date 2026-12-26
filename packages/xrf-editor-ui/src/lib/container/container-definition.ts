@@ -1,4 +1,6 @@
 import { ContainerConfig } from "@wirestate/core";
 
-/** Container bindings and options whose parent is supplied by the owning scope. */
+/**
+ * Container configuration without a parent, which the owning scope supplies.
+ */
 export type IContainerDefinition = Omit<ContainerConfig, "parent">;

@@ -20,42 +20,48 @@ import { IVisualTextureStatus } from "@/core/visuals/lib/visual-texture";
 import { toVisualBumpStatuses, toVisualTextureStatuses } from "@/core/visuals/lib/visual-texture-report";
 import { createVisualViews, IVisualModelViews } from "@/core/visuals/lib/visual-views";
 
-/** A visual that is loaded: what it is, where it came from, and the views the scene draws. */
+/**
+ * Loaded visual: its description and the views made from it.
+ */
 export interface IOpenVisual {
   selected: SessionSnapshot<SelectedVisualDescription>;
   views: IVisualModelViews;
 }
 
-/** What the renderer last said of the textures of one opening. */
+/**
+ * Last texture reports of the renderer, with the session they describe.
+ */
 interface IVisualTextureReports {
   sessionId: SessionId;
   reports: Array<RenderTextureReport>;
 }
 
 /**
- * Opens a visual's session and publishes what the viewer reads of it; the renderer reads its geometry and textures
- * through the session itself, and says what became of each texture once it has.
+ * Opens a visual's session and publishes its description for the viewer.
+ *
+ * The renderer reads the geometry and textures through the session itself, then reports each texture's state.
  */
 @Injectable()
 export class VisualLoadService implements IVisualRenderSource {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** The open visual's session and description. */
+  /** Session and description of the open visual. */
   public readonly selection: SessionRootResource<SelectedVisualDescription> = new SessionRootResource(this.log, {
     subject: "visual",
     close: visualsCommands.closeModel,
     restore: visualsCommands.restoreModel,
   });
 
-  /** What the renderer last said of the textures of the visual it drew. */
+  /** Last texture reports of the renderer, possibly for an earlier visual. */
   @Observable()
   private textureReports: Nullable<IVisualTextureReports> = null;
 
-  /** The visual being shown, with the views the scene draws of it. */
+  /**
+   * Open visual and its views, with the loading state.
+   */
   @Computed()
   public get visual(): AsyncState<IOpenVisual> {
     return this.selection.mapSnapshot((selected: SessionSnapshot<SelectedVisualDescription>): IOpenVisual => {
-      // Joined once, for the toolbar and the panels to read how each submesh is drawn.
       const surfaces: Map<number, IRenderSurfaceDraw> = createVisualSurfaces(
         selected.value.description.submeshes,
         selected.value.surfaces
@@ -66,15 +72,16 @@ export class VisualLoadService implements IVisualRenderSource {
   }
 
   /**
-   * @returns The model on screen, or null while nothing is open. What a viewport draws, as opposed to what the
-   *   open itself is doing.
+   * Views of the open model, or null when nothing is open.
    */
   @Computed()
   public get model(): Nullable<IVisualModelViews> {
     return this.visual.value?.views ?? null;
   }
 
-  /** What became of each submesh's texture, every located texture loading until the renderer says. */
+  /**
+   * Status of each submesh's texture. A located texture is loading until the renderer reports it.
+   */
   @Computed()
   public get textureStatuses(): ReadonlyMap<number, IVisualTextureStatus> {
     const selected: Nullable<SelectedVisualDescription> = this.selection.value;
@@ -82,7 +89,9 @@ export class VisualLoadService implements IVisualRenderSource {
     return selected ? toVisualTextureStatuses(selected, this.reports) : new Map();
   }
 
-  /** What became of each submesh's bump inputs, each half on its own. */
+  /**
+   * Status of each submesh's bump pair, with a state for each half.
+   */
   @Computed()
   public get bumpStatuses(): ReadonlyMap<number, IVisualBumpStatus> {
     const selected: Nullable<SelectedVisualDescription> = this.selection.value;
@@ -91,7 +100,7 @@ export class VisualLoadService implements IVisualRenderSource {
   }
 
   /**
-   * @returns The open visual's session, which the renderer reads it through, or null while nothing is open.
+   * Session the renderer reads the visual through, or null when nothing is open.
    */
   @Computed()
   public get sessionId(): Nullable<string> {
@@ -99,7 +108,7 @@ export class VisualLoadService implements IVisualRenderSource {
   }
 
   /**
-   * @returns Whether any submesh binds a bump pair with both halves located; a dummy pair counts, since it is shaded.
+   * Whether any submesh has a bump pair with both halves located. A dummy pair counts, because it is shaded.
    */
   @Computed()
   public get hasBump(): boolean {
@@ -109,7 +118,7 @@ export class VisualLoadService implements IVisualRenderSource {
   }
 
   /**
-   * @returns The path or entry the loaded visual was read from, or null when nothing is loaded.
+   * Path or entry of the open visual, or null when nothing is open.
    */
   @Computed()
   public get sourceLabel(): Nullable<string> {
@@ -119,7 +128,7 @@ export class VisualLoadService implements IVisualRenderSource {
   }
 
   /**
-   * @returns Whether the loaded visual animates from anything, referenced or embedded.
+   * Whether the open visual has motions, referenced or embedded.
    */
   @Computed()
   public get hasMotions(): boolean {
@@ -128,17 +137,19 @@ export class VisualLoadService implements IVisualRenderSource {
     return Boolean(selected && (selected.dependencies.motions.length || selected.description.embeddedMotions.length));
   }
 
-  /** What the renderer said of the visual held, or nothing for one it has not drawn yet. */
+  /**
+   * Texture reports of the open visual; empty before the renderer sends them.
+   */
   @Computed()
   private get reports(): Array<RenderTextureReport> {
     return this.textureReports?.sessionId === this.selection.sessionId ? this.textureReports.reports : [];
   }
 
   /**
-   * Load a visual and put it on screen.
+   * Opens a visual and shows it.
    *
-   * @param source - Visual source to open.
-   * @param roots - Roots the source and its references are searched in.
+   * @param source - Visual to open.
+   * @param roots - Roots searched for the source and its references.
    * @returns Whether the visual opened.
    */
   @BoundAction()
@@ -147,7 +158,7 @@ export class VisualLoadService implements IVisualRenderSource {
   }
 
   /**
-   * Restores the native selection unless a user action has taken the visual flow.
+   * Restores the visual the backend still holds; does nothing while one is open.
    */
   @BoundAction()
   public restore(): Promise<void> {
@@ -155,7 +166,7 @@ export class VisualLoadService implements IVisualRenderSource {
   }
 
   /**
-   * Closes this loader's document without clearing a newer view.
+   * Closes the open visual, without clearing one opened later.
    */
   @BoundAction()
   public async close(): Promise<void> {
@@ -163,7 +174,7 @@ export class VisualLoadService implements IVisualRenderSource {
   }
 
   /**
-   * Abandons pending loads and releases the current document and textures, for a surface leaving while its tool stays.
+   * Cancels pending loads and releases the open visual.
    */
   @BoundAction()
   public clear(): void {
@@ -171,10 +182,10 @@ export class VisualLoadService implements IVisualRenderSource {
   }
 
   /**
-   * Notes what the renderer made of each texture the open visual samples.
+   * Stores the renderer's texture reports, unless they describe a visual since replaced.
    *
-   * @param sessionId - The session the renderer drew, so a report on a visual since replaced changes nothing.
-   * @param reports - What it said of every texture.
+   * @param sessionId - Session the renderer drew.
+   * @param reports - State of every texture the visual samples.
    */
   @BoundAction()
   public noteTextures(sessionId: string, reports: Array<RenderTextureReport>): void {

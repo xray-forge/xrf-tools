@@ -8,11 +8,10 @@ export interface IHomeActions {
 }
 
 /**
- * Shares hover, focus, and activation behavior between home screen cards and rows.
+ * Creates the hover, focus and click handlers that cards and rows share.
  *
  * @param tool - Tool to preload and open.
- * @param onOpen - Opens the selected tool.
- * @returns Handlers for warming and opening the tool.
+ * @param onOpen - Opens the tool.
  */
 export function useHomeActions(tool: IToolDescriptor, onOpen: (tool: IToolDescriptor) => void): IHomeActions {
   const onWarm = useCallback((): void => {

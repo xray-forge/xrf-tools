@@ -14,12 +14,12 @@ import {
 } from "@/core/materials/lib";
 
 interface IVisualSubmeshSurfaceProps extends BaseComponentProps {
-  /** What the backend resolved for this submesh's shader name, absent when it declares no shader. */
+  /** Surface resolved for the submesh's shader, or null when it declares none. */
   surface: Nullable<XraySurfaceDescriptor>;
 }
 
 /**
- * Whether a submesh reads its texture's alpha channel, and what the renderer does with it.
+ * Surface rows of a submesh: whether its texture's alpha is read, and how the renderer uses it.
  */
 export function VisualSubmeshSurface({
   "data-testid": dataTestId,

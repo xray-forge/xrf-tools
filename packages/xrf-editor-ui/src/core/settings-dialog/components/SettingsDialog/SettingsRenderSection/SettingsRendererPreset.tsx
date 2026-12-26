@@ -8,7 +8,9 @@ import { isRenderFeatureChoiceCustom } from "@/core/render/lib/settings/choice/r
 import { describeRenderPreset, ERenderPreset } from "@/core/render/lib/settings/choice/render-preset";
 import { RenderSettingsService } from "@/core/render/services/render-settings";
 
-/** Which preset the renderer's features follow, whether anything is changed on top of it, and the way back. */
+/**
+ * Picker of the renderer preset, with a button that drops the changes on top of it.
+ */
 export function SettingsRendererPreset(): ReactElement {
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);
 

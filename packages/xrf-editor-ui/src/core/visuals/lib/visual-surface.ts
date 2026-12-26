@@ -4,11 +4,10 @@ import { VisualSubmesh } from "@xrf/ipc/types/xrf-visual";
 import { getRenderSurfaceDraw, IRenderSurfaceDraw } from "@/core/render/lib/surface/render-surface-draw";
 
 /**
- * The material state of every submesh, by the index the submesh reports.
+ * Maps each submesh index to the way its surface is drawn.
  *
- * @param submeshes - Submeshes as the backend described them, in the order the model declares them.
- * @param surfaces - What the renderer draws for each submesh, answered in that same order.
- * @returns One material state per submesh.
+ * @param submeshes - Submeshes, in the model's order.
+ * @param surfaces - Surfaces of the submeshes, in the same order.
  */
 export function createVisualSurfaces(
   submeshes: Array<VisualSubmesh>,

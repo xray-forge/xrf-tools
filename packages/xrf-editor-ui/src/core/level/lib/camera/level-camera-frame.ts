@@ -4,35 +4,42 @@ import { Nullable } from "@xrf/types";
 import { ILevelCamera } from "@/core/level/lib/camera/level-camera";
 import { ILevelGoTo } from "@/core/level/lib/camera/level-camera-goto";
 
-/** How much room a framed sphere leaves round it, of its radius. */
+/**
+ * Scale of a framed sphere's radius, which leaves room around it.
+ */
 const FRAME_MARGIN: number = 1.25;
 
-/** The nearest a framed sphere is stood off, in metres, so a bottle is seen rather than filled. */
+/**
+ * Shortest framing distance in metres, so a small object does not fill the view.
+ */
 const FRAME_NEAREST: number = 2;
 
 /**
- * The least a framing camera looks down, so it stands above what it frames: a path or a point lying on the ground,
- * framed level, would stand the camera at the ground's height and inside the terrain rising behind it.
+ * Shallowest pitch of a framing camera, in radians.
+ *
+ * Framing a path or point on the ground from its own height would put the camera inside the terrain behind it.
  */
 const FRAME_LEAST_DOWNWARD: number = toRadians(-20);
 
-/** Where a camera faces before it has reported: along `+z`, looking down as little as framing does. */
+/**
+ * Facing used before the camera has reported: along `+z`, at the shallowest framing pitch.
+ */
 const DEFAULT_FACING: Readonly<Pick<ILevelCamera, "heading" | "pitch">> = {
   heading: 0,
   pitch: FRAME_LEAST_DOWNWARD,
 };
 
 /**
- * Unreal's `F`: keeps the camera's heading and stands it back along its view until a sphere fills the view, with
- * room round it, and no nearer than a couple of metres; it keeps its pitch where that looks down steeply enough and
- * looks down that much where it does not, so the camera stands above what it frames.
+ * Returns the place from which the camera frames a sphere, like Unreal's `F`.
  *
- * @param camera - Where the camera stands and faces, or null before it has reported.
- * @param sphere - What to frame, in renderer space.
- * @param sphere.center - Its centre.
- * @param sphere.radius - Its radius.
- * @param fieldOfView - The camera's vertical field of view, in degrees.
- * @returns Where to go, as the readout states it.
+ * The heading is kept. The pitch is kept when it looks down at least 20 degrees, and set to that otherwise.
+ *
+ * @param camera - Current camera, or null before it has reported.
+ * @param sphere - Sphere to frame, in renderer space.
+ * @param sphere.center - Centre of the sphere.
+ * @param sphere.radius - Radius in metres.
+ * @param fieldOfView - Vertical field of view of the camera, in degrees.
+ * @returns The place, in the readout's units.
  */
 export function toLevelFramedGoTo(
   camera: Nullable<ILevelCamera>,

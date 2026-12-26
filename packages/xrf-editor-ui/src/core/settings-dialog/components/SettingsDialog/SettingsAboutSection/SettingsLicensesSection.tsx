@@ -2,8 +2,7 @@ import { DetailSection } from "@xrf/ui/layout/detail-section";
 import { ReactElement } from "react";
 
 /**
- * Where the third-party licence notices ship: the release archive carries them as files beside the executable rather
- * than inside it.
+ * Location of the third-party licence notices, which the release ships as files beside the executable.
  */
 export function SettingsLicensesSection(): ReactElement {
   return (

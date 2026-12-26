@@ -4,7 +4,7 @@ import { IKeybindCommand } from "@/core/commands/lib/command-descriptor";
 import { IToolHelp } from "@/core/routing/tool";
 
 /**
- * What the home screen declares for itself, as a tool's metadata does: the commands it answers and its help.
+ * Commands and help of the home screen, as a tool's metadata declares its own.
  */
 export interface IHomeScreen {
   readonly keybindCommands: ReadonlyArray<IKeybindCommand>;
@@ -12,7 +12,8 @@ export interface IHomeScreen {
 }
 
 /**
- * The home screen's declarations, bound at the composition root so the keymap and help read them without importing
- * the home screen, which draws with both.
+ * Token for the home screen's declarations, bound by the root container.
+ *
+ * The keymap and help read them through it, since importing the home screen would be circular.
  */
 export const HOME_SCREEN: InjectionToken<IHomeScreen> = new InjectionToken<IHomeScreen>("HOME_SCREEN");

@@ -8,48 +8,59 @@ import {
 } from "@/core/render/lib/features/render-setting";
 import { TRenderCameraSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 
-/** @returns The shutter's share of a frame as a film camera's shutter angle. */
+/**
+ * Formats the shutter, a share of the frame, as a shutter angle in degrees.
+ */
 export function formatCameraShutter(shutter: number): string {
   return `${formatNumber(shutter * 360, 0)}°`;
 }
 
-/** @returns The longest blur as a share of the frame's height. */
+/**
+ * Formats the longest blur as a percentage of the frame's height.
+ */
 export function formatCameraMotionLimit(limit: number): string {
   return `${formatNumber(limit * 100, 1)}% of the height`;
 }
 
-/** @returns The aperture as an f-number. */
+/**
+ * Formats the aperture as an f-number.
+ */
 export function formatCameraFStop(fStop: number): string {
   return `f/${formatNumber(fStop, 1)}`;
 }
 
-/** @returns The focus's distance from the camera. */
+/**
+ * Formats the focus distance in metres.
+ */
 export function formatCameraFocusDistance(distance: number): string {
   return `${formatNumber(distance, distance < 10 ? 1 : 0)} m`;
 }
 
-/** @returns The sensor's height. */
+/**
+ * Formats the sensor's height in millimetres.
+ */
 export function formatCameraSensorHeight(height: number): string {
   return `${formatNumber(height, 0)} mm`;
 }
 
-/** @returns A strength from none to all, as a percentage. */
+/**
+ * Formats a strength as a percentage.
+ */
 export function formatCameraStrength(strength: number): string {
   return `${formatNumber(strength * 100, 0)}%`;
 }
 
-/** @returns A grain's size across. */
+/**
+ * Formats a grain's size in pixels.
+ */
 export function formatCameraGrainSize(size: number): string {
   return `${formatNumber(size, 1)} px`;
 }
 
 /**
- * @param effect - The camera effect the value shapes, which it changes nothing without.
- * @param label - What it is called.
- * @param description - What it does.
- * @param limits - Between what it is offered.
- * @param format - How it reads.
- * @returns One of a camera effect's values, inert while the effect is off.
+ * Creates the slider of a camera effect's value, inert while the effect is off.
+ *
+ * @param effect - Switch of the effect the value belongs to.
  */
 function toCameraEffectSlider(
   effect: keyof TRenderCameraSettings,
@@ -69,10 +80,11 @@ function toCameraEffectSlider(
 }
 
 /**
- * How each camera setting is set, in the settings and the Camera effects popover alike. Each value is offered between
- * bounds narrower than the renderer takes, where a camera is used: a shutter open longer than the frame or a blur past
- * a tenth of the frame smears a turn into a wash; the lens from f/1.4 to f/16, focused out to 200 m, past which the far
- * field is all in focus at any aperture a level's view uses; sensors from a compact's to medium format.
+ * Control declarations of the camera settings.
+ *
+ * The bounds are narrower than the renderer's. A shutter open longer than the frame, or a blur past a tenth of it,
+ * smears a turn into a wash. Past 200 m the far field is in focus at any aperture a level's view uses. Sensors range
+ * from compact to medium format.
  */
 export const RENDER_CAMERA_SETTINGS: TRenderSettings<TRenderCameraSettings> = {
   aberrationStrength: {

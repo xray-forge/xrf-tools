@@ -5,10 +5,10 @@ import { IArchiveEntry } from "./entry";
 import { listArchiveFiles } from "./files";
 
 /**
- * How many sources a subject answers from: volumes for a volume set, mounts for a world.
+ * Counts the sources of a subject: the volumes of a volume set, or the mounts of a world.
  *
- * @param subject - What the explorer has open, or null when nothing is.
- * @returns The count, or zero when nothing is open.
+ * @param subject - Open subject, or null when nothing is open.
+ * @returns Number of sources, or zero when nothing is open.
  */
 export function getSubjectSourceCount(subject: Nullable<ArchiveSubject>): number {
   if (!subject) {
@@ -19,10 +19,10 @@ export function getSubjectSourceCount(subject: Nullable<ArchiveSubject>): number
 }
 
 /**
- * Unpacked bytes of what a subject holds. A world counts only the copies the engine would load.
+ * Returns the unpacked size of a subject in bytes. A world counts only the copies the engine would load.
  *
- * @param subject - What the explorer has open, or null when nothing is.
- * @returns The total, or zero when nothing is open.
+ * @param subject - Open subject, or null when nothing is open.
+ * @returns Total size, or zero when nothing is open.
  */
 export function getSubjectSize(subject: Nullable<ArchiveSubject>): number {
   if (!subject) {
@@ -33,10 +33,10 @@ export function getSubjectSize(subject: Nullable<ArchiveSubject>): number {
 }
 
 /**
- * The files a subject holds, in the one shape every browsing surface reads.
+ * Lists the files of a subject.
  *
- * @param subject - What the explorer has open, or null when nothing is.
- * @returns Entries that are files, empty when nothing is open.
+ * @param subject - Open subject, or null when nothing is open.
+ * @returns Entries that are files; empty when nothing is open.
  */
 export function listSubjectEntries(subject: Nullable<ArchiveSubject>): Array<IArchiveEntry> {
   if (!subject) {
@@ -47,10 +47,10 @@ export function listSubjectEntries(subject: Nullable<ArchiveSubject>): Array<IAr
 }
 
 /**
- * The path a subject was opened at, for the toolbar to show when no file is selected.
+ * Returns the first root path a subject was opened at.
  *
- * @param subject - What the explorer has open, or null when nothing is.
- * @returns The volume set's own root, the world's first root, or an empty string.
+ * @param subject - Open subject, or null when nothing is open.
+ * @returns Root of the volume set or first root of the world, or an empty string when nothing is open.
  */
 export function getSubjectRoot(subject: Nullable<ArchiveSubject>): string {
   return subject?.roots.roots[0]?.path ?? "";

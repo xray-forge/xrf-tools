@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { resolveAppWindow } from "@/lib/tauri/app-window";
 
 export interface IWindowControls {
-  /** False whenever the window cannot be driven, so the caller can render the bar without controls. */
+  /** Whether the window can be controlled; false outside a Tauri webview. */
   isAvailable: boolean;
   isMaximized: boolean;
   minimize: () => void;
@@ -15,13 +15,9 @@ export interface IWindowControls {
 }
 
 /**
- * Provides controls for a custom host-window title bar.
+ * Returns the state and controls of the window for a custom title bar.
  *
- * The maximized flag is tracked rather than asked for on every render because the window can be
- * maximized without the bar being touched - a double click on the drag region, a snap gesture, or the
- * keyboard - and the button glyph has to follow all of them.
- *
- * @returns The current window state and control callbacks.
+ * The maximized state follows the window, since a snap gesture or the keyboard can also change it.
  */
 export function useWindowControls(): IWindowControls {
   const [appWindow] = useState<Nullable<Window>>(resolveAppWindow);
@@ -59,8 +55,7 @@ export function useWindowControls(): IWindowControls {
 
     sync();
 
-    // Resize covers every path into and out of the maximized state, including the ones that never
-    // reach this component: snap layouts, the taskbar menu, and Win+Up.
+    // A resize event covers every way to maximize, including snap layouts, the taskbar menu and Win+Up.
     const unlisten: Promise<() => void> = appWindow.onResized(sync);
 
     return () => {

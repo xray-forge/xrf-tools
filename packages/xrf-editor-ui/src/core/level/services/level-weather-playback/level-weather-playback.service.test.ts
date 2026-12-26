@@ -25,7 +25,7 @@ describe("LevelWeatherPlaybackService", () => {
     clearLocalStorage();
   });
 
-  // The renderer's clock starts at noon, so the time a level was left at reaches it with the level's weather.
+  // The renderer's clock starts at noon, so the stored time must be sent with the weather.
   it("plays a level's weather on from the time it was last left at", async () => {
     writeLevelPersistedWeather(toLevelPersistedWeatherKey(mockSelectedLevelDescription()), {
       base: null,
@@ -68,7 +68,7 @@ describe("LevelWeatherPlaybackService", () => {
     mockInvoke.mockClear();
     weather.clock.setPlaying(true);
     weatherPlaybackService.seek(3_600);
-    // The same time again seeks again: the clock has run on since.
+    // The clock has run on since, so the same time must seek again.
     weatherPlaybackService.seek(3_600);
     weatherPlaybackService.playEffect("fx_storm");
     weatherPlaybackService.playAmbientEffect();
@@ -96,7 +96,7 @@ describe("LevelWeatherPlaybackService", () => {
     expect(weather.clock.report?.between).toEqual([0, 43_200]);
   });
 
-  // A refused command leaves the last frame on screen, so it is logged; once, since some are sent every frame.
+  // Some commands are sent every frame, so a refusal is logged only once.
   it("logs a command the viewport refused, once however often it is sent", async () => {
     const { nativeViewportService, weatherPlaybackService } = await mockAttachedLevelRender();
     const warn = jest.spyOn(nativeViewportService.log, "warn").mockImplementation(() => undefined);

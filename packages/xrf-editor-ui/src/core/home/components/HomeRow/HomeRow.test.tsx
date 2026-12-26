@@ -112,7 +112,6 @@ describe("HomeRow", () => {
 
     await userEvent.click(getByRole("button", { name: "Spawn editor" }));
 
-    // The badge says what the tool is; the screen it opens says the rest.
     expect(getByText("Planned")).toBeInTheDocument();
     expect(onOpen).toHaveBeenCalledTimes(1);
   });

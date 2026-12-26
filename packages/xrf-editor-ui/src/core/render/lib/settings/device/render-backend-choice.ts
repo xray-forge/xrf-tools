@@ -9,27 +9,37 @@ import { Nullable } from "@xrf/types";
 
 import { resolveRenderGpu } from "@/core/render/lib/settings/device/render-gpu-choice";
 
-/** The choice that names no backend: the renderer starts on the first that works. */
+/**
+ * Choice without a named backend: the renderer starts on the first that works.
+ */
 export const RENDER_BACKEND_AUTO = "auto";
 
-/** Which graphics API the settings ask the renderer for: one by name, or whichever works first. */
+/**
+ * Graphics API chosen in the settings: one by name, or the first that works.
+ */
 export type TRenderBackendChoice = typeof RENDER_BACKEND_AUTO | ERenderBackend;
 
-/** Each backend's name as the settings and the Renderer panel show it. */
+/**
+ * Name of each backend, as the settings and the Renderer panel show it.
+ */
 const RENDER_BACKEND_NAMES: Readonly<Record<RenderBackend, string>> = {
   [ERenderBackend.D3D12]: "Direct3D 12",
   [ERenderBackend.VULKAN]: "Vulkan",
   [ERenderBackend.METAL]: "Metal",
 };
 
-/** Each backend's short tag as a viewport's readout shows it. */
+/**
+ * Short tag of each backend, as a viewport's readout shows it.
+ */
 const RENDER_BACKEND_TAGS: Readonly<Record<RenderBackend, string>> = {
   [ERenderBackend.D3D12]: "dx",
   [ERenderBackend.VULKAN]: "vk",
   [ERenderBackend.METAL]: "mtl",
 };
 
-/** Every choice the settings can hold, whichever platform they were made on, the automatic one first. */
+/**
+ * Every choice the settings can hold on any platform, the automatic one first.
+ */
 const RENDER_BACKEND_CHOICES: ReadonlyArray<TRenderBackendChoice> = [
   RENDER_BACKEND_AUTO,
   ERenderBackend.D3D12,
@@ -38,12 +48,11 @@ const RENDER_BACKEND_CHOICES: ReadonlyArray<TRenderBackendChoice> = [
 ];
 
 /**
- * The choices the settings offer: the automatic one, every backend the renderer probed on this platform, and the one
- * asked for even where it is not among them, so the row still shows it.
+ * Lists the choices to offer: the automatic one, every backend the renderer probed, and the current one even when it
+ * was not probed.
  *
- * @param availability - What each backend can do on this machine, as the renderer probed it; none until known.
- * @param value - What the settings ask for.
- * @returns The choices offered, in the renderer's order after the automatic one.
+ * @param availability - Backends the renderer probed on this machine, or null until then.
+ * @param value - Current choice.
  */
 export function listRenderBackendChoices(
   availability: Nullable<ReadonlyArray<RenderBackendAvailability>>,
@@ -58,27 +67,24 @@ export function listRenderBackendChoices(
 }
 
 /**
- * Reads a stored choice, falling back to the automatic one rather than trusting what is in storage.
- *
- * @param stored - What local storage holds, which is a string or nothing at all.
- * @returns One of the offered choices.
+ * Parses a stored choice, or returns the automatic one when it is not valid.
  */
 export function toRenderBackendChoice(stored: unknown): TRenderBackendChoice {
   return RENDER_BACKEND_CHOICES.find((choice: TRenderBackendChoice) => choice === stored) ?? RENDER_BACKEND_AUTO;
 }
 
 /**
- * @param choice - What the settings ask for.
- * @returns The backend the renderer is asked for, none for whichever works first.
+ * Returns the backend to request for a choice, or null for the automatic one.
  */
 export function toRenderBackend(choice: TRenderBackendChoice): Nullable<ERenderBackend> {
   return choice === RENDER_BACKEND_AUTO ? null : choice;
 }
 
 /**
- * @param backend - A backend.
- * @param availability - What each backend can do on this machine, as the renderer probed it.
- * @returns Whether the renderer can draw with it here.
+ * Returns whether the renderer can draw with a backend on this machine.
+ *
+ * @param backend - Backend to check.
+ * @param availability - Backends the renderer probed on this machine.
  */
 export function isRenderBackendAvailable(
   backend: RenderBackend,
@@ -88,9 +94,9 @@ export function isRenderBackendAvailable(
 }
 
 /**
- * @param availability - What each backend can do on this machine, as the renderer probed it.
- * @returns The backend `XRF_RENDER_BACKEND` names, which the renderer starts on over the settings' choice; none where
- *   it names none.
+ * Returns the backend `XRF_RENDER_BACKEND` names, which overrides the settings, or null when it names none.
+ *
+ * @param availability - Backends the renderer probed on this machine.
  */
 export function getForcedRenderBackend(
   availability: ReadonlyArray<RenderBackendAvailability>
@@ -99,12 +105,14 @@ export function getForcedRenderBackend(
 }
 
 /**
- * The backend the renderer draws with for a choice, as it falls back: the one the environment forces or else the one
- * asked for, where it is available; else the first available in the renderer's order; none where none is.
+ * Returns the backend the renderer draws with for a choice.
  *
- * @param choice - What the settings ask for.
- * @param availability - What each backend can do on this machine, in the renderer's order.
- * @returns The backend drawn with.
+ * That is the backend the environment forces, or else the chosen one, when it is available. Otherwise it is the first
+ * available.
+ *
+ * @param choice - Graphics API chosen in the settings.
+ * @param availability - Backends the renderer probed on this machine, in its order.
+ * @returns The backend, or null when none is available.
  */
 export function resolveRenderBackend(
   choice: TRenderBackendChoice,
@@ -123,18 +131,22 @@ export function resolveRenderBackend(
   return first ? first.backend : null;
 }
 
-/** The graphics API the renderer draws with and the GPU it draws on. */
+/**
+ * Graphics API and GPU the renderer draws with.
+ */
 export interface IRenderDrawing {
   backend: RenderBackend;
-  /** The GPU, or null where the API names none for the choice. */
+  /** GPU, or null when the API names none. */
   gpu: Nullable<RenderGpuDescription>;
 }
 
 /**
- * @param choice - The graphics API the settings ask for.
- * @param gpu - The GPU the settings ask for, or null for the automatic one.
- * @param availability - What each backend can do on this machine, in the renderer's order.
- * @returns What draws, as the renderer resolves the choice; null where no graphics API works here.
+ * Returns the graphics API and GPU the renderer draws with for the settings' choice.
+ *
+ * @param choice - Graphics API chosen in the settings.
+ * @param gpu - GPU chosen in the settings, or null for the automatic one.
+ * @param availability - Backends the renderer probed on this machine, in its order.
+ * @returns API and GPU, or null when no graphics API works here.
  */
 export function resolveRenderDrawing(
   choice: TRenderBackendChoice,
@@ -157,24 +169,21 @@ export function resolveRenderDrawing(
 }
 
 /**
- * @param drawing - What draws.
- * @returns The API and the GPU by name.
+ * Formats the names of the graphics API and the GPU.
  */
 export function describeRenderDrawing(drawing: IRenderDrawing): string {
   return `${describeRenderBackend(drawing.backend)} on ${drawing.gpu?.name ?? "the GPU"}`;
 }
 
 /**
- * @param backend - A backend.
- * @returns Its name as the settings show it.
+ * Returns the name of a backend.
  */
 export function describeRenderBackend(backend: RenderBackend): string {
   return RENDER_BACKEND_NAMES[backend];
 }
 
 /**
- * @param backend - A backend.
- * @returns Its short tag as a viewport's readout shows it.
+ * Returns the short tag of a backend.
  */
 export function abbreviateRenderBackend(backend: RenderBackend): string {
   return RENDER_BACKEND_TAGS[backend];

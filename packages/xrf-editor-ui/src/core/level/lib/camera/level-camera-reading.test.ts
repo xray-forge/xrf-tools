@@ -9,16 +9,15 @@ function placed(position: TVector3, target: TVector3): ILevelCamera {
 }
 
 describe("toLevelCameraReading", () => {
-  // The packer negates `z`, so a readout taken straight off the camera would disagree with the level's own data on
-  // one axis - and only on one, which is exactly the kind of wrong that goes unnoticed.
+  // The packer negates `z`, so skipping the conversion would be wrong on that axis alone.
   it("states the position in the level's own axes", () => {
     expect(placed([10, 20, 30], [10, 20, 0]).position).toEqual({ x: 10, y: 20, z: -30 });
   });
 
   it("reads a heading in the same axes as the position", () => {
-    // Looking along renderer -z, which is the level's +z, and so a heading of zero.
+    // Renderer -z is the level's +z, which is heading zero.
     expect(placed([0, 0, 0], [0, 0, -1]).heading).toBeCloseTo(0);
-    // A quarter turn from it, which the engine measures towards -x.
+    // The engine measures headings towards -x.
     expect(placed([0, 0, 0], [-1, 0, 0]).heading).toBeCloseTo(Math.PI / 2);
   });
 

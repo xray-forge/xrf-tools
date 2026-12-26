@@ -13,10 +13,7 @@ import { INotificationEntry, toNotificationEntries } from "@/core/shell/panels/n
 import { NotificationRow } from "@/core/shell/panels/notifications/NotificationRow";
 
 /**
- * The notification centre panel.
- *
- * Newest first, flat and unfiltered. The cap is what keeps it readable for now - filters and day
- * separators are worth adding once a session runs long enough to need them, not before.
+ * Panel of the notification centre, newest first, without filters.
  */
 export function NotificationsPanel(): ReactElement {
   const notificationsService: NotificationsService = useInjection(NotificationsService);
@@ -30,13 +27,12 @@ export function NotificationsPanel(): ReactElement {
   const unreadCount: number = notificationsService.unreadCount;
   const entries: Array<INotificationEntry> = toNotificationEntries(notifications);
 
-  // One record open at a time: two expanded traces leave no room for the outcomes around them.
+  // One record is open at a time, since two would leave no room for the others.
   const onToggleExpanded = useCallback((id: string) => {
     setExpandedId((it: Nullable<string>) => (it === id ? null : id));
   }, []);
 
-  // Anything visible is read, including what arrives while the panel is open - otherwise the badge
-  // counts records the user is looking at, and nothing can dismiss it.
+  // Marks everything read while the panel is open, or the badge would count records the user is looking at.
   useEffect(() => {
     notificationsService.markAllRead();
   }, [notificationsService, unreadCount]);

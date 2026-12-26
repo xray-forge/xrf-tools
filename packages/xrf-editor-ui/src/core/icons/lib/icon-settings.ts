@@ -14,43 +14,61 @@ import { IRenderNumberField } from "@/core/render/lib/settings/schema/render-set
 import { TRenderSettingSchema } from "@/core/render/lib/settings/schema/render-setting-schema";
 import { TSettled } from "@/core/render/lib/settings/schema/render-settled";
 
-/** A light standing about the icon's picture rather than its model, so turning the model keeps the light in place. */
+/**
+ * Light placed around the icon's picture, not its model, so turning the model keeps the light in place.
+ */
 export type TIconLight = TSettled<RenderObjectLight>;
 
-/** How a model is turned towards its icon's viewer, and how it fills the picture. */
+/**
+ * View of an icon: how the model is turned towards the viewer and how it fills the picture.
+ */
 export type TIconView = TSettled<IconView>;
 
-/** How an icon is lit and developed. */
+/**
+ * Lighting and tone of an icon.
+ */
 export type TIconLook = TSettled<RenderObjectLook>;
 
-/** A light's colour, each channel zero to one. */
+/**
+ * Colour of a light, each channel from 0 to 1.
+ */
 export type TIconColor = TIconLight["color"];
 
-/** The lights of a look, by what each is for. */
+/**
+ * Role of a light in a look.
+ */
 export type TIconLightRole = "fill" | "key" | "rim";
 
-/** Everything that decides an icon beside the model it is of, how that stands and how large the picture is. */
+/**
+ * View and look of an icon, without its model or picture size.
+ */
 export interface IIconSettings extends TIconView {
   look: TIconLook;
 }
 
-/** Milliseconds an edit rests before its icon is drawn: drawing one is too slow to follow a drag. */
+/**
+ * Delay from an edit to drawing its icon, in milliseconds, since drawing is too slow to follow a drag.
+ */
 const ICON_EDIT_REST: number = 250;
 
 /**
- * @returns A promise settled once an edit of an icon has rested long enough to draw it.
+ * Waits until an edit of an icon has rested long enough to draw it.
  */
 export function restIconEdit(): Promise<void> {
   return new Promise<void>((resolve) => setTimeout(resolve, ICON_EDIT_REST));
 }
 
-/** What the settings take, as the renderers describe and hold them. */
+/**
+ * Schema of the icon settings, with the limits the renderers hold them to.
+ */
 export const ICON_SETTINGS_SCHEMA: TRenderSettingSchema<IIconSettings> = {
   ...(ICON_VIEW_SCHEMA as unknown as TRenderSettingSchema<TIconView>),
   look: RENDER_OBJECT_LOOK_SCHEMA as unknown as TRenderSettingSchema<TIconLook>,
 };
 
-/** Every number by its place among the settings, which its slider finds its default by. */
+/**
+ * Path of every number among the settings, by which its slider finds its default.
+ */
 const PATHS: ReadonlyMap<IRenderNumberField, TRenderFeaturePath> = listRenderNumberFieldPaths(ICON_SETTINGS_SCHEMA);
 
 function toLightLimits({
@@ -65,7 +83,9 @@ function toLightLimits({
   };
 }
 
-/** The bounds each value is offered between, and the step it moves by. */
+/**
+ * Range and step of each numeric setting.
+ */
 export const ICON_LIMITS = {
   fieldOfView: toRenderLimits(ICON_SETTINGS_SCHEMA.fieldOfView, 1, PATHS),
   look: {
@@ -89,8 +109,10 @@ export const ICON_LIMITS = {
 } as const;
 
 /**
- * @param color - A colour as typed, a channel of which may be past the brightest.
- * @returns It within the bounds the renderer holds it to, so what is shown is what is drawn.
+ * Clamps a typed colour to the renderer's bounds, so the shown colour is the drawn one.
+ *
+ * @param color - Red, green and blue, any of which may be out of bounds.
+ * @returns The clamped colour.
  */
 export function toIconColor(color: ReadonlyArray<number>): TIconColor {
   const { max, min } = ICON_SETTINGS_SCHEMA.look.ambientColor;
@@ -100,17 +122,20 @@ export function toIconColor(color: ReadonlyArray<number>): TIconColor {
 }
 
 /**
- * @param settings - How an icon is drawn.
- * @returns The same without the effects finishing it, to judge them against.
+ * Copies icon settings without reflections and sharpness, to compare the icon against.
  */
 export function toUnfinishedIcon<T extends IIconSettings>(settings: T): T {
   return { ...settings, look: { ...settings.look, reflections: 0, sharpness: 0 } };
 }
 
-/** A setting of the view or of the look. */
+/**
+ * Name of a setting of the view or of the look.
+ */
 type TIconSettingKey = keyof TIconView | keyof TIconLook;
 
-/** What each setting is called where a change of it is named, as Undo does. */
+/**
+ * Name of each setting in a change description, as in an Undo label.
+ */
 const ICON_SETTING_NAMES: Record<TIconSettingKey, string> = {
   ambientColor: "ambient colour",
   ambientIntensity: "ambient light",
@@ -135,9 +160,11 @@ const ICON_SETTING_NAMES: Record<TIconSettingKey, string> = {
 };
 
 /**
- * @param from - How an icon was drawn.
- * @param to - How it is drawn after a change.
- * @returns What the change changed: the one setting, "look" for several of the look, else "icon".
+ * Names what changed between two icon settings.
+ *
+ * @param from - Settings before the change.
+ * @param to - Settings after the change.
+ * @returns Name of the one changed setting, "look" for several of the look, else "icon".
  */
 export function describeIconChange(from: IIconSettings, to: IIconSettings): string {
   function isLook(key: TIconSettingKey): key is keyof TIconLook {
@@ -155,24 +182,27 @@ export function describeIconChange(from: IIconSettings, to: IIconSettings): stri
   return changed.every(isLook) ? "look" : "icon";
 }
 
-/** A rifle's, for a model that is no item's. */
+/**
+ * Default icon settings, a rifle's, for a model that belongs to no item.
+ */
 export const DEFAULT_ICON_SETTINGS: IIconSettings = {
   ...(DEFAULT_ICON_VIEW as TIconView),
   look: RENDER_DEFAULT_OBJECT_LOOK as TIconLook,
 };
 
 /**
- * @param render - How an item's icon is drawn.
- * @returns What of it the settings change.
+ * Picks the editable settings out of an item's icon configuration.
  */
 export function toIconSettings(render: IconRenderConfig): IIconSettings {
   return { ...(render.view as TIconView), look: render.look as TIconLook };
 }
 
 /**
- * @param settings - How an icon is turned and lit.
- * @param model - What is drawn of which model: the bones left out, and the model where it is not the item's own.
- * @returns How its item's icon is drawn.
+ * Builds an item's icon configuration from edited settings.
+ *
+ * @param settings - View and look of the icon.
+ * @param model - Hidden bones, and the model when it is not the item's own.
+ * @returns The icon configuration.
  */
 export function toIconRender(
   settings: IIconSettings,
@@ -182,7 +212,7 @@ export function toIconRender(
 
   return {
     hiddenBones: model.hiddenBones,
-    // The contract's own type, whose colours are only not marked read-only.
+    // The contract's type differs only in not marking its colours read-only.
     look: look as RenderObjectLook,
     view: { fieldOfView, margin, pitch, roll, yaw },
     visual: model.visual,

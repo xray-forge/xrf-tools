@@ -5,10 +5,10 @@ import { ELevelTextureFindingRule } from "@/core/level/lib/findings/level-textur
 import { ILevelTextureFinding } from "@/core/level/lib/texture/level-texture-report";
 
 /**
- * What the texture set has to say, as rows, the grass's apart from the surfaces'.
+ * Converts texture problems to finding rows, with the grass textures under their own rule.
  *
- * @param textures - Every reference it could not answer for properly, with its reason.
- * @returns The rows, in the order the set read them.
+ * @param textures - Texture references with problems, with their reasons.
+ * @returns The rows, in the same order.
  */
 export function listTextureFindings(textures: ReadonlyArray<ILevelTextureFinding>): Array<IEditorFinding> {
   return textures.map((finding: ILevelTextureFinding) => ({

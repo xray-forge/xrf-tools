@@ -5,12 +5,11 @@ import { SessionSnapshot } from "@xrf/ipc/types/xrf-session";
 import { SessionRootResource } from "@/core/session/lib/session-root-resource";
 
 /**
- * Puts a root on a resource as a restore would, without the restore's read, for a test whose setup cannot wait for one:
- * held, owned, so a close releases it, and restored.
+ * Puts a root on a resource as a restore would, without a read, for a test whose setup cannot wait for one.
  *
- * @param resource - Resource to hold the root.
- * @param snapshot - What the backend holds.
- * @returns The same snapshot, so it can be passed on.
+ * @param resource - Resource to hold the root, which it owns and releases on close.
+ * @param snapshot - Root as the backend holds it.
+ * @returns The same snapshot.
  */
 export function mockHeldSessionRoot<T>(
   resource: SessionRootResource<T>,
@@ -27,9 +26,7 @@ export function mockHeldSessionRoot<T>(
 }
 
 /**
- * Lets a resource's root go as a close would have, without the close, for a test that only needs nothing held.
- *
- * @param resource - Resource to hold nothing.
+ * Clears a resource's root without closing its session, for a test that only needs nothing held.
  */
 export function mockLetGoSessionRoot<T>(resource: SessionRootResource<T>): void {
   runInAction(() => {

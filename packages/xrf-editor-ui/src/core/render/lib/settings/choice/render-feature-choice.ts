@@ -13,7 +13,9 @@ import {
   TRenderSettingNode,
 } from "@/core/render/lib/settings/schema/render-setting-values";
 
-/** A preset and what was changed on top of it, which is what a consumer stores. */
+/**
+ * Stored choice of features: a preset and the changes on top of it.
+ */
 export interface IRenderFeatureChoice {
   preset: ERenderPreset;
   overrides: IRenderFeatureOverrides;
@@ -24,24 +26,30 @@ export const DEFAULT_RENDER_FEATURE_CHOICE: IRenderFeatureChoice = {
   preset: ERenderPreset.BASE,
 };
 
-/** A group of values by key, as a group of settings or of their overrides is. */
+/**
+ * Values of a group by key, for settings or their overrides.
+ */
 type TValues = Record<string, unknown>;
 
 /**
- * The features a choice sets: the schema without its tunables, which the level's look and the weather choose, so no
- * stored choice holds one.
+ * Schema of the features a choice sets.
+ *
+ * It has no tunables, which the level's look and the weather set.
  */
 const SCHEMA: TRenderSettingNode = withoutTunables(RENDER_FEATURE_SCHEMA as unknown as TRenderSettingNode) ?? {};
 
-/** The feature groups a choice sets, each a settings view draws: every group but those only tunables fill. */
+/**
+ * Feature groups a choice sets, without those that hold only tunables.
+ */
 export const RENDER_FEATURE_CHOICE_GROUPS: ReadonlyArray<keyof IRenderFeatureSettings> = Object.keys(SCHEMA) as Array<
   keyof IRenderFeatureSettings
 >;
 
 /**
- * @param stored - What a consumer stored for its choice, parsed from wherever it keeps it.
- * @returns The choice, every value the features do not take dropped and every number held to its bounds; the default
- *   for nothing usable.
+ * Parses a stored choice, dropping values the features do not take and clamping numbers to their bounds.
+ *
+ * @param stored - Parsed stored value.
+ * @returns The choice, or the default when nothing is usable.
  */
 export function toRenderFeatureChoice(stored: unknown): IRenderFeatureChoice {
   if (!isRecord(stored)) {
@@ -57,26 +65,25 @@ export function toRenderFeatureChoice(stored: unknown): IRenderFeatureChoice {
 }
 
 /**
- * @param choice - A preset and what was changed on top of it.
- * @returns Every feature as the choice sets it.
+ * Returns every feature as a choice sets it.
  */
 export function resolveRenderFeatures(choice: IRenderFeatureChoice): IRenderFeatureSettings {
   return resolveRenderSettings(SCHEMA, RENDER_PRESETS[choice.preset], choice.overrides) as IRenderFeatureSettings;
 }
 
 /**
- * @param choice - A preset and what was changed on top of it.
- * @returns Whether the features differ from the preset's, which a settings view shows as custom.
+ * Returns whether a choice differs from its preset, which a settings view shows as custom.
  */
 export function isRenderFeatureChoiceCustom(choice: IRenderFeatureChoice): boolean {
   return !isSameRenderSettings(SCHEMA, resolveRenderFeatures(choice), RENDER_PRESETS[choice.preset]);
 }
 
 /**
- * @param features - Every feature as a choice resolves it.
- * @param preset - The preset that choice stands on.
- * @param group - One feature group.
- * @returns Whether that group differs from the preset's, which a settings view marks where the group is set.
+ * Returns whether a feature group differs from the preset's.
+ *
+ * @param features - Features as the choice resolves them.
+ * @param preset - Preset of the choice.
+ * @param group - Feature group to compare.
  */
 export function isRenderFeatureCustom(
   features: IRenderFeatureSettings,
@@ -87,7 +94,7 @@ export function isRenderFeatureCustom(
 }
 
 /**
- * @returns Whether two sources draw a feature group alike, setting by setting as the schema compares them.
+ * Returns whether two values of a feature group are the same, setting by setting.
  */
 export function isSameRenderFeature<K extends keyof IRenderFeatureSettings>(
   group: K,
@@ -98,9 +105,10 @@ export function isSameRenderFeature<K extends keyof IRenderFeatureSettings>(
 }
 
 /**
- * @param overrides - What was changed on top of a preset.
- * @param changes - What changes now, setting by setting.
- * @returns The two together, each change in place of what it changes.
+ * Merges changes into the overrides of a preset, setting by setting.
+ *
+ * @param overrides - Overrides so far.
+ * @param changes - Changes, which replace the overrides of the same settings.
  */
 export function mergeRenderFeatureOverrides(
   overrides: IRenderFeatureOverrides,
@@ -110,16 +118,19 @@ export function mergeRenderFeatureOverrides(
 }
 
 /**
- * @param sent - Settings as a consumer gave or stored them.
- * @param kept - What reading them against the schema kept of them.
- * @returns The dotted path of every setting given that was not kept as given: a key the schema does not know, or a
- *   value it does not take or bounds to another.
+ * Lists the settings that reading against the schema dropped or changed.
+ *
+ * @param sent - Settings as given or stored.
+ * @param kept - Settings the reading kept.
+ * @returns Dotted path of each setting not kept as given.
  */
 export function listUnkeptRenderSettings(sent: unknown, kept: unknown): Array<string> {
   return listUnkept(sent, kept, "");
 }
 
-/** A node with every tunable taken out, or undefined where nothing else is left. */
+/**
+ * Returns a node without its tunables, or undefined when nothing else is left.
+ */
 function withoutTunables(node: TRenderSettingNode): TRenderSettingNode | undefined {
   if (isRenderSettingField(node)) {
     return node.isTuning ? undefined : node;
@@ -139,7 +150,7 @@ function withoutTunables(node: TRenderSettingNode): TRenderSettingNode | undefin
 }
 
 function listUnkept(sent: unknown, kept: unknown, at: string): Array<string> {
-  // Nothing given, which leaves the setting to what stands under it, is nothing lost.
+  // An absent value leaves the setting to the preset, so nothing is lost.
   if (sent === undefined || sent === null) {
     return [];
   }

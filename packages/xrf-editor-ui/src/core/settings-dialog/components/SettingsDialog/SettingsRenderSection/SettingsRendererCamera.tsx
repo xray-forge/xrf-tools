@@ -10,8 +10,7 @@ import { RenderSettingsService } from "@/core/render/services/render-settings";
 import { useRendererOverride } from "./use-renderer-override";
 
 /**
- * The camera the frame is shown through: motion blur, depth of field, vignette, film grain and chromatic aberration,
- * each off until turned on, and what shapes it.
+ * Camera effect settings: motion blur, depth of field, vignette, film grain and chromatic aberration.
  */
 export function SettingsRendererCamera(): ReactElement {
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);

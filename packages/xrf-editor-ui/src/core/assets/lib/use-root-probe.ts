@@ -6,17 +6,12 @@ import { useEffect, useState } from "react";
 import { describeRootProbe } from "./root-probe";
 
 /**
- * What the backend makes of a directory a person named as an asset root.
+ * Describes in one line what the backend recognizes in a directory picked as an asset root.
  *
- * Asked for because naming a root by hand is a guess until something confirms it: a tree missing its `textures`
- * directory, or an installation named one level too high, both look right in a text field and resolve nothing. This is
- * the reply, in one line, and it is the reason the probe exists at all.
+ * It reveals a wrong directory, such as one a level above the installation. A failed probe reports nothing.
  *
- * A failed check reports nothing rather than a problem, the way every other path check here treats one: not being able
- * to ask is not the same as the answer being no.
- *
- * @param path - The directory to describe, or `null` when the field is empty.
- * @returns What it is, or `null` while unknown, unset, or unanswerable.
+ * @param path - Directory to describe, or `null` when the field is empty.
+ * @returns The description, or `null` while it is unknown, the field is empty or the probe failed.
  */
 export function useRootProbe(path: Nullable<string>): Nullable<string> {
   const [fact, setFact] = useState<Nullable<string>>(null);

@@ -42,67 +42,66 @@ import { LevelLoadService } from "@/core/level/services/level-load";
 import { LevelWeatherClock } from "@/core/level/services/level-weather/level-weather.service.clock";
 
 /**
- * The open level's weather: what it plays, how, and where the renderer's clock stands. The renderer reads the cycle
- * and plays it, or the keyframe set by hand, by itself; this only says which and how, hears the time back, and
- * remembers it per level. The keyframe set by hand is also what lights a level whose weather does not play.
+ * Service for the open level's weather: the cycle or manual keyframe to play, its options and its clock.
  *
- * What the level's weather is - its cycles, effects and textures - is document data, a part of the level read and read
- * again by its own resource; what plays and how is this service's view of it.
+ * The renderer reads and plays the weather; this service chooses it, receives the time back and stores the state of
+ * each level. The manual keyframe also lights a level whose weather cannot play.
+ *
+ * The level's cycles, effects and textures are a session part, read by its own resource.
  */
 @Injectable()
 export class LevelWeatherService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** The open level's weather as its part holds it, read again once its environment or what it plays with moves. */
+  /** Weather of the open level, read again after its environment or weather data changes. */
   private readonly described: SessionPartResource<LevelWeatherDescription>;
 
   /**
-   * The cycle played: loading while another is read, the one played held meanwhile; failed where the one asked for
-   * does not read.
+   * Cycle that plays, kept while another is read, and failed when the requested one cannot be read.
    */
   @RefObservable()
   public cycle: AsyncState<LevelWeatherCycle> = AsyncState.idle();
 
-  /** The keyframe set by hand, or null before one was. */
+  /** Manual keyframe, or null before one is set. */
   @RefObservable()
   public manual: Nullable<ILevelManualWeather> = null;
 
-  /** What the keyframe set by hand was seeded from, keeping every key it does not set; null for none. */
+  /** Descriptor the manual keyframe was seeded from, which supplies the keys it does not set, or null. */
   @RefObservable()
   public base: Nullable<WeatherDescriptor> = null;
 
-  /** What the keyframe set by hand was seeded from, or null for none the level played. */
+  /** Weather the manual keyframe was seeded from, or null when no cycle played. */
   @RefObservable()
   public seed: Nullable<ILevelWeatherSeed> = null;
 
-  /** Whether the keyframe set by hand was handed to the renderer, as it is once it lights the level or none plays. */
+  /** Whether the manual keyframe was sent to the renderer, once it lights the level or no cycle plays. */
   @RefObservable()
   public isManualPlayed: boolean = false;
 
-  /** How the weather the renderer is handed next takes over from what it shows. */
+  /** Transition to the weather sent to the renderer next. */
   @RefObservable()
   public transition: EWorldWeatherTransition = EWorldWeatherTransition.CUT;
 
   @RefObservable()
   public source: ELevelWeatherSource = ELevelWeatherSource.WEATHER;
 
-  /** How the level's sun shafts step, and the floor under their density: remembered with its weather. */
+  /** Steps and minimum density of the sun shafts, stored with the level's weather. */
   @RefObservable()
   public sunShafts: ILevelSunShaftsOptions = DEFAULT_LEVEL_SUN_SHAFTS_OPTIONS;
 
-  /** How the renderer's clock runs, where it stands, and what it last reported. */
+  /** Clock of the weather. */
   public readonly clock: LevelWeatherClock = new LevelWeatherClock(() => this.persist());
 
-  /** The level whose weather is held or being read. */
+  /** Session whose weather is held or being read. */
   private sessionId: Nullable<string> = null;
-  /** What the level's weather is remembered under. */
+  /** Storage key of the level's weather. */
   private memoryKey: Nullable<string> = null;
-  /** The cycle the level was last played with, kept until one plays so a level left early forgets nothing. */
+  /** Cycle stored for the level, kept until one plays so that closing the level early does not lose it. */
   private remembered: string = "";
-  /** The cycle last asked for, which `reading` names while it is read. */
+  /** Cycle last requested, which `reading` returns while it is read. */
   @RefObservable()
   private requested: Nullable<string> = null;
-  /** Stops following the open level and its weather, while provisioned. */
+  /** Functions that stop following the open level and its weather, empty while not provisioned. */
   private unfollow: Array<() => void> = [];
 
   public constructor(
@@ -116,15 +115,18 @@ export class LevelWeatherService {
     );
   }
 
-  /** The open level's weather: idle with none open, loading while it is read, failed where it does not read. */
+  /**
+   * Weather of the open level with its loading state, idle while none is open.
+   */
   @Computed()
   public get description(): AsyncState<LevelWeatherDescription> {
     return this.described.state;
   }
 
   /**
-   * What the renderer plays: the keyframe set by hand while it lights the level, the cycle otherwise, and the keyframe
-   * again where no cycle plays; null while neither was handed over.
+   * Weather the renderer plays, or null before anything is chosen.
+   *
+   * It is the manual keyframe while that is the source or no cycle plays, and the cycle otherwise.
    */
   @Computed()
   public get weather(): Nullable<WorldWeatherPlay> {
@@ -143,8 +145,9 @@ export class LevelWeatherService {
   }
 
   /**
-   * Why the level's weather, or the cycle last asked for, does not play; null while both do. A weather that failed to
-   * be read again plays on as it was read, so says nothing.
+   * Reason the level's weather or the requested cycle cannot play, or null.
+   *
+   * A failed repeat read is not reported, since the weather read before keeps playing.
    */
   @Computed()
   public get failure(): Nullable<string> {
@@ -153,19 +156,25 @@ export class LevelWeatherService {
     return (description ?? this.cycle.error)?.message ?? null;
   }
 
-  /** The cycle being read, or null while none is. */
+  /**
+   * Name of the cycle being read, or null.
+   */
   @Computed()
   public get reading(): Nullable<string> {
     return this.cycle.isLoading ? this.requested : null;
   }
 
-  /** The engine the weather is read for: the open level's, Vanilla with none open. */
+  /**
+   * Engine the weather is read for: that of the open level, or vanilla while none is open.
+   */
   @Computed()
   public get engine(): XrayEngine {
     return this.selected?.value.engine.engine ?? EXrayEngine.VANILLA;
   }
 
-  /** The keyframe on screen as one set by hand: the one set, or the weather's mix, which a first edit seeds it from. */
+  /**
+   * Current weather as a manual keyframe: the manual one while it lights the level, or the weather's current mix.
+   */
   @Computed()
   public get shown(): ILevelManualWeather {
     const current: Maybe<WeatherDescriptor> = this.isManual ? undefined : this.clock.report?.current;
@@ -173,15 +182,18 @@ export class LevelWeatherService {
     return current ? toLevelManualWeather(current) : (this.manual ?? DEFAULT_LEVEL_MANUAL_WEATHER);
   }
 
-  /** Whether the keyframe set by hand lights the level, by choice or because no cycle plays. */
+  /**
+   * Whether the manual keyframe lights the level, by choice or because no cycle plays.
+   */
   @Computed()
   public get isManual(): boolean {
     return this.source === ELevelWeatherSource.MANUAL || !this.cycle.value;
   }
 
   /**
-   * The level's `weathers` where it leads to no cycle its game has, as a key its game's scripts read their own way does:
-   * the viewer then plays the game's first cycle. Null while the level offers one, or before its weather is read.
+   * The level's `weathers` key when it leads to no cycle of the game, or null.
+   *
+   * This happens when the game's scripts interpret the key themselves; the game's first cycle then plays.
    */
   @Computed()
   public get unfollowed(): Nullable<string> {
@@ -190,14 +202,17 @@ export class LevelWeatherService {
     return description && description.offered.length === 0 ? description.weather.key : null;
   }
 
-  /** The level open, as its loader holds it, which the engine is named by. */
+  /**
+   * Open level, or null.
+   */
   private get selected(): Nullable<SessionSnapshot<SelectedLevelDescription>> {
     return this.loadService.level.value?.selected ?? null;
   }
 
   /**
-   * Opens each level's weather as the level opens, whether or not a viewport plays it, and reads the cycle played
-   * again each time the weather it is played from is read again.
+   * Starts opening the weather of each level that opens, with or without a viewport.
+   *
+   * The current cycle is read again after each new read of the level's weather.
    */
   @OnProvision()
   public onProvision(): void {
@@ -224,8 +239,7 @@ export class LevelWeatherService {
   }
 
   /**
-   * Remembers how the level's weather played, then forgets it all, for the next level to start from its own: every read
-   * of the level's is cancelled, so none lands on the next.
+   * Stores the level's weather state, cancels every read and resets the service for the next level.
    */
   @OnDeactivation()
   @BoundAction()
@@ -249,11 +263,11 @@ export class LevelWeatherService {
   }
 
   /**
-   * Plays another cycle from where the clock stands, faded into from what is shown; picking one is asking to see it,
-   * so a level lit by hand is lit by the weather again once it is read. A cycle picked meanwhile, or another level
-   * opened, cancels it before it shows or lights anything.
+   * Fades to another cycle at the current time and makes the weather light the level.
    *
-   * @param name - The cycle's name.
+   * A later pick or another opened level cancels it before it changes anything.
+   *
+   * @param name - Cycle name.
    */
   @LatestFlow("cycle")
   public *selectCycle(name: string): TFlow {
@@ -278,10 +292,9 @@ export class LevelWeatherService {
   }
 
   /**
-   * Holds the clock still for something borrowing the weather, such as a capture, without remembering it for the
-   * level; `release` plays what was held again.
+   * Pauses the clock without storing it, while a capture borrows the weather.
    *
-   * @returns What played until now.
+   * @returns The current state, for `release` to restore.
    */
   @BoundAction()
   public hold(): ILevelSavedWeather {
@@ -298,10 +311,11 @@ export class LevelWeatherService {
   }
 
   /**
-   * Plays a cycle at once, cut in rather than faded, and lit by the weather: what a level map is captured under, while
-   * the weather is held. Nothing of it is remembered for the level; `release` plays what was held again.
+   * Plays a cycle at once without a fade, lit by the weather, while the weather is held.
    *
-   * @param name - The cycle's name.
+   * Nothing is stored for the level.
+   *
+   * @param name - Cycle name.
    */
   @LatestFlow("cycle")
   public *cutTo(name: string): TFlow {
@@ -322,10 +336,11 @@ export class LevelWeatherService {
   }
 
   /**
-   * Plays what `hold` kept again, cut in: its cycle, what lit the level and its clock's control. Where its clock stood
-   * is the caller's to seek, as the renderer owns the clock.
+   * Restores the state saved by `hold` without a fade: its cycle, source and clock options.
    *
-   * @param held - What played when the weather was borrowed.
+   * The caller seeks to the saved time, since the renderer owns the clock.
+   *
+   * @param held - State returned by `hold`.
    */
   @LatestFlow("cycle")
   public *release(held: ILevelSavedWeather): TFlow {
@@ -352,10 +367,11 @@ export class LevelWeatherService {
   }
 
   /**
-   * Lights the level by its weather or by the keyframe set by hand, faded into; the keyframe is seeded from what is
-   * shown the first time it is asked for.
+   * Fades between the level's weather and the manual keyframe.
    *
-   * @param source - What lights it from now on.
+   * The first switch to the manual keyframe seeds it from the current weather.
+   *
+   * @param source - New source.
    */
   @BoundAction()
   public setSource(source: ELevelWeatherSource): void {
@@ -375,10 +391,11 @@ export class LevelWeatherService {
   }
 
   /**
-   * Sets keys of the keyframe set by hand back to what the weather showed when it was seeded, noon of `default_clear`
-   * where it was seeded from nothing; nothing while the weather lights the level, as its keys are the weather's.
+   * Resets keys of the manual keyframe to the weather it was seeded from, or to noon of `default_clear` without a seed.
    *
-   * @param keys - The keys set back.
+   * Does nothing while the weather lights the level.
+   *
+   * @param keys - Keys to reset.
    */
   @BoundAction()
   public resetManual(keys: ReadonlyArray<keyof ILevelManualWeather>): void {
@@ -392,9 +409,10 @@ export class LevelWeatherService {
   }
 
   /**
-   * @param keys - The keys a reset would set back.
-   * @returns Whether `resetManual(keys)` changes anything: the keyframe set by hand lights the level and one of them
-   *   stands otherwise than the weather it was seeded from.
+   * Returns whether `resetManual(keys)` would change anything.
+   *
+   * @param keys - Keys to compare with the seeded weather.
+   * @returns False also while the weather lights the level.
    */
   public isManualResettable(keys: ReadonlyArray<keyof ILevelManualWeather>): boolean {
     if (!this.isManual) {
@@ -404,15 +422,17 @@ export class LevelWeatherService {
     const shown: ILevelManualWeather = this.shown;
     const weather: ILevelManualWeather = this.seed?.weather ?? DEFAULT_LEVEL_MANUAL_WEATHER;
 
-    // Every key is a number, a name or a run of numbers, which read alike exactly where they are alike.
+    // Every value is a number, a string or a list of numbers, so equal strings mean equal values.
     return keys.some((key: keyof ILevelManualWeather) => String(shown[key]) !== String(weather[key]));
   }
 
   /**
-   * Changes the keyframe set by hand, which lights the level from now on: one edited while the weather lights it is
-   * seeded from what is shown first, so only the change is seen, and eased into.
+   * Changes the manual keyframe, which then lights the level.
    *
-   * @param patch - The keys changed.
+   * An edit while the weather lights the level first seeds the keyframe from the current weather, so only the changed
+   * keys differ.
+   *
+   * @param patch - Changed keys.
    */
   @BoundAction()
   public editManual(patch: Partial<ILevelManualWeather>): void {
@@ -436,9 +456,9 @@ export class LevelWeatherService {
   }
 
   /**
-   * Opens a level's weather, once per level: how it was last played, then the weather itself, read and played.
+   * Opens the weather of a level, once per session: restores its stored state, then reads and plays it.
    *
-   * @param selected - The level open now, or null for none.
+   * @param selected - Open level, or null for none.
    */
   private async open(selected: Nullable<SessionSnapshot<SelectedLevelDescription>>): Promise<void> {
     const sessionId: Nullable<string> = selected?.sessionId ?? null;
@@ -467,14 +487,13 @@ export class LevelWeatherService {
   }
 
   /**
-   * Reads the level's weather and plays the cycle it was last played with, or its start cycle, the game's own where it
-   * offers none; or the keyframe set by hand, where that is what it was lit by, or where no cycle plays.
+   * Reads the level's weather and plays its stored cycle, or else its start cycle.
    *
-   * On the cycle lane, as every play is: a cycle picked meanwhile is the last word, and another level opened meanwhile
-   * cancels it with the rest of the level's work.
+   * The manual keyframe plays first when it is the source, and also when no cycle can play. Every play shares the
+   * `cycle` lane, so a cycle picked meanwhile or another opened level cancels this one.
    *
-   * @param selected - The level open.
-   * @param remembered - The cycle it was last played with, empty for none.
+   * @param selected - Open level.
+   * @param remembered - Stored cycle, or an empty string for none.
    */
   @LatestFlow("cycle")
   private *read(selected: SessionSnapshot<SelectedLevelDescription>, remembered: string): TFlow {
@@ -482,7 +501,7 @@ export class LevelWeatherService {
 
     const description: Nullable<LevelWeatherDescription> = this.described.value;
 
-    // The keyframe set by hand is what lights a level whose weather does not read.
+    // The manual keyframe lights a level whose weather cannot be read.
     if (!description) {
       this.log.warn("The level's weather is not played:", this.described.error?.message);
       this.playManual(EWorldWeatherTransition.CUT);
@@ -491,17 +510,17 @@ export class LevelWeatherService {
     }
 
     try {
-      // Lit by hand, the keyframe is handed over first, so the cycle is never shown before it.
+      // The manual keyframe is sent first, so the cycle never shows before it.
       if (this.source === ELevelWeatherSource.MANUAL) {
         this.playManual(EWorldWeatherTransition.CUT);
       }
 
-      // A remembered cycle the game no longer has gives way to the level's own.
+      // A stored cycle that the game no longer has falls back to the start cycle.
       if (remembered && (yield* this.playRemembered(selected.sessionId, remembered))) {
         return;
       }
 
-      // The game's own stands in for a level whose `weathers` its game's scripts read their own way.
+      // The start cycle is the game's own when only its scripts can resolve the level's `weathers`.
       if (description.startCycle) {
         yield* this.play(selected.sessionId, description.startCycle);
       } else if (this.source !== ELevelWeatherSource.MANUAL) {
@@ -510,13 +529,13 @@ export class LevelWeatherService {
     } catch (error: unknown) {
       this.fail(error);
 
-      // The keyframe set by hand is what lights a level whose weather does not play.
+      // The manual keyframe lights a level whose weather cannot play.
       this.playManual(EWorldWeatherTransition.CUT);
     }
   }
 
   /**
-   * @param memory - How the level's weather was last played, which it plays from again.
+   * Restores the stored weather state of a level.
    */
   @BoundAction()
   private restore(memory: ILevelPersistedWeather): void {
@@ -530,8 +549,9 @@ export class LevelWeatherService {
   }
 
   /**
-   * A keyframe set by hand from what is shown, noon of `default_clear` where the weather shows nothing yet; what is shown
-   * is kept whole as its base.
+   * Creates a manual keyframe from the current weather, or from noon of `default_clear` when none is reported.
+   *
+   * It also sets `base` and `seed`.
    */
   private seedManual(): ILevelManualWeather {
     const current = this.clock.report?.current;
@@ -544,9 +564,9 @@ export class LevelWeatherService {
   }
 
   /**
-   * Hands the renderer the keyframe set by hand, the default one where none was set.
+   * Sends the manual keyframe to the renderer, creating the default one when none is set.
    *
-   * @param transition - How it takes over from what is shown.
+   * @param transition - Transition from the current weather.
    */
   @BoundAction()
   private playManual(transition: EWorldWeatherTransition): void {
@@ -558,11 +578,11 @@ export class LevelWeatherService {
   }
 
   /**
-   * Plays the cycle a level was last played with, where it still reads.
+   * Plays the cycle stored for a level.
    *
-   * @param sessionId - The level it plays in.
-   * @param name - The cycle's name.
-   * @returns Whether it plays.
+   * @param sessionId - Session of the level.
+   * @param name - Cycle name.
+   * @returns Whether it plays; false when it cannot be read.
    */
   private *playRemembered(sessionId: string, name: string): TFlow<boolean> {
     try {
@@ -577,9 +597,9 @@ export class LevelWeatherService {
   }
 
   /**
-   * Asks again for the cycle held; the pick asking it has cancelled any read of another one on the cycle lane.
+   * Requests the current cycle again, after the pick has cancelled the read of another one.
    *
-   * @param name - The held cycle's name.
+   * @param name - Name of the current cycle.
    */
   @BoundAction()
   private keepCycle(name: string): void {
@@ -591,11 +611,11 @@ export class LevelWeatherService {
   }
 
   /**
-   * Reads a cycle, for what the panels show of it, then plays it, inside the cycle lane's flow that asked for it.
+   * Reads a cycle for the panels, then plays it, within the caller's flow on the `cycle` lane.
    *
-   * @param sessionId - The level it plays in.
-   * @param name - The cycle's name.
-   * @param transition - How it takes over from what is shown.
+   * @param sessionId - Session of the level.
+   * @param name - Cycle name.
+   * @param transition - Transition from the current weather.
    */
   private *play(
     sessionId: string,
@@ -612,8 +632,8 @@ export class LevelWeatherService {
       this.cycle = this.cycle.asReady(cycle);
       this.noteShown(shown, transition);
     } finally {
-      // No longer being read, whether it failed, which the caller says is worth stating or not, or a newer play
-      // cancelled it: what played before stays played.
+      // The read failed or was cancelled, so the previous cycle keeps playing. The caller decides whether to report a
+      // failure.
       if (this.cycle.isLoading) {
         this.cycle = this.cycle.value ? this.cycle.asReady() : this.cycle.asIdle();
       }
@@ -621,11 +641,12 @@ export class LevelWeatherService {
   }
 
   /**
-   * Reads a cycle as the level's weather offers it, or from its game otherwise; one read before the weather shown is
-   * read again, from what that weather was read from.
+   * Returns a cycle from the level's weather, or reads it from the game.
    *
-   * @param sessionId - The level it plays in.
-   * @param name - The cycle's name.
+   * A cycle older than the level's weather is read again.
+   *
+   * @param sessionId - Session of the level.
+   * @param name - Cycle name.
    * @returns The cycle.
    */
   private *readCycle(sessionId: string, name: string): TFlow<LevelWeatherCycle> {
@@ -647,10 +668,11 @@ export class LevelWeatherService {
   }
 
   /**
-   * Reads the cycle played again from the level's weather read again, keeping what plays and how; a lane of its own,
-   * so it never cancels a cycle being picked, and drops its answer where another cycle played meanwhile.
+   * Reads the current cycle again after a new read of the level's weather, without changing what plays.
    *
-   * @param sessionId - The level open.
+   * It has its own lane, so it never cancels a pick, and its answer is dropped when another cycle plays meanwhile.
+   *
+   * @param sessionId - Session of the level.
    */
   @LatestFlow()
   private *rereadCycle(sessionId: string): TFlow {
@@ -672,10 +694,10 @@ export class LevelWeatherService {
   }
 
   /**
-   * Says how what the renderer plays now takes over, where it changed: the first weather the level shows cuts in.
+   * Sets the transition when the weather to play has changed; the first weather of a level always cuts in.
    *
-   * @param shown - What it played before.
-   * @param transition - How anything after the first takes over.
+   * @param shown - Weather played before the change.
+   * @param transition - Transition for any weather after the first.
    */
   private noteShown(shown: Nullable<WorldWeatherPlay>, transition: EWorldWeatherTransition): void {
     if (!comparer.structural(this.weather, shown)) {
@@ -684,10 +706,9 @@ export class LevelWeatherService {
   }
 
   /**
-   * Notes why the cycle asked for does not play, inside the flow that asked; why the level's weather does not read is
-   * its resource's to say.
+   * Marks the requested cycle as failed; the weather's own read failure is reported by its resource.
    *
-   * @param error - Why it failed.
+   * @param error - Reason for the failure.
    */
   private fail(error: unknown): void {
     const failure: Error = transformError(error);
@@ -696,7 +717,9 @@ export class LevelWeatherService {
     this.cycle = this.cycle.asFailed(failure);
   }
 
-  /** Remembers how the open level's weather plays, once a cycle or the keyframe set by hand does. */
+  /**
+   * Stores the weather state of the open level, once a cycle or a manual keyframe exists.
+   */
   private persist(): void {
     const cycle: string = this.cycle.value?.name ?? this.remembered;
 

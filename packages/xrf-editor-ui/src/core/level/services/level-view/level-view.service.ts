@@ -27,26 +27,27 @@ import {
 } from "@/core/storage";
 
 /**
- * How a level is drawn: what the viewer has switched on, rather than what the level is. It answers no key: a tool binds
- * the keys over it in its own services, so another tool providing it, as the level editor does, takes none of them.
+ * Service for the view options of a level.
+ *
+ * It binds no keys. Each tool binds its own, so another tool that provides this service gets none of them.
  */
 @Injectable()
 export class LevelViewService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** What the toolbar has switched on. */
+  /** Toolbar toggles. */
   @RefObservable()
   public options: ILevelViewOptions = DEFAULT_LEVEL_VIEW_OPTIONS;
 
-  /** How much the baked hemisphere term darkens the ambient, `0` ignoring it and `1` applying it whole. */
+  /** Strength of the baked hemisphere occlusion, from 0 for none to 1 for full. */
   @RefObservable()
   public hemiStrength: number = DEFAULT_LEVEL_HEMI_STRENGTH;
 
-  /** How far trees are drawn in full before their impostors take over. */
+  /** Distance at which trees switch to impostors. */
   @RefObservable()
   public lod: ILevelLodOptions = DEFAULT_LEVEL_LOD_OPTIONS;
 
-  /** What the viewport shows of its surfaces: the frame as dressed, as clay or by shader, or one of its targets. */
+  /** Shading or render target that the viewport shows. */
   @RefObservable()
   public shading: ELevelShading = ELevelShading.FINAL;
 
@@ -65,34 +66,40 @@ export class LevelViewService {
     jsonCodec(toLevelHelperOptions)
   );
 
-  /** What the camera sees and how it answers input: a preference, kept over runs. */
+  /**
+   * Stored camera options.
+   */
   @Computed()
   public get cameraOptions(): ILevelCameraOptions {
     return this.storedCameraOptions.value;
   }
 
-  /** Which helpers are drawn over the level objects: a preference, kept over runs. */
+  /**
+   * Stored helper options.
+   */
   @Computed()
   public get helpers(): ILevelHelperOptions {
     return this.storedHelpers.value;
   }
 
   /**
-   * @param helpers - Which helpers are drawn from now on, and how, as a view's snapshot gives them back.
+   * Replaces every helper option, as a restored view snapshot does.
    */
   @BoundAction()
   public setHelpers(helpers: ILevelHelperOptions): void {
     this.storedHelpers.set(helpers);
   }
 
-  /** Draws the helpers or leaves them all out, each kind keeping its choice. */
+  /**
+   * Switches all helpers on or off, keeping the choice of each kind.
+   */
   @BoundAction()
   public toggleHelpers(): void {
     this.storedHelpers.set({ ...this.helpers, isShown: !this.helpers.isShown });
   }
 
   /**
-   * @param helpers - How the helpers are drawn from now on, the switches aside.
+   * Changes the look of the helpers without their switches.
    */
   @BoundAction()
   public setHelperLook(
@@ -103,14 +110,16 @@ export class LevelViewService {
     this.storedHelpers.set({ ...this.helpers, ...helpers });
   }
 
-  /** Draws the sound emitters' spheres or leaves them out, while helpers are. */
+  /**
+   * Switches the spheres of sound emitters, which draw only while helpers are shown.
+   */
   @BoundAction()
   public toggleSoundEmitters(): void {
     this.storedHelpers.set({ ...this.helpers, isEmitterShown: !this.helpers.isEmitterShown });
   }
 
   /**
-   * @param change - Kinds of level object, and whether their helpers are drawn from now on, while helpers are.
+   * Switches the helpers of several kinds, which draw only while helpers are shown.
    */
   @BoundAction()
   public setHelperKinds(change: ILevelHelperKindsChange): void {
@@ -123,8 +132,7 @@ export class LevelViewService {
   }
 
   /**
-   * What the view sets over the renderer's features for itself, a group at a time, the rest drawn as the settings say.
-   * A preference, kept over runs.
+   * Stored overrides of the renderer's features; unset values follow the settings.
    */
   @Computed()
   public get features(): ILevelFeatureOptions {
@@ -137,8 +145,7 @@ export class LevelViewService {
   }
 
   /**
-   * @param option - One of the toolbar's switches.
-   * @param isOn - Whether it is on from now on.
+   * Sets one toolbar toggle.
    */
   @BoundAction()
   public setOption(option: keyof ILevelViewOptions, isOn: boolean): void {
@@ -146,7 +153,7 @@ export class LevelViewService {
   }
 
   /**
-   * @param option - One of the toolbar's switches, turned over.
+   * Flips one toolbar toggle.
    */
   @BoundAction()
   public toggleOption(option: keyof ILevelViewOptions): void {
@@ -174,8 +181,7 @@ export class LevelViewService {
   }
 
   /**
-   * @param features - What the view sets, held as a stored choice is read back: a setting the schema does not take is
-   *   dropped, with a warning, rather than kept until the next start.
+   * Stores the view's feature overrides, dropping values the schema does not accept with a warning.
    */
   @BoundAction()
   public setFeatures(features: ILevelFeatureOptions): void {
@@ -190,8 +196,9 @@ export class LevelViewService {
   }
 
   /**
-   * @param keys - The features the view leaves to the settings again, as a popover's reset leaves its own; the rest
-   *   stay as the view sets them.
+   * Clears the view's overrides of some features and keeps the others.
+   *
+   * @param keys - Features that follow the settings again.
    */
   @BoundAction()
   public resetFeatures(keys: ReadonlyArray<keyof ILevelFeatureOptions>): void {
@@ -204,8 +211,9 @@ export class LevelViewService {
   }
 
   /**
-   * @param stored - The parsed stored features, `null` when none were stored.
-   * @returns The stored features, or none where none were stored; a setting the schema does not take is dropped.
+   * Reads stored feature overrides, dropping values the schema does not accept with a warning.
+   *
+   * @param stored - Parsed stored value, or null when nothing was stored.
    */
   private static readFeatures(stored: unknown): ILevelFeatureOptions {
     const features: ILevelFeatureOptions = toLevelFeatureOptions(stored);
@@ -219,8 +227,7 @@ export class LevelViewService {
   }
 
   /**
-   * Back to the defaults, so a viewer opened again does not inherit the last level's toggles; the camera and the
-   * features are preferences and stay.
+   * Resets the toggles, hemisphere strength, impostor distance and shading; the stored options stay.
    */
   @OnDeactivation()
   @BoundAction()

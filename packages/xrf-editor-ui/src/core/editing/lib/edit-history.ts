@@ -5,18 +5,23 @@ import { Nullable } from "@xrf/types";
 import { EditChanges, IEditedValues } from "./edit-changes";
 import { IEditHistory } from "./tool-document";
 
-/** Steps kept; the oldest goes first. */
+/**
+ * Most steps kept; the oldest is dropped first.
+ */
 export const STEP_LIMIT: number = 100;
 
 /**
- * One step made over time, such as a drag. Any other edit, an undo, a redo or a save commits it first; once it has
- * ended, its methods do nothing.
+ * Step made over time, such as a drag.
+ *
+ * Any other edit, an undo, a redo or a save commits it first. Its methods do nothing once it has ended.
  */
 export interface IEditGesture {
-  /** Changes values as `EditedDocument.edit` does, into the gesture's step. */
+  /** Changes values as `EditedDocument.edit` does, as part of the gesture's step. */
   change(change: () => void): void;
   commit(): void;
-  /** Puts the values back and leaves no step, with what can be redone as it was. */
+  /**
+   * Restores the values without adding a step, and keeps the redo steps.
+   */
   cancel(): void;
 }
 
@@ -30,7 +35,7 @@ interface IOpenGesture extends IEditStep {
 }
 
 /**
- * Records a document's steps and moves through them. The only place a step is opened, joined, sealed and closed.
+ * Undo and redo steps of a document, and the only place that opens, joins, seals and closes them.
  */
 export class EditHistory implements IEditHistory {
   @RefObservable()
@@ -42,10 +47,10 @@ export class EditHistory implements IEditHistory {
   @RefObservable()
   private gesture: Nullable<IOpenGesture> = null;
 
-  /** What the callback running now has changed. */
+  /** Changes recorded by the running callback. */
   private recording: Nullable<EditChanges> = null;
 
-  /** Whether the next edit starts a step, whatever it changes. */
+  /** Whether the next edit starts a new step, regardless of its keys. */
   private isSealed: boolean = true;
 
   public constructor() {
@@ -62,12 +67,16 @@ export class EditHistory implements IEditHistory {
     return this.isGestureChanged ? null : (this.undone.at(-1)?.label ?? null);
   }
 
-  /** Every step kept, done or undone, and the open gesture. */
+  /**
+   * Every step kept, done or undone, and the open gesture.
+   */
   private get steps(): Array<IEditStep> {
     return [...this.done, ...this.undone, ...(this.gesture ? [this.gesture] : [])];
   }
 
-  /** Whether the open gesture is a step already, which undo takes back and redo cannot go past. */
+  /**
+   * Whether the open gesture has changed anything, so undo takes it back and redo is unavailable.
+   */
   @Computed()
   private get isGestureChanged(): boolean {
     return this.gesture !== null && this.gesture.changes.hasEffect;
@@ -106,14 +115,18 @@ export class EditHistory implements IEditHistory {
     this.isSealed = true;
   }
 
-  /** Commits the open gesture and seals, before anything that is no edit to the same keys. */
+  /**
+   * Commits the open gesture and seals the last step.
+   */
   @BoundAction()
   public settle(): void {
     this.commitGesture();
     this.seal();
   }
 
-  /** Forgets every step and the open gesture, leaving the values as they are. */
+  /**
+   * Forgets every step and the open gesture, leaving the values unchanged.
+   */
   @BoundAction()
   public clear(): void {
     this.ensureNotRecording();
@@ -124,14 +137,16 @@ export class EditHistory implements IEditHistory {
     this.seal();
   }
 
-  /** See `EditedDocument.edit`. */
+  /** Records a step; see `EditedDocument.edit`. */
   @BoundAction()
   public edit(label: string, change: () => void): void {
     this.commitGesture();
     this.append(label, this.collect(change));
   }
 
-  /** See `EditedDocument.begin`. */
+  /**
+   * Opens a gesture; see `EditedDocument.begin`.
+   */
   @BoundAction()
   public begin(label: string): IEditGesture {
     this.settle();
@@ -148,7 +163,9 @@ export class EditHistory implements IEditHistory {
   }
 
   /**
-   * Takes a value an edit is about to change into the step being recorded.
+   * Records a value that the running edit is about to change.
+   *
+   * @throws {XrfApplicationError} When no edit is running.
    */
   public record(values: IEditedValues, key: string, before: unknown, after: unknown): void {
     if (!this.recording) {
@@ -159,24 +176,27 @@ export class EditHistory implements IEditHistory {
   }
 
   /**
-   * @param values - A part of the document.
-   * @returns Its keys changed by a step, done or undone, or by the open gesture.
+   * Returns the keys of a part changed by any step, done or undone, or by the open gesture.
+   *
+   * @param values - Part of the document.
+   * @returns The keys, repeated when several steps changed one.
    */
   public getChangedKeys(values: IEditedValues): Array<string> {
     return this.steps.flatMap((step: IEditStep) => step.changes.getChangedKeys(values));
   }
 
   /**
-   * @param values - A part of the document.
-   * @param key - One of its keys.
-   * @returns Every value a step, done or undone, or the open gesture can put back for that key.
+   * Returns every value that undo, redo or cancelling the gesture can restore for a key.
+   *
+   * @param values - Part of the document.
+   * @param key - Key of the part.
    */
   public getValues(values: IEditedValues, key: string): Array<unknown> {
     return this.steps.flatMap((step: IEditStep) => step.changes.getValues(values, key));
   }
 
   /**
-   * Runs an edit's callback and takes what it changed, or puts everything back where it fails.
+   * Runs an edit's callback and returns its changes, or restores every value when it fails.
    */
   private collect(change: () => void): EditChanges {
     this.ensureNotRecording();
@@ -203,8 +223,9 @@ export class EditHistory implements IEditHistory {
   }
 
   /**
-   * Adds a step, or joins it to the last one where nothing sealed that and both were given the same keys. A joined step
-   * back where it started is gone.
+   * Adds a step, or joins it to the last one when that is not sealed and has the same keys.
+   *
+   * A joined step that ends where it started is removed.
    */
   private append(label: string, changes: EditChanges): void {
     if (!changes.hasEffect) {

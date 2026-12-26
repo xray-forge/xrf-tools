@@ -7,18 +7,14 @@ import { IVisualBumpStatus } from "@/core/visuals/lib/visual-bump";
 import { IVisualTextureStatus } from "@/core/visuals/lib/visual-texture";
 
 /**
- * Marking and hiding bones, for a surface that lets a user do either.
- *
- * Separate from the visual being inspected because it is a capability rather than a fact: a viewer offers it, and a
- * surface that only shows what a model contains has nothing to offer here. Panels then read rather than pretending a
- * control is live.
+ * Controls that highlight and hide bones, for a tool that offers them.
  */
 export interface IVisualBoneControls {
-  /** Bone the viewport marks, by name, or null when none is selected. */
+  /** Name of the bone highlighted in the viewport, or null. */
   highlightedBone: Nullable<string>;
-  /** Bones the viewport collapses, by name. */
+  /** Names of the bones the viewport hides. */
   hiddenBones: ReadonlySet<string>;
-  /** The addon bones the open model carries, which are the ones worth a control of their own. */
+  /** Names of the open model's weapon addon bones, each with its own switch. */
   addonBones: Array<string>;
   highlightBone(name: Nullable<string>): void;
   toggleBoneVisibility(name: string): void;
@@ -26,30 +22,25 @@ export interface IVisualBoneControls {
 }
 
 /**
- * The visual a panel is inspecting, whichever tool put it on screen.
+ * Open visual that the inspection panels show, for any tool.
  *
- * Panels resolve this rather than a tool's own service, so one header, materials, bones and motions panel
- * serve the explorer, the sequencer and whatever comes next. Everything here is observable state on the implementing
- * service, so a panel re-renders on the fields it actually reads.
+ * Implementations expose observable state, so a panel re-renders only on the fields it reads.
  */
 export interface IVisualInspection {
-  /** What the backend reported about the open visual, or null when nothing is open. */
+  /** Description of the open visual, or null when nothing is open. */
   selected: Nullable<SelectedVisualDescription>;
-  /** The open model's skeleton, or no bones at all when nothing is open. */
+  /** Bones of the open model; empty when nothing is open. */
   bones: Array<VisualBone>;
-  /** What became of each submesh's texture, by submesh index. */
+  /** Status of each submesh's texture, by submesh index. */
   textureStatuses: ReadonlyMap<number, IVisualTextureStatus>;
-  /** What became of each submesh's bump pair, by submesh index, for the submeshes whose material bound one. */
+  /** Status of each submesh's bump pair, by submesh index, only for materials with a located pair. */
   bumpStatuses: ReadonlyMap<number, IVisualBumpStatus>;
-  /** Bone marking and hiding, or null on a surface that offers neither. */
+  /** Bone controls, or null when the tool offers none. */
   boneControls: Nullable<IVisualBoneControls>;
 }
 
 /**
- * The visual the panels of this tool inspect.
- *
- * A token rather than a service class, because every tool already owns a service that knows what it has open:
- * binding names which one, at the composition root where a tool declares everything else about itself.
+ * Token of the visual that a tool's inspection panels show, bound to the service that holds it.
  *
  * ```ts
  * container: { bindings: [VisualsService, { token: VISUAL_INSPECTION, factory: (it) => it.get(VisualsService) }] }

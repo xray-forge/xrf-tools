@@ -4,37 +4,40 @@ import { decodeXrayBumpTexel, IMaterialBumpTexel } from "@/core/materials/lib/ma
 import { ITextureBumpTexels } from "@/core/textures/lib/texture-surface";
 import { readTextureTexel } from "@/core/textures/lib/texture-texels";
 
-/** How many digits a reconstructed value is shown to, which is enough to see a quantisation step. */
+/**
+ * Decimals of a reconstructed value, enough to show a quantisation step.
+ */
 const DECIMALS: number = 3;
 
-/** Which texel is being read, in the file's own coordinates. */
+/**
+ * Position of a texel in the file's own coordinates.
+ */
 export interface ITextureTexelPosition {
   x: number;
   y: number;
 }
 
-/** What one texel of a pair holds, in the two vocabularies a person needs at once. */
+/**
+ * Formatted values of one texel of a pair: the stored bytes and the values the engine reconstructs.
+ */
 export interface ITextureTexelReadout {
   position: string;
-  /** The bump's four bytes as stored. */
+  /** Four stored bytes of the bump. */
   bump: string;
-  /** The companion's four bytes as stored. */
+  /** Four stored bytes of the companion. */
   companion: string;
-  /** The tangent-space normal the engine reconstructs, signed. */
+  /** Signed tangent-space normal the engine reconstructs. */
   normal: string;
   gloss: string;
   height: string;
 }
 
 /**
- * Reads one texel of a bump pair and states both what is stored and what the engine makes of it.
+ * Reads one texel of a bump pair, as stored and as the engine decodes it with {@link decodeXrayBumpTexel}.
  *
- * The decode is {@link decodeXrayBumpTexel}, which is the same expression the shader substitutes, so a readout can be
- * checked against a tile and a tile against the lit surface without a third answer entering the argument.
- *
- * @param texels - Both halves on the cpu.
+ * @param texels - Both halves of the pair.
  * @param position - Texel to read, in the file's own coordinates.
- * @returns The row values, already worded.
+ * @returns The formatted values.
  */
 export function describeTextureTexel(
   texels: ITextureBumpTexels,
@@ -55,15 +58,12 @@ export function describeTextureTexel(
 }
 
 /**
- * Which texel a pointer is over, from where it fell on a tile.
+ * Finds the texel under a pointer from its position on a tile, which draws the whole plane.
  *
- * The tile draws the whole plane, so the fraction across it is the fraction across the file. The last column and row
- * are reachable because a pointer exactly on the far edge would otherwise index past the end.
- *
- * @param texels - Both halves on the cpu, for the size the tile is showing.
- * @param across - How far across the tile the pointer is, from 0 at the left.
- * @param down - How far down the tile the pointer is, from 0 at the top.
- * @returns The texel under the pointer.
+ * @param texels - Both halves of the pair, for the plane's size.
+ * @param across - Fraction of the tile's width, from 0 at the left.
+ * @param down - Fraction of the tile's height, from 0 at the top.
+ * @returns The texel, clamped into the plane for a pointer on the far edge.
  */
 export function toTextureTexelPosition(
   texels: ITextureBumpTexels,
@@ -76,7 +76,9 @@ export function toTextureTexelPosition(
   };
 }
 
-/** One texel's channels as the bytes a file holds, which is how a packer's output is read. */
+/**
+ * Formats the channels of a texel as the bytes the file stores.
+ */
 function describeBytes(texel: ReadonlyArray<number>): string {
   return texel.map((it: number) => Math.round(it * 255)).join(", ");
 }

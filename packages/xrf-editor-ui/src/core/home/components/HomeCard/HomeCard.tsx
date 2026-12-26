@@ -13,13 +13,13 @@ import { EToolStatus, IToolDescriptor, IToolGroup } from "@/core/routing/tool";
 interface IHomeCardProps extends BaseComponentProps {
   tool: IToolDescriptor;
   group: IToolGroup;
-  /** Names the group on the card itself, for a body with no section heading above it to say so. */
+  /** Whether the card names its group, for a grid without a heading above it. */
   isGroupNamed?: boolean;
   onOpen: (tool: IToolDescriptor) => void;
 }
 
 /**
- * One tool on the root catalog grid.
+ * Card of one tool in the home catalog's grid.
  */
 export function HomeCard({
   "data-testid": dataTestId = "home-card",
@@ -52,7 +52,7 @@ export function HomeCard({
               aria-hidden={true}
               className={cn(
                 "grid size-12 shrink-0 place-items-center rounded-[12px] text-(--home-accent) [&>svg]:text-[1.75rem]",
-                // The edge carries the group's colour, so the fill can stay faint enough not to compete with the label.
+                // The edge carries the group's colour, so the fill can stay faint behind the label.
                 "bg-(--home-accent)/5 inset-ring inset-ring-(--home-accent)/28",
                 "transition-[background-color,box-shadow] duration-150",
                 "group-hover:bg-(--home-accent)/9 group-hover:inset-ring-(--home-accent)/50",

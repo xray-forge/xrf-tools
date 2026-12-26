@@ -11,17 +11,22 @@ import { ILevelFeatureOptions, isLevelFeatureSet } from "@/core/level/lib/featur
 import { LevelViewService } from "@/core/level/services/level-view";
 import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 
-/** What a reset of the view's own values says it does: the view follows Settings › Rendering again. */
+/**
+ * Label of a reset to the values of Settings › Rendering.
+ */
 export const LEVEL_SETTINGS_RESET_LABEL: string = "Back to the settings";
 
-/** What a reset of a value the game sets says it does: it stands as the game has it again. */
+/**
+ * Label of a reset to the game's own value.
+ */
 export const LEVEL_GAME_RESET_LABEL: string = "Reset to the game's";
 
 /**
- * @param key - A feature group the view sets part of, as a popover section heads it.
- * @param unset - What the view keeps of the group once reset, where the popover owns only part of it; by default the
- *   whole group goes back to the settings.
- * @returns The section heading's reset, or none while what the view sets draws as the settings do.
+ * Returns the reset of a popover section that overrides a feature group.
+ *
+ * @param key - Feature group to reset.
+ * @param unset - Values the view keeps after the reset, when the popover owns only part of the group; by default none.
+ * @returns The reset, or `undefined` while the view draws the group as the settings do.
  */
 export function useLevelFeatureReset<K extends TLevelFeatureGroupKey & keyof IRenderFeatureSettings>(
   key: K,

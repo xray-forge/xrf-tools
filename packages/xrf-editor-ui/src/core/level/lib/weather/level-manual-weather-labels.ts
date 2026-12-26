@@ -1,7 +1,9 @@
 import { ILevelManualWeather } from "@/core/level/lib/weather/level-manual-weather";
 import { LEVEL_MANUAL_WEATHER_KEYS } from "@/core/level/lib/weather/level-manual-weather-keys";
 
-/** What each field of a keyframe set by hand is called on screen; its weather config key rides in its tooltip. */
+/**
+ * Label of each field of the manual keyframe; the tooltip shows its config key.
+ */
 export const LEVEL_MANUAL_WEATHER_LABELS: Readonly<Record<keyof ILevelManualWeather, string>> = {
   ambientColor: "Ambient colour",
   cloudsColor: "Cloud colour",
@@ -18,7 +20,7 @@ export const LEVEL_MANUAL_WEATHER_LABELS: Readonly<Record<keyof ILevelManualWeat
   skyRotation: "Sky rotation",
   skyTexture: "Sky texture",
   sun: "Flare set",
-  // The engine stands the sun by `setHP(sun_altitude, sun_longitude)`: the first is its bearing, the second its pitch.
+  // The engine calls `setHP(sun_altitude, sun_longitude)`, so the first is the bearing and the second the pitch.
   sunAltitude: "Bearing",
   sunColor: "Sun colour",
   sunLongitude: "Elevation",
@@ -35,12 +37,13 @@ export const LEVEL_MANUAL_WEATHER_LABELS: Readonly<Record<keyof ILevelManualWeat
   windSpeed: "Wind speed",
 };
 
-/** The fields shown negated: `sun_longitude` points the sun down as it grows, so its elevation is its negation. */
+/**
+ * Fields shown negated: `sun_longitude` grows downwards, so the elevation is its negation.
+ */
 export const LEVEL_MANUAL_WEATHER_NEGATED: ReadonlySet<keyof ILevelManualWeather> = new Set(["sunLongitude"]);
 
 /**
- * @param field - A field of the keyframe set by hand.
- * @returns Its tooltip, naming the key a weather config writes it under.
+ * Returns the tooltip of a manual keyframe field, which names its config key.
  */
 export function describeLevelManualWeatherKey(field: keyof ILevelManualWeather): string {
   return `Weather key: ${LEVEL_MANUAL_WEATHER_KEYS[field]}`;

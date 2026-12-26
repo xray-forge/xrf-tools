@@ -1,6 +1,8 @@
 import { VIEWPORT } from "@xrf/ui/theme";
 
-/** What a picture with alpha is judged against. */
+/**
+ * Backdrop behind a picture with alpha.
+ */
 export enum EPictureBackdrop {
   DARK = "dark",
   GREY = "grey",
@@ -8,7 +10,9 @@ export enum EPictureBackdrop {
   CHECKERBOARD = "checkerboard",
 }
 
-/** The plain backdrops' colours; the checkerboard has two of its own. */
+/**
+ * Colours of the plain backdrops; the checkerboard uses two others.
+ */
 export const PICTURE_BACKDROP_COLORS: Record<Exclude<EPictureBackdrop, EPictureBackdrop.CHECKERBOARD>, string> = {
   [EPictureBackdrop.DARK]: VIEWPORT.backdrop,
   [EPictureBackdrop.GREY]: VIEWPORT.backdropGrey,
@@ -16,8 +20,7 @@ export const PICTURE_BACKDROP_COLORS: Record<Exclude<EPictureBackdrop, EPictureB
 };
 
 /**
- * @param stored - What was stored for a backdrop.
- * @returns The backdrop, the dark one for none of them.
+ * Parses a stored backdrop, or returns the dark one when it is not valid.
  */
 export function toPictureBackdrop(stored: unknown): EPictureBackdrop {
   return (

@@ -27,26 +27,25 @@ import { TextureViewService } from "@/core/textures/services/texture-view";
 import { watchDevicePixelRatio } from "@/lib/dom/device-pixel-ratio";
 
 /**
- * Shows the selected texture in the tool's native viewport, on the body its view asks for, and moves the camera and
- * the light over it.
+ * Shows the selected texture on a body in the tool's native viewport, and moves its camera and light.
  */
 @Injectable()
 export class TextureRenderService implements INativeViewportBehavior {
   /**
-   * Why the texture shown cannot be laid on the body, once the renderer has read it; null while it is drawn or read.
+   * Reason the shown texture cannot be laid on the body; null while it is being read or is drawn.
    */
   @RefObservable()
   public baseFailure: Nullable<string> = null;
 
-  /** The viewport the texture is shown in, while one is attached. */
+  /** Attached viewport, or null when none is. */
   private viewport: Nullable<NativeViewport> = null;
-  /** What hosts it, whose element a light drag is measured against and whose load reports say what was read. */
+  /** Host of the viewport, which gives the element size for light drags and the load reports. */
   private host: Nullable<INativeViewportHost> = null;
-  /** Whether the shown texture's files were described since it was shown. */
+  /** Whether the files of the shown texture were already checked. */
   private hasDescribed: boolean = false;
-  /** The scene the shown texture is drawn as, which its load reports name; null until the renderer answers. */
+  /** Scene of the shown texture, as its load reports name it; null until the renderer answers. */
   private scene: Nullable<number> = null;
-  /** The display's scale, which the backdrop's squares are sized by. */
+  /** Device pixels per CSS pixel, which size the checkerboard's squares. */
   @RefObservable()
   private pixelRatio: number = window.devicePixelRatio;
 
@@ -57,10 +56,10 @@ export class TextureRenderService implements INativeViewportBehavior {
   ) {}
 
   /**
-   * Swings the light by a drag over the body, and keeps what it swung to.
+   * Swings the light by a drag over the body and stores the result.
    *
-   * @param deltaX - Pixels dragged since the last move, across.
-   * @param deltaY - The same, down.
+   * @param deltaX - Horizontal movement since the last move, in pixels.
+   * @param deltaY - Vertical movement since the last move, in pixels.
    */
   public dragLight(deltaX: number, deltaY: number): void {
     const container: Nullable<HTMLElement> = this.host?.container ?? null;
@@ -79,13 +78,15 @@ export class TextureRenderService implements INativeViewportBehavior {
   /**
    * Moves the camera towards the body or away from it.
    *
-   * @param step - What to multiply the distance by.
+   * @param step - Factor applied to the distance.
    */
   public dolly(step: number): void {
     this.viewport?.commandCamera({ kind: EWorldCameraCommand.DOLLY, step });
   }
 
-  /** Back to the distance and the angle the body is first seen from. */
+  /**
+   * Returns the camera to its first distance and angle.
+   */
   public reset(): void {
     this.viewport?.commandCamera({ kind: EWorldCameraCommand.RESET });
   }
@@ -129,8 +130,9 @@ export class TextureRenderService implements INativeViewportBehavior {
   }
 
   /**
-   * Asks what became of the shown texture once everything it opens with is resident, so a texture still on its way is
-   * never reported unreadable; a ready report of the texture shown before it asks nothing.
+   * Checks whether the shown texture could be read, once the renderer reports its scene ready.
+   *
+   * A texture still loading is never reported as unreadable, and a report of the previous scene is ignored.
    */
   private describeWhenReady(): void {
     const reference: Nullable<string> = this.selectionService.selected.value?.reference ?? null;
@@ -153,7 +155,9 @@ export class TextureRenderService implements INativeViewportBehavior {
     }
   }
 
-  /** Forgets the viewport, which went, and what was shown in it. */
+  /**
+   * Forgets the detached viewport and the texture shown in it.
+   */
   private release(): void {
     this.viewport = null;
     this.host = null;

@@ -66,7 +66,6 @@ function renderHome() {
   return renderWithProviders(<HomeScreen tools={TOOLS} groups={GROUPS} />);
 }
 
-/** Tool names in the order the catalog body lists them, ignoring the page's own controls. */
 function getToolNames(catalog: HTMLElement): Array<string> {
   return within(catalog)
     .getAllByRole("button")
@@ -209,7 +208,7 @@ describe("HomeScreen", () => {
 
     await userEvent.click(getByRole("button", { name: "Archives 2" }));
 
-    // No group count: with one chosen it could only say "1 group", which the chip already says.
+    // The chosen chip already names the group, so the summary leaves the group count out.
     expect(getByText("2 tools")).toBeInTheDocument();
   });
 
@@ -263,7 +262,6 @@ describe("HomeScreen", () => {
     await userEvent.paste("nothing-here");
 
     expect(getByText("No tools match")).toBeInTheDocument();
-    // Quoted: unquoted, a query like "nothing here" reads as part of the sentence carrying it.
     expect(getByText('Nothing in the catalog matches "nothing-here".')).toBeInTheDocument();
   });
 
@@ -307,7 +305,7 @@ describe("HomeScreen", () => {
 
     const { getByLabelText } = renderWithProviders(<HomeScreen tools={TOOLS} groups={GROUPS} />, { container });
 
-    // The chord, its suppression inside fields and its platform modifier are the dispatcher's, and are tested there.
+    // The chord itself is tested with the keymap.
     act(() => void container.get(KeybindCommandsService).execute(FOCUS_SEARCH_KEYBIND_COMMAND));
 
     expect(getByLabelText("Search tools")).toHaveFocus();
@@ -354,7 +352,6 @@ describe("HomeScreen", () => {
   it("breaks the list where the group changes, rather than repeating it down a column", () => {
     const { getAllByRole } = renderHome();
 
-    // The same headings the grid shows, so the taxonomy does not depend on which view is chosen.
     expect(getAllByRole("heading", { level: 2 }).map((heading: HTMLElement) => heading.textContent)).toEqual([
       "Archives",
       "Spawns",
@@ -390,7 +387,6 @@ describe("HomeScreen", () => {
 
     expect(queryByRole("list", { name: "Tools" })).not.toBeInTheDocument();
     expect(getLocalStorageValue("xrf.preference.catalog-view")).toBe("grid");
-    // The same tools in the same catalog order: only their drawing changed.
     expect(getToolNames(getByTestId("home-catalog"))).toEqual(["Archives editor", "Archives packer", "Spawn editor"]);
   });
 

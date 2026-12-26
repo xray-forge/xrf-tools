@@ -14,7 +14,7 @@ interface IHomeCardGridProps extends BaseComponentProps {
 }
 
 /**
- * The roomy body: one grid of cards per section, under the heading the section carries.
+ * Grid view of the catalog: a grid of cards per section, under the section's heading.
  */
 export function HomeCardGrid({
   "data-testid": dataTestId = "home-card-grid",

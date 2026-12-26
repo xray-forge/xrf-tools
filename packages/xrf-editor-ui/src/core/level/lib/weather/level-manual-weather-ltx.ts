@@ -5,27 +5,33 @@ import { ILevelManualWeather } from "@/core/level/lib/weather/level-manual-weath
 import { LEVEL_MANUAL_WEATHER_KEYS } from "@/core/level/lib/weather/level-manual-weather-keys";
 import { formatLevelWeatherTime } from "@/core/level/lib/weather/level-weather-time";
 
-/** Decimals a number is written with, as the game's own weathers write theirs. */
+/**
+ * Number of decimals written, as in the game's own weathers.
+ */
 const DIGITS: number = 6;
 
-/** What a keyframe set by hand is written as. */
+/**
+ * Input for writing the manual keyframe as LTX.
+ */
 export interface ILevelManualWeatherLtxInput {
   manual: ILevelManualWeather;
-  /** Seconds since midnight, which names the section. */
+  /** Time of day in seconds since midnight, which names the section. */
   time: number;
   /**
-   * The engine whose keys are written: the extended engine stands its sun by the sun table and reads no tree keys but
-   * one.
+   * Engine whose keys are written.
+   *
+   * The extended engine places its sun by the sun table and reads a single tree key.
    */
   engine: XrayEngine;
 }
 
 /**
- * A keyframe set by hand as a weather config's `[HH:MM:SS]` section, with the keys the engine target reads; `ambient`
- * is the file's own and is left out.
+ * Formats the manual keyframe as an `[HH:MM:SS]` section of a weather config, with the keys the engine reads.
  *
- * @param input - The keyframe, its time and the engine target.
- * @returns The section's text.
+ * The `ambient` key is left out, since the target file defines its own.
+ *
+ * @param input - Keyframe, time and engine.
+ * @returns The section text.
  */
 export function toLevelManualWeatherLtx(input: ILevelManualWeatherLtxInput): string {
   const { manual, time, engine } = input;
@@ -36,7 +42,7 @@ export function toLevelManualWeatherLtx(input: ILevelManualWeatherLtxInput): str
     [LEVEL_MANUAL_WEATHER_KEYS.skyColor, toList(manual.skyColor)],
     [LEVEL_MANUAL_WEATHER_KEYS.skyRotation, toNumber(manual.skyRotation)],
     [LEVEL_MANUAL_WEATHER_KEYS.cloudsTexture, manual.cloudsTexture],
-    // The fifth component scales the colour by half of it, so two keeps it as held.
+    // The engine scales the colour by half of the fifth component, so 2 keeps it unchanged.
     [LEVEL_MANUAL_WEATHER_KEYS.cloudsColor, toList([cloudsRed, cloudsGreen, cloudsBlue, cover, 2])],
     ...(isVanilla
       ? [[LEVEL_MANUAL_WEATHER_KEYS.cloudsRotation, toNumber(manual.cloudsRotation)] as [string, string]]
@@ -75,7 +81,7 @@ export function toLevelManualWeatherLtx(input: ILevelManualWeatherLtxInput): str
 
   return [
     `[${formatLevelWeatherTime(time, true)}]`,
-    // As the LTX formatter writes an entry: one space either side of the separator, none after it with no value.
+    // Matches the LTX formatter: one space around the separator, and none after it for an empty value.
     ...keys.map(([key, value]) => (value === "" ? `${key} =` : `${key} = ${value}`)),
     "",
   ].join("\n");

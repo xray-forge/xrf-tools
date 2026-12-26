@@ -1,13 +1,12 @@
 import { Nullable } from "@xrf/types";
 
 /**
- * Drops whatever text the window has selected.
+ * Clears the window's text selection.
  */
 export function clearWindowTextSelection(): void {
   const selection: Nullable<Selection> = window.getSelection();
 
-  // Guarded on the collapsed case rather than cleared unconditionally: removing the ranges of an empty selection is
-  // harmless but fires `selectionchange`, and anything listening would hear one press as a change of nothing.
+  // Clearing an empty selection would still fire `selectionchange`, though nothing changed.
   if (selection && !selection.isCollapsed) {
     selection.removeAllRanges();
   }

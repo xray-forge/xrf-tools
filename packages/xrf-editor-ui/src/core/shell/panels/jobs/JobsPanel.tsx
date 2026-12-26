@@ -9,7 +9,7 @@ import { EditorPanel } from "@/core/shell/chrome/EditorPanel";
 import { JobRow } from "@/core/shell/panels/jobs/JobRow";
 
 /**
- * What the backend is doing, and what it recently finished.
+ * Panel of the jobs the backend is running or has recently finished.
  */
 export function JobsPanel(): ReactElement {
   const jobsService: JobsService = useInjection(JobsService);

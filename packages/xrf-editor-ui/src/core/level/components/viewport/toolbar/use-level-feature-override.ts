@@ -4,30 +4,34 @@ import { useCallback, useMemo } from "react";
 import { ILevelFeatureOptions } from "@/core/level/lib/features/level-feature-options";
 import { LevelViewService } from "@/core/level/services/level-view";
 
-/** A group of features the view sets part of over the settings, rather than one value. */
+/**
+ * Key of a view feature that is a group of settings rather than one value.
+ */
 export type TLevelFeatureGroupKey = {
   [K in keyof ILevelFeatureOptions]: ILevelFeatureOptions[K] extends object ? K : never;
 }[keyof ILevelFeatureOptions];
 
-/** A view's override of one feature group. */
+/**
+ * Setters for a view's override of one feature group.
+ */
 export interface ILevelFeatureOverride<K extends TLevelFeatureGroupKey> {
-  /** Sets part of the group for the view, the rest as it was. */
+  /** Sets some values of the group and keeps the rest. */
   set: (part: ILevelFeatureOptions[K]) => void;
   /**
-   * Sets part of one of the group's nested settings for the view, the rest of it left to what the view or the settings
-   * had, so a later change to the settings still reaches what the view never set.
+   * Sets some values of a nested group.
+   *
+   * Only values the view has set are stored, so the others keep following the settings.
    */
   setNested: <G extends keyof Required<ILevelFeatureOptions[K]>>(
     group: G,
     part: Partial<NonNullable<Required<ILevelFeatureOptions[K]>[G]>>
   ) => void;
-  /** Leaves the whole group to the settings again. */
+  /** Clears the view's override of the whole group. */
   reset: () => void;
 }
 
 /**
- * @param key - The feature group.
- * @returns How the group's popover changes it for the view.
+ * Returns the setters for the view's override of a feature group.
  */
 export function useLevelFeatureOverride<K extends TLevelFeatureGroupKey>(key: K): ILevelFeatureOverride<K> {
   const viewService: LevelViewService = useInjection(LevelViewService);

@@ -3,35 +3,35 @@ import { Nullable } from "@xrf/types";
 import { ENotificationSeverity, INotification } from "@/core/notifications/lib";
 
 /**
- * Severities that colour their own title and show a line of `details` before anyone asks for it.
+ * Severities whose rows colour their title and show the first line of `details` while collapsed.
  *
- * A failure's first line is usually the reason it failed, which is the one line worth spending on it
- * unprompted. Every other severity keeps its body collapsed until it is opened.
+ * That line is usually the reason of the failure.
  */
 const ATTENTION_SEVERITIES: ReadonlySet<ENotificationSeverity> = new Set([
   ENotificationSeverity.ERROR,
   ENotificationSeverity.WARNING,
 ]);
 
-/** One rendered row: a record, plus the identical records directly beneath it that it stands for. */
+/**
+ * Row of the panel: a record and the count of identical records in a run.
+ */
 export interface INotificationEntry {
   notification: INotification;
-  /** How many records this row represents, never below one. */
+  /** Number of records in the run, at least 1. */
   repeatCount: number;
 }
 
 /**
- * Whether a severity is urgent enough to be coloured and previewed rather than left to the pile.
+ * Returns whether a severity is urgent, so its row is coloured and previews its details.
  *
- * @param severity - Severity of the recorded outcome.
- * @returns Whether the row states its severity in the title as well as the icon.
+ * @param severity - Severity of the record.
  */
 export function isAttentionSeverity(severity: ENotificationSeverity): boolean {
   return ATTENTION_SEVERITIES.has(severity);
 }
 
 /**
- * Two records are one event repeated when everything a row would show about them agrees.
+ * Returns whether two records look the same in a row.
  */
 function isSameEvent(one: INotification, other: INotification): boolean {
   return (
@@ -43,13 +43,10 @@ function isSameEvent(one: INotification, other: INotification): boolean {
 }
 
 /**
- * Turn the stored log into the rows the panel draws.
+ * Groups stored records into the rows the panel draws, a run of identical ones becoming one counted row.
  *
- * A run of the same event becomes one counted row, which is what keeps a loop that traces every
- * iteration from burying the outcome that followed it.
- *
- * @param notifications - Records newest first, as the service keeps them.
- * @returns Rows newest first.
+ * @param notifications - Records, newest first.
+ * @returns Rows, newest first.
  */
 export function toNotificationEntries(notifications: Array<INotification>): Array<INotificationEntry> {
   const entries: Array<INotificationEntry> = [];

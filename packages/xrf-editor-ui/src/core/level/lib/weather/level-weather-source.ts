@@ -1,9 +1,9 @@
 /**
- * What lights the level.
+ * Source of a level's light and weather.
  */
 export enum ELevelWeatherSource {
-  /** The level's weather cycle, played by the renderer. */
+  /** Weather cycle of the level, played by the renderer. */
   WEATHER = "weather",
-  /** The toolbar's sun, fog and wind. */
+  /** Keyframe set by hand. */
   MANUAL = "manual",
 }

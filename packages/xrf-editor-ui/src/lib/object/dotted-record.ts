@@ -1,14 +1,15 @@
 import { isRecord } from "@xrf/types";
 
 /**
- * Values at dotted keys, one a nested group's path (`shadows.contact.steps`), as a file a line a value holds them.
+ * Values by dotted key, where each key is the path through the nested groups, such as `shadows.contact.steps`.
  */
 export type TDottedRecord<T = unknown> = Record<string, T>;
 
 /**
- * @param value - Values in nested groups, or a single value.
- * @param prefix - The dotted key they stand under, empty for none.
- * @returns Every value at its dotted key; a run of values, being one value, is not split.
+ * Flattens nested groups to dotted keys; an array counts as one value.
+ *
+ * @param value - Nested groups, or a single value.
+ * @param prefix - Dotted key of `value` itself, or empty at the root.
  */
 export function flattenDottedRecord(value: unknown, prefix: string = ""): TDottedRecord {
   if (!isRecord(value)) {
@@ -25,8 +26,7 @@ export function flattenDottedRecord(value: unknown, prefix: string = ""): TDotte
 }
 
 /**
- * @param flat - Values at dotted keys.
- * @returns The same values in nested groups, by their keys' parts.
+ * Rebuilds the nested groups from dotted keys.
  */
 export function unflattenDottedRecord(flat: Readonly<TDottedRecord>): Record<string, unknown> {
   const nested: Record<string, unknown> = {};

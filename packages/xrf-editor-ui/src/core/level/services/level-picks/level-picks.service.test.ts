@@ -59,7 +59,7 @@ describe("LevelPicksService", () => {
     });
   });
 
-  // A pick a frame away answers the pointer; points arriving meanwhile wait for it, the latest of them alone picked next.
+  // Points that arrive during a pick wait for it, and only the latest is picked next.
   it("hovers what the pointer rests on with one pick in flight, picking the latest point next", async () => {
     const { container, picksService } = await mockAttachedLevelRender();
     const answers: Array<(hit: RenderLevelHit) => void> = [];
@@ -189,7 +189,7 @@ describe("LevelPicksService", () => {
     expect(viewport.picked).toBeNull();
   });
 
-  // A table read anew may number its entries afresh; the surface keeps the place it was picked at.
+  // A new table may number its entries differently.
   it("keeps a surface picked across its level streamed afresh, its entry found again by shader and textures", async () => {
     const { container, picksService } = await mockAttachedLevelRender();
     const viewport: LevelViewportService = container.get(LevelViewportService);

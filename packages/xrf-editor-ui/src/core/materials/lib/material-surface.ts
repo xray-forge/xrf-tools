@@ -10,18 +10,19 @@ import { assertExhaustive, Nullable } from "@xrf/types";
 
 import { IMaterialStateDescriptor } from "./material-description";
 
-/** The range an alpha reference is stated in, so a row reads `200/255` rather than a bare number. */
+/**
+ * Scale of an alpha reference, so a row reads `200/255`.
+ */
 export const ALPHA_REFERENCE_SCALE: number = 255;
 
 /**
- * Wording and severity for what the renderer ends up drawing for a surface.
+ * Describes how the renderer draws a surface, or why that is unknown.
  *
- * The chip says what is drawn when that is known, and why it is not when it is not: a surface drawn opaque because
- * its shader says so and one drawn opaque because no library was found look identical in the viewport and are
- * opposite fixes.
+ * A surface drawn opaque by its shader and one drawn opaque for lack of a library look identical in the viewport, so
+ * the chip tells them apart.
  *
- * @param descriptor - What the backend resolved for the shader name.
- * @returns How the chip reads, and how loudly.
+ * @param descriptor - Surface as the backend resolved it.
+ * @returns Label and colour of the chip.
  */
 export function describeSurfaceOutcome(descriptor: XraySurfaceDescriptor): IMaterialStateDescriptor {
   switch (descriptor.declaration.kind) {
@@ -50,10 +51,10 @@ export function describeSurfaceOutcome(descriptor: XraySurfaceDescriptor): IMate
 }
 
 /**
- * What the surface is drawn as, in the renderer's terms.
+ * Describes how a surface is composited.
  *
- * @param draw - The pass the backend resolved.
- * @returns A line for the row, or null for a surface that reads no alpha and has nothing to add to its chip.
+ * @param draw - Pass the backend resolved.
+ * @returns Row text, or null for an opaque surface.
  */
 export function describeSurfaceDraw(draw: XraySurfaceDraw): Nullable<string> {
   switch (draw.kind) {
@@ -97,11 +98,11 @@ export function describeSurfaceDraw(draw: XraySurfaceDraw): Nullable<string> {
 }
 
 /**
- * What the library says, or why it says nothing.
+ * Describes a surface's shader declaration, or why there is none.
  *
- * @param declaration - What the backend read.
- * @param library - The `shaders.xr` it read, when one was located.
- * @returns A line for the row.
+ * @param declaration - Declaration the backend read.
+ * @param library - The `shaders.xr` it was read from, or null when none was located.
+ * @returns Row text.
  */
 export function describeSurfaceDeclaration(declaration: XraySurfaceDeclaration, library: Nullable<XrayAsset>): string {
   const source: string = library ? library.logicalPath : "shaders.xr";
@@ -125,8 +126,7 @@ export function describeSurfaceDeclaration(declaration: XraySurfaceDeclaration, 
     case EXraySurfaceDeclaration.SCRIPTED:
       return [
         `${declaration.script}, function '${declaration.function}'`,
-        // The whole point of saying so: a shader with a script is that script, and whatever class shaders.xr gives
-        // the same name never reaches the screen.
+        // A script replaces the class `shaders.xr` gives the same name.
         "read instead of the blender library, as the engine reads it",
         declaration.isBlended ? "composited" : "written",
         ...(declaration.isAlphaTested ? ["alpha tested"] : []),
@@ -148,10 +148,10 @@ export function describeSurfaceDeclaration(declaration: XraySurfaceDeclaration, 
 }
 
 /**
- * Where this viewer's drawing falls short of the game's for this surface, stated rather than approximated silently.
+ * Describes how the viewer's drawing of a surface differs from the game's.
  *
- * @param descriptor - What the backend resolved.
- * @returns A line for the row, or null when the viewer draws what it reports.
+ * @param descriptor - Surface as the backend resolved it.
+ * @returns Row text, or null when there is no difference.
  */
 export function describeSurfaceShading(descriptor: XraySurfaceDescriptor): Nullable<string> {
   if (descriptor.draw.kind !== EXraySurfaceDraw.BLENDED) {
@@ -164,7 +164,9 @@ export function describeSurfaceShading(descriptor: XraySurfaceDescriptor): Nulla
   );
 }
 
-/** The chip for a surface whose blender was read: what it draws as. */
+/**
+ * Describes the chip of a surface whose shader was read.
+ */
 function describeDrawState(draw: XraySurfaceDraw): IMaterialStateDescriptor {
   switch (draw.kind) {
     case EXraySurfaceDraw.OPAQUE:
@@ -193,7 +195,9 @@ function describeDrawState(draw: XraySurfaceDraw): IMaterialStateDescriptor {
   }
 }
 
-/** The two authored knobs, each only when the class writes it. */
+/**
+ * Describes the alpha settings a blender class writes, leaving out those it does not.
+ */
 function describeAlphaKnobs(isAlphaUsed: Nullable<boolean>, reference: Nullable<number>): Array<string> {
   const knobs: Array<string> = [];
 

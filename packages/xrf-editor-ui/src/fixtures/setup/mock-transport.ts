@@ -1,7 +1,7 @@
 import { mockFetch } from "@xrf/ipc/testing";
 
 /**
- * Stands the mocked loopback transport in for the page's `fetch`, which is the only thing that reaches it.
+ * Replaces the page's `fetch` with the mocked loopback transport.
  */
 export function mockTransport(): void {
   Object.defineProperty(globalThis, "fetch", { configurable: true, value: mockFetch, writable: true });

@@ -11,23 +11,23 @@ export interface IPathStateOptions {
   isDisabled?: boolean;
   isDirectory?: boolean;
   /**
-   * Ask where to write instead of what to read, so a destination that does not exist yet is allowed.
+   * Whether the path is a destination, which need not exist yet.
    *
-   * Says *whether the path must already exist*, never what kind of thing it is — `isDirectory` owns
-   * that, and wins. An output directory is both: it names a directory, and it need not be there yet.
+   * It does not choose the kind of path: with `isDirectory` the dialog still picks a directory.
    */
   isSave?: boolean;
-  /** Produces the starting path, read once on the first render. */
+  /** Returns the starting path, read once on the first render. */
   initial?: () => Nullable<string>;
 }
 
 export type TPathState = [Nullable<string>, (value: Nullable<string>) => void, () => Promise<Nullable<string>>];
 
 /**
- * Holds a picked path and the action that fills it, opening the dialog where the held path leads. No dialog opens
- * while disabled, and a cancelled one leaves the current value alone.
+ * Keeps a picked path and opens the dialog at it.
  *
- * @returns The selected path, its setter, and the selection action reporting what was picked.
+ * The action does nothing while disabled or outside the desktop shell. A cancelled dialog keeps the current path.
+ *
+ * @returns The path, its setter, and the action that picks one and returns it, or null.
  */
 export function usePathState({
   title = "Provide path",
@@ -39,13 +39,12 @@ export function usePathState({
 }: IPathStateOptions = {}): TPathState {
   const [pathState, setPathState] = useState<Nullable<string>>(() => initial?.() ?? null);
 
-  // Held rather than closed over, so the callback stays stable while still opening where the path points right now.
+  // A ref keeps the callback stable while the dialog opens at the latest path.
   const pathRef = useRef<Nullable<string>>(pathState);
 
   pathRef.current = pathState;
 
-  // Filters are declared inline by callers, so their identity changes every render. Comparing by
-  // content keeps the callback stable without asking every caller to memoise.
+  // Callers declare filters inline, so they are compared by content to keep the callback stable.
   const filtersKey: string = JSON.stringify(filters);
 
   const onSelectPath = useCallback(async (): Promise<Nullable<string>> => {
@@ -55,23 +54,20 @@ export function usePathState({
 
     const start: Nullable<string> = pathRef.current;
 
-    // `isDirectory` decides which dialog, because a save dialog cannot pick one and asking for a
-    // directory is not negotiable — an output directory is still a directory when it is also new.
-    // `isSave` only relaxes the existence check, which `usePathField` applies. Branching on `isSave`
-    // first put a file-name dialog in front of every screen whose destination is a directory.
+    // `isDirectory` is checked first, because a save dialog cannot pick a directory. `isSave` otherwise only relaxes
+    // the existence check in `usePathField`.
     const pathResponse: Nullable<string> = isDirectory
       ? await askToOpenDirectory({ title, start, isDestination: isSave })
       : isSave
         ? await askToSave({ title, start, filters })
         : await askToOpen({ title, start, filters });
 
-    // Cancelling resolves null. Keeping the previous value is deliberate: replacing a good path with
-    // nothing because someone opened the dialog and thought better of it is never what was wanted.
+    // A cancelled dialog returns null and keeps the previous path.
     if (pathResponse) {
       setPathState(pathResponse);
     }
 
-    // Reported rather than only stored, so a caller can persist exactly what the user picked.
+    // Returned as well as stored, so a caller can persist exactly the picked path.
     return pathResponse;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [title, isDirectory, isDisabled, isSave, filtersKey]);

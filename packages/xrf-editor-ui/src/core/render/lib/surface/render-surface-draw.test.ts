@@ -70,7 +70,7 @@ describe("getRenderSurfaceDraw", () => {
 });
 
 describe("isAlphaRenderSurfaceDraw", () => {
-  // The visuals `Alpha` toggle is offered only where it changes something, which is where a draw reads the channel.
+  // The `Alpha` toggle of visuals is offered only for these draws.
   it("answers yes only for draws that read the base texture's alpha", () => {
     const reading: Array<ERenderDraw> = Object.values(ERenderDraw).filter((draw: ERenderDraw) =>
       isAlphaRenderSurfaceDraw({ draw, isLit: true })

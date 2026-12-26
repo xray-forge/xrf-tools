@@ -5,17 +5,18 @@ import { Maybe, Nullable } from "@xrf/types";
 import { isRectOverlapping, isSameRect } from "./sheet-picture";
 
 /**
- * Why items cannot lie somewhere, for the feedback of a drag: past the sheet's whole cells, or over another slot. Items
- * of one slot as read may lie together again, where others of it went or back where it is read, as that is one move.
- * The save's own check, `EquipmentSheetMoves`, decides; both are held to the same cases.
+ * Finds why items cannot be placed somewhere: past the sheet's whole cells, or over another slot.
  *
- * @param sprites - Every item of the sheet, lying where it is placed now.
- * @param read - The cells each item's configs lay it in, by section.
- * @param sections - The items moved, of one slot as read.
- * @param to - Where they would lie, in cells.
- * @param columns - Whole cells the sheet has across.
- * @param rows - Whole cells the sheet has down.
- * @returns The reason, or null where they can lie there.
+ * Items read from one slot may be placed together again, because that is one move. It only gives feedback during a
+ * drag: the save's own check, `EquipmentSheetMoves`, decides, and tests hold both to the same cases.
+ *
+ * @param sprites - Every item of the sheet, at its current cells.
+ * @param read - Cells each item's configs place it in, by section.
+ * @param sections - Moved items, all read from one slot.
+ * @param to - Target cells.
+ * @param columns - Whole cells across the sheet.
+ * @param rows - Whole cells down the sheet.
+ * @returns The reason, or null when they can be placed there.
  */
 export function findSlotRefusal(
   sprites: ReadonlyArray<EquipmentSprite>,
@@ -41,16 +42,17 @@ export function findSlotRefusal(
 }
 
 /**
- * The cells nearest to where items lie that they can lie in by themselves, to give items sharing a slot one of their
- * own: as large as theirs, on the sheet, and over no other slot, the one they leave included. Nearest by the distance
- * between corners, the upper and then the left of two as near.
+ * Finds the nearest free cells for items that share a slot, to give them a separate one.
  *
- * @param sprites - Every item of the sheet, lying where it is placed now.
- * @param sections - The items to lay.
- * @param from - Where they lie.
- * @param columns - Whole cells the sheet has across.
- * @param rows - Whole cells the sheet has down.
- * @returns The cells, or null where no cells are free for them.
+ * The cells are as large as the current ones, on the sheet, and overlap no other item, including those staying in the
+ * slot. Distance is measured between corners; of two equally near, the upper and then the left wins.
+ *
+ * @param sprites - Every item of the sheet, at its current cells.
+ * @param sections - Items to place.
+ * @param from - Current cells of the items.
+ * @param columns - Whole cells across the sheet.
+ * @param rows - Whole cells down the sheet.
+ * @returns The cells, or null when none are free.
  */
 export function findFreeSlotPlace(
   sprites: ReadonlyArray<EquipmentSprite>,
@@ -81,14 +83,15 @@ export function findFreeSlotPlace(
 }
 
 /**
- * Why a sheet cannot be sized so, for the grid's controls: it would have no cells, or an item lying on it would lie in
- * cells it loses. It grows and shrinks from its top left. An item already off it never stops it growing, as that is how
- * it comes back on; the save refuses one still off it (`EquipmentSheetMoves`).
+ * Finds why a sheet cannot be resized: it would have no cells, or an item on it would lose its cells.
  *
- * @param sprites - Every item of the sheet, lying where it is placed now.
- * @param from - Whole cells it has.
- * @param to - Whole cells it would have.
- * @returns The reason, or null where it can.
+ * The sheet grows and shrinks from its top left. An item already off the sheet does not block resizing, because growing
+ * can bring it back on; the save refuses one still off it (`EquipmentSheetMoves`).
+ *
+ * @param sprites - Every item of the sheet, at its current cells.
+ * @param from - Current size in whole cells.
+ * @param to - New size in whole cells.
+ * @returns The reason, or null when it can be resized.
  */
 export function findSheetSizeRefusal(
   sprites: ReadonlyArray<EquipmentSprite>,

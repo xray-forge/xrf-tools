@@ -21,11 +21,10 @@ import { IVisualPreviewViewOptions } from "@/core/visuals/lib/scene/visual-view-
 import { IVisualCameraFit } from "@/core/visuals/lib/visual-views";
 
 /**
- * The camera a model is first framed from: back along the viewer's direction, far enough to fit its sphere.
+ * Creates the orbit camera that first frames a model, far enough to fit its sphere.
  *
- * @param fit - The model's measured sphere.
- * @param config - The viewer's field of view, margin and direction.
- * @returns The orbit camera.
+ * @param fit - Bounding sphere of the model.
+ * @param config - Field of view, margin and direction of the camera.
  */
 export function toVisualCamera(fit: IVisualCameraFit, config: IVisualPreviewSceneConfig): WorldCamera {
   const { cameraFieldOfView, cameraFitMargin, cameraDirection } = config;
@@ -42,12 +41,13 @@ export function toVisualCamera(fit: IVisualCameraFit, config: IVisualPreviewScen
 }
 
 /**
- * @param options - The toolbar's toggles.
- * @param lighting - The toolbar's light.
- * @param config - The viewer's backdrop and checker.
- * @param features - What the tool sets every viewport's features to.
- * @param output - What the model's frame is resolved at before the viewport.
- * @returns What a native viewport draws the model with.
+ * Creates the view options a native viewport draws the model with.
+ *
+ * @param options - View toggles of the toolbar.
+ * @param lighting - Light set in the toolbar.
+ * @param config - Background, checkerboard and mesh colour of the viewer.
+ * @param features - Renderer features set for every viewport.
+ * @param output - Resolution the frame is resolved at before the viewport.
  */
 export function toVisualViewOptions(
   options: IVisualPreviewViewOptions,
@@ -69,7 +69,7 @@ export function toVisualViewOptions(
       backdrop: toRawColor(config.backgroundColor),
       checker: options.isCheckerVisible ? config.checkerRepeat : 0,
       lighting: toNativeAssetLighting(lighting),
-      // Untextured, a surface is the viewer's plain mesh colour rather than white.
+      // Colour of an untextured surface, which is otherwise white.
       plainColor: toRawColor(config.meshColor),
     },
     show: { ...view.show, isAlphaVisible: options.isAlphaVisible },
@@ -77,11 +77,12 @@ export function toVisualViewOptions(
 }
 
 /**
- * @param object - The picture the model is shown live as.
- * @param backdrop - What the picture is judged against.
- * @param view - What the viewport draws the model with otherwise.
- * @param pixelRatio - Device pixels a css pixel.
- * @returns What a native viewport shows the picture with: alone, over the backdrop.
+ * Creates the view options that show the model alone as a picture over a backdrop.
+ *
+ * @param object - Picture of the model to show live.
+ * @param backdrop - Backdrop behind the picture.
+ * @param view - View options of the model otherwise.
+ * @param pixelRatio - Device pixels per CSS pixel.
  */
 export function toVisualObjectViewOptions(
   object: RenderObjectCapture,
@@ -93,13 +94,14 @@ export function toVisualObjectViewOptions(
 }
 
 /**
- * The grid, the axes, the skeleton and the marked joint, sized to the model and shown as the toolbar asks.
+ * Creates the visible overlays of a model: the grid, the axes, the skeleton and the highlighted joint.
  *
- * @param options - The toolbar's toggles.
- * @param radius - How far the model reaches from its centre.
- * @param joint - The marked joint's position, or null for none.
- * @param config - The viewer's colours and sizes.
- * @returns The helpers a native viewport draws over the model.
+ * The joint is drawn only with the skeleton.
+ *
+ * @param options - View toggles of the toolbar.
+ * @param radius - Radius of the model's bounding sphere, which sizes the grid and the axes.
+ * @param joint - Position of the highlighted joint, or null for none.
+ * @param config - Colours and sizes of the overlays.
  */
 export function toVisualOverlays(
   options: Pick<IVisualPreviewViewOptions, "isAxesVisible" | "isGridVisible" | "isSkeletonVisible">,

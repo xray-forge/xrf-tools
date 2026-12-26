@@ -9,7 +9,9 @@ import { RenderSettingsService } from "@/core/render/services/render-settings";
 
 import { useRendererOverride } from "./use-renderer-override";
 
-/** How the level's surfaces are displaced by their height: the engines' steep parallax, or parallax occlusion. */
+/**
+ * Parallax settings: the engines' steep parallax or parallax occlusion.
+ */
 export function SettingsRendererParallax(): ReactElement {
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);
 

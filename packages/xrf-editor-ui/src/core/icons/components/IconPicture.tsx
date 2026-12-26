@@ -8,21 +8,21 @@ import { EPictureBackdrop } from "@/core/render/lib/surface/picture-backdrop";
 
 interface IIconPictureProps extends BaseComponentProps {
   backdrop: EPictureBackdrop;
-  /** The icon's size in inventory cells. */
+  /** Width of the icon in inventory cells. */
   columns: number;
   rows: number;
-  /** Pixels a cell is drawn with on each side. */
+  /** Pixels per side of a cell. */
   density: number;
-  /** The icon's URL as last drawn, with what became of drawing the next one. */
+  /** URL of the last drawn icon, with the state of drawing the next one. */
   picture: AsyncState<string>;
-  /** What the icon shows, for assistive technology. */
+  /** Alternative text of the icon. */
   label: string;
-  /** What lies over the icon. */
+  /** Content laid over the icon. */
   children?: ReactNode;
 }
 
 /**
- * An icon drawn from its model, dimmed while the next one is drawn, and its size in pixels or why it was not drawn.
+ * Icon drawn from its model, dimmed while the next one is drawn, captioned with its pixel size or the failure.
  */
 export function IconPicture({
   "data-testid": dataTestId = "icon-picture",

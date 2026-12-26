@@ -2,7 +2,9 @@ import { SettingsIcon } from "@xrf/ui/icons/settings";
 
 import { defineKeybindCommand, EKeybindCommandCategory, IKeybindCommand } from "@/core/commands";
 
-/** Opens the settings dialog where it was left. */
+/**
+ * Command that opens the settings dialog at its last section.
+ */
 export const OPEN_SETTINGS_KEYBIND_COMMAND: IKeybindCommand = defineKeybindCommand({
   category: EKeybindCommandCategory.APPLICATION,
   chords: ["mod+,"],
@@ -12,5 +14,7 @@ export const OPEN_SETTINGS_KEYBIND_COMMAND: IKeybindCommand = defineKeybindComma
   label: "Settings",
 });
 
-/** Commands settings owns, reachable from every screen. */
+/**
+ * Commands of the settings dialog, reachable from every screen.
+ */
 export const SETTINGS_KEYBIND_COMMANDS: ReadonlyArray<IKeybindCommand> = [OPEN_SETTINGS_KEYBIND_COMMAND];

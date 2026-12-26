@@ -9,14 +9,13 @@ import { NOTIFICATIONS_PANEL } from "@/core/shell/panels/notifications/notificat
 import { IShellPanel } from "@/core/shell/panels/shell-panel";
 
 /**
- * Publishes the shell's own panels under its key, drawn in every tool's right stripe below the tool's: the jobs
- * listing in dev mode, then the notification log.
+ * Publishes the shell's own panels under its key: the jobs listing in dev mode, then the notifications.
  */
 export function useShellOwnPanels(): void {
   const settingsService: SettingsService = useInjection(SettingsService);
   const isDevModeEnabled: boolean = settingsService.isDevModeEnabled;
 
-  // Published rather than merely hidden, so a build without dev mode never mounts a panel that polls the backend.
+  // Left out rather than hidden, so without dev mode no mounted panel polls the backend.
   const panels: Array<IShellPanel> = useMemo(
     () => (isDevModeEnabled ? [JOBS_PANEL, NOTIFICATIONS_PANEL] : [NOTIFICATIONS_PANEL]),
     [isDevModeEnabled]

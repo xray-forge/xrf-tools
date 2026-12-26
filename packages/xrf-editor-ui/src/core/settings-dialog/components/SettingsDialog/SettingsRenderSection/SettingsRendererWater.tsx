@@ -9,7 +9,9 @@ import { RenderSettingsService } from "@/core/render/services/render-settings";
 
 import { useRendererOverride } from "./use-renderer-override";
 
-/** The level's water: whether it is drawn as the engine draws it, softened in the shallows, and distorting. */
+/**
+ * Water settings: on or off, soft shallows and distortion.
+ */
 export function SettingsRendererWater(): ReactElement {
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);
 

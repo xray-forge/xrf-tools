@@ -13,7 +13,6 @@ import { muteConsole } from "@/fixtures/utils/console";
 import { mockInjectedService } from "@/fixtures/utils/container";
 import { deferred } from "@/fixtures/utils/promise";
 
-/** Texels as `textures/read_texels` answers them: the size, then four bytes a texel. */
 function mockTexels(width: number = 2, height: number = 2): ArrayBuffer {
   const buffer: ArrayBuffer = new ArrayBuffer(8 + width * height * 4);
   const bytes: Uint8Array = new Uint8Array(buffer);
@@ -26,7 +25,6 @@ function mockTexels(width: number = 2, height: number = 2): ArrayBuffer {
   return buffer;
 }
 
-/** A texture whose descriptor declares a pair, so a load reads both halves. */
 function mockBumpedDescription(): TextureDescription {
   return mockTextureDescription(MOCK_TEXTURE, { material: mockMaterialDescriptor() });
 }
@@ -44,8 +42,7 @@ describe("TextureSurfaceService", () => {
   });
 
   it("applies its mobx annotations", () => {
-    // A service whose annotations never got applied still passes every behavioural test here, because nothing in jest
-    // reacts to its state - and then does nothing at all in the running app.
+    // Missing observable annotations would pass every other test here and break only in the running app.
     const { service } = mockInjectedService(TextureSurfaceService);
 
     expect(isObservableProp(service, "files")).toBe(true);
@@ -113,7 +110,7 @@ describe("TextureSurfaceService", () => {
   it("publishes nothing from a run the next selection abandoned", async () => {
     const { service } = mockInjectedService(TextureSurfaceService);
 
-    // The read is held open, so the run can be cancelled while its file is still being fetched.
+    // The read is held open, so the run is cancelled while its file is still being fetched.
     const pending = deferred<ArrayBuffer>();
 
     mockIpcBulkRoutes({ [ETexturesBulkRoute.READ_TEXELS]: () => pending.promise });

@@ -17,8 +17,7 @@ import { RenderSettingsService } from "@/core/render/services/render-settings";
 import { useRendererOverride } from "./use-renderer-override";
 
 /**
- * The frame's light and exposure: the colour space and its levels, how linear lighting's frame is graded and shown,
- * the engine's tonemap, and whether the exposure adapts to the frame's own luminance, towards what, and how fast.
+ * Light and exposure settings: the colour space and light level, grading, tonemapping and automatic exposure.
  */
 export function SettingsRendererExposure(): ReactElement {
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);

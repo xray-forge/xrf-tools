@@ -19,36 +19,36 @@ import { countVisualTriangles, IVisualModelViews } from "@/core/visuals/lib/visu
 import { VisualViewService } from "@/core/visuals/services/visual-view";
 
 interface IVisualPreviewLayoutProps extends BaseComponentProps {
-  /** Shown in the toolbar beside the view toggles, usually where the model came from. */
+  /** Toolbar subtitle, usually the source of the model. */
   subtitle?: ReactNode;
-  /** What the open visual is called. Its presence is what draws the file header over the viewport. */
+  /** Name of the open visual. The file header shows only when it is given. */
   name?: Nullable<string>;
-  /** Published as a left panel when given. Opening a single visual has nothing to browse. */
+  /** Browser tree shown as a left panel; absent when a single visual is open. */
   tree?: ReactNode;
-  /** Data panels the owning tool contributes to the right stripe. */
+  /** Panels of the tool for the right stripe. */
   panels?: Array<IShellPanel>;
-  /** Laid over the viewport in place of its camera's controls, for a tool showing the model as something else. */
+  /** Overlay shown over the viewport instead of the camera controls. */
   overlay?: ReactNode;
-  /** Why the toolbar's view options change nothing, while the tool shows the model as something else. */
+  /** Reason the view options are disabled, while the tool shows the model in another form. */
   unavailableReason?: string;
-  /** Drawn under the viewport, at whatever height it asks for. */
+  /** Content below the viewport, at its own height. */
   footer?: ReactNode;
-  /** Whether a model is on its way, reported over the viewport rather than by replacing the screen. */
+  /** Whether a model is loading, shown over the viewport. */
   isLoading?: boolean;
-  /** Why the last open failed, shown in place of a model rather than dismissing the session. */
+  /** Error of the last open, shown when there is no model. */
   error?: string;
-  /** Reads the failed open's source again. Absent while a tool cannot repeat its last attempt. */
+  /** Repeats the failed open; absent when the tool cannot. */
   onRetry?: () => void;
-  /** Reopens the picker. Absent while a tool has no way to choose a different visual. */
+  /** Returns to the picker; absent when the tool cannot choose another visual. */
   onBack?: () => void;
-  /** Promotes a single-model session to a browsed one. Absent while already browsing. */
+  /** Browses the folder of a single open model; absent while already browsing. */
   onBrowse?: () => void;
-  /** Ends the selection without ending the session, which is what puts the close action in the file header. */
+  /** Closes the visual but not the session. The file header shows its close action only when this is given. */
   onDeselect?: Nullable<() => void>;
 }
 
 /**
- * The shared preview chrome: toolbar, viewport, panel stripe and animation bar.
+ * Preview page of a visual: the toolbar, the file header, the viewport, the panels and a footer.
  */
 export function VisualPreviewLayout({
   "data-testid": dataTestId = "visual-preview-layout",
@@ -75,7 +75,7 @@ export function VisualPreviewLayout({
   const triangleCount: number = model ? countVisualTriangles(model, viewService.detail) : 0;
   const hasDetailLevels: boolean = (model?.levelCount ?? 1) > 1;
   const hasSkeleton: boolean = Boolean(model?.hasSkeleton);
-  // A dummy pair counts: it is shaded, and comparing it flat is how a modder sees that it adds nothing.
+  // A dummy pair counts too, because it is shaded.
   const hasBump: boolean = Boolean(model && source.hasBump);
   const hasAlpha: boolean = Boolean(model?.submeshes.some((submesh) => isAlphaRenderSurfaceDraw(submesh.surface)));
 

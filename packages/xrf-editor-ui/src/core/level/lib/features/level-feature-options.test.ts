@@ -149,7 +149,7 @@ describe("level feature options", () => {
     );
   });
 
-  // Stored by an earlier run, which may have known other settings or other bounds.
+  // An earlier version may have stored other settings or other bounds.
   it("reads a stored view back as the view set it, held to the renderer's bounds, the rest dropped", () => {
     expect(toLevelFeatureOptions(JSON.parse(JSON.stringify(VIEW)))).toEqual(VIEW);
     expect(
@@ -163,7 +163,6 @@ describe("level feature options", () => {
     expect(toLevelFeatureOptions(null)).toEqual(mockLevelFeatureOptions());
   });
 
-  // Every setting the reflections popover writes comes back from storage, not only the four the toolbar opened with.
   it("keeps every reflection setting a view sets", () => {
     const reflections = {
       distance: 80,
@@ -261,7 +260,7 @@ describe("level feature options", () => {
     expect(view.fog).toEqual({ density: 5, height: 6, mode: ERenderFogMode.DISTANCE });
     expect(view.glass).toEqual({ mode: ERenderGlassMode.BLENDED, refraction: 2 });
     expect(toLevelModeFeature("glass", SETTINGS, view)).toEqual({ mode: ERenderGlassMode.BLENDED, refraction: 2 });
-    // A value the settings do not take is dropped.
+    // Unknown values are dropped.
     expect(view.debanding).toEqual({ mode: ERenderDebandingMode.OFF });
     expect(view.mipChainBloom).toEqual({ mode: ERenderBloomMode.MIP_CHAIN, threshold: 1 });
     expect(toLevelModeFeature("fog", SETTINGS, mockLevelFeatureOptions())).toEqual(SETTINGS.fog);

@@ -24,7 +24,7 @@ export class LogFlushSchedule {
   }
 
   /**
-   * Returns whether a send is due.
+   * Whether a send is due.
    */
   public get isDue(): boolean {
     return this.due;

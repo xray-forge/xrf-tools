@@ -50,14 +50,14 @@ describe("toLevelPickSelection", () => {
     expect(toLevelPickSelection(null)).toBeNull();
   });
 
-  // A volume draws no model, so there is nothing of it in the frame to outline.
+  // A volume has no model to outline.
   it("selects nothing of an object drawn as nothing", () => {
     expect(
       toLevelPickSelection({ kind: ELevelPick.OBJECT, object: mockLevelVolumeObject(2), point: POINT, visual: "" })
     ).toBeNull();
   });
 
-  // An impostor stands in for a clump of trees: it is no surface of the sector's to outline.
+  // An impostor covers a clump of trees and has no sector surface to outline.
   it("selects nothing of a clump drawn as its impostor", () => {
     expect(
       toLevelPickSelection({

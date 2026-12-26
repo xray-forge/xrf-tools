@@ -4,23 +4,25 @@ import * as path from "node:path";
 
 import { type Connect, type Plugin, type PreviewServer, type ViteDevServer } from "vite";
 
-/** One Content Security Policy as Tauri's configuration writes it: a header value, or each directive's sources. */
+/**
+ * Content Security Policy as Tauri's configuration writes it: a header value, or the sources of each directive.
+ */
 type TTauriCsp = string | Record<string, string | Array<string>>;
 
-/** The application's Tauri configuration, whose `app.security.csp` is the release policy. */
+/**
+ * Path of the application's Tauri configuration, whose `app.security.csp` is the release policy.
+ */
 const TAURI_CONFIG: string = path.resolve(import.meta.dirname, "../../../../bin/xrf-editor/tauri.conf.json");
 
 /**
- * @param sources - A directive's sources, as one string or a list.
- * @returns Each source on its own.
+ * Splits the sources of a directive, given as one string or a list, into single sources.
  */
 function splitSources(sources: string | ReadonlyArray<string>): Array<string> {
   return (typeof sources === "string" ? [sources] : [...sources]).flatMap((it) => it.split(/\s+/)).filter(Boolean);
 }
 
 /**
- * @param policy - A policy as Tauri's configuration writes it.
- * @returns Each directive's sources, in the policy's order.
+ * Reads the sources of each directive, in the policy's order.
  */
 function readDirectives(policy: TTauriCsp): Map<string, Array<string>> {
   if (typeof policy !== "string") {
@@ -37,12 +39,11 @@ function readDirectives(policy: TTauriCsp): Map<string, Array<string>> {
 }
 
 /**
- * The release policy as the dev server sends it, with what Vite itself needs added: its inline module preamble and its
- * hot-reload socket on the port it serves.
+ * Adds to the release policy what Vite needs: its inline module preamble and its hot-reload socket.
  *
- * @param policy - The release policy, as Tauri's configuration writes it.
- * @param port - The port the server serves on.
- * @returns The development policy as a header value: `directive sources; directive sources`.
+ * @param policy - Release policy, as Tauri's configuration writes it.
+ * @param port - Port the server listens on.
+ * @returns Development policy as a header value: `directive sources; directive sources`.
  */
 export function toDevCsp(policy: TTauriCsp, port: number): string {
   const directives: Map<string, Array<string>> = readDirectives(policy);
@@ -51,7 +52,7 @@ export function toDevCsp(policy: TTauriCsp, port: number): string {
     ["script-src", "'unsafe-inline'"],
     ["connect-src", `ws://localhost:${port}`],
   ]) {
-    // A directive the policy leaves out falls back to `default-src`, so it starts from that one's sources.
+    // A missing directive falls back to `default-src`, so it starts from those sources.
     const sources: Array<string> = directives.get(directive) ?? [...(directives.get("default-src") ?? [])];
 
     directives.set(directive, sources.includes(source) ? sources : [...sources, source]);
@@ -61,13 +62,10 @@ export function toDevCsp(policy: TTauriCsp, port: number): string {
 }
 
 /**
- * Sends the release policy, with what Vite needs added, on everything the dev and preview servers serve.
+ * Creates a plugin that sends the development policy with every response of the dev and preview servers.
  *
- * Tauri sets the policy only on assets it serves through its own protocol, and on desktop it loads a `devUrl` page
- * straight from the dev server, so without this a page served by Vite runs under no policy and a violation shows first
- * in a release build.
- *
- * @returns The plugin.
+ * Tauri sets the policy only on assets served through its own protocol. Without this plugin a page served by Vite runs
+ * under no policy, and a violation first shows in a release build.
  */
 export function devCspPlugin(): Plugin {
   function apply(server: ViteDevServer | PreviewServer, port: number): void {

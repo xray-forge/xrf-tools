@@ -10,7 +10,7 @@ describe("withArchiveConfigExtension", () => {
   });
 
   it("fills in an extension the backend can write", () => {
-    // The writer is chosen from the extension, so a bare name would be refused rather than saved.
+    // The writer is chosen by the extension, so a bare name would be refused.
     expect(withArchiveConfigExtension("C:\\configs\\pack")).toBe(
       `C:\\configs\\pack.${DEFAULT_ARCHIVE_CONFIG_EXTENSION}`
     );

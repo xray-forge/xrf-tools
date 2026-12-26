@@ -18,10 +18,11 @@ import {
 } from "@/core/render/lib/settings/device/render-backend-choice";
 
 /**
- * @param value - The graphics API the settings ask for.
- * @param gpu - The GPU the settings ask for, or null for the automatic one.
- * @param availability - What each graphics API can do here, none until known.
- * @returns What the row says: which API draws, on which GPU, and why the one asked for does not where it does not.
+ * Describes the graphics API and GPU in use, and why they differ from the choice.
+ *
+ * @param value - Graphics API chosen in the settings.
+ * @param gpu - GPU chosen in the settings, or null for the automatic one.
+ * @param availability - Backends the renderer probed on this machine, or null until then.
  */
 function describeBackendChoice(
   value: TRenderBackendChoice,
@@ -61,18 +62,19 @@ function describeBackendChoice(
 }
 
 export interface IRenderBackendFormRowProps extends BaseComponentProps {
-  /** The graphics API the settings ask for. */
+  /** Graphics API chosen in the settings. */
   value: TRenderBackendChoice;
-  /** The GPU the settings ask for, or null for the automatic one. */
+  /** GPU chosen in the settings, or null for the automatic one. */
   gpu: Nullable<RenderGpu>;
-  /** What each graphics API can do on this machine, none until the renderer was asked. */
+  /** Backends the renderer probed on this machine, or null until then. */
   availability: Nullable<ReadonlyArray<RenderBackendAvailability>>;
   onChange: (choice: TRenderBackendChoice) => void;
 }
 
 /**
- * The settings' choice of graphics API: automatic, or one of this platform's by name where this machine can draw with it,
- * the others greyed out; says which one is drawn with when the one asked for is not available and the renderer fell back.
+ * Settings row that chooses the graphics API.
+ *
+ * An API that does not work on this machine is greyed out. The description says when the renderer fell back to another.
  */
 export function RenderBackendFormRow({
   "data-testid": dataTestId = "render-backend-form-row",

@@ -31,11 +31,13 @@ import {
 } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { TSettled } from "@/core/render/lib/settings/schema/render-settled";
 
-// Each group as the renderer's contract starts it (its `Default`), which says why each value is what it is.
+// The renderer's contract sets each default (its `Default`) and documents the reason.
 const FEATURES: TSettled<RenderViewFeatures> = RENDER_DEFAULT_VIEW_FEATURES as TSettled<RenderViewFeatures>;
 const OUTPUT: TSettled<RenderViewOutput> = RENDER_DEFAULT_VIEW_OUTPUT as TSettled<RenderViewOutput>;
 
-/** The sun's cascade widths in metres, nearest first. */
+/**
+ * Widths of the sun's cascades in metres, nearest first.
+ */
 export const RENDER_SHADOW_CASCADE_WIDTHS: ReadonlyArray<number> = FEATURES.shadows.cascades;
 
 export const DEFAULT_RENDER_AMBIENT_OCCLUSION_SETTINGS: TRenderAmbientOcclusionSettings = FEATURES.ambientOcclusion;

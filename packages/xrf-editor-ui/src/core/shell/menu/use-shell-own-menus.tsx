@@ -24,7 +24,9 @@ function onOpenRepository(): void {
   open(REPOSITORY_URL).catch(Logger.error);
 }
 
-/** Publishes the shell's own File, Edit and Help entries under its key, beside whatever the open tool adds. */
+/**
+ * Publishes the shell's own File, Edit and Help entries under its key.
+ */
 export function useShellOwnMenus(): void {
   const settingsDialogService: SettingsDialogService = useInjection(SettingsDialogService);
   const shellKeybindsService: ShellKeybindsService = useInjection(ShellKeybindsService);
@@ -45,8 +47,7 @@ export function useShellOwnMenus(): void {
             id: "shell/exit",
             label: "Exit",
             isDisabled: !appWindow,
-            // Closing asks the window to close, which the page's close guard then answers like the caption's close
-            // button.
+            // The page's close guard answers this as it answers the caption's close button.
             onSelect: () => appWindow?.close().catch(Logger.error),
           },
         ],

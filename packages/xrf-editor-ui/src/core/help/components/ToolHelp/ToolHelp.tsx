@@ -11,7 +11,7 @@ import { ShellToolService } from "@/core/routing/services/shell-tool.service";
 import { IToolDescriptor, IToolHelp } from "@/core/routing/tool";
 
 /**
- * The current screen's help: the rail control and the dialog.
+ * Help of the current screen: the rail button and the dialog.
  */
 export function ToolHelp(): ReactElement {
   const helpService: HelpService = useInjection(HelpService);

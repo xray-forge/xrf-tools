@@ -12,16 +12,15 @@ import {
 } from "@/core/render/services/native-viewport";
 
 /**
- * The level's weather as its viewport plays it: what plays, how its clock runs, the effects played over it, and where
- * it stands, heard back into the weather's clock.
+ * Service that plays the level's weather in the native viewport and reports the clock back to `LevelWeatherService`.
  */
 @Injectable()
 export class LevelWeatherPlaybackService implements INativeViewportBehavior {
   private viewport: Nullable<NativeViewport> = null;
 
   /**
-   * @param weatherService - The weather asked for, and where it stands.
-   * @param nativeViewportService - What the viewport applied, whose sky draws the sun.
+   * @param weatherService - Source of the weather to play and of its clock.
+   * @param nativeViewportService - Source of what the viewport applied, such as the drawn sun.
    */
   public constructor(
     private readonly weatherService: LevelWeatherService = inject(LevelWeatherService),
@@ -29,8 +28,9 @@ export class LevelWeatherPlaybackService implements INativeViewportBehavior {
   ) {}
 
   /**
-   * The sun or moon the sky draws now, by its `suns.ltx` section, or null for neither: apart from the rest of what the
-   * renderer applied, which changes with every report while the weather plays.
+   * `suns.ltx` section of the sun or moon in the sky, or null when neither shows.
+   *
+   * It is separate from the applied report, which changes with every report while the weather plays.
    */
   @Computed()
   public get drawnSun(): Nullable<string> {
@@ -38,7 +38,7 @@ export class LevelWeatherPlaybackService implements INativeViewportBehavior {
   }
 
   /**
-   * Plays the level's weather on from a time of day, which is where its clock stands from then on.
+   * Moves the weather's clock to a time of day.
    *
    * @param time - Seconds since midnight.
    */
@@ -49,14 +49,18 @@ export class LevelWeatherPlaybackService implements INativeViewportBehavior {
   }
 
   /**
-   * @param name - The weather effect to play over the cycle from the clock's time, or null to end the one playing.
+   * Plays a weather effect over the cycle, or ends the current one.
+   *
+   * @param name - Effect name, or null to end it.
    */
   @BoundAction()
   public playEffect(name: Nullable<string>): void {
     this.viewport?.playWeatherEffect(name);
   }
 
-  /** Plays a weather ambient effect near the camera at once, ending the one playing; none plays indoors. */
+  /**
+   * Plays an ambient effect of the weather near the camera, ending the current one; none plays indoors.
+   */
   @BoundAction()
   public playAmbientEffect(): void {
     this.viewport?.playAmbientEffect();
@@ -73,7 +77,7 @@ export class LevelWeatherPlaybackService implements INativeViewportBehavior {
         (play: Nullable<WorldWeatherPlay>, previous: Maybe<Nullable<WorldWeatherPlay>>) => {
           viewport.playWeather(play ?? { kind: EWorldWeatherPlay.NONE }, weatherService.transition);
 
-          // The renderer's clock starts at noon: a level's first weather plays on from where its own clock stands.
+          // The renderer's clock starts at noon, so a level's first weather needs its own time.
           if (play && !previous) {
             viewport.seekWeather(weatherService.clock.time);
           }
@@ -83,7 +87,7 @@ export class LevelWeatherPlaybackService implements INativeViewportBehavior {
       reaction(
         (): WorldWeatherControl => ({
           ...weatherService.clock.control,
-          // The keyframe set by hand stands its sun by its own angles.
+          // The manual keyframe places its sun by its own angles.
           isDynamicSun: weatherService.clock.control.isDynamicSun && !weatherService.isManual,
         }),
         (control: WorldWeatherControl) => viewport.setWeatherControl(control),

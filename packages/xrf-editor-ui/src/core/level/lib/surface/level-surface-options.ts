@@ -1,14 +1,15 @@
-/** How the surfaces of a level are drawn while a toggle is on. */
+/**
+ * Surface drawing options of a level.
+ */
 export interface ILevelSurfaceOptions {
   isWireframe: boolean;
   /**
-   * Whether the hemisphere occlusion xrLC baked into the level is applied, or the level is drawn under the viewer's
-   * own light alone.
+   * Whether the hemisphere occlusion baked by xrLC is applied.
    */
   isBaked: boolean;
-  /** Whether surfaces shade with the bump pairs their base textures declare, or flat for comparison. */
+  /** Whether surfaces use the bump maps of their base textures. */
   isNormalMapped: boolean;
-  /** Whether the wall marks xrLC compiled into the surfaces composite over them, or the surfaces show bare. */
+  /** Whether the wall marks compiled by xrLC are drawn over the surfaces. */
   isWallmarked: boolean;
 }
 

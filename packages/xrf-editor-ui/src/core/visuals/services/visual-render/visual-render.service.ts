@@ -27,34 +27,38 @@ import { IVisualModelViews } from "@/core/visuals/lib/visual-views";
 import { VisualLoadService } from "@/core/visuals/services/visual-load";
 import { VisualViewService } from "@/core/visuals/services/visual-view";
 
-/** None of the helpers drawn over a model. */
+/**
+ * Overlay toggles with every overlay hidden.
+ */
 const NO_VISUAL_OVERLAYS = { isAxesVisible: false, isGridVisible: false, isSkeletonVisible: false } as const;
 
-/** A scene the renderer drew a model as, and the session the model was shown from. */
+/**
+ * Scene the renderer draws a model as, with the model's session.
+ */
 interface IShownScene {
   scene: number;
   sessionId: Nullable<string>;
 }
 
 /**
- * Shows the open model in the tool's native viewport, posed and lit as its view asks, and frames the camera on it.
+ * Shows the open model in the tool's native viewport, applies its pose and view options, and frames the camera on it.
  */
 @Injectable()
 export class VisualRenderService implements INativeViewportBehavior {
-  /** The viewport attaches before its model opens: revealed then, it would show the grid it draws meanwhile. */
+  /** Whether the reveal waits until the model is drawn; before that the viewport shows only its grid. */
   public readonly isRevealDeferred: boolean = true;
 
   private readonly config: IVisualPreviewSceneConfig = DEFAULT_VISUAL_PREVIEW_SCENE_CONFIG;
 
-  /** The viewport the model is shown in, while one is attached. */
+  /** Attached viewport, or null. */
   private viewport: Nullable<NativeViewport> = null;
-  /** What hosts it, whose load reports say when the model is drawn whole. */
+  /** Host of the attached viewport, whose load reports tell when the model is fully drawn. */
   private host: Nullable<INativeViewportHost> = null;
-  /** Whether the attached viewport has fitted its camera to a model yet. */
+  /** Whether the camera was fitted to a model since the viewport attached. */
   private hasFramed: boolean = false;
-  /** Whether the shown model's textures were described since it was shown. */
+  /** Whether the textures of the shown model were described. */
   private hasDescribed: boolean = false;
-  /** The scene the shown model is drawn as and the session it was shown from; null until the renderer answers. */
+  /** Scene and session of the shown model, or null until the renderer answers. */
   @RefObservable()
   private shown: Nullable<IShownScene> = null;
 
@@ -65,14 +69,17 @@ export class VisualRenderService implements INativeViewportBehavior {
     private readonly renderSettingsService: RenderSettingsService = inject(RenderSettingsService)
   ) {}
 
-  /** The scene the shown model is drawn as, which its load reports name; null until the renderer answers. */
+  /**
+   * Scene of the shown model, which load reports name, or null until the renderer answers.
+   */
   private get scene(): Nullable<number> {
     return this.shown?.scene ?? null;
   }
 
   /**
-   * The scene the source's model is drawn as, or null until the renderer answers for its session, so helpers sized to
-   * the next model are never sent for the one it replaces.
+   * Scene of the source's current model, or null until the renderer answers for its session.
+   *
+   * Overlays sized to the next model are therefore never sent for the previous one.
    */
   private get modelScene(): Nullable<number> {
     const shown: Nullable<IShownScene> = this.shown;
@@ -80,7 +87,9 @@ export class VisualRenderService implements INativeViewportBehavior {
     return shown && shown.sessionId === this.source.sessionId ? shown.scene : null;
   }
 
-  /** Whether the viewport draws the open model whole, everything it opens with resident. */
+  /**
+   * Whether the viewport draws the open model with everything loaded.
+   */
   @Computed()
   public get isDrawn(): boolean {
     const scene: Nullable<number> = this.modelScene;
@@ -92,13 +101,15 @@ export class VisualRenderService implements INativeViewportBehavior {
   /**
    * Moves the camera towards the model or away from it.
    *
-   * @param step - What to multiply the distance by.
+   * @param step - Factor that multiplies the camera distance.
    */
   public dolly(step: number): void {
     this.viewport?.commandCamera({ kind: EWorldCameraCommand.DOLLY, step });
   }
 
-  /** Frames the open model again. */
+  /**
+   * Fits the camera to the open model again.
+   */
   public resetCamera(): void {
     this.fitCamera();
   }
@@ -139,11 +150,11 @@ export class VisualRenderService implements INativeViewportBehavior {
         (pose: WorldModelPose) => viewport.poseModel(pose),
         { equals: comparer.structural, fireImmediately: true }
       ),
-      // Keyed by the switches, the extent and the joint alone: the overlays themselves are long arrays. Sent for the
-      // model's scene once the renderer names it, so a grid sized to the next model waits for it to be drawn.
+      // Tracks only the inputs, because the overlays are long arrays. They are sent once the renderer returns the
+      // model's scene, so a grid sized to the next model waits for it.
       reaction(
         () => {
-          // A picture of the model shows nothing but the model.
+          // A picture of the model has no overlays.
           const { isAxesVisible, isGridVisible, isSkeletonVisible } = this.viewService.object
             ? NO_VISUAL_OVERLAYS
             : this.viewService.options;
@@ -173,7 +184,9 @@ export class VisualRenderService implements INativeViewportBehavior {
     ];
   }
 
-  /** A view mounted again frames what it opens with, as a view first shown does. */
+  /**
+   * Detaches the viewport and resets its state, so the next attach frames its first model again.
+   */
   private release(): void {
     this.viewport = null;
     this.host = null;
@@ -207,8 +220,10 @@ export class VisualRenderService implements INativeViewportBehavior {
   }
 
   /**
-   * Reveals the viewport once it draws the shown model whole, whichever of the show's answer and the load report comes
-   * last. With no model shown it stays under the page's empty state.
+   * Reveals the viewport once the shown model is fully drawn.
+   *
+   * It runs on both the show answer and the load report, as either can come last. Without a model the viewport stays
+   * hidden under the empty state.
    */
   private revealWhenDrawn(): void {
     const report: Nullable<RenderLoadReport> = this.host?.load ?? null;
@@ -219,8 +234,9 @@ export class VisualRenderService implements INativeViewportBehavior {
   }
 
   /**
-   * Describes the shown model's textures once everything it opens with is resident, so the panels never report a
-   * texture still on its way; a ready report of the model shown before it describes nothing.
+   * Requests the texture reports once per shown model, after everything is loaded.
+   *
+   * A late load report of the previous model is ignored.
    */
   private describeWhenReady(): void {
     const sessionId: Nullable<string> = this.source.sessionId;
@@ -237,8 +253,7 @@ export class VisualRenderService implements INativeViewportBehavior {
   }
 
   /**
-   * Fits the camera to the first model a view shows, and only that one: clicking through a tree keeps the view the
-   * person has, rather than jumping with every model. The camera control's reset fits the open model again.
+   * Fits the camera to the first model shown since the viewport attached. Later models keep the user's camera.
    */
   @BoundAction()
   private frameOnce(): void {
@@ -250,7 +265,11 @@ export class VisualRenderService implements INativeViewportBehavior {
     this.fitCamera();
   }
 
-  /** Fits the camera to the open model: described, then reset, since the same start again keeps the camera turned. */
+  /**
+   * Fits the camera to the open model.
+   *
+   * Setting an unchanged start keeps the user's rotation, so a reset follows it.
+   */
   private fitCamera(): void {
     const model: Nullable<IVisualModelViews> = this.source.model;
 

@@ -1,7 +1,7 @@
 import { Maybe } from "@xrf/types";
 
 /**
- * Input types that carry no text, so a bare character reaching one of them is a shortcut rather than typing.
+ * Input types without text, where a plain character is a shortcut rather than typing.
  */
 const NON_TEXT_INPUT_TYPES: ReadonlySet<string> = new Set([
   "button",
@@ -16,10 +16,7 @@ const NON_TEXT_INPUT_TYPES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Whether a key event's target is somewhere a person is entering text.
- *
- * @param target - Event target to classify.
- * @returns Whether text entry has the key.
+ * Returns whether an event target is a field where the user types text.
  */
 export function isTextEntryTarget(target: Maybe<EventTarget>): boolean {
   if (!(target instanceof HTMLElement)) {

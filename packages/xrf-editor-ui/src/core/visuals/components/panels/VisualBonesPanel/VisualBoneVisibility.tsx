@@ -15,7 +15,7 @@ import { IVisualInspection, VISUAL_INSPECTION } from "@/core/visuals/components/
 import { VISIBILITY_MASK_BONES } from "@/core/visuals/lib/visual-bones";
 
 /**
- * Turning parts of the model off, the way the engine turns off an addon that is not attached.
+ * Section that hides bones of the model, as the engine does for an addon that is not attached.
  */
 export function VisualBoneVisibility(): Nullable<ReactElement> {
   const { bones, boneControls }: IVisualInspection = useInjection(VISUAL_INSPECTION);
@@ -24,7 +24,7 @@ export function VisualBoneVisibility(): Nullable<ReactElement> {
   const hidden: ReadonlySet<string> = boneControls?.hiddenBones ?? EMPTY_SET;
   const selected: Nullable<string> = boneControls?.highlightedBone ?? null;
 
-  // Addon bones carry their own switch, so listing them again as chips would offer the same action twice.
+  // Addon bones have their own switches, so only the other hidden bones become chips.
   const collapsed: Array<string> = bones
     .map((bone: VisualBone) => bone.name)
     .filter((name: string) => hidden.has(name));

@@ -26,8 +26,7 @@ const RENDER_REFLECTION_MODE_DESCRIPTIONS: Readonly<Record<RenderReflectionMode,
 };
 
 /**
- * @param mode - A reflection mode.
- * @returns What it does, in a sentence.
+ * Describes a reflection mode.
  */
 export function explainRenderReflectionMode(mode: RenderReflectionMode): string {
   return RENDER_REFLECTION_MODE_DESCRIPTIONS[mode];
@@ -39,7 +38,9 @@ const RENDER_REFLECTION_PROBE_RESOLUTION_NAMES: Readonly<Record<RenderReflection
   [ERenderReflectionProbeResolution.R1024]: "1024",
 };
 
-/** The reflection probe sizes, coarsest first. */
+/**
+ * Options of the reflection probe's size, coarsest first.
+ */
 export const RENDER_REFLECTION_PROBE_RESOLUTION_OPTIONS: ReadonlyArray<
   IChoiceFormRowOption<RenderReflectionProbeResolution>
 > = Object.values(ERenderReflectionProbeResolution).map((value: RenderReflectionProbeResolution) => ({
@@ -47,45 +48,59 @@ export const RENDER_REFLECTION_PROBE_RESOLUTION_OPTIONS: ReadonlyArray<
   value,
 }));
 
-/** @returns What a surface's share of reflection is scaled by. */
+/**
+ * Formats the scale of a surface's reflection as a percentage.
+ */
 export function formatReflectionIntensity(intensity: number): string {
   return formatPercent(intensity);
 }
 
-/** @returns How far a ray is traced. */
+/**
+ * Formats the length of a ray in metres.
+ */
 export function formatReflectionDistance(distance: number): string {
   return `${formatNumber(distance, 0)} m`;
 }
 
-/** @returns How far the sky's highlights are expanded as their light. */
+/**
+ * Formats how far the sky's highlights are expanded, as a multiple.
+ */
 export function formatReflectionSkyGain(gain: number): string {
   return `${formatNumber(gain, 2)}×`;
 }
 
-/** @returns How many frames a pixel the screen misses waits before it is traced again, its row naming the unit. */
+/**
+ * Formats how many frames a pixel the screen misses waits to be traced again; the row names the unit.
+ */
 export function formatReflectionTraceInterval(interval: number): string {
   return formatCount(Math.max(1, interval));
 }
 
-/** @returns The roughness past which a surface is not traced. */
+/**
+ * Formats the roughness past which a surface is not traced.
+ */
 export function formatReflectionTraceRoughness(roughness: number): string {
   return formatNumber(roughness, 2);
 }
 
-/** Whether the surfaces reflect the sky's cube alone, which none of their tracing's values tune. */
+/**
+ * Returns whether surfaces reflect the sky's cube alone, so the tracing values change nothing.
+ */
 function isEngineReflection(reflections: TRenderReflectionSettings): boolean {
   return reflections.mode !== ERenderReflectionMode.SCREEN_SPACE;
 }
 
-/** Whether ray reconstruction is asked for, which takes every pixel's own ray each frame. */
+/**
+ * Returns whether ray reconstruction is requested, which traces every pixel each frame.
+ */
 function isRayReconstructionAsked(features: IRenderFeatureSettings): boolean {
   return features.antialiasing === ERenderAntialiasing.DLSS && features.upscaling.isRayReconstructed;
 }
 
 /**
- * How each reflection setting is set, in the settings (Reflections, Water reflection and Ray-traced reflections) and
- * the Reflections popover alike. The popover reads ray reconstruction and tracing off the GPU and the frame drawn,
- * which it tells its entries itself.
+ * Control declarations of the reflection settings.
+ *
+ * Ray reconstruction and tracing also depend on the GPU and the drawn frame, which the popover checks itself.
  */
 export const RENDER_REFLECTION_SETTINGS: TRenderSettings<TRenderReflectionSettings> = {
   distance: {
@@ -149,7 +164,7 @@ export const RENDER_REFLECTION_SETTINGS: TRenderSettings<TRenderReflectionSettin
       features.water.mode !== ERenderWaterMode.REFRACTIVE,
     label: "Water reflects the screen",
   },
-  // Set as the surfaces' toggle, which says what the mode drawn does.
+  // Drawn by its own toggle, which describes the mode in use.
   mode: {
     control: ERenderSettingControl.CUSTOM,
     label: "Screen-space reflections",

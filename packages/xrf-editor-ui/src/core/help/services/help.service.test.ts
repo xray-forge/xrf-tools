@@ -32,7 +32,7 @@ describe("HelpService", () => {
     const { container, service } = mockInjectedService(HelpService);
     const shellToolService: ShellToolService = container.get(ShellToolService);
 
-    // Provisioned, as the root container is, which is when the service starts following the screen.
+    // The service follows the screen once provisioned, as in the root container.
     container.provision();
     shellToolService.follow(ARCHIVES_EXPLORER_TOOL, false, leave);
     service.open();

@@ -10,40 +10,46 @@ import {
   toPaddingRadii,
 } from "@/lib/dom/css-box";
 
-/** An ancestor clipping what it holds to its padding box. */
+/**
+ * Ancestor that clips its content to its padding box.
+ */
 export interface INativePageClip {
   element: HTMLElement;
   borders: ICssEdges;
-  /** Its padding box's corner radii. */
+  /** Corner radii of the padding box. */
   radii: ICssCorners;
 }
 
-/** An element painting a background under a viewport, which the renderer paints in its place. */
+/**
+ * Element with a background under a viewport, which the renderer paints instead.
+ */
 export interface INativePagePlane {
   element: HTMLElement;
-  /** Its colour; one painting only an image shows the colour of the plane outside it. */
+  /** Background colour, or the colour outside it for an element that paints only an image. */
   color: RenderColor;
   /** Whether it paints the theme's gradient. */
   hasGradient: boolean;
-  /** Whether its gradient is laid over the viewport, as `background-attachment: fixed` lays it, or over its box. */
+  /** Whether the gradient covers the page's viewport (`background-attachment: fixed`) rather than the element's box. */
   isGradientFixed: boolean;
   radii: ICssCorners;
-  /** The ancestors clipping it, each shared with the planes inside it. */
+  /** Ancestors that clip it, outermost first. */
   clips: ReadonlyArray<INativePageClip>;
 }
 
-/** What paints under a viewport: its element's painted planes, outermost first, and every ancestor clipping one. */
+/**
+ * Planes painted under a viewport, and the ancestors that clip them, both outermost first.
+ */
 export interface INativePagePlanes {
   planes: ReadonlyArray<INativePagePlane>;
   clips: ReadonlyArray<INativePageClip>;
 }
 
 /**
- * Reads what the viewport's element and each of its ancestors paints, outermost first: a plane is clipped by the clips
- * read before it, and one painting only an image shows the colour read before it, black outside every colour.
+ * Reads the painted planes of a viewport's element and its ancestors from their computed styles.
  *
- * @param element - The viewport's element.
- * @returns Its painted planes and the ancestors clipping them, from their computed styles.
+ * An element that paints only an image takes the nearest colour outside it, or black when there is none.
+ *
+ * @param element - Element of the viewport.
  */
 export function readNativePagePlanes(element: HTMLElement): INativePagePlanes {
   const planes: Array<INativePagePlane> = [];
@@ -67,7 +73,7 @@ export function readNativePagePlanes(element: HTMLElement): INativePagePlanes {
       });
     }
 
-    // An element clips what it holds, never its own background.
+    // An element clips its content, not its own background.
     if (isClipping(style)) {
       const borders: ICssEdges = readBorderWidths(style);
 
@@ -79,8 +85,9 @@ export function readNativePagePlanes(element: HTMLElement): INativePagePlanes {
 }
 
 /**
- * @param css - A computed colour, `rgb(...)` or `rgba(...)`.
- * @returns The colour, its alpha dropped, or null for one that paints nothing.
+ * Parses a computed colour, `rgb(...)` or `rgba(...)`, and drops its alpha.
+ *
+ * @returns The colour, or null for a transparent one or another format.
  */
 export function toOpaqueColor(css: string): Nullable<RenderColor> {
   const channels: Nullable<RegExpMatchArray> = css.match(/rgba?\(([^)]+)\)/);
@@ -97,7 +104,9 @@ export function toOpaqueColor(css: string): Nullable<RenderColor> {
   return a > 0 ? { b: Math.round(b), g: Math.round(g), r: Math.round(r) } : null;
 }
 
-/** The element and its ancestors, nearest first. */
+/**
+ * Lists the element and its ancestors, nearest first.
+ */
 function listAncestry(element: HTMLElement): Array<HTMLElement> {
   const ancestry: Array<HTMLElement> = [];
 
@@ -108,7 +117,9 @@ function listAncestry(element: HTMLElement): Array<HTMLElement> {
   return ancestry;
 }
 
-/** Whether a computed `background-image` paints anything: `none`, or nothing at all where it is not computed. */
+/**
+ * Returns whether a computed `background-image` paints anything; an empty value counts as `none`.
+ */
 function isPaintedImage(image: string): boolean {
   return image !== "" && image !== "none";
 }

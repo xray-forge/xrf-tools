@@ -37,9 +37,9 @@ import {
 } from "@/core/render/lib/settings/choice/render-feature-settings";
 
 /**
- * Whether this view plants the level's grass, how dense, how far and how tall; its shadows and the leaves'; and the
- * light passing through leaves and grass. The foliage's motion is the Wind popover's, which this popover's reset leaves
- * alone.
+ * Toolbar popover for the grass, its shadows, the leaves' shadows and the light through leaves.
+ *
+ * Its reset keeps the foliage's motion, which the Wind popover owns.
  */
 export function LevelGrassAction({
   "data-testid": dataTestId = "level-grass-action",

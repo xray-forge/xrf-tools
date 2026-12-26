@@ -1,21 +1,19 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * How many writes this module's storage helpers have made.
- *
- * A count rather than a description of the write, because the only readers recompute everything they show anyway:
- * "something changed" is the whole signal, and a payload nobody reads is an interface nobody can rely on.
+ * Number of writes made through the storage helpers.
  */
 let revision: number = 0;
 
-/** One subscription shared by every caller, rather than one listener per hook instance. */
+/**
+ * Listeners called after each write.
+ */
 const listeners: Set<() => void> = new Set();
 
 /**
- * Records that local storage was written.
+ * Records a local storage write and notifies the listeners.
  *
- * Deliberately absent from this directory's barrel: writing is `read-write.ts`'s, and it calls this as a sibling. A
- * surface that bumped the revision without writing would make every reader disagree with storage.
+ * Not exported from this directory's index, because only `read-write.ts` writes.
  */
 export function bumpLocalStorageRevision(): void {
   revision += 1;
@@ -26,9 +24,7 @@ export function bumpLocalStorageRevision(): void {
 }
 
 /**
- * The current revision.
- *
- * @returns How many writes have been made through the storage helpers.
+ * Returns the number of writes made through the storage helpers.
  */
 export function getLocalStorageRevision(): number {
   return revision;
@@ -51,14 +47,11 @@ export function subscribeToLocalStorage(onChange: () => void): () => void {
 /**
  * Re-renders when local storage is written through the storage helpers.
  *
- * Not the `storage` event, which fires on every same-origin window *except the one that wrote* - and every write here
- * is same-document, so it would never fire. That event would only earn its place alongside a second webview window,
- * and the application declares one.
+ * The browser's `storage` event does not fire in the window that wrote, and the application has one window. Writes that
+ * bypass the helpers, such as MUI's own `theme` key, are missed, so a view that must be exact also reads storage on
+ * mount.
  *
- * Writes that bypass the helpers are invisible to this, MUI's own `theme` key among them, so a surface that must be
- * exact reads storage again when it mounts as well.
- *
- * @returns The current revision, for a caller that wants to key work on it rather than only re-render.
+ * @returns The current revision, for use as a dependency.
  */
 export function useLocalStorageRevision(): number {
   return useSyncExternalStore(subscribeToLocalStorage, getLocalStorageRevision);

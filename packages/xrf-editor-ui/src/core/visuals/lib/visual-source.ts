@@ -2,16 +2,10 @@ import { AssetSource, EAssetSource } from "@xrf/ipc/types/xrf-editor-core";
 import { assertExhaustive } from "@xrf/types";
 
 /**
- * Human readable name of where a visual came from.
+ * Returns the label of a visual's source.
  *
- * Switched on `kind` rather than reading a field one variant happens to have, so adding a source is a compile error
- * here instead of silently reading `undefined` — which is exactly what caught the asset variant.
- *
- * An asset is named by its engine identity, which is what a browsed tree shows and what the user recognizes; it may
- * live inside a volume and have no filesystem path to print.
- *
- * @param source - The visual source to describe.
- * @returns A label identifying the source.
+ * @param source - Source to describe.
+ * @returns Path of a file, or the logical path of an asset, which can be inside a volume.
  */
 export function describeVisualSource(source: AssetSource): string {
   switch (source.kind) {

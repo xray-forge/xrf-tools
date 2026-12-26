@@ -47,7 +47,7 @@ describe("LevelSurfaceDetailAction", () => {
     expect(getByRole("button", { name: "Surface detail", hidden: true })).toHaveAccessibleDescription("Flat");
   });
 
-  // They have no settings to tune, so no popover holds them.
+  // They have no settings to tune, so they are chosen elsewhere.
   it("offers neither the shadings nor the wireframe and wall marks", async () => {
     const { getByRole, findByRole, queryByRole } = renderAction();
 

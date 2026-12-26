@@ -8,7 +8,7 @@ import {
 import { DEFAULT_RENDER_GRASS_SETTINGS } from "@/core/render/lib/settings/choice/render-feature-defaults";
 
 describe("grass density scale", () => {
-  // The engine's density is a spacing: 0.99 its sparsest and 0.6 its own; the settings stop at 0.2, three times it.
+  // The engine's density is a spacing: 0.99 is the sparsest, 0.6 the game's and 0.2 the settings' densest.
   it("offers the engine's density as how many times the game's the grass stands, higher denser", () => {
     expect(toGrassDensityScale(DEFAULT_RENDER_GRASS_SETTINGS.density)).toBe(1);
     expect(toGrassDensityScale(0.3)).toBeCloseTo(2, 10);

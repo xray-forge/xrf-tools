@@ -11,13 +11,13 @@ interface IPanelStripeButtonProps extends BaseComponentProps {
   panel: IShellPanel;
   side: TShellPanelSide;
   isActive: boolean;
-  /** Drawn as the shell's own controls are, in the rail's gradient, so what the shell owns reads apart. */
+  /** Whether the shell owns the panel, which draws the button in the rail's gradient. */
   isShellOwned?: boolean;
   onTogglePanel: (id: string) => void;
 }
 
 /**
- * One control in a panel stripe, opening its panel or closing it.
+ * Button in a panel stripe that opens or closes its panel.
  */
 export function PanelStripeButton({
   "data-testid": dataTestId = "panel-stripe-button",

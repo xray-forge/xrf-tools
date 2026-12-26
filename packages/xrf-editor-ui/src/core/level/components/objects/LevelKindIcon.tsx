@@ -21,8 +21,7 @@ import { ReactElement } from "react";
 import { getLevelObjectKind } from "@/core/level/lib/objects/level-object-kinds";
 
 /**
- * The Material icon each helper icon is rasterised from into the renderer's atlas, as `RENDER_HELPER_ICONS` names it,
- * so a kind's row shows the picture its helpers draw.
+ * Material icon of each helper icon, matching the atlas the renderer rasterises from `RENDER_HELPER_ICONS`.
  */
 export const LEVEL_KIND_ICONS: Readonly<Record<RenderHelperIcon, typeof LightbulbIcon>> = {
   [ERenderHelperIcon.LIGHT]: LightbulbIcon,
@@ -45,7 +44,7 @@ interface ILevelKindIconProps extends BaseComponentProps {
 }
 
 /**
- * The icon a kind's helpers draw where its objects stand, in its colour; nothing for a kind drawing none.
+ * Helper icon of an object kind in the kind's colour, or nothing for a kind without one.
  */
 export function LevelKindIcon({
   "data-testid": dataTestId = "level-kind-icon",

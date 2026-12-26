@@ -10,11 +10,11 @@ import { ILevelWeatherControl, LEVEL_WEATHER_FACTOR_LIMITS } from "@/core/level/
 import { formatLevelWeatherTime } from "@/core/level/lib/weather/level-weather-time";
 
 interface ILevelWeatherTimeProps extends BaseComponentProps {
-  /** Seconds since midnight. */
+  /** Time of day in seconds since midnight. */
   time: number;
-  /** Every keyframe's time, which the clock marks. */
+  /** Keyframe times marked on the clock, in seconds since midnight. */
   keyframes: ReadonlyArray<number>;
-  /** Where the renderer's weather stood when it last reported, or null before it has or while lit by hand. */
+  /** Last weather report of the renderer, or null before the first one and under the manual keyframe. */
   report: Nullable<WorldWeatherReport>;
   control: ILevelWeatherControl;
   onSeek: (time: number) => void;
@@ -23,8 +23,7 @@ interface ILevelWeatherTimeProps extends BaseComponentProps {
 }
 
 /**
- * The time of day and how it runs, a row each: the clock, the two keyframes it stands between and how far, and its
- * speed against real time. Shared by the Weather panel and the toolbar's Weather popover.
+ * Rows for the time of day: the clock, the keyframes around it, and the speed against real time.
  */
 export function LevelWeatherTime({
   "data-testid": dataTestId = "level-weather-time",

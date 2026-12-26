@@ -44,8 +44,7 @@ interface IApplicationShellFrameProps extends BaseComponentProps {
 }
 
 /**
- * The window frame itself: rail and its panel on the left, panel and stripe on the right, status bar
- * along the bottom.
+ * Window frame: the rail and its panel on the left, a panel and its stripe on the right, the status bar at the bottom.
  */
 export function ApplicationShellFrame({
   "data-testid": dataTestId = "application-shell-frame",
@@ -62,8 +61,7 @@ export function ApplicationShellFrame({
 
   const isBusy: boolean = useIsToolBusy();
 
-  // The element the routed content portals its toolbar into. Held here rather than in a provider of
-  // its own: the frame hands it down and never reads it back.
+  // Element the active tool portals its toolbar into.
   const [toolbarHost, setToolbarHost] = useState<Nullable<HTMLElement>>(null);
 
   const onError = useCallback((props: IErrorBoundaryFallbackProps) => <ToolCrash {...props} />, []);
@@ -79,18 +77,17 @@ export function ApplicationShellFrame({
     [tool, notify]
   );
 
-  // The shell contributes its own entries and panels the way a tool does, under its own key.
+  // The shell publishes its own entries and panels under its own key, as a tool does.
   useShellOwnPanels();
   useShellOwnMenus();
   useShellToolRoute();
 
-  // Flushed so the command is synchronous for its caller: whoever opens a panel to reach something inside it finds
-  // that content mounted when the dispatch returns, with no frame to wait for and no retry to write.
+  // Flushed, so a panel's content is mounted when the command returns to its caller.
   useOnCommand(PANEL_SET_ACTIVE_COMMAND, ({ side, panelId }: IPanelSetActiveCommand) =>
     flushSync(() => sides[side].onOpenPanel(panelId))
   );
 
-  // Closing a side is toggling whatever it has open, which is what `usePanelSelection` already means by it.
+  // Toggling the open panel closes its side.
   useOnCommand(PANEL_CLOSE_COMMAND, ({ side }: IPanelSideCommand) => {
     const { activePanelId, onTogglePanel } = sides[side];
 

@@ -17,7 +17,9 @@ import { RenderSettingsService } from "@/core/render/services/render-settings";
 
 import { useRendererOverride } from "./use-renderer-override";
 
-/** The light the frame's surfaces bounce onto each other: whether it is gathered, how much and from how far. */
+/**
+ * Settings of the light that surfaces bounce onto each other: on or off, intensity and radius.
+ */
 export function SettingsRendererIndirectLight(): ReactElement {
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);
 

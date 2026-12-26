@@ -9,14 +9,15 @@ import {
   RENDER_RESOLUTIONS,
 } from "@/core/render/lib/settings/device/render-resolution";
 
-/** The frame rate limits, in the order they are offered. */
+/**
+ * Options of the frame rate limit.
+ */
 export const RENDER_FRAME_RATE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<TFrameRateLimit>> = FRAME_RATE_LIMITS.map(
   (value: TFrameRateLimit) => ({ label: value === "none" ? "No cap" : `${value} fps`, value })
 );
 
 /**
- * @param resolution - A resolution every viewport may draw at.
- * @returns Its name as the settings say it.
+ * Returns the label of a resolution.
  */
 function describeRenderResolution(resolution: ERenderResolution): string {
   switch (resolution) {
@@ -33,19 +34,25 @@ function describeRenderResolution(resolution: ERenderResolution): string {
   }
 }
 
-/** The bounds the automatic resolution's scale is offered between, five percent a step. */
+/**
+ * Slider bounds of the automatic resolution's scale, in steps of 5%.
+ */
 export const RENDER_OUTPUT_SCALE_LIMITS: IRenderLimits = {
   min: RENDER_OUTPUT_SCALES.min,
   max: RENDER_OUTPUT_SCALES.max,
   step: 0.05,
 };
 
-/** @returns The automatic resolution's scale, as a share of the viewport's sides. */
+/**
+ * Formats the automatic resolution's scale as a percentage of the viewport's sides.
+ */
 export function formatOutputScale(scale: number): string {
   return formatPercent(scale);
 }
 
-/** The resolutions, in the order they are offered. */
+/**
+ * Options of the resolution.
+ */
 export const RENDER_RESOLUTION_OPTIONS: ReadonlyArray<IChoiceFormRowOption<ERenderResolution>> = RENDER_RESOLUTIONS.map(
   (value: ERenderResolution) => ({ label: describeRenderResolution(value), value })
 );

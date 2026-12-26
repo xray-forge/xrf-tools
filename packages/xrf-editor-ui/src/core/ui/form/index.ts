@@ -1,6 +1,6 @@
 /**
- * The path and remembered-value fields a tool composes with, bound to the native dialogs and storage. The rows
- * they sit beside are `@xrf/ui/form`'s.
+ * Path and remembered-value fields bound to the native dialogs and storage. The rows without storage are in
+ * `@xrf/ui/form`.
  */
 
 export * from "./PathFormRow";

@@ -4,40 +4,52 @@ import { Nullable } from "@xrf/types";
 
 import { TSettled } from "@/core/render/lib/settings/schema/render-settled";
 
-/** Any one setting's field, as the renderer's contract describes it beside the setting. */
+/**
+ * Field of any setting, as the renderer's contract describes it.
+ */
 export type TRenderSettingField = Exclude<TSettled<SettingField>, { kind: "number" }> | IRenderNumberField;
 
-/** A setting on or off. */
+/**
+ * Field of a boolean setting.
+ */
 export type IRenderFlagField = Extract<TRenderSettingField, { kind: "flag" }>;
 
-/** A number the engine takes between bounds, clamped to them, with the range xrf recommends and past which it wastes. */
+/**
+ * Field of a number clamped to its bounds, with the range xrf recommends and the value past which it wastes.
+ */
 export type IRenderNumberField = Omit<Extract<TSettled<SettingField>, { kind: "number" }>, "wastedAbove"> & {
-  // Absent where nothing was measured to waste, which settling reads as a float lost on the way.
+  // Null when nothing was measured to waste, a case `TSettled` removes.
   readonly wastedAbove: Nullable<number>;
 };
 
-/** One of a set of values. */
+/**
+ * Field of a setting with a fixed set of values.
+ */
 export type IRenderChoiceField<T extends string> = Omit<Extract<TRenderSettingField, { kind: "choice" }>, "values"> & {
   readonly values: ReadonlyArray<T>;
 };
 
-/** A list of numbers, each between bounds, from the fewest to the most it holds. */
+/**
+ * Field of a list of numbers, with bounds on its length and on each number.
+ */
 export type IRenderListField = Extract<TRenderSettingField, { kind: "list" }>;
 
 /**
- * @param node - A schema's node.
- * @returns Whether it is one setting's field, rather than a group of them.
+ * Returns whether a schema node is a setting's field rather than a group.
  */
 export function isRenderSettingField(node: object): node is TRenderSettingField {
   return "kind" in node && Object.values(ESettingKind).includes((node as TRenderSettingField).kind as ESettingKind);
 }
 
 /**
- * @param field - What a setting takes.
- * @param stored - What was stored for it.
- * @returns The value it takes from that, clamped where it is a number out of bounds; undefined for none it takes, a
- *   list taken only whole: as many as it holds, each positive or within its bounds. A supplied choice takes any word,
- *   as only its host knows the values it lists.
+ * Returns the value a setting takes from a stored one.
+ *
+ * A number is clamped to its bounds. A list is taken only whole: its length must fit, and each number must be positive
+ * or within its bounds. A supplied choice takes any string, since only its host knows the values.
+ *
+ * @param field - Field of the setting.
+ * @param stored - Stored value.
+ * @returns The value, or undefined when the stored one is not valid.
  */
 export function toRenderSettingValue(field: TRenderSettingField, stored: unknown): unknown {
   switch (field.kind) {
@@ -66,10 +78,7 @@ export function toRenderSettingValue(field: TRenderSettingField, stored: unknown
 }
 
 /**
- * @param field - What a setting takes.
- * @param a - One value of it.
- * @param b - Another.
- * @returns Whether the two are the same setting: a list number for number.
+ * Returns whether two values of a setting are the same; lists compare number by number.
  */
 export function isSameRenderSetting(field: TRenderSettingField, a: unknown, b: unknown): boolean {
   return field.kind === ESettingKind.LIST

@@ -1,37 +1,41 @@
 import { Nullable, Optional } from "@xrf/types";
 import { useCallback, useEffect, useRef } from "react";
 
-/** Produces a first guess at a path, which today is only ever a tool's own output directory. */
+/**
+ * Function that guesses a path, such as a tool's output directory, or returns null.
+ */
 export type TPathSeed = () => Promise<Nullable<string>>;
 
 export interface IPathSeedOptions {
-  /** Produces the guess. Absent where a field has nothing to guess from. */
+  /** Returns the guess; absent when the field has none. */
   seed?: TPathSeed;
-  /** Receives a guess that is still the newest one asked for. */
+  /** Receives a guess that was not superseded. */
   onSeeded: (path: string) => void;
 }
 
 export interface IPathSeed {
-  /** Guess now, superseding whatever was already in flight. */
+  /** Requests a guess, superseding any in progress. */
   request: () => void;
-  /** Drop whatever is in flight, because something better than a guess has arrived. */
+  /** Drops the guess in progress, because the field got a better value. */
   supersede: () => void;
 }
 
 /**
- * A guess at a path that can be superseded before it arrives.
+ * Requests a path guess that can be superseded before it arrives. A failed guess is ignored.
  *
- * @param options - The guess and where its answer goes.
- * @param options.seed - Produces the guess.
- * @param options.onSeeded - Receives a guess that has not been superseded.
- * @returns Asking for a guess, and dropping one.
+ * @param options - Guess and its receiver.
+ * @param options.seed - Returns the guess.
+ * @param options.onSeeded - Receives a guess that was not superseded.
+ * @returns The actions that request a guess and drop one.
  */
 export function usePathSeed({ seed, onSeeded }: IPathSeedOptions): IPathSeed {
-  // Held rather than closed over, so both actions stay stable while callers pass a fresh arrow every render.
+  // Refs keep both actions stable while callers pass new functions every render.
   const seedRef = useRef<Optional<TPathSeed>>(seed);
   const onSeededRef = useRef<(path: string) => void>(onSeeded);
 
-  /** Stamped onto each guess as it starts, and bumped by anything that makes one stale. */
+  /**
+   * Number of the latest guess, increased by anything that makes earlier ones stale.
+   */
   const generationRef = useRef<number>(0);
 
   seedRef.current = seed;

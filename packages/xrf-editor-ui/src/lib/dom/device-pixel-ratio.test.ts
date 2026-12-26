@@ -8,7 +8,6 @@ interface IMockQuery {
   isStopped: boolean;
 }
 
-/** Answers every media query with one whose change is fired by hand, keeping each in order. */
 function mockMatchMedia(): Array<IMockQuery> {
   const queries: Array<IMockQuery> = [];
 

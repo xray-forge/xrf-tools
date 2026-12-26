@@ -16,12 +16,12 @@ import { describeTextureState, IVisualTextureStateDescriptor } from "./VisualSub
 interface IVisualSubmeshTextureProps extends BaseComponentProps {
   texture: Nullable<VisualTextureDependency>;
   status: Nullable<IVisualTextureStatus>;
-  /** Descriptors the open reported, keyed by logical path, so a file two submeshes share is described once. */
+  /** Descriptors of the model's textures, keyed by logical path, one per file. */
   textures?: Record<string, AssetTextureDescriptor>;
 }
 
 /**
- * What became of one submesh's texture: the outcome, the root that answered, the file inside it, and what that file is.
+ * Texture rows of a submesh: the upload state, the resolution, and the located file or the searched roots.
  */
 export function VisualSubmeshTexture({
   "data-testid": dataTestId,

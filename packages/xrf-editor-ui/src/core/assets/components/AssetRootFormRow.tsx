@@ -12,8 +12,7 @@ interface IAssetRootFormRowProps extends BaseComponentProps {
 }
 
 /**
- * The extra tree a surface searches behind the one it opened.
- * Reports what the backend made of the directory, because a root named by hand is a guess until something confirms it.
+ * Row for an additional tree, searched after the opened one, with what the backend recognized in the directory.
  */
 export function AssetRootFormRow({
   "data-testid": dataTestId = "asset-root-form-row",

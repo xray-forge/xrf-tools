@@ -10,16 +10,17 @@ const RENDER_DEBANDING_MODE_DESCRIPTIONS: Readonly<Record<RenderDebandingMode, s
 };
 
 /**
- * @param mode - A sky debanding mode.
- * @returns What it does, in a sentence.
+ * Describes a sky debanding mode.
  */
 export function explainRenderDebandingMode(mode: RenderDebandingMode): string {
   return RENDER_DEBANDING_MODE_DESCRIPTIONS[mode];
 }
 
-/** How each sky debanding setting is set, in the settings and the Look popover alike. */
+/**
+ * Control declarations of the sky debanding settings.
+ */
 export const RENDER_DEBANDING_SETTINGS: TRenderSettings<TRenderDebandingSettings> = {
-  // Set as a toggle for the smoothed mode, which says what the mode drawn does.
+  // Drawn by its own toggle, which turns on the smoothed mode and describes the mode in use.
   mode: {
     control: ERenderSettingControl.CUSTOM,
     label: "Debanding",

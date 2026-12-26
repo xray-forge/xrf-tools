@@ -10,7 +10,7 @@ import { IPathField } from "@/core/ui/form/use-path-field";
 interface IPathFormRowProps extends BaseComponentProps {
   label: string;
   description?: string;
-  /** Describes the current path when there is no validation error. */
+  /** Description of the current path, shown when there is no validation error. */
   fact?: Nullable<string>;
   isRequired?: boolean;
   isDisabled?: boolean;
@@ -19,10 +19,9 @@ interface IPathFormRowProps extends BaseComponentProps {
 }
 
 /**
- * A labelled, validated, remembered path - the whole row in one element.
+ * Form row with a labelled, validated and remembered path.
  *
- * Also where the field joins the enclosing form, because the row is inside it and the hook that owns the field is
- * called above it. A row outside a form joins nothing, which is why a screen with its own run action commits itself.
+ * Submitting the enclosing form commits the path. Outside a form, the screen's own action must commit it.
  */
 export function PathFormRow({
   "data-testid": dataTestId = "path-form-row",

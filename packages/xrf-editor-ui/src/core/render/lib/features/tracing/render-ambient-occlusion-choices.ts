@@ -32,22 +32,22 @@ const RENDER_AMBIENT_OCCLUSION_METHOD_DESCRIPTIONS: Readonly<Record<RenderAmbien
 };
 
 /**
- * @param method - An ambient occlusion method.
- * @returns Its name, as the popover offers it.
+ * Returns the label of an ambient occlusion method.
  */
 export function describeRenderAmbientOcclusionMethod(method: RenderAmbientOcclusionMethod): string {
   return RENDER_AMBIENT_OCCLUSION_METHOD_NAMES[method];
 }
 
 /**
- * @param method - An ambient occlusion method.
- * @returns What it does, in a sentence.
+ * Describes an ambient occlusion method.
  */
 export function explainRenderAmbientOcclusionMethod(method: RenderAmbientOcclusionMethod): string {
   return RENDER_AMBIENT_OCCLUSION_METHOD_DESCRIPTIONS[method];
 }
 
-/** The ambient occlusion methods, in the order they are offered. */
+/**
+ * Options of the ambient occlusion method.
+ */
 export const RENDER_AMBIENT_OCCLUSION_METHOD_OPTIONS: ReadonlyArray<
   IChoiceFormRowOption<RenderAmbientOcclusionMethod>
 > = Object.values(ERenderAmbientOcclusionMethod).map((value: RenderAmbientOcclusionMethod) => ({
@@ -55,41 +55,52 @@ export const RENDER_AMBIENT_OCCLUSION_METHOD_OPTIONS: ReadonlyArray<
   value,
 }));
 
-/** The same where the GPU traces no rays: RTAO greyed out, VBAO searching in its place. */
+/**
+ * Options of the method on a GPU without ray tracing: RTAO is greyed out, and VBAO replaces it.
+ */
 export const RENDER_AMBIENT_OCCLUSION_METHOD_UNTRACED_OPTIONS: ReadonlyArray<
   IChoiceFormRowOption<RenderAmbientOcclusionMethod>
 > = RENDER_AMBIENT_OCCLUSION_METHOD_OPTIONS.map((option: IChoiceFormRowOption<RenderAmbientOcclusionMethod>) =>
   option.value === ERenderAmbientOcclusionMethod.RTAO ? { ...option, isDisabled: true } : option
 );
 
-/** @returns How deep an occluder is taken to be, in metres. */
+/**
+ * Formats the assumed depth of an occluder in metres.
+ */
 export function formatOcclusionThickness(thickness: number): string {
   return `${formatNumber(thickness, 2)} m`;
 }
 
-/** @returns How much of the light bounced between a crease's sides comes back. */
+/**
+ * Formats the share of light that bounces between a crease's sides.
+ */
 export function formatOcclusionBounce(bounce: number): string {
   return formatPercent(bounce);
 }
 
-/** @returns Over how many frames the occlusion is averaged, or that it is not. */
+/**
+ * Formats the number of frames the occlusion is averaged over, or "None".
+ */
 export function formatOcclusionAccumulation(accumulation: number): string {
   return accumulation > 1 ? `${accumulation} frames` : "None";
 }
 
-/** @returns An occlusion radius, in metres. */
+/**
+ * Formats an occlusion radius in metres.
+ */
 export function formatOcclusionRadius(radius: number): string {
   return `${formatNumber(radius, 2)} m`;
 }
 
-/** @returns An occlusion strength. */
+/**
+ * Formats an occlusion strength.
+ */
 export function formatOcclusionStrength(strength: number): string {
   return formatNumber(strength, 1);
 }
 
 /**
- * @param occlusion - The ambient occlusion's settings.
- * @returns How its method searches, in a few words: GTAO's and VBAO's slices by steps, RTAO's rays.
+ * Formats the search of the chosen method: slices by steps for GTAO and VBAO, rays for RTAO.
  */
 export function describeRenderAmbientOcclusionSearch(
   occlusion: Pick<RenderAmbientOcclusionSettings, "gtao" | "method" | "rtao" | "vbao">
@@ -105,8 +116,9 @@ export function describeRenderAmbientOcclusionSearch(
 }
 
 /**
- * How each ambient occlusion setting is set, in the settings and the Ambient light popover alike. Which method's
- * values apply turns on the method and on whether the GPU traces rays, which the popover tells its entries itself.
+ * Control declarations of the ambient occlusion settings.
+ *
+ * The values that apply depend on the method and on ray tracing on the GPU, which the popover checks itself.
  */
 export const RENDER_AMBIENT_OCCLUSION_SETTINGS: TRenderSettings<TRenderAmbientOcclusionSettings> = {
   gtao: { control: ERenderSettingControl.CUSTOM, label: "GTAO" },
@@ -139,7 +151,9 @@ export const RENDER_AMBIENT_OCCLUSION_SETTINGS: TRenderSettings<TRenderAmbientOc
   vbao: { control: ERenderSettingControl.CUSTOM, label: "VBAO" },
 };
 
-/** How each of GTAO's search values is set; the popover's one pair of search values names no method. */
+/**
+ * Control declarations of GTAO's search values. A popover shows one pair for either method, so its labels name none.
+ */
 export const RENDER_AMBIENT_OCCLUSION_GTAO_SETTINGS: TRenderSettings<TRenderAmbientOcclusionGtaoSettings> = {
   slices: {
     control: ERenderSettingControl.SLIDER,
@@ -159,7 +173,9 @@ export const RENDER_AMBIENT_OCCLUSION_GTAO_SETTINGS: TRenderSettings<TRenderAmbi
   },
 };
 
-/** How each of VBAO's values is set: its search, and what it and RTAO gather over frames. */
+/**
+ * Control declarations of VBAO's search, and of the values it shares with RTAO.
+ */
 export const RENDER_AMBIENT_OCCLUSION_VBAO_SETTINGS: TRenderSettings<TRenderAmbientOcclusionVbaoSettings> = {
   accumulation: {
     control: ERenderSettingControl.SLIDER,
@@ -197,7 +213,9 @@ export const RENDER_AMBIENT_OCCLUSION_VBAO_SETTINGS: TRenderSettings<TRenderAmbi
   },
 };
 
-/** How RTAO's rays are set. */
+/**
+ * Control declarations of RTAO's rays.
+ */
 export const RENDER_AMBIENT_OCCLUSION_RTAO_SETTINGS: TRenderSettings<TRenderAmbientOcclusionRtaoSettings> = {
   rays: {
     control: ERenderSettingControl.SLIDER,

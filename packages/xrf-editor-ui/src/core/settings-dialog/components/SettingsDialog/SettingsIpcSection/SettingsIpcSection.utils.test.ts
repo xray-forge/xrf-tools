@@ -51,8 +51,7 @@ describe("ipc usage", () => {
   });
 
   it("keeps enough precision to tell two fast commands apart", () => {
-    // The shared duration formatter rounds below a second to whole milliseconds, which is where nearly every
-    // per-call average falls: it would report both of these as taking no time at all.
+    // The shared duration formatter rounds to whole milliseconds, which would show most averages as zero.
     expect(formatCallDuration(0.4)).toBe("0.4 ms");
     expect(formatCallDuration(2.25)).toBe("2.3 ms");
     expect(formatCallDuration(48.6)).toBe("49 ms");

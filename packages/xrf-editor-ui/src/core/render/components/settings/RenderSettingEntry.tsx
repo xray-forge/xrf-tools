@@ -17,25 +17,27 @@ import {
 import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 
 export interface IRenderSettingEntryProps<G, K extends keyof G> extends BaseComponentProps {
-  /** How each setting of the group is set. */
+  /** Control declarations of the group's settings. */
   settings: TRenderSettings<G>;
-  /** The setting the entry sets. */
+  /** Setting the entry edits. */
   name: K;
-  /** The group as the view draws it. */
+  /** Group values the view draws with. */
   group: G;
-  /** Every feature as the view draws them, which a setting's rule reads. */
+  /** Every feature the view draws with, which a setting's rule may read. */
   features: IRenderFeatureSettings;
-  /** Whether it shows disabled whatever its rule says, where something outside the features turns it off. */
+  /** Whether the entry is disabled for a reason outside the features, besides its own rule. */
   isDisabled?: boolean;
-  /** The values a choice offers, where something outside the features narrows the declared ones, as dev mode does. */
+  /** Options offered instead of the declared ones, such as a set narrowed outside dev mode. */
   options?: ReadonlyArray<IChoiceFormRowOption<string>>;
-  /** Sets part of the group, the rest as it was. */
+  /** Sets part of the group and keeps the rest. */
   onSet: (part: Partial<G>) => void;
 }
 
 /**
- * One setting's row in a popover, as its declaration says: its description on hovering the label, or under it where
- * asked, and disabled where it changes nothing. A setting with a control of its own draws nothing here.
+ * Popover entry of one setting.
+ *
+ * The description shows on hovering the label, and also under the row with `isEntryDescribed`. A `CUSTOM` setting
+ * renders nothing.
  */
 export function RenderSettingEntry<G, K extends keyof G>({
   "data-testid": dataTestId = "render-setting-entry",

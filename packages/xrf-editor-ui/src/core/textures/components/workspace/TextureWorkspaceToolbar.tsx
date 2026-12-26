@@ -16,21 +16,21 @@ import { TextureBodyOptions } from "./TextureBodyOptions";
 import { describeUnavailableBump, SURFACE_ONLY } from "./TextureWorkspaceToolbar.utils";
 
 interface ITextureWorkspaceToolbarProps {
-  /** Where the open texture is, as the last breadcrumb segment. */
+  /** Location of the session, as the last breadcrumb segment. */
   location: Nullable<IEditorLocation>;
   options: ITexturePreviewOptions;
-  /** What the lit body is lit with, which a drag over it also changes. */
+  /** Light of the lit body, which a drag over it also changes. */
   lighting: IRenderLighting;
-  /** Whether the open texture declares a bump pair, which is what makes shading with one worth offering. */
+  /** Whether the open texture declares a bump pair, without which bump shading is disabled. */
   hasBump: boolean;
   onChangeOptions: (options: ITexturePreviewOptions) => void;
   onChangeLighting: (lighting: IRenderLighting) => void;
-  /** Closes the open texture and returns to the tree. */
+  /** Leaves the session. */
   onBack: () => void;
 }
 
 /**
- * The textures explorer's toolbar: what the preview is showing, and how.
+ * Toolbar of a texture tool, controlling how the preview shows the texture.
  */
 export function TextureWorkspaceToolbar({
   location,

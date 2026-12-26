@@ -4,7 +4,7 @@ import { readWebviewStats } from "./webview-stats";
 
 describe("readWebviewStats", () => {
   it("reports an engine that publishes no heap as absent rather than as an empty one", () => {
-    // jsdom stands in for WebKit here: neither hangs `memory` off `performance`, which is what the guard is for.
+    // jsdom, like WebKit, has no `performance.memory`.
     expect(readWebviewStats().heap).toBeNull();
   });
 

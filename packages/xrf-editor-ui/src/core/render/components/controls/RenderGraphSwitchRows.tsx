@@ -4,16 +4,15 @@ import { BaseComponentProps } from "@xrf/ui/element-types";
 import { ReactElement } from "react";
 
 export interface IRenderGraphSwitchRowsProps extends BaseComponentProps {
-  /** Which of the frame graph's mechanisms the frames compile with. */
+  /** Frame graph mechanisms in use. */
   graph: RenderGraphSettings;
-  /** Whether they sit in under a switch for them all. */
+  /** Whether the rows are indented under a switch for all of them. */
   isNested?: boolean;
   onChange: (graph: RenderGraphSettings) => void;
 }
 
 /**
- * The frame graph's mechanisms, a switch each, turned off alone or all at once for serial mode to bisect a difference
- * in a capture; held for the session only.
+ * Switches of the frame graph's mechanisms, for bisecting a difference in a capture.
  */
 export function RenderGraphSwitchRows({
   "data-testid": dataTestId = "render-graph-switch-rows",

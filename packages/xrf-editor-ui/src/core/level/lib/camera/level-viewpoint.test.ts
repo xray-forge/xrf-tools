@@ -11,8 +11,7 @@ function level(): VisualBounds {
 }
 
 describe("toLevelStartViewpoint", () => {
-  // Opened from outside, a level is a diorama: every surface past the distance at which anything is legible, and the
-  // streamer reading in the sectors furthest from where somebody is about to fly.
+  // From outside, most surfaces would be too far to read, and the streamer would load the wrong sectors first.
   it("stands in the middle of the level's extent", () => {
     const viewpoint: ILevelViewpoint = toLevelStartViewpoint(level());
 
@@ -22,9 +21,9 @@ describe("toLevelStartViewpoint", () => {
   it("looks level with the horizon, down the longer side", () => {
     const viewpoint: ILevelViewpoint = toLevelStartViewpoint(level());
 
-    // The same height as the camera, so the view opens on the place rather than on the ground under it.
+    // An equal height keeps the view level with the horizon.
     expect(viewpoint.target.y).toBe(viewpoint.position.y);
-    // 1000 across against 500 deep, so the camera faces along x.
+    // The level is 1000 across and 500 deep, so the camera faces along x.
     expect(viewpoint.target.x).toBeGreaterThan(viewpoint.position.x);
     expect(viewpoint.target.z).toBe(viewpoint.position.z);
   });
@@ -38,7 +37,6 @@ describe("toLevelStartViewpoint", () => {
     expect(viewpoint.target.x).toBe(viewpoint.position.x);
   });
 
-  // Where the game puts a player: on the ground, facing where the level's designers turned the actor.
   it("stands where the backend opens the level, looking the way it says", () => {
     const viewpoint: ILevelViewpoint = toLevelStartViewpoint(level(), {
       direction: { x: 0, y: 0, z: -1 },
@@ -53,12 +51,11 @@ describe("toLevelStartViewpoint", () => {
     const viewpoint: ILevelViewpoint = toLevelStartViewpoint(null);
 
     expect(viewpoint.position).toEqual({ x: 0, y: 0, z: 0 });
-    // Still a direction to look in, because a camera told to look at where it stands keeps whatever it had.
+    // A camera that looks at its own position keeps its previous direction.
     expect(viewpoint.target).not.toEqual(viewpoint.position);
   });
 
-  // Every float is optional on the wire, and a corner that arrives half stated is not a reason to place the camera
-  // somewhere arbitrary.
+  // Every float is optional on the wire.
   it("reads a corner missing a component as that component being zero", () => {
     const viewpoint: ILevelViewpoint = toLevelStartViewpoint(
       mockVisualBounds({ boundingBox: { max: { x: 10, y: null, z: 10 }, min: { x: -10, y: null, z: -10 } } })

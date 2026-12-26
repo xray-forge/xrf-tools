@@ -7,13 +7,13 @@ import { TIconColor, toIconColor } from "@/core/icons/lib/icon-settings";
 
 interface IIconColorRowProps extends BaseComponentProps {
   value: TIconColor;
-  /** What it goes back to. */
+  /** Colour a reset restores. */
   fallback: TIconColor;
   onChange: (value: TIconColor) => void;
 }
 
 /**
- * The colour of one of an icon's lights.
+ * Row editing the colour of one of an icon's lights.
  */
 export function IconColorRow({
   "data-testid": dataTestId = "icon-color-row",

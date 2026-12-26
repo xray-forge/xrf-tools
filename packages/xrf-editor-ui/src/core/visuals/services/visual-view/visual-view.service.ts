@@ -9,30 +9,29 @@ import { DEFAULT_VISUAL_PREVIEW_VIEW_OPTIONS, IVisualPreviewViewOptions } from "
 import { DEFAULT_VISUAL_LIGHTING } from "@/core/visuals/lib/scene/visual-lighting";
 
 /**
- * How a visual is looked at: what the toolbar has switched on, rather than what the model is.
+ * View settings of the visual preview, set in the toolbar.
  */
 @Injectable()
 export class VisualViewService {
-  /** What the toolbar has switched on. */
+  /** View toggles of the toolbar. */
   @RefObservable()
   public options: IVisualPreviewViewOptions = DEFAULT_VISUAL_PREVIEW_VIEW_OPTIONS;
 
-  /** What the model is lit by, which is the viewer's own answer rather than anything the model carries. */
+  /** Preview lighting, which the model does not define. */
   @RefObservable()
   public lighting: IRenderLighting = DEFAULT_VISUAL_LIGHTING;
 
-  /** How far down each submesh's collapse chain to draw, `0` being full detail and `1` the coarsest. */
+  /** Position in each submesh's collapse chain, from `0` for full detail to `1` for the coarsest. */
   @RefObservable()
   public detail: number = 0;
 
   /**
-   * The picture the model is shown live as, its turn and light in place of the camera's and the toolbar's; null for the
-   * viewer's own view.
+   * Picture the model is shown live as, with its own rotation and light, or null for the normal view.
    */
   @RefObservable()
   public object: Nullable<RenderObjectCapture> = null;
 
-  /** What that picture is judged against. */
+  /** Backdrop of the picture. */
   @RefObservable()
   public objectBackdrop: EPictureBackdrop = EPictureBackdrop.DARK;
 
@@ -61,7 +60,9 @@ export class VisualViewService {
     this.objectBackdrop = backdrop;
   }
 
-  /** Back to the defaults, so a visual opened again does not inherit the last one's toggles. */
+  /**
+   * Resets the view to its defaults when the tool deactivates, except the picture backdrop.
+   */
   @OnDeactivation()
   @BoundAction()
   public clear(): void {

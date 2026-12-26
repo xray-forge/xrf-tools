@@ -2,23 +2,23 @@ import { bytesToWholeMegabytes, megabytesToBytes } from "@xrf/format";
 import { Nullable } from "@xrf/types";
 
 export interface IResolvedArchiveVolumeSize {
-  /** The ceiling a run is given, or null for volumes of any size. */
+  /** Maximum volume size of the run in bytes, or null for no limit. */
   bytes: Nullable<number>;
-  /** The ceiling an empty field gives, in megabytes, or null for volumes of any size. */
+  /** Volume size an empty field gives, in megabytes, or null for no limit. */
   defaultMegabytes: Nullable<number>;
   error: Nullable<string>;
-  /** The most a volume may be, or null where nothing limits it. */
+  /** Largest volume size allowed, in megabytes, or null for no limit. */
   maxMegabytes: Nullable<number>;
 }
 
 /**
- * Resolves a per-run volume ceiling without changing the configured one.
+ * Resolves the volume size of a run from the form's input.
  *
- * @param input - Ceiling in megabytes as typed in the form.
- * @param defaultBytes - Ceiling in bytes an empty or invalid input leaves, or null for volumes of any size.
- * @param maxBytes - The most a volume may be in bytes, zero before defaults arrive, or null for a format no engine
- *   limit holds for.
- * @returns The displayed limits, input error, and effective ceiling.
+ * @param input - Volume size in megabytes, as typed.
+ * @param defaultBytes - Volume size in bytes used for an empty or invalid input, or null for no limit.
+ * @param maxBytes - Largest size allowed in bytes, zero before the defaults arrive, or null for a format without an
+ *   engine limit.
+ * @returns Resolved size, displayed limits and input error.
  */
 export function resolveArchiveVolumeSize(
   input: string,

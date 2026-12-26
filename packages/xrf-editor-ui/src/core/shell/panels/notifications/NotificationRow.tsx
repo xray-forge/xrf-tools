@@ -24,7 +24,9 @@ import { IToolDescriptor, IToolGroup } from "@/core/routing/tool";
 import { INotificationEntry, isAttentionSeverity } from "@/core/shell/panels/notifications/notification-list";
 import { TOOL_CATALOG } from "@/ToolCatalog";
 
-/** Lines of `details` shown inline before the rest has to be asked for. */
+/**
+ * Number of `details` lines shown before the rest has to be opened.
+ */
 const DETAILS_LINE_LIMIT: number = 8;
 
 const SEVERITY_ICONS: Record<ENotificationSeverity, ReactNode> = {
@@ -50,7 +52,7 @@ interface INotificationRowProps {
 }
 
 /**
- * One recorded outcome: the title, then the tool and the time it happened.
+ * Row of one notification: its title, tool and time, with its details when opened.
  */
 export function NotificationRow({ entry, isExpanded, onToggleExpanded }: INotificationRowProps): ReactElement {
   const log: Logger = useLogger(__MODULE_NAME__);
@@ -67,8 +69,7 @@ export function NotificationRow({ entry, isExpanded, onToggleExpanded }: INotifi
   const isEmphasized: boolean = isAttentionSeverity(notification.severity);
   const lines: Array<string> = notification.details ? notification.details.split("\n") : [];
   const isClamped: boolean = !isFullShown && lines.length > DETAILS_LINE_LIMIT;
-  // The same body in two states: one line of it while collapsed, all of it once opened. Either state
-  // ends in an ellipsis when it is holding something back, so nothing ever reads as the whole of it.
+  // Collapsed, an urgent record shows its first line; expanded, all of it. An ellipsis marks anything left out.
   const isBodyShown: boolean = Boolean(notification.details) && (isExpanded || isEmphasized);
   const expandedBody: string = isClamped
     ? `${lines.slice(0, DETAILS_LINE_LIMIT).join("\n")}\n…`

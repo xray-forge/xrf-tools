@@ -9,7 +9,6 @@ import { toFindingMark, toFindingMarks, toFindingMessage, toOrderedFindings } fr
 const ENTRY: string = "configs\\system.ltx";
 const FILE: string = "configs\\items\\w_base.ltx";
 
-/** A finding carrying only what a case is about. */
 function findingOf(kind: LtxFindingKind, file: Nullable<string>, line: Nullable<number>): LtxAnchoredFinding {
   return {
     engineBehaviour: null,
@@ -25,8 +24,7 @@ function findingOf(kind: LtxFindingKind, file: Nullable<string>, line: Nullable<
 
 describe("toFindingMark", () => {
   it("should draw as a warning only what the engine loads anyway", () => {
-    // The distinction the gutter makes: a dialect diagnostic is the case where the game starts and does something the
-    // author did not intend, and everything else stops it.
+    // The game starts with a dialect finding and misbehaves; any other kind stops it.
     expect(toFindingMark(findingOf("dialect", FILE, 1))).toBe(ECodeLineMark.WARNING);
     expect(toFindingMark(findingOf("parse", FILE, 1))).toBe(ECodeLineMark.ERROR);
     expect(toFindingMark(findingOf("scheme", FILE, 1))).toBe(ECodeLineMark.ERROR);
@@ -55,7 +53,7 @@ describe("toFindingMarks", () => {
   });
 
   it("should keep a finding with no line out of the gutter", () => {
-    // The anchor could not place it, and the Problems panel is the surface that can show a finding without a line.
+    // Only the Problems panel can show a finding without a line.
     expect(toFindingMarks([findingOf("dialect", FILE, null)], FILE).size).toBe(0);
   });
 
@@ -76,7 +74,7 @@ describe("toFindingMarks", () => {
 
 describe("toOrderedFindings", () => {
   it("should read by config and then down the file", () => {
-    // Not by severity: the reader is looking for a place to go, and ordering by severity makes one file appear twice.
+    // Ordering by severity would list one file twice.
     const ordered: Array<LtxAnchoredFinding> = toOrderedFindings([
       findingOf("scheme", "configs\\z.ltx", 2),
       findingOf("scheme", FILE, 40),

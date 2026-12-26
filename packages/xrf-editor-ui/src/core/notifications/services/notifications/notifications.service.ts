@@ -12,50 +12,44 @@ import {
 } from "@/core/notifications/lib";
 
 /**
- * The tool wide record of what commands did.
+ * Store of the application's notifications.
  */
 @Injectable()
 export class NotificationsService {
-  /** Maximum number of user-facing notifications retained by the service. */
+  /** Number of user-facing notifications kept. */
   public static readonly LIMIT: number = 200;
 
-  /** Maximum number of developer traces retained separately by the service. */
+  /** Number of developer traces kept, counted separately. */
   public static readonly DEV_LIMIT: number = 100;
 
-  /** Logger scoped to the notification service. */
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** Counter used to stamp unique, chronologically ordered record identifiers. */
+  /** Id of the latest record; ids increase in order of creation. */
   private nextId: number = 0;
 
-  /** User-facing notifications in newest-first order. */
+  /** User-facing notifications, newest first. */
   @Observable()
   public notifications: Array<INotification> = [];
 
-  /** Developer traces in newest-first order, recorded regardless of the dev mode setting. */
+  /** Developer traces, newest first, recorded even when dev mode is off. */
   @Observable()
   public devNotifications: Array<INotification> = [];
 
   /**
-   * Both lists in one chronology, which is the reading dev mode is turned on for.
+   * User-facing notifications and developer traces together, newest first.
    *
-   * Computed rather than a plain getter: it allocates and sorts, and a fresh array on every read is
-   * one nobody can compare by reference.
-   *
-   * @returns User-facing notifications and developer traces in newest-first order.
+   * Computed, so observers get the same array until a list changes.
    */
   @Computed()
   public get allNotifications(): Array<INotification> {
-    // Ids are a monotonic counter, so they order records that share a millisecond.
+    // Ids order records created in the same millisecond.
     return [...this.notifications, ...this.devNotifications].sort(
       (first: INotification, second: INotification) => Number(second.id) - Number(first.id)
     );
   }
 
   /**
-   * Count unread user-facing notifications for the panel badge.
-   *
-   * @returns Number of unread user-facing notifications.
+   * Number of unread user-facing notifications.
    */
   @Computed()
   public get unreadCount(): number {
@@ -63,9 +57,7 @@ export class NotificationsService {
   }
 
   /**
-   * Find the highest severity among unread user-facing notifications.
-   *
-   * @returns Highest unread severity, or `null` when every notification is read.
+   * Highest severity among unread user-facing notifications, or null when all are read.
    */
   @Computed()
   public get highestUnreadSeverity(): Nullable<ENotificationSeverity> {
@@ -94,12 +86,7 @@ export class NotificationsService {
   }
 
   /**
-   * Record an outcome raised anywhere in the tool.
-   *
-   * Public as well as bus-driven so a test does not need a provisioned container to describe what the
-   * store should do with a record.
-   *
-   * @param payload - Notification details to stamp and store.
+   * Stores a notification with its id and creation time.
    */
   @BoundAction()
   public push(payload: INotificationPayload): void {
@@ -122,10 +109,9 @@ export class NotificationsService {
   }
 
   /**
-   * Clear the unread badge.
+   * Marks every user-facing notification as read.
    *
-   * Called by the panel while it is open, including for records that arrive while it is open - they
-   * were on screen as they landed, so calling them unread would leave a badge nothing can dismiss.
+   * The open panel also calls it for records that arrive meanwhile, or the badge would count records already on screen.
    */
   @BoundAction()
   public markAllRead(): void {
@@ -136,7 +122,7 @@ export class NotificationsService {
   }
 
   /**
-   * Remove all user-facing notifications and developer traces.
+   * Removes all user-facing notifications and developer traces.
    */
   @BoundAction()
   public clear(): void {
@@ -146,9 +132,7 @@ export class NotificationsService {
   }
 
   /**
-   * Store a notification delivered after the root container is provisioned.
-   *
-   * @param event - Notification event delivered by the tool event bus.
+   * Stores a notification received over the event bus.
    */
   @OnEvent(EMIT_NOTIFICATION_EVENT)
   public onNotificationPush(event: WireEvent<INotificationPayload>): void {

@@ -8,45 +8,50 @@ import { Nullable } from "@xrf/types";
 
 import { emitNotification, ENotificationSeverity } from "@/core/notifications/lib";
 
-/** A finished command: its answer, or why it failed. */
+/**
+ * Outcome of a finished command: its result or its error.
+ */
 export type TCommandCompletion<T> = { result: T; error: null } | { result: null; error: Error };
 
-/** What a finished command tells the notification centre; the reporter adds its source. */
+/**
+ * Notification about a finished command; the reporter adds its source.
+ */
 export interface ICommandNotice {
   title: string;
   details?: string;
-  /** How urgent it is, where a success is worth a warning: one that did what was asked of a world that moved on. */
+  /** Severity, by default a success; a warning suits a command that succeeded with a caveat. */
   severity?: ENotificationSeverity;
 }
 
-/** One native command as a person sees it run: what it is called, what it acts on, and what it says when done. */
+/**
+ * Native command with its log name and notifications.
+ */
 export interface ICommandReport<T> {
-  /** What the command does, as its log lines name it: `Export externs manifest`. */
+  /** Name of the command in log lines, such as `Export externs manifest`. */
   name: string;
-  /** What it acts on, logged and leading a failure's details: a path, a root; null where nothing names it. */
+  /** Path or root the command works on, added to log lines and failure details; null when nothing names it. */
   subject?: Nullable<string>;
-  /** Starts the native work. */
+  /** Starts the command. */
   command: () => Promise<T>;
-  /** The failure notice's title. */
+  /** Title of the failure notification. */
   failure: string;
-  /** How urgent a failure is: an error, unless the person did not ask for the command. */
+  /** Severity of a failure, by default an error; lower it for a command the user did not start. */
   failureSeverity?: ENotificationSeverity;
-  /** The notice a success raises, or none: absent, or null for an answer that did nothing worth telling. */
+  /** Returns the notification of a success, or null for none; absent when a success is never announced. */
   success?: (result: T) => Nullable<ICommandNotice>;
 }
 
 /**
- * Runs native commands inside a service's flow and reports each the same way: a start line, a done or failed line
- * with the time taken, the failure as an `Error`, and a notice from the tool the container is scoped to.
+ * Runner of native commands inside a service's flow, with uniform log lines and notifications.
  *
- * Reporting never throws: the completion says how the command ended. A flow cancelled while the command runs reports
- * nothing, as a superseded run publishes nothing.
+ * It logs the start, then the result or the failure with the time taken. A failed command never throws: the completion
+ * carries the error. A flow cancelled during the command reports nothing more.
  */
 export class CommandReporter {
   /**
-   * @param log - The owning service's logger, so the lines name the service.
-   * @param eventBus - The bus the notices are told on.
-   * @param source - The tool the notices name: the container's tool, which is the tool's id.
+   * @param log - Logger of the owning service.
+   * @param eventBus - Event bus that carries the notifications.
+   * @param source - Source of the notifications, by default the container's tool id.
    */
   public constructor(
     private readonly log: Logger,
@@ -55,10 +60,7 @@ export class CommandReporter {
   ) {}
 
   /**
-   * Runs one command inside the caller's flow.
-   *
-   * @param report - The command and how it is reported.
-   * @returns How the command ended.
+   * Runs a command inside the caller's flow and reports how it ended.
    */
   public *run<T>(report: ICommandReport<T>): TFlow<TCommandCompletion<T>> {
     const { name, subject = null, command, failure, failureSeverity = ENotificationSeverity.ERROR, success } = report;
@@ -93,11 +95,7 @@ export class CommandReporter {
   }
 
   /**
-   * Tells the notification centre of something no command answered, such as a change the backend could not read past,
-   * from the same tool as every command it reports.
-   *
-   * @param severity - How urgent it is.
-   * @param notice - What to say.
+   * Sends a notification about something other than a command's outcome, from the same source.
    */
   public notify(severity: ENotificationSeverity, notice: ICommandNotice): void {
     emitNotification(this.eventBus, { ...notice, severity, source: this.source });

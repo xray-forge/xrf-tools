@@ -5,15 +5,10 @@ import { Nullable } from "@xrf/types";
 import { getXrayExtension } from "@/core/path/extension";
 
 /**
- * Extension to grammar, for the file kinds a game archive holds.
+ * Grammar of each highlighted extension; any other is shown as plain text.
  *
- * `.s` is Lua rather than a shader language despite living in `shaders/`: those files script the render
- * pipeline through Lua bindings. `.s_` is the same kind of file under the spelling it is authored with beside
- * one - `XrayAssetType::of` groups the two - so it reads with the same grammar. `.cmd` is a build batch file
- * and is left plain - there are a handful of them in the whole game, which does not pay for a grammar.
- *
- * Partial over the vocabulary rather than exhaustive: most declared spellings name binary formats that no
- * highlighter reads, and listing each one as plain would say nothing.
+ * `.s` files live in `shaders/` but are Lua scripts that set up the render pipeline, and `.s_` is another spelling of
+ * `.s`. `.cmd` batch files stay plain, since the game has only a few.
  */
 const SYNTAX_LANGUAGE_BY_EXTENSION: Readonly<Partial<Record<EXrayExtension, ESyntaxLanguage>>> = {
   [EXrayExtension.LTX]: ESyntaxLanguage.LTX,
@@ -35,10 +30,9 @@ const SYNTAX_LANGUAGE_BY_EXTENSION: Readonly<Partial<Record<EXrayExtension, ESyn
 };
 
 /**
- * Pick the grammar for a file from its name.
+ * Returns the grammar for a file from its extension, or `PLAIN` for one without a grammar.
  *
- * @param filename - Archive relative path or bare name, in either slash style.
- * @returns The grammar to colour it with, or `PLAIN` when its extension means nothing here.
+ * @param filename - Bare name or archive path, in either slash style.
  */
 export function getSyntaxLanguage(filename: string): ESyntaxLanguage {
   const extension: Nullable<EXrayExtension> = getXrayExtension(filename);

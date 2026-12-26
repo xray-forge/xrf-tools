@@ -11,27 +11,26 @@ import { JobOperation } from "@/core/jobs/lib/job-operation";
 import { TCommandCompletion } from "@/core/operations/lib/command-reporter";
 import { describePackSpriteOutcome } from "@/core/sprite-equipment/lib";
 
-/** Packing shared by the standalone runner and the editor's repack action. */
+/**
+ * Service that packs equipment sheets, shared by the packer tool and the editor's repack action.
+ */
 @Injectable()
 export class SpriteEquipmentPackerService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** The sheet is written once at the end; a cancelled pack leaves the output unchanged. */
+  /** Pack in progress. The sheet is written once at the end, so a cancelled pack leaves the output unchanged. */
   public readonly operation: JobOperation<EquipmentSpritePackResult> = new JobOperation(this.log, {
     kinds: [SPRITE_EQUIPMENT_JOB_PACK],
   });
 
   /**
-   * Draws every declared icon into one sprite sheet.
-   *
-   * Started through the jobs service rather than invoked here: reading `system.ltx` pulls in the whole include tree and
-   * every icon is decoded, so the run wants an identity, a lease over the sheet it writes, and a way to stop it.
+   * Draws every declared icon into one sprite sheet, as a job that can be cancelled and holds a lease on the output.
    *
    * @param sourcePath - Directory of individual icon files.
    * @param outputPath - File the sheet is written to.
-   * @param systemLtxPath - `system.ltx` declaring which icons exist and where they sit.
-   * @param isDltx - Whether to resolve that config with the extended engine's DLTX patch dialect.
-   * @returns What the run produced, or null when another scope already owns a pack.
+   * @param systemLtxPath - `system.ltx` that declares the icons and their cells.
+   * @param isDltx - Whether to read the config with the DLTX patches of the extended engine.
+   * @returns The result, or null when a pack was already running and nothing started.
    */
   @LeadingFlow("operation")
   public *packEquipmentSprite(

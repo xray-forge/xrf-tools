@@ -47,35 +47,35 @@ export class LogQueue {
   }
 
   /**
-   * Returns the number of waiting records.
+   * Number of waiting records.
    */
   public get length(): number {
     return this.entries.length - this.head;
   }
 
   /**
-   * Returns whether nothing is left to send, neither a record nor a dropped-records warning.
+   * Whether nothing is left to send, neither a record nor a dropped-records warning.
    */
   public get isEmpty(): boolean {
     return this.length === 0 && this.dropped === 0;
   }
 
   /**
-   * Returns the number of the last record written, sent or not.
+   * Number of the last record written, sent or not.
    */
   public get lastWritten(): number {
     return this.lastSequence;
   }
 
   /**
-   * Returns the number of the oldest waiting record, or of the next one written when none waits.
+   * Number of the oldest waiting record, or of the next one written when none waits.
    */
   public get firstWaiting(): number {
     return this.length > 0 ? this.entries[this.head].sequence : this.lastSequence + 1;
   }
 
   /**
-   * Returns the most severe level waiting, or null when no record waits.
+   * Most severe level waiting, or null when no record waits.
    */
   public get mostSevere(): Nullable<ELogLevel> {
     let level: Nullable<ELogLevel> = null;

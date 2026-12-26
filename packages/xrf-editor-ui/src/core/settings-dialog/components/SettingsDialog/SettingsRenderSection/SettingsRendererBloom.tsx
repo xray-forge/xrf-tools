@@ -9,7 +9,9 @@ import { RenderSettingsService } from "@/core/render/services/render-settings";
 
 import { useRendererOverride } from "./use-renderer-override";
 
-/** The glow around the frame's bright parts: the game's bloom, or the mip chain in its place and its strengths. */
+/**
+ * Bloom settings: the game's bloom or the mip chain bloom, and its strengths.
+ */
 export function SettingsRendererBloom(): ReactElement {
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);
 

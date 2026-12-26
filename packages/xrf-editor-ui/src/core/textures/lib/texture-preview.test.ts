@@ -11,7 +11,7 @@ describe("describeTexturePreviewGap", () => {
 
   it("should report an undecodable layout only where the decode is what draws it", () => {
     expect(describeTexturePreviewGap(ETexturePreviewMode.IMAGE, true, false)?.title).toBe("Preview unavailable");
-    // The lit surface uploads the file itself, so a layout the backend refuses may still be drawn there.
+    // The lit surface reads the file itself, so a layout the backend cannot decode may still be drawn there.
     expect(describeTexturePreviewGap(ETexturePreviewMode.SURFACE, true, false)).toBeNull();
   });
 

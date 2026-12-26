@@ -9,7 +9,7 @@ interface IApplicationStatusDetailsProps extends BaseComponentProps {
 }
 
 /**
- * A status segment's hover: its figures as label and value columns.
+ * Hover of a status segment, with its figures as label and value columns.
  */
 export function ApplicationStatusDetails({
   "data-testid": dataTestId = "application-status-details",

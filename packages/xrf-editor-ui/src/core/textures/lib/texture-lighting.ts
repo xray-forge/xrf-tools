@@ -3,7 +3,7 @@ import { clamp, wrap } from "@xrf/math";
 import { IRenderLighting, RENDER_LIGHTING_LIMITS } from "@/core/render/lib/lighting/render-lighting";
 
 /**
- * What a texture's body is lit by before anyone touches it: the engine's noon, from the upper right.
+ * Default light of a texture's body: the engine's noon, from the upper right.
  */
 export const DEFAULT_TEXTURE_LIGHTING: IRenderLighting = {
   ambientColor: 0xffffff,
@@ -14,22 +14,25 @@ export const DEFAULT_TEXTURE_LIGHTING: IRenderLighting = {
   sunIntensity: 1,
 };
 
-/** How far a drag across the whole viewport swings the light, in degrees. */
+/**
+ * Swing of the light for a drag across the whole viewport, in degrees.
+ */
 export const TEXTURE_LIGHT_DRAG_SPEED: number = 180;
 
-/** Short of the zenith, where a directional light stops telling a bumped surface from a flat one. */
+/**
+ * Highest elevation a drag reaches, in degrees, since light from the zenith hides a bumped surface's relief.
+ */
 export const TEXTURE_LIGHT_ELEVATION_LIMIT: number = 87;
 
 /**
- * Swings the light by a drag across the viewport, within what the sliders offer: the azimuth wrapped round, the
- * elevation held between the sliders' floor and short of the zenith.
+ * Swings the light by a drag across the viewport, wrapping the azimuth and clamping the elevation.
  *
- * @param lighting - Where the light is.
+ * @param lighting - Current light.
  * @param deltaX - Horizontal movement in pixels.
  * @param deltaY - Vertical movement in pixels.
  * @param width - Viewport width in pixels.
  * @param height - Viewport height in pixels.
- * @returns Where the drag has put the light.
+ * @returns The light after the drag.
  */
 export function dragTextureLighting(
   lighting: IRenderLighting,

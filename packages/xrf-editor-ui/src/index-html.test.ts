@@ -12,7 +12,7 @@ describe("index.html", () => {
     ]);
     const markup: string = readFileSync(resolve(__dirname, "index.html"), "utf8");
 
-    // The first paint draws the frame from these before any stylesheet loads; an unpublished name draws nothing.
+    // The first paint uses these variables before any stylesheet loads, so each must be defined.
     for (const [, name] of markup.matchAll(/var\((--xrf-[a-z0-9-]+)\)/g)) {
       expect({ name, isPublished: published.has(name) }).toEqual({ name, isPublished: true });
     }

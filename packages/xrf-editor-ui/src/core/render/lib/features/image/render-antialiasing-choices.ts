@@ -28,25 +28,24 @@ const RENDER_ANTIALIASING_DESCRIPTIONS: Readonly<Record<RenderAntialiasing, stri
 };
 
 /**
- * @param mode - An antialiasing mode.
- * @returns What it does, in a sentence.
+ * Describes an antialiasing mode.
  */
 export function explainRenderAntialiasing(mode: RenderAntialiasing): string {
   return RENDER_ANTIALIASING_DESCRIPTIONS[mode];
 }
 
 /**
- * @param mode - An antialiasing mode.
- * @returns Its name as the settings say it.
+ * Returns the label of an antialiasing mode.
  */
 export function describeRenderAntialiasing(mode: RenderAntialiasing): string {
   return RENDER_ANTIALIASING_NAMES[mode];
 }
 
 /**
- * @param mode - The antialiasing asked for.
- * @param dlss - Whether the GPU drawing the frame upscales with DLSS.
- * @returns What smooths the frame there: FSR in place of DLSS on a GPU without it, as the renderer resolves it.
+ * Returns the mode the renderer draws with: FSR replaces DLSS on a GPU without it.
+ *
+ * @param mode - Mode chosen in the settings.
+ * @param dlss - Availability of DLSS on the GPU.
  */
 export function toDrawnAntialiasing(mode: RenderAntialiasing, dlss: RenderDlssAvailability): RenderAntialiasing {
   return mode === ERenderAntialiasing.DLSS && dlss !== ERenderDlssAvailability.AVAILABLE
@@ -55,14 +54,17 @@ export function toDrawnAntialiasing(mode: RenderAntialiasing, dlss: RenderDlssAv
 }
 
 /**
- * @param mode - An antialiasing mode.
- * @returns Whether it resolves frames temporally (TAA, FSR, DLSS), which RCAS then sharpens at any size.
+ * Returns whether a mode resolves frames temporally: TAA, FSR or DLSS.
+ *
+ * RCAS sharpens such a frame at any size.
  */
 export function isTemporalAntialiasing(mode: RenderAntialiasing): boolean {
   return mode === ERenderAntialiasing.TAA || mode === ERenderAntialiasing.FSR || mode === ERenderAntialiasing.DLSS;
 }
 
-/** Every antialiasing mode, in the order they are offered. */
+/**
+ * Options of the antialiasing mode.
+ */
 export const RENDER_ANTIALIASING_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderAntialiasing>> = Object.values(
   ERenderAntialiasing
 ).map((value: RenderAntialiasing) => ({ label: describeRenderAntialiasing(value), value }));
@@ -75,7 +77,9 @@ const RENDER_TEXTURE_FILTERING_NAMES: Readonly<Record<RenderTextureFiltering, st
   [ERenderTextureFiltering.ANISOTROPIC16]: "Anisotropic 16×",
 };
 
-/** How a level's surfaces may sample their textures, as the settings offer them. */
+/**
+ * Options of the texture filtering.
+ */
 export const RENDER_TEXTURE_FILTERING_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderTextureFiltering>> =
   Object.values(ERenderTextureFiltering).map((value: RenderTextureFiltering) => ({
     label: RENDER_TEXTURE_FILTERING_NAMES[value],
@@ -83,8 +87,10 @@ export const RENDER_TEXTURE_FILTERING_OPTIONS: ReadonlyArray<IChoiceFormRowOptio
   }));
 
 /**
- * The game's texture qualities, `texture_lod`, by the extended engine's preset that sets each, the lowest first as
- * every ordered choice is offered; the game's own default is Medium, while every preset here sets Full.
+ * Options of the game's `texture_lod`, lowest quality first.
+ *
+ * Each is named after the extended engine's preset that sets it. The game's default is Medium; every preset here sets
+ * Full.
  */
 export const RENDER_TEXTURE_LOD_OPTIONS: ReadonlyArray<IChoiceFormRowOption<string>> = [
   { label: "Lowest", value: "4" },

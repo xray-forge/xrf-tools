@@ -3,37 +3,41 @@ import { Nullable } from "@xrf/types";
 
 import { IVisualModelViews } from "@/core/visuals/lib/visual-views";
 
-/** How a model stands: a frame of one of its motions, which the renderer bakes and poses it by itself. */
+/**
+ * Pose of a model: a frame of one of its motions, which the renderer bakes itself.
+ */
 export interface IVisualPose {
-  /** The motion playing, by its name, or null for the bind pose. */
+  /** Name of the playing motion, or null for the bind pose. */
   motion: Nullable<string>;
-  /** Which of its frames the model is posed by. */
+  /** Frame of the motion. */
   frame: number;
 }
 
-/** A model standing as it was authored, which is what a surface that plays nothing shows. */
+/**
+ * Bind pose, used by a tool that plays no motions.
+ */
 export const BIND_POSE: IVisualPose = { frame: 0, motion: null };
 
 /**
- * The model a viewport draws, whichever tool put it there.
+ * Model that a viewport draws, for any tool.
  */
 export interface IVisualRenderSource {
-  /** The open model's session, which the renderer reads it through, or null when nothing is open. */
+  /** Session the renderer reads the model through, or null when nothing is open. */
   sessionId: Nullable<string>;
-  /** What is open, or null when nothing is. */
+  /** Views of the open model, or null when nothing is open. */
   model: Nullable<IVisualModelViews>;
-  /** Whether any submesh binds a bump pair, which is what makes the bump toggle mean something. */
+  /** Whether any submesh has a bump pair with both halves located. */
   hasBump: boolean;
-  /** How the model stands, absent on a surface that plays nothing. */
+  /** Pose of the model; absent when the tool plays no motions. */
   pose?: IVisualPose;
-  /** Joint to mark, already resolved to a position, absent on a surface that marks none. */
+  /** Position of the highlighted joint; absent when the tool highlights none. */
   highlightedJoint?: Nullable<[number, number, number]>;
-  /** Bones to collapse, by index, already including the descendants each one hides. */
+  /** Indices of the hidden bones, including their descendants. */
   hiddenBoneIndices?: ReadonlySet<number>;
 }
 
 /**
- * The model this tool's viewport draws.
+ * Token of the model that the tool's viewport draws.
  */
 export const VISUAL_RENDER_SOURCE: InjectionToken<IVisualRenderSource> = new InjectionToken<IVisualRenderSource>(
   "VISUAL_RENDER_SOURCE"

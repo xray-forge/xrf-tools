@@ -15,7 +15,6 @@ import {
   STORAGE_GROUPS,
 } from "./SettingsStorageSection.utils";
 
-/** The measured group with this identity, so a test says which group it means rather than where it sits. */
 function findGroup(usage: IStorageUsage, id: EStorageGroup): IStorageGroupUsage {
   const found: Optional<IStorageGroupUsage> = usage.groups.find((it) => it.descriptor.id === id);
 
@@ -26,7 +25,6 @@ function findGroup(usage: IStorageUsage, id: EStorageGroup): IStorageGroupUsage 
   return found;
 }
 
-/** The keys of a measured group, in the order it lists them. */
 function keysOf(usage: IStorageGroupUsage): Array<string> {
   return usage.entries.map((it: IStorageEntry) => it.key);
 }
@@ -46,7 +44,7 @@ describe("measureLocalStorage", () => {
   it("counts the key as well as the value, two bytes per code unit", () => {
     setLocalStorageValue("ab", "cde");
 
-    // Both are stored, so both are measured: five code units, ten bytes.
+    // The key and the value both count: five code units, ten bytes.
     expect(measureLocalStorage().total).toBe(10);
   });
 
@@ -82,7 +80,7 @@ describe("measureLocalStorage", () => {
     expect(keysOf(findGroup(usage, EStorageGroup.FORM_VALUES))).toEqual(["xrf.form.configs-verifier.directory"]);
     expect(keysOf(findGroup(usage, EStorageGroup.LAYOUT))).toEqual(["xrf.panels.left.width"]);
     expect(keysOf(findGroup(usage, EStorageGroup.PREFERENCES))).toEqual(["xrf.preference.theme"]);
-    // A key from a retired feature has no group of its own any more, which is what the catch-all is for.
+    // A key of a removed feature belongs to no other group.
     expect(keysOf(findGroup(usage, EStorageGroup.OTHER))).toEqual(["test-gamedata-path"]);
   });
 
@@ -105,8 +103,7 @@ describe("measureLocalStorage", () => {
 
 describe("groupStorageEntries", () => {
   it("gives every entry to exactly one group, whatever the key is", () => {
-    // The rule that makes the section honest, checked without a browser: the parts sum to the whole because the last
-    // group matches everything rather than because it happens to be last.
+    // The groups sum to the total because the last one matches everything.
     const entries: Array<IStorageEntry> = [
       { key: "xrf.form-recents.a.b", size: 10 },
       { key: "xrf.form.a.b", size: 20 },

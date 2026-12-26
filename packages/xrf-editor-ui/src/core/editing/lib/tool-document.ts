@@ -1,26 +1,34 @@
 import { Nullable } from "@xrf/types";
 
-/** The steps made in a document, and the way back and forth through them. */
+/**
+ * Undo and redo steps of a document.
+ */
 export interface IEditHistory {
-  /** What an undo takes back, or null with nothing to undo. */
+  /** Label of the step to undo, or null when there is none. */
   readonly undoLabel: Nullable<string>;
-  /** What a redo makes again, or null with nothing to redo. */
+  /** Label of the step to redo, or null when there is none. */
   readonly redoLabel: Nullable<string>;
   undo(): void;
   redo(): void;
-  /** Ends the joining of edits: the next one is a step of its own, even to the same keys. */
+  /**
+   * Ends the joining of edits, so the next one starts a new step even for the same keys.
+   */
   seal(): void;
 }
 
-/** The open document as the shell sees it: what it has unsaved, how it is saved, and its history. */
+/**
+ * Open document as the shell sees it: its unsaved changes, saving and history.
+ */
 export interface IToolDocument {
-  /** The changes no file holds yet. */
+  /** Number of changes not yet saved. */
   readonly unsavedCount: number;
   readonly isSaving: boolean;
   /** Whether a save would write something now. */
   readonly canSave: boolean;
   readonly history: IEditHistory;
   /**
+   * Saves the document.
+   *
    * @returns Whether nothing is left unsaved.
    */
   save(): Promise<boolean>;

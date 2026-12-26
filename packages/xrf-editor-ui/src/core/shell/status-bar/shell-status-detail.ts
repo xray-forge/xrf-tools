@@ -1,7 +1,9 @@
-/** One labelled figure of a status segment's hover. */
+/**
+ * Labelled figure in the hover of a status segment.
+ */
 export interface IShellStatusDetail {
   label: string;
   value: string;
-  /** Indents the row under the one before it, as a part of that figure. */
+  /** Whether the row is indented as a part of the row above it. */
   isNested?: boolean;
 }

@@ -13,27 +13,31 @@ import { ICON_LIMITS, TIconLook } from "@/core/icons/lib/icon-settings";
 
 const PRESET_OPTIONS = ICON_PRESETS.map(({ label, preset }: IconPresetEntry) => ({ label, value: preset }));
 
-/** Names no preset, so none reads as chosen once a look is changed. */
+/**
+ * Value of no preset, shown once a look is changed.
+ */
 const NO_PRESET: string = "";
 
 function formatStrength(value: number): string {
   return formatNumber(value, 2);
 }
 
-/** The preset a look is, or none once it is changed. */
+/**
+ * Finds the preset equal to a look, or undefined once the look is changed.
+ */
 function findPreset(look: TIconLook): IconPresetEntry | undefined {
   return ICON_PRESETS.find((it: IconPresetEntry) => comparer.structural(it.look, look));
 }
 
 interface IIconLookControlsProps extends BaseComponentProps {
   look: TIconLook;
-  /** What it goes back to. */
+  /** Look its values reset to. */
   defaults: TIconLook;
   onChange: (look: TIconLook) => void;
 }
 
 /**
- * How an icon is lit and developed: a preset for all of it at once, then each tone and light.
+ * Controls of an icon's lighting and tone: a preset for the whole look, then each tone and light.
  */
 export function IconLookControls({
   "data-testid": dataTestId = "icon-look-controls",

@@ -6,8 +6,10 @@ import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render
 import { RenderSettingsService } from "@/core/render/services/render-settings";
 
 /**
- * @param key - The renderer feature group a section sets.
- * @returns Sets part of the group over the settings' preset, the rest as it was.
+ * Returns a setter that overrides part of a renderer feature group, keeping the rest.
+ *
+ * @param key - Feature group to override.
+ * @returns The setter.
  */
 export function useRendererOverride<K extends keyof IRenderFeatureSettings>(
   key: K

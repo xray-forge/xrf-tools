@@ -49,7 +49,7 @@ describe("JobsPanel", () => {
   });
 
   it("shows the leases a running job holds, which is why another was refused", async () => {
-    // The question this panel exists to answer: a refused start names a job the user cannot otherwise see.
+    // A refused start names a job that the user can see only in this panel.
     mockIpcCommands({ [LIST_COMMAND]: [described()] });
 
     const rendered: RenderResult = renderWithProviders(<JobsPanel />);
@@ -88,8 +88,7 @@ describe("JobsPanel", () => {
   });
 
   it("keeps the last answer when the backend cannot be read", async () => {
-    // The backend being briefly unreadable is not evidence that nothing is running, and a list that emptied itself
-    // would say it was.
+    // A failed read does not mean that nothing is running, so the last list stays.
     mockIpcCommands({ [LIST_COMMAND]: [described()] });
 
     const rendered: RenderResult = renderWithProviders(<JobsPanel />);

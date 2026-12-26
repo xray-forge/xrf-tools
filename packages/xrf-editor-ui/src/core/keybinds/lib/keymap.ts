@@ -4,35 +4,39 @@ import { IKeybindCommand } from "@/core/commands";
 
 import { IKeyChord, isSuppressedInTextEntry, matchesChord, parseChord, toChordKey } from "./chord";
 
-/** One chord bound to one command. */
+/**
+ * Chord bound to a command.
+ */
 export interface IKeybinding {
   readonly chord: IKeyChord;
   readonly command: IKeybindCommand;
 }
 
 /**
- * The bindings reachable from where the tool currently is.
+ * Bindings reachable from the current screen.
  */
 export interface IKeymap {
-  /** Fires wherever focus is. */
+  /** Bindings that fire regardless of focus. */
   readonly anywhere: ReadonlyArray<IKeybinding>;
-  /** Chords text entry keeps: bare printable ones, and those the webview answers there itself. */
+  /** Bindings suppressed in a text field: bare printable chords, and those the webview handles there itself. */
   readonly outsideTextEntry: ReadonlyArray<IKeybinding>;
 }
 
-/** Chord claimed by more than one command among a reachable set. */
+/**
+ * Chord claimed by several commands of a reachable set.
+ */
 export interface IChordConflict {
-  /** Canonical chord, so two spellings of one chord report once. */
+  /** Canonical chord. */
   readonly chord: string;
   readonly commandIds: ReadonlyArray<string>;
 }
 
 /**
- * Builds the lookup a dispatcher scans.
+ * Builds the keymap a dispatcher searches.
  *
  * @param commands - Commands reachable right now.
- * @param getChords - Resolves a command's effective chords, override included.
- * @returns The keymap, partitioned by suppression.
+ * @param getChords - Resolves a command's effective chords, overrides included.
+ * @returns The keymap, split by whether text entry suppresses a binding.
  */
 export function buildKeymap(
   commands: ReadonlyArray<IKeybindCommand>,
@@ -46,8 +50,7 @@ export function buildKeymap(
     for (const authored of getChords(command)) {
       const chord: IKeyChord = parseChord(authored);
       const canonical: string = toChordKey(chord);
-      // Keyed by id, the identity the bus and the overlay already use, so a command reaching this twice - listed by
-      // its tool and by a core set it composes - binds once however it was reached.
+      // Keyed by command id, so a command listed both by its tool and by a shared set binds once.
       const claimed: Set<string> = claimedChords.get(command.id) ?? new Set();
 
       if (claimed.has(canonical)) {
@@ -68,7 +71,7 @@ export function buildKeymap(
  *
  * @param keymap - Bindings reachable right now.
  * @param event - Key event being dispatched.
- * @param isTextEntry - Whether text entry has the key.
+ * @param isTextEntry - Whether a text field has the focus.
  * @returns The command to run, or null.
  */
 export function resolveKeybinding(
@@ -76,7 +79,7 @@ export function resolveKeybinding(
   event: KeyboardEvent,
   isTextEntry: boolean
 ): Nullable<IKeybindCommand> {
-  // Scanned in place rather than concatenated: this runs on every key a person types, including into a field.
+  // Searched without concatenating the lists, because this runs on every key press.
   const matched: Nullable<IKeybindCommand> = findBoundCommand(keymap.anywhere, event);
 
   if (matched || isTextEntry) {
@@ -87,9 +90,11 @@ export function resolveKeybinding(
 }
 
 /**
- * @param bindings - Bindings to scan.
+ * Finds the first binding whose chord matches an event.
+ *
+ * @param bindings - Bindings to search.
  * @param event - Key event being dispatched.
- * @returns The first command whose chord the event is, or null.
+ * @returns The bound command, or null.
  */
 function findBoundCommand(bindings: ReadonlyArray<IKeybinding>, event: KeyboardEvent): Nullable<IKeybindCommand> {
   for (const binding of bindings) {
@@ -102,7 +107,7 @@ function findBoundCommand(bindings: ReadonlyArray<IKeybinding>, event: KeyboardE
 }
 
 /**
- * Chords claimed by more than one command in a set that can be active at once.
+ * Finds chords claimed by more than one command of a set.
  *
  * @param commands - Commands reachable together.
  * @returns One entry per contested chord, in canonical spelling.

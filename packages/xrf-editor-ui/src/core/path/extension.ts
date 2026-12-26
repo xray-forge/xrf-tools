@@ -2,28 +2,29 @@ import { EXrayExtension } from "@xrf/ipc/types/xrf-extension";
 import { getFoldedFileExtension } from "@xrf/path";
 import { Nullable } from "@xrf/types";
 
-/** Every declared spelling, keyed by itself, which is what a folded token is looked up in. */
+/**
+ * Known extensions by their lowercase spelling.
+ */
 const XRAY_EXTENSION_BY_SPELLING: ReadonlyMap<string, EXrayExtension> = new Map(
   Object.values(EXrayExtension).map((extension: EXrayExtension) => [extension as string, extension])
 );
 
 /**
- * The vocabulary member `name` carries, or null for a spelling nothing here models.
+ * Returns the known extension of a file name, or null for any other.
  *
- * @param name - Engine entry name or host file name, `\` or `/` separated.
- * @returns The declared extension the name carries, or null.
+ * @param name - Engine entry name or host file name, with `\` or `/` separators.
  */
 export function getXrayExtension(name: string): Nullable<EXrayExtension> {
   return XRAY_EXTENSION_BY_SPELLING.get(getFoldedFileExtension(name)) ?? null;
 }
 
 /**
- * A path that names a format the backend reads, appending `fallback` to one that names none.
+ * Appends `fallback` to a path whose extension the backend does not support.
  *
- * @param path - The path as a save dialog returned it.
- * @param supported - The extensions the backend takes a format from.
- * @param fallback - The extension a path naming none of them takes.
- * @returns The path unchanged when its extension is supported, otherwise the path with the fallback appended.
+ * @param path - Path as a save dialog returned it.
+ * @param supported - Extensions the backend supports.
+ * @param fallback - Extension to append, without a dot.
+ * @returns The path unchanged when its extension is supported.
  */
 export function withSupportedExtension(
   path: string,

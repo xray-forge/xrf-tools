@@ -4,7 +4,6 @@ import { readPageScriptHeap } from "@/core/diagnostics/lib/page-script-heap";
 
 const MB: number = 1024 * 1024;
 
-/** Hangs Chromium's heap figures off `performance`, which jsdom leaves bare. */
 function publishHeap(used: number, total: number, limit: number): void {
   Object.defineProperty(performance, "memory", {
     configurable: true,

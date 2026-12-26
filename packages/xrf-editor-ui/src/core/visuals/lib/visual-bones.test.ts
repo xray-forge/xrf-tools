@@ -4,7 +4,6 @@ import { VisualBone } from "@xrf/ipc/types/xrf-visual";
 import { mockVisualBone } from "@/core/visuals/fixtures/visual.mocks";
 import { selectAddonBones, selectHiddenBoneIndices } from "@/core/visuals/lib/visual-bones";
 
-/** A weapon skeleton in the shape ogf stores one: a body, its parts, and a lens hanging off the scope. */
 const WEAPON: Array<VisualBone> = [
   mockVisualBone({ name: "wpn_body", parent: "" }),
   mockVisualBone({ name: "wpn_scope", parent: "wpn_body" }),
@@ -19,7 +18,7 @@ describe("selectHiddenBoneIndices", () => {
   });
 
   it("hides a bone and everything parented to it", () => {
-    // The lens hangs off the scope, and the engine hides recursively: leaving it behind would strand it in mid air.
+    // The lens hangs off the scope, and the engine hides bones recursively.
     expect(selectHiddenBoneIndices(WEAPON, new Set(["wpn_scope"]))).toEqual(new Set([1, 2]));
   });
 
@@ -28,7 +27,7 @@ describe("selectHiddenBoneIndices", () => {
   });
 
   it("ignores a name this skeleton does not carry", () => {
-    // What makes a selection survive a model change: the previous model's scope simply matches nothing here.
+    // A selection kept from another model matches nothing here.
     expect(selectHiddenBoneIndices(WEAPON, new Set(["wpn_launcher"]))).toEqual(new Set());
   });
 

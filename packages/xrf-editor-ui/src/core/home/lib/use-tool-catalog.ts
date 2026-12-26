@@ -20,36 +20,37 @@ import {
 export interface IUseToolCatalogOptions {
   tools: ReadonlyArray<IToolDescriptor>;
   groups: ReadonlyArray<IToolGroup>;
-  /** Includes planned tools when enabled. */
+  /** Whether planned tools are included. */
   isDevModeEnabled: boolean;
-  /** Invoked when a result is accepted with the enter key; opening one is the surface's business. */
+  /** Called when the user accepts a search result with Enter. */
   onSelect: (entry: ICatalogEntry) => void;
 }
 
 export interface IUseToolCatalog {
-  /** Tools available in the current mode, before group or search filtering. */
+  /** Number of tools in the current mode, before the group filter and the search. */
   totalCount: number;
-  /** One chip per group the catalog offers, counted before any narrowing. */
+  /** One filter per group, counted before any filtering. */
   filters: Array<ICatalogGroupFilter>;
-  /** `null` is every group rather than none. */
+  /** Selected group, or null for all groups. */
   selectedGroupId: Nullable<EToolGroupId>;
   onSelectGroup: (groupId: Nullable<EToolGroupId>) => void;
-  /** What the body draws: one section per visible group, or the single ranked one. */
+  /** Sections to show: one per visible group, or a single ranked one during a search. */
   sections: Array<ICatalogSection>;
   summary: string;
   search: IUseRankedSearch<ICatalogEntry>;
 }
 
 /**
- * Narrows the catalog down to what the home screen should be showing.
- * A group that becomes unavailable resets to all groups without clearing the search.
+ * Filters the home catalog by group and search.
+ *
+ * A selected group that becomes unavailable resets to all groups and keeps the search.
  *
  * @param options - Catalog inputs and selection behavior.
- * @param options.tools - Every tool the catalog offers.
- * @param options.groups - Groups in the order the catalog presents them.
- * @param options.isDevModeEnabled - Whether planned tools are available.
+ * @param options.tools - Tools the catalog offers.
+ * @param options.groups - Groups in display order.
+ * @param options.isDevModeEnabled - Whether planned tools are included.
  * @param options.onSelect - Receives the accepted result.
- * @returns The narrowed catalog, its summary, and the controls that narrow it.
+ * @returns Filtered catalog, its summary and its controls.
  */
 export function useToolCatalog({ tools, groups, isDevModeEnabled, onSelect }: IUseToolCatalogOptions): IUseToolCatalog {
   const [selectedGroupId, setSelectedGroupId] = useState<Nullable<EToolGroupId>>(null);

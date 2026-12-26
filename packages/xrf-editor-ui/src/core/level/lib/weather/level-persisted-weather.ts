@@ -19,39 +19,45 @@ import { ELevelWeatherSource } from "@/core/level/lib/weather/level-weather-sour
 import { WEATHER_DAY_LENGTH } from "@/core/level/lib/weather/weather-day";
 import { LEVEL_WEATHER_STORAGE_KEY, parseLocalStorageValueSafe, setLocalStorageValueSafe } from "@/core/storage";
 
-/** Levels remembered at most, the least recently played let go first. */
+/**
+ * Largest number of remembered levels; the least recently played are dropped first.
+ */
 const REMEMBERED_LEVELS: number = 32;
 
-/** Characters the whole memory is kept under, the least recently played let go first past it. */
+/**
+ * Largest stored length in characters; the least recently played levels are dropped first.
+ */
 const REMEMBERED_LENGTH: number = 64 * 1024;
 
-/** The shape a memory is written in: one of any other is let go rather than read, and nothing is migrated. */
+/**
+ * Version of the stored form; entries of any other version are dropped, not migrated.
+ */
 const LEVEL_PERSISTED_WEATHER_VERSION: number = 4;
 
 /**
- * How a level's weather was last played, which it plays again when it opens.
+ * Stored weather state of a level, restored when it opens.
  */
 export interface ILevelPersistedWeather {
   source: ELevelWeatherSource;
-  /** The cycle's name. */
+  /** Cycle name, or an empty string for none. */
   cycle: string;
-  /** Seconds since midnight. */
+  /** Time of day in seconds since midnight. */
   time: number;
   control: ILevelWeatherControl;
-  /** The keyframe set by hand, or null for none set yet. */
+  /** Manual keyframe, or null when none was set. */
   manual: Nullable<ILevelManualWeather>;
-  /** What the keyframe was seeded from, keeping every key it does not set; null for one seeded from nothing. */
+  /** Descriptor the manual keyframe was seeded from, which supplies the keys it does not set, or null. */
   base: Nullable<WeatherDescriptor>;
-  /** What it was seeded from, or null for one seeded from nothing the level played. */
+  /** Cycle and time the manual keyframe was seeded from, or null. */
   seed: Nullable<ILevelWeatherSeed>;
-  /** How its sun shafts step, and the floor under their density. */
+  /** Steps and minimum density of the sun shafts. */
   sunShafts: ILevelSunShaftsOptions;
 }
 
 /**
- * @param level - An open level.
- * @returns What its memory is kept under: the level and the roots it was opened in, so two games' levels of one name
- *   are remembered apart.
+ * Returns the storage key of a level's weather.
+ *
+ * The key includes the level's roots, so levels of the same name in two games are remembered separately.
  */
 export function toLevelPersistedWeatherKey(level: SelectedLevelDescription): string {
   const source: string = level.source.kind === ELevelSource.ASSET ? level.source.logicalPath : level.source.path;
@@ -60,23 +66,24 @@ export function toLevelPersistedWeatherKey(level: SelectedLevelDescription): str
 }
 
 /**
- * @param key - The level's memory key.
- * @returns How it was last played, or null for a level never played or a memory that no longer reads.
+ * Reads a level's stored weather, or returns null when it is missing or unreadable.
  */
 export function readLevelPersistedWeather(key: string): Nullable<ILevelPersistedWeather> {
   return toLevelPersistedWeather(readMemories()[key]);
 }
 
 /**
- * @param key - The level's memory key.
- * @param memory - How it plays now.
+ * Stores a level's weather as the most recently played.
+ *
+ * @param key - Key from `toLevelPersistedWeatherKey`.
+ * @param memory - Current weather state.
  */
 export function writeLevelPersistedWeather(key: string, memory: ILevelPersistedWeather): void {
   const memories: Record<string, unknown> = readMemories();
 
   delete memories[key];
 
-  // Insertion order is recency: the newest last, the oldest first to go.
+  // Insertion order is the order of last use, with the newest last.
   const entry: [string, unknown] = [key, { ...memory, version: LEVEL_PERSISTED_WEATHER_VERSION }];
   const kept: Array<[string, unknown]> = [...Object.entries(memories), entry].slice(-REMEMBERED_LEVELS);
 
@@ -91,8 +98,7 @@ export function writeLevelPersistedWeather(key: string, memory: ILevelPersistedW
 }
 
 /**
- * @param stored - A value read back from storage.
- * @returns The memory it holds, every field checked, or null where it does not read as one.
+ * Validates a stored value, or returns null when it is not a weather state of the current version.
  */
 export function toLevelPersistedWeather(stored: unknown): Nullable<ILevelPersistedWeather> {
   if (!isRecord(stored) || !isRecord(stored.control) || stored.version !== LEVEL_PERSISTED_WEATHER_VERSION) {

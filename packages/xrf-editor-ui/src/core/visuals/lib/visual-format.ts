@@ -3,18 +3,15 @@ import { Vector3d } from "@xrf/ipc/types/xrf-math";
 import { Nullable } from "@xrf/types";
 
 /**
- * Decimals a model coordinate is worth showing.
- *
- * Loose visuals are metres, and a weapon is a few centimetres across, so millimetres is the point where the numbers
- * stop telling a reader anything.
+ * Decimals of a displayed model coordinate. Coordinates are in metres, so this gives millimetres.
  */
 const COORDINATE_DIGITS: number = 3;
 
 /**
- * Formats one model coordinate.
+ * Formats a model coordinate.
  *
- * @param value - Coordinate to format, possibly absent.
- * @returns The coordinate at model precision, or a placeholder.
+ * @param value - Coordinate in metres, or null.
+ * @returns Coordinate to the millimetre, or a placeholder for null.
  */
 export function formatCoordinate(value: Nullable<number>): string {
   return formatNumber(value, COORDINATE_DIGITS);
@@ -23,10 +20,8 @@ export function formatCoordinate(value: Nullable<number>): string {
 /**
  * Formats a coordinate triple.
  *
- * Lives here rather than in `lib/format` because it takes a generated binding type, and `lib/` may not import `core/`.
- *
- * @param vector - Vector to format, possibly absent.
- * @returns The three coordinates, or a placeholder.
+ * @param vector - Vector in metres, or null.
+ * @returns Three coordinates, or a placeholder for null.
  */
 export function formatVector(vector: Nullable<Vector3d>): string {
   return vector

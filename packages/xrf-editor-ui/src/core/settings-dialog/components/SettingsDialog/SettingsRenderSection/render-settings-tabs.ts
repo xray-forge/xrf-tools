@@ -30,7 +30,9 @@ import { SettingsRendererVolumetric } from "./SettingsRendererVolumetric";
 import { SettingsRendererWater } from "./SettingsRendererWater";
 import { SettingsRendererWaterReflection } from "./SettingsRendererWaterReflection";
 
-/** The tabs rendering settings are split into, by what they change, as a game's graphics settings are. */
+/**
+ * Tabs of the render settings.
+ */
 export enum ERenderSettingsTab {
   DISPLAY = "display",
   IMAGE = "image",
@@ -40,17 +42,21 @@ export enum ERenderSettingsTab {
   ADVANCED = "advanced",
 }
 
-/** One tab: what it is called, which feature groups its rows set, and the blocks it draws them in. */
+/**
+ * Tab with the feature groups it sets and the sections it shows.
+ */
 export interface IRenderSettingsTab {
   id: ERenderSettingsTab;
   label: string;
-  /** The feature groups the tab sets, each owned by one tab alone; none where no preset sets what the tab does. */
+  /** Feature groups the tab sets, each in one tab only; empty when no preset affects the tab. */
   features: ReadonlyArray<keyof IRenderFeatureSettings>;
-  /** Its blocks, top to bottom. */
+  /** Sections from top to bottom. */
   sections: ReadonlyArray<ComponentType>;
 }
 
-/** In the order the strip shows them. */
+/**
+ * Tabs in display order.
+ */
 export const RENDER_SETTINGS_TABS: ReadonlyArray<IRenderSettingsTab> = [
   {
     features: [],
@@ -129,18 +135,20 @@ export const RENDER_SETTINGS_TABS: ReadonlyArray<IRenderSettingsTab> = [
 ];
 
 /**
- * @param tab - One tab.
- * @returns Whether the preset sets what the tab does, which is when it shows the preset above its blocks.
+ * Returns whether a preset affects a tab, so the preset is shown above its sections.
+ *
+ * @param tab - Tab to check.
  */
 export function isPresetRenderSettingsTab(tab: IRenderSettingsTab): boolean {
   return tab.features.length > 0;
 }
 
 /**
- * @param tab - One tab.
- * @param features - Every renderer feature as the settings resolve them.
- * @param preset - The preset they stand on.
- * @returns Whether anything the tab sets differs from the preset, which its label marks.
+ * Returns whether any feature of a tab differs from the preset.
+ *
+ * @param tab - Tab to check.
+ * @param features - Every renderer feature, resolved from the settings.
+ * @param preset - Preset to compare with.
  */
 export function isCustomRenderSettingsTab(
   tab: IRenderSettingsTab,

@@ -6,68 +6,75 @@ import { Nullable } from "@xrf/types";
 import { toLevelObjectKey } from "@/core/level/lib/objects/level-object-kinds";
 import { ELevelPick, TLevelPick } from "@/core/level/lib/pick/level-pick";
 
-/** How a pick changes what is selected. */
+/**
+ * Effect of a pick on the selection.
+ */
 export enum ELevelSelectionMode {
-  /** It is the selection: its object alone, or nothing for anything else. */
+  /** Selects the picked object alone, or nothing for a surface or an empty pick. */
   REPLACE = "replace",
-  /** Its object joins the selection, or leaves it where it was in it. */
+  /** Adds the picked object to the selection or removes it; any other pick replaces the selection. */
   TOGGLE = "toggle",
 }
 
 /**
- * What is selected in the level's viewport, what is hovered and hidden of it, and the readout's go-to field. It answers
- * no key: a tool binds the keys over it in its own services, as the level viewer's objects service does.
+ * Service for the selection, hovered and hidden objects of the level viewport, and its coordinate field.
+ *
+ * It binds no keys; each tool binds its own.
  */
 @Injectable()
 export class LevelViewportService {
   /**
-   * What was picked last, the selection's active element: what the readout and the Inspector show. Null where nothing
-   * of the level is picked.
+   * Last pick and active element of the selection, shown by the readout and the Inspector, or null for none.
    */
   @RefObservable()
   public picked: Nullable<TLevelPick> = null;
 
-  /** The level objects selected, in the order they were chosen; the active one is `picked`'s. */
+  /** Selected objects, in the order they were chosen. */
   @RefObservable()
   public selected: ReadonlyArray<LevelObject> = [];
 
-  /** The level objects hidden until revealed or another level opens. */
+  /** Objects hidden until revealed or until another level opens. */
   @RefObservable()
   public hidden: ReadonlyArray<LevelObject> = [];
 
-  /** The level object under the pointer while helpers are drawn, whose helper is lifted and its model boxed. */
+  /** Object under the pointer while helpers are shown, which highlights its helper. */
   @RefObservable()
   public hovered: Nullable<LevelObject> = null;
 
   /**
-   * Whether what is picked was found again in the open level's parts read anew, or let go with what it named, rather
-   * than picked: what shows it follows it without showing it afresh.
+   * Whether the current pick was found again in new level parts, or dropped with them, rather than picked by the user.
+   *
+   * Views then update it in place instead of bringing it into view.
    */
   @RefObservable()
   public isPickRelocated: boolean = false;
 
-  /** Whether the next click in the viewport focuses the lens where it lands, rather than selecting what it meets. */
+  /** Whether the next click focuses the lens instead of selecting. */
   @RefObservable()
   public isFocusPicking: boolean = false;
 
-  /** Whether the camera readout stands open as the field coordinates are typed or pasted into, to go to them. */
+  /** Whether the coordinate field replaces the camera readout. */
   @RefObservable()
   public isGoingTo: boolean = false;
 
-  /** The selected objects' keys. */
+  /**
+   * Keys of the selected objects.
+   */
   @Computed()
   public get selectedKeys(): ReadonlySet<string> {
     return new Set(this.selected.map((object: LevelObject) => toLevelObjectKey(object.id)));
   }
 
-  /** The hidden objects' keys. */
+  /**
+   * Keys of the hidden objects.
+   */
   @Computed()
   public get hiddenKeys(): ReadonlySet<string> {
     return new Set(this.hidden.map((object: LevelObject) => toLevelObjectKey(object.id)));
   }
 
   /**
-   * @param object - The level object under the pointer, or null for none.
+   * Sets the object under the pointer, or null for none.
    */
   @BoundAction()
   public noteHovered(object: Nullable<LevelObject>): void {
@@ -77,8 +84,10 @@ export class LevelViewportService {
   }
 
   /**
-   * @param pick - What a click or a row picked, or null for nothing of the level.
-   * @param mode - How it changes the selection: an object toggled in or out of it, or the selection replaced.
+   * Applies a pick to the selection.
+   *
+   * @param pick - Picked surface or object, or null for nothing.
+   * @param mode - Whether the pick replaces the selection or toggles its object.
    */
   @BoundAction()
   public notePicked(pick: Nullable<TLevelPick>, mode: ELevelSelectionMode = ELevelSelectionMode.REPLACE): void {
@@ -106,10 +115,10 @@ export class LevelViewportService {
   }
 
   /**
-   * Selects a run of objects at once, as a range chosen in the Outliner does.
+   * Selects several objects at once, as a range in the Outliner does.
    *
-   * @param objects - The objects selected.
-   * @param active - The one picked last, which the readout and the Inspector show.
+   * @param objects - Objects to select.
+   * @param active - Pick shown by the readout and the Inspector.
    */
   @BoundAction()
   public noteSelected(objects: ReadonlyArray<LevelObject>, active: TLevelPick): void {
@@ -119,9 +128,11 @@ export class LevelViewportService {
   }
 
   /**
-   * @param pick - What was picked, as the open level's parts read anew name it, or null where they name it no longer.
-   * @param selected - The objects selected, as they name them, those gone left out.
-   * @param hidden - The objects hidden, as they name them, those gone left out.
+   * Updates the pick after the level's parts were read anew.
+   *
+   * @param pick - Pick in the new parts, or null when it is gone.
+   * @param selected - Selected objects in the new parts.
+   * @param hidden - Hidden objects in the new parts.
    */
   @BoundAction()
   public notePickRelocated(
@@ -136,20 +147,24 @@ export class LevelViewportService {
   }
 
   /**
-   * @param isPicking - Whether the next click focuses the lens rather than selecting.
+   * Sets whether the next click focuses the lens instead of selecting.
    */
   @BoundAction()
   public setFocusPicking(isPicking: boolean): void {
     this.isFocusPicking = isPicking;
   }
 
-  /** Drops what is selected, as `Escape` over the scene does. */
+  /**
+   * Clears the selection.
+   */
   @BoundAction()
   public clearPicked(): void {
     this.notePicked(null);
   }
 
-  /** Hides the selected objects, which stay selected. */
+  /**
+   * Hides the selected objects, which stay selected.
+   */
   @BoundAction()
   public hideSelected(): void {
     const hidden: ReadonlySet<string> = this.hiddenKeys;
@@ -161,9 +176,7 @@ export class LevelViewportService {
   }
 
   /**
-   * Hides one object, or shows it again where it is hidden, as an Outliner row's eye does.
-   *
-   * @param object - The object.
+   * Hides an object, or shows it when it is hidden.
    */
   @BoundAction()
   public toggleHidden(object: LevelObject): void {
@@ -175,7 +188,7 @@ export class LevelViewportService {
   }
 
   /**
-   * Hides every object but the selected, and shows the selected where they were hidden.
+   * Hides every object except the selected ones, which are shown.
    *
    * @param objects - Every object of the open level.
    */
@@ -186,27 +199,32 @@ export class LevelViewportService {
     this.hidden = objects.filter((object: LevelObject) => !selected.has(toLevelObjectKey(object.id)));
   }
 
-  /** Shows every hidden object again. */
+  /**
+   * Shows every hidden object.
+   */
   @BoundAction()
   public revealAll(): void {
     this.hidden = [];
   }
 
-  /** Opens the field to go to coordinates in. */
+  /**
+   * Opens the coordinate field.
+   */
   @BoundAction()
   public openGoTo(): void {
     this.isGoingTo = true;
   }
 
-  /** Closes the field to go to coordinates in, gone there or not. */
+  /**
+   * Closes the coordinate field.
+   */
   @BoundAction()
   public closeGoTo(): void {
     this.isGoingTo = false;
   }
 
   /**
-   * Forgets the open level's selection, hidden and hovered objects and an open go-to field, so a closed viewer shows
-   * none.
+   * Clears the selection, the hidden and hovered objects, focus picking and the coordinate field.
    */
   @BoundAction()
   public clear(): void {

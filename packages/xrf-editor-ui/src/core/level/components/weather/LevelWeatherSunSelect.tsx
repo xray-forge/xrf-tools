@@ -9,19 +9,21 @@ import {
   LEVEL_MANUAL_WEATHER_LABELS,
 } from "@/core/level/lib/weather/level-manual-weather-labels";
 
-/** What the select holds for a keyframe that draws no sun. */
+/**
+ * Select value for a keyframe without a sun.
+ */
 const NONE: string = "";
 
 interface ILevelWeatherSunSelectProps extends BaseComponentProps {
-  /** The lens flare drawn, empty for none. */
+  /** Section of the chosen lens flare, or an empty string for none. */
   value: string;
-  /** Every lens flare of the game, by its section. */
+  /** Sections of the game's lens flares. */
   suns: ReadonlyArray<string>;
   onChange: (sun: string) => void;
 }
 
 /**
- * `sun`: the lens flare a keyframe draws, its sprite in the sky, its flares and gradient; None draws none.
+ * Select of the lens flare a keyframe names in `sun`, which includes the sun's sprite.
  */
 export function LevelWeatherSunSelect({
   "data-testid": dataTestId = "level-weather-sun-select",
@@ -46,7 +48,7 @@ export function LevelWeatherSunSelect({
       <MenuItem dense value={NONE}>
         None
       </MenuItem>
-      {/* A lens flare the game no longer has, kept so the keyframe still says what it names. */}
+      {/* Lens flare missing from the game, kept so the keyframe's value still shows. */}
       {value && !suns.includes(value) ? (
         <MenuItem dense value={value}>
           <ListItemText primary={value} secondary={"not in the game"} />

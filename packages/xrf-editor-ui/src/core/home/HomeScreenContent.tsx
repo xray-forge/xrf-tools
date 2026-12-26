@@ -21,7 +21,7 @@ export interface IHomeScreenProps extends BaseComponentProps {
 }
 
 /**
- * Draws the catalog, inside the container its services live in.
+ * Content of the home screen, inside the container that provides its services.
  */
 export function HomeScreenContent({
   "data-testid": dataTestId = "home-screen",

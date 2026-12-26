@@ -6,15 +6,13 @@ import { describeJobFailure, IJobNotice, IJobOutcome } from "@/core/jobs/lib";
 import { ENotificationSeverity } from "@/core/notifications/lib";
 
 /**
- * What the notification centre says when an equipment sprite pack ends.
+ * Describes for the notification centre how an equipment sprite pack ended.
  *
- * A stopped run says plainly that nothing was written. The sheet is one image encoded and saved at the very end, so
- * stopping before that leaves the destination exactly as it was — unlike an archive pack, which has already replaced
- * files by the time anyone can stop it.
+ * A cancelled run wrote nothing, because the sheet is saved in one step at the end.
  *
- * @param output - File the sprite sheet would have been written to.
- * @param outcome - How the run ended.
- * @returns What to record about it.
+ * @param output - File the sprite sheet is written to.
+ * @param outcome - Outcome of the run.
+ * @returns The notice.
  */
 export function describePackSpriteOutcome(output: string, outcome: IJobOutcome<EquipmentSpritePackResult>): IJobNotice {
   const { result, error } = outcome;

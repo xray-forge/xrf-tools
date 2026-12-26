@@ -31,10 +31,10 @@ import { mockVisualBounds, mockVisualTransform } from "@/core/visuals/fixtures/v
 import { mockSessionSnapshot } from "@/fixtures/mocks/session.mocks";
 
 /**
- * What one sector is before any of its geometry is read.
+ * Creates the outline of one sector whose geometry is not read yet.
  *
- * @param overrides - Fields to replace on the outline.
- * @returns An outline fixture reaching one drawable.
+ * @param overrides - Fields to replace.
+ * @returns An outline with one drawable.
  */
 export function mockSectorOutline(overrides: Partial<SectorOutline> = {}): SectorOutline {
   return {
@@ -47,25 +47,23 @@ export function mockSectorOutline(overrides: Partial<SectorOutline> = {}): Secto
 }
 
 /**
- * One texture a level's shader table names.
+ * Creates a texture reference of a level's shader table.
  *
- * @param name - The reference as the table spells it.
- * @param isPresent - Whether the roots hold anything for it.
- * @returns A reference fixture.
+ * @param name - Reference as the table spells it.
+ * @param isPresent - Whether the texture roots hold it.
+ * @returns The reference.
  */
 export function mockLevelTextureReference(name: string, isPresent: boolean = true): LevelTextureReference {
-  // `\\` rather than `\`, which in a template literal escapes the interpolation and gave every reference the one
-  // logical path `textures${name}.dds`.
+  // A single `\` would escape the interpolation in the template literal.
   return { logicalPath: isPresent ? `textures\\${name}.dds` : null, reference: name };
 }
 
 /**
- * One level object the spawn places and the viewer draws: a crate at the origin, the spawn's first object, standing as
- * the first visual.
+ * Creates a spawned level object: a crate at the origin with the first spawn index and the first visual.
  *
  * @param overrides - Fields to replace on the object.
- * @param spawn - Fields to replace on what the spawn records of it.
- * @returns An object fixture.
+ * @param spawn - Fields to replace on its spawn record.
+ * @returns The object.
  */
 export function mockLevelObject(
   overrides: Partial<LevelObject> = {},
@@ -95,12 +93,12 @@ export function mockLevelObject(
 }
 
 /**
- * A patrol path named `name`, its points a metre apart along `x`, each leading to the next, followed by its points.
+ * Creates a patrol path whose points stand a metre apart along `x`, each linked to the next.
  *
- * @param path - Its index among the level's patrols.
- * @param name - Its name.
- * @param points - How many points it has, named `wp00` on.
- * @returns The path, then its points, as the listing holds them.
+ * @param path - Index among the level's patrols.
+ * @param name - Path name.
+ * @param points - Number of points, named from `wp00`.
+ * @returns The path, then its points.
  */
 export function mockLevelPatrol(path: number, name: string, points: number): Array<LevelObject> {
   const id: LevelObjectId = { path, source: ELevelObjectId.PATROL };
@@ -131,11 +129,11 @@ export function mockLevelPatrol(path: number, name: string, points: number): Arr
 }
 
 /**
- * A space restrictor keeping no one: a sphere of `radius` metres about its place.
+ * Creates a space restrictor of no restriction type, shaped as a sphere around its position.
  *
- * @param index - Its index among the spawn's objects.
- * @param radius - Its sphere's radius.
- * @returns An object fixture drawn as nothing.
+ * @param index - Index among the spawn's objects.
+ * @param radius - Sphere radius in metres.
+ * @returns An object without a visual.
  */
 export function mockLevelVolumeObject(index: number, radius: number = 2): LevelObject {
   return mockLevelObject(
@@ -154,10 +152,10 @@ export function mockLevelVolumeObject(index: number, radius: number = 2): LevelO
 }
 
 /**
- * A level as `open_level` describes one.
+ * Creates a level description as `open_level` returns it.
  *
- * @param overrides - Fields to replace on the description.
- * @returns A level description fixture naming one sector.
+ * @param overrides - Fields to replace.
+ * @returns A description with one sector.
  */
 export function mockSelectedLevelDescription(
   overrides: Partial<SelectedLevelDescription> = {}
@@ -180,7 +178,9 @@ export function mockSelectedLevelDescription(
   };
 }
 
-/** The parts of an open level a fixture answers, beside the level itself; each missing one answers as empty. */
+/**
+ * Parts of an open level that a fixture answers; missing ones answer as empty.
+ */
 export interface IMockLevelParts {
   levelMap?: Nullable<LevelMapDescription>;
   start?: Nullable<LevelStart>;
@@ -189,10 +189,10 @@ export interface IMockLevelParts {
 }
 
 /**
- * What the open level's part queries answer, each a snapshot of the opening asked about.
+ * Creates mock responses for the queries of a level's parts.
  *
- * @param parts - The parts to answer with.
- * @returns Responses for the `describe_*` queries of a level's parts.
+ * @param parts - Parts to answer with.
+ * @returns Responses of the `describe_*` queries, each a snapshot of the requested session.
  */
 export function mockLevelPartResponses(parts: IMockLevelParts = {}): IpcCommandMocks {
   return {
@@ -204,9 +204,11 @@ export function mockLevelPartResponses(parts: IMockLevelParts = {}): IpcCommandM
 }
 
 /**
- * @param value - What a part query answers, null included.
- * @param revision - The revision it is read at.
- * @returns A query answering it as a snapshot of the opening asked about.
+ * Creates a mock part query.
+ *
+ * @param value - Part to answer, or null.
+ * @param revision - Revision of the snapshot.
+ * @returns A query that answers with a snapshot of the requested session.
  */
 export function mockLevelPartAnswer<T>(
   value: T,
@@ -215,16 +217,18 @@ export function mockLevelPartAnswer<T>(
   return (args: { sessionId: string }) => mockSessionSnapshot(value, args.sessionId, revision);
 }
 
-/** What one reference came to, for a report fixture. */
+/**
+ * Outcome of one texture reference in a report fixture.
+ */
 export interface IMockLevelTexture {
   reason: Nullable<string>;
   upload: Nullable<string>;
 }
 
 /**
- * What a level's textures came to, as the renderer service would publish it.
+ * Creates a level texture report as the renderer service publishes it.
  *
- * @param entries - What each reference came to.
+ * @param entries - Outcome of each reference.
  * @returns The report.
  */
 export function mockLevelTextureReport(entries: Record<string, IMockLevelTexture> = {}): ILevelTextureReport {
@@ -253,10 +257,10 @@ export function mockLevelTextureReport(entries: Record<string, IMockLevelTexture
 }
 
 /**
- * Creates what a level view sets over the renderer's features: nothing, unless told.
+ * Creates the feature overrides of a level view, none by default.
  *
- * @param overrides - The groups the view sets.
- * @returns The view's feature options.
+ * @param overrides - Groups the view sets.
+ * @returns The feature options.
  */
 export function mockLevelFeatureOptions(overrides: Partial<ILevelFeatureOptions> = {}): ILevelFeatureOptions {
   return {

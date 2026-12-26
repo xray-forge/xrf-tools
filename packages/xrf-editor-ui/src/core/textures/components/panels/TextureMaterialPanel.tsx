@@ -18,7 +18,7 @@ import { EditorPanel } from "@/core/shell/chrome/EditorPanel";
 import { TextureSelectionService } from "@/core/textures/services/texture-selection";
 
 /**
- * What the game builds for the selected texture, read from its `.thm` the way the engine reads it.
+ * Panel of the material the engine builds for the selected texture from its `.thm`.
  */
 export function TextureMaterialPanel({
   "data-testid": dataTestId = "texture-material-panel",

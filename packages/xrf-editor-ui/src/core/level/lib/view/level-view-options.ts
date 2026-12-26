@@ -1,95 +1,101 @@
 import { DEFAULT_LEVEL_SURFACE_OPTIONS, ILevelSurfaceOptions } from "@/core/level/lib/surface/level-surface-options";
 
-/** Everything the level viewer's toolbar switches, which is more than what a surface is drawn with. */
+/**
+ * Toggles of a level view.
+ */
 export interface ILevelViewOptions extends ILevelSurfaceOptions {
-  /** Draws the ground plane the level sits on, in cells of a round number of metres, and the extent it claims over it. */
+  /** Whether the ground grid and the level's extent are drawn. */
   isGridVisible: boolean;
-  /** Draws the axis marker at the level's own origin, which is the only thing that says which way `+x` and `+z` go. */
+  /** Whether the axis marker is drawn at the level's origin. */
   isAxesVisible: boolean;
-  /** Marks where the level's directional light comes from with a dot in the sky; the weather's own sun is the sky's. */
+  /** Whether a marker shows the direction of the level's directional light; it is separate from the sky's sun. */
   isSunMarked: boolean;
-  /** Draws the two readouts over the viewport: what the frame cost, and where the camera stands. */
+  /** Whether the frame cost and camera readouts are shown. */
   isStatsVisible: boolean;
-  /** Reads the light at the viewport's centre into the frame readout, in stops about middle grey. */
+  /** Whether the frame readout shows the light at the viewport's centre, in stops around middle grey. */
   isMetered: boolean;
   /**
-   * Stands calibration props ahead of where the camera stood when they were turned on: a grey and a white sphere, a
-   * mirror ball and a colour chart, lit as the level's surfaces are.
+   * Whether calibration props are drawn: a grey sphere, a white sphere, a mirror ball and a colour chart.
+   *
+   * They stand ahead of the camera's position at the time they were turned on, lit as the level's surfaces are.
    */
   isCalibrationVisible: boolean;
-  /** Draws the fog, which closes the level in at its distance. */
+  /** Whether the weather's fog is drawn. */
   isFogged: boolean;
-  /** Draws the sky cube, rather than the backdrop behind the level. */
+  /** Whether the sky cube is drawn instead of the plain backdrop. */
   isSkyVisible: boolean;
   /**
-   * Fades the distance into the sky's haze, its own colour at the horizon, rather than as the engine does: towards the flat
-   * fog colour, then into the sky by the fog's square, which leaves a band where the fog is darker than the horizon.
+   * Whether the distance fades into the sky's own colour at the horizon.
+   *
+   * Otherwise it fades as in the engine: to the flat fog colour, then into the sky by the square of the fog, which
+   * leaves a band where the fog is darker than the horizon.
    */
   isSkyHazed: boolean;
-  /** Draws the clouds over the sky. */
+  /** Whether clouds are drawn over the sky. */
   isClouded: boolean;
-  /** Draws the sun's lens flares over the frame, as the game's `disable_lens_flare 0` does. */
+  /** Whether the sun's lens flares are drawn, as with the game's `disable_lens_flare 0`. */
   isLensFlared: boolean;
-  /** Draws the sun's light shafts through its shadow, as the game's `r2_sun_shafts` does at its highest quality. */
+  /** Whether the sun's light shafts are drawn, as the game's `r2_sun_shafts` does at its highest quality. */
   isSunShafted: boolean;
-  /** Rains where the weather rains. */
+  /** Whether the weather's rain is drawn. */
   isRainy: boolean;
-  /** Strikes bolts where the weather strikes them. */
+  /** Whether the weather's lightning strikes. */
   isThundering: boolean;
-  /** Draws a distant clump of trees as its impostor, as the game does, rather than every tree at every distance. */
+  /** Whether distant clumps of trees are drawn as impostors, as in the game. */
   isImpostors: boolean;
-  /** Casts the sun's shadows, while the settings draw them. */
+  /** Whether the sun casts shadows, while the settings enable them. */
   isShadowed: boolean;
-  /** Darkens creases and corners by the screen's ambient occlusion, while the settings draw it. */
+  /** Whether ambient occlusion is applied, while the settings enable it. */
   isOccluded: boolean;
-  /** Culls the static draws the depth hides, while the settings cull them. */
+  /** Whether hidden static draws are culled, while the settings enable it. */
   isOcclusionCulled: boolean;
-  /** Draws the opaque surfaces' depth ahead of their shading, while the settings draw it. */
+  /** Whether opaque depth is drawn before shading, while the settings enable it. */
   isDepthPrepassed: boolean;
-  /** Smooths the frame's edges, while the settings smooth them. */
+  /** Whether edges are antialiased, while the settings enable it. */
   isAntialiased: boolean;
-  /** Sways the trees and the grass in the wind, as the game does. */
+  /** Whether trees and grass sway in the wind. */
   isWindy: boolean;
-  /** Draws the grass, while the settings draw it. */
+  /** Whether grass is drawn, while the settings enable it. */
   isGrassy: boolean;
-  /** Displaces the surfaces by their height, while the settings draw parallax. */
+  /** Whether surfaces use parallax, while the settings enable it. */
   isParallaxed: boolean;
-  /** Lights the level with its spawned lights, while the settings draw lights. */
+  /** Whether spawned lights are lit, while the settings enable them. */
   isLightsVisible: boolean;
-  /** Draws the water, while the settings draw it. */
+  /** Whether water is drawn, while the settings enable it. */
   isWaterVisible: boolean;
-  /** Plays and draws the particle systems the level plants and its zones play. */
+  /** Whether particle systems of the level and its zones play. */
   isParticled: boolean;
-  /** Burns the campfires, as the engine starts them, rather than leaving them to smoulder out. */
+  /** Whether campfires burn, as the engine starts them; otherwise they smoulder. */
   isCampfireLit: boolean;
-  /** Plays the weather's ambient effects near the camera, with the wind they bring. */
+  /** Whether the weather's ambient effects play near the camera, with their wind. */
   isAmbientEffectPlayed: boolean;
-  /** Draws the spawned physics objects, breakables, boxes and vehicles. */
+  /** Whether spawned physics objects, breakables, boxes and vehicles are drawn. */
   isSpawnedProps: boolean;
-  /** Draws the spawned items but weapons. */
+  /** Whether spawned items other than weapons are drawn. */
   isSpawnedItems: boolean;
-  /** Draws the spawned firearms and grenades. */
+  /** Whether spawned firearms and grenades are drawn. */
   isSpawnedWeapons: boolean;
-  /** Draws the spawned hanging lamps' models, whatever lights them. */
+  /** Whether the models of spawned hanging lamps are drawn; it does not affect their light. */
   isSpawnedLamps: boolean;
-  /** Draws the spawned objects a new game releases too, each with its group. */
+  /** Whether objects that a new game releases are drawn, each with its group. */
   isSpawnedReleased: boolean;
   /**
-   * Draws and lights the artefacts that lie hidden until a detector reveals them, as if one revealed them all;
-   * switched off, the level shows them as the game does at rest.
+   * Whether artefacts that only a detector reveals are drawn and lit; otherwise they are hidden, as in the game.
    */
   isSpawnedDetectorHidden: boolean;
-  /** Plays the level's sound while its viewport is the one heard; switched off, it is silent and its schedules run on. */
+  /** Whether the level is heard while its viewport is active; its schedules keep running while it is off. */
   isSoundHeard: boolean;
-  /** Plays the level's music. */
+  /** Whether the level's music is heard. */
   isMusicHeard: boolean;
-  /** Plays the level's static sounds and its weather's channels, rain, thunder and ambient-effect sounds. */
+  /** Whether static sounds and the weather's channels, rain, thunder and ambient effects are heard. */
   isAmbienceHeard: boolean;
-  /** Plays the sounds at the world's objects: anomalies and campfires. */
+  /** Whether sounds of anomalies and campfires are heard. */
   isWorldHeard: boolean;
 }
 
-/** The baked hemisphere occlusion applied whole, as the engine applies it. */
+/**
+ * Full strength of the baked hemisphere occlusion, as the engine applies it.
+ */
 export const DEFAULT_LEVEL_HEMI_STRENGTH: number = 1;
 
 export const DEFAULT_LEVEL_VIEW_OPTIONS: ILevelViewOptions = {

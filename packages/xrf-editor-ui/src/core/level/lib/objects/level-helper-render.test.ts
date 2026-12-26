@@ -15,7 +15,6 @@ import {
   toLevelSpawnIndices,
 } from "@/core/level/lib/objects/level-helper-render";
 
-/** A kind's bit, as the backend numbers kinds by their place in the kind table. */
 function toBit(kind: ELevelObjectKind): number {
   return 1 << LEVEL_OBJECT_KINDS.findIndex((entry: LevelObjectKindEntry) => entry.kind === kind);
 }
@@ -51,7 +50,7 @@ describe("toLevelHelperRenderOptions", () => {
     expect(options.kinds & (1 << LEVEL_SOUND_EMITTERS_HELPER_KIND)).not.toBe(0);
   });
 
-  // The backend names each helper by its object's place in the listing, whatever source the object comes from.
+  // The backend names a helper by its object's position in the listing, for every object source.
   it("names the selected, hidden and hovered objects by their places in the listing, ascending", () => {
     const [path, first, second] = mockLevelPatrol(0, "walk", 2) as [LevelObject, LevelObject, LevelObject];
     const places: ReadonlyMap<string, number> = toLevelListingPlaceMap([

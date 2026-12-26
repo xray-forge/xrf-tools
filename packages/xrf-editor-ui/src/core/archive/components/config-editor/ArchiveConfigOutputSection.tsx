@@ -10,9 +10,9 @@ import { IPathField, PathFormRow } from "@/core/ui/form";
 
 interface IArchiveConfigOutputSectionProps extends BaseComponentProps {
   editor: IArchiveConfigEditor;
-  /** The editor's open configuration. */
+  /** Open configuration. */
   config: IArchiveEditedConfig;
-  /** Prefix of the fields' control ids. */
+  /** Prefix of the control ids. */
   fieldId: string;
   destination: IPathField;
   destinationDescription: string;
@@ -20,13 +20,13 @@ interface IArchiveConfigOutputSectionProps extends BaseComponentProps {
   nameDescription: string;
   namePlaceholder?: Optional<string>;
   isDisabled?: boolean;
-  /** The tool's own path rows, above the output, such as where a run reads from. */
+  /** Path rows of the tool itself, above the output, such as the source of a run. */
   children?: ReactNode;
 }
 
 /**
- * Where the volumes land and what they are called. The paths belong to the run rather than to a configuration file,
- * so they are never written to one.
+ * Section for the output path and the volume name. Paths belong to the run and are never written to a configuration
+ * file.
  */
 export function ArchiveConfigOutputSection({
   "data-testid": dataTestId = "archive-config-output-section",

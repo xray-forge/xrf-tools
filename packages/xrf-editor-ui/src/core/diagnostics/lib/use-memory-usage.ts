@@ -6,10 +6,9 @@ import { RuntimeUsageService } from "@/core/diagnostics/services/runtime-usage.s
 import { usePolledCommand } from "@/core/operations/lib/use-polled-command";
 
 /**
- * Reads what the backend and the webview's processes hold while the caller is mounted and the window shown, sharing
- * one poll with every other reader.
+ * Polls the memory of the backend and the webview while the caller is mounted and the window is visible.
  *
- * @returns The most recent reading, or `null` before the first and on a platform that cannot say.
+ * @returns Latest reading, or null before the first and on a platform that has none.
  */
 export function useMemoryUsage(): Nullable<MemoryUsage> {
   const runtimeUsageService: RuntimeUsageService = useInjection(RuntimeUsageService);

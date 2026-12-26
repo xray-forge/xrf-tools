@@ -1,7 +1,9 @@
 import { TLevelGrassOptions } from "@/core/level/lib/features/level-feature-options";
 import { TRenderFoliageSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 
-/** The foliage settings the Wind popover sets: how the trees and the grass move. */
+/**
+ * Foliage settings of the Wind popover: the motion of trees and grass.
+ */
 export const LEVEL_FOLIAGE_MOTION_KEYS: ReadonlyArray<keyof TRenderFoliageSettings> = [
   "mode",
   "minSpeed",
@@ -16,20 +18,25 @@ export const LEVEL_FOLIAGE_MOTION_KEYS: ReadonlyArray<keyof TRenderFoliageSettin
   "treesBend",
 ];
 
-/** The foliage settings the Grass popover sets: the sunlight passing through leaves and grass. */
+/**
+ * Foliage settings of the Grass popover for sunlight passing through leaves and grass.
+ */
 export const LEVEL_FOLIAGE_LIGHT_KEYS: ReadonlyArray<keyof TRenderFoliageSettings> = ["sssIntensity", "sssColor"];
 
-/** The foliage settings the Grass popover sets beside them: the shadows the sun casts of trees' leaves. */
+/**
+ * Foliage settings of the Grass popover for the shadows of leaves.
+ */
 export const LEVEL_FOLIAGE_SHADOW_KEYS: ReadonlyArray<keyof TRenderFoliageSettings> = ["shadowStrength"];
 
 /**
- * A view's grass with some of its foliage back at the settings: the view's foliage is one whole value, so the rest is
- * kept as the view has it, and none is kept once every key matches the settings again.
+ * Resets some foliage settings in a view's grass overrides.
  *
- * @param grass - The view's own grass settings.
- * @param settings - The foliage the settings draw with.
- * @param keys - The foliage keys set back.
- * @returns The view's grass settings after.
+ * The other foliage values are kept. The foliage is removed once every value equals the settings.
+ *
+ * @param grass - Grass overrides of the view.
+ * @param settings - Foliage of the settings.
+ * @param keys - Foliage settings to reset.
+ * @returns The new grass overrides.
  */
 export function resetLevelFoliageKeys(
   grass: Partial<TLevelGrassOptions>,

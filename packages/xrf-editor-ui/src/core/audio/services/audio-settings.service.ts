@@ -15,38 +15,39 @@ import { Nullable } from "@xrf/types";
 import { readAudioVolume, TAudioVolume } from "@/core/audio/lib/audio-volumes";
 
 /**
- * How the application plays sound: the output device, the volumes, the share heard in the background, and whether
- * spatial sounds are heard for headphones or speakers. The backend keeps them between runs; this reads them once and
- * sends each change, taking back what the backend kept.
+ * Sound settings of the application: output device, volumes, background volume and spatialization.
+ *
+ * The backend stores them between runs. Each change is sent to it, and the settings it stored come back.
  */
 @Injectable()
 export class AudioSettingsService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** The settings the backend plays with, or null before they are read. */
+  /** Settings the backend plays with, or null before they are read. */
   @RefObservable()
   public settings: Nullable<AudioSettings> = null;
 
-  /** The output devices the system offered when last asked, or null before it was. */
+  /** Output devices at the last read, or null before it. */
   @RefObservable()
   public devices: Nullable<ReadonlyArray<AudioDeviceDescription>> = null;
 
-  /** What the output played on when last asked, or null before it was. */
+  /** Output status at the last read, or null before it. */
   @RefObservable()
   public output: Nullable<AudioOutputStatus> = null;
 
-  /** How many writes went out, so only the latest one's answer is taken back. */
+  /** Number of writes sent, so only the answer to the latest one is applied. */
   private writes: number = 0;
 
-  /** How loud previews play, in `[0, 1]`. */
+  /**
+   * Volume of previews, in `[0, 1]`.
+   */
   @Computed()
   public get previewsVolume(): number {
     return this.getVolume("previews");
   }
 
   /**
-   * @param volume - The category, or the master.
-   * @returns Its volume in `[0, 1]`, full before the settings are read.
+   * Returns a volume in `[0, 1]`, or 1 before the settings are read.
    */
   public getVolume(volume: TAudioVolume): number {
     return readAudioVolume(this.settings?.volumes[volume]);
@@ -57,7 +58,9 @@ export class AudioSettingsService {
     void this.read();
   }
 
-  /** Reads the settings again. */
+  /**
+   * Reads the settings from the backend; a failure is logged and keeps the current ones.
+   */
   @BoundAction()
   public async read(): Promise<void> {
     try {
@@ -69,7 +72,9 @@ export class AudioSettingsService {
     }
   }
 
-  /** Asks the system for its output devices and what the output plays on now, for the settings to show. */
+  /**
+   * Reads the system's output devices and the current output status.
+   */
   @BoundAction()
   public async readDevices(): Promise<void> {
     try {
@@ -85,8 +90,7 @@ export class AudioSettingsService {
   }
 
   /**
-   * @param volume - The category, or the master.
-   * @param value - Its new volume, held in `[0, 1]`.
+   * Sets a volume, clamped to `[0, 1]`.
    */
   @BoundAction()
   public setVolume(volume: TAudioVolume, value: number): void {
@@ -113,7 +117,7 @@ export class AudioSettingsService {
   }
 
   /**
-   * @param value - The new share of the master heard while no window has the focus, held in `[0, 1]`.
+   * Sets the share of the master volume heard while no window has focus, clamped to `[0, 1]`.
    */
   @BoundAction()
   public setBackground(value: number): void {
@@ -130,8 +134,9 @@ export class AudioSettingsService {
   }
 
   /**
-   * Shows the settings at once and takes back what the backend kept, unless a later write has gone out since, as a
-   * dragged slider sends several. A refused write reads the settings again, so the page shows what the backend plays.
+   * Applies the settings at once, then the ones the backend stored, unless a later write was sent meanwhile.
+   *
+   * A refused write reads the settings again, so the page shows what the backend plays.
    */
   private async write(settings: AudioSettings): Promise<void> {
     const write: number = ++this.writes;

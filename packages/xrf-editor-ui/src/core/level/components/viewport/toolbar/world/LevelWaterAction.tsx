@@ -38,9 +38,9 @@ import {
 } from "@/core/render/lib/settings/choice/render-feature-settings";
 
 /**
- * Whether this view draws the water, the engine's or the refractive one, with a section each for its waves,
- * depth, reflection and distortion, then the weather's reflection strength. Refractive values are disabled under the
- * engine's water.
+ * Toolbar popover for the water: its mode, waves, depth, reflection, distortion and the weather's reflection strength.
+ *
+ * Refractive settings are disabled while the engine's water is drawn.
  */
 export function LevelWaterAction({
   "data-testid": dataTestId = "level-water-action",
@@ -54,11 +54,11 @@ export function LevelWaterAction({
   const { state, set, setNested } = useLevelFeature("water");
   const onReset: Optional<() => void> = useLevelFeatureReset("water");
   const onWeatherReset: Optional<() => void> = useLevelWeatherReset(LEVEL_MANUAL_WEATHER_WATER_KEYS);
-  // The keyframe on screen, whose `water_intensity` scales what the water reflects.
+  // Current keyframe, whose `water_intensity` scales the reflection.
   const manual: ILevelManualWeather = weatherService.shown;
   const water: TRenderWaterSettings = state.value;
   const isRefractive: boolean = water.mode === ERenderWaterMode.REFRACTIVE;
-  // The water's reflection is set in the Reflections group, beside the surfaces' and the ray trace both share.
+  // Water reflection is set in the Reflections group, which shares its ray tracing with other surfaces.
   const reflections: TRenderReflectionSettings = toLevelModeFeature("reflections", settings, features);
   const isReflectionTraced: boolean = drawingService.isTraceable && reflections.isTraced;
 

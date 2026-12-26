@@ -96,7 +96,6 @@ function EditedTool({ document }: { document: IToolDocument }): ReactElement {
   return <input aria-label={"field"} />;
 }
 
-/** Publishes the shell's own entries and lets Close leave the tool, as the frame does around the menu. */
 function ShellOwnMenus(): null {
   useShellOwnMenus();
   useShellToolRoute();
@@ -104,7 +103,6 @@ function ShellOwnMenus(): null {
   return null;
 }
 
-/** The menu beside the content, with whatever part of the shell a case reaches through it, such as settings. */
 function renderMenu(content: ReactElement, route: string, shell: ReactNode = null): RenderResult {
   return renderWithProviders(
     <>
@@ -118,11 +116,11 @@ function renderMenu(content: ReactElement, route: string, shell: ReactNode = nul
 }
 
 async function openMenu(result: RenderResult, name: string): Promise<void> {
-  // The click opens File itself; any other menu is one more click along the bar.
+  // The click opens File itself; any other menu takes one more step along the bar.
   await userEvent.click(result.getByRole("button", { name: "Menu" }));
 
   if (name !== "File") {
-    // Pointing at another menu while one is open switches to it; a click there would close it again.
+    // Hovering another menu while one is open switches to it, and a click there would close it again.
     await userEvent.hover(result.getByRole("menuitem", { name }));
   }
 }
@@ -177,7 +175,7 @@ describe("ApplicationMenu", () => {
 
   it("draws a tool's own menus between File and Help, holding what the tool publishes", async () => {
     const onRepack = jest.fn();
-    // The tool's services load before its content, as they do in the window.
+    // The tool's services load before its content, as in the window.
     const result: RenderResult = await act(async () =>
       renderMenu(<SpriteMenuPublisher onRepack={onRepack} />, "/sprite-equipment-editor")
     );
@@ -285,7 +283,7 @@ describe("ApplicationMenu", () => {
     expect(part.get("x")).toBe(0);
     expect(result.getByLabelText("field")).toHaveValue("typed");
 
-    // The bar shown from the keyboard, with the caret on the rows.
+    // The menubar is opened from the keyboard, with a text field focused.
     act(() => result.getByLabelText("field").focus());
     await userEvent.keyboard("{F10}{ArrowRight}{ArrowDown}");
     await userEvent.keyboard("{ArrowDown}{Enter}");

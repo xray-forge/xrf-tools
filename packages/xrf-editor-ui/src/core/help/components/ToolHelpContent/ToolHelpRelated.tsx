@@ -10,12 +10,12 @@ import { EToolId, IToolDescriptor } from "@/core/routing/tool";
 
 export interface IToolHelpRelatedProps extends BaseComponentProps {
   relatedTools: ReadonlyArray<EToolId>;
-  /** Called after a related tool is navigated to, so the hosting surface can dismiss itself. */
+  /** Called after navigating to a related tool, so the host can close. */
   onNavigated?: () => void;
 }
 
 /**
- * Sibling tools of the same workflow, as chips that go there.
+ * Chips that open the other tools of the same workflow.
  */
 export function ToolHelpRelated({
   "data-testid": dataTestId = "tool-help-related",

@@ -15,7 +15,7 @@ import { SettingsVariablesSection } from "./SettingsVariablesSection";
 import { SettingsWebviewSection } from "./SettingsWebviewSection";
 
 /**
- * Everything this window can say about the instance it belongs to.
+ * Settings section with details of the running application and its machine.
  */
 export function SettingsAboutSection({
   "data-testid": dataTestId = "settings-about-section",

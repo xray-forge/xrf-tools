@@ -2,33 +2,45 @@ import { Nullable } from "@xrf/types";
 
 import { NativeViewport } from "@/core/render/lib/native/viewport/native-viewport";
 
-/** The window's active pane: the viewport last pressed in, the first attached while none was, or the latest left. */
+/**
+ * Active viewport of the window, whose scene is heard, or null when none is attached.
+ */
 let active: Nullable<NativeViewport> = null;
 
-/** The window's attached viewports, in the order they attached. */
+/**
+ * Attached viewports of the window, in the order they attached.
+ */
 const attached: Array<NativeViewport> = [];
 
-/** Whether the window's focus is followed yet. */
+/**
+ * Whether the window's focus event is subscribed.
+ */
 let isFollowingFocus: boolean = false;
 
-/** Hears the active pane again as its window takes the focus, the editor hearing only the focused window's. */
+/**
+ * Listens to the active viewport again when the window takes the focus; the editor plays only the focused window's.
+ */
 function onWindowFocus(): void {
   active?.listen();
 }
 
-/** Makes a viewport the active pane and hears its scene. */
+/**
+ * Makes a viewport active and listens to its scene.
+ */
 function activate(viewport: NativeViewport): void {
   active = viewport;
   viewport.listen();
 }
 
 /**
- * Hears a viewport's scene while it is the focused window's active pane. It becomes active when pressed in, when it
- * attaches while no pane is active, and when the active pane goes, the latest attached taking over.
+ * Listens to a viewport's scene while the viewport is the active one of the focused window.
  *
- * @param viewport - The viewport, just attached.
- * @param container - The element it draws under, which a press makes the active pane.
- * @returns What stops following it.
+ * A viewport becomes active when pressed in, or when it attaches while none is active. When the active one is released,
+ * the latest attached takes over.
+ *
+ * @param viewport - Viewport just attached.
+ * @param container - Element of the viewport, whose presses make it active.
+ * @returns Stops following the viewport.
  */
 export function followListening(viewport: NativeViewport, container: HTMLElement): () => void {
   function onPress(): void {

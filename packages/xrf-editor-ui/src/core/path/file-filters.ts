@@ -1,43 +1,61 @@
 import { EXrayExtension } from "@xrf/ipc/types/xrf-extension";
 
-/** One entry of a native file dialog's type list: what it is called, and the extensions it shows. */
+/**
+ * File type offered by a native file dialog: its label and extensions.
+ */
 export interface IFileFilter {
   name: string;
   extensions: Array<string>;
 }
 
-/** A packed `all.spawn`, or any other spawn file. */
+/**
+ * Filter for spawn files, such as `all.spawn`.
+ */
 export const SPAWN_FILE_FILTERS: Array<IFileFilter> = [{ name: "spawn", extensions: [EXrayExtension.SPAWN] }];
 
-/** An OGF visual. */
+/**
+ * Filter for OGF visuals.
+ */
 export const OGF_FILE_FILTERS: Array<IFileFilter> = [{ name: "Ogf visual", extensions: [EXrayExtension.OGF] }];
 
-/** A model to view: a compiled OGF, or the SDK object it is exported from. */
+/**
+ * Filter for viewable models: a compiled OGF or the SDK object it is exported from.
+ */
 export const VISUAL_SOURCE_FILE_FILTERS: Array<IFileFilter> = [
   { name: "Ogf visual or SDK object", extensions: [EXrayExtension.OGF, EXrayExtension.OBJECT] },
 ];
 
-/** Either half of a texture: its DDS, or the `.thm` descriptor beside it. */
+/**
+ * Filter for the files of a texture: its DDS or its `.thm` descriptor.
+ */
 export const TEXTURE_FILE_FILTERS: Array<IFileFilter> = [
   { name: "Texture or descriptor", extensions: [EXrayExtension.DDS, EXrayExtension.THM] },
 ];
 
-/** A DDS texture on its own. */
+/**
+ * Filter for DDS textures.
+ */
 export const DDS_FILE_FILTERS: Array<IFileFilter> = [{ name: "dds", extensions: [EXrayExtension.DDS] }];
 
-/** An LTX configuration. */
+/**
+ * Filter for LTX configurations.
+ */
 export const LTX_FILE_FILTERS: Array<IFileFilter> = [{ name: "ltx", extensions: [EXrayExtension.LTX] }];
 
-/** An SDK Level Editor scene's main file, which no game format shares an extension with. */
+/**
+ * Filter for the main file of an SDK Level Editor scene; no game format uses its extension.
+ */
 export const LEVEL_SCENE_FILE_FILTERS: Array<IFileFilter> = [{ name: "Level Editor scene", extensions: ["level"] }];
 
-/** A library the SDK keeps as `.xr`, such as the game materials' `gamemtl.xr`. */
+/**
+ * Filter for SDK libraries stored as `.xr`, such as `gamemtl.xr`.
+ */
 export const XR_LIBRARY_FILE_FILTERS: Array<IFileFilter> = [{ name: "xr library", extensions: [EXrayExtension.XR] }];
 
 /**
- * One save dialog entry per format, so the extension a person picks is what decides the writer.
+ * Creates one save dialog filter per format, so the chosen extension selects the writer.
  *
- * @param formats - The formats, in the order the dialog offers them.
+ * @param formats - Formats in the order the dialog offers them.
  */
 export function toFormatFilters(
   formats: ReadonlyArray<EXrayExtension>,

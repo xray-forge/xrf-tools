@@ -8,7 +8,7 @@ import { IPathField } from "@/core/ui/form/use-path-field";
 
 interface IPathPanelRowProps extends BaseComponentProps {
   label: string;
-  /** What the path is for, read on hovering the label and by a screen reader. */
+  /** Purpose of the path, shown when hovering the label and read by a screen reader. */
   description?: string;
   isDisabled?: boolean;
   placeholder?: string;
@@ -16,9 +16,9 @@ interface IPathPanelRowProps extends BaseComponentProps {
 }
 
 /**
- * A remembered, validated path among a panel's rows: the label above the field, as a path is too long to share a
- * narrow panel's row, and the validation under it. Unlike `PathFormRow` it joins no form: the action that reads the
- * path commits it.
+ * Panel row with a remembered, validated path: its label above the field and its error below.
+ *
+ * Unlike `PathFormRow` it joins no form, so the action that reads the path must commit it.
  */
 export function PathPanelRow({
   "data-testid": dataTestId = "path-panel-row",

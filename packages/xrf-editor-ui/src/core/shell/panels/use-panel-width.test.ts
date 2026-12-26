@@ -30,7 +30,7 @@ describe("usePanelWidth", () => {
     const { result } = renderHook(() => usePanelWidth("right", 1));
 
     expect(result.current.width).toBe(450);
-    // Reconciling with the window is not the user restating a preference, so the stored value stands.
+    // Fitting the width into the window does not change the stored preference.
     expect(getLocalStorageValue("xrf.panels.right.width")).toBe("640");
   });
 

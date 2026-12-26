@@ -6,22 +6,25 @@ import { VIEWPORT_INK } from "@xrf/ui/theme";
 import { getLevelObjectKind, getLevelSpawnIndex } from "@/core/level/lib/objects/level-object-kinds";
 import { ELevelPick, TLevelPick } from "@/core/level/lib/pick/level-pick";
 
-/** The selection's colour: the accent carried on the viewport's backdrop, which is dark whatever the scheme. */
+/**
+ * Outline colour: the accent of the viewport palette, which is dark in every colour scheme.
+ */
 const SELECTION_COLOR: [number, number, number] = toRawColor(parseHexColor(VIEWPORT_INK.accent));
 
 /**
- * @param object - A model the world stands, by the index its source named it with.
- * @returns The viewport's selection outlining that model in the selection's colour.
+ * Returns the selection that outlines a model of the world.
+ *
+ * @param object - Index that the model's source gave it.
  */
 export function toLevelSpawnSelection(object: number): RenderSelection {
   return { color: SELECTION_COLOR, target: { kind: ERenderSelectionTarget.SPAWN, object } };
 }
 
 /**
- * @param pick - What a click or a panel picked, or null for nothing.
- * @returns What the viewport outlines as selected: a level object drawn as a model, or the surface the pick names;
- *   null for nothing, for an object drawn as nothing, which its helper marks instead, and for a clump of trees drawn as
- *   its impostor, which names no surface of its own.
+ * Returns the selection that outlines a pick.
+ *
+ * @param pick - Current pick, or null for none.
+ * @returns The selection, or null when there is nothing to outline: no pick, an object without a model, or an impostor.
  */
 export function toLevelPickSelection(pick: Nullable<TLevelPick>): Nullable<RenderSelection> {
   if (!pick) {

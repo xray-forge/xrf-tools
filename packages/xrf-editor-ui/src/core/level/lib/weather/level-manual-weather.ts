@@ -3,21 +3,24 @@ import { Vector3d } from "@xrf/ipc/types/xrf-math";
 import { IPoint3, saturate, toDegrees, toDirection, toHeadingPitch, toPoint3, toRadians, TVector3 } from "@xrf/math";
 import { Nullable } from "@xrf/types";
 
-/** What names a sky's irradiance cube after the sky's own reference. */
+/**
+ * Suffix that turns a sky texture reference into its irradiance cube.
+ */
 const ENVIRONMENT_SUFFIX: string = "#small";
 
 /**
- * A keyframe set by hand, named by its keys as a weather config writes them and holding what it would write: angles
- * in degrees, colours as the engine holds them, and the wind's speed in metres a second whichever engine it is for.
+ * Weather keyframe set by hand, with the values a weather config holds.
+ *
+ * Angles are in degrees, colours as the engine holds them, and wind speed in metres per second for every engine.
  */
 export interface ILevelManualWeather {
   skyTexture: string;
   skyColor: TVector3;
   /** Degrees. */
   skyRotation: number;
-  /** Empty for none. */
+  /** Texture reference, or an empty string for none. */
   cloudsTexture: string;
-  /** The colour as the engine holds it, scaled by its multiplier, and the cover in alpha. */
+  /** Colour already scaled by its multiplier, with the cloud cover in alpha. */
   cloudsColor: readonly [number, number, number, number];
   /** Degrees. */
   cloudsRotation: number;
@@ -27,19 +30,19 @@ export interface ILevelManualWeather {
   fogDensity: number;
   hemisphereColor: readonly [number, number, number, number];
   sunColor: TVector3;
-  /** Degrees; `setHP` turns the heading by it. */
+  /** Sun heading in degrees, the first argument of `setHP`. */
   sunAltitude: number;
-  /** Degrees; `setHP` tilts the pitch by it. */
+  /** Sun pitch in degrees, the second argument of `setHP`. */
   sunLongitude: number;
-  /** The lens flare drawn, a `suns.ltx` section: the sun's sprite, its flares and gradient; empty for none. */
+  /** `suns.ltx` section of the lens flare, which includes the sun's sprite, or an empty string for none. */
   sun: string;
-  /** How dense the light shafts through the sun's shadow are. */
+  /** Density of the sun's light shafts. */
   sunShaftsIntensity: number;
   ambientColor: TVector3;
   waterIntensity: number;
   rainDensity: number;
   rainColor: TVector3;
-  /** Metres a second. */
+  /** Metres per second. */
   windSpeed: number;
   /** Degrees. */
   windDirection: number;
@@ -47,7 +50,7 @@ export interface ILevelManualWeather {
   treesSpeed: number;
   treesRotation: number;
   treesWave: TVector3;
-  /** The `thunderbolt_collections.ltx` section struck with, empty for none. */
+  /** `thunderbolt_collections.ltx` section of the lightning, or an empty string for none. */
   thunderboltCollection: string;
   /** Seconds between strikes. */
   thunderboltPeriod: number;
@@ -55,7 +58,10 @@ export interface ILevelManualWeather {
   thunderboltDuration: number;
 }
 
-/** `default_clear` at noon (`configs/environment/weathers/default_clear.ltx`, `[12:00:00]`), with the engine's sway. */
+/**
+ * Noon of `default_clear` (`configs/environment/weathers/default_clear.ltx`, `[12:00:00]`), with the engine's tree
+ * sway.
+ */
 export const DEFAULT_LEVEL_MANUAL_WEATHER: ILevelManualWeather = {
   ambientColor: [0.02, 0.02, 0.02],
   cloudsColor: [0, 0, 0, 0],
@@ -89,8 +95,7 @@ export const DEFAULT_LEVEL_MANUAL_WEATHER: ILevelManualWeather = {
 };
 
 /**
- * What a keyframe set by hand reads as for every key it does not set where it was seeded from nothing: the engine's
- * defaults where it reads them.
+ * Engine defaults for the descriptor keys a manual keyframe does not set, used when it was not seeded from a weather.
  */
 const MANUAL_DESCRIPTOR_REST: Pick<
   WeatherDescriptor,
@@ -119,7 +124,9 @@ const MANUAL_DESCRIPTOR_REST: Pick<
   wetSurfaceFactor: 0,
 };
 
-/** Keys of a descriptor that are never null. */
+/**
+ * Descriptor keys that are never null.
+ */
 const DESCRIPTOR_REQUIRED_KEYS: ReadonlySet<string> = new Set([
   "time",
   "skyTexture",
@@ -137,11 +144,13 @@ const DESCRIPTOR_REQUIRED_KEYS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * @param manual - A keyframe set by hand.
- * @param time - Seconds since midnight it stands at.
- * @param base - The descriptor it was seeded from, whose keys it does not set it keeps; null for one seeded from
- *   nothing, which takes the engine's defaults for them.
- * @returns It as the engine holds a loaded keyframe: radians, the sun's direction built by `setHP`.
+ * Converts a manual keyframe to the descriptor the engine would load.
+ *
+ * @param manual - Manual keyframe.
+ * @param time - Time of day in seconds since midnight.
+ * @param base - Descriptor it was seeded from, which supplies the keys it does not set, or null for the engine's
+ *   defaults.
+ * @returns The descriptor, with the sun's direction built as `setHP` does.
  */
 export function toLevelManualDescriptor(
   manual: ILevelManualWeather,
@@ -164,7 +173,7 @@ export function toLevelManualDescriptor(
     skyColor: [...manual.skyColor],
     skyRotation: toRadians(manual.skyRotation),
     skyTexture: manual.skyTexture,
-    // The seeded sky's own irradiance cube while the sky is the one seeded, which need not follow the suffix.
+    // An unchanged sky keeps its own irradiance cube, whose name may not follow the suffix.
     skyTextureEnv:
       base?.skyTexture === manual.skyTexture ? base.skyTextureEnv : `${manual.skyTexture}${ENVIRONMENT_SUFFIX}`,
     sunColor: [...manual.sunColor],
@@ -174,7 +183,7 @@ export function toLevelManualDescriptor(
     treeRotation: manual.treesRotation,
     treeSpeed: manual.treesSpeed,
     treeWave: [...manual.treesWave],
-    // Zero without a collection, as the engine loads a keyframe that strikes with none.
+    // Without a collection the engine loads zeros for the period and duration.
     thunderboltCollection: manual.thunderboltCollection || null,
     thunderboltDuration: manual.thunderboltCollection ? manual.thunderboltDuration : 0,
     thunderboltPeriod: manual.thunderboltCollection ? manual.thunderboltPeriod : 0,
@@ -187,11 +196,12 @@ export function toLevelManualDescriptor(
 }
 
 /**
- * A keyframe set by hand from what the weather shows: the angles `getHP` reads back out of the sun's direction, so
- * however the weather stood it, the keyframe stands it the same.
+ * Converts the current weather to a manual keyframe that shows the same.
  *
- * @param current - What the renderer mixes now, as one keyframe.
- * @returns The same as a keyframe set by hand, a number the renderer could not write as zero.
+ * The sun's angles are read back from its direction, as `getHP` does.
+ *
+ * @param current - Current mix of the renderer's weather, as one keyframe.
+ * @returns The manual keyframe, with zero for numbers the renderer could not write.
  */
 export function toLevelManualWeather(current: WeatherDescriptor): ILevelManualWeather {
   return {
@@ -237,8 +247,7 @@ export function toLevelManualWeather(current: WeatherDescriptor): ILevelManualWe
 }
 
 /**
- * @param stored - What storage handed back.
- * @returns The keyframe, or null where any field does not read as what the keyframe holds there.
+ * Reads a stored manual keyframe, or returns null when any field is malformed.
  */
 export function readLevelManualWeather(stored: unknown): Nullable<ILevelManualWeather> {
   if (typeof stored !== "object" || stored === null) {
@@ -267,8 +276,7 @@ export function readLevelManualWeather(stored: unknown): Nullable<ILevelManualWe
 }
 
 /**
- * @param stored - What storage handed back.
- * @returns The descriptor, or null where any key does not read as what a descriptor holds there.
+ * Reads a stored weather descriptor, or returns null when any key is malformed.
  */
 export function readLevelManualBase(stored: unknown): Nullable<WeatherDescriptor> {
   if (typeof stored !== "object" || stored === null || Array.isArray(stored)) {
@@ -300,10 +308,10 @@ export function readLevelManualBase(stored: unknown): Nullable<WeatherDescriptor
 }
 
 /**
- * The angles a keyframe stands a level's own sun by, for lighting it the way xrLC did.
+ * Returns the angles that place the manual sun where a level was compiled with it.
  *
- * @param direction - The direction the level's sun light travels, in the level's own axes.
- * @returns `sun_altitude` and `sun_longitude` in degrees, or null for no direction.
+ * @param direction - Direction the level's sunlight travels, in the level's own axes.
+ * @returns `sun_altitude` and `sun_longitude` in degrees, or null without a direction.
  */
 export function toLevelManualSun(
   direction: Nullable<Vector3d>
@@ -318,7 +326,9 @@ export function toLevelManualSun(
   return toSunAngles([x / length, y / length, z / length]);
 }
 
-/** `getHP` of the sun's direction, in degrees: `sun_altitude` is its heading and `sun_longitude` its pitch. */
+/**
+ * Returns the heading and pitch of a sun direction in degrees, as `getHP` does.
+ */
 function toSunAngles(direction: TVector3): Pick<ILevelManualWeather, "sunAltitude" | "sunLongitude"> {
   const { heading, pitch } = toHeadingPitch(direction);
 

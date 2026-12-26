@@ -16,9 +16,10 @@ import {
 } from "@/core/render/lib/settings/device/render-gpu-choice";
 
 /**
- * @param gpu - The GPU the settings ask for, or null for the automatic one.
- * @param backend - The graphics API drawn with, as the renderer probed it; none until known.
- * @returns What the row says: which GPU draws, and why the one asked for does not where it does not.
+ * Describes the GPU in use, and why it differs from the choice.
+ *
+ * @param gpu - GPU chosen in the settings, or null for the automatic one.
+ * @param backend - Graphics API in use, as the renderer probed it; undefined until then.
  */
 function describeGpuChoice(gpu: Nullable<RenderGpu>, backend: RenderBackendAvailability | undefined): string {
   const lead: string =
@@ -38,18 +39,19 @@ function describeGpuChoice(gpu: Nullable<RenderGpu>, backend: RenderBackendAvail
 }
 
 export interface IRenderGpuFormRowProps extends BaseComponentProps {
-  /** The GPU the settings ask for, or null for the automatic one. */
+  /** GPU chosen in the settings, or null for the automatic one. */
   value: Nullable<RenderGpu>;
-  /** The graphics API the settings ask for, which decides the GPUs offered. */
+  /** Graphics API chosen in the settings, which decides the GPUs offered. */
   backend: TRenderBackendChoice;
-  /** What each graphics API can do on this machine, none until the renderer was asked. */
+  /** Backends the renderer probed on this machine, or null until then. */
   availability: Nullable<ReadonlyArray<RenderBackendAvailability>>;
   onChange: (gpu: Nullable<RenderGpu>) => void;
 }
 
 /**
- * The settings' choice of GPU: automatic, or one of the GPUs the graphics API drawn with can use; says which one draws
- * when the one chosen is missing and the renderer fell back.
+ * Settings row that chooses the GPU, from those the graphics API in use can draw on.
+ *
+ * The description says when the chosen GPU is missing and the renderer fell back.
  */
 export function RenderGpuFormRow({
   "data-testid": dataTestId = "render-gpu-form-row",

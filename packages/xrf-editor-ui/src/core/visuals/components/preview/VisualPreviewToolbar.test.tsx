@@ -53,8 +53,7 @@ describe("VisualPreviewToolbar order", () => {
       (it: Element) => it.getAttribute("aria-label")
     );
 
-    // A value picker goes last in every toolbar of this tool, so a row always reads as things you flip and
-    // then the thing you set. Mesh detail led this row until the rule was settled.
+    // Toggles come first and value pickers last.
     expect(labels).toEqual([
       "Browse folder",
       "Wireframe",
@@ -72,8 +71,7 @@ describe("VisualPreviewToolbar order", () => {
   it("rules the groups off from each other, and drops the session rule with the session control", () => {
     const browsing: RenderResult = renderToolbar(0, true);
 
-    // Surface from overlays, overlays from the picker. No session zone here: a session already browsing has nothing
-    // to promote, so `onBrowse` is absent and its rule would divide nothing from nothing.
+    // One separator follows the surface toggles and one the overlays. Without `onBrowse` there is no session group.
     expect(
       browsing.getByTestId("editor-toolbar-actions").querySelectorAll('[data-testid="editor-toolbar-separator"]')
     ).toHaveLength(2);
@@ -130,8 +128,7 @@ describe("VisualPreviewToolbar while the viewport shows something else of the mo
 
 describe("VisualPreviewToolbar skeleton toggle", () => {
   it("offers nothing to draw on a model with no bind pose", () => {
-    // Every model measured in gamedata carries one, so this state cannot be reached by opening a real file there -
-    // which is exactly why it needs a test rather than a look.
+    // No model measured in gamedata lacks a bind pose, so opening a real file does not cover this state.
     const render: RenderResult = renderWithProviders(
       <VisualPreviewToolbar
         options={DEFAULT_VISUAL_PREVIEW_VIEW_OPTIONS}
@@ -176,7 +173,7 @@ describe("VisualPreviewToolbar skeleton toggle", () => {
 
 describe("VisualPreviewToolbar bump toggle", () => {
   it("offers nothing to shade on a model whose materials bound no pair", () => {
-    // Most models: no descriptor declares a bump, so the toggle sits disabled with its reason rather than vanishing.
+    // Most models declare no bump, so the toggle stays visible but disabled with its reason.
     const { getByRole } = renderWithProviders(
       <VisualPreviewToolbar
         options={DEFAULT_VISUAL_PREVIEW_VIEW_OPTIONS}
@@ -242,7 +239,7 @@ describe("VisualPreviewToolbar alpha toggle", () => {
   });
 
   it("starts on and asks to draw the surfaces solid for comparison", () => {
-    // Solid is what makes a hole in the alpha channel tellable from a hole in the mesh.
+    // Drawn solid, a hole in the alpha channel can be told from a hole in the mesh.
     const changes: Array<IVisualPreviewViewOptions> = [];
     const { getByRole } = renderWithProviders(
       <VisualPreviewToolbar
@@ -276,8 +273,7 @@ describe("VisualPreviewToolbar detail control", () => {
   });
 
   it("reads as quality while reporting how far down the chain to go", async () => {
-    // The slider is inverted against the stored value. Inverting only the label drew 25% quality as 25% decimation,
-    // which looks like a working control until the triangle count is read.
+    // The slider is inverted against the stored value, and inverting only its label would go unnoticed.
     const changes: Array<number> = [];
     const render: RenderResult = renderToolbar(0, true, (detail: number) => changes.push(detail));
 
@@ -292,7 +288,7 @@ describe("VisualPreviewToolbar detail control", () => {
 
     fireEvent.change(slider!, { target: { value: "25" } });
 
-    // A quarter of the quality is three quarters of the way down the chain.
+    // A quarter of the quality is three quarters down the chain.
     expect(changes).toEqual([0.75]);
   });
 
@@ -305,7 +301,7 @@ describe("VisualPreviewToolbar detail control", () => {
       document.querySelector<HTMLInputElement>(`.${popoverClasses.root} input[type="range"]`)
     );
 
-    // Coarsest stored detail is zero quality, so the handle sits at the left.
+    // The coarsest detail is zero quality.
     expect(slider!.value).toBe("0");
   });
 });

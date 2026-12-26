@@ -22,8 +22,8 @@ import {
 import { ITextureTexels, readTextureTexels } from "@/core/textures/lib/texture-texels";
 
 /**
- * Reads what the panels show of the selected texture beside its body: the bump pair's texels, which the channels panel
- * draws its planes from and reads a texel off. The body itself is drawn by the native renderer, which reads its files.
+ * Reads the bump pair's texels of the selected texture for the panels. The native renderer reads the body's files
+ * itself.
  */
 @Injectable()
 export class TextureSurfaceService {
@@ -32,7 +32,7 @@ export class TextureSurfaceService {
   @RefObservable()
   public files: AsyncState<ITextureSurfaceFiles> = AsyncState.idle(EMPTY_TEXTURE_SURFACE);
 
-  /** Which texture the files were read for, so a view can tell an answer for the one on screen from a stale one. */
+  /** Reference of the texture the files belong to, by which a view detects a stale answer. */
   @Observable()
   public reference: Nullable<string> = null;
 
@@ -42,9 +42,9 @@ export class TextureSurfaceService {
   }
 
   /**
-   * Reads the pair one texture's material binds.
+   * Reads the bump pair a texture's material binds.
    *
-   * @param description - The texture as the backend resolved it, whose roots address the reads.
+   * @param description - Texture as the backend resolved it, whose roots are read from.
    */
   @LatestFlow("files")
   public *load(description: TextureDescription): TFlow {
@@ -64,7 +64,7 @@ export class TextureSurfaceService {
 
       this.files = this.files.asReady({
         aspect: toTextureAspect(description),
-        // Both halves or neither: the decode samples the pair every texel, and half of it shades nothing.
+        // Both halves or neither, since the decode samples both for every texel.
         bump: bump && companion ? { bump, companion } : null,
       });
       this.reference = description.reference;
@@ -102,11 +102,11 @@ export class TextureSurfaceService {
   }
 
   /**
-   * Reads one half of the pair as texels, decoded by the backend from whatever layout it is stored in.
+   * Reads one half of the pair, decoded by the backend from its stored layout.
    *
-   * @param roots - Roots the description was resolved in, so the read reaches the same file.
-   * @param logicalPath - Engine identity of the file, an asset of those roots.
-   * @returns Its texels, or nothing for a read that failed.
+   * @param roots - Roots the description was resolved in.
+   * @param logicalPath - Engine path of the file within those roots.
+   * @returns Its texels, or null when the read failed.
    */
   private async readTexels(roots: XrayRoots, logicalPath: string): Promise<Nullable<ITextureTexels>> {
     try {

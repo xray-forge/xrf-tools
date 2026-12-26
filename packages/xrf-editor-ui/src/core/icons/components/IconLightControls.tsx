@@ -10,18 +10,18 @@ import { ICON_LIMITS, TIconLight, TIconLightRole } from "@/core/icons/lib/icon-s
 
 interface IIconLightControlsProps extends BaseComponentProps {
   title: string;
-  /** What this light is for. */
+  /** Purpose of this light. */
   caption: string;
-  /** Which of the look's lights it is. */
+  /** Role of the light in the look. */
   role: TIconLightRole;
   light: TIconLight;
-  /** What its colour goes back to. */
+  /** Light its colour resets to. */
   fallback: TIconLight;
   onChange: (light: TIconLight) => void;
 }
 
 /**
- * One light of an icon: how strong it is, where it stands about the picture, and its colour.
+ * Controls of one icon light: its strength, position around the picture and colour.
  */
 export function IconLightControls({
   "data-testid": dataTestId = "icon-light-controls",

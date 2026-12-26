@@ -60,8 +60,7 @@ describe("useAssetUrl", () => {
 
     unmount();
 
-    // Leaving an editor unmounts its preview without deactivating the tool that owns the service, so a url
-    // nobody releases here outlives every session until the window closes.
+    // Leaving an editor unmounts the preview without deactivating the service, so the hook must release the URL.
     expect(revoked).toEqual(["blob:asset/1"]);
     expect(container.get(AssetService).heldCount).toBe(0);
   });
@@ -73,8 +72,7 @@ describe("useAssetUrl", () => {
 
     rerender(<Probe bytes={new ArrayBuffer(8)} />);
 
-    // Revoking before creating leaves whatever is still rendering the old url pointing at nothing, so the replacement
-    // is made first and the old one revoked after it.
+    // The replacement is created before the old URL is revoked, so nothing renders a revoked one.
     expect(created).toBe(2);
     expect(revoked).toEqual(["blob:asset/1"]);
   });

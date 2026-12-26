@@ -7,14 +7,14 @@ import { TuneIcon } from "@xrf/ui/icons/tune";
 import { ReactElement, useCallback } from "react";
 
 interface IVisualMeshDetailProps extends BaseComponentProps {
-  /** Position in each submesh's collapse chain: 0 is full detail, 1 is coarsest. */
+  /** Position in each submesh's collapse chain, from 0 for full detail to 1 for the coarsest. */
   detail: number;
   hasDetailLevels: boolean;
   onChange: (detail: number) => void;
 }
 
 /**
- * Mesh quality control for the model's continuous edge-collapse chain.
+ * Mesh quality slider over the model's edge-collapse chains.
  */
 export function VisualMeshDetail({
   "data-testid": dataTestId = "visual-mesh-detail",
@@ -24,7 +24,7 @@ export function VisualMeshDetail({
   hasDetailLevels,
   onChange,
 }: IVisualMeshDetailProps): ReactElement {
-  // Quality increases to the right, while the stored collapse fraction decreases.
+  // Quality grows to the right, while the stored detail value falls.
   const onChangeQuality = useCallback((quality: number) => onChange(1 - quality / 100), [onChange]);
 
   return (

@@ -5,7 +5,9 @@ import {
   IRenderNumberField,
 } from "@/core/render/lib/settings/schema/render-setting-field";
 
-/** What a setting of a type is described by: a field for a value, a field a key for a group of them. */
+/**
+ * Schema of a settings type: a field for a value, or a schema by key for a group.
+ */
 export type TRenderSettingSchema<T> = [T] extends [boolean]
   ? IRenderFlagField
   : [T] extends [number]

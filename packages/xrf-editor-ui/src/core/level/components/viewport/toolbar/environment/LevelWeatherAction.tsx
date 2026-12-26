@@ -26,7 +26,7 @@ import { LevelWeatherService } from "@/core/level/services/level-weather";
 import { LevelWeatherPlaybackService } from "@/core/level/services/level-weather-playback";
 
 /**
- * The weather in short: what lights the level, the cycle, the effect and the time of day; the panel keeps the detail.
+ * Toolbar popover with the main weather controls: source, cycle, effect and time of day.
  */
 export function LevelWeatherAction({
   "data-testid": dataTestId = "level-weather-action",

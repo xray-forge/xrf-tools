@@ -32,7 +32,7 @@ describe("archive entry coding", () => {
 
 describe("archive shared payloads", () => {
   it("finds an entry's payload by what it reads rather than by its name", () => {
-    // Both rows carry the same location, so either name finds the one group; a row elsewhere finds nothing.
+    // Both rows have the same location, so either finds the group.
     expect(findSharedPayloadOf(SHARED, FIRST)).toBe(SHARED[0]);
     expect(findSharedPayloadOf(SHARED, SECOND)).toBe(SHARED[0]);
     expect(findSharedPayloadOf(SHARED, OWN)).toBeNull();
@@ -46,7 +46,7 @@ describe("archive shared payloads", () => {
   });
 
   it("treats a directory row as sharing nothing", () => {
-    // A directory row has no payload; matching it on zero fields would group every directory in a volume.
+    // A directory row has no payload, and matching its zero fields would group every directory of a volume.
     const directory: ArchiveFileDescriptor = mockArchiveFileDescriptor({ name: "configs\\", sizeReal: 0 });
 
     expect(findSharedPayloadOf([mockArchiveSharedPayload(directory, ["textures\\"])], directory)).toBeNull();

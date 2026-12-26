@@ -7,7 +7,7 @@ import { EPathEntryKind } from "@xrf/path";
 import { IArchiveEntry } from "./entry";
 
 /**
- * What the explorer currently points at.
+ * Current selection of the explorer.
  */
 export type TArchiveSelection =
   | { kind: "none" }
@@ -15,19 +15,16 @@ export type TArchiveSelection =
   | { kind: EPathEntryKind.DIRECTORY; path: string };
 
 /**
- * Bytes of one archived asset, as the bulk routes deliver them.
+ * Bytes of one archived asset.
  *
- * Pinned to `ArrayBuffer` rather than left as the default `ArrayBufferLike`, because these are never shared memory and
- * a `Blob` refuses anything that might be. The alternative is casting at every use.
+ * The buffer is an `ArrayBuffer`, never shared memory, because `Blob` accepts nothing else.
  */
 export type TArchiveBytes = Uint8Array<ArrayBuffer>;
 
 /**
- * What was loaded for the current selection, whatever form it took.
+ * Content loaded for the current selection.
  *
- * A picture carries its descriptor beside its bytes, as they arrive by two calls. A sound carries its descriptor and
- * where it is, as the application's audio plays it from the backend by the same session and name. Every read is
- * addressed by the open subject's session, so the parts always describe the same file.
+ * A sound carries its session and name instead of bytes, because the application's audio plays it from the backend.
  */
 export type TArchiveContent =
   | { kind: "text"; result: ArchiveReadResult }

@@ -19,7 +19,7 @@ interface IArchiveHeaderEntriesProps extends BaseComponentProps {
 }
 
 /**
- * Custom header values and the draft used to append a key without replacing an existing one.
+ * Editor of the custom header values, with a draft row that adds a key not yet in the header.
  */
 export function ArchiveHeaderEntries({
   "data-testid": dataTestId = "archive-header-entries",
@@ -40,8 +40,7 @@ export function ArchiveHeaderEntries({
     trimmedKey && entries.some((entry) => isSameHeaderKey(entry.key, trimmedKey))
   );
   const keyError: Nullable<string> = isDuplicateKey ? "That key is already in the header" : null;
-  // Why the draft cannot be added yet, which both disables the action and says so. A value is what a custom entry is
-  // for, so a key alone is not yet one.
+  // Reason the draft cannot be added yet, shown on the disabled action.
   const addBlocker: Nullable<string> = isDisabled
     ? "Wait for the current operation to finish before editing"
     : (keyError ?? (!trimmedKey ? "Enter a header key" : null) ?? (!newValue.trim() ? "Enter a header value" : null));

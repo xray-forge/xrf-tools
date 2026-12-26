@@ -16,10 +16,8 @@ import { renderWithProviders } from "@/fixtures/utils/render";
 
 import { TextureChannelsPanel } from "./TextureChannelsPanel";
 
-/** The side every tile is laid out at, since jsdom lays nothing out. */
 const TILE_SIZE: number = 10;
 
-/** What a 2d context was asked to draw, since jsdom draws nothing. */
 let draws: Array<{ canvas: HTMLCanvasElement; source: HTMLCanvasElement }> = [];
 
 function mockFiles(width: number = 4): ITextureSurfaceFiles {
@@ -41,7 +39,6 @@ function renderPanel(): { container: Container; view: RenderResult } {
   return { container, view: renderWithProviders(<TextureChannelsPanel />, { container }) };
 }
 
-/** A 2d context that keeps what it was asked to draw into `canvas`. */
 function mockContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
   return {
     createImageData: (width: number, height: number) => ({ data: new Uint8ClampedArray(width * height * 4) }),

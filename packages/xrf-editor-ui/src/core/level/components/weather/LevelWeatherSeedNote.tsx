@@ -8,12 +8,12 @@ import { ILevelWeatherSeed } from "@/core/level/lib/weather/level-weather-seed";
 import { formatLevelWeatherTime } from "@/core/level/lib/weather/level-weather-time";
 
 interface ILevelWeatherSeedNoteProps extends BaseComponentProps {
-  /** What the keyframe set by hand was seeded from, or null for none the level played. */
+  /** Weather the manual keyframe was seeded from, or null for the default clear noon. */
   seed: Nullable<ILevelWeatherSeed>;
 }
 
 /**
- * What the keyframe set by hand lighting the level was seeded from; the source's Weather choice above it goes back.
+ * Note naming the weather the manual keyframe was seeded from.
  */
 export function LevelWeatherSeedNote({
   "data-testid": dataTestId = "level-weather-seed-note",

@@ -4,24 +4,30 @@ import { Nullable } from "@xrf/types";
 
 import { ITextureSurfaceOptions } from "@/core/textures/lib/texture-surface";
 
-/** The two ways one texture file can be looked at here. */
+/**
+ * Way the preview shows a texture.
+ */
 export enum ETexturePreviewMode {
-  /** The decoded picture, flat and face on, where texels are read directly. */
+  /** Decoded picture, flat and face on. */
   IMAGE = "image",
-  /** The same file on a lit body, shaded the way the engine shades it. */
+  /** Texture on a lit body, shaded as the engine shades it. */
   SURFACE = "surface",
 }
 
-/** Everything the toolbar sets and the preview obeys, for whichever texture is open. */
+/**
+ * Preview options the toolbar sets, kept for whichever texture is open.
+ */
 export interface ITexturePreviewOptions extends ITextureSurfaceOptions {
   mode: ETexturePreviewMode;
 }
 
-/** How many times a texture may be repeated across the body, in the steps a seam is actually judged at. */
+/**
+ * Tiling counts the preview offers.
+ */
 export const TEXTURE_TILING_STEPS: ReadonlyArray<number> = [1, 2, 4];
 
 /**
- * What the preview shows before anyone touches it.
+ * Default preview options.
  */
 export const DEFAULT_TEXTURE_PREVIEW_OPTIONS: ITexturePreviewOptions = {
   alpha: ETextureSurfaceAlpha.IGNORED,
@@ -33,22 +39,26 @@ export const DEFAULT_TEXTURE_PREVIEW_OPTIONS: ITexturePreviewOptions = {
 };
 
 /**
- * A second encoding to show beside the texture, for looking at what writing it would change.
+ * Second encoding shown beside the texture, to preview what writing it would change.
  */
 export interface ITexturePreviewComparison {
-  /** What this encoding is called, on its own caption. */
+  /** Name of the encoding, shown in its caption. */
   label: string;
-  /** It, decoded to png. */
+  /** Encoded texture, decoded to PNG. */
   preview: AsyncState<Nullable<ArrayBuffer>>;
 }
 
-/** What is missing when a texture cannot be shown, in the words that say which of the two things is absent. */
+/**
+ * Message shown when a texture cannot be drawn.
+ */
 export interface ITexturePreviewGap {
   title: string;
   description: string;
 }
 
-/** A descriptor with no texture beside it, which the engine still reads and the panels still describe. */
+/**
+ * Message for a descriptor without a texture, which the engine still reads.
+ */
 const DESCRIPTOR_ONLY: ITexturePreviewGap = {
   title: "Descriptor only",
   description:
@@ -57,15 +67,14 @@ const DESCRIPTOR_ONLY: ITexturePreviewGap = {
 };
 
 /**
- * Why a texture cannot be drawn in the chosen mode, when it cannot.
+ * Explains why a texture cannot be drawn in the chosen mode.
  *
- * Split by mode because the two fail for different reasons: the flat picture needs the backend's decode, while the
- * lit body needs only a file the renderer can upload, and a layout that defeats one may well not defeat the other.
+ * The flat picture needs the backend's decode, while the lit body needs only a file the renderer can read.
  *
- * @param mode - How the texture is being looked at.
- * @param hasTexture - Whether a file sits beside the descriptor at all.
- * @param hasDecodedImage - Whether the backend produced a picture of it.
- * @returns What is missing, or null when the texture can be drawn.
+ * @param mode - Mode of the preview.
+ * @param hasTexture - Whether a texture file exists beside the descriptor.
+ * @param hasDecodedImage - Whether the backend decoded a picture of it.
+ * @returns The message, or null when the texture can be drawn.
  */
 export function describeTexturePreviewGap(
   mode: ETexturePreviewMode,

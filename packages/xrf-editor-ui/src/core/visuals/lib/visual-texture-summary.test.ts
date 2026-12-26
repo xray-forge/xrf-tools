@@ -35,7 +35,7 @@ function mockMissing(submeshIndex: number): VisualTextureDependency {
 
 describe("summarizeVisualTextures", () => {
   it("weighs each file once when submeshes share one", () => {
-    // 6.5% of measured models do this. Summing references would claim the model carries twice the bytes it loads.
+    // Counting the bytes per reference would double them.
     const summary: IVisualTextureSummary = summarizeVisualTextures({ [FACE]: mockDescriptor(1024) }, [
       mockResolved(0, FACE),
       mockResolved(1, FACE),
@@ -66,7 +66,7 @@ describe("summarizeVisualTextures", () => {
   });
 
   it("counts a located file the backend could not describe as unmeasured", () => {
-    // An unreadable container yields no descriptor, so its bytes are unknown rather than zero.
+    // A file without a descriptor has an unknown size.
     const summary: IVisualTextureSummary = summarizeVisualTextures({}, [mockResolved(0, FACE)]);
 
     expect(summary).toEqual({ files: 0, references: 1, located: 1, bytes: 0, bumped: 0, degraded: 0 });
@@ -74,8 +74,7 @@ describe("summarizeVisualTextures", () => {
   });
 
   it("counts bumped materials once per reference and says how many are degraded", () => {
-    // Two submeshes declaring one texture are one material, as they are one lookup in the engine. A degraded pair is
-    // named beside the bumped count, because "2 bumped" over a dummy would repeat at model level what the panel fixes.
+    // Two submeshes with one texture share one material, as in the engine.
     const summary: IVisualTextureSummary = summarizeVisualTextures(
       { [FACE]: mockDescriptor(1024), [BODY]: mockDescriptor(1024) },
       [mockResolved(0, FACE), mockResolved(1, FACE), mockResolved(2, BODY)],

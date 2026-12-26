@@ -8,11 +8,9 @@ import { VisualHeaderPanel } from "@/core/visuals/components/panels/VisualHeader
 import { VisualMaterialsPanel } from "@/core/visuals/components/panels/VisualMaterialsPanel";
 
 /**
- * The inspection panels, for any surface showing a visual.
+ * Inspection panels for any tool that shows a visual.
  *
- * One list rather than one per tool: what a model contains does not depend on which tool opened it, and
- * a surface offering no bone controls simply gets a bone tree that does not select. Motions are not here: playing them
- * needs a service a tool binds for itself, so each surface contributes its own motions panel.
+ * Motions are not included, because playing them needs a service that each tool binds itself.
  */
 export const VISUAL_PANELS: Array<IShellPanel> = [
   { id: "header", label: "Header", icon: <InfoIcon />, render: () => <VisualHeaderPanel /> },

@@ -12,7 +12,9 @@ import {
 } from "@/core/editing";
 import { noop } from "@/lib/callbacks/noop";
 
-/** What the mocked files say; an absent name is a value like any other. */
+/**
+ * Content of the mocked files; a null or absent name is an ordinary value.
+ */
 export interface IMockSource {
   readonly x: number;
   readonly y: number;
@@ -22,11 +24,13 @@ export interface IMockSource {
 export interface IMockEditedDocument {
   document: EditedDocument<IMockSource>;
   part: IEditedPart<IMockSource>;
-  /** The document as the shell sees it, saved through the writer given. */
+  /** Document as the shell sees it, saved through the given writer. */
   tool: WrittenDocument<IMockSource>;
 }
 
-/** A writer for a document that is never written. */
+/**
+ * Writer that never writes.
+ */
 const UNWRITTEN: IDocumentWriter<IMockSource> = {
   canWrite: () => false,
   // eslint-disable-next-line require-yield
@@ -38,9 +42,9 @@ const UNWRITTEN: IDocumentWriter<IMockSource> = {
 /**
  * Opens a document of a few plain fields.
  *
- * @param writer - How it is saved; never without one.
- * @param partOptions - How its fields are compared.
- * @returns The document, open with `x` and `y` at zero, its part, and it as published.
+ * @param writer - Writer that saves it; by default it cannot be saved.
+ * @param partOptions - Overrides of how its fields are read and compared.
+ * @returns The document, open with `x` and `y` at zero, its part, and its shell view.
  */
 export function mockEditedDocument(
   writer: IDocumentWriter<IMockSource> = UNWRITTEN,
@@ -57,14 +61,16 @@ export function mockEditedDocument(
   return { document, part, tool: new WrittenDocument(document, writer) };
 }
 
-/** A history with no steps. */
+/**
+ * History without steps.
+ */
 const NO_STEPS: IEditHistory = { undoLabel: null, redoLabel: null, undo: noop, redo: noop, seal: noop };
 
 /**
- * A document as the shell sees it and nothing more, for the shell's own tests of what it asks and saves.
+ * Creates a document with only what the shell sees, for tests of the shell.
  *
- * @param unsavedCount - The changes it holds.
- * @param save - How it is saved, which may throw; it offers no Save without one.
+ * @param unsavedCount - Number of unsaved changes.
+ * @param save - Saves it and may throw; without one it cannot be saved.
  * @returns The document.
  */
 export function mockToolDocument(unsavedCount: number, save?: () => Promise<boolean>): IToolDocument {

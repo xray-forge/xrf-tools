@@ -16,8 +16,10 @@ export function getLocalStorageValue(key: string): Nullable<string> {
 /**
  * Stores a raw value, or removes the key when the value is `null`.
  *
+ * Does nothing but log when storage is unavailable.
+ *
  * @param key - Storage key to write.
- * @param value - Value to persist, or `null` to clear the key.
+ * @param value - Value to store, or `null` to clear the key.
  */
 export function setLocalStorageValue(key: string, value: Nullable<string>): void {
   if (window.localStorage) {
@@ -38,9 +40,9 @@ export function setLocalStorageValue(key: string, value: Nullable<string>): void
 }
 
 /**
- * Lists every key local storage holds, the application's or not.
+ * Lists every local storage key, including those of other writers.
  *
- * @returns The keys, in whatever order storage lists them; none when it is unavailable.
+ * @returns The keys in storage order, or none when storage is unavailable.
  */
 export function listLocalStorageKeys(): Array<string> {
   const storage: Optional<Storage> = window.localStorage;
@@ -63,7 +65,7 @@ export function listLocalStorageKeys(): Array<string> {
 }
 
 /**
- * Removes every key local storage holds, the application's or not.
+ * Removes every local storage key, including those of other writers.
  */
 export function clearLocalStorage(): void {
   if (!window.localStorage) {
@@ -82,6 +84,8 @@ export function clearLocalStorage(): void {
  *
  * @param key - Storage key to read.
  * @returns The parsed value, or `null` when storage is unavailable or the key is absent.
+ *
+ * @throws {SyntaxError} When the content is not JSON.
  */
 export function parseLocalStorageValue(key: string): unknown {
   const raw: Nullable<string> = getLocalStorageValue(key);
@@ -90,7 +94,7 @@ export function parseLocalStorageValue(key: string): unknown {
 }
 
 /**
- * Parses a JSON value that the application can do without.
+ * Parses a JSON value from local storage, logging content that does not parse.
  *
  * @param key - Storage key to read.
  * @returns The parsed value, or `null` when storage is unavailable, the key is absent, or the content does not parse.
@@ -106,17 +110,16 @@ export function parseLocalStorageValueSafe(key: string): unknown {
 }
 
 /**
- * Stores a value the application can do without, reporting failure rather than raising it.
+ * Stores a raw value, logging a failure instead of throwing it.
  *
  * @param key - Storage key to write.
- * @param value - Value to persist, or `null` to clear the key.
+ * @param value - Value to store, or `null` to clear the key.
  */
 export function setLocalStorageValueSafe(key: string, value: Nullable<string>): void {
   try {
     setLocalStorageValue(key, value);
   } catch (error: unknown) {
-    // Reported rather than answered: a caller of this kind has nothing to do about an exhausted quota, and the
-    // Settings storage section is where a person sees the size and clears it.
+    // Typically an exceeded quota; the Settings storage section shows the size and clears it.
     Logger.warn("Failed to write local storage value:", key, error);
   }
 }

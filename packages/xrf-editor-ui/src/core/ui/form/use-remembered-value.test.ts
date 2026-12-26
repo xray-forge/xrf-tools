@@ -42,8 +42,7 @@ describe("useRememberedValue", () => {
     expect(getLocalStorageValue(STORAGE_KEY)).toBe("ukr");
   });
 
-  // A value the form no longer offers must not come back from a machine that used it before, or the
-  // field starts on something its own control cannot display.
+  // The field could not display a value it no longer offers.
   it("ignores a remembered value the field no longer accepts", () => {
     setLocalStorageValue(STORAGE_KEY, "rus");
 

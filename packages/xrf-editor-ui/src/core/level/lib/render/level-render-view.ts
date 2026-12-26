@@ -14,10 +14,12 @@ import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render
 import { TRenderOutput } from "@/core/render/lib/settings/device/render-resolution";
 
 /**
- * @param viewpoint - Where the camera stands and what it looks at.
- * @param options - The camera the toolbar asks for.
- * @param config - The near and far planes.
- * @returns The camera there, flown by the toolbar's speeds.
+ * Creates the fly camera of a level view.
+ *
+ * @param viewpoint - Position and target, in renderer space.
+ * @param options - Lens and speeds of the toolbar.
+ * @param config - Near and far planes.
+ * @returns The camera.
  */
 export function toLevelCameraAt(
   viewpoint: ILevelViewpoint,
@@ -39,31 +41,32 @@ export function toLevelCameraAt(
   };
 }
 
-/** What a level view's options are made of. */
+/**
+ * Inputs of a level view's native options.
+ */
 export interface ILevelViewOptionsInputs {
-  /** The toolbar's toggles, which switch the scene's weather, sky, grass, water and spawned groups too. */
+  /** Toolbar toggles. */
   options: ILevelViewOptions;
-  /** How much the baked hemisphere darkens the ambient, which the baked light toggle gates. */
+  /** Strength of the baked hemisphere occlusion, applied while baked light is on. */
   hemiStrength: number;
-  /** How finely the sunshafts step, and the extended engine's floor under their density, which their toggle gates. */
+  /** Sun shaft steps and minimum density, applied while sun shafts are on. */
   sunShafts: ILevelSunShaftsOptions;
-  /** How far trees are drawn in full, which the impostors toggle gates. */
+  /** Impostor switch distance, applied while impostors are on. */
   lod: ILevelLodOptions;
-  /** What the view sets over the settings' features for itself, which their toggles gate. */
+  /** Overrides of the view, applied while their toggles are on. */
   view: ILevelFeatureOptions;
-  /** What the tool sets every viewport's features to, which the level's toolbar narrows. */
+  /** Features of the settings, which the toolbar can only narrow. */
   features: IRenderFeatureSettings;
-  /** How the level is exposed, lit and corrected. */
+  /** Exposure, light scales and image corrections. */
   consoleProfile: TNativeConsoleProfile;
-  /** What the viewport shows of its surfaces. */
+  /** Shading or debug view of the frame. */
   shading: ELevelShading;
-  /** What the level's frame is resolved at before the viewport. */
+  /** Output resolution of the frame. */
   output: TRenderOutput;
 }
 
 /**
- * @param inputs - What the options are made of.
- * @returns What the native viewport draws the level with.
+ * Converts the inputs to the view options of the native viewport.
  */
 export function toLevelViewOptions(inputs: ILevelViewOptionsInputs): RenderViewOptions {
   const { options, hemiStrength, sunShafts, lod, view, features, consoleProfile, shading, output } = inputs;

@@ -5,14 +5,14 @@ import { FOCUS_SEARCH_KEYBIND_COMMAND } from "@/core/search/commands";
 import { FOCUS_SEARCH_FIELD_COMMAND } from "@/core/search/lib";
 
 /**
- * Answers the home screen's commands, for as long as the home screen is on screen.
+ * Handler of the home screen's commands while it is open.
  */
 @Injectable()
 export class HomeKeybindsService {
   public constructor(private readonly commandBus: CommandBus = inject(CommandBus)) {}
 
   /**
-   * Hands the caret to the catalog's field.
+   * Focuses the catalog's search field.
    */
   @KeybindCommand(FOCUS_SEARCH_KEYBIND_COMMAND, {
     isEnabled: (service: HomeKeybindsService) => service.commandBus.hasHandler(FOCUS_SEARCH_FIELD_COMMAND),

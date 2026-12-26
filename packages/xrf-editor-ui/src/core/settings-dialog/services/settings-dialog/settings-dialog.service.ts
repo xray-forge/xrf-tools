@@ -6,18 +6,20 @@ import { OPEN_SETTINGS_KEYBIND_COMMAND } from "@/core/settings-dialog/commands";
 import { ESettingsSection } from "@/core/settings-dialog/lib/settings-section";
 
 /**
- * Owns whether the settings dialog is on screen, and which of its sections it shows.
+ * Service that holds whether the settings dialog is open and its section.
  */
 @Injectable()
 export class SettingsDialogService {
   @Observable()
   public isOpen: boolean = false;
 
-  /** Kept between openings, so the dialog comes back where it was left. */
+  /** Section shown, kept between openings. */
   @Observable()
   public section: ESettingsSection = ESettingsSection.GENERAL;
 
-  /** Shows settings where they were left. */
+  /**
+   * Opens the dialog at its last section.
+   */
   @KeybindCommand(OPEN_SETTINGS_KEYBIND_COMMAND)
   @BoundAction()
   public open(): void {
@@ -25,7 +27,7 @@ export class SettingsDialogService {
   }
 
   /**
-   * Shows settings at one section.
+   * Opens the dialog at a section.
    *
    * @param section - Section to show.
    */
@@ -36,7 +38,7 @@ export class SettingsDialogService {
   }
 
   /**
-   * Switches the open dialog to another section.
+   * Switches the dialog to another section.
    *
    * @param section - Section to show.
    */

@@ -1,34 +1,37 @@
 import { ITextureBumpTexels } from "@/core/textures/lib/texture-surface";
 import { ITextureTexels } from "@/core/textures/lib/texture-texels";
 
-/** One plane of a bump pair, as the channels panel shows it. */
+/**
+ * Plane of a bump pair, as the channels panel shows it.
+ */
 export enum ETextureBumpPlane {
-  /** `normal.gloss` as stored: the normal reversed into green, blue and alpha, gloss in red. */
+  /** `normal.gloss` as stored: gloss in red, the normal reversed in green, blue and alpha. */
   BUMP = "bump",
-  /** `normal_error.height` as stored: the quantisation error of the normal in rgb, height in alpha. */
+  /** `normal_error.height` as stored: the normal's quantisation error in rgb, height in alpha. */
   COMPANION = "companion",
-  /** The tangent space normal the engine reconstructs, mapped into the unit range. */
+  /** Tangent-space normal the engine reconstructs, mapped into the unit range. */
   NORMAL = "normal",
   /** Gloss, the bump's red squared. */
   GLOSS = "gloss",
-  /** Height as the companion stores it in alpha. */
+  /** Height, stored in the companion's alpha. */
   HEIGHT = "height",
 }
 
 /**
- * One plane of a bump pair as opaque rgba bytes, a texel a pixel at the bump's own size, through the decode the engine
- * shades with (`decodeXrayBumpTexel`, written out here since a plane runs it for every texel of the file).
+ * Decodes one plane of a bump pair into opaque rgba bytes at the bump's own size.
  *
- * @param texels - Both halves on the cpu.
- * @param plane - The plane wanted.
- * @returns Its pixels, row major at the bump's width, the row X-Ray stores first coming first.
+ * It repeats the decode of `decodeXrayBumpTexel` inline, since it runs for every texel of the file.
+ *
+ * @param texels - Both halves of the pair.
+ * @param plane - Plane to decode.
+ * @returns Its pixels, row major, in the file's row order.
  */
 export function toTextureBumpPlane(texels: ITextureBumpTexels, plane: ETextureBumpPlane): Uint8ClampedArray {
   const { bump, companion } = texels;
   const { width, height } = bump;
   const pixels: Uint8ClampedArray = new Uint8ClampedArray(width * height * 4);
-  // A companion of another size is read at the same place across it, as a sampler would: each column's byte offset
-  // into a companion row, worked out once for every row.
+  // A companion of another size is sampled at the same relative position. These are each column's byte offsets into a
+  // companion row.
   const columns: Uint32Array = new Uint32Array(width);
 
   for (let x: number = 0; x < width; x += 1) {
@@ -61,7 +64,7 @@ function writePlaneTexel(
   const nu: Uint8Array = bump.data;
   const nuE: Uint8Array = companion.data;
 
-  // Written byte by byte: a view or a fill per texel costs more than the texel's whole decode.
+  // Written byte by byte, since a view or a fill per texel costs more than its whole decode.
   pixels[at + 3] = 255;
 
   switch (plane) {

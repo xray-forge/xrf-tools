@@ -22,7 +22,6 @@ function mockService() {
   return result;
 }
 
-/** One argument of every call of `command` so far, in order. */
 function listSent<K extends keyof IIpcCommandSignatures>(
   command: K,
   argument: keyof IIpcCommandSignatures[K]["args"]
@@ -84,7 +83,7 @@ describe("VisualMotionService", () => {
 
     const { service } = mockService();
 
-    // The list is in flight when the model it names goes away, which is what opening another model does.
+    // The model changes while the list is still loading.
     const listed: Promise<void> = service.list() as unknown as Promise<void>;
 
     service.clear();
@@ -139,7 +138,7 @@ describe("VisualMotionService", () => {
   });
 
   it("restarts a motion parked on its last frame", async () => {
-    // Otherwise play does nothing at all there: the first tick has no frame to advance to and stops again.
+    // Otherwise the first tick would have no next frame and stop at once.
     mockMotion();
 
     const { service } = mockService();
@@ -200,7 +199,7 @@ describe("VisualMotionService", () => {
     expect(service.isPlaying).toBe(false);
   });
 
-  // What is played is the viewer's, so the backend holds it apart from the model and lets it go with the viewer.
+  // A posed motion is the viewer's state, so the backend holds it apart from the model.
   it("holds each motion posed as an opening of its own, closing the one it replaces and the one held when cleared", async () => {
     mockMotion();
 
@@ -257,14 +256,13 @@ describe("VisualMotionService playback state", () => {
     expect(service.isPlaying).toBe(true);
     expect(service.frame).toBe(0);
 
-    // The ticker really is the new motion's: a stale one would leave this frame where the old motion had reached.
+    // A stale ticker would continue from the old motion's frame.
     jest.advanceTimersByTime(1000 / 30);
     expect(service.frame).toBe(1);
   });
 
   it("holds the pose on screen while the next motion bakes", async () => {
-    // Dropping it put the model back in its bind pose for the length of a read, so switching between two motions
-    // meant watching the skeleton snap flat in between.
+    // Dropping the old pose would show the bind pose until the next motion is baked.
     const first: VisualMotionBake = mockVisualMotionBake({ name: "norm_walk_fwd_1" });
     const second: VisualMotionBake = mockVisualMotionBake({ name: "norm_idle_0", frameCount: 5 });
 
@@ -286,11 +284,10 @@ describe("VisualMotionService playback state", () => {
     service.pause();
     service.seek(2);
 
-    // Held rather than awaited, and cast the way `visual-load.service.test.ts` casts a flow it has to hold.
+    // Not awaited, so the state during the bake can be checked.
     const opening: Promise<void> = service.open(second.name) as unknown as Promise<void>;
 
-    // Still the motion the viewport is showing, on the frame it was left on: a frame index means nothing without the
-    // bake it counts into, so neither moves until both can.
+    // The old motion and its frame stay together until the new bake arrives.
     expect(service.posed.isLoading).toBe(true);
     expect(service.posed.value?.name).toBe(first.name);
     expect(service.frame).toBe(2);
@@ -303,7 +300,6 @@ describe("VisualMotionService playback state", () => {
   });
 
   it("stays paused through a change of motion", async () => {
-    // Comparing two motions frame by frame should not mean pausing each one again.
     mockMotion();
 
     const { service } = mockService();
@@ -330,7 +326,7 @@ describe("VisualMotionService playback state", () => {
 
     expect(service.fps).toBe(10);
 
-    // A tenth of a second is three frames at thirty and one at ten, so the rate is what moved rather than the clock.
+    // A tenth of a second is three frames at 30 fps and one at 10.
     jest.advanceTimersByTime(100);
     expect(service.frame).toBe(1);
   });
@@ -346,7 +342,7 @@ describe("VisualMotionService playback state", () => {
   });
 
   it("keeps the rate across a model change, and drops the list it named", async () => {
-    // The rate is a preference about looking at motions; the list belongs to the model that was open.
+    // The rate is the viewer's preference, while the list belongs to the model.
     mockMotion();
 
     const { service } = mockService();

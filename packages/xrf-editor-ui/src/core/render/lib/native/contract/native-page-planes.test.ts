@@ -6,7 +6,6 @@ import {
   toOpaqueColor,
 } from "@/core/render/lib/native/contract/native-page-planes";
 
-/** Nests the elements, outermost first, under the document's body, each styled by its own CSS longhands. */
 function mockNested(...styles: Array<Record<string, string>>): Array<HTMLElement> {
   const elements: Array<HTMLElement> = styles.map((css: Record<string, string>) => {
     const element: HTMLElement = document.createElement("div");
@@ -28,7 +27,7 @@ describe("readNativePagePlanes", () => {
     document.body.innerHTML = "";
   });
 
-  // The shell's frame around a rounded, clipping box holding the content plane a viewer sits on.
+  // The shell's frame, a rounded clipping box and the content plane a viewer sits on.
   it("reads each painted ancestor, outermost first, clipped by the clipping ancestors around it", () => {
     const [frame, clip, content, element] = mockNested(
       { "background-color": "rgb(33, 33, 33)" },

@@ -5,10 +5,11 @@ import { IKeybindCommand, KeybindCommandsService } from "@/core/commands";
 import { formatChord, KeymapService, parseChord } from "@/core/keybinds";
 
 /**
- * @param command - A command a menu offers.
- * @param commandsService - What runs it and says whether it can run now.
- * @param keymapService - What says the chord that does the same.
- * @returns Its row: its label and icon, its first reachable chord, disabled while it cannot run.
+ * Creates the menu row of a command: its label, icon and first reachable chord, disabled while it cannot run.
+ *
+ * @param command - Command the menu offers.
+ * @param commandsService - Runs the command and tells whether it can run.
+ * @param keymapService - Gives the command's chord.
  */
 export function toCommandMenubarItem(
   command: IKeybindCommand,
@@ -26,7 +27,7 @@ export function toCommandMenubarItem(
 }
 
 /**
- * @returns The command's first reachable chord as a menu row writes it, or null where none reaches it.
+ * Formats the command's first reachable chord for a menu row, or returns null when none reaches it.
  */
 export function toCommandShortcut(command: IKeybindCommand, keymapService: KeymapService): Nullable<string> {
   const [chord] = keymapService.getReachableChords(command);

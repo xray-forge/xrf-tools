@@ -18,12 +18,13 @@ import { LevelViewService } from "@/core/level/services/level-view";
 import { describeRenderSetting } from "@/core/render/lib/features/render-setting";
 import { RENDER_CULLING_SETTINGS, RENDER_LOD_SETTINGS } from "@/core/render/lib/features/world/render-culling-choices";
 
-/** What a section says of a culling the settings keep off, which this view cannot turn on. */
+/**
+ * Description of a section whose culling is off in the settings, which the view cannot turn on.
+ */
 const OFF_IN_SETTINGS: string = "Off in Settings, under Rendering";
 
 /**
- * What is spared drawing: static draws the depth hides, opaque pixels shaded more than once, and distant trees drawn as
- * their impostors.
+ * Toolbar popover for occlusion culling, the depth prepass and tree impostors.
  */
 export function LevelCullingAction({
   "data-testid": dataTestId = "level-culling-action",
@@ -35,8 +36,7 @@ export function LevelCullingAction({
 
   const options: ILevelViewOptions = viewService.options;
   const lod: ILevelLodOptions = viewService.lod;
-  // Whether the settings cull by occlusion, draw the depth pass and draw impostors at all, which this view can only
-  // narrow.
+  // The view can only turn off what the settings allow.
   const isOcclusionAvailable: boolean = settings.isOcclusionCulled;
   const isPrepassAvailable: boolean = settings.isDepthPrepassed;
   const isImpostorsAvailable: boolean = settings.lod.isImpostors;

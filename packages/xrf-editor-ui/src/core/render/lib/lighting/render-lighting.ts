@@ -2,24 +2,26 @@ import { RenderAssetLighting } from "@xrf/ipc/types/xrf-renderer-contract";
 import { toRawColor } from "@xrf/math";
 
 /**
- * How a preview is lit, which is the viewer's own answer rather than anything an X-Ray file carries.
+ * Light of a preview, chosen in the viewer and not stored in any X-Ray file.
  */
 export interface IRenderLighting {
-  /** Degrees above the horizon the light sits at, `90` being directly overhead. */
+  /** Sun elevation above the horizon in degrees; `90` is overhead. */
   sunElevation: number;
-  /** Degrees around the vertical axis, `0` looking along the scene's own `+z`. */
+  /** Sun azimuth around the vertical axis in degrees; `0` looks along the scene's `+z`. */
   sunAzimuth: number;
-  /** How strongly the directional light lights, a multiplier of its colour. */
+  /** Strength of the directional light, a multiplier of its colour. */
   sunIntensity: number;
   /** Hex colour of the directional light. */
   sunColor: number;
-  /** Uniform light standing in for everything the one direction does not reach. */
+  /** Strength of the uniform light that reaches every surface. */
   ambientIntensity: number;
   /** Hex colour of the ambient light. */
   ambientColor: number;
 }
 
-/** The bounds each value is offered between, so every surface adjusting lighting offers the same range. */
+/**
+ * Slider bounds of the lighting values.
+ */
 export const RENDER_LIGHTING_LIMITS = {
   ambientIntensity: { max: 4, min: 0, step: 0.05 },
   sunAzimuth: { max: 180, min: -180, step: 1 },
@@ -28,7 +30,7 @@ export const RENDER_LIGHTING_LIMITS = {
 } as const;
 
 /**
- * @returns Whether every value of two preview lights is the same, so setting one to the other would change nothing.
+ * Returns whether two preview lights have the same values.
  */
 export function isSameRenderLighting(lighting: IRenderLighting, other: IRenderLighting): boolean {
   return (Object.keys(lighting) as Array<keyof IRenderLighting>).every(
@@ -37,8 +39,7 @@ export function isSameRenderLighting(lighting: IRenderLighting, other: IRenderLi
 }
 
 /**
- * @param lighting - An asset viewer's light, as its controls set it.
- * @returns The same, as a native viewport lights an asset in place of a weather.
+ * Converts a preview's light to the one a native viewport lights an asset with.
  */
 export function toNativeAssetLighting(lighting: IRenderLighting): RenderAssetLighting {
   return {

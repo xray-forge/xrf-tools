@@ -16,14 +16,15 @@ import { LevelShowHelpers } from "./LevelShowHelpers";
 import { LevelShowObjects } from "./LevelShowObjects";
 import { LevelShowOverlays } from "./LevelShowOverlays";
 
-/** The kinds a model draws, each switched on or off: the rest are drawn as nothing, their helper alone. */
+/**
+ * Visibility options of the kinds that draw a model; other kinds have only a helper.
+ */
 const DRAWN_KINDS: ReadonlyArray<TLevelVisibleOption> = LEVEL_OBJECT_KINDS.map((entry: LevelObjectKindEntry) =>
   getLevelVisibleOption(entry.kind)
 ).filter((option: Nullable<TLevelVisibleOption>): option is TLevelVisibleOption => option !== null);
 
 /**
- * What the view shows over and of the level, as an editor's show menu gathers it: the overlays, the helpers (`G`), the
- * effects and the kind table. The View menu offers each as well.
+ * Toolbar popover that shows and hides overlays, helpers, effects and object kinds.
  */
 export function LevelShowAction({
   "data-testid": dataTestId = "level-show-action",

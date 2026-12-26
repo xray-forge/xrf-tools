@@ -27,8 +27,7 @@ import {
 } from "./SettingsAudioSection.utils";
 
 /**
- * How the application plays sound: on which device, how loud each category, how spatial sounds reach the ears, and
- * how much is heard in the background.
+ * Audio settings: the output device, category volumes, spatial sound and the background volume.
  */
 export function SettingsAudioSection(): ReactElement {
   const audioSettingsService: AudioSettingsService = useInjection(AudioSettingsService);

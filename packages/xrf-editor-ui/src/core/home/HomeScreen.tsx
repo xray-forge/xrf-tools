@@ -7,7 +7,7 @@ import { HomeKeybindsService } from "@/core/home/services/home-keybinds.service"
 import { HomeScreenContent, IHomeScreenProps } from "./HomeScreenContent";
 
 /**
- * The searchable home surface for launching tools.
+ * Home screen: a searchable catalog of the tools.
  */
 export function HomeScreen(props: IHomeScreenProps): ReactElement {
   const parent: Container = useContainer();

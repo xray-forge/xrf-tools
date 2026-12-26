@@ -11,9 +11,10 @@ import { IToolDescriptor } from "@/core/routing/tool";
 const log: Logger = new Logger(__MODULE_NAME__);
 
 /**
- * Tells the backend once, as the page starts, which of the window's tools are live: the shell's and the tool
- * the page opens on, whose openings it attaches to. A tool the page before it held and this one does not was left
- * without a teardown, the page having reloaded, so the backend closes what it held.
+ * Tells the backend once, as the page starts, which tools of the window are live: the shell and the tool the page opens
+ * on.
+ *
+ * A page reload runs no teardown, so the backend closes what any other tool of the previous page still held.
  */
 export function useRetainedSessionScopes(): void {
   const tool: Nullable<IToolDescriptor> = useCurrentTool();

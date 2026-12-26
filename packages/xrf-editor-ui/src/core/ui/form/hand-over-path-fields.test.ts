@@ -32,7 +32,7 @@ describe("handOverPathFields", () => {
     expect(getLocalStorageValue(getFieldValueStorageKey(EToolId.LEVEL_COMPILER, "textures"))).toBeNull();
   });
 
-  // Kept as the list field reads it back, so neither side spells the list's form.
+  // Written through the codec the list field reads with.
   it("remembers a list field's paths as `useRememberedPaths` reads them, and empties it for none", () => {
     const key: string = getFieldValueStorageKey(EToolId.LEVEL_EDITOR, "objects");
 

@@ -9,7 +9,9 @@ import { RenderSettingsService } from "@/core/render/services/render-settings";
 
 import { useRendererOverride } from "./use-renderer-override";
 
-/** How the terrain lays its detail textures over the ground: repeating as the engines do, or varied by hex tiling. */
+/**
+ * Terrain settings: detail textures repeated as in the engines, or varied by hex tiling.
+ */
 export function SettingsRendererTerrain(): ReactElement {
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);
 

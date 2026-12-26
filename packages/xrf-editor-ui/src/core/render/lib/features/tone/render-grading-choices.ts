@@ -9,17 +9,23 @@ import {
 } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-feature-schema";
 
-/** @returns A grading factor in hundredths. */
+/**
+ * Formats a grading factor to two decimals.
+ */
 export function formatGrading(value: number): string {
   return formatNumber(value, 2);
 }
 
-/** Whether the light is the engine's, whose frame is graded by the look's corrections in place of these. */
+/**
+ * Returns whether lighting is in gamma, which the look's corrections grade instead.
+ */
 function isGammaLight(_: TRenderGradingSettings, features: IRenderFeatureSettings): boolean {
   return features.colorSpace !== ERenderColorSpace.LINEAR;
 }
 
-/** How linear lighting's grading is set, in the settings and the Look popover alike. */
+/**
+ * Control declarations of linear lighting's grading.
+ */
 export const RENDER_GRADING_SETTINGS: TRenderSettings<TRenderGradingSettings> = {
   contrast: {
     control: ERenderSettingControl.SLIDER,

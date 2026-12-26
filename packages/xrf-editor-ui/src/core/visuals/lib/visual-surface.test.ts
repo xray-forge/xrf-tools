@@ -27,8 +27,7 @@ describe("createVisualSurfaces", () => {
 
     expect(states.get(0)).toEqual(OPAQUE_RENDER_SURFACE_DRAW);
     expect(states.get(1)!.draw).toBe(ERenderDraw.CUT_OUT);
-    // A submesh naming no shader, and one whose name the map has no answer for, are both drawn opaque rather than
-    // left without a state.
+    // A submesh without a shader, or with an unknown one, is drawn opaque.
     expect(states.get(2)).toEqual(OPAQUE_RENDER_SURFACE_DRAW);
     expect(states.get(3)).toEqual(OPAQUE_RENDER_SURFACE_DRAW);
   });

@@ -7,13 +7,13 @@ import { ELevelWeatherSource } from "@/core/level/lib/weather/level-weather-sour
 
 interface ILevelWeatherSourceChoiceProps extends BaseComponentProps {
   source: ELevelWeatherSource;
-  /** Whether a cycle is ready to play. */
+  /** Whether a cycle is ready to play; otherwise only the manual keyframe is offered. */
   isPlayable: boolean;
   onChange: (source: ELevelWeatherSource) => void;
 }
 
 /**
- * Whether the level's weather lights it, or the keyframe set by hand, in one row; the keyframe while no cycle plays.
+ * Choice between the level's weather and the manual keyframe.
  */
 export function LevelWeatherSourceChoice({
   "data-testid": dataTestId = "level-weather-source-choice",

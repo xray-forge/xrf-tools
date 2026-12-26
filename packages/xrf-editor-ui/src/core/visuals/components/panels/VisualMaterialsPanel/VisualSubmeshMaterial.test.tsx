@@ -24,7 +24,7 @@ function render(material: XrayMaterialDescriptor): RenderResult {
 
 describe("VisualSubmeshMaterial", () => {
   it("costs one chip and no rows for a texture with no descriptor", () => {
-    // The common case: most textures declare nothing, and a wall of rows saying so would bury the ones that do.
+    // Most textures declare no bump, so the panel shows no rows for them.
     const { getByText, queryByText } = render({
       descriptor: null,
       declaration: { kind: "noDescriptor" },
@@ -50,7 +50,7 @@ describe("VisualSubmeshMaterial", () => {
   });
 
   it("says the height is authoring data the renderer never reads", () => {
-    // The trap the row exists for: the SDK exposes Virtual Height, and changing it changes nothing in the game.
+    // The SDK exposes Virtual Height, but the game ignores it.
     const { getByText } = render(mockMaterialDescriptor());
 
     expect(getByText("0.050 m · authoring only, not read by the renderer")).toBeInTheDocument();
@@ -89,7 +89,7 @@ describe("VisualSubmeshMaterial", () => {
   });
 
   it("tells a type-disqualified declaration apart from a flat one", () => {
-    // Everything in the bump chunk is right; the engine skips the descriptor for its type. A hex editor cannot show it.
+    // The bump chunk is valid, but the engine skips the descriptor because of its type.
     const { getByText } = render({
       descriptor: THM,
       declaration: {

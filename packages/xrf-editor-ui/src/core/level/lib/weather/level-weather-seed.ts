@@ -3,12 +3,12 @@ import { Nullable } from "@xrf/types";
 import { ILevelManualWeather } from "@/core/level/lib/weather/level-manual-weather";
 
 /**
- * What a keyframe set by hand was seeded from: the cycle playing, the time its clock stood at, and what it showed.
+ * Weather that a manual keyframe was seeded from.
  */
 export interface ILevelWeatherSeed {
   cycle: string;
-  /** Seconds since midnight. */
+  /** Time of day in seconds since midnight. */
   time: number;
-  /** The keyframe the weather showed then, which a reset sets keys back to; none where an older memory kept it not. */
+  /** Keyframe shown at that time, which a reset restores, or null when the stored seed has none. */
   weather: Nullable<ILevelManualWeather>;
 }

@@ -8,15 +8,14 @@ import { ReactElement, useCallback } from "react";
 import { SettingsAboutService } from "@/core/settings-dialog/services/settings-about";
 
 interface ISettingsAboutPendingProps {
-  /** Why the section's read failed, or none while it is still reading. */
+  /** Reason the read failed, or null while it runs. */
   error: Nullable<Error>;
-  /** What the section says while it reads. */
+  /** Text shown while the read runs. */
   label: string;
 }
 
 /**
- * What an About section shows while its read has no answer: that it is reading, or why it failed, with a way to read
- * again.
+ * Placeholder of an About section without data: a loading text, or the failure with a retry button.
  */
 export function SettingsAboutPending({ error, label }: ISettingsAboutPendingProps): ReactElement {
   const aboutService: SettingsAboutService = useInjection(SettingsAboutService);

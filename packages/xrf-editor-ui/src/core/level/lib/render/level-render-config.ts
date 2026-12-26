@@ -1,24 +1,24 @@
 /**
- * Everything about how a level is framed, as one value.
+ * Camera planes and overlay look of a level viewport.
  */
 export interface ILevelRenderConfig {
-  /** Where the camera starts seeing, `VIEWPORT_NEAR` (`xrEngine/device.h`). */
+  /** Near plane in metres, `VIEWPORT_NEAR` of `xrEngine/device.h`. */
   cameraNear: number;
-  /** Metres to where the camera stops seeing, before a fog draws it nearer. */
+  /** Far plane in metres; fog can bring it closer. */
   cameraFar: number;
-  /** Colour of the ground grid's ordinary lines. */
+  /** Colour of ordinary grid lines. */
   gridColor: number;
-  /** Colour of the two grid lines crossing at the origin, which is what says where zero is. */
+  /** Colour of the two grid lines that cross at the origin. */
   gridOriginColor: number;
-  /** Roughly how many cells the grid is drawn with across the level; the step itself is rounded to a readable one. */
+  /** Approximate number of grid cells across the level; the step is rounded to a readable number. */
   gridCells: number;
-  /** Times each of those cells is split again, for a finer measure that still reaches the level. */
+  /** Number of parts each grid cell is split into. */
   gridSubdivision: number;
-  /** Colour of the grid and box outlining the extent the level claims. */
+  /** Colour of the grid and box around the level's extent. */
   boundsColor: number;
-  /** Colour of the disc drawn where the light comes from. */
+  /** Colour of the sun marker. */
   sunColor: number;
-  /** Its width in CSS pixels. */
+  /** Width of the sun marker, in CSS pixels. */
   sunSize: number;
 }
 

@@ -41,7 +41,7 @@ async function renderVisibility(
     VisualLoadService,
     VisualMotionService,
     VisualsService,
-    // The binding a tool makes at its composition root, which is what the panel resolves through.
+    // Panels resolve the visual through this token, which a tool binds.
     { token: VISUAL_INSPECTION, factory: (it: Container) => it.get(VisualsService) },
   ]);
   const service: VisualsService = container.get(VisualsService);
@@ -72,13 +72,13 @@ describe("VisualBoneVisibility", () => {
   it("hides any other bone through the selection the tree made", async () => {
     const { render, service } = await renderVisibility();
 
-    // Through `act`, because the tree that normally makes this selection is not rendered here.
+    // In `act`, because the tree that normally selects a bone is not rendered here.
     act(() => service.highlightBone("magazin"));
 
     fireEvent.click(render.getByRole("button", { name: "Hide magazin" }));
 
     expect(service.hiddenBones.has("magazin")).toBe(true);
-    // Listed as a chip because it has no control of its own, unlike the addon bones above it.
+    // A hidden bone without its own switch is listed as a chip.
     expect(render.getByRole("button", { name: "magazin" })).toBeInTheDocument();
   });
 

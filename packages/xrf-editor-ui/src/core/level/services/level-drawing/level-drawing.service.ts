@@ -44,12 +44,11 @@ import { RenderDeviceService } from "@/core/render/services/render-device";
 import { RenderSettingsService } from "@/core/render/services/render-settings";
 
 /**
- * What the open level is drawn with on the GPU drawing it: the toolbar, the console profile and the settings together,
- * what the world lets play, and the overlays over it.
+ * Service that combines the toolbar, console profile and settings into what the viewport draws, plays and overlays.
  */
 @Injectable()
 export class LevelDrawingService implements INativeViewportBehavior {
-  /** The overlays' sizes. */
+  /** Sizes and colours of the overlays. */
   private readonly config: ILevelRenderConfig = DEFAULT_LEVEL_RENDER_CONFIG;
 
   public constructor(
@@ -63,13 +62,17 @@ export class LevelDrawingService implements INativeViewportBehavior {
     private readonly renderSettingsService: RenderSettingsService = inject(RenderSettingsService)
   ) {}
 
-  /** Whether the GPU drawing the view traces rays, taken as yes until the renderer names its GPU. */
+  /**
+   * Whether the GPU can trace rays, true until the renderer names its GPU.
+   */
   @Computed()
   public get isTraceable(): boolean {
     return this.deviceService.device?.hasRayQueries ?? true;
   }
 
-  /** Whether the view's frame is drawn smaller than the viewport. */
+  /**
+   * Whether the last frame was drawn smaller than the viewport.
+   */
   @Computed()
   public get isUpscaled(): boolean {
     const frame: RenderFrameReport = this.nativeViewportService.frame;
@@ -78,27 +81,32 @@ export class LevelDrawingService implements INativeViewportBehavior {
   }
 
   /**
-   * Whether the GPU drawing the view upscales with DLSS, and what it lacks where not: available until the renderer
-   * names its GPU.
+   * Availability of DLSS upscaling on the GPU, available until the renderer names its GPU.
    */
   @Computed()
   public get dlss(): RenderDlssAvailability {
     return this.deviceService.device?.dlss ?? ERenderDlssAvailability.AVAILABLE;
   }
 
-  /** Whether the GPU drawing the view reconstructs rays with DLSS: available until the renderer names its GPU. */
+  /**
+   * Availability of DLSS ray reconstruction on the GPU, available until the renderer names its GPU.
+   */
   @Computed()
   public get rayReconstruction(): RenderDlssAvailability {
     return this.deviceService.device?.rayReconstruction ?? ERenderDlssAvailability.AVAILABLE;
   }
 
-  /** Whether the view's last frame was reconstructed by DLSS ray reconstruction, its traces taken raw. */
+  /**
+   * Whether DLSS ray reconstruction processed the last frame, whose traces were not denoised otherwise.
+   */
   @Computed()
   public get isRayReconstructed(): boolean {
     return this.nativeViewportService.frame.isRayReconstructed;
   }
 
-  /** What smooths the view's frame: the toolbar's antialiasing over the settings', FSR for DLSS on a GPU without it. */
+  /**
+   * Antialiasing mode of the view, with FSR replacing DLSS on a GPU without it.
+   */
   @Computed()
   public get antialiasing(): RenderAntialiasing {
     const { renderSettingsService, viewService } = this;
@@ -113,13 +121,17 @@ export class LevelDrawingService implements INativeViewportBehavior {
     );
   }
 
-  /** What the viewport shows of its surfaces: the view's shading, the final frame for FSR's while FSR is not drawing. */
+  /**
+   * Shading to draw, with the final frame replacing FSR's own targets while FSR does not run.
+   */
   @Computed()
   public get shading(): ELevelShading {
     return toShownLevelShading(this.viewService.shading, this.antialiasing);
   }
 
-  /** Every feature as the view draws it with every toolbar toggle on, which its popovers show and its snapshots keep. */
+  /**
+   * Features of the view with every toolbar toggle on, for popovers and snapshots.
+   */
   @Computed()
   public get features(): IRenderFeatureSettings {
     return toLevelRendererFeatures(
@@ -129,7 +141,9 @@ export class LevelDrawingService implements INativeViewportBehavior {
     );
   }
 
-  /** What the level is asked to be drawn with: the toolbar, the console profile and the settings together. */
+  /**
+   * View options of the native viewport, from the toolbar, the console profile and the settings.
+   */
   @Computed()
   public get options(): RenderViewOptions {
     const { consoleProfileService, renderSettingsService, viewService, viewportService, weatherService } = this;
@@ -158,13 +172,17 @@ export class LevelDrawingService implements INativeViewportBehavior {
     };
   }
 
-  /** Each listed level object's place in the listing by its key, which names its helper: built once a listing. */
+  /**
+   * Listing position of each level object by key, which is the id of its helper.
+   */
   @Computed()
   public get listingPlaces(): ReadonlyMap<string, number> {
     return toLevelListingPlaceMap(this.loadService.objects?.objects ?? []);
   }
 
-  /** What of the level's world the toolbar lets play, less the spawned objects hidden one by one, and what is heard. */
+  /**
+   * World systems that play, spawned objects hidden one by one, and sounds that are heard.
+   */
   @Computed()
   public get worldToggles(): WorldToggles {
     const options: ILevelViewOptions = this.viewService.options;
@@ -177,7 +195,9 @@ export class LevelDrawingService implements INativeViewportBehavior {
     });
   }
 
-  /** Tells the viewport what the level is drawn with, what its world plays and the overlays over it, as each changes. */
+  /**
+   * Sends the view options, world toggles and overlays to the viewport, now and on each change.
+   */
   public attach(viewport: NativeViewport): Array<() => void> {
     const { loadService, viewService, config } = this;
 
@@ -192,7 +212,7 @@ export class LevelDrawingService implements INativeViewportBehavior {
         (toggles: WorldToggles) => viewport.setWorldToggles(toggles),
         { equals: comparer.structural, fireImmediately: true }
       ),
-      // Keyed by the extent and the switches alone: the overlays themselves are long arrays.
+      // Tracks only the inputs, since comparing the overlays themselves would compare long arrays.
       reaction(
         () => {
           const level: Maybe<SelectedLevelDescription> = loadService.level.value?.selected.value;

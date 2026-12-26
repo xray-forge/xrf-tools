@@ -1,13 +1,15 @@
 /**
- * Anything a view can hand a drawing surface to.
+ * Host that draws into an element a view gives it.
  */
 export interface IRenderSurfaceHost {
   /**
-   * Takes somewhere to draw, and starts.
+   * Starts drawing into an element.
    *
-   * @param container - The element the drawing fills.
+   * @param container - Element the drawing fills.
    */
   attach(container: HTMLElement): void;
-  /** Releases whatever was drawing, and stops. */
+  /**
+   * Stops drawing and releases the element.
+   */
   detach(): void;
 }

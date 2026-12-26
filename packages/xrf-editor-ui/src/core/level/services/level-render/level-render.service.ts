@@ -14,8 +14,9 @@ import { NativeViewport } from "@/core/render/lib/native/viewport/native-viewpor
 import { INativeViewportBehavior } from "@/core/render/services/native-viewport";
 
 /**
- * Shows the open level in the level viewer's native viewport, and asks the scene showing it what it plays. What is
- * shown is followed through `LevelResidencyService`, attached before it.
+ * Service that shows the open level in the native viewport and controls its sound.
+ *
+ * It must be attached after `LevelResidencyService`, which follows the shown scene.
  */
 @Injectable()
 export class LevelRenderService implements INativeViewportBehavior {
@@ -28,8 +29,9 @@ export class LevelRenderService implements INativeViewportBehavior {
   ) {}
 
   /**
-   * @returns What the level's scene plays and why, as the world schedules it and the audio hears it; null while no
-   *   level is shown or no viewport is attached, and for a description that failed.
+   * Describes the sounds the level's scene plays and why.
+   *
+   * @returns The report, or null when no level is shown, no viewport is attached or the request fails.
    */
   public describeSound(): Promise<Nullable<WorldSoundReport>> {
     return (
@@ -40,10 +42,10 @@ export class LevelRenderService implements INativeViewportBehavior {
   }
 
   /**
-   * @param command - How the level's music plays from now on: by the game's schedule, one track by hand, or the track
-   *   playing from a point.
-   * @returns Whether the world could: not while no level is shown, for a track the level does not have, or for a seek
-   *   between tracks.
+   * Controls the level's music.
+   *
+   * @param command - Follow the game's schedule, play one track, or seek in the current track.
+   * @returns Whether it was applied; false while no level is shown, for an unknown track, or for a seek between tracks.
    */
   public commandMusic(command: WorldMusicCommand): Promise<boolean> {
     return (
@@ -58,7 +60,7 @@ export class LevelRenderService implements INativeViewportBehavior {
 
     return [
       this.loadService.followLevel(this.openLevel),
-      // What is picked stays as the level streams afresh: the parts read again find it anew.
+      // Picks are kept here, since the new parts find them again.
       this.loadService.followScene(this.residencyService.move),
       () => this.release(),
     ];
@@ -72,12 +74,12 @@ export class LevelRenderService implements INativeViewportBehavior {
   private openLevel(selected: Nullable<SessionSnapshot<SelectedLevelDescription>>): void {
     const sessionId: Nullable<SessionId> = selected?.sessionId ?? null;
 
-    // A level read again in its session stays shown: the scene it streams as moves apart (`followScene`).
+    // A level read again in its session stays shown; `followScene` reports its new scene.
     if (!this.residencyService.open(sessionId, this.loadService.scene)) {
       return;
     }
 
-    // Another level's surfaces and objects are numbered afresh.
+    // Another level numbers its surfaces and objects differently.
     this.viewportService.notePicked(null);
     this.viewportService.revealAll();
 

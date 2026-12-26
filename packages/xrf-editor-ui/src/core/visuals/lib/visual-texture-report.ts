@@ -8,18 +8,23 @@ import { getLocatedAsset } from "@/core/assets/lib/resolution";
 import { IVisualBumpStatus } from "@/core/visuals/lib/visual-bump";
 import { EVisualTextureState, IVisualTextureStatus, toInitialTextureState } from "@/core/visuals/lib/visual-texture";
 
-/** One texture as the renderer reported it, or still on its way. */
+/**
+ * State of one texture, as the renderer reported it.
+ */
 interface IVisualTextureOutcome {
   state: EVisualTextureState;
   reason: Nullable<string>;
 }
 
-/** What a texture the renderer has not reported yet comes to. */
+/**
+ * State of a texture that the renderer has not reported yet.
+ */
 const PENDING: IVisualTextureOutcome = { reason: null, state: EVisualTextureState.LOADING };
 
 /**
- * @param reports - What the renderer said of every texture its scene samples.
- * @returns Each reference's outcome, by its compared spelling.
+ * Maps the renderer's reports to texture states, keyed by the logical key of the reference.
+ *
+ * @param reports - Reports of every texture the scene samples.
  */
 function toOutcomes(reports: Array<RenderTextureReport>): Map<string, IVisualTextureOutcome> {
   return new Map(
@@ -51,9 +56,10 @@ function toOutcomes(reports: Array<RenderTextureReport>): Map<string, IVisualTex
 }
 
 /**
- * @param outcomes - Each reported texture's outcome, by its compared spelling.
- * @param input - One half of a bump pair.
- * @returns What became of it, or loading while the renderer has not said.
+ * Returns the state of one half of a bump pair, which is loading until the renderer reports it.
+ *
+ * @param outcomes - Reported states, keyed by the logical key of the reference.
+ * @param input - Half of the bump pair.
  */
 function toHalfOutcome(
   outcomes: Map<string, IVisualTextureOutcome>,
@@ -63,11 +69,12 @@ function toHalfOutcome(
 }
 
 /**
- * What became of each submesh's base texture: what its resolution already says, or what the renderer made of it.
+ * Returns the status of each submesh's base texture, by submesh index.
  *
- * @param selected - The open visual.
- * @param reports - What the renderer said of every texture it samples; none before it is asked.
- * @returns Each submesh's status, by its index.
+ * A located texture takes the state the renderer reports; any other keeps the state of its resolution.
+ *
+ * @param selected - Open visual.
+ * @param reports - Reports of every texture the renderer samples; empty before the first report.
  */
 export function toVisualTextureStatuses(
   selected: SelectedVisualDescription,
@@ -89,11 +96,12 @@ export function toVisualTextureStatuses(
 }
 
 /**
- * What became of each bump pair a submesh's material binds, each half on its own.
+ * Returns the status of each submesh's bump pair, by submesh index.
  *
- * @param selected - The open visual.
- * @param reports - What the renderer said of every texture it samples; none before it is asked.
- * @returns Each submesh's bump status, by its index, for those whose pair has both halves located.
+ * A submesh without a pair, or with a half that is not located, is left out.
+ *
+ * @param selected - Open visual.
+ * @param reports - Reports of every texture the renderer samples; empty before the first report.
  */
 export function toVisualBumpStatuses(
   selected: SelectedVisualDescription,

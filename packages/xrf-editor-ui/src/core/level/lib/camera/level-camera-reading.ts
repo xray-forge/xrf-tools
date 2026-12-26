@@ -4,10 +4,10 @@ import { toXrayHeading, toXraySpace } from "@xrf/math";
 import { ILevelCamera } from "@/core/level/lib/camera/level-camera";
 
 /**
- * Reads where the renderer's camera is the way the engine would state it.
+ * Converts the renderer's camera pose to the level's coordinates.
  *
- * @param pose - Where the camera is and the point it looks at, in renderer space.
- * @returns Where it is and where it faces, in the level's own coordinates.
+ * @param pose - Camera position and target, in renderer space.
+ * @returns Position and facing, in the level's own coordinates.
  */
 export function toLevelCameraReading(pose: WorldCameraPose): ILevelCamera {
   const [x = 0, y = 0, z = 0] = pose.position.map((value) => value ?? 0);

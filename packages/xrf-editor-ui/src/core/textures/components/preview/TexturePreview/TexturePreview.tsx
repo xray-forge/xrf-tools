@@ -26,24 +26,27 @@ import { TextureViewService } from "@/core/textures/services/texture-view";
 
 import { TextureImagePane } from "./TextureImagePane";
 
-/** One texture is shown at a time, so its url lives under a fixed key and displaces the last one. */
+/**
+ * URL key of the shown texture, fixed so each texture replaces the last one.
+ */
 const TEXTURE_PREVIEW_ASSET_KEY: string = "texture-preview";
 
-/** The second picture of a comparison, under its own key so the two do not release each other's url. */
+/**
+ * URL key of a comparison's second picture, separate so neither picture releases the other's URL.
+ */
 const TEXTURE_COMPARISON_ASSET_KEY: string = "texture-preview-comparison";
 
 interface ITexturePreviewProps extends BaseComponentProps {
   /**
    * Another encoding of this texture to show beside it, or null to show the file alone.
    *
-   * Only the flat picture pairs: two lit bodies would be two scenes to light and orbit, and what a re-encode changes
-   * is read off the texels rather than off the shading.
+   * It is shown only beside the flat picture, never on the lit body.
    */
   comparison?: Nullable<ITexturePreviewComparison>;
 }
 
 /**
- * The selected texture, flat or on a lit body, and optionally beside another encoding of itself.
+ * Selected texture, flat or on a lit body, optionally beside another encoding of itself.
  */
 export function TexturePreview({
   "data-testid": dataTestId = "texture-preview",
@@ -56,17 +59,14 @@ export function TexturePreview({
 
   const options: ITexturePreviewOptions = viewService.options;
 
-  // Held here rather than in either pane, so a pair moves together: panning one picture to a corner and finding the
-  // other still centred is the one thing a comparison must not do.
+  // Shared by both panes, so a compared pair pans and zooms together.
   const [panZoom] = useState<PanZoomController>(() => new PanZoomController());
 
   const isImage: boolean = options.mode === ETexturePreviewMode.IMAGE;
   const isReading: boolean = selectionService.selected.isLoading || (isImage && selectionService.preview.isLoading);
   const description: Nullable<TextureDescription> = selectionService.selected.value;
 
-  // Keyed on the texture rather than on either pane's url, which is what holding the camera for a pair means here: the
-  // second picture is another encoding of the first, and re-encoding while zoomed into a block must not throw the
-  // person back out to the fit.
+  // Reset per texture, not per picture URL, so re-encoding while zoomed in keeps the view.
   useEffect(() => panZoom.set(PAN_ZOOM_FIT), [panZoom, description?.reference]);
 
   if (selectionService.selected.error) {
@@ -171,7 +171,7 @@ export function TexturePreview({
       id={id}
       className={className}
       caption={caption}
-      // The lit surface is a transparent canvas and needs the frame's checkerboard; a gap needs no ground at all.
+      // The checkerboard shows behind the lit surface; a gap needs no background.
       isCheckered={!gap}
     >
       {gap ? <EmptyState title={gap.title} description={gap.description} /> : <TextureSurface />}

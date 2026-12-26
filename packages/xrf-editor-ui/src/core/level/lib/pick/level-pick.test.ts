@@ -39,7 +39,7 @@ describe("toLevelPick", () => {
     expect(toLevelPick(hit, null)).toBeNull();
   });
 
-  // A helper is named by its object's place in the listing, whatever source the object comes from.
+  // A helper is named by its object's position in the listing, for every object source.
   it("names a picked helper by its object's place in the listing", () => {
     const objects: LevelObjectsDescription = {
       objects: [mockLevelObject(), ...mockLevelPatrol(0, "walk", 2)],
@@ -53,7 +53,7 @@ describe("toLevelPick", () => {
 });
 
 describe("relocateLevelObject", () => {
-  // Every path has its `wp00`: a point is found under its path, found again by name.
+  // Every path has its own `wp00`.
   it("finds a patrol point again under its path, though its name repeats across paths", () => {
     const before: LevelObjectsDescription = {
       objects: [...mockLevelPatrol(0, "walk", 2), ...mockLevelPatrol(1, "guard", 2)],
@@ -93,7 +93,7 @@ describe("relocateLevelPick", () => {
     const crate: LevelObject = mockSpawned(1, "crate", 0);
     const before: LevelObjectsDescription = { objects: [mockSpawned(0, "lamp", 0), crate], visuals: ["lamp"] };
     const moved: LevelObject = mockSpawned(0, "crate", 0, mockVisualTransform({ x: 5, y: 6, z: 7 }));
-    // A volume of the same name is not the crate.
+    // A volume with the crate's name must not match.
     const after: LevelObjectsDescription = {
       objects: [{ ...mockLevelVolumeObject(2), name: "crate" }, moved, mockSpawned(3, "crate", 0)],
       visuals: ["crate"],

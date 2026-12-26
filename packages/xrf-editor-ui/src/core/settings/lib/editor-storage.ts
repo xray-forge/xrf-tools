@@ -1,13 +1,17 @@
 import { formatCount } from "@xrf/format";
 import { Nullable } from "@xrf/types";
 
-/** A day in milliseconds. */
+/**
+ * Day in milliseconds.
+ */
 const DAY_MS: number = 24 * 60 * 60 * 1000;
 
 /**
- * @param lastUsed - When any of a kind's files was last written or, for a cache, read; milliseconds since the epoch.
- * @param now - Now, in the same.
- * @returns How long ago, by the day, or nothing where the kind holds nothing.
+ * Formats how long ago files were last used, in whole days.
+ *
+ * @param lastUsed - Time of the last write or cache read, in milliseconds since the epoch, or null when there are none.
+ * @param now - Current time, in milliseconds since the epoch.
+ * @returns Text such as `used 3 days ago`, or an empty string for null.
  */
 export function describeLastUse(lastUsed: Nullable<number>, now: number): string {
   if (lastUsed === null) {

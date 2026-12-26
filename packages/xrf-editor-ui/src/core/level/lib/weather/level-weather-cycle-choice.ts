@@ -4,21 +4,20 @@ import { EnvironmentCycleEntry, LevelWeatherDescription } from "@xrf/ipc/types/x
 import { Nullable } from "@xrf/types";
 
 /**
- * One cycle a viewer can play.
+ * Weather cycle offered to play.
  */
 export interface ILevelWeatherCycleChoice {
   name: string;
-  /** Whether the level's `weathers` resolves to it, which puts it first. */
+  /** Whether the level's `weathers` key resolves to the cycle. */
   isOffered: boolean;
-  /** The graph states or Atmosfear presets that play it, as `graph: state`. */
+  /** Graph states or Atmosfear presets that play the cycle, as `graph: state`. */
   states: Array<string>;
   keyframes: number;
   findings: number;
 }
 
 /**
- * @param description - The open level's weather.
- * @returns The cycles the level offers, in the order it offers them, then every other cycle of the game by name.
+ * Returns the cycles the level resolves to, in its own order, then the game's other cycles by name.
  */
 export function listLevelWeatherCycles(description: LevelWeatherDescription): Array<ILevelWeatherCycleChoice> {
   const offered: Array<ILevelWeatherCycleChoice> = description.offered.map((cycle) => ({
@@ -45,12 +44,16 @@ export function listLevelWeatherCycles(description: LevelWeatherDescription): Ar
   return [...offered, ...others];
 }
 
-/** @returns How many keyframes a cycle or effect plays, as a list of them says beside its name. */
+/**
+ * Formats the number of keyframes of a cycle or effect.
+ */
 export function formatLevelWeatherKeyframes(keyframes: number): string {
   return `${formatCount(keyframes)} ${keyframes === 1 ? "keyframe" : "keyframes"}`;
 }
 
-/** @returns How many problems reading a cycle or effect found, as a list of them says beside its name; null for none. */
+/**
+ * Formats the number of problems found in a cycle or effect, or returns null for none.
+ */
 export function formatLevelWeatherFindings(findings: number): Nullable<string> {
   return findings ? `${formatCount(findings)} ${findings === 1 ? "finding" : "findings"}` : null;
 }

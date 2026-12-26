@@ -7,14 +7,16 @@ import { createReactLayers, TESTING_LIBRARY_RESTRICTED_IMPORTS } from "@xrf/tool
 
 const ROOT_DIR = path.resolve(import.meta.dirname, "..", "..");
 
-/** Every tool's directory name under `src/tools`, each a slug no other tool imports. */
+/**
+ * Directory name of every tool under `src/tools`.
+ */
 const TOOL_SLUGS = fs
   .readdirSync(path.join(ROOT_DIR, "src", "tools"), { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name);
 
 /**
- * MUI and Emotion reach the application only through `@xrf/ui`, which owns the look they draw.
+ * Ban on direct MUI and Emotion imports, which only `@xrf/ui` may use.
  */
 const KIT_RESTRICTED_IMPORT_PATTERNS = [
   {
@@ -27,8 +29,7 @@ const KIT_RESTRICTED_IMPORT_PATTERNS = [
 ];
 
 /**
- * The native file dialogs reach the application only through `core/path/native-dialog`, which resolves where they open
- * and answers a plain path.
+ * Ban on the native dialog plugin, which only `core/path/native-dialog` may use.
  */
 const NATIVE_DIALOG_RESTRICTED_IMPORT_PATTERN = {
   group: ["@tauri-apps/plugin-dialog"],
@@ -37,19 +38,22 @@ const NATIVE_DIALOG_RESTRICTED_IMPORT_PATTERN = {
     "the path held leads and answers a plain path.",
 };
 
-/** Files that reach the dialog plugin itself: its one wrapper, and the tests and fixtures that mock it. */
+/**
+ * Files that may import the dialog plugin: its wrapper, and the tests and fixtures that mock it.
+ */
 const NATIVE_DIALOG_OWNERS = ["src/core/path/native-dialog.ts", "**/*.test.{ts,tsx}", "src/fixtures/**"];
 
 /**
- * One `no-restricted-imports` layer, with the native dialog ban for every file it covers but the dialog's owners, which
- * a second layer gives the same patterns without it. ESLint replaces a rule's options per matching layer rather than
- * merging them, so the exemption restates the layer's own patterns.
+ * Creates a `no-restricted-imports` layer that also bans the native dialog plugin outside its owners.
  *
- * @param layer - The layer.
+ * ESLint replaces a rule's options per matching layer instead of merging them, so a second layer repeats the patterns
+ * without the dialog ban for the owners.
+ *
+ * @param layer - Layer to create.
  * @param layer.files - Files it covers.
- * @param layer.ignores - Files among them it leaves out.
+ * @param layer.ignores - Files to leave out.
  * @param layer.patterns - Imports it restricts.
- * @returns The layer for the dialog's users, then the one for its owners among the same files.
+ * @returns Layer for all other files, then the layer for the dialog's owners.
  */
 function restrictImports({ files, ignores = [], patterns }) {
   return [
@@ -68,8 +72,7 @@ function restrictImports({ files, ignores = [], patterns }) {
 }
 
 /**
- * @param patterns - Imports to restrict, beside the testing library's paths.
- * @returns The rule entry.
+ * Creates the rule entry that restricts `patterns` as well as the testing library's paths.
  */
 function toRestrictedImportsRule(patterns) {
   return {
@@ -78,16 +81,14 @@ function toRestrictedImportsRule(patterns) {
 }
 
 /**
- * Flat configuration for the desktop frontend: the workspace rules and the React and Tailwind layers it shares with
- * `@xrf/ui`, plus the boundaries only this application keeps: core and libraries apart from tools, tools apart from
- * each other, core free of import cycles, MUI and Emotion behind the kit, native dialogs behind one module, and colour
- * behind the theme.
+ * Flat configuration of the desktop frontend: the workspace rules, the React and Tailwind layers, and this
+ * application's import and colour boundaries.
  */
 export default createEslintConfig(
   ROOT_DIR,
   ...createReactLayers({
     tailwindStylesheet: fileURLToPath(import.meta.resolve("@xrf/ui/theme/tailwind.css")),
-    // `monospace` is declared by the theme; the other two are markers a parent selects on rather than styles directly.
+    // The theme declares `monospace`; `workspace` is only a marker that a parent selects on.
     customClassNames: ["monospace", "workspace"],
     effectHooks: "^useShell(Panels|Menus)$",
   }),
@@ -109,7 +110,7 @@ export default createEslintConfig(
   }),
   createImportCycleLayer({
     files: ["src/core/**/*.{ts,tsx}"],
-    // Tests compose a domain with whatever it is tested against; only what ships has to load in one order.
+    // Tests may import any domain; only shipped modules must load in one order.
     ignores: ["**/*.test.{ts,tsx}"],
     project: path.join(ROOT_DIR, "tsconfig.app.json"),
   }),
@@ -117,7 +118,7 @@ export default createEslintConfig(
     files: ["src/tools/**/*.{ts,tsx}"],
     project: path.join(ROOT_DIR, "tsconfig.app.json"),
     basePath: ROOT_DIR,
-    // Resolved, so a relative `../other-tool/...` import is held to the boundary as the `@/tools/...` alias is.
+    // Paths are resolved, so a relative `../other-tool/...` import is checked like an `@/tools/...` alias.
     zones: TOOL_SLUGS.map((slug) => ({
       target: `./src/tools/${slug}`,
       from: "./src/tools",
@@ -128,7 +129,7 @@ export default createEslintConfig(
     })),
   }),
   {
-    // Chrome colour belongs to the theme in `@xrf/ui`, where it is contrast-tested against every surface it can land on.
+    // Colours belong to the theme in `@xrf/ui`, which tests their contrast on every surface.
     files: ["src/**/*.{ts,tsx}"],
     ignores: ["**/*.test.{ts,tsx}"],
     rules: {

@@ -7,25 +7,22 @@ import { APPLICATION_SOURCE, emitNotification, ENotificationSeverity } from "@/c
 import { ICapturedFailure } from "@/core/notifications/services/error-capture/error-capture.service.failure";
 
 /**
- * Records the failures nothing else reports, as a notification and as an error record in the UI log.
+ * Recorder of uncaught errors and unhandled rejections, as developer notifications and UI log errors.
  */
 @Injectable()
 export class ErrorCaptureService {
-  /** Logger scoped to the error capture service. */
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** Set while a capture is being recorded, so a failure in that path cannot re-enter and loop. */
+  /** Whether a failure is being recorded, so a failure in that code cannot loop. */
   private isRecording: boolean = false;
 
   /**
-   * Create an error capture service.
-   *
-   * @param eventBus - Event bus that delivers captured failures to the notification service.
+   * @param eventBus - Event bus that carries the notifications.
    */
   public constructor(private readonly eventBus: EventBus = inject(EventBus)) {}
 
   /**
-   * Register global error and rejection listeners when the service is provisioned.
+   * Adds the global error and rejection listeners.
    */
   @OnProvision()
   public onProvision(provisionId: ProvisionId): void {
@@ -36,7 +33,7 @@ export class ErrorCaptureService {
   }
 
   /**
-   * Remove global error and rejection listeners when the service is deactivated.
+   * Removes the global error and rejection listeners.
    */
   @OnDeactivation()
   public onDeactivation(): void {
@@ -47,13 +44,11 @@ export class ErrorCaptureService {
   }
 
   /**
-   * Record an uncaught window error when it contains useful failure details.
-   *
-   * @param event - Uncaught window error event.
+   * Records an uncaught window error that carries an error or a message.
    */
   @BoundAction()
   public onWindowError(event: ErrorEvent): void {
-    // Resource load failures reach the same event without an `error`, and say nothing worth recording.
+    // A failed resource load sends the same event with neither, and is not worth recording.
     if (!event.error && !event.message) {
       return;
     }
@@ -69,9 +64,7 @@ export class ErrorCaptureService {
   }
 
   /**
-   * Record an unhandled promise rejection.
-   *
-   * @param event - Unhandled promise rejection event.
+   * Records an unhandled promise rejection.
    */
   @BoundAction()
   public onUnhandledRejection(event: PromiseRejectionEvent): void {
@@ -84,10 +77,7 @@ export class ErrorCaptureService {
   }
 
   /**
-   * Record one captured failure as an error record in the UI log and a notification, guarding against the loop where
-   * recording it fails again.
-   *
-   * @param failure - The failure a listener caught.
+   * Records a failure in the UI log and as a developer notification, unless one is already being recorded.
    */
   private record(failure: ICapturedFailure): void {
     if (this.isRecording) {
@@ -97,7 +87,7 @@ export class ErrorCaptureService {
     this.isRecording = true;
 
     try {
-      // The browser has printed the failure to the console already, so it goes to the UI log alone.
+      // The browser has already printed the failure to the console, so it goes to the UI log alone.
       this.log.record(ELogLevel.ERROR, `${failure.what}:`, failure.cause ?? failure.message);
 
       emitNotification(this.eventBus, {

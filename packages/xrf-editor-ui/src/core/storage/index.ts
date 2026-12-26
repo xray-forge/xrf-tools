@@ -5,9 +5,8 @@ export * from "./stored-value-codec";
 export * from "./use-stored-value";
 
 /**
- * Named one by one rather than re-exported wholesale, so `buildStorageKey` and `bumpLocalStorageRevision` stay out of
- * the public surface: minting a key is `keys.ts`'s and recording a write is `read-write.ts`'s, each reaching its helper
- * as a sibling.
+ * Exported by name, because `buildStorageKey` and `bumpLocalStorageRevision` stay private to this directory: only
+ * `keys.ts` creates keys, and only `read-write.ts` records writes.
  */
 export { EStorageNamespace, isInStorageNamespace } from "./namespace";
 export { useLocalStorageRevision } from "./revision";

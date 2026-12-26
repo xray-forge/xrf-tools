@@ -19,67 +19,74 @@ import { assertExhaustive, Maybe, Nullable } from "@xrf/types";
 import { ENotificationSeverity } from "@/core/notifications/lib";
 import { CommandReporter, TCommandCompletion } from "@/core/operations/lib/command-reporter";
 
-/** One open of a root: what it opens, as log lines and a failure name it, and the command taking the new identity. */
+/**
+ * Request to open a root: its label for log lines and failures, and the command that opens it under a new session id.
+ */
 export interface ISessionRootOpening<T> {
   label: string;
   command: (sessionId: SessionId) => Promise<SessionSnapshot<T>>;
 }
 
-/** How a root follows the commits the backend tells of the opening held. */
+/**
+ * Options for following the backend's changes to the held session.
+ */
 export interface ISessionRootFollow<T> {
-  /** Reads the held opening again once a change derives it anew: the domain's `restore` command. */
+  /** Reads the held session again after a change derives it anew: the domain's `restore` command. */
   reread: (tool: string) => Promise<SessionRestore<T>>;
-  /** The title of the warning a change the backend could not read past raises, or none where a view shows it. */
+  /** Title of the warning shown when the backend cannot apply a change; omitted when a view shows the state itself. */
   staleNotice?: string;
-  /** Hears every change to the opening held, a change heard while it opened included, for what the owner follows. */
+  /** Called with every change to the held session, including those received while it opened. */
   heard?: (change: SessionChange) => void;
-  /** Hears the held root read again past a change, for the owner's reads that describe it as it was. */
+  /** Called after the held root is read again, so the owner can refresh reads that depend on it. */
   refreshed?: (snapshot: SessionSnapshot<T>) => void;
 }
 
-/** What a tool holds open and how it is let go and found again. */
+/**
+ * Options of a session root: its name, commands and lifecycle hooks.
+ */
 export interface ISessionRootOptions<T> {
-  /** What the root is, as log lines and notices name it: `exports project`. */
+  /** Name of the root in log lines and notifications, such as `exports project`. */
   subject: string;
-  /** Releases openings: the domain's generated `close` command. */
+  /** Closes sessions: the domain's generated `close` command. */
   close: (sessionIds: Array<SessionId>) => Promise<unknown>;
-  /** Reads what the tool still holds after a reload: the domain's generated `restore` command; none where nothing is. */
+  /** Reads what the tool still holds after a reload: the domain's `restore` command; absent when it has none. */
   restore?: (tool: string) => Promise<SessionRestore<T>>;
-  /** Follows the backend's commits to the held opening, for a root an edit can change. */
+  /** Following of the backend's changes to the held session, for a root that edits can change. */
   follow?: ISessionRootFollow<T>;
   /**
-   * Whether a failure lets the held root go rather than keep it, for a view that must never show a root it was asked
-   * to leave: an open that fails closes the root it was to replace, and a close that fails still forgets it, the
-   * opening staying owned for the next close to release.
+   * Whether a failure clears the held root instead of keeping it, for a view that must never show a root it left.
+   *
+   * A failed open then also closes the previous root. After a failed close the session stays owned, so the next close
+   * releases it.
    */
   isLetGoOnFailure?: boolean;
   /**
-   * Reads what must be on screen with the root before it shows, inside the flow that opened it: where a level starts,
-   * so the viewer meets it whole.
+   * Reads what must be ready before the root is shown, such as a level's start position, in the flow that opened it.
    */
   adopting?: (snapshot: SessionSnapshot<T>) => TFlow;
   /**
-   * Reads what the root's view needs beside it, inside the flow that adopted the root, so whatever supersedes that flow
-   * cancels the read too: the listing of what a root holds. Returns nothing where all it does is let the last root's
-   * reads go.
+   * Reads what the view needs beside the root, such as a listing, in the flow that adopted it.
+   *
+   * Superseding that flow cancels the read too. It returns nothing when it only clears the previous root's reads.
    */
   adopted?: (snapshot: SessionSnapshot<T>) => TFlow | void;
 }
 
 /**
- * The root a tool holds open, as the page shows it: one opening at a time, its snapshot, and how it opens, refreshes,
- * closes and is restored. The sibling of `SessionPartResource`, which reads the root's parts.
+ * Root session a tool holds open, one at a time, with its snapshot and lifecycle.
+ *
+ * `SessionPartResource` reads the parts of the root.
  */
 export class SessionRootResource<T> implements IScopedSession {
   /**
-   * Whether the backend has been asked what the tool still holds, a restore cancelled or failed included, or a root
-   * opened since, which a restore asked for meanwhile joins rather than runs. Set as a root is adopted, before the reads
-   * beside it: a root is on screen without its listing finished.
+   * Whether the restore has finished, even cancelled or failed, or a root was opened since.
+   *
+   * It is set when a root is adopted, before the reads beside it, so the root shows without waiting for its listing.
    */
   @Observable()
   public isRestored: boolean = false;
 
-  /** Whether a change moved what the held root was read from: it shows as it was read until it is read again. */
+  /** Whether a change made the held root out of date; it stays on screen until it is read again. */
   @Observable()
   public isStale: boolean = false;
 
@@ -89,20 +96,21 @@ export class SessionRootResource<T> implements IScopedSession {
   private readonly session: Session;
 
   /**
-   * The changes heard while an open or a restore is under way, for any opening but the one held: the new opening's id
-   * is known only once its answer resumes the flow, so a change to it may come first. Those of the opening adopted, no
-   * older than it, are heard then.
+   * Changes to sessions other than the held one, kept while an open or a restore runs.
+   *
+   * The new session's id is known only when its answer resumes the flow, so a change to it can arrive first. The ones
+   * for the adopted session that are not older than it are applied then.
    */
   private heard: Nullable<Array<SessionChange>> = null;
 
   private unsubscribe: Nullable<EventUnsubscribe> = null;
 
   /**
-   * @param log - The owning service's logger.
-   * @param options - What is held and how it is let go and found again.
-   * @param scopeService - The scope of the tool holding the root.
-   * @param eventBus - The bus the backend's changes and the notices are told on.
-   * @param reporter - Reports each verb; built from the container's bus and tool by default.
+   * @param log - Logger of the owning service.
+   * @param options - Name, commands and lifecycle hooks of the root.
+   * @param scopeService - Scope of the tool that holds the root.
+   * @param eventBus - Event bus that carries session changes and notifications.
+   * @param reporter - Reporter of each command; by default built from the event bus and the container's tool.
    */
   public constructor(
     private readonly log: Logger,
@@ -114,7 +122,8 @@ export class SessionRootResource<T> implements IScopedSession {
     this.session = new Session(options.close, scopeService);
     scopeService.register(this);
 
-    // Composed state is not activated by the container's observable plugin; it binds the handler subscribed below.
+    // The container's observable plugin does not activate objects a service creates itself. This also binds the handler
+    // subscribed below.
     makeObservable(this);
 
     if (options.follow) {
@@ -122,25 +131,33 @@ export class SessionRootResource<T> implements IScopedSession {
     }
   }
 
-  /** The root's lifecycle and value, the opening it came from left out. */
+  /**
+   * Loading state of the root, with its value but without its session.
+   */
   @Computed()
   public get state(): AsyncState<T> {
     return this.root.map((snapshot: SessionSnapshot<T>) => snapshot.value);
   }
 
-  /** The root as last read, with its opening and revision, or none. */
+  /**
+   * Last value read with its session and revision, or null while nothing is open.
+   */
   @Computed()
   public get snapshot(): Nullable<SessionSnapshot<T>> {
     return this.root.value;
   }
 
-  /** The root as last read, or none while nothing is open. */
+  /**
+   * Last value read, or null while nothing is open.
+   */
   @Computed()
   public get value(): Nullable<T> {
     return this.root.value?.value ?? null;
   }
 
-  /** The identity every read of the root is addressed by, or none while nothing is open. */
+  /**
+   * Id of the held session, or null while nothing is open.
+   */
   @Computed()
   public get sessionId(): Nullable<SessionId> {
     return this.root.value?.sessionId ?? null;
@@ -151,14 +168,17 @@ export class SessionRootResource<T> implements IScopedSession {
     return this.root.isLoading;
   }
 
-  /** Why the last open, refresh or restore failed, or none. */
+  /**
+   * Error of the last open, refresh or restore, or null.
+   */
   @Computed()
   public get error(): Nullable<Error> {
     return this.root.error;
   }
 
   /**
-   * Takes back what the tool still holds, unless a person's request has taken the lane or a root opened since is held.
+   * Restores what the tool still holds on the backend; joins an operation already under way, and does nothing while a
+   * root is held.
    */
   @LeadingFlow("state")
   public *restore(): TFlow {
@@ -173,7 +193,7 @@ export class SessionRootResource<T> implements IScopedSession {
 
       const completion: TCommandCompletion<SessionRestore<T>> = yield* this.readRestore(restore);
 
-      // A tool that holds nothing leaves the root as it is: `isRestored` says the backend was asked.
+      // When the tool holds nothing the root stays as it is, and only `isRestored` changes.
       if (completion.error) {
         this.root = this.root.asFailed(completion.error);
       } else if (completion.result) {
@@ -183,18 +203,21 @@ export class SessionRootResource<T> implements IScopedSession {
       }
     } finally {
       this.heard = null;
-      // Reached cancelled too: a tool left waiting for its restore shows a spinner for the rest of the session.
+      // This also runs on cancellation, or the tool would show its loader forever.
       this.isRestored = true;
     }
   }
 
   /**
-   * Opens a root in place of the one held, which a failure leaves on screen.
+   * Opens a root in place of the held one.
    *
-   * @param label - What is opened, as the log lines and a failure name it: a path, a root.
-   * @param command - The domain's open command, taking the new identity first, or an adapter for a request object.
-   * @param args - The command's remaining arguments.
-   * @returns Whether the root opened, which a picker waits on before it gives way to what opened.
+   * A failure keeps the held root on screen, unless `isLetGoOnFailure` is set.
+   *
+   * @param label - Path or root being opened, for log lines and failures.
+   * @param command - The domain's open command, which takes the new session id first, or an adapter for a request
+   *   object.
+   * @param args - Remaining arguments of the command.
+   * @returns Whether the root opened.
    */
   @LatestFlow("state")
   public *open<Args extends Array<unknown>>(
@@ -211,11 +234,11 @@ export class SessionRootResource<T> implements IScopedSession {
   }
 
   /**
-   * Opens the held root again, joining an open or a refresh already under way; nothing while nothing is open.
+   * Opens the held root again, joining an operation already under way; does nothing while nothing is open.
    *
-   * @param label - What is opened again, as the log lines and a failure name it.
+   * @param label - Path or root being opened, for log lines and failures.
    * @param command - The domain's open command, as {@link open} takes it.
-   * @param args - The command's remaining arguments.
+   * @param args - Remaining arguments of the command.
    * @returns Whether the root opened again.
    */
   @LeadingFlow("state")
@@ -237,9 +260,11 @@ export class SessionRootResource<T> implements IScopedSession {
   }
 
   /**
-   * Lets the root go; a failure keeps it on screen, as it is still open.
+   * Closes the root.
    *
-   * @returns Whether the root was let go.
+   * A failure keeps it on screen, unless `isLetGoOnFailure` is set.
+   *
+   * @returns Whether the backend closed the session.
    */
   @LatestFlow("state")
   public *close(): TFlow<boolean> {
@@ -253,7 +278,7 @@ export class SessionRootResource<T> implements IScopedSession {
       this.root = this.root.asIdle();
       this.isStale = false;
     } else {
-      // A close that overtook an open keeps what that open kept on screen, which nothing is loading any more.
+      // A close that superseded an open leaves the root in a loading state that nothing would finish.
       this.root = held.isLoading ? held.asReady() : held;
     }
 
@@ -261,11 +286,13 @@ export class SessionRootResource<T> implements IScopedSession {
   }
 
   /**
-   * Shows a newer answer of the held opening: what a save left, or a read after a change. One older than what is held,
-   * of another opening, or arriving while an open or a close decides what is shown is dropped.
+   * Shows a newer answer for the held session, such as the result of a save or a read after a change.
    *
-   * @param answer - The opening as the backend now holds it.
-   * @returns Whether it is shown.
+   * An answer is dropped when it is older than the held one, belongs to another session, or arrives while an operation
+   * runs.
+   *
+   * @param answer - Session as the backend now holds it.
+   * @returns Whether the answer is shown.
    */
   @BoundAction()
   public accept(answer: SessionSnapshot<T>): boolean {
@@ -282,18 +309,18 @@ export class SessionRootResource<T> implements IScopedSession {
   }
 
   /**
-   * Projects the held snapshot, its opening included, keeping the root's lifecycle and failure.
+   * Maps the held snapshot to another state, keeping its loading state and error.
    *
-   * @param project - Projection applied only while a root is held.
-   * @returns The projected state.
+   * @param project - Called only while a root is held.
    */
   public mapSnapshot<U>(project: (snapshot: SessionSnapshot<T>) => U): AsyncState<U> {
     return this.root.map(project);
   }
 
   /**
-   * Lets the root go at once, for a teardown that cannot wait for a close: cancels what runs, forgets what is held, and
-   * closes the openings in the background, while the tool stays.
+   * Clears the root at once and closes its sessions in the background, for a teardown that cannot wait for a close.
+   *
+   * It cancels running operations. The resource stays usable, since the tool stays open.
    */
   @BoundAction()
   public release(): void {
@@ -302,7 +329,9 @@ export class SessionRootResource<T> implements IScopedSession {
     this.forget();
   }
 
-  /** Cancels what runs and forgets what is held as the tool is left; the scope's release closes the openings. */
+  /**
+   * Cancels running operations and clears the root as the tool is left; releasing the scope closes the sessions.
+   */
   @BoundAction()
   public retire(): void {
     cancelFlows(this);
@@ -353,7 +382,9 @@ export class SessionRootResource<T> implements IScopedSession {
     }
   }
 
-  /** Closes the openings held, a failure leaving them owned for the next close. */
+  /**
+   * Closes the owned sessions; after a failure they stay owned for the next close.
+   */
   private *letGo(): TFlow<TCommandCompletion<void>> {
     return yield* this.reporter.run({
       name: `Close ${this.options.subject}`,
@@ -363,8 +394,9 @@ export class SessionRootResource<T> implements IScopedSession {
   }
 
   /**
-   * Takes an opening as the root held, whether opened or restored: the changes heard for it while it opened are heard
-   * now, then the owner's reads beside it run in the adopting flow.
+   * Makes an opened or restored session the held root.
+   *
+   * It applies the changes received while the session opened, then runs the owner's reads.
    */
   private *adoptRoot(snapshot: SessionSnapshot<T>): TFlow {
     if (this.options.adopting) {
@@ -391,7 +423,7 @@ export class SessionRootResource<T> implements IScopedSession {
     }
   }
 
-  /** Reads what the tool still holds, a failure reported as a warning. */
+  /** Reads what the tool still holds; a failure is reported as a warning. */
   private *readRestore<A>(restore: (tool: string) => Promise<A>): TFlow<TCommandCompletion<A>> {
     return yield* this.reporter.run({
       name: `Restore ${this.options.subject}`,
@@ -402,9 +434,9 @@ export class SessionRootResource<T> implements IScopedSession {
   }
 
   /**
-   * Follows a change to the opening held, and keeps one to any other while an open or a restore may yet adopt it.
+   * Applies a change to the held session, and keeps a change to another one while an open or a restore may adopt it.
    *
-   * @param event - A change to some open session.
+   * @param event - Change to any open session.
    */
   @BoundAction()
   private onSessionChange(event: WireEvent<SessionChange>): void {
@@ -423,8 +455,10 @@ export class SessionRootResource<T> implements IScopedSession {
   }
 
   /**
-   * Reads the held root again once its opening derived it anew past what is held; a root whose own files moved is
-   * stale meanwhile, and stays as it was read where the backend could not read past the change, with a warning.
+   * Updates the held root after a change to its session.
+   *
+   * A root derived anew is read again if the change is newer. One the backend is deriving is marked stale, as is one it
+   * could not derive, which also logs a warning and shows `staleNotice`.
    */
   @BoundAction()
   private followChange(held: SessionSnapshot<T>, change: SessionChange): void {
@@ -472,7 +506,9 @@ export class SessionRootResource<T> implements IScopedSession {
     }
   }
 
-  /** Reads the held opening again after a change; a failure leaves what is shown, stale. */
+  /**
+   * Reads the held session again after a change; a failure keeps the stale root on screen.
+   */
   private async reread(): Promise<void> {
     const reread: Maybe<(tool: string) => Promise<SessionRestore<T>>> = this.options.follow?.reread;
 

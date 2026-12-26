@@ -6,16 +6,16 @@ import { ReactElement } from "react";
 import { IEquipmentSheetLayer, IEquipmentSheetPicture, toSeenLayers } from "@/core/sprite-equipment/lib";
 
 interface IEquipmentSpriteIconProps extends BaseComponentProps {
-  /** The whole sheet, or none while it is read, which leaves the icon's place empty. */
+  /** Whole sheet, or null while it loads, which leaves the icon's place empty. */
   sheet: Nullable<IEquipmentSheetPicture>;
-  /** Where on it the icon is. */
+  /** Cells of the icon on the sheet. */
   cells: Rect<number>;
-  /** What the icon shows, for assistive technology. */
+  /** Description of the icon for assistive technology. */
   label: string;
 }
 
 /**
- * One icon of an equipment sheet, as large as fits the box it is given and centred in it.
+ * One icon of an equipment sheet, scaled to fit its box and centred in it.
  */
 export function EquipmentSpriteIcon({
   "data-testid": dataTestId = "equipment-sprite-icon",
@@ -37,7 +37,7 @@ export function EquipmentSpriteIcon({
       viewBox={`0 0 ${width} ${height}`}
       role={"img"}
     >
-      {/* The inner one crops to the icon: the outer is cropped to its box, whose sides would show the icons beside. */}
+      {/* Crops to the icon. The outer svg alone crops to its box, so neighbouring icons would show at the sides. */}
       <svg width={width} height={height} viewBox={`${x} ${y} ${width} ${height}`}>
         {sheet && seen?.isImageSeen ? (
           <image
@@ -50,7 +50,7 @@ export function EquipmentSpriteIcon({
         {sheet && seen
           ? seen.layers.map(({ cells: laid, crop, image }: IEquipmentSheetLayer) =>
               crop ? (
-                // Cut from a whole sheet: the image sits where the cut lands on the cells, clipped to them.
+                // Part of a whole sheet: the image is offset so the crop lands on the cells, and clipped to them.
                 <svg
                   key={`${image.src}:${crop.x}:${crop.y}`}
                   {...laid}

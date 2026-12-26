@@ -3,8 +3,7 @@ import { Logger } from "@xrf/logging";
 
 describe("module name token", () => {
   it("resolves to this file's own name", () => {
-    // Asserted from inside a real module rather than by calling the substitution directly, because what matters is that
-    // the token is gone by the time the code runs. A missed replacement throws on load and never reaches this line.
+    // A missed replacement throws when the module loads and never reaches this line.
     expect(__MODULE_NAME__).toBe("vite.test");
   });
 
@@ -13,8 +12,6 @@ describe("module name token", () => {
   });
 
   it("survives as a plain string, not an identifier the bundler can rename", () => {
-    // The point of substituting at build time: `this.constructor.name` and `import.meta.url` both lose their meaning
-    // once modules are minified into chunks, which is how a release build came to log `[U]`.
     expect(typeof __MODULE_NAME__).toBe("string");
   });
 });

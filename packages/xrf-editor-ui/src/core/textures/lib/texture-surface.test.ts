@@ -50,8 +50,7 @@ describe("selectTextureBumpAssets", () => {
         ...material,
         bump: material.bump && {
           ...material.bump,
-          // A pair the engine would take the bump path for and shade with its flat dummy: half of it shades nothing,
-          // so the surface draws neither rather than a half-decoded one.
+          // With one half missing the engine shades with its flat dummy, so the surface draws neither half.
           companion: {
             ...material.bump.companion,
             resolution: { kind: "missing", roots: ["C:\\gamedata"] },

@@ -4,52 +4,56 @@ import { Nullable } from "@xrf/types";
 
 import { ILevelScene } from "@/core/level/lib/load/level-scene";
 
-/** What the owner of a level's viewport does as the scene it shows changes hands. */
+/**
+ * Callbacks for the owner of a level's viewport.
+ */
 export interface ILevelSceneReadinessHooks {
-  /** The scene shown is let go: another level opened, the level streamed afresh, or the viewport gone. */
+  /** Called when the shown scene is dropped: another level opens, the level streams again, or the viewport goes. */
   onLeft: () => void;
-  /** The level is resident whole and revealed: once per scene it is drawn as. */
+  /** Called once per scene, when it is fully resident and revealed. */
   onResident: () => void;
 }
 
 /**
- * Which scene of a native viewport shows the open level, and whether it is revealed: a level is shown only once its
- * scene is resident whole, so it never assembles in front of whoever opened it. A level read again in its session moves
- * to the scene the backend streams it as afresh, and is revealed again once that scene is ready.
+ * Tracker of the scene that shows the open level, and of whether it is revealed.
  *
- * Load reports name the scene they count, which may be one shown before: only those of the scene followed reveal.
+ * A level is revealed only once its scene is fully resident. When the backend streams the level again as a new scene in
+ * the same session, the level is hidden until that scene is ready.
+ *
+ * Load reports name their scene, and reports of other scenes are ignored.
  */
 export class LevelSceneReadiness {
-  /** Whether the open level is revealed, drawn with everything it opens with. */
+  /** Whether the open level is fully resident and shown. */
   @RefObservable()
   public isRevealed: boolean = false;
 
-  /** The session of the level open, whose later scenes the backend streams it as by itself. */
+  /** Session of the open level. */
   private sessionId: Nullable<string> = null;
-  /** The scene the level open is drawn as, once the renderer has named it. */
+  /** Scene of the open level, or null until the renderer names it. */
   private scene: Nullable<number> = null;
-  /** The scene shown before the level was streamed afresh, until the scene it streams as is ready; null otherwise. */
+  /** Previous scene while the level moves to a new one, or null. */
   private followed: Nullable<number> = null;
-  /** The scene of the open level last followed, whose next move is waited for anew. */
+  /** Last known streamed scene of the open level, used to detect the next move. */
   private shownScene: Nullable<ILevelScene> = null;
-  /** The last load report, of whichever scene the viewport drew. */
+  /** Last load report, for any scene. */
   private loaded: Nullable<RenderLoadReport> = null;
 
   /**
-   * @param hooks - What the owner does as the scene shown is let go and as the level is resident.
+   * @param hooks - Callbacks of the owner.
    */
   public constructor(private readonly hooks: ILevelSceneReadinessHooks) {
-    // Composed state is not activated by the container's observable plugin.
+    // Composed objects are not activated by the container's observable plugin.
     makeObservable(this);
   }
 
   /**
-   * Opens a level, concealed until the scene the renderer names for it (`noteShown`) is resident whole. A level read
-   * again in the session shown stays shown: the scene it streams as moves apart (`move`).
+   * Opens a level and hides it until its scene, named through `noteShown`, is fully resident.
    *
-   * @param sessionId - The level's session, or null for none open.
-   * @param scene - The scene that session streams as now, whose next move is the one followed.
-   * @returns Whether the level opened anew, which the owner then shows; false for the session shown already.
+   * A session that is already shown stays as it is; its new scenes arrive through `move`.
+   *
+   * @param sessionId - Session of the level, or null for none.
+   * @param scene - Scene the session streams as now.
+   * @returns Whether the owner must show the level; false for a session already shown.
    */
   @BoundAction()
   public open(sessionId: Nullable<string>, scene: Nullable<ILevelScene>): boolean {
@@ -68,7 +72,9 @@ export class LevelSceneReadiness {
   }
 
   /**
-   * @param scene - The scene the renderer draws the level opened as, or null for nothing shown.
+   * Sets the scene the renderer opened the level as.
+   *
+   * @param scene - Scene id, or null when nothing is shown.
    */
   @BoundAction()
   public noteShown(scene: Nullable<number>): void {
@@ -77,10 +83,11 @@ export class LevelSceneReadiness {
   }
 
   /**
-   * Follows the level shown into the scene the backend streams it as afresh, in its session, concealed until that scene
-   * is ready. A scene of another level, or the one the level opened as, is the opening's own.
+   * Follows the open level to a new scene of its session, hiding it until that scene is ready.
    *
-   * @param scene - The scene the open level streams as now.
+   * The scene of another session, or the one already known, is ignored.
+   *
+   * @param scene - Scene the open level streams as now.
    */
   @BoundAction()
   public move(scene: Nullable<ILevelScene>): void {
@@ -94,20 +101,22 @@ export class LevelSceneReadiness {
     this.scene = null;
     this.isRevealed = false;
 
-    // The renderer reports the scene it streams as from the moment the backend moved it, which can be before now.
+    // The renderer may have reported the new scene before this call.
     if (this.loaded) {
       this.noteLoad(this.loaded);
     }
   }
 
   /**
-   * @param report - How far the viewport has loaded the scene it draws.
+   * Stores a load report and reveals the level when its scene is ready.
+   *
+   * @param report - Load report of the scene the viewport draws.
    */
   @BoundAction()
   public noteLoad(report: RenderLoadReport): void {
     this.loaded = report;
 
-    // A level read again streams as a scene of its own, which the viewport's reports name once it shows it.
+    // The first report of another scene names the one the level moved to.
     if (this.followed !== null && report.scene !== this.followed) {
       this.scene = report.scene;
     }
@@ -115,7 +124,9 @@ export class LevelSceneReadiness {
     this.revealWhenReady();
   }
 
-  /** Forgets the level shown, with the viewport that showed it. */
+  /**
+   * Clears the state when the viewport is detached.
+   */
   @BoundAction()
   public release(): void {
     this.hooks.onLeft();
@@ -128,16 +139,16 @@ export class LevelSceneReadiness {
   }
 
   /**
-   * @param sessionId - The level session a snapshot belongs to.
-   * @returns Whether that session is shown already, its scene named or a level read again on its way.
+   * Returns whether a session is already shown, or is moving to a new scene.
    */
   private isShowing(sessionId: string): boolean {
     return this.sessionId === sessionId && (this.scene !== null || this.followed !== null);
   }
 
   /**
-   * Reveals the level once its scene is resident whole; a report of the level drawn before it, still loading when this
-   * one was asked for, reveals nothing, and a scene revealed stays so whatever its later reports count.
+   * Reveals the level once its scene is fully resident.
+   *
+   * A revealed scene stays revealed, regardless of later reports.
    */
   private revealWhenReady(): void {
     const report: Nullable<RenderLoadReport> = this.loaded;

@@ -7,7 +7,7 @@ const { LOCKFILE } = require("@xrf/toolchain/workspace");
 const { replaceModuleName } = require("../build/module-name.ts");
 const { applyObserver } = require("../build/observer.ts");
 
-// Shared transforms and their locked dependencies all affect emitted code.
+// The transforms and their locked dependencies affect the emitted code, so the cache key includes them.
 const SELF_HASH = crypto
   .createHash("sha1")
   .update(fs.readFileSync(__filename))
@@ -18,13 +18,10 @@ const SELF_HASH = crypto
   .slice(0, 12);
 
 /**
- * Compile with swc, after wrapping components in `observer()` with babel.
+ * Creates the swc options that compile a module after the observer transform.
  *
- * Two transforms in the order `vite.config.ts` applies them: the observer plugin runs `pre` on source
- * that still has its JSX, then the typescript compile happens. Splitting the work this way is not a
- * preference - the observer plugin exists only for babel, while decorators need swc, which implements
- * typescript's `experimentalDecorators` semantics rather than babel's approximation of them. Babel's
- * legacy decorator transform produced services whose `@Observable()` fields were not reactive.
+ * The observer plugin exists only for Babel and needs the source JSX, so it runs first, as in `vite.config.ts`.
+ * Decorators need swc: Babel's legacy transform leaves `@Observable()` fields of services not reactive.
  */
 function createSwcOptions(isTsx) {
   return {
@@ -56,9 +53,7 @@ module.exports = {
   process(source, filename, options) {
     const transformer = filename.endsWith(".tsx") ? tsxTransformer : tsTransformer;
 
-    // Runs before the observer pass for the same reason it is `enforce: "pre"` in vite: the token is source text, and
-    // every later stage should see the name rather than the placeholder. Unlike the observer step this applies to
-    // `.ts` too, which is where the services that use it live.
+    // Runs first, as `enforce: "pre"` does in Vite, so every later stage sees the name. It covers `.ts` files too.
     const named = replaceModuleName(source, filename);
 
     return transformer.process(applyObserver(named, filename), filename, options);
@@ -66,7 +61,7 @@ module.exports = {
   getCacheKey(source, filename, options) {
     const transformer = filename.endsWith(".tsx") ? tsxTransformer : tsTransformer;
 
-    // SWC's key omits the shared observer transform and its dependencies.
+    // The key of swc does not cover the shared transforms and their dependencies.
     return `${transformer.getCacheKey(source, filename, options)}-${SELF_HASH}`;
   },
 };

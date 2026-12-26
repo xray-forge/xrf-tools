@@ -10,10 +10,9 @@ export interface IInjectedServiceMockDescriptor<T> {
 }
 
 /**
- * Builds a container wired the way the tool wires one.
+ * Creates a container with the application's root services and plugins.
  *
- * @param bindings - Services to register beside the root ones; one naming a root binding's token replaces it.
- * @returns A container ready to resolve them.
+ * @param bindings - Extra services; one with a root binding's token replaces it.
  */
 export function mockContainer(bindings: Array<Binding> = []): Container {
   const tokens: Set<unknown> = new Set(bindings.map(toBindingToken));
@@ -23,26 +22,20 @@ export function mockContainer(bindings: Array<Binding> = []): Container {
 }
 
 /**
- * The bindings a tool's container adds over the root, as `ApplicationScope` adds them: the tool's id as
- * the tool its openings are held for and its notices name, and a scope of its own.
- *
- * @param tool - The tool's id.
- * @returns The bindings to pass beside the service under test.
+ * Returns the bindings a tool's container adds over the root: the tool's id and its own session scope.
  */
 export function mockToolScope(tool: string): Array<Binding> {
   return [{ token: SESSION_TOOL, value: tool }, SessionScopeService];
 }
 
 /**
- * Builds a service through the same container path as the tool.
+ * Creates a service through a container, since `inject()` throws outside an injection context.
  *
- * Services that resolve dependencies with `inject()` cannot be constructed with `new`: there is no
- * injection context, and the call throws. Resolving without provisioning on purpose, so `@OnProvision`
- * does not fire and a test still sees a service that has asked the backend for nothing.
+ * The container is not provisioned, so `@OnProvision` does not run and the service has sent no backend request.
  *
- * @param token - Service token to resolve.
- * @param bindings - Additional bindings to register before the service token.
- * @returns The resolved service and its container.
+ * @param token - Service to create.
+ * @param bindings - Extra bindings to register.
+ * @returns The service and its container.
  */
 export function mockInjectedService<T>(
   token: ServiceToken<T>,

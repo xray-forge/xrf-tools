@@ -10,7 +10,6 @@ import { AssetRootFormRow } from "./AssetRootFormRow";
 
 const INSTALLATION: string = "C:\\Games\\stalker";
 
-/** A field as `useAssetRootField` produces one, with only what this row reads. */
 function mockField(value: Nullable<string>, error: Nullable<string> = null): IPathField {
   return {
     clear: jest.fn(),
@@ -40,8 +39,6 @@ describe("AssetRootFormRow", () => {
 
     const { findByText, getByRole } = renderWithProviders(<AssetRootFormRow field={mockField(INSTALLATION)} />);
 
-    // The whole reason the probe survived the settings section: a root named by hand is a guess until something
-    // confirms it, and "installation" is the confirmation.
     expect(await findByText("Game installation, 12 sources")).toBeInTheDocument();
     expect(getByRole("textbox", { name: /Also search in/ })).toHaveAccessibleDescription(
       /Game installation, 12 sources/
@@ -57,7 +54,7 @@ describe("AssetRootFormRow", () => {
 
     const { findByText, queryByText } = renderWithProviders(<AssetRootFormRow field={mockField(INSTALLATION)} />);
 
-    // An installation of no sources would read as an empty game; the refusal is what opening it says.
+    // An installation without sources would read as an empty game, so the refusal shows instead.
     expect(await findByText(refusal)).toBeInTheDocument();
     expect(queryByText(/Game installation/)).not.toBeInTheDocument();
   });
@@ -78,7 +75,7 @@ describe("AssetRootFormRow", () => {
       <AssetRootFormRow field={mockField("Q:\\gone", "Path does not exist")} />
     );
 
-    // An error wins the line, and nothing is probed: describing a directory that is not there would contradict it.
+    // An error takes the line, and nothing is probed.
     expect(await findByText("Path does not exist")).toBeInTheDocument();
     expect(queryByText(/Game data/)).not.toBeInTheDocument();
     expect(getByRole("textbox", { name: /Also search in/ })).toHaveAccessibleDescription(/Path does not exist/);

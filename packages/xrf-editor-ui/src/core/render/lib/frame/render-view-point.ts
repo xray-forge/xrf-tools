@@ -1,5 +1,5 @@
 /**
- * A point of the view, in css pixels from the canvas's top left corner, as the page measures a pointer over it.
+ * Point of a view, in CSS pixels from the canvas's top left corner.
  */
 export interface IRenderViewPoint {
   x: number;

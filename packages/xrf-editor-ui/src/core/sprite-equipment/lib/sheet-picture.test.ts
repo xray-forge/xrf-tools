@@ -6,7 +6,6 @@ import { mockEquipmentSprite, mockRect } from "@/core/sprite-equipment/fixtures/
 
 import { IEquipmentSheetPicture, toPlacedPicture, toSeenLayers } from "./sheet-picture";
 
-/** A sheet shown by its image alone, and one whose slot at the corner is a layer of its own. */
 const SHEET: HTMLImageElement = new Image(400, 100);
 const ENTRY: HTMLImageElement = new Image(100, 100);
 

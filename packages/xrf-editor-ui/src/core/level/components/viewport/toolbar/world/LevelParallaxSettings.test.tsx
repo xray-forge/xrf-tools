@@ -15,7 +15,7 @@ describe("LevelParallaxSettings", () => {
   it("sets the view's own mode over the settings, the occlusion strengths settable only then", async () => {
     const { container, renderSettings, view } = mockLevelViewContainer();
 
-    // The settings draw steep parallax, so the view's own choice is what turns parallax occlusion on.
+    // The settings already draw steep parallax, so the view's choice is what enables parallax occlusion.
     renderSettings.setRendererOverrides({ parallax: { mode: ERenderParallaxMode.STEEP } });
 
     const { getByRole } = renderWithProviders(<LevelParallaxSettings />, { container });

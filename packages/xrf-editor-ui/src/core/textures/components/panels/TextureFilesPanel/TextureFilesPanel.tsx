@@ -12,7 +12,7 @@ import { TextureSelectionService } from "@/core/textures/services/texture-select
 import { ITextureFile, selectBoundTextureFiles } from "./TextureFilesPanel.utils";
 
 /**
- * The files behind the selected texture: the base the reference resolves to, and the pair the engine binds.
+ * Panel of the selected texture's files: the base texture and the bump pair the engine binds.
  */
 export function TextureFilesPanel({
   "data-testid": dataTestId = "texture-files-panel",

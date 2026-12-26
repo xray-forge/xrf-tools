@@ -10,31 +10,34 @@ import {
 } from "@/core/render/lib/features/render-setting";
 import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 
-/** A group's settings that are on or off, any of which can head a section of the values it turns on. */
+/**
+ * Names of a group's boolean settings, any of which can head a section.
+ */
 export type TRenderSwitchKey<G> = { [K in keyof G]: G[K] extends boolean ? K : never }[keyof G];
 
 export interface IRenderSettingSectionProps<G> extends BaseComponentProps {
-  /** How each setting of the group is set. */
+  /** Control declarations of the group's settings. */
   settings: TRenderSettings<G>;
-  /** The switch heading the section, its box before the section's name. */
+  /** Switch that heads the section. */
   name: TRenderSwitchKey<G>;
-  /** The values it turns on, as their entries, top to bottom. */
+  /** Settings shown as entries below the switch, top to bottom. */
   names: ReadonlyArray<keyof G>;
-  /** The group as the view draws it. */
+  /** Group values the view draws with. */
   group: G;
-  /** Every feature as the view draws them, which a setting's rule reads. */
+  /** Every feature the view draws with, which a setting's rule may read. */
   features: IRenderFeatureSettings;
-  /** What the mode the section's values stand at draws, said under its heading. */
+  /** Note under the heading, such as a description of the mode in use. */
   note?: string;
-  /** Sets part of the group, the rest as it was. */
+  /** Sets part of the group and keeps the rest. */
   onSet: (part: Partial<G>) => void;
-  /** What acts on the section beyond its values, such as a pick in the view, at the end of its heading. */
+  /** Extra actions at the end of the heading, such as a pick in the view. */
   actions?: ReactNode;
 }
 
 /**
- * A popover section headed by one switch of a group, with the values it turns on as entries below. The switch is
- * disabled where its rule finds it changing nothing, and each entry by its own rule while the switch is off.
+ * Popover section headed by a group's switch, with other settings of the group as entries below.
+ *
+ * The switch and each entry are disabled by their own rules.
  */
 export function RenderSettingSection<G>({
   "data-testid": dataTestId = "render-setting-section",

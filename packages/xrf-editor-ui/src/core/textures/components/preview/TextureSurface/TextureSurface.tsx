@@ -13,14 +13,16 @@ import { NativeViewportService } from "@/core/render/services/native-viewport";
 import { RenderDeviceService } from "@/core/render/services/render-device";
 import { TextureRenderService } from "@/core/textures/services/texture-render";
 
-/** Where a light drag started, so each move swings by its own delta rather than the whole gesture. */
+/**
+ * Last pointer position of a light drag, so each move applies only its own delta.
+ */
 interface IDragOrigin {
   x: number;
   y: number;
 }
 
 /**
- * The selected texture on a lit body, shaded the way the engine shades it.
+ * Selected texture on a lit body, shaded as the engine shades it.
  */
 export function TextureSurface({
   "data-testid": dataTestId = "texture-surface",
@@ -33,12 +35,11 @@ export function TextureSurface({
 
   const dragRef = useRef<Nullable<IDragOrigin>>(null);
 
-  // Said once the renderer has read the texture on screen and could not lay it on the body.
+  // Set once the renderer has read the texture and could not lay it on the body.
   const failure: Nullable<string> = renderService.baseFailure;
 
   const onPointerDown = useCallback((event: PointerEvent<HTMLDivElement>): void => {
-    // Shift is what separates moving the light from turning the camera, since both are a drag over the same body; taken
-    // before the viewport hears it, which would pan.
+    // A Shift drag moves the light; it is captured before the viewport sees it, which would pan.
     if (!event.shiftKey) {
       return;
     }

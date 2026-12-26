@@ -31,7 +31,7 @@ describe("LevelDrawingService", () => {
 
     expect(listMockInvokeCalls(ERenderCommand.SET_VIEW_OPTIONS).at(-1)).toEqual({
       options: expect.objectContaining({
-        // The settings' level of detail: the impostors twice as far as the engine's by default, the rest its own.
+        // By default, the settings draw impostors at twice the engine's distance.
         features: expect.objectContaining({
           lod: expect.objectContaining({ isImpostors: true, ssaA: 32, ssaB: 24, ssaDiscard: 3.5 }),
         }),
@@ -54,7 +54,7 @@ describe("LevelDrawingService", () => {
     ]);
   });
 
-  // The choice is kept, so it comes back with FSR, but the viewport is never left showing a target nothing lists.
+  // The choice is stored and returns with FSR, but the viewport must not show a target that no menu lists.
   it("draws the final frame for an FSR view while FSR does not draw, and the view again once it does", async () => {
     const { container, drawingService } = await mockAttachedLevelRender();
     const view: LevelViewService = container.get(LevelViewService);

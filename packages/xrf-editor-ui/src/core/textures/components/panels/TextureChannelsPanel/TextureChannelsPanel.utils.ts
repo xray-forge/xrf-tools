@@ -5,7 +5,9 @@ import { getLocatedAsset } from "@/core/assets/lib/resolution";
 import { ETextureBumpPlane } from "@/core/textures/lib/texture-bump-plane";
 import { ITextureSurfaceFiles } from "@/core/textures/lib/texture-surface";
 
-/** One tile of the panel: a plane, what it is called, and what a person is meant to read in it. */
+/**
+ * Tile of the panel: a plane, its name and a caption on how to read it.
+ */
 export interface ITextureChannelTile {
   plane: ETextureBumpPlane;
   label: string;
@@ -13,10 +15,7 @@ export interface ITextureChannelTile {
 }
 
 /**
- * The tiles in the order they answer a question.
- *
- * The two files first, because they are the evidence, and the three reconstructions after, because they are the
- * outcome. Reading them the other way round invites believing a decode that was fed the wrong plane.
+ * Tiles in display order: the two stored planes, then the three values reconstructed from them.
  */
 export const TEXTURE_CHANNEL_TILES: ReadonlyArray<ITextureChannelTile> = [
   {
@@ -46,14 +45,16 @@ export const TEXTURE_CHANNEL_TILES: ReadonlyArray<ITextureChannelTile> = [
   },
 ];
 
-/** What a tile falls back to before a pair is bound, where there are no proportions to take. */
+/**
+ * Aspect ratio of a tile before a pair is read.
+ */
 const SQUARE: string = "1 / 1";
 
 /**
- * The proportions of the pair being drawn, as a css aspect ratio.
+ * Returns the proportions of the pair being drawn, as a css aspect ratio.
  *
- * @param files - What the surface read, or nothing yet.
- * @returns The ratio to lay a tile out at.
+ * @param files - Files read for the surface, or null before the first read.
+ * @returns The aspect ratio of a tile, square without a pair.
  */
 export function toTextureChannelAspect(files: Nullable<ITextureSurfaceFiles>): string {
   const { width = 0, height = 0 } = files?.bump?.bump ?? {};
@@ -62,12 +63,12 @@ export function toTextureChannelAspect(files: Nullable<ITextureSurfaceFiles>): s
 }
 
 /**
- * Why there is nothing to draw, when there is nothing to draw.
+ * Explains why the tiles cannot be drawn.
  *
- * @param description - The texture as the backend resolved it, or none open.
- * @param files - What the surface read for it.
+ * @param description - Texture as the backend resolved it, or null when none is open.
+ * @param files - Files read for its surface.
  * @param isReading - Whether that read is still in progress.
- * @returns What to say instead of the tiles, or null when the tiles can be drawn.
+ * @returns Text to show instead of the tiles, or null when they can be drawn.
  */
 export function describeTextureChannelsGap(
   description: Nullable<TextureDescription>,
@@ -100,8 +101,7 @@ export function describeTextureChannelsGap(
   ].filter((it: Nullable<string>): it is string => it !== null);
 
   if (missing.length) {
-    // Named rather than counted: which half is missing is the difference between a typo in a descriptor and a file
-    // that was never shipped, and the Files panel is where a person goes next with that name.
+    // The missing half is named, since it tells a typo in a descriptor from a file that was never shipped.
     return (
       `The declared pair is incomplete: ${missing.join(" and ")} was not found. ` +
       "The Files panel says where it looked."

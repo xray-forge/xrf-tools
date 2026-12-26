@@ -4,8 +4,10 @@ import { HostInfo } from "@xrf/ipc/types/xrf-editor-system";
 import { IAboutRow, statedRows } from "./about-row";
 
 /**
- * @param host - What the backend reported about the machine and the runtime it is using.
- * @returns Every row worth stating about it, in the order they read.
+ * Describes the machine and the runtime.
+ *
+ * @param host - Host details the backend reported.
+ * @returns Rows for the known facts, in display order.
  */
 export function describeHost(host: HostInfo): Array<IAboutRow> {
   return statedRows([
@@ -20,7 +22,9 @@ export function describeHost(host: HostInfo): Array<IAboutRow> {
   ]);
 }
 
-/** Logical processors, and the physical cores behind them where the platform separates the two. */
+/**
+ * Formats the logical processor count, with the physical core count when the platform reports it.
+ */
 function describeProcessors(host: HostInfo): string {
   const logical: string = `${host.cpuCount} logical`;
 

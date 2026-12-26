@@ -2,9 +2,11 @@ import { DEFAULT_LEVEL_MANUAL_WEATHER, ILevelManualWeather } from "@/core/level/
 import { TLevelManualWeatherVectorKey } from "@/core/level/lib/weather/level-manual-weather-vector-key";
 
 /**
- * @param key - The key a vector field edits.
- * @param values - What it was edited to.
- * @returns The edit, as many components as the key holds, zero where the field had fewer.
+ * Creates a manual keyframe change from the values of a vector field.
+ *
+ * @param key - Edited key.
+ * @param values - New values.
+ * @returns The change, with as many components as the key holds and zero for missing ones.
  */
 export function toLevelManualWeatherVectorPatch(
   key: TLevelManualWeatherVectorKey,

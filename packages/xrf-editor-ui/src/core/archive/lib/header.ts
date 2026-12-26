@@ -1,64 +1,70 @@
 import { ArchivePackHeader, ArchivePackHeaderEntry } from "@xrf/ipc/types/xrf-archive-pack";
 import { Nullable } from "@xrf/types";
 
-/** Header key the engine reads to decide where an archive mounts. */
+/**
+ * Header key for the path an archive mounts at.
+ */
 export const HEADER_ENTRY_POINT: string = "entry_point";
 
-/** Header key the engine reads to decide whether to mount the archive at startup at all. */
+/**
+ * Header key for whether the engine mounts the archive at startup.
+ */
 export const HEADER_AUTO_LOAD: string = "auto_load";
 
-/** Keys an editor gives a control of their own, so the rest can be listed as custom values. */
+/**
+ * Header keys with their own controls, left out of the custom values.
+ */
 export const RESERVED_HEADER_KEYS: ReadonlyArray<string> = [HEADER_ENTRY_POINT, HEADER_AUTO_LOAD];
 
-/** What a packed `gamedata` tree mounts as, and the value the engine expects for one. */
+/**
+ * Entry point of a packed `gamedata` tree, as the engine expects it.
+ */
 export const DEFAULT_ENTRY_POINT: string = "$fs_root$\\gamedata\\";
 
 /**
- * Whether two header keys are the same key to an editor, with case ignored.
+ * Returns whether two header keys are the same to an editor, ignoring case and surrounding whitespace.
  *
- * The engine matches keys exactly, so this is a guard rather than its rule: a key differing from a present one only in
- * case is refused as a duplicate, and a control writing `entry_point` or `auto_load` replaces a folded match with the
- * engine's own spelling. `ArchivePackHeader::with_overrides` folds `--header` keys the same way, and the packer refuses
- * a header naming one key twice in any case.
+ * The engine matches keys exactly. The editor is stricter, so it refuses a duplicate in another case, and a control
+ * replaces such a key with the engine's spelling. `ArchivePackHeader::with_overrides` folds keys the same way, and the
+ * packer refuses a header with one key twice in any case.
  *
- * @param left - One key, as written.
- * @param right - The other.
- * @returns Whether they are the same key.
+ * @param left - Key, as written.
+ * @param right - Other key, as written.
  */
 export function isSameHeaderKey(left: string, right: string): boolean {
   return left.trim().toLowerCase() === right.trim().toLowerCase();
 }
 
 /**
- * @param key - A header key, as written.
- * @returns Whether an editor gives it a control of its own.
+ * Returns whether a header key has its own control in the editor.
+ *
+ * @param key - Header key, as written.
  */
 export function isReservedHeaderKey(key: string): boolean {
   return RESERVED_HEADER_KEYS.some((reserved: string) => isSameHeaderKey(key, reserved));
 }
 
 /**
- * Reads the first matching header value.
+ * Reads the first value of a header key.
  *
  * @param header - Header entries, or `null` for volumes without a header.
- * @param key - Key, matched with case ignored.
- * @returns The value, or `null` when the key is absent or blank: a blank entry point names nothing to the engine either.
+ * @param key - Key to read, ignoring case.
+ * @returns Value, or `null` when the key is absent or its value is empty.
  */
 export function readHeaderValue(header: Nullable<ArchivePackHeader>, key: string): Nullable<string> {
   return header?.find((entry: ArchivePackHeaderEntry) => isSameHeaderKey(entry.key, key))?.value || null;
 }
 
 /**
- * Replaces a header key where it stands, or appends it when absent.
+ * Replaces a header value in place, or appends it when the key is absent.
  *
- * Replaced in place so that editing one value keeps the order the header was written in, which an editor lists it in.
- * The value is kept exactly as typed, blank included, so a field being cleared to retype keeps its row; removal is
- * {@link removeHeaderEntry}. The packer judges what the engine would read from it.
+ * The value is kept as typed, even empty, so a field cleared for retyping keeps its row. Use {@link removeHeaderEntry}
+ * to remove a key.
  *
  * @param header - Current header entries, or `null` for none.
- * @param key - Key to replace, matched with case ignored and written as given.
+ * @param key - Key to replace, matched ignoring case and written as given.
  * @param value - Value to write.
- * @returns Updated header, with any later entry folding to the same key dropped.
+ * @returns Updated header, without later entries of the same key.
  */
 export function writeHeaderValue(header: Nullable<ArchivePackHeader>, key: string, value: string): ArchivePackHeader {
   const written: ArchivePackHeaderEntry = { key, value };
@@ -69,7 +75,7 @@ export function writeHeaderValue(header: Nullable<ArchivePackHeader>, key: strin
     if (!isSameHeaderKey(entry.key, key)) {
       entries.push(entry);
     } else if (!isReplaced) {
-      // A repeated key collapses into the first, which is the one `readHeaderValue` answers with.
+      // A repeated key collapses into the first, which is the one `readHeaderValue` reads.
       isReplaced = true;
       entries.push(written);
     }
@@ -86,8 +92,8 @@ export function writeHeaderValue(header: Nullable<ArchivePackHeader>, key: strin
  * Removes every entry of a key.
  *
  * @param header - Current header entries, or `null` for none.
- * @param key - Key to remove, matched with case ignored.
- * @returns Updated header, or `null` when no entry remains, which writes volumes without a header.
+ * @param key - Key to remove, ignoring case.
+ * @returns Updated header, or `null` when it is empty, which writes volumes without a header.
  */
 export function removeHeaderEntry(header: Nullable<ArchivePackHeader>, key: string): Nullable<ArchivePackHeader> {
   const entries: ArchivePackHeader = (header ?? []).filter(
@@ -101,8 +107,8 @@ export function removeHeaderEntry(header: Nullable<ArchivePackHeader>, key: stri
  * Reads a header flag.
  *
  * @param header - Header entries, or `null` for none.
- * @param key - Key, matched with case ignored.
- * @returns Whether the value is `true`, `on`, `yes`, or `1`, ignoring case.
+ * @param key - Key to read, ignoring case.
+ * @returns Whether the value is `true`, `on`, `yes` or `1`, ignoring case.
  */
 export function readHeaderFlag(header: Nullable<ArchivePackHeader>, key: string): boolean {
   const value: Nullable<string> = readHeaderValue(header, key);

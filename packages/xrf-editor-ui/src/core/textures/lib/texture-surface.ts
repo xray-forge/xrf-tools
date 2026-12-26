@@ -7,18 +7,20 @@ import { getLocatedAsset } from "@/core/assets/lib/resolution";
 import { ITextureTexels } from "@/core/textures/lib/texture-texels";
 
 /**
- * What the panels read of one texture beside the body the renderer draws it on.
+ * Data the panels read of one texture, besides the body the renderer draws.
  */
 export interface ITextureSurfaceFiles {
-  /** The pair's texels, or null for a material that binds none or a pair that could not be read. */
+  /** Texels of the pair, or null when the material binds none or it could not be read. */
   bump: Nullable<ITextureBumpTexels>;
   /**
-   * Width over height of the base file, so a flat body is drawn in the proportions the texture was authored in.
+   * Width over height of the base file.
    */
   aspect: number;
 }
 
-/** What each body is called, where a person chooses one. */
+/**
+ * Label of each body.
+ */
 const SHAPE_LABELS: Record<ETextureSurfaceShape, string> = {
   [ETextureSurfaceShape.PLANE]: "Plane",
   [ETextureSurfaceShape.SPHERE]: "Sphere",
@@ -26,16 +28,15 @@ const SHAPE_LABELS: Record<ETextureSurfaceShape, string> = {
 };
 
 /**
- * Names one body.
- *
- * @param shape - Body to name.
- * @returns Its label.
+ * Returns the label of a body.
  */
 export function describeTextureSurfaceShape(shape: ETextureSurfaceShape): string {
   return SHAPE_LABELS[shape];
 }
 
-/** What each answer is called, where a person chooses one. */
+/**
+ * Label of each way of reading alpha.
+ */
 const ALPHA_LABELS: Record<ETextureSurfaceAlpha, string> = {
   [ETextureSurfaceAlpha.IGNORED]: "Ignored",
   [ETextureSurfaceAlpha.CUT_OUT]: "Cut out",
@@ -43,57 +44,58 @@ const ALPHA_LABELS: Record<ETextureSurfaceAlpha, string> = {
 };
 
 /**
- * Names one way of reading alpha.
- *
- * @param alpha - The reading to name.
- * @returns Its label.
+ * Returns the label of a way of reading alpha.
  */
 export function describeTextureSurfaceAlpha(alpha: ETextureSurfaceAlpha): string {
   return ALPHA_LABELS[alpha];
 }
 
-/** How the surface is being looked at. */
+/**
+ * Options of the lit surface.
+ */
 export interface ITextureSurfaceOptions {
   shape: ETextureSurfaceShape;
-  /** Whether the bump pair shades the surface, so the same body can be compared flat. */
+  /** Whether the bump pair shades the surface. */
   isNormalMapped: boolean;
   /**
-   * Whether a light shades the surface at all.
+   * Whether a light shades the surface.
    *
-   * Off, the body is drawn under a flat ambient and reads as the file does in the picture beside it. That comparison
-   * is the reason both modes exist, and it only works when one of them adds nothing.
+   * When off, the body is drawn under a flat ambient and matches the flat picture.
    */
   isLit: boolean;
-  /** How many times the texture repeats across the body, which is how a tiling seam becomes visible. */
+  /** Repeats of the texture across the body, which make a tiling seam visible. */
   tiling: number;
-  /** Which of the engine's three readings of the alpha channel the body is drawn with. */
+  /** Way the body reads the texture's alpha. */
   alpha: ETextureSurfaceAlpha;
 }
 
 /**
- * The pair's texels on the cpu.
+ * Texels of both halves of a bump pair.
  */
 export interface ITextureBumpTexels {
   bump: ITextureTexels;
   companion: ITextureTexels;
 }
 
-/** The two located files behind a bump declaration, which are only ever fetched together. */
+/**
+ * Located files of both halves of a bump pair.
+ */
 export interface ITextureBumpAssets {
-  /** `normal.gloss`, the file the declaration names. */
+  /** `normal.gloss` file the declaration names. */
   bump: XrayAsset;
-  /** `normal_error.height`, the `#` companion. */
+  /** `normal_error.height` file, the `#` companion. */
   companion: XrayAsset;
 }
 
-/** Nothing read, which is what a surface draws before a texture is chosen and after one is dropped. */
+/**
+ * Surface data before a texture is chosen or after it is dropped.
+ */
 export const EMPTY_TEXTURE_SURFACE: ITextureSurfaceFiles = { aspect: 1, bump: null };
 
 /**
- * The proportions of the base file, or a square when nothing measured it.
+ * Returns the width over height of the base file, or 1 when its size is unknown.
  *
- * @param description - The texture as the backend resolved it.
- * @returns Width over height.
+ * @param description - Texture as the backend resolved it.
  */
 export function toTextureAspect(description: TextureDescription): number {
   const shape: Nullable<AssetTextureShape> = description.base?.shape ?? null;
@@ -102,16 +104,15 @@ export function toTextureAspect(description: TextureDescription): number {
 }
 
 /**
- * The two files the engine binds for a texture, when it binds a pair with both halves located.
+ * Finds the two files of the bump pair the engine binds for a texture.
  *
- * Both halves or neither: the decode samples the pair every texel, and half of it shades nothing.
+ * It returns both halves or neither, since the decode samples both for every texel.
  *
- * @param description - The texture as the backend resolved it.
- * @returns The bump and its companion, or null when there is no pair to draw.
+ * @param description - Texture as the backend resolved it.
+ * @returns The bump and its companion, or null when either is missing.
  */
 export function selectTextureBumpAssets(description: TextureDescription): Nullable<ITextureBumpAssets> {
-  // Null for a file outside a game tree as well as for one that declares no pair: nothing was resolved either way, and
-  // a surface with nothing to bind draws the same in both cases.
+  // Null both for a file outside a game tree and for a texture that declares no pair.
   const bump = description.material?.bump ?? null;
 
   if (!bump) {

@@ -6,7 +6,9 @@ import { PointerEvent, ReactElement, useCallback, useRef } from "react";
 import { dragIconLight, dragIconTurn } from "@/core/icons/lib/icon-drag";
 import { IIconSettings } from "@/core/icons/lib/icon-settings";
 
-/** A drag under way: where it began, what it began with, and whether it moves the light rather than the model. */
+/**
+ * Drag in progress: its start point, the settings it began with, and whether it moves the light or the model.
+ */
 interface IIconDrag {
   x: number;
   y: number;
@@ -16,12 +18,12 @@ interface IIconDrag {
 
 interface IIconDragAreaProps extends BaseComponentProps {
   settings: IIconSettings;
-  /** Told what a drag changes of them. */
+  /** Receives the settings a drag changes. */
   onChange: (change: Partial<IIconSettings>) => void;
 }
 
 /**
- * Covers where an icon is shown: a drag turns the model, and with Shift moves the key light over it.
+ * Drag surface over an icon: a drag turns the model, and a Shift drag moves the key light.
  */
 export function IconDragArea({
   "data-testid": dataTestId = "icon-drag-area",
@@ -68,7 +70,7 @@ export function IconDragArea({
     [onChange]
   );
 
-  // Letting go, a cancel and a lost capture all end in this one.
+  // A release, a cancel and a lost capture all end here.
   const onLostPointerCapture = useCallback((): void => {
     dragRef.current = null;
   }, []);

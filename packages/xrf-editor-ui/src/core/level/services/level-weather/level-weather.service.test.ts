@@ -74,8 +74,7 @@ describe("LevelWeatherService", () => {
     expect(service.failure).toBeNull();
   });
 
-  // XRF's levels write `weathers = dynamic`, which its weather manager turns into a graph by the level's periods; any
-  // fork's script-chosen weather looks the same, and the game's own cycles stand in for it.
+  // XRF's levels write `weathers = dynamic`, which only the game's scripts resolve to a cycle.
   it("plays the game's first cycle where the level's weathers leads to none, saying so", async () => {
     mockIpcCommands({
       [ELevelsCommand.DESCRIBE_WEATHER]: mockSessionResponse(
@@ -214,7 +213,7 @@ describe("LevelWeatherService", () => {
       time: 7_200,
     });
 
-    // The clock heard back is remembered as the level closes.
+    // The last reported time is stored when the level closes.
     service.clock.noteReport(mockWorldWeatherReport({ time: 9_000, weight: 0.25 }));
     await mockOpenLevelWeather(service, null);
 
@@ -263,7 +262,7 @@ describe("LevelWeatherService", () => {
     expect(readLevelPersistedWeather(key)?.control.isPaused).toBe(false);
   });
 
-  // A floor set for one level is that level's: the next opens with its own, or with none.
+  // The minimum density belongs to one level.
   it("remembers the sun shafts with the level's weather, and opens another level without them", async () => {
     const other: SessionSnapshot<SelectedLevelDescription> = {
       sessionId: "other",
@@ -284,7 +283,7 @@ describe("LevelWeatherService", () => {
     await mockOpenLevelWeather(service, LEVEL_WEATHER_SELECTED);
     service.setSunShafts(shafts);
 
-    // Remembered as it is set, so a window closed straight after keeps it.
+    // It is stored at once, so closing the window right after keeps it.
     expect(readLevelPersistedWeather(toLevelPersistedWeatherKey(LEVEL_WEATHER_SELECTED.value))?.sunShafts).toEqual(
       shafts
     );
@@ -298,7 +297,7 @@ describe("LevelWeatherService", () => {
     expect(service.sunShafts).toEqual(shafts);
   });
 
-  // Picking the held cycle again while another is read is the last word: the read landing later plays nothing.
+  // The last pick wins, so the later answer of the other read plays nothing.
   it("keeps the held cycle picked again while another one is read", async () => {
     let release!: () => void;
 
@@ -331,7 +330,7 @@ describe("LevelWeatherService", () => {
     expect(service.weather).toEqual({ kind: EWorldWeatherPlay.CYCLE, name: "default_clear" });
   });
 
-  // Releasing a held weather is on the cycle lane too, so a pick still being read gives way to it, read no longer.
+  // A release runs on the same lane as a pick and cancels it.
   it("leaves no cycle being read where a release cancels the pick being read", async () => {
     let release!: () => void;
 
@@ -406,7 +405,6 @@ describe("LevelWeatherService", () => {
     expect(toWeatherKeyframe(service.weather)?.rainDensity).toBe(0.3);
   });
 
-  // Read while rendering, so a level opened since must reach whatever shows it.
   it("names the engine its weather is read for as each level opens", async () => {
     mockIpcCommands({
       [ELevelsCommand.DESCRIBE_WEATHER]: mockSessionResponse(mockLevelWeatherDescription()),
@@ -452,10 +450,9 @@ describe("LevelWeatherService", () => {
 
     expect(service.cycle.value?.name).toBe("default_clear");
     expect(service.failure).toBeNull();
-    // The remembered cycle that did not read is no longer said to be reading.
     expect(service.reading).toBeNull();
     expect(service.source).toBe(ELevelWeatherSource.MANUAL);
-    // The remembered keyframe set by hand lights it, cut in.
+    // The stored manual keyframe lights the level instead.
     expect(toWeatherKeyframe(service.weather)?.rainDensity).toBe(0.3);
     expect(service.transition).toBe(EWorldWeatherTransition.CUT);
     expect(service.clock.time).toBe(600);

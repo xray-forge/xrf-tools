@@ -1,4 +1,6 @@
-/** Which rules resolve the tree: the two read the same files to different values. */
+/**
+ * Dialect used to resolve a configuration tree; the same files can give different values in each.
+ */
 export enum EConfigsDialect {
   LTX = "ltx",
   DLTX = "dltx",

@@ -13,12 +13,10 @@ import {
   toTextureChannelAspect,
 } from "./TextureChannelsPanel.utils";
 
-/** A texture whose descriptor declares a pair with both halves located. */
 function mockBumped(): TextureDescription {
   return mockTextureDescription(undefined, { material: mockMaterialDescriptor() });
 }
 
-/** The same, with one half nothing located. */
 function mockHalfLocated(): TextureDescription {
   const material: XrayMaterialDescriptor = mockMaterialDescriptor();
 
@@ -36,7 +34,6 @@ function mockHalfLocated(): TextureDescription {
   });
 }
 
-/** A read that produced both halves. */
 function mockUploaded(): ITextureSurfaceFiles {
   const half = { data: new Uint8Array(128 * 64 * 4), height: 64, width: 128 };
 
@@ -45,7 +42,7 @@ function mockUploaded(): ITextureSurfaceFiles {
 
 describe("TEXTURE_CHANNEL_TILES", () => {
   it("shows the two files before the three values read out of them", () => {
-    // Reading a reconstruction before its inputs invites believing a decode that was fed the wrong plane.
+    // The stored planes come before the values reconstructed from them.
     expect(TEXTURE_CHANNEL_TILES.map((it) => it.plane)).toEqual([
       ETextureBumpPlane.BUMP,
       ETextureBumpPlane.COMPANION,
@@ -58,7 +55,7 @@ describe("TEXTURE_CHANNEL_TILES", () => {
 
 describe("toTextureChannelAspect", () => {
   it("takes the proportions of the pair, not of the panel", () => {
-    // A 1:2 plane forced square shows every measurement of its detail stretched, which is what a person is judging.
+    // A 1:2 plane forced square would show its detail stretched.
     const files: ITextureSurfaceFiles = mockUploaded();
 
     files.bump = { ...files.bump!, bump: { ...files.bump!.bump, height: 2048, width: 1024 } };
@@ -92,7 +89,7 @@ describe("describeTextureChannelsGap", () => {
   });
 
   it("names the half that was not found", () => {
-    // Which half is missing separates a typo in a descriptor from a file that was never shipped.
+    // The missing half tells a typo in a descriptor from a file that was never shipped.
     const gap: string = describeTextureChannelsGap(mockHalfLocated(), EMPTY_TEXTURE_SURFACE, false) ?? "";
 
     expect(gap).toContain("wpn\\wpn_ak74_bump#");

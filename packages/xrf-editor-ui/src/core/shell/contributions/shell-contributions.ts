@@ -5,10 +5,14 @@ import { Maybe } from "@xrf/types";
 
 import { EToolId } from "@/core/routing/tool";
 
-/** The key a contribution is drawn under: the tool it belongs to, or the shell's own, which the home screen shares. */
+/**
+ * Key of a contribution: the tool it belongs to, or the shell's own key, which the home screen also uses.
+ */
 export type TShellContributionTool = EToolId | typeof SHELL_SESSION_TOOL;
 
-/** What one owner contributes for one tool. */
+/**
+ * Values one owner contributes for one tool.
+ */
 interface IShellContribution<T> {
   readonly owner: string;
   readonly tool: TShellContributionTool;
@@ -16,16 +20,17 @@ interface IShellContribution<T> {
 }
 
 /**
- * What any number of owners add to one part of the shell, such as its panels, for each tool. Owners are kept in the
- * order each first published, which is the order their values draw in.
+ * Contributions of all owners to one part of the shell, such as its panels, by tool.
+ *
+ * Owners keep the order in which they first published, and their values are drawn in that order.
  */
 export class ShellContributions<T> {
-  // Values may hold React elements and render closures; observe replacement without transforming them.
+  // Values may hold React elements and render closures, so only replacement is observed.
   @RefObservable()
   private contributions: ReadonlyArray<IShellContribution<T>> = EMPTY_ARRAY;
 
   /**
-   * @param isSame - Whether two values draw alike, so an owner repeating them changes nothing; identity by default.
+   * @param isSame - Returns whether two values draw alike, so repeating them changes nothing; identity by default.
    */
   public constructor(private readonly isSame: (first: T, second: T) => boolean = Object.is) {
     // Composed state is not activated by the container's observable plugin.
@@ -33,8 +38,9 @@ export class ShellContributions<T> {
   }
 
   /**
-   * @param tool - The tool whose values are read.
-   * @returns Every owner's values for that tool, in the order the owners first published.
+   * Returns every owner's values for a tool, in the order the owners first published.
+   *
+   * @param tool - Tool whose values are read.
    */
   public get(tool: TShellContributionTool): ReadonlyArray<T> {
     return this.contributions
@@ -43,12 +49,13 @@ export class ShellContributions<T> {
   }
 
   /**
-   * Publishes one owner's values, in the place it first published at. Repeating values that draw alike for the same
-   * tool changes nothing, so whoever draws them is not redrawn.
+   * Publishes one owner's values, keeping its first place in the order.
    *
-   * @param owner - Identity of the publishing registration.
-   * @param tool - The tool the values belong to.
-   * @param values - The values, copied so the caller's array may change afterwards.
+   * Repeating values that draw alike for the same tool changes nothing.
+   *
+   * @param owner - Id of the publishing registration.
+   * @param tool - Tool the values belong to.
+   * @param values - Values to publish, copied from the array.
    */
   @BoundAction()
   public publish(owner: string, tool: TShellContributionTool, values: ReadonlyArray<T>): void {
@@ -72,7 +79,9 @@ export class ShellContributions<T> {
   }
 
   /**
-   * @param owner - Identity of the registration whose values go; any other owner's stay.
+   * Removes one owner's values.
+   *
+   * @param owner - Id of the registration.
    */
   @BoundAction()
   public release(owner: string): void {
@@ -81,7 +90,9 @@ export class ShellContributions<T> {
     }
   }
 
-  /** Forgets every owner's values. */
+  /**
+   * Removes every owner's values.
+   */
   @BoundAction()
   public clear(): void {
     this.contributions = EMPTY_ARRAY;

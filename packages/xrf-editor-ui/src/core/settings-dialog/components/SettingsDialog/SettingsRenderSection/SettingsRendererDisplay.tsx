@@ -10,7 +10,7 @@ import { RENDER_FRAME_RATE_OPTIONS } from "@/core/render/lib/features/image/rend
 import { RenderSettingsService } from "@/core/render/services/render-settings";
 
 /**
- * On which graphics API and how often every viewport draws, and whether its passes are timed: nothing a preset sets.
+ * Settings no preset sets: the graphics API, GPU, frame rate limit, VSync and pass timing.
  */
 export function SettingsRendererDisplay(): ReactElement {
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);

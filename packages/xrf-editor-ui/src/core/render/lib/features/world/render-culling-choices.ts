@@ -9,7 +9,9 @@ import {
 import { TRenderCullingSettings, TRenderLodSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-feature-schema";
 
-/** How each culling setting is set, in the settings and the Culling popover alike. */
+/**
+ * Control declarations of the culling settings.
+ */
 export const RENDER_CULLING_SETTINGS: TRenderSettings<TRenderCullingSettings> = {
   isDepthPrepassed: {
     control: ERenderSettingControl.CHECKBOX,
@@ -25,27 +27,34 @@ export const RENDER_CULLING_SETTINGS: TRenderSettings<TRenderCullingSettings> = 
   },
 };
 
-/** @returns The scale every threshold takes, in hundredths. */
+/**
+ * Formats the scale of every threshold to two decimals.
+ */
 export function formatLodScale(scale: number): string {
   return formatNumber(scale, 2);
 }
 
-/** @returns A screen area threshold, whole. */
+/**
+ * Formats a screen area threshold as a whole number.
+ */
 export function formatLodArea(area: number): string {
   return formatNumber(area, 0);
 }
 
-/** @returns The screen area an instanced place is discarded below, in tenths. */
+/**
+ * Formats the screen area below which an instance is discarded, to one decimal.
+ */
 export function formatLodDiscard(area: number): string {
   return formatNumber(area, 1);
 }
 
 /**
- * @param label - What it is called.
- * @param description - What it does, and the console variable it is.
- * @param limits - Between what it is offered: the renderer's schema's.
- * @param format - How it reads.
- * @returns One of the engine's thresholds by screen coverage.
+ * Creates the slider of an engine threshold by screen coverage.
+ *
+ * @param label - Name of the threshold.
+ * @param description - Effect of the threshold and its console variable.
+ * @param limits - Bounds the renderer's schema gives it.
+ * @param format - Formats the threshold.
  */
 function toLodSlider(
   label: string,
@@ -57,8 +66,7 @@ function toLodSlider(
 }
 
 /**
- * How each level of detail setting is set, in the settings; the Culling popover sets impostors. The thresholds are
- * the engine console's (`xrRender_console.cpp`), in its order.
+ * Control declarations of the level of detail settings, in the order of the engine's console (`xrRender_console.cpp`).
  */
 export const RENDER_LOD_SETTINGS: TRenderSettings<TRenderLodSettings> = {
   geometryLod: toLodSlider(

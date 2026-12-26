@@ -9,15 +9,15 @@ import { EToolGroupId } from "@/core/routing/tool";
 
 interface IHomeGroupFiltersProps extends BaseComponentProps {
   filters: ReadonlyArray<ICatalogGroupFilter>;
-  /** `null` is every group rather than none. */
+  /** Selected group, or null for all groups. */
   selectedGroupId: Nullable<EToolGroupId>;
-  /** The whole roster, which the `All` chip counts even where one group is chosen. */
+  /** Number of tools in all groups, shown on the `All` chip. */
   totalCount: number;
   onSelectGroup: (groupId: Nullable<EToolGroupId>) => void;
 }
 
 /**
- * The chip row that narrows the catalog to one group.
+ * Row of chips that filters the catalog by group.
  */
 export function HomeGroupFilters({
   "data-testid": dataTestId = "home-group-filters",

@@ -4,7 +4,7 @@ import { ELevelObjectKind, LEVEL_OBJECT_KINDS, LevelObjectKindEntry } from "@xrf
 import { getLevelVisibleOption, ILevelVisibleKindEntry, LEVEL_VISIBLE_KINDS } from "./level-object-visibility";
 
 describe("LEVEL_VISIBLE_KINDS", () => {
-  // A kind the backend draws but the viewer cannot switch would be drawn whatever the view asks.
+  // A drawn kind without a switch could never be hidden.
   it("switches every kind the kind table draws, once, each by an option of its own", () => {
     const drawn: Array<string> = LEVEL_OBJECT_KINDS.filter((entry: LevelObjectKindEntry) => entry.isDrawn).map(
       (entry: LevelObjectKindEntry) => entry.kind

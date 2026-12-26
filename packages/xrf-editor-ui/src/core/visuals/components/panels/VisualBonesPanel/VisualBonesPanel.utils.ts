@@ -2,24 +2,22 @@ import { VisualBone } from "@xrf/ipc/types/xrf-visual";
 import { Maybe } from "@xrf/types";
 import { ITreeNode } from "@xrf/ui/tree";
 
-/** A skeleton node, mutable while the hierarchy is being assembled from parent names. */
+/**
+ * Skeleton node, mutable while the hierarchy is assembled.
+ */
 interface IBoneTreeNode extends ITreeNode<VisualBone> {
   payload: VisualBone;
   children: Array<IBoneTreeNode>;
 }
 
 /**
- * Build the skeleton tree from parent names.
+ * Builds the skeleton tree from parent names, with the bone name as the node id.
  *
- * OGF stores the hierarchy as names rather than indices, so a bone whose parent is not in the list, or whose parent is
- * itself, would otherwise disappear from the tree. Such a bone is attached at the root instead: a malformed skeleton
- * should still be inspectable.
+ * OGF stores the hierarchy by name. A bone whose parent is missing, or is the bone itself, becomes a root, so a
+ * malformed skeleton can still be inspected. Bones that form a longer loop are left out.
  *
- * A bone is identified by its name, which is what the viewport highlights and what the visibility mask hides, so the
- * node id is the name rather than a synthetic path.
- *
- * @param bones - Bones as the file lists them, each naming its parent.
- * @returns Root bones, each carrying its descendants.
+ * @param bones - Bones in file order.
+ * @returns Root bones with their descendants.
  */
 export function toBoneTree(bones: Array<VisualBone>): Array<ITreeNode<VisualBone>> {
   const nodes: Map<string, IBoneTreeNode> = new Map(

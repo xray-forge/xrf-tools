@@ -13,20 +13,23 @@ import {
 } from "@/core/level/lib/weather/level-weather-cycle-choice";
 import { formatLevelWeatherTime } from "@/core/level/lib/weather/level-weather-time";
 
-/** What the select holds while no effect plays. */
+/**
+ * Select value for no effect.
+ */
 const NONE: string = "";
 
 interface ILevelWeatherEffectSelectProps extends BaseComponentProps {
   effects: ReadonlyArray<LevelWeatherCycle>;
-  /** The effect playing, or null for none. */
+  /** Effect playing now, or null. */
   playing: Nullable<WorldWeatherEffectReport>;
   isDisabled?: boolean;
   onPlay: (name: Nullable<string>) => void;
 }
 
 /**
- * The game's weather effects, one of which plays over what lights the level until it ends; None stops it. The time
- * left of the one playing shows under it.
+ * Select of the game's weather effects, with the game time left of the one playing.
+ *
+ * An effect plays over the current weather until it ends or None is chosen.
  */
 export function LevelWeatherEffectSelect({
   "data-testid": dataTestId = "level-weather-effect-select",

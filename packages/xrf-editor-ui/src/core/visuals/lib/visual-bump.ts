@@ -6,7 +6,9 @@ import { Nullable } from "@xrf/types";
 import { getLocatedAsset } from "@/core/assets/lib/resolution";
 import { EVisualTextureState } from "@/core/visuals/lib/visual-texture";
 
-/** A submesh whose material binds a bump pair, and the two located files the renderer reads for it. */
+/**
+ * Bump pair of a submesh, as the logical paths of its two files.
+ */
 export interface ILoadableBump {
   submeshIndex: number;
   bump: string;
@@ -14,29 +16,24 @@ export interface ILoadableBump {
 }
 
 /**
- * What became of one submesh's bump inputs, each half on its own.
- *
- * Separate rather than one state because a companion that fails to decode does not cost the bump, and the panel says
- * which half is the problem.
+ * Status of a submesh's bump pair, with a state for each half, since one half can fail alone.
  */
 export interface IVisualBumpStatus {
   submeshIndex: number;
   bump: EVisualTextureState;
   companion: EVisualTextureState;
-  /** Present when either half is `FAILED`, so a panel can say why rather than only that. */
+  /** Failure reason when either half is `FAILED`, otherwise null. */
   reason: Nullable<string>;
 }
 
 /**
- * Submeshes whose material binds a bump pair with both files located, addressed by those files.
+ * Lists the submeshes whose material has a bump pair with both files located.
  *
- * Joined by the declared reference, which is how the backend keyed the materials. Only a pair with both halves located
- * is loadable: the engine binds both or, when a name has no dummy, draws its placeholder, and the placeholder pair is
- * what the panel reports rather than something drawn.
+ * A pair with a missing half is left out, as the engine then draws its placeholder instead.
  *
- * @param textures - The model's texture references, resolved or not.
- * @param materials - What the renderer builds for each reference.
- * @returns Every submesh with a complete pair.
+ * @param textures - Texture references of the model, resolved or not.
+ * @param materials - Materials of the model, keyed by texture reference.
+ * @returns Bump pairs by submesh.
  */
 export function toLoadableBumps(
   textures: Array<VisualTextureDependency>,

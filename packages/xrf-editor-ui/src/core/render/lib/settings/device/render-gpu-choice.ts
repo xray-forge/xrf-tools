@@ -2,17 +2,21 @@ import { RenderBackendAvailability, RenderGpuDescription } from "@xrf/ipc/types/
 import { RenderGpu } from "@xrf/ipc/types/xrf-renderer-core";
 import { Nullable } from "@xrf/types";
 
-/** Row value for the automatic GPU: the graphics API's high-performance GPU. */
+/**
+ * Row value of the automatic GPU, the graphics API's high-performance one.
+ */
 export const RENDER_GPU_AUTO = "auto";
 
-/** A GPU choice as the settings row names it: automatic, or a GPU by its `vendor:device` key. */
+/**
+ * Key of a GPU in the settings row: `RENDER_GPU_AUTO`, or `vendor:device`.
+ */
 export type TRenderGpuKey = string;
 
 /**
- * Reads a stored GPU choice, falling back to the automatic one rather than trusting what is in storage.
+ * Parses a stored GPU choice.
  *
- * @param stored - What local storage holds, parsed from JSON.
- * @returns The GPU asked for, or null for the automatic one.
+ * @param stored - Stored value, parsed from JSON.
+ * @returns The GPU, or null for the automatic one, also when the value is not valid.
  */
 export function toRenderGpuChoice(stored: unknown): Nullable<RenderGpu> {
   if (typeof stored !== "object" || stored === null) {
@@ -25,29 +29,31 @@ export function toRenderGpuChoice(stored: unknown): Nullable<RenderGpu> {
 }
 
 /**
- * @param gpu - A GPU, or null for the automatic one.
- * @returns Its key for the settings row.
+ * Returns the settings row's key of a GPU.
+ *
+ * @param gpu - GPU, or null for the automatic one.
  */
 export function toRenderGpuKey(gpu: Nullable<RenderGpu>): TRenderGpuKey {
   return gpu === null ? RENDER_GPU_AUTO : `${gpu.vendor}:${gpu.device}`;
 }
 
 /**
- * @param key - A key of the settings row.
- * @param gpus - The GPUs the row offers.
- * @returns The GPU it names, or null for the automatic one.
+ * Returns the GPU a key names, or null for the automatic one.
+ *
+ * @param key - Key of the settings row.
+ * @param gpus - GPUs the row offers.
  */
 export function fromRenderGpuKey(key: TRenderGpuKey, gpus: ReadonlyArray<RenderGpuDescription>): Nullable<RenderGpu> {
   return gpus.find((it: RenderGpuDescription) => toRenderGpuKey(it.gpu) === key)?.gpu ?? null;
 }
 
 /**
- * The GPU the renderer uses for a choice: the chosen one if the backend has it, otherwise the automatic one (listed
- * first).
+ * Returns the GPU the renderer uses for a choice: the chosen one if the backend has it, or else the automatic one,
+ * listed first.
  *
- * @param choice - The GPU chosen in the settings, or null for the automatic one.
- * @param availability - The backend as the renderer probed it.
- * @returns The GPU drawn on, or null where the backend has none.
+ * @param choice - GPU chosen in the settings, or null for the automatic one.
+ * @param availability - Backend as the renderer probed it.
+ * @returns The GPU, or null when the backend has none.
  */
 export function resolveRenderGpu(
   choice: Nullable<RenderGpu>,
@@ -59,8 +65,7 @@ export function resolveRenderGpu(
 }
 
 /**
- * @param gpu - A GPU as the renderer probed it.
- * @returns Its name, and its driver where the API reports one.
+ * Formats the name of a GPU, with its driver when the API reports one.
  */
 export function describeRenderGpu(gpu: RenderGpuDescription): string {
   return gpu.driver ? `${gpu.name}, driver ${gpu.driver}` : gpu.name;

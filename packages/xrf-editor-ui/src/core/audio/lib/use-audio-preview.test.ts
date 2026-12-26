@@ -18,7 +18,7 @@ function getClosed(): Array<unknown> {
     .map(([, args]) => (args as { transport: AudioTransportId }).transport);
 }
 
-// A task, so it runs after every promise the open, watch and peaks requests chain.
+// A macrotask runs after every promise the open, watch and peaks requests chain.
 async function settle(): Promise<void> {
   await act(async () => new Promise((resolve) => setTimeout(resolve)));
 }

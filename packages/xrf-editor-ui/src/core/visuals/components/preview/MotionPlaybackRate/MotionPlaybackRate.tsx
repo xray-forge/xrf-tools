@@ -13,8 +13,7 @@ interface IMotionPlaybackRateProps extends BaseComponentProps {
 }
 
 /**
- * Playback-rate picker shared by single motions and sequence tracks, set back from its heading to the rate a motion
- * samples at.
+ * Playback rate picker for single motions and sequence tracks, with a reset to the rate motions are sampled at.
  */
 export function MotionPlaybackRate({
   "data-testid": dataTestId = "motion-playback-rate",

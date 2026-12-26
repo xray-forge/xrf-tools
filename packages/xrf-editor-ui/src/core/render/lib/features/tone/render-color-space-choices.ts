@@ -27,27 +27,31 @@ const RENDER_COLOR_SPACE_DESCRIPTIONS: Readonly<Record<RenderColorSpace, string>
 };
 
 /**
- * @param space - A colour space.
- * @returns What it does, in a sentence or two.
+ * Describes a colour space.
  */
 export function explainRenderColorSpace(space: RenderColorSpace): string {
   return RENDER_COLOR_SPACE_DESCRIPTIONS[space];
 }
 
-/** The colour spaces, in the order they are offered. */
+/**
+ * Options of the colour space.
+ */
 export const RENDER_COLOR_SPACE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderColorSpace>> = [
   { label: "Gamma", value: ERenderColorSpace.GAMMA },
   { label: "Linear", value: ERenderColorSpace.LINEAR },
 ];
 
-/** Whether the light is the engine's, which has no levels, display transform or grading of its own. */
+/**
+ * Returns whether lighting is in gamma, which has no light levels, display transform or grading.
+ */
 function isGammaLight(light: TRenderLightSettings): boolean {
   return light.colorSpace !== ERenderColorSpace.LINEAR;
 }
 
 /**
- * How the light and its display are set, in the settings and the Look popover alike; the popover names them within
- * its sections. Every light level is offered here; a surface narrows them outside dev mode.
+ * Control declarations of the light and display settings.
+ *
+ * Every light level is offered; a surface narrows them outside dev mode.
  */
 export const RENDER_LIGHT_SETTINGS: TRenderSettings<TRenderLightSettings> = {
   colorSpace: {

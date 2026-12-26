@@ -1,3 +1,3 @@
-// Registers jest-dom's matchers on the `expect` exported by `@jest/globals`. The runtime side is
-// wired in `cli/test/jest_setup.ts`; without this import tsc does not see `toBeInTheDocument`.
+// Adds the types of jest-dom's matchers to `expect` from `@jest/globals`. `cli/test/jest-setup.ts` registers the
+// matchers at runtime.
 import "@testing-library/jest-dom/jest-globals";

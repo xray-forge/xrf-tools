@@ -8,8 +8,7 @@ import { ILevelViewOptions } from "@/core/level/lib/view/level-view-options";
 import { LevelViewService } from "@/core/level/services/level-view";
 
 /**
- * What plays in the level, a switch each: the particle systems it plants and its zones emit, whether its campfires
- * burn, and the weather's ambient effects near the camera.
+ * Popover section that switches particles, campfires and the weather's ambient effects.
  */
 export function LevelShowEffects({
   "data-testid": dataTestId = "level-show-effects",

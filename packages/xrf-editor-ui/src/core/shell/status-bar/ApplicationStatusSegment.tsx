@@ -10,7 +10,7 @@ interface IApplicationStatusSegmentProps {
 }
 
 /**
- * One segment of the status strip: a caption, or a caption whose hover lists its details.
+ * Segment of the status strip: a caption, with a hover when it has details.
  */
 export function ApplicationStatusSegment({ segment }: IApplicationStatusSegmentProps): ReactElement {
   if (typeof segment === "string") {

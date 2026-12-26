@@ -4,10 +4,12 @@ import { Nullable } from "@xrf/types";
 import { ILevelResident } from "@/core/level/lib/render/level-resident";
 
 /**
- * @param resident - How asking the renderer what the resident level or scene draws went.
- * @param subject - What a panel waits for from it, as "what it could not draw".
- * @param shown - What the viewport shows, as the wait names it.
- * @returns What the panel says in place of that, or null once the renderer has said it.
+ * Describes why a panel has no data from the renderer yet.
+ *
+ * @param resident - State of reading what the resident level or scene draws.
+ * @param subject - Data the panel waits for, such as "what it could not draw".
+ * @param shown - Name of what the viewport shows.
+ * @returns The text to show in its place, or null once the data is read.
  */
 export function describeLevelResidentWait(
   resident: AsyncState<ILevelResident>,

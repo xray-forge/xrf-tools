@@ -14,7 +14,7 @@ import { usePolledCommand } from "@/core/operations/lib/use-polled-command";
 import { describeBackendMemory, describeWebviewMemory } from "./SettingsRuntimeSection.utils";
 
 /**
- * When this session started, and what it is costing the machine right now.
+ * Start time of the session and its current memory use.
  */
 export function SettingsRuntimeSection(): ReactElement {
   const runtimeUsageService: RuntimeUsageService = useInjection(RuntimeUsageService);

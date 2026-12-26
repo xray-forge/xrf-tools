@@ -14,10 +14,10 @@ import { applyObserver } from "./cli/build/observer.ts";
 import { default as manifest } from "./package.json" with { type: "json" };
 
 /**
- * Inlines the first-paint theme stylesheet into `index.html`.
+ * Creates a plugin that inlines the first-paint theme styles into `index.html`.
  */
 function preloadThemePlugin(): Plugin {
-  // The preload module itself, not its family's index: the index also carries `ThemeRoot` and its stylesheets.
+  // The preload module is used directly, since the family's index also loads `ThemeRoot` and its stylesheets.
   const family: string = createRequire(path.resolve(import.meta.dirname, "package.json")).resolve("@xrf/ui/theme/root");
   const entry: string = normalizePath(path.join(path.dirname(family), "preload.ts"));
   let files: ReadonlySet<string> = new Set([entry]);
@@ -34,7 +34,7 @@ function preloadThemePlugin(): Plugin {
   return {
     name: "xrf-preload-theme",
     configureServer(server) {
-      // The stylesheet's variables outlive the first paint, so a changed theme needs a fresh page, not just HMR.
+      // HMR does not replace the inlined styles, so a changed theme reloads the page.
       server.watcher.on("change", (file: string) => {
         if (files.has(normalizePath(file))) {
           css = null;
@@ -57,10 +57,9 @@ function preloadThemePlugin(): Plugin {
 }
 
 /**
- * Substitutes `__MODULE_NAME__` with the source file's name, before anything else compiles it.
+ * Creates a plugin that replaces `__MODULE_NAME__` with the source file's name before anything else compiles it.
  *
- * Shares its implementation with `cli/test/transformer.cjs` so a tag reads the same under vite, jest, and a release
- * bundle - which is the whole point, since a bundle keeps neither the module's path nor its class names.
+ * `cli/test/transformer.cjs` uses the same function, so names match in Vite, Jest and the release bundle.
  */
 function moduleNamePlugin(): Plugin {
   return {
@@ -109,9 +108,10 @@ function getInitialVendorChunk(id: string): string | null {
 }
 
 /**
- * Whether devtools should skip a source when linking a console line or reading a stack: dependencies, and the logger,
- * whose methods stand between every caller and `console`. Only the dev server takes it: the release build writes no
- * source maps.
+ * Returns whether devtools skip a source in console links and stacks: a dependency or the logger, which wraps
+ * `console`.
+ *
+ * Only the dev server uses it, since the release build writes no source maps.
  */
 function isIgnoredInDevtools(sourcePath: string): boolean {
   const normalized: string = normalizePath(sourcePath);
@@ -139,12 +139,12 @@ export default defineConfig({
     npmLicensesPlugin(path.resolve(import.meta.dirname, "./target/licenses/npm-packages.json")),
   ],
   build: {
-    // Beside, not over, the tool caches in `target/`: Tauri embeds this whole directory and this build empties it.
+    // Kept apart from the tool caches in `target/`: Tauri embeds this whole directory, and the build empties it.
     outDir: path.resolve(import.meta.dirname, "./target/dist"),
     emptyOutDir: true,
     rolldownOptions: {
-      // A dependency's module-level directive, such as `react-compiler-runtime`'s `"use no memo"`, only speaks to a
-      // compiler pass this build does not run, so dropping it while bundling loses nothing. Our own still warn.
+      // A module-level directive in a dependency, such as `"use no memo"`, only affects a compiler pass this build does
+      // not run, so its warning is dropped. Warnings about our own modules stay.
       onLog(level, log, handler) {
         if (log.code === "MODULE_LEVEL_DIRECTIVE" && normalizePath(log.id ?? log.message).includes("/node_modules/")) {
           return;
@@ -172,16 +172,16 @@ export default defineConfig({
       "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
-  // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
-  // 1. prevent vite from obscuring rust errors
+  // Tauri options, which apply only to `tauri dev` and `tauri build`.
+  // 1. Keep Rust errors visible.
   clearScreen: false,
-  // 2. tauri expects a fixed port, fail if that port is not available
+  // 2. Tauri expects a fixed port, so fail when it is taken.
   server: {
     port: 1420,
     strictPort: true,
     sourcemapIgnoreList: isIgnoredInDevtools,
     watch: {
-      // 3. tell vite to ignore watching `src-tauri`
+      // 3. Do not watch `src-tauri`.
       ignored: ["**/src-tauri/**"],
     },
   },

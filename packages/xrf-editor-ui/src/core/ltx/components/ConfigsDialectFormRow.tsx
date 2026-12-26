@@ -14,7 +14,9 @@ interface IConfigsDialectFormRowProps {
   onChange: (isDltx: boolean) => void;
 }
 
-/** Select the rules used to read a configuration tree. */
+/**
+ * Form row that selects the dialect used to read a configuration tree.
+ */
 export function ConfigsDialectFormRow({ isDltx, isDisabled, onChange }: IConfigsDialectFormRowProps): ReactElement {
   return (
     <ChoiceFormRow

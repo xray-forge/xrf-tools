@@ -2,7 +2,7 @@ import { AudioTransportState } from "@xrf/ipc/types/xrf-audio";
 import { IAudioTransportState } from "@xrf/ui/media/audio-player";
 
 /**
- * A preview's state as a player shows it: in seconds, where the backend sends milliseconds.
+ * Converts a preview's state from the backend's milliseconds to a player's seconds.
  */
 export function toAudioTransportState(state: AudioTransportState): IAudioTransportState {
   return {

@@ -20,7 +20,7 @@ describe("ToolHelpContent", () => {
     expect(getByText("Typical workflow")).toBeInTheDocument();
     expect(getByText("Nuances")).toBeInTheDocument();
 
-    // An empty section is omitted, not padded: the rubric protects brevity rather than demanding it.
+    // An empty section is omitted.
     expect(queryByText("Limitations")).not.toBeInTheDocument();
     expect(queryByText("Related tools")).not.toBeInTheDocument();
   });

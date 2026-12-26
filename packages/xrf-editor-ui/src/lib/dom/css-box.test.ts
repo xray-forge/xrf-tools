@@ -46,7 +46,7 @@ describe("css-box", () => {
     expect(isClipping(styled({}))).toBe(false);
   });
 
-  // A bordered, rounded box clips inside its border, its inner corners rounded the border's width less.
+  // The padding box lies inside the border, and its corner radii are smaller by the border's width.
   it("takes the padding box and its radii inside the borders", () => {
     const borders = { bottom: 1, left: 1, right: 1, top: 1 };
 
@@ -78,7 +78,7 @@ describe("css-box", () => {
     expect(isCovering({ bottom: 100, left: 1, right: 200, top: 0 }, view)).toBe(false);
   });
 
-  // Content beside a side panel reaches only the right corners of the rounded box holding both.
+  // Content beside a side panel touches only the right corners of the box around both.
   it("shares only the corners an inner box reaches", () => {
     const outer: ICssBox = { bottom: 100, left: 0, right: 200, top: 0 };
 

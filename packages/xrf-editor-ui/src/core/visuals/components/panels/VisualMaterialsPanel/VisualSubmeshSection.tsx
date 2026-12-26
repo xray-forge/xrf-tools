@@ -17,22 +17,22 @@ import { VisualSubmeshTexture } from "./VisualSubmeshTexture";
 
 interface IVisualSubmeshSectionProps extends BaseComponentProps {
   submesh: VisualSubmesh;
-  /** What the backend resolved this submesh's reference to, absent when the model reports no textures at all. */
+  /** Resolved texture reference of the submesh, absent when it declares no texture. */
   texture?: Nullable<VisualTextureDependency>;
-  /** What the frontend then did with it. */
+  /** Upload status of the texture. */
   status?: Nullable<IVisualTextureStatus>;
-  /** What the frontend did with the bump pair, absent for a material that bound none. */
+  /** Upload status of the bump pair, absent when the material has none. */
   bumpStatus?: Nullable<IVisualBumpStatus>;
-  /** Descriptors the open reported, keyed by logical path. */
+  /** Descriptors of the model's textures, keyed by logical path. */
   textures?: Record<string, AssetTextureDescriptor>;
-  /** What the renderer builds for each declared texture, keyed by the reference as the mesh declares it. */
+  /** Materials of the model, keyed by the texture reference as the mesh declares it. */
   materials?: Record<string, XrayMaterialDescriptor>;
-  /** How the renderer draws this submesh, from the answer the open resolved for it. */
+  /** Surface that the submesh's shader resolves to. */
   surface?: Nullable<XraySurfaceDescriptor>;
 }
 
 /**
- * One submesh: what it is textured with, how much of it there is, or why there is none of it.
+ * Panel section of one submesh: its shader, texture, material and geometry, or the reason it has no geometry.
  */
 export function VisualSubmeshSection({
   "data-testid": dataTestId = "visual-submesh-section",

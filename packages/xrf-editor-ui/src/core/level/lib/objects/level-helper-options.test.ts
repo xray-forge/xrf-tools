@@ -26,7 +26,7 @@ describe("toLevelHelperOptions", () => {
     expect(toLevelHelperOptions(null)).toEqual(DEFAULT_LEVEL_HELPER_OPTIONS);
   });
 
-  // A kind renamed or dropped since must not stay switched under a name nothing reads.
+  // A stored kind may have been renamed or removed since.
   it("keeps only the switches it can read, of kinds the table has", () => {
     expect(
       toLevelHelperOptions({

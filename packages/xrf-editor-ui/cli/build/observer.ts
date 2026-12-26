@@ -2,12 +2,13 @@ import { type PluginObject, transformSync } from "@babel/core";
 import createObserverPlugin from "babel-plugin-observing-components";
 
 /**
- * Applies the same component-observer transform in Vite and Jest.
- * Babel parses decorators here; the subsequent compiler owns their runtime semantics.
+ * Wraps the components of a `.tsx` module in `observer()`, for both Vite and Jest.
+ *
+ * Babel only parses decorators here; the compiler that runs next defines their behaviour.
  *
  * @param source - Module source before compilation.
- * @param filename - Module path used to select component files.
- * @returns Source with component observers, or the unchanged non-component source.
+ * @param filename - Module path, used to select component files.
+ * @returns Transformed source, or the original for any other module.
  */
 export function applyObserver(source: string, filename: string): string {
   if (!filename.endsWith(".tsx") || filename.includes("node_modules")) {
@@ -15,7 +16,7 @@ export function applyObserver(source: string, filename: string): string {
   }
 
   const [observer, options] = createObserverPlugin({ importPath: "mobx-react-observer" });
-  // The plugin still declares Babel 7 AST types; both build paths exercise it with Babel 8.
+  // The plugin declares Babel 7 AST types but runs with Babel 8.
   const observerPlugin = observer as unknown as PluginObject;
   const result = transformSync(source, {
     babelrc: false,

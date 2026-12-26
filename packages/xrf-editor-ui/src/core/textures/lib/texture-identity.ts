@@ -3,7 +3,7 @@ import { ETextureSource, TextureDescription, TextureSource } from "@xrf/ipc/type
 /**
  * Identifies the texture a source names, independently of the roots it was resolved in.
  *
- * @param source - Where a texture is named from.
+ * @param source - Source naming the texture.
  * @returns A stable key for comparisons.
  */
 export function getTextureSourceKey(source: TextureSource): string {
@@ -11,9 +11,9 @@ export function getTextureSourceKey(source: TextureSource): string {
 }
 
 /**
- * Identifies a texture by its address and ordered roots, independently of its display label.
+ * Identifies a texture by its source and ordered roots, independently of its display label.
  *
- * @param texture - The source and effective roots returned by the backend.
+ * @param texture - Source and effective roots returned by the backend.
  * @returns A stable key for comparisons and editor drafts.
  */
 export function getTextureIdentity(texture: Pick<TextureDescription, "source" | "roots">): string {

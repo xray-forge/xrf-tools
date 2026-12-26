@@ -26,8 +26,7 @@ describe("toEquipmentGrid", () => {
   });
 
   it("counts a partly covered cell as a cell", () => {
-    // The extended tree's sheet is 4096 tall and its last icons sit in row 82, which ends four pixels past it. Flooring
-    // here is what dropped that row entirely.
+    // A 4096 pixel tall sheet ends four pixels short of its last row of cells, which rounding down would drop.
     const grid: IEquipmentGrid = toEquipmentGrid(8192, 4096, 50, []);
 
     expect(grid.sheetColumns).toBe(164);
@@ -35,8 +34,7 @@ describe("toEquipmentGrid", () => {
   });
 
   it("extends past the sheet to cover everything the configuration claims", () => {
-    // CoC declares rectangles reaching 51 cells against a sheet only 21 wide. The lattice has to hold them, because a
-    // rectangle nobody draws is a rectangle nobody can be told about.
+    // CoC declares rectangles that reach 51 cells on a sheet 21 wide, and the lattice has to hold them.
     const grid: IEquipmentGrid = toEquipmentGrid(1024, 2048, 50, [
       mockEquipmentSprite("af_medusa", { cells: mockRect({ x: 48, y: 48, width: 3, height: 3 }) }),
     ]);
@@ -125,8 +123,7 @@ describe("toOutsideSheetRects", () => {
   });
 
   it("claims the part of a cell the picture stops part way through", () => {
-    // A 1024 pixel sheet reaches into 21 columns of 50, which end at 1050. The 26 pixels between the picture's edge
-    // and that boundary are covered by nothing, and were left untinted while this measured in whole cells.
+    // A 1024 pixel sheet reaches into 21 columns of 50, which end at 1050; the last 26 pixels are outside the image.
     const grid: IEquipmentGrid = toEquipmentGrid(1024, 500, 50, [
       mockEquipmentSprite("over", { cells: mockRect({ x: 24 }) }),
     ]);
@@ -139,8 +136,7 @@ describe("toOutsideSheetRects", () => {
       mockEquipmentSprite("far", { cells: mockRect({ x: 24, y: 12 }) }),
     ]);
 
-    // Disjoint on purpose: the overlay paints these over the picture, so a bounding box would tint the very image they
-    // are meant to lie outside of.
+    // The rectangles must not overlap the image, because the overlay paints them over it.
     expect(toOutsideSheetRects(grid)).toEqual([
       { x: 1000, y: 0, width: 250, height: 650 },
       { x: 0, y: 500, width: 1000, height: 150 },
@@ -149,7 +145,7 @@ describe("toOutsideSheetRects", () => {
 });
 
 describe("outside the sheet", () => {
-  // Twenty-one columns and forty-one rows of image, with a rectangle claiming three cells past the right edge.
+  // The image has 21 columns and 41 rows, and the rectangle reaches past both.
   const grid: IEquipmentGrid = toEquipmentGrid(1024, 2048, 50, [
     mockEquipmentSprite("af_medusa", { cells: mockRect({ x: 48, y: 48, width: 3, height: 3 }) }),
   ]);
@@ -157,7 +153,7 @@ describe("outside the sheet", () => {
   it("knows which rectangles leave the image", () => {
     expect(isOutsideSheet(grid, mockEquipmentSprite("inside").cells)).toBe(false);
     expect(isOutsideSheet(grid, mockEquipmentSprite("last", { cells: mockRect({ x: 20, y: 40 }) }).cells)).toBe(false);
-    // Starting inside and ending outside still leaves it, which is the case a bounds check on the origin misses.
+    // The rectangle starts inside and ends outside.
     expect(
       isOutsideSheet(grid, mockEquipmentSprite("straddling", { cells: mockRect({ x: 20, y: 40, width: 2 }) }).cells)
     ).toBe(true);

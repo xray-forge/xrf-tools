@@ -18,13 +18,8 @@ import { DEFAULT_LEVEL_VIEW_OPTIONS } from "@/core/level/lib/view/level-view-opt
 import { DEFAULT_LEVEL_MANUAL_WEATHER } from "@/core/level/lib/weather/level-manual-weather";
 import { clearLocalStorage } from "@/core/storage";
 
-/** What the sun popover says under the steps while the froxel volumetrics draw the shafts. */
 const STEPS_UNMARCHED: string = "The froxel volumetrics draw the shafts; their steps apply with light shafts.";
 
-/**
- * @param opening - The level and weather to open; none unless given.
- * @returns The sun's action and the services behind it.
- */
 async function renderAction(opening?: ILevelViewOpening): Promise<TLevelViewRenderResult> {
   const descriptor: ILevelViewContainerDescriptor = mockLevelViewContainer();
 
@@ -33,7 +28,6 @@ async function renderAction(opening?: ILevelViewOpening): Promise<TLevelViewRend
     : renderLevelView(<LevelSunAction />, descriptor);
 }
 
-/** Opens the sun's popover: no toggle sits on it, so a click does. */
 async function openSettings(rendered: TLevelViewRenderResult): Promise<void> {
   await userEvent.click(rendered.getByRole("button", { name: "Sun" }));
   await rendered.findByRole("dialog", { name: "Sun" });
@@ -57,7 +51,7 @@ describe("LevelSunAction", () => {
     expect(rendered.getByRole("button", { name: "Sun", hidden: true })).toHaveAccessibleDescription(
       /80° up at a bearing of 10°/
     );
-    // `sun_longitude` points the sun down as it grows: shown as an elevation, it reads negated.
+    // `sun_longitude` grows downwards, so the elevation is its negation.
     expect(rendered.getByRole("slider", { name: "Elevation" })).toHaveAttribute("aria-valuetext", "80°");
     expect(rendered.getByRole("slider", { name: "Bearing" })).toHaveAttribute("aria-valuetext", "10°");
     expect(rendered.getByRole("slider", { name: "Elevation" })).toHaveAccessibleDescription(
@@ -83,7 +77,6 @@ describe("LevelSunAction", () => {
     });
   });
 
-  // The sky draws the weather's sun or moon as the game does; the button says whether one shows now.
   it("says whether the sky draws a sun or a moon, naming it", async () => {
     const { getByRole, host } = await renderAction();
 
@@ -96,7 +89,6 @@ describe("LevelSunAction", () => {
     expect(getByRole("button", { name: "Sun" })).toHaveAccessibleDescription(/none in the sky$/);
   });
 
-  // The lens flare and the shafts are the sun's: their switches and the keys a keyframe draws them by sit together.
   it("switches the lens flares and the sunshafts, and edits the sun and the shafts' density", async () => {
     const rendered = await renderAction({ weather: { suns: ["gradient1", "moon_halo_full"] } });
 

@@ -1,17 +1,18 @@
 import { EVisualTextureState } from "@/core/visuals/lib/visual-texture";
 
-/** How a texture state reads in the panel, and how loudly. */
+/**
+ * Label and severity colour of a texture state.
+ */
 export interface IVisualTextureStateDescriptor {
   label: string;
   color: "default" | "success" | "warning" | "error";
 }
 
 /**
- * Wording and severity for one texture state.
+ * Describes a texture state for the panel.
  *
- * A submesh that never asked for a texture is not a problem and is coloured as such, while one that asked and did not
- * get it is. That distinction is the whole reason the panel shows this: an untextured mesh looks identical either way
- * in the viewport.
+ * A submesh that declares no texture is neutral, while a declared texture that cannot be drawn is a warning or an
+ * error. The two look the same in the viewport.
  */
 export function describeTextureState(state: EVisualTextureState): IVisualTextureStateDescriptor {
   switch (state) {

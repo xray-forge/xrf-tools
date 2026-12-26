@@ -2,19 +2,20 @@ import { Nullable } from "@xrf/types";
 import { Dispatch, SetStateAction, useCallback, useMemo, useState } from "react";
 
 export interface IArchiveRunConfirmation<TRun extends string> {
-  /** Which run the confirmation is for, or null while it is closed. */
+  /** Run being confirmed, or null while the confirmation is closed. */
   run: Nullable<TRun>;
-  /** Whether the user agreed to replace the volumes the destination already holds. */
+  /** Whether the user agreed to replace the volumes already in the destination. */
   isForced: boolean;
   setIsForced: Dispatch<SetStateAction<boolean>>;
-  /** Opens the confirmation for one run, asking about replacing volumes afresh. */
+  /** Opens the confirmation for a run and clears `isForced`. */
   open: (run: TRun) => void;
   close: () => void;
 }
 
 /**
- * The confirmation an archive configuration editor asks before a run. Agreeing to replace volumes holds for one
- * confirmation only, so every opening asks again.
+ * Holds the confirmation an archive configuration editor shows before a run.
+ *
+ * Agreeing to replace volumes lasts for one confirmation only.
  */
 export function useArchiveRunConfirmation<TRun extends string>(): IArchiveRunConfirmation<TRun> {
   const [run, setRun] = useState<Nullable<TRun>>(null);

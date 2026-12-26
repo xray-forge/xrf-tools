@@ -32,7 +32,6 @@ function countCalls(command: string): number {
   return mockInvoke.mock.calls.filter(([name]) => name === command).length;
 }
 
-/** Arms an open of a one-sector level whose spawn lists the two objects above. */
 function armLevel(level: SelectedLevelDescription = mockSelectedLevelDescription({ sectors: [mockSectorOutline()] })) {
   mockIpcCommands({
     [ELevelsCommand.OPEN_LEVEL]: mockSessionResponse(level),
@@ -45,8 +44,7 @@ describe("LevelLoadService", () => {
     resetMockInvoke();
   });
 
-  // A refresh re-provisions the service while the backend keeps its session, which is the whole reason the backend
-  // keeps it: coming back to an empty picker beside a level that is still open reads as having lost it.
+  // A page refresh provisions the service again while the backend keeps its session.
   it("takes back the level the backend still has open, without opening it again", async () => {
     const { service } = mockInjectedService(LevelLoadService);
 
@@ -83,7 +81,7 @@ describe("LevelLoadService", () => {
     expect(isObservableProp(service, "spawnReport")).toBe(true);
   });
 
-  // Named only once open, the level's header would come in with it and shrink the viewport the renderer just sized.
+  // A header that appears only after the open would resize the viewport.
   it("names the level it is opening until it is open", async () => {
     const { service } = mockInjectedService(LevelLoadService);
 
@@ -103,7 +101,7 @@ describe("LevelLoadService", () => {
     expect(service.opening).toBeNull();
   });
 
-  // The renderer reads the level's geometry, grass, lights and models itself: the page asks for none of it.
+  // The renderer reads geometry, grass, lights and models by itself.
   it("opens a level and lists its spawned objects, reading nothing the renderer draws", async () => {
     const { service } = mockInjectedService(LevelLoadService);
 
@@ -116,7 +114,7 @@ describe("LevelLoadService", () => {
     expect(service.objects).toEqual(SPAWN);
     expect(service.spawnReport).toEqual({ failure: null, isListed: true, objects: 2, visuals: 1 });
     expect(isLevelSpawnReading(service.spawnReport)).toBe(false);
-    // The level itself, then each part the page shows read on its own, side by side.
+    // The level comes first, then each part in parallel.
     expect(mockInvoke.mock.calls.map(([name]) => name)).toEqual([
       ESessionsCommand.BIND,
       ELevelsCommand.OPEN_LEVEL,
@@ -163,7 +161,7 @@ describe("LevelLoadService", () => {
     expect(service.spawnReport).toEqual(EMPTY_LEVEL_SPAWN_REPORT);
   });
 
-  // The close is fired and forgotten: a failure thrown at it would go unheard and leave the level on screen.
+  // Callers do not await the close, so a thrown error would be lost.
   it("forgets the level even where the backend fails to close it, and releases it again on the next close", async () => {
     const { service } = mockInjectedService(LevelLoadService);
 
@@ -213,7 +211,6 @@ describe("LevelLoadService", () => {
     expect(raised[0].details).toContain("The level is busy");
   });
 
-  // Showing the level it was asked to replace, with no word, reads as the open having worked.
   it("closes the open level when another fails to open, and holds the failure", async () => {
     const { service } = mockInjectedService(LevelLoadService);
 

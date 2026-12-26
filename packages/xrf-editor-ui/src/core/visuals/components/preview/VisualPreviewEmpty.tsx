@@ -5,14 +5,14 @@ import { cn } from "@xrf/ui/theme";
 import { ReactElement } from "react";
 
 interface IVisualPreviewEmptyProps extends BaseComponentProps {
-  /** Why the last open failed, or absent when nothing is open and nothing went wrong. */
+  /** Error of the last open; absent when it did not fail. */
   error?: string;
-  /** Reads the failed open's source again. Absent where the surface has no attempt to repeat. */
+  /** Repeats the failed open; absent when the tool cannot. */
   onRetry?: () => void;
 }
 
 /**
- * What covers the viewport while it holds no model: nothing has been opened, or the last open failed.
+ * Cover of a viewport without a model, for no visual open or a failed open.
  */
 export function VisualPreviewEmpty({
   "data-testid": dataTestId,

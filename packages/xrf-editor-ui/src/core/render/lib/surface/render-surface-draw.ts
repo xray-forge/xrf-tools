@@ -10,20 +10,23 @@ import { assertExhaustive, Maybe, Nullable } from "@xrf/types";
 import { ERenderDraw } from "@/core/render/lib/surface/render-draw";
 
 /**
- * How a surface reaches the renderer's frame, from what the backend resolved for its shader.
+ * Way the renderer draws a surface, resolved from its shader.
  */
 export interface IRenderSurfaceDraw {
   draw: ERenderDraw;
-  /** Whether the scene's light reaches it, which only a scripted blended pass answers no to. */
+  /** Whether the scene's light reaches it, false only for a scripted blended pass. */
   isLit: boolean;
 }
 
-/** A surface whose shader nobody resolved: drawn opaque and lit, as the plain base shader is. */
+/**
+ * Draw of a surface without a resolved shader: opaque and lit, as the plain base shader.
+ */
 export const OPAQUE_RENDER_SURFACE_DRAW: IRenderSurfaceDraw = { draw: ERenderDraw.OPAQUE, isLit: true };
 
 /**
- * @param descriptor - What the backend resolved for the surface, or nothing.
- * @returns How the renderer draws it.
+ * Returns how the renderer draws a surface.
+ *
+ * @param descriptor - Surface as the backend resolved it, or null for the opaque draw.
  */
 export function toRenderSurfaceDraw(descriptor: Nullable<XraySurfaceDescriptor>): IRenderSurfaceDraw {
   const draw: Nullable<XraySurfaceDraw> = descriptor?.draw ?? null;
@@ -35,13 +38,12 @@ export function toRenderSurfaceDraw(descriptor: Nullable<XraySurfaceDescriptor>)
 
   const rendererDraw: ERenderDraw = toRenderDraw(draw);
 
-  // Water is lit by its own programs, whatever its blend says.
+  // Water is lit by its own programs, regardless of its blend.
   return { draw: rendererDraw, isLit: rendererDraw === ERenderDraw.WATER || isLit };
 }
 
 /**
- * @param draw - How the backend resolved a shader to composite.
- * @returns The same, as the renderer draws it.
+ * Converts the backend's draw to the renderer's.
  */
 function toRenderDraw(draw: XraySurfaceDraw): ERenderDraw {
   switch (draw.kind) {
@@ -72,9 +74,10 @@ function toRenderDraw(draw: XraySurfaceDraw): ERenderDraw {
 }
 
 /**
- * @param surfaces - What the backend resolved, in the order the model or level declares its surfaces.
- * @param index - The surface's position.
- * @returns How the renderer draws it.
+ * Returns how the renderer draws the surface at a position.
+ *
+ * @param surfaces - Surfaces the backend resolved, in the order the model or level declares them.
+ * @param index - Position of the surface.
  */
 export function getRenderSurfaceDraw(
   surfaces: ReadonlyArray<XraySurfaceDescriptor>,
@@ -84,8 +87,7 @@ export function getRenderSurfaceDraw(
 }
 
 /**
- * @param surface - How a surface is drawn.
- * @returns Whether its draw reads the base texture's alpha: to cut it out, to blend it, or to weigh what it adds.
+ * Returns whether a draw reads the base texture's alpha: to cut it out, to blend it or to weigh what it adds.
  */
 export function isAlphaRenderSurfaceDraw(surface: IRenderSurfaceDraw): boolean {
   switch (surface.draw) {
@@ -108,10 +110,7 @@ export function isAlphaRenderSurfaceDraw(surface: IRenderSurfaceDraw): boolean {
 }
 
 /**
- * Whether the scene's light reaches a surface, which only a scripted blended pass answers no to.
- *
- * @param descriptor - What the backend resolved for the surface.
- * @returns Whether to shade it with the scene's lights.
+ * Returns whether the scene's light reaches a surface, false only for a scripted blended pass.
  */
 export function isLitSurface(descriptor: Nullable<XraySurfaceDescriptor>): boolean {
   const declaration: Maybe<XraySurfaceDeclaration> = descriptor?.declaration;
@@ -120,10 +119,7 @@ export function isLitSurface(descriptor: Nullable<XraySurfaceDescriptor>): boole
 }
 
 /**
- * Whether a surface is a wall mark, which a scripted pass says it is.
- *
- * @param descriptor - What the backend resolved for the surface.
- * @returns Whether it is a wall mark.
+ * Returns whether a surface is a wall mark, which only a scripted pass declares.
  */
 export function isWallmarkSurface(descriptor: Nullable<XraySurfaceDescriptor>): boolean {
   const declaration: Maybe<XraySurfaceDeclaration> = descriptor?.declaration;

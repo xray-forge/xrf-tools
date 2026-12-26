@@ -10,14 +10,14 @@ export class LoggerConfig {
   private isOn: boolean = true;
 
   /**
-   * Returns the sink that also receives every line, or null when none is installed.
+   * Sink that also receives every line, or null when none is installed.
    */
   public get sink(): Nullable<ILogSink> {
     return this.currentSink;
   }
 
   /**
-   * Returns whether loggers write anything, to the console or the sink.
+   * Whether loggers write anything, to the console or the sink.
    */
   public get isEnabled(): boolean {
     return this.isOn;

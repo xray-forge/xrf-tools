@@ -2,10 +2,9 @@ import { ILogicalPathParts, splitLogicalPath } from "@xrf/path";
 import { IEditorSearchResultRow } from "@xrf/ui/editor/search-results";
 
 /**
- * A search result for a logical path: its name, with the directory it sits in beneath.
+ * Creates a search result row for a logical path, with its name above its directory.
  *
- * @param path - The logical path the row stands for, which is also its id.
- * @returns The row.
+ * @param path - Logical path, which is also the row's id.
  */
 export function toPathSearchRow(path: string): IEditorSearchResultRow {
   const { name, directory }: ILogicalPathParts = splitLogicalPath(path);

@@ -6,10 +6,9 @@ import { FlowCancellationPlugin } from "@xrf/flow";
 import { KeybindCommandBindingPlugin } from "@/core/commands";
 
 /**
- * The plugins every container runs with, application and test alike.
+ * Creates the plugins every container runs with, in the application and in tests.
  *
- * @param withDevtoolsPlugin - Whether devtools plugin should be attached.
- * @returns Plugin instances for one container.
+ * @param withDevtoolsPlugin - Whether to add the devtools plugin.
  */
 export function createContainerPlugins(withDevtoolsPlugin: boolean = false): Array<WirestatePlugin> {
   return [

@@ -25,42 +25,50 @@ const RENDER_RAIN_DROPS_MODE_DESCRIPTIONS: Readonly<Record<RenderRainDropsMode, 
 };
 
 /**
- * @param mode - A rain mode.
- * @returns What it does, in a sentence.
+ * Describes a rain mode.
  */
 export function explainRenderRainMode(mode: RenderRainMode): string {
   return RENDER_RAIN_MODE_DESCRIPTIONS[mode];
 }
 
 /**
- * @param mode - A falling rain mode.
- * @returns What it draws, in a sentence.
+ * Describes a falling rain mode.
  */
 export function explainRenderRainDropsMode(mode: RenderRainDropsMode): string {
   return RENDER_RAIN_DROPS_MODE_DESCRIPTIONS[mode];
 }
 
-/** @returns A rain strength as a share. */
+/**
+ * Formats a rain strength as a percentage.
+ */
 export function formatRainShare(share: number): string {
   return formatPercent(share);
 }
 
-/** @returns The pace the level wets at, as a multiple of the game's own. */
+/**
+ * Formats how fast the level wets, as a multiple of the game's pace.
+ */
 export function formatRainPace(pace: number): string {
   return `×${Math.round(pace)}`;
 }
 
-/** Whether the rain falls as the game's streaks, which none of the refracting drops' values tune. */
+/**
+ * Returns whether rain falls as the game's streaks, so the refractive drop values change nothing.
+ */
 function isEngineRain(rain: TRenderRainSettings): boolean {
   return rain.drops !== ERenderRainDropsMode.REFRACTIVE_DROPS;
 }
 
-/** Whether no puddles gather, which none of the puddles' values tune. */
+/**
+ * Returns whether no puddles gather, so their values change nothing.
+ */
 function isUnpuddled(rain: TRenderRainSettings): boolean {
   return rain.mode !== ERenderRainMode.PUDDLES;
 }
 
-/** How each rain setting is set, in the settings (Rain and Puddles) and the Rain popover alike. */
+/**
+ * Control declarations of the rain settings.
+ */
 export const RENDER_RAIN_SETTINGS: TRenderSettings<TRenderRainSettings> = {
   distance: {
     control: ERenderSettingControl.SLIDER,
@@ -79,7 +87,7 @@ export const RENDER_RAIN_SETTINGS: TRenderSettings<TRenderRainSettings> = {
     label: "Drop area",
     limits: toRenderLimits(RENDER_FEATURE_SCHEMA.rain.dropSquare, 1),
   },
-  // Set as a toggle for the refracting drops, which says what the drops drawn do.
+  // Drawn by its own toggle, which turns on the refractive drops and describes the drops in use.
   drops: {
     control: ERenderSettingControl.CUSTOM,
     label: "Refracting drops",
@@ -91,7 +99,7 @@ export const RENDER_RAIN_SETTINGS: TRenderSettings<TRenderRainSettings> = {
     isInert: isUnpuddled,
     label: "Fill the relief",
   },
-  // Set as the puddles' toggle, which says what the mode drawn does.
+  // Drawn by the puddles' toggle, which describes the mode in use.
   mode: {
     control: ERenderSettingControl.CUSTOM,
     label: "Puddles",

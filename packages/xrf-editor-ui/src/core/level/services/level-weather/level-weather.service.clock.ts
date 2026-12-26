@@ -11,26 +11,27 @@ import {
 } from "@/core/level/lib/weather/level-weather-control";
 
 /**
- * The level's weather clock: how it runs, where it stands, and what the renderer last reported of it. The renderer owns
- * the clock; this is what it was asked to do and what it said back.
+ * Clock of the level's weather, as requested and as the renderer last reported it.
+ *
+ * The renderer owns the running clock.
  */
 export class LevelWeatherClock {
   @RefObservable()
   public control: ILevelWeatherControl = DEFAULT_LEVEL_WEATHER_CONTROL;
 
-  /** Where the clock stands, in seconds since midnight: sent to, or heard back from the renderer. */
+  /** Time of day in seconds since midnight, as requested or last reported. */
   @RefObservable()
   public time: number = LEVEL_WEATHER_NOON;
 
-  /** Where the renderer's weather stood when it last reported, or null before it has. */
+  /** Last weather report of the renderer, or null before the first one. */
   @RefObservable()
   public report: Nullable<WorldWeatherReport> = null;
 
   /**
-   * @param persist - Remembers the level's weather, after each change to the clock asked for by hand.
+   * @param persist - Stores the level's weather; called after each change the user makes.
    */
   public constructor(private readonly persist: () => void) {
-    // Composed state is not activated by the container's observable plugin.
+    // Composed objects are not activated by the container's observable plugin.
     makeObservable(this);
   }
 
@@ -41,7 +42,9 @@ export class LevelWeatherClock {
   }
 
   /**
-   * @param factor - Game seconds a real second, kept within the engine's bounds.
+   * Sets the clock's speed.
+   *
+   * @param factor - Game seconds per real second, limited to the engine's range.
    */
   @BoundAction()
   public setFactor(factor: number): void {
@@ -56,9 +59,9 @@ export class LevelWeatherClock {
   }
 
   /**
-   * Notes where the clock was sent to, which is where it stands until the renderer reports otherwise.
+   * Sets the time of day until the renderer reports another.
    *
-   * @param time - Seconds since midnight to play on from.
+   * @param time - Seconds since midnight.
    */
   @BoundAction()
   public seekTo(time: number): void {
@@ -67,8 +70,11 @@ export class LevelWeatherClock {
   }
 
   /**
-   * @param report - Where the renderer's weather stood when it reported, or null while none plays; one the same as the
-   *   last is dropped, so a paused clock redraws nothing that reads it.
+   * Stores a weather report and its time.
+   *
+   * An unchanged report is dropped, so a paused clock causes no redraw.
+   *
+   * @param report - Weather report of the renderer, or null while nothing plays.
    */
   @BoundAction()
   public noteReport(report: Nullable<WorldWeatherReport>): void {
@@ -83,16 +89,18 @@ export class LevelWeatherClock {
     }
   }
 
-  /** Stops the clock for something borrowing the weather, without remembering it. */
+  /**
+   * Pauses the clock without storing it, while a capture borrows the weather.
+   */
   @BoundAction()
   public hold(): void {
     this.control = { ...this.control, isPaused: true };
   }
 
   /**
-   * Runs the clock as it ran before it was held; where it stood is the caller's to seek, as the renderer owns it.
+   * Restores the clock options from before `hold`; the caller seeks to the time.
    *
-   * @param control - How it ran when it was held.
+   * @param control - Clock options to restore.
    */
   @BoundAction()
   public release(control: ILevelWeatherControl): void {
@@ -100,7 +108,7 @@ export class LevelWeatherClock {
   }
 
   /**
-   * @param memory - How the level's clock ran and where it stood when its weather was last played.
+   * Restores the clock options and time stored with a level's weather.
    */
   @BoundAction()
   public restore(memory: Pick<ILevelPersistedWeather, "control" | "time">): void {
@@ -108,7 +116,9 @@ export class LevelWeatherClock {
     this.time = memory.time;
   }
 
-  /** Forgets the level's clock, for the next level to start from its own. */
+  /**
+   * Resets the clock for the next level.
+   */
   @BoundAction()
   public reset(): void {
     this.report = null;

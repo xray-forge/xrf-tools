@@ -7,7 +7,7 @@ import { ToolHelpContent } from "@/core/help/components/ToolHelpContent";
 import { IToolHelp } from "@/core/routing/tool";
 
 export interface IToolHelpDialogProps extends BaseComponentProps {
-  /** What the help is about, named as its own screen names itself. */
+  /** Name of the tool or screen the help describes. */
   title: string;
   icon: ReactElement;
   help: IToolHelp;
@@ -16,7 +16,7 @@ export interface IToolHelpDialogProps extends BaseComponentProps {
 }
 
 /**
- * Help as a modal over the working tool.
+ * Modal dialog with the help of the current screen.
  */
 export function ToolHelpDialog({
   "data-testid": dataTestId = "tool-help-dialog",

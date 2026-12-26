@@ -15,7 +15,6 @@ import { deferred } from "@/fixtures/utils/promise";
 
 const RESULT: SpawnConversionResult = { operation: "pack", destination: "C:\\out\\all.spawn", outcome: "completed" };
 
-/** An unforced conversion of `source` into `destination`. */
 function convert(source: string, destination: string): SpawnConvertRequest {
   return { source, destination, isForced: false };
 }
@@ -201,7 +200,7 @@ describe("SpawnConversionService", () => {
 
     const running = service.pack(convert("source", "output"));
 
-    // Leaving the tool takes its services and releases its scope.
+    // Leaving the tool unbinds its services and releases its scope.
     container.unbind(SpawnConversionService);
     container.get(SessionScopeService).release();
 

@@ -32,17 +32,15 @@ describe("ApplicationTitleBar", () => {
   it("keeps the caption draggable outside the controls", () => {
     const { container, getByLabelText, getByRole } = renderWithProviders(<ApplicationTitleBar />);
 
-    // Without a drag region the window has no way to be moved at all, the system frame being gone.
-    // It has to be `deep` and not `true`, or only the bar's own padding would drag.
+    // The window has no system frame, so the bar is its only drag region. It must be `deep`, or only the bar's own
+    // padding would drag.
     expect(container.querySelector("#application-title-bar")).toHaveAttribute("data-tauri-drag-region", "deep");
 
-    // Tauri stops walking at a clickable element that declares no region of its own, so the controls
-    // are excluded by carrying no attribute. Adding one here would make the buttons drag the window.
+    // Tauri stops at a clickable element without a drag attribute, so adding one would make the buttons drag the
+    // window.
     expect(getByLabelText("Close")).not.toHaveAttribute("data-tauri-drag-region");
 
-    // The mark was an `<img>`, which tauri does not treat as clickable but the browser does treat as
-    // draggable, so it had to carry `draggable="false"` or the image drag won over the window move.
-    // Inlined there is no image to drag, and the svg declares no region, so the deep walk reaches it.
+    // The mark is an inline svg, since the browser would drag an `<img>` instead of moving the window.
     expect(getByRole("img", { name: "XRF" }).tagName.toLowerCase()).toBe("svg");
     expect(getByRole("img", { name: "XRF" })).not.toHaveAttribute("data-tauri-drag-region");
   });
@@ -55,16 +53,14 @@ describe("ApplicationTitleBar", () => {
   });
 
   it("draws the one progress line for whatever the active tool is running", () => {
-    // Queried including hidden elements, or the delayed reveal below would make an unrendered bar and
-    // a not-yet-revealed one look the same.
+    // Hidden elements are included, or a bar waiting for its delayed reveal would look like a missing one.
     const idle = renderWithProviders(<ApplicationTitleBar />);
 
     expect(idle.queryByRole("progressbar", { hidden: true })).not.toBeInTheDocument();
 
     idle.unmount();
 
-    // Editors used to portal their own bar in beside the breadcrumb, where a fixed-height flex row
-    // left it competing for width instead of sitting under the caption.
+    // The progress bar sits under the caption, not in the row beside the breadcrumb.
     const busy = renderWithProviders(<ApplicationTitleBar isBusy />);
 
     expect(busy.getByRole("progressbar", { hidden: true })).toBeInTheDocument();
@@ -87,8 +83,7 @@ describe("ApplicationTitleBar", () => {
   it("reserves the space between the icon and the controls", () => {
     const { getByRole, getByLabelText } = renderWithProviders(<ApplicationTitleBar />);
 
-    // The gap is a real element rather than a margin, so a menu bar can land in it without the
-    // controls or the icon moving.
+    // The gap is a real element, so a menu bar can fill it without moving the controls or the icon.
     const reserved: Element = getByRole("img", { name: "XRF" }).nextElementSibling as Element;
 
     expect(reserved).toBeInTheDocument();

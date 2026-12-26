@@ -9,12 +9,11 @@ import { useMemoryUsageSegment } from "@/core/shell/status-bar/use-memory-usage-
 const SOURCES: ReadonlyArray<TMemoryDetailSource> = [readPageScriptHeapDetail];
 
 /**
- * What the backend and the webview hold, at the end of every tool's status strip: the page's heap under the
- * processes in its hover.
+ * Memory use of the backend, the webview and the GPU, with the page's script heap in its hover.
  */
 export function ApplicationMemoryStatus(): ReactElement {
   const segment: Nullable<IShellStatusSegment> = useMemoryUsageSegment(SOURCES);
 
-  // JSX is needed to wrap with `observer` automatically, `null` kills reactivity.
+  // JSX in both branches, since the automatic `observer` wrapping needs it and `null` breaks reactivity.
   return segment ? <ApplicationStatusSegment segment={segment} /> : <></>;
 }

@@ -12,12 +12,12 @@ import { ToolHelpShortcuts } from "./ToolHelpShortcuts";
 
 export interface IToolHelpContentProps extends BaseComponentProps {
   help: IToolHelp;
-  /** Called after a related tool is navigated to, so the hosting surface can dismiss itself. */
+  /** Called after navigating to a related tool, so the host can close. */
   onNavigated?: () => void;
 }
 
 /**
- * The rubric body of one tool's help, identical on every hosting surface.
+ * Body of a tool's help, the same wherever it is shown.
  */
 export function ToolHelpContent({
   "data-testid": dataTestId = "tool-help-content",

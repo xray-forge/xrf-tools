@@ -29,7 +29,7 @@ describe("NativeViewport", () => {
     mockIpcCommands({ [ERenderCommand.ATTACH_VIEWPORT]: 7 });
   });
 
-  // The editor sends both crates' events as one untagged union, which the page tells apart by `kind` alone.
+  // Both crates' events arrive as one untagged union, told apart by `kind` alone.
   it("hears no kind the renderer and the world both send", () => {
     const rendered: ReadonlySet<string> = new Set<string>(Object.values(ERenderViewportEvent));
 

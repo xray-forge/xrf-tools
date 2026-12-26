@@ -12,7 +12,7 @@ export interface IToolHelpSectionProps extends BaseComponentProps {
 }
 
 /**
- * One rubric section: its heading over a tight list.
+ * Section of a tool's help: a heading over a compact list.
  */
 export function ToolHelpSection({
   "data-testid": dataTestId = "tool-help-section",

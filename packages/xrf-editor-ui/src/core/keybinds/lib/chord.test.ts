@@ -42,7 +42,7 @@ describe("parseChord", () => {
 describe("isSuppressedInTextEntry", () => {
   it("keeps bare characters out of fields and lets everything else through", () => {
     expect(isSuppressedInTextEntry(parseChord("/"))).toBe(true);
-    // Shift is how a capital is typed, so it does not make a character a shortcut.
+    // Shift alone types a capital, so it does not make a character a shortcut.
     expect(isSuppressedInTextEntry(parseChord("shift+a"))).toBe(true);
 
     expect(isSuppressedInTextEntry(parseChord("mod+k"))).toBe(false);
@@ -68,7 +68,7 @@ describe("matchesChord", () => {
   it("reads a punctuation key a non-Latin layout prints a letter on as its US punctuation", () => {
     expect(matchesChord(mockKeyEvent({ code: "Comma", ctrlKey: true, key: "б" }), parseChord("mod+,"))).toBe(true);
     expect(matchesChord(mockKeyEvent({ code: "Period", key: "ю" }), parseChord("."))).toBe(true);
-    // Its slash key prints a full stop, a symbol, which a chord names as itself.
+    // Its slash key prints a full stop, a symbol, which reads as itself.
     expect(matchesChord(mockKeyEvent({ code: "Slash", key: "." }), parseChord("/"))).toBe(false);
   });
 

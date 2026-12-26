@@ -12,11 +12,11 @@ import { DEFAULT_ICON_SETTINGS, toIconRender } from "@/core/icons/lib/icon-setti
 import { mockRect } from "@/core/sprite-equipment/fixtures/sprite.mocks";
 
 /**
- * One item of the configs, a cell of the sheet its icon.
+ * Creates an item whose icon is one cell of the sheet.
  *
  * @param section - Section describing it.
- * @param overrides - What this case varies.
- * @returns The item as the backend would report it.
+ * @param overrides - Fields to replace.
+ * @returns The item as the backend reports it.
  */
 export function mockItem(section: string, overrides: Partial<Omit<Item, "section">> = {}): Item {
   return {
@@ -32,21 +32,21 @@ export function mockItem(section: string, overrides: Partial<Omit<Item, "section
 }
 
 /**
- * The items of one folder, on the sheet every game has.
+ * Creates the item list of one folder, on the standard icon sheet.
  *
  * @param items - Items its configs declare.
- * @returns The list as the backend would answer it.
+ * @returns The list as the backend answers it.
  */
 export function mockItemList(items: Array<Item> = []): ItemList {
   return { cellSize: VANILLA_ICON_CELL_SIZE, items, sheet: "textures\\ui\\ui_icon_equipment.dds" };
 }
 
 /**
- * An item and how its icon is drawn: as any rifle's, unless the case says how its configs draw it.
+ * Creates an item with its icon settings, a rifle's by default.
  *
  * @param item - The item.
- * @param configured - How its configs draw it.
- * @param follows - The sections it is drawn as while its own says nothing of that.
+ * @param configured - Icon settings its configs give.
+ * @param follows - Sections whose icon settings it uses when its own section gives none.
  * @returns The answer as it crosses IPC.
  */
 export function mockIconSettings(

@@ -4,13 +4,12 @@ import { isModalOpen } from "@/lib/dom/modal";
 import { isTextEntryTarget } from "@/lib/dom/text-entry";
 
 /**
- * Whether a viewport the pointer enters may take the keyboard focus, so its keys reach it without a click first.
+ * Returns whether a viewport the pointer enters may take the keyboard focus, so its keys work without a click.
  *
- * Not while another tool is active, text is being entered, a dialog or a menu is open, or a button is held,
- * which is a drag under way somewhere.
+ * It may not while the window is unfocused, a text field or select has the focus, a dialog or menu is open, or a button
+ * is held, as in a drag.
  *
- * @param pointer - The pointer entering the viewport.
- * @returns Whether the viewport may focus itself.
+ * @param pointer - Pointer entering the viewport.
  */
 export function canFocusViewportOnHover(pointer: PointerEvent): boolean {
   const active: Nullable<Element> = document.activeElement;
@@ -20,8 +19,8 @@ export function canFocusViewportOnHover(pointer: PointerEvent): boolean {
     pointer.buttons === 0 &&
     !isTextEntryTarget(active) &&
     !(active instanceof HTMLSelectElement) &&
-    // A listbox does not count: code views and choice lists stay on screen as listboxes, and a popup's own listbox
-    // keeps the focus in its text field.
+    // Listboxes do not count: code views and choice lists stay on screen as listboxes, and a popup's listbox keeps the
+    // focus in its text field.
     !isModalOpen()
   );
 }

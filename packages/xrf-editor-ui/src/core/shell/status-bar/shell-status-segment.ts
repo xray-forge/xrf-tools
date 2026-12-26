@@ -1,23 +1,26 @@
 import { IShellStatusDetail } from "@/core/shell/status-bar/shell-status-detail";
 
-/** A status bar segment with more to say than fits the bar, shown on hover. */
+/**
+ * Status bar segment with details shown on hover.
+ */
 export interface IShellStatusSegment {
-  /** Names the segment across publications, so its hover stays open while its figures change. */
+  /** Id of the segment, stable across publications so its hover stays open while its figures change. */
   id: string;
   text: string;
-  /** What the hover shows, one figure to a row. */
+  /** Rows of the hover. */
   details: ReadonlyArray<IShellStatusDetail>;
 }
 
-/** What a tool publishes to the status bar: plain text, or text with its details behind it. */
+/**
+ * Value a tool publishes to the status bar: plain text, or text with details.
+ */
 export type TShellStatusSegment = string | IShellStatusSegment;
 
 /**
- * Tells whether two segments say the same thing, which is what keeps a republished status from redrawing the bar.
+ * Returns whether two segments have the same id, text and details, so publishing one again redraws nothing.
  *
  * @param first - One segment.
- * @param second - The other.
- * @returns Whether both are the same segment with the same text and the same details.
+ * @param second - The other segment.
  */
 export function isSameStatusSegment(first: TShellStatusSegment, second: TShellStatusSegment): boolean {
   if (typeof first === "string" || typeof second === "string") {

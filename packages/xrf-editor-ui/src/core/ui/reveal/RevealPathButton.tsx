@@ -11,16 +11,16 @@ import { ENotificationSeverity, TEmitNotification, useEmitNotification } from "@
 import { EToolId } from "@/core/routing/tool";
 
 interface IRevealPathButtonProps extends BaseComponentProps {
-  /** Which tool the failure notification is attributed to. */
+  /** Tool named as the source of a failure notification. */
   tool: EToolId;
-  /** Path to show; a missing one disables the button rather than hiding it. */
+  /** Path to show; the button is disabled without one. */
   path: Nullable<string>;
   label?: string;
   isDisabled?: boolean;
 }
 
 /**
- * Opens a produced path in the desktop's file manager.
+ * Button that shows a produced path in the desktop's file manager.
  */
 export function RevealPathButton({
   "data-testid": dataTestId = "reveal-path-button",
@@ -50,8 +50,7 @@ export function RevealPathButton({
     } catch (error: unknown) {
       log.error("Failed to reveal path in file manager:", path, error);
 
-      // Reported rather than thrown: failing to show a directory says nothing about the command that
-      // filled it, and the result beside this button is still the answer the user came for.
+      // Notified rather than thrown, because the command that produced the path still succeeded.
       notify({
         details: `${path}\n${String(error)}`,
         severity: ENotificationSeverity.ERROR,

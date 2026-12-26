@@ -16,13 +16,13 @@ const NAMED_ROW_COLUMNS: string = `${ROW_COLUMNS} 132px`;
 interface IHomeRowProps extends BaseComponentProps {
   tool: IToolDescriptor;
   group: IToolGroup;
-  /** Names the group on the row itself, for a list with no separator above it to say so. */
+  /** Whether the row names its group, for a list without a heading above it. */
   isGroupNamed?: boolean;
   onOpen: (tool: IToolDescriptor) => void;
 }
 
 /**
- * One tool on the root catalog list.
+ * Row of one tool in the home catalog's list.
  */
 export function HomeRow({
   "data-testid": dataTestId = "home-row",

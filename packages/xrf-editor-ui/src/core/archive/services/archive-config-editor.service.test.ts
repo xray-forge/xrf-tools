@@ -25,7 +25,7 @@ enum ETestSection {
 
 interface ITestConfig extends IArchiveEditedConfig {
   rule: string;
-  // Never written to a file, as the run's paths are not.
+  // Never written to a file, like the paths of a run.
   path: string;
 }
 

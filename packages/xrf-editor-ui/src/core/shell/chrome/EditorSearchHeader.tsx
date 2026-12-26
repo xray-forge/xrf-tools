@@ -12,21 +12,21 @@ import { useSearchFocusTarget } from "@/core/search/lib";
 import { EditorPanelHeader } from "./EditorPanelHeader";
 
 interface IEditorSearchHeaderProps extends BaseComponentProps {
-  /** What the panel lists, as its heading. */
+  /** Heading of the panel. */
   title: string;
   count: number;
   query: string;
   placeholder: string;
-  /** Names the field for a screen reader, which the placeholder alone does not. */
+  /** Accessible name of the search field. */
   ariaLabel: string;
   onClear: () => void;
-  /** Lets the search field drive the result list without losing focus. */
+  /** Handles keys pressed in the search field, so it can drive the result list without losing focus. */
   onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void;
   onQueryChange: (query: string) => void;
 }
 
 /**
- * Heading and filter field for a nav list that lists more than fits on a screen.
+ * Panel heading with a search field, for a long nav list.
  */
 export function EditorSearchHeader({
   "data-testid": dataTestId,
@@ -44,7 +44,7 @@ export function EditorSearchHeader({
   const keymapService: KeymapService = useInjection(KeymapService);
 
   const inputRef = useRef<Nullable<HTMLInputElement>>(null);
-  // Only where this screen declares the command: a hint in a tool that does not answer the chord would be a lie.
+  // Undefined when no handler on this screen answers the chord, so no false hint is shown.
   const chord: Optional<string> = keymapService.getReachableChords(FOCUS_SEARCH_KEYBIND_COMMAND).at(0);
 
   useSearchFocusTarget(inputRef);

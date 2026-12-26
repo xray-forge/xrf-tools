@@ -6,7 +6,9 @@ import { Logger } from "@xrf/logging";
 import { IKeybindCommand, toKeybindCommandEnabledQuery } from "@/core/commands/lib/command-descriptor";
 import { APPLICATION_SOURCE, emitNotification, ENotificationSeverity } from "@/core/notifications/lib";
 
-/** Invokes declared keybind commands and answers whether one can be invoked, for every surface that offers them. */
+/**
+ * Runs declared keybind commands and reports whether they are available.
+ */
 @Injectable()
 export class KeybindCommandsService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
@@ -18,20 +20,14 @@ export class KeybindCommandsService {
   ) {}
 
   /**
-   * Whether anything at all answers this command.
-   *
-   * @param descriptor - Command to test.
-   * @returns Whether a handler is registered.
+   * Returns whether a handler is registered for the command.
    */
   public isImplemented(descriptor: IKeybindCommand): boolean {
     return this.commandBus.hasHandler(descriptor.id);
   }
 
   /**
-   * Whether something is bound to handle this command and that handler's own guard allows it now.
-   *
-   * @param descriptor - Command to test.
-   * @returns Whether invoking it would do anything.
+   * Returns whether a handler is registered and its guard allows the command now.
    */
   public isAvailable(descriptor: IKeybindCommand): boolean {
     if (!this.isImplemented(descriptor)) {
@@ -44,9 +40,8 @@ export class KeybindCommandsService {
   }
 
   /**
-   * Runs a command when it is available, reporting a failure rather than raising it.
+   * Runs a command when it is available; a failure raises a notification instead of throwing.
    *
-   * @param descriptor - Command to run.
    * @returns Whether the command was dispatched.
    */
   public execute(descriptor: IKeybindCommand): boolean {
@@ -57,7 +52,7 @@ export class KeybindCommandsService {
     this.log.info("Executing command:", descriptor.id);
 
     this.commandBus.executeAsync(descriptor.id, undefined, { optional: true }).catch((error: unknown) => {
-      // A superseded flow rejects on purpose; reporting it would name the command that replaced this one a failure.
+      // A superseded flow rejects on purpose, so its cancellation is not a failure.
       if (isCancellation(error)) {
         return;
       }

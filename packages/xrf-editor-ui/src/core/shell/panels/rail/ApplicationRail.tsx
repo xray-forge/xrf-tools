@@ -13,12 +13,12 @@ import { ApplicationPanelStripe } from "@/core/shell/panels/ApplicationPanelStri
 import { IFrameSide } from "@/core/shell/panels/use-frame-sides";
 
 interface IApplicationRailProps {
-  /** The frame's left side. */
+  /** Left side of the frame. */
   frameSide: IFrameSide;
 }
 
 /**
- * The left edge: the active tool's navigation panels, then the shell's own panels and the window's own controls.
+ * Left edge of the window: the active tool's panels, then the shell's panels and controls.
  */
 export function ApplicationRail({ frameSide }: IApplicationRailProps): ReactElement {
   const { mode, setMode, systemMode } = useColorScheme();

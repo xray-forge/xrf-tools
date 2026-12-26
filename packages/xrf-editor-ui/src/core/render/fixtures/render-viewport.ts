@@ -5,8 +5,9 @@ import { ViewportEvent } from "@xrf/ipc/types/xrf-editor-render";
 import { Optional } from "@xrf/types";
 
 /**
- * @returns The channel the last viewport attached was handed for its events, whatever other channels the services
- *   opened beside it.
+ * Returns the event channel of the last viewport attached.
+ *
+ * @throws {XrfApplicationError} When no viewport was attached.
  */
 export function getMockViewportEvents(): MockChannel<ViewportEvent> {
   const events: Optional<MockChannel<unknown>> = getMockChannelsHandedTo(ERenderCommand.ATTACH_VIEWPORT).at(-1);

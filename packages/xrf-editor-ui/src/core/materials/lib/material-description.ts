@@ -17,17 +17,19 @@ import { assertExhaustive, Nullable } from "@xrf/types";
 
 import { describeResolution, getLocatedAsset } from "@/core/assets/lib/resolution";
 
-/** How a material state reads, and how loudly. */
+/**
+ * Label and colour of a material's state chip.
+ */
 export interface IMaterialStateDescriptor {
   label: string;
   color: "default" | "success" | "warning" | "error";
 }
 
 /**
- * Wording and severity for what the renderer ends up drawing for a material.
+ * Describes the bump the renderer draws for a material.
  *
- * @param outcome - What the backend resolved the declaration to.
- * @returns How the chip reads, and how loudly.
+ * @param outcome - Outcome the backend resolved the declaration to.
+ * @returns Label and colour of the chip.
  */
 export function describeBumpOutcome(outcome: XrayBumpOutcome): IMaterialStateDescriptor {
   switch (outcome) {
@@ -49,21 +51,18 @@ export function describeBumpOutcome(outcome: XrayBumpOutcome): IMaterialStateDes
 }
 
 /**
- * The bump mode in the engine's own words.
- *
- * @param mode - Mode the declaration selects.
- * @returns A short label.
+ * Returns the engine's own name of a bump mode.
  */
 export function describeBumpMode(mode: XrayBumpMode): string {
   return mode === EXrayBumpMode.PARALLAX ? "Use parallax" : "Use";
 }
 
 /**
- * States why a material is flat when it is flat for a reason other than having no descriptor, or what it declares.
+ * Describes a material's bump declaration, or why the material is flat.
  *
- * @param declaration - What the backend read.
- * @param descriptor - The descriptor file it read, when one was located.
- * @returns A line for the row, or null when there is nothing worth a row.
+ * @param declaration - Declaration the backend read.
+ * @param descriptor - Descriptor file it was read from, or null when none was located.
+ * @returns Row text, or null for a material without a descriptor.
  */
 export function describeBumpDeclaration(
   declaration: XrayMaterialDeclaration,
@@ -102,10 +101,10 @@ export function describeBumpDeclaration(
 }
 
 /**
- * One bound bump input: what the declaration asked for, and what the renderer puts on the surface.
+ * Describes one bump input: the texture the material names and the one the renderer uses.
  *
- * @param input - The input as the backend resolved it.
- * @returns A line for the row.
+ * @param input - Input as the backend resolved it.
+ * @returns Row text.
  */
 export function describeBumpInput(input: XrayMaterialBumpInput): string {
   const located: Nullable<XrayAsset> = getLocatedAsset(input.resolution);
@@ -115,30 +114,30 @@ export function describeBumpInput(input: XrayMaterialBumpInput): string {
 }
 
 /**
- * The authored virtual height, with what it does not do.
+ * Describes the authored virtual height, which the renderer does not read.
  *
- * @param virtualHeight - Value from the bump chunk, null when non-finite.
- * @returns A line for the row.
+ * @param virtualHeight - Height from the bump chunk in metres, or null when it is not finite.
+ * @returns Row text.
  */
 export function describeVirtualHeight(virtualHeight: Nullable<number>): string {
   return `${formatNumber(virtualHeight, 3)} m · authoring only, not read by the renderer`;
 }
 
 /**
- * The detail association in one line: what, how large, and whether the engine applies it.
+ * Describes a material's detail texture: its name, scale and usage.
  *
- * @param detail - The association the descriptor names.
- * @returns A line for the row.
+ * @param detail - Detail texture the descriptor names.
+ * @returns Row text.
  */
 export function describeDetail(detail: XrayMaterialDetail): string {
   return `${detail.name} · ×${formatNumber(detail.scale, 1)} · ${describeDetailUsage(detail.usage)}`;
 }
 
 /**
- * Where a viewer's shading falls short of the game's for this material, stated rather than approximated silently.
+ * Describes how the viewer's shading of a material differs from the game's.
  *
- * @param material - What the backend resolved.
- * @returns A line for the row, or null when the viewer draws exactly what it reports.
+ * @param material - Material as the backend resolved it.
+ * @returns Row text, or null when there is no difference.
  */
 export function describeBumpShading(material: XrayMaterialDescriptor): Nullable<string> {
   const gaps: Array<string> = [];
@@ -158,10 +157,10 @@ export function describeBumpShading(material: XrayMaterialDescriptor): Nullable<
 }
 
 /**
- * How a detail texture is applied, in the engine's terms.
+ * Describes how the engine applies a detail texture.
  *
- * @param usage - The two detail flags, or null when neither is set.
- * @returns A short label.
+ * @param usage - Usage from the two detail flags, or null when neither is set.
+ * @returns Short label.
  */
 function describeDetailUsage(usage: Nullable<XrayDetailUsage>): string {
   switch (usage) {

@@ -7,7 +7,9 @@ import { NativeViewportService } from "@/core/render/services/native-viewport";
 
 export type ILevelViewportProps = BaseComponentProps;
 
-/** Somewhere to draw the open level: the tool's native viewport bound to a surface. */
+/**
+ * Surface that the open level's native viewport draws into.
+ */
 export function LevelViewport({
   "data-testid": dataTestId = "level-viewport",
   id,

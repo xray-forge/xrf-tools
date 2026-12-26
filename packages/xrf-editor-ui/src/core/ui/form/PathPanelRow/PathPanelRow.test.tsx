@@ -7,7 +7,6 @@ import { renderWithProviders } from "@/fixtures/utils/render";
 
 import { PathPanelRow } from "./PathPanelRow";
 
-// A plain field, so no filesystem validation starts.
 function mockField(overrides: Partial<IPathField> = {}): IPathField {
   return {
     value: null,

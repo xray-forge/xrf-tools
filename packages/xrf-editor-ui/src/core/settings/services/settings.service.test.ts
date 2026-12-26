@@ -12,8 +12,7 @@ describe("SettingsService", () => {
   it("takes its first value from the build, which is on under test", () => {
     const { service } = mockInjectedService(SettingsService);
 
-    // Jest runs with NODE_ENV=test, so `isDevelopmentBuild()` is true here for the same reason it is
-    // true in a dev bundle: only a production build turns it off.
+    // Jest runs with `NODE_ENV=test`, so this counts as a development build.
     expect(service.isDevModeEnabled).toBe(true);
   });
 
@@ -42,8 +41,7 @@ describe("SettingsService", () => {
   });
 
   it("refuses a catalog view this build does not know, rather than handing it to the home screen", () => {
-    // Written by an older build, a hand edit, or a half-finished rename. `JSON.parse` would have
-    // thrown on it here, taking the whole service down while it was being constructed.
+    // An older build or a hand edit can store an unknown value, which must not break the service's construction.
     setLocalStorageValue("xrf.preference.catalog-view", "spreadsheet");
 
     const { service } = mockInjectedService(SettingsService);

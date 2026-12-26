@@ -20,48 +20,51 @@ import {
 } from "@/core/render/services/native-viewport/native-viewport.service.behavior";
 
 /**
- * Hosts a tool's native viewport, as WPF's `HwndHost` hosts a native window in a page: attached where a view hands it
- * an element and let go when the view or the tool goes, it holds what the viewport reports and tells its pointer's
- * events. What is said to the viewport is its behaviors' (`NATIVE_VIEWPORT_BEHAVIORS`), attached with it in the order
- * the tool binds them. It retains the renderer while its tool is open, so the GPU is started before a view asks and
- * stays started between views.
+ * Host of a tool's native viewport, as WPF's `HwndHost` hosts a native window in a page.
+ *
+ * It keeps the viewport's reports and passes on its pointer events. The tool's behaviors (`NATIVE_VIEWPORT_BEHAVIORS`)
+ * control the viewport and attach with it, in binding order.
+ *
+ * It retains the renderer while the tool is open, so the GPU starts before a view attaches and stays started between
+ * views.
  */
 @Injectable()
 export class NativeViewportService implements IRenderSurfaceHost, INativeViewportHost {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** What the viewport's recent frames cost, for the readouts; empty while none is attached. */
+  /** Costs of the recent frames; empty while no viewport is attached. */
   @RefObservable()
   public frame: RenderFrameReport = EMPTY_RENDER_FRAME_REPORT;
 
-  /** What the renderer draws the viewport's frames with, as it resolved what it was asked; null until it says. */
+  /** Features the renderer draws with after resolving the request, or null until reported. */
   @RefObservable()
   public applied: Nullable<RenderAppliedReport> = null;
 
   /**
-   * How far the viewport's scene has loaded, of whichever scene it names; null until it says, and again from each show
-   * asked, so what was shown before reports nothing of what is shown next.
+   * Loading progress of the scene it names, or null until reported.
+   *
+   * Each show clears it, so the last scene's progress never shows for the next one.
    */
   @RefObservable()
   public load: Nullable<RenderLoadReport> = null;
 
-  /** Where the viewport's camera stands, while it moves and once after; null until it says. */
+  /** Pose of the camera, reported while it moves and once after, or null until then. */
   @RefObservable()
   public camera: Nullable<WorldCameraPose> = null;
 
-  /** Where the viewport's weather stands; null while none plays. */
+  /** State of the weather, or null while none plays. */
   @RefObservable()
   public weather: Nullable<WorldWeatherReport> = null;
 
-  /** Whether the element the viewport fills holds the page's focus, so the keyboard flies its camera. */
+  /** Whether the viewport's element has the page's focus, so the keyboard flies its camera. */
   @RefObservable()
   public isFocused: boolean = false;
 
-  /** Why the viewport cannot be drawn, or null while it draws: kept until a view is attached again. */
+  /** Reason the viewport cannot be drawn, or null; cleared on recovery and on the next attach. */
   @RefObservable()
   private drawFailure: Nullable<string> = null;
 
-  /** Why what was last asked to be shown is not, or null: kept until another show is asked. */
+  /** Reason the last show failed, or null; cleared by the next show or attach. */
   @RefObservable()
   private showFailure: Nullable<string> = null;
 
@@ -69,37 +72,41 @@ export class NativeViewportService implements IRenderSurfaceHost, INativeViewpor
   private element: Nullable<HTMLElement> = null;
   private target: Nullable<NativeViewportTarget> = null;
   private readonly retain: NativeRendererRetain = new NativeRendererRetain(this.log);
-  /** What stops each listener and behavior of the attached viewport, run in the order they started. */
+  /** Callbacks that stop the attached viewport's listeners and behaviors, in the order they started. */
   private readonly stops: Array<() => void> = [];
-  /** Shows asked, so one replaced since neither hands its scene on nor fails. */
+  /** Number of the latest show, so a replaced one is ignored. */
   private showing: number = 0;
 
   private readonly clickListeners: Set<(click: INativeViewportClick) => void> = new Set();
   private readonly hoverListeners: Set<(point: Nullable<IRenderViewPoint>) => void> = new Set();
   private readonly flySpeedListeners: Set<(steps: number) => void> = new Set();
 
-  // Resolved on attach, not on construction, since a behavior may inject this service.
+  // Resolved on attach, since a behavior may inject this service.
   public constructor(
     private readonly getBehaviors: () => ReadonlyArray<INativeViewportBehavior> = inject(NATIVE_VIEWPORT_BEHAVIORS, {
       lazy: true,
     })
   ) {}
 
-  /** Why the viewport draws nothing it was asked to, or null while it does: it cannot be drawn, or the show failed. */
+  /**
+   * Reason the viewport draws nothing it was asked to, or null: it cannot be drawn, or the show failed.
+   */
   @Computed()
   public get failure(): Nullable<string> {
     return this.drawFailure ?? this.showFailure;
   }
 
-  /** The element the viewport fills, or null while none is attached. */
+  /**
+   * Element the viewport fills, or null while none is attached.
+   */
   public get container(): Nullable<HTMLElement> {
     return this.element;
   }
 
   /**
-   * Draws a native viewport under an element and attaches the tool's behaviors to it.
+   * Attaches a native viewport under an element, with the tool's behaviors, in place of the previous one.
    *
-   * @param container - The element the viewport fills.
+   * @param container - Element the viewport fills.
    */
   public attach(container: HTMLElement): void {
     this.detach();
@@ -110,7 +117,7 @@ export class NativeViewportService implements IRenderSurfaceHost, INativeViewpor
     });
 
     const behaviors: ReadonlyArray<INativeViewportBehavior> = this.getBehaviors();
-    // A viewport reports only frames it drew, so by its first the window holds the page's backdrop.
+    // A viewport reports only drawn frames, so by the first one the window has the page's backdrop.
     const isRevealedByAnyFrame: boolean = !behaviors.some(
       (behavior: INativeViewportBehavior) => behavior.isRevealDeferred
     );
@@ -169,7 +176,9 @@ export class NativeViewportService implements IRenderSurfaceHost, INativeViewpor
     );
   }
 
-  /** Stops the behaviors, stops drawing and closes the element's hole. */
+  /**
+   * Stops the behaviors and the drawing, and closes the hole through the page.
+   */
   public detach(): void {
     this.showing += 1;
     this.stops.splice(0).forEach((stop: () => void) => stop());
@@ -193,24 +202,29 @@ export class NativeViewportService implements IRenderSurfaceHost, INativeViewpor
     this.detach();
   }
 
-  /** Retains the renderer as the tool opens, before any view asks for the viewport. */
+  /**
+   * Retains the renderer as the tool opens, before any view attaches.
+   */
   @OnProvision()
   public retainRenderer(): void {
     this.retain.take();
   }
 
-  /** Lets the renderer go as the tool is left. */
+  /**
+   * Releases the renderer as the tool closes.
+   */
   @OnDeprovision()
   public releaseRenderer(): void {
     this.retain.release();
   }
 
   /**
-   * Asks the viewport to show something, handing on the scene it draws; a show that fails is held as the failure, and
-   * one replaced since does neither.
+   * Shows something in the viewport.
+   *
+   * A failed show becomes the viewport's failure. A show replaced by a later one is ignored.
    *
    * @param send - Sends the show to the viewport.
-   * @param onShown - Takes the scene drawn, or null for nothing shown or no viewport attached.
+   * @param onShown - Receives the scene drawn, or null when nothing is shown. Not called while no viewport is attached.
    */
   public show(
     send: (viewport: NativeViewport) => Promise<Nullable<number>>,
@@ -248,35 +262,38 @@ export class NativeViewportService implements IRenderSurfaceHost, INativeViewpor
   }
 
   /**
-   * Shows the viewport through the page once it has drawn, taking off the page's backgrounds over it. Calling it again
-   * does nothing.
+   * Reveals the viewport through the page by clearing the backgrounds over it; later calls do nothing.
    */
   public reveal(): void {
     this.target?.openHole();
   }
 
   /**
-   * @param listener - Called for a click on the viewport, the second of a double click aside, with where it landed and
-   *   the keys held with it.
-   * @returns What stops calling it.
+   * Adds a listener of clicks on the viewport.
+   *
+   * @param listener - Called for each click but the second of a double click, with its position and held keys.
+   * @returns Removes the listener.
    */
   public onClick(listener: (click: INativeViewportClick) => void): () => void {
     return this.listen(this.clickListeners, listener);
   }
 
   /**
-   * @param listener - Called with where the pointer rests over the viewport, at most once a frame, in css pixels from
-   *   its top left corner; null once it leaves or a press takes it.
-   * @returns What stops calling it.
+   * Adds a listener of the pointer's hover position.
+   *
+   * @param listener - Called at most once a frame, in CSS pixels from the viewport's top left corner. Receives null
+   *   once the pointer leaves or a press starts.
+   * @returns Removes the listener.
    */
   public onHover(listener: (point: Nullable<IRenderViewPoint>) => void): () => void {
     return this.listen(this.hoverListeners, listener);
   }
 
   /**
-   * @param listener - Called with the whole speed steps the fly camera asked for, positive faster, its wheel turned
-   *   while the secondary button flies it; the speed is the listener's to change.
-   * @returns What stops calling it.
+   * Adds a listener of the fly camera's speed steps, from its wheel while the secondary button flies it.
+   *
+   * @param listener - Called with whole steps, positive for faster; it changes the speed itself.
+   * @returns Removes the listener.
    */
   public onFlySpeed(listener: (steps: number) => void): () => void {
     return this.listen(this.flySpeedListeners, listener);
@@ -288,7 +305,12 @@ export class NativeViewportService implements IRenderSurfaceHost, INativeViewpor
     return () => listeners.delete(listener);
   }
 
-  /** Follows whether `container` holds the page's focus, which it no longer does once let go. */
+  /**
+   * Tracks whether an element has the page's focus.
+   *
+   * @param container - Element the viewport fills.
+   * @returns Stops tracking and clears `isFocused`.
+   */
   private followFocus(container: HTMLElement): () => void {
     const onFocus = (): void => this.noteFocused(true);
     const onBlur = (): void => this.noteFocused(false);

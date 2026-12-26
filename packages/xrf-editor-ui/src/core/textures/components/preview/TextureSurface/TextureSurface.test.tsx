@@ -29,7 +29,7 @@ beforeEach(() => {
 function sendPointer(target: HTMLElement, type: string, options: MouseEventInit = {}): void {
   const event: MouseEvent = new MouseEvent(type, { bubbles: true, ...options });
 
-  // jsdom has no pointer events: the two fields a mouse event lacks are put on it.
+  // jsdom has no pointer events, so the two fields a mouse event lacks are added.
   Object.defineProperties(event, { isPrimary: { value: true }, pointerId: { value: 1 } });
   fireEvent(target, event);
 }
@@ -96,11 +96,11 @@ describe("TextureSurface", () => {
     expect(surface.hasPointerCapture(1)).toBe(true);
   });
 
-  // The viewport pans its camera on a shift drag, which would move the body out from under the light being placed.
+  // The viewport pans its camera on a shift drag, which would move the body while the light is placed.
   it("keeps a shift drag from the viewport's camera", async () => {
     const surface: HTMLElement = startDrag();
 
-    // A plain drag over the same viewport does reach it, once the viewport has attached.
+    // A plain drag does reach the viewport once it has attached.
     sendPointer(surface.firstElementChild as HTMLElement, "pointerdown", { buttons: 1, clientX: 10, clientY: 10 });
     sendPointer(surface.firstElementChild as HTMLElement, "pointermove", { buttons: 1, clientX: 30, clientY: 10 });
 

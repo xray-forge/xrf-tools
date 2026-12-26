@@ -37,8 +37,7 @@ import { LevelWeatherService } from "@/core/level/services/level-weather";
 import { LevelWeatherPlaybackService } from "@/core/level/services/level-weather-playback";
 
 /**
- * The sun, the ambient and the hemisphere, by the keys a weather writes them with; the lens flare the sun is drawn
- * with and the light shafts through its shadow, each with its switch. Its direction is marked among the overlays.
+ * Toolbar popover for the sun, ambient and hemisphere light of the weather, the lens flare and the sun shafts.
  */
 export function LevelSunAction({
   "data-testid": dataTestId = "level-sun-action",
@@ -51,25 +50,24 @@ export function LevelSunAction({
   const weatherPlaybackService: LevelWeatherPlaybackService = useInjection(LevelWeatherPlaybackService);
   const manual: ILevelManualWeather = weatherService.shown;
   const { settings, features } = useLevelRenderFeatures();
-  // The froxel volumetrics draw the sun's shafts in the engine's march's place, which its steps then leave alone.
+  // Froxel volumetrics replace the engine's sun shaft march, so its step count has no effect.
   const isMarched: boolean =
     toLevelModeFeature("volumetric", settings, features).mode !== ERenderVolumetricMode.FROXELS;
-  // The sun the open level was compiled against, or null where it names none.
+  // Sun the open level was compiled with, or null when the level names none.
   const sun: Nullable<LevelSunDescription> = loadService.level.value?.selected.value.sun ?? null;
-  // The sun or moon the sky draws now, by its `suns.ltx` section, or null where it shows neither.
+  // `suns.ltx` section of the sun or moon in the sky, or null when neither shows.
   const drawnSun: Nullable<string> = weatherPlaybackService.drawnSun;
-  // Every lens flare of the game a keyframe can name by `sun`.
+  // Lens flares a keyframe can name in `sun`.
   const suns: ReadonlyArray<string> = weatherService.description.value?.suns ?? EMPTY_ARRAY;
   const options: ILevelViewOptions = viewService.options;
-  // How the level's sun shafts step, and the floor under their density.
   const sunShafts: ILevelSunShaftsOptions = weatherService.sunShafts;
   const compiled = useMemo(() => toLevelManualSun(sun?.direction ?? null), [sun]);
 
-  // `setHP` turns the light's heading by the altitude and tilts it down by the longitude.
+  // `setHP` turns the light by the altitude as its heading and tilts it down by the longitude.
   const reading: string = `${formatDegrees(-manual.sunLongitude)} up at a bearing of ${formatDegrees(manual.sunAltitude)}`;
   const onWeatherReset: Optional<() => void> = useLevelWeatherReset(LEVEL_MANUAL_WEATHER_SUN_KEYS);
 
-  // The occlusion a level carries was computed for its sun, so lighting it from there is lighting it as xrLC assumed.
+  // The level's baked occlusion was computed for the compiled sun.
   const onUseCompiled = useCallback(() => {
     if (compiled) {
       weatherService.editManual(compiled);

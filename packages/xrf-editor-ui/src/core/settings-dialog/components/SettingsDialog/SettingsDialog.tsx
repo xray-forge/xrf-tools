@@ -24,7 +24,7 @@ import { SettingsRenderSection } from "./SettingsRenderSection";
 import { SettingsStorageSection } from "./SettingsStorageSection";
 
 /**
- * Settings as a proper desktop dialog: titled, explicitly dismissable, and wide enough to read a path.
+ * Settings dialog with a list of sections beside the open one.
  */
 export function SettingsDialog(): ReactElement {
   const settingsDialogService: SettingsDialogService = useInjection(SettingsDialogService);

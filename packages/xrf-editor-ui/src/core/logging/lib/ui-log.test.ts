@@ -44,8 +44,7 @@ describe("UiLog", () => {
     ]);
   });
 
-  // The two level tables are inverse by hand: each level the backend names keeps that level and those above it, and
-  // writes each kept record at the level it was logged at.
+  // Each level of the backend must keep itself and the levels above it, and write a record at its own level.
   it.each(Object.values(EUiLogLevel))("keeps and writes back each level up to %s", async (level: EUiLogLevel) => {
     const spellings: Array<string> = Object.values(ELogLevel);
 

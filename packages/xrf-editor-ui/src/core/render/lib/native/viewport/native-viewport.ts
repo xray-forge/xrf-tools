@@ -35,40 +35,58 @@ import { assertExhaustive, Nullable } from "@xrf/types";
 import { noop } from "@/lib/callbacks/noop";
 
 /**
- * What a native viewport tells its page.
+ * Listener of a native viewport's events.
  */
 export interface INativeViewportListener {
-  /** What its recent frames cost. */
+  /**
+   * Receives the costs of the recent frames.
+   */
   onFrame(report: RenderFrameReport): void;
-  /** What its frames are drawn with, as the renderer resolved what it was asked, as that changes. */
+  /**
+   * Receives what the renderer draws with after resolving the request, on each change.
+   */
   onApplied(report: RenderAppliedReport): void;
-  /** Where its camera stands, while it moves and once after. */
+  /**
+   * Receives the camera's pose while it moves, and once after.
+   */
   onCamera(pose: WorldCameraPose): void;
-  /** Whole steps of speed its fly camera's wheel asked for while the secondary button flew it, positive faster. */
+  /**
+   * Receives whole speed steps from the fly camera's wheel while the secondary button flies it; positive is faster.
+   */
   onFlySpeed(steps: number): void;
-  /** How far its scene has loaded, as that changes. */
+  /**
+   * Receives the scene's loading progress on each change.
+   */
   onLoad(report: RenderLoadReport): void;
-  /** Where its weather stands, as that changes; null while none plays. */
+  /**
+   * Receives the weather's state on each change, or null while none plays.
+   */
   onWeather(report: Nullable<WorldWeatherReport>): void;
-  /** Why it cannot be drawn. */
+  /**
+   * Receives the reason the viewport cannot be drawn.
+   */
   onFailed(message: string): void;
-  /** It can be drawn again after a failure. */
+  /**
+   * Called when the viewport can be drawn again after a failure.
+   */
   onRecovered(): void;
-  /** A command it was sent failed: said once per command, so one sent every frame says so once. */
+  /**
+   * Receives the first failure of each command; later ones are not reported.
+   */
   onCommandFailed(command: string, error: unknown): void;
 }
 
 /**
- * One viewport the renderer draws into this window, from its attach to its detach.
- * Every call waits for the attach and goes in the order it was made, so a camera set before the renderer answered is
- * still the camera it draws.
+ * Viewport the renderer draws into this window, from its attach to its detach.
+ *
+ * Every call waits for the attach and keeps its order, so a camera set before the renderer answers still applies.
  */
 export class NativeViewport {
   private readonly attached: Promise<Nullable<RenderViewportId>>;
   private isDisposed: boolean = false;
-  /** The kind of camera last described; the renderer flies one until it is told. */
+  /** Kind of the last camera set; the renderer starts with a fly camera. */
   private cameraKind: WorldCamera["kind"] = EWorldCamera.FLY;
-  /** The commands whose failure was told. */
+  /** Commands whose failure was reported. */
   private readonly failed: Set<string> = new Set();
   private readonly listener: INativeViewportListener;
 
@@ -107,7 +125,7 @@ export class NativeViewport {
         case ERenderViewportEvent.RECOVERY:
           return listener.onRecovered();
 
-        // The editor covers no cut, so how far its view caught up with one tells it nothing.
+        // The editor covers no camera cut, so it ignores how far the view has caught up with one.
         case ERenderViewportEvent.SETTLE:
           return;
 
@@ -118,7 +136,7 @@ export class NativeViewport {
 
     this.attached = renderCommands.attachViewport(events).then(
       (id: RenderViewportId) => {
-        // Released before the renderer answered: what it attached goes at once.
+        // Disposed before the renderer answered, so it detaches at once.
         if (this.isDisposed) {
           void renderCommands.detachViewport(id).catch(noop);
 
@@ -161,17 +179,19 @@ export class NativeViewport {
   }
 
   /**
-   * @param toggles - What of the shown level's world plays: its weather's rain, bolts and wind, its campfires, its
-   *   ambient effects and which spawned groups stream in.
+   * Sets what plays in the level's world: rain, lightning and wind, campfires, ambient effects and the spawned groups
+   * that stream in.
    */
   public setWorldToggles(toggles: WorldToggles): void {
     this.call("setWorldToggles", (id: RenderViewportId) => renderCommands.setWorldToggles(id, toggles));
   }
 
   /**
-   * @param overlays - The helpers drawn over its frame in place of those before.
-   * @param scene - The scene they are for, as a load report names it, drawn from the frame that shows it; null draws
-   *   them at once.
+   * Replaces the helpers drawn over the frame.
+   *
+   * @param overlays - Helpers to draw.
+   * @param scene - Scene they belong to, as a load report names it, whose first frame shows them; null draws them at
+   *   once.
    */
   public setOverlays(overlays: Array<RenderOverlay>, scene: Nullable<number> = null): void {
     this.call("setOverlays", (id: RenderViewportId) => renderCommands.setOverlays(id, overlays, scene));
@@ -190,51 +210,60 @@ export class NativeViewport {
   }
 
   /**
-   * @param time - Seconds since midnight to play the weather on from.
+   * Continues the weather from another time.
+   *
+   * @param time - Seconds since midnight.
    */
   public seekWeather(time: number): void {
     this.call("seekWeather", (id: RenderViewportId) => renderCommands.seekWeather(id, time));
   }
 
   /**
-   * @param name - The effect to play over the cycle from the clock's time, or null to end the one playing.
+   * Plays a weather effect over the cycle, from the clock's time.
+   *
+   * @param name - Effect to play, or null to end the one playing.
    */
   public playWeatherEffect(name: Nullable<string>): void {
     this.call("playWeatherEffect", (id: RenderViewportId) => renderCommands.playWeatherEffect(id, name));
   }
 
-  /** Plays a weather ambient effect near the camera at once, ending the one playing; none plays indoors. */
+  /**
+   * Plays an ambient effect of the weather near the camera at once, ending the one playing; none plays indoors.
+   */
   public playAmbientEffect(): void {
     this.call("playAmbientEffect", (id: RenderViewportId) => renderCommands.playAmbientEffect(id));
   }
 
-  /** Hears the scene the viewport shows from its camera; every other scene falls silent and plays on. */
+  /**
+   * Makes the viewport's scene the one heard, from its camera; every other scene plays on silently.
+   */
   public listen(): void {
     this.call("listenViewport", (id: RenderViewportId) => renderCommands.listenViewport(id));
   }
 
   /**
-   * Names what the viewport's level draws under a point.
+   * Finds what the viewport's level draws under a point.
    *
-   * @param request - The point, in css pixels from the viewport's top left corner, and whether glass is passed by.
-   * @returns What was hit, or null for nothing, a viewport not attached or a pick that failed.
+   * @param request - Point in CSS pixels from the viewport's top left corner, and whether to pick through glass.
+   * @returns The hit, or null for nothing, a viewport not attached or a failed pick.
    */
   public pick(request: RenderPickRequest): Promise<Nullable<RenderLevelHit>> {
     return this.ask("pick", (id: RenderViewportId) => renderCommands.pick(id, request), null).catch(() => null);
   }
 
   /**
-   * Counts what each shader table entry of the viewport's level draws across the sectors resident.
+   * Counts what each shader table entry of the level draws across the resident sectors.
    *
-   * @returns Every entry something draws, or none for a viewport not attached; rejects for a measure that failed.
+   * @returns Every entry that draws something; empty when not attached. Rejects when the measure fails.
    */
   public measureSurfaces(): Promise<Array<WorldSurfaceGeometry>> {
     return this.ask("measureSurfaces", (id: RenderViewportId) => renderCommands.measureSurfaces(id), []);
   }
 
   /**
-   * @returns What the viewport's level could not draw the way it asked; nothing for a viewport not attached; rejects
-   *   for a description that failed.
+   * Describes what the level could not draw as it asks to be drawn.
+   *
+   * @returns Findings; empty when not attached. Rejects when the command fails.
    */
   public describeFindings(): Promise<WorldLevelFindings> {
     return this.ask("describeFindings", (id: RenderViewportId) => renderCommands.describeFindings(id), {
@@ -245,9 +274,10 @@ export class NativeViewport {
   }
 
   /**
-   * @param object - A spawned object, by its index among the level's.
-   * @returns Its bounding sphere in renderer space, centre then radius; null until its model is drawn, for a viewport
-   *   not attached or a locate that failed.
+   * Finds the bounding sphere of a spawned object, in renderer space.
+   *
+   * @param object - Index of the object among the level's spawned objects.
+   * @returns Centre, then radius. Null until its model is drawn, when not attached or when the command fails.
    */
   public async locateSpawnObject(object: number): Promise<Nullable<[number, number, number, number]>> {
     const sphere = await this.ask(
@@ -260,23 +290,23 @@ export class NativeViewport {
   }
 
   /**
-   * Says what became of every texture the viewport's level samples.
+   * Describes the state of every texture the level samples.
    *
-   * @returns Each texture's reference and state, or none for a viewport not attached; rejects for a description that
-   *   failed.
+   * @returns Reference and state of each texture; empty when not attached. Rejects when the command fails.
    */
   public describeTextureLoads(): Promise<Array<RenderTextureReport>> {
     return this.ask("describeTextureLoads", (id: RenderViewportId) => renderCommands.describeTextureLoads(id), []);
   }
 
   /**
-   * Sends a domain's command about this viewport, such as the show of its document or a capture of what it draws, once
-   * it is attached: the renderer knows no domain, so each domain names the viewport in a command of its own.
+   * Sends a domain's command about this viewport, once it is attached.
    *
-   * @param command - What is sent, which a failure is told under.
-   * @param send - Sends it to the attached viewport.
-   * @param detached - What a viewport not attached, or released, answers instead.
-   * @returns What it answered; rejects for a command that failed.
+   * The renderer knows no domain, so each domain has its own commands, such as showing its document or capturing it.
+   *
+   * @param command - Name a failure is reported under.
+   * @param send - Sends the command to the attached viewport.
+   * @param detached - Answer when the viewport is not attached or was disposed.
+   * @returns The command's answer. Rejects when the command fails.
    */
   public async ask<T>(command: string, send: (id: RenderViewportId) => Promise<T>, detached: T): Promise<T> {
     const id: Nullable<RenderViewportId> = await this.attached;
@@ -295,13 +325,15 @@ export class NativeViewport {
   }
 
   /**
-   * @param pose - How the viewport's skinned models stand from now on.
+   * Sets the pose of the viewport's skinned models.
    */
   public poseModel(pose: WorldModelPose): void {
     this.call("poseModel", (id: RenderViewportId) => renderCommands.poseModel(id, pose));
   }
 
-  /** Stops drawing; the renderer lets its GPU go a few seconds after the last viewport. */
+  /**
+   * Stops drawing. The renderer releases its GPU a few seconds after the last viewport.
+   */
   public dispose(): void {
     if (this.isDisposed) {
       return;
@@ -316,8 +348,10 @@ export class NativeViewport {
   }
 
   /**
-   * @param command - What is sent, which a failure is told under.
-   * @param send - Sends it to the attached viewport.
+   * Sends a command once the viewport is attached, reporting its failure instead of throwing.
+   *
+   * @param command - Name a failure is reported under.
+   * @param send - Sends the command to the attached viewport.
    */
   private call(command: string, send: (id: RenderViewportId) => Promise<void>): void {
     void this.attached.then((id: Nullable<RenderViewportId>) => {
@@ -328,7 +362,7 @@ export class NativeViewport {
   }
 
   /**
-   * Tells a command's first failure; none once released, when the renderer dropping the viewport is expected.
+   * Reports a command's first failure. Nothing is reported once disposed, when failures are expected.
    */
   private noteFailure(command: string, error: unknown): void {
     if (this.isDisposed || this.failed.has(command)) {

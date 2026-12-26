@@ -40,8 +40,7 @@ describe("AssetService", () => {
     service.swap("sprite", new Blob());
     service.swap("sprite", new Blob());
 
-    // Revoking first leaves whatever is rendering the old url pointing at nothing while the
-    // replacement is built, and permanently if building it throws.
+    // The replacement is created before the old URL is revoked, so nothing renders a revoked one.
     expect(created).toHaveLength(2);
     expect(revoked).toEqual([created[0]]);
   });
@@ -70,7 +69,7 @@ describe("AssetService", () => {
 
     service.onDeactivation();
 
-    // Whatever a caller forgot costs one editor session rather than the life of the window.
+    // Deactivation releases what callers forgot.
     expect(revoked).toHaveLength(2);
     expect(revoked).toContain(keyed);
     expect(revoked).toContain(loose);

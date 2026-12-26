@@ -43,12 +43,10 @@ function countListings(): number {
   return mockInvoke.mock.calls.filter(([name]) => name === LIST_SPAWN).length;
 }
 
-/** Reads of the committed level, the restore at provision included. */
 function countReads(): number {
   return mockInvoke.mock.calls.filter(([name]) => name === ELevelsCommand.RESTORE_LEVEL).length;
 }
 
-/** A spawn listing at `revision`, for the level the call names. */
 function listedAt(objects: number, revision: number): IpcCommandAnswer<ELevelsCommand.DESCRIBE_OBJECTS> {
   return (args) => mockSessionSnapshot(listing(objects), args.sessionId, revision);
 }
@@ -59,7 +57,6 @@ interface IOpenedLevel {
   sessionId: string;
 }
 
-/** Provisions the loader, as the level viewer does, and opens a level whose spawn lists one object. */
 async function openLevel(): Promise<IOpenedLevel> {
   const container: Container = mockContainer([LevelLoadService]);
   const service: LevelLoadService = container.get(LevelLoadService);
@@ -87,20 +84,15 @@ async function openLevel(): Promise<IOpenedLevel> {
 interface IHeldOpen {
   container: Container;
   service: LevelLoadService;
-  /** The id the open asked for. */
   getSessionId: () => string;
-  /** Answers the open, then waits for its start to be asked for. */
   answerOpen: () => Promise<void>;
-  /** Answers the start, then waits for the open to settle. */
   answerStart: () => Promise<void>;
   /**
-   * Answers a read of the level again at \`revision\`, with \`visuals\`; asked once the start is, since it replaces every
-   * answer the open is still to ask for but the start's own.
+   * Call it only after the start is requested, since it replaces the other mocked answers.
    */
   readsAgainAt: (revision: number, visuals: number) => void;
 }
 
-/** Provisions the loader and opens a level whose answers wait to be given, the open's and then its start's. */
 async function openHeld(): Promise<IHeldOpen> {
   const container: Container = mockContainer([LevelLoadService]);
   const service: LevelLoadService = container.get(LevelLoadService);
@@ -316,7 +308,7 @@ describe("LevelLoadService changes", () => {
     expect(service.scene).toEqual({ revision: 2, sessionId });
     expect(countReads()).toBe(reads);
 
-    // A notice of a change the scene streams as already moves it nowhere.
+    // The scene already streams this revision.
     const moved = service.scene;
 
     notify(container, {
@@ -331,8 +323,7 @@ describe("LevelLoadService changes", () => {
     expect(service.scene).toBe(moved);
   });
 
-  // A change heard while a level is opened is not lost to the wait: the level derived anew meanwhile is read again once
-  // it is adopted, and its scene moves on.
+  // The level derived anew during the open is read again after it is adopted.
   it("hears a change to a level opening while its start is read, once the level is adopted", async () => {
     const held: IHeldOpen = await openHeld();
 
@@ -356,7 +347,6 @@ describe("LevelLoadService changes", () => {
     expect(held.service.isStale).toBe(false);
   });
 
-  // A change that cannot move the level comes at the revision it was opened at, and still marks it stale once adopted.
   it("marks a level stale for a change heard while it was opened, at the revision it was opened at", async () => {
     for (const root of [{ kind: "deriving" }, { kind: "failed", reason: "cannot read" }] as const) {
       const held: IHeldOpen = await openHeld();
@@ -376,7 +366,7 @@ describe("LevelLoadService changes", () => {
     }
   });
 
-  // The change event can come before the open's own answer resumes its flow.
+  // The change event can arrive before the open's answer resumes the flow.
   it("hears a change heard before the open answered, once the level is adopted", async () => {
     const held: IHeldOpen = await openHeld();
 
@@ -396,8 +386,7 @@ describe("LevelLoadService changes", () => {
     expect(held.service.scene).toEqual({ revision: 1, sessionId: held.getSessionId() });
   });
 
-  // The next level is shown once its start is read, its other parts after it: nothing shows one level's parts beside
-  // another's.
+  // One level's parts must never show beside another's.
   it("lets the parts of the level held go as the next one shows, before its own are read", async () => {
     const { service, sessionId } = await openLevel();
     let answer!: () => void;

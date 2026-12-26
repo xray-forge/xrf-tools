@@ -9,7 +9,6 @@ import { RenderLibraries } from "@xrf/ipc/types/xrf-renderer-contract";
 import { SettingsAboutService } from "@/core/settings-dialog/services/settings-about";
 import { mockInjectedService } from "@/fixtures/utils/container";
 
-// Only identity matters here: the sections' own tests describe what each holds.
 const BUILD: BuildInfo = { version: "1.0.0" } as unknown as BuildInfo;
 const HOST: HostInfo = { os: "windows" } as unknown as HostInfo;
 const LIBRARIES: RenderLibraries = { dlss: null } as unknown as RenderLibraries;

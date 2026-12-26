@@ -14,12 +14,6 @@ function mount<T extends HTMLElement>(element: T): T {
   return element;
 }
 
-/**
- * Asks for a context menu the way a right click does.
- *
- * @param target - Element to right click.
- * @returns Whether the webview would have been told to show its own menu.
- */
 function isWebviewMenuShown(target: HTMLElement): boolean {
   const event: MouseEvent = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
 
@@ -79,7 +73,7 @@ describe("suppressNativeContextMenu", () => {
   });
 
   it("hands the gesture back when an element handler stops propagation", () => {
-    // Documents the trap the suppressor cannot cover: a custom menu has to prevent the default itself.
+    // A stopped event never reaches the suppressor, so a custom menu must prevent the default itself.
     const element: HTMLDivElement = mount(document.createElement("div"));
 
     element.addEventListener("contextmenu", (event) => event.stopPropagation());

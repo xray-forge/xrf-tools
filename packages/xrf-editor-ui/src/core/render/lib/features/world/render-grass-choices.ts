@@ -15,28 +15,27 @@ import {
 } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-feature-schema";
 
-/** The engine's grass density, `r__detail_density`, which is a spacing: a smaller one plants more. */
+/**
+ * Game's grass density, `r__detail_density`: a spacing, so a smaller value plants more.
+ */
 const GAME_GRASS_DENSITY: number = DEFAULT_RENDER_GRASS_SETTINGS.density;
 
 /**
- * @param density - The engine's density, a spacing between tufts.
- * @returns How many times the game's density that is, as the settings offer it: higher is denser.
+ * Converts the engine's density, a spacing between tufts, to a multiple of the game's; higher is denser.
  */
 export function toGrassDensityScale(density: number): number {
   return GAME_GRASS_DENSITY / density;
 }
 
 /**
- * @param scale - How many times the game's density the settings ask for.
- * @returns The engine's density that is.
+ * Converts a multiple of the game's density to the engine's, a spacing between tufts.
  */
 export function fromGrassDensityScale(scale: number): number {
   return GAME_GRASS_DENSITY / scale;
 }
 
 /**
- * The bounds the grass's density is offered between, the settings' own: how many times the game's the tufts stand,
- * from its sparsest to three times it.
+ * Slider bounds of the grass density, as multiples of the game's.
  */
 export const RENDER_GRASS_DENSITY_LIMITS: IRenderLimits = {
   max: toGrassDensityScale(RENDER_FEATURE_SCHEMA.grass.density.min),
@@ -44,27 +43,37 @@ export const RENDER_GRASS_DENSITY_LIMITS: IRenderLimits = {
   step: 0.05,
 };
 
-/** @returns One of the flow-field foliage motion's strengths. */
+/**
+ * Formats a strength of the flow-field foliage motion.
+ */
 export function formatFoliageStrength(strength: number): string {
   return formatNumber(strength, 2);
 }
 
-/** @returns A share of the strongest wind as the speed it stands for. */
+/**
+ * Formats a share of the strongest wind as a speed in m/s.
+ */
 export function formatWindShare(share: number): string {
   return `${formatNumber(share * RENDER_STRONGEST_WIND, 1)} m/s`;
 }
 
-/** @returns A grass density as the settings offer it: how many times the game's. */
+/**
+ * Formats the engine's density as a multiple of the game's.
+ */
 export function formatGrassDensity(density: number): string {
   return `${formatNumber(toGrassDensityScale(density), 2)}×`;
 }
 
-/** @returns A grass radius, in metres. */
+/**
+ * Formats a grass radius in metres.
+ */
 export function formatGrassRadius(radius: number): string {
   return `${formatNumber(radius, 0)} m`;
 }
 
-/** @returns How many of the sun's nearest cascades the grass's cards are drawn into, none for the contact shadows. */
+/**
+ * Formats how many of the sun's nearest cascades grass is drawn into; "none" leaves its shadows to the contact shadows.
+ */
 export function formatGrassShadowCascades(cascades: number): string {
   if (cascades <= 0) {
     return "none";
@@ -73,17 +82,23 @@ export function formatGrassShadowCascades(cascades: number): string {
   return cascades === 1 ? "1 cascade" : `${formatNumber(cascades, 0)} cascades`;
 }
 
-/** @returns The share of a light the shadows of grass or leaves keep off what lies behind them. */
+/**
+ * Formats the share of light that the shadows of grass or leaves block.
+ */
 export function formatGrassShadowStrength(strength: number): string {
   return formatPercent(strength);
 }
 
-/** @returns The slope past which no grass grows, in degrees. */
+/**
+ * Formats the slope past which no grass grows, in degrees.
+ */
 export function formatGrassSlopeLimit(slope: number): string {
   return formatDegrees(slope);
 }
 
-/** @returns A grass height, as the multiple of the game's it is. */
+/**
+ * Formats a grass height as a multiple of the game's.
+ */
 export function formatGrassHeight(height: number): string {
   return `${formatNumber(height, 1)}×`;
 }
@@ -96,27 +111,31 @@ const RENDER_FOLIAGE_MODE_DESCRIPTIONS: Readonly<Record<RenderFoliageMode, strin
 };
 
 /**
- * @param mode - A foliage motion mode.
- * @returns What it does, in a sentence.
+ * Describes a foliage motion mode.
  */
 export function explainRenderFoliageMode(mode: RenderFoliageMode): string {
   return RENDER_FOLIAGE_MODE_DESCRIPTIONS[mode];
 }
 
-/** The foliage motion modes, in the order they are offered. */
+/**
+ * Options of the foliage motion mode.
+ */
 export const RENDER_FOLIAGE_MODE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderFoliageMode>> = [
   { label: "Sway", value: ERenderFoliageMode.SWAY },
   { label: "Flow field", value: ERenderFoliageMode.FLOW_FIELD },
 ];
 
-/** Whether the grass casts no shadows, which none of its shadows' values tune. */
+/**
+ * Returns whether grass casts no shadows, so its shadow values change nothing.
+ */
 function isUnshadowedGrass(grass: TRenderGrassSettings): boolean {
   return !grass.isShadowed;
 }
 
 /**
- * How each grass setting is set, in the settings and the Grass popover alike. The density is offered as how many
- * times the game's the tufts stand, a control of its own over `RENDER_GRASS_DENSITY_LIMITS`.
+ * Control declarations of the grass settings.
+ *
+ * The density has a custom control, as a multiple of the game's within `RENDER_GRASS_DENSITY_LIMITS`.
  */
 export const RENDER_GRASS_SETTINGS: TRenderSettings<TRenderGrassSettings> = {
   bending: { control: ERenderSettingControl.CUSTOM, label: "Bending" },
@@ -197,10 +216,7 @@ export const RENDER_GRASS_SETTINGS: TRenderSettings<TRenderGrassSettings> = {
 };
 
 /**
- * @param label - What it is called.
- * @param limits - Between what it is offered.
- * @param format - How it reads.
- * @returns One of the flow-field foliage's values, which tune nothing of the game's motion.
+ * Creates the slider of a flow-field foliage value, inert in the game's motion.
  */
 function toFoliageSlider(
   label: string,
@@ -216,7 +232,9 @@ function toFoliageSlider(
   };
 }
 
-/** How each foliage setting is set: its motion in the Wind popover, the light through its leaves in the Grass one. */
+/**
+ * Control declarations of the foliage settings: its motion, and the light through its leaves.
+ */
 export const RENDER_FOLIAGE_SETTINGS: TRenderSettings<TRenderFoliageSettings> = {
   grassPush: toFoliageSlider("Grass push", toRenderLimits(RENDER_FEATURE_SCHEMA.grass.foliage.grassPush, 0.05)),
   grassSpeed: toFoliageSlider("Grass speed", toRenderLimits(RENDER_FEATURE_SCHEMA.grass.foliage.grassSpeed, 0.1)),

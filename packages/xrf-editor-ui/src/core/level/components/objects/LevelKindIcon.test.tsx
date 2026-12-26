@@ -6,8 +6,7 @@ import { LEVEL_KIND_ICONS, LevelKindIcon } from "@/core/level/components/objects
 import { renderWithProviders } from "@/fixtures/utils/render";
 
 describe("LevelKindIcon", () => {
-  // The renderer rasterises its atlas from the Material icons its table names; a row showing another picture than the
-  // billboard drawn for the kind would mislead.
+  // Rows and billboards must show the same picture for a kind.
   it("shows the Material icon the renderer's atlas draws for each helper icon", () => {
     const { getByTestId } = renderWithProviders(
       <>
@@ -19,7 +18,7 @@ describe("LevelKindIcon", () => {
       </>
     );
 
-    // A Material icon names itself in its test id.
+    // Material icons carry their name in the test id.
     for (const entry of RENDER_HELPER_ICONS) {
       expect(getByTestId(`${entry.material}Icon`)).toBeInTheDocument();
     }

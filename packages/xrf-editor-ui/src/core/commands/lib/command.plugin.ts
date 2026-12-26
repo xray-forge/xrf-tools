@@ -9,25 +9,23 @@ import {
 } from "./command-metadata";
 
 /**
- * Wires `@KeybindCommand` methods onto the command and query buses for one provision cycle.
+ * Plugin that registers `@KeybindCommand` methods on the command and query buses while their service is provisioned.
  */
 export class KeybindCommandBindingPlugin implements WirestatePlugin {
   /**
-   * Force-activates any service declaring commands, so a service that exists only to answer them is still wired.
-   *
-   * @param token - Binding token to inspect.
-   * @returns Whether the token declares keybind command handlers.
+   * Returns whether a token declares command handlers, so a service that only handles commands is still activated.
    */
   public participates(token: ServiceToken): boolean {
     return hasKeybindCommandHandlers(token);
   }
 
   /**
-   * Registers the instance's handlers and guards, and unregisters both at deprovision.
+   * Registers the instance's handlers and guards until it is deprovisioned.
    *
    * @param instance - Service being provisioned.
    * @param container - Container provisioning it.
    * @param addDisposer - Registers teardown for this provision cycle.
+   * @throws {XrfApplicationError} When a handler names something that is not a method.
    */
   public onProvision(instance: object, container: Container, addDisposer: (dispose: () => void) => void): void {
     const handlers: ReadonlyArray<IKeybindCommandHandlerMetadata> = collectKeybindCommandHandlers(instance);

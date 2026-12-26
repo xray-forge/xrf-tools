@@ -20,7 +20,9 @@ import { RenderSettingsService } from "@/core/render/services/render-settings";
 
 import { useRendererOverride } from "./use-renderer-override";
 
-/** The screen's ambient occlusion: whether it is drawn, how far it reaches, how dark, and each method's search. */
+/**
+ * Ambient occlusion settings: on or off, radius, strength, and the sampling of each method.
+ */
 export function SettingsRendererAmbientOcclusion(): ReactElement {
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);
 

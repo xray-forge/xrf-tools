@@ -12,8 +12,7 @@ import {
 import { LevelViewService } from "@/core/level/services/level-view";
 
 /**
- * The helpers' master switch, `G`, over how they are drawn: the unmarked fade, screenshots, the wire behind the level
- * and the fade distance, each waiting on the switch.
+ * Popover section with the helpers' main switch (`G`) and their look, which is disabled while the switch is off.
  */
 export function LevelShowHelpers({
   "data-testid": dataTestId = "level-show-helpers",

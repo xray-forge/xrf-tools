@@ -16,13 +16,6 @@ interface IPanelRender {
   service: NotificationsService;
 }
 
-/**
- * Renders the notification panel with an optional seeded log.
- *
- * @param seed - Notifications recorded before the panel opens.
- * @param isDevModeEnabled - Whether developer notifications are visible.
- * @returns Render result and the notifications service used by the panel.
- */
 function renderPanel(seed: Array<INotificationPayload> = [], isDevModeEnabled: boolean = false): IPanelRender {
   const container: Container = mockContainer();
   const service: NotificationsService = container.get(NotificationsService);
@@ -84,7 +77,7 @@ describe("NotificationsPanel", () => {
       service.push({ severity: ENotificationSeverity.ERROR, source: EToolId.ARCHIVES_EXPLORER, title: "Failed" })
     );
 
-    // Left unread, the badge counts records the user is looking at and nothing can dismiss it.
+    // Otherwise the badge would count records the user is looking at, with no way to clear it.
     expect(service.unreadCount).toBe(0);
   });
 
@@ -115,8 +108,7 @@ describe("NotificationsPanel", () => {
       },
     ]);
 
-    // The first line of a refusal is the reason for it, which is the one line worth spending unprompted,
-    // and the ellipsis says there is more behind it.
+    // The first line of a failure is its reason, and the ellipsis shows there is more.
     expect(render.getByText("Access denied …")).toBeInTheDocument();
     expect(render.queryByText(/system\.ltx/)).not.toBeInTheDocument();
 
@@ -138,7 +130,7 @@ describe("NotificationsPanel", () => {
 
     await userEvent.click(render.getByLabelText("Show details"));
 
-    // A body that fills the panel buries the records around it, so it stops and says that it stopped.
+    // A long body is cut, so it does not push the other records away, and an ellipsis marks the cut.
     expect(render.getByText(/…/)).toBeInTheDocument();
     expect(render.queryByText(/line 9/)).not.toBeInTheDocument();
 
@@ -182,7 +174,7 @@ describe("NotificationsPanel", () => {
 
     await userEvent.click(render.getAllByLabelText("Show details")[0]);
 
-    // Two open traces in a panel this narrow leave no room for the outcomes around them.
+    // Two open bodies would leave no room for the other records.
     expect(render.queryByText("Newer body")).not.toBeInTheDocument();
     expect(render.getByText("Older body")).toBeInTheDocument();
   });
@@ -204,7 +196,7 @@ describe("NotificationsPanel", () => {
       { severity: ENotificationSeverity.SUCCESS, source: EToolId.ARCHIVES_EXPLORER, title: "Newer" },
     ]);
 
-    // Which tool reported an outcome is never the thing to drop: a log that hides it reads as one tool.
+    // Every row names the tool that reported it.
     expect(render.getAllByText("Archives explorer")).toHaveLength(2);
   });
 
@@ -242,11 +234,9 @@ describe("NotificationsPanel", () => {
       true
     );
 
-    // The point of recording them regardless: the switch is useful after something odd happened, not
-    // only before it.
+    // Developer records are kept while hidden, so the switch also shows what happened before it.
     expect(render.getByText("grid recomputed")).toBeInTheDocument();
-    // A trace states what it is through the terminal icon and the monospace face, not a badge that
-    // would cost a line of its own in a panel that is mostly traces once the switch is on.
+    // The terminal icon and the monospace face mark a trace, without a badge that would take another line.
     expect(render.getByTestId("TerminalIcon")).toBeInTheDocument();
   });
 

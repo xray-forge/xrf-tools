@@ -50,7 +50,7 @@ describe("level persisted weather", () => {
     expect(readLevelPersistedWeather("level-0")).toBeNull();
     expect(readLevelPersistedWeather("level-32")).toEqual(MEMORY);
 
-    // Played again, the oldest becomes the newest.
+    // Writing it again makes the oldest entry the newest.
     writeLevelPersistedWeather("level-1", MEMORY);
     writeLevelPersistedWeather("level-33", MEMORY);
 
@@ -71,7 +71,7 @@ describe("level persisted weather", () => {
     expect(readLevelPersistedWeather("zaton")).toEqual(memory);
   });
 
-  // A seed kept before it held its keyframe still says where it came from; a reset falls back to the default then.
+  // Without the seeded keyframe, a reset uses the default one.
   it("reads a seed kept without its keyframe as one holding none", () => {
     writeLevelPersistedWeather("zaton", {
       ...MEMORY,

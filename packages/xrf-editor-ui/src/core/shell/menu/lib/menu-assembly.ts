@@ -5,19 +5,21 @@ import { IMenuExtension } from "@/core/routing/menu-extension";
 
 import { IMenuContribution, TMenuEntry } from "./menu-entry";
 
-/** One menu as the bar draws it: its non-empty sections, each holding its entries in publication order. */
+/**
+ * Menu ready to draw: its non-empty sections, each with its entries in publication order.
+ */
 export interface IAssembledMenu {
   readonly menu: IMenu;
   readonly sections: ReadonlyArray<ReadonlyArray<TMenuEntry>>;
 }
 
 /**
- * Lays published entries out in declared section order, dropping empty sections and menus.
+ * Arranges published entries in declared section order, dropping empty sections and menus.
  *
- * @param menus - The bar's menus, in bar order.
- * @param extensions - Sections the open tool adds to those menus, drawn at each one's extension point.
- * @param contributions - Everything published, in publication order.
- * @returns The menus that have something to show.
+ * @param menus - Menus in bar order.
+ * @param extensions - Sections the open tool adds to those menus.
+ * @param contributions - Published entries, in publication order.
+ * @returns The menus that have entries.
  */
 export function assembleMenus(
   menus: ReadonlyArray<IMenu>,
@@ -48,11 +50,10 @@ export function assembleMenus(
 }
 
 /**
- * A menu's sections with those added to it spliced in at its extension point, in the order they were declared.
+ * Returns a menu's sections in order, with the added ones inserted at its extension point.
  *
  * @param menu - Menu to order.
- * @param extensions - Every extension in force, of any menu.
- * @returns The sections the menu draws, in order.
+ * @param extensions - Added sections of every menu.
  */
 function toSectionOrder(menu: IMenu, extensions: ReadonlyArray<IMenuExtension>): ReadonlyArray<IMenuSection> {
   const added: Array<IMenuSection> = extensions

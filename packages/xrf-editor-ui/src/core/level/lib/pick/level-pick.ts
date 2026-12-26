@@ -8,48 +8,53 @@ import { getLevelSpawnIndex, toLevelObjectKey } from "@/core/level/lib/objects/l
 import { toLevelObjectPosition } from "@/core/level/lib/objects/level-object-sphere";
 import { findLevelSurface } from "@/core/level/lib/surface/level-surface-summary";
 
-/** What a click in the viewport picked. */
+/**
+ * Kind of a level pick.
+ */
 export enum ELevelPick {
-  /** A surface the level compiled, which a sector draws by a shader table entry. */
+  /** Surface of a sector, drawn by a shader table entry. */
   SURFACE = "surface",
-  /** An object placed in the level. */
+  /** Object placed in the level. */
   OBJECT = "object",
 }
 
 /**
- * Something of the open level a click in the viewport picked, and where the click's ray met it, in the level's own
- * coordinates.
+ * Picked part of the open level, with the picked point in the level's own coordinates.
  */
 export type TLevelPick =
   | {
       kind: ELevelPick.SURFACE;
       sector: number;
-      /** The shader table entry drawing it. */
+      /** Shader table entry that draws the surface. */
       shaderId: number;
-      /** The sector's instanced mesh it is one place of, or null for its baked geometry and its impostors. */
+      /** Instanced mesh of the sector, or null for baked geometry and impostors. */
       mesh: Nullable<number>;
-      /** Which place of the mesh or impostor run it is, or null for the baked geometry. */
+      /** Instance of the mesh or impostor run, or null for baked geometry. */
       place: Nullable<number>;
-      /** Whether it is a clump of trees drawn as its impostor. */
+      /** Whether the surface is a clump of trees drawn as an impostor. */
       isImpostor: boolean;
       point: IPoint3;
     }
   | {
       kind: ELevelPick.OBJECT;
       object: LevelObject;
-      /** The visual it is drawn as, as its spawn names it; empty for one drawn as nothing. */
+      /** Visual named by the object's spawn, or an empty string for none. */
       visual: string;
       point: IPoint3;
     };
 
-/** A pick of a level object. */
+/**
+ * Pick of a level object.
+ */
 export type TLevelObjectPick = Extract<TLevelPick, { kind: ELevelPick.OBJECT }>;
 
 /**
- * @param object - A level object.
- * @param objects - The level's objects it is one of, which name its visual.
- * @param point - Where it was picked, in the level's own coordinates; where it stands by default.
- * @returns It as picked.
+ * Creates a pick of a level object.
+ *
+ * @param object - Level object.
+ * @param objects - Listing that contains it and names its visual.
+ * @param point - Picked point in the level's own coordinates, by default the object's position.
+ * @returns The pick.
  */
 export function toLevelObjectPick(
   object: LevelObject,
@@ -67,25 +72,25 @@ export function toLevelObjectPick(
 }
 
 /**
- * @param objects - The level's objects.
- * @param index - An object, by its index among the spawn's.
- * @returns The object the spawn places at that index, or null for none listed.
+ * Finds the object with a given spawn index, or null when none is listed.
  */
 export function findLevelSpawnObject(objects: Nullable<LevelObjectsDescription>, index: number): Nullable<LevelObject> {
   return objects?.objects.find((it: LevelObject) => getLevelSpawnIndex(it.id) === index) ?? null;
 }
 
 /**
- * @param hit - What a native viewport named under a point.
- * @param objects - The level's objects as held, which a picked object is found among.
- * @returns It as the level names what is picked, in the level's own coordinates; null for an object not held.
+ * Converts a renderer hit to a level pick.
+ *
+ * @param hit - Hit of the native viewport.
+ * @param objects - Current listing of the level's objects.
+ * @returns The pick, or null for an object missing from the listing.
  */
 export function toLevelPick(hit: RenderLevelHit, objects: Nullable<LevelObjectsDescription>): Nullable<TLevelPick> {
   const [x, y, z] = hit.point;
   const point: IPoint3 = toXraySpace({ x: x ?? 0, y: y ?? 0, z: z ?? 0 });
 
   if (hit.kind === ERenderLevelHit.SPAWN || hit.kind === ERenderLevelHit.HELPER) {
-    // A drawn model carries its spawn index, a helper its object's place in the listing.
+    // A drawn model carries its spawn index, and a helper its object's position in the listing.
     const object: Nullable<LevelObject> =
       hit.kind === ERenderLevelHit.SPAWN
         ? findLevelSpawnObject(objects, hit.object)
@@ -105,19 +110,25 @@ export function toLevelPick(hit: RenderLevelHit, objects: Nullable<LevelObjectsD
   };
 }
 
-/** The parts of an open level a pick is named among, as held. */
+/**
+ * Parts of an open level that picks refer to.
+ */
 export interface ILevelPickParts {
   objects: Nullable<LevelObjectsDescription>;
-  /** The shader table, indexed by the shader id a surface carries. */
+  /** Shader table, indexed by shader id. */
   surfaces: Nullable<ReadonlyArray<XraySurfaceDescriptor>>;
 }
 
 /**
- * @param object - A level object as it was listed.
- * @param before - The level's objects as listed then, which name its parent.
- * @param after - The level's objects as listed now.
- * @returns It as listed now, found by its kind and name, the first that matches; a part, a patrol point among them,
- *   under its parent found the same way, since its name repeats across parents. Null where it is gone.
+ * Finds a level object again in a new listing, by its kind and name.
+ *
+ * The first match is used. A child is searched under its relocated parent, since names such as `wp00` repeat across
+ * parents.
+ *
+ * @param object - Object of the old listing.
+ * @param before - Old listing, which contains its parent.
+ * @param after - New listing.
+ * @returns The object in the new listing, or null when it is gone.
  */
 export function relocateLevelObject(
   object: LevelObject,
@@ -149,10 +160,12 @@ export function relocateLevelObject(
 }
 
 /**
- * @param objects - Level objects as they were listed.
- * @param before - The level's objects as listed then.
- * @param after - The level's objects as listed now.
- * @returns Each as listed now, in the same order, those gone left out.
+ * Finds level objects again in a new listing, keeping their order and dropping missing ones.
+ *
+ * @param objects - Objects of the old listing.
+ * @param before - Old listing.
+ * @param after - New listing.
+ * @returns The objects in the new listing.
  */
 export function relocateLevelObjects(
   objects: ReadonlyArray<LevelObject>,
@@ -165,14 +178,15 @@ export function relocateLevelObjects(
 }
 
 /**
- * Finds what was picked again once the level's parts are read anew, which may number it afresh: a level object by its
- * kind and name, a surface by the shader and textures of the entry drawing it, the first that matches either way. A
- * surface keeps the place it was picked at.
+ * Finds a pick again after the level's parts were read anew, which may renumber them.
  *
- * @param pick - What was picked.
- * @param before - The parts it was picked among.
- * @param after - The parts as read now.
- * @returns It as the parts read now name it, the same pick where they name it alike; null where it is gone.
+ * An object is matched by its kind and name, a surface by the shader and textures of its entry; the first match is
+ * used. A surface keeps its picked point.
+ *
+ * @param pick - Current pick.
+ * @param before - Parts the pick refers to.
+ * @param after - New parts.
+ * @returns The updated pick, the same instance when nothing changed, or null when it is gone.
  */
 export function relocateLevelPick(
   pick: TLevelPick,
@@ -189,7 +203,7 @@ export function relocateLevelPick(
     return object ? toLevelObjectPick(object, after.objects) : null;
   }
 
-  // A table first read now is the one the surface was picked from.
+  // A table read for the first time is the one the surface was picked from.
   if (after.surfaces === before.surfaces || !before.surfaces) {
     return pick;
   }

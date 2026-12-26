@@ -1,14 +1,18 @@
 import { Nullable } from "@xrf/types";
 
-/** What the page's JavaScript heap holds, as a Chromium-based webview reports it. */
+/**
+ * Size of the page's JavaScript heap in bytes, as a Chromium-based webview reports it.
+ */
 export interface IPageScriptHeap {
   used: number;
   total: number;
-  /** Ceiling the engine will not grow the heap past, which is what an out-of-memory reload would hit. */
+  /** Size the engine never grows the heap past. */
   limit: number;
 }
 
-/** The non-standard shape Chromium hangs off `performance`, named here because no lib declaration carries it. */
+/**
+ * Non-standard `performance.memory` of Chromium, which no lib declaration covers.
+ */
 interface IChromiumPerformance extends Performance {
   memory?: {
     usedJSHeapSize: number;
@@ -18,12 +22,9 @@ interface IChromiumPerformance extends Performance {
 }
 
 /**
- * Reads the page's script heap.
+ * Reads the size of the page's script heap.
  *
- * `performance.memory` is Chromium's and not standard: it answers under WebView2 and not under WebKit or jsdom, and is
- * reported absent there rather than as zero, which would read as an empty heap.
- *
- * @returns The heap, or `null` on an engine that publishes none.
+ * @returns Heap size, or null where `performance.memory` is missing, as in WebKit and jsdom.
  */
 export function readPageScriptHeap(): Nullable<IPageScriptHeap> {
   const memory: IChromiumPerformance["memory"] = (performance as IChromiumPerformance).memory;

@@ -16,10 +16,11 @@ interface ISideSelection extends IPanelSelection {
 }
 
 /**
+ * Collects the panels of one side and which of them is open.
+ *
  * @param side - Side of the frame.
- * @param panels - Every panel published for the open tool and the shell.
- * @param tool - The tool the choice is remembered for.
- * @returns The side's panels, and which is open over the tool's and the shell's together.
+ * @param panels - Panels published for the open tool and the shell.
+ * @param tool - Tool the choice is remembered for.
  */
 function useSideSelection(
   side: TShellPanelSide,
@@ -34,39 +35,43 @@ function useSideSelection(
 }
 
 /**
+ * Combines a side's panels and width into the side the frame draws.
+ *
  * @param side - Side of the frame.
- * @param selection - The side's panels and which is open.
- * @param sizing - The side's slot width.
- * @returns The side as the frame draws it.
+ * @param selection - Panels of the side and which is open.
+ * @param sizing - Width of the side's slot.
  */
 function toFrameSide(side: TShellPanelSide, selection: ISideSelection, sizing: IPanelWidth): IFrameSide {
   return { side, ...selection, ...sizing };
 }
 
-/** What one side of the frame draws: its stripe's panels, the one open in its slot, and the slot's width. */
+/**
+ * One side of the frame: the panels of its stripe, the open one and the width of its slot.
+ */
 export interface IFrameSide {
   side: TShellPanelSide;
-  /** The open tool's panels, at the top of the stripe. */
+  /** Open tool's panels, at the top of the stripe. */
   toolPanels: ReadonlyArray<IShellPanel>;
-  /** The shell's own panels, in the stripe's footer group. */
+  /** Shell's own panels, at the bottom of the stripe. */
   shellPanels: ReadonlyArray<IShellPanel>;
   activePanel: Nullable<IShellPanel>;
   activePanelId: Nullable<string>;
-  /** The slot's width, within the budget the open sides share. */
+  /** Width of the slot in CSS pixels, within the budget the open sides share. */
   width: number;
   onOpenPanel: (id: string) => void;
   onTogglePanel: (id: string) => void;
   onResize: (width: number) => void;
 }
 
-/** Both sides of the frame by side. */
+/**
+ * Both sides of the frame.
+ */
 export type TFrameSides = Readonly<Record<TShellPanelSide, IFrameSide>>;
 
 /**
- * Both sides of the frame, each built the same way: the panels published for the open tool and the shell, the one open
- * on that side as chosen for the open tool, and the slot's width, which shares one budget with the other side.
+ * Builds both sides of the frame from the published panels.
  *
- * @returns The left and the right side.
+ * Each tool remembers its own open panels, and the two slots share one width budget.
  */
 export function useFrameSides(): TFrameSides {
   const panels: IShellContributed<IShellPanel> = useShellContributions("panels");

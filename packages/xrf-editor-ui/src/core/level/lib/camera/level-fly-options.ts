@@ -1,8 +1,10 @@
-/** How a free camera answers input, which is a setting rather than anything the camera holds. */
+/**
+ * Input options of a free camera.
+ */
 export interface ILevelFlyOptions {
-  /** Metres a second at a walk. */
+  /** Speed in metres per second, without the boost. */
   speed: number;
-  /** What holding the modifier multiplies the speed by. */
+  /** Speed multiplier while the modifier is held. */
   boost: number;
   /** Radians of pitch and yaw per pixel of pointer movement. */
   sensitivity: number;

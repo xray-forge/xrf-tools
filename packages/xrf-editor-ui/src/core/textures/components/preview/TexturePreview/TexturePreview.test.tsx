@@ -22,7 +22,7 @@ import { renderWithProviders } from "@/fixtures/utils/render";
 let TexturePreview: typeof import("./TexturePreview").TexturePreview;
 
 beforeAll(async () => {
-  // Only the preview's choice of surface is under test; its WebGL scene cannot run in jsdom.
+  // The lit surface cannot render in jsdom, and only the preview's choice of surface is under test.
   jest.doMock("@/core/textures/components/preview/TextureSurface", () => ({
     TextureSurface: () => <div data-testid={"texture-surface"} />,
   }));
@@ -190,8 +190,7 @@ describe("TexturePreview", () => {
   });
 
   it("pairs the file with the encoding that would replace it", () => {
-    // Side by side rather than one over the other: what a re-encode costs shows up as a difference between two
-    // pictures of the same texels, and the captions have to say which is which.
+    // The two encodings are compared side by side, so each caption has to name its own.
     const { getByTestId, getByText } = renderPreview(SHAPED, false, {
       label: "BC7",
       preview: AsyncState.ready(new ArrayBuffer(4)),
@@ -204,8 +203,7 @@ describe("TexturePreview", () => {
   });
 
   it("holds the pair open while the second picture is still being read", () => {
-    // The pane is captioned before it has anything to draw, so choosing a format does not make the picture beside it
-    // jump away and come back.
+    // The pane shows its caption before its picture, so choosing a format does not move the picture beside it.
     const { getByTestId, getByText } = renderPreview(SHAPED, false, {
       label: "BC7",
       preview: AsyncState.loading(),

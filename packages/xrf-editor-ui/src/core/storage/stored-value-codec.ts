@@ -1,26 +1,30 @@
 import { Nullable } from "@xrf/types";
 
 /**
- * How one stored value is kept as a string: the value's whole format, defaults included, in one place.
+ * String format of a stored value, including its default.
  */
 export interface IStoredValueCodec<T> {
   /**
-   * @param stored - What the key holds, or `null` when it holds nothing.
-   * @returns The value, the default where nothing usable is stored; throwing counts as nothing stored.
+   * Reads the value; throwing counts as nothing stored.
+   *
+   * @param stored - Content of the key, or `null` when it is absent.
+   * @returns The value, or the default when nothing usable is stored.
    */
   read(stored: Nullable<string>): T;
   /**
-   * @param value - Value to keep.
-   * @returns What the key holds from now on, or `null` to clear it.
+   * Serializes the value.
+   *
+   * @param value - Value to store.
+   * @returns New content of the key, or `null` to clear it.
    */
   write(value: T): Nullable<string>;
 }
 
 /**
- * Keeps a value as its own text.
+ * Creates a codec that stores a value as plain text.
  *
- * @param read - Reads what the key holds, `null` when nothing is.
- * @param write - Writes the value, as `String` does by default.
+ * @param read - Reads the key's content, `null` when it is absent.
+ * @param write - Serializes the value; `String` by default.
  * @returns The codec.
  */
 export function textCodec<T>(
@@ -31,10 +35,10 @@ export function textCodec<T>(
 }
 
 /**
- * Keeps a value as JSON, a `null` value clearing the key.
+ * Creates a codec that stores a value as JSON.
  *
  * @param read - Reads the parsed value, `null` when nothing is stored.
- * @param write - Writes the value, as JSON by default.
+ * @param write - Serializes the value; by default as JSON, with `null` clearing the key.
  * @returns The codec.
  */
 export function jsonCodec<T>(
@@ -45,9 +49,9 @@ export function jsonCodec<T>(
 }
 
 /**
- * Keeps a flag as `true` or `false`.
+ * Creates a codec that stores a flag as `true` or `false`.
  *
- * @param fallback - The flag while neither is stored.
+ * @param fallback - Flag used when neither is stored.
  * @returns The codec.
  */
 export function booleanCodec(fallback: boolean): IStoredValueCodec<boolean> {

@@ -32,7 +32,9 @@ import {
 
 import { TSettled } from "@/core/render/lib/settings/schema/render-settled";
 
-/** The features a viewport resolves from the tool's settings, a view overriding some of them. */
+/**
+ * Features a viewport takes from the tool's settings, some of which a view overrides.
+ */
 export type TRenderViewFeatureKey =
   | "ambientOcclusion"
   | "antialiasing"
@@ -63,8 +65,9 @@ export type TRenderViewFeatureKey =
   | "water";
 
 /**
- * What the renderer's features are set to: the same for every viewport, chosen as a preset and whatever was changed
- * on top of it. A feature that is off costs nothing: its passes leave the frame and its targets are freed.
+ * Renderer features of every viewport, set by a preset and the changes on top of it.
+ *
+ * A feature that is off costs nothing: its passes leave the frame and its targets are freed.
  */
 export interface IRenderFeatureSettings extends TSettled<
   Pick<RenderViewFeatures, TRenderViewFeatureKey> &
@@ -124,11 +127,15 @@ export type TRenderVolumetricSettings = TSettled<RenderVolumetricSettings>;
 
 export type TRenderWaterSettings = TSettled<RenderWaterSettings>;
 
-/** What the frame is lit in and how it is shown: the colour space, its levels and sun tint, its display and tonemap. */
+/**
+ * Light and display settings: the colour space, light level, sun tint, display transform and tonemap.
+ */
 export type TRenderLightSettings = Pick<
   IRenderFeatureSettings,
   "colorSpace" | "displayTransform" | "lightLevel" | "sunTint" | "tonemap"
 >;
 
-/** What the renderer leaves out of a frame because none of it would show. */
+/**
+ * Settings that skip geometry which would not show in the frame.
+ */
 export type TRenderCullingSettings = Pick<IRenderFeatureSettings, "isDepthPrepassed" | "isOcclusionCulled">;

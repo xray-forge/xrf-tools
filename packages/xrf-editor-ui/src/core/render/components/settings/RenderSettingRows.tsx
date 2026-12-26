@@ -3,11 +3,13 @@ import { ReactElement } from "react";
 import { IRenderSettingRowProps, RenderSettingRow } from "@/core/render/components/settings/RenderSettingRow";
 
 export interface IRenderSettingRowsProps<G> extends Omit<IRenderSettingRowProps<G, keyof G>, "name"> {
-  /** The settings the rows set, top to bottom. */
+  /** Settings to show, top to bottom. */
   names: ReadonlyArray<keyof G>;
 }
 
-/** A run of one group's settings as rows in the settings, in the order named, each as its declaration says. */
+/**
+ * Settings rows of several settings of one group, in the given order.
+ */
 export function RenderSettingRows<G>({ names, ...props }: IRenderSettingRowsProps<G>): ReactElement {
   return (
     <>

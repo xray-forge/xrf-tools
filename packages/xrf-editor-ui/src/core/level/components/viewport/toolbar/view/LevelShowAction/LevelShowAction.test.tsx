@@ -79,7 +79,6 @@ describe("LevelShowAction", () => {
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(rendered.queryByRole("dialog", { name: "Show" })).not.toBeInTheDocument());
 
-    // One switch, offered where the readouts are and where the settings are.
     expect(rendered.getByRole("checkbox", { name: "GPU time per pass" })).toBeChecked();
   });
 
@@ -96,7 +95,7 @@ describe("LevelShowAction", () => {
 
     expect(rendered.view.options.isSpawnedItems).toBe(true);
     expect(rendered.view.options.isSpawnedLamps).toBe(!DEFAULT_LEVEL_VIEW_OPTIONS.isSpawnedLamps);
-    // A kind drawn as nothing has its helper alone, which waits on the helpers' switch.
+    // Kinds without a model have only a helper checkbox.
     expect(within(dialog).queryByRole("checkbox", { name: "Restrictors shown" })).toBeNull();
     expect(within(dialog).getByRole("checkbox", { name: "Restrictors helper" })).toBeDisabled();
     expect(within(dialog).getByRole("checkbox", { name: "Fade the rest" })).toBeDisabled();

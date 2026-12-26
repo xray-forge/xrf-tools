@@ -4,22 +4,22 @@ import { setLocalStorageValueSafe } from "@/core/storage/read-write";
 import { StoredValue } from "@/core/storage/stored-value";
 import { IStoredValueCodec } from "@/core/storage/stored-value-codec";
 
-/** A held value with the key it was read under, so a change of key is seen on the render it happens. */
+/**
+ * Value with the key it was read under, so a changed key is noticed in the same render.
+ */
 interface IHeldStoredValue<T> {
   key: string;
   value: T;
 }
 
 /**
- * A preference kept in local storage, held as a component's state: the hook form of {@link StoredValue}, for a value
- * no service shares.
+ * Keeps a stored setting as component state: the hook form of {@link StoredValue}, for a value no service shares.
  *
- * Read on the first render and again on the render the key changes, so a component moved to another key shows that
- * key's value from its first render under it; each set writes through as `StoredValue.set` does.
+ * The value is read on the first render and again in the render where the key changes. The setter also stores it.
  *
- * @param key - Key from `keys.ts` the value is kept under.
- * @param codec - How the value is kept as a string; kept stable across renders, as the setter changes with it.
- * @returns The value, and a setter that holds and keeps it.
+ * @param key - Storage key from `keys.ts`.
+ * @param codec - String format of the value; keep it stable across renders, because the setter depends on it.
+ * @returns The value and its setter.
  */
 export function useStoredValue<T>(key: string, codec: IStoredValueCodec<T>): [T, (value: T) => void] {
   const [held, setHeld] = useState<IHeldStoredValue<T>>(() => ({ key, value: StoredValue.read(key, codec) }));

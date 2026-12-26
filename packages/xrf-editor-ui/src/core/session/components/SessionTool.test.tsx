@@ -40,7 +40,6 @@ describe("SessionTool", () => {
       { container }
     );
 
-    // A reloaded page waits rather than flashing the open form before what was open comes back.
     expect(queryByText("open form")).toBeNull();
     expect(queryByText("workspace")).toBeNull();
 

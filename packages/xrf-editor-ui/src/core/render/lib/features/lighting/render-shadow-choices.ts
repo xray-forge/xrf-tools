@@ -7,68 +7,77 @@ import { RENDER_SHADOW_CASCADE_WIDTHS } from "@/core/render/lib/settings/choice/
 import { TRenderShadowSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-feature-schema";
 
-/** How many cascades are offered, as counts. */
+/**
+ * Options of the cascade count.
+ */
 export const RENDER_SHADOW_CASCADE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<string>> =
   RENDER_SHADOW_CASCADE_WIDTHS.map((_, index: number) => ({ label: String(index + 1), value: String(index + 1) }));
 
 /**
- * @param widths - Cascade widths in metres.
- * @returns Them as the settings list them, the last joined by "and".
+ * Formats cascade widths in metres as a list, the last joined by "and".
  */
 export function formatCascadeWidths(widths: ReadonlyArray<number>): string {
   return `${widths.slice(0, -1).join(", ")} and ${widths.at(-1)} m`;
 }
 
-/** The map resolutions offered, in texels across. */
+/**
+ * Shadow map resolutions offered, in texels across.
+ */
 const RENDER_SHADOW_RESOLUTIONS: ReadonlyArray<number> = [1024, 1536, 2048, 4096];
 
 export const RENDER_SHADOW_RESOLUTION_OPTIONS: ReadonlyArray<IChoiceFormRowOption<string>> =
   RENDER_SHADOW_RESOLUTIONS.map((value: number) => ({ label: String(value), value: String(value) }));
 
 /**
- * @param texels - Texels each way a shadow's edge is averaged over.
- * @returns A width in texels, or "Hard" for none.
+ * Formats the width of a shadow's filter in texels, or "Hard" for none.
  */
 export function formatShadowFilter(texels: number): string {
   return texels ? formatNumber(texels, 0) : "Hard";
 }
 
 /**
- * @param blend - How far in from a cascade's edge the next is mixed in, as a share of its width.
- * @returns It as the settings read it: a percentage, or the engine's hard switch for none.
+ * Formats the share of a cascade's width blended into the next, or "Hard" for none.
  */
 export function formatCascadeBlend(blend: number): string {
   return blend > 0 ? formatPercent(blend) : "Hard";
 }
 
-/** @returns A shadow's normal offset, in texels, which its label names. */
+/**
+ * Formats a shadow's normal offset in texels; the label names the unit.
+ */
 export function formatShadowBias(bias: number): string {
   return formatNumber(bias, 2);
 }
 
-/** @returns How many of the nearest cascades redraw their swaying trees. */
+/**
+ * Formats how many of the nearest cascades redraw their swaying trees.
+ */
 export function formatShadowSwayCascades(count: number): string {
   return count === 0 ? "None" : formatNumber(count, 0);
 }
 
-/** The near cascades' sway rates offered, in redraws a second; the far two redraw at half the rate. */
+/**
+ * Sway rates offered for the near cascades, in redraws a second; the far two redraw at half the rate.
+ */
 const RENDER_SHADOW_SWAY_RATES: ReadonlyArray<number> = [30, 60];
 
 export const RENDER_SHADOW_SWAY_RATE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<string>> =
   RENDER_SHADOW_SWAY_RATES.map((rate: number) => ({ label: `${rate} Hz near, ${rate / 2} far`, value: String(rate) }));
 
 /**
- * @param near - How many times a second the nearest two cascades redraw their swaying trees at most.
- * @returns The rate of each cascade, nearest first: the near rate for the nearest two, half of it for the far two.
+ * Returns the sway rate of each cascade, nearest first: `near` for the nearest two, half of it for the far two.
+ *
+ * @param near - Most redraws a second of the swaying trees in the nearest two cascades.
  */
 export function toShadowSwayRates(near: number): Array<number> {
   return [near, near, near / 2, near / 2];
 }
 
 /**
- * How each sun shadow setting is set, in the settings and the Sun shadows popover alike. The cascades are offered as a
- * count standing for their widths, the resolution as a few sizes and the sway rates as the near cascades' rate, each a
- * control of its own.
+ * Control declarations of the sun shadow settings.
+ *
+ * The cascades, the resolution and the sway rates have custom controls: a count, a few sizes and the near cascades'
+ * rate.
  */
 export const RENDER_SHADOW_SETTINGS: TRenderSettings<TRenderShadowSettings> = {
   bias: {

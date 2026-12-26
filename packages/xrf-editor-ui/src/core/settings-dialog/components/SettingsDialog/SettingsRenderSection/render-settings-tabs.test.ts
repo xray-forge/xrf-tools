@@ -21,8 +21,8 @@ function getTab(id: ERenderSettingsTab): IRenderSettingsTab {
 }
 
 describe("render settings tabs", () => {
-  // A feature added later has to be given a tab, or no tab would draw it nor mark it changed; the tunables the level's
-  // look and the weather set are no choice's, so no tab draws them.
+  // A feature added later must get a tab. Tunables set by the level's look and weather are not part of a choice, so no
+  // tab has them.
   it("gives every feature group a choice sets exactly one tab", () => {
     const owned: Array<keyof IRenderFeatureSettings> = RENDER_SETTINGS_TABS.flatMap(
       (tab: IRenderSettingsTab) => tab.features

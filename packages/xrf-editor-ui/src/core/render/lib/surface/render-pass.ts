@@ -1,7 +1,7 @@
 import { ERenderDraw } from "@/core/render/lib/surface/render-draw";
 
 /**
- * Which pass of the frame draws a surface, as the engine orders them.
+ * Pass of the frame that draws a surface.
  */
 export enum ERenderPass {
   /** Into the G-buffer, lit by the deferred passes. */
@@ -10,14 +10,15 @@ export enum ERenderPass {
   WALLMARK = "wallmark",
   /** Composited over the tonemapped frame. */
   FORWARD = "forward",
-  /** Composited over the lit frame before the forward surfaces, the distortion it causes written beside it. */
+  /** Composited over the lit frame before the forward surfaces, with its distortion written beside it. */
   WATER = "water",
 }
 
 /**
- * @param draw - How a surface is drawn.
- * @param isWallmark - Whether it is a mark laid on a wall, which is composited into the albedo before light.
- * @returns The pass its draw puts it in.
+ * Returns the pass that draws a surface.
+ *
+ * @param draw - Way the surface is drawn.
+ * @param isWallmark - Whether a composited surface is a wall mark, which goes into the albedo before light.
  */
 export function toRenderPass(draw: ERenderDraw, isWallmark: boolean = false): ERenderPass {
   if (draw === ERenderDraw.OPAQUE || draw === ERenderDraw.CUT_OUT) {

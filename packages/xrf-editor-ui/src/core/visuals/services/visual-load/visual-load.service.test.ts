@@ -24,7 +24,6 @@ import { mockInjectedService } from "@/fixtures/utils/container";
 const ROOTS: XrayRoots = createRoots(["C:\\game\\db"]);
 const ENTRY: string = "meshes\\actors\\stalker.ogf";
 
-/** A loadable visual with one packed submesh naming one located texture. */
 function mockLoadable(overrides: Partial<SelectedVisualDescription> = {}): SelectedVisualDescription {
   const buffer: MockVisualBuffer = new MockVisualBuffer();
 
@@ -55,7 +54,6 @@ describe("VisualLoadService", () => {
   });
 
   it("loads a visual by source and roots, whichever surface asked", async () => {
-    // The archives preview and the visuals explorer both arrive here; neither one's policy is expressed in the call.
     const { service } = mockInjectedService(VisualLoadService);
 
     let openParameters: Nullable<Record<string, unknown>> = null;
@@ -81,7 +79,6 @@ describe("VisualLoadService", () => {
   });
 
   it("records a failure as state rather than throwing it at the caller", async () => {
-    // A surface that wants to report it reads the error; one that does not is not obliged to catch.
     const { service } = mockInjectedService(VisualLoadService);
 
     mockIpcCommands({
@@ -98,8 +95,7 @@ describe("VisualLoadService", () => {
   });
 
   it("keeps the previous model until its replacement is described", async () => {
-    // A model that is no longer the one being opened is a screen disagreeing with the toolbar above it, which is what
-    // dropping it before the replacement lands would be.
+    // Dropping the old model early would leave the viewport empty during the load.
     const { service } = mockInjectedService(VisualLoadService);
 
     mockIpcCommands({ [EVisualsCommand.OPEN_MODEL]: mockSessionResponse(mockLoadable()) });

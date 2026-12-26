@@ -1,2 +1,4 @@
-/** One dolly step, matching the pan-zoom wheel notch so a zoom button feels the same in a scene as over a picture. */
+/**
+ * Zoom factor of one dolly step, equal to one wheel notch of the pan-zoom.
+ */
 export const DOLLY_STEP: number = 1.2;

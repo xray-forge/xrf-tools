@@ -5,19 +5,15 @@ import { useEffect, useMemo, useState } from "react";
 import { AssetService } from "@/core/assets/services";
 
 /**
- * The url a preview shows, kept under one key so the last picture is released when the next one arrives.
+ * Creates an object URL for a preview, revoked when the picture is replaced, removed or unmounted.
  *
- * Blobbed from the view rather than its buffer, so a byte offset cannot silently widen the picture.
+ * Unmounting has to release it, because leaving an editor does not deactivate its tool, and a URL that is never revoked
+ * keeps its bytes for the life of the window. A view's byte offset is respected.
  *
- * The key is released when the picture goes away as well as when it is replaced: leaving an editor unmounts the preview
- * without deactivating the tool it belongs to, and a url nobody revokes there keeps its bytes - and its entry in
- * the webview's source list - for as long as the window lives.
- *
- * @param key - Slot the url is held in. One key per picture on screen: a second pane comparing two of them needs two,
- *   or each would revoke the other's url as it arrived.
- * @param bytes - The encoded bytes, as a buffer or a view of one, or null when there is nothing to show.
- * @param type - Mime type of those bytes.
- * @returns The url to point an `img` at, or null while there is nothing to show.
+ * @param key - Slot that holds the URL. Use one per picture on screen, or each would revoke the other's URL.
+ * @param bytes - Encoded bytes, as a buffer or a view of one, or null when there is no picture.
+ * @param type - MIME type of the bytes.
+ * @returns The URL for an `img`, or null while there is no picture.
  */
 export function useAssetUrl(key: string, bytes: Nullable<BlobPart>, type: string = "image/png"): Nullable<string> {
   const assetService: AssetService = useInjection(AssetService);
@@ -35,8 +31,7 @@ export function useAssetUrl(key: string, bytes: Nullable<BlobPart>, type: string
     }
   }, [assetService, blob, key]);
 
-  // Released on the way out only, not beside the swap above: swapping replaces in place and keeps the old url alive
-  // until its replacement exists.
+  // Released only on unmount: a swap keeps the old URL alive until its replacement exists.
   useEffect(() => () => assetService.releaseKey(key), [assetService, key]);
 
   return url;

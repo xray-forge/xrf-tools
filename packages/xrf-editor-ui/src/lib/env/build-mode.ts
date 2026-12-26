@@ -1,7 +1,5 @@
 /**
- * Checks whether this bundle was built for development.
- *
- * @returns Whether the bundle uses the development environment.
+ * Returns whether this is a development build.
  */
 export function isDevelopmentBuild(): boolean {
   return process.env.NODE_ENV !== "production";

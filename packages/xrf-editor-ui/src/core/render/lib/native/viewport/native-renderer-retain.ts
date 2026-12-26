@@ -4,33 +4,38 @@ import { Logger } from "@xrf/logging";
 import { Nullable } from "@xrf/types";
 
 /**
- * A retain on the native renderer, keeping its GPU started between viewports. A tool whose viewports come and go takes
- * it as it opens, so no viewport waits for the GPU to start.
+ * Retain on the native renderer, which keeps its GPU started between viewports.
+ *
+ * A tool whose viewports come and go takes it on opening, so no viewport waits for the GPU to start.
  */
 export class NativeRendererRetain {
-  /** The retain asked for, answered with its number, or null for one the renderer refused. */
+  /** Id of the requested retain, which resolves to null when the renderer refused it. */
   private retained: Nullable<Promise<Nullable<RenderRetainId>>> = null;
 
   /**
-   * @param log - The owner's logger, which a refused retain is reported on.
+   * @param log - Logger that reports a refused retain.
    */
   public constructor(private readonly log: Logger) {}
 
-  /** Retains the renderer, unless retained already. */
+  /**
+   * Retains the renderer, unless retained already.
+   */
   public take(): void {
     if (this.retained) {
       return;
     }
 
     this.retained = renderCommands.retain().catch((error: unknown) => {
-      // Nothing breaks without it: the GPU starts with the first viewport, as it does unretained.
+      // Harmless: without a retain the GPU starts with the first viewport.
       this.log.warn("The native renderer cannot be retained:", error);
 
       return null;
     });
   }
 
-  /** Lets the retain go, once the renderer answered it where it has not yet. */
+  /**
+   * Releases the retain, after the renderer has answered the request for it.
+   */
   public release(): void {
     const retained: Nullable<Promise<Nullable<RenderRetainId>>> = this.retained;
 

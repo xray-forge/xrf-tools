@@ -4,18 +4,19 @@ import { Optional } from "@xrf/types";
 import { IKeybindCommand } from "./command-descriptor";
 import { appendKeybindCommandHandler } from "./command-metadata";
 
-/** How a handler qualifies the keybind command it answers. */
+/**
+ * Options of a keybind command handler.
+ */
 export interface IKeybindCommandHandlerOptions<T> {
-  /** Whether the command is legal right now, read from the service that owns the handler. */
+  /** Returns whether the command is allowed now, given the service that owns the handler. */
   isEnabled?: (service: T) => boolean;
 }
 
 /**
  * Binds a service method to a declared keybind command for the lifetime of its container.
  *
- * @param descriptor - The declared command this method answers.
- * @param options - Enablement for this handler.
- * @returns The method decorator.
+ * @param descriptor - Declared command the method handles.
+ * @param options - Guard of the handler.
  */
 export function KeybindCommand<T extends object>(
   descriptor: IKeybindCommand,

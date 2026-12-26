@@ -10,35 +10,38 @@ import { toLevelCameraAt } from "@/core/level/lib/render/level-render-view";
 import { LevelViewService } from "@/core/level/services/level-view";
 import { NativeViewport } from "@/core/render/lib/native/viewport/native-viewport";
 
-/** What the camera is stood by. */
+/**
+ * Dependencies of the level render camera.
+ */
 export interface ILevelRenderCameraSources {
-  /** The viewport the camera stands in, or null while none is attached. */
+  /** Returns the viewport the camera belongs to, or null while none is attached. */
   getViewport: () => Nullable<NativeViewport>;
-  /** The toolbar's speeds and lens. */
+  /** Source of the toolbar's camera options. */
   viewService: LevelViewService;
-  /** The near and far planes. */
+  /** Source of the near and far planes. */
   config: ILevelRenderConfig;
-  /** Where the camera stands first over what is open now: a level's start, or a scene framed. */
+  /** Returns the first viewpoint of the open level or scene. */
   toStart: () => ILevelViewpoint;
 }
 
 /**
- * Where the camera over a level or a scene stands: at its start as it opens, at a place gone to, and flown on from
- * there with the toolbar's speeds and lens.
+ * Camera of a level or scene viewport, which starts at its first viewpoint and moves to requested places.
+ *
+ * Between those moves the viewport flies it by itself, with the toolbar's speeds and lens.
  */
 export class LevelRenderCamera {
-  /** Where the camera was last stood: the start, or a place gone to. */
+  /** Last viewpoint the camera was placed at; it may have flown on since. */
   private viewpoint: Nullable<ILevelViewpoint> = null;
 
   public constructor(private readonly sources: ILevelRenderCameraSources) {
-    // Composed state is not activated by the container's observable plugin.
+    // Composed objects are not activated by the container's observable plugin.
     makeObservable(this);
   }
 
   /**
-   * Stands the camera at a place, facing the way asked.
+   * Moves the camera to a place.
    *
-   * @param goTo - Where, as the readout states it.
+   * @param goTo - Place in the readout's units.
    */
   @BoundAction()
   public goTo(goTo: ILevelGoTo): void {
@@ -46,18 +49,18 @@ export class LevelRenderCamera {
   }
 
   /**
-   * Sends the toolbar's speeds and lens to a viewport just attached as they change.
+   * Starts sending changes of the camera options to the viewport.
    *
-   * @returns What stops sending them.
+   * @returns Disposers that stop it.
    */
   public start(): Array<() => void> {
     return [reaction(() => this.sources.viewService.cameraOptions, this.applyOptions)];
   }
 
   /**
-   * Steps the toolbar's speed, as the wheel does while the secondary button flies the camera.
+   * Changes the toolbar's camera speed by wheel steps.
    *
-   * @param steps - Whole steps, positive faster.
+   * @param steps - Whole steps, positive for faster.
    */
   public stepSpeed(steps: number): void {
     const options: ILevelCameraOptions = this.sources.viewService.cameraOptions;
@@ -65,27 +68,34 @@ export class LevelRenderCamera {
     this.sources.viewService.setCameraOptions({ ...options, speed: stepLevelCameraSpeed(options.speed, steps) });
   }
 
-  /** Stands the camera at the start of what is open, anew. */
+  /**
+   * Moves the camera to the first viewpoint of the open level or scene.
+   */
   public standAtStart(): void {
     this.stand(this.sources.toStart());
   }
 
-  /** Forgets where the camera stood, with the viewport it stood in. */
+  /**
+   * Clears the last viewpoint when the viewport is detached.
+   */
   public release(): void {
     this.viewpoint = null;
   }
 
-  /** The toolbar's speeds and lens, from the same place: the camera keeps where it has flown. */
+  /**
+   * Sends new camera options with an unchanged viewpoint, so the camera stays where it has flown.
+   */
   @BoundAction()
   private applyOptions(options: ILevelCameraOptions): void {
     this.sources.getViewport()?.setCamera(this.toCamera(this.viewpoint ?? this.sources.toStart(), options));
   }
 
   /**
-   * Stands the camera at a place, anew: the same place again moves nothing a description compares, and the camera has
-   * flown on since.
+   * Places the camera at a viewpoint and resets it there.
    *
-   * @param viewpoint - Where it stands and what it looks at.
+   * The reset is needed when the viewpoint is unchanged but the camera has flown on.
+   *
+   * @param viewpoint - Position and target, in renderer space.
    */
   private stand(viewpoint: ILevelViewpoint): void {
     const viewport: Nullable<NativeViewport> = this.sources.getViewport();

@@ -5,16 +5,16 @@ import { IPageScriptHeap, readPageScriptHeap } from "@/core/diagnostics/lib/page
 import { IShellStatusDetail } from "@/core/shell/status-bar/shell-status-detail";
 
 /**
- * One more row for the memory hover, after the processes, read each time the processes are.
+ * Source of a further row in the memory hover, called on every memory reading.
  *
- * @returns The row, or `null` where the source has nothing to say.
+ * @returns The row, or `null` when the source has nothing to show.
  */
 export type TMemoryDetailSource = () => Nullable<IShellStatusDetail>;
 
 /**
- * Memory hover row for the page's script heap against its limit.
+ * Reads the page's script heap and its limit as a memory hover row.
  *
- * @returns The row, or `null` on an engine that publishes no heap.
+ * @returns The row, or `null` on an engine that publishes no heap figures.
  */
 export function readPageScriptHeapDetail(): Nullable<IShellStatusDetail> {
   const heap: Nullable<IPageScriptHeap> = readPageScriptHeap();

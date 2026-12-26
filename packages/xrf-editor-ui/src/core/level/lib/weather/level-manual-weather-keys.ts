@@ -1,6 +1,8 @@
 import { ILevelManualWeather } from "@/core/level/lib/weather/level-manual-weather";
 
-/** The key a weather config writes each field of a keyframe set by hand under, as the vanilla engine reads it. */
+/**
+ * Weather config key of each field of the manual keyframe, as the vanilla engine reads it.
+ */
 export const LEVEL_MANUAL_WEATHER_KEYS: Readonly<Record<keyof ILevelManualWeather, string>> = {
   ambientColor: "ambient_color",
   cloudsColor: "clouds_color",

@@ -1,6 +1,7 @@
 /**
- * Everything that has to happen before the document is first painted, inlined into `index.html` and run above the
- * stylesheets so that the rules reading `data-color-scheme` are parsed with the answer already in place.
+ * Sets the colour scheme before the first paint.
+ *
+ * The script is inlined into `index.html` above the stylesheets, so their `data-color-scheme` rules match at once.
  */
 ((): void => {
   function getStoredThemeMode(): string {

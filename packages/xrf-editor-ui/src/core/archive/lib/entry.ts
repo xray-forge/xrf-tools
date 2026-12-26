@@ -2,28 +2,26 @@ import { XrayAssetContainer } from "@xrf/ipc/types/xrf-vfs";
 import { toLogicalKey } from "@xrf/path";
 
 /**
- * One file the explorer browses, whichever subject it came from.
+ * File the explorer browses, from a volume set or a mounted world.
  *
- * A volume set answers with an entry of a name table; a mounted world answers with whichever copy of an engine path
- * wins. Both are a name and a size, which is everything the tree, the filter, the header and the preview gate need —
- * so both `ArchiveFileDescriptor` and `ArchiveWorldEntry` satisfy this without being converted into anything.
+ * Both `ArchiveFileDescriptor` and `ArchiveWorldEntry` satisfy it without conversion.
  */
 export interface IArchiveEntry {
-  /** Name of the file, backslash separated, as its own subject spells it. */
+  /** File name with backslash separators, in the subject's own spelling. */
   name: string;
-  /** Payload bytes once unpacked. */
+  /** Unpacked size in bytes. */
   sizeReal: number;
-  /** Whether the entry is a volume's directory record rather than a file with bytes. */
+  /** Whether the entry is a directory record of a volume rather than a file. */
   isDirectory?: boolean;
-  /** Where the winning copy physically sits. */
+  /** Location of the winning copy; absent for an entry of a volume set. */
   container?: XrayAssetContainer;
 }
 
 /**
- * The engine identity an entry answers for, whichever subject named it.
+ * Returns the engine identity of an entry.
  *
  * @param entry - Entry to identify.
- * @returns Its engine identity: lower case, backslash separated.
+ * @returns Lower-case name with backslash separators.
  */
 export function getEntryEngineIdentity(entry: IArchiveEntry): string {
   return toLogicalKey(entry.name);

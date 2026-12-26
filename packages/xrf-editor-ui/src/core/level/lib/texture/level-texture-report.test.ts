@@ -115,8 +115,7 @@ describe("listLevelSurfaceTextures", () => {
     });
   });
 
-  // The whole point of the answer: a surface drawn from a checker looks like a blending fault and is not one, and
-  // nothing else in the viewer says which of the two happened.
+  // In the frame, a checker can look like a blending fault.
   it("carries the reason a checker stands in", () => {
     const report: ILevelTextureReport = mockReport({
       reason: "Nothing in the mounted roots answers to it",

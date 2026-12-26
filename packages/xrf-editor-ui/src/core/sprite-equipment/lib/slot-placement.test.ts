@@ -10,7 +10,6 @@ import { findFreeSlotPlace, findSheetSizeRefusal, findSlotRefusal } from "./slot
 
 interface ISlotPlacementCase {
   name: string;
-  /** Where earlier drops laid items, by section. */
   placed: Record<string, Rect<number>>;
   slot: Array<string>;
   to: Rect<number>;
@@ -24,7 +23,9 @@ interface ISlotPlacements {
   cases: Array<ISlotPlacementCase>;
 }
 
-/** The cases the save's own check is held to as well, in the crate that saves. */
+/**
+ * Cases shared with the save's own check in the backend crate.
+ */
 const PLACEMENTS: ISlotPlacements = JSON.parse(
   readFileSync(
     resolve(

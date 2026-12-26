@@ -3,20 +3,21 @@ import { getFieldValueStorageKey, useStoredValue } from "@/core/storage";
 import { PATH_LIST_CODEC } from "@/core/ui/form/path-list-codec";
 
 export interface IRememberedPathsOptions {
-  /** The tool that owns this field. */
+  /** Tool that owns this field. */
   tool: EToolId;
-  /** Names the field inside its own form, for example `objects`. Only unique within the tool. */
+  /** Name of the field, unique only within its tool, for example `objects`. */
   id: string;
 }
 
 /**
- * A list of paths remembered between sessions under the key a path field of the same id would use, so a hand-over
- * fills it as it fills a path field, through {@link PATH_LIST_CODEC}.
+ * Keeps a list of paths between sessions.
+ *
+ * It uses the storage key of a path field with the same id and {@link PATH_LIST_CODEC}, so a hand-over can fill it.
  *
  * @param options - Field identity.
- * @param options.tool - Tool the field belongs to, used to scope persistence.
- * @param options.id - Field name within that tool, used for persistence.
- * @returns The paths, none where nothing was remembered, and a setter that also records them.
+ * @param options.tool - Tool the field belongs to, which scopes its storage.
+ * @param options.id - Field name within that tool.
+ * @returns The paths, empty when none were stored, and a setter that also stores them.
  */
 export function useRememberedPaths({
   tool,

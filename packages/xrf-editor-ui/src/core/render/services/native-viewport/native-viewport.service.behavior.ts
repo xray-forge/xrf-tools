@@ -8,81 +8,91 @@ import { NativeViewport } from "@/core/render/lib/native/viewport/native-viewpor
 import { INativeViewportClick } from "@/core/render/lib/native/viewport/native-viewport-target";
 
 /**
- * What hosts a tool's native viewport, as a behavior reaches it: what the viewport reports, its pointer's events and
- * the show it holds. `NativeViewportService` is the one host.
+ * Host of a tool's native viewport, as a behavior sees it: the viewport's reports, pointer events and current show.
  */
 export interface INativeViewportHost {
-  /** The element the viewport fills, or null while none is attached. */
+  /** Element the viewport fills, or null while none is attached. */
   readonly container: Nullable<HTMLElement>;
-  /** What the viewport's recent frames cost; empty while none is attached. */
+  /** Costs of the recent frames; empty while no viewport is attached. */
   readonly frame: RenderFrameReport;
-  /** What the renderer draws the viewport's frames with; null until it says. */
+  /** Features the renderer draws with, or null until reported. */
   readonly applied: Nullable<RenderAppliedReport>;
-  /** How far the viewport's scene has loaded, of whichever scene it names; null until it says. */
+  /** Loading progress of the scene it names, or null until reported. */
   readonly load: Nullable<RenderLoadReport>;
-  /** Where the viewport's camera stands; null until it says. */
+  /** Pose of the camera, or null until reported. */
   readonly camera: Nullable<WorldCameraPose>;
-  /** Where the viewport's weather stands; null while none plays. */
+  /** State of the weather, or null while none plays. */
   readonly weather: Nullable<WorldWeatherReport>;
-  /** Whether the element the viewport fills holds the page's focus. */
+  /** Whether the viewport's element has the page's focus. */
   readonly isFocused: boolean;
 
   /**
-   * Asks the viewport to show something, handing on the scene it draws; a show that fails is held as the viewport's
-   * failure, and one replaced since does neither.
+   * Shows something in the viewport.
+   *
+   * A failed show becomes the viewport's failure. A show replaced by a later one is ignored.
    *
    * @param send - Sends the show to the viewport.
-   * @param onShown - Takes the scene drawn, or null for nothing shown or no viewport attached.
+   * @param onShown - Receives the scene drawn, or null when nothing is shown. Not called while no viewport is attached.
    */
   show(send: (viewport: NativeViewport) => Promise<Nullable<number>>, onShown: (scene: Nullable<number>) => void): void;
 
-  /** Shows the viewport through the page, for a behavior deferring it (`isRevealDeferred`); again does nothing. */
+  /**
+   * Reveals the viewport through the page, for a behavior with `isRevealDeferred`; later calls do nothing.
+   */
   reveal(): void;
 
   /**
-   * @param listener - Called for a click on the viewport, the second of a double click aside.
-   * @returns What stops calling it.
+   * Adds a listener of clicks on the viewport.
+   *
+   * @param listener - Called for each click but the second of a double click.
+   * @returns Removes the listener.
    */
   onClick(listener: (click: INativeViewportClick) => void): () => void;
 
   /**
-   * @param listener - Called with where the pointer rests over the viewport, at most once a frame; null once it leaves
-   *   or a press takes it.
-   * @returns What stops calling it.
+   * Adds a listener of the pointer's hover position.
+   *
+   * @param listener - Called at most once a frame, with null once the pointer leaves or a press starts.
+   * @returns Removes the listener.
    */
   onHover(listener: (point: Nullable<IRenderViewPoint>) => void): () => void;
 
   /**
-   * @param listener - Called with the whole speed steps the fly camera asked for, positive faster.
-   * @returns What stops calling it.
+   * Adds a listener of the fly camera's speed steps.
+   *
+   * @param listener - Called with whole steps; positive is faster.
+   * @returns Removes the listener.
    */
   onFlySpeed(listener: (steps: number) => void): () => void;
 }
 
 /**
- * One concern a tool says to its native viewport, such as what it shows or where its camera stands: attached as a view
- * attaches the viewport and stopped as the viewport goes, as Babylon.js attaches a `Behavior` to its target.
+ * One concern of a tool's native viewport, such as its content or its camera.
+ *
+ * It attaches with the viewport and stops with it, as a Babylon.js `Behavior` does with its target.
  */
 export interface INativeViewportBehavior {
   /**
-   * Whether it reveals the viewport itself (`INativeViewportHost.reveal`), once the viewport draws what it is for; the
-   * viewport is otherwise revealed by its first frame.
+   * Whether the behavior reveals the viewport itself (`INativeViewportHost.reveal`), once its content is drawn.
+   * Otherwise the first frame reveals it.
    */
   readonly isRevealDeferred?: boolean;
 
   /**
-   * Starts saying its concern to a viewport just attached.
+   * Starts the behavior on a viewport.
    *
-   * @param viewport - The viewport, just attached.
-   * @param host - What hosts the viewport.
-   * @returns What stops it: run as the viewport goes, in order, after the behaviors attached before it.
+   * @param viewport - Viewport just attached.
+   * @param host - Host of the viewport.
+   * @returns Callbacks that stop the behavior, run in order as the viewport goes, after those of earlier behaviors.
    */
   attach(viewport: NativeViewport, host: INativeViewportHost): Array<() => void>;
 }
 
 /**
- * The behaviors a tool's native viewport attaches, in the order they attach; resolved as a view attaches the viewport,
- * so a behavior may inject `NativeViewportService` itself. A tool binds each behavior and lists them here:
+ * Behaviors of a tool's native viewport, in the order they attach.
+ *
+ * They are resolved when a view attaches the viewport, so a behavior may inject `NativeViewportService`. A tool binds
+ * each behavior and lists them here:
  *
  * ```ts
  * NativeViewportService,

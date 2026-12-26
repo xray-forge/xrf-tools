@@ -4,19 +4,20 @@ import { SessionRootResource } from "@/core/session/lib/session-root-resource";
 import { ToolLoader } from "@/core/shell/chrome/ToolLoader";
 
 interface ISessionToolProps<T> {
-  /** The root the tool holds open, which the backend is asked about as the tool provisions. */
+  /** Root the tool holds open. */
   root: SessionRootResource<T>;
-  /** Whether the tool has something open to work on; the root holding a value by default. */
+  /** Whether the tool has something open; by default whether the root holds a value. */
   isOpen?: boolean;
-  /** What the tool shows with nothing open: the form that opens something. */
+  /** Form that opens something, shown while nothing is open. */
   openForm: ReactNode;
-  /** What the tool shows with something open. */
+  /** Content shown while something is open. */
   workspace: ReactNode;
 }
 
 /**
- * The entry of a tool that holds a session root: the loader until the backend has said what the tool still holds, so a
- * reloaded page never flashes the open form before restoring what was open, then the open form or the workspace.
+ * Entry of a tool with a session root: a loader until the root is restored, then the open form or the workspace.
+ *
+ * The loader keeps a reloaded page from showing the open form before the restore finishes.
  */
 export function SessionTool<T>({
   root,

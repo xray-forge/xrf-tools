@@ -1,10 +1,7 @@
 import { IToolGroupAccent } from "@/core/routing/tool";
 
 /**
- * A group's accent as the one value both color schemes resolve.
- *
- * @param accent - The group's two accent colors.
- * @returns The accent as a color value, resolved by the document's color scheme.
+ * Combines a group's light and dark accents into one colour value that follows the document's colour scheme.
  */
 export function toAccentColor(accent: IToolGroupAccent): string {
   return `light-dark(${accent.light}, ${accent.dark})`;

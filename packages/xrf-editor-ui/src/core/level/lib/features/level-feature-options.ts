@@ -38,54 +38,82 @@ import {
 } from "@/core/render/lib/settings/device/render-resolution";
 import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-feature-schema";
 
-/** The shadow settings a level view may set for itself. */
+/**
+ * Shadow settings a level view may override.
+ */
 export type TLevelShadowOptions = Pick<
   TRenderShadowSettings,
   "bias" | "blend" | "cascades" | "contact" | "filter" | "resolution" | "swayCascades" | "swayRates"
 >;
 
-/** The ambient occlusion settings a level view may set for itself. */
+/**
+ * Ambient occlusion settings a level view may override.
+ */
 export type TLevelAmbientOcclusionOptions = Pick<
   TRenderAmbientOcclusionSettings,
   "gtao" | "method" | "radius" | "rtao" | "strength" | "vbao"
 >;
 
-/** The indirect light settings a level view may set for itself: all of them. */
+/**
+ * Indirect light settings a level view may override.
+ */
 export type TLevelIndirectLightOptions = TRenderIndirectLightSettings;
 
-/** The reflection settings a level view may set for itself: all of them. */
+/**
+ * Reflection settings a level view may override.
+ */
 export type TLevelReflectionOptions = TRenderReflectionSettings;
 
-/** The rain settings a level view may set for itself: all of them. */
+/**
+ * Rain settings a level view may override.
+ */
 export type TLevelRainOptions = TRenderRainSettings;
 
-/** The fog settings a level view may set for itself: all of them. */
+/**
+ * Fog settings a level view may override.
+ */
 export type TLevelFogOptions = TRenderFogSettings;
 
-/** The sky debanding settings a level view may set for itself: all of them. */
+/**
+ * Sky debanding settings a level view may override.
+ */
 export type TLevelDebandingOptions = TRenderDebandingSettings;
 
-/** The glass settings a level view may set for itself: all of them. */
+/**
+ * Glass settings a level view may override.
+ */
 export type TLevelGlassOptions = TRenderGlassSettings;
 
-/** Linear lighting's grading a level view may set for itself: all of it. */
+/**
+ * Grading settings of linear lighting a level view may override.
+ */
 export type TLevelGradingOptions = TRenderGradingSettings;
 
-/** The volumetric lighting settings a level view may set for itself: all of them. */
+/**
+ * Volumetric lighting settings a level view may override.
+ */
 export type TLevelVolumetricOptions = TRenderVolumetricSettings;
 
-/** The parallax settings a level view may set for itself: all of them; turning it off is the shading's toggle. */
+/**
+ * Parallax settings a level view may override; the shading toggle turns parallax off.
+ */
 export type TLevelParallaxOptions = TRenderParallaxSettings;
 
-/** The terrain settings a level view may set for itself: all of them. */
+/**
+ * Terrain settings a level view may override.
+ */
 export type TLevelTerrainOptions = TRenderTerrainSettings;
 
-/** The camera effects a level view may set for itself: all of them, its focus among them, which a pick sets. */
+/**
+ * Camera effects a level view may override, including the focus distance that a pick sets.
+ */
 export type TLevelCameraOptions = TRenderCameraSettings;
 
 /**
- * @param depth - Metres ahead of the camera a pick met the level at.
- * @returns The lens's focus there, to a centimetre, held to the distances the renderer takes.
+ * Converts the depth of a pick to a focus distance.
+ *
+ * @param depth - Distance from the camera to the picked point, in metres.
+ * @returns The distance rounded to a centimetre, within the renderer's limits.
  */
 export function toLevelFocusDistance(depth: number): number {
   const { max, min } = RENDER_FEATURE_SCHEMA.camera.focusDistance;
@@ -93,10 +121,14 @@ export function toLevelFocusDistance(depth: number): number {
   return Math.min(max, Math.max(min, Math.round(depth * 100) / 100));
 }
 
-/** The bloom's mode and the mip-chain bloom's settings a level view may set for itself: all of them. */
+/**
+ * Bloom mode and mip-chain bloom settings a level view may override.
+ */
 export type TLevelMipChainBloomOptions = TRenderMipChainBloomSettings;
 
-/** The grass settings a level view may set for itself. */
+/**
+ * Grass settings a level view may override.
+ */
 export type TLevelGrassOptions = Pick<
   TRenderGrassSettings,
   | "density"
@@ -111,85 +143,97 @@ export type TLevelGrassOptions = Pick<
   | "slopeLimit"
 >;
 
-/** The water settings a level view may set for itself: all but whether it is drawn, which the toolbar toggles. */
+/**
+ * Water settings a level view may override; a toolbar toggle controls whether water is drawn.
+ */
 export type TLevelWaterOptions = Omit<TRenderWaterSettings, "isEnabled">;
 
-/** The lights settings a level view may set for itself. */
+/**
+ * Light settings a level view may override.
+ */
 export type TLevelLightsOptions = Pick<
   TRenderLightsSettings,
   "falloff" | "isLevelLights" | "isShadowed" | "isVolumetric" | "shadowFilter" | "shafts" | "shaftStrength"
 >;
 
-/** What a view resolves its frame at where it sets its own, over the settings' resolution and scale. */
+/**
+ * Output resolution and scale of a level view, each optional over the settings.
+ */
 export type TLevelOutputOptions = Partial<{ resolution: ERenderResolution; scale: number }>;
 
 /**
- * What a level view sets over the renderer's settings for itself: whatever it leaves unset follows them.
+ * Overrides of the renderer's settings by a level view; unset values follow the settings.
  */
 export interface ILevelFeatureOptions {
   ambientOcclusion: Partial<TLevelAmbientOcclusionOptions>;
   grass: Partial<TLevelGrassOptions>;
-  /** The indirect light, which no toolbar toggle turns off: its own mode does. */
+  /** Indirect light, turned off by its mode rather than a toolbar toggle. */
   indirectLight: Partial<TLevelIndirectLightOptions>;
   lights: Partial<TLevelLightsOptions>;
-  /** The reflections, which no toolbar toggle turns off: their own mode does. */
+  /** Reflections, turned off by their mode rather than a toolbar toggle. */
   reflections: Partial<TLevelReflectionOptions>;
-  /** The rain's wetting, which no toolbar toggle turns off: its own mode does. */
+  /** Rain wetness, turned off by its mode rather than a toolbar toggle. */
   rain: Partial<TLevelRainOptions>;
-  /** How the fog is drawn beyond the weather's keys, which the fog's toggle does not turn: its own mode does. */
+  /** Fog drawing beyond the weather's keys, controlled by its mode rather than the fog toggle. */
   fog: Partial<TLevelFogOptions>;
-  /** The sky debanding, which no toolbar toggle turns off: its own mode does. */
+  /** Sky debanding, turned off by its mode rather than a toolbar toggle. */
   debanding: Partial<TLevelDebandingOptions>;
-  /** How glass is drawn, which no toolbar toggle turns off: its own mode does. */
+  /** Glass, controlled by its mode rather than a toolbar toggle. */
   glass: Partial<TLevelGlassOptions>;
-  /** How linear lighting's frame is graded before its display transform. */
+  /** Grading of linear lighting, applied before the display transform. */
   grading: Partial<TLevelGradingOptions>;
-  /** How the light the air scatters is drawn, which no toolbar toggle turns off: its own mode does. */
+  /** Volumetric lighting, controlled by its mode rather than a toolbar toggle. */
   volumetric: Partial<TLevelVolumetricOptions>;
-  /** How the surfaces are displaced by their height, which the shading's toggle turns off whole. */
+  /** Surface parallax, which the shading toggle turns off. */
   parallax: Partial<TLevelParallaxOptions>;
-  /** How the terrain's details repeat, which no toolbar toggle turns off: its own tiling does. */
+  /** Terrain detail tiling, controlled by its mode rather than a toolbar toggle. */
   terrain: Partial<TLevelTerrainOptions>;
-  /** Which bloom draws and the mip-chain bloom's strengths, which no toolbar toggle turns off: its own mode does. */
+  /** Bloom mode and mip-chain bloom strengths, controlled by the mode rather than a toolbar toggle. */
   mipChainBloom: Partial<TLevelMipChainBloomOptions>;
-  /** The camera the frame is shown through, each effect turned on and off by its own switch. */
+  /** Camera effects, each with its own switch. */
   camera: Partial<TLevelCameraOptions>;
-  /** The mode edges are smoothed with while the settings smooth them at all, or null for the settings' own. */
+  /** Antialiasing mode while the settings enable antialiasing, or null for the settings' mode. */
   antialiasing: Nullable<RenderAntialiasing>;
-  /** What the view lights in, where it sets its own: the engine's display values or linear light; null for the settings'. */
+  /** Lighting colour space, the engine's display values or linear light, or null for the settings'. */
   colorSpace: Nullable<RenderColorSpace>;
   /**
-   * How linear lighting's frame is brought into the display's range, where the view sets its own; null for the
-   * settings'.
+   * Display transform of linear lighting, or null for the settings'.
    */
   displayTransform: Nullable<RenderDisplayTransform>;
-  /** How bright linear lighting's sources stand, where the view sets its own; null for the settings'. */
+  /** Brightness level of linear lighting's sources, or null for the settings'. */
   lightLevel: Nullable<RenderLightLevel>;
   /**
-   * How much of the weather's sun colour the physical levels keep in the sun's hue, where the view sets its own; null
-   * for the settings'.
+   * Share of the weather's sun colour kept in the sun's hue at physical light levels, or null for the settings'.
    */
   sunTint: Nullable<number>;
-  /** How much smaller than the viewport the view is drawn, where it sets its own. */
+  /** Upscaling, which draws the view smaller than its viewport. */
   upscaling: Partial<TRenderUpscalingSettings>;
-  /** What the view resolves its frame at, where it sets its own: a resolution, and the scale an automatic one takes. */
+  /** Output resolution, and the scale used by an automatic one. */
   output: TLevelOutputOptions;
   shadows: Partial<TLevelShadowOptions>;
   water: Partial<TLevelWaterOptions>;
 }
 
-/** The modes a view picks from, which smooth something: turning it off is the toggle's. */
+/**
+ * Antialiasing modes a view can choose; the toolbar toggle turns antialiasing off.
+ */
 export const LEVEL_ANTIALIASING_MODES: ReadonlyArray<RenderAntialiasing> = Object.values(ERenderAntialiasing).filter(
   (mode: RenderAntialiasing) => mode !== ERenderAntialiasing.NONE
 );
 
-/** Every key of a group a view may set, as a table the compiler holds complete: a key left out is never stored. */
+/**
+ * Table with every key of a group, so the compiler rejects a missing key, which would never be stored.
+ */
 type TKeyTable<T> = { readonly [P in keyof Required<T>]: true };
 
-/** The feature groups a view sets over the settings for itself, each behind a toolbar toggle of its own. */
+/**
+ * Feature groups a view may override that have a toolbar toggle.
+ */
 export type TLevelFeatureKey = "ambientOcclusion" | "grass" | "lights" | "shadows" | "water";
 
-/** The groups no toolbar toggle turns off, whose own mode does, of which a view may set every setting. */
+/**
+ * Feature groups without a toolbar toggle, where a view may override every setting.
+ */
 export type TLevelModeFeatureKey =
   | "camera"
   | "debanding"
@@ -204,7 +248,9 @@ export type TLevelModeFeatureKey =
   | "terrain"
   | "volumetric";
 
-/** Each group's settings a view may set, which is all a stored view keeps. */
+/**
+ * Settings of each group that a stored view keeps.
+ */
 const LEVEL_GROUP_KEYS: {
   readonly [K in TLevelFeatureKey | TLevelModeFeatureKey]: TKeyTable<ILevelFeatureOptions[K]>;
 } = {
@@ -322,7 +368,9 @@ const LEVEL_GROUP_KEYS: {
   volumetric: { mode: true, intensity: true, anisotropy: true, distance: true },
 };
 
-/** The upscaling a view may set, which no toggle turns off: every setting of it. */
+/**
+ * Upscaling settings that a stored view keeps.
+ */
 const LEVEL_UPSCALING_KEYS: TKeyTable<TRenderUpscalingSettings> = {
   dlssPreset: true,
   isRayReconstructed: true,
@@ -332,8 +380,10 @@ const LEVEL_UPSCALING_KEYS: TKeyTable<TRenderUpscalingSettings> = {
 };
 
 /**
- * @param stored - What was stored for a view's features, parsed from wherever it is kept.
- * @returns What the view sets, held to the renderer's own bounds, with everything a view does not set dropped.
+ * Reads stored overrides of a view.
+ *
+ * @param stored - Parsed stored value.
+ * @returns The overrides within the renderer's bounds, without settings a view may not override.
  */
 export function toLevelFeatureOptions(stored: unknown): ILevelFeatureOptions {
   const overrides: IRenderFeatureOverrides = toRenderFeatureChoice({ overrides: stored }).overrides;
@@ -376,25 +426,29 @@ export function toLevelFeatureOptions(stored: unknown): ILevelFeatureOptions {
         .filter((key) => overrides.upscaling?.[key] !== undefined && overrides.upscaling?.[key] !== null)
         .map((key) => [key, overrides.upscaling?.[key]])
     ),
-    // The output is the view's own rather than a renderer setting, so the schema reads none of it: it is read as stored.
+    // The output is not a renderer setting, so the settings schema does not read it.
     output: toLevelOutputOptions(stored),
     volumetric: pick("volumetric"),
     water: pick("water"),
   };
 }
 
-/** A feature group as a view resolves it: what it draws with while on, and whether the settings let it be. */
+/**
+ * Feature group resolved for a view: its values while on, and whether the settings enable it.
+ */
 export interface ILevelFeatureState<T> {
   value: T;
   isAvailable: boolean;
 }
 
 /**
- * @param key - A feature group.
- * @param settings - What the renderer's settings set, for every viewport.
- * @param view - What the view sets over them.
- * @param isOn - Whether the toolbar draws the group, which it can turn off but not on.
- * @returns The group the view is drawn with: the settings', the view's own values over them, a nested group's too.
+ * Resolves a feature group with a toolbar toggle, merging nested groups by value.
+ *
+ * @param key - Feature group.
+ * @param settings - Settings of every viewport.
+ * @param view - Overrides of the view.
+ * @param isOn - State of the toolbar toggle, which cannot enable a group the settings disable.
+ * @returns The group the view is drawn with.
  */
 export function toLevelRendererFeature<K extends TLevelFeatureKey>(
   key: K,
@@ -414,10 +468,12 @@ export function toLevelRendererFeature<K extends TLevelFeatureKey>(
 }
 
 /**
- * @param key - A group no toolbar toggle turns off, one of `TLevelModeFeatureKey`.
- * @param settings - What the renderer's settings set, for every viewport.
- * @param view - What the view sets over them.
- * @returns The group the view is drawn with: the settings', the view's own values over them.
+ * Resolves a feature group without a toolbar toggle.
+ *
+ * @param key - Feature group.
+ * @param settings - Settings of every viewport.
+ * @param view - Overrides of the view.
+ * @returns The group the view is drawn with.
  */
 export function toLevelModeFeature<K extends TLevelModeFeatureKey>(
   key: K,
@@ -427,7 +483,9 @@ export function toLevelModeFeature<K extends TLevelModeFeatureKey>(
   return { ...settings[key], ...view[key] };
 }
 
-/** The toolbar's toggles that turn a feature group off for the view, which they cannot turn on. */
+/**
+ * Toolbar toggles that turn feature groups off; none can enable a group the settings disable.
+ */
 export type TLevelFeatureToggles = Pick<
   ILevelViewOptions,
   | "isAntialiased"
@@ -440,7 +498,9 @@ export type TLevelFeatureToggles = Pick<
   | "isWaterVisible"
 >;
 
-/** Every toggle on: the features as the settings and the view set them, none turned off. */
+/**
+ * Toggles that turn no feature off.
+ */
 export const LEVEL_FEATURE_TOGGLES_ON: Readonly<TLevelFeatureToggles> = {
   isAntialiased: true,
   isDepthPrepassed: true,
@@ -453,12 +513,13 @@ export const LEVEL_FEATURE_TOGGLES_ON: Readonly<TLevelFeatureToggles> = {
 };
 
 /**
- * @param key - A feature group the view sets part of.
- * @param settings - What the renderer's settings set, for every viewport.
- * @param view - What the view sets over them.
- * @param unset - What the view keeps of the group once reset, none of it by default.
- * @returns Whether the view draws the group otherwise than the settings, which its reset would undo; a value set to
- *   the settings' own changes nothing.
+ * Returns whether resetting a feature group would change how the view is drawn.
+ *
+ * @param key - Feature group.
+ * @param settings - Settings of every viewport.
+ * @param view - Overrides of the view.
+ * @param unset - Overrides the group keeps after the reset, none by default.
+ * @returns False also when every override equals the setting it replaces.
  */
 export function isLevelFeatureSet<K extends keyof ILevelFeatureOptions & keyof IRenderFeatureSettings>(
   key: K,
@@ -476,20 +537,25 @@ export function isLevelFeatureSet<K extends keyof ILevelFeatureOptions & keyof I
 }
 
 /**
- * @param group - What the view sets of a feature group, each value on its own.
- * @param keys - The values given back to the settings.
- * @returns What the view keeps of the group once those follow the settings again, as a partial reset's `unset`.
+ * Removes values from a view's overrides of a feature group, for use as the `unset` of a partial reset.
+ *
+ * @param group - Overrides of the group.
+ * @param keys - Values that follow the settings again.
+ * @returns The remaining overrides.
  */
 export function withoutLevelFeatureKeys<T extends object>(group: Partial<T>, keys: ReadonlyArray<keyof T>): Partial<T> {
   return Object.fromEntries(Object.entries(group).filter(([key]) => !keys.includes(key as keyof T))) as Partial<T>;
 }
 
 /**
- * @param settings - What the renderer's settings set, for every viewport.
- * @param view - What the view sets over them.
- * @param toggles - What the toolbar turns off.
- * @returns Every feature the view is drawn with: the settings', the view's own over them, under the toggles; the level
- *   of detail as the settings set it.
+ * Resolves every render feature of a view.
+ *
+ * The level of detail stays as the settings set it; `toLevelRendererLod` applies the view's.
+ *
+ * @param settings - Settings of every viewport.
+ * @param view - Overrides of the view.
+ * @param toggles - State of the toolbar toggles.
+ * @returns The features the view is drawn with.
  */
 export function toLevelRendererFeatures(
   settings: IRenderFeatureSettings,
@@ -527,10 +593,12 @@ export function toLevelRendererFeatures(
 }
 
 /**
- * @param key - A feature group.
- * @param settings - What the renderer's settings set, for every viewport.
- * @param view - What the view sets over them.
- * @returns The group as the toolbar shows it: its values as they draw while on, and whether the settings allow it.
+ * Resolves a feature group for the toolbar.
+ *
+ * @param key - Feature group.
+ * @param settings - Settings of every viewport.
+ * @param view - Overrides of the view.
+ * @returns The group's values while on, and whether the settings enable it.
  */
 export function toLevelFeatureState<K extends TLevelFeatureKey>(
   key: K,
@@ -541,16 +609,16 @@ export function toLevelFeatureState<K extends TLevelFeatureKey>(
 }
 
 /**
- * What a feature toggle's tooltip says: that the settings keep it off, what it draws with, or what the view is without.
+ * Returns the tooltip of a feature toggle.
  *
- * @param description - The feature's name, and what it says on and off.
- * @param description.label - Its name, as a sentence starts with it.
- * @param description.isPlural - Whether its name is, as "Shadows" is and "Grass" is not.
- * @param description.isAvailable - Whether the settings let it be on.
+ * @param description - Feature state and texts.
+ * @param description.label - Feature name, as it starts a sentence.
+ * @param description.isPlural - Whether the name is plural, as "Shadows" is.
+ * @param description.isAvailable - Whether the settings enable the feature.
  * @param description.isOn - Whether the view has it on.
- * @param description.on - What it draws with, on.
- * @param description.off - What the view is without it.
- * @returns The line.
+ * @param description.on - Text while it is on.
+ * @param description.off - Text while it is off.
+ * @returns The text of the state, or a note that the settings disable the feature.
  */
 export function describeLevelFeatureToggle(description: {
   label: string;
@@ -570,9 +638,11 @@ export function describeLevelFeatureToggle(description: {
 }
 
 /**
- * @param features - The mode the renderer's settings set, for every viewport.
- * @param view - What the view sets over them.
- * @param isAntialiased - Whether the toolbar smooths edges, which it can turn off but not on.
+ * Resolves the antialiasing mode of a view.
+ *
+ * @param features - Mode of the settings.
+ * @param view - Overrides of the view.
+ * @param isAntialiased - State of the toolbar toggle, which cannot enable what the settings disable.
  * @returns The mode the view is drawn with.
  */
 export function toLevelRendererAntialiasing(
@@ -588,10 +658,12 @@ export function toLevelRendererAntialiasing(
 }
 
 /**
- * @param view - The output the view sets.
- * @param resolution - The resolution the settings resolve every viewport at.
- * @param scale - The scale the settings give an automatic resolution.
- * @returns What the view resolves its frame at: its own resolution and scale over the settings'.
+ * Resolves the output of a view.
+ *
+ * @param view - Output overrides of the view.
+ * @param resolution - Resolution of the settings.
+ * @param scale - Scale of the settings for an automatic resolution.
+ * @returns The resolution and scale the view is drawn at.
  */
 export function toLevelOutput(
   view: TLevelOutputOptions,
@@ -602,8 +674,7 @@ export function toLevelOutput(
 }
 
 /**
- * @param stored - What was stored for a view's features.
- * @returns The output it set, each part dropped where it is not one the settings offer.
+ * Reads the stored output of a view, dropping a resolution or scale the settings do not offer.
  */
 function toLevelOutputOptions(stored: unknown): TLevelOutputOptions {
   const output: Record<string, unknown> =

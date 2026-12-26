@@ -42,7 +42,7 @@ async function renderPanel(): Promise<{ render: RenderResult; service: VisualsSe
     VisualLoadService,
     VisualMotionService,
     VisualsService,
-    // The binding a tool makes at its composition root, which is what the panel resolves through.
+    // Panels resolve the visual through this token, which a tool binds.
     { token: VISUAL_INSPECTION, factory: (it: Container) => it.get(VisualsService) },
   ]);
   const service: VisualsService = container.get(VisualsService);
@@ -56,10 +56,10 @@ describe("VisualBonesPanel", () => {
   it("highlights a bone on one click, since drawing the selection is not opening anything", async () => {
     const { render, service } = await renderPanel();
 
-    // Scoped to the tree: an addon bone is also named by its own switch in the visibility section below.
+    // Scoped to the tree, because the visibility section also names addon bones.
     const label: HTMLElement = within(render.getByRole("tree")).getByText("wpn_scope");
 
-    // Root bones open with the model, so a child is on screen without touching the tree first.
+    // Root bones start expanded, so a child is already visible.
     fireEvent.click(label);
 
     expect(service.highlightedBone).toBe("wpn_scope");

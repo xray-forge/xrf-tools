@@ -9,16 +9,18 @@ import { toNativeLines } from "@/core/render/lib/native/contract/native-overlay"
 import { toRenderAxesLines, toRenderBoxLines, toRenderGridLines } from "@/core/render/lib/scene/render-grid-lines";
 import { toRenderGridStep } from "@/core/render/lib/scene/render-grid-step";
 
-/** Cells of the grid the axis marker spans, so which way is which is legible without dwarfing the level. */
+/**
+ * Length of the axis marker, in grid cells.
+ */
 const AXES_CELLS: number = 2;
 
 /**
- * The grid, the extent, the axes and the sun, sized to the level and shown as the toolbar asks.
+ * Creates the overlays the view options show: the grid with the extent, the axes and the sun marker.
  *
- * @param box - The level's extent, or null while none is open.
- * @param options - Which of them the toolbar shows.
- * @param config - Their cells, colours and sizes.
- * @returns The overlays, in the order drawn.
+ * @param box - Extent of the level, or null while none is open.
+ * @param options - Which overlays are shown.
+ * @param config - Cells, colours and sizes.
+ * @returns The overlays, in drawing order.
  */
 export function toLevelFrameOverlays(
   box: Nullable<ILevelBox>,
@@ -47,11 +49,12 @@ export function toLevelFrameOverlays(
 }
 
 /**
- * The ground grid, centred on the origin and reaching the level: a level lying a kilometre off zero needs a grid that
- * reaches it, not one the size of it. Tested against depth, so the level's own ground hides it.
+ * Creates the ground grid, centred on the origin and large enough to reach the level.
  *
- * @param box - The level's extent.
- * @param config - The grid's cells and colours.
+ * It is depth tested, so the level's ground hides it.
+ *
+ * @param box - Extent of the level.
+ * @param config - Cells and colours of the grid.
  * @returns The overlay.
  */
 function toLevelGridOverlay(box: ILevelBox, config: ILevelRenderConfig): RenderOverlay {
@@ -67,10 +70,10 @@ function toLevelGridOverlay(box: ILevelBox, config: ILevelRenderConfig): RenderO
 }
 
 /**
- * The same grid over the level's own footprint in the extent's colour, so where the level ends is a line.
+ * Creates a grid over the level's footprint in the colour of the extent.
  *
- * @param box - The level's extent.
- * @param config - The grid's cells and the extent's colour.
+ * @param box - Extent of the level.
+ * @param config - Cells of the grid and colour of the extent.
  * @returns The overlay.
  */
 function toLevelExtentGridOverlay(box: ILevelBox, config: ILevelRenderConfig): RenderOverlay {
@@ -87,11 +90,12 @@ function toLevelExtentGridOverlay(box: ILevelBox, config: ILevelRenderConfig): R
 }
 
 /**
- * The box the level claims. Tested against depth: it is around everything drawn, so drawn through the level it lays
- * four bright lines across every view of it.
+ * Creates the box around the level's extent.
  *
- * @param box - The level's extent.
- * @param config - The extent's colour.
+ * It is depth tested; otherwise its lines would cross every view from inside the level.
+ *
+ * @param box - Extent of the level.
+ * @param config - Colour of the extent.
  * @returns The overlay.
  */
 function toLevelExtentBoxOverlay(box: ILevelBox, config: ILevelRenderConfig): RenderOverlay {
@@ -99,11 +103,12 @@ function toLevelExtentBoxOverlay(box: ILevelBox, config: ILevelRenderConfig): Re
 }
 
 /**
- * The axis marker at the level's own origin, two grid cells long, drawn through the level: a marker is a point, and
- * marsh puts its origin under its terrain.
+ * Creates the axis marker at the level's origin.
  *
- * @param box - The level's extent, which sizes the grid the marker is measured in.
- * @param config - The grid's cells.
+ * It is drawn through the level, since the origin can lie under the terrain, as in marsh.
+ *
+ * @param box - Extent of the level, which sets the size of a grid cell.
+ * @param config - Cells of the grid.
  * @returns The overlay.
  */
 function toLevelAxesOverlay(box: ILevelBox, config: ILevelRenderConfig): RenderOverlay {
@@ -113,9 +118,9 @@ function toLevelAxesOverlay(box: ILevelBox, config: ILevelRenderConfig): RenderO
 }
 
 /**
- * The sun as a disc where the light comes from, following the camera, since a light draws nothing.
+ * Creates the sun marker, a disc in the direction of the light that follows the camera.
  *
- * @param config - Its colour and size.
+ * @param config - Colour and size of the marker.
  * @returns The overlay.
  */
 function toLevelSunOverlay(config: ILevelRenderConfig): RenderOverlay {

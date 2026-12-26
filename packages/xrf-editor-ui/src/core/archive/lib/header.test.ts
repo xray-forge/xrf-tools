@@ -52,7 +52,7 @@ describe("writeHeaderValue", () => {
     expect(writeHeaderValue(null, "patch", "1")).toEqual([{ key: "patch", value: "1" }]);
   });
 
-  // Trimmed or dropped on every keystroke, a value could never hold a space nor be cleared to retype.
+  // Trimming on every keystroke would make it impossible to type a space or clear the value.
   it("keeps a value exactly as typed, blank included", () => {
     expect(readHeaderValue(writeHeaderValue(HEADER, "creator", '"My Mod"'), "creator")).toBe('"My Mod"');
     expect(writeHeaderValue(HEADER, "level_name", "")).toContainEqual({ key: "level_name", value: "" });

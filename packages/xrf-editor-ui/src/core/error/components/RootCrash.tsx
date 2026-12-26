@@ -2,7 +2,8 @@ import { IErrorBoundaryFallbackProps } from "@xrf/react/error-boundary";
 import { ReactElement } from "react";
 
 /**
- * Last-resort recovery UI that stays independent of the application provider stack.
+ * Last-resort recovery screen, independent of the application's providers.
+ *
  * todo: Render header controls to close the editor and move the window.
  */
 export function RootCrash({ error, onRetry }: IErrorBoundaryFallbackProps): ReactElement {

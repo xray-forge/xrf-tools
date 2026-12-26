@@ -18,29 +18,29 @@ const RENDER_BLOOM_MODE_DESCRIPTIONS: Readonly<Record<RenderBloomMode, string>> 
 };
 
 /**
- * @param mode - A bloom mode.
- * @returns What it does, in a sentence.
+ * Describes a bloom mode.
  */
 export function explainRenderBloomMode(mode: RenderBloomMode): string {
   return RENDER_BLOOM_MODE_DESCRIPTIONS[mode];
 }
 
-/** The bloom modes, in the order they are offered. */
+/**
+ * Options of the bloom mode.
+ */
 export const RENDER_BLOOM_MODE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderBloomMode>> = [
   { label: "Separable blur", value: ERenderBloomMode.SEPARABLE },
   { label: "Mip chain", value: ERenderBloomMode.MIP_CHAIN },
 ];
 
-/** @returns One of the mip-chain bloom's strengths. */
+/**
+ * Formats a strength of the mip-chain bloom.
+ */
 export function formatBloomStrength(strength: number): string {
   return formatNumber(strength, 1);
 }
 
 /**
- * @param label - What it is called.
- * @param description - What it does.
- * @param limits - Between what it is offered.
- * @returns One of the mip-chain bloom's strengths, which tune nothing of the game's bloom.
+ * Creates the slider of a mip-chain bloom value, inert while the game's bloom is drawn.
  */
 function toMipChainBloomSlider(
   label: string,
@@ -57,7 +57,9 @@ function toMipChainBloomSlider(
   };
 }
 
-/** How each mip-chain bloom setting is set, in the settings and the Look popover alike. */
+/**
+ * Control declarations of the mip-chain bloom settings.
+ */
 export const RENDER_ENHANCED_BLOOM_SETTINGS: TRenderSettings<TRenderMipChainBloomSettings> = {
   blur: toMipChainBloomSlider(
     "Blur",

@@ -7,7 +7,9 @@ import { useCurrentTool } from "@/core/routing/current-tool.context";
 import { ShellToolService } from "@/core/routing/services/shell-tool.service";
 import { IToolDescriptor } from "@/core/routing/tool";
 
-/** Keeps the shell's open tool on the route shown, and leaving it on the router, while the caller is mounted. */
+/**
+ * Keeps the shell's open tool in step with the route, and lets the shell leave a tool through the router.
+ */
 export function useShellToolRoute(): void {
   const shellToolService: ShellToolService = useInjection(ShellToolService);
   const tool: Nullable<IToolDescriptor> = useCurrentTool();
@@ -15,7 +17,7 @@ export function useShellToolRoute(): void {
 
   const { pathname } = useLocation();
 
-  // The home screen's route exactly: a mistyped url opens no tool either, and is not the home screen.
+  // A mistyped URL opens no tool either, but it is not the home screen.
   const isHome: boolean = !tool && pathname === "/";
 
   const onLeave = useCallback(() => navigate("/", { replace: true }), [navigate]);

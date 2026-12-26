@@ -5,12 +5,12 @@ import { cn } from "@xrf/ui/theme";
 import { ReactElement } from "react";
 
 interface IRenderFailureCoverProps extends BaseComponentProps {
-  /** Why the renderer stopped, or null while it draws. */
+  /** Reason the renderer stopped, or null while it draws. */
   failure: Nullable<string>;
 }
 
 /**
- * What covers a viewport whose renderer has stopped, saying why, rather than leaving its last frame standing.
+ * Cover over a viewport whose renderer stopped, with the reason.
  */
 export function RenderFailureCover({
   "data-testid": dataTestId = "render-failure-cover",

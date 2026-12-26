@@ -7,22 +7,24 @@ import { ReactElement, ReactNode } from "react";
 
 import { EPictureBackdrop, PICTURE_BACKDROP_COLORS } from "@/core/render/lib/surface/picture-backdrop";
 
-/** Css pixels an icon is shown high at most, so the settings under it keep their room. */
+/**
+ * Greatest height an icon is shown at, in CSS pixels, which leaves room for the settings below it.
+ */
 const MOST_HEIGHT: number = 200;
 
 interface IIconFrameProps extends BaseComponentProps {
   backdrop: EPictureBackdrop;
-  /** The icon's size in inventory cells. */
+  /** Width of the icon in inventory cells. */
   columns: number;
   rows: number;
   caption: string;
-  /** Whether the caption says what went wrong. */
+  /** Whether the caption is an error message. */
   isFailed?: boolean;
   children?: ReactNode;
 }
 
 /**
- * Where an icon is shown: at the size the inventory shows it, or smaller for one taller than its panel has room for.
+ * Frame of an icon with its caption, at inventory size or smaller when the icon is too tall.
  */
 export function IconFrame({
   "data-testid": dataTestId = "icon-frame",

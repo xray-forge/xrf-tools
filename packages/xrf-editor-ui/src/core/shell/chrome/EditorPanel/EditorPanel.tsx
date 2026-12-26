@@ -5,7 +5,7 @@ import { ReactElement, ReactNode } from "react";
 import { EditorPanelHeader } from "@/core/shell/chrome/EditorPanelHeader";
 
 interface IEditorPanelProps extends BaseComponentProps {
-  /** The name this panel's stripe button carries. */
+  /** Title of the panel, the same as on its stripe button. */
   title: string;
   /** Controls acting on the whole panel, at the end of the title row. */
   actions?: ReactNode;
@@ -13,7 +13,7 @@ interface IEditorPanelProps extends BaseComponentProps {
 }
 
 /**
- * One panel, titled with the name its stripe button carries.
+ * Docked panel with a titled header.
  */
 export function EditorPanel({
   "data-testid": dataTestId = "editor-panel",

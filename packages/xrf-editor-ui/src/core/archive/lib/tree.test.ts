@@ -38,8 +38,7 @@ describe("archive tree", () => {
 
 describe("listArchiveFiles", () => {
   it("leaves out the directories a volume records", () => {
-    // The name table lists them beside the files; taken as files they show as a leaf next to the directory of the
-    // same name, and the volume above counts four entries for its two files.
+    // Taken as files, directory records would show as leaves beside their directories and inflate the counts.
     const project: ArchiveProject = mockArchivesProject([
       mockArchiveFileDescriptor({ name: "meshes", sizeCompressed: 0, sizeReal: 0 }),
       mockArchiveFileDescriptor({ name: "meshes\\actors\\", sizeCompressed: 0, sizeReal: 0 }),
@@ -69,7 +68,7 @@ describe("isUnderArchiveDirectory", () => {
 
   it("matches whole path segments only", () => {
     expect(under(CONFIGS_DIALOGS, "configs")).toBe(true);
-    // A plain startsWith would pull the backup directory into an extraction of `configs`.
+    // A plain `startsWith` would match the backup directory too.
     expect(under(CONFIGS_BACKUP, "configs")).toBe(false);
   });
 
@@ -83,7 +82,6 @@ describe("isUnderArchiveDirectory", () => {
   });
 
   it("excludes what the backend will not write", () => {
-    // Counting these would promise more files than extraction delivers.
     expect(under(CONFIGS_DIALOGS, "configs", 0)).toBe(false);
     expect(under(CONFIGS_DIRECTORY, "configs")).toBe(false);
   });
@@ -99,14 +97,13 @@ describe("toArchiveSelectionItemId", () => {
     ).toBe(toFileItemId(CONFIGS_DIALOGS));
   });
 
-  // A directory is a selection here as much as a file is, and answers a different kind of id.
   it("addresses a selected directory as a directory", () => {
     expect(toArchiveSelectionItemId({ kind: EPathEntryKind.DIRECTORY, path: "configs" })).toBe(
       toDirectoryItemId("configs")
     );
   });
 
-  // The root is spelled as an empty prefix by the backend, and `toDirectoryItemId` turns that into the synthetic root.
+  // The backend gives the root as an empty prefix, which `toDirectoryItemId` turns into the synthetic root.
   it("addresses the whole tree when the root directory is selected", () => {
     expect(toArchiveSelectionItemId({ kind: EPathEntryKind.DIRECTORY, path: "" })).toBe(toDirectoryItemId(""));
   });

@@ -35,47 +35,52 @@ const RENDER_LIGHT_SHADOW_FILTER_NAMES: Readonly<Record<RenderLightShadowFilter,
 };
 
 /**
- * @param falloff - A lamp falloff.
- * @returns What it does, in a sentence.
+ * Describes a lamp falloff.
  */
 export function explainRenderLightFalloff(falloff: RenderLightFalloff): string {
   return RENDER_LIGHT_FALLOFF_DESCRIPTIONS[falloff];
 }
 
 /**
- * @param shafts - Which lights draw shafts.
- * @returns What it does, in a sentence.
+ * Describes a choice of the lights that draw shafts.
  */
 export function explainRenderLightShafts(shafts: RenderLightShafts): string {
   return RENDER_LIGHT_SHAFTS_DESCRIPTIONS[shafts];
 }
 
 /**
- * @param filter - How a lamp's shadow is filtered.
- * @returns Its name as the settings say it.
+ * Returns the label of a lamp shadow filter.
  */
 export function describeRenderLightShadowFilter(filter: RenderLightShadowFilter): string {
   return RENDER_LIGHT_SHADOW_FILTER_NAMES[filter];
 }
 
-/** @returns A shaft strength as a share of the game's. */
+/**
+ * Formats a shaft strength as a percentage of the game's.
+ */
 export function formatShaftStrength(strength: number): string {
   return `${formatNumber(strength * 100, 0)}%`;
 }
 
-/** The lamp falloffs, in the order they are offered. */
+/**
+ * Options of the lamp falloff.
+ */
 export const RENDER_LIGHT_FALLOFF_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderLightFalloff>> = [
   { label: "Engine", value: ERenderLightFalloff.ENGINE },
   { label: "Physical", value: ERenderLightFalloff.PHYSICAL },
 ];
 
-/** Which lights draw shafts, in the order offered. */
+/**
+ * Options of the lights that draw shafts.
+ */
 export const RENDER_LIGHT_SHAFTS_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderLightShafts>> = [
   { label: "Engine", value: ERenderLightShafts.ENGINE },
   { label: "Every light", value: ERenderLightShafts.SHADOWED },
 ];
 
-/** The filters a lamp's shadow is offered in, in the order they are offered. */
+/**
+ * Options of the lamp shadow filter.
+ */
 export const RENDER_LIGHT_SHADOW_FILTER_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderLightShadowFilter>> =
   Object.values(ERenderLightShadowFilter).map((value: RenderLightShadowFilter) => ({
     label: describeRenderLightShadowFilter(value),
@@ -83,8 +88,7 @@ export const RENDER_LIGHT_SHADOW_FILTER_OPTIONS: ReadonlyArray<IChoiceFormRowOpt
   }));
 
 /**
- * How each light setting is set, in the settings and the Lights popover alike, whose shadows and shafts each head a
- * section of their values.
+ * Control declarations of the light settings.
  */
 export const RENDER_LIGHTS_SETTINGS: TRenderSettings<TRenderLightsSettings> = {
   falloff: {

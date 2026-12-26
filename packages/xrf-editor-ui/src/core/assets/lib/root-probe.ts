@@ -2,14 +2,13 @@ import { EXrayRootKind, XrayRootProbe } from "@xrf/ipc/types/xrf-vfs";
 import { assertExhaustive } from "@xrf/types";
 
 /**
- * What a probed path is, in one line meant to be read beside the path itself.
+ * Describes in one line what a probed path is.
  *
- * @param probe - What the backend made of the path.
- * @returns A description of the path.
+ * @param probe - Result of the backend's probe.
+ * @returns The description, or the reason the path cannot be opened.
  */
 export function describeRootProbe(probe: XrayRootProbe): string {
-  // A path that cannot be planned opens into nothing, so why is the one fact worth saying: a game whose archives mix
-  // formats is still an installation, of no sources.
+  // Checked first, because an installation whose archives mix formats still reports its kind, but without sources.
   if (probe.error) {
     return probe.error;
   }

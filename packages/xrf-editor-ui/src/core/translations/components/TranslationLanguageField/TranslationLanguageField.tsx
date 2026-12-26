@@ -16,7 +16,9 @@ export interface ITranslationLanguageFieldProps extends BaseComponentProps {
   onChange: (language: ETranslationLanguage) => void;
 }
 
-/** A controlled language selector with its label and command-specific description. */
+/**
+ * Controlled language selector with a label and a description.
+ */
 export function TranslationLanguageField({
   "data-testid": dataTestId = "translation-language-field",
   id,

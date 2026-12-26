@@ -9,7 +9,7 @@ import { ShellToolService } from "@/core/routing/services/shell-tool.service";
 import { IToolHelp } from "@/core/routing/tool";
 
 /**
- * Owns the help for whatever is on screen, and whether it is open; it closes as the screen it was opened on goes.
+ * Help of the current screen and whether it is open; changing the screen closes it.
  */
 @Injectable()
 export class HelpService {
@@ -23,7 +23,9 @@ export class HelpService {
     private readonly home: IHomeScreen = inject(HOME_SCREEN)
   ) {}
 
-  /** The help the open screen authored: the tool's, the home screen's, or none on a route nothing answers. */
+  /**
+   * Help of the open tool or the home screen, or null when there is none.
+   */
   @Computed()
   public get help(): Nullable<IToolHelp> {
     const { tool, isHome } = this.shellToolService;
@@ -35,7 +37,9 @@ export class HelpService {
     return isHome ? this.home.help : null;
   }
 
-  /** Whether the open screen authored help at all; without it there is no affordance and no shortcut. */
+  /**
+   * Whether the current screen has help; without it the button and the shortcut are off.
+   */
   @Computed()
   public get hasHelp(): boolean {
     return this.help !== null;
@@ -44,7 +48,7 @@ export class HelpService {
   @OnProvision()
   public onProvision(): void {
     this.stopFollowing?.();
-    // Another screen's help is other help; one opened over a screen never reopens over the next.
+    // Another screen has other help, so the open one closes.
     this.stopFollowing = reaction(
       () => this.help,
       () => this.close()
@@ -66,7 +70,9 @@ export class HelpService {
     this.isOpen = false;
   }
 
-  /** Shows help for whatever is open. */
+  /**
+   * Opens the help of the current screen.
+   */
   @KeybindCommand(OPEN_TOOL_HELP_KEYBIND_COMMAND, { isEnabled: (service: HelpService) => service.hasHelp })
   @BoundAction()
   public open(): void {

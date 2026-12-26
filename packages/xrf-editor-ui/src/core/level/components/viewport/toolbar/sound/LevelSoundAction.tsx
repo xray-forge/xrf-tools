@@ -8,8 +8,9 @@ import { ILevelHelperOptions, LEVEL_HELPERS_OFF_REASON } from "@/core/level/lib/
 import { LevelViewService } from "@/core/level/services/level-view";
 
 /**
- * Whether the level's sound is heard while its viewport listens, and which categories. A sound switched off keeps its
- * schedule running, so switching it back on hears it where it would be.
+ * Toolbar popover that switches the level's sound, its categories and the emitter helpers.
+ *
+ * A muted sound keeps its schedule running, so it resumes where it would have been.
  */
 export function LevelSoundAction({
   "data-testid": dataTestId = "level-sound-action",

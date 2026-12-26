@@ -21,29 +21,37 @@ import {
 import { explainRenderGlassMode, RENDER_GLASS_SETTINGS } from "@/core/render/lib/features/world/render-glass-choices";
 import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 
-/** The view overrides a popover offers as a toggle between two modes, the second tuned by every value listed. */
+/**
+ * Features that a popover offers as a toggle between two modes.
+ */
 export type TLevelModeFeatureKey = "debanding" | "glass" | "indirectLight" | "volumetric";
 
-/** How one of them is drawn. */
+/**
+ * Mode of such a feature.
+ */
 export type TLevelModeFeatureMode<K extends TLevelModeFeatureKey> = IRenderFeatureSettings[K]["mode"];
 
-/** How a popover offers one of them: a toggle for the mode its values tune, over those values. */
+/**
+ * Popover description of a feature with two modes.
+ */
 export interface ILevelModeFeature<K extends TLevelModeFeatureKey> {
-  /** Names the toggle that draws the tuned mode. */
+  /** Name of the toggle for the tuned mode. */
   label: string;
-  /** What a mode draws, said under the toggle. */
+  /** Returns the note under the toggle that explains the current mode. */
   explain: (mode: TLevelModeFeatureMode<K>) => string;
-  /** The mode drawn with the toggle off. */
+  /** Mode with the toggle off. */
   off: TLevelModeFeatureMode<K>;
-  /** The mode drawn with the toggle on, which the values tune. */
+  /** Mode with the toggle on, which the values tune. */
   on: TLevelModeFeatureMode<K>;
-  /** How each of its settings is set. */
+  /** Declarations of the feature's settings. */
   settings: TRenderSettings<IRenderFeatureSettings[K]>;
-  /** The values tuning the mode drawn with the toggle on, as the popover lists them. */
+  /** Settings of the tuned mode, in popover order. */
   names: ReadonlyArray<Exclude<keyof IRenderFeatureSettings[K], "mode">>;
 }
 
-/** Each feature offered as a toggle between two modes, as its popover offers it. */
+/**
+ * Popover description of each feature with two modes.
+ */
 export const LEVEL_MODE_FEATURES: { readonly [K in TLevelModeFeatureKey]: ILevelModeFeature<K> } = {
   debanding: {
     explain: explainRenderDebandingMode,

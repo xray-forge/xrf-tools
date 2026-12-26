@@ -3,8 +3,9 @@ import { RenderMeterReading } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Nullable } from "@xrf/types";
 
 /**
- * @param value - A luminance, or null where none was read.
- * @returns It to three figures, or whole once it reaches the thousands, as cd/m² of daylight do.
+ * Formats a luminance to three figures, or as a whole number from 1000.
+ *
+ * @param value - Luminance, or null when none was read.
  */
 export function formatRenderLuminance(value: Nullable<number>): string {
   if (value === null || !Number.isFinite(value)) {
@@ -15,21 +16,22 @@ export function formatRenderLuminance(value: Nullable<number>): string {
 }
 
 /**
- * @param stops - Stops about middle grey, or null where none were read.
- * @returns Them signed, to hundredths.
+ * Formats stops about middle grey, signed, to two decimals.
+ *
+ * @param stops - Stops, or null when none were read.
  */
 function formatStops(stops: Nullable<number>): string {
   return stops !== null && Number.isFinite(stops) && stops >= 0 ? `+${stops.toFixed(2)}` : formatNumber(stops, 2);
 }
 
 /**
- * What the spot meter read: the light in stops about middle grey as exposed, then the light before the exposure, in
- * cd/m² with the exposure value at ISO 100 where the lighting is linear, or in the engine's units with the exposure's
- * scale; then, where a surface lies under the spot, its albedo, gloss and distance, and the light the sun and the
- * lights gave it. A value the meter did not read shows as absent.
+ * Formats the reading of the spot meter as lines.
  *
- * @param meter - The meter's reading.
- * @returns Its lines.
+ * The first line has the exposed light in stops about middle grey, then the light before the exposure: cd/m² with EV100
+ * in linear lighting, or engine units with the exposure's scale.
+ *
+ * When a surface lies under the spot, further lines have its albedo, gloss and distance, and the light it receives. A
+ * missing value shows as absent.
  */
 export function toRenderMeterLines(meter: RenderMeterReading): Array<string> {
   const luminance: string = formatRenderLuminance(meter.luminance);

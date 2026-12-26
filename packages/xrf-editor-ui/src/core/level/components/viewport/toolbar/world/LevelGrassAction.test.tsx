@@ -32,7 +32,7 @@ describe("LevelGrassAction", () => {
     expect(view.features).toEqual({ ...before, grass: {} });
   });
 
-  // The foliage's motion is the Wind popover's.
+  // The Wind popover owns the foliage's motion.
   it("offers no reset for the foliage's motion alone, and keeps it on setting the grass back", async () => {
     const descriptor: ILevelViewContainerDescriptor = mockLevelViewContainer();
     const FOLIAGE: TRenderFoliageSettings = descriptor.renderSettings.rendererFeatures.grass.foliage;

@@ -37,8 +37,7 @@ describe("LevelViewService", () => {
     expect(service.cameraOptions.fieldOfView).toBe(40);
   });
 
-  // The renderer may be on a thread of its own, and a value posted to it is structured-cloned. A deep observable
-  // is a proxy, which cannot be cloned at all: holding these by reference is what lets the view cross the thread.
+  // A deep observable is a proxy, which cannot be cloned to send to another thread.
   it("holds what it was given rather than a copy that could not cross a thread", () => {
     const { service } = mockInjectedService(LevelViewService);
 
@@ -89,7 +88,7 @@ describe("LevelViewService", () => {
     expect(service.features.reflections).toEqual({ steps: 48 });
   });
 
-  // A popover's reset gives back what it sets alone: a value the view set from another popover stays.
+  // Values set by other popovers must stay.
   it("leaves the features asked to the settings again, and the rest as the view set them", () => {
     const { service } = mockInjectedService(LevelViewService);
 

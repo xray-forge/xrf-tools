@@ -7,11 +7,13 @@ import { ReactElement } from "react";
 
 import { IWebviewStats, readWebviewStats } from "./webview-stats";
 
-/** How often the window re-reads itself. Nothing here leaves the process, so it can afford the runtime section's rate. */
+/**
+ * Interval between readings, in milliseconds.
+ */
 const POLL_INTERVAL: number = 1_000;
 
 /**
- * What this window reports about itself, which a reload resets and the backend does not.
+ * Figures the window reports about itself; a reload resets them, but not the backend's.
  */
 export function SettingsWebviewSection(): ReactElement {
   const stats: Nullable<IWebviewStats> = usePolledValue(readWebviewStats, POLL_INTERVAL);

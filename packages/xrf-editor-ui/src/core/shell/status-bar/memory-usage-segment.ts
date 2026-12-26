@@ -12,10 +12,14 @@ import { IMemoryFigures, sumWebviewMemory, toMemoryFigures } from "@/core/diagno
 import { IShellStatusDetail } from "@/core/shell/status-bar/shell-status-detail";
 import { IShellStatusSegment } from "@/core/shell/status-bar/shell-status-segment";
 
-/** Names the memory segment across readings, so its hover stays open while the figures change. */
+/**
+ * Id of the memory segment, stable across readings so its hover stays open while the figures change.
+ */
 const MEMORY_USAGE_SEGMENT_ID: string = "memory-usage";
 
-/** What each webview process kind is called where a person reads it. */
+/**
+ * Label of each webview process kind.
+ */
 const WEBVIEW_PROCESS_LABELS: Record<WebviewProcessKind, string> = {
   [EWebviewProcessKind.BROWSER]: "Browser",
   [EWebviewProcessKind.RENDERER]: "Renderer",
@@ -27,7 +31,9 @@ const WEBVIEW_PROCESS_LABELS: Record<WebviewProcessKind, string> = {
   [EWebviewProcessKind.OTHER]: "Other",
 };
 
-/** Every webview process of one kind, summed. */
+/**
+ * Summed memory of the webview processes of one kind.
+ */
 interface IWebviewProcessGroup {
   kind: WebviewProcessKind;
   memory: IMemoryFigures;
@@ -35,13 +41,14 @@ interface IWebviewProcessGroup {
 }
 
 /**
- * Describes a memory reading for the status bar: what the backend, the webview and video memory have in use, `B`, `W`
- * and `G` for short, each left out of the text where it was not read; and in its hover each webview process kind under
- * the webview, what the renderer allocated and the budget under video memory, the commit of both processes, then the
- * caller's rows.
+ * Describes a memory reading for the status bar.
  *
- * @param usage - One reading of the backend, the webview's processes and the GPU.
- * @param details - Further hover rows, in order, after the commit.
+ * The text gives the memory in use of the backend (`B`), the webview (`W`) and the GPU (`G`), leaving out what was not
+ * read. The hover adds the webview's process kinds, the renderer's video memory and budget, and the committed total of
+ * the backend and the webview.
+ *
+ * @param usage - Reading of the backend, the webview's processes and the GPU.
+ * @param details - Further hover rows, placed last.
  * @returns The segment to publish.
  */
 export function describeMemoryUsage(
@@ -76,7 +83,9 @@ export function describeMemoryUsage(
   };
 }
 
-/** What the process holds in video memory, then what the renderer allocated there and the budget, each where read. */
+/**
+ * Lists the hover rows of video memory: the process's use, then the renderer's allocation and the budget when read.
+ */
 function describeVideoMemory(gpu: Nullable<GpuMemoryUsage>): Array<IShellStatusDetail> {
   if (!gpu) {
     return [{ label: "Video memory", value: ABSENT_VALUE }];
@@ -97,7 +106,9 @@ function describeVideoMemory(gpu: Nullable<GpuMemoryUsage>): Array<IShellStatusD
   return rows;
 }
 
-/** Sums the processes of each kind, most in use first. */
+/**
+ * Sums the processes of each kind, ordered by memory in use, highest first.
+ */
 function groupWebviewProcesses(processes: ReadonlyArray<WebviewProcessMemory>): Array<IWebviewProcessGroup> {
   const byKind: Map<WebviewProcessKind, Array<WebviewProcessMemory>> = new Map();
 
@@ -120,7 +131,9 @@ function groupWebviewProcesses(processes: ReadonlyArray<WebviewProcessMemory>): 
     .sort((first: IWebviewProcessGroup, second: IWebviewProcessGroup) => second.memory.inUse - first.memory.inUse);
 }
 
-/** The kind's name, with its process count where it has several, such as `Utility ×2`. */
+/**
+ * Returns the name of a kind, with its process count when it has several, such as `Utility ×2`.
+ */
 function describeWebviewProcessGroup(group: IWebviewProcessGroup): string {
   const label: string = WEBVIEW_PROCESS_LABELS[group.kind];
 

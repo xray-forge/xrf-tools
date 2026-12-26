@@ -1,7 +1,7 @@
 import { IToolHelp } from "@/core/routing/tool";
 
 /**
- * Help for the home screen, which is a screen rather than a tool and so carries its own.
+ * Help of the home screen, which is not a tool and so declares its own.
  */
 export const HOME_HELP: IToolHelp = {
   summary: "Find and open tools by group or search. Choose `File` > `Close` to return here from a tool.",

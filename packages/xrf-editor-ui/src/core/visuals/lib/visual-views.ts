@@ -5,50 +5,58 @@ import { Nullable } from "@xrf/types";
 
 import { IRenderSurfaceDraw, OPAQUE_RENDER_SURFACE_DRAW } from "@/core/render/lib/surface/render-surface-draw";
 
-/** Framing values a camera needs, derived from what the model actually spans. */
+/**
+ * Bounding sphere a camera is fitted to.
+ */
 export interface IVisualCameraFit {
   center: [number, number, number];
   radius: number;
 }
 
-/** One drawable range of a submesh, already validated by the packer. */
+/**
+ * Drawable index range of a submesh at one detail level.
+ */
 export interface IVisualSubmeshLevel {
   start: number;
   count: number;
   triangleCount: number;
 }
 
-/** One submesh as the viewer reports it: its name, the ranges that draw it, and how its shader draws it. */
+/**
+ * Label, detail levels and surface of one submesh.
+ */
 export interface IVisualSubmeshViews {
   index: number;
   label: string;
-  /** Finest first, never empty. A submesh with one entry has no choice to offer. */
+  /** Detail levels, finest first and never empty. */
   levels: Array<IVisualSubmeshLevel>;
-  /** The material state its shader compiles to: whether alpha is read, and how. */
+  /** Way the submesh's shader draws it, including whether it reads alpha. */
   surface: IRenderSurfaceDraw;
 }
 
-/** What the viewer's controls and readouts need of a model; the renderer reads its geometry itself. */
+/**
+ * Model data for the viewer's controls and readouts; the renderer reads the geometry itself.
+ */
 export interface IVisualModelViews {
   submeshes: Array<IVisualSubmeshViews>;
   fit: IVisualCameraFit;
-  /** Whether any bone carries a bind pose and a parent, which is what draws a skeleton. */
+  /** Whether any bone and its parent both have a bind pose, so a skeleton can be drawn. */
   hasSkeleton: boolean;
   vertexCount: number;
-  /** Longest collapse chain any submesh carries, which is how many distinct steps the detail control can reach. */
+  /** Number of detail levels in the longest collapse chain. */
   levelCount: number;
 }
 
 /**
- * Radius used when a model reports no usable extent, so a camera still has somewhere to stand.
+ * Radius used when the model has no usable bounds.
  */
 const FALLBACK_FIT_RADIUS: number = 1;
 
 /**
- * Reads one coordinate triple, or null when any component is absent.
+ * Reads a coordinate triple.
  *
- * @param vector - Coordinate triple received from the backend.
- * @returns Finite coordinates, or `null` when any component is absent or non-finite.
+ * @param vector - Coordinates from the backend, null where not finite.
+ * @returns Coordinates, or `null` when any is missing or not finite.
  */
 function toFiniteTriple(vector: Vector3d): Nullable<[number, number, number]> {
   const { x, y, z } = vector;
@@ -61,8 +69,10 @@ function toFiniteTriple(vector: Vector3d): Nullable<[number, number, number]> {
 }
 
 /**
- * @param sphere - A sphere the backend measured.
- * @returns The same as camera framing, or null where it spans nothing a camera can be fitted to.
+ * Converts a measured sphere to a camera fit.
+ *
+ * @param sphere - Sphere the backend measured.
+ * @returns Camera fit, or null when the sphere is not finite or has no radius.
  */
 export function toVisualCameraFit(sphere: Sphere): Nullable<IVisualCameraFit> {
   const center: Nullable<[number, number, number]> = toFiniteTriple(sphere.center);
@@ -72,10 +82,10 @@ export function toVisualCameraFit(sphere: Sphere): Nullable<IVisualCameraFit> {
 }
 
 /**
- * Framing for a model, preferring what its geometry spans over what its header claims.
+ * Creates the camera fit of a model from its computed bounds, or from its declared ones when there are none.
  *
- * @param description - Packed visual description containing declared and computed bounds.
- * @returns Finite camera framing with a non-zero fallback radius.
+ * @param description - Description of the model.
+ * @returns Camera fit, with the origin and a radius of 1 in place of unusable values.
  */
 export function createVisualCameraFit(description: VisualDescription): IVisualCameraFit {
   const bounds: Nullable<VisualBounds> = description.computedBounds ?? description.declaredBounds ?? null;
@@ -89,12 +99,10 @@ export function createVisualCameraFit(description: VisualDescription): IVisualCa
 }
 
 /**
- * Turn a description into what the viewer's controls and readouts read of it.
+ * Creates the views of a model for the viewer's controls and readouts. Skipped submeshes are left out.
  *
- * @param description - What the backend said the model contains.
- * @param surfaces - Material state per submesh index, as `createVisualSurfaces` joined it. A submesh with no entry
- *   is drawn opaque, which is how a model opened without a shader library is drawn.
- * @returns Per submesh draw ranges and material states, and camera framing.
+ * @param description - Description of the model.
+ * @param surfaces - Surface per submesh index, from `createVisualSurfaces`. A submesh without one is drawn opaque.
  */
 export function createVisualViews(
   description: VisualDescription,
@@ -141,11 +149,10 @@ export function createVisualViews(
 }
 
 /**
- * The range one submesh draws at a chosen point along its collapse chain.
+ * Returns the detail level of a submesh at a position in its collapse chain.
  *
- * @param submesh - Submesh whose range is being resolved.
- * @param detail - How far down the chain to go: 0 is full detail, 1 is the coarsest level the submesh has.
- * @returns The range to draw, never undefined because a packed submesh always has at least one level.
+ * @param submesh - Submesh to draw.
+ * @param detail - Position in the chain, from 0 for full detail to 1 for the coarsest level.
  */
 export function getVisualSubmeshLevel(submesh: IVisualSubmeshViews, detail: number): IVisualSubmeshLevel {
   const coarsest: number = submesh.levels.length - 1;
@@ -154,11 +161,10 @@ export function getVisualSubmeshLevel(submesh: IVisualSubmeshViews, detail: numb
 }
 
 /**
- * Triangles a model draws at a chosen detail fraction, summed over its submeshes.
+ * Counts the triangles a model draws at a detail setting.
  *
- * @param model - Views of the loaded model.
- * @param detail - How far down each collapse chain to go, 0 to 1.
- * @returns Total triangle count at that setting.
+ * @param model - Views of the model.
+ * @param detail - Position in each collapse chain, from 0 for full detail to 1 for the coarsest level.
  */
 export function countVisualTriangles(model: IVisualModelViews, detail: number): number {
   return model.submeshes.reduce(

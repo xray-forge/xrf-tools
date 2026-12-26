@@ -1,6 +1,8 @@
 import { RENDER_STRONGEST_WIND } from "@xrf/ipc/types/xrf-renderer-contract";
 
-/** The bounds each number of a keyframe set by hand is offered between on a slider, in its own units. */
+/**
+ * Slider range and step of each number of the manual keyframe, in the number's own units.
+ */
 export const LEVEL_MANUAL_WEATHER_LIMITS = {
   cloudsRotation: { max: 360, min: 0, step: 1 },
   farPlane: { max: 3000, min: 50, step: 10 },

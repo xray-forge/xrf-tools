@@ -3,20 +3,20 @@ import { isRecord, Nullable } from "@xrf/types";
 
 import { ENGINE_CHOICES_STORAGE_KEY, parseLocalStorageValueSafe, setLocalStorageValueSafe } from "@/core/storage";
 
-/** Roots remembered at most, the least recently told let go first. */
+/**
+ * Number of roots remembered; the least recently set is dropped first.
+ */
 const REMEMBERED_ROOTS: number = 32;
 
 /**
- * @param root - A game root as a person picked it.
- * @returns What its choice is remembered under: case and trailing separators folded, as the host folds them.
+ * Returns the storage key of a game root, without case and trailing separators, as the host compares paths.
  */
 export function toEngineChoiceMemoryKey(root: string): string {
   return root.replace(/[\\/]+$/, "").toLowerCase();
 }
 
 /**
- * @param root - A game root, or null for none picked.
- * @returns The engine the root was last told to be read as, or Auto where it never was.
+ * Reads the engine remembered for a game root, or Auto when there is none or `root` is null.
  */
 export function readEngineChoice(root: Nullable<string>): EXrayEngineChoice {
   if (!root) {
@@ -29,10 +29,7 @@ export function readEngineChoice(root: Nullable<string>): EXrayEngineChoice {
 }
 
 /**
- * Remembers an override for a root, or forgets it for Auto, which is what an unremembered root reads as.
- *
- * @param root - A game root.
- * @param choice - What it is read as now.
+ * Remembers the engine of a game root; Auto removes the entry.
  */
 export function writeEngineChoice(root: string, choice: EXrayEngineChoice): void {
   const key: string = toEngineChoiceMemoryKey(root);
@@ -40,7 +37,7 @@ export function writeEngineChoice(root: string, choice: EXrayEngineChoice): void
 
   delete choices[key];
 
-  // Insertion order is recency: the newest last, the oldest first to go.
+  // Insertion order is recency: the newest entry is last.
   const kept: Array<[string, unknown]> = Object.entries(choices).filter(([, stored]) => isOverride(stored));
 
   if (choice !== EXrayEngineChoice.AUTO) {

@@ -39,7 +39,6 @@ function mockService(behaviors: ReadonlyArray<INativeViewportBehavior> = []): {
   return { container, service: container.get(NativeViewportService) };
 }
 
-/** A page holding the element a viewport fills, whose background the viewport's hole clears once revealed. */
 function mockPage(): { page: HTMLElement; element: HTMLElement } {
   const page: HTMLElement = document.createElement("div");
   const element: HTMLElement = document.createElement("div");
@@ -175,7 +174,7 @@ describe("NativeViewportService", () => {
     service.dispose();
   });
 
-  // What was shown before would otherwise state its progress over what is shown next.
+  // The progress of the last scene must not show for the next one.
   it("forgets how far the last scene loaded as another show is asked", async () => {
     const { service } = mockService();
 

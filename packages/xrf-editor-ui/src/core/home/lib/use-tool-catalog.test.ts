@@ -40,7 +40,6 @@ function renderCatalog(
   return renderHook(() => useToolCatalog({ tools: TOOLS, groups: GROUPS, isDevModeEnabled: true, onSelect }));
 }
 
-/** Tool labels in the order the sections hold them, which is the order the body draws. */
 function getLabels(sections: ReadonlyArray<ICatalogSection>): Array<string> {
   return sections.flatMap((section: ICatalogSection) => section.entries.map(({ tool }: ICatalogEntry) => tool.label));
 }
@@ -93,7 +92,7 @@ describe("useToolCatalog", () => {
     act(() => result.current.onSelectGroup(EToolGroupId.SPAWNS));
     act(() => result.current.search.setQuery("archives"));
 
-    // "Archives explorer" matches the query and is deliberately out of reach: the chip narrowed first.
+    // "Archives explorer" matches the query but belongs to a group the filter excludes.
     expect(result.current.sections).toEqual([]);
   });
 

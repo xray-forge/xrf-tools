@@ -23,7 +23,6 @@ describe("toLevelBox", () => {
     expect(box.isEmpty).toBe(false);
   });
 
-  // A level that reports no bounds is ordinary, and everything here answers for one.
   it("is empty for a level that measured nothing", () => {
     expect(toLevelBox(null).isEmpty).toBe(true);
   });
@@ -40,8 +39,7 @@ describe("toBoxReach", () => {
 });
 
 describe("toOriginReach", () => {
-  // Not the same question: a level lying a kilometre off the origin needs something that reaches the level, not
-  // something the size of it.
+  // A level far from the origin needs a reach to its far corner, not its size.
   it("reaches the furthest corner from zero rather than across the box", () => {
     expect(toOriginReach(boxOf([900, 0, 900], [1000, 10, 1000]))).toBe(1000);
     expect(toBoxReach(boxOf([900, 0, 900], [1000, 10, 1000]))).toBe(50);

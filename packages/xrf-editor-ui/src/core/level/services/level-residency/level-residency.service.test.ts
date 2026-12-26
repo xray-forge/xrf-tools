@@ -13,7 +13,6 @@ import { NATIVE_VIEWPORT_BEHAVIORS, NativeViewportService } from "@/core/render/
 import { mockContainer } from "@/fixtures/utils/container";
 import { flush } from "@/fixtures/utils/promise";
 
-/** The scene the mocked renderer draws whatever is shown as. */
 const SCENE: number = 4;
 
 function emitLoad(report: Partial<RenderLoadReport>): void {
@@ -23,7 +22,6 @@ function emitLoad(report: Partial<RenderLoadReport>): void {
   } as ViewportEvent);
 }
 
-/** A viewport whose one behavior is the residency, attached and showing a session. */
 async function mockShowing(): Promise<{ container: Container; residency: LevelResidencyService }> {
   mockIpcCommands({
     [ERenderCommand.ATTACH_VIEWPORT]: 3,

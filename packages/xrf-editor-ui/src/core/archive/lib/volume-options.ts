@@ -3,10 +3,9 @@ import { EArchiveVolumeFormat } from "@xrf/ipc/types/xrf-archive";
 import { EArchiveVolumeExtension } from "@xrf/ipc/types/xrf-archive-pack";
 
 /**
- * The extension a volume actually carries, mirroring `ArchiveVolumeExtension::as_str`.
+ * File extension stem of each volume extension, mirroring `ArchiveVolumeExtension::as_str`.
  *
- * The vocabulary declares no member for them: a volume is `<name>.db0`, so what is stored here is an extension
- * stem the writer completes with an index rather than a spelling a file ever carries whole.
+ * A volume of a larger set adds its index to the stem, as in `<name>.db0`.
  */
 export const ARCHIVE_VOLUME_SUFFIX: Readonly<Record<EArchiveVolumeExtension, string>> = {
   [EArchiveVolumeExtension.DB]: "db",
@@ -15,7 +14,7 @@ export const ARCHIVE_VOLUME_SUFFIX: Readonly<Record<EArchiveVolumeExtension, str
 };
 
 /**
- * The format each extension writes, mirroring `ArchiveVolumeExtension::get_format`.
+ * Volume format of each extension, mirroring `ArchiveVolumeExtension::get_format`.
  */
 export const ARCHIVE_VOLUME_FORMAT: Readonly<Record<EArchiveVolumeExtension, EArchiveVolumeFormat>> = {
   [EArchiveVolumeExtension.DB]: EArchiveVolumeFormat.DB,
@@ -24,24 +23,23 @@ export const ARCHIVE_VOLUME_FORMAT: Readonly<Record<EArchiveVolumeExtension, EAr
 };
 
 /**
- * The largest `.db` volume an unmodified engine opens, mirroring `ArchiveVolumeSettings::VOLUME_SIZE_MAX`. An `.xrfdb`
- * volume has no such limit.
+ * Maximum size in bytes of a `.db` volume that an unmodified engine opens, mirroring
+ * `ArchiveVolumeSettings::VOLUME_SIZE_MAX`. An `.xrfdb` volume has no such limit.
  */
 export const ARCHIVE_DB_VOLUME_SIZE_MAX: number = 1900 * BYTES_PER_MEGABYTE;
 
 /**
- * How many indexed volumes a dialog offers per stem: every two-digit index.
+ * Number of volume indices a dialog filter lists per stem.
  *
- * The writer numbers volumes without a limit (`ArchivePackConfig::volume_name`) and the reader takes any `db*`,
- * `xdb*` or `xrfdb*` (`ArchiveDescriptor::is_volume_path`), but a dialog filter lists spellings, not patterns. A
- * hundred volumes at the default size is 190 GB, past any game tree; a set past it opens through `All files`.
+ * A filter lists exact extensions, while the writer numbers volumes without a limit. A hundred volumes at the default
+ * size hold 190 GB, more than any game tree; a larger set opens through `All files`.
  */
 export const VOLUME_INDEX_COUNT: number = 100;
 
 /**
- * Every file name suffix a published volume set can carry, for the dialog filters that browse one.
+ * Every extension a volume set can have, for the dialog filters.
  *
- * The unindexed stem is offered too, because a set small enough to fit one volume is written without an index.
+ * It includes the stem without an index, which a set of one volume is written with.
  */
 export const ARCHIVE_VOLUME_FILE_EXTENSIONS: ReadonlyArray<string> = Object.values(ARCHIVE_VOLUME_SUFFIX).flatMap(
   (suffix: string) => [suffix, ...Array.from({ length: VOLUME_INDEX_COUNT }, (_, index: number) => `${suffix}${index}`)]

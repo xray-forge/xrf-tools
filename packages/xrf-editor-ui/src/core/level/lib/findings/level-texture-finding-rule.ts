@@ -1,9 +1,9 @@
 /**
- * What a texture problem is grouped by: which part of what is drawn samples the texture.
+ * Group of a texture problem, by what samples the texture.
  */
 export enum ELevelTextureFindingRule {
-  /** A texture reference of the surfaces drawn the roots could not answer properly. */
+  /** Texture of a drawn surface that could not be resolved properly. */
   TEXTURE = "texture",
-  /** A texture reference only the grass samples that the roots could not answer properly. */
+  /** Texture used only by grass that could not be resolved properly. */
   GRASS_TEXTURE = "grass-texture",
 }

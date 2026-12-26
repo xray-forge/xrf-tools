@@ -16,7 +16,6 @@ const mockOpen = jest.mocked(open<{ multiple: false }>);
 describe("usePathField", () => {
   const STORAGE_KEY: string = "xrf.form.archives-packer.source";
 
-  /** The remembered paths of a field, newest first. */
   function recentPaths(field: IPathField): Array<string> {
     return field.recents.records.map((it: IPathRecord) => it.path);
   }
@@ -31,8 +30,7 @@ describe("usePathField", () => {
     clearLocalStorage();
     mockOpen.mockResolvedValue(null);
     jest.mocked(save).mockResolvedValue(null);
-    // Restated rather than left to the module factory: `clearMocks` clears calls but keeps implementations, so a test
-    // that says a path is absent would otherwise say it for every test after it.
+    // Restored for every test, because `clearMocks` clears calls but keeps implementations.
     jest.mocked(exists).mockResolvedValue(true);
   });
 
@@ -133,8 +131,7 @@ describe("usePathField", () => {
 
     await act(async () => undefined);
 
-    // Counted only as "it asked": a guess is superseded rather than deduplicated, so the contract is what lands in
-    // the field and what reaches storage, never how many times it was asked for.
+    // A repeated guess is allowed; only the field's value and storage matter.
     expect(seed).toHaveBeenCalled();
     expect(result.current.value).toBe("C:\\projects\\seeded");
     expect(getLocalStorageValue(STORAGE_KEY)).toBeNull();
@@ -280,7 +277,7 @@ describe("usePathField", () => {
 
     it("opens at the directory above a path that is no longer there", async () => {
       setLocalStorageValue(STORAGE_KEY, "C:\\projects\\gone\\all.spawn");
-      // Absent itself, present one level up: the directory it would have been in is still the right place to look.
+      // The path is absent but its parent exists, so the dialog opens there.
       jest.mocked(exists).mockImplementation(async (path: unknown) => path === "C:\\projects\\gone");
 
       const { result } = renderField();
@@ -317,7 +314,7 @@ describe("usePathField", () => {
 
       await act(() => result.current.select());
 
-      // A destination need not exist. Falling back to its directory would throw away the file name.
+      // A destination need not exist, and falling back to its directory would lose the file name.
       expect(save).toHaveBeenCalledWith(expect.objectContaining({ defaultPath: "C:\\output\\packed.db" }));
     });
   });
@@ -328,8 +325,7 @@ describe("usePathField", () => {
     it("records nothing for a typed path, however much is typed", () => {
       const { result } = renderField();
 
-      // The field is written on every keystroke, so this is what a path being typed looks like. Recording any of it
-      // would remember six prefixes of one directory, which is the whole reason typing is excluded.
+      // Typing changes the value on every keystroke, so none of these prefixes may be recorded.
       act(() => result.current.setValue("C"));
       act(() => result.current.setValue("C:"));
       act(() => result.current.setValue("C:\\pro"));
@@ -387,9 +383,7 @@ describe("usePathField", () => {
 
       await act(async () => undefined);
 
-      // The history holds what was used, never what happens to be in the field. Standing a value in for an empty
-      // history made an entry appear for a stored path and not for a seeded one, which are indistinguishable on
-      // screen.
+      // The history holds only used paths, never the field's current value.
       expect(result.current.recents.records).toHaveLength(0);
       expect(getLocalStorageValue(RECENTS_KEY)).toBeNull();
     });

@@ -3,12 +3,11 @@ import { setIpcProfilingEnabled, subscribeToIpcProfiling } from "@xrf/ipc";
 import { booleanCodec, IPC_PROFILING_STORAGE_KEY, StoredValue } from "@/core/storage";
 
 /**
- * Restores whether IPC payloads are weighed from the preference that keeps it, and keeps each change from here on.
+ * Restores the stored IPC payload weighing setting and saves each later change.
  *
- * Called once as the page starts, before anything calls the backend: profiling a startup means the switch has to
- * survive the reload that reproduces it, and a call made during startup already knows whether it weighs itself.
+ * Call it before the first backend call, so the setting also applies to calls made during startup.
  *
- * @returns Stops keeping changes, for a test.
+ * @returns Stops saving changes, for tests.
  */
 export function persistIpcProfiling(): () => void {
   const stored: StoredValue<boolean> = new StoredValue(IPC_PROFILING_STORAGE_KEY, booleanCodec(false));

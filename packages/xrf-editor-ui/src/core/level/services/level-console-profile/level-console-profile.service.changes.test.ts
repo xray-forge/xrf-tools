@@ -14,7 +14,6 @@ import { clearLocalStorage } from "@/core/storage";
 import { mockSessionSnapshot } from "@/fixtures/mocks/session.mocks";
 import { mockContainer } from "@/fixtures/utils/container";
 
-/** Console defaults setting only the sun's scale, which tells one read from the next. */
 function mockDefaults(sunScale: number): LevelConsoleDefaults {
   return {
     ambientScale: null,
@@ -55,7 +54,7 @@ describe("LevelConsoleProfileService session changes", () => {
         mockSessionSnapshot(mockDefaults(revision + 1), "level", revision),
     });
 
-    // The level the backend still holds, restored as the viewer restores it.
+    // The backend still holds this level, so it is restored.
     const container: Container = mockContainer([LevelLoadService, LevelConsoleProfileService]).provision();
     const service: LevelConsoleProfileService = container.get(LevelConsoleProfileService);
 

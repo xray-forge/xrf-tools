@@ -3,12 +3,9 @@ import { getCurrentWindow, Window } from "@tauri-apps/api/window";
 import { Nullable } from "@xrf/types";
 
 /**
- * Resolves the window that contains this document.
+ * Returns the current Tauri window, or null outside a Tauri webview.
  *
- * Reads the handle lazily rather than at module scope: the accessor throws outside a tauri webview, and
- * the frontend is also served by `vite preview` and rendered under jsdom by the tests.
- *
- * @returns The current Tauri window, or `null` outside a Tauri webview.
+ * Call it when needed rather than at module scope: Tauri's accessor throws under `vite preview` and in tests.
  */
 export function resolveAppWindow(): Nullable<Window> {
   if (!isTauri()) {

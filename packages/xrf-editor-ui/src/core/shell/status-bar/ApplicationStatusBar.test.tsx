@@ -22,7 +22,6 @@ describe("ApplicationStatusBar", () => {
     resetMockInvoke();
   });
 
-  // Every tool shows what the process holds.
   it("ends every tool's status with what the backend and the webview hold, a letter each", async () => {
     mockIpcCommands({
       [ESystemCommand.GET_MEMORY_USAGE]: {

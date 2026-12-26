@@ -10,7 +10,7 @@ import { NavigateFunction, useNavigate } from "react-router-dom";
 import { EditorToolbar } from "@/core/shell/chrome/EditorToolbar";
 
 /**
- * What the application shell shows in place of a tool that failed to render.
+ * Replacement for a tool that failed to render.
  */
 export function ToolCrash({ error, onRetry }: IErrorBoundaryFallbackProps): ReactElement {
   const navigate: NavigateFunction = useNavigate();

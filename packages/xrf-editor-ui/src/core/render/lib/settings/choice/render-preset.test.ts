@@ -20,7 +20,7 @@ describe("render presets", () => {
     expect(DEFAULT_RENDER_FEATURE_CHOICE.preset).toBe(ERenderPreset.BASE);
   });
 
-  // A preset value past a bound would be held to it the moment it is stored back, and so never be what it says.
+  // A value past a bound would be clamped as soon as it is stored.
   it("sets every feature within the bounds a stored choice is held to", () => {
     for (const preset of Object.values(ERenderPreset)) {
       expect(resolveRenderFeatures(toRenderFeatureChoice({ overrides: RENDER_PRESETS[preset], preset }))).toEqual(
@@ -29,8 +29,7 @@ describe("render presets", () => {
     }
   });
 
-  // A preset that painted its own value amber would say xrf advises against what xrf ships; Editing trades looks for
-  // responsiveness on purpose and may go below.
+  // Editing trades looks for responsiveness, so it may go below the range.
   it("sets every rated value of Base and Enhanced within the range it recommends", () => {
     const rated: Array<[IRenderNumberField, TRenderFeaturePath]> = [
       ...listRenderNumberFieldPaths(RENDER_FEATURE_SCHEMA),
@@ -52,7 +51,7 @@ describe("render presets", () => {
     }
   });
 
-  // A preset painted red would ship a value measured to cost more than a lower one for the same picture.
+  // Past that end a value costs more for the same picture.
   it("sets no value of a preset past the end measured to be wasted", () => {
     const measured: Array<[IRenderNumberField, TRenderFeaturePath]> = [
       ...listRenderNumberFieldPaths(RENDER_FEATURE_SCHEMA),

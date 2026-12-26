@@ -1,19 +1,19 @@
 import { jest } from "@jest/globals";
 
-/** What a stubbed flow answers: the flow's promise, a rejection for one that fails. */
+/**
+ * Stub of a flow, which returns the flow's promise.
+ */
 type TFlowStub = (...args: Array<any>) => Promise<unknown>;
 
 /**
- * Stubs a `@LatestFlow` or `@LeadingFlow` method of one instance, for a test of what calls it.
+ * Replaces a `@LatestFlow` or `@LeadingFlow` method of one instance with a stub.
  *
- * `jest.spyOn` cannot: the decorator binds the method as a read-only property of the instance it is first read on, and
- * declares it as the generator it is written as while its callers are handed the flow's promise. The stub takes the
- * property's place and answers that promise.
+ * `jest.spyOn` cannot do this: the decorator defines the method as a read-only property of the instance, and its type
+ * is the generator rather than the promise callers receive.
  *
- * @param instance - The instance whose flow is stubbed.
- * @param key - The flow method.
- * @param answer - What each call answers.
- * @returns The stub, to assert on.
+ * @param instance - Instance whose flow is replaced.
+ * @param key - Name of the flow method.
+ * @param answer - Implementation of the stub; resolves with undefined by default.
  */
 export function mockFlow<T extends object>(
   instance: T,

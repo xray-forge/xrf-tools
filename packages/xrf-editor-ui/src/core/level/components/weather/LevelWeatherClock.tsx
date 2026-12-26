@@ -11,14 +11,16 @@ import { ReactElement, useCallback, useMemo } from "react";
 import { formatLevelWeatherTime } from "@/core/level/lib/weather/level-weather-time";
 import { WEATHER_DAY_LENGTH } from "@/core/level/lib/weather/weather-day";
 
-/** A minute, the slider's step. */
+/**
+ * Slider step, in seconds.
+ */
 const MINUTE: number = 60;
 
 interface ILevelWeatherClockProps extends BaseComponentProps {
-  /** Seconds since midnight. */
+  /** Time of day in seconds since midnight. */
   time: number;
   isPlaying: boolean;
-  /** Every keyframe's time, which the slider marks. */
+  /** Keyframe times marked on the slider, in seconds since midnight. */
   keyframes?: ReadonlyArray<number>;
   isDisabled?: boolean;
   onSeek: (time: number) => void;
@@ -26,7 +28,7 @@ interface ILevelWeatherClockProps extends BaseComponentProps {
 }
 
 /**
- * The time of day in one line: whether the clock runs, where it stands, and a slider to send it anywhere.
+ * Clock row with a play button, the time of day and a slider to change it.
  */
 export function LevelWeatherClock({
   "data-testid": dataTestId = "level-weather-clock",

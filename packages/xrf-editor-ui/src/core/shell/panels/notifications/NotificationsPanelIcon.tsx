@@ -17,7 +17,7 @@ const BADGE_COLORS: Record<ENotificationSeverity, "default" | "success" | "info"
 };
 
 /**
- * The stripe icon, badged with what has not been read yet.
+ * Stripe icon of the notifications panel, with a badge of the unread count.
  */
 export function NotificationsPanelIcon(): ReactElement {
   const notificationsService: NotificationsService = useInjection(NotificationsService);

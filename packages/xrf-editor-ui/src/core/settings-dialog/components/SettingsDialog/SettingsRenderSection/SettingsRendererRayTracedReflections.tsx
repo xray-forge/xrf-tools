@@ -9,7 +9,9 @@ import { RenderSettingsService } from "@/core/render/services/render-settings";
 
 import { useRendererOverride } from "./use-renderer-override";
 
-/** Whether what the surfaces' and the water's rays miss on the screen is traced against the level, and how often. */
+/**
+ * Settings of ray tracing for reflection rays that miss on the screen, on surfaces and water.
+ */
 export function SettingsRendererRayTracedReflections(): ReactElement {
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);
 

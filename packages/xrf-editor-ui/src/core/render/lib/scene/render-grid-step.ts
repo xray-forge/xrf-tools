@@ -1,12 +1,14 @@
-/** The mantissas a round step is allowed to take, so a grid is always countable in ones, twos or fives. */
+/**
+ * Mantissas a round step may take.
+ */
 const STEP_MANTISSAS: ReadonlyArray<number> = [1, 2, 5];
 
 /**
- * A round step near `extent / cells`, in whatever unit the extent is in.
+ * Returns a round step near `extent / cells`, in the unit of the extent.
  *
- * @param extent - How far the grid has to reach across.
- * @param cells - Roughly how many cells to cross it with.
- * @returns A step of one, two or five times a power of ten, never zero.
+ * @param extent - Distance the grid spans.
+ * @param cells - Approximate number of cells.
+ * @returns One, two or five times a power of ten, never finer than `extent / cells`; 1 for an extent of zero.
  */
 export function toRenderGridStep(extent: number, cells: number): number {
   const wanted: number = Math.abs(extent) / Math.max(cells, 1);

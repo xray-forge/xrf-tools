@@ -1,6 +1,8 @@
 import { RenderGraphSettings } from "@xrf/ipc/types/xrf-renderer-contract";
 
-/** Every mechanism of the frame graph on: what frames compile with unless one is turned off to bisect a capture. */
+/**
+ * Frame graph with every mechanism on, as frames normally compile.
+ */
 export const DEFAULT_RENDER_GRAPH_SETTINGS: Readonly<RenderGraphSettings> = {
   isCulling: true,
   isGrouping: true,
@@ -8,7 +10,9 @@ export const DEFAULT_RENDER_GRAPH_SETTINGS: Readonly<RenderGraphSettings> = {
   isPooling: true,
 };
 
-/** Every mechanism of the frame graph off: the frame recorded pass by pass, serially, as a capture's baseline. */
+/**
+ * Frame graph with every mechanism off: recorded serially, pass by pass, as a baseline for captures.
+ */
 export const SERIAL_RENDER_GRAPH_SETTINGS: Readonly<RenderGraphSettings> = {
   isCulling: false,
   isGrouping: false,
@@ -17,8 +21,7 @@ export const SERIAL_RENDER_GRAPH_SETTINGS: Readonly<RenderGraphSettings> = {
 };
 
 /**
- * @param graph - What the frames compile with.
- * @returns Whether any mechanism is off, so the frames do not draw as they normally do.
+ * Returns whether any mechanism of the frame graph is off.
  */
 export function isRenderGraphBisected(graph: RenderGraphSettings): boolean {
   return !graph.isCulling || !graph.isGrouping || !graph.isMerging || !graph.isPooling;

@@ -20,7 +20,7 @@ describe("LevelModeSettingsSection", () => {
   it("shows the tuned mode's values disabled under the other, and sets them once it is drawn", async () => {
     const descriptor: ILevelViewContainerDescriptor = mockLevelViewContainer();
 
-    // The settings draw light shafts, so the view's own choice is what turns the froxel volume on.
+    // The settings already draw light shafts, so the view's choice is what enables the froxel volume.
     descriptor.renderSettings.setRendererOverrides({ volumetric: { mode: ERenderVolumetricMode.SHAFTS } });
 
     const { getByRole, getByText, view } = renderLevelView(
@@ -28,7 +28,7 @@ describe("LevelModeSettingsSection", () => {
       descriptor
     );
 
-    // Said as a note under the toggle, not only on hovering it.
+    // The explanation is a visible note, not only a tooltip.
     expect(
       getByText(explainRenderVolumetricMode(ERenderVolumetricMode.SHAFTS)).closest(
         "[data-testid='editor-popover-note']"
@@ -42,7 +42,7 @@ describe("LevelModeSettingsSection", () => {
     expect(getByRole("slider", { name: "Intensity" })).toBeEnabled();
     expect(getByRole("slider", { name: "Intensity" })).toHaveAttribute("aria-valuetext", "1.00");
     expect(getByRole("slider", { name: "Anisotropy" })).toHaveAttribute("aria-valuetext", "0.25");
-    // The Base preset's own reach, which the settings keep.
+    // The distance comes from the Base preset in the settings.
     expect(getByRole("slider", { name: "Distance" })).toHaveAttribute("aria-valuetext", "80 m");
 
     await userEvent.click(getByRole("button", { name: "Froxel volume: Back to the settings" }));

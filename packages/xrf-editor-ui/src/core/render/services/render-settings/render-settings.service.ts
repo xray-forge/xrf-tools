@@ -59,7 +59,7 @@ import {
 } from "@/core/storage";
 
 /**
- * What every viewport is drawn with: how often, on which graphics API, at what resolution, and with which features.
+ * Renderer settings every viewport shares: frame rate, graphics API, GPU, resolution and features.
  */
 @Injectable()
 export class RenderSettingsService {
@@ -100,88 +100,107 @@ export class RenderSettingsService {
   );
 
   /**
-   * Which of the frame graph's mechanisms every frame compiles with: all on unless one is turned off to bisect a
-   * difference in a capture, for the session only, as a diagnostic.
+   * Frame graph mechanisms in use.
+   *
+   * All are on unless one is turned off to bisect a difference in a capture. The choice lasts for the session.
    */
   @Observable()
   public graph: RenderGraphSettings = { ...DEFAULT_RENDER_GRAPH_SETTINGS };
 
   /**
-   * Milliseconds of GPU time each frame gives the renderer's work drawn once in so many frames: the renderer's default
-   * unless set to measure another, for the session only.
+   * GPU time each frame gives the renderer's work that is drawn once in several frames, in milliseconds. A change lasts
+   * for the session.
    */
   @Observable()
   public timeSliceBudget: number = RENDER_DEFAULT_TIME_SLICE_BUDGET;
 
-  /** What each graphics API can do on this machine, as the renderer last probed it; none before it was. */
+  /** Backends as the renderer last probed them, or null before. */
   @RefObservable()
   public renderBackends: Nullable<ReadonlyArray<RenderBackendAvailability>> = null;
 
-  /** How many holds time every viewport's passes on the GPU for now, whatever `isGpuTimed` keeps. */
+  /** Number of holds that time every pass on the GPU, regardless of `isGpuTimed`. */
   @Observable()
   private gpuTimingHolds: number = 0;
 
-  /** Stops telling the renderer its settings, while provisioned. */
+  /** Stops sending the settings to the renderer; null while not provisioned. */
   private stopConfiguring: Nullable<() => void> = null;
 
-  /** Frames a second every viewport is allowed to draw. */
+  /**
+   * Frame rate limit of every viewport.
+   */
   @Computed()
   public get frameRateLimit(): TFrameRateLimit {
     return this.storedFrameRateLimit.value;
   }
 
-  /** Whether every viewport times its passes on the GPU: never a preset's, as it costs a frame 1-4% of its rate. */
+  /**
+   * Whether every viewport times its passes on the GPU. No preset sets it, since it costs frame rate.
+   */
   @Computed()
   public get isGpuTimed(): boolean {
     return this.storedGpuTimed.value;
   }
 
-  /** Whether every viewport's frames wait for the display's refresh: on unless turned off. */
+  /**
+   * Whether frames wait for the display's refresh, on by default.
+   */
   @Computed()
   public get isVsync(): boolean {
     return this.storedVsync.value;
   }
 
-  /** Which graphics API every viewport asks the renderer for, by name or whichever works first. */
+  /**
+   * Graphics API chosen for every viewport: one by name, or the first that works.
+   */
   @Computed()
   public get renderBackend(): TRenderBackendChoice {
     return this.storedRenderBackend.value;
   }
 
-  /** Which GPU every viewport asks the renderer for, or null for the one the backend picks automatically. */
+  /**
+   * GPU chosen for every viewport, or null for the automatic one.
+   */
   @Computed()
   public get renderGpu(): Nullable<RenderGpu> {
     return this.storedRenderGpu.value;
   }
 
-  /** What every viewport resolves its frame at: its own size times the output scale, or a height in its shape. */
+  /**
+   * Resolution of every viewport's frame: its own size times the output scale, or a height in its shape.
+   */
   @Computed()
   public get renderResolution(): ERenderResolution {
     return this.storedRenderResolution.value;
   }
 
-  /** The share of the viewport's sides the automatic resolution resolves at. */
+  /**
+   * Scale of the automatic resolution, a share of the viewport's sides.
+   */
   @Computed()
   public get renderOutputScale(): number {
     return this.storedRenderOutputScale.value;
   }
 
-  /** The renderer's preset and what was changed on top of it, the same for every viewport. */
+  /**
+   * Preset of every viewport and the changes on top of it.
+   */
   @Computed()
   public get rendererChoice(): IRenderFeatureChoice {
     return this.storedRendererChoice.value;
   }
 
-  /** Every renderer feature as the choice sets it. */
+  /**
+   * Every renderer feature as the choice sets it.
+   */
   @Computed()
   public get rendererFeatures(): IRenderFeatureSettings {
     return resolveRenderFeatures(this.rendererChoice);
   }
 
   /**
-   * What the renderer draws every viewport with: how often, whether its passes are timed, how its graph compiles, on
-   * which graphics API (the renderer falling back to the first that works where the one asked for does not), and how its
-   * textures are filtered and loaded.
+   * Settings sent to the renderer for every viewport.
+   *
+   * The renderer falls back to the first graphics API that works when the chosen one does not.
    */
   @Computed()
   public get renderSettings(): RenderSettings {
@@ -191,21 +210,22 @@ export class RenderSettingsService {
       frameRate: toRenderFrameRate(this.frameRateLimit, this.isVsync),
       graph: { ...this.graph },
       isGpuTimed: this.isGpuTimed || this.gpuTimingHolds > 0,
-      // The editor's windows are not low latency, so the renderer paces their frames itself whatever this asks.
+      // The editor's windows are not low latency, so the renderer paces their frames itself regardless of this.
       lowLatency: ERenderLowLatency.OFF,
       threadAffinity: ERenderThreadAffinity.AUTO,
       timeSliceBudget: this.timeSliceBudget,
-      // The one texture cache every viewport samples is filtered and loaded alike for all of them.
+      // Every viewport samples one texture cache, so its filtering and quality are shared.
       textureFiltering: this.rendererFeatures.textureFiltering,
       textureLod: this.rendererFeatures.textureLod,
-      // The editor's levels keep what they let go within pools sized from the GPU.
+      // The editor's levels keep released resources in pools sized from the GPU.
       streamingPools: { ...RENDER_DEFAULT_SETTINGS.streamingPools },
     };
   }
 
   /**
-   * Tells the renderer every viewport's settings at once and again on each change, whether a viewport is attached or
-   * not; provisioned again, it replaces its reaction rather than adding a second.
+   * Sends the settings to the renderer now and on each change, with or without a viewport attached.
+   *
+   * Provisioning again replaces the reaction.
    */
   @OnProvision()
   public onProvision(): void {
@@ -220,7 +240,9 @@ export class RenderSettingsService {
     );
   }
 
-  /** Stops telling the renderer its settings. */
+  /**
+   * Stops sending the settings to the renderer.
+   */
   @OnDeprovision()
   public onDeprovision(): void {
     this.stopConfiguring?.();
@@ -228,8 +250,10 @@ export class RenderSettingsService {
   }
 
   /**
-   * @param stored - The parsed stored choice, `null` when none was stored.
-   * @returns The choice, or the default where none was stored.
+   * Parses a stored choice and logs the settings the schema does not take.
+   *
+   * @param stored - Parsed stored choice, or null when none was stored.
+   * @returns The choice, or the default when none was stored.
    */
   private static readRendererChoice(stored: unknown): IRenderFeatureChoice {
     const choice: IRenderFeatureChoice = toRenderFeatureChoice(stored);
@@ -267,9 +291,9 @@ export class RenderSettingsService {
   }
 
   /**
-   * Times every viewport's passes on the GPU until released, for this session only and leaving the setting as it is.
+   * Times every viewport's passes on the GPU until released, without changing the setting.
    *
-   * @returns Releases the hold; called again, it does nothing.
+   * @returns Releases the hold; later calls do nothing.
    */
   @BoundAction()
   public holdGpuTiming(): () => void {
@@ -315,7 +339,9 @@ export class RenderSettingsService {
     this.storedRenderGpu.set(gpu);
   }
 
-  /** Asks the renderer which graphics APIs it can draw with here, for the settings to offer only those. */
+  /**
+   * Probes the graphics APIs the renderer can draw with on this machine. A failure is logged.
+   */
   @BoundAction()
   public async refreshRenderBackends(): Promise<void> {
     try {
@@ -349,7 +375,7 @@ export class RenderSettingsService {
   }
 
   /**
-   * @param preset - The preset every feature follows from now on, whatever was changed on top of the last one.
+   * Selects a preset and drops the changes on top of the last one.
    */
   @BoundAction()
   public setRendererPreset(preset: ERenderPreset): void {
@@ -359,7 +385,7 @@ export class RenderSettingsService {
   }
 
   /**
-   * @param overrides - What changes on top of the preset, merged over what already did.
+   * Merges changes into those on top of the preset.
    */
   @BoundAction()
   public setRendererOverrides(overrides: IRenderFeatureOverrides): void {

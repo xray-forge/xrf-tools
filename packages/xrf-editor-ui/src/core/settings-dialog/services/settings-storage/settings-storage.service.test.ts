@@ -59,7 +59,7 @@ describe("SettingsStorageService", () => {
     });
 
     const { service } = mockInjectedService(SettingsStorageService);
-    // A flow method is declared as its generator; the caller is handed its promise.
+    // A flow method is typed as a generator but returns a promise.
     const clearing: unknown = service.clear(EEditorStorageKind.RENDERER_CACHE);
 
     await service.show();

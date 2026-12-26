@@ -15,9 +15,10 @@ import { groupRenderPassCosts, IRenderPassGroup } from "@/core/render/lib/frame/
 import { abbreviateRenderBackend } from "@/core/render/lib/settings/device/render-backend-choice";
 
 /**
- * Where the scene is drawn or resolved at another size than the viewport's: what takes it from there and to which
- * size, the temporal resolve to the output, else FSR 1 to the viewport, the target left out where it draws at it or
- * where it is the viewport's own size, which the line above says; none at the viewport's own size.
+ * Formats how the frame is scaled to the viewport, or returns null when it is drawn at the viewport's size.
+ *
+ * The line names the temporal resolve, or FSR 1 without one, then the drawn size. The target size follows unless it
+ * equals the drawn size or the viewport's.
  */
 function toScalingLine(report: RenderFrameReport): Nullable<string> {
   const isTemporal: boolean = isTemporalAntialiasing(report.antialiasing);
@@ -43,34 +44,38 @@ function toScalingLine(report: RenderFrameReport): Nullable<string> {
   return source === target || target === viewport ? `${name} ${source}` : `${name} ${source} → ${target}`;
 }
 
-/** The triangles drawn, after the graphics API's tag once the renderer names the GPU it draws on. */
+/**
+ * Formats the triangle count, after the graphics API's tag once the renderer names its GPU.
+ */
 function toDrawnLine(report: RenderFrameReport, device: Nullable<RenderDeviceReport>): string {
   const triangles: string = `${formatCount(report.staticDraws.keptTriangles)} tris`;
 
   return device ? `${abbreviateRenderBackend(device.backend)} · ${triangles}` : triangles;
 }
 
-/** What every pass cost together. */
+/**
+ * Returns the GPU time of all passes together, in milliseconds.
+ */
 function toGpuTotal(passes: ReadonlyArray<RenderPassCost>): number {
   return passes.reduce((total: number, pass: RenderPassCost) => total + (pass.gpuTime ?? 0), 0);
 }
 
 export interface IRenderFrameReadoutProps extends BaseComponentProps {
   /**
-   * What the last reported frame cost, with each pass's GPU time listed under the rest while the renderer times them, a
-   * run of a family's passes summed into one row.
+   * Last reported frame. While passes are timed, their GPU times are listed, with a run of related passes summed into
+   * one row.
    */
   report: RenderFrameReport;
-  /** The GPU the renderer draws on, whose graphics API the readout tags; null while it holds none. */
+  /** GPU the renderer draws on, or null while it holds none. */
   device: Nullable<RenderDeviceReport>;
-  /** The viewport's corner it is laid in, the top left by default. */
+  /** Viewport corner the readout sits in, the top left by default. */
   corner?: TViewportOverlayCorner;
-  /** Anything the scene can say that a viewport cannot, drawn under the rest. */
+  /** Extra lines about the scene, shown above the pass times. */
   children?: ReactNode;
 }
 
 /**
- * What a viewport is costing, laid over the viewport that is costing it.
+ * Readout of a viewport's frame rate, size and costs, laid over the viewport.
  */
 export function RenderFrameReadout({
   "data-testid": dataTestId = "render-frame-readout",

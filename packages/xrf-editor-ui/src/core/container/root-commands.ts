@@ -4,10 +4,9 @@ import { SETTINGS_KEYBIND_COMMANDS } from "@/core/settings-dialog/commands";
 import { SHELL_KEYBIND_COMMANDS } from "@/core/shell/commands";
 
 /**
- * Commands reachable from everywhere, whatever is routed.
+ * Commands available on every screen.
  *
- * Deliberately small. A command belongs here only when every screen can answer it; anything a single screen serves
- * is declared by that screen, so it leaves the keymap with it.
+ * A command that only some screens handle belongs to those screens, so it leaves the keymap with them.
  */
 export const ROOT_KEYBIND_COMMANDS: ReadonlyArray<IKeybindCommand> = [
   ...SHELL_KEYBIND_COMMANDS,

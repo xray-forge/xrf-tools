@@ -40,7 +40,7 @@ describe("describeHost", () => {
     );
 
     expect(rows.map((it: IAboutRow) => it.label)).toEqual(["Tauri", "Architecture", "Processors", "Memory", "Process"]);
-    // Both halves of the platform are absent, so the joined line is empty and is dropped rather than left blank.
+    // Both halves of the platform are absent, so the row is dropped.
     expect(getValueOf(rows, "Platform")).toBeNull();
     expect(getValueOf(rows, "Processors")).toBe("16 logical");
   });

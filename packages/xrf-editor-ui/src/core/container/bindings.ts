@@ -34,8 +34,9 @@ import { ShellKeybindsService } from "@/core/shell/services/shell-keybinds";
 import { ToolLifecycleService } from "@/core/shell/services/tool-lifecycle";
 
 /**
- * The services the root container binds, which every tool resolves through. The shell's own openings are held
- * in its scope; each tool's container binds a scope of its own over it.
+ * Services of the root container, available to every tool.
+ *
+ * The shell's own sessions are held in this container's scope; each tool's container binds its own scope.
  */
 export const ROOT_BINDINGS: ReadonlyArray<Binding> = [
   { token: SESSION_TOOL, value: SHELL_SESSION_TOOL },

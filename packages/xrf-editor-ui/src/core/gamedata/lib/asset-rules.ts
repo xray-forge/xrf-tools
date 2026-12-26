@@ -1,6 +1,8 @@
 import { AssetRule, AssetTally, EAssetRule } from "@xrf/ipc/types/xrf-asset-pipeline";
 
-/** Every rule, in the order `xrf-cli gamedata compile --kinds` lists them: a rule's units before those built from them. */
+/**
+ * Asset rules in the order `xrf-cli gamedata compile --kinds` lists them, each before the rules that build on it.
+ */
 export const ASSET_RULES: ReadonlyArray<AssetRule> = [
   EAssetRule.KEPT,
   EAssetRule.MODEL,
@@ -10,7 +12,9 @@ export const ASSET_RULES: ReadonlyArray<AssetRule> = [
   EAssetRule.GAME_SPAWN,
 ];
 
-/** What each rule's units are, as a row names them. */
+/**
+ * Display name of each rule's units.
+ */
 export const ASSET_RULE_LABELS: Readonly<Record<AssetRule, string>> = {
   [EAssetRule.KEPT]: "Kept files",
   [EAssetRule.MODEL]: "Models",
@@ -21,8 +25,7 @@ export const ASSET_RULE_LABELS: Readonly<Record<AssetRule, string>> = {
 };
 
 /**
- * @param rules - How many files each rule gave.
- * @returns The files every rule gave together.
+ * Sums the file counts of all rules.
  */
 export function sumAssetTallies(rules: Partial<Record<AssetRule, AssetTally>>): AssetTally {
   return Object.values(rules).reduce<AssetTally>(

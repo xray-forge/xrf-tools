@@ -74,8 +74,8 @@ import { Nullable } from "@xrf/types";
 /**
  * Creates the complete result of a packing run.
  *
- * @param overrides - Result fields to override.
- * @returns A packing result with volume lists and timing metrics.
+ * @param overrides - Field values to override.
+ * @returns Packing result with volume lists and timings.
  */
 export function mockArchivePackResult(overrides: Partial<ArchivePackResult> = {}): ArchivePackResult {
   return {
@@ -99,10 +99,10 @@ export function mockArchivePackResult(overrides: Partial<ArchivePackResult> = {}
 }
 
 /**
- * Creates the complete result of extracting one archived directory.
+ * Creates the complete result of extracting an archived directory.
  *
- * @param overrides - Result fields to override.
- * @returns A finished extraction of one file.
+ * @param overrides - Field values to override.
+ * @returns Finished extraction of one file.
  */
 export function mockArchiveExtractDirectoryResult(
   overrides: Partial<ArchiveExtractDirectoryResult> = {}
@@ -118,10 +118,10 @@ export function mockArchiveExtractDirectoryResult(
 }
 
 /**
- * Creates an archive read policy fixture: the generated policy, with any limit a test narrows.
+ * Creates an archive read policy from the generated one.
  *
- * @param overrides - Field values to override.
- * @returns An archive read policy fixture.
+ * @param overrides - Field values to override, such as a lower size limit.
+ * @returns Archive read policy fixture.
  */
 export function mockArchiveReadPolicy(overrides: Partial<ArchiveReadPolicy> = {}): ArchiveReadPolicy {
   return { ...ARCHIVE_READ_POLICY, ...overrides };
@@ -145,8 +145,8 @@ export function mockArchiveFileDescriptor(overrides: Partial<ArchiveFileDescript
     ...overrides,
   };
 
-  // Derived exactly as `ArchiveFileDescriptor::new` derives it, so a fixture cannot describe an entry the reader would
-  // never produce - a payload-less entry that is somehow still a file.
+  // The coding follows the sizes as in `ArchiveFileDescriptor::new`. An empty entry counts as a directory here,
+  // although the backend goes by the trailing separator alone.
   return {
     ...descriptor,
     coding:
@@ -157,14 +157,11 @@ export function mockArchiveFileDescriptor(overrides: Partial<ArchiveFileDescript
 }
 
 /**
- * Creates a shared payload fixture: the bytes one entry reads, read by other names too.
+ * Creates a shared payload fixture at the location of one entry.
  *
- * Built from the entry's own location the way the backend derives it, so the fixture cannot describe a group its entry
- * would not be found in.
- *
- * @param descriptor - One entry read from the payload.
- * @param others - The other names read from it.
- * @returns A shared payload fixture with every name in sorted order.
+ * @param descriptor - Entry read from the payload.
+ * @param others - Other names read from it.
+ * @returns Shared payload fixture with its names sorted.
  */
 export function mockArchiveSharedPayload(
   descriptor: ArchiveFileDescriptor,
@@ -216,10 +213,10 @@ export function mockArchivesProject(files?: Array<ArchiveFileDescriptor>): Archi
 }
 
 /**
- * Creates a path collision fixture: two entries folding onto one engine identity.
+ * Creates a path collision fixture: two entries with one engine identity.
  *
  * @param overrides - Field values to override.
- * @returns A path collision fixture.
+ * @returns Path collision fixture.
  */
 export function mockPathCollision(overrides: Partial<XrayPathCollision> = {}): XrayPathCollision {
   return {
@@ -231,10 +228,10 @@ export function mockPathCollision(overrides: Partial<XrayPathCollision> = {}): X
 }
 
 /**
- * Creates a mounted-world entry fixture: one engine path, where it is read from, and what it hides.
+ * Creates a mounted-world entry fixture: a loose file that hides nothing.
  *
  * @param overrides - Field values to override.
- * @returns A world entry fixture.
+ * @returns World entry fixture.
  */
 export function mockArchiveWorldEntry(overrides: Partial<ArchiveWorldEntry> = {}): ArchiveWorldEntry {
   return {
@@ -249,9 +246,9 @@ export function mockArchiveWorldEntry(overrides: Partial<ArchiveWorldEntry> = {}
 /**
  * Creates a loose-file container fixture.
  *
- * @param relativePath - Path below the root, defaulting to the shared config fixture.
- * @param root - Tree the file sits in.
- * @returns A container naming a file on disk.
+ * @param relativePath - Path below the root, by default the shared config fixture.
+ * @param root - Root directory of the file.
+ * @returns Container of a file on disk.
  */
 export function mockLooseContainer(
   relativePath: string = "configs\\system.ltx",
@@ -263,19 +260,19 @@ export function mockLooseContainer(
 /**
  * Creates an archived-entry container fixture.
  *
- * @param path - Volume holding the entry.
- * @returns A container naming an entry of a volume.
+ * @param path - Volume with the entry.
+ * @returns Container of an archived entry.
  */
 export function mockArchivedContainer(path: string = "C:\\game\\db\\configs.db0"): XrayAssetContainer {
   return { kind: EXrayAssetContainer.ARCHIVE, path };
 }
 
 /**
- * Creates a hidden-copy fixture: where a shadowed copy sits, and how large that copy is.
+ * Creates a shadowed copy fixture.
  *
- * @param container - Where the hidden copy sits, defaulting to an archived entry.
- * @param sizeReal - Unpacked bytes of the hidden copy.
- * @returns A copy no lookup reaches.
+ * @param container - Location of the hidden copy, by default an archived entry.
+ * @param sizeReal - Unpacked size of the hidden copy, in bytes.
+ * @returns Copy that no lookup reaches.
  */
 export function mockArchiveShadowedCopy(
   container: XrayAssetContainer = mockArchivedContainer(),
@@ -285,10 +282,10 @@ export function mockArchiveShadowedCopy(
 }
 
 /**
- * Creates a mounted-world fixture: a game directory listed as the engine would resolve it.
+ * Creates a mounted-world fixture of a game directory.
  *
- * @param files - Entries to include, or one shadowing entry when omitted.
- * @returns A world fixture.
+ * @param files - Entries to include, by default one that shadows a copy and one that does not.
+ * @returns World fixture.
  */
 export function mockArchivesWorld(files?: Array<ArchiveWorldEntry>): ArchiveWorld {
   const entries: Array<ArchiveWorldEntry> = files ?? [
@@ -314,10 +311,10 @@ export function mockArchivesWorld(files?: Array<ArchiveWorldEntry>): ArchiveWorl
 }
 
 /**
- * Creates the subject fixture a volume set opens as.
+ * Creates the subject fixture of an open volume set.
  *
  * @param files - File descriptors to include, or the default fixtures when omitted.
- * @returns What the explorer has open when it indexed volumes.
+ * @returns Volume set subject.
  */
 export function mockArchivesVolumes(files?: Array<ArchiveFileDescriptor>): ArchiveSubject {
   const project: ArchiveProject = mockArchivesProject(files);
@@ -330,10 +327,10 @@ export function mockArchivesVolumes(files?: Array<ArchiveFileDescriptor>): Archi
 }
 
 /**
- * Creates the subject fixture a game directory opens as.
+ * Creates the subject fixture of an open game directory.
  *
  * @param files - Entries to include, or the default fixtures when omitted.
- * @returns What the explorer has open when it mounted a world.
+ * @returns World subject.
  */
 export function mockArchivesWorldSubject(files?: Array<ArchiveWorldEntry>): ArchiveSubject {
   return {
@@ -344,8 +341,10 @@ export function mockArchivesWorldSubject(files?: Array<ArchiveWorldEntry>): Arch
 }
 
 /**
+ * Creates the statistics of a volume set.
+ *
  * @param overrides - Field values to override.
- * @returns A breakdown of a volume set.
+ * @returns Volume set statistics fixture.
  */
 export function mockArchiveStatistics(overrides: Partial<ArchiveStatistics> = {}): ArchiveStatistics {
   return {
@@ -394,10 +393,10 @@ export function mockArchiveStatistics(overrides: Partial<ArchiveStatistics> = {}
 }
 
 /**
- * Creates a reference a description resolved against the subject being browsed.
+ * Creates a reference that a description resolved in the open subject.
  *
  * @param overrides - Field values to override.
- * @returns One file a description names, and what became of it.
+ * @returns Named file and the status of its lookup.
  */
 export function mockArchiveReference(overrides: Partial<ArchiveReference> = {}): ArchiveReference {
   return {
@@ -410,10 +409,10 @@ export function mockArchiveReference(overrides: Partial<ArchiveReference> = {}):
 }
 
 /**
- * Creates a texture descriptor description, with every chunk declared.
+ * Creates a texture descriptor description with every chunk declared.
  *
  * @param overrides - Field values to override.
- * @returns Everything the viewer says about one texture descriptor.
+ * @returns Description of a `.thm` file.
  */
 export function mockArchiveThmDescription(overrides: Partial<ArchiveThmDescription> = {}): ArchiveThmDescription {
   return {
@@ -468,10 +467,10 @@ export function mockArchiveThmDescription(overrides: Partial<ArchiveThmDescripti
 }
 
 /**
- * Creates one motion of a bank, a cycle on no particular part playing at the rate it was sampled at.
+ * Creates a motion of a bank: a cycle without a named part, played at its sampling rate.
  *
  * @param overrides - Field values to override.
- * @returns One motion, as a description carries it.
+ * @returns Motion entry of a description.
  */
 export function mockArchiveOmfMotion(overrides: Partial<ArchiveOmfMotion> = {}): ArchiveOmfMotion {
   return {
@@ -498,11 +497,11 @@ export function mockArchiveOmfMotion(overrides: Partial<ArchiveOmfMotion> = {}):
 }
 
 /**
- * Creates one channel of an object motion, keyed the way a camera effect's position channel is.
+ * Creates a channel of an object motion, keyed like the position channel of a camera effect.
  *
- * @param name - What the channel animates, which is the position it holds in the file.
+ * @param name - Animated value, named by the channel's position in the file.
  * @param overrides - Field values to override.
- * @returns One channel, as a description carries it.
+ * @returns Channel entry of a description.
  */
 export function mockArchiveAnimationChannel(
   name: string = "position x",
@@ -523,10 +522,10 @@ export function mockArchiveAnimationChannel(
 }
 
 /**
- * Creates an object motion description: a two second camera effect keyed on all six channels.
+ * Creates an object motion description: a two second camera effect with keys on five of its six channels.
  *
  * @param overrides - Field values to override.
- * @returns Everything the viewer says about one object motion.
+ * @returns Description of an object motion.
  */
 export function mockArchiveAnmDescription(overrides: Partial<ArchiveAnmDescription> = {}): ArchiveAnmDescription {
   const channels: Array<ArchiveAnimationChannel> = overrides.channels ?? [
@@ -561,11 +560,11 @@ export function mockArchiveAnmDescription(overrides: Partial<ArchiveAnmDescripti
 }
 
 /**
- * Creates one colour parameter of a post-process effect, keyed on red and green and flat on blue.
+ * Creates a colour parameter of a post-process effect, with keys on red and green but none on blue.
  *
- * @param name - Which colour it is, which is the position it holds in the file.
+ * @param name - Name of the colour, given by its position in the file.
  * @param overrides - Field values to override.
- * @returns One colour parameter, as a description carries it.
+ * @returns Colour parameter of a description.
  */
 export function mockArchivePpeColor(
   name: string = "base color",
@@ -593,10 +592,10 @@ export function mockArchivePpeColor(
 }
 
 /**
- * Creates a post-process effect description: a version 2 effect grading through a gradient the subject holds.
+ * Creates a post-process effect description: version 2, with a colour map gradient that the subject holds.
  *
  * @param overrides - Field values to override.
- * @returns Everything the viewer says about one post-process effect.
+ * @returns Description of a post-process effect.
  */
 export function mockArchivePpeDescription(overrides: Partial<ArchivePpeDescription> = {}): ArchivePpeDescription {
   const empty: Partial<ArchiveAnimationChannel> = {
@@ -636,11 +635,11 @@ export function mockArchivePpeDescription(overrides: Partial<ArchivePpeDescripti
 }
 
 /**
- * Creates one detail object: a swaying mesh drawn with a texture the open subject holds.
+ * Creates a detail object: a swaying mesh with a texture that the open subject holds.
  *
- * @param texture - Engine path of the texture it draws with, or null for an object naming none.
+ * @param texture - Engine path of the texture, or null for none.
  * @param overrides - Field values to override.
- * @returns Everything the viewer says about one detail object.
+ * @returns Detail object of a description.
  */
 export function mockArchiveDetailModel(
   texture: Nullable<string> = "detail\\detail_grass",
@@ -661,11 +660,11 @@ export function mockArchiveDetailModel(
 }
 
 /**
- * Creates one entry of a level's detail library.
+ * Creates an entry of a level's detail library.
  *
- * @param index - Position in the library, which is what a slot addresses.
+ * @param index - Position in the library, which slots refer to.
  * @param overrides - Field values to override.
- * @returns One library entry, as a description carries it.
+ * @returns Library entry of a description.
  */
 export function mockArchiveDetailEntry(
   index: number = 0,
@@ -680,10 +679,10 @@ export function mockArchiveDetailEntry(
 }
 
 /**
- * Creates a detail layer description: a 351 by 351 grid planted across most of itself, from three objects.
+ * Creates a detail layer description: a 351 by 351 grid, mostly planted, with three objects.
  *
  * @param overrides - Field values to override.
- * @returns Everything the viewer says about a level's detail layer.
+ * @returns Description of a level's detail layer.
  */
 export function mockArchiveDetailLibraryDescription(
   overrides: Partial<ArchiveDetailLibraryDescription> = {}
@@ -717,7 +716,7 @@ export function mockArchiveDetailLibraryDescription(
  * Creates a motion bank description: one partition of two parts, and two motions.
  *
  * @param overrides - Field values to override.
- * @returns Everything the viewer says about one motion bank.
+ * @returns Description of a motion bank.
  */
 export function mockArchiveOmfDescription(overrides: Partial<ArchiveOmfDescription> = {}): ArchiveOmfDescription {
   const motions: Array<ArchiveOmfMotion> = overrides.motions ?? [
@@ -748,10 +747,10 @@ export function mockArchiveOmfDescription(overrides: Partial<ArchiveOmfDescripti
 }
 
 /**
- * Creates the container of a file nothing reads: two chunks, the first holding two of its own.
+ * Creates the chunk tree of a file in an unknown format: two chunks, the first with two children.
  *
  * @param overrides - Field values to override.
- * @returns The shape a description gives an unknown container.
+ * @returns Description of an unknown container.
  */
 export function mockArchiveChunksDescription(
   overrides: Partial<ArchiveChunksDescription> = {}
@@ -777,10 +776,10 @@ export function mockArchiveChunksDescription(
 }
 
 /**
- * Creates a level collision mesh description of the size the extended tree's larger levels reach.
+ * Creates a level collision mesh description of the size a large level reaches.
  *
  * @param overrides - Field values to override.
- * @returns Everything the viewer says about a `level.cform`.
+ * @returns Description of a `level.cform`.
  */
 export function mockArchiveLevelCollisionDescription(
   overrides: Partial<ArchiveLevelCollisionDescription> = {}
@@ -799,7 +798,7 @@ export function mockArchiveLevelCollisionDescription(
  * Creates a level navigation grid description.
  *
  * @param overrides - Field values to override.
- * @returns Everything the viewer says about a `level.ai`.
+ * @returns Description of a `level.ai`.
  */
 export function mockArchiveLevelAiDescription(
   overrides: Partial<ArchiveLevelAiDescription> = {}
@@ -817,11 +816,11 @@ export function mockArchiveLevelAiDescription(
 }
 
 /**
- * Creates one drawn row of a level shader table, binding a texture the open subject holds.
+ * Creates a drawn row of a level shader table, with a texture that the open subject holds.
  *
- * @param index - Position in the table, which is what a face addresses.
- * @param overrides - Entry values to override.
- * @returns One surface, as a description carries it.
+ * @param index - Position in the table, which faces refer to.
+ * @param overrides - Field values to override.
+ * @returns Surface entry of a description.
  */
 export function mockArchiveLevelSurface(
   index: number = 1,
@@ -845,10 +844,10 @@ export function mockArchiveLevelSurface(
 }
 
 /**
- * Creates a level bundle description: the empty row every built level has, and one drawn surface.
+ * Creates a level bundle description: the empty row that every built level has, and one drawn surface.
  *
  * @param overrides - Field values to override.
- * @returns Everything the viewer says about a compiled level bundle.
+ * @returns Description of a compiled level bundle.
  */
 export function mockArchiveLevelDescription(overrides: Partial<ArchiveLevelDescription> = {}): ArchiveLevelDescription {
   const surfaces: Array<ArchiveLevelSurface> = overrides.surfaces ?? [
@@ -874,10 +873,10 @@ export function mockArchiveLevelDescription(overrides: Partial<ArchiveLevelDescr
 }
 
 /**
- * Creates one emitter of a particle library, drawing a texture the open subject holds.
+ * Creates an effect of a particle library, with a texture that the open subject holds.
  *
  * @param overrides - Field values to override.
- * @returns One effect, as a description carries it.
+ * @returns Effect entry of a description.
  */
 export function mockArchiveParticlesEffect(overrides: Partial<ArchiveParticlesEffect> = {}): ArchiveParticlesEffect {
   return {
@@ -898,10 +897,10 @@ export function mockArchiveParticlesEffect(overrides: Partial<ArchiveParticlesEf
 }
 
 /**
- * Creates one sequence of a particle library, playing one effect the library defines.
+ * Creates a group of a particle library that plays one defined effect.
  *
  * @param overrides - Field values to override.
- * @returns One group, as a description carries it.
+ * @returns Group entry of a description.
  */
 export function mockArchiveParticlesGroup(overrides: Partial<ArchiveParticlesGroup> = {}): ArchiveParticlesGroup {
   return {
@@ -926,7 +925,7 @@ export function mockArchiveParticlesGroup(overrides: Partial<ArchiveParticlesGro
  * Creates a particle library description: one effect and one group that plays it.
  *
  * @param overrides - Field values to override.
- * @returns Everything the viewer says about the particle library.
+ * @returns Description of a particle library.
  */
 export function mockArchiveParticlesDescription(
   overrides: Partial<ArchiveParticlesDescription> = {}
@@ -951,10 +950,10 @@ export function mockArchiveParticlesDescription(
 }
 
 /**
- * Creates one blender of a shader library, binding a texture and a slot the renderer fills.
+ * Creates a blender of a shader library, with one texture and one slot that the renderer fills.
  *
  * @param overrides - Field values to override.
- * @returns One blender, as a description carries it.
+ * @returns Blender entry of a description.
  */
 export function mockArchiveShadersBlender(overrides: Partial<ArchiveShadersBlender> = {}): ArchiveShadersBlender {
   return {
@@ -982,10 +981,10 @@ export function mockArchiveShadersBlender(overrides: Partial<ArchiveShadersBlend
 }
 
 /**
- * Creates a shader library description holding one blender.
+ * Creates a shader library description with one blender.
  *
  * @param overrides - Field values to override.
- * @returns Everything the viewer says about the blender library.
+ * @returns Description of a blender library.
  */
 export function mockArchiveShadersDescription(
   overrides: Partial<ArchiveShadersDescription> = {}
@@ -1000,10 +999,10 @@ export function mockArchiveShadersDescription(
 }
 
 /**
- * Creates a spawn set description whose game graph is most of the file, as vanilla's is.
+ * Creates a spawn set description whose game graph is most of the file, as in vanilla.
  *
  * @param overrides - Field values to override.
- * @returns Everything the viewer says about a spawn set.
+ * @returns Description of a spawn set.
  */
 export function mockArchiveSpawnDescription(overrides: Partial<ArchiveSpawnDescription> = {}): ArchiveSpawnDescription {
   return {
@@ -1024,11 +1023,11 @@ export function mockArchiveSpawnDescription(overrides: Partial<ArchiveSpawnDescr
 }
 
 /**
- * Creates what the backend says about one entry the viewer cannot draw.
+ * Creates the backend's description of an entry without a drawn preview.
  *
- * @param format - The described format, defaulting to a texture descriptor.
- * @param scope - What the reference lookups searched, defaulting to a volume set.
- * @returns One described entry, and the scope behind it.
+ * @param format - Format description, by default of a texture descriptor.
+ * @param scope - Scope of the reference lookups, by default a volume set.
+ * @returns File description with its scope.
  */
 export function mockArchiveFileDescription(
   format: ArchiveFormatDescription = {
@@ -1044,7 +1043,7 @@ export function mockArchiveFileDescription(
  * Creates a level occlusion mesh description of the size a mid-sized level reaches.
  *
  * @param overrides - Field values to override.
- * @returns Everything the viewer says about a `level.hom`.
+ * @returns Description of a `level.hom`.
  */
 export function mockArchiveLevelHomDescription(
   overrides: Partial<ArchiveLevelHomDescription> = {}
@@ -1058,10 +1057,10 @@ export function mockArchiveLevelHomDescription(
 }
 
 /**
- * Creates a level sound occlusion mesh description, half of whose faces occlude both ways.
+ * Creates a level sound occlusion mesh description, with 96 of its 218 triangles two-sided.
  *
  * @param overrides - Field values to override.
- * @returns Everything the viewer says about a `level.som`.
+ * @returns Description of a `level.som`.
  */
 export function mockArchiveLevelSomDescription(
   overrides: Partial<ArchiveLevelSomDescription> = {}
@@ -1079,10 +1078,10 @@ export function mockArchiveLevelSomDescription(
 }
 
 /**
- * Creates one local weather override.
+ * Creates a local weather override.
  *
  * @param overrides - Field values to override.
- * @returns One modifier, as a description carries it.
+ * @returns Modifier entry of a description.
  */
 export function mockArchiveLevelEnvModifier(overrides: Partial<ArchiveLevelEnvModifier> = {}): ArchiveLevelEnvModifier {
   return {
@@ -1097,12 +1096,12 @@ export function mockArchiveLevelEnvModifier(overrides: Partial<ArchiveLevelEnvMo
 }
 
 /**
- * Creates a level weather override description holding one modifier.
+ * Creates a level weather override description with one modifier.
  *
- * Most shipped levels carry none at all, which `modifiers: []` is the fixture for.
+ * Most shipped levels have none; pass `modifiers: []` for that case.
  *
  * @param overrides - Field values to override.
- * @returns Everything the viewer says about a `level.env_mod`.
+ * @returns Description of a `level.env_mod`.
  */
 export function mockArchiveLevelEnvModDescription(
   overrides: Partial<ArchiveLevelEnvModDescription> = {}
@@ -1115,10 +1114,10 @@ export function mockArchiveLevelEnvModDescription(
 }
 
 /**
- * Creates a level particle placement description, whose few effects are planted many times over.
+ * Creates a level particle placement description: three effects with 129 placements.
  *
  * @param overrides - Field values to override.
- * @returns Everything the viewer says about a `level.ps_static`.
+ * @returns Description of a `level.ps_static`.
  */
 export function mockArchiveLevelPsStaticDescription(
   overrides: Partial<ArchiveLevelPsStaticDescription> = {}
@@ -1137,10 +1136,10 @@ export function mockArchiveLevelPsStaticDescription(
 }
 
 /**
- * Creates one sound a level plants.
+ * Creates a static sound of a level.
  *
  * @param overrides - Field values to override.
- * @returns One planted sound, as a description carries it.
+ * @returns Sound entry of a description.
  */
 export function mockArchiveLevelSndStaticSound(
   overrides: Partial<ArchiveLevelSndStaticSound> = {}
@@ -1161,10 +1160,10 @@ export function mockArchiveLevelSndStaticSound(
 }
 
 /**
- * Creates a level planted sound description, one of whose sounds only plays at night.
+ * Creates a level static sound description, with one sound that plays only at night.
  *
  * @param overrides - Field values to override.
- * @returns Everything the viewer says about a `level.snd_static`.
+ * @returns Description of a `level.snd_static`.
  */
 export function mockArchiveLevelSndStaticDescription(
   overrides: Partial<ArchiveLevelSndStaticDescription> = {}
@@ -1196,7 +1195,7 @@ export function mockArchiveLevelSndStaticDescription(
  * Creates a level game data description of the size vanilla's larger levels reach.
  *
  * @param overrides - Field values to override.
- * @returns Everything the viewer says about a `level.game`.
+ * @returns Description of a `level.game`.
  */
 export function mockArchiveLevelGameDescription(
   overrides: Partial<ArchiveLevelGameDescription> = {}
@@ -1216,12 +1215,12 @@ export function mockArchiveLevelGameDescription(
 }
 
 /**
- * Creates a level volumetric fog description holding one body.
+ * Creates a level volumetric fog description with one volume.
  *
- * Every shipped level but one carries no body at all, which `volumes: []` is the fixture for.
+ * Every shipped level but one has none; pass `volumes: []` for that case.
  *
  * @param overrides - Field values to override.
- * @returns Everything the viewer says about a `level.fog_vol`.
+ * @returns Description of a `level.fog_vol`.
  */
 export function mockArchiveLevelFogVolDescription(
   overrides: Partial<ArchiveLevelFogVolDescription> = {}
@@ -1244,10 +1243,10 @@ export function mockArchiveLevelFogVolDescription(
 }
 
 /**
- * Creates a compiled light list description, whose header chunk is the only one the runtime opens.
+ * Creates a compiled light list description, with one of its three chunks read by the engine.
  *
  * @param overrides - Field values to override.
- * @returns Everything the viewer says about a `build.lights`.
+ * @returns Description of a `build.lights`.
  */
 export function mockArchiveLevelLightsDescription(
   overrides: Partial<ArchiveLevelLightsDescription> = {}
@@ -1266,10 +1265,10 @@ export function mockArchiveLevelLightsDescription(
 }
 
 /**
- * Creates a baked decal description, one of whose slots names no texture.
+ * Creates a baked decal description, with one slot that names no texture.
  *
  * @param overrides - Field values to override.
- * @returns Everything the viewer says about a `level.wallmarks`.
+ * @returns Description of a `level.wallmarks`.
  */
 export function mockArchiveLevelWallmarksDescription(
   overrides: Partial<ArchiveLevelWallmarksDescription> = {}
@@ -1295,12 +1294,10 @@ export function mockArchiveLevelWallmarksDescription(
 }
 
 /**
- * Creates a trained evaluation function description of the shape every shipped one has.
- *
- * Every `.efd` in the workspace trees carries exactly one term over one to four inputs.
+ * Creates a trained evaluation function description of the shipped shape: one term over one to four inputs.
  *
  * @param overrides - Field values to override.
- * @returns Everything the viewer says about an `.efd`.
+ * @returns Description of an `.efd`.
  */
 export function mockArchiveEfdDescription(overrides: Partial<ArchiveEfdDescription> = {}): ArchiveEfdDescription {
   return {
@@ -1321,7 +1318,7 @@ export function mockArchiveEfdDescription(overrides: Partial<ArchiveEfdDescripti
  * Creates a level render geometry description of the size a large level reaches.
  *
  * @param overrides - Field values to override.
- * @returns Everything the viewer says about a `level.geom`.
+ * @returns Description of a `level.geom`.
  */
 export function mockArchiveLevelGeomDescription(
   overrides: Partial<ArchiveLevelGeomDescription> = {}
@@ -1345,10 +1342,10 @@ export function mockArchiveLevelGeomDescription(
 }
 
 /**
- * Creates one game material.
+ * Creates a game material.
  *
  * @param overrides - Field values to override.
- * @returns One material, as a description carries it.
+ * @returns Material entry of a description.
  */
 export function mockArchiveGameMtlMaterial(overrides: Partial<ArchiveGameMtlMaterial> = {}): ArchiveGameMtlMaterial {
   return {
@@ -1367,10 +1364,10 @@ export function mockArchiveGameMtlMaterial(overrides: Partial<ArchiveGameMtlMate
 }
 
 /**
- * Creates a game material library of the size vanilla's is.
+ * Creates a game material library description with two materials and as many pairs as vanilla's.
  *
  * @param overrides - Field values to override.
- * @returns Everything the viewer says about `gamemtl.xr`.
+ * @returns Description of a `gamemtl.xr`.
  */
 export function mockArchiveGameMtlDescription(
   overrides: Partial<ArchiveGameMtlDescription> = {}
@@ -1405,10 +1402,10 @@ export function mockArchiveGameMtlDescription(
 }
 
 /**
- * Creates a colour animation library of the size vanilla's is.
+ * Creates a colour animation library description with three animations.
  *
  * @param overrides - Field values to override.
- * @returns Everything the viewer says about `lanims.xr`.
+ * @returns Description of a `lanims.xr`.
  */
 export function mockArchiveLightAnimDescription(
   overrides: Partial<ArchiveLightAnimDescription> = {}
@@ -1427,10 +1424,10 @@ export function mockArchiveLightAnimDescription(
 }
 
 /**
- * Creates a sound environment library of the size every shipped one is.
+ * Creates a sound environment library description with two environments.
  *
  * @param overrides - Field values to override.
- * @returns Everything the viewer says about `senvironment.xr`.
+ * @returns Description of a `senvironment.xr`.
  */
 export function mockArchiveSoundEnvironmentDescription(
   overrides: Partial<ArchiveSoundEnvironmentDescription> = {}
@@ -1461,10 +1458,10 @@ export function mockArchiveSoundEnvironmentDescription(
 }
 
 /**
- * Creates a compiler shader library of the size vanilla's is.
+ * Creates a compiler shader library description with two shaders.
  *
  * @param overrides - Field values to override.
- * @returns Everything the viewer says about `shaders_xrlc.xr`.
+ * @returns Description of a `shaders_xrlc.xr`.
  */
 export function mockArchiveShaderCompilerDescription(
   overrides: Partial<ArchiveShaderCompilerDescription> = {}
@@ -1491,12 +1488,12 @@ export function mockArchiveShaderCompilerDescription(
 }
 
 /**
- * Creates a level spawn list of the size a large level reaches.
+ * Creates a level spawn list description of the size a large level reaches.
  *
- * Objects run to 2,832 across the trees while sections stop at 175, which is why a description groups them.
+ * Levels reach 2,832 objects but only 175 sections, so a description groups objects by section.
  *
  * @param overrides - Field values to override.
- * @returns Everything the viewer says about a `level.spawn`.
+ * @returns Description of a `level.spawn`.
  */
 export function mockArchiveLevelSpawnDescription(
   overrides: Partial<ArchiveLevelSpawnDescription> = {}

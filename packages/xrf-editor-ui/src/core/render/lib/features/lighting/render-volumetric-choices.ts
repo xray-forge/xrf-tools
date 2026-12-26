@@ -15,35 +15,44 @@ const RENDER_VOLUMETRIC_MODE_DESCRIPTIONS: Readonly<Record<RenderVolumetricMode,
 };
 
 /**
- * @param mode - A volumetric lighting mode.
- * @returns What it does, in a sentence.
+ * Describes a volumetric lighting mode.
  */
 export function explainRenderVolumetricMode(mode: RenderVolumetricMode): string {
   return RENDER_VOLUMETRIC_MODE_DESCRIPTIONS[mode];
 }
 
-/** The volumetric lighting modes, in the order they are offered. */
+/**
+ * Options of the volumetric lighting mode.
+ */
 export const RENDER_VOLUMETRIC_MODE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderVolumetricMode>> = [
   { label: "Light shafts", value: ERenderVolumetricMode.SHAFTS },
   { label: "Froxel volume", value: ERenderVolumetricMode.FROXELS },
 ];
 
-/** @returns One of the froxel volumetric lighting's strengths: its intensity or its anisotropy. */
+/**
+ * Formats the intensity or anisotropy of the froxel volume.
+ */
 export function formatVolumetricStrength(strength: number): string {
   return formatNumber(strength, 2);
 }
 
-/** @returns How far along the view the froxel volumetric lighting reaches. */
+/**
+ * Formats the reach of the froxel volume along the view, in metres.
+ */
 export function formatVolumetricDistance(distance: number): string {
   return `${formatNumber(distance, 0)} m`;
 }
 
-/** Whether the volume is the game's shafts, which none of the froxel values tune. */
+/**
+ * Returns whether the game's shafts are drawn, so the froxel values change nothing.
+ */
 function isEngineVolumetric(volumetric: TRenderVolumetricSettings): boolean {
   return volumetric.mode === ERenderVolumetricMode.SHAFTS;
 }
 
-/** How each volumetric lighting setting is set, in the settings and the Lights popover alike. */
+/**
+ * Control declarations of the volumetric lighting settings.
+ */
 export const RENDER_VOLUMETRIC_SETTINGS: TRenderSettings<TRenderVolumetricSettings> = {
   anisotropy: {
     control: ERenderSettingControl.SLIDER,

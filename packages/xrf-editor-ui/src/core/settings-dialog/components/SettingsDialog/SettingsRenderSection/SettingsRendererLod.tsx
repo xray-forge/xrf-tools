@@ -9,7 +9,9 @@ import { RenderSettingsService } from "@/core/render/services/render-settings";
 
 import { useRendererOverride } from "./use-renderer-override";
 
-/** When a clump of trees draws as its impostor, and a progressive tree at less than its whole detail. */
+/**
+ * Thresholds at which trees draw as impostors and progressive meshes lose detail.
+ */
 export function SettingsRendererLod(): ReactElement {
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);
   const onSet = useRendererOverride("lod");

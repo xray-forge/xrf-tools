@@ -1,12 +1,13 @@
 /**
- * Locks the pointer to an element, hiding it and reporting only how far the mouse moves.
+ * Locks the pointer to an element, hiding it and reporting only its motion.
  *
- * Raw motion is the mouse's own counts, free of the system's acceleration, as the game reads it; a browser refusing it
- * falls back to the system's adjusted motion. Locking needs the user activation of a recent press, so it can be refused
- * outright, and the caller then drags unlocked.
+ * Raw motion is the mouse's own counts without the system's acceleration, as the game reads it. A browser that refuses
+ * it falls back to the system's adjusted motion.
  *
- * @param element - What the pointer is locked to.
- * @param isRaw - Whether to ask for raw motion first.
+ * The browser requires a recent press, so the lock can be refused; the caller then drags unlocked.
+ *
+ * @param element - Element to lock the pointer to.
+ * @param isRaw - Whether to request raw motion first.
  * @returns Whether the pointer is locked.
  */
 export async function requestNativePointerLock(element: HTMLElement, isRaw: boolean): Promise<boolean> {

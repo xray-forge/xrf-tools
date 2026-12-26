@@ -19,7 +19,7 @@ const BANK: XrayAsset = {
 
 describe("getLocatedAsset", () => {
   it("counts a substituted reference as located", () => {
-    // The engine's dummy is a real file and rendering it is what the game does, so it is fetched like any other.
+    // The engine's dummy is a real file that the game renders, so it counts as located.
     expect(getLocatedAsset({ assets: [DUMMY], kind: "resolved", searchPath: "asset root" })).toBe(DUMMY);
     expect(
       getLocatedAsset({
@@ -40,8 +40,7 @@ describe("getLocatedAsset", () => {
 
 describe("listLocatedAssets", () => {
   it("keeps every file a masked reference found", () => {
-    // A texture reference answers with one file, but a motion reference may be a mask, and naming only the first
-    // would misreport what the model actually animates from.
+    // A motion reference may be a mask that matches several files.
     expect(listLocatedAssets({ assets: [BANK, DUMMY], kind: "resolved", searchPath: "asset root" })).toEqual([
       BANK,
       DUMMY,
@@ -63,7 +62,7 @@ describe("describeResolution", () => {
   });
 
   it("calls substitution out rather than presenting it as a plain resolution", () => {
-    // The file on screen is then not the file the model asked for, which is worth knowing when a mesh looks wrong.
+    // The file on screen is then not the one the model requested.
     expect(
       describeResolution({
         assets: [DUMMY],

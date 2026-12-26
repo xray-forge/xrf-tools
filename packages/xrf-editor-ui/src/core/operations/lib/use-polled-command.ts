@@ -4,10 +4,9 @@ import { useEffect } from "react";
 import { PolledCommand } from "@/core/operations/lib/polled-command";
 
 /**
- * Watches a polled command for as long as the caller is mounted, sharing the poll with every other watcher.
+ * Watches a polled command while the caller is mounted.
  *
- * @param polled - The command to watch.
- * @returns Its most recent reading, or null before the first lands; the caller observes it.
+ * @returns Latest reading, or null before the first; the caller must be an observer.
  */
 export function usePolledCommand<T>(polled: PolledCommand<T>): Nullable<T> {
   useEffect(() => polled.watch(), [polled]);

@@ -24,24 +24,27 @@ import { NativeViewport } from "@/core/render/lib/native/viewport/native-viewpor
 import { INativeViewportClick } from "@/core/render/lib/native/viewport/native-viewport-target";
 import { INativeViewportBehavior, INativeViewportHost } from "@/core/render/services/native-viewport";
 
-/** A pick asked of the viewport: where, whether glass is passed by, and how what it picks changes the selection. */
+/**
+ * Request to pick what the viewport draws at a point.
+ */
 export interface ILevelPickRequest {
-  /** In css pixels from the viewport's top left corner. */
+  /** Point in CSS pixels from the viewport's top left corner. */
   point: IRenderViewPoint;
-  /** Whether glass is passed by, picking what stands behind it. */
+  /** Whether the pick passes through glass. */
   isThrough: boolean;
-  /** Replacing the selection where not given. */
+  /** Effect on the selection, `REPLACE` by default. */
   mode?: ELevelSelectionMode;
 }
 
 /**
- * What of the open level is drawn where the viewport is clicked or hovered, and what it changes: the selection, the
- * hovered object, or the lens's focus; kept across the level's parts read anew, and let go with the scene they were
- * asked of (`LevelResidencyService.onLeave`).
+ * Service for clicks and hovers in the level viewport, which set the selection, the hovered object or the lens focus.
+ *
+ * Picks survive a new read of the level's parts. Requests in progress are cancelled when their scene is dropped
+ * (`LevelResidencyService.onLeave`).
  */
 @Injectable()
 export class LevelPicksService implements INativeViewportBehavior {
-  /** The pointer's picks, one in flight at a time. */
+  /** Hover picks, limited to one request at a time. */
   private readonly hovering: LevelHoverPick = new LevelHoverPick();
 
   private viewport: Nullable<NativeViewport> = null;
@@ -54,10 +57,11 @@ export class LevelPicksService implements INativeViewportBehavior {
   ) {}
 
   /**
-   * Says what of the open level is drawn under a point of the viewport, which is then what is selected. The scene shown
-   * let go meanwhile cancels it, as what it hit names something else now.
+   * Picks what is drawn at a point and applies it to the selection.
    *
-   * @param request - Where, whether glass is passed by, and how what it picks changes the selection.
+   * It is cancelled when the shown scene is dropped, since the hit would name something else.
+   *
+   * @param request - Point, glass handling and selection mode.
    */
   @LatestFlow()
   public *pick(request: ILevelPickRequest): TFlow {
@@ -74,10 +78,9 @@ export class LevelPicksService implements INativeViewportBehavior {
   }
 
   /**
-   * Notes the level object under a point of the viewport as hovered, with one hover pick in flight at a time
-   * ({@link LevelHoverPick}).
+   * Sets the hovered object from a point, with one request at a time ({@link LevelHoverPick}).
    *
-   * @param point - Where, in css pixels from the viewport's top left corner; null for nothing hovered.
+   * @param point - Point in CSS pixels from the viewport's top left corner, or null for none.
    */
   @LatestFlow()
   public *hover(point: Nullable<IRenderViewPoint>): TFlow {
@@ -87,7 +90,7 @@ export class LevelPicksService implements INativeViewportBehavior {
       return;
     }
 
-    // The pick in flight may have outlived the viewport or the level it was asked of.
+    // The viewport or the level may be gone after the wait.
     const hit: Nullable<RenderLevelHit> = yield* this.hovering.pick(point, () =>
       this.residencyService.sessionId ? this.viewport : null
     );
@@ -97,10 +100,11 @@ export class LevelPicksService implements INativeViewportBehavior {
   }
 
   /**
-   * Focuses the view's lens on what is drawn under a point of the viewport, its depth of field turned on, and stops
-   * picking the focus; a click meeting nothing of the level leaves the focus as it was.
+   * Focuses the lens on what is drawn at a point, enables depth of field and ends focus picking.
    *
-   * @param request - Where, and whether glass is passed by, focusing on what stands behind it.
+   * A click that hits nothing keeps the current focus.
+   *
+   * @param request - Point and glass handling.
    */
   @LatestFlow()
   public *focusAt(request: Omit<ILevelPickRequest, "mode">): TFlow {
@@ -126,18 +130,19 @@ export class LevelPicksService implements INativeViewportBehavior {
   }
 
   /**
-   * @param object - A spawned object, by its index among the level's.
-   * @returns Its bounding sphere in renderer space, centre then radius; null until its model is drawn or with no
-   *   viewport attached.
+   * Returns the bounding sphere of a spawned object's model.
+   *
+   * @param object - Spawn index of the object.
+   * @returns Centre and radius in renderer space, or null until the model is drawn or without a viewport.
    */
   public async locateSpawnObject(object: number): Promise<Nullable<[number, number, number, number]>> {
     return this.viewport ? this.viewport.locateSpawnObject(object) : null;
   }
 
   /**
-   * Focuses the lens where a click lands while the focus is picked, and otherwise picks what it meets.
+   * Handles a click: focuses the lens while focus picking is on, and picks otherwise.
    *
-   * @param click - Where it landed, and the keys held with it.
+   * @param click - Point and held modifier keys.
    */
   public click(click: INativeViewportClick): void {
     const { point, isThrough, isToggling } = click;
@@ -154,9 +159,9 @@ export class LevelPicksService implements INativeViewportBehavior {
   }
 
   /**
-   * Hovers where the pointer rests while helpers are drawn, and nothing otherwise.
+   * Hovers the point under the pointer while helpers are shown.
    *
-   * @param point - Where, in css pixels from the viewport's top left corner; null once it leaves.
+   * @param point - Point in CSS pixels from the viewport's top left corner, or null after the pointer leaves.
    */
   public rest(point: Nullable<IRenderViewPoint>): void {
     void this.hover(this.viewService.helpers.isShown ? point : null);
@@ -178,7 +183,7 @@ export class LevelPicksService implements INativeViewportBehavior {
         (picked: Nullable<TLevelPick>) => viewport.setSelection(toLevelPickSelection(picked)),
         { fireImmediately: true }
       ),
-      // Nothing is hovered while helpers are off, so none is lifted the moment they come back.
+      // Clears the hover with the helpers, so nothing is highlighted when they return.
       reaction(
         () => viewService.helpers.isShown,
         (isShown: boolean) => {
@@ -199,7 +204,9 @@ export class LevelPicksService implements INativeViewportBehavior {
     this.viewport = null;
   }
 
-  /** Lets go of the picks asked of the scene shown, which name it alone, and of what is hovered in it. */
+  /**
+   * Cancels the picks of the dropped scene and clears the hovered object.
+   */
   @BoundAction()
   private leave(): void {
     cancelFlow(this, "pick");
@@ -210,11 +217,10 @@ export class LevelPicksService implements INativeViewportBehavior {
   }
 
   /**
-   * Keeps what is picked, selected and hidden across the open level's parts read anew, each found by what it is, or
-   * drops it with what it named.
+   * Finds the picked, selected and hidden objects again in the level's new parts, and drops the missing ones.
    *
-   * @param after - The parts as read now.
-   * @param before - The parts it was picked among.
+   * @param after - New parts.
+   * @param before - Parts the picks refer to.
    */
   @BoundAction()
   private relocate(after: ILevelPickParts, before: ILevelPickParts): void {

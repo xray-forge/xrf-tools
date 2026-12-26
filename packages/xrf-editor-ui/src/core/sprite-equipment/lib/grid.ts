@@ -4,32 +4,34 @@ import { Nullable } from "@xrf/types";
 
 import { TEquipmentCell } from "@/core/sprite-equipment/lib/equipment";
 
-/** The cell lattice a sheet is read through. */
+/**
+ * Cell lattice of a sheet.
+ */
 export interface IEquipmentGrid {
   /** Cell side in sheet pixels. */
   size: number;
-  /** Columns the lattice spans, covering the sheet and everything the configuration claims. */
+  /** Columns of the lattice, covering the sheet and every declared rectangle. */
   columns: number;
-  /** Rows the lattice spans. */
+  /** Rows of the lattice. */
   rows: number;
   /** Columns the image reaches into. A cell at or past this is outside the sheet. */
   sheetColumns: number;
   /** Rows the image reaches into. */
   sheetRows: number;
-  /** Width of the image itself, in sheet pixels. */
+  /** Image width in pixels. */
   sheetWidth: number;
-  /** Height of the image itself, in sheet pixels. */
+  /** Image height in pixels. */
   sheetHeight: number;
 }
 
 /**
- * Builds the lattice for one sheet and the rectangles claimed on it.
+ * Builds the lattice of a sheet and the rectangles declared on it.
  *
  * @param width - Sheet width in pixels.
  * @param height - Sheet height in pixels.
  * @param size - Cell side in pixels.
  * @param sprites - Rectangles the configuration declares, measured in cells.
- * @returns The lattice, spanning the image and every claimed rectangle.
+ * @returns The lattice, spanning the image and every rectangle.
  */
 export function toEquipmentGrid(
   width: number,
@@ -37,8 +39,8 @@ export function toEquipmentGrid(
   size: number,
   sprites: ReadonlyArray<EquipmentSprite>
 ): IEquipmentGrid {
-  // A partly covered cell is still a cell someone can point at, so the image rounds up rather than down. Flooring
-  // would drop a last row of fifty pixel cells on a 4096 pixel sheet, which eighty-two of them overrun by four.
+  // Rounded up, because a partly covered cell can still be picked. Rounding down would drop the last row of 50 pixel
+  // cells on a 4096 pixel sheet, which 82 rows overrun by four pixels.
   const sheetColumns: number = size > 0 ? Math.ceil(width / size) : 0;
   const sheetRows: number = size > 0 ? Math.ceil(height / size) : 0;
 
@@ -54,7 +56,7 @@ export function toEquipmentGrid(
 }
 
 /**
- * Where a cell sits on the sheet.
+ * Converts a cell to sheet pixels.
  *
  * @param grid - Lattice the cell belongs to.
  * @param cell - Cell as `[row, column]`.
@@ -67,7 +69,7 @@ export function toCellRect(grid: IEquipmentGrid, cell: TEquipmentCell): Rect<num
 }
 
 /**
- * Where a rectangle of cells sits on the sheet.
+ * Converts a rectangle of cells to sheet pixels.
  *
  * @param cellSize - Cell side in sheet pixels.
  * @param cells - Rectangle in cells.
@@ -83,14 +85,13 @@ export function toSheetRect(cellSize: number, cells: Rect<number>): Rect<number>
 }
 
 /**
- * The parts of the lattice no image covers.
+ * Returns the parts of the lattice outside the image.
  *
  * @param grid - Lattice to measure.
- * @returns Rectangles in sheet pixels, in no particular order.
+ * @returns Disjoint rectangles in sheet pixels.
  */
 export function toOutsideSheetRects(grid: IEquipmentGrid): Array<Rect<number>> {
-  // The picture's own edge, not the last cell boundary. A sheet whose width is not a whole number of cells ends part
-  // way through one, and the remainder of that cell is as uncovered as the columns past it.
+  // Measured from the image's edge rather than the last cell boundary, because the image may end within a cell.
   const { sheetWidth, sheetHeight } = grid;
   const width: number = grid.columns * grid.size;
   const height: number = grid.rows * grid.size;
@@ -109,12 +110,12 @@ export function toOutsideSheetRects(grid: IEquipmentGrid): Array<Rect<number>> {
 }
 
 /**
- * Which cell a point on the sheet falls in.
+ * Finds the cell at a point of the sheet.
  *
- * @param grid - Lattice to read the point through.
+ * @param grid - Lattice of the sheet.
  * @param x - Horizontal position in sheet pixels.
  * @param y - Vertical position in sheet pixels.
- * @returns The cell, or null when the point falls outside the lattice entirely.
+ * @returns The cell, or null when the point is outside the lattice.
  */
 export function toCellAt(grid: IEquipmentGrid, x: number, y: number): Nullable<TEquipmentCell> {
   if (grid.size <= 0 || x < 0 || y < 0) {
@@ -128,11 +129,10 @@ export function toCellAt(grid: IEquipmentGrid, x: number, y: number): Nullable<T
 }
 
 /**
- * Whether a cell is one this lattice has at all.
+ * Returns whether the lattice contains a cell.
  *
  * @param grid - Lattice to check against.
  * @param cell - Cell as `[row, column]`.
- * @returns Whether the lattice spans it.
  */
 export function isCellWithin(grid: IEquipmentGrid, cell: TEquipmentCell): boolean {
   const [row, column] = cell;
@@ -141,20 +141,20 @@ export function isCellWithin(grid: IEquipmentGrid, cell: TEquipmentCell): boolea
 }
 
 /**
- * Whether a declared rectangle leaves the image.
+ * Returns whether any part of a declared rectangle is outside the image.
  *
  * @param grid - Lattice the rectangle is measured against.
  * @param cells - Rectangle in cells.
- * @returns Whether any part of it falls outside the sheet.
  */
 export function isOutsideSheet(grid: IEquipmentGrid, cells: Rect<number>): boolean {
   return cells.x + cells.width > grid.sheetColumns || cells.y + cells.height > grid.sheetRows;
 }
 
 /**
+ * Returns whether a rectangle covers a cell.
+ *
  * @param cells - Rectangle in cells.
- * @param cell - Cell to look for.
- * @returns Whether the rectangle covers the cell.
+ * @param cell - Cell as `[row, column]`.
  */
 export function isCellInRect(cells: Rect<number>, cell: TEquipmentCell): boolean {
   const [row, column]: TEquipmentCell = cell;
@@ -163,14 +163,12 @@ export function isCellInRect(cells: Rect<number>, cell: TEquipmentCell): boolean
 }
 
 /**
- * Whether two cells name the same place.
+ * Returns whether two cells are the same, compared by value; two nulls are the same.
  *
- * Cells are tuples built fresh on every lookup, so a consumer holding one in state compares by value or re-renders on
- * every pointer move across one cell.
+ * Each lookup creates a new tuple, so comparing by identity would re-render on every pointer move within a cell.
  *
- * @param first - A cell, or nothing.
- * @param second - A cell, or nothing.
- * @returns Whether both name the same cell, including both being nothing.
+ * @param first - Cell, or null.
+ * @param second - Cell, or null.
  */
 export function isSameCell(first: Nullable<TEquipmentCell>, second: Nullable<TEquipmentCell>): boolean {
   return first === second || (first !== null && second !== null && first[0] === second[0] && first[1] === second[1]);

@@ -18,11 +18,9 @@ export interface IJobRowProps {
 }
 
 /**
- * One job as the listing shows it, running or finished.
+ * Row of one job, running or finished, with its status, progress, duration, error and lease keys.
  *
- * Shows the identity, the leases, and the raw kind alongside the readable label — this is the surface for working out
- * why a run was refused or why one is still holding a destination, and every one of those answers is in a field a
- * person would otherwise have to read out of a log.
+ * The lease keys show why another run was refused.
  */
 export function JobRow({ job, onCancel }: IJobRowProps): ReactElement {
   const described: Nullable<IJobKindDescriptor> = findJobKind(job.kind);

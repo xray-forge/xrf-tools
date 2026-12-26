@@ -23,7 +23,9 @@ import {
   STORAGE_BUDGET_BYTES,
 } from "./SettingsStorageSection.utils";
 
-/** Every measured key across the groups, largest first. */
+/**
+ * Lists the measured keys of every group, largest first.
+ */
 function everyEntry(usage: IStorageUsage): Array<IStorageEntry> {
   return usage.groups
     .flatMap((it: IStorageGroupUsage) => it.entries)
@@ -31,14 +33,16 @@ function everyEntry(usage: IStorageUsage): Array<IStorageEntry> {
 }
 
 /**
- * What the application keeps on disk and has remembered in the webview, and what may be forgotten.
+ * Data the application keeps on disk and in the webview's local storage, with actions to clear it.
  */
 export function SettingsStorageSection(): ReactElement {
   const settingsService: SettingsService = useInjection(SettingsService);
 
   const usage: IStorageUsage = measureLocalStorage();
 
-  /** The group a person asked to empty, held until they confirm it. */
+  /**
+   * Group to clear once the user confirms, or null.
+   */
   const [pending, setPending] = useState<Nullable<IStorageGroupUsage>>(null);
 
   const onConfirmClear = useCallback((): void => {

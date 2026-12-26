@@ -19,26 +19,26 @@ import { TextureViewService } from "@/core/textures/services/texture-view";
 import { TextureWorkspaceToolbar } from "./TextureWorkspaceToolbar";
 
 interface ITexturePreviewLayoutProps extends BaseComponentProps {
-  /** The panels this tool offers, already built. */
+  /** Panels the tool offers. */
   panels: Array<IShellPanel>;
-  /** What the status bar says about the session, which only the tool knows. */
+  /** Status bar segments about the session. */
   status: Array<string>;
-  /** Shown above the viewport, for a notice that belongs to the session rather than to the texture. */
+  /** Notice about the session, shown above the viewport. */
   banner?: ReactNode;
-  /** Leaving the session, which each tool ends its own way. */
+  /** Leaves the session. */
   onBack: () => void;
-  /** Another encoding of the open texture to show beside it, for a tool that can produce one. */
+  /** Another encoding of the open texture to show beside it, or null for none. */
   comparison?: Nullable<ITexturePreviewComparison>;
   /**
-   * Where the session is, for the toolbar to fall back to while no one texture is open.
+   * Location shown in the toolbar's breadcrumb, or null for none.
    */
   sessionLocation?: Nullable<IEditorLocation>;
-  /** Ends the selection without ending the session, which is what puts the file header above the viewport. */
+  /** Closes the open texture but not the session; when given, a file header with a close button is shown. */
   onDeselect?: Nullable<() => void>;
 }
 
 /**
- * Everything both texture tools put around a texture: the viewport, its options, and the panels beside it.
+ * Workspace both texture tools share: the toolbar, the preview and the panels.
  */
 export function TexturePreviewLayout({
   "data-testid": dataTestId = "texture-preview-layout",
@@ -58,8 +58,7 @@ export function TexturePreviewLayout({
 
   const description: Nullable<TextureDescription> = selectionService.selected.value;
 
-  // Uploaded for whichever texture is open rather than by whatever happens to be drawing it, because the lit surface
-  // and the channel panel read the same pair and either of the two can be the only one on screen.
+  // Loaded for the open texture here, since the channels panel needs its pair whether or not the lit surface is shown.
   useEffect(() => {
     if (description) {
       void surfaceService.load(description);

@@ -11,7 +11,7 @@ import { ApplicationShell } from "@/core/shell/frame/ApplicationShell";
 import { TOOL_CATALOG } from "./ToolCatalog";
 
 /**
- * Maps urls onto tools inside the window chrome that outlives every route.
+ * Routes of the tools, inside the window frame that stays mounted across them.
  */
 export function ApplicationRouter(): ReactElement {
   const { pathname } = useLocation();

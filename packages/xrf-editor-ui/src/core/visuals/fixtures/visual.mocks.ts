@@ -24,10 +24,7 @@ import { VisualLoadService } from "@/core/visuals/services/visual-load";
 const ALIGNMENT: number = 4;
 
 /**
- * Lays sections out the way the rust builder does, so a test reasons about real offsets.
- *
- * Every section is padded to a four byte boundary because that is the invariant typed array views rely
- * on; a fixture that skipped it would let a broken view constructor pass.
+ * Buffer that lays out sections as the Rust builder does, each padded to a four byte boundary for typed array views.
  */
 export class MockVisualBuffer {
   private length: number = 0;
@@ -65,7 +62,7 @@ export class MockVisualBuffer {
  * Creates a visual bounds fixture.
  *
  * @param overrides - Field values to override.
- * @returns A visual bounds fixture.
+ * @returns Visual bounds fixture.
  */
 export function mockVisualBounds(overrides: Partial<VisualBounds> = {}): VisualBounds {
   return {
@@ -76,12 +73,12 @@ export function mockVisualBounds(overrides: Partial<VisualBounds> = {}): VisualB
 }
 
 /**
- * Creates a packed submesh fixture and appends its attributes to the provided buffer.
+ * Creates a packed submesh fixture and appends its attributes to a buffer.
  *
- * @param buffer - Buffer the attributes are packed into.
+ * @param buffer - Buffer that receives the attributes.
  * @param overrides - Submesh field values to override.
  * @param geometryOverrides - Geometry field values to override, such as the draw range.
- * @returns A submesh whose sections address the packed bytes.
+ * @returns Submesh whose sections address the buffer.
  */
 export function mockPackedSubmesh(
   buffer: MockVisualBuffer,
@@ -126,7 +123,7 @@ export function mockPackedSubmesh(
  * Creates a skipped submesh fixture, which packs no bytes.
  *
  * @param overrides - Field values to override.
- * @returns A submesh carrying the reason it produced no geometry.
+ * @returns Submesh with the reason it has no geometry.
  */
 export function mockSkippedSubmesh(overrides: Partial<Omit<VisualSubmesh, "content">> = {}): VisualSubmesh {
   return {
@@ -144,7 +141,7 @@ export function mockSkippedSubmesh(overrides: Partial<Omit<VisualSubmesh, "conte
  * Creates a visual description fixture.
  *
  * @param overrides - Field values to override.
- * @returns A visual description fixture.
+ * @returns Visual description fixture.
  */
 export function mockVisualDescription(overrides: Partial<VisualDescription> = {}): VisualDescription {
   return {
@@ -165,10 +162,10 @@ export function mockVisualDescription(overrides: Partial<VisualDescription> = {}
 }
 
 /**
- * Creates an unrotated transform at one position, which is what most tests mean by "a bone is here".
+ * Creates an unrotated transform.
  *
- * @param translation - Where the transform places its origin.
- * @returns A transform fixture with an identity basis.
+ * @param translation - Position of the transform's origin.
+ * @returns Transform fixture with an identity basis.
  */
 export function mockVisualTransform(translation: Vector3d): VisualTransform {
   return {
@@ -180,10 +177,10 @@ export function mockVisualTransform(translation: Vector3d): VisualTransform {
 }
 
 /**
- * Creates a bone fixture, placed in the bind pose when given a transform.
+ * Creates a bone fixture, which has a bind pose only when given a transform.
  *
  * @param overrides - Field values to override.
- * @returns A bone fixture.
+ * @returns Bone fixture.
  */
 export function mockVisualBone(overrides: Partial<VisualBone> = {}): VisualBone {
   return {
@@ -196,10 +193,10 @@ export function mockVisualBone(overrides: Partial<VisualBone> = {}): VisualBone 
 }
 
 /**
- * Creates a selected visual fixture, pairing a description with the source it came from.
+ * Creates a selected visual fixture: a description with its source.
  *
  * @param overrides - Field values to override.
- * @returns A selected visual fixture.
+ * @returns Selected visual fixture.
  */
 export function mockSelectedVisual(overrides: Partial<SelectedVisualDescription> = {}): SelectedVisualDescription {
   return {
@@ -217,7 +214,7 @@ export function mockSelectedVisual(overrides: Partial<SelectedVisualDescription>
 }
 
 /**
- * What an SDK object holds beyond its model: one surface, one bone, and a decompile's provenance.
+ * Creates the description of an SDK object with one surface, one bone and the provenance of a decompile.
  */
 export function mockSelectedObject(overrides: Partial<SelectedObjectDescription> = {}): SelectedObjectDescription {
   return {
@@ -249,11 +246,11 @@ export function mockSelectedObject(overrides: Partial<SelectedObjectDescription>
 }
 
 /**
- * Puts a visual on a loader as a restore would, for a test whose setup cannot wait for one.
+ * Puts a visual on a loader at once, as a restore would, for a test that cannot wait for one.
  *
- * @param loadService - Loader to hold the visual.
- * @param selected - The visual.
- * @param sessionId - Identity of its opening.
+ * @param loadService - Loader that receives the visual.
+ * @param selected - Visual to hold.
+ * @param sessionId - Session id of the visual.
  */
 export function mockLoadedVisual(
   loadService: VisualLoadService,
@@ -264,10 +261,10 @@ export function mockLoadedVisual(
 }
 
 /**
- * Creates a surface descriptor fixture: a plain `models\model`, which reads no alpha.
+ * Creates a surface descriptor fixture of a plain `models\model`, which reads no alpha.
  *
  * @param overrides - Field values to override.
- * @returns A surface descriptor fixture.
+ * @returns Surface descriptor fixture.
  */
 export function mockSurfaceDescriptor(overrides: Partial<XraySurfaceDescriptor> = {}): XraySurfaceDescriptor {
   return {
@@ -302,10 +299,10 @@ export function mockSurfaceDescriptor(overrides: Partial<XraySurfaceDescriptor> 
 }
 
 /**
- * Creates a surface descriptor fixture that cuts out, the way `models\model_aref` does.
+ * Creates a surface descriptor fixture with an alpha cut-out, like `models\model_aref`.
  *
  * @param overrides - Field values to override.
- * @returns A surface descriptor fixture whose draw reads alpha.
+ * @returns Surface descriptor fixture that reads alpha.
  */
 export function mockAlphaSurfaceDescriptor(overrides: Partial<XraySurfaceDescriptor> = {}): XraySurfaceDescriptor {
   return mockSurfaceDescriptor({
@@ -322,10 +319,10 @@ export function mockAlphaSurfaceDescriptor(overrides: Partial<XraySurfaceDescrip
 }
 
 /**
- * Creates a material descriptor fixture: a bumped declaration whose pair resolved.
+ * Creates a material descriptor fixture with a resolved bump pair.
  *
  * @param overrides - Field values to override.
- * @returns A material descriptor fixture.
+ * @returns Material descriptor fixture.
  */
 export function mockMaterialDescriptor(overrides: Partial<XrayMaterialDescriptor> = {}): XrayMaterialDescriptor {
   return {
@@ -376,10 +373,10 @@ export function mockMaterialDescriptor(overrides: Partial<XrayMaterialDescriptor
 }
 
 /**
- * Creates a located texture's descriptor fixture.
+ * Creates a descriptor fixture of a located texture.
  *
  * @param overrides - Field values to override.
- * @returns A texture descriptor fixture.
+ * @returns Texture descriptor fixture.
  */
 export function mockTextureDescriptor(overrides: Partial<AssetTextureDescriptor> = {}): AssetTextureDescriptor {
   return {
@@ -390,10 +387,10 @@ export function mockTextureDescriptor(overrides: Partial<AssetTextureDescriptor>
 }
 
 /**
- * Creates a resolved submesh texture dependency fixture.
+ * Creates a texture dependency fixture of a submesh.
  *
  * @param overrides - Field values to override.
- * @returns A texture dependency fixture that resolved to a file.
+ * @returns Texture dependency resolved to a file.
  */
 export function mockTextureDependency(overrides: Partial<VisualTextureDependency> = {}): VisualTextureDependency {
   return {
@@ -418,13 +415,10 @@ export function mockTextureDependency(overrides: Partial<VisualTextureDependency
 }
 
 /**
- * Creates a baked motion fixture.
- *
- * The duration follows the frame count and the speed unless it is overridden, so a test asking for a longer or a
- * faster motion does not have to restate how long that makes it.
+ * Creates a baked motion fixture, whose duration follows its frame count and speed unless overridden.
  *
  * @param overrides - Field values to override.
- * @returns A bake fixture.
+ * @returns Motion bake fixture.
  */
 export function mockVisualMotionBake(overrides: Partial<VisualMotionBake> = {}): VisualMotionBake {
   const bake: VisualMotionBake = {
@@ -432,7 +426,7 @@ export function mockVisualMotionBake(overrides: Partial<VisualMotionBake> = {}):
     frameCount: 3,
     boneCount: 2,
     animatedBoneCount: 2,
-    // The basis's three columns, then the translation.
+    // Three columns of the basis, then the translation.
     floatsPerBone: 12,
     duration: 0,
     speed: MOTION_DEFAULT_SPEED,
@@ -445,12 +439,10 @@ export function mockVisualMotionBake(overrides: Partial<VisualMotionBake> = {}):
 }
 
 /**
- * Creates model views, the shape every scene-layer component is handed.
+ * Creates empty model views, without submeshes or a skeleton.
  *
- * Empty by default - no submeshes, no skeleton - so a test naming one field says exactly what it is about.
- *
- * @param overrides - Views to replace.
- * @returns Model views a scene can be built from.
+ * @param overrides - Field values to override.
+ * @returns Model views fixture.
  */
 export function mockVisualModelViews(overrides: Partial<IVisualModelViews> = {}): IVisualModelViews {
   return {

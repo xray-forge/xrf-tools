@@ -1,23 +1,31 @@
 import { ELevelObjectKind, LevelObjectKind } from "@xrf/ipc/types/xrf-level-presentation";
 import { Maybe, Nullable } from "@xrf/types";
 
-/** The view options that show each kind of level object drawn as a model. */
+/**
+ * View option that shows one kind of modelled level object.
+ */
 export type TLevelVisibleOption = "isSpawnedProps" | "isSpawnedItems" | "isSpawnedWeapons" | "isSpawnedLamps";
 
-/** One kind drawn as a model, and the view option its Visible switch is. */
+/**
+ * Object kind drawn as a model, with its visibility option.
+ */
 export interface ILevelVisibleKindEntry {
   kind: LevelObjectKind;
-  /** The view option that shows it, which the toolbar and the Outliner both switch. */
+  /** View option that shows the kind. */
   option: TLevelVisibleOption;
 }
 
-/** Visible switches turned together, and whether their kinds are drawn from now on. */
+/**
+ * Change of several visibility options.
+ */
 export interface ILevelVisibleOptionsChange {
   options: ReadonlyArray<TLevelVisibleOption>;
   isOn: boolean;
 }
 
-/** Every kind drawn as a model, in the kind table's order. */
+/**
+ * Kinds drawn as models, in the kind table's order.
+ */
 export const LEVEL_VISIBLE_KINDS: ReadonlyArray<ILevelVisibleKindEntry> = [
   { kind: ELevelObjectKind.PROPS, option: "isSpawnedProps" },
   { kind: ELevelObjectKind.ITEMS, option: "isSpawnedItems" },
@@ -26,8 +34,7 @@ export const LEVEL_VISIBLE_KINDS: ReadonlyArray<ILevelVisibleKindEntry> = [
 ];
 
 /**
- * @param kind - A kind of level object.
- * @returns The view option its Visible switch is, or null for a kind with no picture of its own.
+ * Returns the visibility option of a kind, or null for a kind without a model.
  */
 export function getLevelVisibleOption(kind: LevelObjectKind): Nullable<TLevelVisibleOption> {
   const entry: Maybe<ILevelVisibleKindEntry> = LEVEL_VISIBLE_KINDS.find(

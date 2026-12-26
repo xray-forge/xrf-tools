@@ -44,14 +44,12 @@ function TrackedPanel(): ReactElement {
   return <div>{`instance ${service.id}`}</div>;
 }
 
-/** Publishes a panel and nothing else, the way an editor does. */
 function Publisher(): ReactElement {
   useShellPanels(() => [PANEL], []);
 
   return <div>content</div>;
 }
 
-/** Stands in for `ApplicationPanelSlot`, which is the thing that renders a published panel. */
 function PanelSlot(): ReactElement {
   const { shell, tool }: IShellContributed<IShellPanel> = useShellContributions("panels");
 
@@ -80,9 +78,7 @@ const TOOL = createToolDescriptor(TOOL_METADATA, {
 
 describe("ToolScope", () => {
   it("reaches the panels the shell renders, not just the tool's own tree", async () => {
-    // The archives menu injects its service and is published as a panel. When the tool provided
-    // its own container the panel rendered outside it and the injection threw, which is the whole
-    // reason the shell owns the scope around both surfaces.
+    // A published panel is drawn by the shell, outside the tool's content, and must still resolve the tool's services.
     const { findByText } = await act(async () =>
       renderWithProviders(
         <Suspense fallback={null}>

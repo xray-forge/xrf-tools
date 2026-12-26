@@ -23,9 +23,11 @@ import {
 import { TRenderCameraSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 
 /**
- * This view's camera effects, a section each: motion blur, depth of field focused by a value or a click in the view,
- * vignette, film grain and chromatic aberration. They override the settings for this view alone and reset together
- * from the popover's heading.
+ * Toolbar popover for the view's camera effects: motion blur, depth of field, vignette, film grain and chromatic
+ * aberration.
+ *
+ * They override the settings for this view only, and the heading resets them together. A click in the view can set the
+ * focus distance.
  */
 export function LevelCameraEffectsAction({
   "data-testid": dataTestId = "level-camera-effects-action",

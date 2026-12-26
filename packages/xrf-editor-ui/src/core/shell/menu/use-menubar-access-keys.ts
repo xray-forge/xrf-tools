@@ -3,10 +3,11 @@ import { useEffect } from "react";
 import { isModalOpen } from "@/lib/dom/modal";
 
 /**
- * Opens the menubar from `F10`, or from `Alt` let go with no key, click or wheel turn while it was held. A surface that
- * reads `Alt` itself, such as a viewport, keeps it by stopping its `keydown`.
+ * Opens the menubar on `F10`, or when `Alt` is released without another key, click or wheel turn while it was held.
  *
- * @param onOpen - Opens the menubar with the keyboard in it.
+ * A surface that uses `Alt` itself, such as a viewport, keeps it by stopping its `keydown`.
+ *
+ * @param onOpen - Opens the menubar with keyboard focus in it.
  */
 export function useMenubarAccessKeys(onOpen: () => void): void {
   useEffect(() => {

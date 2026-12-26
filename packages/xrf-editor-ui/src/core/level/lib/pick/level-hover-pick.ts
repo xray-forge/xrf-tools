@@ -6,27 +6,28 @@ import { IRenderViewPoint } from "@/core/render/lib/frame/render-view-point";
 import { NativeViewport } from "@/core/render/lib/native/viewport/native-viewport";
 
 /**
- * The pointer's picks over a viewport, one in flight at a time. A point arriving meanwhile waits and is picked next,
- * unless a newer one's flow takes over, so the pointer never queues the renderer's readbacks.
+ * Hover picks of a viewport, limited to one request at a time.
+ *
+ * A point that arrives during a request waits for it. The owner cancels the waiting flow when a newer point arrives, so
+ * renderer readbacks never queue up.
  */
 export class LevelHoverPick {
-  /** The hover pick in flight, settled either way, which the next hover waits for; null while none is. */
+  /** Current request, resolved even when the pick fails, or null. */
   private hovering: Nullable<Promise<void>> = null;
 
   /**
-   * Picks what is drawn under a point once the pick in flight has settled, never passing glass.
+   * Picks what is drawn under a point after the current request settles; glass stops the pick.
    *
-   * @param point - Where, in css pixels from the viewport's top left corner.
-   * @param getViewport - The viewport to ask once the pick in flight has settled, or null where it, or what it shows,
-   *   went meanwhile.
-   * @returns What is drawn there; null for nothing, or for no viewport to ask.
+   * @param point - Point in CSS pixels from the viewport's top left corner.
+   * @param getViewport - Returns the viewport once the current request settles, or null when it or its content is gone.
+   * @returns The hit, or null for no hit or no viewport.
    */
   public *pick(point: IRenderViewPoint, getViewport: () => Nullable<NativeViewport>): TFlow<Nullable<RenderLevelHit>> {
     if (this.hovering) {
       yield* call(this.hovering);
     }
 
-    // The pick in flight may have outlived the viewport, or what it showed.
+    // The viewport or its content may be gone after the wait.
     const viewport: Nullable<NativeViewport> = getViewport();
 
     if (!viewport) {
@@ -51,7 +52,9 @@ export class LevelHoverPick {
     return yield* call(picking);
   }
 
-  /** Forgets the pick in flight, which named what was shown. */
+  /**
+   * Forgets the current request, whose content is no longer shown.
+   */
   public reset(): void {
     this.hovering = null;
   }

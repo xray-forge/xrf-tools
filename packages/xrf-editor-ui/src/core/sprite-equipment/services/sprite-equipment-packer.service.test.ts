@@ -71,7 +71,7 @@ describe("SpriteEquipmentPackerService", () => {
 
     const running = flowResult(service.packEquipmentSprite("C:\\icons", RESULT.savedAt, "C:\\system.ltx", false));
 
-    // Leaving the tool takes its services and releases its scope.
+    // Leaving the tool drops its services and releases its scope.
     container.unbind(SpriteEquipmentPackerService);
     container.get(SessionScopeService).release();
 

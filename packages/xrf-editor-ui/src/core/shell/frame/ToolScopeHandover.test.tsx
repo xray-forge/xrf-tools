@@ -60,7 +60,6 @@ const INCOMING_TOOL: IToolDescriptor = createToolDescriptor(
   { load: async () => ({ Component: () => <div>incoming editor</div>, container: { bindings: [] } }) }
 );
 
-/** Resolves the open tool from the route among the two stand-ins, as the catalog does among the real tools. */
 function StandInTools({ children }: PropsWithChildren): ReactElement {
   const { pathname } = useLocation();
   const tool: Nullable<IToolDescriptor> =
@@ -73,9 +72,8 @@ describe("panel handover between tools", () => {
   beforeEach(() => clearLocalStorage());
 
   it("stops rendering a tool's panels the moment its container goes away", async () => {
-    // The registry is cleared by an effect, but the container is swapped during render. For the commit
-    // in between, the frame held the outgoing tool's panels and the incoming one's container -
-    // so a panel that injects asked a container that never bound its service.
+    // The container changes during render but the registry only in an effect, so for one commit the old tool's panels
+    // could meet the new tool's container.
     const { getByTestId, getByText, findByText, queryByText } = await act(async () =>
       renderWithProviders(
         <StandInTools>

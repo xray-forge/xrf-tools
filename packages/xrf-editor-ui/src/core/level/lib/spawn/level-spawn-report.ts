@@ -1,18 +1,22 @@
 import { Nullable } from "@xrf/types";
 
-/** What the level's spawn came to: whether its objects are listed, how many, and what stopped the listing. */
+/**
+ * Result of listing a level's spawned objects.
+ */
 export interface ILevelSpawnReport {
-  /** Whether the spawn's objects are known: nothing is reported before. */
+  /** Whether the listing is finished. */
   isListed: boolean;
-  /** Level objects the spawn places. */
+  /** Number of level objects the spawn places. */
   objects: number;
-  /** Visuals the drawn ones stand as, each read once. */
+  /** Number of distinct visuals of the drawn objects. */
   visuals: number;
-  /** Why the spawn could not be listed, which leaves no spawned object drawn; null where nothing stopped it. */
+  /** Reason the listing failed, which leaves no spawned object drawn, or null. */
   failure: Nullable<string>;
 }
 
-/** Nothing listed yet, which is also what a closed level reports. */
+/**
+ * Report of a closed level or an unfinished listing.
+ */
 export const EMPTY_LEVEL_SPAWN_REPORT: ILevelSpawnReport = {
   failure: null,
   isListed: false,
@@ -21,8 +25,7 @@ export const EMPTY_LEVEL_SPAWN_REPORT: ILevelSpawnReport = {
 };
 
 /**
- * @param report - What the level's spawn came to.
- * @returns Whether its objects are still being listed.
+ * Returns whether the spawn's objects are still being listed.
  */
 export function isLevelSpawnReading(report: ILevelSpawnReport): boolean {
   return report.failure === null && !report.isListed;

@@ -18,7 +18,9 @@ const COLOR_SCHEME_OPTIONS: ReadonlyArray<IChoiceFormRowOption<ColorSchemeMode>>
   label: COLOR_SCHEME_MODE_LABELS[value],
 }));
 
-/** Switches that belong to the application rather than to any one editor. */
+/**
+ * Application-wide settings: the colour scheme and developer mode.
+ */
 export function SettingsGeneralSection(): ReactElement {
   const settingsService: SettingsService = useInjection(SettingsService);
 

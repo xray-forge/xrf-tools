@@ -10,7 +10,9 @@ interface IGamedataFindingsProps {
   emptyLabel: string;
 }
 
-/** The files a decompile or a compile names, as one searchable table of the file, what was found and why. */
+/**
+ * Searchable table of the files a decompile or a compile reported, with each finding and its reason.
+ */
 export function GamedataFindings({ findings, emptyLabel }: IGamedataFindingsProps): ReactElement {
   const columns: Array<GridColDef<IGamedataFinding>> = useMemo(
     () => [pathColumn("path", "File"), textColumn("finding", "Finding", 120), textColumn("reason", "Why", 420)],

@@ -22,7 +22,6 @@ import {
 import { DEFAULT_RENDER_EXPOSURE_SETTINGS } from "@/core/render/lib/settings/choice/render-feature-defaults";
 import { TRenderExposureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 
-/** What Anomaly's `default_controls.ltx` sets. */
 const ANOMALY: LevelConsoleDefaults = {
   ambientScale: 1,
   bloomRadius: 1,
@@ -132,7 +131,7 @@ describe("level console profile", () => {
 
   it("keeps only what is well formed of a stored choice", () => {
     expect(toLevelConsoleProfileChoice("junk", DEFAULT_RENDER_EXPOSURE_SETTINGS)).toBe(DEFAULT_LEVEL_LOOK_CHOICE);
-    // A custom console profile without its values cannot be drawn, so it is the game's.
+    // Without values, a custom profile falls back to the game's.
     expect(
       toLevelConsoleProfileChoice({ source: ELevelConsoleProfileSource.CUSTOM }, DEFAULT_RENDER_EXPOSURE_SETTINGS)
         .source
@@ -149,7 +148,7 @@ describe("level console profile", () => {
     expect(choice.source).toBe(ELevelConsoleProfileSource.CUSTOM);
     expect(choice.custom?.lightScales.sun).toBe(1);
     expect(choice.custom?.exposure).toEqual(DEFAULT_RENDER_EXPOSURE_SETTINGS);
-    // A console profile kept before the bloom blooms nothing, as it drew.
+    // Older stored profiles have no bloom values.
     expect(choice.custom?.bloom).toEqual(NO_LEVEL_BLOOM);
   });
 

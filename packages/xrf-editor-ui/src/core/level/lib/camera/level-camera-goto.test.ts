@@ -52,7 +52,7 @@ describe("parseLevelGoTo", () => {
     expect(parseLevelGoTo("somewhere", HERE)).toBeNull();
   });
 
-  // A config writes a position as bare numbers, `position = -394.9, 4.6, 167.7`, in the readout's own order.
+  // A config writes a position as `position = -394.9, 4.6, 167.7`.
   it("reads bare numbers in the readout's order, keeping what they leave out", () => {
     expect(parseLevelGoTo("position = -394.9, 4.6, 167.7", { ...HERE, heading: 30 })).toEqual({
       heading: 30,
@@ -66,7 +66,6 @@ describe("parseLevelGoTo", () => {
 });
 
 describe("toLevelGoToViewpoint", () => {
-  // What the readout says of a camera stood where it says is what it said.
   it("stands the camera where the readout would read it back", () => {
     const goTo: ILevelGoTo = { heading: 102.2, pitch: -21.7, x: -394.9, y: 4.6, z: 167.7 };
     const { position, target }: ILevelViewpoint = toLevelGoToViewpoint(goTo);
@@ -88,7 +87,6 @@ describe("toLevelGoToViewpoint", () => {
   });
 });
 
-/** A go-to's angles as the camera states them, in radians. */
 function toLevelGoToCameraAngles(goTo: ILevelGoTo): Pick<ILevelCamera, "heading" | "pitch"> {
   return { heading: (goTo.heading * Math.PI) / 180, pitch: (goTo.pitch * Math.PI) / 180 };
 }

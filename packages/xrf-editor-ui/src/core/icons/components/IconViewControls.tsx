@@ -12,7 +12,7 @@ interface IIconViewControlsProps extends BaseComponentProps {
 }
 
 /**
- * How an icon's model is turned towards the viewer, and how it fills the picture.
+ * Controls of how an icon's model is turned towards the viewer and how it fills the picture.
  */
 export function IconViewControls({
   "data-testid": dataTestId = "icon-view-controls",

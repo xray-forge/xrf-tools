@@ -24,7 +24,7 @@ import {
 
 describe("visual views", () => {
   it("carries the material state each submesh's shader compiles to", () => {
-    // With the geometry rather than after it, so a cut-out is never drawn solid on the way in.
+    // The surface arrives with the geometry, so a cut-out is never drawn solid first.
     const buffer: MockVisualBuffer = new MockVisualBuffer();
     const description: VisualDescription = mockVisualDescription({
       submeshes: [
@@ -40,13 +40,12 @@ describe("visual views", () => {
     );
 
     expect(views.submeshes[0].surface.draw).toBe(ERenderDraw.CUT_OUT);
-    // A submesh the table has no answer for is opaque, which is what a model opened without a library gets.
+    // A submesh without a surface is opaque, as in a model opened without a shader library.
     expect(views.submeshes[1].surface).toEqual(OPAQUE_RENDER_SURFACE_DRAW);
   });
 
   it("keeps every detail level separate from the whole index buffer", () => {
-    // A progressive submesh ships every detail level and uploads the whole buffer. Which of them is drawn is a range,
-    // so a level the viewer picks costs no second read.
+    // A progressive submesh uploads every detail level at once, and each level is a range of it.
     const buffer: MockVisualBuffer = new MockVisualBuffer();
     const submesh = mockPackedSubmesh(
       buffer,
@@ -76,8 +75,8 @@ describe("visual views", () => {
   });
 
   it("takes the same share of each submesh's chain rather than the same level index", () => {
-    // A measured character carries 230 collapse steps on one submesh and 948 on another. A shared index would drive
-    // the short chain to its coarsest while the long one was a quarter down, decimating the model unevenly.
+    // Collapse chains differ in length, 230 and 948 steps in one measured character, so a shared index would decimate
+    // the model unevenly.
     const buffer: MockVisualBuffer = new MockVisualBuffer();
     const long = mockPackedSubmesh(
       buffer,
@@ -99,7 +98,7 @@ describe("visual views", () => {
 
     const views: IVisualModelViews = createVisualViews(description);
 
-    // Halfway down a three-entry chain is its middle entry, and a one-entry chain has nowhere to go.
+    // Halfway down three levels is the middle one, and a single level has no other.
     expect(getVisualSubmeshLevel(views.submeshes[0], 0.5)).toEqual({ start: 3, count: 6, triangleCount: 2 });
     expect(getVisualSubmeshLevel(views.submeshes[1], 0.5)).toEqual({ start: 0, count: 3, triangleCount: 1 });
     expect(countVisualTriangles(views, 1)).toBe(5);
@@ -191,7 +190,7 @@ describe("visual skeleton", () => {
   });
 
   it("has none when the model carries no bind positions", () => {
-    // A visual with no IK chunk still lists its hierarchy, so the bones are present and only the positions are not.
+    // A visual without an IK chunk lists its bones but not their positions.
     const description: VisualDescription = mockVisualDescription({
       bones: [mockVisualBone({ name: "root" }), mockVisualBone({ name: "spine", parent: "root", parentIndex: 0 })],
     });
@@ -239,8 +238,7 @@ describe("visual camera fit", () => {
   });
 
   it("treats an absent coordinate as no value rather than as zero", () => {
-    // A rust f32 crosses as `number | null`, and two visuals in the reference trees declare bounds of
-    // f32::MAX. Reading null as zero would place the camera at the origin and claim it framed the model.
+    // A non-finite `f32` arrives as null, and one null coordinate discards the whole centre.
     const fit = createVisualCameraFit(
       mockVisualDescription({
         computedBounds: mockVisualBounds({ boundingSphere: { center: { x: null, y: 2, z: 3 }, radius: null } }),

@@ -23,8 +23,8 @@ export interface ILevelModeSettingsSectionProps<K extends TLevelModeFeatureKey> 
 }
 
 /**
- * A feature the view draws in one of two offered (`LEVEL_MODE_FEATURES`): a toggle for the mode its values tune, with
- * what the mode drawn does, and those values as their declarations say, disabled while the other mode is drawn.
+ * Popover section for a feature with two modes (`LEVEL_MODE_FEATURES`): a toggle between them, a note on the current
+ * one and the values of the tuned mode.
  */
 export function LevelModeSettingsSection<K extends TLevelModeFeatureKey>({
   "data-testid": dataTestId = "level-mode-settings-section",

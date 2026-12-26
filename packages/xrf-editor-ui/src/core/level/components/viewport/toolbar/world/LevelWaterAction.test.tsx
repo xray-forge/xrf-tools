@@ -16,10 +16,6 @@ import {
 } from "@/core/render/lib/settings/choice/render-feature-defaults";
 import { clearLocalStorage } from "@/core/storage";
 
-/**
- * @param setup - What the case sets on the services before it draws.
- * @returns The water's action, its popover open, and the services behind it, the engine's water drawn.
- */
 async function renderOpenAction(
   setup: (descriptor: ILevelViewContainerDescriptor) => void = () => {}
 ): Promise<TLevelViewRenderResult> {

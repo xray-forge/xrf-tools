@@ -10,24 +10,28 @@ import { LevelWeatherService } from "@/core/level/services/level-weather";
 import { mockHeldSessionRoot, mockLetGoSessionRoot } from "@/core/session/fixtures/session-root.mocks";
 import { mockContainer } from "@/fixtures/utils/container";
 
-/** The level the weather tests open. */
+/**
+ * Level the weather tests open.
+ */
 export const LEVEL_WEATHER_SELECTED: SessionSnapshot<SelectedLevelDescription> = {
   sessionId: "level",
   revision: 0,
   value: mockSelectedLevelDescription(),
 };
 
-/** A weather service over a level load service of its own. */
+/**
+ * Creates a weather service with its own level load service.
+ */
 export function createLevelWeatherService(): LevelWeatherService {
   return mockContainer([LevelLoadService, LevelWeatherService]).get(LevelWeatherService);
 }
 
 /**
- * Opens a level's weather as its loader tells it of one: the loader holds the level, or none, then the weather hears.
+ * Opens a level's weather: sets the level held by the load service, then notifies the weather service.
  *
- * @param service - The weather to open.
- * @param selected - The level open, or null for none.
- * @returns Once the weather settled.
+ * @param service - Weather service to open.
+ * @param selected - Open level, or null for none.
+ * @returns Resolves once the weather settles.
  */
 export async function mockOpenLevelWeather(
   service: LevelWeatherService,
@@ -41,11 +45,13 @@ export async function mockOpenLevelWeather(
     mockLetGoSessionRoot(loader.selection);
   }
 
-  // What the weather's own follow of the loader calls once provisioned, which these tests leave unprovisioned.
+  // These tests do not provision the service, so its subscription to the loader is called directly.
   await service["open"](selected);
 }
 
-/** The keyframe set by hand a play hands over, or null for a play of anything else. */
+/**
+ * Returns the manual keyframe of a play command, or null for any other play.
+ */
 export function toWeatherKeyframe(play: Nullable<WorldWeatherPlay>): Nullable<WeatherDescriptor> {
   return play?.kind === EWorldWeatherPlay.KEYFRAME ? play.keyframe : null;
 }

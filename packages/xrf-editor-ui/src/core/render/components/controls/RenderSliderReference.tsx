@@ -14,7 +14,7 @@ export interface IRenderSliderReferenceProps {
 }
 
 /**
- * Gives the feature sliders within their reference: the value at each one's place among the feature settings.
+ * Provider of the reference values that the feature sliders inside it are measured by.
  */
 export function RenderSliderReference({ source, children }: IRenderSliderReferenceProps): ReactElement {
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);

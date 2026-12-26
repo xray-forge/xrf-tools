@@ -9,7 +9,7 @@ import { type IPathStateOptions, type TPathState, usePathState } from "@/core/ui
 const mockOpen = jest.mocked(open<{ multiple: false }>);
 
 describe("usePathState", () => {
-  // Awaited because the hook asks where to open before it opens: the dialog call is no longer reached synchronously.
+  // Awaited because the hook resolves the starting directory before it opens the dialog.
   async function select(options: IPathStateOptions): Promise<void> {
     const { result } = renderHook(() => usePathState(options));
 
@@ -43,14 +43,8 @@ describe("usePathState", () => {
   });
 
   /**
-   * The combination three screens actually use, and the one that was wrong.
-   *
-   * @remarks
-   * An output directory is both things at once: it names a directory, and it need not exist yet.
-   * Branching on `isSave` first put a file-name dialog in front of every screen whose destination is
-   * a directory - the archives packer, the archives unpacker, and the translations parser. `isSave` says
-   * whether the path must already exist, which is a question for validation, not for which dialog to
-   * open; `isDirectory` says what kind of thing is being picked, and a save dialog cannot pick one.
+   * An output directory is both a directory and a path that need not exist yet. `isDirectory` picks the dialog, because
+   * a save dialog cannot pick a directory.
    */
   it("still asks for a directory when the destination is a directory that need not exist", async () => {
     await select({ title: "Select output directory", isDirectory: true, isSave: true });

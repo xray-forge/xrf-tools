@@ -33,7 +33,7 @@ describe("useRememberedPaths", () => {
     expect(getLocalStorageValue(STORAGE_KEY)).toBeNull();
   });
 
-  // Something else written under the key, by hand or an older form, must not reach the list as a path.
+  // The stored list may have been edited by hand.
   it("keeps only the paths of what was remembered", () => {
     setLocalStorageValue(STORAGE_KEY, '["C:\\\\objects", 3, null]');
 

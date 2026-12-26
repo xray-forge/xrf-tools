@@ -1,24 +1,24 @@
 import { ProcessMemory, WebviewProcessMemory } from "@xrf/ipc/types/xrf-editor-system";
 
-/** What a process, or several summed, holds: what it occupies alone, and what is charged to it. */
+/**
+ * Memory held by one process, or by several summed, in bytes.
+ */
 export interface IMemoryFigures {
-  /** Private working set, which Task Manager's Memory column shows; the whole working set where the host lacks it. */
+  /** Private working set, as Task Manager's Memory column shows it; the whole working set when the host lacks it. */
   inUse: number;
-  /** Private commit, resident or not: GPU driver backing lands here without being in use. */
+  /** Private commit, resident or not; GPU driver memory counts here without being in use. */
   committed: number;
 }
 
 /**
- * @param memory - One process's reading.
- * @returns Its figures.
+ * Converts the memory reading of one process.
  */
 export function toMemoryFigures(memory: ProcessMemory): IMemoryFigures {
   return { inUse: memory.privateWorkingSet ?? memory.workingSet, committed: memory.committed };
 }
 
 /**
- * @param processes - Webview processes to sum.
- * @returns Their figures, summed.
+ * Sums the memory of the webview's processes.
  */
 export function sumWebviewMemory(processes: ReadonlyArray<WebviewProcessMemory>): IMemoryFigures {
   return processes.reduce(

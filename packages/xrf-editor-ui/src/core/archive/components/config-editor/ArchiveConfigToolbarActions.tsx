@@ -14,15 +14,15 @@ import { IArchiveConfigEditor } from "@/core/archive/services/archive-config-edi
 
 interface IArchiveConfigToolbarActionsProps extends BaseComponentProps {
   editor: IArchiveConfigEditor;
-  /** What exporting writes, in the export action's tooltip. */
+  /** Tooltip of the export action, saying what it writes. */
   exportDescription: string;
   isBusy: boolean;
-  /** The runs the tool offers, after import and export. */
+  /** Run actions of the tool, after import and export. */
   children: ReactNode;
 }
 
 /**
- * Toolbar actions of an archive configuration editor: import, export, and the tool's own runs.
+ * Toolbar actions of an archive configuration editor: import, export and the tool's runs.
  */
 export function ArchiveConfigToolbarActions({
   "data-testid": dataTestId = "archive-config-toolbar-actions",

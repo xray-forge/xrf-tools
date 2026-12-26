@@ -78,7 +78,7 @@ export class JobProfileRecorder {
   }
 
   /**
-   * Adds one progress report to a job's profile, ignoring a job it was not told about.
+   * Adds one progress report to a job's profile, or does nothing for a job that was not begun.
    *
    * @param id - Job the report belongs to.
    * @param progress - Report from the job's channel.

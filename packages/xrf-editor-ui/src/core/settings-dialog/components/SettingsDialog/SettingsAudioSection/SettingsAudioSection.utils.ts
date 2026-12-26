@@ -9,7 +9,9 @@ import {
 import { Nullable } from "@xrf/types";
 import { IChoiceListFormRowOption } from "@xrf/ui/form/choice-list-row";
 
-/** How spatial sounds can reach the ears. */
+/**
+ * Choices of how spatial sounds are played.
+ */
 export const AUDIO_SPATIALIZATION_OPTIONS: ReadonlyArray<IChoiceListFormRowOption<AudioSpatialization>> = [
   {
     label: "Headphones",
@@ -23,7 +25,9 @@ export const AUDIO_SPATIALIZATION_OPTIONS: ReadonlyArray<IChoiceListFormRowOptio
   },
 ];
 
-/** An output choice as one string a choice list can hold. */
+/**
+ * Output choice as a string key, for a choice list.
+ */
 export type TAudioOutputKey = string;
 
 const SYSTEM_DEFAULT_KEY: TAudioOutputKey = EAudioOutputChoice.SYSTEM_DEFAULT;
@@ -31,16 +35,20 @@ const SYSTEM_DEFAULT_KEY: TAudioOutputKey = EAudioOutputChoice.SYSTEM_DEFAULT;
 const DEVICE_KEY_PREFIX: string = "device:";
 
 /**
- * @param choice - Which device sound plays on.
- * @returns The choice as the key the row holds.
+ * Converts an output choice to its list key.
+ *
+ * @param choice - Output choice of the settings.
+ * @returns The key.
  */
 export function toAudioOutputKey(choice: AudioOutputChoice): TAudioOutputKey {
   return choice.kind === EAudioOutputChoice.DEVICE ? `${DEVICE_KEY_PREFIX}${choice.id}` : SYSTEM_DEFAULT_KEY;
 }
 
 /**
- * @param key - A key the row held.
- * @returns The output choice it names.
+ * Converts a list key back to its output choice.
+ *
+ * @param key - Key from `toAudioOutputKey`.
+ * @returns The output choice.
  */
 export function fromAudioOutputKey(key: TAudioOutputKey): AudioOutputChoice {
   return key.startsWith(DEVICE_KEY_PREFIX)
@@ -49,11 +57,10 @@ export function fromAudioOutputKey(key: TAudioOutputKey): AudioOutputChoice {
 }
 
 /**
- * The devices a person can pick: the system default, every device the system offers, and the chosen one while it is
- * missing, so the choice never disappears from the list.
+ * Lists the output devices to choose from: the system default, every offered device, and the chosen one while missing.
  *
- * @param devices - The devices the system offers, or null before it was asked.
- * @param choice - The device the settings name.
+ * @param devices - Devices the system offers, or null before they are read.
+ * @param choice - Output choice of the settings.
  */
 export function listAudioOutputOptions(
   devices: Nullable<ReadonlyArray<AudioDeviceDescription>>,
@@ -85,8 +92,10 @@ export function listAudioOutputOptions(
 }
 
 /**
- * @param output - What the output plays on, or null before it was asked.
- * @returns What the device row says beneath its choice.
+ * Describes the output device in use, for the text of the device row.
+ *
+ * @param output - Output status, or null before it is read.
+ * @returns The description.
  */
 export function describeAudioOutput(output: Nullable<AudioOutputStatus>): string {
   const lead: string = "The device sound plays on. The system default follows the system as it changes.";

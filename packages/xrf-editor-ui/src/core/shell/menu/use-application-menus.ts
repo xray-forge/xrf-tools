@@ -14,10 +14,11 @@ import { assembleMenus, EMenuEntryKind, IAssembledMenu, IMenuContribution, TMenu
 import { EDIT_MENU, FILE_MENU, HELP_MENU } from "@/core/shell/menu/menus";
 
 /**
- * The window's menus as the menubar draws them: File, Edit, the open tool's own menus, then Help, with the sections
- * the tool adds to File and Help, each holding the shell's entries and then whatever the open tool publishes.
+ * Builds the menus of the menubar: File, Edit, the open tool's own menus, then Help.
  *
- * @returns The menus with something in them, in bar order.
+ * In each section the shell's entries come before the open tool's.
+ *
+ * @returns The menus that have entries, in bar order.
  */
 export function useApplicationMenus(): Array<IMenubarMenu> {
   const commandsService: KeybindCommandsService = useInjection(KeybindCommandsService);
@@ -96,7 +97,7 @@ export function useApplicationMenus(): Array<IMenubarMenu> {
   ).map(({ menu, sections }: IAssembledMenu) => ({
     id: menu.id,
     label: menu.label,
-    // Asked as the menu opens, so a command's guard is read then rather than kept current while nobody looks.
+    // Read as the menu opens, so each command's state is current without being tracked while the menu is closed.
     getSections: () => toSections(sections),
   }));
 }

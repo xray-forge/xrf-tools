@@ -10,11 +10,9 @@ interface IPanelResizerProps {
 }
 
 /**
- * The grab handle between a panel and the content.
+ * Handle that resizes a docked panel, laid over the panel's border so it takes no width.
  *
- * Positioned over the panel's own border rather than laid out beside it: as a flex child it cost four
- * real pixels and read as a gap. Pointer capture rather than window listeners, so the drag keeps
- * following the cursor once it leaves the strip.
+ * Pointer capture keeps the drag going when the cursor leaves the handle.
  */
 export function PanelResizer({ side, width, onResize }: IPanelResizerProps): ReactElement {
   const origin = useRef<{ x: number; width: number }>({ x: 0, width });
@@ -33,7 +31,7 @@ export function PanelResizer({ side, width, onResize }: IPanelResizerProps): Rea
         return;
       }
 
-      // The left panel grows as the cursor moves right; the right panel grows as it moves left.
+      // The left panel grows as the cursor moves right, the right panel as it moves left.
       const delta: number = (event.clientX - origin.current.x) * (side === "left" ? 1 : -1);
 
       onResize(origin.current.width + delta);

@@ -5,20 +5,24 @@ import { EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
 import { TEquipmentCell } from "@/core/sprite-equipment/lib/equipment";
 import { IEquipmentGrid, isOutsideSheet, toEquipmentGrid } from "@/core/sprite-equipment/lib/grid";
 
-/** One sheet as the editor reads it: the lattice, and what every cell of it holds. */
+/**
+ * Lattice of a sheet with the sprites in each cell.
+ */
 export interface IEquipmentLayout {
-  /** The lattice the sheet is read through. */
+  /** Lattice of the sheet. */
   grid: IEquipmentGrid;
-  /** Every section occupying a slot, in declaration order. */
+  /** Sprite of every section with a slot, in declaration order. */
   sprites: ReadonlyArray<EquipmentSprite>;
-  /** The rectangles that leave the image, kept and reported rather than discarded. */
+  /** Sprites that reach outside the image. */
   outside: ReadonlyArray<EquipmentSprite>;
-  /**  Rectangles covering a cell, in declaration order. */
+  /**
+   * Returns the sprites that cover a cell, in declaration order.
+   */
   at(cell: TEquipmentCell): ReadonlyArray<EquipmentSprite>;
 }
 
 /**
- * Reads one sheet and the configuration's claims on it.
+ * Builds the layout of a sheet from the rectangles its configuration declares.
  *
  * @param width - Sheet width in pixels.
  * @param height - Sheet height in pixels.
@@ -34,8 +38,8 @@ export function toEquipmentLayout(
 ): IEquipmentLayout {
   const grid: IEquipmentGrid = toEquipmentGrid(width, height, size, sprites);
 
-  // Sparse: a dense row-by-column array of a large sheet's lattice is over thirteen thousand entries to describe two
-  // thousand rectangles, and every empty one of them is allocated and walked.
+  // Sparse, because most of a large sheet's cells are empty: about two thousand rectangles in over thirteen thousand
+  // cells.
   const cells: Map<number, Array<EquipmentSprite>> = new Map();
   const outside: Array<EquipmentSprite> = [];
 
@@ -62,8 +66,7 @@ export function toEquipmentLayout(
 
   return {
     at([row, column]: TEquipmentCell): ReadonlyArray<EquipmentSprite> {
-      // Unique per cell because the lattice spans every sprite it was built from, which is what building both
-      // here guarantees.
+      // The key is unique per cell, because the lattice spans every sprite it was built from.
       return cells.get(row * grid.columns + column) ?? EMPTY_ARRAY;
     },
     sprites,

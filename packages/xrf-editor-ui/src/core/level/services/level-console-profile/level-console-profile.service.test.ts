@@ -16,7 +16,6 @@ import { clearLocalStorage, getLocalStorageValue, LEVEL_CONSOLE_PROFILE_STORAGE_
 import { mockSessionResponse } from "@/fixtures/mocks/session.mocks";
 import { mockContainer, mockInjectedService } from "@/fixtures/utils/container";
 
-/** A game that leaves its bloom to the engine, as Call of Pripyat ships no console defaults at all. */
 const UNSET: LevelConsoleDefaults = {
   ambientScale: null,
   bloomRadius: null,
@@ -86,8 +85,7 @@ describe("LevelConsoleProfileService", () => {
     expect(service.consoleProfile.exposure).toEqual(DEFAULT_RENDER_EXPOSURE_SETTINGS);
   });
 
-  // The console profile and the weather follow one engine, the level's: a console profile reading a setting of its own
-  // disagreed with the weather the level was opened with.
+  // The profile must use the engine of the open level, as its weather does.
   it("blooms as the engine the open level was read as", async () => {
     const { container, service } = await mockOpenLook(
       UNSET,
@@ -132,8 +130,7 @@ describe("LevelConsoleProfileService", () => {
     ).toBe(3);
   });
 
-  // A read that failed is not a game that ships none: the console profile says which, while both fall back to the
-  // engine's.
+  // A failed read leaves no game profile, unlike a game that ships no defaults.
   it("holds a failed read of the defaults as failed, not as none shipped", async () => {
     mockIpcCommands({
       [ELevelsCommand.RESTORE_LEVEL]: mockSessionResponse(mockSelectedLevelDescription()),

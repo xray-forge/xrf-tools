@@ -2,8 +2,9 @@ import { EditedDocument, IDocumentWriter } from "./edited-document";
 import { IEditHistory, IToolDocument } from "./tool-document";
 
 /**
- * An edited document with the writer that saves it, as the shell sees it: published by the layer that owns writing, so
- * a Save from the toolbar, a keybind or the leave prompt all go the same way.
+ * Edited document bound to the writer that saves it, as the shell sees it.
+ *
+ * The layer that owns writing publishes it, so the toolbar, a keybind and the leave prompt all save the same way.
  */
 export class WrittenDocument<S extends object> implements IToolDocument {
   public constructor(

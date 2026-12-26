@@ -5,18 +5,21 @@ import { isRecord } from "@xrf/types";
 
 import { APP_CACHE_POLICY_STORAGE_KEY, IStoredValueCodec, jsonCodec, StoredValue } from "@/core/storage";
 
-/** A gibibyte, the unit the size limit is offered in. */
+/**
+ * Gibibyte in bytes, the unit of the size limit.
+ */
 export const GIBIBYTE: number = 1024 ** 3;
 
-/** The bounds each limit is offered between: from a day to three months unused, from one gibibyte to fifty. */
+/**
+ * Allowed range and step of each cache limit: the size in bytes and the unused time in days.
+ */
 export const APP_CACHE_POLICY_LIMITS = {
   sizeLimit: { max: 50 * GIBIBYTE, min: GIBIBYTE, step: GIBIBYTE },
   unusedDays: { max: 90, min: 1, step: 1 },
 } as const;
 
 /**
- * @param stored - What was stored, parsed.
- * @returns The limits as stored, each held to its bounds, the default's where one is missing or not a number.
+ * Reads stored cache limits, clamped to their ranges, with the default for a missing or invalid one.
  */
 function toAppCachePolicy(stored: unknown): AppCachePolicy {
   const record: Record<string, unknown> = isRecord(stored) ? stored : {};
@@ -33,16 +36,19 @@ function toAppCachePolicy(stored: unknown): AppCachePolicy {
   return { sizeLimit: read("sizeLimit"), unusedDays: read("unusedDays") };
 }
 
-/** How the limits are kept: as JSON, read back held to their bounds. */
+/**
+ * Storage codec of the cache limits, as JSON.
+ */
 export const APP_CACHE_POLICY_CODEC: IStoredValueCodec<AppCachePolicy> = jsonCodec(toAppCachePolicy);
 
 /**
- * Prunes the application's caches by the stored limits: what went unused past its age goes, then the least recently
- * used past the size limit. The backend runs it at most once a day unless `isForced`, and leaves it to another instance
- * holding the caches.
+ * Prunes the application's caches by the stored limits: files unused for too long, then the least recently used ones
+ * over the size limit.
  *
- * @param isForced - Whether to prune now rather than when a day has passed since the last.
- * @returns What the prune did.
+ * The backend skips the run while another instance holds the caches.
+ *
+ * @param isForced - Whether to prune even if the last run was less than a day ago.
+ * @returns Result of the run.
  */
 export async function pruneAppCache(isForced: boolean): Promise<AppCacheEviction> {
   const policy: AppCachePolicy = new StoredValue(APP_CACHE_POLICY_STORAGE_KEY, APP_CACHE_POLICY_CODEC).value;
@@ -50,7 +56,9 @@ export async function pruneAppCache(isForced: boolean): Promise<AppCacheEviction
   return systemCommands.pruneAppCache(policy, isForced);
 }
 
-/** Prunes the caches as the page starts, when a day has passed since the last; a failure is logged, not shown. */
+/**
+ * Prunes the caches at page start, at most once a day; a failure is only logged.
+ */
 export function pruneAppCacheOnStart(): void {
   pruneAppCache(false).catch((error: unknown) => Logger.warn("Failed to prune the application's caches:", error));
 }

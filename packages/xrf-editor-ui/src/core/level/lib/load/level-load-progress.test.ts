@@ -47,7 +47,7 @@ describe("describeLevelLoad", () => {
     expect(describeLevelLoad(mockLoad({ models: 0, modelsTotal: 0 }, { spawn: null }))).toBe("Reading spawned objects");
   });
 
-  // On a debug build the grass comes last by seconds.
+  // On a debug build the grass loads seconds after the rest.
   it("says what is still read beside the models once they are in", () => {
     expect(describeLevelLoad(mockLoad({ textures: 599 }, { grass: null }))).toBe("Reading grass, lights and particles");
   });
@@ -56,7 +56,7 @@ describe("describeLevelLoad", () => {
     expect(describeLevelLoad(mockLoad({ textures: 599, texturesTotal: 636 }))).toBe("Uploading textures, 599 of 636");
   });
 
-  // The renderer gives up on a sector it cannot read and counts it nowhere.
+  // The renderer does not count a sector it failed to read.
   it("leaves the sectors behind though one failed", () => {
     expect(describeLevelLoad(mockLoad({ sectors: 117, textures: 5 }))).toBe("Uploading textures, 5 of 1,062");
   });

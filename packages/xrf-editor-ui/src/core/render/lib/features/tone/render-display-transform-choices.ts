@@ -11,14 +11,15 @@ const RENDER_DISPLAY_TRANSFORM_DESCRIPTIONS: Readonly<Record<RenderDisplayTransf
 };
 
 /**
- * @param transform - A display transform.
- * @returns What it does, in a sentence.
+ * Describes a display transform.
  */
 export function explainRenderDisplayTransform(transform: RenderDisplayTransform): string {
   return RENDER_DISPLAY_TRANSFORM_DESCRIPTIONS[transform];
 }
 
-/** The display transforms, in the order they are offered. */
+/**
+ * Options of the display transform.
+ */
 export const RENDER_DISPLAY_TRANSFORM_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderDisplayTransform>> = [
   { label: "Engine", value: ERenderDisplayTransform.ENGINE },
   { label: "AgX", value: ERenderDisplayTransform.AGX },

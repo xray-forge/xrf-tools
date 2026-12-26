@@ -13,7 +13,7 @@ import { SettingsAboutPending } from "./SettingsAboutPending";
 import { describeBuild } from "./SettingsBuildSection.utils";
 
 /**
- * Which build of the application is running, and where it came from.
+ * Version and origin of the running build.
  */
 export function SettingsBuildSection(): ReactElement {
   const aboutService: SettingsAboutService = useInjection(SettingsAboutService);

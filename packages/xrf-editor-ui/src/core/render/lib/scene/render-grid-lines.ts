@@ -3,21 +3,25 @@ import { IPoint3, toRawColor, TRawColor } from "@xrf/math";
 
 import { toRenderGridStep } from "@/core/render/lib/scene/render-grid-step";
 
-/** What a grid is drawn with. */
+/**
+ * Options of a ground grid.
+ */
 export interface IRenderGridLinesOptions {
-  /** Roughly how many cells the grid spans across; the step itself is rounded to a readable one. */
+  /** Approximate number of cells across; the step is rounded to a readable one. */
   cells: number;
   /** Hex colour of the lines. */
   color: number;
   /** Hex colour of the two lines through the origin. */
   originColor: number;
-  /** Where its middle stands, the origin when left out. */
+  /** Centre of the grid, the origin by default. */
   center?: IPoint3;
-  /** Times each round cell is split, reaching as far with that many more lines; one when left out. */
+  /** Number of parts each cell is split into, one by default; the grid keeps its size. */
   subdivision?: number;
 }
 
-/** Three's `AxesHelper` colours at each end, as the canvas shows them: x red, y green, z blue, fading as they go. */
+/**
+ * Colours of the x, y and z axes at both ends: red, green and blue, fading outwards as three's `AxesHelper` shows them.
+ */
 const AXES_COLORS: ReadonlyArray<[TRawColor, TRawColor]> = [
   [
     [1, 0, 0],
@@ -34,12 +38,10 @@ const AXES_COLORS: ReadonlyArray<[TRawColor, TRawColor]> = [
 ];
 
 /**
- * A ground grid on the xz plane around the origin, as three's `GridHelper` lays one out, at a step that suits what it
- * frames.
+ * Builds a ground grid on the xz plane, laid out as three's `GridHelper`, with a rounded step.
  *
- * @param extent - How far out what it frames reaches.
- * @param options - Cells across, and the two colours.
- * @returns The grid's segments.
+ * @param extent - Distance from the centre that the framed content reaches.
+ * @param options - Cells, colours and centre of the grid.
  */
 export function toRenderGridLines(extent: number, options: IRenderGridLinesOptions): Array<RenderOverlaySegment> {
   const { color, originColor } = options;
@@ -76,12 +78,11 @@ export function toRenderGridLines(extent: number, options: IRenderGridLinesOptio
 }
 
 /**
- * The twelve edges of a box.
+ * Builds the twelve edges of a box.
  *
- * @param min - Its lowest corner.
- * @param max - Its highest.
+ * @param min - Lowest corner.
+ * @param max - Highest corner.
  * @param color - Hex colour of the edges.
- * @returns The box's segments.
  */
 export function toRenderBoxLines(min: IPoint3, max: IPoint3, color: number): Array<RenderOverlaySegment> {
   const corners: Array<[number, number, number]> = [0, 1, 2, 3, 4, 5, 6, 7].map((bits: number) => [
@@ -106,10 +107,9 @@ export function toRenderBoxLines(min: IPoint3, max: IPoint3, color: number): Arr
 }
 
 /**
- * The three axes from the origin, each `size` long.
+ * Builds the three axes from the origin.
  *
- * @param size - How long each is.
- * @returns The axes' segments.
+ * @param size - Length of each axis.
  */
 export function toRenderAxesLines(size: number): Array<RenderOverlaySegment> {
   return AXES_COLORS.map(([start, end], axis: number) => {

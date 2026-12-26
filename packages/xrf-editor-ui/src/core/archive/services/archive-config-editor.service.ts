@@ -19,37 +19,39 @@ import { JobOperation } from "@/core/jobs/lib/job-operation";
 import { askToSave } from "@/core/path/native-dialog";
 
 /**
- * What every archive configuration carries that the shared editor reads and writes: the volumes' name and the
- * settings both a pack and a patch write them with.
+ * Fields of every archive configuration that the shared editor reads and writes.
  */
 export type IArchiveEditedConfig = Pick<ArchivePackConfig, "name"> & ArchiveVolumeSettings;
 
-/** What a configuration file says: the configuration as last read, written or given as defaults, and that file. */
+/**
+ * Configuration as last read, written or given as defaults, with its file.
+ */
 export interface IArchiveConfigSource<TConfig extends IArchiveEditedConfig> {
   readonly config: TConfig;
-  /** Null while no file was read or written, so a save asks where to write. */
+  /** File of the configuration, or null before one was read or written; a save then asks for a path. */
   readonly path: Nullable<string>;
 }
 
-/** What a subclass tells the editor of its configuration. */
+/**
+ * Options a subclass gives the editor.
+ */
 export interface IArchiveConfigEditorOptions<TConfig extends IArchiveEditedConfig, TSection extends string> {
-  /** The kinds of run the configuration is used for. */
+  /** Job kinds that run the configuration. */
   kinds: ReadonlyArray<JobKind>;
-  /** The section open first. */
+  /** Section open at the start. */
   section: TSection;
-  /** What the configuration is called in dialogs and actions, such as "packing configuration". */
+  /** Name of the configuration in dialogs and actions, such as "packing configuration". */
   noun: string;
-  /** The fields a configuration file carries: only these are saved, undone and counted as unsaved. */
+  /** Fields a configuration file holds. Only these are saved, undone and counted as unsaved. */
   savedKeys: ReadonlyArray<TEditKey<TConfig>>;
 }
 
 /**
- * Any archive configuration editor, as the shared editor components read one: blind to what its configuration holds
- * beyond the shared fields and to what its runs answer.
+ * Archive configuration editor as the shared components see it, without the tool's own fields and results.
  */
 export interface IArchiveConfigEditor<TSection extends string = string> {
   readonly operation: Pick<JobOperation<unknown>, "job" | "cancel">;
-  /** The configuration as the shell saves, undoes and asks about it. */
+  /** Configuration as the document the shell saves and undoes. */
   readonly published: IToolDocument;
   readonly config: Nullable<IArchiveEditedConfig>;
   readonly section: TSection;
@@ -69,12 +71,13 @@ export interface IArchiveConfigEditor<TSection extends string = string> {
 }
 
 /**
- * An archive configuration being edited - packing or patching - and the file it was read from or written to. The
- * fields a file carries are a part of one document a configuration, so they undo and count as unsaved; the run's own
- * fields, such as its paths, are plain values beside it.
+ * Editor of a packing or patching configuration and its file.
  *
- * A base class rather than a composed part, because configuration I/O and the run share one leading `isBusy` lane
- * on the service itself: a composed editor would hold a lane of its own and let an import land over a run.
+ * The fields a file holds form one document, so they undo and count as unsaved. The run's own fields, such as its
+ * paths, are plain values beside it.
+ *
+ * It is a base class so that configuration I/O and the run share one `isBusy` lane, and an import cannot land over a
+ * run.
  */
 export abstract class ArchiveConfigEditorService<
   TConfig extends IArchiveEditedConfig,
@@ -83,18 +86,18 @@ export abstract class ArchiveConfigEditorService<
 > implements IArchiveConfigEditor<TSection> {
   public readonly operation: JobOperation<TResult>;
 
-  /** The configuration as its file says it, with the edits of the fields a file carries. */
+  /** Configuration as its file holds it, with the unsaved edits. */
   public readonly document: EditedDocument<IArchiveConfigSource<TConfig>>;
 
   public readonly published: WrittenDocument<IArchiveConfigSource<TConfig>>;
 
   public readonly noun: string;
 
-  /** Which section of the configuration is open. */
+  /** Open section of the configuration. */
   @Observable()
   public section: TSection;
 
-  /** Set while a configuration file is being read or written, or while this window starts a run. */
+  /** Whether a configuration file is being read or written, or this window is starting a run. */
   @Observable()
   public isBusy: boolean = false;
 
@@ -102,37 +105,37 @@ export abstract class ArchiveConfigEditorService<
   protected configError: Nullable<string> = null;
 
   /**
-   * Volumes of the configured set the destination already held when it was last looked at.
+   * Volumes of the configured set found in the destination at the last check.
    *
-   * What the confirmation shows before a run that would replace an archive the user still has. A view of the
-   * filesystem at one moment rather than a guarantee: the run refuses such a destination on its own.
+   * The confirmation shows them. The list can be out of date, but the run itself refuses to replace volumes unless
+   * forced.
    */
   @Observable()
   public publishedVolumes: Array<string> = [];
 
   /**
-   * Keys of the configured header the volumes will not hold, as the backend last answered for the configuration being
-   * confirmed: an `.xrfdb` volume keeps only where it mounts.
+   * Keys of the configured header that the volumes will not store, as of the last check. An `.xrfdb` volume stores only
+   * its mount path.
    */
   @Observable()
   public unstoredHeaderKeys: Array<string> = [];
 
-  /** Volume ceiling as typed, in megabytes, empty while the configured one applies. */
+  /** Volume size as typed, in megabytes; empty uses the configured one. */
   @Observable()
   public volumeSize: string = "";
 
-  /** The fields a file carries, as the file says them or as edited. */
+  /** Fields a file holds, with their edits. */
   private readonly fields: IEditedPart<TConfig>;
 
-  /** The run's own fields, which no file carries; its saved fields are read from `fields` instead. */
+  /** Whole configuration as last set. Only the run's own fields are read from it; the saved ones come from `fields`. */
   @Observable()
   private settings: Nullable<TConfig> = null;
 
   private readonly savedKeys: ReadonlyArray<TEditKey<TConfig>>;
 
   /**
-   * @param log - The subclass's logger, taken here because a subclass's fields are set only after this runs.
-   * @param options - What the configuration is and what of it a file carries.
+   * @param log - Logger of the subclass, whose own fields are not set yet when this runs.
+   * @param options - Job kinds, name and saved fields of the configuration.
    */
   protected constructor(
     public readonly log: Logger,
@@ -143,7 +146,7 @@ export abstract class ArchiveConfigEditorService<
     this.savedKeys = options.savedKeys;
     this.operation = new JobOperation(log, {
       kinds: options.kinds,
-      // A run this window did not await answers for the configuration as if it had: an I/O failure shown is past.
+      // An adopted run counts as this window's own, so it clears an earlier I/O error.
       adopted: () => {
         this.configError = null;
       },
@@ -152,7 +155,7 @@ export abstract class ArchiveConfigEditorService<
     this.fields = this.document.part<TConfig>({
       read: <K extends TEditKey<TConfig>>(source: IArchiveConfigSource<TConfig>, key: K) => source.config[key],
     });
-    // A result describes the configuration that produced it, which an undo or a redo changes too.
+    // Undo and redo change the configuration that the result describes.
     this.fields.onReveal(() => this.resetResult());
     this.published = new WrittenDocument(this.document, {
       canWrite: () => !this.isBusy && !this.operation.isRunning,
@@ -160,14 +163,16 @@ export abstract class ArchiveConfigEditorService<
     });
   }
 
-  /** Lets a save still running go, as the window it wrote for has gone. */
+  /**
+   * Closes the document, so a save still in progress is no longer waited for.
+   */
   @OnDeactivation()
   public onDeactivation(): void {
     this.document.close();
   }
 
   /**
-   * @returns The configuration being edited, or null before one is open.
+   * Edited configuration, or null before one is open.
    */
   @Computed()
   public get config(): Nullable<TConfig> {
@@ -185,7 +190,7 @@ export abstract class ArchiveConfigEditorService<
   }
 
   /**
-   * @returns Configuration file this was read from or last written to.
+   * File last read or written, or null.
    */
   @Computed()
   public get configPath(): Nullable<string> {
@@ -193,7 +198,7 @@ export abstract class ArchiveConfigEditorService<
   }
 
   /**
-   * @returns The latest configuration I/O failure, or the run's failure when configuration I/O has not failed.
+   * Last configuration I/O error, otherwise the error of the run.
    */
   @Computed()
   public get error(): Nullable<string> {
@@ -201,7 +206,7 @@ export abstract class ArchiveConfigEditorService<
   }
 
   /**
-   * @returns The file name of the open configuration, or null when nothing was imported or exported.
+   * File name of the configuration, or null when it has no file.
    */
   @Computed()
   public get configName(): Nullable<string> {
@@ -209,8 +214,8 @@ export abstract class ArchiveConfigEditorService<
   }
 
   /**
-   * @returns The packer's volume ceiling in megabytes, zero before defaults arrive, or null for a format no engine
-   *   limit holds for.
+   * Largest volume size allowed in megabytes, zero before the defaults arrive, or null for a format without
+   * an engine limit.
    */
   @Computed()
   public get maxVolumeSizeMegabytes(): Nullable<number> {
@@ -218,8 +223,8 @@ export abstract class ArchiveConfigEditorService<
   }
 
   /**
-   * @returns The ceiling an empty field leaves in megabytes, zero before defaults arrive, or null for an `.xrfdb` set
-   *   configured as one volume.
+   * Volume size an empty field gives in megabytes, zero before the defaults arrive, or null for an `.xrfdb`
+   * set configured as one volume.
    */
   @Computed()
   public get defaultVolumeSizeMegabytes(): Nullable<number> {
@@ -227,7 +232,7 @@ export abstract class ArchiveConfigEditorService<
   }
 
   /**
-   * @returns What is wrong with the typed volume size, or null when it is usable or empty.
+   * Error of the typed volume size, or null when it is valid or empty.
    */
   @Computed()
   public get volumeSizeError(): Nullable<string> {
@@ -235,7 +240,7 @@ export abstract class ArchiveConfigEditorService<
   }
 
   /**
-   * @returns The typed ceiling in bytes when it is usable, and the configured one otherwise.
+   * Typed volume size in bytes when it is valid, otherwise the configured one.
    */
   @Computed()
   public get volumeSizeBytes(): Nullable<number> {
@@ -243,8 +248,10 @@ export abstract class ArchiveConfigEditorService<
   }
 
   /**
-   * A `.db` set's configured ceiling is also the most a volume may be, the engine's own where none is configured. An
-   * `.xrfdb` volume has no maximum, so its configured ceiling, or none, is only what an empty field leaves.
+   * Resolves the volume size of the run.
+   *
+   * The size configured for a `.db` set, or the engine's limit, is also the maximum. An `.xrfdb` set has no maximum, so
+   * its configured size is only the default.
    */
   @Computed()
   private get resolvedVolumeSize(): IResolvedArchiveVolumeSize {
@@ -264,10 +271,10 @@ export abstract class ArchiveConfigEditorService<
   }
 
   /**
-   * Edits a configuration, with no edits and no steps.
+   * Opens a configuration, dropping all edits and undo steps.
    *
-   * @param config - The configuration, such as the defaults or what a file was read into.
-   * @param path - The file it was read from, or null for none.
+   * @param config - Configuration to edit, such as the defaults or an imported one.
+   * @param path - File it was read from, or null for none.
    */
   @BoundAction()
   public open(config: TConfig, path: Nullable<string> = null): void {
@@ -281,9 +288,9 @@ export abstract class ArchiveConfigEditorService<
   }
 
   /**
-   * Records a per-run volume ceiling without changing the configuration's default or validation limit.
+   * Sets the volume size of a run, without changing the configuration.
    *
-   * @param volumeSize - Ceiling in megabytes as typed, which may be empty or not yet a number.
+   * @param volumeSize - Size in megabytes as typed, which may be empty or invalid.
    */
   @BoundAction()
   public setVolumeSize(volumeSize: string): void {
@@ -292,7 +299,7 @@ export abstract class ArchiveConfigEditorService<
   }
 
   /**
-   * Clears the displayed outcome and configuration error when an input changes.
+   * Clears the displayed result and the configuration error.
    */
   @BoundAction()
   public resetResult(): void {
@@ -301,7 +308,7 @@ export abstract class ArchiveConfigEditorService<
   }
 
   /**
-   * Writes fields over the open configuration: those a file carries as a step of the document, the rest in place.
+   * Changes fields of the open configuration. Those a file holds become one undo step; the rest change in place.
    *
    * @param patch - Fields to change.
    */
@@ -322,19 +329,17 @@ export abstract class ArchiveConfigEditorService<
     this.settings = { ...this.settings, ...patch };
     this.document.edit(`Edit the ${this.noun}`, () => this.fields.change(saved));
 
-    // A result describes the configuration that produced it and stops being true the moment one is changed.
+    // The result describes the configuration before this change.
     this.resetResult();
   }
 
   /**
-   * Looks at what the destination already holds under the configured set name.
+   * Lists the volumes of the configured set already in the destination.
    *
-   * Its own lane rather than the form's `isBusy`: this runs while the confirmation opens, and disabling the editor
-   * for a directory listing would read as the run having already started. A failure is logged and read as nothing
-   * found, because the run refuses such a destination itself and a listing that did not answer is no reason to keep
-   * the user from confirming.
+   * It does not set `isBusy`, because it runs while the confirmation opens. A failure is logged and read as no volumes;
+   * the run itself still refuses to replace any.
    *
-   * @param config - Configuration with the destination filled in.
+   * @param config - Configuration with its destination set.
    */
   @LatestFlow()
   public *checkDestination(config: TConfig): TFlow {
@@ -348,10 +353,9 @@ export abstract class ArchiveConfigEditorService<
   }
 
   /**
-   * Asks which keys of the configured header the volumes will not hold, for the confirmation to name.
+   * Lists the keys of the configured header that the volumes will not store.
    *
-   * Its own lane, as {@link checkDestination} is. A failure is logged and read as none, because the run itself writes
-   * what it can and reports what it left out.
+   * It does not set `isBusy`. A failure is logged and read as no keys; the run itself reports what it left out.
    *
    * @param config - Configuration about to run.
    */
@@ -367,7 +371,7 @@ export abstract class ArchiveConfigEditorService<
   }
 
   /**
-   * Reads a configuration file over the open configuration, letting its edits and steps go.
+   * Replaces the open configuration with one read from a file, dropping its edits and undo steps.
    *
    * @param path - Configuration file to read.
    */
@@ -375,7 +379,7 @@ export abstract class ArchiveConfigEditorService<
   public *importConfig(path: string): TFlow {
     const config: Nullable<TConfig> = this.config;
 
-    // A save from the shell runs outside the lane, so its busy state is read here too.
+    // A save from the shell runs outside this lane, so `isBusy` is checked here too.
     if (!config || this.isBusy || this.operation.isRunning) {
       return;
     }
@@ -400,13 +404,13 @@ export abstract class ArchiveConfigEditorService<
 
       this.configError = transformError(error).message;
     } finally {
-      // Deactivation also releases the form's local busy state.
+      // This also runs when deactivation cancels the flow.
       this.isBusy = false;
     }
   }
 
   /**
-   * Writes the open configuration to a file, which it is then saved to. Its steps stay, as a save's do.
+   * Writes the open configuration to a file, which later saves use. Undo steps stay.
    *
    * @param path - Configuration file to write.
    */
@@ -424,7 +428,7 @@ export abstract class ArchiveConfigEditorService<
       if (this.document.unsavedCount > 0) {
         yield* call(this.document.save({ write: (from: IArchiveConfigSource<TConfig>) => this.write(from, path) }));
       } else {
-        // A save writes nothing where nothing changed, while an export writes all the same.
+        // A document save writes nothing without edits, but an export always writes.
         const written: Nullable<IArchiveConfigSource<TConfig>> = yield* this.write(source, path);
 
         if (written) {
@@ -436,21 +440,33 @@ export abstract class ArchiveConfigEditorService<
     }
   }
 
-  /** Told once a configuration file was written, for a subclass that says so. */
+  /**
+   * Runs after a configuration file is written; does nothing unless overridden.
+   */
   protected onWritten(_path: string): void {}
 
-  /** Reads a configuration file over what is open. */
+  /**
+   * Reads a configuration file.
+   *
+   * @param path - Configuration file to read.
+   * @param current - Open configuration, for the fields a file does not hold.
+   */
   protected abstract readConfig(path: string, current: TConfig): Promise<TConfig>;
 
-  /** Writes a configuration file. */
+  /**
+   * Writes a configuration file.
+   */
   protected abstract writeConfig(path: string, config: TConfig): Promise<unknown>;
 
-  /** The volumes the destination already holds under the configured set name. */
+  /**
+   * Lists the volumes of the configured set already in the destination.
+   */
   protected abstract listVolumes(config: TConfig): Promise<Array<string>>;
 
   /**
-   * Saves to the file last read or written, asking where for a configuration no file holds yet. Busy from the dialog
-   * on, so no import or export starts while it asks.
+   * Saves to the file last read or written, or asks for a path when there is none.
+   *
+   * The editor is busy from the dialog on, so no import or export starts meanwhile.
    */
   private *save(source: IArchiveConfigSource<TConfig>): TFlow<Nullable<IArchiveConfigSource<TConfig>>> {
     this.isBusy = true;
@@ -466,11 +482,11 @@ export abstract class ArchiveConfigEditorService<
   }
 
   /**
-   * Writes the configuration as edited.
+   * Writes the edited configuration to a file.
    *
-   * @param source - What the file said as the write began.
+   * @param source - Configuration and file as of the start of the write.
    * @param path - Configuration file to write.
-   * @returns What the file says now, or null where the write failed.
+   * @returns Configuration and file as written, or null when the write failed.
    */
   private *write(source: IArchiveConfigSource<TConfig>, path: string): TFlow<Nullable<IArchiveConfigSource<TConfig>>> {
     const config: TConfig = this.config ?? source.config;

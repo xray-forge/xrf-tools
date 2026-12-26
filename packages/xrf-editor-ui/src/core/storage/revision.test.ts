@@ -31,7 +31,7 @@ describe("local storage revision", () => {
     const stop: () => void = subscribeToLocalStorage(onChange);
 
     try {
-      // Both write paths reach the counter: the failsafe one delegates rather than writing on its own.
+      // Both write paths bump the revision.
       setLocalStorageValue("xrf.form.a.b", "C:\\gamedata");
       setLocalStorageValueSafe("xrf.form-recents.a.b", "[]");
 
@@ -60,7 +60,7 @@ describe("local storage revision", () => {
         throw new DOMException("exceeded the quota", "QuotaExceededError");
       });
 
-      // A refused write changed nothing, so a reader recomputing on this would be recomputing for no reason.
+      // A refused write changed nothing.
       expect(() => setLocalStorageValueSafe("xrf.form-recents.a.b", "[]")).not.toThrow();
       expect(onChange).not.toHaveBeenCalled();
     } finally {

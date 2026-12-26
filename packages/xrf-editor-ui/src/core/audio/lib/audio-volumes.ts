@@ -2,10 +2,14 @@ import { AudioVolumes } from "@xrf/ipc/types/xrf-audio-scene";
 import { saturate } from "@xrf/math";
 import { Nullable } from "@xrf/types";
 
-/** A category the settings give a volume of its own, the master's included. */
+/**
+ * Category with its own volume setting, including the master.
+ */
 export type TAudioVolume = keyof AudioVolumes;
 
-/** The volumes the settings offer, in the order they list them. */
+/**
+ * Volume categories in the order the settings list them.
+ */
 export const AUDIO_VOLUMES: ReadonlyArray<TAudioVolume> = ["master", "music", "ambience", "world", "previews"];
 
 export const AUDIO_VOLUME_LABELS: Readonly<Record<TAudioVolume, string>> = {
@@ -25,7 +29,7 @@ export const AUDIO_VOLUME_DESCRIPTIONS: Readonly<Record<TAudioVolume, string>> =
 };
 
 /**
- * One volume as the backend sent it, as a slider shows it: in `[0, 1]`, and full where the wire carried no number.
+ * Reads a volume from the backend in `[0, 1]`, or 1 when it sent no finite number.
  */
 export function readAudioVolume(volume: Nullable<number> | undefined): number {
   return typeof volume === "number" && Number.isFinite(volume) ? saturate(volume) : 1;

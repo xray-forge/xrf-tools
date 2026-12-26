@@ -27,7 +27,6 @@ function DynamicPublisher(): ReactElement {
   return <button onClick={() => setLabel("Second")}>Update panel</button>;
 }
 
-/** Renders what the open tool publishes, and only that. */
 function ToolPanelOutlet(): ReactElement {
   const { tool }: IShellContributed<IShellPanel> = useShellContributions("panels");
 
@@ -115,7 +114,7 @@ describe("useShellPanels", () => {
       { route: "/" }
     );
 
-    // The fixture's own outlet draws left panels only, and this one goes on the right.
+    // The fixture's outlet draws only left panels, and this one is on the right.
     expect(await findByText("Update panel")).toBeInTheDocument();
     expect(queryByText("First")).not.toBeInTheDocument();
   });

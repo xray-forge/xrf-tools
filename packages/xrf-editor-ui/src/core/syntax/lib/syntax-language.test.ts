@@ -13,9 +13,9 @@ describe("getSyntaxLanguage", () => {
   });
 
   it("reads a shader script as lua, which is what it is", () => {
-    // `.s` lives in shaders/ and is not a shader language: it scripts the pipeline through Lua bindings.
+    // `.s` files live in `shaders/` but are Lua scripts that set up the render pipeline.
     expect(getSyntaxLanguage("shaders\\r1\\blur2.s")).toBe(ESyntaxLanguage.LUA);
-    // `.s_` is the same file under the other spelling the vocabulary declares, grouped with `.s` by the backend.
+    // `.s_` is another spelling of `.s`.
     expect(getSyntaxLanguage("shaders\\r1\\blur2.s_")).toBe(ESyntaxLanguage.LUA);
   });
 
@@ -32,7 +32,7 @@ describe("getSyntaxLanguage", () => {
     expect(getSyntaxLanguage("meshes\\actor.ogf")).toBe(ESyntaxLanguage.PLAIN);
     expect(getSyntaxLanguage("readme")).toBe(ESyntaxLanguage.PLAIN);
     expect(getSyntaxLanguage("")).toBe(ESyntaxLanguage.PLAIN);
-    // A build script, left plain on purpose: there are a handful in the game.
+    // Batch files are left plain on purpose.
     expect(getSyntaxLanguage("shaders\\r1\\c.cmd")).toBe(ESyntaxLanguage.PLAIN);
   });
 });

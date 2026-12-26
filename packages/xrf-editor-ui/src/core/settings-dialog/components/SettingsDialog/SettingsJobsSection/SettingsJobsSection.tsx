@@ -18,7 +18,7 @@ import { JOB_PROFILES } from "@/core/jobs/metrics";
 import { SettingsJobsRun } from "./SettingsJobsRun";
 
 /**
- * What the backend has been asked to do, and how those runs went.
+ * Backend jobs: running and recent runs, totals by kind, and held leases.
  */
 export function SettingsJobsSection({
   "data-testid": dataTestId = "settings-jobs-section",

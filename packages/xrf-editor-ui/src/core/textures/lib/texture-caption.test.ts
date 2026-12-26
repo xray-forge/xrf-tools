@@ -13,7 +13,7 @@ describe("describeTextureCaption", () => {
     ).toBe("512×256 DXT5");
   });
 
-  // A file that is there but unreadable is not a file that is absent, and the size is the one fact left to say so.
+  // An unreadable file still exists, and its size is the only fact left to show.
   it("should fall back to the size when the header did not parse", () => {
     expect(describeTextureCaption({ shape: null, size: 2048 })).toBe("2 KB");
   });

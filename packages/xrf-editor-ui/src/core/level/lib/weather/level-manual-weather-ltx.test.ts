@@ -14,7 +14,7 @@ describe("toLevelManualWeatherLtx", () => {
     const lines: Array<string> = text.split("\n");
 
     expect(lines[0]).toBe("[12:34:56]");
-    // As the LTX formatter writes entries: nothing aligned, and no space after an empty value's separator.
+    // The LTX formatter aligns nothing and writes no space after the separator of an empty value.
     expect(text).toContain("\nsky_texture = sky\\sky_7_cube\n");
     expect(text).toContain("\nclouds_color = 0.5, 0.5, 0.5, 0.8, 2\n");
     expect(text).toContain("\nsun_altitude = -68.999985\n");
@@ -26,8 +26,7 @@ describe("toLevelManualWeatherLtx", () => {
     expect(text).not.toContain("tree_amplitude_intensity");
   });
 
-  // The vanilla engine's configs write metres a second, the extended engine's a thousand for the strongest wind, twenty
-  // of them.
+  // Vanilla configs write metres per second; the extended engine's write 1000 for its strongest wind of 20 m/s.
   it("writes the wind in its engine's units", () => {
     const input = { manual: { ...DEFAULT_LEVEL_MANUAL_WEATHER, windSpeed: 10 }, time: 0 };
 
@@ -35,7 +34,7 @@ describe("toLevelManualWeatherLtx", () => {
     expect(toLevelManualWeatherLtx({ ...input, engine: EXrayEngine.EXTENDED })).toContain("\nwind_velocity = 500\n");
   });
 
-  // The extended engine stands its sun by the sun table and reads Call of Chernobyl's one tree key.
+  // The extended engine places its sun by the sun table and reads a single tree key.
   it("leaves out what an extended engine does not read", () => {
     const text: string = toLevelManualWeatherLtx({
       engine: EXrayEngine.EXTENDED,

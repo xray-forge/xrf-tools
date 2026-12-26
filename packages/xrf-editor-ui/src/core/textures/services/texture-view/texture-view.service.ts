@@ -6,15 +6,15 @@ import { DEFAULT_TEXTURE_LIGHTING } from "@/core/textures/lib/texture-lighting";
 import { DEFAULT_TEXTURE_PREVIEW_OPTIONS, ITexturePreviewOptions } from "@/core/textures/lib/texture-preview";
 
 /**
- * How a texture is looked at: what the toolbar has switched on, rather than what the texture is.
+ * Holds the preview options and the light of a texture tool.
  */
 @Injectable()
 export class TextureViewService {
-  /** What the toolbar is asking for. */
+  /** Options the toolbar sets. */
   @RefObservable()
   public options: ITexturePreviewOptions = DEFAULT_TEXTURE_PREVIEW_OPTIONS;
 
-  /** What the lit body is lit with, which the toolbar sets and a drag over the body also changes. */
+  /** Light of the lit body, set by the toolbar and by a drag over the body. */
   @RefObservable()
   public lighting: IRenderLighting = DEFAULT_TEXTURE_LIGHTING;
 
@@ -28,7 +28,9 @@ export class TextureViewService {
     this.lighting = lighting;
   }
 
-  /** Back to the defaults, so a texture opened again does not inherit the last one's toggles. */
+  /**
+   * Resets both to their defaults, so a reopened tool does not inherit earlier options.
+   */
   @OnDeactivation()
   @BoundAction()
   public clear(): void {

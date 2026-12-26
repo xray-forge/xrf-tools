@@ -12,18 +12,18 @@ import { LEVEL_MANUAL_WEATHER_LIMITS } from "@/core/level/lib/weather/level-manu
 import { TLevelManualWeatherNumberKey } from "@/core/level/lib/weather/level-manual-weather-number-key";
 
 interface ILevelManualWeatherSliderProps extends BaseComponentProps {
-  /** The number it sets, offered between its limits, its config key in the tooltip. */
+  /** Key it sets, within the key's limits; the tooltip shows its config name. */
   field: TLevelManualWeatherNumberKey;
-  /** What its row says in place of the key's own name, where the section over it names the rest. */
+  /** Row label, when the key's own name repeats the section heading. */
   label?: string;
-  /** The keyframe on screen. */
+  /** Current keyframe. */
   manual: ILevelManualWeather;
   format: (value: number) => string;
   onEdit: (patch: Partial<ILevelManualWeather>) => void;
 }
 
 /**
- * One number of the keyframe set by hand, on a slider.
+ * Slider row for one number of the manual keyframe.
  */
 export function LevelManualWeatherSlider({
   "data-testid": dataTestId = "level-manual-weather-slider",

@@ -1,5 +1,7 @@
 import { IKeybindCommand } from "@/core/commands";
 import { FOCUS_SEARCH_KEYBIND_COMMAND } from "@/core/search/commands";
 
-/** Commands the home screen owns, reachable while nothing is routed. */
+/**
+ * Commands of the home screen, available while no tool is open.
+ */
 export const HOME_KEYBIND_COMMANDS: ReadonlyArray<IKeybindCommand> = [FOCUS_SEARCH_KEYBIND_COMMAND];

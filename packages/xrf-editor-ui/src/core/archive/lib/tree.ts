@@ -6,16 +6,13 @@ import { IArchiveEntry } from "./entry";
 import { TArchiveSelection } from "./selection";
 
 /**
- * Whether a browsed file would be written when its directory is extracted.
+ * Returns whether extracting a directory writes a browsed file.
  *
- * Mirrors `ArchiveUnpacker::extract_directory` and `XrayWorldExtractor::extract_directory` on the rust side, including
- * the skip both share: what neither writes is what `isDirectory` marks, so this reads the flag rather than guessing
- * from the name and size a second time. Counting with a plain `startsWith` here instead would promise more files than
- * the backend writes, and would let `configs` swallow `configs_backup`.
+ * It mirrors `ArchiveUnpacker::extract_directory` and `XrayWorldExtractor::extract_directory`, which skip directory
+ * records and match whole path segments, so `configs` does not match `configs_backup`.
  *
  * @param descriptor - Browsed entry to test.
- * @param prefix - Engine directory path to match.
- * @returns Whether extraction would write the file under the directory.
+ * @param prefix - Engine path of the directory; empty matches everything.
  */
 export function isUnderArchiveDirectory(descriptor: IArchiveEntry, prefix: string): boolean {
   return !descriptor.isDirectory && isUnderPathPrefix(descriptor.name, prefix);
@@ -24,15 +21,11 @@ export function isUnderArchiveDirectory(descriptor: IArchiveEntry, prefix: strin
 export type IArchiveTreeItem = IPathTreeItem<IArchiveEntry>;
 
 /**
- * Build a directory-first explorer tree from the files a subject holds.
+ * Builds the explorer tree of a subject's files, directories first.
  *
- * The splitting, node paths and sort order come from the shared path tree; what is archive-specific is only that an
- * entry is identified by its `name` and carries itself as the payload — which is why one tree serves both a volume
- * set and a mounted world.
- *
- * @param files - Browsed entries to attach to leaf nodes.
- * @param separator - Separator used by the engine paths.
- * @returns Sorted root-level tree items with entries attached to file leaves.
+ * @param files - Browsed entries, each attached to its leaf.
+ * @param separator - Separator of the engine paths.
+ * @returns Sorted root items.
  */
 export function parseTree(files: Array<IArchiveEntry>, separator: string): Array<IArchiveTreeItem> {
   return parsePathTree(
@@ -42,10 +35,10 @@ export function parseTree(files: Array<IArchiveEntry>, separator: string): Array
 }
 
 /**
- * The tree node the explorer's selection stands on.
+ * Returns the tree node id of the explorer's selection.
  *
- * @param selection - What the explorer currently points at.
- * @returns The node id of the selected row, or null while nothing is selected.
+ * @param selection - Current selection.
+ * @returns Id of the selected row, or null when nothing is selected.
  */
 export function toArchiveSelectionItemId(selection: TArchiveSelection): Nullable<string> {
   switch (selection.kind) {

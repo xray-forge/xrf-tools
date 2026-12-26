@@ -69,7 +69,7 @@ describe("TextureWorkspaceToolbar", () => {
   });
 
   it("refuses to shade with a pair when there is no light to shade by", () => {
-    // Under a flat ambient the decoded normal changes no pixel, so offering the switch would say something untrue.
+    // Under a flat ambient the decoded normal changes no pixel, so the switch would do nothing.
     const { getByLabelText } = renderToolbar({ ...SURFACE, isLit: false });
 
     expect((getByLabelText("Bump") as HTMLButtonElement).disabled).toBe(true);

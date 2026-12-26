@@ -1,8 +1,9 @@
 import { Nullable } from "@xrf/types";
 
 /**
- * Loads every image as soon as it is given a source, which jsdom never does: a decode waiting for one would hang. The
- * url stays visible as `src`, and its size is the one it was made with.
+ * Replaces `Image` with one that loads as soon as its `src` is set, since jsdom never loads images.
+ *
+ * Its size is the one passed to the constructor.
  */
 export function mockImageLoading(): void {
   global.Image = class {

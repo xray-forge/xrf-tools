@@ -21,14 +21,14 @@ export class LogLine {
   }
 
   /**
-   * Returns whether text was cut, after which writing more is wasted work.
+   * Whether text was cut, after which writing more is wasted work.
    */
   public get isCut(): boolean {
     return this.cut;
   }
 
   /**
-   * Returns the number of characters the line can still take.
+   * Number of characters the line can still take.
    */
   public get room(): number {
     return Math.max(this.maxLength - this.written, 0);

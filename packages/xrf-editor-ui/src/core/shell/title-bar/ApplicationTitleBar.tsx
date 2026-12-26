@@ -9,14 +9,14 @@ import { ApplicationTitleBarIcon } from "@/core/shell/title-bar/ApplicationTitle
 import { IWindowControls, useWindowControls } from "@/lib/tauri/use-window-controls";
 
 interface IApplicationTitleBarProps extends BaseComponentProps {
-  /** Where the active tool portals its toolbar. The frame owns the element. */
+  /** Element the active tool portals its toolbar into. */
   toolbarRef?: Ref<HTMLDivElement>;
-  /** Draws the band's own progress line. Every tool already publishes this through `useToolBusy`. */
+  /** Whether the bar shows a progress line for running work. */
   isBusy?: boolean;
 }
 
 /**
- * The window's single top band: drawn caption, the window's menu and the active tool's toolbar in one row.
+ * Title bar of the window: the application mark, the menu, the active tool's toolbar and the window controls.
  */
 export function ApplicationTitleBar({
   "data-testid": dataTestId = "application-title-bar",
@@ -43,7 +43,7 @@ export function ApplicationTitleBar({
 
       <div ref={toolbarRef} className={"flex h-full min-w-0 grow items-center"} />
 
-      {/* Outside a Tauri webview there is no window to drive: no close button beats one that does nothing. */}
+      {/* Hidden outside a Tauri webview, where there is no window to control. */}
       {windowControls.isAvailable ? (
         <WindowControls
           isMaximized={windowControls.isMaximized}

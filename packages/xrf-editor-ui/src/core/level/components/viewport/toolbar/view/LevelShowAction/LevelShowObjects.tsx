@@ -22,15 +22,18 @@ import { getLevelVisibleOption, TLevelVisibleOption } from "@/core/level/lib/obj
 import { ILevelViewOptions } from "@/core/level/lib/view/level-view-options";
 import { LevelViewService } from "@/core/level/services/level-view";
 
-/** The kind table's two switches: whether a kind's objects are drawn, and whether its helper marks them. */
+/**
+ * Checkbox columns of the kind table.
+ */
 const COLUMNS: ReadonlyArray<IEditorPopoverCheckboxColumn> = [
   { icon: <VisibilityIcon />, id: "shown", label: "Shown" },
   { icon: <ViewInArIcon />, id: "helper", label: "Helper" },
 ];
 
 /**
- * Which of the level's objects are drawn and helped, a kind table row each, the helpers waiting on their switch; then
- * whether what a new game releases, and the artefacts only a detector reveals, are drawn too.
+ * Popover section with a table of object kinds, then switches for released objects and undetected artefacts.
+ *
+ * Helper checkboxes are disabled while the helpers' main switch is off.
  */
 export function LevelShowObjects({
   "data-testid": dataTestId = "level-show-objects",

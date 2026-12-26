@@ -13,7 +13,6 @@ import { ILevelCamera } from "@/core/level/lib/camera/level-camera";
 import { ILevelGoTo } from "@/core/level/lib/camera/level-camera-goto";
 import { LevelCameraService } from "@/core/level/services/level-camera";
 
-// Every axis away from zero, so each has something to say.
 const CAMERA: ILevelCamera = { heading: Math.PI / 2, pitch: 0, position: { x: -243.75, y: 12.5, z: 87.25 } };
 
 function renderField(): { rendered: TLevelViewRenderResult; goTo: jest.SpiedFunction<(goTo: ILevelGoTo) => void> } {

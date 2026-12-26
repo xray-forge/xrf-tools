@@ -10,7 +10,7 @@ describe("level LOD options", () => {
     );
   });
 
-  // A clump's screen area falls with the square of its distance, so twice as far takes four times the detail scale.
+  // Screen area falls with the square of the distance, so twice the distance needs four times the detail scale.
   it("scales the engine's detail by the square of the distance asked for", () => {
     expect(toLevelRendererLod(DEFAULT_RENDER_LOD_SETTINGS, { distance: 2 }, true).geometryLod).toBeCloseTo(
       DEFAULT_RENDER_LOD_SETTINGS.geometryLod * 4
@@ -31,7 +31,7 @@ describe("level LOD options", () => {
     ]);
   });
 
-  // The toolbar narrows what the settings set: it can turn impostors off for its view, and never on against them.
+  // The toolbar cannot turn on impostors that the settings disable.
   it("turns impostors off where either the settings or the toolbar does", () => {
     const off = { ...DEFAULT_RENDER_LOD_SETTINGS, isImpostors: false };
 

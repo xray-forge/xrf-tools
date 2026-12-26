@@ -557,7 +557,7 @@ describe("EditedDocument read again", () => {
   });
 
   it("lets go of an edit no longer made of what the files hold, unless a save is writing it", async () => {
-    // As a texture encoded from pixels its file no longer holds: kept, a save would write them over the change.
+    // Stands for a texture encoded from pixels its file no longer holds; saving it would overwrite the change.
     const answer: IDeferred<Nullable<IMockSource>> = deferred();
     const mocked: IMockEditedDocument = mockEditedDocument(
       {

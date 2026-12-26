@@ -15,46 +15,50 @@ import {
 } from "@/core/level/lib/console-profile/level-console-profile";
 import { TRenderExposureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 
-/** Where a level's console profile comes from. */
+/**
+ * Source of a level's console profile.
+ */
 export enum ELevelConsoleProfileSource {
-  /** What the open level's game ships, or the settings' where it ships nothing. */
+  /** Profile of the open level's game, or the settings' while its defaults are not available. */
   GAME = "game",
-  /** The settings' exposure, nothing scaled or corrected. */
+  /** Exposure of the settings, without scales, bloom or corrections. */
   SETTINGS = "settings",
-  /** What XRF's render presets ship, whatever game is open. */
+  /** Profile of XRF's render presets, regardless of the open game. */
   XRF = "xrf",
-  /** What Anomaly ships, whatever game is open. */
+  /** Built-in mod profile, regardless of the open game. */
   ANOMALY = "anomaly",
-  /** What G.A.M.M.A. ships over Anomaly, whatever game is open. */
+  /** Built-in modpack profile, regardless of the open game. */
   GAMMA = "gamma",
-  /** OpenXRay's own defaults, whatever game is open. */
+  /** Built-in engine defaults, regardless of the open game. */
   OPENXRAY = "openxray",
-  /** Values of its own, edited by hand. */
+  /** Values edited by hand. */
   CUSTOM = "custom",
 }
 
 /**
- * What the level viewer's console profile is chosen as, kept over runs: where it comes from, and its own values while
- * custom.
+ * Stored choice of the level viewer's console profile.
  */
 export interface ILevelConsoleProfileChoice {
   source: ELevelConsoleProfileSource;
-  /** The values a custom console profile draws with. */
+  /** Values of the custom profile, or null before one is edited. */
   custom: Nullable<ILevelConsoleProfile>;
 }
 
-/** The game's own console profile. */
+/**
+ * Default choice, the profile of the open level's game.
+ */
 export const DEFAULT_LEVEL_LOOK_CHOICE: ILevelConsoleProfileChoice = {
   custom: null,
   source: ELevelConsoleProfileSource.GAME,
 };
 
 /**
- * @param choice - How the console profile is chosen.
- * @param game - The open level's game's console profile, or null where it ships none or none is open.
- * @param exposure - The settings' exposure, whose compensation a built-in console profile keeps, being no console
- * setting.
- * @returns The console profile the level is drawn with.
+ * Resolves the console profile a level is drawn with.
+ *
+ * @param choice - Chosen source and custom values.
+ * @param game - Profile of the open level's game, or null when there is none.
+ * @param exposure - Exposure of the settings. Built-in profiles keep its compensation, which no console command sets.
+ * @returns The console profile.
  */
 export function resolveLevelConsoleProfile(
   choice: ILevelConsoleProfileChoice,
@@ -86,9 +90,7 @@ export function resolveLevelConsoleProfile(
 }
 
 /**
- * @param consoleProfile - A built-in console profile.
- * @param exposure - The settings' exposure.
- * @returns The console profile at the settings' exposure compensation.
+ * Returns a built-in profile with the exposure compensation of the settings.
  */
 function withCompensation(
   consoleProfile: ILevelConsoleProfile,
@@ -98,12 +100,11 @@ function withCompensation(
 }
 
 /**
- * Reads a stored choice, keeping only what is well formed, so a value from an older run or a hand edit cannot break
- * the viewer.
+ * Reads a stored choice and drops malformed values.
  *
- * @param stored - What local storage held, parsed.
- * @param exposure - The settings' exposure, for a stored console profile missing some of its own.
- * @returns The choice.
+ * @param stored - Parsed stored value.
+ * @param exposure - Exposure of the settings, which fills in values missing from a stored profile.
+ * @returns The choice; a custom source without values becomes the game's.
  */
 export function toLevelConsoleProfileChoice(
   stored: unknown,
@@ -136,7 +137,7 @@ function toLevelConsoleProfile(
   const scales: Record<string, unknown> = isRecord(stored.lightScales) ? stored.lightScales : {};
   const corrections: Record<string, unknown> = isRecord(stored.corrections) ? stored.corrections : {};
   const grading: Array<unknown> = Array.isArray(corrections.grading) ? corrections.grading : [];
-  // A console profile kept before the bloom was drawn blooms nothing, as it drew.
+  // A stored profile without bloom values draws no bloom.
   const bloom: Record<string, unknown> = isRecord(stored.bloom) ? stored.bloom : {};
 
   return {

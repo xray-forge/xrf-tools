@@ -1,22 +1,27 @@
 import { XrfApplicationError } from "@xrf/errors";
 import { clamp } from "@xrf/math";
 
-/** Bytes ahead of the texels: the width and the height, each a little-endian `u32`. */
+/**
+ * Size of the header in bytes: the width and the height, each a little-endian `u32`.
+ */
 const HEADER_BYTES: number = 8;
 
 /**
- * A texture's top level on the cpu, as plain texels.
+ * Decoded top mip level of a texture.
  */
 export interface ITextureTexels {
   width: number;
   height: number;
-  /** Rgba bytes, row major, the row X-Ray stores first coming first. */
+  /** Rgba bytes, row major, in the file's row order. */
   data: Uint8Array;
 }
 
 /**
- * @param bytes - What `textures/read_texels` answered: the size, then four bytes a texel.
- * @returns The texels, viewed over those bytes rather than copied.
+ * Parses the answer of `textures/read_texels`.
+ *
+ * @param bytes - Header with the size, then four bytes per texel.
+ * @returns The texels, as a view over those bytes.
+ * @throws {XrfApplicationError} When the byte length does not match the size in the header.
  */
 export function readTextureTexels(bytes: ArrayBuffer): ITextureTexels {
   const header: DataView = new DataView(bytes, 0, HEADER_BYTES);
@@ -33,11 +38,11 @@ export function readTextureTexels(bytes: ArrayBuffer): ITextureTexels {
 }
 
 /**
- * One texel of a cpu copy, in the range a shader reads.
+ * Reads one texel in the range a shader reads, clamping its position into the level.
  *
- * @param texels - The level to read.
+ * @param texels - Level to read.
  * @param x - Column, from the left.
- * @param y - Row, from the top, as the file stores them.
+ * @param y - Row, from the top.
  * @returns Its four channels, each in `[0, 1]`.
  */
 export function readTextureTexel(texels: ITextureTexels, x: number, y: number): [number, number, number, number] {

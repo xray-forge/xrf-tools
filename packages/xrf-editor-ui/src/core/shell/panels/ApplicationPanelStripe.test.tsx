@@ -78,7 +78,7 @@ describe("ApplicationPanelStripe", () => {
       .map((it: Element) => it.textContent ?? "")
       .filter((it: string) => it.length > 0);
 
-    // What the shell owns sits under what the tool published, on both sides.
+    // The shell's own buttons come below the tool's on both sides.
     expect(order.at(-1)).toBe("settings");
   });
 

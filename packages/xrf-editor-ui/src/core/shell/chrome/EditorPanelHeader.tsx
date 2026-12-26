@@ -6,13 +6,13 @@ import { ReactElement, ReactNode } from "react";
 import { PanelCloseAction } from "@/core/shell/panels/PanelCloseAction";
 
 interface IEditorPanelHeaderProps extends BaseComponentProps {
-  /** What the panel holds, as its heading. */
+  /** Heading of the panel. */
   title: string;
-  /** Stated opposite the title: a count, or whatever else the panel reports about itself. */
+  /** Text opposite the title, such as a count. */
   caption?: ReactNode;
   /** Controls acting on the whole panel, at the end of the title row. */
   actions?: ReactNode;
-  /** Controls belonging to the band rather than to the body, such as a filter field. */
+  /** Controls in the header band below the title, such as a filter field. */
   children?: ReactNode;
 }
 

@@ -54,9 +54,10 @@ import {
 import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 
 /**
- * The named sets of features: `Editing` responsiveness before looks for the editing tools, `Base` the tool's
- * look with every Enhanced mode at a cheap quality, `Enhanced` the same look at its best, short of ray reconstruction
- * and traced occlusion.
+ * Named set of features.
+ *
+ * `Editing` puts responsiveness before looks. `Base` is the tool's look with every Enhanced mode at a cheap quality.
+ * `Enhanced` is the same look at its best, without ray reconstruction and traced occlusion.
  */
 export enum ERenderPreset {
   EDITING = "editing",
@@ -64,9 +65,11 @@ export enum ERenderPreset {
   ENHANCED = "enhanced",
 }
 
-/** The tool's look: the Enhanced modes over the engine's, each at a quality a modest GPU holds. */
+/**
+ * Tool's look: the Enhanced modes, each at a quality a modest GPU holds.
+ */
 const BASE_PRESET: IRenderFeatureSettings = {
-  // VBAO over XeGTAO, which lets light through behind grass and fences.
+  // Unlike XeGTAO, VBAO lets light through behind grass and fences.
   ambientOcclusion: {
     ...DEFAULT_RENDER_AMBIENT_OCCLUSION_SETTINGS,
     gtao: { slices: 2, steps: 2 },
@@ -74,26 +77,24 @@ const BASE_PRESET: IRenderFeatureSettings = {
     rtao: { rays: 2 },
     vbao: { ...DEFAULT_RENDER_AMBIENT_OCCLUSION_SETTINGS.vbao, steps: 5 },
   },
-  // The resolve the cut-outs' hashed alpha and the jitter are for.
+  // The hashed alpha of cut-outs and the jitter need a temporal resolve.
   antialiasing: ERenderAntialiasing.TAA,
-  // No camera effect: each is a look a person chooses (P7).
+  // No camera effects, which are a matter of taste.
   camera: DEFAULT_RENDER_CAMERA_SETTINGS,
-  // Gamma lighting while linear lighting is built and calibrated.
+  // Gamma until linear lighting is calibrated.
   colorSpace: ERenderColorSpace.GAMMA,
-  // The sky's bands smoothed in its own textures, which leaves the rest of the frame as drawn.
+  // Smooths the sky's bands in its own textures and leaves the rest of the frame.
   debanding: { ...DEFAULT_RENDER_DEBANDING_SETTINGS, mode: ERenderDebandingMode.SMOOTHED },
-  // What shows linear lighting's frame, where a view lights by it.
+  // Applies only where a view lights in linear light.
   displayTransform: ERenderDisplayTransform.ENGINE,
   mipChainBloom: { ...DEFAULT_RENDER_ENHANCED_BLOOM_SETTINGS, mode: ERenderBloomMode.MIP_CHAIN },
   exposure: DEFAULT_RENDER_EXPOSURE_SETTINGS,
-  // The fog thickened low down and the frame's bright parts scattered into it, at four small passes.
+  // Thickens the fog low down and scatters the frame's bright parts into it, in four small passes.
   fog: { ...DEFAULT_RENDER_FOG_SETTINGS, mode: ERenderFogMode.HEIGHT },
-  // Glass refracting what is behind it.
   glass: { ...DEFAULT_RENDER_GLASS_SETTINGS, mode: ERenderGlassMode.REFRACTIVE },
   grading: DEFAULT_RENDER_GRADING_SETTINGS,
-  // The flow-field foliage motion, each tuft stood along its ground's slope, planted out to 150 m rather than the
-  // engine's 49 (nearer, its edge shows on the slopes ahead), and shadowed by the contact shadows alone out to 75 m:
-  // cards in the cascades cost more than they show.
+  // Planted to 150 m, not the engine's 49, whose edge shows on the slopes ahead. Shadowed by contact shadows alone, to
+  // 75 m: cards in the cascades cost more than they show.
   grass: {
     ...DEFAULT_RENDER_GRASS_SETTINGS,
     foliage: { ...DEFAULT_RENDER_FOLIAGE_SETTINGS, mode: ERenderFoliageMode.FLOW_FIELD },
@@ -103,29 +104,28 @@ const BASE_PRESET: IRenderFeatureSettings = {
     shadowCascades: 0,
     shadowRadius: 75,
   },
-  // The light bounced in the occlusion's own search.
+  // Bounces light in the occlusion's own search.
   indirectLight: { ...DEFAULT_RENDER_INDIRECT_LIGHT_SETTINGS, mode: ERenderIndirectLightMode.SCREEN_SPACE },
-  // The opaque surfaces' depth drawn first, so a pixel under stacked walls, decks and trunks is shaded once.
+  // Draws opaque depth first, so a pixel under stacked walls, decks and trunks is shaded once.
   isDepthPrepassed: true,
   isOcclusionCulled: true,
-  // The weathers' and the lights' own brightness, where the lighting is linear.
+  // Brightness the weathers and lights author, used in linear lighting.
   lightLevel: ERenderLightLevel.AUTHORED,
-  // The extended engine's soft shadows for the lights.
+  // Soft lamp shadows of the extended engine.
   lights: { ...DEFAULT_RENDER_LIGHTS_SETTINGS, shadowFilter: ERenderLightShadowFilter.SOFT },
-  // Trees stand in as impostors twice as far as the engine's: a clump's screen area falls with its distance squared
-  // and the thresholds are squared, so half the engine's `r_ssaLOD_A` and `r_ssaLOD_B`.
+  // Trees become impostors twice as far as in the engine. Screen area falls with the distance squared and the
+  // thresholds are squared, so `r_ssaLOD_A` and `r_ssaLOD_B` are halved.
   lod: {
     ...DEFAULT_RENDER_LOD_SETTINGS,
     ssaA: DEFAULT_RENDER_LOD_SETTINGS.ssaA / 2,
     ssaB: DEFAULT_RENDER_LOD_SETTINGS.ssaB / 2,
   },
-  // The terrain marched over its details' heights.
+  // Marches the terrain over the heights of its details.
   parallax: { ...DEFAULT_RENDER_PARALLAX_SETTINGS, mode: ERenderParallaxMode.OCCLUSION },
-  // Wet surfaces that build up and dry, and puddles, under the engine's streaks.
+  // Wet surfaces build up and dry, with puddles, under the engine's streaks.
   rain: { ...DEFAULT_RENDER_RAIN_SETTINGS, mode: ERenderRainMode.PUDDLES },
-  // What the frame shows reflected where a ray meets it, the cube elsewhere, over half the walk; traced only below a
-  // roughness of 0.4, as Lumen traces, the rougher reflecting the prefiltered sky. Once traced, a missed pixel traces
-  // every eighth frame, its reflection refreshing slower for fewer rays a frame.
+  // Half of Enhanced's steps. Surfaces rougher than 0.4, Lumen's limit, reflect the prefiltered sky. When traced, a
+  // missed pixel traces every eighth frame, so its reflection refreshes slower for fewer rays.
   reflections: {
     ...DEFAULT_RENDER_REFLECTION_SETTINGS,
     mode: ERenderReflectionMode.SCREEN_SPACE,
@@ -133,32 +133,33 @@ const BASE_PRESET: IRenderFeatureSettings = {
     traceInterval: 8,
     traceRoughness: 0.4,
   },
-  // Contact shadows under the cascades at half the frame's size, which flickered no more than the full size; the trees
-  // swaying in the near two cascades alone, redrawn thirty times a second.
+  // Contact shadows at half the frame's size flicker no more than at full size. Trees sway in the near two cascades
+  // alone, redrawn 30 times a second.
   shadows: {
     ...DEFAULT_RENDER_SHADOW_SETTINGS,
     contact: { ...DEFAULT_RENDER_CONTACT_SHADOW_SETTINGS, mode: ERenderContactShadowMode.SCREEN_SPACE },
     swayCascades: 2,
     swayRates: [30, 30, 15, 15],
   },
-  // The terrain's details hex tiled, so no repeat of the ground lines up with the next.
+  // Hex tiling, so no repeat of the ground lines up with the next.
   terrain: { ...DEFAULT_RENDER_TERRAIN_SETTINGS, tiling: ERenderTerrainTiling.HEX_TILING },
   textureFiltering: ERenderTextureFiltering.ANISOTROPIC16,
-  // The engine's full quality, `texture_lod 0`, as the extended engine's extreme preset sets it.
+  // Engine's full quality, `texture_lod 0`, as the extended engine's extreme preset sets it.
   textureLod: 0,
-  // The physical light levels' sun in the atmosphere's colour alone.
+  // The sun has the atmosphere's colour alone at the physical light level.
   sunTint: 0,
-  // The scene held as linear light and tonemapped once at the viewport's size, as an upscaler wants it.
+  // Keeps the scene in linear light and tonemaps once at the viewport's size, as an upscaler needs.
   tonemap: ERenderTonemapMode.OUTPUT,
   upscaling: DEFAULT_RENDER_UPSCALING_SETTINGS,
-  // The sun and every lamp scattered in one froxel volume, in the engine's shafts' place, out to 80 m.
+  // One froxel volume for the sun and every lamp, to 80 m, replaces the engine's shafts.
   volumetric: { ...DEFAULT_RENDER_VOLUMETRIC_SETTINGS, distance: 80, mode: ERenderVolumetricMode.FROXELS },
   water: { ...DEFAULT_RENDER_WATER_SETTINGS, mode: ERenderWaterMode.REFRACTIVE },
 };
 
 /**
- * The tool's look at its best, short of ray reconstruction and traced occlusion, no quality set past a cheaper
- * value measured to look the same across levels, times and weathers.
+ * Tool's look at its best, without ray reconstruction and traced occlusion.
+ *
+ * No quality is set past a cheaper value measured to look the same across levels, times and weathers.
  */
 const ENHANCED_PRESET: IRenderFeatureSettings = {
   ...BASE_PRESET,
@@ -169,12 +170,12 @@ const ENHANCED_PRESET: IRenderFeatureSettings = {
     vbao: { ...BASE_PRESET.ambientOcclusion.vbao, steps: 8 },
   },
   indirectLight: { ...BASE_PRESET.indirectLight, steps: 2 },
-  // Grass planted to 300 m, casting its own shadows in the sun's three nearest cascades out to 75 m.
+  // Grass to 300 m, casting its own shadows in the sun's three nearest cascades, to 75 m.
   grass: { ...BASE_PRESET.grass, radius: 300, shadowCascades: 3 },
   parallax: { ...BASE_PRESET.parallax, steps: 32 },
-  // Drops bending the scene behind them, their landings ringing the water and the puddles.
+  // Drops bend the scene behind them and ring the water and puddles they land in.
   rain: { ...BASE_PRESET.rain, drops: ERenderRainDropsMode.REFRACTIVE_DROPS },
-  // Traced at the frame's size up to the default roughness, and where the GPU traces rays every frame.
+  // Traced at the frame's full size up to the default roughness, every frame on a GPU that traces rays.
   reflections: {
     ...BASE_PRESET.reflections,
     isTraced: true,
@@ -190,13 +191,15 @@ const ENHANCED_PRESET: IRenderFeatureSettings = {
     filter: RENDER_MAX_SHADOW_FILTER,
     resolution: 4096,
     swayCascades: DEFAULT_RENDER_SHADOW_SETTINGS.swayCascades,
-    // Every cascade swaying, the near two sixty times a second and the far two thirty, as the game's Ultra sways them.
+    // Every cascade sways, the near two redrawn 60 times a second and the far two 30, as the game's Ultra does.
     swayRates: [60, 60, 30, 30],
   },
   volumetric: { ...BASE_PRESET.volumetric, distance: 200 },
 };
 
-/** Responsiveness before looks for the editing tools: the engine's modes, the costly passes off. */
+/**
+ * Responsiveness before looks: the engine's modes, with the costly passes off.
+ */
 const EDITING_PRESET: IRenderFeatureSettings = {
   ambientOcclusion: { ...DEFAULT_RENDER_AMBIENT_OCCLUSION_SETTINGS, isEnabled: false },
   antialiasing: ERenderAntialiasing.NONE,
@@ -213,9 +216,9 @@ const EDITING_PRESET: IRenderFeatureSettings = {
   indirectLight: DEFAULT_RENDER_INDIRECT_LIGHT_SETTINGS,
   isDepthPrepassed: false,
   isOcclusionCulled: true,
-  // The weathers' and the lights' own brightness, where the lighting is linear.
+  // Brightness the weathers and lights author, used in linear lighting.
   lightLevel: ERenderLightLevel.AUTHORED,
-  // Unshadowed, the lights cost a pass over the screen: an editor keeps seeing what lights a room.
+  // Lights without shadows cost one pass over the screen, and still show what lights a room.
   lights: { ...DEFAULT_RENDER_LIGHTS_SETTINGS, isShadowed: false },
   lod: DEFAULT_RENDER_LOD_SETTINGS,
   parallax: DEFAULT_RENDER_PARALLAX_SETTINGS,
@@ -224,7 +227,7 @@ const EDITING_PRESET: IRenderFeatureSettings = {
   shadows: { ...DEFAULT_RENDER_SHADOW_SETTINGS, isEnabled: false },
   terrain: DEFAULT_RENDER_TERRAIN_SETTINGS,
   textureFiltering: ERenderTextureFiltering.ANISOTROPIC16,
-  // The engine's full quality, `texture_lod 0`, as the extended engine's extreme preset sets it.
+  // Engine's full quality, `texture_lod 0`, as the extended engine's extreme preset sets it.
   textureLod: 0,
   sunTint: 0,
   tonemap: ERenderTonemapMode.COMBINE,
@@ -233,7 +236,9 @@ const EDITING_PRESET: IRenderFeatureSettings = {
   water: DEFAULT_RENDER_WATER_SETTINGS,
 };
 
-/** What each preset sets every feature to. */
+/**
+ * Feature settings of each preset.
+ */
 export const RENDER_PRESETS: Readonly<Record<ERenderPreset, IRenderFeatureSettings>> = {
   [ERenderPreset.EDITING]: EDITING_PRESET,
   [ERenderPreset.BASE]: BASE_PRESET,
@@ -247,8 +252,7 @@ const RENDER_PRESET_NAMES: Readonly<Record<ERenderPreset, string>> = {
 };
 
 /**
- * @param preset - A renderer preset.
- * @returns Its name as the settings say it.
+ * Returns the label of a preset.
  */
 export function describeRenderPreset(preset: ERenderPreset): string {
   return RENDER_PRESET_NAMES[preset];

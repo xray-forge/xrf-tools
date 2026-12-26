@@ -14,12 +14,16 @@ import {
 } from "@/core/render/lib/settings/choice/render-feature-choice";
 import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 
-/** What the tool sets every viewport's features to: the default preset's, unless told. */
+/**
+ * Creates feature settings from the default preset.
+ */
 export function mockRenderFeatures(overrides: Partial<IRenderFeatureSettings> = {}): IRenderFeatureSettings {
   return { ...resolveRenderFeatures(DEFAULT_RENDER_FEATURE_CHOICE), ...overrides };
 }
 
-/** The GPU the renderer draws on: a Direct3D 12 one that traces rays and has DLSS whole, unless told. */
+/**
+ * Creates a device report of a Direct3D 12 GPU with ray queries, DLSS and ray reconstruction.
+ */
 export function mockRenderDeviceReport(overrides: Partial<RenderDeviceReport> = {}): RenderDeviceReport {
   return {
     adapter: "Test GPU",
@@ -31,7 +35,9 @@ export function mockRenderDeviceReport(overrides: Partial<RenderDeviceReport> = 
   };
 }
 
-/** How far the renderer has loaded a level: nothing of nothing and no part finished, unless told. */
+/**
+ * Creates a load report with nothing loaded.
+ */
 export function mockRenderLoadReport(overrides: Partial<RenderLoadReport> = {}): RenderLoadReport {
   return {
     bytes: 0,
@@ -49,7 +55,9 @@ export function mockRenderLoadReport(overrides: Partial<RenderLoadReport> = {}):
   };
 }
 
-/** What the renderer last applied to a viewport: TAA at the native scale and nothing else drawn, unless told. */
+/**
+ * Creates an applied report with TAA at the native scale and no other feature.
+ */
 export function mockRenderAppliedReport(overrides: Partial<RenderAppliedReport> = {}): RenderAppliedReport {
   return {
     ambientOcclusion: null,

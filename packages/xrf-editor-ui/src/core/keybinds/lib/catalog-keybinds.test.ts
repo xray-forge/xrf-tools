@@ -10,7 +10,7 @@ import { findChordConflicts, IChordConflict } from "./keymap";
 
 describe("the command catalog", () => {
   it("defines each command id once, so two definitions cannot answer to one id", () => {
-    // A domain's command listed by every tool that shows the domain is one definition reached from several tools.
+    // A command shared by several tools is one definition.
     const definitions: Map<string, Set<IKeybindCommand>> = new Map();
 
     for (const command of [
@@ -58,7 +58,7 @@ describe("the command catalog", () => {
       ...TOOL_CATALOG.tools.flatMap((tool: IToolDescriptor) => tool.keybindCommands ?? []),
     ];
 
-    // `findChordConflicts` parses every chord it is given, so a malformed one throws rather than reporting.
+    // `findChordConflicts` parses every chord, so a malformed one throws.
     expect(() => findChordConflicts(everyCommand)).not.toThrow();
   });
 });

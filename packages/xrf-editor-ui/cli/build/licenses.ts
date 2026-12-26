@@ -3,7 +3,9 @@ import * as path from "node:path";
 
 import { type Plugin } from "vite";
 
-/** One npm package the bundle includes, with the licence files it ships: the shape `cli/package/licenses.mjs` reads. */
+/**
+ * npm package in the bundle, with its licence files, in the shape `cli/package/licenses.mjs` reads.
+ */
 interface IBundledPackage {
   name: string;
   version: string;
@@ -14,8 +16,10 @@ interface IBundledPackage {
 const LICENCE_FILE: RegExp = /^(licen[cs]e|copying|notice)/i;
 
 /**
- * @param id - A module id as the bundler reports it.
- * @returns The directory of the npm package the module belongs to, or null for a first-party or virtual module.
+ * Finds the directory of the npm package a module belongs to.
+ *
+ * @param id - Module id as the bundler reports it.
+ * @returns Package directory, or null for a first-party or virtual module.
  */
 function findPackageDirectory(id: string): string | null {
   const file: string = id.split("?")[0].replaceAll("\\", "/");
@@ -31,9 +35,9 @@ function findPackageDirectory(id: string): string | null {
 }
 
 /**
- * @param directory - An npm package's directory.
- * @returns The package as the notices list it: a package publishing no licence file is listed by the licence its
- *   manifest declares, with no text.
+ * Reads the name, version and licence files of an npm package.
+ *
+ * A package without a licence file keeps only the licence its manifest declares.
  */
 function readPackage(directory: string): IBundledPackage {
   const manifest: { name: string; version: string; license?: string } = JSON.parse(
@@ -49,18 +53,16 @@ function readPackage(directory: string): IBundledPackage {
 }
 
 /**
- * Writes every npm package the release bundle includes, with its licence texts, to `output` for the application's
- * archive (`cli/package/editor.mjs` in the repository root). It reads what the bundler actually pulled in rather than
- * the manifest, since a transform can import a package the manifest lists only for development.
+ * Creates a plugin that writes every npm package of the release bundle, with its licence texts, to a JSON file.
  *
- * The file sits outside the bundle's directory, which Tauri embeds into the executable.
+ * It lists the packages the bundler used rather than the manifest's, since a transform can import a development
+ * dependency. `cli/package/editor.mjs` in the repository root adds the file to the application's archive.
  *
- * @param output - The JSON file to write.
- * @returns The plugin.
+ * @param output - Path of the JSON file, outside the bundle's directory, which Tauri embeds into the executable.
  */
-// todo: Ship the licence of the Roboto font `public/fonts/roboto/` embeds: it is not a module, so this plugin never
-//  sees it, and the committed files name neither their release nor their licence.
 export function npmLicensesPlugin(output: string): Plugin {
+  // todo: Ship the licence of the Roboto font in `public/fonts/roboto/`. It is not a module, so this plugin never sees
+  //  it, and the committed files name neither their release nor their licence.
   return {
     name: "xrf-npm-licenses",
     apply: "build",

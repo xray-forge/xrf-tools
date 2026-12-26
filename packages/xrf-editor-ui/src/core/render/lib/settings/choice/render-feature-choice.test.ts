@@ -9,16 +9,11 @@ import {
 } from "@/core/render/lib/settings/choice/render-feature-choice";
 import { ERenderPreset, RENDER_PRESETS } from "@/core/render/lib/settings/choice/render-preset";
 
-/**
- * @param cascades - Cascade widths as stored.
- * @returns The widths the stored choice keeps, if any.
- */
 function toCascades(cascades: unknown): unknown {
   return toRenderFeatureChoice({ overrides: { shadows: { cascades } }, preset: ERenderPreset.BASE }).overrides.shadows
     ?.cascades;
 }
 
-// What a stored choice parses to is all that stands between an edited or stale value and the renderer.
 describe("render feature choice", () => {
   it("holds stored numbers to their bounds and drops what the features do not take", () => {
     const choice: IRenderFeatureChoice = toRenderFeatureChoice({

@@ -1,8 +1,9 @@
 import { IStoredValueCodec, jsonCodec } from "@/core/storage";
 
 /**
- * How a list of paths a form remembers is kept: a JSON list, nothing kept for none. A tool reads its list field through
- * it and a hand-over writes the next tool's, so both keep the same form.
+ * Codec of a remembered list of paths: a JSON list, or no key for an empty one.
+ *
+ * List fields and hand-overs share it, so both use the same format.
  */
 export const PATH_LIST_CODEC: IStoredValueCodec<Array<string>> = jsonCodec(
   (parsed: unknown): Array<string> =>

@@ -3,7 +3,9 @@ import { ReactNode } from "react";
 import { IKeybindCommand } from "@/core/commands";
 import { IMenuSection } from "@/core/routing/menu-descriptor";
 
-/** What a menu row is, which decides how it is drawn and what choosing it does. */
+/**
+ * Kind of a menu row, which decides how it is drawn and what choosing it does.
+ */
 export enum EMenuEntryKind {
   COMMAND = "command",
   ACTION = "action",
@@ -13,75 +15,88 @@ export enum EMenuEntryKind {
 }
 
 /**
- * An entry invoking a declared keybind command: its label and chord come from the declaration, and whether it can be
- * chosen from the guard of the handler answering it. Any action that has a chord is published this way.
+ * Entry that runs a keybind command, for any action with a chord.
+ *
+ * Its label and chord come from the command, and it is disabled while the command's handler refuses to run.
  */
 export interface IMenuCommandEntry {
   readonly kind: EMenuEntryKind.COMMAND;
   readonly command: IKeybindCommand;
-  /** Said in place of the command's own label while what it does has turned, as Record stopping a recording. */
+  /** Replaces the command's label while the command does something else, such as stopping a recording. */
   readonly label?: string;
-  /** Asked for such a label as the menu opens, where it turns too often to publish, as Undo naming its step. */
+  /** Returns such a label as the menu opens, for one that changes too often to publish, such as Undo with its step. */
   readonly getLabel?: () => string;
-  /** Drawn in place of the command's own icon beside such a label. */
+  /** Replaces the command's icon beside such a label. */
   readonly icon?: ReactNode;
 }
 
-/** An entry running a closure: an action with no chord, such as one opening a dialog. */
+/**
+ * Entry that runs a closure, for an action without a chord, such as opening a dialog.
+ */
 export interface IMenuActionEntry {
   readonly kind: EMenuEntryKind.ACTION;
-  /** `<domain>/<verb-noun>`, as a keybind command's id. */
+  /** Id as `<domain>/<verb-noun>`, like a keybind command's. */
   readonly id: string;
-  /** Ends in "…" when choosing it asks for more before anything happens. */
+  /** Label, ending in "…" when choosing it asks for more input first. */
   readonly label: string;
-  /** Drawn in the menu's icon column, as a keybind command's own icon is. */
+  /** Icon in the menu's icon column. */
   readonly icon?: ReactNode;
   readonly isDisabled?: boolean;
   readonly onSelect: () => void;
 }
 
-/** An entry switching something on or off, drawn with its state. */
+/**
+ * Entry that switches something on or off, drawn with its state.
+ */
 export interface IMenuToggleEntry {
   readonly kind: EMenuEntryKind.TOGGLE;
-  /** `<domain>/<verb-noun>`, as a keybind command's id. */
+  /** Id as `<domain>/<verb-noun>`, like a keybind command's. */
   readonly id: string;
   readonly label: string;
   readonly isChecked: boolean;
   readonly isDisabled?: boolean;
-  /** The command switching the same from the keyboard, whose chord the row shows. */
+  /** Command that switches the same from the keyboard, whose chord the row shows. */
   readonly command?: IKeybindCommand;
   readonly onToggle: () => void;
 }
 
-/** An entry that is one of several exclusive choices, such as what the viewport shows, drawn with a dot when chosen. */
+/**
+ * Entry for one of several exclusive choices, drawn with a dot when chosen.
+ */
 export interface IMenuChoiceEntry {
   readonly kind: EMenuEntryKind.CHOICE;
-  /** `<domain>/<verb-noun>`, as a keybind command's id. */
+  /** Id as `<domain>/<verb-noun>`, like a keybind command's. */
   readonly id: string;
   readonly label: string;
-  /** What choosing it shows and how to read it, in the row's tooltip. */
+  /** Tooltip on what the choice shows and how to read it. */
   readonly description?: string;
   readonly isChosen: boolean;
   readonly isDisabled?: boolean;
   readonly onChoose: () => void;
 }
 
-/** An entry opening a further menu beside it, which holds its own sections of entries. */
+/**
+ * Entry that opens a submenu with its own sections.
+ */
 export interface IMenuSubmenuEntry {
   readonly kind: EMenuEntryKind.SUBMENU;
-  /** `<domain>/<noun>`, as a menu's id. */
+  /** Id as `<domain>/<noun>`, like a menu's. */
   readonly id: string;
   readonly label: string;
   readonly icon?: ReactNode;
   readonly isDisabled?: boolean;
-  /** The further menu's entries, a divider between each run; empty runs are dropped. */
+  /** Entries of the submenu by section, with dividers between them; empty sections are dropped. */
   readonly sections: ReadonlyArray<ReadonlyArray<TMenuEntry>>;
 }
 
-/** One row of a menu. */
+/**
+ * Row of a menu.
+ */
 export type TMenuEntry = IMenuCommandEntry | IMenuActionEntry | IMenuToggleEntry | IMenuChoiceEntry | IMenuSubmenuEntry;
 
-/** Entries one owner publishes into one section, in the order they are drawn. */
+/**
+ * Entries one owner publishes into one section, in drawing order.
+ */
 export interface IMenuContribution {
   readonly section: IMenuSection;
   readonly entries: ReadonlyArray<TMenuEntry>;

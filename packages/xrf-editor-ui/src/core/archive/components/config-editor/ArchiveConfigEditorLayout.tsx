@@ -13,19 +13,18 @@ import { EditorToolbar } from "@/core/shell/chrome/EditorToolbar";
 
 interface IArchiveConfigEditorLayoutProps extends BaseComponentProps {
   editor: IArchiveConfigEditor;
-  /** The toolbar's actions, named by the edited configuration. */
+  /** Toolbar actions. */
   actions: ReactNode;
-  /** The open section's fields. */
+  /** Fields of the open section. */
   children: ReactNode;
-  /** What the last run produced, or null before one finished. */
+  /** Result of the last run, or null before one finished. */
   result: ReactNode;
-  /** The confirmation a run asks first. */
+  /** Confirmation dialog shown before a run. */
   confirmation: ReactNode;
 }
 
 /**
- * The page of an archive configuration editor: the failure, the running job, the open section in a reading column
- * and the last run under it, below a toolbar named for the configuration file.
+ * Page of an archive configuration editor: the toolbar, the error, the running job, the open section and the last run.
  */
 export function ArchiveConfigEditorLayout({
   "data-testid": dataTestId = "archive-config-editor-layout",

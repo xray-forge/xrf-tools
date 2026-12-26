@@ -4,7 +4,9 @@ import { Nullable } from "@xrf/types";
 
 import { IToolDocument } from "@/core/editing/lib/tool-document";
 
-/** The document the open tool edits, which undo, redo, the unsaved mark and the leave prompt are about. */
+/**
+ * Service that holds the open tool's document, used by undo, redo, the unsaved mark and the leave prompt.
+ */
 @Injectable()
 export class ActiveDocumentService {
   @RefObservable()
@@ -15,7 +17,9 @@ export class ActiveDocumentService {
     this.document = document;
   }
 
-  /** Withdraws a document, unless another one took its place. */
+  /**
+   * Withdraws a document, unless another one has replaced it.
+   */
   @BoundAction()
   public release(document: IToolDocument): void {
     if (this.document === document) {

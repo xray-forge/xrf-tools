@@ -31,7 +31,7 @@ describe("recordRecentPath", () => {
     const again: Array<IPathRecord> = recordRecentPath(listed, "c:/projects/gamedata\\", 2);
 
     expect(again).toHaveLength(1);
-    // Stored verbatim: what is offered has to be what the dialog or the person actually gave.
+    // The path is stored verbatim.
     expect(again[0].path).toBe("c:/projects/gamedata\\");
   });
 
@@ -78,7 +78,7 @@ describe("readRecentPaths", () => {
   });
 
   it("keeps the sound entries of a list holding one that is not a record", () => {
-    // The whole point of the failsafe rule: one bad element must not cost the other nine.
+    // One bad record must not drop the others.
     setLocalStorageValue(
       KEY,
       JSON.stringify([
@@ -148,12 +148,11 @@ describe("writeRecentPaths", () => {
 
   it("does not raise when storage refuses the write", () => {
     // Spied on the prototype: jsdom's storage is a proxy, so assigning to the instance would store a value under the
-    // key "setItem" instead of replacing the method.
+    // key "setItem".
     jest.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new DOMException("exceeded the quota", "QuotaExceededError");
     });
 
-    // A history is a convenience. Whatever asked for it to be recorded has work of its own to finish.
     expect(() => writeRecentPaths(KEY, [{ at: 1, path: "C:\\a" }])).not.toThrow();
   });
 });

@@ -21,9 +21,13 @@ import {
   sortIpcCommands,
 } from "./SettingsIpcSection.utils";
 
-/** How often the panel asks the recorder where things stand. */
+/**
+ * Interval between metrics readings, in milliseconds.
+ */
 const METRICS_POLL_INTERVAL: number = 1000;
-/** How many commands are listed before it stops, which no real session reaches and a runaway one would. */
+/**
+ * Most commands listed, as a guard against a runaway list.
+ */
 const COMMAND_LIMIT: number = 128;
 
 const SORT_OPTIONS: ReadonlyArray<IChoiceFormRowOption<EIpcSort>> = [
@@ -33,7 +37,7 @@ const SORT_OPTIONS: ReadonlyArray<IChoiceFormRowOption<EIpcSort>> = [
 ].map((value: EIpcSort) => ({ value, label: IPC_SORT_LABELS[value] }));
 
 /**
- * What this window has asked of the backend, and what it cost.
+ * Backend calls of this window, in total and by command, with their time and size.
  */
 export function SettingsIpcSection(): ReactElement {
   const ipcMetricsService: IpcMetricsService = useInjection(IpcMetricsService);

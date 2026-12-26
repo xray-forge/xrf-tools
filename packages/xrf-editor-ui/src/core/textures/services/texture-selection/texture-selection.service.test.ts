@@ -16,11 +16,6 @@ import { noop } from "@/lib/callbacks/noop";
 const TEXTURE: string = "C:\\mods\\mine\\gamedata\\textures\\wall.dds";
 const INSTALLATION: string = "C:\\Games\\stalker";
 
-/**
- * Creates a selection service with successful description and preview responses.
- *
- * @returns The service, native command spies, and their response fixtures.
- */
 function mockService() {
   const { service } = mockInjectedService(TextureSelectionService);
   const description = mockTextureDescription();
@@ -43,8 +38,7 @@ describe("TextureSelectionService", () => {
 
     await service.openFile(TEXTURE);
 
-    // Centred on the file, and nothing behind it: with no ambient set anywhere, reading only what you opened is the
-    // honest default rather than a silent failure to layer.
+    // Without an extra tree, only the file's own neighbourhood is searched.
     expect(describeTexture).toHaveBeenCalledWith({ kind: "file", path: TEXTURE }, createRoots([], TEXTURE));
   });
 
@@ -55,8 +49,7 @@ describe("TextureSelectionService", () => {
 
     await service.openFile(TEXTURE);
 
-    // What replaced the configured game data: a mod tree's texture still finds the bump pair the base game holds,
-    // because the open said where to look rather than a setting somewhere else.
+    // With the installation as the extra tree, a mod's texture still finds the bump pair of the base game.
     expect(describeTexture).toHaveBeenCalledWith({ kind: "file", path: TEXTURE }, createRoots([INSTALLATION], TEXTURE));
   });
 

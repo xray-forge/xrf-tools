@@ -1,4 +1,6 @@
-/** A box of the page in CSS pixels, its edges as `getBoundingClientRect` gives them. */
+/**
+ * Box on the page in CSS pixels, with edges as `getBoundingClientRect` gives them.
+ */
 export interface ICssBox {
   left: number;
   top: number;
@@ -6,7 +8,9 @@ export interface ICssBox {
   bottom: number;
 }
 
-/** A length for each side of a box, in CSS pixels. */
+/**
+ * Length for each side of a box, in CSS pixels.
+ */
 export interface ICssEdges {
   top: number;
   right: number;
@@ -14,7 +18,9 @@ export interface ICssEdges {
   left: number;
 }
 
-/** A radius for each corner of a box, in CSS pixels. */
+/**
+ * Radius for each corner of a box, in CSS pixels.
+ */
 export interface ICssCorners {
   topLeft: number;
   topRight: number;
@@ -22,15 +28,18 @@ export interface ICssCorners {
   bottomLeft: number;
 }
 
-/** How far apart two edges may be, in CSS pixels, and still be one edge: layout rounds to fractions of a pixel. */
+/**
+ * Largest distance between edges that count as equal, in CSS pixels, since layout gives fractions of a pixel.
+ */
 const EDGE_TOLERANCE: number = 0.5;
 
-/** The computed `overflow` values that clip; anything else, `visible` or not computed at all, does not. */
+/**
+ * Computed `overflow` values that clip content.
+ */
 const CLIPPING_OVERFLOWS: ReadonlySet<string> = new Set(["auto", "clip", "hidden", "scroll"]);
 
 /**
- * @param style - An element's computed style.
- * @returns Its border widths.
+ * Reads the border widths from a computed style.
  */
 export function readBorderWidths(style: CSSStyleDeclaration): ICssEdges {
   return {
@@ -42,8 +51,7 @@ export function readBorderWidths(style: CSSStyleDeclaration): ICssEdges {
 }
 
 /**
- * @param style - An element's computed style.
- * @returns Its border radii; a percentage or an elliptical radius reads as its first length.
+ * Reads the corner radii from a computed style; a percentage or an elliptical radius gives its first number.
  */
 export function readBorderRadii(style: CSSStyleDeclaration): ICssCorners {
   return {
@@ -55,17 +63,17 @@ export function readBorderRadii(style: CSSStyleDeclaration): ICssCorners {
 }
 
 /**
- * @param style - An element's computed style.
- * @returns Whether it clips what it holds to its padding box, as every `overflow` but `visible` does.
+ * Returns whether an element clips its content to its padding box on either axis.
  */
 export function isClipping(style: CSSStyleDeclaration): boolean {
   return CLIPPING_OVERFLOWS.has(style.overflowX) || CLIPPING_OVERFLOWS.has(style.overflowY);
 }
 
 /**
- * @param border - An element's border box.
- * @param borders - Its border widths.
- * @returns Its padding box: what it clips its content to.
+ * Returns the padding box of an element, to which it clips its content.
+ *
+ * @param border - Border box of the element.
+ * @param borders - Border widths of the element.
  */
 export function toPaddingBox(border: ICssBox, borders: ICssEdges): ICssBox {
   return {
@@ -77,9 +85,7 @@ export function toPaddingBox(border: ICssBox, borders: ICssEdges): ICssBox {
 }
 
 /**
- * @param radii - An element's border radii.
- * @param borders - Its border widths.
- * @returns Its padding box's radii: each border radius less the wider border meeting at that corner.
+ * Returns the corner radii of the padding box: each border radius less the wider border at that corner.
  */
 export function toPaddingRadii(radii: ICssCorners, borders: ICssEdges): ICssCorners {
   return {
@@ -91,7 +97,7 @@ export function toPaddingRadii(radii: ICssCorners, borders: ICssEdges): ICssCorn
 }
 
 /**
- * @returns The part of the first box inside the second.
+ * Returns the overlap of two boxes.
  */
 export function intersectBoxes(first: ICssBox, second: ICssBox): ICssBox {
   return {
@@ -103,7 +109,7 @@ export function intersectBoxes(first: ICssBox, second: ICssBox): ICssBox {
 }
 
 /**
- * @returns Whether the first box reaches every edge of the second.
+ * Returns whether the first box covers the second, within the edge tolerance.
  */
 export function isCovering(first: ICssBox, second: ICssBox): boolean {
   return (
@@ -115,10 +121,7 @@ export function isCovering(first: ICssBox, second: ICssBox): boolean {
 }
 
 /**
- * @param inner - A box inside the other.
- * @param outer - The box holding it.
- * @param radii - The outer box's corner radii.
- * @returns The outer radii at the corners the inner box reaches, nothing at the others.
+ * Returns the outer box's radii at the corners the inner box touches, and 0 at the others.
  */
 export function getSharedCorners(inner: ICssBox, outer: ICssBox, radii: ICssCorners): ICssCorners {
   const isLeft: boolean = isSameEdge(inner.left, outer.left);
@@ -135,7 +138,7 @@ export function getSharedCorners(inner: ICssBox, outer: ICssBox, radii: ICssCorn
 }
 
 /**
- * @returns Each corner's larger radius.
+ * Returns the larger radius at each corner.
  */
 export function maxCorners(first: ICssCorners, second: ICssCorners): ICssCorners {
   return {

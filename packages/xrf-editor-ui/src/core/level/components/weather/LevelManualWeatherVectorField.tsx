@@ -11,17 +11,17 @@ import { TLevelManualWeatherVectorKey } from "@/core/level/lib/weather/level-man
 import { toLevelManualWeatherVectorPatch } from "@/core/level/lib/weather/level-weather-vector";
 
 interface ILevelManualWeatherVectorFieldProps extends BaseComponentProps {
-  /** The numbers it sets, its config key in the tooltip. */
+  /** Key it sets; the tooltip shows its config name. */
   field: TLevelManualWeatherVectorKey;
-  /** The keyframe on screen. */
+  /** Current keyframe. */
   manual: ILevelManualWeather;
-  /** Whether it is a colour. */
+  /** Whether the vector is a colour. */
   isColor?: boolean;
   onEdit: (patch: Partial<ILevelManualWeather>) => void;
 }
 
 /**
- * A key of the keyframe set by hand holding a few numbers, each typed as the engine holds it.
+ * Row of number fields for one vector of the manual keyframe, in the engine's units.
  */
 export function LevelManualWeatherVectorField({
   "data-testid": dataTestId = "level-manual-weather-vector-field",

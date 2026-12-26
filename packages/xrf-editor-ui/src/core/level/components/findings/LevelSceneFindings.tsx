@@ -5,18 +5,18 @@ import { pathColumn } from "@xrf/ui/table";
 import { ReactElement, useMemo } from "react";
 
 interface ILevelSceneFindingRow extends LevelSceneFinding {
-  /** The row's place in the run's list, since two findings may name the same object of the same file. */
+  /** Position in the run's list, which keeps rows unique when two findings name the same object and file. */
   index: number;
 }
 
 interface ILevelSceneFindingsProps {
   findings: Array<LevelSceneFinding>;
-  /** What the list is of when it is empty, such as "Nothing was left out of the scene.". */
+  /** Text shown for an empty list, such as "Nothing was left out of the scene.". */
   emptyLabel: string;
 }
 
 /**
- * What a level decompile or build left out: a searchable row per object, with its file and why.
+ * Searchable list of the objects a level decompile or build left out, with their files and reasons.
  */
 export function LevelSceneFindings({ findings, emptyLabel }: ILevelSceneFindingsProps): ReactElement {
   const rows: Array<ILevelSceneFindingRow> = useMemo(

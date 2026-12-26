@@ -11,7 +11,7 @@ interface IHomeGroupLabelProps extends BaseComponentProps {
 }
 
 /**
- * The group a tool belongs to, wherever no section heading is there to say it.
+ * Label of a tool's group, shown where no section heading names it.
  */
 export function HomeGroupLabel({
   "data-testid": dataTestId = "home-group-label",

@@ -21,7 +21,7 @@ describe("formatMotionTiming", () => {
   });
 
   it("says nothing about a speed it was not given", () => {
-    // A non-finite `f32` crosses as null, which is a speed nothing can be said about rather than a slow motion.
+    // The backend sends a non-finite `f32` as null, so the speed is unknown.
     expect(formatMotionTiming(269, null)).toBe("269 frames at 30 fps");
   });
 });

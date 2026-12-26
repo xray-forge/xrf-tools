@@ -2,21 +2,16 @@ import { EToolId } from "@/core/routing/tool";
 import { IPathField, usePathField } from "@/core/ui/form/use-path-field";
 
 /**
- * Names the field in every surface that offers one, so the four of them cannot drift apart.
- *
- * Per tool rather than shared: a surface resolves against what it was told, and one value four tools read
- * silently is the ambient setting this replaced.
+ * Field id shared by every tool that offers an additional root. Each tool remembers its own value.
  */
 const FIELD_ID: string = "asset-root";
 
 /**
- * The extra tree this surface searches behind the one it opened.
+ * Creates the field for an additional tree, searched after the one the tool opened. It is optional.
  *
- * Optional, because reading only what you opened is a legitimate answer and the common one for a complete game tree.
- *
- * @param tool - Tool the field belongs to, which is also what scopes its history.
- * @param isDisabled - Whether selection is disabled, usually while the surface is busy.
- * @returns The field, with its own remembered value and its own history.
+ * @param tool - Tool the field belongs to, which scopes its value and history.
+ * @param isDisabled - Whether selection is disabled, usually while the tool is busy.
+ * @returns The field.
  */
 export function useAssetRootField(tool: EToolId, isDisabled?: boolean): IPathField {
   return usePathField({

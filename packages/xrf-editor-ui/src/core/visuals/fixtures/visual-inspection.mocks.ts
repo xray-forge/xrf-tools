@@ -6,7 +6,7 @@ import { VisualInspectionService } from "@/core/visuals/services/visual-inspecti
 import { VisualLoadService } from "@/core/visuals/services/visual-load";
 
 /**
- * An inspection over the loader alone, for panel tests that need a visual open and no tool around it.
+ * Inspection over the loader alone, for panel tests that need an open visual without a tool.
  */
 @Injectable()
 export class MockVisualInspectionService extends VisualInspectionService {
@@ -14,16 +14,18 @@ export class MockVisualInspectionService extends VisualInspectionService {
     super(loadService);
   }
 
-  /** Nothing: a fixture that only inspects offers no bone marking. */
+  /**
+   * Null, because the fixture has no bone controls.
+   */
   public get boneControls(): null {
     return null;
   }
 
   /**
-   * Opens a loose visual as the explorer does: centred on the file, so its own tree is searched.
+   * Opens a loose visual as the explorer does, with roots centred on the file, so its own tree is searched.
    *
-   * @param path - The file on disk.
-   * @returns Once the loader settled.
+   * @param path - Path of the file on disk.
+   * @returns Resolves once the loader settles.
    */
   public async openFile(path: string): Promise<void> {
     await this.loadService.open({ kind: EAssetSource.FILE, path }, createRoots([], path));

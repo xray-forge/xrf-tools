@@ -8,12 +8,14 @@ import { formatCoordinate, formatVector } from "@/core/visuals/lib/visual-format
 
 interface IVisualBoundsSectionProps extends BaseComponentProps {
   title: string;
-  /** Which of the two extents this is, since the rows themselves are identical. */
+  /** Origin of the bounds, such as the header or the geometry. */
   caption: string;
   bounds: Nullable<VisualBounds>;
 }
 
-/** One extent, as a box and the sphere around it. */
+/**
+ * Section with one set of bounds, as a box and a sphere.
+ */
 export function VisualBoundsSection({
   "data-testid": dataTestId = "visual-bounds-section",
   id,

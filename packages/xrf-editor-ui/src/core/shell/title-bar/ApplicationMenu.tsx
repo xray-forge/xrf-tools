@@ -9,11 +9,13 @@ import { ReactElement, useCallback, useState } from "react";
 import { useApplicationMenus } from "@/core/shell/menu/use-application-menus";
 import { useMenubarAccessKeys } from "@/core/shell/menu/use-menubar-access-keys";
 
-/** What showed the menubar: a click opens File at once, as a click on a menubar does; a key only marks it. */
+/**
+ * Input that showed the menubar: a click also opens File, while a key only focuses the bar.
+ */
 type TMenubarShownBy = "pointer" | "keyboard";
 
 /**
- * The window's menu in the caption: one button until it is used, then the menubar over the breadcrumb.
+ * Application menu in the caption: a button that is replaced by the menubar while in use.
  */
 export function ApplicationMenu(): ReactElement {
   const menus: Array<IMenubarMenu> = useApplicationMenus();
@@ -28,9 +30,8 @@ export function ApplicationMenu(): ReactElement {
 
   useMenubarAccessKeys(onAccessKey);
 
-  // The button keeps its room under the open bar, and the bar lies over the breadcrumb, which hides while it is there:
-  // opening the menu moves nothing else in the caption. It starts at the rail's edge, after the mark's column, and its
-  // margin matches the mark's, so the glyph sits as far from the mark as from the title beside it.
+  // The button keeps its space under the open menubar, which covers the hidden breadcrumb, so nothing in the caption
+  // moves. The right margin matches the mark's, so the glyph is spaced evenly between the mark and the title.
   return (
     <div className={"relative mr-2 flex shrink-0 items-center"}>
       <Tooltip describeChild title={"Menu (Alt)"}>

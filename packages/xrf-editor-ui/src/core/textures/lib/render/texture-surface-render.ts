@@ -14,10 +14,14 @@ import { NATIVE_RENDER_OUTPUT, TRenderOutput } from "@/core/render/lib/settings/
 import { EPictureBackdrop } from "@/core/render/lib/surface/picture-backdrop";
 import { ITextureSurfaceOptions, toTextureAspect } from "@/core/textures/lib/texture-surface";
 
-/** A texture laid on a body, as the renderer is asked to draw one, or null for none. */
+/**
+ * Request for the renderer to draw a texture on a body, or null for none.
+ */
 export type TTexturesShowRequest = Parameters<typeof texturesCommands.showTexture>[1];
 
-/** The camera the body is first seen from, and returned to. */
+/**
+ * Camera the body is first seen from, and reset to.
+ */
 export const TEXTURE_SURFACE_CAMERA: WorldCamera = {
   far: 100,
   fieldOfView: 45,
@@ -28,9 +32,11 @@ export const TEXTURE_SURFACE_CAMERA: WorldCamera = {
 };
 
 /**
- * @param description - The texture on screen, or null for none.
- * @param options - How it is being looked at.
- * @returns What the renderer is asked to draw: the texture on its body, or nothing.
+ * Builds the renderer's request for the texture on screen.
+ *
+ * @param description - Texture on screen, or null for none.
+ * @param options - Options of the lit surface.
+ * @returns The request, or null without a texture.
  */
 export function toTexturesShowRequest(
   description: Nullable<TextureDescription>,
@@ -49,12 +55,14 @@ export function toTexturesShowRequest(
 }
 
 /**
- * @param options - How the texture is being looked at.
- * @param lighting - The light the body is shaded by.
- * @param features - What the tool sets every viewport's features to.
- * @param pixelRatio - Device pixels a css pixel, which the backdrop's squares are measured in.
- * @param output - What the body's frame is resolved at before the viewport.
- * @returns What a native viewport draws the body with: against the alpha checkerboard every picture is judged on.
+ * Builds the view options of the native viewport, with the alpha checkerboard behind the body.
+ *
+ * @param options - Options of the lit surface.
+ * @param lighting - Light the body is shaded by.
+ * @param features - Renderer features set for every viewport.
+ * @param pixelRatio - Device pixels per CSS pixel, which sizes the checkerboard's squares.
+ * @param output - Resolution the frame is rendered at before it is scaled to the viewport.
+ * @returns The view options.
  */
 export function toTextureViewOptions(
   options: ITextureSurfaceOptions,

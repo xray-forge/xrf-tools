@@ -5,8 +5,10 @@ import { getCommitUrl, getWorkflowRunUrl } from "@/core/configs";
 import { IAboutRow, statedRows } from "./about-row";
 
 /**
+ * Describes the running build.
+ *
  * @param build - Build the backend reported.
- * @returns Every row worth stating about it, in the order they read.
+ * @returns Rows for the known facts, in display order.
  */
 export function describeBuild(build: BuildInfo): Array<IAboutRow> {
   return statedRows([

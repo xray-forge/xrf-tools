@@ -13,14 +13,6 @@ import { NotificationsService } from "@/core/notifications/services";
 import { EToolId } from "@/core/routing/tool";
 import { renderWithProviders } from "@/fixtures/utils/render";
 
-/**
- * Stands in for a page that learns its outcome in the component rather than in a service.
- *
- * It renders what the store holds as well as raising it, so the assertion runs through the whole path
- * the pages use: hook to bus to the `@OnEvent` handler on the root bound service.
- *
- * @returns Test component that emits and displays notifications.
- */
 function NotifyingPage(): ReactElement {
   const notify: TEmitNotification = useEmitNotification();
   const notificationsService: NotificationsService = useInjection(NotificationsService);

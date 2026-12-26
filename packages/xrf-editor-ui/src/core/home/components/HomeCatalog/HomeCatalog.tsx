@@ -16,7 +16,7 @@ import { HomeRowList } from "./HomeRowList";
 
 export interface IHomeCatalogSearch {
   query: string;
-  /** Matches found, which exceeds what the sections hold once the search limit applies. */
+  /** Number of matches, which can exceed the entries shown because of the search limit. */
   matchCount: number;
   onClear: () => void;
 }
@@ -24,13 +24,13 @@ export interface IHomeCatalogSearch {
 interface IHomeCatalogProps extends BaseComponentProps {
   sections: ReadonlyArray<ICatalogSection>;
   view: TCatalogView;
-  /** The search the sections answer, or `null` while the whole catalog is on show. */
+  /** Search the sections come from, or null while the whole catalog is shown. */
   search: Nullable<IHomeCatalogSearch>;
   onOpen: (tool: IToolDescriptor) => void;
 }
 
 /**
- * The scrolling body of the home screen.
+ * Scrolling body of the home screen.
  */
 export function HomeCatalog({
   "data-testid": dataTestId = "home-catalog",
@@ -51,7 +51,7 @@ export function HomeCatalog({
         <EmptyState
           icon={<SearchOffIcon className={"text-content-state-icon text-text-secondary opacity-55"} />}
           title={"No tools match"}
-          // Quoted, because an unquoted query reads as part of the sentence carrying it.
+          // The query is quoted, or it would read as part of the sentence.
           description={`Nothing in the catalog matches "${search.query.trim()}".`}
           action={
             <Button size={"small"} onClick={search.onClear}>

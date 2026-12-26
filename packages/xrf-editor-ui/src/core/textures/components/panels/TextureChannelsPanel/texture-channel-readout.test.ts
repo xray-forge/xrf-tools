@@ -8,26 +8,22 @@ import {
 import { ITextureBumpTexels } from "@/core/textures/lib/texture-surface";
 import { ITextureTexels } from "@/core/textures/lib/texture-texels";
 
-/** A two by two plane whose four texels are told apart by their red channel. */
 function mockPlane(texels: ReadonlyArray<[number, number, number, number]>): ITextureTexels {
   return { data: new Uint8Array(texels.flat()), height: 2, width: 2 };
 }
 
-/**
- * A pair whose second texel carries values chosen so the decode can be written out by hand below.
- */
 function mockPair(): ITextureBumpTexels {
   return {
     bump: mockPlane([
       [0, 0, 0, 0],
-      // Gloss 128, and the normal reversed into (alpha, blue, green) as the packer stores it.
+      // Gloss 128, then the normal reversed as (z, y, x).
       [128, 40, 90, 200],
       [0, 0, 0, 0],
       [0, 0, 0, 0],
     ]),
     companion: mockPlane([
       [0, 0, 0, 0],
-      // The quantisation error of the normal's three channels, and the height in alpha where the packer puts it.
+      // Quantisation error of the normal's three channels, then the height in alpha.
       [255, 200, 64, 20],
       [0, 0, 0, 0],
       [0, 0, 0, 0],
@@ -56,8 +52,7 @@ describe("describeTextureTexel", () => {
   });
 
   it("reconstructs gloss as the bump's red squared and height as the companion's alpha", () => {
-    // Height is alpha, not the blue beside it: blue is the error of the normal's z and is already spent correcting
-    // it above, which is the discrepancy `issues/0149` records in the engine's own loader.
+    // Height is the companion's alpha; its blue is the error of the normal's z.
     const readout: ITextureTexelReadout = describeTextureTexel(mockPair(), { x: 1, y: 0 });
 
     expect(readout.gloss).toBe(((128 / 255) * (128 / 255)).toFixed(3));
@@ -65,7 +60,7 @@ describe("describeTextureTexel", () => {
   });
 
   it("reads the row a file stores first as the row at the top", () => {
-    // The second row of the fixture is all zeroes, so reading it proves rows are not counted from the bottom.
+    // The fixture's second row is all zeroes, which proves rows are counted from the top.
     expect(describeTextureTexel(mockPair(), { x: 1, y: 1 }).bump).toBe("0, 0, 0, 0");
   });
 });
@@ -80,7 +75,7 @@ describe("toTextureTexelPosition", () => {
   });
 
   it("keeps a pointer on the far edge inside the plane", () => {
-    // A pointer exactly on the right or bottom edge lands one past the last index without this.
+    // A pointer exactly on the right or bottom edge would otherwise land one past the last index.
     expect(toTextureTexelPosition(mockPair(), 1, 1)).toEqual({ x: 1, y: 1 });
   });
 });

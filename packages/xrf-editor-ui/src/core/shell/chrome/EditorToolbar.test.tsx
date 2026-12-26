@@ -47,15 +47,14 @@ describe("EditorToolbar", () => {
   it("names nothing and offers nothing to follow on a route owned by nothing", () => {
     const { queryByRole } = renderWithProviders(<EditorToolbar />, { route: "/nonsense" });
 
-    // Going home is the menu's File › Close now; the breadcrumb names where you are and closes only what is open.
+    // The breadcrumb closes only what is open; leaving the tool is File › Close.
     expect(queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("leaves the tool segment inert when nothing is open", () => {
     const { getByText, queryByRole } = renderWithProviders(<EditorToolbar />, { route: "/spawn-editor" });
 
-    // A segment you can follow means there is something to close. The one arrow that did both could
-    // never say that.
+    // A clickable segment means there is something to close.
     expect(getByText("Spawn editor")).toBeInTheDocument();
     expect(queryByRole("button", { name: "Back to Spawn editor" })).not.toBeInTheDocument();
   });
@@ -73,15 +72,14 @@ describe("EditorToolbar", () => {
   it("names the closing segment so its spoken name still contains what is written on it", () => {
     const { getByLabelText } = renderWithProviders(<EditorToolbar onBack={() => {}} />, { route: "/spawn-editor" });
 
-    // A control whose spoken name does not include the word on it is one a voice user cannot ask for.
+    // Voice control finds a button only when its accessible name contains the visible text.
     expect(getByLabelText("Back to Spawn editor")).toHaveTextContent("Spawn editor");
   });
 
   it("divides its controls from the window's, and only when it has some", () => {
     const bare = renderWithProviders(<EditorToolbar />, { route: "/characters-explorer" });
 
-    // With nothing to its left the rule was floating in empty space between the breadcrumb and the
-    // window buttons, dividing nothing from nothing.
+    // Without actions the separator would divide nothing.
     expect(bare.queryByTestId("editor-toolbar-separator")).not.toBeInTheDocument();
 
     bare.unmount();
@@ -126,7 +124,7 @@ describe("EditorToolbar", () => {
     const path: number = Number.parseFloat(getComputedStyle(getByText("C:\\game\\all.spawn")).fontSize);
     const name: number = Number.parseFloat(getComputedStyle(getByText("Spawn editor")).fontSize);
 
-    // A path is context, not a heading. At the same size it competed with the tool it belongs to.
+    // A path is context, not a heading, so it is smaller than the tool's name.
     expect(path).toBeLessThan(name);
   });
 

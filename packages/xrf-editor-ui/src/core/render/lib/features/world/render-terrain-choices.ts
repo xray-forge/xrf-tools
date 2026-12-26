@@ -7,8 +7,9 @@ import { ERenderSettingControl, TRenderSettings } from "@/core/render/lib/featur
 import { TRenderTerrainSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 
 /**
- * The bounds each varied tiling value is offered between: narrower than the renderer takes, where the tiling reads.
- * Past four its hexagons shrink to a blur of copies; past sixteen their seams show as hard edges.
+ * Slider bounds of the hex tiling values, narrower than the renderer's.
+ *
+ * Past a scale of 4 the hexagons shrink to a blur of copies. Past a sharpness of 16 their seams show as hard edges.
  */
 const RENDER_TERRAIN_LIMITS = {
   rotation: { max: 1, min: 0, step: 0.05 },
@@ -25,40 +26,51 @@ const RENDER_TERRAIN_TILING_DESCRIPTIONS: Readonly<Record<RenderTerrainTiling, s
 };
 
 /**
- * @param tiling - A terrain tiling.
- * @returns What it does, in a sentence.
+ * Describes a terrain tiling.
  */
 export function explainRenderTerrainTiling(tiling: RenderTerrainTiling): string {
   return RENDER_TERRAIN_TILING_DESCRIPTIONS[tiling];
 }
 
-/** The terrain tilings, in the order they are offered. */
+/**
+ * Options of the terrain tiling.
+ */
 export const RENDER_TERRAIN_TILING_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderTerrainTiling>> = [
   { label: "Engine", value: ERenderTerrainTiling.ENGINE },
   { label: "Hex tiling", value: ERenderTerrainTiling.HEX_TILING },
 ];
 
-/** @returns How many hexagons the tiling lays to the hex tiling demo's one, as a multiple. */
+/**
+ * Formats the density of the hexagons, as a multiple of the hex tiling demo's.
+ */
 export function formatTerrainScale(scale: number): string {
   return `${formatNumber(scale, 2)}×`;
 }
 
-/** @returns How far a copy turns at most either way, a share of a half turn, in degrees. */
+/**
+ * Formats the most a copy turns either way, a share of a half turn, in degrees.
+ */
 export function formatTerrainRotation(rotation: number): string {
   return `±${formatNumber(rotation * 180, 0)}°`;
 }
 
-/** @returns How sharply the copies meet, the exponent their nearness is raised to. */
+/**
+ * Formats the blend exponent, which sets how sharply the copies meet.
+ */
 export function formatTerrainSharpness(sharpness: number): string {
   return formatNumber(sharpness, 1);
 }
 
-/** Whether the details repeat as the game's grid, which none of the varied tiling's values tune. */
+/**
+ * Returns whether the details repeat in the game's grid, so the hex tiling values change nothing.
+ */
 function isEngineTiling(terrain: TRenderTerrainSettings): boolean {
   return terrain.tiling === ERenderTerrainTiling.ENGINE;
 }
 
-/** How each terrain setting is set, in the settings and the Surface detail popover alike. */
+/**
+ * Control declarations of the terrain settings.
+ */
 export const RENDER_TERRAIN_SETTINGS: TRenderSettings<TRenderTerrainSettings> = {
   rotation: {
     control: ERenderSettingControl.SLIDER,

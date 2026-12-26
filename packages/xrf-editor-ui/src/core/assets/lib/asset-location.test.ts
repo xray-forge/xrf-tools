@@ -16,8 +16,7 @@ describe("toAssetLocation", () => {
   });
 
   it("gives a packed asset the volume that holds it, and not the name inside it", () => {
-    // The volume is the file that exists; the name inside it is what the editor's own header says, and joining the
-    // two into one string would read as a directory that is not there.
+    // The volume is the file that exists; the editor's own header shows the name inside it.
     expect(toAssetLocation(mockArchivedTextureAsset("textures\\ston\\ston_beton05.dds"))).toEqual({
       path: "C:\\game\\db\\textures.db0",
     });

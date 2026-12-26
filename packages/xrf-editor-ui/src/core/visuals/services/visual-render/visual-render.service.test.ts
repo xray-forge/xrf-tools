@@ -34,7 +34,7 @@ import { mockContainer } from "@/fixtures/utils/container";
 import { flush } from "@/fixtures/utils/promise";
 
 const VIEWPORT: number = 3;
-/** The scene the mocked renderer draws every model shown as. */
+// Scene id that the mocked renderer gives every shown model.
 const SCENE: number = 4;
 
 function emit(event: ViewportEvent): void {
@@ -192,7 +192,7 @@ describe("VisualRenderService", () => {
 
     expect(sent()).toEqual([SCENE]);
 
-    // The next model is read before the renderer names its scene.
+    // The next model is open before the renderer returns its scene.
     mockIpcCommands({ [ERenderCommand.ATTACH_VIEWPORT]: VIEWPORT, [EVisualsCommand.SHOW_MODEL]: SCENE + 1 });
     runInAction(() => {
       source.model = mockVisualModelViews({ fit: { center: [0, 1, 0], radius: 4 } });
@@ -205,7 +205,7 @@ describe("VisualRenderService", () => {
     viewport.dispose();
   });
 
-  // Clicking through a tree keeps the view the person turned to: only the first model a view shows is framed.
+  // Browsing a tree keeps the camera the user set.
   it("frames the first model a view shows, and keeps the camera for the ones after", async () => {
     const source: IVisualRenderSource = mockSource({ model: mockVisualModelViews(), sessionId: "first" });
     const { service, viewport } = await mockAttached(source);
@@ -235,7 +235,7 @@ describe("VisualRenderService", () => {
   });
 
   it("reveals the viewport once the model shown stands drawn whole, never on a frame of its grid", async () => {
-    // The viewport attaches while the model still opens, and draws its grid until it is shown.
+    // The viewport attaches before the model opens and draws only its grid until then.
     const page: HTMLElement = document.createElement("div");
     const element: HTMLElement = document.createElement("div");
 
@@ -287,7 +287,7 @@ describe("VisualRenderService", () => {
       ],
     });
 
-    // A ready report of the model shown before, still in the channel, describes nothing.
+    // A late report of the previous model must not trigger a description.
     emit({ kind: ERenderViewportEvent.LOAD, report: mockRenderLoadReport({ isReady: true, scene: SCENE - 1 }) });
     await flush();
 

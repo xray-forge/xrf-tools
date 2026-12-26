@@ -15,15 +15,19 @@ import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render
 import { NATIVE_RENDER_OUTPUT, TRenderOutput } from "@/core/render/lib/settings/device/render-resolution";
 import { TSettled } from "@/core/render/lib/settings/schema/render-settled";
 
-/** What a view decides of how its scene is shaded, beside the features every viewport shares. */
+/**
+ * Shading a view chooses, apart from the features every viewport shares.
+ */
 export type TNativeViewShading = TSettled<
   Pick<RenderViewMode, "debugView" | "isNormalMapped" | "isLit" | "isMetered" | "isWireframe" | "surfaceColor"> &
     Pick<RenderViewFeatures, "hemiStrength">
 >;
 
 /**
- * What a view switches of how a scene is drawn: the sky and its weather, the grass, the water, the wall marks and the
- * particles; and how its sunshafts step. What of the world plays is the world's, {@link toNativeWorldToggles}.
+ * Parts of a scene a view draws: the sky and its weather, grass, water, wall marks and particles, and the sunshafts'
+ * steps.
+ *
+ * {@link toNativeWorldToggles} sets what plays in the world.
  */
 export interface INativeViewSwitches
   extends
@@ -40,20 +44,24 @@ export interface INativeViewSwitches
       | "isWallmarked"
     >,
     Pick<RenderViewFeatures, "sunShafts"> {
-  /** Whether the grass the features plant is drawn in this view. */
+  /** Whether the view draws the grass that the features enable. */
   isGrassy: boolean;
-  /** Whether the parallax the features draw displaces this view's surfaces. */
+  /** Whether the view draws the parallax that the features enable. */
   isParallaxed: boolean;
-  /** Whether the water the features draw is drawn in this view. */
+  /** Whether the view draws the water that the features enable. */
   isWaterVisible: boolean;
 }
 
-/** How a scene is exposed, lit, bloomed and corrected, beyond what its weather does. */
+/**
+ * Exposure, light scales, bloom and corrections of a scene, on top of its weather.
+ */
 export type TNativeConsoleProfile = TSettled<
   Pick<RenderViewFeatures, "bloom" | "corrections" | "exposure" | "lightScales">
 >;
 
-/** Nothing switched on: what an asset viewer's scene of one model has none of. */
+/**
+ * Switches of an asset viewer's scene: everything off but the wall marks.
+ */
 const NO_NATIVE_VIEW_SWITCHES: INativeViewSwitches = {
   isCalibrationVisible: false,
   isClouded: false,
@@ -70,7 +78,9 @@ const NO_NATIVE_VIEW_SWITCHES: INativeViewSwitches = {
   sunShafts: { minimum: 0, steps: 30 },
 };
 
-/** No helper drawn: what a viewer drawing no level objects asks, and a level viewer's start before its own. */
+/**
+ * No helpers drawn: for a viewer without level objects, and the initial state of a level viewer.
+ */
 export const NO_NATIVE_HELPERS: RenderHelperOptions = {
   distanceScale: 1,
   hidden: [],
@@ -82,7 +92,9 @@ export const NO_NATIVE_HELPERS: RenderHelperOptions = {
   selected: [],
 };
 
-/** Nothing scaled, bloomed or corrected, as an asset viewer shows what it draws. */
+/**
+ * Profile without scaling, bloom or corrections, for an asset viewer.
+ */
 const NEUTRAL_NATIVE_CONSOLE_PROFILE: Omit<TNativeConsoleProfile, "exposure"> = {
   bloom: { isEnabled: false, radius: 3, strength: 0.7, threshold: 0.00001 },
   corrections: { exposure: 1, gamma: 1, grading: [0, 0, 0], saturation: 1 },
@@ -90,13 +102,15 @@ const NEUTRAL_NATIVE_CONSOLE_PROFILE: Omit<TNativeConsoleProfile, "exposure"> = 
 };
 
 /**
- * @param shading - How the view shades its scene.
- * @param features - What the tool sets every viewport's features to, as the view narrows them.
- * @param switches - What the view switches of its scene.
- * @param consoleProfile - How the scene is exposed, lit and corrected.
- * @param output - What the frame is resolved at before the viewport: a height, or a share of its sides.
- * @returns What a native viewport draws a level with; an asset viewer sets its own light and backdrop over it. What of
- *   the world plays goes to the world apart, {@link toNativeWorldToggles}.
+ * Builds the options a native viewport draws a level with.
+ *
+ * An asset viewer sets its light and backdrop on top. {@link toNativeWorldToggles} sets what plays in the world.
+ *
+ * @param shading - Shading of the view.
+ * @param features - Shared features, as the view narrows them.
+ * @param switches - Parts of the scene the view draws.
+ * @param consoleProfile - Exposure, light scales, bloom and corrections.
+ * @param output - Size the frame is resolved at, the viewport's own by default.
  */
 export function toNativeViewOptions(
   shading: TNativeViewShading,
@@ -137,7 +151,7 @@ export function toNativeViewOptions(
       rain: features.rain,
       reflections: features.reflections,
       lod: features.lod,
-      // The view's switch turns every parallax off, the engine's steep and the occlusion march alike.
+      // The switch turns off both the engine's steep parallax and the occlusion march.
       parallax: switches.isParallaxed
         ? features.parallax
         : { ...features.parallax, isSteep: false, mode: ERenderParallaxMode.STEEP },
@@ -173,10 +187,11 @@ export function toNativeViewOptions(
 }
 
 /**
- * @param switches - What the view switches of its scene, the world's part among them.
- * @param hiddenSpawnObjects - The spawned objects hidden one by one, by index among the level's, ascending.
- * @param sound - What of the scene's sound is heard while the view listens.
- * @returns What of the level's world plays in the view, and what of its sound is heard.
+ * Builds the toggles of what plays and sounds in a view's world.
+ *
+ * @param switches - Parts of the world that play.
+ * @param hiddenSpawnObjects - Indices of the spawned objects hidden one by one, ascending.
+ * @param sound - Sounds heard while the view listens, all by default.
  */
 export function toNativeWorldToggles(
   switches: Omit<WorldToggles, "hiddenSpawnObjects" | "sound">,
@@ -200,7 +215,9 @@ export function toNativeWorldToggles(
   };
 }
 
-/** Every category of a scene's sound heard. */
+/**
+ * Toggles with every category of sound heard.
+ */
 export const NATIVE_WORLD_SOUND_TOGGLES: WorldSoundToggles = {
   isAmbience: true,
   isHeard: true,
@@ -209,13 +226,14 @@ export const NATIVE_WORLD_SOUND_TOGGLES: WorldSoundToggles = {
 };
 
 /**
- * One asset against a backdrop, as the texture and visual viewers both draw it: textured, at the engine's noon scale
- * with the exposure held, since one asset is no scene to adapt it to, and with no sky or weather.
+ * Builds the options a native viewport draws one asset with: textured, without sky or weather.
  *
- * @param shading - What the viewer's toolbar switches of the asset's shading.
- * @param features - What the tool sets every viewport's features to.
- * @param output - What the asset's frame is resolved at before the viewport.
- * @returns What a native viewport draws the asset with, before the viewer's light and backdrop.
+ * The light has the engine's noon scale and the exposure is held, since one asset gives it no scene to adapt to. The
+ * viewer adds its light and backdrop.
+ *
+ * @param shading - Shading chosen in the viewer's toolbar.
+ * @param features - Features every viewport shares.
+ * @param output - Size the frame is resolved at, the viewport's own by default.
  */
 export function toNativeAssetViewOptions(
   shading: Pick<TNativeViewShading, "isNormalMapped" | "isLit" | "isWireframe">,
@@ -230,7 +248,7 @@ export function toNativeAssetViewOptions(
       isMetered: false,
       surfaceColor: ERenderSurfaceColor.TEXTURED,
     },
-    // Nothing blooms over one asset, the mip-chain bloom no more than the engine's.
+    // One asset has no bloom: the profile turns the engine's off, and this the mip chain's.
     { ...features, mipChainBloom: { ...features.mipChainBloom, mode: ERenderBloomMode.SEPARABLE } },
     NO_NATIVE_VIEW_SWITCHES,
     { ...NEUTRAL_NATIVE_CONSOLE_PROFILE, exposure: { ...features.exposure, isEnabled: false } },

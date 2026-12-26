@@ -9,7 +9,6 @@ import { renderWithProviders } from "@/fixtures/utils/render";
 
 import { PathFormRow } from "./PathFormRow";
 
-/** Supplies the field contract without starting filesystem validation. */
 function mockField(overrides: Partial<IPathField> = {}): IPathField {
   return {
     value: null,

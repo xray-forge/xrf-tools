@@ -6,7 +6,9 @@ import { IRenderLimits } from "@/core/render/lib/features/render-limits";
 import { ERenderSettingControl, TRenderSettings } from "@/core/render/lib/features/render-setting";
 import { TRenderParallaxSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 
-/** The bounds each parallax occlusion value is offered in: narrower than the renderer takes, where relief reads. */
+/**
+ * Slider bounds of the parallax occlusion values, narrower than the renderer's.
+ */
 const RENDER_PARALLAX_LIMITS = {
   blending: { max: 1, min: 0, step: 0.05 },
   cavity: { max: 2, min: 0, step: 0.05 },
@@ -26,53 +28,66 @@ const RENDER_PARALLAX_MODE_DESCRIPTIONS: Readonly<Record<RenderParallaxMode, str
 };
 
 /**
- * @param mode - A parallax mode.
- * @returns What it does, in a sentence.
+ * Describes a parallax mode.
  */
 export function explainRenderParallaxMode(mode: RenderParallaxMode): string {
   return RENDER_PARALLAX_MODE_DESCRIPTIONS[mode];
 }
 
-/** The parallax modes, in the order they are offered. */
+/**
+ * Options of the parallax mode.
+ */
 export const RENDER_PARALLAX_MODE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderParallaxMode>> = [
   { label: "Steep", value: ERenderParallaxMode.STEEP },
   { label: "Parallax occlusion", value: ERenderParallaxMode.OCCLUSION },
 ];
 
-/** @returns How many steps a march takes at most. */
+/**
+ * Formats the most steps a march takes.
+ */
 export function formatParallaxSteps(steps: number): string {
   return formatNumber(steps, 0);
 }
 
-/** @returns How far the relief is marched. */
+/**
+ * Formats the distance the relief is marched to, in metres.
+ */
 export function formatParallaxRange(range: number): string {
   return `${formatNumber(range, 0)} m`;
 }
 
-/** @returns How deep the relief reaches, in texture coordinates. */
+/**
+ * Formats the depth of the relief, in texture coordinates.
+ */
 export function formatParallaxHeight(height: number): string {
   return formatNumber(height, 3);
 }
 
-/** @returns How strongly the relief shadows, blends or darkens. */
+/**
+ * Formats how strongly the relief shadows, blends or darkens, as a percentage.
+ */
 export function formatParallaxStrength(strength: number): string {
   return formatPercent(strength);
 }
 
 /**
- * @param parallax - The parallax a view resolves to.
- * @returns Whether it displaces anything: the occlusion march, or the engine's steep parallax while that is on.
+ * Returns whether the parallax displaces anything: by the occlusion march, or by the engine's steep parallax while it
+ * is on.
  */
 export function isRenderParallaxDrawn(parallax: TRenderParallaxSettings): boolean {
   return parallax.isSteep || parallax.mode === ERenderParallaxMode.OCCLUSION;
 }
 
-/** Whether the parallax is the engine's steep parallax alone, which none of the occlusion march's values tune. */
+/**
+ * Returns whether the occlusion march is off, so its values change nothing.
+ */
 function isEngineParallax(parallax: TRenderParallaxSettings): boolean {
   return parallax.mode === ERenderParallaxMode.STEEP;
 }
 
-/** How each parallax setting is set, in the settings and the Surface detail popover alike. */
+/**
+ * Control declarations of the parallax settings.
+ */
 export const RENDER_PARALLAX_SETTINGS: TRenderSettings<TRenderParallaxSettings> = {
   blending: {
     control: ERenderSettingControl.SLIDER,

@@ -5,31 +5,32 @@ import { VisualTextureDependency } from "@xrf/ipc/types/xrf-visual";
 
 import { listLocatedAssets } from "@/core/assets/lib/resolution";
 
-/** What a model's textures weigh, how much of what it asked for that accounts for, and what the renderer bumps. */
+/**
+ * Totals of a model's textures and bumped materials.
+ */
 export interface IVisualTextureSummary {
-  /** Distinct files measured, which is what `bytes` is the weight of. */
+  /** Number of distinct files with a known size, which `bytes` sums. */
   files: number;
-  /** References the model declares, whether or not they resolved. */
+  /** Number of references the model declares, resolved or not. */
   references: number;
-  /** References that located a file. Exceeds `files` when submeshes share one. */
+  /** Number of files the references located, counted per reference; exceeds `files` when submeshes share one. */
   located: number;
   bytes: number;
-  /** Distinct references whose declaration binds a bump pair, whatever became of the pair. */
+  /** Number of distinct references whose material declares a bump. */
   bumped: number;
-  /** Of `bumped`, the ones where the engine binds a dummy or the not-existing texture instead of the authored file. */
+  /** Number of `bumped` references where the engine uses a dummy or placeholder instead of the authored file. */
   degraded: number;
 }
 
 /**
- * Weighs a model's textures by file rather than by reference, and counts what the renderer bumps by reference.
+ * Sums a model's textures by file and counts its bumped materials by reference.
  *
- * Materials are counted per reference because that is how the engine looks them up: two submeshes declaring one
- * texture are one material, and two declaring different textures that happen to share a file are two.
+ * The engine looks up materials by reference, so two submeshes with one texture share a material, and two references to
+ * one file do not.
  *
- * @param textures - Descriptors the open reported, keyed by logical path.
- * @param dependencies - The model's texture references, resolved or not.
- * @param materials - What the renderer builds for each reference, keyed by the reference.
- * @returns Counts and total bytes of what was actually measured.
+ * @param textures - Descriptors of the model's textures, keyed by logical path.
+ * @param dependencies - Texture references of the model, resolved or not.
+ * @param materials - Materials of the model, keyed by texture reference.
  */
 export function summarizeVisualTextures(
   textures: Record<string, AssetTextureDescriptor>,
@@ -79,20 +80,17 @@ export function summarizeVisualTextures(
 }
 
 /**
- * States a summary in the fewest words that stay true.
+ * Formats a texture summary as one line.
  *
- * The qualifications appear only when they say something: "of N" when a reference produced no file, the reference
- * count when submeshes share one, the bumped count when any material binds a bump, and the degraded count when any of
- * those binds a substitute - a line saying "8 bumped" over two flat dummies would repeat, at model level, the lie the
- * Materials panel exists to correct. On a model where none holds - most of them - it reads as a plain count and weight.
+ * Beyond the file count and size it shows only what applies: the reference total when it differs from the file count,
+ * the located references when files are shared, and the bumped and degraded counts.
  *
- * @param summary - Counts and bytes to describe.
- * @returns A single line, or null when the model declares no textures at all.
+ * @param summary - Totals to format.
  */
 export function describeVisualTextureSummary(summary: IVisualTextureSummary): string {
   const counted: string =
     summary.files === summary.references ? `${summary.files}` : `${summary.files} of ${summary.references}`;
-  // Only when a file is genuinely shared. With nothing measured there is nothing to share, and "of N" already said so.
+  // Without measured files there is nothing to share.
   const isShared: boolean = summary.files > 0 && summary.located > summary.files;
   const shared: string = isShared ? ` (${summary.located} references)` : "";
   const noun: string = summary.references === 1 ? "texture" : "textures";

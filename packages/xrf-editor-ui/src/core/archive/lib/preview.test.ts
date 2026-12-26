@@ -26,8 +26,7 @@ describe("archive preview support", () => {
   });
 
   it("offers a model preview for a visual, which no policy limit gates", () => {
-    // A model is never read through the archive project: it is addressed logically and read through the asset roots, so
-    // the size ceilings that bound a text or image read do not apply to it.
+    // A model is read through the asset roots, so the size limits of text and image reads do not apply.
     expect(
       getArchivePreviewSupport(
         mockArchiveFileDescriptor({
@@ -40,8 +39,7 @@ describe("archive preview support", () => {
   });
 
   it("draws source art itself rather than sending it through the texture decode", () => {
-    // These are not textures and the engine loads none of them. Routing one as an image would hand a png to a DDS
-    // header parse; routing it as a description would say nothing about a file a webview can simply draw.
+    // The webview draws these files itself. As textures they would fail the DDS header parse.
     for (const name of ["textures\\ui\\source.png", "textures\\ui\\source.JPG", "textures\\ui\\source.bmp"]) {
       expect(getArchivePreviewSupport(mockArchiveFileDescriptor({ name }), READ_POLICY)).toEqual({
         kind: "image",
@@ -56,7 +54,7 @@ describe("archive preview support", () => {
   });
 
   it("does not draw a targa itself, because no webview renders one", () => {
-    // It stays a description rather than a picture: drawing it would need the transcode the dds path takes.
+    // Drawing it would need the transcode that DDS files take.
     expect(getArchivePreviewSupport(mockArchiveFileDescriptor({ name: "textures\\source.tga" }), READ_POLICY)).toEqual({
       kind: "description",
     });

@@ -12,17 +12,23 @@ import { describeTextureSurfaceAlpha, describeTextureSurfaceShape } from "@/core
 
 import { SURFACE_ONLY } from "./TextureWorkspaceToolbar.utils";
 
-/** Every body a texture can be laid on. */
+/**
+ * Bodies a texture can be laid on.
+ */
 const SHAPE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<ETextureSurfaceShape>> = Object.values(
   ETextureSurfaceShape
 ).map((value: ETextureSurfaceShape) => ({ label: describeTextureSurfaceShape(value), value }));
 
-/** Every way the body reads the texture's alpha. */
+/**
+ * Ways the body reads the texture's alpha.
+ */
 const ALPHA_OPTIONS: ReadonlyArray<IChoiceFormRowOption<ETextureSurfaceAlpha>> = Object.values(
   ETextureSurfaceAlpha
 ).map((value: ETextureSurfaceAlpha) => ({ label: describeTextureSurfaceAlpha(value), value }));
 
-/** Every tiling offered, as the choice's text values; a choice holds strings, the preview a count. */
+/**
+ * Tiling steps as text, since a choice holds strings while the preview takes a count.
+ */
 const TILING_OPTIONS: ReadonlyArray<IChoiceFormRowOption<string>> = TEXTURE_TILING_STEPS.map((value: number) => ({
   "aria-label": `Tile ${value} by ${value}`,
   label: `${value}×`,
@@ -35,7 +41,7 @@ interface ITextureBodyOptionsProps extends BaseComponentProps {
 }
 
 /**
- * Shape, tiling and alpha of the texture's lit surface preview, a row each.
+ * Options of the lit surface preview: a row each for shape, tiling and alpha.
  */
 export function TextureBodyOptions({
   "data-testid": dataTestId = "texture-body-options",

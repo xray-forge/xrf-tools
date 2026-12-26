@@ -7,15 +7,11 @@ import { INotificationPayload } from "@/core/notifications/lib/notifications-typ
 
 /**
  * Function that emits a notification from a component.
- *
- * @param payload - Notification details supplied by the component.
  */
 export type TEmitNotification = (payload: INotificationPayload) => void;
 
 /**
- * Create a stable function that emits notifications from a component.
- *
- * @returns A function that emits the supplied notification payload.
+ * Returns a stable function that emits notifications from a component.
  */
 export function useEmitNotification(): TEmitNotification {
   const eventBus: EventBus = useInjection(EventBus);

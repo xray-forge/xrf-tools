@@ -11,10 +11,6 @@ import {
 import { DEFAULT_LEVEL_LOD_OPTIONS } from "@/core/level/lib/lod/level-lod-options";
 import { clearLocalStorage } from "@/core/storage";
 
-/**
- * @param setup - What the case sets on the services before it draws.
- * @returns The culling's action, its popover open, and the services behind it.
- */
 async function renderOpenAction(
   setup: (descriptor: ILevelViewContainerDescriptor) => void = () => {}
 ): Promise<TLevelViewRenderResult> {

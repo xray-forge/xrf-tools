@@ -17,11 +17,13 @@ import {
 } from "@/core/level/lib/camera/level-camera-options";
 import { LevelViewService } from "@/core/level/services/level-view";
 
-/** What the camera's reset says it does: it sees and moves as it did before anyone touched it. */
+/**
+ * Label of the reset to the default camera options.
+ */
 const LEVEL_CAMERA_RESET_LABEL: string = "Reset to the defaults";
 
 /**
- * What the camera sees and how it answers input, in the toolbar beside the rest of what a person sets.
+ * Toolbar popover for the camera's field of view and its input settings.
  */
 export function LevelCameraAction({
   "data-testid": dataTestId = "level-camera-action",

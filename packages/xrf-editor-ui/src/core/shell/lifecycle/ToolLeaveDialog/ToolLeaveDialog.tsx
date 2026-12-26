@@ -12,7 +12,9 @@ function describeUnsaved({ unsavedCount }: IToolDocument): string {
   return `${formatCount(unsavedCount)} ${unsavedCount === 1 ? "change is" : "changes are"} not written to disk.`;
 }
 
-/** Renders the root lifecycle service's pending leave decision, and an exit asked while work still runs. */
+/**
+ * Dialog that asks about unsaved work before leaving, or about running work before an exit.
+ */
 export function ToolLeaveDialog(): ReactElement {
   const lifecycle: ToolLifecycleService = useInjection(ToolLifecycleService);
   const document: Nullable<IToolDocument> = useInjection(ActiveDocumentService).document;

@@ -12,21 +12,24 @@ import { NativeViewport } from "@/core/render/lib/native/viewport/native-viewpor
 import { INativeViewportBehavior } from "@/core/render/services/native-viewport";
 
 /**
- * What the level's viewport writes to files: its next frame, a map of the level, a recording of it with its sound.
+ * Service that writes the level viewport to files: screenshots, level maps and recordings with sound.
  */
 @Injectable()
 export class LevelCapturesService implements INativeViewportBehavior {
   private viewport: Nullable<NativeViewport> = null;
 
   /**
-   * @param viewService - Whether helpers are drawn and asked into screenshots.
+   * @param viewService - Source of the helper options for screenshots.
    */
   public constructor(private readonly viewService: LevelViewService = inject(LevelViewService)) {}
 
   /**
-   * @param path - The PNG file to write the viewport's next finished frame to, without its overlays, its helpers over
-   *   it where they are drawn and asked into screenshots.
-   * @returns Whether it was written, which it is not with no viewport attached; rejects for a screenshot that failed.
+   * Writes the viewport's next finished frame to a PNG file, without overlays.
+   *
+   * Helpers are included while they are shown and enabled for screenshots.
+   *
+   * @param path - Path of the PNG file.
+   * @returns Whether it was written, false without an attached viewport; rejects when the screenshot fails.
    */
   public async saveScreenshot(path: string): Promise<boolean> {
     const viewport: Nullable<NativeViewport> = this.viewport;
@@ -50,10 +53,12 @@ export class LevelCapturesService implements INativeViewportBehavior {
   }
 
   /**
-   * @param capture - The level map asked for.
-   * @param path - The PNG file to write it to.
-   * @param job - The job it runs as, by its id, and where its progress is told.
-   * @returns How it ended, or null with no viewport attached; rejects for a capture that failed.
+   * Captures a level map to a PNG file.
+   *
+   * @param capture - Level map options.
+   * @param path - Path of the PNG file.
+   * @param job - Job id and progress channel of the capture.
+   * @returns The outcome, or null without an attached viewport; rejects when the capture fails.
    */
   public async captureMap(
     capture: RenderMapCapture,
@@ -72,9 +77,11 @@ export class LevelCapturesService implements INativeViewportBehavior {
   }
 
   /**
-   * @param name - What the recording's file in the recordings directory is named for, without its extension.
-   * @param progress - Where the recording reports its progress, and why it ended where it ends on its own.
-   * @returns The file it records into, or null with no viewport attached; rejects for a recording that cannot start.
+   * Starts recording the viewport.
+   *
+   * @param name - File name in the recordings directory, without an extension.
+   * @param progress - Channel for the progress, and for the reason when the recording ends by itself.
+   * @returns Path of the recording, or null without an attached viewport; rejects when it cannot start.
    */
   public async startRecording(name: string, progress: Channel<RecordingProgress>): Promise<Nullable<string>> {
     const viewport: Nullable<NativeViewport> = this.viewport;

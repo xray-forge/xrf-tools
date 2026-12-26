@@ -10,12 +10,14 @@ import { RenderSettingsService } from "@/core/render/services/render-settings";
 
 import { useRendererOverride } from "./use-renderer-override";
 
-/** Whether the refractive water reflects the screen, and how far its reflection marches. */
+/**
+ * Settings of the refractive water's screen-space reflection.
+ */
 export function SettingsRendererWaterReflection(): ReactElement {
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);
 
   const features: IRenderFeatureSettings = renderSettingsService.rendererFeatures;
-  // The game's water reflects the sky's cube alone, whatever is asked of the screen.
+  // The game's water reflects only the sky's cube map, regardless of this setting.
   const isWaterRefractive: boolean = features.water.mode === ERenderWaterMode.REFRACTIVE;
 
   const onSet = useRendererOverride("reflections");

@@ -1,11 +1,11 @@
 import { Nullable } from "@xrf/types";
 
 /**
- * The share of a run one phase took.
+ * Returns a phase's share of a run.
  *
- * @param duration - Milliseconds the phase held.
- * @param total - Milliseconds across every sampled phase.
- * @returns The share as a percentage, or null when nothing was sampled to compare it against.
+ * @param duration - Duration of the phase, in milliseconds.
+ * @param total - Duration of every sampled phase, in milliseconds.
+ * @returns The share in percent, or null when nothing was sampled.
  */
 export function toPhaseShare(duration: number, total: number): Nullable<number> {
   return total > 0 ? (duration / total) * 100 : null;

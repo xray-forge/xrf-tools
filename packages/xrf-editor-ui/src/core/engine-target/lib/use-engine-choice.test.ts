@@ -11,7 +11,6 @@ describe("useEngineChoice", () => {
     mockInvoke.mockClear();
   });
 
-  // An empty field names no root, as none picked does: nothing is detected, and nothing waits on it.
   it("detects nothing for an empty root, and says it is not detecting", () => {
     for (const root of [null, ""]) {
       const { result } = renderHook(() => useEngineChoice(root));

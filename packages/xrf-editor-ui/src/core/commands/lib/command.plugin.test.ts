@@ -89,7 +89,7 @@ describe("KeybindCommandBindingPlugin", () => {
   it("force-activates a service nothing injected, so a command-only owner still answers", () => {
     const container: Container = mockContainer([OuterHandlerService]).provision();
 
-    // Nothing resolved the service before dispatching; the plugin's participation is what wired it.
+    // Nothing resolved the service before; the plugin activated it.
     container.get(KeybindCommandsService).execute(SHADOWED);
 
     expect(container.get(OuterHandlerService).calls).toBe(1);

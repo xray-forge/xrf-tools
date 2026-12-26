@@ -26,9 +26,11 @@ import {
 } from "./TextureChannelsPanel.utils";
 
 /**
- * @param texels - Both halves of the pair on the cpu.
- * @param plane - The plane wanted.
- * @returns The plane drawn into a canvas a texel a pixel, for a tile to scale; empty where no 2d context is had.
+ * Draws a plane into a canvas, one pixel per texel, for a tile to scale.
+ *
+ * @param texels - Both halves of the pair.
+ * @param plane - Plane to draw.
+ * @returns The canvas, left empty when no 2d context is available.
  */
 function toPlaneCanvas(texels: ITextureBumpTexels, plane: ETextureBumpPlane): HTMLCanvasElement {
   const canvas: HTMLCanvasElement = document.createElement("canvas");
@@ -48,7 +50,7 @@ function toPlaneCanvas(texels: ITextureBumpTexels, plane: ETextureBumpPlane): HT
 }
 
 /**
- * The two planes of the selected texture's bump pair, and the three values the engine reconstructs from them.
+ * Panel of the selected texture's bump pair: its two stored planes and the three values the engine reconstructs.
  */
 export function TextureChannelsPanel({
   "data-testid": dataTestId = "texture-channels-panel",
@@ -68,10 +70,10 @@ export function TextureChannelsPanel({
   const isReading: boolean = surfaceService.files.isLoading;
   const gap: Nullable<string> = describeTextureChannelsGap(description, files, isReading);
   const readout: Nullable<ITextureTexelReadout> = texels && position ? describeTextureTexel(texels, position) : null;
-  // Laid out from the pair's own proportions, so a plane is never shown stretched into a square.
+  // The pair's own proportions, so no plane is stretched into a square.
   const aspect: string = toTextureChannelAspect(files);
 
-  // Each plane built once a pair, a texel a pixel at the pair's own size; a tile draws it scaled to its own.
+  // Each plane is drawn once per pair at one pixel per texel, then scaled by its tile.
   const planes: ReadonlyMap<ETextureBumpPlane, HTMLCanvasElement> = useMemo(
     () =>
       texels
@@ -80,7 +82,7 @@ export function TextureChannelsPanel({
     [texels]
   );
 
-  // One callback per plane for the panel's life: a new one each render would detach and attach every tile each time.
+  // The callbacks are stable, since new ones would detach and attach every tile on each render.
   const registers: ReadonlyMap<ETextureBumpPlane, RefCallback<HTMLCanvasElement>> = useMemo(
     () =>
       new Map(
@@ -141,8 +143,7 @@ export function TextureChannelsPanel({
 
   useEffect(() => draw(), [draw]);
 
-  // A panel is resized by hand and by the window, and a tile that is not redrawn afterwards keeps the last size it was
-  // copied at, stretched.
+  // A resized tile keeps its old picture, stretched, until it is redrawn.
   useEffect(() => {
     const observer: ResizeObserver = new ResizeObserver(() => draw());
 

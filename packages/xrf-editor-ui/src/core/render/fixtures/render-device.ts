@@ -7,10 +7,10 @@ import { mockRenderDeviceReport } from "@/core/render/fixtures/render.mocks";
 import { RenderDeviceService } from "@/core/render/services/render-device";
 
 /**
- * Stands in for the GPU the renderer names as it starts, or for none as it lets the GPU go.
+ * Sets the GPU a device service reports.
  *
- * @param device - The service hearing the renderer.
- * @param report - The GPU and what it can do, the rest as `mockRenderDeviceReport` has it; null for none.
+ * @param device - Service to update.
+ * @param report - Overrides of `mockRenderDeviceReport`, or null for no GPU.
  */
 export function noteRenderDevice(device: RenderDeviceService, report: Nullable<Partial<RenderDeviceReport>>): void {
   act(() => {

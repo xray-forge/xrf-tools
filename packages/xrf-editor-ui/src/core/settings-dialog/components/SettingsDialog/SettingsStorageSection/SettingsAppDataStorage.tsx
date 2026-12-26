@@ -17,7 +17,9 @@ import { describeLastUse } from "@/core/settings/lib/editor-storage";
 import { SettingsStorageService } from "@/core/settings-dialog/services/settings-storage";
 import { APP_CACHE_POLICY_STORAGE_KEY, useStoredValue } from "@/core/storage";
 
-/** What each kind the application keeps on disk is, as the section says it. */
+/**
+ * Label and description of each kind of application data.
+ */
 const EDITOR_STORAGE_KINDS: Record<EEditorStorageKind, { label: string; description: string }> = {
   [EEditorStorageKind.RENDERER_CACHE]: {
     description: "What the renderer prepares once and reuses, so it starts faster. Rebuilt when needed.",
@@ -45,20 +47,26 @@ const EDITOR_STORAGE_KINDS: Record<EEditorStorageKind, { label: string; descript
   },
 };
 
-/** The kinds this section offers to clear: the ones rebuilt without asking anything of a person. */
+/**
+ * Kinds the section offers to clear, because they are rebuilt automatically.
+ */
 const CLEARABLE_KINDS: ReadonlyArray<EEditorStorageKind> = [EEditorStorageKind.RENDERER_CACHE];
 
 /**
- * @param files - How many files there are.
- * @returns The count with its noun agreeing.
+ * Formats a file count.
+ *
+ * @param files - Number of files.
+ * @returns The count with its noun.
  */
 function describeFileCount(files: number): string {
   return files === 1 ? "1 file" : `${formatCount(files)} files`;
 }
 
 /**
- * @param prune - What a prune did.
- * @returns It in a sentence.
+ * Describes the result of a prune in one sentence.
+ *
+ * @param prune - Result of the prune.
+ * @returns The sentence.
  */
 function describePrune(prune: AppCacheEviction): string {
   if (!prune.isDone) {
@@ -71,13 +79,14 @@ function describePrune(prune: AppCacheEviction): string {
 }
 
 /**
- * What the application keeps in its own directory on disk, by kind, measured when the section opens, and clearing what
- * is rebuilt on its own.
+ * Application data on disk by kind, measured when the section opens, with the cache limits and cleanup actions.
  */
 export function SettingsAppDataStorage(): ReactElement {
   const storageService: SettingsStorageService = useInjection(SettingsStorageService);
 
-  /** The area a person asked to clear, held until they confirm it. */
+  /**
+   * Area to clear once the user confirms, or null.
+   */
   const [pending, setPending] = useState<Nullable<EditorStorageArea>>(null);
   const [policy, setPolicy] = useStoredValue<AppCachePolicy>(APP_CACHE_POLICY_STORAGE_KEY, APP_CACHE_POLICY_CODEC);
   const usage: Nullable<EditorStorageUsage> = storageService.usage.value;

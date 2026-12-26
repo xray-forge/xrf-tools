@@ -5,68 +5,80 @@ import { Nullable } from "@xrf/types";
 import { IEditedValues } from "./edit-changes";
 import { EditHistory } from "./edit-history";
 
-/** The keys of a part; a record keyed by number names them as text. */
+/**
+ * Keys of a part; a record keyed by number has them as text.
+ */
 export type TEditKey<V extends object> = Extract<keyof V, string>;
 
-/** What a part reads its values from and how it compares them. */
+/**
+ * Functions that read and compare a part's values.
+ */
 export interface IEditedPartOptions<S extends object, V extends object> {
-  /** A key's value as the files say it. Pure: the answer depends on the source and the key alone. */
+  /** Reads a key's value from the files' content. Must be pure. */
   read: <K extends TEditKey<V>>(source: S, key: K) => V[K];
-  /** Whether two values write the same; compared by structure without it. */
+  /** Returns whether two values write the same content; by default they are compared by structure. */
   isSame?: <K extends TEditKey<V>>(left: V[K], right: V[K]) => boolean;
   /**
-   * Whether an edited value is still made of what the files hold. One made of what they held before, such as pixels a
-   * file was read with before it changed on disk, is let go when the files are read again rather than written over
-   * them. Every value is without it.
+   * Returns whether an edited value is still based on the files' current content; every value is when omitted.
+   *
+   * An outdated value, such as pixels read before the file changed on disk, is dropped when the files are read again.
    */
   isCurrent?: <K extends TEditKey<V>>(value: V[K], source: S) => boolean;
 }
 
-/** Told once which keys of a part an undo or a redo changed, with every value in place, to select and show them. */
+/**
+ * Listener called once per undo or redo with the changed keys, after every value is in place.
+ */
 export type TEditRevealListener<V extends object> = (keys: ReadonlyArray<TEditKey<V>>) => void;
 
 /**
- * Values of one kind in a document, by key. A value says what the files would say, never what to do to them, so it can
- * be compared with them and put back.
+ * Values of one type in a document, by key.
+ *
+ * A value is the content the files would have, never an operation on it, so it can be compared and restored.
  */
 export interface IEditedPart<V extends object> {
-  /** The edited values alone, which is what a save writes. */
+  /** Edited values only, which a save writes. */
   readonly changes: Readonly<Partial<V>>;
   get<K extends TEditKey<V>>(key: K): V[K];
   isEdited(key: TEditKey<V>): boolean;
   /**
-   * @param key - A key of the part.
-   * @returns Every value of it the document can still come to hold: edited, being saved, or put back by a step. What the
-   * files say is not among them, and a value held elsewhere, such as pixels a backend keeps, can go once it is not.
+   * Returns every value the document can still hold for a key: edited, being saved, or restorable by a step.
+   *
+   * The files' value is not included. A resource behind a value, such as pixels a backend keeps, can be released once
+   * the value is not returned.
+   *
+   * @param key - Key of the part.
    */
   getReached<K extends TEditKey<V>>(key: K): Array<V[K]>;
-  /** Changes values, inside an edit or a gesture only. */
+  /**
+   * Changes values; call it only inside an edit or a gesture.
+   */
   change(values: Partial<V>): void;
   /**
-   * Changes values back to what the files say, inside an edit or a gesture only.
+   * Reverts values to the files' content; call it only inside an edit or a gesture.
    *
-   * @param keys - Keys to change back; every edited one without them.
+   * @param keys - Keys to revert; every edited one by default.
    */
   revert(keys?: ReadonlyArray<TEditKey<V>>): void;
   /**
-   * Follows what undo and redo change, for a view to show it; the document knows no view.
+   * Subscribes to the keys that undo and redo change, so a view can show them.
    *
-   * @param listener - Told the keys each undo or redo changed.
-   * @returns Stops following.
+   * @param listener - Called with the keys each undo or redo changed.
+   * @returns Unsubscribes.
    */
   onReveal(listener: TEditRevealListener<V>): () => void;
 }
 
 /**
- * The edits of one part over the document's source. The only place that says what a key's value is and whether it is
+ * Edits of one part over the document's source, and the only place that decides a key's value and whether it is
  * unsaved.
  */
 export class EditedPart<S extends object, V extends object> implements IEditedPart<V>, IEditedValues {
-  /** The values that differ from the source, and while a save writes also those it was given. */
+  /** Values that differ from the source and, during a save, also those being written. */
   @ShallowObservable()
   private readonly edits: Map<TEditKey<V>, V[TEditKey<V>]> = new Map();
 
-  /** The values given to the save writing now, which the files will say though the source does not yet. */
+  /** Values the running save writes, which the source does not have yet. */
   private sent: Nullable<ReadonlyMap<TEditKey<V>, V[TEditKey<V>]>> = null;
 
   private readonly revealed: Set<TEditRevealListener<V>> = new Set();
@@ -149,15 +161,18 @@ export class EditedPart<S extends object, V extends object> implements IEditedPa
   }
 
   /**
+   * Returns whether the files' value of a key differs from an earlier one.
+   *
    * @param key - Key to compare.
-   * @param previous - What the files said before.
-   * @returns Whether they say something else for it now.
+   * @param previous - Earlier content of the files.
    */
   public isMoved(key: string, previous: S): boolean {
     return !this.isSame(this.options.read(previous, key as TEditKey<V>), this.read(key as TEditKey<V>));
   }
 
-  /** Compares every edit with the source again, once that is another, and lets go of those no longer made of it. */
+  /**
+   * Compares every edit with a new source, dropping those equal to it or no longer based on it.
+   */
   public refresh(): void {
     const source: Nullable<S> = this.document.source;
 
@@ -170,15 +185,19 @@ export class EditedPart<S extends object, V extends object> implements IEditedPa
     }
   }
 
-  /** Holds the values a save is about to write. */
+  /**
+   * Remembers the values a save is about to write.
+   */
   public beginSave(): void {
     this.sent = new Map(this.edits);
   }
 
   /**
-   * Lets go of what a save was given. A value it wrote is saved however the files read back, unless edited since.
+   * Forgets the values being saved.
    *
-   * @param isWritten - Whether the save wrote, so the source is what it left.
+   * A written value counts as saved even when the files read back differently, unless it was edited since.
+   *
+   * @param isWritten - Whether the save wrote, so the source is its result.
    */
   public endSave(isWritten: boolean): void {
     const sent: ReadonlyMap<TEditKey<V>, V[TEditKey<V>]> = this.sent ?? new Map();
@@ -194,12 +213,16 @@ export class EditedPart<S extends object, V extends object> implements IEditedPa
     this.refresh();
   }
 
-  /** Forgets every edit. */
+  /**
+   * Forgets every edit.
+   */
   public clear(): void {
     this.edits.clear();
   }
 
-  /** Changes a value as a part of the step being recorded. */
+  /**
+   * Changes a value as part of the step being recorded.
+   */
   private set<K extends TEditKey<V>>(key: K, value: V[K]): void {
     this.history.record(this, key, this.get(key), value);
     this.put(key, value);

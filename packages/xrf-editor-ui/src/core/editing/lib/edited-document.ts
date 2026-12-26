@@ -9,33 +9,36 @@ import { EditHistory, IEditGesture } from "./edit-history";
 import { EditedPart, IEditedPart, IEditedPartOptions } from "./edited-part";
 import { IEditHistory } from "./tool-document";
 
-/** How a document's changes reach the files, which the layer that writes them gives as it saves. */
+/**
+ * Writer of a document's changes to its files, passed to each save.
+ */
 export interface IDocumentWriter<S extends object> {
-  /** Whether this source can be written at all; it can without it. */
+  /** Returns whether this source can be written; every source can when omitted. */
   canWrite?: (source: S) => boolean;
   /**
    * Writes the parts' changes.
    *
-   * @param source - What the files said as the save began.
-   * @returns What they say now, or null where nothing was written.
+   * @param source - Content of the files when the save began.
+   * @returns Content of the files now, or null when nothing was written.
    */
   write: (source: S) => TFlow<Nullable<S>>;
 }
 
 /**
- * What one save writes: what the files say, the edits over it, and the steps that made them. Parts are declared as the
- * document is made. The owner opens it on a subject, and closes it as the tool is left. It knows nothing of how it is
- * written: a writer is given to each save, and a `WrittenDocument` binds one for the shell.
+ * Document saved as a unit: the content of its files, the edits over it, and the undo steps.
+ *
+ * Declare its parts when creating it. The owner opens it on a subject and closes it when the tool is left. A writer is
+ * passed to each save, and a `WrittenDocument` binds one for the shell.
  */
 export class EditedDocument<S extends object> {
-  /** What the files say, or null while nothing is open. Replaced as a whole, never changed. */
+  /** Content of the files, or null while nothing is open. Replaced as a whole, never mutated. */
   @RefObservable()
   public source: Nullable<S> = null;
 
   @Observable()
   public isSaving: boolean = false;
 
-  // A part's values are its own, so the document holds parts of any.
+  // Each part has its own value type.
   private readonly parts: Array<EditedPart<S, any>> = [];
 
   private readonly steps: EditHistory = new EditHistory();
@@ -54,17 +57,18 @@ export class EditedDocument<S extends object> {
   }
 
   /**
-   * @param writer - How the changes would be written.
-   * @returns Whether a save through it would write something now.
+   * Returns whether a save through a writer would write something now.
+   *
+   * @param writer - Writer the save would use.
    */
   public canSaveWith(writer: IDocumentWriter<S>): boolean {
     return !this.isSaving && this.unsavedCount > 0 && this.source !== null && (writer.canWrite?.(this.source) ?? true);
   }
 
   /**
-   * Declares values of one kind. Name the values' type: `document.part<IFields>({ … })`.
+   * Declares a part with values of one type, named explicitly: `document.part<IFields>({ … })`.
    *
-   * @param options - How they are read, compared and shown.
+   * @param options - Functions that read and compare the values.
    * @returns The part to read and change them through.
    */
   public part<V extends object>(options: IEditedPartOptions<S, V>): IEditedPart<V> {
@@ -75,21 +79,27 @@ export class EditedDocument<S extends object> {
     return part;
   }
 
-  /** Opens another subject, with no edits and no steps. A save still writing the last one is no longer waited for. */
+  /**
+   * Opens another subject without edits or steps, and stops waiting for a save in progress.
+   */
   @BoundAction()
   public open(source: S): void {
     this.reset(source);
   }
 
-  /** Lets the subject go with its edits and steps. Edits sent after it are ignored. */
+  /**
+   * Closes the subject and drops its edits and steps. Later edits are ignored.
+   */
   @BoundAction()
   public close(): void {
     this.reset(null);
   }
 
   /**
-   * Takes the same subject read again. Edits stay, and so do the steps unless one of them changed a key that moved:
-   * they no longer lead anywhere, and are dropped. While a save writes, what moved is taken for what it writes.
+   * Replaces the source with the same subject read again, keeping the edits.
+   *
+   * The steps are dropped when one of them changed a key whose content differs now. During a save they are kept,
+   * because the difference is taken for the save's own write.
    */
   @BoundAction()
   public rebase(source: S): void {
@@ -111,14 +121,13 @@ export class EditedDocument<S extends object> {
   }
 
   /**
-   * Makes one step of every value changed while the callback runs; one that changes nothing leaves no step. Edits to
-   * the same keys join one step until the history is sealed.
+   * Makes one step of every value the callback changes; without a change there is no step.
    *
-   * The callback reads and changes parts at once and nothing else. It throws, and puts every value back, where the
-   * callback itself throws, returns a promise, or starts another edit, a gesture or an undo. Changing a part outside
-   * any callback throws too.
+   * Edits to the same keys join one step until the history is sealed. The callback must be synchronous and only read
+   * and change parts. It throws when the callback returns a promise or starts another edit, a gesture or an undo. This,
+   * like an error of the callback itself, restores every value.
    *
-   * @param label - What the step does, as Undo names it: "Move wpn_ak74".
+   * @param label - Action of the step, as Undo names it: "Move wpn_ak74".
    * @param change - Changes the parts.
    */
   @BoundAction()
@@ -131,11 +140,10 @@ export class EditedDocument<S extends object> {
   }
 
   /**
-   * Makes one step of its own, joined with no edit before or after it: a discrete act such as a drop or a choice, which
-   * two of in a row are two steps even to the same keys.
+   * Makes a separate step that never joins the edits around it, for a discrete action such as a drop or a choice.
    *
-   * @param label - What the step does.
-   * @param change - Changes the parts, as `edit`'s does.
+   * @param label - Action of the step.
+   * @param change - Changes the parts, as in `edit`.
    */
   @BoundAction()
   public step(label: string, change: () => void): void {
@@ -147,8 +155,8 @@ export class EditedDocument<S extends object> {
   /**
    * Opens a step made over time, such as a drag.
    *
-   * @param label - What the step does.
-   * @returns The gesture to change values through and to commit or cancel.
+   * @param label - Action of the step.
+   * @returns The gesture to change values through, then commit or cancel.
    */
   @BoundAction()
   public begin(label: string): IEditGesture {
@@ -161,16 +169,18 @@ export class EditedDocument<S extends object> {
     return { cancel: noop, change: noop, commit: noop };
   }
 
-  /** Changes everything back to what the files say, as a step of its own. */
+  /**
+   * Reverts every edit to the content of the files, as a separate step.
+   */
   @BoundAction()
   public discard(): void {
     this.step("Discard changes", () => this.parts.forEach((part: EditedPart<S, any>) => part.revert()));
   }
 
   /**
-   * Writes what is unsaved, joining a save already writing. Steps stay, so an undo goes past it.
+   * Writes the unsaved changes, or joins a save in progress. Steps are kept, so undo can go past the save.
    *
-   * @param writer - How the changes are written.
+   * @param writer - Writer of the changes.
    * @returns Whether nothing is left unsaved.
    */
   @BoundAction()
@@ -197,7 +207,7 @@ export class EditedDocument<S extends object> {
     try {
       written = yield* writer.write(source);
     } finally {
-      // Also reached where the write throws and where the document is opened or closed meanwhile.
+      // Also reached when the write throws, and when the document is opened or closed meanwhile.
       this.source = written ?? this.source;
       this.parts.forEach((part: EditedPart<S, any>) => part.endSave(written !== null));
       this.isSaving = false;
@@ -211,7 +221,9 @@ export class EditedDocument<S extends object> {
   }
 
   /**
-   * @param previous - What the files said when every step was still good.
+   * Drops every step when one of them changed a key whose content in the files has changed.
+   *
+   * @param previous - Content of the files when the steps were still valid.
    */
   private dropMovedSteps(previous: S): void {
     const isMoved: boolean = this.parts.some((part: EditedPart<S, any>) =>

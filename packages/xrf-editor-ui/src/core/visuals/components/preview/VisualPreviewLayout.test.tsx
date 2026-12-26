@@ -15,7 +15,7 @@ const source: IVisualRenderSource = { hasBump: false, model: mockVisualModelView
 const BINDINGS: Array<Binding> = [VisualViewService, { factory: () => source, token: VISUAL_RENDER_SOURCE }];
 
 beforeAll(async () => {
-  // Only the chrome around the viewport is under test, and the viewport itself cannot draw in jsdom.
+  // The viewport cannot draw in jsdom.
   jest.doMock("@/core/visuals/components/preview/VisualPreviewViewport", () => ({
     VisualPreviewViewport: () => <div data-testid={"stub-viewport"} />,
   }));
@@ -23,12 +23,6 @@ beforeAll(async () => {
   ({ VisualPreviewLayout } = await import("./VisualPreviewLayout"));
 });
 
-/**
- * Renders the layout over a stub viewport.
- *
- * @param footer - Footer the caller supplies, or none.
- * @returns The render result.
- */
 function renderLayout(footer?: string): RenderResult {
   return renderWithProviders(<VisualPreviewLayout footer={footer ? <div>{footer}</div> : undefined} />, {
     bindings: BINDINGS,

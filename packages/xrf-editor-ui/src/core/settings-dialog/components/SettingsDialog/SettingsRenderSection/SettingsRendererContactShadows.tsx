@@ -12,7 +12,9 @@ import { RenderSettingsService } from "@/core/render/services/render-settings";
 
 import { useRendererOverride } from "./use-renderer-override";
 
-/** The small shadows the sun's maps miss, found in the frame's depth: whether they are, how long and how dark. */
+/**
+ * Settings of contact shadows, the small ones the sun's maps miss, found in the frame's depth.
+ */
 export function SettingsRendererContactShadows(): ReactElement {
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);
 

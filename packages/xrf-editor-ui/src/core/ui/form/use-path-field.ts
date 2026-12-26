@@ -18,9 +18,9 @@ import { IPathSeed, TPathSeed, usePathSeed } from "@/core/ui/form/use-path-seed"
 const VALIDATE_DEBOUNCE_MS: number = 250;
 
 export interface IPathFieldOptions {
-  /** The tool that owns this field. */
+  /** Tool that owns this field. */
   tool: EToolId;
-  /** Names the field inside its own form, for example `source`. Only unique within the tool. */
+  /** Name of the field, unique only within its tool, for example `source`. */
   id: string;
   title?: string;
   filters?: Nullable<Array<IFileFilter>>;
@@ -29,10 +29,7 @@ export interface IPathFieldOptions {
   isDisabled?: boolean;
   isRequired?: boolean;
   /**
-   * Produces a first guess when nothing has been remembered yet.
-   *
-   * Only the output fields have one: a destination is a fact about the tool, so it can be guessed. Every other
-   * path is named where it is used, and its history is what offers it again.
+   * Returns a first guess when no path is stored. Only output fields have one.
    */
   seed?: TPathSeed;
 }
@@ -44,38 +41,31 @@ export interface IPathField {
   select: () => Promise<void>;
   clear: () => void;
   setValue: (value: Nullable<string>) => void;
-  /** Paths this field was given before. Travels whole, so no surface holds the list apart from its actions. */
+  /** Paths this field was given before, with the actions on them. */
   recents: IPathFieldRecents;
-  /** Records the current value as used. */
+  /** Records the current value in the history. */
   commit: () => void;
 }
 
 /**
  * Manages a remembered, validated filesystem path for one form field.
  *
- * What is stored is only ever what a caller asked to store: the remembered path is read once, during the first render,
- * and written only by `select`, `clear`, and `setValue`. Nothing about mounting, remounting, or guessing touches
- * storage, so no session can overwrite or erase what an earlier one remembered while its own state is still empty.
+ * The stored path is read once, on the first render, and written only by `select`, `clear`, `setValue` and picking a
+ * recent path. A guess is never stored. Clearing requests the guess again and keeps the history.
  *
- * Clearing asks for the guess again rather than leaving the field blank, which is what makes clearing read as "back to
- * the default" for the fields that have one. It empties the value and keeps the history, which are
- * separate keys for exactly that reason.
- *
- * Beside the value the field keeps a short history, written only when a path was picked from the dialog or carried
- * into a submission. Typing is excluded deliberately: the value is stored on every keystroke, so recording those
- * would remember every prefix of every path anyone ever typed here.
+ * The history records a path only when it is picked or committed, never while it is typed.
  *
  * @param options - Field identity, dialog behavior, and validation options.
- * @param options.tool - Tool the field belongs to, used to scope persistence.
- * @param options.id - Field name within that tool, used for persistence.
+ * @param options.tool - Tool the field belongs to, which scopes its storage.
+ * @param options.id - Field name within that tool.
  * @param options.title - Path dialog title.
- * @param options.filters - File filters shown by the dialog.
+ * @param options.filters - File filters of the dialog.
  * @param options.isDirectory - Whether the dialog selects a directory.
- * @param options.isSave - Whether the path may identify a new output file.
+ * @param options.isSave - Whether the path may name a new output, which skips the existence check.
  * @param options.isDisabled - Whether selection is disabled.
- * @param options.isRequired - Whether an empty path is invalid.
- * @param options.seed - Async fallback used when no path is stored.
- * @returns The current path state, validation result, and field actions.
+ * @param options.isRequired - Whether an empty path is invalid; true by default.
+ * @param options.seed - Async guess used when no path is stored.
+ * @returns The path, its validation result, and the field's actions.
  */
 export function usePathField({
   tool,
@@ -101,7 +91,7 @@ export function usePathField({
 
   const [error, setError] = useState<Nullable<string>>(null);
 
-  // A guess fills the field without being stored, so every session re-derives it until the user picks a path.
+  // A guess fills the field without being stored, so each session guesses again until the user picks a path.
   const { request: requestSeed, supersede: supersedeSeed }: IPathSeed = usePathSeed({ seed, onSeeded: setPath });
 
   const history: IPathRecents = usePathRecents(getFieldRecentsStorageKey(tool, id));
@@ -122,14 +112,13 @@ export function usePathField({
   }, [requestSeed, setPath, storageKey]);
 
   const select = useCallback(async (): Promise<void> => {
-    // Superseded as the dialog opens rather than after it answers: the pick reaches the underlying state before this
-    // call resumes, so a guess arriving in between would land on top of it.
+    // Dropped before the dialog opens, because the picked path is set before this call resumes and a late guess would
+    // overwrite it.
     supersedeSeed();
 
     const picked: Nullable<string> = await selectPath();
 
-    // Cancelling leaves both the state and what was remembered as they were, which for an untouched field means the
-    // guess it would otherwise have shown.
+    // A cancelled dialog changes nothing, so an empty field requests its guess again.
     if (picked === null) {
       if (value === null) {
         requestSeed();
@@ -156,16 +145,14 @@ export function usePathField({
   );
 
   const commit = useCallback((): void => {
-    // Guarded by what the field already knows: an empty optional field has nothing to remember, and a path the
-    // validation says is absent is not worth offering again. For a destination there is nothing to check, and nothing
-    // to check is not a failure.
+    // An empty value or a missing path is not worth offering again. A destination has no error, so it is always
+    // recorded.
     if (value && !error) {
       history.record(value);
     }
   }, [error, history, value]);
 
-  // Asked for against storage rather than against the field, because the rule is that nothing was ever remembered
-  // here - which is also what the field holds at this point, and stays true if the key is ever replaced.
+  // Checked against storage, because a guess is wanted only when nothing was remembered.
   useEffect(() => {
     if (getLocalStorageValue(storageKey) === null) {
       requestSeed();
@@ -182,7 +169,7 @@ export function usePathField({
     let isCurrent: boolean = true;
 
     const handle = setTimeout(() => {
-      // A path the host refuses to look at is one no tool here could read either, so it reads as missing.
+      // A path the host refuses to check cannot be read by any tool either, so it counts as missing.
       isPathPresent(value).then((isPresent) => isCurrent && setError(isPresent ? null : "Path does not exist"));
     }, VALIDATE_DEBOUNCE_MS);
 

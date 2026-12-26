@@ -5,22 +5,15 @@ import { IPathRecord } from "@xrf/ui/form/file-picker";
 import { parseLocalStorageValueSafe, setLocalStorageValueSafe } from "@/core/storage";
 
 /**
- * How many paths one field keeps.
- *
- * The same number the menu shows: nothing filters the list, so a record past the end of the menu could never be
- * picked and would only occupy storage.
+ * Paths kept per field, the same number the menu shows.
  */
 export const RECENT_PATHS_LIMIT: number = 10;
 
 /**
- * Reads one field's history, tolerating anything.
- *
- * A history is a convenience, so unusable content is absent content: a list that does not parse reads as empty, and a
- * record that is not one is dropped on its own rather than taking the rest with it. Duplicates left by an older
- * writer, or by a hand edit, collapse here too, so a caller never has to.
+ * Reads a field's history, dropping unusable records and duplicates.
  *
  * @param key - Storage key to read.
- * @returns The stored records, newest first, at most {@link RECENT_PATHS_LIMIT} of them.
+ * @returns The stored records, newest first, at most {@link RECENT_PATHS_LIMIT}; none when the content does not parse.
  */
 export function readRecentPaths(key: string): Array<IPathRecord> {
   const stored: unknown = parseLocalStorageValueSafe(key);
@@ -41,24 +34,23 @@ export function readRecentPaths(key: string): Array<IPathRecord> {
 }
 
 /**
- * Stores one field's history, reporting a failure rather than raising it.
+ * Stores a field's history, logging a failure instead of throwing it.
  *
  * @param key - Storage key to write.
- * @param records - Records to persist, newest first.
+ * @param records - Records to store, newest first; none removes the key.
  */
 export function writeRecentPaths(key: string, records: ReadonlyArray<IPathRecord>): void {
   setLocalStorageValueSafe(key, records.length ? JSON.stringify(records) : null);
 }
 
 /**
- * The history with one path at its head.
+ * Returns the history with a path moved or added to its head.
  *
- * A path already listed moves rather than repeating, because the two spellings of one directory are one entry and the
- * newer visit is the one worth dating. The oldest record leaves once the list is full.
+ * The oldest record is dropped once the list is full, and an empty path changes nothing.
  *
- * @param records - The history as it stands, newest first.
- * @param path - The path that was just used.
- * @param at - When it was used.
+ * @param records - Current history, newest first.
+ * @param path - Path that was just used.
+ * @param at - Time of use, in epoch milliseconds.
  * @returns The new history, newest first.
  */
 export function recordRecentPath(records: ReadonlyArray<IPathRecord>, path: string, at: number): Array<IPathRecord> {
@@ -70,22 +62,26 @@ export function recordRecentPath(records: ReadonlyArray<IPathRecord>, path: stri
 }
 
 /**
- * The history without one path.
+ * Returns the history without a path.
  *
- * @param records - The history as it stands.
- * @param path - The path to forget.
+ * @param records - Current history.
+ * @param path - Path to forget.
  * @returns The new history.
  */
 export function forgetRecentPath(records: ReadonlyArray<IPathRecord>, path: string): Array<IPathRecord> {
   return records.filter((it: IPathRecord) => !isSamePath(it.path, path));
 }
 
-/** Whether a path is already listed, by the identity the history compares with. */
+/**
+ * Returns whether the history holds a path, compared with `isSamePath`.
+ */
 function contains(records: ReadonlyArray<IPathRecord>, path: string): boolean {
   return records.some((it: IPathRecord) => isSamePath(it.path, path));
 }
 
-/** Reads a stored element as a record, or answers `null` when it is not one. */
+/**
+ * Reads a stored element as a record, or returns `null` when it is not one.
+ */
 function toRecord(candidate: unknown): Nullable<IPathRecord> {
   if (typeof candidate !== "object" || candidate === null) {
     return null;

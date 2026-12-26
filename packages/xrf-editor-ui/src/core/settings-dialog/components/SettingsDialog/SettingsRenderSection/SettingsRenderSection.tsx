@@ -17,9 +17,10 @@ import {
 import { SettingsRendererPreset } from "./SettingsRendererPreset";
 
 /**
- * How every viewport draws, which is neither application chrome nor any one editor's business: in tabs by what a
- * setting changes, the preset over every tab it sets, and a mark on each tab where something differs from it; each
- * slider is measured by the preset, which it resets to.
+ * Render settings of every viewport, in tabs.
+ *
+ * The preset is shown above every tab it affects, and a tab is marked when it differs from the preset. Sliders show the
+ * preset's value and reset to it.
  */
 export function SettingsRenderSection(): ReactElement {
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);
@@ -37,7 +38,7 @@ export function SettingsRenderSection(): ReactElement {
         variant={"scrollable"}
         onChange={(_: unknown, id: ERenderSettingsTab) => {
           setTabId(id);
-          // A tab opens where the dialog first showed it, not where the last one was left.
+          // A tab opens at its top rather than at the previous tab's scroll position.
           rootRef.current?.scrollIntoView({ block: "start" });
         }}
       >

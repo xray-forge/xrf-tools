@@ -4,8 +4,7 @@ import { JobsPanel } from "@/core/shell/panels/jobs/JobsPanel";
 import { IShellPanel } from "@/core/shell/panels/shell-panel";
 
 /**
- * The running-work listing, owned by the frame and registered only in dev mode.
- * Gated because a person using the tools has no need of it.
+ * Descriptor of the jobs panel, which the shell publishes only in dev mode.
  */
 export const JOBS_PANEL: IShellPanel = {
   icon: <PlaylistPlayIcon />,

@@ -29,7 +29,7 @@ describe("ToolLeaveDialog", () => {
 
     await userEvent.click(getByText("Leave"));
 
-    // No dialog is built at all for an editor holding nothing, which is every editor but this one.
+    // No dialog is shown for an editor without unsaved work.
     expect(onLeave).toHaveBeenCalledTimes(1);
   });
 
@@ -54,7 +54,7 @@ describe("ToolLeaveDialog", () => {
     await userEvent.click(getByText("Stay"));
 
     expect(onLeave).not.toHaveBeenCalled();
-    // The dialog animates out, so it is still in the tree for a frame after the click.
+    // The dialog animates out, so it stays in the tree for a frame after the click.
     await waitFor(() => expect(queryByText("Leave without saving?")).not.toBeInTheDocument());
   });
 
@@ -88,8 +88,7 @@ describe("ToolLeaveDialog", () => {
   });
 
   it("offers no save for a document with nowhere to be written", async () => {
-    // A file served out of an archive can be edited and read but has nowhere to be written, so the honest choice is
-    // between discarding and staying rather than a button that would do nothing.
+    // A file from an archive can be edited but not written, so the dialog offers only to discard or stay.
     const { getByText, queryByText } = renderWithProviders(<Leaver document={mockToolDocument(1)} />);
 
     await userEvent.click(getByText("Leave"));
@@ -111,8 +110,7 @@ describe("ToolLeaveDialog", () => {
   });
 
   it("stays put when the save was refused", async () => {
-    // Stale stamps, or a file taken away underneath the editor. Leaving anyway would discard the work the person
-    // just asked to keep, and the notice explaining why is on the screen behind this dialog.
+    // The save fails when the file changed or is gone, and leaving anyway would lose the work.
     const onLeave = jest.fn();
     const save = jest.fn(async (): Promise<boolean> => false);
 

@@ -2,24 +2,30 @@ import { clamp, toDegrees, toRadians, wrap } from "@xrf/math";
 
 import { ICON_LIMITS, IIconSettings, TIconLight } from "@/core/icons/lib/icon-settings";
 
-/** Degrees the model turns a css pixel dragged. */
+/**
+ * Turn of the model, in degrees per CSS pixel dragged.
+ */
 const TURN_SPEED: number = 0.4;
 
-/** Css pixels a drag takes the key light from the viewer's eye to the picture's edge. */
+/**
+ * Drag that moves the key light from the viewer's eye to the picture's edge, in CSS pixels.
+ */
 const LIGHT_REACH: number = 240;
 
-/** @returns Whole degrees within half a turn either way. */
+/**
+ * Rounds an angle to whole degrees and wraps it within half a turn either way.
+ */
 function toHalfTurn(degrees: number): number {
   return Math.round(wrap(degrees + 180, 360) - 180);
 }
 
 /**
- * Turns the model with the pointer, its near side following it.
+ * Turns the model with the pointer, so its near side follows the drag.
  *
- * @param from - The settings the drag began with.
- * @param x - Css pixels dragged to the right since.
- * @param y - Css pixels dragged down since.
- * @returns The yaw and the pitch the drag leaves.
+ * @param from - Settings the drag began with.
+ * @param x - Css pixels dragged to the right.
+ * @param y - Css pixels dragged down.
+ * @returns The new yaw and pitch.
  */
 export function dragIconTurn(from: IIconSettings, x: number, y: number): Pick<IIconSettings, "pitch" | "yaw"> {
   const { max, min } = ICON_LIMITS.pitch;
@@ -31,13 +37,15 @@ export function dragIconTurn(from: IIconSettings, x: number, y: number): Pick<II
 }
 
 /**
- * Moves a light over the half sphere before the model as though the pointer held it: the middle of the picture is the
- * viewer's eye, and its edge level with the picture. A light behind the model starts from the edge.
+ * Moves a light over the half sphere in front of the model with the pointer.
  *
- * @param from - The light the drag began with.
- * @param x - Css pixels dragged to the right since.
- * @param y - Css pixels dragged down since.
- * @returns The light where the drag leaves it.
+ * The middle of the picture is the viewer's eye, and its edge is level with the picture. A light behind the model
+ * starts from the edge.
+ *
+ * @param from - Light the drag began with.
+ * @param x - Css pixels dragged to the right.
+ * @param y - Css pixels dragged down.
+ * @returns The moved light.
  */
 export function dragIconLight(from: TIconLight, x: number, y: number): TIconLight {
   const angle: number = toRadians(from.angle);

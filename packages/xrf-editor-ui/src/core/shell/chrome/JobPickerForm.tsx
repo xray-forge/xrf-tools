@@ -10,21 +10,23 @@ export interface IJobPickerFormProps<TRequest, TResult> extends Omit<
   IPickerFormProps,
   "error" | "status" | "result" | "onSubmit"
 > {
-  /** The run the form starts, whose progress, failure and answer it shows. */
+  /** Job the form starts and whose progress, failure and result it shows. */
   operation: JobOperation<TResult>;
   /**
-   * What a submit runs, or null while the fields name none. Memoised over exactly what the run reads: a new identity
-   * means a field changed, which outdates whatever the previous run answered.
+   * Request a submit runs, or null while the fields are incomplete.
+   *
+   * Memoise it over exactly the values the run reads, since a new identity clears the previous result.
    */
   request: Nullable<TRequest>;
-  /** Draws what a finished run answered. */
+  /** Renders the result of a finished run. */
   renderResult: (result: TResult) => ReactNode;
   onSubmit: (request: TRequest) => void;
 }
 
 /**
- * A picker screen over one job: busy with its progress while it runs, then its failure or answer, a run rediscovered
- * after a window reload included. Submitting is offered only while there is a request to submit.
+ * Picker form over one job, showing its progress, then its failure or result, also for a run found after a reload.
+ *
+ * Submitting is disabled without a request.
  */
 export function JobPickerForm<TRequest, TResult>({
   operation,

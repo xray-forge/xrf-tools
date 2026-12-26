@@ -1,4 +1,6 @@
-/** The sections settings are grouped into. */
+/**
+ * Sections of the settings dialog.
+ */
 export enum ESettingsSection {
   GENERAL = "general",
   RENDER = "render",
@@ -19,7 +21,9 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<ESettingsSection, string>>
   [ESettingsSection.ABOUT]: "About",
 };
 
-/** The order the dialog's rail lists the sections in. */
+/**
+ * Sections in display order.
+ */
 export const SETTINGS_SECTIONS: ReadonlyArray<ESettingsSection> = [
   ESettingsSection.GENERAL,
   ESettingsSection.RENDER,

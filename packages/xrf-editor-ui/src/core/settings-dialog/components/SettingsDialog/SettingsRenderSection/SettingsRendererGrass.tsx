@@ -19,7 +19,9 @@ import { RenderSettingsService } from "@/core/render/services/render-settings";
 
 import { useRendererOverride } from "./use-renderer-override";
 
-/** The level's grass: whether it is planted, how densely, how far round the camera, and how tall. */
+/**
+ * Grass settings: on or off, density, radius, height and shadows.
+ */
 export function SettingsRendererGrass(): ReactElement {
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);
 

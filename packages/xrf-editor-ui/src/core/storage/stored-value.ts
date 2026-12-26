@@ -5,18 +5,18 @@ import { getLocalStorageValue, setLocalStorageValueSafe } from "@/core/storage/r
 import { IStoredValueCodec } from "@/core/storage/stored-value-codec";
 
 /**
- * A preference kept in local storage, observable while the application runs.
+ * Observable setting kept in local storage.
  *
- * Read once, when built; each `set` writes through, a refused write logged rather than thrown, as nothing a preference
- * is set from can do about a full quota. A stored value that does not read is dropped for the default, never migrated.
+ * It is read once, on construction, and every `set` writes it. A refused write is logged, not thrown. A stored value
+ * that cannot be read is replaced by the default, never migrated.
  */
 export class StoredValue<T> {
   /**
-   * Reads what a key holds as a stored value does when built, for `useStoredValue`, which holds it as React state.
+   * Reads a stored value once, without observing it.
    *
-   * @param key - Key from `keys.ts` the value is kept under.
-   * @param codec - How the value is kept as a string.
-   * @returns The value the codec reads, or its default where what is stored does not read.
+   * @param key - Storage key from `keys.ts`.
+   * @param codec - String format of the value.
+   * @returns The value, or its default when the stored content cannot be read.
    */
   public static read<T>(key: string, codec: IStoredValueCodec<T>): T {
     try {
@@ -32,8 +32,8 @@ export class StoredValue<T> {
   private current: T;
 
   /**
-   * @param key - Key from `keys.ts` the value is kept under.
-   * @param codec - How the value is kept as a string.
+   * @param key - Storage key from `keys.ts`.
+   * @param codec - String format of the value.
    */
   public constructor(
     private readonly key: string,
@@ -41,7 +41,7 @@ export class StoredValue<T> {
   ) {
     this.current = StoredValue.read(key, codec);
 
-    // Composed state is not activated by the container's observable plugin.
+    // The container's observable plugin does not activate state composed into a service.
     makeObservable(this);
   }
 
@@ -51,7 +51,9 @@ export class StoredValue<T> {
   }
 
   /**
-   * @param value - Value to hold and keep from now on.
+   * Sets the value and stores it.
+   *
+   * @param value - New value.
    */
   @BoundAction()
   public set(value: T): void {

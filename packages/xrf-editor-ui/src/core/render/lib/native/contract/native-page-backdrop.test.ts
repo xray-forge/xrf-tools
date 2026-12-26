@@ -39,8 +39,7 @@ describe("readNativePageBackdrop", () => {
     Object.defineProperty(document.documentElement, "clientHeight", { configurable: true, value: 0 });
   });
 
-  // The frame keeps its own colour around the content plane, which is rounded where it fills the bordered clip's
-  // corners: beside an open side panel, the right ones only.
+  // The content plane is rounded only where it fills the clip's corners: beside an open side panel, the right ones.
   it("paints each plane in its box, rounded at the corners it shares with a rounded clip", () => {
     const clip: INativePageClip = {
       borders: { bottom: 1, left: 1, right: 1, top: 1 },
@@ -79,7 +78,6 @@ describe("readNativePageBackdrop", () => {
     ).toEqual([frame.color, content.color]);
   });
 
-  // A fixed gradient is laid over the page's viewport, as the shell's surfaces lay it; another over its own box.
   it("lays the gradient over the innermost gradient plane's box, or the page for a fixed one", () => {
     const frame: INativePagePlane = mockPlane({ bottom: 768, left: 0, right: 1024, top: 0 }, 33, {
       isGradientFixed: true,

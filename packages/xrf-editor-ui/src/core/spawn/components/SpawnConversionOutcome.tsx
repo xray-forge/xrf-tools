@@ -7,7 +7,9 @@ interface ISpawnConversionOutcomeProps {
   result: SpawnConversionResult;
 }
 
-/** Shows what the backend wrote, including results restored after a reload. */
+/**
+ * Result of a spawn conversion, including one restored after a reload.
+ */
 export function SpawnConversionOutcome({ result }: ISpawnConversionOutcomeProps): ReactElement {
   const isCancelled: boolean = result.outcome === EJobOutcome.CANCELLED;
 

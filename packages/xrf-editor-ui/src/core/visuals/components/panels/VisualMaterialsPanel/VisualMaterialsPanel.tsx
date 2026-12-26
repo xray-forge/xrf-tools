@@ -28,7 +28,7 @@ export function VisualMaterialsPanel({
   const described: Record<string, AssetTextureDescriptor> = selected?.textures ?? {};
 
   /**
-   * What the model's textures weigh, or null when it declares none.
+   * Texture totals of the model, or null when it declares no textures.
    */
   const summary: Nullable<IVisualTextureSummary> = useMemo(
     () =>

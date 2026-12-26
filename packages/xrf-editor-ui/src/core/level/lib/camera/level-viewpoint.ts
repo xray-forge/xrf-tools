@@ -3,25 +3,32 @@ import { VisualBounds } from "@xrf/ipc/types/xrf-visual";
 import { IPoint3, toPoint3 } from "@xrf/math";
 import { Maybe, Nullable } from "@xrf/types";
 
-/** Where the camera stands and what it looks at, both in renderer space. */
+/**
+ * Camera position and target, in renderer space.
+ */
 export interface ILevelViewpoint {
   position: IPoint3;
   target: IPoint3;
 }
 
-/** How far along the axis it faces the camera looks, as a fraction of that axis; anything positive aims it level. */
+/**
+ * Distance to the target, as a fraction of the level's longer side.
+ */
 const LOOK_AHEAD: number = 0.25;
 
-/** The shortest look the camera is given, so a level with no extent still gets a direction rather than a point. */
+/**
+ * Shortest distance to the target, so a level without an extent still gives a direction.
+ */
 const MINIMUM_LOOK: number = 1;
 
 /**
- * Where a level opens: where the backend says the game puts a player on it, or else standing in the middle of it,
- * looking down its longer side.
+ * Returns the first viewpoint of a level.
  *
- * @param bounds - The level's extent, as the backend measured it, or null for a level that reports none.
- * @param start - Where the backend opens the level, or null where it names nowhere.
- * @returns Where to stand and what to look at.
+ * Without a start, the camera stands in the middle of the level and faces along its longer side.
+ *
+ * @param bounds - Measured extent of the level, or null when it reports none.
+ * @param start - Place where the game puts the player, or null when the level names none.
+ * @returns The viewpoint, in renderer space.
  */
 export function toLevelStartViewpoint(
   bounds: Maybe<VisualBounds>,
@@ -48,9 +55,8 @@ export function toLevelStartViewpoint(
 
   const across: number = Math.abs(maximum.x - minimum.x);
   const along: number = Math.abs(maximum.z - minimum.z);
-  // Down the longer side, so the most of the level is in front of the camera rather than behind it. Level with the
-  // horizon either way: a camera that opens looking at the ground shows a texture, not a place. Never zero, because a
-  // camera told to look at where it stands has nothing to turn towards and keeps whatever it was left pointing at.
+  // Faces along the longer side, level with the horizon, so most of the level is in view. The distance is never zero: a
+  // camera that looks at its own position keeps its previous direction.
   const ahead: number = Math.max(Math.max(across, along) * LOOK_AHEAD, MINIMUM_LOOK);
 
   return {

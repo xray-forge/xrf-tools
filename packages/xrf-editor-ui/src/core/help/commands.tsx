@@ -2,7 +2,9 @@ import { HelpOutlineOutlinedIcon as HelpOutlineIcon } from "@xrf/ui/icons/help-o
 
 import { defineKeybindCommand, EKeybindCommandCategory, IKeybindCommand } from "@/core/commands";
 
-/** Opens the current tool's authored help. */
+/**
+ * Command that opens the current tool's help.
+ */
 export const OPEN_TOOL_HELP_KEYBIND_COMMAND: IKeybindCommand = defineKeybindCommand({
   category: EKeybindCommandCategory.HELP,
   chords: ["F1"],
@@ -12,5 +14,7 @@ export const OPEN_TOOL_HELP_KEYBIND_COMMAND: IKeybindCommand = defineKeybindComm
   label: "Help",
 });
 
-/** Commands help owns, reachable from every tool that authored any. */
+/**
+ * Commands of the help domain, reachable from every tool that has help.
+ */
 export const HELP_KEYBIND_COMMANDS: ReadonlyArray<IKeybindCommand> = [OPEN_TOOL_HELP_KEYBIND_COMMAND];

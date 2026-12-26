@@ -1,23 +1,25 @@
 import { ETranslationLanguage } from "@xrf/ipc/types/xrf-translation";
 
 /**
- * Languages a translation source can carry, as the backend's `TranslationLanguage` names them, in code order.
+ * Languages of a translation source, sorted by code, without the all-languages value.
  */
 export const TRANSLATION_LANGUAGES: ReadonlyArray<ETranslationLanguage> = Object.values(ETranslationLanguage)
   .filter((language: ETranslationLanguage) => language !== ETranslationLanguage.ALL)
   .sort();
 
 /**
- * The language a form starts on when nothing else decides it.
+ * Language a form starts with.
  */
 export const DEFAULT_TRANSLATION_LANGUAGE: ETranslationLanguage = ETranslationLanguage.ENGLISH;
 
 /**
- * Stands for every language at once, where a command accepts one.
+ * Value that means every language, for commands that accept it.
  */
 export const ALL_TRANSLATION_LANGUAGES: ETranslationLanguage = ETranslationLanguage.ALL;
 
-/** Languages offered by commands that also accept an all-language run. */
+/**
+ * Languages offered by commands that can also run for all at once.
+ */
 export const TRANSLATION_LANGUAGES_WITH_ALL: ReadonlyArray<ETranslationLanguage> = [
   ALL_TRANSLATION_LANGUAGES,
   ...TRANSLATION_LANGUAGES,

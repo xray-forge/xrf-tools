@@ -13,16 +13,17 @@ import {
 
 interface ILevelWeatherCycleSelectProps extends BaseComponentProps {
   cycles: ReadonlyArray<ILevelWeatherCycleChoice>;
-  /** The cycle chosen, or null for none. */
+  /** Chosen cycle, or null for none. */
   selected: Nullable<string>;
-  /** The cycle being read, or null while none is. */
+  /** Cycle being read, or null. */
   reading: Nullable<string>;
   onSelect: (name: string) => void;
 }
 
 /**
- * Every cycle the level can be played under, the ones its weather resolves to first and marked. A cycle still being
- * read is named in its place until it plays.
+ * Select of the weather cycles the level can play, those its own weather names first and marked.
+ *
+ * While a cycle is read, the select is disabled and names it.
  */
 export function LevelWeatherCycleSelect({
   "data-testid": dataTestId = "level-weather-cycle-select",

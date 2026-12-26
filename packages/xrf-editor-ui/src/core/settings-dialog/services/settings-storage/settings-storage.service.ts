@@ -12,23 +12,24 @@ import { CommandReporter } from "@/core/operations/lib/command-reporter";
 import { pruneAppCache } from "@/core/settings/lib/app-cache";
 
 /**
- * What the application keeps in its own directory on disk: measuring it by kind, clearing what is rebuilt on its own,
- * pruning the caches by the stored limits, and showing the directory.
+ * Service that measures, clears, prunes and reveals the application's directory on disk.
  */
 @Injectable()
 export class SettingsStorageService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** The directory by kind, as last measured; the previous measure shown while the next runs. */
+  /** Last measured use of the directory by kind, kept while it is measured again. */
   public readonly usage: CommandOperation<EditorStorageUsage> = new CommandOperation(this.log);
 
-  /** What the last prune asked here did, until the section shows again. */
+  /** Result of the last manual prune, cleared when the section opens again. */
   public readonly prune: CommandOperation<AppCacheEviction> = new CommandOperation(this.log);
 
-  /** Reports the clears and the directory shown. */
+  /** Reporter of the clear and reveal commands. */
   private readonly reporter: CommandReporter = new CommandReporter(this.log);
 
-  /** Measures the directory for a section just shown, forgetting the prune said under the last one. */
+  /**
+   * Clears the last prune result and measures the directory, when the section opens.
+   */
   @LatestFlow("usage")
   public *show(): TFlow {
     this.prune.reset();
@@ -37,8 +38,9 @@ export class SettingsStorageService {
   }
 
   /**
-   * Clears one kind, then measures the directory again either way. It runs in its own lane, so reopening the section
-   * never cancels it; a clear asked while one runs is ignored.
+   * Clears one kind, then measures the directory again even when clearing fails.
+   *
+   * Reopening the section does not cancel it, and a clear requested while one runs is ignored.
    */
   @LeadingFlow()
   public *clear(kind: EEditorStorageKind): TFlow {
@@ -52,7 +54,9 @@ export class SettingsStorageService {
     yield* this.measure();
   }
 
-  /** Prunes the caches now by the stored limits, then measures the directory again. */
+  /**
+   * Prunes the caches now by the stored limits, then measures the directory again.
+   */
   @LeadingFlow()
   public *pruneNow(): TFlow {
     yield* this.prune.run({
@@ -64,7 +68,9 @@ export class SettingsStorageService {
     yield* this.measure();
   }
 
-  /** Shows the application's directory in the file manager, once it is measured. */
+  /**
+   * Shows the application's directory in the file manager. Does nothing until it is measured.
+   */
   @LeadingFlow()
   public *reveal(): TFlow {
     const root: Nullable<string> = this.usage.value?.root ?? null;

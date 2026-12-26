@@ -18,31 +18,36 @@ import {
   toPaddingBox,
 } from "@/lib/dom/css-box";
 
-/** A clip where the page lays it out now: its padding box and that box's radii. */
+/**
+ * Padding box of a clip in the current layout, with its corner radii.
+ */
 interface IShownClip {
   box: ICssBox;
   radii: ICssCorners;
 }
 
-/** A plane where the page lays it out now. */
+/**
+ * Plane in the current layout.
+ */
 interface IShownPlane {
   plane: INativePagePlane;
-  /** Its border box, which an unfixed gradient is laid over. */
+  /** Border box, which a gradient that is not fixed covers. */
   own: ICssBox;
-  /** What of it its clips show. */
+  /** Part of the border box its clips leave visible. */
   box: ICssBox;
-  /** Its own radii, and a clip's where it fills that clip's rounded corner. */
+  /** Corner radii, including a clip's where the plane fills its rounded corner. */
   radii: ICssCorners;
 }
 
 /**
- * Measures what the page shows under a viewport where it lays out now, starting from the innermost plane filling the
- * page, which the renderer fills the window with.
+ * Measures the page's backdrop under a viewport in the current layout.
  *
- * @param page - The planes and clips painting under the viewport.
- * @param stops - The theme's gradient in the scheme shown.
- * @param scale - Device pixels a CSS pixel.
- * @returns Each plane shown, outermost first, and the gradient over the box of the innermost gradient plane.
+ * The planes start from the innermost one that covers the page, which the renderer fills the window with.
+ *
+ * @param page - Planes and clips under the viewport.
+ * @param stops - Theme's gradient in the current colour scheme.
+ * @param scale - Device pixels per CSS pixel.
+ * @returns Visible planes, outermost first, and the gradient over the box of the innermost gradient plane.
  */
 export function readNativePageBackdrop(
   page: INativePagePlanes,
@@ -71,7 +76,9 @@ export function readNativePageBackdrop(
   };
 }
 
-/** The innermost plane filling the page, which hides every one outside it; the outermost where none does. */
+/**
+ * Finds the innermost plane that covers the page and hides those outside it, or the outermost when none does.
+ */
 function findBase(shown: Array<IShownPlane>, view: ICssBox): number {
   for (let index: number = shown.length - 1; index > 0; index -= 1) {
     if (isCovering(shown[index].box, view)) {
@@ -86,10 +93,12 @@ function measureClip(clip: INativePageClip): IShownClip {
   return { box: toPaddingBox(clip.element.getBoundingClientRect(), clip.borders), radii: clip.radii };
 }
 
-/** Cuts a plane to its clips, then rounds the corners it shares with a rounded clip, whichever clip cut it there. */
+/**
+ * Cuts a plane to its clips and rounds the corners it shares with a rounded clip.
+ */
 function measurePlane(plane: INativePagePlane, measured: Map<INativePageClip, IShownClip>): IShownPlane {
   const own: ICssBox = plane.element.getBoundingClientRect();
-  // A plane's clips are the page's own, every one measured.
+  // Every clip of a plane is also in `page.clips`, so it is measured.
   const clips: Array<IShownClip> = plane.clips.map((clip: INativePageClip) => measured.get(clip)!);
   const box: ICssBox = clips.reduce((it: ICssBox, clip: IShownClip) => intersectBoxes(it, clip.box), own);
   const radii: ICssCorners = clips.reduce(
@@ -100,7 +109,9 @@ function measurePlane(plane: INativePagePlane, measured: Map<INativePageClip, IS
   return { box, own, plane, radii };
 }
 
-/** The page's viewport, which a fixed background is laid over. */
+/**
+ * Returns the page's viewport, which a fixed background covers.
+ */
 function readViewBox(): ICssBox {
   const { clientHeight, clientWidth } = document.documentElement;
 

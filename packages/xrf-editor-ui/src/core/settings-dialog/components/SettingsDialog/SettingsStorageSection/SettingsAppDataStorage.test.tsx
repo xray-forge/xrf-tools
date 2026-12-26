@@ -12,10 +12,6 @@ import { renderWithProviders } from "@/fixtures/utils/render";
 
 const DAY_MS: number = 24 * 60 * 60 * 1000;
 
-/**
- * @param cached - Bytes of the renderer's cache, in as many files as there are hundreds of bytes.
- * @returns The application's directory holding them, a log, its preferences and a screenshot.
- */
 function mockUsage(cached: number): EditorStorageUsage {
   const now: number = Date.now();
 
@@ -63,7 +59,7 @@ describe("SettingsAppDataStorage", () => {
     expect(await findByText("4 files")).toBeInTheDocument();
     expect(await findByText("used 3 days ago")).toBeInTheDocument();
     expect(await findByText("Saved files")).toBeInTheDocument();
-    // Only the renderer's cache is offered to clear; the saved files only to show.
+    // Only the renderer's cache can be cleared, and saved files can only be shown.
     expect(getAllByRole("button", { name: "Clear" })).toHaveLength(1);
     expect(getByRole("button", { name: "Show" })).toBeInTheDocument();
 
@@ -71,7 +67,7 @@ describe("SettingsAppDataStorage", () => {
     await userEvent.click(getByRole("button", { name: "Clear" }));
 
     expect(clear).toHaveBeenCalledWith({ kind: EEditorStorageKind.RENDERER_CACHE });
-    // Measured again: the log, the preferences and the screenshot alone.
+    // Measured again without the cache.
     expect(await findByText("82 B")).toBeInTheDocument();
     expect(queryByRole("button", { name: "Clear" })).not.toBeInTheDocument();
   });

@@ -48,7 +48,6 @@ describe("VisualSubmeshTexture", () => {
   });
 
   it("names the archived entry as well as the volume set it sits in", () => {
-    // The volume alone was all the panel used to show, which said where to look but never what was found there.
     const { getByText } = render({
       submeshIndex: 0,
       reference: "wpn\\wpn_ak74",
@@ -60,7 +59,7 @@ describe("VisualSubmeshTexture", () => {
   });
 
   it("shows the placeholder path when the reference was substituted", () => {
-    // The point of the row: what is on screen is not what the model asked for, and the path is what says so.
+    // The path shows that the drawn texture is not the requested one.
     const { getByText } = render({
       submeshIndex: 0,
       reference: "wpn\\wpn_missing",
@@ -76,8 +75,7 @@ describe("VisualSubmeshTexture", () => {
   });
 
   it("states what the located file is, and says no mips when there is no chain", () => {
-    // A single level means no chain at all, which is why the loader has to drop to a linear filter - saying "1 mip"
-    // would read as if it had one.
+    // A single level is no mip chain, so "1 mip" would be misleading.
     const { getByText } = renderWithProviders(
       <VisualSubmeshTexture
         texture={{
@@ -97,7 +95,7 @@ describe("VisualSubmeshTexture", () => {
   });
 
   it("shows no size for a located file the backend could not describe", () => {
-    // Unreachable is not empty, so the row is absent rather than reporting zero bytes.
+    // The size of an unreachable file is unknown, so the row is absent instead of showing zero bytes.
     const { queryByText } = render({
       submeshIndex: 0,
       reference: "wpn\\wpn_ak74",
@@ -140,8 +138,7 @@ describe("VisualSubmeshTexture decoded textures", () => {
   }
 
   it("says a texture was decoded rather than uploaded, and what that costs", () => {
-    // The file's own mip count is still reported beside it, and for a decoded texture the two disagree on purpose: the
-    // upload is one png. Without this line the panel would claim twelve mips for a texture that has none.
+    // The file's mip count is still shown, but a decoded texture is uploaded without a mip chain.
     const { getByText } = renderWithState(EVisualTextureState.DECODED);
 
     expect(getByText("Decoded")).toBeInTheDocument();

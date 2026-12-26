@@ -15,18 +15,17 @@ import { EditorHistoryActions } from "@/core/shell/chrome/EditorHistoryActions";
 import { useIsToolBusy, useRequestLeave } from "@/core/shell/lifecycle";
 
 interface IEditorToolbarProps extends BaseComponentProps {
-  /** Overrides the tool name resolved from the route. Rarely needed. */
+  /** Replaces the tool name resolved from the route. */
   title?: string;
-  /** The open document, as the last breadcrumb segment. Counts and state belong in the status bar. */
+  /** Open document, as the last breadcrumb segment. Counts and state belong in the status bar. */
   subtitle?: ReactNode;
   actions?: ReactNode;
-  /** Closes the document after the shared leave guard allows it. Omit it to make the segment inert. */
+  /** Closes the document once the leave guard allows it; when omitted, the tool's name is not clickable. */
   onBack?: () => void;
 }
 
 /**
- * The active tool's row inside the window caption: where one is, the open document's undo and redo, then the tool's
- * own actions.
+ * Toolbar of the active tool inside the window caption: a breadcrumb, undo and redo, then the tool's own actions.
  */
 export function EditorToolbar({
   "data-testid": dataTestId = "editor-toolbar",
@@ -56,7 +55,7 @@ export function EditorToolbar({
 
   return (
     <div data-testid={dataTestId} id={id} className={cn("flex h-full w-full min-w-0 items-center gap-1.5", className)}>
-      {/* Hidden under the window's open menubar, which lies over it, keeping its room so nothing beside it moves. */}
+      {/* Hidden while the open menubar covers it, keeping its room so nothing beside it moves. */}
       <div className={"flex min-w-0 items-center gap-1.5 group-has-[[role=menubar]]/caption:invisible"}>
         {label ? (
           <EditorToolbarCrumb

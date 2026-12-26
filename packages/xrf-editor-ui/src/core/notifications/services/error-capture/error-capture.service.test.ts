@@ -12,11 +12,6 @@ interface IWatchedCapture {
   raised: Array<INotificationPayload>;
 }
 
-/**
- * Create an error capture service and collect the notifications it emits.
- *
- * @returns Provisionable container, service instance, and emitted payload collection.
- */
 function watchCapture(): IWatchedCapture {
   const container: Container = mockContainer([ErrorCaptureService]);
 
@@ -61,8 +56,7 @@ describe("ErrorCaptureService", () => {
     container.provision();
     container.unbindAll();
 
-    // The whole reason the handlers are bound actions rather than plain methods: a fresh function per
-    // registration would leave `removeEventListener` a no-op and the listeners attached for good.
+    // Bound actions keep one function per handler, so `removeEventListener` finds the one that was added.
     expect(added.map(([type]: [string, unknown]) => type)).toEqual(["error", "unhandledrejection"]);
     expect(removed).toEqual(added);
   });
@@ -104,7 +98,7 @@ describe("ErrorCaptureService", () => {
   });
 
   describe("error records", () => {
-    // The suite turns logging off, and nothing is recorded while it is.
+    // The suite turns logging off, so these tests turn it on.
     beforeEach(() => {
       LOGGER_CONFIG.setEnabled(true);
     });

@@ -1,33 +1,39 @@
 import { XrfApplicationError } from "@xrf/errors";
 import { Nullable } from "@xrf/types";
 
-/** One ordered run of entries inside a menu, which entries are published into. */
+/**
+ * Section of a menu that entries are published into.
+ */
 export interface IMenuSection {
   readonly id: string;
-  /** The menu declaring this section, where an entry published into it is drawn. */
+  /** Id of the menu that shows the section. */
   readonly menuId: string;
 }
 
-/** One top-level menu of the window's menubar: its name, and the sections its entries are published into. */
+/**
+ * Top-level menu of the window's menubar.
+ */
 export interface IMenu<S extends string = string> {
   readonly id: string;
   readonly label: string;
-  /** Each section by name, which is how a contribution addresses one. */
+  /** Sections by name, which contributions refer to. */
   readonly sections: { readonly [K in S]: IMenuSection };
-  /** The same sections in the order the menu draws them. */
+  /** Sections in the order the menu shows them. */
   readonly sectionOrder: ReadonlyArray<IMenuSection>;
-  /** Where sections a tool adds to this menu are drawn: before this one, or after the last when null. */
+  /** Section that a tool's own sections go before, or null to put them last. */
   readonly extensionPoint: Nullable<IMenuSection>;
 }
 
-/** A menu as authored. */
+/**
+ * Menu as authored.
+ */
 export interface IMenuInit<S extends string> {
-  /** `<domain>/<noun>`, where the domain is the slug of the directory declaring it, as a keybind command's id. */
+  /** Id as `<domain>/<noun>` in kebab case, where the domain is the slug of the directory that declares it. */
   id: string;
   label: string;
-  /** Section names in drawing order, kebab case. */
+  /** Section names in display order, in kebab case. */
   sections: ReadonlyArray<S>;
-  /** The section that sections added by a tool go before; they go after the last when omitted. */
+  /** Section that a tool's own sections go before; they go last when omitted. */
   extensionsBefore?: S;
 }
 
@@ -36,10 +42,10 @@ const MENU_ID_PATTERN: RegExp = /^[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9
 const SECTION_ID_PATTERN: RegExp = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**
- * Declares one top-level menu, whose `sections` are what contributions name.
+ * Declares a top-level menu.
  *
  * @param init - Identity, name and sections of the menu.
- * @returns The frozen descriptor.
+ * @returns Frozen descriptor, whose `sections` contributions refer to.
  */
 export function defineMenu<S extends string>(init: IMenuInit<S>): IMenu<S> {
   if (!MENU_ID_PATTERN.test(init.id)) {
@@ -58,12 +64,12 @@ export function defineMenu<S extends string>(init: IMenuInit<S>): IMenu<S> {
 }
 
 /**
- * Creates the sections one declaration adds to a menu, checking their names.
+ * Creates the sections one declaration adds to a menu.
  *
  * @param menuId - Menu the sections belong to.
- * @param names - Section names in drawing order, kebab case.
- * @param owner - Slug prefixing each id, for sections a tool adds to a menu it does not declare.
- * @returns The frozen sections by name.
+ * @param names - Unique section names in display order, in kebab case.
+ * @param owner - Slug that prefixes each id, for sections a tool adds to another menu.
+ * @returns Frozen sections by name.
  */
 export function createMenuSections<S extends string>(
   menuId: string,
@@ -92,11 +98,7 @@ export function createMenuSections<S extends string>(
 }
 
 /**
- * Whether two sections are the same one, by identity rather than by reference.
- *
- * @param first - One section.
- * @param second - The other.
- * @returns Whether both name the same section of the same menu.
+ * Returns whether two sections have the same id in the same menu, even as different objects.
  */
 export function isSameMenuSection(first: IMenuSection, second: IMenuSection): boolean {
   return first.menuId === second.menuId && first.id === second.id;

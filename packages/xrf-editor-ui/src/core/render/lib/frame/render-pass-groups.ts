@@ -1,19 +1,25 @@
 import { RenderPassCost } from "@xrf/ipc/types/xrf-renderer-contract";
 
-/** One row of a frame's GPU readout: a pass alone, or a run of a family's passes summed under the words they share. */
+/**
+ * Row of the GPU readout: one pass, or a run of related passes summed.
+ */
 export interface IRenderPassGroup {
-  /** The pass's name, or the words a run's passes all start with. */
+  /** Name of the pass, or the words every pass of the run starts with. */
   name: string;
-  /** Passes summed into it, one for a pass alone. */
+  /** Number of passes summed, one for a single pass. */
   count: number;
-  /** Mean GPU milliseconds a frame, summed over its passes. */
+  /** Mean GPU time a frame, in milliseconds, summed over the passes. */
   gpuTime: number;
 }
 
-/** Passes in a row sharing their first word that collapse into one, as the reflections', the water's or the bloom's. */
+/**
+ * Fewest passes in a row with the same first word that are summed.
+ */
 const LEAST_GROUPED: number = 3;
 
-/** The words two pass names start with alike. */
+/**
+ * Returns the words two pass names both start with.
+ */
 function toSharedWords(first: ReadonlyArray<string>, second: ReadonlyArray<string>): ReadonlyArray<string> {
   const shared: Array<string> = [];
 
@@ -29,9 +35,11 @@ function toSharedWords(first: ReadonlyArray<string>, second: ReadonlyArray<strin
 }
 
 /**
- * @param passes - What each pass cost, in frame order.
- * @returns The readout's rows: each run of at least three passes in a row sharing their first word summed under the
- *   words they all share, every other pass alone.
+ * Groups the passes into the rows of the GPU readout.
+ *
+ * At least three passes in a row that share their first word become one row, named by the words they all share.
+ *
+ * @param passes - Cost of each pass, in frame order.
  */
 export function groupRenderPassCosts(passes: ReadonlyArray<RenderPassCost>): ReadonlyArray<IRenderPassGroup> {
   const groups: Array<IRenderPassGroup> = [];

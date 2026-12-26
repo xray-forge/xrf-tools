@@ -8,29 +8,33 @@ import {
 
 import { ETextureResidency, ILevelSurfaceTexture } from "@/core/level/lib/surface/level-surface-texture";
 
-/** One reference the textures have something to say about, for a viewer reporting what a level is missing. */
+/**
+ * Texture reference with a problem.
+ */
 export interface ILevelTextureFinding {
   reference: string;
   reason: string;
-  /** What of the level samples it: its surfaces, or its grass alone. */
+  /** Whether surfaces sample the texture, or only grass. */
   group: RenderTextureGroup;
 }
 
 /**
- * What a level's textures came to, as data.
+ * State of a level's textures.
  */
 export interface ILevelTextureReport {
-  /** References uploaded, which is what a viewer counts. */
+  /** Number of uploaded references, including fallbacks. */
   uploaded: number;
-  /** References held unread on purpose until a mode that reads them draws, which are neither uploaded nor problems. */
+  /** Number of references left unread until a mode that uses them draws. */
   notResident: number;
-  /** Every reference that could not be answered for properly, in the order they were read. */
+  /** References with problems, in the order they were read. */
   findings: ReadonlyArray<ILevelTextureFinding>;
-  /** What became of each reference that has been asked for, keyed by it. */
+  /** State of each requested reference, keyed by reference. */
   residency: ReadonlyMap<string, ILevelSurfaceTexture>;
 }
 
-/** Nothing read yet, which is also what a closed level reports. */
+/**
+ * Report of a closed level or of one with no texture read yet.
+ */
 export const EMPTY_LEVEL_TEXTURE_REPORT: ILevelTextureReport = {
   notResident: 0,
   residency: new Map(),
@@ -39,11 +43,11 @@ export const EMPTY_LEVEL_TEXTURE_REPORT: ILevelTextureReport = {
 };
 
 /**
- * What became of each texture an entry dresses with.
+ * Returns the state of each texture of an entry.
  *
- * @param references - The textures the entry names, in the order it names them.
- * @param report - What the level's textures came to.
- * @returns One answer per reference, in the same order.
+ * @param references - Texture references of the entry.
+ * @param report - Texture report of the level.
+ * @returns One state per reference, in the same order; unreported ones are unrequested.
  */
 export function listLevelSurfaceTextures(
   references: ReadonlyArray<string>,
@@ -56,8 +60,7 @@ export function listLevelSurfaceTextures(
 }
 
 /**
- * @param described - What a native viewport said became of each texture its level samples.
- * @returns The same, as the level's panels read it.
+ * Converts the renderer's texture states to a level texture report.
  */
 export function toLevelTextureReport(described: Array<RenderTextureReport>): ILevelTextureReport {
   const residency: Map<string, ILevelSurfaceTexture> = new Map(
@@ -75,7 +78,7 @@ export function toLevelTextureReport(described: Array<RenderTextureReport>): ILe
       findings.push({ group: groups.get(reference) ?? ERenderTextureGroup.SURFACES, reason, reference });
     }
 
-    // A fallback is uploaded as a file is; a load on its way is not yet, and one not resident not at all.
+    // A fallback counts as uploaded; a loading or non-resident texture does not.
     if (state === ETextureResidency.NOT_RESIDENT) {
       notResident += 1;
     } else if (state !== ETextureResidency.LOADING) {

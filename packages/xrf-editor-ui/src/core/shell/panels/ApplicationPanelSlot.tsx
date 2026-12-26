@@ -9,10 +9,9 @@ interface IApplicationPanelSlotProps {
 }
 
 /**
- * The docked panel on one side of the content, and the handle that sizes it.
+ * Docked panel on one side of the content, with the handle that resizes it.
  *
- * Two boxes rather than one: the scrolling half has to be a separate child, or the resizer - absolutely
- * positioned to cost no width - would scroll away with the panel's content.
+ * The content scrolls in its own box, so the absolutely positioned handle does not scroll with it.
  */
 export function ApplicationPanelSlot({
   frameSide: { side, activePanel, width, onResize },
@@ -29,7 +28,7 @@ export function ApplicationPanelSlot({
         "relative flex min-h-0 flex-col border-divider surface-frame",
         side === "left" ? "border-r" : "border-l"
       )}
-      // Measured rather than authored: the slot's width is whatever the drag and the window budget left it.
+      // The width is set by the user's drag and the window's budget.
       style={{ minWidth: width, width }}
     >
       <div className={"min-h-0 grow overflow-y-auto"}>{activePanel.render()}</div>

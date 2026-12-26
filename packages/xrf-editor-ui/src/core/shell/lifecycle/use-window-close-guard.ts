@@ -10,7 +10,9 @@ import { UI_LOG } from "@/core/logging/lib/ui-log";
 import { ToolLifecycleService } from "@/core/shell/services/tool-lifecycle";
 import { resolveAppWindow } from "@/lib/tauri/app-window";
 
-/** Asks about unsaved or running work before the window closes, however the close was asked for. */
+/**
+ * Asks about unsaved or running work before the window closes.
+ */
 export function useWindowCloseGuard(): void {
   const lifecycle: ToolLifecycleService = useInjection(ToolLifecycleService);
   const log: Logger = useLogger(__MODULE_NAME__);
@@ -22,7 +24,7 @@ export function useWindowCloseGuard(): void {
       return;
     }
 
-    // Held apart from the nullable handle, so the close below needs no check of its own.
+    // A non-null copy of the handle for the functions below.
     const target: Window = appWindow;
 
     let isActive: boolean = true;
@@ -47,11 +49,9 @@ export function useWindowCloseGuard(): void {
         .catch((error: unknown) => log.error("Cannot guard window close:", target.label, error));
     }
 
-    // Approved first, so a refused approval leaves the window guarded and the next close asks again. Listening still,
-    // the page would be asked about its own close once more, so it stops just before closing, and guards it again where
-    // the close then fails. The backend finishes an approved close itself, so the close need not wait for the backend to
-    // hear that the page stopped. The UI log is given a bounded time to write what it holds, so a stuck write cannot
-    // hold the close.
+    // Approved first, so a refused approval leaves the window guarded and the next close asks again. The page stops
+    // listening just before closing, or it would be asked about its own close, and guards the window again when the
+    // close fails. The log flush is bounded in time, so a stuck write cannot hold the close.
     function exit(): void {
       log.info("Approving window close:", target.label);
 

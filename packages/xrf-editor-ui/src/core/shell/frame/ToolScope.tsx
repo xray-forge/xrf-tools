@@ -12,8 +12,7 @@ interface IToolScopeProps {
 }
 
 /**
- * The container the active tool's services live in, holding their openings in the tool's own scope,
- * released as the tool is left.
+ * Container of the active tool's services, whose backend sessions are released as the tool is left.
  */
 export function ToolScope({ tool, children }: IToolScopeProps): ReactElement {
   const parent: Container = useContainer();

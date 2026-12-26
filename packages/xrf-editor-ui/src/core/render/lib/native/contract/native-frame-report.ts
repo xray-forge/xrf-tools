@@ -7,10 +7,14 @@ import {
   RenderStaticReport,
 } from "@xrf/ipc/types/xrf-renderer-contract";
 
-/** Nothing used of a pool that holds nothing. */
+/**
+ * Use of an empty pool.
+ */
 const EMPTY_POOL = { capacity: 0, used: 0 } as const;
 
-/** A frame with no level's static draws. */
+/**
+ * Static draws of a frame without a level.
+ */
 export const EMPTY_RENDER_STATIC_REPORT: RenderStaticReport = {
   clusters: EMPTY_POOL,
   commands: 0,
@@ -26,7 +30,9 @@ export const EMPTY_RENDER_STATIC_REPORT: RenderStaticReport = {
   surfaceList: EMPTY_POOL,
 };
 
-/** A frame with no level's local lights. */
+/**
+ * Local lights of a frame without a level.
+ */
 const EMPTY_RENDER_LIGHTS_REPORT: RenderLightsReport = {
   atlas: EMPTY_POOL,
   dropped: 0,
@@ -37,7 +43,9 @@ const EMPTY_RENDER_LIGHTS_REPORT: RenderLightsReport = {
   volumetric: 0,
 };
 
-/** A frame with no level's particle systems. */
+/**
+ * Particle systems of a frame without a level.
+ */
 const EMPTY_RENDER_PARTICLES_REPORT: RenderParticlesReport = {
   drawn: 0,
   effects: 0,
@@ -46,7 +54,9 @@ const EMPTY_RENDER_PARTICLES_REPORT: RenderParticlesReport = {
   simulationTime: 0,
 };
 
-/** A frame whose render thread spent nothing anywhere. */
+/**
+ * Render thread times of a frame that took none.
+ */
 export const EMPTY_RENDER_FRAME_PHASES: RenderFramePhases = {
   acquire: 0,
   compose: 0,
@@ -59,7 +69,9 @@ export const EMPTY_RENDER_FRAME_PHASES: RenderFramePhases = {
   update: 0,
 };
 
-/** What a viewport reads before its first frame is reported, and after it is let go. */
+/**
+ * Frame report of a viewport before its first frame and after it is detached.
+ */
 export const EMPTY_RENDER_FRAME_REPORT: RenderFrameReport = {
   cpuTime: 0,
   cpuTimes: [],

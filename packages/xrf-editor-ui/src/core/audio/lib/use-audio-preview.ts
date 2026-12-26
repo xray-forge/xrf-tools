@@ -10,10 +10,14 @@ import { toAudioTransportState } from "@/core/audio/lib/audio-transport-state";
 
 const log: Logger = new Logger(__MODULE_NAME__);
 
-/** Peaks read of a preview's sound: one per two pixels of a strip 4096 pixels wide, reduced to the strip's own width. */
+/**
+ * Number of waveform peaks read per sound: one per two pixels of a strip 4096 pixels wide.
+ */
 const PREVIEW_PEAKS: number = 2048;
 
-/** Where a preview stands once it is open: its id, what it last said of itself, and its waveform. */
+/**
+ * Open preview with its last reported state and its waveform.
+ */
 interface IOpenPreview {
   id: AudioTransportId;
   state: Nullable<IAudioTransportState>;
@@ -21,24 +25,25 @@ interface IOpenPreview {
 }
 
 export interface IAudioPreviewOptions {
-  /** Names the sound: another key closes the open preview and opens the next. */
+  /** Key of the sound; a new key closes the open preview and opens the next. */
   key: string;
-  /** Opens the sound as a preview through the domain that holds it. */
+  /** Opens the sound as a preview. */
   open: () => Promise<AudioTransportId>;
 }
 
 export interface IAudioPreview {
-  /** What a player plays the sound through, or null until the preview is open and has said where it stands. */
+  /** Playback controls, or null until the preview is open and has reported its state. */
   transport: Nullable<IAudioTransport>;
-  /** Why the preview could not be opened or steered, or null. */
+  /** Reason the preview could not be opened or controlled, or null. */
   error: Nullable<string>;
 }
 
 /**
- * Plays one sound through the application's audio as a preview: opens it, follows its state on a channel, reads its
- * waveform, and closes it when the key changes or the component goes, even a preview that opens too late.
+ * Previews one sound through the application's audio, with its state and waveform.
  *
- * @param options - The sound's key and how it is opened, or null while there is no sound to preview.
+ * The preview closes when the key changes or the component unmounts, even if it finishes opening after that.
+ *
+ * @param options - Key of the sound and how to open it, or null when there is no sound to preview.
  */
 export function useAudioPreview(options: Nullable<IAudioPreviewOptions>): IAudioPreview {
   const [preview, setPreview] = useState<Nullable<IOpenPreview>>(null);
@@ -81,7 +86,9 @@ export function useAudioPreview(options: Nullable<IAudioPreviewOptions>): IAudio
 
     const opening: Nullable<Promise<AudioTransportId>> = onOpen();
 
-    /** Changes the preview this effect opened, and never one a later run of it opened. */
+    /**
+     * Changes the preview this effect opened, and never one a later run opened.
+     */
     function update(change: (current: IOpenPreview) => IOpenPreview): void {
       setPreview((current: Nullable<IOpenPreview>) => (current && current.id === opened ? change(current) : current));
     }

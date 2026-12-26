@@ -20,7 +20,9 @@ import { RenderSettingsService } from "@/core/render/services/render-settings";
 
 import { useRendererOverride } from "./use-renderer-override";
 
-/** The sun's shadow: how many cascades, how fine, and how they are filtered and drawn. */
+/**
+ * Sun shadow settings: the cascades, their resolution, filtering and update rates.
+ */
 export function SettingsRendererShadows(): ReactElement {
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);
 

@@ -14,7 +14,7 @@ import { SettingsAboutPending } from "./SettingsAboutPending";
 import { describeVariables } from "./SettingsVariablesSection.utils";
 
 /**
- * The environment variables set for this run, among those the application reads.
+ * Environment variables the application reads that are set for this run.
  */
 export function SettingsVariablesSection(): ReactElement {
   const aboutService: SettingsAboutService = useInjection(SettingsAboutService);

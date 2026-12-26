@@ -1,11 +1,13 @@
 import { EventType } from "@wirestate/core";
 
 /**
- * The one event the notification centre listens for.
+ * Event that adds a notification to the notification centre.
  */
 export const EMIT_NOTIFICATION_EVENT: EventType = Symbol("@/notification/emit");
 
-/** Notification urgency, ordered by `NOTIFICATION_SEVERITY_RANK` rather than declaration order. */
+/**
+ * Notification urgency, ranked by `NOTIFICATION_SEVERITY_RANK` rather than declaration order.
+ */
 export enum ENotificationSeverity {
   /** Diagnostic trace for tool developers. */
   DEV = "dev",
@@ -20,10 +22,7 @@ export enum ENotificationSeverity {
 }
 
 /**
- * Rank used to colour the unread badge when records of several severities are waiting.
- *
- * The badge shows one colour for a mixed pile, so it has to be the most urgent one - a failure hidden
- * behind four successes is exactly the case the panel exists for.
+ * Rank of each severity; the unread badge takes the colour of the highest one waiting.
  */
 export const NOTIFICATION_SEVERITY_RANK: Record<ENotificationSeverity, number> = {
   [ENotificationSeverity.DEV]: -1,
@@ -33,13 +32,13 @@ export const NOTIFICATION_SEVERITY_RANK: Record<ENotificationSeverity, number> =
   [ENotificationSeverity.ERROR]: 3,
 };
 
-/** Sources that raise notifications without owning a tool of their own. */
+/**
+ * Source of notifications that belong to no tool.
+ */
 export const APPLICATION_SOURCE: string = "application";
 
 /**
- * Notification details supplied by an emitter.
- *
- * The service stamps every other record field.
+ * Notification as its emitter supplies it; the service adds the remaining fields.
  */
 export interface INotificationPayload {
   /** Urgency of the recorded outcome. */
@@ -48,11 +47,13 @@ export interface INotificationPayload {
   source: string;
   /** Short outcome summary shown in the collapsed row. */
   title: string;
-  /** Longer context, such as a path, error message, or count, shown when the row is expanded. */
+  /** Longer context, such as a path or an error message, shown when the row is expanded. */
   details?: string;
 }
 
-/** Notification record stamped and stored by the notification service. */
+/**
+ * Notification stored by the notification service.
+ */
 export interface INotification extends INotificationPayload {
   /** Monotonically increasing record identifier. */
   id: string;

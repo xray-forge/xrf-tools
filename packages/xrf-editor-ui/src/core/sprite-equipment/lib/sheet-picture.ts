@@ -2,36 +2,43 @@ import { Rect } from "@xrf/ipc/types/xrf-math";
 import { EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
 import { Maybe, Nullable } from "@xrf/types";
 
-/** An image standing in place of whatever a sheet shows under it. */
+/**
+ * Image drawn over part of a sheet, replacing what is under it.
+ */
 export interface IEquipmentSheetLayer {
   cells: Rect<number>;
   image: HTMLImageElement;
-  /** The cells of the image shown, one as large as the sheet; the whole image, as large as the cells, without them. */
+  /** Cells of the image to show, for an image as large as the sheet; null shows the whole image in `cells`. */
   crop: Nullable<Rect<number>>;
 }
 
-/** What a sheet looks like: one image, and those laid on it. */
+/**
+ * Picture of a sheet: one base image and the layers over it.
+ */
 export interface IEquipmentSheetPicture {
-  /** Pixels a cell spans on every image of it. */
+  /** Pixels per cell in every image of the picture. */
   cellSize: number;
-  /** As large as the sheet. */
+  /** Base image, as large as the sheet. */
   image: HTMLImageElement;
-  /** Cells where the image is not seen, as though it were empty there; the layers lie over them. */
+  /** Cells where the base image is hidden, as if empty; the layers draw over them. */
   holes: ReadonlyArray<Rect<number>>;
-  /** From the lowest to the topmost. */
+  /** Layers from the lowest to the topmost. */
   layers: ReadonlyArray<IEquipmentSheetLayer>;
 }
 
-/** Items of a slot laid in other cells together: every item of it, or some leaving the rest where it lies. */
+/**
+ * Move of a slot's items to other cells: all of them, or some while the rest stay.
+ */
 export interface IEquipmentSlotMove {
   from: Rect<number>;
   to: Rect<number>;
 }
 
 /**
- * @param first - Cells of a sheet.
- * @param second - Others of it.
- * @returns Whether any cell is in both.
+ * Returns whether two rectangles share any cell.
+ *
+ * @param first - Rectangle in cells.
+ * @param second - Rectangle in cells.
  */
 export function isRectOverlapping(first: Rect<number>, second: Rect<number>): boolean {
   return (
@@ -43,9 +50,10 @@ export function isRectOverlapping(first: Rect<number>, second: Rect<number>): bo
 }
 
 /**
- * @param outer - Cells of a sheet.
- * @param inner - Others of it.
- * @returns Whether the first hold every one of the second.
+ * Returns whether one rectangle covers every cell of another.
+ *
+ * @param outer - Rectangle in cells that may cover the other.
+ * @param inner - Rectangle in cells that may be covered.
  */
 export function isRectCovering(outer: Rect<number>, inner: Rect<number>): boolean {
   return (
@@ -57,11 +65,11 @@ export function isRectCovering(outer: Rect<number>, inner: Rect<number>): boolea
 }
 
 /**
- * Leaves of a sheet's picture only what is seen in some of its cells.
+ * Finds what is visible of a sheet's picture in some cells.
  *
- * @param picture - The whole sheet's.
- * @param cells - Where to look.
- * @returns The layers seen there, and whether the image under them is.
+ * @param picture - Picture of the whole sheet.
+ * @param cells - Cells to look at.
+ * @returns The layers visible there, and whether the base image is.
  */
 export function toSeenLayers(
   picture: IEquipmentSheetPicture,
@@ -79,16 +87,20 @@ export function toSeenLayers(
 }
 
 /**
- * A sheet's picture with its items laid elsewhere, as a save writes it. Items of a slot that go to the same cells go
- * together and carry its picture there: each slot every item left is emptied, those left in place that lay over it are
- * drawn again, and the cells each goes to are emptied and given its picture. A slot some items stay in keeps its own,
- * so those leaving take a copy. A slot shown by a layer of its own lends that layer; one shown by the image is cut from
- * it. Its twin is the backend's `EquipmentSheetMoves::list_patches`, which paints the file by the same rule.
+ * Returns a sheet's picture with its items moved, as a save writes it.
  *
- * @param picture - A sheet's picture.
- * @param laid - Every item of the sheet, where the picture shows it.
- * @param placed - The same items in the same order, where they are to lie.
- * @returns The picture with them where they are to lie.
+ * - Items of one slot that move to the same cells move together and take its picture there.
+ * - A slot that every item left is emptied, and staying slots that overlap it are drawn again.
+ * - A slot where some items stay keeps its picture, and those leaving take a copy.
+ * - The target cells are emptied before the moved picture is drawn.
+ *
+ * A slot drawn by its own layer moves that layer; one drawn by the base image is cropped from it. The backend's
+ * `EquipmentSheetMoves::list_patches` paints the file by the same rules, so keep both in step.
+ *
+ * @param picture - Current picture of the sheet.
+ * @param laid - Every item of the sheet, at the cells the picture shows it in.
+ * @param placed - The same items in the same order, at their new cells.
+ * @returns The picture with the items at their new cells.
  */
 export function toPlacedPicture(
   picture: IEquipmentSheetPicture,
@@ -153,9 +165,10 @@ export function toPlacedPicture(
 }
 
 /**
- * @param first - Cells of a sheet.
- * @param second - Others of it.
- * @returns Whether they are the same cells.
+ * Returns whether two rectangles are equal.
+ *
+ * @param first - Rectangle in cells.
+ * @param second - Rectangle in cells.
  */
 export function isSameRect(first: Rect<number>, second: Rect<number>): boolean {
   return first.x === second.x && first.y === second.y && first.width === second.width && first.height === second.height;

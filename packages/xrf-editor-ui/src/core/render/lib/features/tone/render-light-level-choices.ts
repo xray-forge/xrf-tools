@@ -12,21 +12,24 @@ const RENDER_LIGHT_LEVEL_DESCRIPTIONS: Readonly<Record<RenderLightLevel, string>
 };
 
 /**
- * @param level - A light level.
- * @returns What it does, in a sentence.
+ * Describes a light level.
  */
 export function explainRenderLightLevel(level: RenderLightLevel): string {
   return RENDER_LIGHT_LEVEL_DESCRIPTIONS[level];
 }
 
-/** The light levels, in the order they are offered. */
+/**
+ * Options of the light level.
+ */
 export const RENDER_LIGHT_LEVEL_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderLightLevel>> = [
   { label: "Authored", value: ERenderLightLevel.AUTHORED },
   { label: "Anchored", value: ERenderLightLevel.ANCHORED },
   { label: "Physical", value: ERenderLightLevel.PHYSICAL },
 ];
 
-/** @returns A sun tint in hundredths. */
+/**
+ * Formats a sun tint to two decimals.
+ */
 export function formatSunTint(value: number): string {
   return formatNumber(value, 2);
 }

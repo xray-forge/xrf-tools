@@ -16,7 +16,6 @@ import { RenderSettingsService } from "@/core/render/services/render-settings";
 import { clearLocalStorage, getLocalStorageValue, setLocalStorageValue } from "@/core/storage";
 import { mockContainer, mockInjectedService } from "@/fixtures/utils/container";
 
-/** How often the renderer was told its settings. */
 function countConfigured(): number {
   return mockInvoke.mock.calls.filter(([name]) => name === ERenderCommand.CONFIGURE).length;
 }
@@ -26,7 +25,7 @@ describe("RenderSettingsService", () => {
     clearLocalStorage();
   });
 
-  // The settings are the renderer's, not a viewport's: told once, then once a change, however many viewports draw.
+  // The settings belong to the renderer, not to a viewport.
   it("tells the renderer its settings while provisioned, with no viewport attached", () => {
     const container: Container = mockContainer();
     const service: RenderSettingsService = container.get(RenderSettingsService);
@@ -59,7 +58,7 @@ describe("RenderSettingsService", () => {
     service.onDeprovision();
   });
 
-  // Every viewport samples the renderer's one texture cache, so its filtering and quality are the renderer's settings.
+  // Every viewport samples the renderer's one texture cache.
   it("tells the renderer the textures' filtering and quality as its own settings, not a viewport's", () => {
     const container: Container = mockContainer();
     const service: RenderSettingsService = container.get(RenderSettingsService);
@@ -93,7 +92,6 @@ describe("RenderSettingsService", () => {
     expect(mockInjectedService(RenderSettingsService).service.frameRateLimit).toBe("30");
   });
 
-  // No cap under vsync is the display's own refresh rate, whatever it is, with nothing to detect.
   it("draws every viewport at the display's refresh until told otherwise, and keeps what it was told", () => {
     const { service } = mockInjectedService(RenderSettingsService);
 
@@ -116,7 +114,6 @@ describe("RenderSettingsService", () => {
     expect(mockInjectedService(RenderSettingsService).service.frameRateLimit).toBe("none");
   });
 
-  // Timing is asked for, never a preset's: turning it on leaves the settings as the preset draws them.
   it("times no passes until told to, and keeps it apart from the preset", () => {
     const { service } = mockInjectedService(RenderSettingsService);
 
@@ -129,7 +126,6 @@ describe("RenderSettingsService", () => {
     expect(mockInjectedService(RenderSettingsService).service.renderSettings.isGpuTimed).toBe(true);
   });
 
-  // A hold times the passes for as long as it is held and never reaches the stored setting.
   it("times the passes while held, leaving the setting as it is", () => {
     const { service } = mockInjectedService(RenderSettingsService);
     const release: () => void = service.holdGpuTiming();
@@ -149,7 +145,6 @@ describe("RenderSettingsService", () => {
     expect(service.renderSettings.isGpuTimed).toBe(false);
   });
 
-  // The budget is the renderer's own unless set for a session's measurement.
   it("gives time-sliced work the renderer's budget until set, for the session only", () => {
     const { service } = mockInjectedService(RenderSettingsService);
 
@@ -177,14 +172,13 @@ describe("RenderSettingsService", () => {
     expect(reloaded.rendererFeatures.antialiasing).toBe(ERenderAntialiasing.FXAA);
     expect([reloaded.rendererFeatures.lod.ssaA, reloaded.rendererFeatures.lod.ssaB]).toEqual([80, 40]);
 
-    // A preset chosen again is the preset whole: whatever was changed on the last one goes.
+    // Choosing a preset again drops every change on top of the last one.
     reloaded.setRendererPreset(ERenderPreset.EDITING);
 
     expect(reloaded.rendererFeatures).toEqual(RENDER_PRESETS[ERenderPreset.EDITING]);
     expect(mockInjectedService(RenderSettingsService).service.rendererChoice.preset).toBe(ERenderPreset.EDITING);
   });
 
-  // Two writes to one group keep both, whichever group.
   it("keeps every group's earlier changes when another of its settings changes", () => {
     const { service } = mockInjectedService(RenderSettingsService);
 

@@ -17,7 +17,6 @@ import { renderWithProviders } from "@/fixtures/utils/render";
 
 const FEATURES: IRenderFeatureSettings = RENDER_PRESETS[ERenderPreset.BASE];
 
-/** Lights without shafts, which the shafts' values tune nothing of. */
 const LIGHTS: TRenderLightsSettings = {
   ...FEATURES.lights,
   isVolumetric: false,

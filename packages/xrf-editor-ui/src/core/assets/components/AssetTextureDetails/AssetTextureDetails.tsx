@@ -11,11 +11,13 @@ import { formatMipmapLevels } from "@/core/assets/lib/texture-shape";
 
 interface IAssetTextureDetailsProps extends BaseComponentProps {
   asset: XrayAsset;
-  /** Absent when the located file could not be described; its size must not be reported as zero. */
+  /** Header facts of the file; absent when it could not be described, so no size is shown. */
   descriptor?: Nullable<AssetTextureDescriptor>;
 }
 
-/** Displays a texture file's location and header facts consistently in inspection panels. */
+/**
+ * Location and header facts of a texture file, for inspection panels.
+ */
 export function AssetTextureDetails({
   "data-testid": dataTestId,
   id,

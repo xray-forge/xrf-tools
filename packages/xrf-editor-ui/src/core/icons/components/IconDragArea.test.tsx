@@ -6,7 +6,9 @@ import { DEFAULT_ICON_SETTINGS, IIconSettings } from "@/core/icons/lib/icon-sett
 
 import { IconDragArea } from "./IconDragArea";
 
-/** Sends one pointer event, whose coordinates jsdom's own `PointerEvent` does not carry. */
+/**
+ * Sends a pointer event with coordinates, which jsdom's own `PointerEvent` does not carry.
+ */
 function sendPointer(
   element: HTMLElement,
   type: "lostPointerCapture" | "pointerDown" | "pointerMove",
@@ -21,7 +23,6 @@ function sendPointer(
   fireEvent(element, event);
 }
 
-/** The area over settings of its own, as they last were. */
 function renderArea(): { area: HTMLElement; held: { settings: IIconSettings } } {
   const held: { settings: IIconSettings } = { settings: DEFAULT_ICON_SETTINGS };
 

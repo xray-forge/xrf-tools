@@ -9,19 +9,22 @@ import {
 import { Nullable } from "@xrf/types";
 import { ICommandResultStat } from "@xrf/ui/command-result";
 
-/** A device that traced a compile's rays, and the steps it traced for. */
+/**
+ * Device that traced rays of a compile, with the steps it traced for.
+ */
 export interface IRayTraceUse {
-  /** The device as a sentence names it: the GPU's name, or "the CPU". */
+  /** Device name for use in a sentence: the GPU's name, or "the CPU". */
   device: string;
   steps: Array<LevelCompileStep>;
-  /** Why the CPU traced in a GPU's place, none where it did not. */
+  /** Reason the CPU traced instead of a GPU, or null when there was no fallback. */
   fallback: Nullable<string>;
 }
 
 /**
- * @param steps - The steps a compile ran, of one level or of many.
- * @returns Each device that traced their rays with the steps it traced for, in the order they first ran; none where no
- *   step traced any.
+ * Groups compile steps by the device that traced their rays.
+ *
+ * @param steps - Compile steps of one or several levels.
+ * @returns Devices in the order they first ran, without the steps that traced no rays.
  */
 export function listRayTraceUses(
   steps: ReadonlyArray<Pick<LevelStepTiming, "step" | "tracedOn">>
@@ -48,8 +51,10 @@ export function listRayTraceUses(
 }
 
 /**
- * @param compile - What a level's compile ran, none where none ran.
- * @returns Each device that traced its rays, as `listRayTraceUses` names them.
+ * Groups the steps of a compile report by the device that traced their rays.
+ *
+ * @param compile - Compile report, or null when no compile ran.
+ * @returns Devices as `listRayTraceUses` returns them.
  */
 export function listReportRayTraceUses(compile: Nullable<LevelCompileReport>): Array<IRayTraceUse> {
   return listRayTraceUses(
@@ -61,16 +66,14 @@ export function listReportRayTraceUses(compile: Nullable<LevelCompileReport>): A
 }
 
 /**
- * @param uses - The devices that traced a compile's rays.
- * @returns Whether the CPU traced any in a GPU's place.
+ * Returns whether the CPU traced any rays instead of a GPU.
  */
 export function hasRayTraceFallback(uses: ReadonlyArray<IRayTraceUse>): boolean {
   return uses.some((use: IRayTraceUse) => use.fallback !== null);
 }
 
 /**
- * @param use - A device that traced a compile's rays.
- * @returns The sentence a notification names it by, with why no GPU did.
+ * Describes a device and its steps in one sentence, with the reason for a CPU fallback.
  */
 export function describeRayTraceUse(use: IRayTraceUse): string {
   const traced: string = `Rays traced on ${use.device} (${use.steps.join(", ")})`;
@@ -79,8 +82,7 @@ export function describeRayTraceUse(use: IRayTraceUse): string {
 }
 
 /**
- * @param uses - The devices that traced a compile's rays.
- * @returns The stat a result names them by, none where no ray was traced.
+ * Returns the result stat that names the devices, or an empty list when no ray was traced.
  */
 export function getRayTraceStats(uses: ReadonlyArray<IRayTraceUse>): Array<ICommandResultStat> {
   if (uses.length === 0) {

@@ -13,25 +13,26 @@ import {
 import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 
 export interface IRenderSettingRowProps<G, K extends keyof G> extends BaseComponentProps {
-  /** How each setting of the group is set. */
+  /** Control declarations of the group's settings. */
   settings: TRenderSettings<G>;
-  /** The setting the row sets. */
+  /** Setting the row edits. */
   name: K;
-  /** The group as the settings resolve it. */
+  /** Group values as the settings resolve them. */
   group: G;
-  /** Every feature as the settings resolve them, which a setting's rule reads. */
+  /** Every feature as the settings resolve them, which a setting's rule may read. */
   features: IRenderFeatureSettings;
-  /** Whether it shows disabled whatever its rule says, where something outside the features turns it off. */
+  /** Whether the row is disabled for a reason outside the features, besides its own rule. */
   isDisabled?: boolean;
-  /** The values a choice offers, where something outside the features narrows the declared ones, as dev mode does. */
+  /** Options offered instead of the declared ones, such as a set narrowed outside dev mode. */
   options?: ReadonlyArray<IChoiceFormRowOption<string>>;
-  /** Sets part of the group, the rest as it was. */
+  /** Sets part of the group and keeps the rest. */
   onSet: (part: Partial<G>) => void;
 }
 
 /**
- * One setting's row in the settings, as its declaration says: its label, what it does under it, and disabled where it
- * changes nothing. A setting drawn by a control of its own draws nothing here.
+ * Settings row of one setting, with its description under the label.
+ *
+ * A `CUSTOM` setting renders nothing.
  */
 export function RenderSettingRow<G, K extends keyof G>({
   "data-testid": dataTestId = "render-setting-row",

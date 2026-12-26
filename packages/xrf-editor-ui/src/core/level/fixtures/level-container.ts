@@ -43,7 +43,7 @@ export interface ILevelViewContainerDescriptor {
   view: LevelViewService;
   viewport: LevelViewportService;
   weather: LevelWeatherService;
-  /** What hosts the level's native viewport: its frames, what it applied, and why it cannot draw. */
+  /** Host of the level's native viewport. */
   host: NativeViewportService;
   residency: LevelResidencyService;
   render: LevelRenderService;
@@ -57,10 +57,10 @@ export interface ILevelViewContainerDescriptor {
 }
 
 /**
- * Builds the services a level view's toolbar and panels read, as the level viewer binds them.
+ * Creates a container with the services that a level view's toolbar and panels read.
  *
- * @param bindings - Services of the tool over the view's, such as the level viewer's own.
- * @returns The container, and the services a test sets state on and reads back.
+ * @param bindings - Extra services of the tool, such as the level viewer's own.
+ * @returns The container and its services, for a test to set up and inspect.
  */
 export function mockLevelViewContainer(bindings: Array<Binding> = []): ILevelViewContainerDescriptor {
   const container: Container = mockContainer([...mockLevelRenderBindings(), ...bindings]);
@@ -85,33 +85,37 @@ export function mockLevelViewContainer(bindings: Array<Binding> = []): ILevelVie
   };
 }
 
-/** What a level view rendered beside the services behind it, `container` naming the services' container. */
+/**
+ * Render result of a level view with its services; `container` is the services' container.
+ */
 export type TLevelViewRenderResult = ILevelViewContainerDescriptor & Omit<RenderResult, "container">;
 
 /**
- * Renders a part of the level view with the services given.
+ * Renders a part of the level view with the given services.
  *
- * @param ui - What to render.
- * @param descriptor - The services it reads, set up as the case needs.
- * @returns The render result and the services, to query the one and read the other back.
+ * @param ui - Element to render.
+ * @param descriptor - Services it reads, already set up.
+ * @returns The render result with the services.
  */
 export function renderLevelView(ui: ReactNode, descriptor: ILevelViewContainerDescriptor): TLevelViewRenderResult {
   return { ...renderWithProviders(ui, { container: descriptor.container }), ...descriptor };
 }
 
-/** The level a view opens, and the weather its game names. */
+/**
+ * Overrides of the level a test opens and of its weather.
+ */
 export interface ILevelViewOpening {
   level?: Partial<SelectedLevelDescription>;
   weather?: Partial<LevelWeatherDescription>;
 }
 
 /**
- * Renders a part of the level view over an open level, once its weather is read.
+ * Renders a part of the level view over an open level, and waits until its weather is read.
  *
- * @param ui - What to render.
- * @param descriptor - The services it reads, set up as the case needs.
- * @param opening - The level and the weather the backend answers with.
- * @returns The render result and the services.
+ * @param ui - Element to render.
+ * @param descriptor - Services it reads, already set up.
+ * @param opening - Overrides of the level and weather the backend answers with.
+ * @returns The render result with the services.
  */
 export async function renderOpenLevelView(
   ui: ReactNode,
@@ -132,10 +136,10 @@ export async function renderOpenLevelView(
 }
 
 /**
- * Stands in for a frame the viewport reported, the rest of it empty.
+ * Sets the frame report of the viewport.
  *
- * @param host - What hosts the viewport.
- * @param report - What the frame says, such as its size and how it was smoothed.
+ * @param host - Host of the viewport.
+ * @param report - Report fields to set; the rest are empty.
  */
 export function noteLevelFrame(host: NativeViewportService, report: Partial<RenderFrameReport>): void {
   act(() => {
@@ -146,9 +150,9 @@ export function noteLevelFrame(host: NativeViewportService, report: Partial<Rend
 }
 
 /**
- * Stands in for a level the viewport drew whole, with none attached to ask what it holds.
+ * Marks the level as fully drawn without a viewport attached.
  *
- * @param residency - What follows the scene the level is shown in.
+ * @param residency - Service that follows the shown scene.
  */
 export function noteLevelRevealed(residency: LevelResidencyService): void {
   const shown: LevelSceneReadiness = residency["readiness"];
@@ -162,10 +166,10 @@ export function noteLevelRevealed(residency: LevelResidencyService): void {
 }
 
 /**
- * Stands in for how far the viewport's scene has loaded.
+ * Sets the load report of the viewport.
  *
- * @param host - What hosts the viewport.
- * @param report - The load report, or null for none yet.
+ * @param host - Host of the viewport.
+ * @param report - Load report, or null for none yet.
  */
 export function noteLevelLoad(host: NativeViewportService, report: Nullable<RenderLoadReport>): void {
   act(() => {
@@ -176,10 +180,10 @@ export function noteLevelLoad(host: NativeViewportService, report: Nullable<Rend
 }
 
 /**
- * Stands in for where the viewport's camera stands, as the readouts state it.
+ * Sets the camera of the viewport.
  *
- * @param host - What hosts the viewport.
- * @param camera - Where the camera is and where it faces, in the level's own coordinates.
+ * @param host - Host of the viewport.
+ * @param camera - Camera position and facing, in the level's own coordinates.
  */
 export function noteLevelCamera(host: NativeViewportService, camera: ILevelCamera): void {
   const position: IPoint3 = toRendererSpace(camera.position);
@@ -196,10 +200,10 @@ export function noteLevelCamera(host: NativeViewportService, camera: ILevelCamer
 }
 
 /**
- * Stands in for what the viewport last applied, the rest of it as nothing drawn.
+ * Sets the applied report of the viewport.
  *
- * @param host - What hosts the viewport.
- * @param report - What it applied, such as the sun or moon the sky draws.
+ * @param host - Host of the viewport.
+ * @param report - Report fields to set; the rest describe nothing drawn.
  */
 export function noteLevelApplied(host: NativeViewportService, report: Partial<RenderAppliedReport>): void {
   act(() => {

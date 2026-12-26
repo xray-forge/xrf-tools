@@ -11,19 +11,18 @@ import { pruneAppCacheOnStart } from "@/core/settings/lib/app-cache";
 import { persistIpcProfiling } from "@/core/settings/lib/ipc-profiling";
 import { suppressNativeContextMenu } from "@/lib/dom/event/context-menu";
 
-// Before anything renders and calls the backend, so the first calls already know whether they weigh themselves.
+// Runs before the first backend call, so the setting applies to it.
 persistIpcProfiling();
 
-// Before the first line is logged, so the UI log file holds the whole run.
+// Runs before the first log line, so the UI log file holds the whole run.
 UI_LOG.install();
 
 Logger.info("Start application");
 
-// Set once for the lifetime of the webview rather than from a component: it is host chrome policy,
-// not application state, and nothing ever restores the default menu.
+// The page never needs the default menu back, so nothing disposes of this.
 suppressNativeContextMenu();
 
-// Off the first paint's way: the backend lists the caches on its pool, at most once a day.
+// The call does not hold up the first paint; the backend prunes in the background, at most once a day.
 pruneAppCacheOnStart();
 
 createRoot(document.getElementById("root") as HTMLElement).render(

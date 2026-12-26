@@ -5,13 +5,16 @@ import { EToolId, getToolRoute } from "@/core/routing/tool";
 import { useRequestLeave } from "@/core/shell/lifecycle";
 import { handOverPathFields, THandedOverPath } from "@/core/ui/form/hand-over-path-fields";
 
-/** Opens a tool holding the paths handed over, by its fields' ids; a field handed null or no paths opens empty. */
+/**
+ * Function that opens a tool with paths filled in, by field id; a field given null or no paths opens empty.
+ */
 export type THandOverPaths = (tool: EToolId, fields: Readonly<Record<string, THandedOverPath>>) => void;
 
 /**
- * Opens another tool with its path fields filled, for a workflow step such as from a scene to its build. It leaves the
- * open tool as its own back does, so running work holds it and unsaved edits are asked about. The paths are stored
- * only once it leaves, so a refused leave keeps what the other tool remembered.
+ * Returns a function that opens another tool with its path fields filled, such as from a scene to its build.
+ *
+ * It leaves the open tool as the back action does, so running work blocks it and unsaved edits prompt first. The paths
+ * are stored only once the tool is left, so a refused leave keeps the other tool's remembered paths.
  */
 export function useHandOverPaths(): THandOverPaths {
   const navigate: NavigateFunction = useNavigate();

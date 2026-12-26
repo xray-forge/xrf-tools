@@ -1,18 +1,19 @@
 /**
- * The level compiler's path fields by the id each is remembered under: its form reads them, and a tool handing a scene
- * over to it writes them, so a renamed field cannot leave a hand-over filling one nothing reads.
+ * Storage ids of the level compiler's path fields.
+ *
+ * The form reads them, and other tools write them to pass a scene to it.
  */
 export enum ELevelCompilerField {
-  /** The scene's `.level`. */
+  /** `.level` file of the scene. */
   SOURCE = "source",
-  /** The level directory the build writes into. */
+  /** Level directory the build writes into. */
   DESTINATION = "destination",
-  /** The game material library, `gamemtl.xr`. */
+  /** Game material library, `gamemtl.xr`. */
   GAME_MATERIALS = "game-materials",
-  /** The textures root read before the game data's own. */
+  /** Textures root read before the one of the game data. */
   TEXTURES = "textures",
-  /** The objects roots the scene's objects are read from, a list kept through `PATH_LIST_CODEC`. */
+  /** Roots of the scene's objects, stored as a list through `PATH_LIST_CODEC`. */
   OBJECTS = "objects",
-  /** The game data the compilers read their libraries and textures from. */
+  /** Game data the compilers read libraries and textures from. */
   GAMEDATA = "gamedata",
 }

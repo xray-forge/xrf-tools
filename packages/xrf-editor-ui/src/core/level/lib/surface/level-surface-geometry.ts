@@ -2,7 +2,9 @@ import { formatCount } from "@xrf/format";
 import { WorldSurfaceGeometry, WorldSurfaceSpan } from "@xrf/ipc/types/xrf-world";
 import { Nullable } from "@xrf/types";
 
-/** The range a coordinate covers over one entry's geometry, or null where its geometry carries none. */
+/**
+ * Range of the base texture coordinates.
+ */
 export interface ILevelSurfaceSpan {
   uMin: number;
   uMax: number;
@@ -10,18 +12,22 @@ export interface ILevelSurfaceSpan {
   vMax: number;
 }
 
-/** How much geometry one shader table entry draws, across the sectors currently held. */
+/**
+ * Geometry that one shader table entry draws across the resident sectors.
+ */
 export interface ILevelSurfaceGeometry {
-  /** Drawables of the level's visuals run that name the entry. */
+  /** Number of drawables that use the entry. */
   drawables: number;
   triangles: number;
-  /** What its base coordinate covers over every draw together. */
+  /** Range over all drawables, or null when the geometry has no coordinates. */
   span: Nullable<ILevelSurfaceSpan>;
-  /** The narrowest range any single draw covers. */
+  /** Narrowest range of a single drawable, or null when the geometry has no coordinates. */
   narrowest: Nullable<ILevelSurfaceSpan>;
 }
 
-/** What an entry no resident sector draws comes to, so a reader is told rather than left to guess. */
+/**
+ * Geometry of an entry that no resident sector draws.
+ */
 export const NO_LEVEL_SURFACE_GEOMETRY: ILevelSurfaceGeometry = {
   drawables: 0,
   narrowest: null,
@@ -30,10 +36,7 @@ export const NO_LEVEL_SURFACE_GEOMETRY: ILevelSurfaceGeometry = {
 };
 
 /**
- * What one entry draws, in a line.
- *
- * @param geometry - What the entry draws across the resident sectors.
- * @returns A phrase naming the drawables, the triangles, and how many triangles each drawable averages.
+ * Formats the drawables, the triangles and the average triangles per drawable.
  */
 export function describeLevelSurfaceGeometry(geometry: ILevelSurfaceGeometry): string {
   if (!geometry.drawables) {
@@ -47,10 +50,7 @@ export function describeLevelSurfaceGeometry(geometry: ILevelSurfaceGeometry): s
 }
 
 /**
- * What one entry's base coordinate covers, in a line.
- *
- * @param span - The range, or null where its geometry carries no coordinates.
- * @returns The range in both axes, or why there is none.
+ * Formats the range of the base coordinates in both axes, or says there are none.
  */
 export function describeLevelSurfaceSpan(span: Nullable<ILevelSurfaceSpan>): string {
   if (!span) {
@@ -61,8 +61,7 @@ export function describeLevelSurfaceSpan(span: Nullable<ILevelSurfaceSpan>): str
 }
 
 /**
- * @param measured - What a native viewport counted each shader table entry of its level drawing.
- * @returns The same, keyed by shader id.
+ * Converts the renderer's geometry counts to a map keyed by shader id.
  */
 export function toLevelSurfaceGeometry(measured: Array<WorldSurfaceGeometry>): Map<number, ILevelSurfaceGeometry> {
   return new Map(

@@ -6,7 +6,9 @@ import { ReactElement } from "react";
 
 import { describeKeyCount, IStorageEntry } from "./SettingsStorageSection.utils";
 
-/** How many keys are listed before it stops, so a store full of one field's history cannot fill the dialog. */
+/**
+ * Most keys listed.
+ */
 const KEY_LIMIT: number = 256;
 
 interface ISettingsStorageKeysProps {
@@ -14,7 +16,7 @@ interface ISettingsStorageKeysProps {
 }
 
 /**
- * Every stored key and what it occupies, largest first.
+ * List of stored keys with their sizes, in the given order.
  */
 export function SettingsStorageKeys({ entries }: ISettingsStorageKeysProps): ReactElement {
   const listed: ReadonlyArray<IStorageEntry> = entries.slice(0, KEY_LIMIT);

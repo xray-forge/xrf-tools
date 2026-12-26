@@ -24,9 +24,9 @@ function describeVolumeSize(maxMegabytes: Nullable<number>, defaultMegabytes: Nu
 
 interface IArchiveVolumeOptionsFieldsProps extends BaseComponentProps {
   config: ArchiveVolumeOptions;
-  /** The most a volume may be in megabytes, or null for a format no engine limit holds for. */
+  /** Maximum volume size in megabytes, or null for a format without an engine limit. */
   maxVolumeSizeMegabytes: Nullable<number>;
-  /** The ceiling an empty field leaves in megabytes, or null for one volume. */
+  /** Volume size an empty field gives, in megabytes, or null for one volume. */
   defaultVolumeSizeMegabytes: Nullable<number>;
   volumeSize: string;
   volumeSizeError: Nullable<string>;
@@ -35,7 +35,9 @@ interface IArchiveVolumeOptionsFieldsProps extends BaseComponentProps {
   onChange: (patch: Partial<ArchiveVolumeOptions>) => void;
 }
 
-/** Common write options for packed archives and patches. */
+/**
+ * Write options shared by packed archives and patches.
+ */
 export function ArchiveVolumeOptionsFields({
   "data-testid": dataTestId = "archive-volume-options-fields",
   id,

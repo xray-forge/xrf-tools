@@ -23,10 +23,14 @@ import {
 } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-feature-schema";
 
-/** How far the upscaled frame's sharpening goes. */
+/**
+ * Slider bounds of the upscaled frame's sharpening.
+ */
 export const RENDER_SHARPENING_LIMITS: IRenderLimits = toRenderLimits(RENDER_FEATURE_SCHEMA.upscaling.sharpening, 0.05);
 
-/** @returns How much the upscaled frame is sharpened. */
+/**
+ * Formats a sharpening strength.
+ */
 export function formatSharpening(sharpening: number): string {
   return formatNumber(sharpening, 2);
 }
@@ -41,14 +45,15 @@ const RENDER_SCALE_NAMES: Readonly<Record<RenderScale, string>> = {
 };
 
 /**
- * @param scale - A render scale.
- * @returns Its name as the settings say it, with the share of each side it draws.
+ * Returns the label of a render scale.
  */
 export function describeRenderScale(scale: RenderScale): string {
   return RENDER_SCALE_NAMES[scale];
 }
 
-/** The render scales, the smallest first as every ordered choice is offered, native last. */
+/**
+ * Options of the render scale, smallest first and native last.
+ */
 export const RENDER_SCALE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderScale>> = [...Object.values(ERenderScale)]
   .reverse()
   .map((value: RenderScale) => ({ label: describeRenderScale(value), value }));
@@ -60,8 +65,7 @@ const DLSS_UNAVAILABILITY: Readonly<Record<RenderDlssAvailability, Nullable<stri
 };
 
 /**
- * @param availability - Whether the GPU drawing a view upscales with DLSS.
- * @returns Why DLSS cannot be picked there, said so the reader knows what would let it; none where it can.
+ * Returns why the GPU cannot upscale with DLSS, or null when it can.
  */
 export function describeDlssUnavailability(availability: RenderDlssAvailability): Nullable<string> {
   return DLSS_UNAVAILABILITY[availability];
@@ -74,10 +78,10 @@ const RAY_RECONSTRUCTION_UNAVAILABILITY: Readonly<Record<RenderDlssAvailability,
 };
 
 /**
- * @param availability - Whether the GPU drawing a view reconstructs rays with DLSS.
- * @param isLinear - Whether the scene holds linear light, as the Output tonemap and linear lighting keep it.
- * @returns Why ray reconstruction cannot be turned on there, said so the reader knows what would let it; none where
- *   it can.
+ * Returns why ray reconstruction cannot be turned on, or null when it can.
+ *
+ * @param availability - Availability of ray reconstruction on the GPU.
+ * @param isLinear - Whether the scene holds linear light, as `isRenderSceneLinear` returns.
  */
 export function describeRayReconstructionUnavailability(
   availability: RenderDlssAvailability,
@@ -90,9 +94,9 @@ export function describeRayReconstructionUnavailability(
 }
 
 /**
- * @param features - Every feature as drawn.
- * @returns Whether the scene holds linear light, which ray reconstruction needs: the Output tonemap's or the physical
- *   light's, as the renderer decides it (`RenderViewOptions::is_scene_linear`).
+ * Returns whether the scene holds linear light, which ray reconstruction needs.
+ *
+ * Matches the renderer's `RenderViewOptions::is_scene_linear`: the Output tonemap or linear lighting.
  */
 export function isRenderSceneLinear(features: IRenderFeatureSettings): boolean {
   return features.tonemap === ERenderTonemapMode.OUTPUT || features.colorSpace === ERenderColorSpace.LINEAR;
@@ -115,14 +119,15 @@ const RENDER_DLSS_PRESET_DETAILS: Readonly<Record<RenderDlssPreset, string>> = {
 };
 
 /**
- * @param preset - A DLSS model.
- * @returns What it is, in a sentence.
+ * Describes a DLSS model.
  */
 export function describeDlssPreset(preset: RenderDlssPreset): string {
   return RENDER_DLSS_PRESET_DETAILS[preset];
 }
 
-/** DLSS's models by their letters alone, short enough for a toolbar popover's row. */
+/**
+ * Options of the DLSS model by letter, short enough for a popover's row.
+ */
 export const RENDER_DLSS_PRESET_SHORT_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderDlssPreset>> = Object.values(
   ERenderDlssPreset
 ).map((value: RenderDlssPreset) => ({
@@ -140,14 +145,15 @@ const RENDER_RAY_RECONSTRUCTION_PRESET_DETAILS: Readonly<Record<RenderRayReconst
 };
 
 /**
- * @param preset - A ray reconstruction model.
- * @returns What it is, in a sentence.
+ * Describes a ray reconstruction model.
  */
 export function describeRayReconstructionPreset(preset: RenderRayReconstructionPreset): string {
   return RENDER_RAY_RECONSTRUCTION_PRESET_DETAILS[preset];
 }
 
-/** Ray reconstruction's models by their letters, in the order they are offered. */
+/**
+ * Options of the ray reconstruction model by letter.
+ */
 export const RENDER_RAY_RECONSTRUCTION_PRESET_OPTIONS: ReadonlyArray<
   IChoiceFormRowOption<RenderRayReconstructionPreset>
 > = Object.values(ERenderRayReconstructionPreset).map((value: RenderRayReconstructionPreset) => ({
@@ -155,19 +161,25 @@ export const RENDER_RAY_RECONSTRUCTION_PRESET_OPTIONS: ReadonlyArray<
   value,
 }));
 
-/** DLSS's models, in the order they are offered. */
+/**
+ * Options of the DLSS model by name.
+ */
 export const RENDER_DLSS_PRESET_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderDlssPreset>> = Object.values(
   ERenderDlssPreset
 ).map((value: RenderDlssPreset) => ({ label: RENDER_DLSS_PRESET_NAMES[value], value }));
 
-/** Whether DLSS resolves the frame, which none of its values tune otherwise. */
+/**
+ * Returns whether a mode other than DLSS resolves the frame, so the DLSS values change nothing.
+ */
 function isUnresolvedByDlss(features: IRenderFeatureSettings): boolean {
   return features.antialiasing !== ERenderAntialiasing.DLSS;
 }
 
 /**
- * How each upscaling setting is set, in the settings and the Image quality popover alike. Whether a frame is drawn
- * smaller than its viewport, which sharpening applies to, and what the GPU can do are the surfaces' to tell their rows.
+ * Control declarations of the upscaling settings.
+ *
+ * Each surface disables its own rows for what the declarations do not check: the GPU's support, and a frame drawn at
+ * its viewport's size, which sharpening skips.
  */
 export const RENDER_UPSCALING_SETTINGS: TRenderSettings<TRenderUpscalingSettings> = {
   dlssPreset: {

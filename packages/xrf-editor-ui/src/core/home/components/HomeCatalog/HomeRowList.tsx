@@ -15,7 +15,7 @@ interface IHomeRowListProps extends BaseComponentProps {
 }
 
 /**
- * The dense body: every section in one list, separated by the heading each section carries.
+ * List view of the catalog: every section in one dense list, separated by the section headings.
  */
 export function HomeRowList({
   "data-testid": dataTestId = "home-row-list",
@@ -43,7 +43,7 @@ export function HomeRowList({
               key={tool.id}
               tool={tool}
               group={group}
-              // A row names its group exactly where no heading above it does.
+              // A row names its group only when no heading above it does.
               isGroupNamed={section.group === null}
               onOpen={onOpen}
             />

@@ -1,13 +1,19 @@
 import { SessionSnapshot } from "@xrf/ipc/types/xrf-session";
 import { Nullable, Optional } from "@xrf/types";
 
-/** The arguments a session-opening command was invoked with, as far as a fixture reads them for an identity. */
+/**
+ * Arguments of a mocked session command.
+ */
 export type TMockSessionArgs = Record<string, unknown>;
 
-/** What a fixture opens: the value, or a reader of it given the arguments the open was invoked with. */
+/**
+ * Value a mocked command returns, or a function that creates it from the command's arguments.
+ */
 export type TMockSessionValue<T, A extends TMockSessionArgs = TMockSessionArgs> = T | ((args: A) => T | Promise<T>);
 
-/** A native snapshot with an explicit identity for restoration and state fixtures, at the revision an open leaves. */
+/**
+ * Creates a session snapshot, by default at the revision of a fresh open.
+ */
 export function mockSessionSnapshot<T>(
   value: T,
   sessionId: string = "fixture-session",
@@ -17,12 +23,13 @@ export function mockSessionSnapshot<T>(
 }
 
 /**
- * What a fixture's open answers: a snapshot of what it opens, or none where it opens nothing, as a restore holding
- * nothing answers.
+ * Answer of a mocked open: a snapshot, or null when the value is null, as for a restore that finds nothing.
  */
 export type TMockSessionAnswer<T> = null extends T ? Nullable<SessionSnapshot<NonNullable<T>>> : SessionSnapshot<T>;
 
-/** Makes a configured open answer echo the caller's identity, including deferred responses. */
+/**
+ * Creates a mocked open command that answers under the session id it was called with.
+ */
 export function mockSessionResponse<T, A extends TMockSessionArgs = TMockSessionArgs>(
   response: TMockSessionValue<T, A>
 ): (args: A) => Promise<TMockSessionAnswer<T>> {
@@ -38,8 +45,9 @@ export function mockSessionResponse<T, A extends TMockSessionArgs = TMockSession
 }
 
 /**
- * Makes a configured read of an open session answer under the caller's identity, at the revision an open leaves. Unlike
- * an open, a read that finds nothing still answers a snapshot, of that nothing.
+ * Creates a mocked read of an open session that answers under the session id it was called with.
+ *
+ * A null value still gives a snapshot, unlike in {@link mockSessionResponse}.
  */
 export function mockSessionRead<T, A extends TMockSessionArgs = TMockSessionArgs>(
   response: TMockSessionValue<T, A>
@@ -48,7 +56,9 @@ export function mockSessionRead<T, A extends TMockSessionArgs = TMockSessionArgs
     mockSessionSnapshot(await readMockSessionValue(response, args), toMockSessionId(args));
 }
 
-/** What a fixture's value or reader gives for the arguments a command was invoked with. */
+/**
+ * Reads the mocked value for a command's arguments.
+ */
 async function readMockSessionValue<T, A extends TMockSessionArgs>(
   response: TMockSessionValue<T, A>,
   args: A
@@ -56,7 +66,9 @@ async function readMockSessionValue<T, A extends TMockSessionArgs>(
   return typeof response === "function" ? (response as (args: A) => T | Promise<T>)(args) : response;
 }
 
-/** The identity a command was addressed by, wherever its arguments carry it. */
+/**
+ * Finds the session id in a command's arguments or in its request object, or returns a default one.
+ */
 function toMockSessionId(args: TMockSessionArgs): string {
   const request = args?.request as Optional<Record<string, unknown>>;
   const id: unknown = args?.motionId ?? args?.sectorId ?? args?.sessionId ?? request?.sessionId;

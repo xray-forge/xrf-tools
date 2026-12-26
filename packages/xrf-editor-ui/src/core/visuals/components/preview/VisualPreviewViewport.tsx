@@ -11,12 +11,12 @@ import { IVisualRenderSource, VISUAL_RENDER_SOURCE } from "@/core/visuals/lib/re
 import { VisualRenderService } from "@/core/visuals/services/visual-render";
 
 interface IVisualPreviewViewportProps {
-  /** Laid over the viewport in place of its camera's controls. */
+  /** Overlay shown over the viewport instead of the camera controls. */
   overlay?: ReactNode;
 }
 
 /**
- * Where the open visual is drawn.
+ * Viewport of the open visual, with the frame readout and the camera controls.
  */
 export function VisualPreviewViewport({ overlay }: IVisualPreviewViewportProps): ReactElement {
   const viewportService: NativeViewportService = useInjection(NativeViewportService);

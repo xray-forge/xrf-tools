@@ -11,14 +11,15 @@ import { ILevelHelperOptions, isLevelHelperOn } from "@/core/level/lib/objects/l
 import { getLevelSpawnIndex, toLevelObjectKey } from "@/core/level/lib/objects/level-object-kinds";
 import { NO_NATIVE_HELPERS } from "@/core/render/lib/native/contract/native-view-options";
 
-/** Ascending, as the renderer and the world search the lists they are given. */
+/**
+ * Sorts numbers in place in ascending order, which the renderer and the world need to search the lists.
+ */
 function toAscending(values: Array<number>): Array<number> {
   return values.sort((first: number, second: number) => first - second);
 }
 
 /**
- * @param objects - Level objects.
- * @returns The spawn indices of those the spawn places, ascending, as the world names the models it stands.
+ * Returns the spawn indices of the spawned objects in ascending order, which are the ids of their models in the world.
  */
 export function toLevelSpawnIndices(objects: ReadonlyArray<LevelObject>): Array<number> {
   return toAscending(
@@ -29,17 +30,17 @@ export function toLevelSpawnIndices(objects: ReadonlyArray<LevelObject>): Array<
 }
 
 /**
- * @param listed - The level's objects as listed.
- * @returns Each object's place in the listing by its key: the id the backend gives its helper.
+ * Maps each object's key to its position in the listing, which is the backend's id of its helper.
  */
 export function toLevelListingPlaceMap(listed: ReadonlyArray<LevelObject>): ReadonlyMap<string, number> {
   return new Map(listed.map((object: LevelObject, index: number) => [toLevelObjectKey(object.id), index]));
 }
 
 /**
+ * Returns the helper ids of level objects in ascending order, without unlisted objects.
+ *
  * @param objects - Level objects.
- * @param places - Each listed object's place in the listing by its key (`toLevelListingPlaceMap`).
- * @returns The places of those listed among the listing, ascending: the ids the backend gives their helpers.
+ * @param places - Listing position of each object by key, from `toLevelListingPlaceMap`.
  */
 export function toLevelListingPlaces(
   objects: ReadonlyArray<LevelObject>,
@@ -52,22 +53,26 @@ export function toLevelListingPlaces(
   );
 }
 
-/** The level objects a viewport singles out for its helpers. */
+/**
+ * Level objects whose helpers a viewport draws differently.
+ */
 export interface ILevelHelperTargets {
-  /** Selected, which draw lifted and never fade, their models boxed. */
+  /** Selected objects, drawn highlighted and boxed, and never faded. */
   selected: ReadonlyArray<LevelObject>;
-  /** Hidden, which draw nothing. */
+  /** Hidden objects, drawn without helpers. */
   hidden: ReadonlyArray<LevelObject>;
-  /** Under the pointer, which draws lifted half as far and never fades, its model boxed. */
+  /** Object under the pointer, highlighted half as strongly, boxed and never faded. */
   hovered: Nullable<LevelObject>;
 }
 
 /**
- * @param helpers - Which helpers the viewer draws.
- * @param targets - The level objects the viewport singles out.
- * @param places - Each listed object's place in the listing by its key, by which the backend names its helper.
- * @returns What the renderer draws of the level's helpers: each kind by its place in the kind table, as the backend
- *   numbers them, and the sound emitters by the bit past the table's.
+ * Converts helper options to the renderer's.
+ *
+ * @param helpers - Helper options of the view.
+ * @param targets - Selected, hidden and hovered objects.
+ * @param places - Listing position of each object by key.
+ * @returns Renderer options, where bit `n` of `kinds` is row `n` of the kind table and the sound emitters use the bit
+ *   after the last row.
  */
 export function toLevelHelperRenderOptions(
   helpers: ILevelHelperOptions,

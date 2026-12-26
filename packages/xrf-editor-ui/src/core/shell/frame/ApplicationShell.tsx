@@ -15,9 +15,10 @@ interface IApplicationShellProps {
 }
 
 /**
- * Renders the shell frame, the root lifecycle service's leave prompt, settings and the keyboard dispatcher. Asks before
- * the window closes, subscribes it to committed changes, ends an undo step where a control is let go, tells the backend
- * which tools the page can open, and shows the window once this first screen is drawn.
+ * Root of the interface: the shell frame, the leave prompt, the settings dialog and the keyboard dispatcher.
+ *
+ * It also guards the window's close, follows committed session changes, ends undo steps, tells the backend which tools
+ * are live, and shows the window once the first screen is drawn.
  */
 export function ApplicationShell({ children }: IApplicationShellProps): ReactElement {
   useShowWhenReady();

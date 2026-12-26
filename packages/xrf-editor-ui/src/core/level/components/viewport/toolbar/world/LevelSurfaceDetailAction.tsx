@@ -25,9 +25,7 @@ import {
 } from "@/core/render/lib/settings/choice/render-feature-settings";
 
 /**
- * The surfaces' detail: their normal maps, their parallax, and the terrain's details hex-tiled or repeated, each with
- * its settings.
- * The shadings, the wireframe and the wall marks have no settings to tune, so they are chosen elsewhere.
+ * Toolbar popover for normal maps, parallax and the hex tiling of terrain details.
  */
 export function LevelSurfaceDetailAction({
   "data-testid": dataTestId = "level-surface-detail-action",

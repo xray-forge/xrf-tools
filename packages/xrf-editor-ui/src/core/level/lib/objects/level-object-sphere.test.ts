@@ -27,7 +27,7 @@ describe("toLevelObjectSphere", () => {
     });
   });
 
-  // A sphere's box is its own cube, so the sphere about that box reaches the cube's corners.
+  // The result encloses the box around the volume's sphere, so it reaches the box's corners.
   it("measures a volume by the box about its shapes where it stands", () => {
     const sphere: ILevelObjectSphere = toLevelObjectSphere(
       { ...mockLevelVolumeObject(0, 2), transform: mockVisualTransform({ x: 5, y: 0, z: 1 }) },

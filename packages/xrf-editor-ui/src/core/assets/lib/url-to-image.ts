@@ -1,14 +1,14 @@
 import { XrfApplicationError } from "@xrf/errors";
 
 /**
- * Decode an object url into an image element.
+ * Decodes an object URL into an image element.
  *
- * Takes a url rather than a blob because the url outlives this call - the element keeps reading it -
- * so whoever owns its lifetime has to be the one that created it: revoked here on load, it would break
- * the very element being returned.
+ * The element keeps reading the URL, so the caller revokes it only when the image is no longer used.
  *
- * @param url - Object URL to decode without changing its lifetime.
- * @returns A promise resolving to the decoded image element.
+ * @param url - Object URL to decode; it is not revoked.
+ * @returns The decoded image element.
+ *
+ * @throws {XrfApplicationError} When the image cannot be decoded.
  */
 export function urlToImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject): void => {

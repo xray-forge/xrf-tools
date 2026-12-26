@@ -1,7 +1,7 @@
 /**
- * What a drag pressed over a point of a native viewport would do, which decides whether it locks the pointer.
+ * Effect of a drag from a point of a native viewport, which decides whether it locks the pointer.
  */
 export enum ENativeViewportAffordance {
-  /** Moves the view: the camera looks, orbits or pans, with the pointer locked and hidden while it drags. */
+  /** Moves the camera, with the pointer locked and hidden during the drag. */
   VIEW = "view",
 }

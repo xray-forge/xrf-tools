@@ -29,7 +29,7 @@ describe("VisualSubmeshSurface", () => {
   });
 
   it("separates the authored reference from the one a cut-out is tested against", () => {
-    // The whole point of the row: `models\model_aref` is authored at 128 and the game kills below 200.
+    // `models\model_aref` is authored at 128, but the game discards alpha below 200.
     const { getByText } = render(mockAlphaSurfaceDescriptor());
 
     expect(getByText("Cut out")).toBeInTheDocument();
@@ -58,8 +58,7 @@ describe("VisualSubmeshSurface", () => {
   });
 
   it("tells the four reasons a surface has no blender apart", () => {
-    // All four draw opaque, and each is a different fix: ship a library, repair it, define the shader, or accept that
-    // this viewer draws that class flat.
+    // All four draw opaque, but each needs a different fix.
     expect(
       render(mockSurfaceDescriptor({ declaration: { kind: "noLibrary" }, library: null })).getByText(
         "No shader library"

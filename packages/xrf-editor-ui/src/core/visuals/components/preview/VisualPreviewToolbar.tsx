@@ -22,19 +22,19 @@ import { VisualMeshDetail } from "./VisualMeshDetail";
 interface IVisualPreviewToolbarProps extends BaseComponentProps {
   subtitle?: ReactNode;
   options: IVisualPreviewViewOptions;
-  /** What the model is lit by, which nothing in the file states. */
+  /** Preview lighting, which the file does not define. */
   lighting: IRenderLighting;
-  /** How far down each submesh's collapse chain the viewport is drawing: 0 is full detail, 1 is coarsest. */
+  /** Position in each submesh's collapse chain, from 0 for full detail to 1 for the coarsest. */
   detail: number;
-  /** Whether the open model carries a bind pose to draw. */
+  /** Whether the model has a bind pose to draw. */
   hasSkeleton: boolean;
-  /** Whether any of the open model's materials bound a bump pair to shade with. */
+  /** Whether any material of the model has a bump pair. */
   hasBump: boolean;
-  /** Whether any of the open model's surfaces reads its texture's alpha channel. */
+  /** Whether any surface of the model reads its texture's alpha channel. */
   hasAlpha: boolean;
-  /** Whether the open model has anything to decimate. */
+  /** Whether any submesh has more than one detail level. */
   hasDetailLevels: boolean;
-  /** Why how the model is looked at cannot be changed, while the viewport shows something else of it. */
+  /** Reason the view options are disabled, while the viewport shows the model in another form. */
   unavailableReason?: string;
   onChangeOptions: (options: IVisualPreviewViewOptions) => void;
   onChangeLighting: (lighting: IRenderLighting) => void;
@@ -44,7 +44,7 @@ interface IVisualPreviewToolbarProps extends BaseComponentProps {
 }
 
 /**
- * Composes scene commands, mesh detail, and view toggles in the editor toolbar.
+ * Toolbar of a visual preview: session actions, view toggles, mesh detail and lighting.
  */
 export function VisualPreviewToolbar({
   "data-testid": dataTestId,
@@ -68,10 +68,7 @@ export function VisualPreviewToolbar({
   const isUnavailable: boolean = unavailableReason !== undefined;
 
   /**
-   * Flips one view option, which is the only thing any of these toggles does.
-   *
-   * Keyed rather than one callback per option, because every option in this set is a boolean the toolbar owns: a
-   * callback each restated the same line five times and was five places to forget a new one.
+   * Flips one view option.
    */
   const onToggle = useCallback(
     (option: keyof IVisualPreviewViewOptions) => {

@@ -28,114 +28,135 @@ import { NativeViewportHole } from "@/core/render/lib/native/viewport/native-vie
 import { canFocusViewportOnHover } from "@/core/render/lib/native/viewport/native-viewport-hover-focus";
 import { clearWindowTextSelection } from "@/lib/dom/selection";
 
-/** What the pointer shows while it drags a scene, until a lock hides it. */
+/**
+ * Cursor during a drag, until a lock hides it.
+ */
 const DRAG_CURSOR: string = "grabbing";
 
 /**
- * Css pixels a press may travel and still be a click rather than a drag. A drag asks for its lock only past it, so a
- * right click stays a menu's.
+ * Distance a press may travel and still be a click, in CSS pixels.
+ *
+ * A drag requests its pointer lock only past it, so a right click still opens a menu.
  */
 const RENDER_CLICK_SLOP: number = 4;
 
-/** Milliseconds within which a second click at the same place is a double click's, which picks nothing again. */
+/**
+ * Time within which a second click at the same place belongs to a double click and is ignored, in milliseconds.
+ */
 const RENDER_DOUBLE_CLICK_TIME: number = 500;
 
-/** Where a press over the viewport stands between its press and its release. */
+/**
+ * Phase of a press over the viewport.
+ */
 enum EPressPhase {
-  /** Not yet a click or a drag: it has not travelled past the slop. */
+  /** Neither a click nor a drag yet, still within the slop. */
   PENDING,
-  /** A drag the world is told about. */
+  /** Drag reported to the world. */
   DRAGGING,
-  /** Taken away while the button may still be held, as a drag or before it was one: it hears nothing until let go. */
+  /** Cancelled while its button may still be held; ignored until released. */
   CANCELLED,
 }
 
-/** Whether a drag holds the pointer locked. */
+/**
+ * Pointer lock state of a press.
+ */
 enum EPressLock {
   /** Not locked: refused, or not a drag. */
   NONE,
-  /** A drag not yet past the slop, as one of a button that drags as it goes down is: its lock is asked once it is. */
+  /** Drag still within the slop, which requests its lock once past it. */
   UNASKED,
-  /** Asked for and not answered; the drag measures the pointer unlocked meanwhile. */
+  /** Requested and not answered; the drag measures the pointer unlocked meanwhile. */
   REQUESTED,
   LOCKED,
 }
 
-/** The one press over the viewport being watched. */
+/**
+ * Press being followed over the viewport.
+ */
 interface IPress {
   pointerId: number;
-  /** The buttons it holds now, another going down or one of them up as it goes on. */
+  /** Buttons held now, which can change during the press. */
   buttons: WorldInputButtons;
   modifiers: WorldInputModifiers;
-  /** Where it went down, in client css pixels. */
+  /** Position of the press, in client CSS pixels. */
   originX: number;
   originY: number;
-  /** Where the pointer was last measured unlocked, in client css pixels. */
+  /** Last position measured without a lock, in client CSS pixels. */
   lastX: number;
   lastY: number;
   phase: EPressPhase;
   lock: EPressLock;
-  /** Whether it has travelled past the slop: then its release opens no menu. */
+  /** Whether it has travelled past the slop, so its release opens no menu. */
   isTravelled: boolean;
 }
 
-/** The last click heard, so the second of a double click is not heard as another. */
+/**
+ * Last click reported, so the second of a double click is ignored.
+ */
 interface IClick {
   time: number;
   x: number;
   y: number;
 }
 
-/** A click on the viewport, as its target tells it. */
+/**
+ * Click on a viewport.
+ */
 export interface INativeViewportClick {
-  /** Where it landed, in css pixels from the viewport's top left corner. */
+  /** Position in CSS pixels from the viewport's top left corner. */
   point: IRenderViewPoint;
   /** Whether Alt was held, which picks through glass. */
   isThrough: boolean;
-  /** Whether Ctrl (Cmd on macOS) was held, which adds to the selection or takes from it. */
+  /** Whether Ctrl (Cmd on macOS) was held, which adds to or removes from the selection. */
   isToggling: boolean;
 }
 
-/** Told of a click on the viewport. */
+/**
+ * Called for a click on the viewport.
+ */
 export type TNativeViewportClick = (click: INativeViewportClick) => void;
 
 /**
- * Told where the pointer rests over the viewport with no button held, in css pixels from its top left corner, at most
- * once a frame; null once it leaves or a press takes it.
+ * Called with the hover position in CSS pixels from the viewport's top left corner, at most once a frame.
+ *
+ * The position is null once the pointer leaves or a press starts.
  */
 export type TNativeViewportHover = (point: Nullable<IRenderViewPoint>) => void;
 
-/** What a viewport's target tells of the pointer: its clicks, and where it rests; none told where not given. */
+/**
+ * Optional listeners of a viewport's clicks and hovering.
+ */
 export interface INativeViewportPointerListeners {
   onClick?: TNativeViewportClick;
   onHover?: TNativeViewportHover;
 }
 
 /**
- * The page's side of a native viewport: an element the renderer draws under.
+ * Page side of a native viewport: the element the renderer draws under.
  *
- * It opens a hole through the page (`NativeViewportHole`) once the renderer draws the window, reports the element's
- * layout and surroundings as they change, and tells the world what the person does over it. It alone tells a click
- * from a drag: a main-button press let go within the slop is a click, handed to `onClick`; past it, a drag. Any other
- * button drags as it goes down, so the camera hears it held before the pointer moves. A drag locks the pointer past the
- * slop. Drag motion and hovering merge into one event a frame, the hovering handed to `onHover` too.
+ * It opens the hole through the page (`NativeViewportHole`), reports the element's layout and backdrop as they change,
+ * and sends pointer and key input to the world.
+ *
+ * A main-button press released within the slop is a click; past it, a drag. Any other button drags at once, so the
+ * camera knows it is held before the pointer moves. A drag locks the pointer past the slop. Drag motion and hovering
+ * merge into one event a frame.
  */
 export class NativeViewportTarget {
   private readonly hole: NativeViewportHole;
   private readonly hadTabIndex: boolean;
   private frame: number = 0;
-  /** The layout last sent, as compared. */
+  /** Layout last sent, as JSON. */
   private sent: string = "";
   private rect: DOMRect;
   private press: Nullable<IPress> = null;
-  /** Whether the press just let go travelled past the slop, so the menu its release asks for is not one. */
+  /** Whether the press just released travelled past the slop, so its menu event is dropped. */
   private isMenuWithheld: boolean = false;
   private clicked: Nullable<IClick> = null;
-  /** Drag motion gathered and not yet sent. */
+  /** Drag motion not yet sent. */
   private moved: { dx: number; dy: number } = { dx: 0, dy: 0 };
-  /** The latest hover not yet sent. */
+  /** Latest hover not yet sent. */
   private hovered: Nullable<IRenderViewPoint> = null;
-  /** The cursor the element had before a drag took it, while one drags. */
+  /** Cursor of the element before the drag, or null without a drag. */
   private resting: Nullable<string> = null;
 
   public constructor(
@@ -145,7 +166,7 @@ export class NativeViewportTarget {
   ) {
     this.hadTabIndex = element.hasAttribute("tabindex");
 
-    // Focusable, so its keys reach it; drawn over by nothing, so no ring shows on a click.
+    // Focusable, so keys reach it. No outline, so a click shows no ring.
     if (!this.hadTabIndex) {
       element.tabIndex = 0;
     }
@@ -163,7 +184,9 @@ export class NativeViewportTarget {
     this.poll();
   }
 
-  /** Opens the hole through the page, once the renderer has drawn the window; again does nothing. */
+  /**
+   * Opens the hole through the page, once the renderer has drawn the window; later calls do nothing.
+   */
   public openHole(): void {
     this.hole.open();
   }
@@ -190,7 +213,7 @@ export class NativeViewportTarget {
     }
   }
 
-  /** Reports the layout when it moved, and sends the merged motion, once an animation frame. */
+  /** Sends the merged motion and a changed layout, once an animation frame. */
   private readonly poll = (): void => {
     this.frame = requestAnimationFrame(this.poll);
     this.rect = this.element.getBoundingClientRect();
@@ -224,17 +247,21 @@ export class NativeViewportTarget {
   }
 
   private send(event: WorldInputEvent): void {
-    // Whatever moved before this event goes first, so a drag's end never arrives ahead of its last move.
+    // The merged motion goes first, so a drag never ends before its last move.
     this.flush();
     this.viewport.sendInput(event);
   }
 
-  /** Where a pointer is, in css pixels from the element's top left corner. */
+  /**
+   * Returns a pointer's position in CSS pixels from the element's top left corner.
+   */
   private toPoint(pointer: PointerEvent): IRenderViewPoint {
     return { x: pointer.clientX - this.rect.left, y: pointer.clientY - this.rect.top };
   }
 
-  /** What a drag pressed at a point does; everything moves the view until the world names more under the pointer. */
+  /**
+   * Returns the effect of a drag from a point: always the view, until the world reports what lies under the pointer.
+   */
   private getAffordance(_point: IRenderViewPoint): ENativeViewportAffordance {
     return ENativeViewportAffordance.VIEW;
   }
@@ -243,7 +270,7 @@ export class NativeViewportTarget {
     press.phase = EPressPhase.DRAGGING;
     press.lock = EPressLock.UNASKED;
     this.send({ buttons: press.buttons, kind: EWorldInputEvent.DRAG_START, modifiers: press.modifiers });
-    // The travel before it became a drag is its first move, so the view does not jump.
+    // The travel before the drag is its first move, so the view does not jump.
     this.track(press, pointer);
 
     this.resting ??= this.element.style.cursor;
@@ -252,7 +279,9 @@ export class NativeViewportTarget {
     this.lockPast(press, pointer);
   }
 
-  /** Whether a press has travelled past the slop, which it stays once it has, whatever a lock keeps of the pointer. */
+  /**
+   * Returns whether a press has travelled past the slop at any time.
+   */
   private isPastSlop(press: IPress, pointer: PointerEvent): boolean {
     press.isTravelled ||=
       Math.hypot(pointer.clientX - press.originX, pointer.clientY - press.originY) > RENDER_CLICK_SLOP;
@@ -260,12 +289,16 @@ export class NativeViewportTarget {
     return press.isTravelled;
   }
 
-  /** Whether a press measures the pointer unlocked, where its position moves. */
+  /**
+   * Returns whether a press has no lock, held or requested.
+   */
   private isUnlocked(press: IPress): boolean {
     return press.lock === EPressLock.NONE || press.lock === EPressLock.UNASKED;
   }
 
-  /** Asks for a drag's lock once it has travelled past the slop, from a move, where WebView2 grants a raw one. */
+  /**
+   * Requests a drag's lock once it is past the slop. This runs on a move, where WebView2 grants a raw lock.
+   */
   private lockPast(press: IPress, pointer: PointerEvent): void {
     if (press.lock !== EPressLock.UNASKED || !this.isPastSlop(press, pointer)) {
       return;
@@ -278,7 +311,8 @@ export class NativeViewportTarget {
 
     switch (affordance) {
       case ENativeViewportAffordance.VIEW:
-        // A turn reads the mouse's raw counts, as the game does; a pan keeps the system's motion, following the hand.
+        // A turn reads the mouse's raw counts, as the game does; a pan keeps the system's motion, which follows the
+        // hand.
         return this.lock(press, this.isTurn(press));
 
       default:
@@ -287,12 +321,12 @@ export class NativeViewportTarget {
   }
 
   /**
-   * Whether a drag turns the camera rather than panning it, as the camera's controller tells them apart by the buttons
-   * it began with.
+   * Returns whether a drag turns the camera rather than pans it, by the same buttons and modifiers as the camera's
+   * controller.
    */
   private isTurn(press: IPress): boolean {
-    // todo: Take whether a drag turns from the affordance the world answers a hover with, rather than mirroring each
-    // controller's mapping of buttons here, which needs the world to answer hovers.
+    // todo: Read whether a drag turns from the affordance the world reports for a hover, instead of repeating each
+    // controller's button mapping here. The world must answer hovers first.
     const kind: WorldCamera["kind"] = this.viewport.getCameraKind();
 
     switch (kind) {
@@ -312,8 +346,9 @@ export class NativeViewportTarget {
   }
 
   /**
-   * Hears a button go down or up while another is held, which reaches the page as a move: a pending press becomes a
-   * drag of them all, and a drag tells the world its buttons changed.
+   * Handles a button that goes down or up while another is held, which arrives as a move.
+   *
+   * A pending press becomes a drag, and a drag reports its new buttons.
    */
   private rebutton(press: IPress, pointer: PointerEvent): void {
     const buttons: WorldInputButtons = this.getHeldButtons(press, pointer);
@@ -339,7 +374,11 @@ export class NativeViewportTarget {
     }
   }
 
-  /** The buttons a move says are held, which WebView2's raw lock reports as none: then the one it names toggles. */
+  /**
+   * Returns the buttons held after a move.
+   *
+   * WebView2's raw lock reports none, so the button the move names is toggled instead.
+   */
   private getHeldButtons(press: IPress, pointer: PointerEvent): WorldInputButtons {
     if (pointer.buttons !== 0) {
       return toPointerButtons(pointer.buttons);
@@ -348,7 +387,9 @@ export class NativeViewportTarget {
     return press.lock === EPressLock.LOCKED ? togglePointerButton(press.buttons, pointer.button) : press.buttons;
   }
 
-  /** Gathers how far a dragging pointer moved: by its motion while locked, where its position stands still. */
+  /**
+   * Adds up a drag's motion: the pointer's movement while locked, or the change of its position otherwise.
+   */
   private track(press: IPress, pointer: PointerEvent): void {
     if (press.lock === EPressLock.LOCKED) {
       this.moved.dx += pointer.movementX;
@@ -367,7 +408,7 @@ export class NativeViewportTarget {
     press.lock = EPressLock.REQUESTED;
 
     void requestNativePointerLock(this.element, isRaw).then((isLocked: boolean) => {
-      // A drag over before its lock arrived lets it go at once, unless another drag holds it by now.
+      // The drag ended before its lock arrived: unlock, unless another drag now runs.
       if (this.press !== press || press.phase !== EPressPhase.DRAGGING) {
         if (isLocked && this.press?.phase !== EPressPhase.DRAGGING) {
           this.unlock();
@@ -376,7 +417,7 @@ export class NativeViewportTarget {
         return;
       }
 
-      // Refused, the drag goes on unlocked with the cursor showing.
+      // Refused: the drag goes on unlocked with the cursor showing.
       if (!isLocked) {
         press.lock = EPressLock.NONE;
       } else if (this.element.ownerDocument.pointerLockElement === this.element) {
@@ -406,7 +447,9 @@ export class NativeViewportTarget {
     }
   }
 
-  /** Takes the press away while its button may still be held: nothing more is heard of it until it is let go. */
+  /**
+   * Cancels the press while its button may still be held; it is ignored until released.
+   */
   private cancel(): void {
     if (this.press) {
       this.endDrag(this.press, EWorldDragEndReason.CANCELLED);
@@ -429,8 +472,9 @@ export class NativeViewportTarget {
   }
 
   /**
-   * Hears the lock taken away mid-drag, by Escape or another window, which ends the drag rather than going on, and lets
-   * go of every key: WebView2 drops the key-ups of keys released around the Escape that ends a lock.
+   * Records a drag's lock, and cancels the drag when Escape or another window takes the lock away.
+   *
+   * Every key is released too: WebView2 drops the key-ups of keys released around that Escape.
    */
   private readonly onPointerLockChange = (): void => {
     const press: Nullable<IPress> = this.press;
@@ -448,12 +492,12 @@ export class NativeViewportTarget {
   };
 
   private readonly listeners: Readonly<Record<string, (event: Event) => void>> = {
-    // A viewport that loses focus hears no key-ups, so nothing it heard held is held any more.
+    // A viewport without the focus receives no key-ups, so every key is released.
     blur: (): void => {
       this.cancel();
       this.send({ kind: EWorldInputEvent.RELEASE_ALL });
     },
-    // The secondary button's release asks for a menu, unless its press travelled, or the chord's press still held has.
+    // The secondary button's release opens a menu, unless its press or the one still held has travelled.
     contextmenu: (event: Event): void => {
       event.preventDefault();
 
@@ -466,19 +510,18 @@ export class NativeViewportTarget {
     keydown: (event: Event): void => {
       const key: KeyboardEvent = event as KeyboardEvent;
 
-      // Alt is a modifier of the scene's own, a pick's among them, so it stays here rather than reaching the window as
-      // the key that opens its menu.
+      // Alt modifies the scene's input, such as a pick, so it must not reach the window, where it opens the menu.
       if (key.key === "Alt") {
         key.stopPropagation();
       }
 
-      // A held key repeats; the renderer already holds it.
+      // The renderer already holds a repeating key.
       if (!key.repeat) {
         this.send({ code: key.code, kind: EWorldInputEvent.KEY_DOWN });
       }
     },
     keyup: (event: Event): void => this.send({ code: (event as KeyboardEvent).code, kind: EWorldInputEvent.KEY_UP }),
-    // A capture dropped mid-press takes the press away, unless a lock took it, which it does as it engages.
+    // A lost capture cancels the press, unless a pointer lock took it.
     lostpointercapture: (): void => {
       if (this.press && this.isUnlocked(this.press)) {
         this.cancel();
@@ -493,15 +536,15 @@ export class NativeViewportTarget {
     pointerdown: (event: Event): void => {
       const pointer: PointerEvent = event as PointerEvent;
 
-      // No text is selected or dragged from a press on the scene, which would take the drag that follows from it.
+      // A press on the scene must not select or drag text, which would take over the drag.
       event.preventDefault();
       clearWindowTextSelection();
       this.element.focus({ preventScroll: true });
 
       const buttons: WorldInputButtons = togglePointerButton(NO_POINTER_BUTTONS, pointer.button);
 
-      // One press at a time, of the first pointer down: a second finger would fight it. A button a drag does not tell
-      // of, as the back and forward ones, presses nothing.
+      // Follows one press at a time, of the first pointer: a second finger would fight it. Buttons a drag does not
+      // report, such as back and forward, start none.
       if (
         !pointer.isPrimary ||
         (this.press && this.press.phase !== EPressPhase.CANCELLED) ||
@@ -535,12 +578,13 @@ export class NativeViewportTarget {
       this.press = press;
       this.isMenuWithheld = false;
 
-      // Only the main button clicks; another drags at once, so the fly camera hears the secondary held before it moves.
+      // Only the main button clicks. Another drags at once, so the fly camera knows the secondary is held before it
+      // moves.
       if (!isMainPointerButtonOnly(buttons)) {
         this.startDrag(press, pointer);
       }
     },
-    // The viewport under the pointer hears its keys without a click first; leaving it keeps the focus where it is.
+    // The viewport takes the focus without a click, and keeps it when the pointer leaves.
     pointerenter: (event: Event): void => {
       if (!this.press && canFocusViewportOnHover(event as PointerEvent)) {
         this.element.focus({ preventScroll: true });
@@ -566,8 +610,8 @@ export class NativeViewportTarget {
         return;
       }
 
-      // A move with no button held ends a press whose release never arrived. Not while locked: a raw lock's moves
-      // report no buttons in WebView2, and a locked pointer's release always reaches the lock.
+      // A move with no button held ends a press whose release was lost. Not while locked: WebView2's raw lock reports
+      // no buttons, and the release of a locked pointer always arrives.
       if (pointer.buttons === 0 && this.isUnlocked(press)) {
         this.endDrag(press, EWorldDragEndReason.RELEASED);
         this.press = null;
@@ -608,7 +652,7 @@ export class NativeViewportTarget {
       this.press = null;
       this.isMenuWithheld = press.isTravelled;
 
-      // Only the main button alone stays pending: let go, it is a click, having stayed within the slop.
+      // Only a main-button press within the slop is still pending, so it is a click.
       if (press.phase === EPressPhase.PENDING) {
         this.click(pointer);
       }

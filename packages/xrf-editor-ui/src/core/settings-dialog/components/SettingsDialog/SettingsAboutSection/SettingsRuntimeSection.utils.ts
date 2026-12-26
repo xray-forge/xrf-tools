@@ -4,18 +4,19 @@ import { Nullable } from "@xrf/types";
 
 import { describeProcessCount, IMemoryFigures, sumWebviewMemory, toMemoryFigures } from "@/core/diagnostics/lib";
 
-/** One memory figure of the Runtime section, and what it is of. */
+/**
+ * Memory figure of the Runtime section, with a hint that qualifies it.
+ */
 export interface IRuntimeMemoryFigure {
   value: string;
   hint: string;
 }
 
 /**
- * Describes the backend's memory: in use with its commit, as the status bar counts it, or resident where the host
- * cannot say.
+ * Describes the backend's memory: in use and committed, as in the status bar, or resident without a reading.
  *
- * @param snapshot - The runtime snapshot, whose resident figure is the fallback.
- * @param memory - The memory reading, or `null` where the host gave none.
+ * @param snapshot - Runtime snapshot, whose resident figure is the fallback.
+ * @param memory - Memory reading, or `null` when the host gave none.
  * @returns The figure.
  */
 export function describeBackendMemory(snapshot: RuntimeSnapshot, memory: Nullable<MemoryUsage>): IRuntimeMemoryFigure {
@@ -29,10 +30,10 @@ export function describeBackendMemory(snapshot: RuntimeSnapshot, memory: Nullabl
 }
 
 /**
- * Describes the webview's memory over all its processes, the same way as {@link describeBackendMemory}.
+ * Describes the memory of all webview processes, in the same way as {@link describeBackendMemory}.
  *
- * @param snapshot - The runtime snapshot, whose descendant figure is the fallback.
- * @param memory - The memory reading, or `null` where the host gave none.
+ * @param snapshot - Runtime snapshot, whose descendant figure is the fallback.
+ * @param memory - Memory reading, or `null` when the host gave none.
  * @returns The figure.
  */
 export function describeWebviewMemory(snapshot: RuntimeSnapshot, memory: Nullable<MemoryUsage>): IRuntimeMemoryFigure {

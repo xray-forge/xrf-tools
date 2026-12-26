@@ -12,8 +12,7 @@ function renderHeading(heading: IEditorSearchableNavListHeading): ReactElement {
 }
 
 /**
- * A searchable nav list headed as a docked panel: the search chord, the field the focus command reaches, and the
- * panel's close action.
+ * Searchable nav list with a panel header: the search field with its chord, and the close action.
  */
 export function EditorSearchableNavList<T>(
   props: Omit<IEditorSearchableNavListProps<T>, "renderHeading">

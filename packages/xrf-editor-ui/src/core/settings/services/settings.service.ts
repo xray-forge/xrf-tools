@@ -7,13 +7,13 @@ import { booleanCodec, CATALOG_VIEW_STORAGE_KEY, DEV_MODE_STORAGE_KEY, StoredVal
 import { isDevelopmentBuild } from "@/lib/env/build-mode";
 
 /**
- * Application wide switches that are not tied to any one editor.
+ * Application-wide settings that belong to no single tool.
  */
 @Injectable()
 export class SettingsService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** The stored choice, or whether this is a development build when there is none. */
+  /** Stored choice, by default on in a development build. */
   private readonly storedDevModeEnabled: StoredValue<boolean> = new StoredValue(
     DEV_MODE_STORAGE_KEY,
     booleanCodec(isDevelopmentBuild())
@@ -24,13 +24,17 @@ export class SettingsService {
     textCodec(toCatalogView)
   );
 
-  /** Surfaces dev traces and captured runtime errors that are otherwise hidden. */
+  /**
+   * Whether planned tools, developer traces and captured runtime errors are shown.
+   */
   @Computed()
   public get isDevModeEnabled(): boolean {
     return this.storedDevModeEnabled.value;
   }
 
-  /** How the root catalog draws its tools. */
+  /**
+   * View of the home catalog.
+   */
   @Computed()
   public get catalogView(): TCatalogView {
     return this.storedCatalogView.value;

@@ -21,7 +21,7 @@ export interface ISettingsJobsRunProps extends BaseComponentProps {
 }
 
 /**
- * One run, and what this window saw of how it got there.
+ * Row of one job run, which expands to the phases this window sampled.
  */
 export function SettingsJobsRun({
   "data-testid": dataTestId = "settings-jobs-run",

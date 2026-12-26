@@ -11,7 +11,9 @@ import { RenderSettingsService } from "@/core/render/services/render-settings";
 
 import { useRendererOverride } from "./use-renderer-override";
 
-/** The rain's puddles: whether they gather, how many, how far they reflect and ripple, and whether they fill relief. */
+/**
+ * Puddle settings: on or off, amount, reflections, ripples, and whether they fill relief.
+ */
 export function SettingsRendererPuddles(): ReactElement {
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);
 

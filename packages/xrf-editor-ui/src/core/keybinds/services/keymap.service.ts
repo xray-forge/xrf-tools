@@ -13,11 +13,13 @@ import { ShellToolService } from "@/core/routing/services/shell-tool.service";
 import { IToolDescriptor } from "@/core/routing/tool";
 import { jsonCodec, KEYBINDS_STORAGE_KEY, StoredValue } from "@/core/storage";
 
-/** Stored shape of the overlay: command id to the chords bound in its place. */
+/**
+ * Stored overrides: command id to the chords bound instead of the declared ones.
+ */
 type TKeybindOverrides = Readonly<Record<string, ReadonlyArray<string>>>;
 
 /**
- * Owns what the keyboard currently does: which commands are reachable, and which chords each answers to.
+ * Service that owns the reachable commands and the chords bound to them.
  */
 @Injectable()
 export class KeymapService {
@@ -35,9 +37,9 @@ export class KeymapService {
   ) {}
 
   /**
-   * Reads the overlay, discarding entries it cannot use rather than the whole map.
+   * Reads the stored overrides, discarding only the unusable entries.
    *
-   * @param stored - The parsed overlay, `null` when none was stored.
+   * @param stored - Parsed overrides, or `null` when none were stored.
    * @returns Usable overrides, or an empty map.
    */
   private static readOverrides(stored: unknown): TKeybindOverrides {
@@ -71,16 +73,17 @@ export class KeymapService {
   }
 
   /**
-   * @param overrides - The overlay to keep.
-   * @returns The overlay as JSON; an emptied one removes the key rather than storing `{}`, so nothing declared-only
-   *   leaves a trace.
+   * Serializes the overrides.
+   *
+   * @param overrides - Overrides to store.
+   * @returns The overrides as JSON, or null when there are none, which removes the key.
    */
   private static writeOverrides(overrides: TKeybindOverrides): Nullable<string> {
     return Object.keys(overrides).length > 0 ? JSON.stringify(overrides) : null;
   }
 
   /**
-   * Every command reachable right now: the root ones, plus whatever the open screen declares.
+   * Every command reachable now: the root ones and those the open screen declares.
    */
   @Computed()
   public get commands(): ReadonlyArray<IKeybindCommand> {
@@ -97,14 +100,16 @@ export class KeymapService {
     return [...byId.values()];
   }
 
-  /** The lookup the dispatcher scans, rebuilt only when the reachable set or a binding changes. */
+  /**
+   * Keymap of the reachable commands with their effective chords.
+   */
   @Computed()
   public get keymap(): IKeymap {
     return buildKeymap(this.commands, (command: IKeybindCommand) => this.getChords(command));
   }
 
   /**
-   * The chords a command currently answers to.
+   * Returns the chords a command currently has, override included.
    *
    * @param command - Command to resolve.
    * @returns Its effective chords.
@@ -114,20 +119,20 @@ export class KeymapService {
   }
 
   /**
-   * The chords a command answers where it is reachable, and none where it is not.
+   * Returns a command's chords only while it is reachable.
    *
    * @param command - Command to resolve.
-   * @returns Its effective chords, or nothing when this screen does not declare it.
+   * @returns Its effective chords, or none when the open screen does not declare it.
    */
   public getReachableChords(command: IKeybindCommand): ReadonlyArray<string> {
     return this.commands.some((it: IKeybindCommand) => it.id === command.id) ? this.getChords(command) : [];
   }
 
   /**
-   * Binds a command to chords of someone's choosing, or restores its declared ones.
+   * Binds a command to other chords, or restores its declared ones, and stores the choice.
    *
    * @param commandId - Command to rebind.
-   * @param chords - Chords to bind, or null to restore the declared defaults.
+   * @param chords - Chords to bind, or null to restore the declared ones.
    */
   @BoundAction()
   public setChords(commandId: string, chords: Nullable<ReadonlyArray<string>>): void {

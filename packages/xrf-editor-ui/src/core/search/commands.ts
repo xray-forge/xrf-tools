@@ -1,10 +1,9 @@
 import { defineKeybindCommand, EKeybindCommandCategory, IKeybindCommand } from "@/core/commands";
 
 /**
- * Puts the caret in the search field of whatever surface is open.
+ * Command that focuses the search field of the open screen.
  *
- * Declared once and composed into the screens that can serve it, never into the root set: a chord reachable where
- * nothing answers it is a row in Help that lies and a warning in the dev log.
+ * Only screens with a search field declare it. As a root command it would appear in Help where nothing handles it.
  */
 export const FOCUS_SEARCH_KEYBIND_COMMAND: IKeybindCommand = defineKeybindCommand({
   category: EKeybindCommandCategory.NAVIGATION,

@@ -11,25 +11,24 @@ import { ReactElement } from "react";
 import { useAssetUrl } from "@/core/assets/lib/use-asset-url";
 
 interface ITextureImagePaneProps extends BaseComponentProps {
-  /** What this picture is, on the bar beneath it. */
+  /** Text of the bar beneath the picture. */
   caption: string;
   alt: string;
-  /** Slot the decoded bytes are held under, unique to this pane. */
+  /** Key the picture's URL is held under, unique to this pane. */
   assetKey: string;
-  /** The picture, as png bytes. */
+  /** Picture as PNG bytes. */
   preview: AsyncState<Nullable<ArrayBuffer>>;
-  /** How large it is, which the viewport lays itself out against. */
+  /** Size of the picture, by which the viewport is laid out. */
   shape: Nullable<AssetTextureShape>;
-  /** The camera this pane looks through, shared with the pane it is compared against. */
+  /** Pan and zoom of the pane, shared with the pane it is compared against. */
   controller?: PanZoomController;
   hasControls?: boolean;
 }
 
 /**
- * One captioned picture in the preview area.
+ * Captioned picture in the preview area.
  *
- * Made a component of its own for the pair: two of these showing the same part of two encodes is what a comparison
- * is, and they can only move together if neither of them owns the pan.
+ * It does not own its pan, so two panes comparing encodings can move together.
  */
 export function TextureImagePane({
   "data-testid": dataTestId = "texture-image-pane",

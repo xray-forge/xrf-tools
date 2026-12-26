@@ -5,12 +5,12 @@ import { ReactElement, useEffect, useRef } from "react";
 import { IRenderSurfaceHost } from "@/core/render/lib/surface/render-surface-host";
 
 export interface IRenderSurfaceProps extends BaseComponentProps {
-  /** Whatever draws here, which is told where and nothing else. */
+  /** Host that draws into the element. */
   host: IRenderSurfaceHost;
 }
 
 /**
- * Somewhere to draw.
+ * Element a host draws into while mounted.
  */
 export function RenderSurface({
   "data-testid": dataTestId = "render-surface",

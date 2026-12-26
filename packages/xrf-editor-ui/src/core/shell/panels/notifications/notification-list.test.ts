@@ -3,14 +3,6 @@ import { describe, expect, it } from "@jest/globals";
 import { ENotificationSeverity, INotification } from "@/core/notifications/lib";
 import { INotificationEntry, toNotificationEntries } from "@/core/shell/panels/notifications/notification-list";
 
-/**
- * A stored record, stamped as the service would stamp it.
- *
- * @param id - Record identifier.
- * @param createdAt - Creation time as milliseconds since the Unix epoch.
- * @param overrides - Fields that matter to the case under test.
- * @returns The record.
- */
 function record(id: string, createdAt: number, overrides: Partial<INotification> = {}): INotification {
   return {
     createdAt,
@@ -34,7 +26,7 @@ describe("toNotificationEntries", () => {
 
     expect(entries).toHaveLength(1);
     expect(entries[0].repeatCount).toBe(3);
-    // The newest of the run stands for it, so the row reads as the most recent time it happened.
+    // The newest record represents the run, so the row shows the latest time.
     expect(entries[0].notification.id).toBe("3");
   });
 

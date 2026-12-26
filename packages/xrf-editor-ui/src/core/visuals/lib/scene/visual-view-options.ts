@@ -1,22 +1,22 @@
 /**
- * View state the toolbar owns and the scene applies.
+ * View toggles of the preview toolbar.
  */
 export interface IVisualPreviewViewOptions {
   isWireframe: boolean;
   isGridVisible: boolean;
   isAxesVisible: boolean;
-  /** Renders a repeating checkerboard from the uv buffer instead of a flat surface. */
+  /** Whether a checkerboard is drawn over the uv coordinates. */
   isCheckerVisible: boolean;
-  /** Draws the bind pose over the mesh. */
+  /** Whether the skeleton is drawn over the mesh. */
   isSkeletonVisible: boolean;
-  /** Shades bumped materials the way the game does, or draws them flat. */
+  /** Whether bumped materials are shaded as in the game, instead of flat. */
   isNormalMapped: boolean;
-  /** Cuts out and blends the surfaces whose shader reads alpha, the way the game does, or draws them solid. */
+  /** Whether surfaces that read alpha are cut out and blended as in the game, instead of solid. */
   isAlphaVisible: boolean;
 }
 
 /**
- * How a preview looks before anyone touches a toggle.
+ * Default view toggles of a preview.
  */
 export const DEFAULT_VISUAL_PREVIEW_VIEW_OPTIONS: IVisualPreviewViewOptions = {
   isWireframe: false,

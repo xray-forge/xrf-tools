@@ -28,8 +28,7 @@ describe("TextureViewService", () => {
     expect(service.lighting.sunIntensity).toBe(3);
   });
 
-  // The same rule the level's view obeys: these are replaced whole and held by reference, so a value can be
-  // handed to whatever draws it without being a proxy of itself.
+  // The value is replaced whole and held by reference, never as an observable proxy.
   it("holds what it was given rather than a copy of it", () => {
     const { service } = mockInjectedService(TextureViewService);
 

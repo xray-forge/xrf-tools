@@ -48,7 +48,7 @@ describe("SettingsRenderSection", () => {
     expect(settings.frameRateLimit).toBe("30");
   });
 
-  // The output resolution sits beside the upscaling quality; only Auto has a scale to set.
+  // Only the Auto resolution has a scale to set.
   it("sets the output resolution on Image, the scale settable only while it follows the viewport", async () => {
     const { settings, view } = renderSection();
 
@@ -62,7 +62,7 @@ describe("SettingsRenderSection", () => {
     expect(view.getByRole("slider", { name: "Output scale" })).toBeDisabled();
   });
 
-  // Timing changes nothing drawn, so it leaves the preset as it was and marks no tab.
+  // Pass timing belongs to no preset.
   it("times the passes from Display without making the settings custom", async () => {
     const { settings, view } = renderSection();
 
@@ -73,7 +73,6 @@ describe("SettingsRenderSection", () => {
     expect(view.queryByRole("img", { name: "changed from the preset" })).not.toBeInTheDocument();
   });
 
-  // A change is made on top of the preset: the header says so and offers the way back, and the tab is marked.
   it("sets a feature over the preset, marks its tab, and goes back to the preset whole", async () => {
     const { settings, view } = renderSection();
 
@@ -115,7 +114,6 @@ describe("SettingsRenderSection", () => {
     expect(settings.rendererFeatures.grass.isEnabled).toBe(false);
   });
 
-  // The view's popovers edit these over Settings; Settings is where every viewport's defaults for them are set.
   it.each([
     [
       "Image",

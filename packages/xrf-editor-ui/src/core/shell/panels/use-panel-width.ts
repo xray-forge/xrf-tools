@@ -11,8 +11,7 @@ import { getPanelWidthStorageKey, IStoredValueCodec, textCodec, useStoredValue }
 const PREFERRED_WIDTH_CODEC: IStoredValueCodec<number> = textCodec(readPreferredWidth);
 
 /**
- * Reads the stored preference, which is validated against the fixed bounds only - the window budget is a property of
- * the current window, not of what the user asked for.
+ * Reads the stored width, clamped to the fixed bounds but not to the current window's budget.
  */
 function readPreferredWidth(stored: Nullable<string>): number {
   const parsed: number = stored === null ? NaN : Number(stored);
@@ -28,9 +27,9 @@ export interface IPanelWidth {
 /**
  * Manages the width of the panel on one side of the frame.
  *
- * @param side - Frame side managed by the width.
- * @param openCount - Number of panels sharing the window budget.
- * @returns The width to render and the resize callback.
+ * @param side - Side of the frame.
+ * @param openCount - Number of open panels sharing the window's budget.
+ * @returns The width to draw and the resize callback.
  */
 export function usePanelWidth(side: TShellPanelSide, openCount: number): IPanelWidth {
   const windowWidth: number = useWindowWidth();

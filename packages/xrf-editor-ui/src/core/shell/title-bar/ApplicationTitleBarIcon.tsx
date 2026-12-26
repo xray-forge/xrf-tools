@@ -4,12 +4,12 @@ import { ReactElement } from "react";
 import { getBuildKind, PRODUCT_NAME } from "@/core/configs";
 
 /**
- * The application mark, where a window's own icon sits.
+ * Application mark at the start of the title bar.
  *
- * Named rather than decorative: it is the only thing identifying the window, the caption text having been dropped.
+ * It has an accessible name, since nothing else in the bar names the application.
  */
 export function ApplicationTitleBarIcon(): ReactElement {
-  // 8 + 20 + 8 is the rail's width, so the mark centres over the rail's buttons and what follows starts at its edge.
+  // The width of 8 + 20 + 8 matches the rail, so the mark is centred over the rail's buttons.
   return (
     <XrfMark
       data-testid={"application-title-bar-icon"}

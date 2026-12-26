@@ -19,9 +19,9 @@ import {
 import { Nullable } from "@xrf/types";
 
 /**
- * A rectangle of one unit at the origin.
+ * Creates a rectangle of one unit at the origin.
  *
- * @param overrides - What this case varies.
+ * @param overrides - Fields to change.
  * @returns The rectangle.
  */
 export function mockRect(overrides: Partial<Rect<number>> = {}): Rect<number> {
@@ -29,14 +29,13 @@ export function mockRect(overrides: Partial<Rect<number>> = {}): Rect<number> {
 }
 
 /**
- * One section occupying a slot, measured in grid cells.
+ * Creates a section's sprite, in one cell at the origin by default.
  *
- * Probable by default, because that is what every shipped tree answers: no gamedata in the workspace declares
- * `$inventory_icon` at all, so a fixture defaulting to declared would be the unrepresentative case.
+ * Its claim is probable by default, as in shipped configs, which never declare `$inventory_icon`.
  *
- * @param section - Section owning the slot.
- * @param overrides - What this case varies; a one-cell slot at the origin otherwise.
- * @returns The sprite as the backend would report it.
+ * @param section - Section that owns the slot.
+ * @param overrides - Fields to change.
+ * @returns The sprite as the backend reports it.
  */
 export function mockEquipmentSprite(
   section: string,
@@ -53,10 +52,10 @@ export function mockEquipmentSprite(
 }
 
 /**
- * An open naming loose files, which is the only shape a repack can act on.
+ * Creates an open request that names loose files, the only kind a repack accepts.
  *
- * @param overrides - What this case varies.
- * @returns The request as the form would build it.
+ * @param overrides - Fields to change.
+ * @returns The request as the form builds it.
  */
 export function mockEquipmentSpriteOpen(overrides: Partial<EquipmentSpriteOpen> = {}): EquipmentSpriteOpen {
   return {
@@ -69,10 +68,10 @@ export function mockEquipmentSpriteOpen(overrides: Partial<EquipmentSpriteOpen> 
 }
 
 /**
- * Where the sheet an open names turned out to be.
+ * Creates the location of the sheet an open request names.
  *
- * @param open - The open whose sheet this locates.
- * @returns The location as the backend would report it.
+ * @param open - Request whose sheet to locate.
+ * @returns The location as the backend reports it.
  */
 export function mockEquipmentSheetLocation(open: EquipmentSpriteOpen): EquipmentSheetLocation {
   const path: Nullable<string> = open.sheet.kind === EEquipmentSheetSource.FILE ? open.sheet.path : null;
@@ -81,10 +80,10 @@ export function mockEquipmentSheetLocation(open: EquipmentSpriteOpen): Equipment
 }
 
 /**
- * What the backend answers for one opened sheet.
+ * Creates the metadata of an opened sheet.
  *
- * @param overrides - What this case varies.
- * @returns The metadata as it crosses IPC.
+ * @param overrides - Fields to change.
+ * @returns The metadata as the backend reports it.
  */
 export function mockEquipmentSpriteMetadata(overrides: Partial<EquipmentSpriteMetadata> = {}): EquipmentSpriteMetadata {
   const open: EquipmentSpriteOpen = overrides.open ?? mockEquipmentSpriteOpen();
@@ -102,10 +101,10 @@ export function mockEquipmentSpriteMetadata(overrides: Partial<EquipmentSpriteMe
 }
 
 /**
- * What a pack run answers: a finished sheet, unless the case varies it.
+ * Creates the result of a pack run, completed by default.
  *
- * @param overrides - What this case varies.
- * @returns The result as it crosses IPC.
+ * @param overrides - Fields to change.
+ * @returns The result as the backend reports it.
  */
 export function mockEquipmentSpritePackResult(
   overrides: Partial<EquipmentSpritePackResult> = {}
@@ -123,11 +122,11 @@ export function mockEquipmentSpritePackResult(
 }
 
 /**
- * What became of one slot of a sheet made anew: drawn from its item's model, unless the case varies it.
+ * Creates one slot of a regenerated sheet, drawn from its item's model by default.
  *
- * @param section - The item in the slot, and the one it shows.
- * @param overrides - What this case varies.
- * @returns The slot as it crosses IPC.
+ * @param section - Item in the slot, which is also the one shown.
+ * @param overrides - Fields to change.
+ * @returns The slot as the backend reports it.
  */
 export function mockEquipmentSheetPicture(
   section: string,
@@ -142,12 +141,12 @@ export function mockEquipmentSheetPicture(
 }
 
 /**
- * One slot of a sheet made anew, its image asked for by the name of its item unless the case varies it.
+ * Creates a draft entry for one slot of a regenerated sheet.
  *
- * @param section - The item in the slot, and the one it shows.
- * @param overrides - What this case varies of what it shows.
- * @param imageId - What to ask its image by.
- * @returns The slot as it crosses IPC.
+ * @param section - Item in the slot, which is also the one shown.
+ * @param overrides - Fields of the slot to change.
+ * @param imageId - Id to request the image by; the section by default.
+ * @returns The entry as the backend reports it.
  */
 export function mockEquipmentDraftEntry(
   section: string,
@@ -158,11 +157,11 @@ export function mockEquipmentDraftEntry(
 }
 
 /**
- * A sheet made anew, as fine as the one it was made for.
+ * Creates a regenerated sheet with vanilla cell size and density.
  *
- * @param sheetId - The open sheet it was made for.
- * @param overrides - What this case varies.
- * @returns The draft as it crosses IPC.
+ * @param sheetId - Open sheet it was made for.
+ * @param overrides - Fields to change.
+ * @returns The draft as the backend reports it.
  */
 export function mockEquipmentSheetDraft(
   sheetId: string,

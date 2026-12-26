@@ -25,7 +25,9 @@ interface IArchiveHeaderFieldsProps extends BaseComponentProps {
   onChange: (header: Nullable<ArchivePackHeader>) => void;
 }
 
-/** Edits archive mounting and custom header entries without changing unrelated header values. */
+/**
+ * Fields of the archive header: the entry point, mounting at startup and the custom values.
+ */
 export function ArchiveHeaderFields({
   "data-testid": dataTestId = "archive-header-fields",
   id,

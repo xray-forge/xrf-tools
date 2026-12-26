@@ -19,7 +19,6 @@ import { clearLocalStorage, setLocalStorageValue } from "@/core/storage";
 import { mockContainer } from "@/fixtures/utils/container";
 import { renderWithProviders } from "@/fixtures/utils/render";
 
-/** Stands in for an editor whose browse panel starts closed, which is the case the panel command exists for. */
 function EditorWithClosedLeftPanel(): ReactElement {
   useShellPanels(
     () => [
@@ -59,7 +58,7 @@ function renderFrame(children: ReactNode): RenderResult {
 
 describe("ApplicationShellFrame", () => {
   beforeEach(() => {
-    // The frame remembers which panel was open, so a leftover choice would decide the next test.
+    // The frame remembers the open panel, so a leftover choice would decide the next test.
     clearLocalStorage();
   });
 
@@ -85,8 +84,7 @@ describe("ApplicationShellFrame", () => {
   });
 
   it("offers the jobs listing beside the notification centre in dev mode", async () => {
-    // Reachability rather than rendering: the panel is registered in one list and its button rendered from another, so
-    // a panel can be perfectly correct and still have no way to open it. That is exactly how it shipped invisible.
+    // A panel is registered in one list and its button drawn from another, so the test opens it through the button.
     mockIpcCommands({ [EJobsCommand.LIST]: [] });
 
     const { getByLabelText, findByText } = renderFrame(<div>bare editor</div>);

@@ -15,7 +15,6 @@ import {
 } from "@/core/storage/keys";
 import { EStorageNamespace, isInStorageNamespace } from "@/core/storage/namespace";
 
-/** Every key this application writes that is not built from a caller's own words. */
 const FIXED_KEYS: ReadonlyArray<string> = [
   CATALOG_VIEW_STORAGE_KEY,
   DEV_MODE_STORAGE_KEY,
@@ -23,7 +22,9 @@ const FIXED_KEYS: ReadonlyArray<string> = [
   THEME_STORAGE_KEY,
 ];
 
-/** Every key, including one built example per builder, which is what a rule about spelling has to cover. */
+/**
+ * The fixed keys and one example of every built key.
+ */
 const ALL_KEYS: ReadonlyArray<string> = [
   ...FIXED_KEYS,
   getFieldValueStorageKey("configs-verifier", "directory"),
@@ -61,9 +62,8 @@ describe("storage keys", () => {
   });
 
   it("is repeated correctly by the one script that cannot import it", () => {
-    // `main-init.ts` is inlined into `index.html` and runs before any module graph exists, so it spells the theme key
-    // out. Read rather than imported, because the script is an IIFE with nothing to import and a drift between the two
-    // spellings shows up as a page that paints in the wrong scheme - a thing no other test would notice.
+    // `main-init.ts` runs before any module loads, so it spells the theme key out. It is an IIFE with no exports, so
+    // the test reads its source.
     const script: string = readFileSync(resolve(__dirname, "../../main-init.ts"), "utf8");
 
     expect(script).toContain(`"${THEME_STORAGE_KEY}"`);

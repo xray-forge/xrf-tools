@@ -7,29 +7,31 @@ import { Nullable } from "@xrf/types";
 import { CommandReporter, ICommandReport, TCommandCompletion } from "@/core/operations/lib/command-reporter";
 
 /**
- * One native command's state as a view shows it, for a command that is not a job: what it last answered, whether it
- * runs, and why it failed. The sibling of `JobOperation`.
+ * State of a native command that is not a job: its last answer, whether it runs, and its error.
  *
- * The owner runs it with `yield*` inside its own flow, which decides what supersedes what; the operation keeps the
- * previous answer while a run goes on and where one fails, and reports through a {@link CommandReporter}.
+ * The owner runs it with `yield*` inside its own flow, which decides what supersedes a run. The previous answer stays
+ * during a run and after a failed one. Runs are reported through a {@link CommandReporter}; `JobOperation` is the
+ * counterpart for jobs.
  */
 export class CommandOperation<T> {
   @Observable()
   private answer: AsyncState<T> = AsyncState.idle<T>();
 
   /**
-   * @param log - The owning service's logger.
-   * @param reporter - Reports each run; built from the container's bus and tool by default.
+   * @param log - Logger of the owning service.
+   * @param reporter - Reporter of each run; by default built from the container's event bus and tool.
    */
   public constructor(
     log: Logger,
     private readonly reporter: CommandReporter = new CommandReporter(log)
   ) {
-    // Composed state is not activated by the container's observable plugin.
+    // The container's observable plugin does not activate objects a service creates itself.
     makeObservable(this);
   }
 
-  /** The command's lifecycle and last answer. */
+  /**
+   * Loading state of the command, with its last answer.
+   */
   @Computed()
   public get state(): AsyncState<T> {
     return this.answer;
@@ -50,7 +52,9 @@ export class CommandOperation<T> {
     return this.answer.error;
   }
 
-  /** Forgets the last outcome, leaving a run in progress alone. */
+  /**
+   * Clears the last outcome; a run in progress is left alone.
+   */
   @BoundAction()
   public reset(): void {
     if (!this.answer.isLoading) {
@@ -59,10 +63,7 @@ export class CommandOperation<T> {
   }
 
   /**
-   * Runs the command inside the owner's flow, so superseding or deactivating the owner cannot publish a late answer.
-   *
-   * @param report - The command and how it is reported.
-   * @returns How the command ended.
+   * Runs the command inside the owner's flow, so a superseded or deactivated owner never publishes a late answer.
    */
   public *run(report: ICommandReport<T>): TFlow<TCommandCompletion<T>> {
     this.answer = this.answer.asLoading();
@@ -75,7 +76,7 @@ export class CommandOperation<T> {
 
       return completion;
     } finally {
-      // A cancelled run answered nothing, so what it kept is shown as it was before.
+      // A cancelled run gave no answer, so the state before it returns.
       if (this.answer.isLoading) {
         this.answer = this.answer.asIdle(this.answer.value);
       }

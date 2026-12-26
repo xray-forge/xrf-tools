@@ -2,37 +2,30 @@ import { formatDegrees } from "@xrf/format";
 import { IHeadingPitch, IPoint3, toDegrees } from "@xrf/math";
 
 /**
- * Where the camera is and which way it faces, in the coordinates the level's own data is written in.
+ * Camera position and facing, in the coordinates of the level's data.
  */
 export interface ILevelCamera extends IHeadingPitch {
   position: IPoint3;
 }
 
 /**
- * Where the camera is, in the coordinates the level's own data is written in.
- *
- * @param camera - Where the camera is and which way it faces.
- * @returns The position, in the engine's own axis order.
+ * Formats the camera position, in the engine's axis order.
  */
 export function formatLevelPosition(camera: ILevelCamera): string {
   return formatLevelPoint(camera.position);
 }
 
 /**
- * A point in the coordinates the level's own data is written in, as the camera readout states one.
+ * Formats a point as the camera readout does, with one decimal per axis.
  *
- * @param point - The point, in the engine's own axis order.
- * @returns It, a decimal an axis.
+ * @param point - Point in the coordinates of the level's data.
  */
 export function formatLevelPoint(point: IPoint3): string {
   return `x ${point.x.toFixed(1)} y ${point.y.toFixed(1)} z ${point.z.toFixed(1)}`;
 }
 
 /**
- * Which way the camera faces, as the engine states a direction.
- *
- * @param camera - Where the camera is and which way it faces.
- * @returns Its heading and pitch, in degrees.
+ * Formats the camera's heading and pitch in degrees, as the engine states a direction.
  */
 export function formatLevelFacing(camera: ILevelCamera): string {
   return `h ${formatDegrees(toDegrees(camera.heading), 1)} p ${formatDegrees(toDegrees(camera.pitch), 1)}`;

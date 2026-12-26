@@ -1,6 +1,8 @@
 import { jest } from "@jest/globals";
 
-/** The part of Tauri's close event a page touches. */
+/**
+ * Part of Tauri's close event that the page uses.
+ */
 export interface IMockCloseRequestedEvent {
   preventDefault: () => void;
 }
@@ -13,7 +15,9 @@ const windowState: { isMaximized: boolean; listeners: Array<() => void>; closeLi
   closeListeners: [],
 };
 
-/** Provide the mocked Tauri window used by component tests. */
+/**
+ * Mocked Tauri window for component tests.
+ */
 export const mockAppWindow = {
   label: "main",
   isMaximized: jest.fn(async (): Promise<boolean> => windowState.isMaximized),
@@ -37,9 +41,7 @@ export const mockAppWindow = {
 };
 
 /**
- * Sets the mocked window maximized state and notifies listeners.
- *
- * @param next - Whether the mocked window is maximized.
+ * Sets whether the mocked window is maximized and notifies the resize listeners.
  */
 export function setMockWindowMaximized(next: boolean): void {
   windowState.isMaximized = next;
@@ -50,9 +52,9 @@ export function setMockWindowMaximized(next: boolean): void {
 }
 
 /**
- * Asks the mocked window to close the way the caption button or `Alt+F4` does, through the page's listeners.
+ * Requests a close of the mocked window through the page's listeners, as the caption button or `Alt+F4` does.
  *
- * @returns Whether a listener held the close, which the real window answers by staying open.
+ * @returns Whether a listener prevented the close.
  */
 export async function requestMockWindowClose(): Promise<boolean> {
   let isPrevented: boolean = false;
@@ -66,7 +68,6 @@ export async function requestMockWindowClose(): Promise<boolean> {
 
 /**
  * Restores the mocked window to its initial state.
- *
  */
 export function resetMockAppWindow(): void {
   windowState.isMaximized = false;

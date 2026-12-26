@@ -15,21 +15,20 @@ import { IShellPanel, selectPanelsOnSide } from "@/core/shell/panels/shell-panel
 import { TOOL_CATALOG } from "@/ToolCatalog";
 
 export interface IRenderOptions {
-  /** Initial route. Components resolve their tool name from it, so it is rarely irrelevant. */
+  /** Initial route, which also selects the current tool. */
   route?: string;
-  /** Services to provide, for components reading them through `useInjection`. */
+  /** Services to provide to components that use `useInjection`. */
   bindings?: ContainerConfig["bindings"];
-  /** Existing service container to provision and provide instead of creating one from `bindings`. */
+  /** Existing container to provide instead of creating one from `bindings`. */
   container?: Container;
-  /** The subject renders shell outlets itself; omit the fixture's panel and leave-dialog hosts. */
+  /** Whether the subject renders the shell outlets itself, so the panel outlet and the leave dialog are omitted. */
   hasShell?: boolean;
-  /** Mount everything twice, the way a development build does, for subjects that hold something across a remount. */
+  /** Whether to mount everything twice, as a development build does. */
   isStrict?: boolean;
 }
 
 /**
- * Renders whatever the subject publishes to the left, for the open tool or the shell, standing in for
- * `ApplicationPanelSlot`.
+ * Outlet for the left panels of the open tool and the shell, in place of `ApplicationPanelSlot`.
  */
 function LeftPanelsOutlet(): ReactElement {
   const { shell, tool }: IShellContributed<IShellPanel> = useShellContributions("panels");
@@ -44,16 +43,15 @@ function LeftPanelsOutlet(): ReactElement {
 }
 
 /**
- * Renders content with the tool's test providers.
+ * Renders content with the application's providers.
  *
  * @param ui - Content to render.
- * @param options - Initial route and container bindings.
- * @param options.route - Initial route for the memory router.
- * @param options.bindings - Service bindings added to the test container.
- * @param options.container - Existing service container to provide instead of creating one from bindings.
- * @param options.hasShell - Whether the subject supplies its own shell outlets.
- * @param options.isStrict - Whether to mount twice, as a development build does.
- * @returns The Testing Library render result.
+ * @param options - Route, services and mounting options.
+ * @param options.route - Initial route.
+ * @param options.bindings - Services added to the root ones.
+ * @param options.container - Existing container to provide instead of creating one from `bindings`.
+ * @param options.hasShell - Whether the subject renders the shell outlets itself.
+ * @param options.isStrict - Whether to mount everything twice.
  */
 export function renderWithProviders(
   ui: ReactNode,
@@ -101,7 +99,6 @@ export function renderWithProviders(
 
   const result: RenderResult = render(<>{ui}</>, { wrapper: Wrapper, reactStrictMode: isStrict });
 
-  // Re-wrapped the way the first render was: handed the subject bare, React would see a different element in that
-  // position and remount it, losing whatever the subject was keeping across the update being tested.
+  // Wrapped in the same fragment as the first render, or React would remount the subject and lose its state.
   return { ...result, rerender: (next: ReactNode): void => result.rerender(<>{next}</>) };
 }

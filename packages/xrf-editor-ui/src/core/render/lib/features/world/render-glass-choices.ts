@@ -14,25 +14,30 @@ const RENDER_GLASS_MODE_DESCRIPTIONS: Readonly<Record<RenderGlassMode, string>> 
 };
 
 /**
- * @param mode - A glass mode.
- * @returns What it does, in a sentence.
+ * Describes a glass mode.
  */
 export function explainRenderGlassMode(mode: RenderGlassMode): string {
   return RENDER_GLASS_MODE_DESCRIPTIONS[mode];
 }
 
-/** The glass modes, in the order they are offered. */
+/**
+ * Options of the glass mode.
+ */
 export const RENDER_GLASS_MODE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderGlassMode>> = [
   { label: "Blended", value: ERenderGlassMode.BLENDED },
   { label: "Refractive", value: ERenderGlassMode.REFRACTIVE },
 ];
 
-/** @returns One of the refractive glass's strengths. */
+/**
+ * Formats a strength of the refractive glass.
+ */
 export function formatGlassStrength(strength: number): string {
   return formatNumber(strength, 2);
 }
 
-/** How each glass setting is set, in the settings and the Reflections popover alike. */
+/**
+ * Control declarations of the glass settings.
+ */
 export const RENDER_GLASS_SETTINGS: TRenderSettings<TRenderGlassSettings> = {
   mode: {
     control: ERenderSettingControl.CHOICE,

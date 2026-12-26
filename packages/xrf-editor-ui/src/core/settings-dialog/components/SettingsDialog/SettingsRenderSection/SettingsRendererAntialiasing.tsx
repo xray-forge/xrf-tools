@@ -27,8 +27,7 @@ import { RenderSettingsService } from "@/core/render/services/render-settings";
 import { useRendererOverride } from "./use-renderer-override";
 
 /**
- * What every viewport resolves its frame at and how much of that the scene is drawn at before it is upscaled to it,
- * side by side, then how the frame's edges are smoothed and its textures sampled.
+ * Output resolution, upscaling, antialiasing and texture settings.
  */
 export function SettingsRendererAntialiasing(): ReactElement {
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);

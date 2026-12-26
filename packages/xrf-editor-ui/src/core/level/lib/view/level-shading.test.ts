@@ -9,7 +9,7 @@ import {
 } from "@/core/level/lib/view/level-shading";
 
 describe("level shadings", () => {
-  // A view the renderer gains has to be listed, or the Shading menu never offers it.
+  // A new debug view of the renderer must be listed to appear in the Shading menu.
   it("offers every debug view the renderer draws", () => {
     const offered: Set<string> = new Set(LEVEL_SHADINGS.map((choice) => choice.debugView));
 

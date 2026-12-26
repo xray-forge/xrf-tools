@@ -11,7 +11,7 @@ import { isModalOpen } from "@/lib/dom/modal";
 import { isTextEntryTarget } from "@/lib/dom/text-entry";
 
 /**
- * Turns key events into commands, for the whole window.
+ * Runs the command bound to each key pressed anywhere in the window.
  */
 export function KeybindsDispatcher(): ReactElement {
   const commandsService: KeybindCommandsService = useInjection(KeybindCommandsService);
@@ -24,8 +24,7 @@ export function KeybindsDispatcher(): ReactElement {
         return;
       }
 
-      // Read at the event rather than captured: the services are stable, so the listener attaches once and still
-      // sees the current tool and bindings.
+      // Read per event, so the listener attaches once and still sees the current tool and bindings.
       const command: Nullable<IKeybindCommand> = resolveKeybinding(
         keymapService.keymap,
         event,
@@ -40,24 +39,23 @@ export function KeybindsDispatcher(): ReactElement {
         event.preventDefault();
       }
 
-      // A held key repeats; an action is not something to run sixty times because a finger stayed down.
+      // A held key repeats, and most commands must run once per press.
       if (event.repeat && !command.isRepeatable) {
         return;
       }
 
-      // A modal or an open menu holds the keyboard, so the tool behind it cannot be reached by pointer; a chord
-      // must not reach it either. Probed only once a chord matched, which is rare, rather than on every key typed.
+      // An open modal or menu blocks the tool behind it from shortcuts as well. Checked only after a chord matched,
+      // because it queries the document.
       if (isModalOpen()) {
         return;
       }
 
-      // Any other command consumes the key only when it ran: a chord swallowed by a guard that refused it, or by a
-      // command nothing implements, would be a shortcut that silently disables a key the webview still needs.
+      // Any other command consumes the key only when it ran, so the webview still gets a key whose command is refused
+      // or unimplemented.
       if (commandsService.execute(command)) {
         event.preventDefault();
       } else if (settingsService.isDevModeEnabled && !commandsService.isImplemented(command)) {
-        // Only the unimplemented case is worth saying out loud. A guard refusing is enablement doing its job, and
-        // warning about it would make every correctly guarded command noise.
+        // A refusing guard is normal, so only an unimplemented command is logged.
         Logger.warn("Keybind resolved to a command nothing implements:", command.id, command.chords);
       }
     }

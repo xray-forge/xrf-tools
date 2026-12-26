@@ -10,7 +10,9 @@ interface IEngineChoiceFormRowProps {
   isDisabled?: boolean;
 }
 
-/** Choose which engine a game root is read as: what its files show, or one named over them. */
+/**
+ * Form row that selects the engine a game root is read as: detected from its files, or named explicitly.
+ */
 export function EngineChoiceFormRow({ engine, isDisabled }: IEngineChoiceFormRowProps): ReactElement {
   const auto: string = toAutoEngineLabel(engine.detection, engine.isDetecting);
 

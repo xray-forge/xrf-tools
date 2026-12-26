@@ -15,7 +15,7 @@ describe("dragTextureLighting", () => {
     expect(lighting.sunElevation).toBeCloseTo(DEFAULT_TEXTURE_LIGHTING.sunElevation - 36);
   });
 
-  // The sliders show what the pointer set, so the pointer never leaves where they can follow.
+  // The sliders show the light a drag sets, so a drag never leaves their range.
   it("wraps the azimuth round into the sliders' range", () => {
     const lighting: IRenderLighting = dragTextureLighting(
       { ...DEFAULT_TEXTURE_LIGHTING, sunAzimuth: 170 },

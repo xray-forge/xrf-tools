@@ -2,7 +2,9 @@ import { NotificationsPanel } from "@/core/shell/panels/notifications/Notificati
 import { NotificationsPanelIcon } from "@/core/shell/panels/notifications/NotificationsPanelIcon";
 import { IShellPanel } from "@/core/shell/panels/shell-panel";
 
-/** The notification log owned by the frame and available in every tool. */
+/**
+ * Descriptor of the notifications panel, which the shell publishes in every tool.
+ */
 export const NOTIFICATIONS_PANEL: IShellPanel = {
   icon: <NotificationsPanelIcon />,
   id: "notifications",

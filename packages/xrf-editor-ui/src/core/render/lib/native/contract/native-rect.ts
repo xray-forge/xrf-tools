@@ -3,10 +3,12 @@ import { RenderRect } from "@xrf/ipc/types/xrf-renderer-contract";
 import { ICssBox } from "@/lib/dom/css-box";
 
 /**
- * @param box - A box of the page in CSS pixels.
- * @param scale - Device pixels a CSS pixel.
- * @returns The same box in device pixels of the window's client area, each edge rounded as the page lays it out, so
- *   two boxes sharing an edge share it on the device too.
+ * Converts a box of the page to device pixels of the window's client area.
+ *
+ * Each edge is rounded on its own, so two boxes that share an edge still share it on the device.
+ *
+ * @param box - Box in CSS pixels.
+ * @param scale - Device pixels per CSS pixel.
  */
 export function toNativeRect(box: ICssBox, scale: number): RenderRect {
   const left: number = Math.round(box.left * scale);

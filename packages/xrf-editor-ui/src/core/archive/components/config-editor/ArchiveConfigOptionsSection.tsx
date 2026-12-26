@@ -7,18 +7,17 @@ import { IArchiveConfigEditor, IArchiveEditedConfig } from "@/core/archive/servi
 
 interface IArchiveConfigOptionsSectionProps extends BaseComponentProps {
   editor: IArchiveConfigEditor;
-  /** The editor's open configuration. */
+  /** Open configuration. */
   config: IArchiveEditedConfig;
-  /** Prefix of the fields' control ids. */
+  /** Prefix of the control ids. */
   fieldId: string;
   isDisabled?: boolean;
-  /** The tool's own options, below the volume options every archive configuration has. */
+  /** Options of the tool itself, below the shared volume options. */
   children?: ReactNode;
 }
 
 /**
- * How the volumes are written, as opposed to what goes into them. The volume ceiling is the editor's per-run one,
- * bounded by the ceiling the backend reports.
+ * Section for how the volumes are written. The volume size belongs to the run, not to the configuration.
  */
 export function ArchiveConfigOptionsSection({
   "data-testid": dataTestId = "archive-config-options-section",

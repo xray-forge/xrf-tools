@@ -10,13 +10,17 @@ import { ActiveDocumentService, IToolDocument } from "@/core/editing";
 import { APPLICATION_SOURCE, emitNotification, ENotificationSeverity } from "@/core/notifications/lib";
 import { ShellToolService } from "@/core/routing/services/shell-tool.service";
 
-/** An action that abandons a document, waiting for a decision about that document alone. */
+/**
+ * Action that abandons a document, waiting for the user's decision about that document.
+ */
 interface ILeaveRequest {
   readonly document: IToolDocument;
   readonly leave: () => void;
 }
 
-/** Owns navigation blocking and the active document's save/discard/stay sequence. */
+/**
+ * Blocks navigation during running work, and asks to save, discard or stay before a document is abandoned.
+ */
 @Injectable()
 export class ToolLifecycleService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
@@ -35,37 +39,49 @@ export class ToolLifecycleService {
 
   private savingRequest: Nullable<ILeaveRequest> = null;
 
-  /** How many edits of the active document are unsaved. */
+  /**
+   * Number of unsaved edits in the active document.
+   */
   @Computed()
   public get unsavedCount(): number {
     return this.activeDocumentService.document?.unsavedCount ?? 0;
   }
 
-  /** Whether a registered operation runs, or the active document or the leave prompt is saving. */
+  /**
+   * Whether an operation runs, or the active document or the leave prompt is saving.
+   */
   @Computed()
   public get isBusy(): boolean {
     return this.isSaving || this.busyOwners.size > 0 || Boolean(this.activeDocumentService.document?.isSaving);
   }
 
-  /** Whether a leave request is waiting for a decision. */
+  /**
+   * Whether a leave request waits for a decision.
+   */
   @Computed()
   public get isLeavePending(): boolean {
     return this.pendingLeave !== null;
   }
 
-  /** Whether an exit asked while something runs is waiting for a decision. */
+  /**
+   * Whether an exit requested during running work waits for a decision.
+   */
   @Computed()
   public get isExitPending(): boolean {
     return this.pendingExit !== null;
   }
 
-  /** Whether the leave prompt offers a save, which it goes on showing while that save writes. */
+  /**
+   * Whether the leave prompt offers a save, which stays true while that save runs.
+   */
   @Computed()
   public get canSave(): boolean {
     return this.isSaving || Boolean(this.activeDocumentService.document?.canSave);
   }
 
-  /** The leave waiting for a decision. One asked about a document that is no longer active waits for nothing. */
+  /**
+   * Leave request waiting for a decision, or null once its document is no longer active.
+   */
   @Computed()
   private get pendingLeave(): Nullable<ILeaveRequest> {
     return this.leaveRequest?.document === this.activeDocumentService.document ? this.leaveRequest : null;
@@ -95,7 +111,12 @@ export class ToolLifecycleService {
     });
   }
 
-  /** Updates one operation's block without clearing another operation's block. */
+  /**
+   * Sets whether one operation blocks navigation, leaving the blocks of others.
+   *
+   * @param owner - Id of the operation.
+   * @param isBusy - Whether it is running.
+   */
   @BoundAction()
   public setBusy(owner: string, isBusy: boolean): void {
     if (this.busyOwners.has(owner) === isBusy) {
@@ -113,7 +134,9 @@ export class ToolLifecycleService {
     this.busyOwners = owners;
   }
 
-  /** Leaves immediately when clean, asks when dirty, and refuses while busy or already asking. */
+  /**
+   * Leaves at once without unsaved edits, asks when there are some, and refuses while busy or already asking.
+   */
   @BoundAction()
   public requestLeave(leave: () => void): void {
     if (this.isBusy) {
@@ -133,7 +156,7 @@ export class ToolLifecycleService {
     if (document && document.unsavedCount > 0) {
       this.report(ELeaveDecision.ASKED_ABOUT_UNSAVED);
 
-      // A distinct request identity prevents a late save from completing a newer request.
+      // Each request is a new object, so a late save cannot complete a newer request.
       this.leaveRequest = { document, leave };
     } else {
       this.report(ELeaveDecision.LEFT);
@@ -142,8 +165,7 @@ export class ToolLifecycleService {
   }
 
   /**
-   * Exits the way leaving does, except that work still running asks rather than refusing: refusing would leave a window
-   * nobody can close while one operation holds it.
+   * Exits as leaving does, but asks during running work instead of refusing, so the window can always be closed.
    */
   @BoundAction()
   public requestExit(exit: () => void): void {
@@ -163,7 +185,9 @@ export class ToolLifecycleService {
     }
   }
 
-  /** Exits despite the work still running, once the user chose to. */
+  /**
+   * Exits although work is still running, once the user chose to.
+   */
   @BoundAction()
   public exitAnyway(): void {
     const exit = this.pendingExit;
@@ -176,7 +200,9 @@ export class ToolLifecycleService {
     exit?.();
   }
 
-  /** Declines the pending request unless its save is still running. */
+  /**
+   * Declines the pending request, unless its save is still running.
+   */
   @BoundAction()
   public stay(): void {
     if (this.pendingExit) {
@@ -196,7 +222,9 @@ export class ToolLifecycleService {
     }
   }
 
-  /** Executes the pending action once, after the user chose to discard. */
+  /**
+   * Runs the pending action without saving, once the user chose to discard.
+   */
   @BoundAction()
   public discardAndLeave(): void {
     if (this.isBusy) {
@@ -215,7 +243,9 @@ export class ToolLifecycleService {
     request?.leave();
   }
 
-  /** Saves once and leaves only on success while the original document and request still exist. */
+  /**
+   * Saves, then leaves only when the save succeeded and the same request is still pending.
+   */
   @BoundAction()
   public async saveAndLeave(): Promise<void> {
     const request: Nullable<ILeaveRequest> = this.pendingLeave;
@@ -256,7 +286,7 @@ export class ToolLifecycleService {
         emitNotification(this.eventBus, {
           details: transformError(error).message,
           severity: ENotificationSeverity.ERROR,
-          // The save is the open tool's, so the notice names it, as every tool's own notices do.
+          // The notice is credited to the open tool, as the tool's own notices are.
           source: this.shellToolService.tool?.id ?? APPLICATION_SOURCE,
           title: "Could not save before leaving",
         });
@@ -272,10 +302,10 @@ export class ToolLifecycleService {
   }
 
   /**
-   * Says what was decided about leaving, in the console and in the backend's log, beside what the window's close did.
+   * Logs a decision about leaving, in the console and in the backend's log.
    *
-   * @param decision - What was decided.
-   * @param details - More for the console alone.
+   * @param decision - Decision to log.
+   * @param details - Further values for the console only.
    */
   private report(decision: ELeaveDecision, ...details: Array<unknown>): void {
     this.log.info("Leave decision:", decision, this.shellToolService.tool?.id, this.unsavedCount, ...details);

@@ -10,18 +10,18 @@ import { LevelResidencyService } from "@/core/level/services/level-residency";
 import { NativeViewportService } from "@/core/render/services/native-viewport";
 
 interface ILevelViewportCoverProps extends BaseComponentProps {
-  /** What is drawn, as the cover names it while it waits: a level, a scene. */
+  /** Noun for the drawn subject in the progress text, "level" by default. */
   subject?: string;
-  /** What reading the models of its objects is, where they are not a level's spawned ones. */
+  /** Progress text for reading object models, when they are not a level's spawned objects. */
   objects?: string;
-  /** Whether what is drawn is itself being opened, before any of it is read. */
+  /** Whether the subject is still being opened, before any of it is read. */
   isLoading: boolean;
 }
 
 /**
- * Hides the viewport, taking its pointer, until a level or a scene is drawn with everything it opens with, so it never
- * assembles in view. After a renderer failure the cover stays and says why. It reads the tool's viewport host and
- * residency itself, so a load report redraws the cover alone.
+ * Cover that hides the viewport and takes its pointer until the level or scene is fully drawn.
+ *
+ * After a renderer failure it stays and shows the reason.
  */
 export function LevelViewportCover({
   "data-testid": dataTestId = "level-viewport-cover",

@@ -12,7 +12,7 @@ describe("clampPanelWidth", () => {
   });
 
   it("caps a lone panel at half the window when that is the smaller bound", () => {
-    // The narrowest supported window: the ratio binds here, which the fixed maximum alone never did.
+    // In the narrowest supported window the ratio limits the width, not the fixed maximum.
     expect(clampPanelWidth(640, 900, 1)).toBe(450);
   });
 
@@ -22,7 +22,7 @@ describe("clampPanelWidth", () => {
   });
 
   it("holds the floor when the budget share falls below a usable panel", () => {
-    // A window this narrow cannot lay out either way; unusable chrome is the worse of the two outcomes.
+    // The minimum width wins, since a narrower panel would be unusable.
     expect(clampPanelWidth(640, 600, 2)).toBe(200);
   });
 

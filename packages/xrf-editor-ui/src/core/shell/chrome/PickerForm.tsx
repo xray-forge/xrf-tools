@@ -20,24 +20,24 @@ import { useRequestLeave, useToolBusy } from "@/core/shell/lifecycle";
 
 export interface IPickerFormProps extends BaseComponentProps {
   title?: ReactNode;
-  /** What the command reads and writes, in one line. Say it before it runs, not after. */
+  /** One line on what the command reads and writes. */
   description?: ReactNode;
-  /** The parameter rows. */
+  /** Parameter rows. */
   children?: ReactNode;
   submitLabel?: string;
   isSubmitDisabled?: boolean;
-  /** Follow-up actions shown beside the primary one, such as opening an output directory. */
+  /** Follow-up actions beside the primary one, such as opening an output directory. */
   secondaryActions?: ReactNode;
   isLoading?: boolean;
   error?: Maybe<ReactNode>;
-  /** How the run went, for a screen that produces no result. A result says it in its own headline. */
+  /** Progress or outcome of the run, for a screen without a result; a result states its own outcome. */
   status?: Maybe<ReactNode>;
   result?: Maybe<ReactNode>;
   onSubmit?: () => void;
 }
 
 /**
- * Shared shell layout for the tools' "pick some paths, run a command, read the output" screens.
+ * Shared layout of the screens that pick paths, run a command and show its output.
  */
 export function PickerForm({
   "data-testid": dataTestId,
@@ -58,8 +58,7 @@ export function PickerForm({
   const log: Logger = useLogger(__MODULE_NAME__);
   const navigate: NavigateFunction = useNavigate();
 
-  // Submission is the only moment this shell knows a parameter was meant rather than merely typed, and the rows are
-  // the ones that know which fields they hold.
+  // The rows register their fields here, so a submit commits the values that were actually used.
   const fields: IFormCommitRegistry = useFormCommitRegistry();
 
   const parametersRef = useRef<HTMLDivElement>(null);
@@ -102,7 +101,7 @@ export function PickerForm({
 
   const onFormKeyDown = useCallback(
     (event: KeyboardEvent) => {
-      // Escape leaves the same way the button does, unless a command is still running.
+      // Escape leaves as the Back button does, unless a command is running.
       if (event.key === "Escape" && !isLoading) {
         onLeave();
       }
@@ -110,16 +109,15 @@ export function PickerForm({
     [isLoading, onLeave]
   );
 
-  // Land on the first thing still to fill in, rather than making the user click into the form.
+  // Focuses the first empty field.
   useEffect(() => {
     const inputs: Array<HTMLInputElement> = Array.from(parametersRef.current?.querySelectorAll("input") ?? []);
 
     inputs.find((input) => !input.value)?.focus();
   }, []);
 
-  // The form folds away when a result arrives, until the user says otherwise. Keyed on whether there
-  // is a result rather than on its identity, so re-running with the form deliberately open does not
-  // fold it again.
+  // Folds the form when a result appears, unless the user reopened it. Depends on whether there is a result, not on its
+  // identity, so a re-run does not fold a form opened by hand.
   useEffect(() => {
     if (hasResult && !hasUserExpanded.current) {
       setCollapsed(true);
@@ -130,7 +128,7 @@ export function PickerForm({
     }
   }, [hasResult]);
 
-  // Blocks navigation away from a running command, not just this form controls.
+  // Blocks leaving the tool, not only this form's controls.
   useToolBusy(Boolean(isLoading));
 
   return (

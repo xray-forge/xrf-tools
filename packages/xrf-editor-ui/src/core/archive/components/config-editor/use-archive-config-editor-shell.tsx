@@ -11,20 +11,21 @@ import { useToolBusy, useToolDocument } from "@/core/shell/lifecycle";
 
 export interface IArchiveConfigEditorShellOptions<TSection extends string> {
   editor: IArchiveConfigEditor<TSection>;
-  /** The id the shell keeps the sections panel under. */
+  /** Id of the sections panel in the shell. */
   panelId: string;
-  /** The sections, in the order they are edited; a module constant, since the panel registers once per value. */
+  /** Sections in the order they are edited. Pass a module constant: a new array registers the panel again. */
   sections: ReadonlyArray<IArchiveConfigSection<TSection>>;
-  /** Whether configuration I/O or a run is under way, which holds the tool open. */
+  /** Whether configuration I/O or a run is in progress, which keeps the tool open. */
   isBusy: boolean;
-  /** What the last run produced, after the configuration's name and state in the status bar. */
+  /** Status bar entries for the last run, after the configuration's name and state. */
   resultStatus: ReadonlyArray<string>;
 }
 
 /**
- * What an archive configuration editor publishes to the shell: the section navigation as a left panel, the
- * configuration's name and state in the status bar, and the busy state and the document that hold the tool open.
- * Leaving with unsaved edits offers Save, which asks where for a configuration no file holds yet.
+ * Publishes an archive configuration editor to the shell: the sections panel, the status bar, the busy state and the
+ * document.
+ *
+ * Leaving with unsaved edits offers Save, which asks for a path when the configuration has no file yet.
  */
 export function useArchiveConfigEditorShell<TSection extends string>({
   editor,
@@ -33,7 +34,7 @@ export function useArchiveConfigEditorShell<TSection extends string>({
   isBusy,
   resultStatus,
 }: IArchiveConfigEditorShellOptions<TSection>): void {
-  // The menu reads the open section from the editor, so this registers once.
+  // The menu reads the open section from the editor, so the panel registers once.
   useShellPanels(
     () => [
       {

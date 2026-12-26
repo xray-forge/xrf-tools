@@ -15,21 +15,21 @@ import { NativeViewport } from "@/core/render/lib/native/viewport/native-viewpor
 import { INativeViewportBehavior, INativeViewportHost } from "@/core/render/services/native-viewport";
 
 /**
- * Which renderer scene of the tool's native viewport shows the open level or editor scene, whether it is revealed, and
- * what the renderer says of it once resident whole. The tool's show behavior opens and shows through it, attached after
- * it; whatever names the scene shown alone (picks, hovers) is let go with it through `onLeave`.
+ * Service that tracks the scene shown in the tool's native viewport, whether it is revealed, and its renderer data.
+ *
+ * The tool's show behavior opens and shows sessions through it, and must be attached after it. State tied to one scene,
+ * such as picks, is cleared through `onLeave`.
  */
 @Injectable()
 export class LevelResidencyService implements INativeViewportBehavior {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
   /**
-   * What the renderer says of what is shown once it is resident whole: idle until then, and failed with why where it
-   * could not say, which the panels show.
+   * Renderer data about the shown content, idle until it is fully resident.
    */
   public readonly resident: CommandOperation<ILevelResident> = new CommandOperation(this.log);
 
-  /** Which renderer scene shows what is open, and whether it is revealed. */
+  /** Tracker of the shown scene and its reveal. */
   private readonly readiness: LevelSceneReadiness = new LevelSceneReadiness({
     onLeft: () => this.leave(),
     onResident: () => void this.describeResident(),
@@ -37,30 +37,31 @@ export class LevelResidencyService implements INativeViewportBehavior {
 
   private viewport: Nullable<NativeViewport> = null;
   private host: Nullable<INativeViewportHost> = null;
-  /** The session last opened, whose scene every pick and description names. */
+  /** Session last opened, or null for none. */
   private openSessionId: Nullable<SessionId> = null;
   private readonly leaveListeners: Set<() => void> = new Set();
 
   /**
-   * Whether the viewport shows what is open: not until a frame has been drawn with everything it opens with, so it never
-   * assembles in front of whoever opened it.
+   * Whether the viewport shows the open content, which waits until everything in it is resident.
    */
   @Computed()
   public get isRevealed(): boolean {
     return this.readiness.isRevealed;
   }
 
-  /** The session last opened, or null for none. */
+  /**
+   * Session last opened, or null for none.
+   */
   public get sessionId(): Nullable<SessionId> {
     return this.openSessionId;
   }
 
   /**
-   * Opens a session's level or scene, concealed until the scene `show` names is resident whole.
+   * Opens a level or scene and hides it until the scene named by `show` is fully resident.
    *
-   * @param sessionId - The session, or null for nothing open.
-   * @param scene - The scene that session streams as now, whose next move is the one followed.
-   * @returns Whether it opened anew, which the caller then shows; false for the session shown already.
+   * @param sessionId - Session to open, or null for none.
+   * @param scene - Scene the session streams as now.
+   * @returns Whether the caller must show it; false for a session already shown.
    */
   public open(sessionId: Nullable<SessionId>, scene: Nullable<ILevelScene>): boolean {
     this.openSessionId = sessionId;
@@ -69,9 +70,9 @@ export class LevelResidencyService implements INativeViewportBehavior {
   }
 
   /**
-   * Follows what is shown into the scene the backend streams it as afresh, concealed until that scene is ready.
+   * Follows the open session to a new scene, hiding it until that scene is ready.
    *
-   * @param scene - The scene the open session streams as now.
+   * @param scene - Scene the session streams as now.
    */
   @BoundAction()
   public move(scene: Nullable<ILevelScene>): void {
@@ -79,18 +80,20 @@ export class LevelResidencyService implements INativeViewportBehavior {
   }
 
   /**
-   * Asks the viewport to show what was opened, following the scene it is drawn as.
+   * Shows the open session in the viewport and tracks the scene it is drawn as.
    *
-   * @param send - Sends the show to the viewport.
+   * @param send - Sends the show command and resolves to the scene id.
    */
   public show(send: (viewport: NativeViewport) => Promise<Nullable<number>>): void {
     this.host?.show(send, this.readiness.noteShown);
   }
 
   /**
-   * @param listener - Called as the scene shown is let go: another opened, the level streamed afresh, or the viewport
-   *   gone.
-   * @returns What stops calling it.
+   * Registers a listener for when the shown scene is dropped: another session opens, the level streams from scratch, or
+   * the viewport goes.
+   *
+   * @param listener - Called each time.
+   * @returns Function that removes the listener.
    */
   public onLeave(listener: () => void): () => void {
     this.leaveListeners.add(listener);
@@ -115,7 +118,9 @@ export class LevelResidencyService implements INativeViewportBehavior {
     ];
   }
 
-  /** Forgets what was shown, with the viewport that showed it: a view mounted again opens it anew. */
+  /**
+   * Clears the state when the viewport is detached, so a view mounted again opens its content anew.
+   */
   private release(): void {
     this.readiness.release();
     this.openSessionId = null;
@@ -124,8 +129,9 @@ export class LevelResidencyService implements INativeViewportBehavior {
   }
 
   /**
-   * Asks what each shader table entry draws, what each texture came to and what could not be drawn, once resident whole;
-   * an editor scene has no sectors, so no surfaces. The scene shown let go meanwhile cancels it.
+   * Reads the surface geometry, texture states and findings of the resident content.
+   *
+   * An editor scene has no sectors and so no surface geometry. The read is cancelled when the scene is dropped.
    */
   @LatestFlow("resident")
   private *describeResident(): TFlow {
@@ -149,7 +155,9 @@ export class LevelResidencyService implements INativeViewportBehavior {
     });
   }
 
-  /** Lets go of what was asked of the scene shown, which names it alone. */
+  /**
+   * Clears the data of the dropped scene and notifies the listeners.
+   */
   @BoundAction()
   private leave(): void {
     cancelFlow(this, "resident");

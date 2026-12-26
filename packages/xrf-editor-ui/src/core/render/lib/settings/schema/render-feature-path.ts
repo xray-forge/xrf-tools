@@ -3,12 +3,15 @@ import { Nullable } from "@xrf/types";
 
 import { IRenderNumberField, isRenderSettingField } from "@/core/render/lib/settings/schema/render-setting-field";
 
-/** A setting's place among the feature settings: the keys leading to it, `["reflections", "steps"]`. */
+/**
+ * Keys that lead to a setting among the feature settings, such as `["reflections", "steps"]`.
+ */
 export type TRenderFeaturePath = ReadonlyArray<string>;
 
 /**
- * @param schema - A schema node, such as the feature settings' whole schema.
- * @returns Each number field under it by its place.
+ * Maps each number field under a schema node to its path.
+ *
+ * @param schema - Schema node, such as the whole schema of the feature settings.
  */
 export function listRenderNumberFieldPaths(
   schema: object,
@@ -33,9 +36,10 @@ export function listRenderNumberFieldPaths(
 }
 
 /**
+ * Returns the number at a path, or null when there is none.
+ *
  * @param settings - Feature settings, or any part of them.
- * @param path - A place in them.
- * @returns The number standing there, or none where something else or nothing does.
+ * @param path - Path within `settings`.
  */
 export function readRenderFeatureNumber(settings: object, path: TRenderFeaturePath): Nullable<number> {
   let node: unknown = settings;

@@ -1,8 +1,7 @@
 import { LOGGER_CONFIG } from "@xrf/logging";
 
 /**
- * Silences every logger for tests, the static methods and loggers made earlier included; a test that asserts what is
- * logged turns logging back on for itself.
+ * Turns off all logging in tests; a test that checks log output turns it back on.
  */
 export function mockLogger(): void {
   LOGGER_CONFIG.setEnabled(false);

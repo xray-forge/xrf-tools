@@ -4,19 +4,21 @@ import { VisualTransform } from "@xrf/ipc/types/xrf-visual";
 import { IPoint3, toPoint3, toXraySpace } from "@xrf/math";
 import { Nullable } from "@xrf/types";
 
-/** What an object is taken to span with nothing else to measure: a metre about where it stands. */
+/**
+ * Radius in metres of an object without a measurable extent.
+ */
 const UNREAD_RADIUS: number = 1;
 
-/** A sphere in renderer space. */
+/**
+ * Sphere in renderer space.
+ */
 export interface ILevelObjectSphere {
   center: IPoint3;
   radius: number;
 }
 
 /**
- * @param transform - Where an object stands, in renderer space.
- * @param point - A point of its own space.
- * @returns The point where the transform stands it.
+ * Transforms a point from an object's space to renderer space.
  */
 function toWorldPoint(transform: VisualTransform, point: IPoint3): IPoint3 {
   const [c, i, j, k] = [transform.c, transform.i, transform.j, transform.k].map(toPoint3) as [
@@ -34,10 +36,10 @@ function toWorldPoint(transform: VisualTransform, point: IPoint3): IPoint3 {
 }
 
 /**
- * `Fbox::getsphere` of the box holding every sphere: its middle, and the distance to its far corner.
+ * Returns the sphere around the bounding box of several spheres, as `Fbox::getsphere` does.
  *
- * @param spheres - What is held, a point a sphere of no radius.
- * @returns The sphere about the box; null for nothing held.
+ * @param spheres - Spheres to enclose; a point has a radius of zero.
+ * @returns The sphere, or null for an empty list.
  */
 function toSphereAboutBox(spheres: ReadonlyArray<ILevelObjectSphere>): Nullable<ILevelObjectSphere> {
   if (!spheres.length) {
@@ -65,9 +67,11 @@ function toSphereAboutBox(spheres: ReadonlyArray<ILevelObjectSphere>): Nullable<
 }
 
 /**
- * @param transform - Where a volume stands, in renderer space.
- * @param shape - One of its shapes, in its own space.
- * @returns What the shape holds where it stands: a sphere as it is, a box by its corners.
+ * Converts a volume shape to spheres in renderer space.
+ *
+ * @param transform - Transform of the volume, in renderer space.
+ * @param shape - Shape in the volume's own space.
+ * @returns The sphere itself, or the eight corners of a box as points.
  */
 function toShapeSpheres(transform: VisualTransform, shape: LevelObjectShape): Array<ILevelObjectSphere> {
   if (shape.kind === ELevelObjectShape.SPHERE) {
@@ -77,7 +81,7 @@ function toShapeSpheres(transform: VisualTransform, shape: LevelObjectShape): Ar
   const [i, j, k] = shape.axes.map(toPoint3) as [IPoint3, IPoint3, IPoint3];
   const center: IPoint3 = toPoint3(shape.center);
 
-  // The unit cube's corners where the box's axes and the object's transform stand them.
+  // Corners of the unit cube, transformed by the box's axes and the object's transform.
   return Array.from({ length: 8 }, (_, corner: number) => {
     const [x, y, z] = [corner & 1, (corner >> 1) & 1, (corner >> 2) & 1].map((bit: number) => bit - 0.5) as [
       number,
@@ -97,12 +101,15 @@ function toShapeSpheres(transform: VisualTransform, shape: LevelObjectShape): Ar
 }
 
 /**
- * @param object - A level object.
- * @param drawn - The sphere its model spans where it stands, in renderer space, centre then radius, as the renderer
- *   holds it; null for an object not drawn yet, or drawn as nothing.
- * @returns What it spans: its model, else the box about its volume's or placement's shapes as
- *   `CCF_Shape::ComputeBounds` measures it, else the box about a patrol path's points, else a metre about where it
- *   stands.
+ * Returns the sphere a level object spans.
+ *
+ * It uses the first available of the drawn model, the box around the volume's or placement's shapes, the box around the
+ * patrol path's points, and a metre around the position. Shapes are measured as `CCF_Shape::ComputeBounds` does.
+ *
+ * @param object - Level object.
+ * @param drawn - Model sphere from the renderer, as centre and radius in renderer space, or null for an object not
+ *   drawn.
+ * @returns The sphere, in renderer space.
  */
 export function toLevelObjectSphere(
   object: LevelObject,
@@ -122,16 +129,14 @@ export function toLevelObjectSphere(
 }
 
 /**
- * @param spheres - What several objects span.
- * @returns A sphere holding them all, about the box holding them; null for none.
+ * Returns a sphere that encloses the spheres of several objects, or null for an empty list.
  */
 export function toLevelObjectsSphere(spheres: ReadonlyArray<ILevelObjectSphere>): Nullable<ILevelObjectSphere> {
   return spheres.length === 1 ? (spheres[0] as ILevelObjectSphere) : toSphereAboutBox(spheres);
 }
 
 /**
- * @param transform - Where an object stands, in renderer space.
- * @returns Where, as the engine states it.
+ * Returns an object's position in the engine's coordinates.
  */
 export function toLevelObjectPosition(transform: VisualTransform): IPoint3 {
   return toXraySpace(toPoint3(transform.c));

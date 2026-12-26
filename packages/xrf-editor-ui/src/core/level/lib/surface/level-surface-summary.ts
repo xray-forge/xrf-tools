@@ -2,37 +2,36 @@ import { XraySurfaceDescriptor } from "@xrf/ipc/types/xrf-material";
 import { Nullable } from "@xrf/types";
 
 /**
- * One row of a level's shader table, as a reader asking how it is drawn needs it.
+ * Row of a level's shader table.
  */
 export interface ILevelSurfaceSummary {
-  /** Position in the table, which is the shader id every surface of the level refers to it by. */
+  /** Position in the table, which surfaces use as their shader id. */
   shaderId: number;
-  /** The shader the entry names, or a stand-in for an entry that names none. */
+  /** Shader name, or `UNNAMED_LEVEL_SURFACE`. */
   shader: string;
-  /** The textures it dresses with, which is what tells two entries of one shader apart. */
+  /** Texture references of the entry, the base texture first. */
   textures: ReadonlyArray<string>;
   descriptor: XraySurfaceDescriptor;
 }
 
-/** What an entry naming no shader is called, since the table keeps its place either way. */
+/**
+ * Label of an entry without a shader, which only keeps its position in the table.
+ */
 export const UNNAMED_LEVEL_SURFACE: string = "(no shader)";
 
 /**
- * Summarises a level's shader table, one row per entry, in the table's own order.
- *
- * @param surfaces - The table as the backend resolved it.
- * @returns One row per entry.
+ * Converts a level's shader table to rows, in the table's order.
  */
 export function listLevelSurfaces(surfaces: ReadonlyArray<XraySurfaceDescriptor>): Array<ILevelSurfaceSummary> {
   return surfaces.map(toLevelSurfaceSummary);
 }
 
 /**
- * Summarises one entry of a level's shader table.
+ * Converts one shader table entry to a row.
  *
- * @param descriptor - The entry as the backend resolved it.
- * @param shaderId - Its position in the table.
- * @returns Its row.
+ * @param descriptor - Entry as the backend resolved it.
+ * @param shaderId - Position in the table.
+ * @returns The row.
  */
 export function toLevelSurfaceSummary(descriptor: XraySurfaceDescriptor, shaderId: number): ILevelSurfaceSummary {
   return {
@@ -44,21 +43,18 @@ export function toLevelSurfaceSummary(descriptor: XraySurfaceDescriptor, shaderI
 }
 
 /**
- * The same table with the entries nothing names dropped.
- *
- * @param summaries - Every row.
- * @returns The rows naming a shader.
+ * Returns the rows that name a shader.
  */
 export function listNamedLevelSurfaces(summaries: ReadonlyArray<ILevelSurfaceSummary>): Array<ILevelSurfaceSummary> {
   return summaries.filter((summary: ILevelSurfaceSummary) => summary.descriptor.shader !== null);
 }
 
 /**
- * Finds an entry again in a table read anew, which may number it afresh: the first naming the same shader and textures.
+ * Finds an entry again in a new table, by its shader and textures.
  *
- * @param entry - The entry as it was.
- * @param table - The table as read now.
- * @returns Its shader id now, or null where no entry is it any longer.
+ * @param entry - Entry of the old table.
+ * @param table - New table, which may number it differently.
+ * @returns Shader id of the first match, or null when the entry is gone.
  */
 export function findLevelSurface(
   entry: XraySurfaceDescriptor,
@@ -75,10 +71,7 @@ export function findLevelSurface(
 }
 
 /**
- * What one entry is called where it has to be told from its neighbours.
- *
- * @param summary - The entry.
- * @returns Its shader and the texture it dresses with.
+ * Formats an entry as its shader and base texture.
  */
 export function describeLevelSurface(summary: ILevelSurfaceSummary): string {
   const [base] = summary.textures;

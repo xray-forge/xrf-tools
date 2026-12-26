@@ -24,7 +24,7 @@ describe("NotificationsService dev traces", () => {
 
     service.push({ severity: ENotificationSeverity.DEV, source: SOURCE, title: "grid recomputed" });
 
-    // Nothing here consults a setting: the switch decides what is displayed, never what is kept.
+    // Developer traces are kept whatever the dev mode setting is.
     expect(service.devNotifications).toHaveLength(1);
   });
 
@@ -80,8 +80,7 @@ describe("NotificationsService dev traces", () => {
 
     service.push({ severity: ENotificationSeverity.ERROR, source: SOURCE, title: "Pack failed" });
 
-    // Computed values only cache while something observes them, which in the tool is the panel
-    // rendering as an observer.
+    // Computed values are cached only while observed, as the panel does.
     const dispose: IReactionDisposer = autorun(() => service.allNotifications);
 
     const first: Array<INotification> = service.allNotifications;

@@ -3,61 +3,75 @@ import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 import { IRenderLimits } from "@/core/render/lib/features/render-limits";
 import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 
-/** How a setting is set: what its row in the settings and its entry in a popover draw. */
+/**
+ * Kind of control that draws a setting, in the settings and in a popover.
+ */
 export enum ERenderSettingControl {
   CHECKBOX = "checkbox",
   CHOICE = "choice",
   SLIDER = "slider",
-  /** A control of its own, which reads only the setting's words and rule. */
+  /** Custom control, which reads only the setting's texts and rule. */
   CUSTOM = "custom",
 }
 
-/** What every setting says wherever it is set, and when it changes nothing. */
+/**
+ * Texts of a setting, and the rule that disables it.
+ */
 interface IRenderSettingText<G> {
-  /** What it is called, in the settings and in a popover alike. */
+  /** Label in the settings, and in a popover without an `entryLabel`. */
   label: string;
   /**
-   * What it is called in a popover, where that differs: shorter under a section heading naming what it leaves out, or
-   * its feature named where the popover holds more than its own.
+   * Label in a popover, when it differs: shorter under a section heading, or naming the feature in a popover that holds
+   * several.
    */
   entryLabel?: string;
-  /** What it does, under its row in the settings; a function where that turns on its group or another feature. */
+  /** Description under the settings row; a function when it depends on the group or another feature. */
   description?: string | ((group: G, features: IRenderFeatureSettings) => string);
-  /** Whether a popover's entry says what it does too, as the settings' row always does. */
+  /** Whether a popover entry also shows the description under its row. */
   isEntryDescribed?: boolean;
-  /** Whether it changes nothing with its group and every feature as drawn, where it shows disabled. */
+  /** Returns whether the setting changes nothing with the given values, so it shows disabled. */
   isInert?: (group: G, features: IRenderFeatureSettings) => boolean;
 }
 
-/** A setting on or off. */
+/**
+ * Boolean setting.
+ */
 export interface IRenderCheckboxSetting<G> extends IRenderSettingText<G> {
   control: ERenderSettingControl.CHECKBOX;
 }
 
-/** One of a few values. */
+/**
+ * Setting with a few named values.
+ */
 export interface IRenderChoiceSetting<G, T extends string> extends IRenderSettingText<G> {
   control: ERenderSettingControl.CHOICE;
   options: ReadonlyArray<IChoiceFormRowOption<T>>;
-  /** What the value chosen does, said in place of a fixed description. */
+  /** Describes the chosen value, in place of `description`. */
   explain?: (value: T) => string;
-  /** Whether a popover stacks its values, for names too long to share a row. */
+  /** Whether a popover stacks the values, for names too long to share a row. */
   isStacked?: boolean;
 }
 
-/** A number between bounds. */
+/**
+ * Number setting between bounds.
+ */
 export interface IRenderSliderSetting<G> extends IRenderSettingText<G> {
   control: ERenderSettingControl.SLIDER;
   limits: IRenderLimits;
-  /** How the value reads, the only place its unit is stated. */
+  /** Formats the value with its unit, which no other text states. */
   format: (value: number) => string;
 }
 
-/** A setting drawn by a control of its own, such as a count of cascades standing for their widths. */
+/**
+ * Setting with a custom control, such as a cascade count that sets the widths.
+ */
 export interface IRenderCustomSetting<G> extends IRenderSettingText<G> {
   control: ERenderSettingControl.CUSTOM;
 }
 
-/** How one setting of a group is set, by the kind of value it holds. */
+/**
+ * Control declaration of one setting, by the type of its value.
+ */
 export type TRenderSetting<G, V> = [V] extends [boolean]
   ? IRenderCheckboxSetting<G> | IRenderCustomSetting<G>
   : [V] extends [number]
@@ -66,14 +80,13 @@ export type TRenderSetting<G, V> = [V] extends [boolean]
       ? IRenderChoiceSetting<G, V> | IRenderCustomSetting<G>
       : IRenderCustomSetting<G>;
 
-/** How each setting of a group is set: one declaration the settings' rows and a popover's entries both draw. */
+/**
+ * Control declarations of a group's settings, which both the settings' rows and a popover's entries draw.
+ */
 export type TRenderSettings<G> = { readonly [K in keyof G]: TRenderSetting<G, G[K]> };
 
 /**
- * @param setting - How a setting is set.
- * @param group - Its group as drawn.
- * @param features - Every feature as drawn.
- * @returns What it does as they are, or none where it says nothing.
+ * Returns the description of a setting with the given values, or undefined when it has none.
  */
 export function describeRenderSetting<G>(
   setting: IRenderSettingText<G>,
@@ -84,10 +97,7 @@ export function describeRenderSetting<G>(
 }
 
 /**
- * @param setting - How a setting is set.
- * @param group - Its group as drawn.
- * @param features - Every feature as drawn.
- * @returns Whether it changes nothing as they are, where it shows disabled.
+ * Returns whether a setting changes nothing with the given values, so it shows disabled.
  */
 export function isRenderSettingInert<G>(
   setting: IRenderSettingText<G>,

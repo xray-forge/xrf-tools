@@ -55,7 +55,6 @@ describe("HomeCard", () => {
 
     await userEvent.hover(getByRole("button"));
 
-    // Intent runs ahead of the click, which is the whole point: the fetch is already in flight.
     expect(preload).toHaveBeenCalledTimes(1);
   });
 
@@ -81,7 +80,6 @@ describe("HomeCard", () => {
 
     await userEvent.click(getByRole("button", { name: "Spawn editor" }));
 
-    // The badge says what the tool is; the screen it opens says the rest.
     expect(getByText("Planned")).toBeInTheDocument();
     expect(onOpen).toHaveBeenCalledTimes(1);
   });

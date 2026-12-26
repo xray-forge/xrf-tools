@@ -5,7 +5,9 @@ import { TShellContributionTool } from "@/core/shell/contributions/shell-contrib
 import { IShellPanel, TShellPanelSide } from "@/core/shell/panels/shell-panel";
 import { getPanelSelectionStorageKey, IStoredValueCodec, textCodec, useStoredValue } from "@/core/storage";
 
-/** The panel last opened, kept verbatim: an empty id for one closed by hand, or null where none was chosen. */
+/**
+ * Codec of the panel last opened: an empty id when it was closed by hand, or null when none was chosen.
+ */
 const SELECTION_CODEC: IStoredValueCodec<Nullable<string>> = textCodec(
   (stored: Nullable<string>) => stored,
   (id: Nullable<string>) => id
@@ -19,13 +21,12 @@ export interface IPanelSelection {
 }
 
 /**
- * Manages which panel is open on one side of the frame, remembered for each tool apart, so one tool's choice never
- * hides another's default.
+ * Manages which panel is open on one side of the frame, remembered separately for each tool.
  *
- * @param side - Frame side managed by the selection.
+ * @param side - Side of the frame.
  * @param panels - Panels available on that side.
- * @param tool - The tool the choice is remembered for.
- * @returns The resolved panel and its toggle.
+ * @param tool - Tool the choice is remembered for.
+ * @returns The open panel, with callbacks to open and toggle one.
  */
 export function usePanelSelection(
   side: TShellPanelSide,

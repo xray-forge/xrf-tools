@@ -11,7 +11,9 @@ import { RenderSettingsService } from "@/core/render/services/render-settings";
 
 import { useRendererOverride } from "./use-renderer-override";
 
-/** The falling rain: the game's streaks, or drops bending the scene behind them, and their rings on the water. */
+/**
+ * Falling rain settings: the game's streaks or refractive drops, and their rings on water.
+ */
 export function SettingsRendererRainDrops(): ReactElement {
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);
 

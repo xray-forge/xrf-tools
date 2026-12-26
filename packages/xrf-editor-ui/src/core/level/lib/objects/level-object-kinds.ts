@@ -9,13 +9,17 @@ import {
 } from "@xrf/ipc/types/xrf-level-presentation";
 import { assertExhaustive, Nullable } from "@xrf/types";
 
-/** One family of kinds as the Outliner and the Show popover head it. */
+/**
+ * Group of object kinds with its heading.
+ */
 export interface ILevelObjectGroupEntry {
   group: LevelObjectGroup;
   label: string;
 }
 
-/** Every family of kinds, in the order the viewer lists them. */
+/**
+ * Groups of object kinds, in display order.
+ */
 export const LEVEL_OBJECT_GROUPS: ReadonlyArray<ILevelObjectGroupEntry> = [
   { group: ELevelObjectGroup.SPAWNED, label: "Spawned" },
   { group: ELevelObjectGroup.CHARACTERS, label: "Characters" },
@@ -32,24 +36,21 @@ const KINDS: ReadonlyMap<LevelObjectKind, LevelObjectKindEntry> = new Map(
 );
 
 /**
- * @param kind - A kind of level object.
- * @returns Its row of the kind table.
+ * Returns the kind table row of a level object kind.
  */
 export function getLevelObjectKind(kind: LevelObjectKind): LevelObjectKindEntry {
   return KINDS.get(kind) as LevelObjectKindEntry;
 }
 
 /**
- * @param group - A family of kinds.
- * @returns Its kinds, in the kind table's order.
+ * Returns the kinds of a group, in the kind table's order.
  */
 export function listLevelObjectGroupKinds(group: LevelObjectGroup): Array<LevelObjectKindEntry> {
   return LEVEL_OBJECT_KINDS.filter((entry: LevelObjectKindEntry) => entry.group === group);
 }
 
 /**
- * @param id - What names a level object.
- * @returns It as one string, which keys the object in sets, maps and tree rows.
+ * Returns the id of a level object as a string key for sets, maps and tree rows.
  */
 export function toLevelObjectKey(id: LevelObjectId): string {
   switch (id.source) {
@@ -71,9 +72,9 @@ export function toLevelObjectKey(id: LevelObjectId): string {
 }
 
 /**
- * @param id - What names a level object.
- * @returns Its index among the level's spawned objects, as the renderer and the world name drawn objects; null for an
- *   object the spawn does not place.
+ * Returns the spawn index of a level object, or null for an object that the spawn does not place.
+ *
+ * The renderer and the world name drawn objects by this index.
  */
 export function getLevelSpawnIndex(id: LevelObjectId): Nullable<number> {
   return id.source === ELevelObjectId.SPAWN ? id.index : null;

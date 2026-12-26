@@ -7,8 +7,7 @@ import {
 } from "./level-surface-geometry";
 
 describe("describeLevelSurfaceGeometry", () => {
-  // The number worth reading: a baked decal is a clipped fan of dozens of triangles, and a quad laid over the same
-  // place is two. The average per drawable is what tells them apart.
+  // A baked decal averages dozens of triangles per drawable, and a quad laid over the same place only two.
   it("says how many triangles each drawable averages", () => {
     expect(describeLevelSurfaceGeometry({ drawables: 70, narrowest: null, span: null, triangles: 4807 })).toBe(
       "70 drawables · 4,807 triangles · 68.7 each"

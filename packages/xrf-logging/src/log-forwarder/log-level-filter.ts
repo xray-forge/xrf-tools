@@ -11,7 +11,7 @@ export class LogLevelFilter {
   private level: Optional<Nullable<ELogLevel>> = undefined;
 
   /**
-   * Returns whether a level was set.
+   * Whether a level was set.
    */
   public get isKnown(): boolean {
     return this.level !== undefined;

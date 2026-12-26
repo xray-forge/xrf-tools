@@ -16,7 +16,6 @@ import { RenderDeviceService } from "@/core/render/services/render-device";
 import { mockContainer } from "@/fixtures/utils/container";
 import { flush } from "@/fixtures/utils/promise";
 
-/** The channel the last watch handed the renderer. */
 function getDevices(): MockChannel<Nullable<RenderDeviceReport>> {
   return getMockChannelsHandedTo(ERenderCommand.WATCH_DEVICE).at(-1) as MockChannel<Nullable<RenderDeviceReport>>;
 }

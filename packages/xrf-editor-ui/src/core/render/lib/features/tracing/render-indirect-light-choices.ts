@@ -14,24 +14,29 @@ const RENDER_INDIRECT_LIGHT_MODE_DESCRIPTIONS: Readonly<Record<RenderIndirectLig
 };
 
 /**
- * @param mode - An indirect light mode.
- * @returns What it does, in a sentence.
+ * Describes an indirect light mode.
  */
 export function explainRenderIndirectLightMode(mode: RenderIndirectLightMode): string {
   return RENDER_INDIRECT_LIGHT_MODE_DESCRIPTIONS[mode];
 }
 
-/** @returns How much of the bounced light is added. */
+/**
+ * Formats the intensity of the bounced light as a percentage.
+ */
 export function formatIndirectLightIntensity(intensity: number): string {
   return formatPercent(intensity);
 }
 
-/** Whether the bounced light is the game's hemisphere and ambient, which none of the gathering's values tune. */
+/**
+ * Returns whether the game's hemisphere and ambient light are used, so the gathering values change nothing.
+ */
 function isEngineIndirectLight(indirectLight: TRenderIndirectLightSettings): boolean {
   return indirectLight.mode === ERenderIndirectLightMode.AMBIENT;
 }
 
-/** How each indirect light setting is set, in the settings and the Occlusion popover alike. */
+/**
+ * Control declarations of the indirect light settings.
+ */
 export const RENDER_INDIRECT_LIGHT_SETTINGS: TRenderSettings<TRenderIndirectLightSettings> = {
   intensity: {
     control: ERenderSettingControl.SLIDER,
@@ -41,7 +46,7 @@ export const RENDER_INDIRECT_LIGHT_SETTINGS: TRenderSettings<TRenderIndirectLigh
     label: "Intensity",
     limits: toRenderLimits(RENDER_FEATURE_SCHEMA.indirectLight.intensity, 0.05),
   },
-  // Set as a toggle for the screen-space mode, which says what the mode drawn does.
+  // Drawn by its own toggle, which turns on the screen-space mode and describes the mode in use.
   mode: {
     control: ERenderSettingControl.CUSTOM,
     label: "Indirect light",

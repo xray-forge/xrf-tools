@@ -10,12 +10,12 @@ import { EditorToolbar } from "@/core/shell/chrome/EditorToolbar";
 import { CLOSE_TOOL_KEYBIND_COMMAND } from "@/core/shell/commands";
 
 interface IPlannedToolProps {
-  /** What this tool will do once it exists, in the present tense. */
+  /** Description of the planned tool, in the present tense. */
   description: string;
 }
 
 /**
- * What a tool on the roadmap shows before it is built: a dead end, so it says how to leave it.
+ * Placeholder of a tool that is not built yet, with a button back to all tools.
  */
 export function PlannedTool({ description }: IPlannedToolProps): ReactElement {
   const commandsService: KeybindCommandsService = useInjection(KeybindCommandsService);

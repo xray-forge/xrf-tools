@@ -13,7 +13,7 @@ import { SettingsAboutPending } from "./SettingsAboutPending";
 import { describeHost } from "./SettingsEnvironmentSection.utils";
 
 /**
- * The machine and the runtime the application found when it started.
+ * Machine and runtime details, as found at startup.
  */
 export function SettingsEnvironmentSection(): ReactElement {
   const aboutService: SettingsAboutService = useInjection(SettingsAboutService);

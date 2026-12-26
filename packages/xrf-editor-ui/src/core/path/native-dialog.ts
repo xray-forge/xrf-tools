@@ -8,26 +8,27 @@ import { isPathPresent } from "@/core/path/presence";
 export interface INativeDialogOptions {
   title: string;
   /**
-   * The path the dialog opens at or near: the path itself when it is there, otherwise the directory above it, and the
-   * host's choice when neither is. A save dialog keeps a missing name whose directory is there, and a bare name too.
+   * Path the dialog opens at: the path itself when it exists, otherwise its directory, otherwise the host's choice.
+   *
+   * A save dialog also keeps a missing name when its directory exists, and a bare name.
    */
   start?: Nullable<string>;
 }
 
 export interface INativeFileDialogOptions extends INativeDialogOptions {
-  /** The file types offered, in order; every file when absent. */
+  /** File types offered, in order; every file when absent. */
   filters?: Nullable<ReadonlyArray<IFileFilter>>;
 }
 
 export interface INativeDirectoryDialogOptions extends INativeDialogOptions {
-  /** Whether the directory is a destination that need not exist yet, so its own path is offered back. */
+  /** Whether the directory is a destination that may not exist yet, so a missing name is kept. */
   isDestination?: boolean;
 }
 
 /**
- * Asks for one existing file to read.
+ * Asks the user for an existing file to read.
  *
- * @returns The file picked, or null where the dialog was dismissed.
+ * @returns Selected path, or null when the dialog was dismissed.
  */
 export async function askToOpen({ title, start, filters }: INativeFileDialogOptions): Promise<Nullable<string>> {
   return open({
@@ -40,9 +41,9 @@ export async function askToOpen({ title, start, filters }: INativeFileDialogOpti
 }
 
 /**
- * Asks for one directory.
+ * Asks the user for a directory.
  *
- * @returns The directory picked, or null where the dialog was dismissed.
+ * @returns Selected path, or null when the dialog was dismissed.
  */
 export async function askToOpenDirectory({
   title,
@@ -58,9 +59,9 @@ export async function askToOpenDirectory({
 }
 
 /**
- * Asks where to write one file; the host asks about replacing one that is there.
+ * Asks the user where to write a file; the host confirms replacing an existing one.
  *
- * @returns The path chosen, as typed, or null where the dialog was dismissed.
+ * @returns Path as typed, or null when the dialog was dismissed.
  */
 export async function askToSave({ title, start, filters }: INativeFileDialogOptions): Promise<Nullable<string>> {
   return save({
@@ -71,13 +72,12 @@ export async function askToSave({ title, start, filters }: INativeFileDialogOpti
 }
 
 /**
- * Where a native dialog opens for a path the caller holds.
+ * Resolves the path a native dialog opens at.
  *
- * Left to the host, a dialog opens wherever one was last used, in any tool, so the path on screen is the better guess
- * whenever it leads anywhere. A destination's own path is offered once its directory exists, as falling back to the
- * directory would discard the name chosen for it.
+ * Without one the host opens where any tool last used a dialog. A save keeps a missing name whose directory exists,
+ * since opening the directory alone would lose the name.
  *
- * @returns The path to open at, or nothing to leave it to the host.
+ * @returns Path to open at, or undefined to leave it to the host.
  */
 async function resolveDialogStart(
   current: Optional<Nullable<string>>,
@@ -89,7 +89,7 @@ async function resolveDialogStart(
 
   const directory: string = getPathDirectory(current);
 
-  // A name alone suggests what to call the file, in whichever directory the host opens.
+  // A bare name only suggests the file name, in the directory the host opens.
   if (isSave && !directory) {
     return current;
   }
@@ -105,7 +105,9 @@ async function resolveDialogStart(
   return isSave ? current : directory;
 }
 
-/** The filters as the plugin takes them: a mutable list, or none for every file. */
+/**
+ * Copies the filters to the mutable list the plugin takes, or undefined for every file.
+ */
 function toDialogFilters(filters: Optional<Nullable<ReadonlyArray<IFileFilter>>>): Optional<Array<IFileFilter>> {
   return filters ? [...filters] : undefined;
 }

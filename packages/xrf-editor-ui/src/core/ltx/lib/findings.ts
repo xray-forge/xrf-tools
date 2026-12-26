@@ -3,7 +3,7 @@ import { LtxFinding, LtxFindingKind } from "@xrf/ipc/types/xrf-ltx-project";
 import { ECodeLineMark } from "@xrf/ui/code/lines";
 
 /**
- * How each kind of finding is drawn beside the line that raised it.
+ * Gutter mark of each kind of finding.
  */
 const FINDING_MARKS: Record<LtxFindingKind, ECodeLineMark> = {
   dialect: ECodeLineMark.WARNING,
@@ -15,35 +15,27 @@ const FINDING_MARKS: Record<LtxFindingKind, ECodeLineMark> = {
 };
 
 /**
- * What one finding says, followed by what the engine does with the same input where the dialect said so.
- *
- * @param finding - The finding to describe.
- * @returns Its message, with the engine's behaviour after it.
+ * Formats a finding's message, followed by the engine's behaviour when the dialect describes it.
  */
 export function toFindingMessage(finding: LtxFinding): string {
   return finding.engineBehaviour ? `${finding.message}. ${finding.engineBehaviour}` : finding.message;
 }
 
 /**
- * The mark one finding puts in the gutter.
- *
- * @param finding - The finding to draw.
- * @returns The mark for its kind.
+ * Returns the gutter mark of a finding.
  */
 export function toFindingMark(finding: LtxAnchoredFinding): ECodeLineMark {
   return FINDING_MARKS[finding.kind];
 }
 
 /**
- * The findings that belong to one config, by the line each one sits on.
+ * Returns the gutter mark of each line of one config that has findings.
  *
- * A line can raise several - a section breaks its scheme in three ways - and the gutter has room for one mark, so the
- * worst wins. Findings the anchor could not place on a line are dropped here and kept by the Problems panel, which is
- * the surface that can show a finding without a line to point at.
+ * A line with several findings gets the worst mark. Findings without a line are left out; the Problems panel shows
+ * them.
  *
- * @param findings - Findings of the root and of the file, in any order.
- * @param path - Engine identity of the config being drawn.
- * @returns The mark for each line that has one.
+ * @param findings - Findings in any order.
+ * @param path - Engine path of the config shown.
  */
 export function toFindingMarks(
   findings: ReadonlyArray<LtxAnchoredFinding>,
@@ -67,13 +59,7 @@ export function toFindingMarks(
 }
 
 /**
- * Findings in the order a person reads them: by config, then down the file.
- *
- * Not by severity. A reader opening the panel is looking for a place to go, and a list that jumps between files to put
- * the errors first makes the same file appear twice.
- *
- * @param findings - Findings to order.
- * @returns The same findings, ordered.
+ * Sorts findings by config, then by line, so each file appears once.
  */
 export function toOrderedFindings(findings: ReadonlyArray<LtxAnchoredFinding>): Array<LtxAnchoredFinding> {
   return [...findings].sort((first: LtxAnchoredFinding, second: LtxAnchoredFinding) => {

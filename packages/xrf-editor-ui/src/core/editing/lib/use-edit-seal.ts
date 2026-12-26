@@ -4,8 +4,9 @@ import { useEffect } from "react";
 import { ActiveDocumentService } from "@/core/editing/services/active-document.service";
 
 /**
- * Seals the active document's step wherever a control is let go: at a pointer-up, a lost focus and Enter. A click seals
- * before the control hears it, since one pressed from the keyboard has no pointer-up.
+ * Seals the active document's step when a control is released: on pointer up, lost focus and Enter.
+ *
+ * A click seals before the control handles it, because a control pressed from the keyboard has no pointer-up.
  */
 export function useEditSeal(): void {
   const activeDocumentService: ActiveDocumentService = useInjection(ActiveDocumentService);
@@ -21,7 +22,7 @@ export function useEditSeal(): void {
       }
     }
 
-    // On the window and bubbling, so a control's own listener has sent its last value by then.
+    // On the window in the bubbling phase, so a control's own listener has already sent its last value.
     window.addEventListener("pointerup", onRelease);
     window.addEventListener("pointercancel", onRelease);
     window.addEventListener("focusout", onRelease);

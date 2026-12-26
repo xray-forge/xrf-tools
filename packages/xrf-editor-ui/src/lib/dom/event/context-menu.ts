@@ -1,25 +1,23 @@
 import { Nullable } from "@xrf/types";
 
 /**
- * Targets whose own menu is the only clipboard UI they have. Matched by attribute rather than by the
- * `isContentEditable` flag so an ancestor editable region counts and jsdom can exercise it.
+ * Editable elements, which keep the webview's menu as their only clipboard menu.
+ *
+ * The attribute is matched instead of `isContentEditable`, so an editable ancestor counts and jsdom supports it.
  */
 const EDITABLE_SELECTOR: string = "input, textarea, [contenteditable]:not([contenteditable='false'])";
 
 /**
- * Checks whether a context menu request came from an editable field.
- *
- * @param target - Target of the context menu event.
- * @returns Whether the target sits in an editable field.
+ * Returns whether an event target is inside an editable element.
  */
 function isEditableTarget(target: Nullable<EventTarget>): boolean {
   return Boolean(target instanceof Element && target.closest(EDITABLE_SELECTOR));
 }
 
 /**
- * Suppresses the webview's own context menu so the application can own that gesture.
+ * Suppresses the webview's context menu outside editable elements.
  *
- * @returns Disposer that restores the webview menu.
+ * @returns Restores the webview's menu.
  */
 export function suppressNativeContextMenu(): () => void {
   function onContextMenu(event: MouseEvent): void {

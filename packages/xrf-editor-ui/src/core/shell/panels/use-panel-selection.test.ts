@@ -61,7 +61,7 @@ describe("usePanelSelection", () => {
 
     expect(result.current.activePanel).toBeNull();
 
-    // A side closed by hand stays closed rather than falling back to the tool's default-open panel.
+    // A side closed by hand stays closed, without falling back to a default-open panel.
     rerender({ panels: toRightPanels("bones"), tool: EToolId.VISUALS_EXPLORER });
 
     expect(result.current.activePanel).toBeNull();

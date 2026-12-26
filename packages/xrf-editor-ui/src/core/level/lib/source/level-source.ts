@@ -1,8 +1,7 @@
 import { LevelSource } from "@xrf/ipc/types/xrf-level-source";
 
 /**
- * @param source - Where a level was opened from.
- * @returns What names it: the directory's path on disk, or the asset's engine path.
+ * Returns the directory path on disk of a level source, or the engine path of an asset.
  */
 export function describeLevelSource(source: LevelSource): string {
   return source.kind === "directory" ? source.path : source.logicalPath;

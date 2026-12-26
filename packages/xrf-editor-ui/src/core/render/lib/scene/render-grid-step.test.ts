@@ -3,8 +3,7 @@ import { describe, expect, it } from "@jest/globals";
 import { toRenderGridStep } from "./render-grid-step";
 
 describe("toRenderGridStep", () => {
-  // A grid is read, not just looked at: a cell has to be a number somebody can add up and compare against a
-  // coordinate, which `extent / cells` almost never is.
+  // A readable cell is easy to add up, which `extent / cells` rarely is.
   it("rounds to one, two or five times a power of ten", () => {
     expect(toRenderGridStep(1000, 24)).toBe(50);
     expect(toRenderGridStep(1000, 40)).toBe(50);
@@ -14,7 +13,7 @@ describe("toRenderGridStep", () => {
   });
 
   it("takes the first round step at least as coarse as the one asked for", () => {
-    // Never finer: a step below the request would draw more lines than the caller budgeted for.
+    // A finer step would draw more lines than requested.
     expect(toRenderGridStep(210, 100)).toBe(5);
     expect(toRenderGridStep(190, 100)).toBe(2);
   });
