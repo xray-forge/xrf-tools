@@ -26,6 +26,8 @@ const COVER_CREEP_UP: vec2<f32> = vec2<f32>(0.5, 0.8);
 const COVER_SLANT: f32 = 0.27;
 const COVER_SLANT_FROM: f32 = 6.0;
 const SLANT_TAPS: u32 = 24u;
+// Most cells of the map and its pyramid that a slanted path is followed through (`is_path_open`).
+const PATH_CELLS: u32 = 96u;
 // Taps that count the open sky about a covered point, on a golden-angle spiral over the creep's disc.
 const COVER_TAPS: u32 = 12u;
 const COVER_GOLDEN_ANGLE: f32 = 2.3999632;
@@ -78,6 +80,73 @@ fn top_down_open(
   }
 
   return mix(mix(open.x, open.y, weight.x), mix(open.z, open.w, weight.x), weight.y);
+}
+
+// Returns whether a slanted fall reaches a point, by a map and its pyramid laid out as in `cover_reached`. `back` is
+// the unit direction the fall comes from, which rises, `span` the metres of it looked over, and `bias` the metres it
+// may pass under a cover's top.
+//
+// The path is followed up from the point, cell by cell. A cell whose highest thing it passes over is crossed whole and
+// the next one taken twice as wide; any other is split, down to a texel, so the path misses no cover however thin. The
+// map holds only the top of a thing, so all under it counts as solid and nothing slants in under a roof's edge. What
+// lies outside the map is open.
+fn is_path_open(
+  map: texture_depth_2d,
+  pyramid: texture_2d<f32>,
+  window: vec4<f32>,
+  shape: vec2<f32>,
+  point: vec3<f32>,
+  back: vec3<f32>,
+  span: f32,
+  bias: f32,
+) -> bool {
+  let texel: f32 = window.z * 2.0 / shape.x;
+  let start: vec2<f32> = (point.xz - window.xy + window.z) / texel;
+  // Texels crossed per metre of the path, never zero, so a straight fall leaves its column only far past `span`.
+  let across: vec2<f32> = select(back.xz / texel, vec2<f32>(1e-6), abs(back.xz) < vec2<f32>(1e-6));
+  let levels: i32 = i32(textureNumLevels(pyramid));
+  var along: f32 = 0.0;
+  // 0 is the map itself, and each level past it the pyramid's one before.
+  var level: i32 = 0;
+
+  for (var step: u32 = 0u; step < PATH_CELLS && along < span; step++) {
+    let at: vec2<f32> = start + across * along;
+
+    if (any(at < vec2<f32>(0.0)) || any(at >= vec2<f32>(shape.x))) {
+      return true;
+    }
+
+    let size: f32 = exp2(f32(level));
+    let cell: vec2<f32> = floor(at / size);
+    var highest: f32;
+
+    if (level == 0) {
+      highest = textureLoad(map, vec2<i32>(cell), 0);
+    } else {
+      highest = textureLoad(pyramid, vec2<i32>(cell), level - 1).y;
+    }
+
+    // Reversed: the highest thing has the largest depth. The path rises, so it is lowest where it enters the cell.
+    if (point.y + back.y * along + bias >= window.w - (1.0 - highest) * shape.y) {
+      let edge: vec2<f32> = (cell + step_up(across)) * size;
+      let leaving: vec2<f32> = (edge - start) / across;
+
+      // A hundredth of a texel past the edge, so the next cell is the one beyond it.
+      along = max(min(leaving.x, leaving.y), along) + 0.01 / length(across);
+      level = min(level + 1, levels);
+    } else if (level == 0) {
+      return false;
+    } else {
+      level -= 1;
+    }
+  }
+
+  return true;
+}
+
+// Returns 1 on each axis along which a direction rises and 0 on the others.
+fn step_up(direction: vec2<f32>) -> vec2<f32> {
+  return select(vec2<f32>(0.0), vec2<f32>(1.0), direction > vec2<f32>(0.0));
 }
 
 // Returns the share of what falls straight down that reaches a point, by a top-down map and its pyramid

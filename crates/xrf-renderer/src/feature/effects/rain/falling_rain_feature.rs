@@ -350,7 +350,8 @@ impl FallingRainFeature {
       counts,
       RainParameters {
         rain: runtime.push_uniform(&uniform),
-        cover,
+        cover: cover.depth,
+        cover_pyramid: cover.pyramid,
         surface_water,
         surface_lowest,
         puddles,

@@ -63,6 +63,7 @@ fn the_rings_draw_into_their_first_level_and_reduce_into_the_rest() {
     let parameters: RainParameters<'_> = RainParameters {
       rain: runtime.push_uniform(&RainUniform::default()),
       cover: bindings.import_view(&mut graph, "rain rings test cover", &depth),
+      cover_pyramid: bindings.import_view(&mut graph, "rain rings test cover pyramid", &heights),
       surface_water: bindings.import_view(&mut graph, "rain rings test water", &depth),
       surface_lowest: bindings.import_view(&mut graph, "rain rings test lowest", &heights),
       puddles: bindings.import_view(&mut graph, "rain rings test puddles", &heights),

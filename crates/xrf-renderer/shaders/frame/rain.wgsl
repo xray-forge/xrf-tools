@@ -7,7 +7,7 @@
 // Rain of `dxRainRender`, drawn over the finished scene and tested against its depth. Each streak is a quad and each
 // splash a copy of its model, placed by a stateless form of `Born` and `RenewItem`: a streak falls repeatedly, at its
 // own speed, in a column of a square that wraps around the camera, and splashes where the cover under the column
-// stands.
+// stands. It is hidden from where its slanted path meets a cover before that (`is_from_sky`).
 //
 // The uniform gives the fall's shape: the extended engine's for both kinds of drop, with the refractive ones shaped as
 // in Screen Space Shaders (`ssfx_rain_1`, `drops_setup`). Refractive streaks draw after the temporal resolve, over a
@@ -291,9 +291,26 @@ fn fall_back(streak: u32, back: u32) -> Fall {
   return fall;
 }
 
+// Returns whether a point on a fall's path is reached from the sky, past every cover upwind of it. The path is looked
+// over as high as any drop is drawn over the lowest landing.
+fn is_from_sky(fall: Fall, point: vec3<f32>, bias: f32) -> bool {
+  let back: vec3<f32> = -fall.direction;
+
+  return is_path_open(cover, cover_pyramid, rain.window, rain.cover_shape.xy, point, back,
+    (rain.fall.x + rain.fall.y) / back.y, bias);
+}
+
+// Returns whether a fall reaches its landing from the sky. The ground may rise beside the landing by a slope's height
+// over a texel of the cover.
+fn is_landing_from_sky(fall: Fall) -> bool {
+  let texel: f32 = rain.window.z * 2.0 / rain.cover_shape.x;
+
+  return is_from_sky(fall, fall.landed, COVER_BIAS + texel * COVER_SLOPE_MOST);
+}
+
 // Emits a corner of a streak's quad, which faces the camera from tail to head and collapses onto the head when it has
-// landed or is not drawn. Each fall picks one of the engine's two mirrored coordinate sets, and each refractive fall
-// its own length and width, so the streaks do not look alike.
+// landed, is under a cover or is not drawn. Each fall picks one of the engine's two mirrored coordinate sets, and each
+// refractive fall its own length and width, so the streaks do not look alike.
 fn streak_vertex(vertex_index: u32, view_projection: mat4x4<f32>) -> RainVarying {
   let streak: u32 = vertex_index / 6u;
   var corners: array<vec2<f32>, 6> = CORNERS;
@@ -305,7 +322,8 @@ fn streak_vertex(vertex_index: u32, view_projection: mat4x4<f32>) -> RainVarying
   let middle: vec3<f32> = mix(tail, fall.head, 0.5);
   let side: vec3<f32> = cross(normalize(middle - camera.position.xyz), fall.direction);
   let placed: vec3<f32> = mix(tail, fall.head, corner.y) + side * corner.x * rain.streak.y * size.y;
-  let shown: vec3<f32> = select(fall.head, placed, fall.is_falling && fall.age < fall.landing);
+  let is_shown: bool = fall.is_falling && fall.age < fall.landing && is_from_sky(fall, fall.head, COVER_BIAS);
+  let shown: vec3<f32> = select(fall.head, placed, is_shown);
   let first: vec2<f32> = vec2<f32>(corner.y, (1.0 - corner.x) * 0.5);
   var out: RainVarying;
 
@@ -361,7 +379,8 @@ fn vs_splash(@builtin(vertex_index) vertex_index: u32) -> RainVarying {
   let is_shown: bool =
     fall.is_falling && fall.is_near && !fall.is_on_foliage && random(fall.key, fall.cycle, 8u) < splashing &&
     since >= 0.0 &&
-    since < SPLASH_TIME;
+    since < SPLASH_TIME &&
+    is_landing_from_sky(fall);
   let placed: vec3<f32> = select(fall.landed, fall.landed + turned * scale, is_shown);
   var out: RainVarying;
 
@@ -402,7 +421,9 @@ fn vs_ring(@builtin(vertex_index) vertex_index: u32) -> RingVarying {
   let corner: vec2<f32> = vec2<f32>(corners[vertex_index % 6u].x, corners[vertex_index % 6u].y * 2.0 - 1.0);
   let fall: Fall = fall_back(streak, back);
   let since: f32 = (fall.age - fall.landing) / rain.pace;
-  let is_spreading: bool = fall.is_falling && fall.is_near && !fall.is_on_foliage && since >= 0.0 && since < RING_TIME;
+  let is_spreading: bool =
+    fall.is_falling && fall.is_near && !fall.is_on_foliage && since >= 0.0 && since < RING_TIME &&
+    is_landing_from_sky(fall);
   let offset: vec2<f32> = corner * (RING_START + RING_SPEED * since + RING_WAVE * 0.25) * rain.fall.w;
   let tile: f32 = rain.near;
   let within: vec2<f32> = fract(fall.landed.xz / tile);

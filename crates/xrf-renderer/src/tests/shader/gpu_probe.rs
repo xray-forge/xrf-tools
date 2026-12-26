@@ -8,6 +8,7 @@ use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
 use crate::frame::targets::depth_pyramid::DepthPyramid;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::create_test_context;
+use crate::tests::support::test_cover::create_test_cover;
 use crate::tests::support::test_depth_pyramid::TestDepthLevel;
 
 /// Creates the bind group a probe reads beside its cases, for its shader's layout.
@@ -81,6 +82,26 @@ pub(crate) fn run_pyramid_gpu_probe(
     body,
     cases,
     Some(&|device, queue, _, layout| create_pyramid(device, queue, layout, levels)),
+  )
+}
+
+/// Runs `run_gpu_probe` with a square top-down map of reversed `depth`, bound as `probe_cover`, and its pyramid, bound
+/// as `probe_pyramid`.
+pub(crate) fn run_cover_gpu_probe(
+  module: &str,
+  depth: &TestDepthLevel,
+  body: &str,
+  cases: &[(Vec4, Vec4)],
+) -> Option<Vec<Vec3>> {
+  run(
+    module,
+    "
+@group(1) @binding(0) var probe_cover: texture_depth_2d;
+@group(1) @binding(1) var probe_pyramid: texture_2d<f32>;
+",
+    body,
+    cases,
+    Some(&|device, queue, encoder, layout| create_test_cover(device, queue, encoder, layout, depth)),
   )
 }
 
