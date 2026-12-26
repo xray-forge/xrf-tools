@@ -127,28 +127,12 @@ fn the_refractive_water_reads_its_maps_as_rust_scrolls_them() {
   let module: &str = "static/water_refractive";
 
   assert_eq!(
-    get_vector_constant(&library, module, "WAVE_TURN_COS"),
-    RefractiveWaterScroll::WAVE_TURN_COS
-  );
-  assert_eq!(
-    get_vector_constant(&library, module, "WAVE_TURN_SIN"),
-    RefractiveWaterScroll::WAVE_TURN_SIN
-  );
-  assert_eq!(
     get_vector_constant(&library, module, "WAVE_TILES"),
     RefractiveWaterScroll::WAVE_TILES
   );
   assert_eq!(
     get_float_constant(&library, module, "GUST_SCALE"),
     RefractiveWaterScroll::GUST_SCALE
-  );
-  assert_eq!(
-    get_float_constant(&library, module, "RIPPLE_MAP_SCALE"),
-    RefractiveWaterScroll::RIPPLE_MAP_SCALE
-  );
-  assert_eq!(
-    get_vector_constant(&library, module, "RIPPLE_LAYER_SCALES"),
-    RefractiveWaterScroll::RIPPLE_LAYER_SCALES
   );
 }
 

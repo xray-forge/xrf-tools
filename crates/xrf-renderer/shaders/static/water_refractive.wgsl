@@ -31,8 +31,8 @@ const REFRACTIVE_TILING: f32 = 1.5;
 // Four wave layers of the normal map, by the cosine and sine of their turn (0, 61, 137 and 223 degrees), their tiling
 // and their weight. The tilings are powers of the golden ratio, so no two repeat together.
 //
-// Each layer runs along its own axis, long waves faster than short ones. The scrolls are in `refractive.wave_layers`,
-// advanced by `RefractiveWaterScroll`.
+// Each layer runs along its own axis, long waves faster than short ones, by `refractive.wave_runs`, advanced by
+// `RefractiveWaterScroll`.
 const WAVE_TURN_COS: vec4<f32> = vec4<f32>(1.0, 0.484810, -0.731354, -0.731354);
 const WAVE_TURN_SIN: vec4<f32> = vec4<f32>(0.0, 0.874620, 0.681998, -0.681998);
 const WAVE_TILES: vec4<f32> = vec4<f32>(1.0, 1.618034, 0.618034, 0.381966);
@@ -44,7 +44,7 @@ const PATCH_SCALE: f32 = 0.015;
 const PATCH_CALM: f32 = 0.4;
 
 // Tiling of the wind layer's map and of the rain ripples' map against the waves' coordinates, then the further tiling
-// of the ripples' second and third reads. Each read has its own scroll, advanced by `RefractiveWaterScroll`.
+// of the ripples' second and third reads. Only the wind layer scrolls, by `refractive.gust_offset`.
 const GUST_SCALE: f32 = 0.1;
 const RIPPLE_MAP_SCALE: f32 = 0.6;
 const RIPPLE_LAYER_SCALES: vec2<f32> = vec2<f32>(0.61, 0.87);
@@ -132,18 +132,15 @@ fn ripple_layer(ripple: vec4<f32>, layer_clock: f32) -> vec2<f32> {
   return (ripple.yz * 2.0 - 1.0) * factor * refractive.ripples;
 }
 
-// Returns three layers of rain ripples at the unscrolled `coordinates`, each with its own scroll, fading out over
-// `RIPPLE_REACH` metres of the bottom's distance.
+// Returns three layers of rain ripples at `coordinates`, fading out over `RIPPLE_REACH` metres of the bottom's distance.
 fn rain_ripples(coordinates: vec2<f32>, dx: vec2<f32>, dy: vec2<f32>, distance: f32) -> vec2<f32> {
   let second_scale: f32 = RIPPLE_LAYER_SCALES.x;
   let third_scale: f32 = RIPPLE_LAYER_SCALES.y;
-  let first: vec4<f32> =
-    textureSampleGrad(ripple_map, texture_sampler, coordinates + refractive.map_offsets[0].xy, dx, dy);
+  let first: vec4<f32> = textureSampleGrad(ripple_map, texture_sampler, coordinates, dx, dy);
   let second: vec4<f32> = textureSampleGrad(ripple_map, texture_sampler,
-    coordinates * second_scale + RIPPLE_OFFSETS.xy + refractive.map_offsets[0].zw, dx * second_scale,
-    dy * second_scale);
+    coordinates * second_scale + RIPPLE_OFFSETS.xy, dx * second_scale, dy * second_scale);
   let third: vec4<f32> = textureSampleGrad(ripple_map, texture_sampler,
-    coordinates * third_scale + RIPPLE_OFFSETS.zw + refractive.map_offsets[1].xy, dx * third_scale, dy * third_scale);
+    coordinates * third_scale + RIPPLE_OFFSETS.zw, dx * third_scale, dy * third_scale);
   let ripples: vec2<f32> = ripple_layer(first, refractive.ripple_clocks.x) +
     ripple_layer(second, refractive.ripple_clocks.y) + ripple_layer(third, refractive.ripple_clocks.z);
 
@@ -161,7 +158,6 @@ fn refractive_waves(in: WaterVarying, bottom_distance: f32) -> RefractiveWaves {
   let along: vec3<f32> = normalize(vec3<f32>(0.0, 0.0, -1.0) + surface_normal * surface_normal.z);
   let dx: vec2<f32> = dpdx(base);
   let dy: vec2<f32> = dpdy(base);
-  // Unscrolled: each map read below adds its own scroll, wrapped by its repeat.
   var coordinates: vec2<f32> = base;
   var height: f32 = 0.0;
   let distance: f32 = -(camera.view * vec4<f32>(in.world, 1.0)).z;
@@ -195,9 +191,8 @@ fn refractive_waves(in: WaterVarying, bottom_distance: f32) -> RefractiveWaves {
     let turn: mat2x2<f32> = mat2x2<f32>(WAVE_TURN_COS[layer], WAVE_TURN_SIN[layer], -WAVE_TURN_SIN[layer],
       WAVE_TURN_COS[layer]);
     let tile: f32 = WAVE_TILES[layer];
-    let pair: vec4<f32> = refractive.wave_layers[layer / 2u];
-    let scrolled: vec2<f32> = select(pair.xy, pair.zw, (layer & 1u) == 1u);
-    let texel: vec3<f32> = textureSampleGrad(wave_map, texture_sampler, turn * coordinates * tile + scrolled,
+    let run: vec2<f32> = vec2<f32>(refractive.wave_runs[layer], 0.0);
+    let texel: vec3<f32> = textureSampleGrad(wave_map, texture_sampler, turn * coordinates * tile + run,
       turn * dx * tile, turn * dy * tile).rgb;
 
     slope += transpose(turn) * (texel.xy * 2.0 - 1.0) * weights[layer];
@@ -215,7 +210,7 @@ fn refractive_waves(in: WaterVarying, bottom_distance: f32) -> RefractiveWaves {
   slope *= mix(1.0, mix(PATCH_CALM, 1.0, smoothstep(0.3, 0.7, calm_noise)), refractive.variation);
 
   let gust: vec2<f32> = textureSampleGrad(wind_map, texture_sampler,
-    coordinates * GUST_SCALE + refractive.map_offsets[1].zw, dx * GUST_SCALE, dy * GUST_SCALE).rg;
+    coordinates * GUST_SCALE + refractive.gust_offset, dx * GUST_SCALE, dy * GUST_SCALE).rg;
 
   slope = mix(slope, gust * 2.0 - 1.0, 0.1 * wind);
 

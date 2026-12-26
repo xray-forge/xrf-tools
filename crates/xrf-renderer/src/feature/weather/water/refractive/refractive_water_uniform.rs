@@ -60,10 +60,11 @@ pub(crate) struct RefractiveWaterUniform {
   pub rings_aim: Vec2,
   /// Offsets of the map reads, with the fields of `RefractiveWaterScroll`.
   pub heights: Vec4,
-  pub wave_layers: [Vec4; 2],
-  pub map_offsets: [Vec4; 2],
+  pub wave_runs: Vec4,
   pub flow_scrolls: Vec4,
   pub ripple_clocks: Vec4,
+  pub gust_offset: Vec2,
+  pub _pad: [f32; 2],
 }
 
 impl RefractiveWaterUniform {
@@ -102,10 +103,10 @@ impl RefractiveWaterUniform {
       fully_traced: u32::from(trace.is_full),
       vibrance: settings.vibrance,
       heights: scroll.heights,
-      wave_layers: scroll.wave_layers,
-      map_offsets: scroll.map_offsets,
+      wave_runs: scroll.wave_runs,
       flow_scrolls: scroll.flow_scrolls,
       ripple_clocks: scroll.ripple_clocks,
+      gust_offset: scroll.gust_offset,
       ..Default::default()
     }
   }

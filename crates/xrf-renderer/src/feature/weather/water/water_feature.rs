@@ -169,7 +169,7 @@ impl WaterFeature {
       RefractiveWaterFrame {
         wind: frame.wind,
         rain: frame.rain,
-        scroll: RefractiveWaterScroll::new(&self.flow, settings.refractive.parallax_height > 0.0),
+        scroll: RefractiveWaterScroll::new(&self.flow),
         is_reflected: self.reflection.is_some(),
         has_history: self
           .reflection

@@ -548,10 +548,10 @@ struct RefractiveWater {
   plant_reach: f32,
   rings_aim: vec2<f32>,
   heights: vec4<f32>,
-  wave_layers: array<vec4<f32>, 2>,
-  map_offsets: array<vec4<f32>, 2>,
+  wave_runs: vec4<f32>,
   flow_scrolls: vec4<f32>,
   ripple_clocks: vec4<f32>,
+  gust_offset: vec2<f32>,
 }
 
 struct WaterBlur {

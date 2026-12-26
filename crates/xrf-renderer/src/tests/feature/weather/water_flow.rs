@@ -83,7 +83,7 @@ fn a_frame_moves_the_maps_alike_after_a_day() {
     flow.advance(frame_at(start, None), &settings, wind(400.0));
     flow.advance(frame_at(start + 60.0, Some(start)), &settings, wind(400.0));
 
-    let before: RefractiveWaterScroll = RefractiveWaterScroll::new(&flow, false);
+    let before: RefractiveWaterScroll = RefractiveWaterScroll::new(&flow);
 
     flow.advance(
       frame_at(start + 60.0 + 1.0 / 160.0, Some(start + 60.0)),
@@ -91,7 +91,7 @@ fn a_frame_moves_the_maps_alike_after_a_day() {
       wind(400.0),
     );
 
-    let after: RefractiveWaterScroll = RefractiveWaterScroll::new(&flow, false);
+    let after: RefractiveWaterScroll = RefractiveWaterScroll::new(&flow);
     let moved = |from: f32, to: f32| {
       let change: f32 = (to - from).rem_euclid(1.0);
 
@@ -100,8 +100,8 @@ fn a_frame_moves_the_maps_alike_after_a_day() {
 
     [
       moved(before.heights.x, after.heights.x),
-      moved(before.wave_layers[1].z, after.wave_layers[1].z),
-      moved(before.map_offsets[1].z, after.map_offsets[1].z),
+      moved(before.wave_runs.z, after.wave_runs.z),
+      moved(before.gust_offset.y, after.gust_offset.y),
       moved(before.ripple_clocks.y, after.ripple_clocks.y),
     ]
   };
@@ -120,9 +120,7 @@ fn waves_run_over_the_surface_by_the_root_of_their_length() {
     waves: 0.5,
     ..WaterFlow::default()
   };
-  let [first, second] = RefractiveWaterScroll::new(&flow, true).wave_layers;
-  let runs: [f32; 4] = [first.x, first.z, second.x, second.z];
-
+  let runs: [f32; 4] = RefractiveWaterScroll::new(&flow).wave_runs.to_array();
   // A layer's repeat spans `1 / tile` of the surface.
   let lengths: [f32; 4] = RefractiveWaterScroll::WAVE_TILES.map(|tile| 1.0 / tile);
   let get_speed = |layer: usize| runs[layer] * lengths[layer];
@@ -143,20 +141,15 @@ fn each_read_stands_where_the_sums_put_it() {
 
   (flow.seconds, flow.waves, flow.heights, flow.gusts, flow.ripples) = (12.5, 7.25, 3.5, [0.75, -1.5], 8.0);
 
-  let scroll: RefractiveWaterScroll = RefractiveWaterScroll::new(&flow, false);
-  let marched: RefractiveWaterScroll = RefractiveWaterScroll::new(&flow, true);
+  let scroll: RefractiveWaterScroll = RefractiveWaterScroll::new(&flow);
   let wrap = |value: f64| value.rem_euclid(1.0) as f32;
-  let (across, down): (f64, f64) = (7.25 * 0.065, 7.25 * 0.445);
-  let (cos, sin, tile): (f64, f64, f64) = (0.484810, 0.874620, f64::from(RefractiveWaterScroll::WAVE_TILES[1]));
+  let tile: f64 = f64::from(RefractiveWaterScroll::WAVE_TILES[1]);
 
   assert!((scroll.heights.x - wrap(3.5 * 0.065)).abs() < 1e-6);
   assert!((scroll.heights.w - wrap(3.5 * 0.241)).abs() < 1e-6);
-  assert!((scroll.wave_layers[0].z - wrap((cos * across - sin * down) * tile + 7.25 * 0.3 * tile.sqrt())).abs() < 1e-5);
-  assert!((scroll.wave_layers[0].w - wrap((sin * across + cos * down) * tile)).abs() < 1e-5);
-  assert!((marched.wave_layers[0].z - wrap(7.25 * 0.3 * tile.sqrt())).abs() < 1e-5);
-  assert_eq!(marched.wave_layers[0].w, 0.0);
-  assert!((scroll.map_offsets[1].z - wrap((across + 0.75) * 0.1)).abs() < 1e-6);
-  assert!((marched.map_offsets[1].w - wrap(-1.5 * 0.1)).abs() < 1e-6);
+  assert!((scroll.wave_runs.y - wrap(7.25 * 0.3 * tile.sqrt())).abs() < 1e-5);
+  assert!((scroll.gust_offset.x - wrap(0.75 * 0.1)).abs() < 1e-6);
+  assert!((scroll.gust_offset.y - wrap(-1.5 * 0.1)).abs() < 1e-6);
   assert!((scroll.flow_scrolls.y - wrap(12.5 * 0.07)).abs() < 1e-6);
   assert!((scroll.ripple_clocks.x - wrap(8.0 * 1.05)).abs() < 1e-6);
   assert!((scroll.ripple_clocks.z - wrap(8.0 * 1.58)).abs() < 1e-6);
