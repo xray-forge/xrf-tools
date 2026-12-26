@@ -1,3 +1,4 @@
+#import "common/screen_plane"
 #import "frame/light_selection"
 #import "generated/frame/light_shadowing"
 #import "generated/frame/light_tiles"
@@ -106,6 +107,9 @@ fn cs_visibility(
   var contacted: u32 = 0u;
   var has_neighbours: bool = false;
   var neighbours: ContactNeighbours;
+  let is_soft: bool = lights.shadow_filter == 1u;
+  var plane: vec3<f32> = vec3<f32>(0.0);
+  var has_plane: bool = false;
 
   for (var index: u32 = 0u; index < counts[pixel.cluster] && slot < VISIBILITY_SLOTS; index++) {
     let item: u32 = items[pixel.cluster * LIGHT_CLUSTER_CAPACITY + index];
@@ -116,9 +120,15 @@ fn cs_visibility(
       continue;
     }
 
+    // Only the soft filter follows the surface, and most pixels have no shadowed light.
+    if (is_soft && !has_plane) {
+      plane = screen_plane_normal(depth_target, texel, clip, pixel.position);
+      has_plane = true;
+    }
+
     let is_contacted: bool = take_contact(pixel, light, &contacted);
     var visible: f32 = translucent_light_shadow(shadow_atlas, shadow_translucents, shadow_sampler, record,
-      light.to_point, pixel.normal, record.axis.w > -1.0, lights.shadow_filter == 1u);
+      light.to_point, pixel.normal, plane, record.axis.w > -1.0, is_soft);
 
     // Take the lesser of the shadow and the contact shadow, as for the sun, so a soft edge both draw is not darkened
     // twice.

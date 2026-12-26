@@ -36,3 +36,39 @@ fn a_shadowed_light_fades_by_the_face_a_point_stands_in() {
 
   assert_eq!(fades, [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.1]);
 }
+
+// The filter compares each texel with the surface's own depth there, so the slope has to follow the map's rows, which
+// run down, as well as its columns.
+#[test]
+fn a_planes_inverse_depth_changes_across_a_map_by_its_slope() {
+  let floor: Vec3 = Vec3::Y;
+  let tilted: Vec3 = Vec3::new(0.3, 0.8, -0.2).normalize();
+  let cases: [(Vec4, Vec4); 4] = [
+    (Vec4::new(0.0, -1.0, 1.0, 0.0), floor.extend(0.0)),
+    (Vec4::new(0.7, -1.0, 3.0, 0.0), floor.extend(0.0)),
+    (Vec4::new(-0.4, -1.0, 1.5, 0.0), tilted.extend(0.0)),
+    (Vec4::new(0.5, 0.2, 2.0, 0.0), Vec3::NEG_Z.extend(0.0)),
+  ];
+  let Some(answers) = run_gpu_probe(
+    "common/local_lights",
+    "let right: vec3<f32> = vec3<f32>(1.0, 0.0, 0.0);
+  let up: vec3<f32> = vec3<f32>(0.0, 1.0, 0.0);
+  let point: vec3<f32> = first.xyz;
+  let along: vec3<f32> = cross(second.xyz, vec3<f32>(0.6, 0.0, 0.8));
+  let other: vec3<f32> = point + 0.3 * along + 0.2 * cross(second.xyz, along);
+  let apart: vec2<f32> = face_uv(other.xy, other.z, POINT_SCALE) - face_uv(point.xy, point.z, POINT_SCALE);
+  answer = vec3<f32>(dot(plane_slope(point, second.xyz, right, up, POINT_SCALE), apart), 1.0 / other.z - 1.0 / point.z, 0.0);",
+    &cases,
+  ) else {
+    return;
+  };
+
+  for ((point, plane), answer) in cases.iter().zip(answers) {
+    assert!(
+      (answer.x - answer.y).abs() < 1e-4,
+      "{point} on {plane}: {} not {}",
+      answer.x,
+      answer.y
+    );
+  }
+}

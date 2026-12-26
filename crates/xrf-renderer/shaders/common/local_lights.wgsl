@@ -1,4 +1,5 @@
 #import "common/camera"
+#import "common/depth_plane"
 #import "generated/structs"
 
 // Lighting of a view space point by a local light, shared by the lights pass and a traced hit: falloff, a spot's cone
@@ -132,25 +133,23 @@ fn compared_texels(atlas: texture_depth_2d, compare: sampler_comparison, at: vec
 // Returns the light by the extended engine's `shadow_pcss`. It searches nine texels five apart for blockers: none is
 // fully lit and nine fully dark. Otherwise it filters over a penumbra that widens with the blockers' distance from the
 // point.
-fn penumbra_lit(
-  atlas: texture_depth_2d,
-  compare: sampler_comparison,
-  centre: vec2<f32>,
-  least: vec2<f32>,
-  most: vec2<f32>,
-  depth: f32,
-) -> f32 {
-  let texel_centre: vec2<f32> = floor(centre) + 0.5;
-  let reference: f32 = 1.0 - depth;
+//
+// Each texel is compared with the depth of the point's own surface there (`surface_depth`), which the engine does not
+// do. Without it a floor seen at a slant shadows itself, and a lamp's downward face, which sees the floor straight on,
+// shows as a lit square.
+fn penumbra_lit(atlas: texture_depth_2d, compare: sampler_comparison, place: ShadowPlace) -> f32 {
+  // Most the surface's depth changes to a texel that a comparison reads about its place.
+  let residual: f32 = abs(place.slope.x) + abs(place.slope.y);
+  let texel_centre: vec2<f32> = floor(place.centre) + 0.5;
   var found: f32 = 0.0;
   var blockers: f32 = 0.0;
 
   for (var row: i32 = -1; row <= 1; row++) {
     for (var column: i32 = -1; column <= 1; column++) {
-      let at: vec2<f32> = clamp(texel_centre + vec2<f32>(f32(column), f32(row)) * PCSS_PIXEL, least, most);
+      let at: vec2<f32> = clamp(texel_centre + vec2<f32>(f32(column), f32(row)) * PCSS_PIXEL, place.least, place.most);
       // The atlas holds depth reversed; the engine's own is its complement.
       let stored: f32 = 1.0 - textureLoad(atlas, vec2<i32>(floor(at)), 0);
-      let is_blocker: f32 = 1.0 - step(depth - 0.0001, stored);
+      let is_blocker: f32 = 1.0 - step(surface_depth(place, at) - 0.0001, stored);
 
       blockers += is_blocker;
       found += stored * is_blocker;
@@ -166,26 +165,41 @@ fn penumbra_lit(
   }
 
   let blocker: f32 = found / blockers;
-  let ratio: f32 = saturate((depth - blocker) * PCSS_WIDTH / blocker);
+  let ratio: f32 = saturate((place.moved - blocker) * PCSS_WIDTH / blocker);
   let radius: f32 = max(PCSS_PIXEL_MIN, ratio * ratio * PCSS_PIXEL);
   var total: f32 = 0.0;
 
   for (var index: u32 = 0u; index < 12u; index++) {
-    total += compared_texels(atlas, compare, clamp(centre + POISSON_DISK[index] * radius, least, most), reference);
+    let at: vec2<f32> = clamp(place.centre + POISSON_DISK[index] * radius, place.least, place.most);
+
+    total += compared_texels(atlas, compare, at, 1.0 - surface_depth(place, at) + residual);
   }
 
   return total / 12.0;
 }
 
 // Place of a point in a shadowed light's map: the point in atlas texels (`centre`), the bounds of its face's square,
-// half a texel inside its edges (`least`, `most`), its engine depth after the scale and bias (`moved`, `0` near), and
-// the face's fade.
+// half a texel inside its edges (`least`, `most`), its engine depth after the scale and bias (`moved`, `0` near), how
+// that depth changes a texel across and down along the point's surface (`slope`), and the face's fade.
 struct ShadowPlace {
   centre: vec2<f32>,
   least: vec2<f32>,
   most: vec2<f32>,
   moved: f32,
+  slope: vec2<f32>,
   fade: f32,
+}
+
+// Returns the depth of the point's own surface at another place of its map. Where the surface recedes the point's own
+// depth is kept: a surface behind the point cannot shadow it, and the plane may run on through a wall that stands there.
+fn surface_depth(place: ShadowPlace, at: vec2<f32>) -> f32 {
+  return place.moved + min(dot(place.slope, at - place.centre), 0.0);
+}
+
+// Returns how a plane's inverse depth changes across and down a light's map (`face_uv`), which is even over the map.
+// The plane is given by its unit normal and passes through `point`, relative to the light, which it faces.
+fn plane_slope(point: vec3<f32>, plane: vec3<f32>, right: vec3<f32>, up: vec3<f32>, scale: f32) -> vec2<f32> {
+  return vec2<f32>(dot(plane, right), -dot(plane, up)) * 2.0 / (scale * min(dot(plane, point), -1e-4));
 }
 
 // Returns a face's square of the shadow atlas. The indices are constant because indexing the faces by a runtime value
@@ -231,13 +245,18 @@ fn shadow_fade(record: LightRecord, world: vec3<f32>) -> f32 {
 
 // Returns a point's place in a shadowed light's map, the point moved along its normal by a texel of the face. A point
 // light's face is found in world space (`shadow_face`), and a spot's only one is in view space.
-fn shadow_place(record: LightRecord, to_point: vec3<f32>, normal: vec3<f32>, is_spot: bool, is_soft: bool) -> ShadowPlace {
+//
+// `plane` is the normal of the point's surface as it stands, never a bumped one, whose tilt the surface's depth does not
+// have. It is followed where it faces the light and agrees with the shading `normal`; a point in the air has neither.
+fn shadow_place(record: LightRecord, to_point: vec3<f32>, normal: vec3<f32>, plane: vec3<f32>, is_spot: bool,
+  is_soft: bool) -> ShadowPlace {
   var face: u32 = 0u;
   var right: vec3<f32> = record.right.xyz;
   var up: vec3<f32> = record.up.xyz;
   var axis: vec3<f32> = record.axis.xyz;
   var point: vec3<f32> = to_point;
   var bent: vec3<f32> = normal;
+  var flat_normal: vec3<f32> = plane;
   var scale: f32 = record.right.w;
 
   if (!is_spot) {
@@ -250,6 +269,7 @@ fn shadow_place(record: LightRecord, to_point: vec3<f32>, normal: vec3<f32>, is_
     axis = POINT_DIRECTIONS[face];
     point = world;
     bent = to_world * normal;
+    flat_normal = to_world * plane;
     scale = POINT_SCALE;
   }
 
@@ -266,11 +286,15 @@ fn shadow_place(record: LightRecord, to_point: vec3<f32>, normal: vec3<f32>, is_
   // Depth as the engine stores it, `0` near and `1` far, adjusted as in `m_TexelAdjust`. The atlas holds depth
   // reversed, `1` near.
   let moved: f32 = far * (depth - near) / (depth * (far - near)) * DEPTH_SCALE + select(ENGINE_BIAS, SOFT_BIAS, is_soft);
+  let is_followed: bool = dot(flat_normal, point) < 0.0 && dot(flat_normal, bent) > RECEIVER_PLANE_AGREES;
+  // The stored depth falls by `far * near / (far - near)` of the inverse depth.
+  let slope: vec2<f32> = select(vec2<f32>(0.0), plane_slope(point, flat_normal, right, up, scale), is_followed) *
+    far * near / ((near - far) * (side - 2.0));
   let uv: vec2<f32> = face_uv(across, along, scale);
   // In atlas texels. The face maps into its square one texel in, and each tap is kept inside the square.
   let corner: vec2<f32> = rect.xy / ATLAS_TEXEL;
 
-  return ShadowPlace(corner + 1.0 + uv * (side - 2.0), corner + 0.5, corner + side - 0.5, moved, rect.w);
+  return ShadowPlace(corner + 1.0 + uv * (side - 2.0), corner + 0.5, corner + side - 0.5, moved, slope, rect.w);
 }
 
 // Returns one of `shadow_hw`'s four taps about a point of the atlas, kept inside its face's square.
@@ -284,7 +308,7 @@ fn shadow_tap(place: ShadowPlace, tap: u32) -> vec2<f32> {
 // `shadow_hw`'s filter or, with `is_soft`, by `shadow_pcss`'s.
 fn place_lit(atlas: texture_depth_2d, compare: sampler_comparison, place: ShadowPlace, is_soft: bool) -> f32 {
   if (is_soft) {
-    return penumbra_lit(atlas, compare, place.centre, place.least, place.most, place.moved);
+    return penumbra_lit(atlas, compare, place);
   }
 
   let reference: f32 = 1.0 - place.moved;
@@ -304,10 +328,11 @@ fn light_shadow(
   record: LightRecord,
   to_point: vec3<f32>,
   normal: vec3<f32>,
+  plane: vec3<f32>,
   is_spot: bool,
   is_soft: bool,
 ) -> f32 {
-  let place: ShadowPlace = shadow_place(record, to_point, normal, is_spot, is_soft);
+  let place: ShadowPlace = shadow_place(record, to_point, normal, plane, is_spot, is_soft);
 
   return place_lit(atlas, compare, place, is_soft) * place.fade;
 }
@@ -321,10 +346,11 @@ fn translucent_light_shadow(
   record: LightRecord,
   to_point: vec3<f32>,
   normal: vec3<f32>,
+  plane: vec3<f32>,
   is_spot: bool,
   is_soft: bool,
 ) -> f32 {
-  let place: ShadowPlace = shadow_place(record, to_point, normal, is_spot, is_soft);
+  let place: ShadowPlace = shadow_place(record, to_point, normal, plane, is_spot, is_soft);
   var lit: f32 = place_lit(atlas, compare, place, is_soft);
 
   if (record.scatter.y > 0.0 && lit > 0.0) {

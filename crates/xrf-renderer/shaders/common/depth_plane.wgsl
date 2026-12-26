@@ -1,6 +1,10 @@
 // Plane of the frame's depth about a pixel, from its neighbours' points. It follows the geometry, which the G-buffer's
 // normal can leave by tens of degrees. A point carries one in `w` where something is drawn.
 
+// Least cosine between a surface's plane and its shading normal for a shadow filter to follow the plane (60 degrees).
+// Past it the plane is read across a silhouette or a wire and is no surface's.
+const RECEIVER_PLANE_AGREES: f32 = 0.5;
+
 // Returns the step from a point to the neighbour on its own surface along one axis: the drawn one, or the nearer in
 // depth when both are drawn.
 fn surface_step(center: vec3<f32>, before: vec4<f32>, after: vec4<f32>) -> vec3<f32> {

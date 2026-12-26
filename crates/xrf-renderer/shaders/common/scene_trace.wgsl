@@ -661,7 +661,7 @@ fn scene_lamps(
 
     if (is_shadowed) {
       light *= translucent_light_shadow(trace_shadow_atlas, trace_shadow_translucents, trace_shadow_sampler, record,
-        to_point, view_normal, is_spot, is_soft);
+        to_point, view_normal, view_normal, is_spot, is_soft);
     }
 
     total += record.color * light;

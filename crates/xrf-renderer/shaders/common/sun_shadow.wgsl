@@ -1,3 +1,4 @@
+#import "common/depth_plane"
 #import "generated/structs"
 
 // The sun's shadow, read from its cascades' maps. The maps and their uniform are arguments, so each pass binds its own.
@@ -27,10 +28,6 @@ const NO_LAYER: u32 = 0xffffffffu;
 // (about 76 degrees). Past it the plane's depth changes too fast within a texel, and the offset alone keeps the surface
 // lit.
 const RECEIVER_SLOPE_MOST: f32 = 4.0;
-
-// Least cosine between a surface's plane and its shading normal for the plane to be followed (60 degrees). Past it the
-// plane is read across a silhouette or a wire and is no surface's.
-const RECEIVER_PLANE_AGREES: f32 = 0.5;
 
 // Texels the filter reaches each way, fixed by the pipeline so the filter's loops compile to a constant count; negative
 // to use the shadows' uniform. With the uniform as their bound, the loops run several times slower on Vulkan.
