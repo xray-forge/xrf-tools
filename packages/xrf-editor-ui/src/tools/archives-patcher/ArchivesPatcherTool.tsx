@@ -33,6 +33,7 @@ import { EToolId } from "@/core/routing/tool";
 import { resolveOutputPath } from "@/core/settings/lib/output-path";
 import { ToolLoader } from "@/core/shell/chrome/ToolLoader";
 import { IPathField, usePathField } from "@/core/ui/form";
+import { describePatchBlocker } from "@/tools/archives-patcher/lib/describe-patch-blocker";
 import { ArchivesPatcherService, EPatcherSection } from "@/tools/archives-patcher/services/archives-patcher.service";
 
 import { ArchivesPatchResult } from "./components/ArchivesPatchResult";
@@ -56,11 +57,6 @@ const SECTIONS: ReadonlyArray<IArchiveConfigSection<EPatcherSection>> = [
   { id: EPatcherSection.HEADER, label: "Header", description: "Where it mounts", icon: <TitleIcon /> },
   { id: EPatcherSection.OPTIONS, label: "Options", description: "How it is written", icon: <SettingsIcon /> },
 ];
-
-/**
- * Reason shown on both run actions while they are disabled.
- */
-const RUN_DISABLED_REASON: string = "Choose a game and an output first";
 
 export function ArchivesPatcherTool(): ReactElement {
   const log: Logger = useLogger(__MODULE_NAME__);
@@ -199,7 +195,15 @@ export function ArchivesPatcherTool(): ReactElement {
     return <ToolLoader />;
   }
 
-  const isRunDisabled: boolean = isBusy || !request || !config.name.trim() || Boolean(patcherService.volumeSizeError);
+  const blocker: Nullable<string> = describePatchBlocker({
+    destination: destination.value,
+    input: input.value,
+    isBusy,
+    isDeliveringOwnTree,
+    name: config.name,
+    target: target.value,
+    volumeSizeError: patcherService.volumeSizeError,
+  });
 
   return (
     <ArchiveConfigEditorLayout
@@ -212,17 +216,17 @@ export function ArchivesPatcherTool(): ReactElement {
         >
           <EditorTextAction
             label={"Compare"}
-            description={isRunDisabled ? RUN_DISABLED_REASON : "Report what differs without writing"}
+            description={blocker ?? "Report what differs without writing"}
             icon={<CompareArrowsIcon />}
-            isDisabled={isRunDisabled}
+            isDisabled={blocker !== null}
             onClick={() => onConfirm("compare")}
           />
 
           <EditorTextAction
             label={"Patch"}
-            description={isRunDisabled ? RUN_DISABLED_REASON : "Write the patch volumes"}
+            description={blocker ?? "Write the patch volumes"}
             icon={<DifferenceIcon />}
-            isDisabled={isRunDisabled}
+            isDisabled={blocker !== null}
             variant={"contained"}
             onClick={() => onConfirm("patch")}
           />

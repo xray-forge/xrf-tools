@@ -26,6 +26,7 @@ import { EToolId } from "@/core/routing/tool";
 import { resolveOutputPath } from "@/core/settings/lib/output-path";
 import { ToolLoader } from "@/core/shell/chrome/ToolLoader";
 import { IPathField, PathFormRow, usePathField } from "@/core/ui/form";
+import { describePackBlocker } from "@/tools/archives-packer/lib/describe-pack-blocker";
 import { ArchivesPackerService, EPackerSection } from "@/tools/archives-packer/services/archives-packer.service";
 
 import { ArchivesPackResult, PackerConfirmSummary } from "./components/packing";
@@ -130,7 +131,12 @@ export function ArchivesPackerTool(): ReactElement {
     return <ToolLoader />;
   }
 
-  const isPackDisabled: boolean = isBusy || isPacking || !resolved || Boolean(packerService.volumeSizeError);
+  const blocker: Nullable<string> = describePackBlocker({
+    destination: destination.value,
+    isBusy: isBusy || isPacking,
+    source: source.value,
+    volumeSizeError: packerService.volumeSizeError,
+  });
 
   return (
     <ArchiveConfigEditorLayout
@@ -143,9 +149,9 @@ export function ArchivesPackerTool(): ReactElement {
         >
           <EditorTextAction
             label={"Pack"}
-            description={isPackDisabled ? "Choose a source and an output first" : "Write the volumes"}
+            description={blocker ?? "Write the volumes"}
             icon={<ArchiveIcon />}
-            isDisabled={isPackDisabled}
+            isDisabled={blocker !== null}
             variant={"contained"}
             onClick={onConfirmPack}
           />
