@@ -10,7 +10,7 @@ use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::particles::particle_blend::ParticleBlend;
 
-/// Draws a level's particle sprites over the display values of its finished scene (`DisplayBlendFeature`) after the
+/// Draws a level's particle sprites in display values over its finished scene (`DisplayBlendFeature`) after the
 /// translucent surfaces, as `render_forward` does after combine. Each run of quads blends as its effect does, and reads
 /// the scene's depth to test and fade against it without writing it.
 ///
@@ -81,7 +81,7 @@ impl ParticlePass {
     &self.clamped_sampler
   }
 
-  /// Draws every batch over the scene's display values, each with its own blend.
+  /// Draws every batch in display values, each with its own blend.
   pub(crate) fn record_colour(
     &self,
     context: &mut RasterContext<'_>,
@@ -170,12 +170,12 @@ impl ParticlePass {
       colour: ParticleBlend::ALL
         .iter()
         .map(|blend| {
-          let entry_points: (&'static str, &'static str) = if blend.is_covering() {
-            ("vs_particle_covering", "fs_particle_covering")
-          } else if blend.is_multiplied() {
-            ("vs_particle", "fs_particle_multiplied")
-          } else {
-            ("vs_particle", "fs_particle")
+          let entry_points: (&'static str, &'static str) = match blend {
+            ParticleBlend::Opaque | ParticleBlend::CutOut => ("vs_particle_covering", "fs_particle_opaque"),
+            ParticleBlend::Blend => ("vs_particle_covering", "fs_particle_covering"),
+            ParticleBlend::Add | ParticleBlend::AlphaAdd => ("vs_particle", "fs_particle"),
+            ParticleBlend::Multiply => ("vs_particle", "fs_particle_multiplied"),
+            ParticleBlend::MultiplyDoubled => ("vs_particle", "fs_particle_multiplied_doubled"),
           };
 
           create("particles", entry_points, ViewTargets::SCENE, blend.get_blend_state())

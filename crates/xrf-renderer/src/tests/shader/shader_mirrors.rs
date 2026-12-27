@@ -4,6 +4,7 @@ use xrf_material::XraySurfaceEmission;
 use xrf_renderer_contract::{RENDER_MAX_CONTACT_SHADOW_LIGHTS, RenderDebugView, StaticLayout};
 use xrf_renderer_core::{ShaderAddressSpace, ShaderLayoutVerifier};
 
+use crate::feature::effects::display_blend::display_blend_pass::DisplayBlendPass;
 use crate::feature::effects::flares::draw::flare_pass::FlarePass;
 use crate::feature::effects::rain::draw::rain_pass::RainPass;
 use crate::feature::effects::rain::rain_uniform::RainUniform;
@@ -784,11 +785,16 @@ fn the_compute_entries_run_the_workgroups_rust_dispatches() {
   let library: ShaderLibrary = ShaderLibrary::default();
   let line = |size: u32| [size, 1, 1];
   let square = |size: u32| [size, size, 1];
-  let entries: [(&str, &[&str], [u32; 3]); 20] = [
+  let entries: [(&str, &[&str], [u32; 3]); 21] = [
     (
       "frame/pyramid",
       &["cs_reduce_cover", "cs_reduce_cover_level"],
       square(DepthPyramidPass::WORKGROUP),
+    ),
+    (
+      "frame/display_blend",
+      &["cs_lay_over_scene"],
+      square(DisplayBlendPass::WORKGROUP),
     ),
     ("frame/exposure", &["cs_measure"], line(ExposurePass::MEASURE_WORKGROUP)),
     (

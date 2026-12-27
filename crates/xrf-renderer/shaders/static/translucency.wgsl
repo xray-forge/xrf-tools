@@ -4,6 +4,7 @@ enable dual_source_blending;
 #import "common/scene_light"
 #import "common/display_transform"
 #import "common/hmodel"
+#import "common/luminance"
 #import "common/fog_colour"
 #import "common/sky_box"
 #import "common/sun_shadow"
@@ -16,8 +17,8 @@ enable dual_source_blending;
 // light.
 //
 // Every blend is one equation, the surface's colour plus what is behind it times a second colour, so one pipeline a
-// target draws them all. The game's blends are painted for display values, which a linear scene is converted to while
-// these surfaces draw (`frame/display_blend`).
+// target draws them all. The game's blends are painted for display values, so over a linear scene these surfaces draw
+// in a layer of them, whose alpha gathers how much of the scene they cover (`frame/display_blend`).
 
 #import "generated/static/translucency"
 // Sky bind group, of which both skies, the irradiance cubes and their sampler are read.
@@ -30,9 +31,9 @@ enable dual_source_blending;
 @group(4) @binding(8) var environments: binding_array<texture_cube<f32>, 16>;
 
 struct TranslucencyOutput {
-  // Colour the surface adds.
+  // Colour the surface adds, and the cover it adds to a layer.
   @location(0) @blend_src(0) color: vec4<f32>,
-  // Factor on what is behind the surface.
+  // Factor on what is behind the surface, and on the cover of it.
   @location(0) @blend_src(1) behind: vec4<f32>,
 };
 
@@ -237,22 +238,27 @@ fn model_translucent(in: GBufferVarying, surface: Surface, base: vec4<f32>) -> T
 
 // Blends a surface over display values by its flags: multiplied into what is behind it, added to it, or laid over it
 // by its alpha. Fog fades an added or a multiplied surface into leaving what is behind it alone.
+//
+// A layer has one cover for all channels, so a multiplied surface covers by the luminance it takes away: a coloured one
+// tints what is in the layer and darkens the scene behind evenly.
 fn blend_shown(flags: u32, texel: vec3<f32>, alpha: f32, laid: vec3<f32>, fog: f32) -> TranslucencyOutput {
   var out: TranslucencyOutput;
 
   if ((flags & SURFACE_IS_MULTIPLIED) != 0u) {
-    let factor: f32 = select(1.0, 2.0, (flags & SURFACE_IS_DOUBLED) != 0u);
+    let times: f32 = select(1.0, 2.0, (flags & SURFACE_IS_DOUBLED) != 0u);
+    let factor: vec3<f32> = mix(texel * times, vec3<f32>(1.0), fog);
+    let kept: f32 = luminance(factor);
 
-    out.color = vec4<f32>(0.0);
-    out.behind = vec4<f32>(mix(texel * factor, vec3<f32>(1.0), fog), 1.0);
+    out.color = vec4<f32>(vec3<f32>(0.0), 1.0 - kept);
+    out.behind = vec4<f32>(factor, kept);
   } else if ((flags & SURFACE_IS_ADDED) != 0u) {
     let weight: f32 = select(1.0, alpha, (flags & SURFACE_IS_WEIGHTED) != 0u);
 
     out.color = vec4<f32>(texel * weight * (1.0 - fog), 0.0);
     out.behind = vec4<f32>(1.0);
   } else {
-    out.color = vec4<f32>(laid * alpha, 0.0);
-    out.behind = vec4<f32>(vec3<f32>(1.0 - alpha), 1.0);
+    out.color = vec4<f32>(laid * alpha, alpha);
+    out.behind = vec4<f32>(1.0 - alpha);
   }
 
   return out;

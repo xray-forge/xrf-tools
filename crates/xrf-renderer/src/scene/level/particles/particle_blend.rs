@@ -62,11 +62,17 @@ impl ParticleBlend {
     matches!(self, Self::Opaque | Self::CutOut | Self::Blend)
   }
 
-  /// Returns the blend state over the scene; the scene's alpha is kept.
+  /// Returns the blend state over a layer (`DisplayBlendFeature`), whose alpha gathers how much of the scene is
+  /// covered. A source that replaces the scene covers all of it, an added one none, and a factor what it takes away. A
+  /// scene that is drawn into directly has an alpha of one, which every equation keeps.
   pub(crate) fn get_blend_state(self) -> wgpu::BlendState {
     wgpu::BlendState {
       color: self.get_component(),
-      alpha: Self::compose_component(wgpu::BlendFactor::Zero, wgpu::BlendFactor::One),
+      alpha: if self.is_covering() || self.is_multiplied() {
+        Self::compose_component(wgpu::BlendFactor::One, wgpu::BlendFactor::OneMinusSrcAlpha)
+      } else {
+        Self::compose_component(wgpu::BlendFactor::Zero, wgpu::BlendFactor::One)
+      },
     }
   }
 

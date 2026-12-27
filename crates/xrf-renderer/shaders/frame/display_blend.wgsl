@@ -1,29 +1,40 @@
 #import "common/camera"
 #import "common/display_transform"
-#import "common/fullscreen"
 #import "common/hmodel"
 #import "common/lighting"
 #import "common/scene_light"
 
-// Conversions of a linear scene to display values and back. The engine blends its surfaces and effects in the frame it
-// shows, so what draws between the two blends by its painted opacity over any ground, one layer over another.
+// Lays layers of display values over a linear scene, in place. The engine blends its surfaces and effects in the frame
+// it shows, so what draws in a layer blends by its painted opacity over any ground, one surface over another.
+//
+// A layer starts clear and holds its colour times its cover, with the cover in alpha. An added surface leaves the cover
+// as it is, so a texel drawn in may hold colour without cover.
 
-// The targets read, the lighting and the exposure.
+// The scene, the layer, the lighting and the exposure.
 #import "generated/frame/display_blend"
 
-struct ShownVarying {
-  @builtin(position) clip: vec4<f32>,
-  // How bright one layer may show (`brightest_layer`), the same over the frame.
-  @location(0) @interpolate(flat) brightest: f32,
+// Pixels a workgroup takes a side (`DisplayBlendPass::WORKGROUP`).
+const WORKGROUP: u32 = 8u;
+
+// Pixels a dispatch takes, from its first to before `end`, in a struct because the HLSL backend takes immediates only
+// as one.
+struct LayerArea {
+  first: vec2<u32>,
+  end: vec2<u32>,
 };
+
+var<immediate> area: LayerArea;
+
+// How bright a surface of the layer may show (`brightest_surface`), found once a workgroup.
+var<workgroup> brightest: f32;
 
 // Returns the largest channel of a colour.
 fn peak(colour: vec3<f32>) -> f32 {
   return max(colour.r, max(colour.g, colour.b));
 }
 
-// Returns the brightest one layer may show: painted white, or white matter lit by the open sky and sun.
-fn brightest_layer() -> f32 {
+// Returns the brightest one surface of a layer may show: painted white, or white matter lit by the open sky and sun.
+fn brightest_surface() -> f32 {
   let painted: f32 = peak(picture_for_display(vec3<f32>(1.0), lighting.display));
 
   if (!is_light_linear()) {
@@ -33,39 +44,31 @@ fn brightest_layer() -> f32 {
   return max(painted, peak(shown_from_light(unfacing_light(lighting, 1.0), frame_scale(lighting, exposure))));
 }
 
-@vertex
-fn vs_shown(@builtin(vertex_index) index: u32) -> ShownVarying {
-  return ShownVarying(fullscreen_corner(index), brightest_layer());
-}
-
-// Writes the shown colour of the scene. Alpha, which no layer changes, holds how bright they may leave the texel.
-@fragment
-fn fs_shown(in: ShownVarying) -> @location(0) vec4<f32> {
-  let shown: vec3<f32> = scene_shown(textureLoad(source, vec2<i32>(in.clip.xy), 0).rgb);
-
-  return vec4<f32>(shown, max(peak(shown), in.brightest));
-}
-
-// Writes a shown colour back into the scene. Layers added one over another stop at the brightness in alpha, as they
-// stop at white in the engine's eight-bit frame.
-@fragment
-fn fs_scene(in: FullscreenVarying) -> @location(0) vec4<f32> {
-  let shown: vec4<f32> = textureLoad(source, vec2<i32>(in.clip.xy), 0);
-
-  return vec4<f32>(scene_from_shown(min(shown.rgb, vec3<f32>(shown.a))), 1.0);
-}
-
-// Writes the scene under a layer of display values, blended as the layer's colour is painted. The layer holds its
-// colour times its cover, with the cover in alpha. The scene stays as it is where nothing covers it.
-@fragment
-fn fs_laid(in: FullscreenVarying) -> @location(0) vec4<f32> {
-  let texel: vec2<i32> = vec2<i32>(in.clip.xy);
-  let scene: vec4<f32> = textureLoad(source, texel, 0);
-  let over: vec4<f32> = textureLoad(layer, texel, 0);
-
-  if (over.a <= 0.0) {
-    return scene;
+// Writes the scene under the layer where anything was drawn in it. Surfaces added one over another stop at the
+// brightest a surface or the scene behind them may show, as they stop at white in the engine's eight-bit frame.
+@compute @workgroup_size(WORKGROUP, WORKGROUP)
+fn cs_lay_over_scene(@builtin(global_invocation_id) id: vec3<u32>, @builtin(local_invocation_index) index: u32) {
+  if (index == 0u) {
+    brightest = brightest_surface();
   }
 
-  return vec4<f32>(scene_from_shown(over.rgb + scene_shown(scene.rgb) * (1.0 - over.a)), scene.a);
+  workgroupBarrier();
+
+  let texel: vec2<u32> = area.first + id.xy;
+
+  if (any(texel >= area.end)) {
+    return;
+  }
+
+  let over: vec4<f32> = textureLoad(layer, texel, 0);
+
+  if (all(over == vec4<f32>(0.0))) {
+    return;
+  }
+
+  let under: vec4<f32> = textureLoad(scene, texel);
+  let shown: vec3<f32> = scene_shown(under.rgb);
+  let laid: vec3<f32> = min(over.rgb + shown * (1.0 - over.a), vec3<f32>(max(peak(shown), brightest)));
+
+  textureStore(scene, texel, vec4<f32>(scene_from_shown(laid), under.a));
 }

@@ -302,8 +302,11 @@ impl PipelineCache {
     description: &ComputePipelineDescription,
   ) -> XrfResult<wgpu::ComputePipeline> {
     let module: wgpu::ShaderModule = self.get_module(device, source, description.module)?;
-    let layout: wgpu::PipelineLayout =
-      Self::create_layout(device, description.label, (&description.bind_group_layouts, 0));
+    let layout: wgpu::PipelineLayout = Self::create_layout(
+      device,
+      description.label,
+      (&description.bind_group_layouts, description.immediate_size),
+    );
     let constants: Vec<(&'static str, f64)> = description.constants.to_wgpu();
 
     Self::create_checked(device, description.label, || {

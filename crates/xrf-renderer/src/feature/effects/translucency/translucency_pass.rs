@@ -276,13 +276,14 @@ impl TranslucencyPass {
       wgpu::ColorWrites::ALL,
       StaticBatch::list_translucent().map(|batch| batch.layout),
     )?;
+    // The albedo's alpha is not a cover, so the marks leave it.
     let wallmarks = Self::create_layout_pipelines(
       source,
       &wallmark_layout,
       "fs_wallmark",
       ViewTargets::ALBEDO,
       Some(TRANSLUCENT_BLEND),
-      wgpu::ColorWrites::ALL,
+      wgpu::ColorWrites::COLOR,
       StaticBatch::list_wallmarks().map(|batch| batch.layout),
     )?;
     // Blended by alpha over what the water and the particles wrote, as `distort(true)` passes are.

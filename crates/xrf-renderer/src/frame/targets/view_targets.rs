@@ -110,11 +110,13 @@ impl ViewTargets {
     FrameTexture::new(device, "depth", size, Self::DEPTH, wgpu::TextureUsages::COPY_SRC).view
   }
 
-  /// Creates one of the view's two scene targets, swapped each frame with `PreviousFrame`.
+  /// Creates one of the view's two scene targets, swapped each frame with `PreviousFrame`. Layers are laid over it in
+  /// place (`DisplayBlendFeature`).
   pub(crate) fn create_scene(device: &wgpu::Device, size: (u32, u32)) -> wgpu::TextureView {
-    let copied: wgpu::TextureUsages = wgpu::TextureUsages::COPY_SRC | wgpu::TextureUsages::COPY_DST;
+    let usage: wgpu::TextureUsages =
+      wgpu::TextureUsages::COPY_SRC | wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::STORAGE_BINDING;
 
-    FrameTexture::new(device, "scene", size, Self::SCENE, copied).view
+    FrameTexture::new(device, "scene", size, Self::SCENE, usage).view
   }
 
   pub(crate) fn new(device: &wgpu::Device, width: u32, height: u32) -> Self {

@@ -181,8 +181,9 @@ impl ParticlesView {
     });
   }
 
-  /// Draws this frame's quads over the scene's display values (`DisplayBlendFeature`), then the distorting ones into the
-  /// distortion target, with the surfaces' records in `surfaces`.
+  /// Draws this frame's quads into the scene of the record, a layer of display values or a scene that holds them
+  /// (`DisplayBlendFeature`), then the distorting ones into the distortion target, with the surfaces' records in
+  /// `surfaces`.
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,

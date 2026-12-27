@@ -197,7 +197,7 @@ impl FallingRainFeature {
     self.uniform.water_shape = landing.map_or(Vec4::ZERO, |it| it.surface_shape);
   }
 
-  /// Adds the rain in display values (`DisplayBlendFeature::add_layer`), falling onto `covers`: the engine's streaks and
+  /// Adds the rain in display values (`DisplayBlendFeature::add_rain`), falling onto `covers`: the engine's streaks and
   /// splashes, or only the refractive splashes, whose streaks draw after the resolve (`add_over_resolved`).
   pub(crate) fn add_passes<'a>(
     &'a self,

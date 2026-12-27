@@ -246,7 +246,7 @@ impl SceneView {
     self.features.particles.upload(device, &mut *encoder);
   }
 
-  /// Prepares the conversion the surfaces and the particles blend in, and the present pass, after
+  /// Prepares the layers the surfaces, the particles and the rain blend in, and the present pass, after
   /// [`Self::finish_prepare`], into `output` at its layout's `scale`, keeping the engine's bloom where distortion may
   /// blur it.
   pub(crate) fn finish_present(

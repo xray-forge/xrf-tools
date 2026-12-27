@@ -1,3 +1,4 @@
+mod display_blend;
 mod lens_flares;
 mod particles;
 mod rain_cover;

@@ -1,7 +1,10 @@
 use xrf_env_flags::EnvFlags;
 
-/// Features the renderer cannot start without: BC textures, GPU-driven indirect drawing, bindless texture arrays and
-/// dual-source blending, among others. Every GPU of D3D12 feature level 12_0, from about 2016, has them.
+use crate::frame::targets::view_targets::ViewTargets;
+
+/// Features the renderer cannot start without: BC textures, GPU-driven indirect drawing, bindless texture arrays,
+/// dual-source blending and what a GPU can do with a format past WebGPU's guarantees (`can_write_in_place`), among
+/// others. Every GPU of D3D12 feature level 12_0, from about 2016, has them.
 pub(crate) const REQUIRED_FEATURES: wgpu::Features = wgpu::Features::TEXTURE_COMPRESSION_BC
   .union(wgpu::Features::INDIRECT_FIRST_INSTANCE)
   .union(wgpu::Features::TEXTURE_BINDING_ARRAY)
@@ -9,7 +12,8 @@ pub(crate) const REQUIRED_FEATURES: wgpu::Features = wgpu::Features::TEXTURE_COM
   .union(wgpu::Features::SAMPLED_TEXTURE_AND_STORAGE_BUFFER_ARRAY_NON_UNIFORM_INDEXING)
   .union(wgpu::Features::IMMEDIATES)
   .union(wgpu::Features::FLOAT32_FILTERABLE)
-  .union(wgpu::Features::DUAL_SOURCE_BLENDING);
+  .union(wgpu::Features::DUAL_SOURCE_BLENDING)
+  .union(wgpu::Features::TEXTURE_ADAPTER_SPECIFIC_FORMAT_FEATURES);
 
 /// Storage textures a single shader writes at most, reached by a depth pyramid tile's levels
 /// (`DepthPyramidPass::TILE_LEVELS`).
@@ -51,6 +55,18 @@ pub(crate) fn get_ray_query_features(features: wgpu::Features) -> wgpu::Features
 /// Returns the required features an adapter lacks.
 pub(crate) fn get_missing_features(features: wgpu::Features) -> wgpu::Features {
   REQUIRED_FEATURES.difference(features)
+}
+
+/// Returns whether a shader on `adapter` can read and write one texture of the scene's format, as the layers of effects
+/// are laid over the scene (`DisplayBlendFeature`).
+///
+/// On D3D12 this is the optional typed load, on Metal the second tier of read-write textures. A GPU without it is
+/// refused.
+pub(crate) fn can_write_in_place(adapter: &wgpu::Adapter) -> bool {
+  adapter
+    .get_texture_format_features(ViewTargets::SCENE)
+    .flags
+    .contains(wgpu::TextureFormatFeatureFlags::STORAGE_READ_WRITE)
 }
 
 /// Returns whether `limits` allow enough storage textures per shader stage.

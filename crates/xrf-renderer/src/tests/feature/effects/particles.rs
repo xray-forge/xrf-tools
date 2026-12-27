@@ -38,6 +38,9 @@ const LEVELS: [Option<RenderLightLevel>; 4] = [
   Some(RenderLightLevel::Physical),
 ];
 
+// Grey a slot without a texture samples as.
+const UNTEXTURED: f32 = 128.0 / 255.0;
+
 fn options_at(level: Option<RenderLightLevel>) -> RenderViewOptions {
   let mut options: RenderViewOptions = RenderViewOptions::default();
 
@@ -245,6 +248,7 @@ fn draw_sprite(gpu: &GpuState, shaders: &ShaderLibrary, case: SpriteCase<'_>) ->
     dimension: wgpu::TextureDimension::D2,
     format: ViewTargets::SCENE,
     usage: wgpu::TextureUsages::RENDER_ATTACHMENT
+      | wgpu::TextureUsages::STORAGE_BINDING
       | wgpu::TextureUsages::TEXTURE_BINDING
       | wgpu::TextureUsages::COPY_SRC,
     view_formats: &[],
@@ -280,29 +284,24 @@ fn draw_sprite(gpu: &GpuState, shaders: &ShaderLibrary, case: SpriteCase<'_>) ->
       clamped_sampler: passes.effects.particles.get_clamped_sampler(),
     };
 
-    let shown: GraphTexture = graph.create_texture(GraphTextureDescriptor::new_2d(
-      "particles test shown",
+    let layer: GraphTexture = graph.create_texture(GraphTextureDescriptor::new_2d(
+      "particles test layer",
       1,
       1,
       ViewTargets::SCENE,
     ));
+    let blend: DisplayBlendParameters = DisplayBlendParameters {
+      scene: target,
+      layer,
+      lighting: parameters.lighting,
+      exposure: parameters.exposure,
+    };
     let whole: [RenderRect; 1] = [RenderRect {
       x: 0,
       y: 0,
       width: 1,
       height: 1,
     }];
-    let from_scene: DisplayBlendParameters = DisplayBlendParameters {
-      source: target,
-      layer: target,
-      lighting: parameters.lighting,
-      exposure: parameters.exposure,
-    };
-    let from_shown: DisplayBlendParameters = DisplayBlendParameters {
-      source: shown,
-      layer: shown,
-      ..from_scene
-    };
 
     graph
       .add_raster_pass("particles test scene")
@@ -319,25 +318,19 @@ fn draw_sprite(gpu: &GpuState, shaders: &ShaderLibrary, case: SpriteCase<'_>) ->
 
     if options.is_scene_linear() {
       graph
-        .add_raster_pass("particles test shown")
+        .add_raster_pass("particles test layer")
         .color(GraphColorAttachment::new(
-          shown,
+          layer,
           wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
         ))
-        .parameters(&from_scene)
-        .record(|context| {
-          passes
-            .effects
-            .display_blend
-            .record_shown(context, &view, &from_scene, &whole);
-        });
+        .record(|_| {});
     }
 
     // A scene that holds display values already is drawn into directly.
     graph
       .add_raster_pass("particles test")
       .color(GraphColorAttachment::new(
-        if options.is_scene_linear() { shown } else { target },
+        if options.is_scene_linear() { layer } else { target },
         wgpu::LoadOp::Load,
       ))
       .depth(GraphDepthAttachment::new_read_only(depth_target))
@@ -354,15 +347,9 @@ fn draw_sprite(gpu: &GpuState, shaders: &ShaderLibrary, case: SpriteCase<'_>) ->
 
     if options.is_scene_linear() {
       graph
-        .add_raster_pass("particles test into scene")
-        .color(GraphColorAttachment::new(target, wgpu::LoadOp::Load))
-        .parameters(&from_shown)
-        .record(|context| {
-          passes
-            .effects
-            .display_blend
-            .record_scene(context, &view, &from_shown, &whole);
-        });
+        .add_compute_pass("particles test into scene")
+        .parameters(&blend)
+        .record(|context| passes.effects.display_blend.record(context, &view, &blend, &whole));
     }
 
     let commands: Vec<wgpu::CommandBuffer> = graph
@@ -515,6 +502,16 @@ fn stacked_smoke_and_fire_blend_over_any_ground_as_display_values_do() {
 
       assert!((drawn - veiled).abs() < 4e-3, "smoke, {case}: {drawn} not {veiled}");
       assert!((added - lit).abs() < 4e-3, "fire, {case}: {added} not {lit}");
+    }
+
+    for (blend, times) in [(ParticleBlend::Multiply, 1.0), (ParticleBlend::MultiplyDoubled, 2.0)] {
+      let factor: f32 = UNTEXTURED * times;
+      let drawn: f32 = draw(blend, u8::MAX, 2, behind, depth);
+
+      assert!(
+        (drawn - (under * factor * factor).min(under.max(1.0))).abs() < 4e-3,
+        "{blend:?} over {behind} at depth {depth}: {drawn}"
+      );
     }
   }
 }

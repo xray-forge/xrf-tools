@@ -10,6 +10,8 @@ pub struct ComputePipelineDescription {
   pub constants: PipelineConstants,
   /// Bind group layouts by index, `None` for an unused slot, compared by identity.
   pub bind_group_layouts: Vec<Option<wgpu::BindGroupLayout>>,
+  /// Bytes of immediates in the pipeline layout, zero for most.
+  pub immediate_size: u32,
 }
 
 impl ComputePipelineDescription {
@@ -20,6 +22,7 @@ impl ComputePipelineDescription {
       entry_point,
       constants: PipelineConstants::default(),
       bind_group_layouts: Vec::new(),
+      immediate_size: 0,
     }
   }
 
@@ -31,6 +34,12 @@ impl ComputePipelineDescription {
   /// Sets the bind group layouts by index, `None` for an unused slot.
   pub fn with_bind_group_layouts(mut self, layouts: &[Option<&wgpu::BindGroupLayout>]) -> Self {
     self.bind_group_layouts = layouts.iter().map(|layout| layout.cloned()).collect();
+    self
+  }
+
+  /// Sets the bytes of immediates, which a dispatch reads as `set_immediates` last wrote them.
+  pub fn with_immediate_size(mut self, bytes: u32) -> Self {
+    self.immediate_size = bytes;
     self
   }
 }

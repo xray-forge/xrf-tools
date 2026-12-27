@@ -5,13 +5,14 @@ enable wgpu_binding_array;
 #import "common/lighting"
 #import "common/display_transform"
 #import "common/hmodel"
+#import "common/luminance"
 #import "common/sun_shadow"
 #import "common/quad"
 
-// Particle sprites of `CParticleEffect::Render`, drawn forward over the display values of the finished scene
-// (`frame/display_blend`), so they blend as the engine blends them. Each sprite is coloured by its particle, textured by
-// its effect, faded near the scene behind it (`USE_SOFT_PARTICLES`) and, on the extended engine, faded by the fog.
-// `particle.ps` is unlit: the vertex colour times the texture.
+// Particle sprites of `CParticleEffect::Render`, drawn forward into a layer of display values over the finished scene
+// (`frame/display_blend`), so they blend as the engine blends them, a sprite's alpha being its cover. Each sprite is
+// coloured by its particle, textured by its effect, faded near the scene behind it (`USE_SOFT_PARTICLES`) and, on the
+// extended engine, faded by the fog. `particle.ps` is unlit: the vertex colour times the texture.
 //
 // Under linear lighting a sprite that covers the scene (`ParticleBlend::is_covering`) is lit as matter, while an
 // additive one is light and shows as painted. Quads of a distorting effect draw again into the distortion target, as in
@@ -147,10 +148,9 @@ fn fs_particle(in: ParticleVarying) -> @location(0) vec4<f32> {
   return as_painted(particle_texel(in));
 }
 
-// Draws a sprite that covers the scene: under linear lighting its colour is an albedo, lit and exposed like a surface;
-// under the engine's light it draws as `fs_particle` does.
-@fragment
-fn fs_particle_covering(in: ParticleVarying) -> @location(0) vec4<f32> {
+// Returns a covering sprite's colour and alpha: under linear lighting its colour is an albedo, lit and exposed like a
+// surface; under the engine's light it shows as painted.
+fn covering_texel(in: ParticleVarying) -> vec4<f32> {
   let drawn: vec4<f32> = particle_texel(in);
 
   if (!is_light_linear()) {
@@ -160,10 +160,34 @@ fn fs_particle_covering(in: ParticleVarying) -> @location(0) vec4<f32> {
   return vec4<f32>(shown_from_light(authored_colour(drawn.rgb) * in.light, frame_scale(lighting, exposure)), drawn.a);
 }
 
+// Draws a sprite that covers the scene by its alpha.
+@fragment
+fn fs_particle_covering(in: ParticleVarying) -> @location(0) vec4<f32> {
+  return covering_texel(in);
+}
+
+// Draws a sprite that replaces the scene whole, whatever its alpha.
+@fragment
+fn fs_particle_opaque(in: ParticleVarying) -> @location(0) vec4<f32> {
+  return vec4<f32>(covering_texel(in).rgb, 1.0);
+}
+
 // Draws a multiplied sprite, whose texel is a factor on what the scene shows, not a colour.
 @fragment
 fn fs_particle_multiplied(in: ParticleVarying) -> @location(0) vec4<f32> {
-  return particle_texel(in);
+  return as_factor(particle_texel(in).rgb, 1.0);
+}
+
+// Draws a multiplied sprite whose texel counts twice.
+@fragment
+fn fs_particle_multiplied_doubled(in: ParticleVarying) -> @location(0) vec4<f32> {
+  return as_factor(particle_texel(in).rgb, 2.0);
+}
+
+// Returns a factor that counts `times` over with the cover it stands for: the luminance it takes away. A layer has one
+// cover for all channels, so a coloured factor tints what is in the layer and darkens the scene behind evenly.
+fn as_factor(texel: vec3<f32>, times: f32) -> vec4<f32> {
+  return vec4<f32>(texel, 1.0 - luminance(texel) * times);
 }
 
 // Returns the sprite's texel as the engine draws it: tinted, faded near the scene, alpha tested and fogged.
