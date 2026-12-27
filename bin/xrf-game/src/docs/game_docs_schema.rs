@@ -66,7 +66,11 @@ impl GameDocsSchema {
       Some("boolean") => String::from("true or false"),
       Some("integer") => format!("whole number{}", Self::describe_bounds(schema)),
       Some("number") => format!("number{}", Self::describe_bounds(schema)),
-      Some("string") => String::from("text"),
+      Some("string") => String::from(match schema.get("format").and_then(Value::as_str) {
+        Some("condition") => "condition",
+        Some("entity") => "entity: actor, subject or a fact that holds one",
+        _ => "text",
+      }),
       Some("array") => Self::describe_list(schema),
       Some(other) => String::from(other),
       None => String::from("any value"),

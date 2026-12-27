@@ -4,6 +4,7 @@ use crate::schema::definition_field_schema::DefinitionFieldSchema;
 use crate::schema::definition_path_error::DefinitionPathError;
 use crate::schema::definition_presence::DefinitionPresence;
 use crate::schema::definition_shape::DefinitionShape;
+use crate::schema::definition_variants::DefinitionVariants;
 use crate::tree::definition_entry::DefinitionEntry;
 
 /// Fields of a definition or of a part of one, used for its reading, its checks and its documentation.
@@ -12,6 +13,8 @@ pub struct DefinitionSchema {
   /// Description for a person.
   pub help: &'static str,
   pub fields: Vec<DefinitionFieldSchema>,
+  /// Further fields that the word of one of `fields` picks.
+  pub variants: Option<DefinitionVariants>,
 }
 
 impl DefinitionSchema {
@@ -20,21 +23,21 @@ impl DefinitionSchema {
     self.fields.iter().any(DefinitionFieldSchema::is_required)
   }
 
-  /// Returns the field at `path`, which must be a value or a list of values.
+  /// Returns the field at `path`, which must be a value or a list of values. `find_text` returns the text written at a
+  /// path, by which the variant of a part is known.
   ///
   /// # Errors
   ///
   /// Returns the reason no such field is at `path`.
-  pub(crate) fn find_field(&self, path: &str) -> Result<DefinitionFieldSchema, DefinitionPathError> {
+  pub(crate) fn find_field(
+    &self,
+    path: &str,
+    find_text: &dyn Fn(&str) -> Option<String>,
+  ) -> Result<DefinitionFieldSchema, DefinitionPathError> {
     let (name, rest) = path
       .split_once('.')
       .map_or((path, None), |(name, rest)| (name, Some(rest)));
-    let Some(field) = self.fields.iter().find(|field| field.name == name) else {
-      return Err(DefinitionPathError::Unknown {
-        path: String::from(name),
-        closest: EditDistance::find_closest(name, self.fields.iter().map(|field| field.name)),
-      });
-    };
+    let field: &DefinitionFieldSchema = self.find_named(name, find_text)?;
     let refuse = |reason: &'static str| {
       Err(DefinitionPathError::Misshapen {
         path: String::from(name),
@@ -50,7 +53,9 @@ impl DefinitionSchema {
       (DefinitionShape::Records(_), None) => {
         refuse("is a list of records, each numbered: write its fields under 1, 2, 3")
       }
-      (DefinitionShape::Part(part), Some(rest)) => part().find_field(rest).map_err(|error| error.into_nested(name)),
+      (DefinitionShape::Part(part), Some(rest)) => part()
+        .find_field(rest, &|path| find_text(&format!("{name}.{path}")))
+        .map_err(|error| error.into_nested(name)),
       (DefinitionShape::Records(record), Some(rest)) => {
         let (number, rest) = rest
           .split_once('.')
@@ -65,12 +70,48 @@ impl DefinitionSchema {
 
         match rest {
           Some(rest) => record()
-            .find_field(rest)
+            .find_field(rest, &|path| find_text(&format!("{name}.{number}.{path}")))
             .map_err(|error| error.into_nested(&format!("{name}.{number}"))),
           None => refuse("is a list of records, each holding fields of its own, not a value"),
         }
       }
     }
+  }
+
+  /// Returns the field `name` of this part itself or of the variant written, which `find_text` knows.
+  ///
+  /// # Errors
+  ///
+  /// Returns that nothing reads the field, or that no variant is picked which might.
+  fn find_named(
+    &self,
+    name: &str,
+    find_text: &dyn Fn(&str) -> Option<String>,
+  ) -> Result<&DefinitionFieldSchema, DefinitionPathError> {
+    if let Some(field) = self.fields.iter().find(|field| field.name == name) {
+      return Ok(field);
+    }
+
+    let picked: &[DefinitionFieldSchema] = match &self.variants {
+      Some(variants) => match find_text(variants.field).and_then(|word| variants.find(&word)) {
+        Some(variant) => &variant.schema.fields,
+        None => {
+          return Err(DefinitionPathError::Unpicked {
+            path: String::from(name),
+            field: variants.field,
+          });
+        }
+      },
+      None => &[],
+    };
+
+    picked
+      .iter()
+      .find(|field| field.name == name)
+      .ok_or_else(|| DefinitionPathError::Unknown {
+        path: String::from(name),
+        closest: EditDistance::find_closest(name, self.fields.iter().chain(picked).map(|field| field.name)),
+      })
   }
 }
 
@@ -132,6 +173,10 @@ impl DefinitionPathError {
       Self::Misshapen { path, reason } => Self::Misshapen {
         path: format!("{parent}.{path}"),
         reason,
+      },
+      Self::Unpicked { path, field } => Self::Unpicked {
+        path: format!("{parent}.{path}"),
+        field,
       },
     }
   }

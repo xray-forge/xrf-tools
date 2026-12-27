@@ -85,7 +85,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Changes with the digested data and with how a step moves the state. Older recordings then differ at their first
 /// digest.
-const PINNED: &str = "2b247707be24a584";
+const PINNED: &str = "399a5f846e26607f";
 
 /// Shows which fields moved when [`PINNED`] changes.
 const PINNED_FIELDS: &str = "
@@ -140,6 +140,8 @@ const PINNED_FIELDS: &str = "
   progress.time.elapsed 6ab6c301
   progress.time.tick 1d5ea25e
   progress.facts.stored e754364a
+  progress.facts.changed e754364a
+  progress.world_rules.rows e754364a
   rules.difficulty 27d9dcee
   level.graph_level daef44ee
   level.entered ec8a6283
@@ -306,7 +308,11 @@ fn moves_with_each_part_of_the_state() {
             corpses: _,
           },
       },
-    progress: GameProgress { time: _, facts: _ },
+    progress: GameProgress {
+      time: _,
+      facts: _,
+      world_rules: _,
+    },
     rules: GameRules { difficulty: _ },
     static_data: _,
     caches: _,
@@ -325,6 +331,7 @@ fn moves_with_each_part_of_the_state() {
     channels: _,
     hooks: _,
     script_callbacks: _,
+    rule_trace: _,
     pool: _,
   } = state();
   let GameClock {
@@ -361,12 +368,17 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
       ..*game.progress.time.get_clock()
     });
   });
-  moves(&["progress.facts.stored"], |game| {
+  moves(&["progress.facts.changed", "progress.facts.stored"], |game| {
     static_data_mut(game).facts = read_definitions("[fact.test]\n").facts;
     game.apply(world_command(GameWorldCommand::SetFact {
       fact: String::from("test"),
       value: None,
     }));
+  });
+  moves(&["progress.world_rules.rows"], |game| {
+    static_data_mut(game).world_rules =
+      read_definitions("[fact.test]\n[rule.test]\nif = test\ndo.1 = { action = set_fact, fact = test }\n").rules;
+    game.step_logic(Duration::from_millis(10), 0);
   });
   moves(&["rules.difficulty"], |game| {
     game.apply(world_command(GameWorldCommand::SetDifficulty(Difficulty::Master)));

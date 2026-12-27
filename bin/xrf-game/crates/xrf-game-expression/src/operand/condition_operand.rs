@@ -2,7 +2,7 @@ use xrf_game_objects::ObjectId;
 
 use crate::names::expression_fact::ExpressionFact;
 use crate::names::expression_type::ExpressionType;
-use crate::operand::condition_entity::ConditionEntity;
+use crate::operand::expression_entity::ExpressionEntity;
 use crate::values::expression_call::ExpressionCall;
 use crate::values::expression_context::ExpressionContext;
 use crate::values::expression_value::ExpressionValue;
@@ -14,7 +14,7 @@ pub(crate) enum ConditionOperand {
   Call {
     call: ExpressionCall,
     /// Entity the function is asked of, `None` for a function about the world.
-    entity: Option<ConditionEntity>,
+    entity: Option<ExpressionEntity>,
     r#type: ExpressionType,
   },
 }
@@ -37,7 +37,7 @@ impl ConditionOperand {
         entity: Some(entity),
         ..
       } => {
-        let entity: ObjectId = entity.find(context)?;
+        let entity: ObjectId = entity.find(context.values, context.subject)?;
 
         context.values.call(call, Some(entity))
       }

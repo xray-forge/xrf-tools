@@ -1,8 +1,8 @@
 use std::fmt::{Display, Write};
 
 use xrf_game_wire::{
-  GameDefinitionKindDescription, GameDefinitionPartDescription, GameFieldDescription, GameFieldShape,
-  GameValueDescription,
+  GameDefinitionKindDescription, GameDefinitionPartDescription, GameDefinitionVariantsDescription,
+  GameFieldDescription, GameFieldShape, GameValueDescription,
 };
 
 use crate::docs::definition::game_definition_text::GameDefinitionText;
@@ -71,6 +71,27 @@ impl<'a> GameDefinitionTemplate<'a> {
           let record_path: String = format!("{path}.1");
 
           self.write_part(part, &record_path, Some(&record_path));
+        }
+      }
+    }
+
+    if let Some(variants) = &part.variants {
+      self.write_variants(variants, path);
+    }
+  }
+
+  /// Writes the fields of each of `variants` of the part at `path`, all as comments.
+  fn write_variants(&mut self, variants: &'a GameDefinitionVariantsDescription, path: &str) {
+    for variant in &variants.variants {
+      let picked: String = format!("{path}.{} = {}", variants.field, variant.name);
+
+      self.push_line("");
+      self.push_comment(&format!("--- Beside {picked}:"));
+
+      for field in &variant.fields {
+        if let Some(value) = field.shape.get_value() {
+          self.push_line("");
+          self.write_value(field, value, &format!("{path}.{}", field.name), Some(&picked));
         }
       }
     }

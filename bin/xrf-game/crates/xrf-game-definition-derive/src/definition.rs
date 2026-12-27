@@ -49,6 +49,7 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
           ::std::sync::LazyLock::new(|| #model::DefinitionSchema {
             help: #help,
             fields: ::std::vec![#(#schemas),*],
+            variants: ::std::option::Option::None,
           });
 
         &SCHEMA

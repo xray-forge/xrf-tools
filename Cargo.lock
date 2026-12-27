@@ -9661,6 +9661,7 @@ dependencies = [
  "xrf-collections",
  "xrf-error",
  "xrf-game-definition-derive",
+ "xrf-game-expression",
  "xrf-ltx",
  "xrf-math",
  "xrf-report",
@@ -9753,6 +9754,7 @@ dependencies = [
 name = "xrf-game-expression"
 version = "0.1.0"
 dependencies = [
+ "xrf-collections",
  "xrf-game-objects",
  "xrf-random",
 ]
@@ -10033,6 +10035,7 @@ name = "xrf-game-script"
 version = "0.1.0"
 dependencies = [
  "log",
+ "serde",
  "xrf-collections",
  "xrf-error",
  "xrf-game-archive",

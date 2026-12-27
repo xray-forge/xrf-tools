@@ -13,6 +13,7 @@ pub(crate) mod game_time_of_day_read;
 pub(crate) mod hooks;
 pub(crate) mod inspect;
 pub(crate) mod inventory;
+pub(crate) mod logic;
 pub(crate) mod movement;
 pub(crate) mod paths;
 pub(crate) mod patrol;

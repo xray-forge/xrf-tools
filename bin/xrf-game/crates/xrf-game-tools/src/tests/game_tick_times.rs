@@ -117,6 +117,7 @@ fn names_each_of_the_games_spans_in_step_order() {
       "animation",
       "body",
       "script update",
+      "logic",
       "perceive",
       "publish"
     ]

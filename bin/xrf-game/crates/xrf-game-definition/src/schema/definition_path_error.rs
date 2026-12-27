@@ -8,13 +8,15 @@ pub(crate) enum DefinitionPathError {
   },
   /// The field at `path` is not written in its declared shape.
   Misshapen { path: String, reason: &'static str },
+  /// The field at `path` belongs to a variant, and `field` names none.
+  Unpicked { path: String, field: &'static str },
 }
 
 impl DefinitionPathError {
   /// Returns the path up to the first name the schema refuses.
   pub(crate) fn get_path(&self) -> &str {
     match self {
-      Self::Unknown { path, .. } | Self::Misshapen { path, .. } => path,
+      Self::Unknown { path, .. } | Self::Misshapen { path, .. } | Self::Unpicked { path, .. } => path,
     }
   }
 
@@ -26,6 +28,7 @@ impl DefinitionPathError {
         closest: Some(closest), ..
       } => format!("nothing reads it; did you mean '{closest}'?"),
       Self::Misshapen { reason, .. } => String::from(*reason),
+      Self::Unpicked { field, .. } => format!("is read only once '{field}' is written"),
     }
   }
 }

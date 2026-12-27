@@ -25,8 +25,8 @@ impl FactId {
     Self(StateKey::named(index, name))
   }
 
-  /// Returns the index in its definitions as stored.
-  pub(crate) fn get_number(self) -> u32 {
+  /// Returns the number that conditions know the fact by, its index in its definitions.
+  pub fn get_number(self) -> u32 {
     self.0.get_index()
   }
 

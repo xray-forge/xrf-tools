@@ -37,6 +37,9 @@ launch <creature> <up> [forward] - throws an online creature off its feet at the
 load [name] - loads a save by name, or the last one written, as X-Ray's load_last_save. A running game on the save's level is replaced in place; otherwise the game starts from its spawn
 log - lists its commands: level
   log level [target] [error|warn|info|debug|trace|off|default] - shows or sets the log level, which starts from RUST_LOG. A level alone applies to every target; with a target prefix, only to that target. The level default restores the startup rule. It controls what the log file and the drawer receive, while the drawer's own filter (Control and L) only hides records
+logic - lists its commands: rules, trace
+  logic rules [text] - lists the world's rules by name, at most 50: what wakes each, its condition, whether it runs once and has, and its latest firing
+  logic trace [text] - shows the latest 20 firings of the world's rules, newest first: what woke the rule, what its condition read, and whether each action was done
 menu [on|off] - opens the menu over the game and pauses it, or closes the menu; switches by default, as Escape does. Without a game, the menu is always open
 music - shows the current music track and its position, or the wait for the next one, and whether it was picked or came from the schedule
   music list - lists the level's music tracks
@@ -231,6 +234,17 @@ log - lists its commands: level
 > help log level
 log level [target] [error|warn|info|debug|trace|off|default] - shows or sets the log level, which starts from RUST_LOG. A level alone applies to every target; with a target prefix, only to that target. The level default restores the startup rule. It controls what the log file and the drawer receive, while the drawer's own filter (Control and L) only hides records
 level: error, warn, info, debug, trace, off, default
+
+> help logic
+logic - lists its commands: rules, trace
+  logic rules [text] - lists the world's rules by name, at most 50: what wakes each, its condition, whether it runs once and has, and its latest firing
+  logic trace [text] - shows the latest 20 firings of the world's rules, newest first: what woke the rule, what its condition read, and whether each action was done
+
+> help logic rules
+logic rules [text] - lists the world's rules by name, at most 50: what wakes each, its condition, whether it runs once and has, and its latest firing
+
+> help logic trace
+logic trace [text] - shows the latest 20 firings of the world's rules, newest first: what woke the rule, what its condition read, and whether each action was done
 
 > help menu
 menu [on|off] - opens the menu over the game and pauses it, or closes the menu; switches by default, as Escape does. Without a game, the menu is always open

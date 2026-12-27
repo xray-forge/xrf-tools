@@ -53,6 +53,37 @@ fn writes_an_index_with_an_example_that_loads_and_the_files_it_links() {
 }
 
 #[test]
+fn links_only_pages_and_templates_it_writes() {
+  let files: Vec<GeneratedFile> = GameDocs::list(&GameDescriber::describe());
+
+  for GeneratedFile { path, text } in &files {
+    for link in text.split("](").skip(1).filter_map(|rest| rest.split(')').next()) {
+      let target: &str = link.split('#').next().unwrap_or_default();
+
+      if target.is_empty() || target.starts_with("http") {
+        continue;
+      }
+
+      let mut parts: Vec<&str> = path.split('/').collect();
+
+      parts.pop();
+
+      for part in target.split('/') {
+        if part == ".." {
+          parts.pop();
+        } else {
+          parts.push(part);
+        }
+      }
+
+      let linked: String = parts.join("/");
+
+      assert!(files.iter().any(|file| file.path == linked), "{path} links {link}");
+    }
+  }
+}
+
+#[test]
 fn names_every_verb_option_command_setting_read_and_function_on_pages_the_index_links() {
   let description: GameDescription = GameDescriber::describe();
   let files: Vec<GeneratedFile> = GameDocs::list(&description);

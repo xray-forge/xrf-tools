@@ -69,6 +69,9 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "load",
       "log",
       "log level",
+      "logic",
+      "logic rules",
+      "logic trace",
       "menu",
       "music",
       "music list",
@@ -155,11 +158,11 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
   }
 
   // draw's 8 kinds by 2, hud's 3 parts by 2, view debug's 32, panel's 8 by 2, screenshot's 2, 5 switches' 2 each,
-  // bind's 34 actions, travel's and preload's 2 levels each, rules difficulty's 4, and the 41 verbs of the alife,
-  // camera, facts, inventory, log, music, patrol, saves, settings, time, timings, weapon and weather groups.
+  // bind's 34 actions, travel's and preload's 2 levels each, rules difficulty's 4, and the 43 verbs of the alife,
+  // camera, facts, inventory, log, logic, music, patrol, saves, settings, time, timings, weapon and weather groups.
   assert_eq!(
     lines.len(),
-    16 + 6 + 32 + 16 + 2 + 5 * 2 + 34 + 2 * 2 + 4 + 41,
+    16 + 6 + 32 + 16 + 2 + 5 * 2 + 34 + 2 * 2 + 4 + 43,
     "{lines:?}"
   );
   // `timings frame` needs a second of frames.

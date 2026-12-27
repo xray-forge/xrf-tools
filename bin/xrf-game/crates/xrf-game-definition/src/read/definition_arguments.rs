@@ -65,7 +65,7 @@ impl DefinitionArguments<'_> {
     };
     let mut issues: DefinitionIssues = DefinitionIssues::default();
     let mut references: Vec<DefinitionReferenceUse> = Vec::new();
-    let part: Option<T> = DefinitionReader::read_definition(&key, &entry, &mut issues, &mut references);
+    let part: Option<T> = DefinitionReader::read_definition(&key, &entry, None, &mut issues, &mut references);
     let describe = |path: &str, message: &str| DefinitionArgumentIssue {
       argument: fields.iter().position(|field| field.name == path).unwrap_or_default(),
       message: format!("argument '{path}': {message}"),

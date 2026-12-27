@@ -39,6 +39,8 @@ pub use crate::schema::definition_presence::DefinitionPresence;
 pub use crate::schema::definition_schema::DefinitionSchema;
 pub use crate::schema::definition_shape::DefinitionShape;
 pub use crate::schema::definition_value_type::DefinitionValueType;
+pub use crate::schema::definition_variant::DefinitionVariant;
+pub use crate::schema::definition_variants::DefinitionVariants;
 pub use crate::source::definition_layer::DefinitionLayer;
 pub use crate::source::definition_source::DefinitionSource;
 pub use crate::tree::definition_key::DefinitionKey;

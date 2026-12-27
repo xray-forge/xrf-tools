@@ -2088,6 +2088,46 @@
         "answer": null
       },
       {
+        "name": "logic rules",
+        "about": "lists the world's rules by name, at most 50: what wakes each, its condition, whether it runs once and has, and its latest firing",
+        "availability": "development",
+        "usage": "[text]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "description": "Part of the names of the rules; every rule without it",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "logic trace",
+        "about": "shows the latest 20 firings of the world's rules, newest first: what woke the rule, what its condition read, and whether each action was done",
+        "availability": "development",
+        "usage": "[text]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "description": "Part of the names of the rules; every rule without it",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "menu",
         "about": "opens the menu over the game and pauses it, or closes the menu; switches by default, as Escape does. Without a game, the menu is always open",
         "availability": "release",
@@ -8767,7 +8807,8 @@
               "default": "true",
               "required": false
             }
-          ]
+          ],
+          "variants": null
         }
       ]
     },
@@ -8808,7 +8849,8 @@
               "default": null,
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -8883,7 +8925,8 @@
               "default": null,
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -8923,7 +8966,8 @@
               "default": null,
               "required": true
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -8964,7 +9008,8 @@
               "default": null,
               "required": true
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -9093,7 +9138,8 @@
               "default": "0.0",
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -9246,7 +9292,8 @@
               "default": "0.0",
               "required": false
             }
-          ]
+          ],
+          "variants": null
         }
       ]
     },
@@ -9365,7 +9412,8 @@
               "default": null,
               "required": false
             }
-          ]
+          ],
+          "variants": null
         }
       ]
     },
@@ -9396,7 +9444,8 @@
               "default": null,
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -9438,7 +9487,8 @@
               "default": null,
               "required": true
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -9500,7 +9550,8 @@
               "default": null,
               "required": true
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -9585,7 +9636,8 @@
               "default": null,
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -9715,7 +9767,8 @@
               "default": null,
               "required": true
             }
-          ]
+          ],
+          "variants": null
         }
       ]
     },
@@ -9825,7 +9878,8 @@
               "default": "6.0",
               "required": false
             }
-          ]
+          ],
+          "variants": null
         }
       ]
     },
@@ -9866,7 +9920,8 @@
               "default": null,
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -10079,7 +10134,8 @@
               "default": null,
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -10120,7 +10176,8 @@
               "default": null,
               "required": true
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -10161,7 +10218,8 @@
               "default": null,
               "required": true
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -10187,7 +10245,8 @@
               "default": null,
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -10228,7 +10287,8 @@
               "default": "1.0",
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -10284,7 +10344,8 @@
               "default": null,
               "required": true
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -10325,7 +10386,8 @@
               "default": "0.1",
               "required": false
             }
-          ]
+          ],
+          "variants": null
         }
       ]
     },
@@ -10403,7 +10465,8 @@
               "default": null,
               "required": true
             }
-          ]
+          ],
+          "variants": null
         }
       ]
     },
@@ -10435,7 +10498,8 @@
               "default": null,
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -10476,7 +10540,8 @@
               "default": "32",
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -10541,7 +10606,8 @@
               "default": null,
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -10614,7 +10680,8 @@
               "default": "1.0",
               "required": false
             }
-          ]
+          ],
+          "variants": null
         }
       ]
     },
@@ -10668,7 +10735,8 @@
               "default": null,
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -10707,7 +10775,8 @@
               "default": null,
               "required": true
             }
-          ]
+          ],
+          "variants": null
         }
       ]
     },
@@ -10781,7 +10850,8 @@
               "default": null,
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -10938,7 +11008,8 @@
               "default": null,
               "required": true
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -11123,7 +11194,8 @@
               "default": null,
               "required": true
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -11201,7 +11273,8 @@
               "default": null,
               "required": false
             }
-          ]
+          ],
+          "variants": null
         }
       ]
     },
@@ -11283,7 +11356,8 @@
               "default": null,
               "required": false
             }
-          ]
+          ],
+          "variants": null
         }
       ]
     },
@@ -11441,7 +11515,8 @@
               "default": "1.0",
               "required": false
             }
-          ]
+          ],
+          "variants": null
         }
       ]
     },
@@ -12072,7 +12147,8 @@
               "default": null,
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -12174,7 +12250,8 @@
               "default": "true",
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -12258,7 +12335,8 @@
               "default": null,
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -12374,7 +12452,8 @@
               "default": null,
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -12415,7 +12494,353 @@
               "default": null,
               "required": true
             }
-          ]
+          ],
+          "variants": null
+        }
+      ]
+    },
+    {
+      "name": "rule",
+      "parts": [
+        {
+          "paths": [
+            ""
+          ],
+          "record": false,
+          "about": "A rule of the world: when something happens and its condition holds, it runs its actions.",
+          "fields": [
+            {
+              "name": "when",
+              "about": "What it waits for. Without it, the rule runs when a fact its `if` reads changes, and once when the game first has the rule.",
+              "shape": "part",
+              "part": "when",
+              "optional": true,
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "if",
+              "about": "Condition that must hold as the rule runs. Rules run one by one in name order, so it reads what earlier ones did.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "format": "condition",
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "do",
+              "about": "Actions it runs, in order. Facts they set wake rules on the next tick.",
+              "shape": "records",
+              "part": "do",
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "once",
+              "about": "Whether it runs its actions once in a game and never again.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "when"
+          ],
+          "record": false,
+          "about": "What a rule waits for: one of these.",
+          "fields": [
+            {
+              "name": "event",
+              "about": "Event the rule runs at, once for each. Its `if` and its actions may name the event's subject.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "enum": [
+                    "death"
+                  ],
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": [
+                  {
+                    "name": "death",
+                    "about": "A creature died. It is the subject."
+                  }
+                ]
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "every",
+              "about": "Time between its runs, in real seconds of play whatever the game clock's speed. A new game's first run comes after it, not at the start.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "seconds",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "do"
+          ],
+          "record": true,
+          "about": "An action, with its parameters as the fields beside its name.",
+          "fields": [
+            {
+              "name": "action",
+              "about": "What it does.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "enum": [
+                    "knock_down",
+                    "launch",
+                    "set_fact",
+                    "set_health",
+                    "stagger"
+                  ],
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": [
+                  {
+                    "name": "knock_down",
+                    "about": "Knocks an online creature down: it falls limp, thrown with a velocity."
+                  },
+                  {
+                    "name": "launch",
+                    "about": "Launches an online creature off the ground, as a jump or a blast does."
+                  },
+                  {
+                    "name": "set_fact",
+                    "about": "Sets a fact of the world, which saves keep. A value the fact does not take changes nothing."
+                  },
+                  {
+                    "name": "set_health",
+                    "about": "Sets the health of a creature at once. A creature left with none dies in the next health step."
+                  },
+                  {
+                    "name": "stagger",
+                    "about": "Makes an online creature stagger, as enough hits do. A creature that hits never stagger ignores it."
+                  }
+                ]
+              },
+              "default": null,
+              "required": true
+            }
+          ],
+          "variants": {
+            "field": "action",
+            "variants": [
+              {
+                "name": "knock_down",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "velocity",
+                    "about": "Change of its velocity, in world axes.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "items": {
+                          "type": "number"
+                        },
+                        "maxItems": 3,
+                        "minItems": 3,
+                        "type": "array"
+                      },
+                      "unit": "metres a second",
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "launch",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "velocity",
+                    "about": "Change of its velocity, in world axes.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "items": {
+                          "type": "number"
+                        },
+                        "maxItems": 3,
+                        "minItems": 3,
+                        "type": "array"
+                      },
+                      "unit": "metres a second",
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "set_fact",
+                "fields": [
+                  {
+                    "name": "fact",
+                    "about": "Fact to set.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "fact",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "value",
+                    "about": "New value, as the fact's definition writes its default. A boolean without one becomes true.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": false
+                  }
+                ]
+              },
+              {
+                "name": "set_health",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "health",
+                    "about": "New health, 1 being full.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "maximum": 1.0,
+                        "minimum": 0.0,
+                        "type": "number"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "stagger",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              }
+            ]
+          }
         }
       ]
     },
@@ -12633,7 +13058,8 @@
               "default": null,
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -12724,7 +13150,8 @@
               "default": "false",
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -12793,7 +13220,8 @@
               "default": "false",
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -12947,7 +13375,8 @@
               "default": "1.0",
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -13013,7 +13442,8 @@
               "default": null,
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -13112,7 +13542,8 @@
               "default": "1.0",
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -13245,7 +13676,8 @@
               "default": "true",
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -13363,7 +13795,8 @@
               "default": null,
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -13438,7 +13871,8 @@
               "default": null,
               "required": true
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -13481,7 +13915,8 @@
               "default": null,
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -13532,7 +13967,8 @@
               "default": "false",
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -13566,7 +14002,8 @@
               "default": null,
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -13620,7 +14057,8 @@
               "default": "0.0",
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -13660,7 +14098,8 @@
               "default": "0.25",
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -13708,7 +14147,8 @@
               "default": null,
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -13802,7 +14242,8 @@
               "default": null,
               "required": true
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -13940,7 +14381,8 @@
               "default": null,
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -14004,7 +14446,8 @@
               "default": "1.0",
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -14093,7 +14536,8 @@
               "default": null,
               "required": false
             }
-          ]
+          ],
+          "variants": null
         }
       ]
     },
@@ -14164,7 +14608,8 @@
               "default": "true",
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -14225,7 +14670,8 @@
               "default": null,
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -14275,7 +14721,8 @@
               "default": "0, 0, 0",
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -14325,7 +14772,8 @@
               "default": "0, 0, 0",
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -14369,7 +14817,8 @@
               "default": null,
               "required": true
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -14747,7 +15196,8 @@
               "default": null,
               "required": false
             }
-          ]
+          ],
+          "variants": null
         },
         {
           "paths": [
@@ -14858,7 +15308,8 @@
               "default": "0.0",
               "required": false
             }
-          ]
+          ],
+          "variants": null
         }
       ]
     }

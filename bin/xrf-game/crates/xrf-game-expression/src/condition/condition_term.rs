@@ -7,10 +7,3 @@ pub(crate) struct ConditionTerm {
   pub(crate) text: String,
   pub(crate) test: ConditionTest,
 }
-
-impl PartialEq for ConditionTerm {
-  /// Compares the texts, which decide the tests of one game's conditions.
-  fn eq(&self, other: &Self) -> bool {
-    self.text == other.text
-  }
-}

@@ -56,6 +56,10 @@ impl ExpressionNames for Names {
   fn find_definition_problem(&self, _: u32, definition: &str) -> Option<String> {
     (definition != "bread").then(|| format!("'{definition}' is no item"))
   }
+
+  fn find_value_problem(&self, _: &str, _: Option<&str>) -> Option<String> {
+    None
+  }
 }
 
 /// Function of the tests with its parameter.

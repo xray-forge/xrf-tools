@@ -30,6 +30,9 @@ impl GameValueSchema {
       }),
       DefinitionValueType::Flag => json!({ "type": "boolean" }),
       DefinitionValueType::Text | DefinitionValueType::Reference(_) => json!({ "type": "string" }),
+      // Not formats that JSON Schema names, which it allows: a tool offers its own editor by them.
+      DefinitionValueType::Condition => json!({ "type": "string", "format": "condition" }),
+      DefinitionValueType::Entity => json!({ "type": "string", "format": "entity" }),
       DefinitionValueType::Choice(_) => json!({ "type": "string", "enum": Self::list_words(value) }),
       DefinitionValueType::NumberOrChoice(_) => json!({
         "anyOf": [

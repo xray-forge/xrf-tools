@@ -1,15 +1,21 @@
 use xrf_game_definition::DefinitionPart;
+use xrf_game_expression::ExpressionScope;
 
 use crate::api::game_object_api::GameObjectApi;
 use crate::function::declaration::game_function_subject::GameFunctionSubject;
 
 /// Change made to an object or to the world, declared on the struct of its parameters, as a [`crate::GameCondition`]
 /// is.
-pub trait GameAction: DefinitionPart {
+pub trait GameAction: DefinitionPart + Send + Sync + 'static {
   /// Name scripts and definitions call it by.
   const NAME: &'static str;
 
   type Subject: GameFunctionSubject;
+
+  /// Returns the reason a definition cannot ask for it with these parameters, by what `scope` declares, if any.
+  fn find_problem(&self, _scope: ExpressionScope<'_>) -> Option<String> {
+    None
+  }
 
   /// Changes `subject`; `false` when it cannot take the change, which then changes nothing.
   fn run(&self, api: &mut GameObjectApi<'_>, subject: Self::Subject) -> bool;

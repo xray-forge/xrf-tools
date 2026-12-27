@@ -112,7 +112,7 @@ fn loads_saved_facts_into_changed_definitions_at_the_defaults_they_do_not_fit() 
   let mut changed: GameState = declared("[fact.brought]\n");
   let (saved, notes): (GameSaved, Vec<StateReadNote>) = changed.read_saved(&body).expect("read");
 
-  assert_eq!(notes.len(), 1, "{notes:?}");
+  assert_eq!(notes.len(), 2, "its value and its change: {notes:?}");
   changed.load_saved(saved).expect("loaded");
   assert_eq!(get(&changed, "brought"), FactValue::Boolean(false));
   assert_eq!(Arc::strong_count(&changed.static_data.facts), 1);

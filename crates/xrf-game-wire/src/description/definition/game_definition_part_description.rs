@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 
+use crate::description::definition::game_definition_variants_description::GameDefinitionVariantsDescription;
 use crate::description::field::game_field_description::GameFieldDescription;
 
 /// Fields of a definition, or of a part of one that a field holds.
@@ -15,4 +16,6 @@ pub struct GameDefinitionPartDescription {
   pub about: String,
   /// Fields, in the order the game declares them.
   pub fields: Vec<GameFieldDescription>,
+  /// Further fields that the word of one of them picks; null when none does.
+  pub variants: Option<GameDefinitionVariantsDescription>,
 }

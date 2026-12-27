@@ -13,8 +13,8 @@ Everything here runs in the tick, and what it changes is saved and replayed. Not
 - **`GameObjectApi`** is built from a context and handed to each script function (`&mut GameObjectApi`). Its methods are
   grouped by domain, `game_object_api_<domain>.rs`. A setter writes at once, so a script reads its own writes. A created
   item exists at once and is filled and brought online when the yield ends (`close`).
-- **Runs** (`game_object_api_run.rs`) take the API by value and end its yield: `guard_hits`, `tell_movement`, `fire_all`
-  and `update_binders`. A script holds the API by reference, so it cannot start one.
+- **Runs** (`game_object_api_run.rs`, and `LogicStep` for rules) take the API by value and end its yield: `guard_hits`,
+  `tell_movement`, `fire_all` and `update_binders`. A script holds the API by reference, so it cannot start one.
 
 ## Functions
 
@@ -35,6 +35,38 @@ A condition written as text ([xrf-game-expression](../xrf-game-expression/README
 `GameExpressionFunctions`, which reads the arguments into the function's struct once, with the bounds and references of
 a definition's fields. `GameQueryContext` then answers each evaluation. A condition cannot call an action, or a query
 whose value it cannot compare (`GameFunctionValue`): a text, which it could not check, or a position.
+
+A definition calls an action as a record, `{ action = set_health, entity = guide, health = 0.5 }`, read into a
+`GameActionCall`. The word of `action` picks the fields beside it: the parameters the action declares and, unless it is
+about the world, the `entity` it is asked of. An action may refuse its own parameters by what the game declares
+(`GameAction::find_problem`), as `set_fact` refuses a value its fact does not take.
+
+## Rules
+
+A rule runs actions when something happens (`src/logic/`). It is a definition:
+
+```ltx
+[rule.robbery_repaid]
+if = robbed and is_alive(guide)
+once = true
+do.1 = { action = set_fact, fact = robbed, value = false }
+do.2 = { action = set_health, entity = guide, health = 1 }
+
+[rule.medic_lost]
+when.event = death
+if = item_count(subject, medkit) > 0
+do.1 = { action = set_fact, fact = medic_died }
+```
+
+- **What wakes it.** Without `when`, a change of any fact its `if` reads, and once when the game first has the rule.
+  Else `when.event`, whose subject the rule may name, or `when.every`, in seconds of play, first
+  after that time.
+- **`LogicStep`** runs once a tick. It fixes the woken rules first, then runs them one by one in name order, each judged
+  on what those before it left. Two rules that wait for one fact, and each clear it, therefore give one reward.
+- **A fact a rule sets** wakes rules on the next tick, never in the same one.
+- **`RuleStates`** is saved: the rules the game has met, and those with `once` that have run. A load runs nothing again.
+- **`RuleTrace`** keeps the latest firings for tools, outside saves and digests: what woke the rule, each term of its
+  condition, and whether each action was done.
 
 ## Hooks
 

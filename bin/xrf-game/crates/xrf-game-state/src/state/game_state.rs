@@ -12,7 +12,7 @@ use xrf_game_movement::{
 };
 use xrf_game_navigation::{PatrolCommandContext, PatrolRoutes};
 use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, TeleportCause};
-use xrf_game_script::ScriptCallbacks;
+use xrf_game_script::{RuleTrace, ScriptCallbacks};
 use xrf_game_sound::{MaterialContact, MaterialContactKind};
 use xrf_game_weapons::WeaponHolder;
 use xrf_game_world::GameWorld;
@@ -71,6 +71,8 @@ pub struct GameState {
   pub hooks: ResolvedHooks,
   /// Functions scripts set on objects; the world's script stores save only their kinds.
   pub(crate) script_callbacks: ScriptCallbacks,
+  /// Latest firings of the world's rules, for tools; nothing in play reads it.
+  pub rule_trace: RuleTrace,
   /// Threads that step falls in parallel; `None` steps them on the loop's thread, with the same result.
   pub(crate) pool: Option<Arc<ThreadPool>>,
 }
@@ -462,7 +464,8 @@ impl LoopState for GameState {
   /// dead leave loot and before stamina pays for the tick's moves and hits.
   ///
   /// A-Life sees creatures after the tick's moves, and motions and bodies include the creatures it brought online.
-  /// Script binders update last of the systems that can kill, just before the survivors' memories.
+  /// Script binders and then the world's rules run last of the systems that can kill, just before the survivors'
+  /// memories.
   const SYSTEMS: &'static [GameSystem] = &[
     GameSystem::Intake,
     GameSystem::Think(ThinkSystem::Patrol),
@@ -493,6 +496,7 @@ impl LoopState for GameState {
     GameSystem::Simulate(SimulateSystem::Animation),
     GameSystem::Simulate(SimulateSystem::Body),
     GameSystem::ScriptUpdate,
+    GameSystem::Logic,
     GameSystem::Perceive,
     GameSystem::Publish,
   ];
@@ -521,6 +525,7 @@ impl LoopState for GameState {
       GameSystem::Resolve(system) => self.step_resolve(system, time)?,
       GameSystem::Simulate(system) => self.step_simulate(system, time)?,
       GameSystem::ScriptUpdate => self.step_script_update(time.step, time.tick),
+      GameSystem::Logic => self.step_logic(time.step, time.tick),
       GameSystem::Perceive => self.step_perceive(time),
       GameSystem::Publish => self.step_publish(events),
     }
@@ -553,6 +558,8 @@ impl LoopState for GameState {
           time,
           // A fact may name an object that is gone, as ids are never given out again.
           facts: _,
+          // Game-wide, not keyed by objects.
+          world_rules: _,
         },
       // Game-wide, not keyed by objects.
       rules: _,
@@ -579,6 +586,8 @@ impl LoopState for GameState {
       // Functions resolved at the start, not keyed by objects.
       hooks: _,
       script_callbacks,
+      // What rules did, with the ids as they were.
+      rule_trace: _,
       // The run's threads.
       pool: _,
     } = self;

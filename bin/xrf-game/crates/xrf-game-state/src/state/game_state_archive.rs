@@ -1,7 +1,7 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_archive::{Archived, StateKeys, StateReadNote, StateWriter};
 use xrf_game_movement::Movement;
-use xrf_game_script::ScriptCallbacks;
+use xrf_game_script::{RuleTrace, ScriptCallbacks};
 use xrf_game_world::GameWorld;
 
 use crate::phase::game_channels::GameChannels;
@@ -50,6 +50,8 @@ impl GameState {
       hooks: _,
       // Functions set by scripts, cleared by a load; the world's script stores save only their kinds.
       script_callbacks: _,
+      // Kept for tools, which no step reads; a load empties it.
+      rule_trace: _,
       // The run's threads, which change no result.
       pool: _,
     } = self;
@@ -156,6 +158,7 @@ impl GameState {
     self.channels = GameChannels::default();
     self.caches.fallen_poses_mut().clear();
     self.script_callbacks = ScriptCallbacks::default();
+    self.rule_trace = RuleTrace::default();
     self.hooks.scripts.warn_unknown_binders(&self.world.stores.scripts);
 
     // The state is already the save's, so an old walker missing from the physics world is only logged.

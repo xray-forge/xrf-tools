@@ -1,4 +1,5 @@
 use xrf_game_definition::{Definition, DefinitionReference};
+use xrf_game_expression::ExpressionScope;
 use xrf_game_facts::FactKind;
 
 use crate::api::game_object_api::GameObjectApi;
@@ -17,6 +18,15 @@ impl GameAction for SetFactAction {
   const NAME: &'static str = "set_fact";
 
   type Subject = ();
+
+  fn find_problem(&self, scope: ExpressionScope<'_>) -> Option<String> {
+    let fact: &str = self.fact.get_name();
+
+    scope
+      .facts
+      .find_value_problem(fact, self.value.as_deref())
+      .map(|problem| format!("cannot set the fact '{fact}': {problem}"))
+  }
 
   fn run(&self, api: &mut GameObjectApi<'_>, (): ()) -> bool {
     let definitions = api.context.fact_definitions;

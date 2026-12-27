@@ -20,6 +20,7 @@ pub use crate::names::expression_functions::ExpressionFunctions;
 pub use crate::names::expression_names::ExpressionNames;
 pub use crate::names::expression_scope::ExpressionScope;
 pub use crate::names::expression_type::ExpressionType;
+pub use crate::operand::expression_entity::ExpressionEntity;
 pub use crate::select::select::Select;
 pub use crate::select::select_case::SelectCase;
 pub use crate::syntax::expression_error::ExpressionError;

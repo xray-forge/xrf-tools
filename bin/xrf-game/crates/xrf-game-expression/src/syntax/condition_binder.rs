@@ -4,8 +4,8 @@ use crate::names::expression_function::ExpressionFunction;
 use crate::names::expression_functions::ExpressionFunctions;
 use crate::names::expression_scope::ExpressionScope;
 use crate::names::expression_type::ExpressionType;
-use crate::operand::condition_entity::ConditionEntity;
 use crate::operand::condition_operand::ConditionOperand;
+use crate::operand::expression_entity::ExpressionEntity;
 use crate::syntax::comparison_operator::ComparisonOperator;
 use crate::syntax::expression_comparison::ExpressionComparison;
 use crate::syntax::expression_error::ExpressionError;
@@ -65,22 +65,26 @@ impl ConditionBinder<'_, '_> {
       .find(name.text)
       .map_err(|problem| vec![self.refuse(name.start, problem)])?;
     let mut problems: Vec<ExpressionError> = Vec::new();
-    let mut entity: Option<ConditionEntity> = None;
+    let mut entity: Option<ExpressionEntity> = None;
     let mut parameters: &[ExpressionToken<'_>] = arguments;
 
     if takes_entity {
       let Some((first, rest)) = arguments.split_first() else {
         return Err(vec![self.refuse(
           end,
-          format!("'{}' is asked of an entity: {}", name.text, self.describe_entities()),
+          format!(
+            "'{}' is asked of an entity: {}",
+            name.text,
+            ExpressionEntity::describe_all(self.scope)
+          ),
         )]);
       };
 
       parameters = rest;
 
-      match self.bind_entity(*first) {
+      match ExpressionEntity::read(first.text, self.scope) {
         Ok(bound) => entity = Some(bound),
-        Err(problem) => problems.push(problem),
+        Err(problem) => problems.push(self.refuse(first.start, problem)),
       }
     }
 
@@ -204,57 +208,6 @@ impl ConditionBinder<'_, '_> {
       is_equal: operator == ComparisonOperator::Equal,
       definition: (value.text != Self::NONE).then(|| String::from(value.text)),
     })
-  }
-
-  /// Finds the entity that `argument` names.
-  fn bind_entity(&self, argument: ExpressionToken<'_>) -> Result<ConditionEntity, ExpressionError> {
-    match argument.text {
-      ConditionEntity::ACTOR => Ok(ConditionEntity::Actor),
-      ConditionEntity::SUBJECT if self.scope.has_subject => Ok(ConditionEntity::Subject),
-      ConditionEntity::SUBJECT => Err(self.refuse(
-        argument.start,
-        format!("this condition has no subject: {}", self.describe_entities()),
-      )),
-      name => match self.scope.facts.find_fact(name) {
-        Some(ExpressionFact {
-          id,
-          r#type: ExpressionType::Entity,
-        }) => Ok(ConditionEntity::Fact(id)),
-        Some(_) => Err(self.refuse(
-          argument.start,
-          format!("the fact '{name}' holds no entity: {}", self.describe_entities()),
-        )),
-        None => {
-          let advice: String = self
-            .scope
-            .facts
-            .find_closest_fact(name)
-            .filter(|closest| {
-              self
-                .scope
-                .facts
-                .find_fact(closest)
-                .is_some_and(|fact| fact.r#type == ExpressionType::Entity)
-            })
-            .map(|closest| format!("; did you mean '{closest}'?"))
-            .unwrap_or_default();
-
-          Err(self.refuse(
-            argument.start,
-            format!("'{name}' is no entity: {}{advice}", self.describe_entities()),
-          ))
-        }
-      },
-    }
-  }
-
-  /// Returns the ways to write an entity here, as advice.
-  fn describe_entities(&self) -> &'static str {
-    if self.scope.has_subject {
-      "write 'subject', 'actor' or a fact that holds one"
-    } else {
-      "write 'actor' or a fact that holds one"
-    }
   }
 
   fn read_number(value: ExpressionToken<'_>) -> Option<f32> {

@@ -5,6 +5,8 @@ use crate::description::console::game_console_command_description::GameConsoleCo
 use crate::description::console::game_console_description::GameConsoleDescription;
 use crate::description::definition::game_definition_kind_description::GameDefinitionKindDescription;
 use crate::description::definition::game_definition_part_description::GameDefinitionPartDescription;
+use crate::description::definition::game_definition_variant_description::GameDefinitionVariantDescription;
+use crate::description::definition::game_definition_variants_description::GameDefinitionVariantsDescription;
 use crate::description::field::game_field_description::GameFieldDescription;
 use crate::description::field::game_field_shape::GameFieldShape;
 use crate::description::field::game_value_description::GameValueDescription;
@@ -140,6 +142,7 @@ fn describe() -> GameDescription {
             default: None,
             is_required: false,
           }],
+          variants: None,
         },
         GameDefinitionPartDescription {
           paths: vec![String::from("fire")],
@@ -162,6 +165,13 @@ fn describe() -> GameDescription {
             default: Some(String::from("single")),
             is_required: false,
           }],
+          variants: Some(GameDefinitionVariantsDescription {
+            field: String::from("modes"),
+            variants: vec![GameDefinitionVariantDescription {
+              name: String::from("single"),
+              fields: Vec::new(),
+            }],
+          }),
         },
       ],
     }],
@@ -272,6 +282,10 @@ fn writes_each_section_as_plain_json_in_its_format_version() {
         "default": "single",
         "required": false,
       }],
+      "variants": {
+        "field": "modes",
+        "variants": [{ "name": "single", "fields": [] }],
+      },
     })
   );
   assert_eq!(
@@ -305,7 +319,7 @@ fn digests_the_canonical_json_to_one_stable_number_a_change_moves() {
   assert_ne!(digest, GameDescriptionDigest::of(&changed));
   assert_eq!(
     digest.to_string(),
-    "93e2ac5446af50ec",
+    "6d69d0e945c6ec37",
     "pinned: a change of the hash or of the canonical form moves every bridge's digest"
   );
 }

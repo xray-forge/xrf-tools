@@ -93,8 +93,14 @@ assert_eq!(weapons["wpn_ak74"].hud_scale, 1.0);
 
 A field is an `f32`, `u8`, `u16`, `u32`, `bool`, `String`, a `Vec3`, an enum deriving `DefinitionChoice`, a
 `DefinitionReference` to another definition, or a struct deriving `Definition`. A type with its own text form implements
-`DefinitionValue`. `Option` makes a field optional and `Vec` makes it a list. The
+`DefinitionValue`. A `Condition` or an `ExpressionEntity`
+([xrf-game-expression](../xrf-game-expression/README.md)) names facts and functions, so its kind is read with
+`DefinitionLoader::read_in`, which is given what they may name. `Option` makes a field optional and `Vec` makes it a
+list. The
 [derive's README](../xrf-game-definition-derive/README.md) lists the attributes.
+
+A part may have further fields that the word of one of its own picks (`DefinitionVariants`), as an action has its
+parameters. The derive makes none: such a part implements `DefinitionPart` itself.
 
 A reference uses the marker of its kind (`WeaponKind`), so a system can refer to another system's definitions without
 their struct.

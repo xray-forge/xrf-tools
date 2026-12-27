@@ -1,8 +1,8 @@
 use std::fmt::{Display, Write};
 
 use xrf_game_wire::{
-  GameDefinitionKindDescription, GameDefinitionPartDescription, GameFieldDescription, GameFieldShape,
-  GameValueDescription, GameWordDescription,
+  GameDefinitionKindDescription, GameDefinitionPartDescription, GameDefinitionVariantsDescription,
+  GameFieldDescription, GameFieldShape, GameValueDescription, GameWordDescription,
 };
 use xrf_text::Markdown;
 
@@ -37,7 +37,7 @@ impl<'a> GameDefinitionPage<'a> {
 
   fn write_part(&mut self, part: &'a GameDefinitionPartDescription) {
     let kind: &str = &self.kind.name;
-    let path: &str = GameDefinitionText::get_name(part);
+    let path: &'a str = GameDefinitionText::get_name(part);
     let about: String = Markdown::escape_prose(&part.about);
 
     if path.is_empty() {
@@ -64,9 +64,22 @@ impl<'a> GameDefinitionPage<'a> {
       _ => self.push_line("The same fields are written under every other field that links here.\n"),
     }
 
+    self.write_fields(&part.fields, path);
+
+    if let Some(GameDefinitionVariantsDescription { field, variants }) = &part.variants {
+      for variant in variants {
+        self.push_line(format_args!("\n### {}\n", variant.name));
+        self.push_line(format_args!("Beside `{field} = {}`:\n", variant.name));
+        self.write_fields(&variant.fields, &variant.name);
+      }
+    }
+  }
+
+  /// Writes the table of `fields`, which stand in the section `path`, then the words they take.
+  fn write_fields(&mut self, fields: &'a [GameFieldDescription], path: &'a str) {
     self.push_line("| Field | Takes | Left out | What it is |\n| --- | --- | --- | --- |");
 
-    for field in &part.fields {
+    for field in fields {
       self.push_line(format_args!(
         "| `{}` | {} | {} | {} |",
         field.name,
@@ -76,7 +89,7 @@ impl<'a> GameDefinitionPage<'a> {
       ));
     }
 
-    for field in &part.fields {
+    for field in fields {
       self.write_words(field, path);
     }
   }

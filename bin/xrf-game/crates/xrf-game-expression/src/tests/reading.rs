@@ -139,7 +139,7 @@ fn refuses_a_subject_where_there_is_none_and_every_function_where_only_facts_are
 
   assert_eq!(
     refuse_in(without_subject, "health(subject) > 0"),
-    ["this condition has no subject: write 'actor' or a fact that holds one (character 8)"]
+    ["there is no subject here: write 'actor' or a fact that holds one (character 8)"]
   );
   assert_eq!(
     refuse_in(ExpressionScope::of_facts(&Names), "health(actor) > 0 or chance(1)"),

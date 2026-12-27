@@ -21,6 +21,8 @@ pub enum GameSystem {
   Simulate(SimulateSystem),
   /// Binders of bound objects update, on the loop thread in id order.
   ScriptUpdate,
+  /// Rules of the world run on what the tick brought.
+  Logic,
   /// Creatures remember who struck them and whom they heard this tick, before Publish empties the channels.
   Perceive,
   /// The tick's channels become events and are left empty.
@@ -60,6 +62,7 @@ impl GameSystem {
       Self::Simulate(SimulateSystem::Animation) => "animation",
       Self::Simulate(SimulateSystem::Body) => "body",
       Self::ScriptUpdate => "script update",
+      Self::Logic => "logic",
       Self::Perceive => "perceive",
       Self::Publish => "publish",
     })

@@ -1,6 +1,7 @@
 use xrf_game_definition::{DefinitionPart, DefinitionSchema, DefinitionValue};
 use xrf_game_expression::ExpressionType;
 
+use crate::function::action::game_action_binding::GameActionBinding;
 use crate::function::declaration::game_function_kind::GameFunctionKind;
 use crate::function::declaration::game_function_subject::GameFunctionSubject;
 use crate::function::declaration::game_function_subject_kind::GameFunctionSubjectKind;
@@ -22,6 +23,8 @@ pub struct GameFunctionDeclaration {
   pub parameters: &'static DefinitionSchema,
   /// Way a condition calls it; `None` when no condition can.
   pub(crate) binding: Option<GameFunctionBinding>,
+  /// Way a definition calls it; `None` for a function that is no action.
+  pub(crate) action: Option<GameActionBinding>,
 }
 
 impl GameFunctionDeclaration {
@@ -46,7 +49,10 @@ impl GameFunctionDeclaration {
   }
 
   pub(crate) fn of_action<F: GameAction>() -> Self {
-    Self::new::<F, F::Subject>(F::NAME, GameFunctionKind::Action)
+    Self {
+      action: Some(GameActionBinding::of::<F>()),
+      ..Self::new::<F, F::Subject>(F::NAME, GameFunctionKind::Action)
+    }
   }
 
   fn new<F: DefinitionPart, S: GameFunctionSubject>(name: &'static str, kind: GameFunctionKind) -> Self {
@@ -56,6 +62,7 @@ impl GameFunctionDeclaration {
       subject: S::KIND,
       parameters: F::describe(),
       binding: None,
+      action: None,
     }
   }
 }

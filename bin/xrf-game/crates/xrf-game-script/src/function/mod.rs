@@ -1,5 +1,6 @@
 //! Native functions scripts and rules call by name: conditions, value queries and actions.
 
+pub(crate) mod action;
 pub(crate) mod creature;
 pub(crate) mod declaration;
 pub(crate) mod expression;

@@ -109,6 +109,24 @@ impl FactDefinitions {
     self.facts.is_empty()
   }
 
+  /// Reads `text` as a value of `fact`, `true` for a boolean without one.
+  ///
+  /// # Errors
+  ///
+  /// Returns the reason the fact does not take it.
+  pub(crate) fn read_value(&self, fact: &DeclaredFact, text: Option<&str>) -> Result<FactValue, String> {
+    let value: FactValue = match text {
+      Some(text) => fact.r#type.parse_value(text)?,
+      None if fact.r#type == FactType::Boolean => FactValue::Boolean(true),
+      None => return Err(String::from("only a boolean is set without a value")),
+    };
+
+    match self.find_problem(fact, &value) {
+      Some(problem) => Err(problem),
+      None => Ok(value),
+    }
+  }
+
   /// Returns the reason `fact` does not take `value`, if any: another type, or a definition the game does not have.
   pub(crate) fn find_problem(&self, fact: &DeclaredFact, value: &FactValue) -> Option<String> {
     if value.get_type() != fact.r#type {
@@ -191,6 +209,16 @@ impl ExpressionNames for FactDefinitions {
     let declared: &DeclaredFact = self.get(self.find_id(fact)?)?;
 
     self.find_problem(declared, &FactValue::Definition(Some(String::from(definition))))
+  }
+
+  fn find_value_problem(&self, name: &str, text: Option<&str>) -> Option<String> {
+    let declared: &DeclaredFact = self.get(self.find(name)?)?;
+
+    match self.read_value(declared, text) {
+      Ok(FactValue::Entity(Some(_))) => Some(String::from("an object's id belongs to one game: write 'none'")),
+      Ok(_) => None,
+      Err(problem) => Some(problem),
+    }
   }
 }
 

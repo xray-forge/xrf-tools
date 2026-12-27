@@ -1,5 +1,5 @@
 /// Part of a condition, joining its terms.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug)]
 pub(crate) enum ConditionNode {
   Constant(bool),
   /// Index of a term in its condition.

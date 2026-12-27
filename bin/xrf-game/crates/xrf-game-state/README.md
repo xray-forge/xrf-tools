@@ -71,9 +71,11 @@ update, perceive, publish. Systems pass results to each other only through the t
   dead. A queued blast goes off at the next resolve.
 - **Staggers** step after knockback. A fallen or staggering creature does not move, shoot or use.
 - **Memories** (`GameStores::memories`) belong to `xrf-game-behaviour`. Perceive passes it the tick's hits, sounds and
-  deaths, after the script update and before publish clears the channels.
+  deaths, after the script update and the world's rules, before publish clears the channels.
 - **Scripts** (`script/`): the state joins every hook in `ResolvedHooks` and lends
   [xrf-game-script](../xrf-game-script/README.md) its parts of the world at each point that runs scripts.
+- **Logic** runs the tree's `rule` definitions after the binders, on the tick's deaths, the changed facts and the time.
+  The progress saves which rules have run; `rule_trace` keeps the latest firings for tools.
 - **Time** (`time/`) is the game clock, advanced by ticks and set by `GameTimeCommand`.
 
 ## Models

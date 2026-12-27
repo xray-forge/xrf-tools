@@ -1,0 +1,255 @@
+//! Rules of the world in a whole game: what wakes them, what they leave each other and what a save keeps.
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use xrf_game_archive::StateReadNote;
+use xrf_game_facts::{FactDefinitions, FactValue, FactValues};
+use xrf_game_loop::LoopStepper;
+use xrf_game_objects::ObjectId;
+use xrf_game_script::{GameAction, GameObjectApi, RuleCause, RuleDefinitions, RuleEvent, RuleFiring, SetHealthAction};
+
+use crate::fixtures::combat_fixtures::{add_shooter, armed_state};
+use crate::fixtures::definition_fixtures::read_definitions;
+use crate::fixtures::fixture_states::{state, static_data_mut, world_command};
+use crate::spawn::game_definitions::GameDefinitions;
+use crate::state::digest::game_state_digest::GameStateDigest;
+use crate::state::game_command::GameCommand;
+use crate::state::game_saved::GameSaved;
+use crate::state::game_state::GameState;
+use crate::state::game_world_command::GameWorldCommand;
+
+const TICK: Duration = Duration::from_millis(10);
+
+/// Gives `game` the facts and rules of `definitions`.
+fn with(mut game: GameState, definitions: &str) -> GameState {
+  let GameDefinitions { facts, rules, .. } = read_definitions(definitions);
+  let data = static_data_mut(&mut game);
+
+  data.facts = facts;
+  data.world_rules = rules;
+
+  game
+}
+
+fn set(fact: &str, value: &str) -> GameCommand {
+  world_command(GameWorldCommand::SetFact {
+    fact: String::from(fact),
+    value: Some(String::from(value)),
+  })
+}
+
+fn get(game: &GameState, name: &str) -> FactValue {
+  let definitions: &FactDefinitions = &game.static_data.facts;
+
+  definitions
+    .find(name)
+    .and_then(|fact| FactValues::new(definitions, &game.progress.facts).get(fact))
+    .cloned()
+    .expect("a declared fact")
+}
+
+/// Returns the rules that fired, oldest first, each with its tick.
+fn list_fired(game: &GameState) -> Vec<String> {
+  let rules: &RuleDefinitions = &game.static_data.world_rules;
+  let mut fired: Vec<String> = game
+    .rule_trace
+    .iter()
+    .map(|firing| format!("{} {}", firing.tick, rules.get(firing.rule).expect("a rule").name))
+    .collect();
+
+  fired.reverse();
+
+  fired
+}
+
+#[test]
+fn gives_one_reward_when_two_rules_wait_for_one_fact() {
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(
+    TICK,
+    with(
+      state(),
+      "\
+[fact.due]
+
+[fact.reward]
+type = definition
+kind = fact
+
+[rule.reward_first]
+if = due
+do.1 = { action = set_fact, fact = due, value = false }
+do.2 = { action = set_fact, fact = reward, value = due }
+
+[rule.reward_second]
+if = due
+do.1 = { action = set_fact, fact = due, value = false }
+do.2 = { action = set_fact, fact = reward, value = reward }
+",
+    ),
+  );
+
+  stepper.step([]).expect("a step");
+  stepper.step([set("due", "true")]).expect("a step");
+  stepper.step([]).expect("a step");
+
+  let game: &GameState = stepper.get_state();
+
+  assert_eq!(list_fired(game), ["1 reward_first"]);
+  assert_eq!(get(game, "due"), FactValue::Boolean(false));
+  assert_eq!(get(game, "reward"), FactValue::Definition(Some(String::from("due"))));
+}
+
+#[test]
+fn wakes_rules_on_the_next_tick_by_the_facts_rules_set_and_not_by_a_value_kept() {
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(
+    TICK,
+    with(
+      state(),
+      "\
+[fact.opened]
+
+[fact.robbed]
+
+[rule.a_told]
+if = opened
+do.1 = { action = set_fact, fact = robbed, value = true }
+
+[rule.b_opens]
+if = robbed
+do.1 = { action = set_fact, fact = opened }
+",
+    ),
+  );
+
+  stepper.step([set("robbed", "true")]).expect("a step");
+  stepper.step([]).expect("a step");
+  stepper.step([]).expect("a step");
+  stepper.step([set("robbed", "true")]).expect("a step");
+
+  assert_eq!(list_fired(stepper.get_state()), ["0 b_opens", "1 a_told"]);
+}
+
+#[test]
+fn judges_a_new_rule_once_and_runs_by_time_and_once_in_a_game() {
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(
+    TICK,
+    with(
+      state(),
+      "\
+[fact.locked]
+default = true
+
+[rule.every_other]
+when.every = 0.02
+do.1 = { action = set_fact, fact = locked }
+
+[rule.first]
+when = { every = 0.02 }
+once = true
+do.1 = { action = set_fact, fact = locked }
+
+[rule.start]
+if = locked
+do.1 = { action = set_fact, fact = locked }
+",
+    ),
+  );
+
+  for _ in 0..5 {
+    stepper.step([]).expect("a step");
+  }
+
+  assert_eq!(
+    list_fired(stepper.get_state()),
+    ["0 start", "2 every_other", "2 first", "4 every_other"]
+  );
+}
+
+#[test]
+fn runs_for_each_death_with_the_dead_creature_as_its_subject() {
+  let mut game: GameState = with(
+    armed_state(),
+    "\
+[fact.victim]
+type = entity
+
+[rule.mourn]
+when.event = death
+if = not is_alive(subject)
+do.1 = { action = set_health, entity = subject, health = 0.5 }
+do.2 = { action = set_health, entity = victim, health = 0.5 }
+",
+  );
+  let victim: ObjectId = add_shooter(&mut game);
+  let mut api: GameObjectApi<'_> = game.open_scripts(0);
+
+  assert!(SetHealthAction { health: 0.0 }.run(&mut api, victim));
+  api.close();
+
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, game);
+
+  stepper.step([]).expect("a step");
+  stepper.step([]).expect("a step");
+
+  let fired: Vec<&RuleFiring> = stepper.get_state().rule_trace.iter().collect();
+
+  assert_eq!(fired.len(), 1);
+  assert_eq!(fired[0].cause, RuleCause::Event(RuleEvent::Death));
+  assert_eq!(fired[0].subject, Some(victim));
+  assert_eq!(fired[0].terms[0].text, "is_alive(subject)");
+  assert_eq!(fired[0].taken, [true, false], "no fact names a victim");
+}
+
+/// The load comes between a fact's change by a rule and the tick it wakes the next, and the tree has a new rule.
+#[test]
+fn a_load_goes_on_as_the_game_did_and_judges_only_a_rule_new_to_the_save() {
+  const RULES: &str = "\
+[fact.opened]
+
+[fact.robbed]
+
+[rule.a_told]
+if = opened
+do.1 = { action = set_fact, fact = robbed, value = false }
+
+[rule.b_opens]
+if = robbed
+once = true
+do.1 = { action = set_fact, fact = opened }
+";
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, with(state(), RULES));
+
+  stepper.step([set("robbed", "true")]).expect("a step");
+
+  let game: &GameState = stepper.get_state();
+  let body: Vec<u8> = game
+    .take_saved()
+    .encode(&game.static_data.get_state_keys())
+    .expect("a save");
+  let load = |definitions: &str| -> GameState {
+    let mut loaded: GameState = with(state(), definitions);
+    let (saved, notes): (GameSaved, Vec<StateReadNote>) = loaded.read_saved(&body).expect("read");
+
+    assert!(notes.is_empty(), "{notes:?}");
+    loaded.load_saved(saved).expect("loaded");
+
+    loaded
+  };
+  let loaded: GameState = load(RULES);
+
+  assert_eq!(GameStateDigest::of(1, &loaded), GameStateDigest::of(1, game));
+
+  let mut added: LoopStepper<GameState> = LoopStepper::new(
+    TICK,
+    load(&format!(
+      "{RULES}\n[rule.added]\nif = opened\ndo.1 = {{ action = set_fact, fact = opened }}\n"
+    )),
+  );
+
+  added.step([]).expect("a step");
+  added.step([]).expect("a step");
+
+  assert_eq!(list_fired(added.get_state()), ["0 a_told", "0 added"]);
+  assert_eq!(Arc::strong_count(&added.get_state().static_data.world_rules), 1);
+}

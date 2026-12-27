@@ -1,0 +1,180 @@
+//! Rules read from definitions: what each trigger wakes and what is refused.
+
+use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_facts::FactDefinitions;
+use xrf_text::ValueRows;
+
+use crate::logic::rule::rule_definitions::RuleDefinitions;
+use crate::logic::rule::rule_trigger::RuleTrigger;
+
+const FACTS: &str = "\
+[fact.brought]
+type = integer
+
+[fact.guide]
+type = entity
+
+[fact.robbed]
+";
+
+/// Reads the facts of the tests and one rule of `fields`, and returns the rules with a line for each issue.
+fn read(fields: &str) -> (RuleDefinitions, Vec<String>) {
+  read_patched(fields, "")
+}
+
+/// Reads as [`read`] does, with a mod's file of `patch` over it.
+fn read_patched(fields: &str, patch: &str) -> (RuleDefinitions, Vec<String>) {
+  let layers: [DefinitionLayer; 2] =
+    [format!("{FACTS}\n[rule.test]\n{fields}\n"), String::from(patch)].map(|text| DefinitionLayer {
+      files: vec![DefinitionSource {
+        path: String::from("rules.ltx"),
+        bytes: text.into_bytes(),
+      }],
+    });
+  let mut loader: DefinitionLoader = DefinitionLoader::new(&layers);
+  let facts: FactDefinitions = FactDefinitions::read(&mut loader);
+  let rules: RuleDefinitions = RuleDefinitions::read(&mut loader, &facts);
+  let issues: Vec<String> = loader
+    .finish()
+    .iter()
+    .map(|issue| {
+      issue
+        .describe()
+        .replace("[rule.test]", "")
+        .trim_start_matches([':', ' '])
+        .to_string()
+    })
+    .collect();
+
+  (rules, issues)
+}
+
+/// Returns the only issue of a rule of `fields`, which is refused for it.
+fn refuse(fields: &str) -> String {
+  let (rules, mut issues) = read(fields);
+
+  assert!(rules.is_empty(), "{fields}");
+  assert_eq!(issues.len(), 1, "{issues:?}");
+
+  issues.remove(0)
+}
+
+#[test]
+fn wakes_by_the_facts_a_condition_reads_unless_it_says_when() {
+  let action: &str = "do.1 = { action = stagger, entity = guide }";
+  let (rules, issues) = read(&format!("if = robbed and is_alive(guide)\n{action}"));
+
+  assert_eq!(issues, Vec::<String>::new());
+  assert!(matches!(
+    rules.iter().next().map(|(_, rule)| &rule.trigger),
+    Some(RuleTrigger::Facts(facts)) if facts.len() == 2
+  ));
+
+  let (rules, issues) = read(&format!("when = {{ every = 0.5 }}\nif = robbed\n{action}"));
+
+  assert_eq!(issues, Vec::<String>::new());
+  assert_eq!(rules.list_intervals().len(), 1);
+}
+
+#[test]
+fn refuses_a_rule_that_never_runs_or_never_does_anything() {
+  let action: &str = "do.1 = { action = set_fact, fact = robbed }";
+
+  for (fields, issue) in [
+    (
+      format!("if = is_alive(actor)\n{action}"),
+      "never runs, as its 'if' reads no fact: write 'when.event' or 'when.every'",
+    ),
+    (
+      format!("when = {{ every = 1, event = death }}\n{action}"),
+      "waits for two things: write 'when.event' or 'when.every'",
+    ),
+    (
+      String::from("if = robbed"),
+      "does nothing: write its first action as 'do.1'",
+    ),
+    (
+      format!("when.every = 1\nif = is_alive(subject)\n{action}"),
+      "names 'subject', which only a rule that waits for 'when.event' has",
+    ),
+  ] {
+    assert_eq!(refuse(&fields), issue);
+  }
+}
+
+#[test]
+fn checks_an_action_by_the_fields_and_values_its_name_picks() {
+  let tell = |record: &str| -> Vec<String> { read(&format!("if = robbed\ndo.1 = {{ {record} }}")).1 };
+
+  for (record, issues) in [
+    (
+      "action = stager, entity = actor",
+      ["do.1.action: 'stager' is no choice; did you mean 'stagger'?"].as_slice(),
+    ),
+    ("action = stagger", ["do.1.entity: is missing"].as_slice()),
+    (
+      "action = stagger, entity = gide",
+      ["do.1.entity: 'gide' is no entity: write 'subject', 'actor' or a fact that holds one; did you mean 'guide'?"]
+        .as_slice(),
+    ),
+    (
+      "action = set_health, entity = actor, health = 2",
+      ["do.1.health: is 2, and takes a number from 0 to 1"].as_slice(),
+    ),
+    (
+      "action = set_fact, fact = brought, value = five",
+      ["do.1: cannot set the fact 'brought': 'five' is no whole number from -2147483648 to 2147483647"].as_slice(),
+    ),
+    (
+      "action = set_fact, fact = guide, value = 7",
+      ["do.1: cannot set the fact 'guide': an object's id belongs to one game: write 'none'"].as_slice(),
+    ),
+    (
+      "action = set_fact, fact = robbed, entity = actor",
+      ["do.1.entity: nothing reads it"].as_slice(),
+    ),
+  ] {
+    assert_eq!(tell(record), issues, "{record}");
+  }
+}
+
+#[test]
+fn checks_a_patched_action_by_the_name_the_patch_leaves_it() {
+  let fields: &str = "if = robbed\ndo.1 = { action = set_health, entity = actor, health = 0.5 }";
+  let (rules, issues) = read_patched(fields, "![rule.test]\ndo.1.health = 1\n");
+
+  assert_eq!(issues, Vec::<String>::new());
+  assert_eq!(
+    rules.iter().next().map(|(_, rule)| rule.actions[0].get_text()),
+    Some("action = set_health, entity = actor, health = 1")
+  );
+
+  let (_, issues) = read_patched(fields, "![rule.test]\ndo.1.action = stagger\n");
+
+  assert_eq!(issues, ["do.1.health: nothing reads it"]);
+}
+
+#[test]
+fn exports_a_rule_by_its_texts_and_names_no_fact_by_its_number() {
+  let action: &str = "do.1 = { action = set_fact, fact = robbed }";
+  let export = |fields: &str| -> Vec<String> {
+    ValueRows::list(&read(&format!("{fields}\n{action}")).0).expect("rows")[..]
+      .iter()
+      .filter(|row| row.contains("trigger") || row.contains("condition"))
+      .cloned()
+      .collect()
+  };
+
+  assert_eq!(
+    export("if = robbed"),
+    [r#"["test"].condition = "robbed""#, r#"["test"].trigger = facts"#]
+  );
+  assert_eq!(
+    export("when.every = 0.7"),
+    [r#"["test"].condition = null"#, r#"["test"].trigger.interval = 0.7"#]
+  );
+  assert_eq!(
+    export("when.event = death"),
+    [r#"["test"].condition = null"#, r#"["test"].trigger.event = death"#]
+  );
+}

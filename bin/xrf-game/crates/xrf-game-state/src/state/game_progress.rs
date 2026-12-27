@@ -1,13 +1,16 @@
 use xrf_game_archive::Archived;
 use xrf_game_facts::WorldFacts;
+use xrf_game_script::RuleStates;
 
 use crate::time::game_time::GameTime;
 
-/// Game time and the facts of the world, kept across levels beside the game world.
+/// Game time, the facts of the world and what its rules did, kept across levels beside the game world.
 #[derive(Clone, Debug, PartialEq, Archived)]
 pub struct GameProgress {
   #[archived(required)]
   pub time: GameTime,
   /// Values of the facts the game has set.
   pub facts: WorldFacts,
+  /// Rules the game has met, and those that run once and have.
+  pub world_rules: RuleStates,
 }

@@ -1,6 +1,7 @@
 use std::borrow::Cow;
 
 use xrf_collections::{BTreeMap, BTreeSet};
+use xrf_game_expression::ExpressionScope;
 use xrf_ltx::LtxValue;
 
 use crate::issue::definition_issue::DefinitionIssue;
@@ -27,18 +28,22 @@ pub struct DefinitionReader<'a> {
   entry: &'a DefinitionEntry,
   /// Path of the part being read, empty at the definition itself.
   path: String,
+  /// What conditions may name; `None` for a kind that holds none.
+  scope: Option<ExpressionScope<'a>>,
   issues: &'a mut DefinitionIssues,
   references: &'a mut Vec<DefinitionReferenceUse>,
 }
 
 impl<'a> DefinitionReader<'a> {
-  /// Reads `entry`, the definition `key`, into `T`, or returns `None` when it does not read.
+  /// Reads `entry`, the definition `key`, into `T`, or returns `None` when it does not read. Its conditions may name
+  /// what is in `scope`.
   ///
   /// References to other definitions are added to `references`. A field `T` does not declare is a warning, and one
   /// written in another shape a failure.
   pub(crate) fn read_definition<T: DefinitionPart>(
     key: &'a DefinitionKey,
     entry: &'a DefinitionEntry,
+    scope: Option<ExpressionScope<'a>>,
     issues: &'a mut DefinitionIssues,
     references: &'a mut Vec<DefinitionReferenceUse>,
   ) -> Option<T> {
@@ -46,6 +51,7 @@ impl<'a> DefinitionReader<'a> {
       key,
       entry,
       path: String::new(),
+      scope,
       issues,
       references,
     };
@@ -75,6 +81,29 @@ impl<'a> DefinitionReader<'a> {
       .collect();
 
     records.into_iter().collect()
+  }
+
+  /// Returns what the part's conditions may name.
+  pub fn get_scope(&self) -> Option<ExpressionScope<'a>> {
+    self.scope
+  }
+
+  /// Returns the fields written in the part, as `name = value`, by name.
+  pub fn list_written(&self) -> Vec<String> {
+    self
+      .entry
+      .list_under(&self.path)
+      .map(|(name, field)| format!("{name} = {}", field.value))
+      .collect()
+  }
+
+  /// Reports a failure of the part as a whole that only its type can find, such as two fields that do not go together.
+  pub fn push_part_failure(&mut self, message: impl Into<String>) {
+    let location: DefinitionLocation = self.entry.locate(&self.path).clone();
+
+    self
+      .issues
+      .push(DefinitionIssue::of_field(&location, self.key, &self.path, message));
   }
 
   /// Returns whether the part has `name`, as a value or as fields under it.
@@ -150,6 +179,7 @@ impl<'a> DefinitionReader<'a> {
       key: self.key,
       entry: self.entry,
       path,
+      scope: self.scope,
       issues: self.issues,
       references: self.references,
     };
@@ -165,7 +195,8 @@ impl<'a> DefinitionReader<'a> {
     path: &str,
     location: &DefinitionLocation,
   ) -> Option<T> {
-    let value: Result<T, String> = T::parse(text).and_then(|value| field.check_bounds(text).map(|()| value));
+    let value: Result<T, String> =
+      T::parse_in(text, self.scope).and_then(|value| field.check_bounds(text).map(|()| value));
 
     match value {
       Ok(value) => {
@@ -196,15 +227,23 @@ impl<'a> DefinitionReader<'a> {
   /// Reports each written field that `T` does not declare, or declares in another shape, once at its first line.
   fn check_fields<T: DefinitionPart>(&mut self) {
     let mut told: BTreeMap<String, DefinitionIssue> = BTreeMap::new();
+    let find_text = |path: &str| -> Option<String> {
+      match &self.entry.fields.get(path)?.value {
+        LtxValue::Text(text) => Some(text.clone()),
+        _ => None,
+      }
+    };
 
     for (path, DefinitionEntryField { location, .. }) in &self.entry.fields {
-      let Err(error) = T::describe().find_field(path) else {
+      let Err(error) = T::describe().find_field(path, &find_text) else {
         continue;
       };
       let issue: DefinitionIssue = DefinitionIssue::of_field(location, self.key, error.get_path(), error.describe());
       let issue: DefinitionIssue = match error {
         DefinitionPathError::Misshapen { .. } => issue,
         DefinitionPathError::Unknown { .. } => issue.into_warning(),
+        // The field that picks the variant is reported itself, as missing or as no such word.
+        DefinitionPathError::Unpicked { .. } => continue,
       };
 
       let first: &mut DefinitionIssue = told

@@ -7,6 +7,7 @@ use xrf_game_effects::EffectDefinitions;
 use xrf_game_facts::FactDefinitions;
 use xrf_game_health::{ArmorDefinition, ArmorDefinitions};
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions};
+use xrf_game_script::RuleDefinitions;
 use xrf_game_weapons::{WeaponDefinition, WeaponDefinitions, WeaponKind};
 use xrf_spawn::ClsId;
 
@@ -22,6 +23,7 @@ pub struct GameDefinitions {
   pub armors: Arc<ArmorDefinitions>,
   pub creatures: GameCreatures,
   pub facts: Arc<FactDefinitions>,
+  pub rules: Arc<RuleDefinitions>,
 }
 
 impl GameDefinitions {
@@ -42,8 +44,10 @@ impl GameDefinitions {
     let armors: ArmorDefinitions = ArmorDefinitions::read(loader, &sections);
     let effects: EffectDefinitions = EffectDefinitions::read(loader, &AttributeRegistry::default());
     let creatures: GameCreatures = GameCreatures::read(loader, &sections);
-    // Read last, as a fact may name a definition of any other kind.
+    // Read after those, as a fact may name a definition of any of them.
     let facts: FactDefinitions = FactDefinitions::read(loader);
+    // Read last, as a rule names facts and what they may name.
+    let rules: RuleDefinitions = RuleDefinitions::read(loader, &facts);
 
     Self::check_weapons(loader, &items, &weapons);
     Self::check_armors(loader, &items, &armors);
@@ -55,6 +59,7 @@ impl GameDefinitions {
       armors: Arc::new(armors),
       creatures,
       facts: Arc::new(facts),
+      rules: Arc::new(rules),
     }
   }
 

@@ -213,8 +213,8 @@ fire.rate =
   );
 }
 
-/// Allows only issues of empty fields, whose lines it returns, and the header's warning of a definition that does
-/// nothing yet.
+/// Allows only issues of empty fields, whose lines it returns, and those of a definition as a whole that does nothing
+/// yet, at its header.
 fn read_left_empty(path: &str, text: &str) -> Vec<String> {
   let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
     files: vec![DefinitionSource {
@@ -229,10 +229,15 @@ fn read_left_empty(path: &str, text: &str) -> Vec<String> {
     .finish()
     .iter()
     .filter(|issue| {
+      let issue: String = issue.to_string();
+
       !text.lines().enumerate().any(|(index, line)| {
+        let place: String = format!("{path}:{}", index + 1);
+
         line.starts_with('[')
           && line.matches('.').count() == 1
-          && issue.to_string().starts_with(&format!("{path}:{}: warning", index + 1))
+          && (issue.starts_with(&format!("{place}: warning"))
+            || issue.starts_with(&format!("{place}: failure: {line}:")))
       })
     })
     .map(|issue: &DefinitionIssue| {
@@ -260,7 +265,7 @@ fn reads_every_field_the_template_of_each_kind_writes() {
     .filter(|file| file.path.starts_with("definitions/templates/"))
     .collect();
 
-  assert_eq!(templates.len(), 15);
+  assert_eq!(templates.len(), 16);
 
   for GeneratedFile { path, text } in templates {
     let required: Vec<&str> = text

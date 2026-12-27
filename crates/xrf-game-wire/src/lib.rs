@@ -12,6 +12,8 @@ pub use crate::description::console::game_console_command_description::GameConso
 pub use crate::description::console::game_console_description::GameConsoleDescription;
 pub use crate::description::definition::game_definition_kind_description::GameDefinitionKindDescription;
 pub use crate::description::definition::game_definition_part_description::GameDefinitionPartDescription;
+pub use crate::description::definition::game_definition_variant_description::GameDefinitionVariantDescription;
+pub use crate::description::definition::game_definition_variants_description::GameDefinitionVariantsDescription;
 pub use crate::description::field::game_field_description::GameFieldDescription;
 pub use crate::description::field::game_field_shape::GameFieldShape;
 pub use crate::description::field::game_value_description::GameValueDescription;

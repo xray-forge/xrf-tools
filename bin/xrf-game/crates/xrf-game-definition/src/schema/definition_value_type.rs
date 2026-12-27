@@ -22,6 +22,10 @@ pub enum DefinitionValueType {
   NumberOrChoice(&'static [DefinitionChoiceValue]),
   /// Name of a definition of this kind.
   Reference(&'static str),
+  /// Condition over the game's facts and functions.
+  Condition,
+  /// Entity: `actor`, `subject` or a fact that holds one.
+  Entity,
 }
 
 impl DefinitionValueType {
@@ -41,7 +45,7 @@ impl DefinitionValueType {
         _ => left == right,
       },
       Self::Vector => matches!((Vec3::parse(left), Vec3::parse(right)), (Ok(left), Ok(right)) if left == right),
-      Self::Flag | Self::Text | Self::Choice(_) | Self::Reference(_) => left == right,
+      Self::Flag | Self::Text | Self::Choice(_) | Self::Reference(_) | Self::Condition | Self::Entity => left == right,
     }
   }
 

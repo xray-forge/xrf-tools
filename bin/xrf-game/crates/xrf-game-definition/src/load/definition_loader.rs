@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use xrf_collections::{BTreeMap, BTreeSet};
+use xrf_game_expression::ExpressionScope;
 use xrf_text::EditDistance;
 
 use crate::issue::definition_issue::DefinitionIssue;
@@ -60,6 +61,16 @@ impl DefinitionLoader {
 
   /// Reads every definition of `T`'s kind, by name. One that does not read is left out and reported as an issue.
   pub fn read<T: DefinitionType>(&mut self) -> BTreeMap<String, T> {
+    self.read_with::<T>(None)
+  }
+
+  /// Reads every definition of `T`'s kind as [`read`](Self::read) does, with conditions that may name what is in
+  /// `scope`.
+  pub fn read_in<T: DefinitionType>(&mut self, scope: ExpressionScope<'_>) -> BTreeMap<String, T> {
+    self.read_with::<T>(Some(scope))
+  }
+
+  fn read_with<T: DefinitionType>(&mut self, scope: Option<ExpressionScope<'_>>) -> BTreeMap<String, T> {
     let kind: &'static str = <T::Kind as DefinitionKind>::NAME;
     let mut definitions: BTreeMap<String, T> = BTreeMap::new();
 
@@ -71,7 +82,10 @@ impl DefinitionLoader {
         name: String::from(name),
       };
 
-      if let Some(definition) = DefinitionReader::read_definition(&key, entry, &mut self.issues, &mut self.references) {
+      let definition: Option<T> =
+        DefinitionReader::read_definition(&key, entry, scope, &mut self.issues, &mut self.references);
+
+      if let Some(definition) = definition {
         definitions.insert(key.name, definition);
       }
     }

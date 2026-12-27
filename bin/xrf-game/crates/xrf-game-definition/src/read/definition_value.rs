@@ -1,3 +1,4 @@
+use xrf_game_expression::{Condition, ExpressionEntity, ExpressionError, ExpressionScope};
 use xrf_math::glam::Vec3;
 
 use crate::schema::definition_value_type::DefinitionValueType;
@@ -13,6 +14,16 @@ pub trait DefinitionValue: Sized {
   ///
   /// Returns the reason the text is no such value, phrased with the field as its subject.
   fn parse(text: &str) -> Result<Self, String>;
+
+  /// Reads `text` where conditions may name what is in `scope`, if they may at all. Only a type that names facts or
+  /// functions reads otherwise than [`Self::parse`].
+  ///
+  /// # Errors
+  ///
+  /// Returns the reason the text is no such value, phrased with the field as its subject.
+  fn parse_in(text: &str, _scope: Option<ExpressionScope<'_>>) -> Result<Self, String> {
+    Self::parse(text)
+  }
 
   /// Returns the definition this value refers to, if any.
   fn get_reference(&self) -> Option<DefinitionKey> {
@@ -110,5 +121,45 @@ impl DefinitionValue for String {
     }
 
     Ok(Self::from(text))
+  }
+}
+
+impl DefinitionValue for Condition {
+  fn describe() -> DefinitionValueType {
+    DefinitionValueType::Condition
+  }
+
+  fn parse(text: &str) -> Result<Self, String> {
+    Self::parse_in(text, None)
+  }
+
+  fn parse_in(text: &str, scope: Option<ExpressionScope<'_>>) -> Result<Self, String> {
+    let scope: ExpressionScope<'_> =
+      scope.ok_or_else(|| String::from("is a condition, and this kind is read without the game's facts"))?;
+
+    Self::read(text, scope).map_err(|errors| {
+      errors
+        .iter()
+        .map(ExpressionError::to_string)
+        .collect::<Vec<String>>()
+        .join("; ")
+    })
+  }
+}
+
+impl DefinitionValue for ExpressionEntity {
+  fn describe() -> DefinitionValueType {
+    DefinitionValueType::Entity
+  }
+
+  fn parse(text: &str) -> Result<Self, String> {
+    Self::parse_in(text, None)
+  }
+
+  fn parse_in(text: &str, scope: Option<ExpressionScope<'_>>) -> Result<Self, String> {
+    let scope: ExpressionScope<'_> =
+      scope.ok_or_else(|| String::from("names an entity, and this kind is read without the game's facts"))?;
+
+    Self::read(text, scope)
   }
 }

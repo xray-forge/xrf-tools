@@ -10,3 +10,5 @@ pub(crate) mod definition_presence;
 pub(crate) mod definition_schema;
 pub(crate) mod definition_shape;
 pub(crate) mod definition_value_type;
+pub(crate) mod definition_variant;
+pub(crate) mod definition_variants;

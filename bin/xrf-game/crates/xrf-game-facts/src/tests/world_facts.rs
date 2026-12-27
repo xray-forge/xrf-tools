@@ -125,11 +125,16 @@ fn loads_the_values_it_saved_and_drops_those_new_definitions_do_not_take() {
     "[item.bread]\n[fact.added]\n[fact.brought]\n[fact.robbed]\ndefault = true\n[fact.wanted]\ntype = \
      definition\nkind = item\n",
   );
-  let (loaded, dropped) = load(&changed, &bytes);
-
+  let (mut loaded, dropped) = load(&changed, &bytes);
   let mut kept: WorldFacts = WorldFacts::default();
 
   kept.set(&changed, "robbed", None).expect("set");
+  assert_eq!(
+    loaded.take_changed(),
+    ["brought", "robbed", "wanted"].map(|name| changed.find(name).expect("a fact")),
+    "each value dropped is a change, beside those the save had not told of"
+  );
+  kept.take_changed();
   assert_eq!(loaded, kept);
   assert_eq!(
     dropped,

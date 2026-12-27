@@ -1,0 +1,19 @@
+use xrf_game_console::{ConsoleCommand, ConsoleRegistry};
+
+use crate::console::commands::logic::game_logic_rules_command::GameLogicRulesCommand;
+use crate::console::commands::logic::game_logic_trace_command::GameLogicTraceCommand;
+use crate::console::game_server_family::GameServerFamily;
+
+/// Console commands that show the world's logic at work.
+pub(crate) struct GameLogicCommands;
+
+impl GameLogicCommands {
+  /// Name of the logic command group. `rules` lists the rules of the game, such as its difficulty.
+  pub(crate) const LOGIC: &'static str = "logic";
+
+  /// Registers logic commands.
+  pub(crate) fn register(registry: &mut ConsoleRegistry<GameServerFamily>) {
+    registry.register(ConsoleCommand::of::<GameLogicRulesCommand>());
+    registry.register(ConsoleCommand::of::<GameLogicTraceCommand>());
+  }
+}

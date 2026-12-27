@@ -97,7 +97,7 @@ fn tests_a_condition_that_asks_functions_of_the_actor() {
   assert_eq!(
     answer("facts test is_alive(subject)"),
     ConsoleAnswer::fail(
-      "Not a condition: this condition has no subject: write 'actor' or a fact that holds one (character 10)"
+      "Not a condition: there is no subject here: write 'actor' or a fact that holds one (character 10)"
     )
   );
 }

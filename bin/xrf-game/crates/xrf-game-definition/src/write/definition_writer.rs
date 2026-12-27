@@ -54,8 +54,15 @@ impl DefinitionWriter {
       is_split: false,
     };
     let path: String = field.get_path();
+    let find_text = |path: &str| -> Option<String> {
+      self
+        .fields
+        .iter()
+        .find(|field| field.get_path() == path)
+        .map(|field| field.text.clone())
+    };
 
-    match self.schema.find_field(&path) {
+    match self.schema.find_field(&path, &find_text) {
       Ok(schema) => {
         if matches!(schema.shape, DefinitionShape::Value(DefinitionValueType::Text)) {
           field.text = LtxValue::quote_text(&field.text).into_owned();

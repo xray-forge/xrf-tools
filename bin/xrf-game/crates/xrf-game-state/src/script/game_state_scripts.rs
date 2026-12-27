@@ -1,10 +1,15 @@
+use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_game_contract::Hit;
 use xrf_game_facts::FactValues;
 use xrf_game_health::{CreatureDamage, CreatureDeath};
 use xrf_game_movement::MoverEvent;
-use xrf_game_script::{GameObjectApi, GameQueryContext, ScriptContext, ScriptEvent, ScriptObjectEvent};
+use xrf_game_objects::ObjectId;
+use xrf_game_script::{
+  GameObjectApi, GameQueryContext, LogicStep, RuleDefinitions, RuleStates, RuleTrace, ScriptContext, ScriptEvent,
+  ScriptObjectEvent,
+};
 use xrf_game_weapons::{WeaponEvent, WeaponEventKind};
 use xrf_game_world::GameWorld;
 
@@ -126,6 +131,27 @@ impl GameState {
   /// Runs the binder update of every bound online object over the tick's `step`.
   pub(crate) fn step_script_update(&mut self, step: Duration, tick: u64) {
     self.open_scripts(tick).update_binders(step);
+  }
+
+  /// Runs the world's rules on the tick's deaths, the facts changed since they last ran and the time.
+  pub(crate) fn step_logic(&mut self, step: Duration, tick: u64) {
+    let deaths: Vec<ObjectId> = self.channels.deaths.get().iter().map(|death| death.creature).collect();
+    let rules: Arc<RuleDefinitions> = Arc::clone(&self.static_data.world_rules);
+    // Taken out while the rules run, as the actions they run are lent the rest of the game.
+    let mut states: RuleStates = std::mem::take(&mut self.progress.world_rules);
+    let mut trace: RuleTrace = std::mem::take(&mut self.rule_trace);
+
+    LogicStep {
+      rules: &rules,
+      states: &mut states,
+      trace: &mut trace,
+      deaths: &deaths,
+      step,
+    }
+    .run(self.open_scripts(tick));
+
+    self.progress.world_rules = states;
+    self.rule_trace = trace;
   }
 
   /// Returns whether any callback is set, on an object or globally.

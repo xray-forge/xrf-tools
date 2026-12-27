@@ -21,6 +21,7 @@ use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryConfig, ItemDefinitions};
 use xrf_game_movement::{BodyBuild, MovementConfig};
 use xrf_game_navigation::NavigationConfig;
+use xrf_game_script::RuleDefinitions;
 use xrf_game_sound::{MaterialSoundTable, MaterialSoundsConfig};
 use xrf_game_vitals::{MetabolismConfig, StaminaConfig};
 use xrf_game_weapons::WeaponConfigs;
@@ -74,6 +75,8 @@ pub struct GameStaticData {
   pub effects: EffectDefinitions,
   /// Facts known to the game; its progress keeps their values.
   pub facts: Arc<FactDefinitions>,
+  /// Rules of the world's logic; the progress keeps which have run.
+  pub world_rules: Arc<RuleDefinitions>,
   /// Speeds that choose walking creatures' cycles, and the death motions to draw from.
   pub(crate) animation: AnimationConfig,
   /// Game graph of the spawn, shared with the level loader.
@@ -102,13 +105,14 @@ pub struct GameStaticData {
 }
 
 impl GameStaticData {
-  /// Returns the key spaces a save names game data by: effects, attributes and facts, whose indexes are valid only
-  /// within one game.
+  /// Returns the key spaces a save names game data by: effects, attributes, facts and rules, whose indexes are valid
+  /// only within one game.
   pub fn get_state_keys(&self) -> StateKeys<'_> {
     StateKeys::default()
       .with(&self.effects)
       .with(&self.attributes)
       .with(&*self.facts)
+      .with(&*self.world_rules)
   }
 
   /// Returns how blows move the bodies of creatures of `section`; a section without a shape gets a man's.

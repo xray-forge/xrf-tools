@@ -31,6 +31,17 @@ pub(crate) enum ConditionTest {
 }
 
 impl ConditionTest {
+  /// Returns what the test reads, or `None` for a draw.
+  pub(crate) fn get_operand(&self) -> Option<&ConditionOperand> {
+    match self {
+      Self::IsTrue(operand)
+      | Self::CompareInteger { operand, .. }
+      | Self::CompareNumber { operand, .. }
+      | Self::CompareDefinition { operand, .. } => Some(operand),
+      Self::Chance(_) => None,
+    }
+  }
+
   /// Returns whether the test holds.
   pub(crate) fn holds(&self, context: &ExpressionContext<'_>) -> bool {
     match self {
@@ -62,14 +73,11 @@ impl ConditionTest {
 
   /// Returns the value the test reads, for a person.
   pub(crate) fn describe_value(&self, context: &ExpressionContext<'_>) -> String {
-    match self {
-      Self::IsTrue(operand)
-      | Self::CompareInteger { operand, .. }
-      | Self::CompareNumber { operand, .. }
-      | Self::CompareDefinition { operand, .. } => operand
+    match self.get_operand() {
+      Some(operand) => operand
         .read(context)
         .map_or_else(|| String::from("none"), |value| value.to_string()),
-      Self::Chance(_) => format!("{:.3}", context.draw()),
+      None => format!("{:.3}", context.draw()),
     }
   }
 }

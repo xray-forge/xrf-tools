@@ -4,6 +4,7 @@ pub(crate) mod alife;
 pub(crate) mod facts;
 pub(crate) mod inventory;
 pub(crate) mod log;
+pub(crate) mod logic;
 pub(crate) mod movement;
 pub(crate) mod pace;
 pub(crate) mod patrol;
