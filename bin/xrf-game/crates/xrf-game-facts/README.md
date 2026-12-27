@@ -24,8 +24,8 @@ default = af_medusa
   - `integer`: a whole number, and 0 at first;
   - `definition`: the name of a definition of the fact's `kind`, or `none`;
   - `entity`: the id of an object, or `none`. An id belongs to one game, so such a fact has no default.
-- **`FactDefinitions`** is the table of a game's facts by name and by `FactId`. It also knows the definitions a
-  `definition` fact may name, so a value is checked wherever it is read from text.
+- **`FactDefinitions`** is the table of a game's facts by name and by `FactId`. It also keeps the names of
+  the game's definitions, so a `definition` fact's value and a function's argument are checked wherever text gives them.
 - **`WorldFacts`** keeps the values one game has set, even one that equals the default. When a definition's default
   changes, an old save takes the new one only for facts it never set. Saves name facts, and digests cover them.
 - **`FactValues`** reads the current values: the one set, or the default.

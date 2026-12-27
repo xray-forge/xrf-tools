@@ -1,17 +1,30 @@
-//! Four facts, one of each type, with values the tests set.
+//! A fact of each type with values the tests set, and three functions: about an entity, with a parameter, and about the
+//! world.
 
 use xrf_game_objects::ObjectId;
 use xrf_random::RandomAddress;
 
 use crate::condition::condition::Condition;
+use crate::names::expression_argument_error::ExpressionArgumentError;
 use crate::names::expression_fact::ExpressionFact;
+use crate::names::expression_function::ExpressionFunction;
+use crate::names::expression_functions::ExpressionFunctions;
 use crate::names::expression_names::ExpressionNames;
+use crate::names::expression_scope::ExpressionScope;
 use crate::names::expression_type::ExpressionType;
+use crate::values::expression_call::ExpressionCall;
 use crate::values::expression_context::ExpressionContext;
 use crate::values::expression_value::ExpressionValue;
 use crate::values::expression_values::ExpressionValues;
 
 pub(crate) struct Names;
+
+/// Every fact and function, for a condition with a subject.
+pub(crate) const SCOPE: ExpressionScope<'static> = ExpressionScope {
+  facts: &Names,
+  functions: Some(&Names),
+  has_subject: true,
+};
 
 impl Names {
   const FACTS: [(&'static str, ExpressionType); 5] = [
@@ -33,11 +46,47 @@ impl ExpressionNames for Names {
   }
 
   fn find_closest_fact(&self, name: &str) -> Option<&str> {
-    (name == "robed").then_some("robbed")
+    match name {
+      "robed" => Some("robbed"),
+      "gide" => Some("guide"),
+      _ => None,
+    }
   }
 
   fn find_definition_problem(&self, _: u32, definition: &str) -> Option<String> {
     (definition != "bread").then(|| format!("'{definition}' is no item"))
+  }
+}
+
+/// Function of the tests with its parameter.
+enum Call {
+  Health,
+  ItemCount(String),
+  IsNight,
+}
+
+impl ExpressionFunctions for Names {
+  fn find(&self, name: &str) -> Result<ExpressionFunction, String> {
+    let (r#type, takes_entity) = match name {
+      "health" => (ExpressionType::Number, true),
+      "item_count" => (ExpressionType::Integer, true),
+      "is_night" => (ExpressionType::Boolean, false),
+      _ => return Err(format!("'{name}' is no function")),
+    };
+
+    Ok(ExpressionFunction { r#type, takes_entity })
+  }
+
+  fn bind(&self, name: &str, arguments: &[&str]) -> Result<ExpressionCall, Vec<ExpressionArgumentError>> {
+    match (name, arguments) {
+      ("health", []) => Ok(ExpressionCall::new(Call::Health)),
+      ("item_count", ["bread"]) => Ok(ExpressionCall::new(Call::ItemCount(String::from("bread")))),
+      ("is_night", []) => Ok(ExpressionCall::new(Call::IsNight)),
+      _ => Err(vec![ExpressionArgumentError {
+        argument: arguments.len().saturating_sub(1),
+        message: String::from("refused"),
+      }]),
+    }
   }
 }
 
@@ -60,10 +109,19 @@ impl Values {
     guide: None,
   };
 
+  pub(crate) fn get_actor_id() -> ObjectId {
+    ObjectId::of_index(0)
+  }
+
+  pub(crate) fn get_subject_id() -> ObjectId {
+    ObjectId::of_index(1)
+  }
+
   /// Returns the context of an evaluation over these values that draws by `seed`.
   pub(crate) fn seeded(&self, seed: u64) -> ExpressionContext<'_> {
     ExpressionContext {
       values: self,
+      subject: Some(Self::get_subject_id()),
       seed,
       address: RandomAddress::default(),
     }
@@ -84,8 +142,28 @@ impl ExpressionValues for Values {
       _ => self.guide.map(ExpressionValue::Entity),
     }
   }
+
+  fn get_actor(&self) -> Option<ObjectId> {
+    Some(Self::get_actor_id())
+  }
+
+  /// Gives the actor half of its health and two loaves, the subject full health and nothing, and no other entity any.
+  fn call(&self, call: &ExpressionCall, entity: Option<ObjectId>) -> Option<ExpressionValue<'_>> {
+    let is_actor: bool = entity == Some(Self::get_actor_id());
+
+    match call.get::<Call>()? {
+      Call::IsNight => Some(ExpressionValue::Boolean(self.open)),
+      _ if !is_actor && entity != Some(Self::get_subject_id()) => None,
+      Call::Health => Some(ExpressionValue::Number(if is_actor { 0.5 } else { 1.0 })),
+      Call::ItemCount(item) => Some(ExpressionValue::Integer(if is_actor && item == "bread" {
+        2
+      } else {
+        0
+      })),
+    }
+  }
 }
 
 pub(crate) fn read(text: &str) -> Condition {
-  Condition::read(text, &Names).expect(text)
+  Condition::read(text, SCOPE).expect(text)
 }

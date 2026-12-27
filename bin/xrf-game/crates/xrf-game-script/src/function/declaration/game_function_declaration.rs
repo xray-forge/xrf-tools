@@ -1,13 +1,17 @@
 use xrf_game_definition::{DefinitionPart, DefinitionSchema, DefinitionValue};
+use xrf_game_expression::ExpressionType;
 
 use crate::function::declaration::game_function_kind::GameFunctionKind;
 use crate::function::declaration::game_function_subject::GameFunctionSubject;
 use crate::function::declaration::game_function_subject_kind::GameFunctionSubjectKind;
+use crate::function::declaration::game_function_value::GameFunctionValue;
+use crate::function::expression::game_function_binding::GameFunctionBinding;
+use crate::function::expression::game_function_call::GameFunctionCall;
 use crate::function::game_action::GameAction;
 use crate::function::game_condition::GameCondition;
 use crate::function::game_value_query::GameValueQuery;
 
-/// Function as its type declares it, without its code.
+/// Function as its type declares it.
 #[derive(Clone, Copy, Debug)]
 pub struct GameFunctionDeclaration {
   pub name: &'static str,
@@ -16,15 +20,29 @@ pub struct GameFunctionDeclaration {
   pub subject: GameFunctionSubjectKind,
   /// Parameters after any subject, in call order, with the function's own description.
   pub parameters: &'static DefinitionSchema,
+  /// Way a condition calls it; `None` when no condition can.
+  pub(crate) binding: Option<GameFunctionBinding>,
 }
 
 impl GameFunctionDeclaration {
   pub(crate) fn of_condition<F: GameCondition>() -> Self {
-    Self::new::<F, F::Subject>(F::NAME, GameFunctionKind::Condition)
+    Self {
+      binding: Some(GameFunctionBinding {
+        r#type: ExpressionType::Boolean,
+        bind: |arguments, names| Ok(GameFunctionCall::of_condition(arguments.read::<F>(names)?)),
+      }),
+      ..Self::new::<F, F::Subject>(F::NAME, GameFunctionKind::Condition)
+    }
   }
 
   pub(crate) fn of_value<F: GameValueQuery>() -> Self {
-    Self::new::<F, F::Subject>(F::NAME, GameFunctionKind::Value(F::Value::describe()))
+    Self {
+      binding: F::Value::EXPRESSION_TYPE.map(|r#type| GameFunctionBinding {
+        r#type,
+        bind: |arguments, names| Ok(GameFunctionCall::of_value(arguments.read::<F>(names)?)),
+      }),
+      ..Self::new::<F, F::Subject>(F::NAME, GameFunctionKind::Value(F::Value::describe()))
+    }
   }
 
   pub(crate) fn of_action<F: GameAction>() -> Self {
@@ -37,6 +55,7 @@ impl GameFunctionDeclaration {
       kind,
       subject: S::KIND,
       parameters: F::describe(),
+      binding: None,
     }
   }
 }

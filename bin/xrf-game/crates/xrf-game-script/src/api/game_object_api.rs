@@ -1,8 +1,10 @@
 use std::sync::Arc;
 
+use xrf_game_facts::FactValues;
 use xrf_game_objects::ObjectId;
 use xrf_random::{RandomAddress, RandomStream};
 
+use crate::api::game_query_context::GameQueryContext;
 use crate::api::script_context::ScriptContext;
 use crate::callback::callback_kind::CallbackKind;
 use crate::callback::script_callbacks::ScriptCallback;
@@ -46,6 +48,15 @@ impl<'w> GameObjectApi<'w> {
 
   pub(crate) fn get_subject(&self) -> ObjectId {
     self.subject
+  }
+
+  /// Returns the game as conditions and value queries read it, with every change made so far.
+  pub fn get_query_context(&self) -> GameQueryContext<'_> {
+    GameQueryContext {
+      objects: self.context.objects,
+      player: self.context.player,
+      facts: FactValues::new(self.context.fact_definitions, self.context.facts),
+    }
   }
 
   pub fn get_tick(&self) -> u64 {

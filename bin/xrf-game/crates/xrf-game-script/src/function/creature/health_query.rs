@@ -1,7 +1,7 @@
 use xrf_game_definition::Definition;
 use xrf_game_objects::ObjectId;
 
-use crate::api::game_object_api::GameObjectApi;
+use crate::api::game_query_context::GameQueryContext;
 use crate::function::game_value_query::GameValueQuery;
 
 /// Health of a creature, up to 1 for full health.
@@ -15,9 +15,8 @@ impl GameValueQuery for HealthQuery {
 
   type Value = f32;
 
-  fn find(&self, api: &GameObjectApi<'_>, subject: ObjectId) -> Option<f32> {
-    api
-      .context
+  fn find(&self, context: &GameQueryContext<'_>, subject: ObjectId) -> Option<f32> {
+    context
       .objects
       .get_creatures()
       .get(subject)

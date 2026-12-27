@@ -1,10 +1,11 @@
 use std::sync::Arc;
 
-use xrf_collections::BTreeMap;
+use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_text::EditDistance;
 
 use crate::issue::definition_issue::DefinitionIssue;
 use crate::issue::definition_issues::DefinitionIssues;
+use crate::load::definition_names::DefinitionNames;
 use crate::read::definition_part::DefinitionPart;
 use crate::read::definition_reader::DefinitionReader;
 use crate::read::definition_reference_use::DefinitionReferenceUse;
@@ -96,9 +97,19 @@ impl DefinitionLoader {
       .collect()
   }
 
-  /// Returns the names of the definitions of `kind`, sorted, including any that does not read.
-  pub fn list_names(&self, kind: &str) -> impl Iterator<Item = &str> {
-    self.tree.list_kind(kind).map(|(name, _)| name)
+  /// Returns the names of every definition, including any that does not read.
+  pub fn collect_names(&self) -> DefinitionNames {
+    DefinitionNames {
+      kinds: self
+        .tree
+        .list_kinds()
+        .map(|kind| {
+          let names: BTreeSet<String> = self.tree.list_kind(kind).map(|(name, _)| String::from(name)).collect();
+
+          (String::from(kind), names)
+        })
+        .collect(),
+    }
   }
 
   /// Adds a reference to `target` that the field at `path` of definition `name` writes as plain text, checked as a

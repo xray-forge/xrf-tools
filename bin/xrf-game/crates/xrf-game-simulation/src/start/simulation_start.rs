@@ -197,6 +197,7 @@ impl SimulationStart<'_> {
       .spawn_point
       .pick(&ExpressionContext {
         values: &self.facts,
+        subject: None,
         seed: self.seed,
         address: Self::address(Self::SPAWN_POINT_DOMAIN, id),
       })?

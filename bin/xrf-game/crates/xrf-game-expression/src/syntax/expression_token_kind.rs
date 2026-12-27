@@ -14,4 +14,5 @@ pub(crate) enum ExpressionTokenKind {
   False,
   OpenBracket,
   CloseBracket,
+  Comma,
 }

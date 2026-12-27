@@ -1,13 +1,15 @@
 # xrf-game-expression
 
-Conditions over the facts of the world, written as text, and values picked by them:
+Conditions over the facts and functions of a game, written as text, and values picked by them:
 
 ```text
 zat_b30_sultan_loose and not (zat_b5_meat or artefacts_brought >= 3)
+is_alive(subject) and item_count(actor, medkit) >= 2
 ```
 
-The crate knows no facts. The caller supplies their names and types (`ExpressionNames`) when a condition is read, and
-their values (`ExpressionValues`) when it is evaluated. [xrf-game-facts](../xrf-game-facts/README.md) implements both.
+The crate knows no facts and no functions. The caller supplies them when a condition is read (`ExpressionScope`), and
+their values when it is evaluated (`ExpressionContext`). [xrf-game-facts](../xrf-game-facts/README.md) implements the
+facts, and [xrf-game-script](../xrf-game-script/README.md) the functions.
 
 ## Language
 
@@ -18,21 +20,32 @@ their values (`ExpressionValues`) when it is evaluated. [xrf-game-facts](../xrf-
   - a fact that names an object by `==` or `!=` with `none` alone, as an object's id belongs to one game.
 - `not` binds tighter than `and`, and `and` tighter than `or`. Brackets group.
 - `true` and `false` are conditions too.
-- No fact can be named by a number, `and`, `or`, `not`, `true` or `false`: `Condition::is_fact_name` tells, and
-  `xrf-game-facts` refuses such a definition.
+- No fact can be named by a number, `and`, `or`, `not`, `true`, `false`, `actor` or `subject`: `Condition::is_fact_name`
+  tells, and `xrf-game-facts` refuses such a definition.
+- A function is called with its arguments in brackets, split by commas, and its answer is tested as a fact of the same
+  type is. A number with a fraction is compared as an integer is: `health(actor) < 0.5`.
+- A function about an entity takes it first: `actor`, `subject`, which is the entity the condition is evaluated for, or
+  a fact that holds one, as in `is_alive(guide)`. A condition read where there is no subject cannot name it.
 - `chance(0.3)` holds in 3 of 10 draws.
 
 **Every `chance` of one evaluation compares the same number.** Cases of `chance(0.33)`, `chance(0.66)` and no condition
 are therefore picked evenly, and `chance(0.5) and chance(0.5)` holds half of the time. The number depends only on the
 seed and the address given, so asking again at the same address answers the same.
 
-In a definition file a condition is the whole value of a field, unquoted. It cannot be an item of a list, whose commas
-split it.
+**A comparison with a number does not hold without a value**, whatever its operator: with no guide,
+`health(guide) < 0.5` and `health(guide) != 0.5` are both false, and `not health(guide) < 0.5` is true.
+
+In a definition file a condition stands unquoted as a field's value, a field of a record or an item of a list, as only
+commas outside brackets split a list.
 
 ## Use
 
 - **`Condition::read`** reads a text and refuses it with every problem found: a fact nothing declares, with the nearest
-  name, a comparison its type does not take, or a syntax mistake. Each `ExpressionError` has its column.
+  name, a comparison its type does not take, an argument its function does not take, or a syntax mistake. Each
+  `ExpressionError` has its column.
+- **`ExpressionFunctions`** finds functions and binds one to its arguments. The result is an `ExpressionCall`, which
+  holds any type and is given back to `ExpressionValues::call`, so arguments are read once and `Condition` stays one
+  type for every game.
 - **`Condition::holds`** evaluates it, stopping at the first term that decides.
 - **`Condition::report`** evaluates every term and returns each one's text, value and answer, for tools that show why a
   condition holds or does not.

@@ -20,6 +20,7 @@ xrf-error = { workspace = true }
 xrf-game-archive = { workspace = true }
 xrf-game-contract = { workspace = true }
 xrf-game-definition = { workspace = true }
+xrf-game-expression = { workspace = true }
 xrf-game-facts = { workspace = true }
 xrf-game-health = { workspace = true }
 xrf-game-hooks = { workspace = true }
@@ -30,6 +31,7 @@ xrf-game-world = { workspace = true }
 xrf-math = { workspace = true }
 xrf-random = { workspace = true }
 xrf-spawn = { workspace = true }
+xrf-text = { workspace = true }
 
 [lints]
 workspace = true

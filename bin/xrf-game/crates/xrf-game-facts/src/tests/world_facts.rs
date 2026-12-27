@@ -86,11 +86,7 @@ fn refuses_a_fact_nothing_declares_and_a_value_it_does_not_take() {
     ),
     ("robbed", Some("1"), "fact 'robbed': '1' is neither 'true' nor 'false'"),
     ("brought", None, "fact 'brought': only a boolean is set without a value"),
-    (
-      "wanted",
-      Some("vodka"),
-      "fact 'wanted': 'vodka' is no definition of kind 'item'",
-    ),
+    ("wanted", Some("vodka"), "fact 'wanted': nothing declares [item.vodka]"),
     (
       "guide",
       Some("wolf"),
@@ -139,7 +135,7 @@ fn loads_the_values_it_saved_and_drops_those_new_definitions_do_not_take() {
     dropped,
     [
       "fact 'brought' starts at its default: '3' is of another type",
-      "fact 'wanted' starts at its default: 'medkit' is no definition of kind 'item'",
+      "fact 'wanted' starts at its default: nothing declares [item.medkit]",
     ]
   );
 }

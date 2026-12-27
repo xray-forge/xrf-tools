@@ -1,9 +1,14 @@
 use crate::condition::condition::Condition;
+use crate::names::expression_scope::ExpressionScope;
 use crate::syntax::expression_error::ExpressionError;
-use crate::tests::fixtures::Names;
+use crate::tests::fixtures::{Names, SCOPE};
 
 fn refuse(text: &str) -> Vec<String> {
-  Condition::read(text, &Names)
+  refuse_in(SCOPE, text)
+}
+
+fn refuse_in(scope: ExpressionScope<'_>, text: &str) -> Vec<String> {
+  Condition::read(text, scope)
     .expect_err(text)
     .iter()
     .map(ExpressionError::to_string)
@@ -54,17 +59,92 @@ fn refuses_what_is_no_condition_with_the_place_and_the_way_to_write_it() {
       "'&' is no part of a condition: write 'and' (character 8)",
     ),
     ("!robbed", "'!' is no part of a condition: write 'not' (character 1)"),
-    (
-      "health(actor) and robbed",
-      "'health' is no function: a condition calls only 'chance' (character 1)",
-    ),
     ("chance(30)", "'chance' takes a number from 0 to 1 (character 8)"),
     ("chance()", "'chance' takes a number from 0 to 1 (character 8)"),
+    (
+      "robbed, open",
+      "',' follows a whole condition: join two with 'and' or 'or' (character 7)",
+    ),
+    (
+      "health(actor > 1",
+      "this bracket is never closed, or something in it is not joined (character 7)",
+    ),
+    ("health(actor,", "an argument is missing (character 14)"),
+    (
+      "health(not actor)",
+      "'not' is no argument: write a name or a number (character 8)",
+    ),
     ("ёж", "no definition declares a fact 'ёж' (character 1)"),
     ("ёж #", "'#' is no part of a condition (character 4)"),
   ] {
     assert_eq!(refuse(text), [refusal], "{text}");
   }
+}
+
+#[test]
+fn refuses_a_call_by_its_function_its_entity_its_arguments_and_the_type_of_its_answer() {
+  for (text, refusal) in [
+    ("helth(actor) > 1", "'helth' is no function (character 1)"),
+    (
+      "health() > 1",
+      "'health' is asked of an entity: write 'subject', 'actor' or a fact that holds one (character 8)",
+    ),
+    (
+      "health(7) > 1",
+      "'7' is no entity: write 'subject', 'actor' or a fact that holds one (character 8)",
+    ),
+    (
+      "health(robbed) > 1",
+      "the fact 'robbed' holds no entity: write 'subject', 'actor' or a fact that holds one (character 8)",
+    ),
+    (
+      "health(gide) > 1",
+      "'gide' is no entity: write 'subject', 'actor' or a fact that holds one; did you mean 'guide'? (character 8)",
+    ),
+    (
+      "health(robed) > 1",
+      "'robed' is no entity: write 'subject', 'actor' or a fact that holds one (character 8)",
+    ),
+    ("item_count(actor, rope) > 1", "'item_count' refused (character 19)"),
+    ("item_count(actor) > 1", "'item_count' refused (character 17)"),
+    (
+      "health(actor)",
+      "'health(actor)' is a number: compare it, as in 'health(actor) > 0.5' (character 1)",
+    ),
+    (
+      "health(actor) > nan",
+      "'health(actor)' takes a number, not 'nan' (character 17)",
+    ),
+    (
+      "item_count(actor, bread) > 0.5",
+      "'item_count(actor, bread)' takes a whole number from -2147483648 to 2147483647, not '0.5' (character 28)",
+    ),
+    (
+      "is_night() == true",
+      "'is_night()' is a boolean: write 'is_night()' or 'not is_night()' (character 1)",
+    ),
+  ] {
+    assert_eq!(refuse(text), [refusal], "{text}");
+  }
+
+  assert_eq!(refuse("item_count(robbed, rope) > 0 or robed").len(), 3);
+}
+
+#[test]
+fn refuses_a_subject_where_there_is_none_and_every_function_where_only_facts_are_read() {
+  let without_subject: ExpressionScope<'_> = ExpressionScope {
+    has_subject: false,
+    ..SCOPE
+  };
+
+  assert_eq!(
+    refuse_in(without_subject, "health(subject) > 0"),
+    ["this condition has no subject: write 'actor' or a fact that holds one (character 8)"]
+  );
+  assert_eq!(
+    refuse_in(ExpressionScope::of_facts(&Names), "health(actor) > 0 or chance(1)"),
+    ["'health' is not called here: only 'chance' is (character 1)"]
+  );
 }
 
 #[test]
@@ -84,7 +164,20 @@ fn takes_as_a_facts_name_only_what_it_reads_as_one() {
     assert!(Condition::is_fact_name(name), "{name}");
   }
 
-  for name in ["and", "or", "not", "true", "false", "12", "-5", "", "two words", "a=b"] {
+  for name in [
+    "and",
+    "or",
+    "not",
+    "true",
+    "false",
+    "12",
+    "-5",
+    "",
+    "two words",
+    "a=b",
+    "actor",
+    "subject",
+  ] {
     assert!(!Condition::is_fact_name(name), "{name}");
   }
 }
@@ -93,7 +186,7 @@ fn takes_as_a_facts_name_only_what_it_reads_as_one() {
 fn refuses_nesting_that_would_exhaust_the_stack() {
   let nested = |depth: usize| -> String { format!("{}robbed{}", "(".repeat(depth), ")".repeat(depth)) };
 
-  assert!(Condition::read(&nested(32), &Names).is_ok());
+  assert!(Condition::read(&nested(32), SCOPE).is_ok());
 
   for text in [nested(33), nested(100_000), "not ".repeat(100_000)] {
     let refused: Vec<String> = refuse(&text);

@@ -1,0 +1,28 @@
+use xrf_game_expression::{ExpressionCall, ExpressionValue, ExpressionValues};
+use xrf_game_facts::FactValues;
+use xrf_game_objects::{ObjectId, ObjectRegistry};
+
+use crate::function::expression::game_function_call::GameFunctionCall;
+
+/// Parts of the game that conditions and value queries read. It is built from a shared game, so none of them can change
+/// it or draw.
+#[derive(Clone, Copy)]
+pub struct GameQueryContext<'a> {
+  pub objects: &'a ObjectRegistry,
+  pub player: ObjectId,
+  pub facts: FactValues<'a>,
+}
+
+impl ExpressionValues for GameQueryContext<'_> {
+  fn get(&self, fact: u32) -> Option<ExpressionValue<'_>> {
+    ExpressionValues::get(&self.facts, fact)
+  }
+
+  fn get_actor(&self) -> Option<ObjectId> {
+    Some(self.player)
+  }
+
+  fn call(&self, call: &ExpressionCall, entity: Option<ObjectId>) -> Option<ExpressionValue<'_>> {
+    call.get::<GameFunctionCall>()?.answer(self, entity)
+  }
+}

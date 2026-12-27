@@ -14,4 +14,12 @@ impl ExpressionToken<'_> {
   pub(crate) fn get_end(&self) -> usize {
     self.start + self.text.len()
   }
+
+  /// Returns whether it may be compared with or given to a function.
+  pub(crate) fn is_value(&self) -> bool {
+    matches!(
+      self.kind,
+      ExpressionTokenKind::Name | ExpressionTokenKind::Number | ExpressionTokenKind::True | ExpressionTokenKind::False
+    )
+  }
 }

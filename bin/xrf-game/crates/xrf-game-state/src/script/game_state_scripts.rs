@@ -1,15 +1,25 @@
 use std::time::Duration;
 
 use xrf_game_contract::Hit;
+use xrf_game_facts::FactValues;
 use xrf_game_health::{CreatureDamage, CreatureDeath};
 use xrf_game_movement::MoverEvent;
-use xrf_game_script::{GameObjectApi, ScriptContext, ScriptEvent, ScriptObjectEvent};
+use xrf_game_script::{GameObjectApi, GameQueryContext, ScriptContext, ScriptEvent, ScriptObjectEvent};
 use xrf_game_weapons::{WeaponEvent, WeaponEventKind};
 use xrf_game_world::GameWorld;
 
 use crate::state::game_state::GameState;
 
 impl GameState {
+  /// Returns the game as conditions and value queries read it.
+  pub fn get_query_context(&self) -> GameQueryContext<'_> {
+    GameQueryContext {
+      objects: &self.world.objects,
+      player: self.world.player,
+      facts: FactValues::new(&self.static_data.facts, &self.progress.facts),
+    }
+  }
+
   /// Opens the world to scripts at `tick` until the API is closed.
   pub(crate) fn open_scripts(&mut self, tick: u64) -> GameObjectApi<'_> {
     let GameWorld {

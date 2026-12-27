@@ -1,0 +1,26 @@
+use xrf_collections::{BTreeMap, BTreeSet};
+
+use crate::tree::definition_key::DefinitionKey;
+
+/// Names of a game's definitions by kind, for texts that name one after the load.
+#[derive(Clone, Debug, Default)]
+pub struct DefinitionNames {
+  pub(crate) kinds: BTreeMap<String, BTreeSet<String>>,
+}
+
+impl DefinitionNames {
+  /// Checks that a definition `key` is declared.
+  ///
+  /// # Errors
+  ///
+  /// Returns the reason it is not found, with the closest name of its kind when one is close.
+  pub fn ensure_declared(&self, key: &DefinitionKey) -> Result<(), String> {
+    let names: Option<&BTreeSet<String>> = self.kinds.get(&key.kind);
+
+    if names.is_some_and(|names| names.contains(&key.name)) {
+      Ok(())
+    } else {
+      Err(key.describe_missing(names.into_iter().flatten().map(String::as_str)))
+    }
+  }
+}

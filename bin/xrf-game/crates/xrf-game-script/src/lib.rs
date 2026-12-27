@@ -13,6 +13,7 @@ pub(crate) mod value;
 mod tests;
 
 pub use crate::api::game_object_api::GameObjectApi;
+pub use crate::api::game_query_context::GameQueryContext;
 pub use crate::api::script_context::ScriptContext;
 pub use crate::binder::binder_update::BinderUpdate;
 pub use crate::binder::script_binder::ScriptBinder;
@@ -31,10 +32,13 @@ pub use crate::function::declaration::game_function_declaration::GameFunctionDec
 pub use crate::function::declaration::game_function_kind::GameFunctionKind;
 pub use crate::function::declaration::game_function_subject::GameFunctionSubject;
 pub use crate::function::declaration::game_function_subject_kind::GameFunctionSubjectKind;
+pub use crate::function::declaration::game_function_value::GameFunctionValue;
+pub use crate::function::expression::game_expression_functions::GameExpressionFunctions;
 pub use crate::function::game_action::GameAction;
 pub use crate::function::game_condition::GameCondition;
 pub use crate::function::game_functions::GameFunctions;
 pub use crate::function::game_value_query::GameValueQuery;
+pub use crate::function::object::item_count_query::ItemCountQuery;
 pub use crate::function::object::position_query::PositionQuery;
 pub use crate::function::object::section_query::SectionQuery;
 pub use crate::function::world::set_fact_action::SetFactAction;

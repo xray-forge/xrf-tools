@@ -276,7 +276,7 @@ Common commands; `help` lists all of them:
 | `camera goto <id>`                           | Fly the [free camera](#free-camera) to an object.                              |
 | `facts list [text]`                          | List the facts this game has set, or those whose name contains a text.         |
 | `facts set <fact> [value]`                   | Set a fact of the world; without a value, a boolean becomes true.              |
-| `facts test <condition>`                     | Show whether a condition over facts holds, with the value of each part.        |
+| `facts test <condition>`                     | Show whether a condition holds, with the value of each part of it.             |
 | `patrol list [count]`                        | List the level's patrols, nearest first.                                       |
 | `patrol walk <id> [patrol] [continue\|stop]` | Walk a creature or squad along a spawn patrol; without a patrol, stop it.      |
 | `launch <id> <up> [forward]`                 | Throw an online creature off its feet, in m/s up and the way it faces.         |

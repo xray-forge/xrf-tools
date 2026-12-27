@@ -1,7 +1,6 @@
 use serde::{Serialize, Serializer};
-use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_archive::StateKeySpace;
-use xrf_game_definition::{DefinitionKey, DefinitionLoader};
+use xrf_game_definition::{DefinitionKey, DefinitionLoader, DefinitionNames};
 use xrf_game_expression::{ExpressionFact, ExpressionNames};
 use xrf_text::EditDistance;
 
@@ -17,8 +16,7 @@ use crate::value::fact_value::FactValue;
 pub struct FactDefinitions {
   /// Facts sorted by name. The index of one is its id.
   facts: Vec<DeclaredFact>,
-  /// Names of the definitions a fact may name, for each kind that a fact has.
-  targets: BTreeMap<String, BTreeSet<String>>,
+  names: DefinitionNames,
 }
 
 impl FactDefinitions {
@@ -27,7 +25,10 @@ impl FactDefinitions {
   /// It is a failure to have a name no condition can read, a `kind` that no definitions are read of, none for the type
   /// `definition` or one for another type, and a default that the type does not take.
   pub fn read(loader: &mut DefinitionLoader) -> Self {
-    let mut declared: Self = Self::default();
+    let mut declared: Self = Self {
+      facts: Vec::new(),
+      names: loader.collect_names(),
+    };
 
     for (name, definition) in loader.read::<FactDefinition>() {
       if let Err(problem) = FactDefinition::check_name(&name) {
@@ -55,14 +56,6 @@ impl FactDefinitions {
             );
           }
 
-          if let Some(kind) = &definition.kind
-            && !declared.targets.contains_key(kind)
-          {
-            let targets: BTreeSet<String> = loader.list_names(kind).map(String::from).collect();
-
-            declared.targets.insert(kind.clone(), targets);
-          }
-
           declared.facts.push(DeclaredFact {
             name,
             r#type: definition.r#type,
@@ -87,6 +80,11 @@ impl FactDefinitions {
     let index: usize = self.facts.binary_search_by(|fact| fact.name.as_str().cmp(name)).ok()?;
 
     Some(FactId::new(u32::try_from(index).ok()?, name))
+  }
+
+  /// Returns the names of the game's definitions, which facts and the arguments of functions name.
+  pub fn get_definition_names(&self) -> &DefinitionNames {
+    &self.names
   }
 
   /// Returns the id whose [`FactId::get_number`] is `number`.
@@ -121,8 +119,13 @@ impl FactDefinitions {
       return None;
     };
 
-    (!self.targets.get(kind).is_some_and(|targets| targets.contains(target)))
-      .then(|| format!("'{target}' is no definition of kind '{kind}'"))
+    self
+      .names
+      .ensure_declared(&DefinitionKey {
+        kind: kind.clone(),
+        name: target.clone(),
+      })
+      .err()
   }
 
   /// Returns the reason the `kind` of `definition` is refused, if any.

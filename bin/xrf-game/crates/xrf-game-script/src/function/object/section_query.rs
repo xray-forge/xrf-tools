@@ -1,7 +1,7 @@
 use xrf_game_definition::Definition;
 use xrf_game_objects::ObjectId;
 
-use crate::api::game_object_api::GameObjectApi;
+use crate::api::game_query_context::GameQueryContext;
 use crate::function::game_value_query::GameValueQuery;
 
 /// Name of the section an object was made from, such as `wpn_ak74`.
@@ -15,9 +15,8 @@ impl GameValueQuery for SectionQuery {
 
   type Value = String;
 
-  fn find(&self, api: &GameObjectApi<'_>, subject: ObjectId) -> Option<String> {
-    api
-      .context
+  fn find(&self, context: &GameQueryContext<'_>, subject: ObjectId) -> Option<String> {
+    context
       .objects
       .get_records()
       .get(subject)

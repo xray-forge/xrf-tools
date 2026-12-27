@@ -15,7 +15,7 @@ export_configs <file> - writes every value the game read from the tree's configs
 facts - lists its commands: list, set, test
   facts list [text] - lists the world's facts that this game has set, or, with a text, every fact whose name contains it: at most 50, by name
   facts set <fact> [value] - sets a fact of the world, as X-Ray's give_info_portion does an info portion. Without a value a boolean becomes true. Saves keep it
-  facts test <condition> - shows whether a condition over the world's facts holds now, with the value each part of it reads. It takes and, or, not, brackets, comparisons such as brought >= 3 and wanted == none, and chance(0.3)
+  facts test <condition> - shows whether a condition holds now, with the value each part of it reads: facts, functions such as item_count(actor, medkit) >= 2, and chance(0.3), joined by and, or, not and brackets
 find <text> [count] - finds objects by id, or by part of their name, section, class or story id, ignoring case, on any level, online or offline. Lists those on the actor's level first, nearest first, then the rest by id: 50 by default and at most 200
 hooks - lists every registered hook point by name, with its kind (event, guard, modifier) and whether it was replaced
 hud [part] [on|off] - lists the parts of the HUD and whether each is shown. With a part, shows or hides it; with on or off alone, every part
@@ -143,7 +143,7 @@ export_configs <file> - writes every value the game read from the tree's configs
 facts - lists its commands: list, set, test
   facts list [text] - lists the world's facts that this game has set, or, with a text, every fact whose name contains it: at most 50, by name
   facts set <fact> [value] - sets a fact of the world, as X-Ray's give_info_portion does an info portion. Without a value a boolean becomes true. Saves keep it
-  facts test <condition> - shows whether a condition over the world's facts holds now, with the value each part of it reads. It takes and, or, not, brackets, comparisons such as brought >= 3 and wanted == none, and chance(0.3)
+  facts test <condition> - shows whether a condition holds now, with the value each part of it reads: facts, functions such as item_count(actor, medkit) >= 2, and chance(0.3), joined by and, or, not and brackets
 
 > help facts list
 facts list [text] - lists the world's facts that this game has set, or, with a text, every fact whose name contains it: at most 50, by name
@@ -152,7 +152,7 @@ facts list [text] - lists the world's facts that this game has set, or, with a t
 facts set <fact> [value] - sets a fact of the world, as X-Ray's give_info_portion does an info portion. Without a value a boolean becomes true. Saves keep it
 
 > help facts test
-facts test <condition> - shows whether a condition over the world's facts holds now, with the value each part of it reads. It takes and, or, not, brackets, comparisons such as brought >= 3 and wanted == none, and chance(0.3)
+facts test <condition> - shows whether a condition holds now, with the value each part of it reads: facts, functions such as item_count(actor, medkit) >= 2, and chance(0.3), joined by and, or, not and brackets
 
 > help find
 find <text> [count] - finds objects by id, or by part of their name, section, class or story id, ignoring case, on any level, online or offline. Lists those on the actor's level first, nearest first, then the rest by id: 50 by default and at most 200

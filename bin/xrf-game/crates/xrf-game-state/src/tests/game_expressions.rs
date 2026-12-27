@@ -1,0 +1,122 @@
+//! Conditions that call the game's functions.
+
+use std::sync::Arc;
+
+use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_expression::{Condition, ConditionReport, ExpressionContext, ExpressionError, ExpressionScope};
+use xrf_game_facts::FactDefinitions;
+use xrf_game_objects::ObjectId;
+use xrf_game_script::{GameAction, GameExpressionFunctions, GameObjectApi, SetHealthAction};
+use xrf_random::RandomAddress;
+
+use crate::fixtures::combat_fixtures::{add_shooter, arm, armed_state};
+use crate::fixtures::fixture_states::static_data_mut;
+use crate::state::game_state::GameState;
+
+/// A stalker that holds one rifle, in a game with the fact `guide` that holds an entity.
+fn game() -> (GameState, ObjectId) {
+  let mut game: GameState = armed_state();
+  let stalker: ObjectId = add_shooter(&mut game);
+  let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
+    files: vec![DefinitionSource {
+      path: String::from("definitions.ltx"),
+      bytes: b"[item.wpn_ak74]\n[item.medkit]\n[fact.guide]\ntype = entity\n".to_vec(),
+    }],
+  }]);
+
+  arm(&mut game, (stalker, 30));
+  static_data_mut(&mut game).facts = Arc::new(FactDefinitions::read(&mut loader));
+
+  (game, stalker)
+}
+
+fn read(game: &GameState, text: &str) -> Result<Condition, Vec<ExpressionError>> {
+  let facts: &FactDefinitions = &game.static_data.facts;
+
+  Condition::read(
+    text,
+    ExpressionScope {
+      facts,
+      functions: Some(&GameExpressionFunctions::new(facts.get_definition_names())),
+      has_subject: true,
+    },
+  )
+}
+
+fn report(game: &GameState, subject: ObjectId, text: &str) -> ConditionReport {
+  read(game, text).expect(text).report(&ExpressionContext {
+    values: &game.get_query_context(),
+    subject: Some(subject),
+    seed: 0,
+    address: RandomAddress::default(),
+  })
+}
+
+#[test]
+fn evaluates_functions_over_the_game_as_it_is_now() {
+  let (mut game, stalker): (GameState, ObjectId) = game();
+
+  for (text, holds) in [
+    ("is_alive(actor) and is_alive(subject) and health(subject) == 1", true),
+    ("item_count(subject, wpn_ak74) == 1", true),
+    ("item_count(subject, medkit) > 0", false),
+    ("is_alive(guide)", false),
+  ] {
+    assert_eq!(report(&game, stalker, text).holds, holds, "{text}");
+  }
+
+  let mut api: GameObjectApi<'_> = game.open_scripts(0);
+
+  assert!(SetHealthAction { health: 0.25 }.run(&mut api, stalker));
+  api.close();
+  game
+    .progress
+    .facts
+    .set(&game.static_data.facts, "guide", Some(&stalker.to_string()))
+    .expect("set");
+
+  let changed: ConditionReport = report(&game, stalker, "health(guide) < 0.5 and is_alive(guide)");
+
+  assert!(changed.holds);
+  assert_eq!(changed.terms[0].value, "0.25");
+}
+
+#[test]
+fn refuses_an_action_a_value_no_condition_compares_and_an_item_nothing_declares() {
+  let (game, _): (GameState, ObjectId) = game();
+
+  for (text, refusal) in [
+    (
+      "set_health(actor, 1)",
+      "'set_health' changes the game, which a condition only reads (character 1)",
+    ),
+    (
+      "section(actor) == wpn_ak74",
+      "'section' answers what no condition compares (character 1)",
+    ),
+    (
+      "is_alve(actor)",
+      "'is_alve' is no function; did you mean 'is_alive'? (character 1)",
+    ),
+    (
+      "item_count(actor, medkt) > 0",
+      "'item_count' argument 'item': nothing declares [item.medkt]; did you mean 'medkit'? (character 19)",
+    ),
+    (
+      "item_count(actor) > 0",
+      "'item_count' argument 'item': is missing (character 17)",
+    ),
+    (
+      "is_alive(actor, 1)",
+      "'is_alive' takes no more arguments (character 17)",
+    ),
+  ] {
+    let errors: Vec<String> = read(&game, text)
+      .expect_err(text)
+      .iter()
+      .map(ToString::to_string)
+      .collect();
+
+    assert_eq!(errors, [refusal], "{text}");
+  }
+}

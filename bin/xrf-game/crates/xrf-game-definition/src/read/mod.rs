@@ -1,5 +1,7 @@
 //! Reading of a merged definition into its kind's type.
 
+pub(crate) mod definition_argument_issue;
+pub(crate) mod definition_arguments;
 pub(crate) mod definition_field;
 pub(crate) mod definition_item;
 pub(crate) mod definition_part;

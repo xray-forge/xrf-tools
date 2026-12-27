@@ -10038,6 +10038,7 @@ dependencies = [
  "xrf-game-archive",
  "xrf-game-contract",
  "xrf-game-definition",
+ "xrf-game-expression",
  "xrf-game-facts",
  "xrf-game-health",
  "xrf-game-hooks",
@@ -10048,6 +10049,7 @@ dependencies = [
  "xrf-math",
  "xrf-random",
  "xrf-spawn",
+ "xrf-text",
 ]
 
 [[package]]
@@ -10091,6 +10093,7 @@ dependencies = [
  "xrf-game-navigation",
  "xrf-game-objects",
  "xrf-game-save",
+ "xrf-game-script",
  "xrf-game-sound",
  "xrf-game-state",
  "xrf-game-weapons",
@@ -10204,6 +10207,7 @@ dependencies = [
  "xrf-game-death",
  "xrf-game-definition",
  "xrf-game-effects",
+ "xrf-game-expression",
  "xrf-game-facts",
  "xrf-game-graph",
  "xrf-game-health",

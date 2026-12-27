@@ -22,14 +22,19 @@ Scripts and definitions call a native function by name. It is called on one obje
 about the world, as `set_fact` is. A function is a struct of its parameters deriving `Definition`, so their types,
 bounds and help are declared once, as a definition's fields are. It implements one trait, which decides what it may do:
 
-- **`GameCondition`** answers yes or no from a read-only API, and never draws.
-- **`GameValueQuery`** answers a value from a read-only API, or nothing when the subject has none.
+- **`GameCondition`** answers yes or no from a `GameQueryContext`, a read-only part of the game, and never draws.
+- **`GameValueQuery`** answers a value from the same, or nothing when the subject has none.
 - **`GameAction`** changes the game, and answers whether the subject could take the change.
 
 `GameFunctions::list` names them all, and the game's description lists them from it with `API_VERSION`. To add one,
 write its file under `src/function/`, implement a trait with its `Subject`, and add it to the list. Native code calls
 the same struct (`SetHealthAction { health: 0.5 }.run(api, id)`), so no function has a second implementation. Bounds are
 checked where a call is read from text, not in a native call.
+
+A condition written as text ([xrf-game-expression](../xrf-game-expression/README.md)) calls them through
+`GameExpressionFunctions`, which reads the arguments into the function's struct once, with the bounds and references of
+a definition's fields. `GameQueryContext` then answers each evaluation. A condition cannot call an action, or a query
+whose value it cannot compare (`GameFunctionValue`): a text, which it could not check, or a position.
 
 ## Hooks
 

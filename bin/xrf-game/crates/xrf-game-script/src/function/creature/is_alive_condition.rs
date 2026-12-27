@@ -1,7 +1,7 @@
 use xrf_game_definition::Definition;
 use xrf_game_objects::ObjectId;
 
-use crate::api::game_object_api::GameObjectApi;
+use crate::api::game_query_context::GameQueryContext;
 use crate::function::game_condition::GameCondition;
 
 /// Whether a creature has health left. False for an object that is no creature.
@@ -13,7 +13,7 @@ impl GameCondition for IsAliveCondition {
 
   type Subject = ObjectId;
 
-  fn holds(&self, api: &GameObjectApi<'_>, subject: ObjectId) -> bool {
-    api.context.objects.is_alive(subject)
+  fn holds(&self, context: &GameQueryContext<'_>, subject: ObjectId) -> bool {
+    context.objects.is_alive(subject)
   }
 }

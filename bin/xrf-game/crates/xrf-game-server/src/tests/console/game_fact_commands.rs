@@ -2,6 +2,7 @@ use std::fmt::Write;
 
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_state::GameState;
+use xrf_game_state::fixtures::combat_fixtures::armed_state;
 use xrf_game_state::fixtures::definition_fixtures::read_definitions;
 use xrf_game_state::fixtures::fixture_states::{state, static_data_mut};
 
@@ -76,6 +77,27 @@ fn tests_a_condition_over_the_facts_with_the_value_of_each_term() {
     ConsoleAnswer::fail(
       "Not a condition: no definition declares a fact 'robed'; did you mean 'robbed'? (character 1); 'brought' is an \
        integer: compare it, as in 'brought > 0' (character 10)"
+    )
+  );
+}
+
+#[test]
+fn tests_a_condition_that_asks_functions_of_the_actor() {
+  let mut console: ServerConsole = ServerConsole::over(armed_state());
+  let mut answer = |line: &str| -> ConsoleAnswer { wait_line(&mut console.ask(line)) };
+
+  assert_eq!(
+    answer("facts test is_alive(actor) and health(actor) < 0.5").lines,
+    [
+      "Does not hold",
+      "is_alive(actor)      true, reads true",
+      "health(actor) < 0.5  false, reads 1",
+    ]
+  );
+  assert_eq!(
+    answer("facts test is_alive(subject)"),
+    ConsoleAnswer::fail(
+      "Not a condition: this condition has no subject: write 'actor' or a fact that holds one (character 10)"
     )
   );
 }

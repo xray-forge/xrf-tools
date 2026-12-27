@@ -1,16 +1,16 @@
 use crate::condition::condition_node::ConditionNode;
 use crate::condition::condition_term::ConditionTerm;
 use crate::condition::condition_test::ConditionTest;
-use crate::names::expression_fact::ExpressionFact;
-use crate::names::expression_names::ExpressionNames;
-use crate::names::expression_type::ExpressionType;
-use crate::syntax::comparison_operator::ComparisonOperator;
+use crate::names::expression_scope::ExpressionScope;
+use crate::operand::condition_operand::ConditionOperand;
+use crate::syntax::condition_binder::ConditionBinder;
+use crate::syntax::expression_comparison::ExpressionComparison;
 use crate::syntax::expression_error::ExpressionError;
 use crate::syntax::expression_lexer::ExpressionLexer;
 use crate::syntax::expression_token::ExpressionToken;
 use crate::syntax::expression_token_kind::ExpressionTokenKind;
 
-/// Parser of a condition by recursive descent, which looks each name up as it is read.
+/// Parser of a condition by recursive descent, which binds each name as it is read.
 ///
 /// A name or a value that does not fit is noted and reading continues. A syntax mistake ends it.
 pub(crate) struct ConditionParser<'t, 'n> {
@@ -20,7 +20,7 @@ pub(crate) struct ConditionParser<'t, 'n> {
   next: usize,
   /// Number of brackets and `not`s around the next token.
   depth: usize,
-  names: &'n dyn ExpressionNames,
+  binder: ConditionBinder<'t, 'n>,
   terms: Vec<ConditionTerm>,
   problems: Vec<ExpressionError>,
 }
@@ -28,9 +28,6 @@ pub(crate) struct ConditionParser<'t, 'n> {
 impl<'t, 'n> ConditionParser<'t, 'n> {
   /// Most brackets and `not`s inside each other, so that no text exhausts the stack.
   const MAX_DEPTH: usize = 32;
-
-  /// Value of a fact that names nothing.
-  const NONE: &'static str = "none";
 
   const CHANCE: &'static str = "chance";
 
@@ -41,14 +38,14 @@ impl<'t, 'n> ConditionParser<'t, 'n> {
   /// Returns every problem found, in the order of the text.
   pub(crate) fn read(
     text: &'t str,
-    names: &'n dyn ExpressionNames,
+    scope: ExpressionScope<'n>,
   ) -> Result<(ConditionNode, Vec<ConditionTerm>), Vec<ExpressionError>> {
     let mut parser: Self = Self {
       text,
       tokens: ExpressionLexer::read(text).map_err(|error| vec![error])?,
       next: 0,
       depth: 0,
-      names,
+      binder: ConditionBinder { text, scope },
       terms: Vec::new(),
       problems: Vec::new(),
     };
@@ -134,6 +131,7 @@ impl<'t, 'n> ConditionParser<'t, 'n> {
       ExpressionTokenKind::True => Ok(ConditionNode::Constant(true)),
       ExpressionTokenKind::False => Ok(ConditionNode::Constant(false)),
       ExpressionTokenKind::Name => match self.take(ExpressionTokenKind::OpenBracket) {
+        Some(bracket) if token.text == Self::CHANCE => self.read_chance(token, bracket),
         Some(bracket) => self.read_call(token, bracket),
         None => self.read_fact(token),
       },
@@ -141,29 +139,19 @@ impl<'t, 'n> ConditionParser<'t, 'n> {
       | ExpressionTokenKind::Comparison(_)
       | ExpressionTokenKind::And
       | ExpressionTokenKind::Or
-      | ExpressionTokenKind::CloseBracket => {
+      | ExpressionTokenKind::CloseBracket
+      | ExpressionTokenKind::Comma => {
         Err(self.refuse(token.start, format!("'{}' stands where a condition starts", token.text)))
       }
     }
   }
 
-  /// Reads the call of `name`, whose opening `bracket` is taken.
-  fn read_call(
+  /// Reads `chance`, whose opening `bracket` is taken.
+  fn read_chance(
     &mut self,
     name: ExpressionToken<'t>,
     bracket: ExpressionToken<'t>,
   ) -> Result<ConditionNode, ExpressionError> {
-    if name.text != Self::CHANCE {
-      return Err(self.refuse(
-        name.start,
-        format!(
-          "'{}' is no function: a condition calls only '{}'",
-          name.text,
-          Self::CHANCE
-        ),
-      ));
-    }
-
     let share: Option<f64> = self
       .take(ExpressionTokenKind::Number)
       .and_then(|share| share.text.parse().ok())
@@ -178,24 +166,72 @@ impl<'t, 'n> ConditionParser<'t, 'n> {
     Ok(self.add_term(name.start, end, ConditionTest::Chance(share)))
   }
 
-  /// Reads the fact `name` with the comparison after it, if any.
-  fn read_fact(&mut self, name: ExpressionToken<'t>) -> Result<ConditionNode, ExpressionError> {
-    let comparison: Option<(ComparisonOperator, ExpressionToken<'t>)> = self.read_comparison()?;
-    let end: usize = comparison.map_or_else(|| name.get_end(), |(_, value)| value.get_end());
+  /// Reads the call of `name`, whose opening `bracket` is taken, with the comparison after it, if any.
+  fn read_call(
+    &mut self,
+    name: ExpressionToken<'t>,
+    bracket: ExpressionToken<'t>,
+  ) -> Result<ConditionNode, ExpressionError> {
+    let arguments: Vec<ExpressionToken<'t>> = self.read_arguments()?;
+    let end: usize = self.close(bracket)?;
+    let written: ExpressionToken<'t> = ExpressionToken {
+      kind: ExpressionTokenKind::Name,
+      text: &self.text[name.start..end],
+      start: name.start,
+    };
+    let comparison: Option<ExpressionComparison<'t>> = self.read_comparison()?;
+    let operand: Result<ConditionOperand, Vec<ExpressionError>> =
+      self.binder.bind_call(name, &arguments, end - bracket.text.len());
 
-    match self.bind(name, comparison) {
-      Ok(test) => Ok(self.add_term(name.start, end, test)),
-      Err(problem) => {
-        self.problems.push(problem);
+    Ok(self.add_test(operand, written, comparison))
+  }
 
-        // Never evaluated, as a problem refuses the whole condition.
-        Ok(ConditionNode::Constant(false))
+  /// Reads the arguments of a call, up to its closing bracket.
+  fn read_arguments(&mut self) -> Result<Vec<ExpressionToken<'t>>, ExpressionError> {
+    let mut arguments: Vec<ExpressionToken<'t>> = Vec::new();
+
+    if self
+      .peek()
+      .is_some_and(|token| token.kind == ExpressionTokenKind::CloseBracket)
+    {
+      return Ok(arguments);
+    }
+
+    loop {
+      match self.peek() {
+        Some(argument) if argument.is_value() => {
+          self.next += 1;
+          arguments.push(argument);
+        }
+        Some(other) => {
+          return Err(self.refuse(
+            other.start,
+            format!("'{}' is no argument: write a name or a number", other.text),
+          ));
+        }
+        None => return Err(self.refuse(self.text.len(), "an argument is missing")),
+      }
+
+      if self.take(ExpressionTokenKind::Comma).is_none() {
+        return Ok(arguments);
       }
     }
   }
 
+  /// Reads the fact `name` with the comparison after it, if any.
+  fn read_fact(&mut self, name: ExpressionToken<'t>) -> Result<ConditionNode, ExpressionError> {
+    let comparison: Option<ExpressionComparison<'t>> = self.read_comparison()?;
+    let operand: Result<ConditionOperand, Vec<ExpressionError>> = self
+      .binder
+      .bind_fact(name)
+      .map(ConditionOperand::Fact)
+      .map_err(|problem| vec![problem]);
+
+    Ok(self.add_test(operand, name, comparison))
+  }
+
   /// Reads an operator and the value after it, or `None` when no operator is next.
-  fn read_comparison(&mut self) -> Result<Option<(ComparisonOperator, ExpressionToken<'t>)>, ExpressionError> {
+  fn read_comparison(&mut self) -> Result<Option<ExpressionComparison<'t>>, ExpressionError> {
     let Some(ExpressionToken {
       kind: ExpressionTokenKind::Comparison(operator),
       start,
@@ -208,106 +244,38 @@ impl<'t, 'n> ConditionParser<'t, 'n> {
     self.next += 1;
 
     match self.peek() {
-      // No fact is compared with `true` or `false`, which the type of the fact refuses with its own advice.
-      Some(value)
-        if matches!(
-          value.kind,
-          ExpressionTokenKind::Name
-            | ExpressionTokenKind::Number
-            | ExpressionTokenKind::True
-            | ExpressionTokenKind::False
-        ) =>
-      {
+      // Nothing is compared with `true` or `false`, which the type of the operand refuses with its own advice.
+      Some(value) if value.is_value() => {
         self.next += 1;
 
-        Ok(Some((operator, value)))
+        Ok(Some(ExpressionComparison { operator, value }))
       }
       _ => Err(self.refuse(start, "the comparison has no value after it: write a number or a name")),
     }
   }
 
-  /// Returns the test of the fact `name`, compared as `comparison` says.
-  ///
-  /// # Errors
-  ///
-  /// Returns the reason when nothing declares the fact or its type does not take the comparison.
-  fn bind(
-    &self,
+  /// Adds the term that tests `operand`, written as `name`, or notes why it does not.
+  fn add_test(
+    &mut self,
+    operand: Result<ConditionOperand, Vec<ExpressionError>>,
     name: ExpressionToken<'t>,
-    comparison: Option<(ComparisonOperator, ExpressionToken<'t>)>,
-  ) -> Result<ConditionTest, ExpressionError> {
-    let Some(ExpressionFact { id: fact, r#type }) = self.names.find_fact(name.text) else {
-      let advice: String = self
-        .names
-        .find_closest_fact(name.text)
-        .map(|closest| format!("; did you mean '{closest}'?"))
-        .unwrap_or_default();
+    comparison: Option<ExpressionComparison<'t>>,
+  ) -> ConditionNode {
+    let end: usize = comparison.map_or_else(|| name.get_end(), |comparison| comparison.value.get_end());
+    let test: Result<ConditionTest, Vec<ExpressionError>> = operand.and_then(|operand| {
+      self
+        .binder
+        .bind_test(operand, name, comparison)
+        .map_err(|problem| vec![problem])
+    });
 
-      return Err(self.refuse(
-        name.start,
-        format!("no definition declares a fact '{}'{advice}", name.text),
-      ));
-    };
+    match test {
+      Ok(test) => self.add_term(name.start, end, test),
+      Err(problems) => {
+        self.problems.extend(problems);
 
-    match (r#type, comparison) {
-      (ExpressionType::Boolean, None) => Ok(ConditionTest::IsTrue { fact }),
-      (ExpressionType::Boolean, Some(_)) => Err(self.refuse(
-        name.start,
-        format!("'{0}' is a boolean: write '{0}' or 'not {0}'", name.text),
-      )),
-      (ExpressionType::Integer, None) => Err(self.refuse(
-        name.start,
-        format!("'{0}' is an integer: compare it, as in '{0} > 0'", name.text),
-      )),
-      (ExpressionType::Definition | ExpressionType::Entity, None) => Err(self.refuse(
-        name.start,
-        format!("'{0}' is no boolean: compare it, as in '{0} != none'", name.text),
-      )),
-      (ExpressionType::Integer, Some((operator, value))) => value
-        .text
-        .parse()
-        .map(|value| ConditionTest::CompareInteger { fact, operator, value })
-        .map_err(|_| {
-          self.refuse(
-            value.start,
-            format!(
-              "'{}' takes a whole number from {} to {}, not '{}'",
-              name.text,
-              i32::MIN,
-              i32::MAX,
-              value.text
-            ),
-          )
-        }),
-      (ExpressionType::Definition | ExpressionType::Entity, Some((operator, value))) => {
-        if operator.is_ordering() {
-          return Err(self.refuse(
-            name.start,
-            format!("'{}' has no order: compare it with '==' or '!='", name.text),
-          ));
-        }
-
-        if value.text != Self::NONE {
-          let problem: Option<String> = if r#type == ExpressionType::Entity {
-            Some(format!(
-              "'{}' is an object, whose id belongs to one game: compare it with '{}'",
-              name.text,
-              Self::NONE
-            ))
-          } else {
-            self.names.find_definition_problem(fact, value.text)
-          };
-
-          if let Some(problem) = problem {
-            return Err(self.refuse(value.start, problem));
-          }
-        }
-
-        Ok(ConditionTest::CompareDefinition {
-          fact,
-          is_equal: operator == ComparisonOperator::Equal,
-          definition: (value.text != Self::NONE).then(|| String::from(value.text)),
-        })
+        // Never evaluated, as a problem refuses the whole condition.
+        ConditionNode::Constant(false)
       }
     }
   }

@@ -5,6 +5,7 @@ use crate::function::creature::launch_action::LaunchAction;
 use crate::function::creature::set_health_action::SetHealthAction;
 use crate::function::creature::stagger_action::StaggerAction;
 use crate::function::declaration::game_function_declaration::GameFunctionDeclaration;
+use crate::function::object::item_count_query::ItemCountQuery;
 use crate::function::object::position_query::PositionQuery;
 use crate::function::object::section_query::SectionQuery;
 use crate::function::world::set_fact_action::SetFactAction;
@@ -21,6 +22,7 @@ impl GameFunctions {
     let mut functions: Vec<GameFunctionDeclaration> = vec![
       GameFunctionDeclaration::of_condition::<IsAliveCondition>(),
       GameFunctionDeclaration::of_value::<HealthQuery>(),
+      GameFunctionDeclaration::of_value::<ItemCountQuery>(),
       GameFunctionDeclaration::of_value::<PositionQuery>(),
       GameFunctionDeclaration::of_value::<SectionQuery>(),
       GameFunctionDeclaration::of_action::<KnockDownAction>(),

@@ -51,6 +51,7 @@ impl Facts {
       .expect("converts")
       .pick(&ExpressionContext {
         values: &FactValues::new(&self.definitions, &self.world),
+        subject: None,
         seed: 1,
         address: RandomAddress::default(),
       })?

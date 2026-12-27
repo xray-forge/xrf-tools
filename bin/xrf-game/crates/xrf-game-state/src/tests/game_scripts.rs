@@ -121,11 +121,11 @@ fn a_guard_reads_the_health_it_set_in_the_same_call() {
       let target: ObjectId = hit.target;
 
       if api.get_value(target, "was_alive").is_none() {
-        let was_alive: bool = IsAliveCondition {}.holds(api, target);
+        let was_alive: bool = IsAliveCondition {}.holds(&api.get_query_context(), target);
 
         SetHealthAction { health: 0.0 }.run(api, target);
 
-        let is_alive: bool = IsAliveCondition {}.holds(api, target);
+        let is_alive: bool = IsAliveCondition {}.holds(&api.get_query_context(), target);
 
         api.set_value(target, "was_alive", ScriptValue::Bool(was_alive));
         api.set_value(target, "is_alive", ScriptValue::Bool(is_alive));
@@ -167,7 +167,9 @@ fn a_guard_creates_a_weapon_and_reads_its_id_and_position_at_once() {
 
       if api.get_value(target, "created").is_none() {
         let created: ObjectId = api.create("wpn_ak74", Vec3::new(1.0, 2.0, 3.0)).expect("a rifle");
-        let at: Vec3 = PositionQuery {}.find(api, created).expect("its position");
+        let at: Vec3 = PositionQuery {}
+          .find(&api.get_query_context(), created)
+          .expect("its position");
 
         api.set_value(target, "created", ScriptValue::Id(created));
         api.set_value(target, "created_at", ScriptValue::Vector(at));
@@ -479,14 +481,17 @@ fn runs_each_declared_function_on_a_creature_and_refuses_an_object_that_is_none(
   let rifle: ObjectId = api.create("wpn_ak74", Vec3::ZERO).expect("a rifle");
 
   assert!(SetHealthAction { health: 0.5 }.run(&mut api, stalker));
-  assert_eq!(HealthQuery {}.find(&api, stalker), Some(0.5));
+  assert_eq!(HealthQuery {}.find(&api.get_query_context(), stalker), Some(0.5));
   assert!(LaunchAction { velocity: up }.run(&mut api, stalker));
   assert!(KnockDownAction { velocity: -up }.run(&mut api, stalker));
   assert!(StaggerAction {}.run(&mut api, stalker));
 
-  assert_eq!(SectionQuery {}.find(&api, rifle).as_deref(), Some("wpn_ak74"));
-  assert!(!IsAliveCondition {}.holds(&api, rifle));
-  assert_eq!(HealthQuery {}.find(&api, rifle), None);
+  assert_eq!(
+    SectionQuery {}.find(&api.get_query_context(), rifle).as_deref(),
+    Some("wpn_ak74")
+  );
+  assert!(!IsAliveCondition {}.holds(&api.get_query_context(), rifle));
+  assert_eq!(HealthQuery {}.find(&api.get_query_context(), rifle), None);
   assert!(!SetHealthAction { health: 1.0 }.run(&mut api, rifle));
   assert!(!StaggerAction {}.run(&mut api, rifle));
   api.close();
@@ -516,7 +521,7 @@ fn refuses_to_move_an_offline_creature_but_sets_its_health() {
   assert!(!KnockDownAction { velocity: Vec3::Y }.run(&mut api, stalker));
   assert!(!StaggerAction {}.run(&mut api, stalker));
   assert!(SetHealthAction { health: 0.5 }.run(&mut api, stalker));
-  assert_eq!(HealthQuery {}.find(&api, stalker), Some(0.5));
+  assert_eq!(HealthQuery {}.find(&api.get_query_context(), stalker), Some(0.5));
   api.close();
 
   assert!(game.world.stores.requests.get(stalker).is_none());

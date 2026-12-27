@@ -1,5 +1,5 @@
 use xrf_game_definition::{Definition, DefinitionKind, DefinitionLayer, DefinitionLoader, DefinitionSource};
-use xrf_game_expression::{Condition, ExpressionContext, ExpressionError};
+use xrf_game_expression::{Condition, ExpressionContext, ExpressionError, ExpressionScope};
 use xrf_random::RandomAddress;
 
 use crate::definition::fact_definitions::FactDefinitions;
@@ -8,10 +8,11 @@ use crate::world::fact_values::FactValues;
 use crate::world::world_facts::WorldFacts;
 
 fn holds(definitions: &FactDefinitions, facts: &WorldFacts, text: &str) -> bool {
-  Condition::read(text, definitions)
+  Condition::read(text, ExpressionScope::of_facts(definitions))
     .expect(text)
     .holds(&ExpressionContext {
       values: &FactValues::new(definitions, facts),
+      subject: None,
       seed: 0,
       address: RandomAddress::default(),
     })
@@ -72,7 +73,7 @@ fn reads_a_condition_written_unquoted_as_a_definitions_field() {
 #[test]
 fn refuses_a_fact_nothing_declares_and_a_definition_of_another_kind() {
   let definitions: FactDefinitions = declare(FACTS);
-  let errors: Vec<String> = Condition::read("robed or wanted == vodka", &definitions)
+  let errors: Vec<String> = Condition::read("robed or wanted == vodka", ExpressionScope::of_facts(&definitions))
     .expect_err("two problems")
     .iter()
     .map(ExpressionError::to_string)
@@ -82,7 +83,7 @@ fn refuses_a_fact_nothing_declares_and_a_definition_of_another_kind() {
     errors,
     [
       "no definition declares a fact 'robed'; did you mean 'robbed'? (character 1)",
-      "'vodka' is no definition of kind 'item' (character 20)",
+      "nothing declares [item.vodka] (character 20)",
     ]
   );
 }

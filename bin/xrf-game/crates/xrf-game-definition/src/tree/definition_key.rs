@@ -1,5 +1,7 @@
 use std::fmt::{self, Display, Formatter};
 
+use xrf_text::EditDistance;
+
 /// Kind and name that identify a definition, written `weapon.wpn_ak74`.
 #[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct DefinitionKey {
@@ -33,6 +35,14 @@ impl DefinitionKey {
   /// Checks every name of the dotted `path`, returning the reason the first refused one cannot be written.
   pub(crate) fn check_path(path: &str) -> Result<(), String> {
     path.split('.').try_for_each(Self::check_name)
+  }
+
+  /// Returns the reason nothing is found by the key, with the closest of `names`, those of its kind, when one is close.
+  pub(crate) fn describe_missing<'a>(&self, names: impl IntoIterator<Item = &'a str>) -> String {
+    match EditDistance::find_closest(&self.name, names) {
+      Some(name) => format!("nothing declares [{self}]; did you mean '{name}'?"),
+      None => format!("nothing declares [{self}]"),
+    }
   }
 }
 

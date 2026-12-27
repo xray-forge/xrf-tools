@@ -3,4 +3,5 @@ pub(crate) mod game_object_api_alife;
 pub(crate) mod game_object_api_requests;
 pub(crate) mod game_object_api_run;
 pub(crate) mod game_object_api_script;
+pub(crate) mod game_query_context;
 pub(crate) mod script_context;

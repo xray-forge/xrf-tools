@@ -53,6 +53,32 @@ fn compares_a_fact_by_its_type_with_a_value_or_none() {
 }
 
 #[test]
+fn asks_a_function_of_the_actor_the_subject_or_the_entity_a_fact_holds() {
+  let guided: Values = Values {
+    guide: Some(Values::get_actor_id()),
+    ..Values::EMPTY
+  };
+
+  for (text, holds) in [
+    ("health(actor) <= 0.5 and health(subject) == 1", true),
+    ("health(actor) > 0.5", false),
+    ("health(guide) == 0.5", true),
+    (
+      "item_count(actor, bread) >= 2 and not item_count( subject,bread ) > 0",
+      true,
+    ),
+    ("is_night()", false),
+    ("not (is_night() or health(actor) < 0.25)", true),
+  ] {
+    assert_eq!(guided.holds(text), holds, "{text}");
+  }
+
+  for text in ["health(guide) == 0.5", "health(guide) != 0.5", "health(guide) < 2"] {
+    assert!(!Values::EMPTY.holds(text), "{text}: the fact holds no entity");
+  }
+}
+
+#[test]
 fn reports_every_term_with_its_text_value_and_answer() {
   let values: Values = Values {
     robbed: true,
@@ -68,13 +94,16 @@ fn reports_every_term_with_its_text_value_and_answer() {
   };
 
   assert_eq!(
-    read("robbed or not (brought  >= 3) and wanted == none").report(&values.seeded(0)),
+    read("robbed or not (brought  >= 3) and wanted == none or health( actor ) > 0.75 or health(guide) > 0")
+      .report(&values.seeded(0)),
     ConditionReport {
       holds: true,
       terms: vec![
         term("robbed", "true", true),
         term("brought  >= 3", "2", false),
         term("wanted == none", "none", true),
+        term("health( actor ) > 0.75", "0.5", false),
+        term("health(guide) > 0", "none", false),
       ],
     }
   );

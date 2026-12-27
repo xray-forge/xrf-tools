@@ -1,7 +1,8 @@
 use xrf_game_console::ConsoleAnswer;
-use xrf_game_expression::{Condition, ConditionReport, ExpressionContext, ExpressionError};
-use xrf_game_facts::{FactDefinitions, FactValues};
+use xrf_game_expression::{Condition, ConditionReport, ExpressionContext, ExpressionError, ExpressionScope};
+use xrf_game_facts::FactDefinitions;
 use xrf_game_loop::LoopStepper;
+use xrf_game_script::GameExpressionFunctions;
 use xrf_game_state::GameState;
 use xrf_random::RandomAddress;
 
@@ -25,18 +26,23 @@ impl GameRead for GameFactTestRead {
     let state: &GameState = stepper.get_state();
     let definitions: &FactDefinitions = &state.static_data.facts;
 
-    Ok(
-      Condition::read(&self.condition, definitions)?.report(&ExpressionContext {
-        values: &FactValues::new(definitions, &state.progress.facts),
-        seed: state.world.random.get_seed(),
-        address: RandomAddress {
-          domain: Self::DOMAIN,
-          entity: 0,
-          step: stepper.get_time().tick,
-          ordinal: 0,
-        },
-      }),
-    )
+    let scope: ExpressionScope<'_> = ExpressionScope {
+      facts: definitions,
+      functions: Some(&GameExpressionFunctions::new(definitions.get_definition_names())),
+      has_subject: false,
+    };
+
+    Ok(Condition::read(&self.condition, scope)?.report(&ExpressionContext {
+      values: &state.get_query_context(),
+      subject: None,
+      seed: state.world.random.get_seed(),
+      address: RandomAddress {
+        domain: Self::DOMAIN,
+        entity: 0,
+        step: stepper.get_time().tick,
+        ordinal: 0,
+      },
+    }))
   }
 
   fn describe(report: Self::Report) -> ConsoleAnswer {

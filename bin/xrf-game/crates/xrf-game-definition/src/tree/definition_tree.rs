@@ -1,7 +1,6 @@
 use std::sync::Arc;
 
 use xrf_collections::{BTreeMap, HashMap, HashSet};
-use xrf_text::EditDistance;
 
 use crate::issue::definition_issue::DefinitionIssue;
 use crate::issue::definition_issues::DefinitionIssues;
@@ -77,10 +76,7 @@ impl DefinitionTree {
 
   /// Returns the reason `key` is not found, with the closest name of its kind when one is close.
   pub(crate) fn describe_missing(&self, key: &DefinitionKey) -> String {
-    match EditDistance::find_closest(&key.name, self.list_kind(&key.kind).map(|(name, _)| name)) {
-      Some(name) => format!("nothing declares [{key}]; did you mean '{name}'?"),
-      None => format!("nothing declares [{key}]"),
-    }
+    key.describe_missing(self.list_kind(&key.kind).map(|(name, _)| name))
   }
 
   pub(crate) fn get(&self, key: &DefinitionKey) -> Option<&DefinitionEntry> {

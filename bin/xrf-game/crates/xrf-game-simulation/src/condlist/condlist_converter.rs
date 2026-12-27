@@ -1,6 +1,8 @@
 use xrf_collections::BTreeSet;
 use xrf_game_config::{Condlist, CondlistBranch, CondlistCondition, ConfigIssues, ConfigReader, ConfigValue};
-use xrf_game_expression::{Condition, ExpressionError, ExpressionNames, ExpressionType, Select, SelectCase};
+use xrf_game_expression::{
+  Condition, ExpressionError, ExpressionNames, ExpressionScope, ExpressionType, Select, SelectCase,
+};
 use xrf_game_facts::FactDefinitions;
 
 /// Converter of condlists into values picked by conditions over facts, as `xr_logic.pick_section_from_condlist` picks
@@ -132,7 +134,7 @@ impl<'a> CondlistConverter<'a> {
       .map(|condition| self.write_condition(condition))
       .collect();
 
-    Condition::read(&terms.join(" and "), self.facts).map(Some)
+    Condition::read(&terms.join(" and "), ExpressionScope::of_facts(self.facts)).map(Some)
   }
 
   /// Returns the text of `condition` as a term.

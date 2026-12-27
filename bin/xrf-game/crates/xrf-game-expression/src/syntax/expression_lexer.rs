@@ -8,7 +8,7 @@ pub(crate) struct ExpressionLexer;
 
 impl ExpressionLexer {
   /// Symbols by their text. A longer one stands before the symbol it starts with.
-  const SYMBOLS: [(&'static str, ExpressionTokenKind); 8] = [
+  const SYMBOLS: [(&'static str, ExpressionTokenKind); 9] = [
     ("==", ExpressionTokenKind::Comparison(ComparisonOperator::Equal)),
     ("!=", ExpressionTokenKind::Comparison(ComparisonOperator::NotEqual)),
     ("<=", ExpressionTokenKind::Comparison(ComparisonOperator::LessOrEqual)),
@@ -20,6 +20,7 @@ impl ExpressionLexer {
     (">", ExpressionTokenKind::Comparison(ComparisonOperator::Greater)),
     ("(", ExpressionTokenKind::OpenBracket),
     (")", ExpressionTokenKind::CloseBracket),
+    (",", ExpressionTokenKind::Comma),
   ];
 
   /// Splits `text` into tokens, leaving out the space between them.
@@ -103,7 +104,7 @@ impl ExpressionLexer {
     match it {
       '=' => String::from("'=' compares nothing: write '=='"),
       '!' => String::from("'!' is no part of a condition: write 'not'"),
-      '&' | '+' | ',' => format!("'{it}' is no part of a condition: write 'and'"),
+      '&' | '+' => format!("'{it}' is no part of a condition: write 'and'"),
       '|' => String::from("'|' is no part of a condition: write 'or'"),
       _ => format!("'{it}' is no part of a condition"),
     }

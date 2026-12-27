@@ -1482,14 +1482,14 @@
       },
       {
         "name": "facts test",
-        "about": "shows whether a condition over the world's facts holds now, with the value each part of it reads. It takes and, or, not, brackets, comparisons such as brought >= 3 and wanted == none, and chance(0.3)",
+        "about": "shows whether a condition holds now, with the value each part of it reads: facts, functions such as item_count(actor, medkit) >= 2, and chance(0.3), joined by and, or, not and brackets",
         "availability": "development",
         "usage": "<condition>",
         "input": {
           "additionalProperties": false,
           "properties": {
             "condition": {
-              "description": "Condition over facts, such as robbed and not (brought >= 3)",
+              "description": "Condition, such as robbed and not (brought >= 3) or health(actor) < 0.5",
               "maxLength": 32768,
               "type": "string"
             }
@@ -8380,6 +8380,38 @@
           "about": "Whether a creature has health left. False for an object that is no creature.",
           "parameters": [],
           "result": null
+        },
+        {
+          "name": "item_count",
+          "kind": "value",
+          "subject": "entity",
+          "about": "Number of items of one definition that an object holds. An ammo box counts as one, whatever its rounds.",
+          "parameters": [
+            {
+              "name": "item",
+              "about": "Item to count.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "item",
+                "words": []
+              },
+              "default": null,
+              "required": true
+            }
+          ],
+          "result": {
+            "schema": {
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "unit": null,
+            "reference": null,
+            "words": []
+          }
         },
         {
           "name": "knock_down",
