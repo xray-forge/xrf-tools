@@ -286,11 +286,21 @@ impl GiveWaySearch<'_> {
   fn list_taken(&self, body: &CrowdBody) -> Vec<TakenSpot> {
     let GiveWayContext { crowd, stores, .. } = &self.context;
     let reach: f32 = GiveWayPlanner::MOST_STEPS as f32 * self.grid.get_cell_size() + body.radius;
+    let widest: f32 = crowd.get_widest_radius();
 
     stores
       .give_ways
       .iter()
       .filter(|(id, _)| *id != body.id)
+      // In a crowd most rows are far off, and finding a radius costs more than this distance.
+      .filter(|(_, give_way)| {
+        let spot: TakenSpot = TakenSpot {
+          position: give_way.goal.position,
+          radius: widest,
+        };
+
+        !spot.fits(body.position, reach)
+      })
       .filter_map(|(id, give_way)| {
         Some(TakenSpot {
           position: give_way.goal.position,

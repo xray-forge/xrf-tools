@@ -58,6 +58,11 @@ impl Crowd {
       .map(|index| &self.bodies[index])
   }
 
+  /// Returns the radius in metres of the widest body, or zero for an empty crowd.
+  pub(crate) fn get_widest_radius(&self) -> f32 {
+    self.widest
+  }
+
   /// Returns the bodies on the floor of `position` whose middle is within `reach` metres of it in the level's plane, in
   /// the order of their cells.
   pub fn find_near(&self, position: Vec3, reach: f32) -> impl Iterator<Item = &CrowdBody> {
