@@ -4,8 +4,8 @@ Writes the native game's definition files from a tree's X-Ray configs. The game 
 for X-Ray is imported once, and the written files are edited from then on.
 
 `DefinitionImport::read_tree` takes a search over the tree and its resolved `system.ltx`, and returns the files as text,
-with a note for everything it did not import. `DefinitionImport::write` writes them to a directory, and refuses to replace existing files unless forced.
-`xrf-game import-definitions` runs both.
+with a note for everything it did not import. `DefinitionImport::write` writes them to a directory, and refuses to
+replace existing files unless forced. `xrf-game import-definitions` runs both.
 
 Each definition is written with the type the game reads it into, by the `DefinitionWriter` of
 [xrf-game-definition](../xrf-game-definition/README.md):
@@ -14,6 +14,8 @@ Each definition is written with the type the game reads it into, by the `Definit
   values equal to the game's default, so the import code contains no game defaults.
 - A field the game does not read, or a value it does not accept, stops the import. It reports every such value of every
   file and writes nothing.
+- The files are then loaded as the game loads them, and `DefinitionImport::issues` holds what it finds. They are
+  written even so, since what the configs lack, such as a weapon's hud, can only be mended by hand.
 - The import leaves out a field that defaults to another field with the same value, such as a running speed equal to the
   walking one.
 
@@ -118,8 +120,9 @@ that others inherit.
 Every info portion of the XML files that `[info_portions]` lists gives a `[fact.<id>]` in `story/facts.ltx`: a boolean,
 false until something sets it. An info portion that a tree gives without declaring it gets no fact.
 
-Noted: an id that is no definition's name, left out; the info portions that giving one takes away (`<disable>`) and the
-dialogs it opens (`<dialog>`), which setting a fact does not do; a listed file that is missing or does not read.
+Noted: an id that is no definition's name, or that a condition could not read, such as `6`, left out; the info portions
+that giving one takes away (`<disable>`) and the dialogs it opens (`<dialog>`), which setting a fact does not do; a
+listed file that is missing or does not read.
 
 ## Checks
 

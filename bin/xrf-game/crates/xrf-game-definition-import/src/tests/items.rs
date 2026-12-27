@@ -1,5 +1,5 @@
 use xrf_dialog::DialogPartners;
-use xrf_ltx::Ltx;
+use xrf_game_config::ConfigFile;
 
 use crate::import::definition_import::DefinitionImport;
 
@@ -92,7 +92,7 @@ class = O_PHYS_S
 #[test]
 fn writes_what_every_item_section_says_a_file_for_each_sort_of_class() {
   let import: DefinitionImport = DefinitionImport::read(
-    &Ltx::read_from_str(SYSTEM).expect("the config"),
+    &ConfigFile::parse("system.ltx", SYSTEM).expect("the config"),
     &DialogPartners::default(),
   )
   .expect("imported");

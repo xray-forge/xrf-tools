@@ -67,8 +67,7 @@ fn read(files: Vec<DefinitionSource>, system: Option<&ConfigFile>) -> (GameDefin
 
 fn import(system: &str) -> (DefinitionImport, GameDefinitions, Vec<String>) {
   let config: ConfigFile = ConfigFile::parse("system.ltx", system).expect("the configs");
-  let import: DefinitionImport =
-    DefinitionImport::read(config.get_ltx(), &DialogPartners::default()).expect("imported");
+  let import: DefinitionImport = DefinitionImport::read(&config, &DialogPartners::default()).expect("imported");
   let files: Vec<DefinitionSource> = import
     .files
     .iter()

@@ -173,8 +173,9 @@ Definition files are every `.ltx` under the tree's `definitions` directory, writ
 
 `xrf-game import-definitions <root>/definitions --root <root>` writes them from a tree's X-Ray configs
 ([xrf-game-definition-import](crates/xrf-game-definition-import/README.md)). If one of the files exists it writes
-nothing, unless `--force` is given. A tree without definitions has no items, armour or firing weapons, and its creatures
-neither move, attack nor take harm; the log warns of it at the start.
+nothing, unless `--force` is given. It loads the files as the game does and lists each issue; exit code 3 means the
+game refuses them until they are mended. A tree without definitions has no items, armour or firing weapons, and its
+creatures neither move, attack nor take harm; the log warns of it at the start.
 
 The [reference](#reference) describes them in `definitions/`:
 

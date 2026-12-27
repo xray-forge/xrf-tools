@@ -3,6 +3,9 @@ use std::path::Path;
 use xrf_dialog::DialogPartners;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{StagedFile, WrittenFiles};
+use xrf_game_config::ConfigFile;
+use xrf_game_definition::{DefinitionIssues, DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_state::GameDefinitions;
 use xrf_ltx::Ltx;
 use xrf_spawn::AlifeClass;
 use xrf_vfs::XraySearch;
@@ -19,11 +22,13 @@ use crate::weapon::ammo_import::AmmoImport;
 use crate::weapon::weapon_hud_import::WeaponHudImport;
 use crate::weapon::weapon_import::WeaponImport;
 
-/// Definition files made from a tree's X-Ray configs, with notes on the parts left out.
+/// Definition files made from a tree's X-Ray configs, with notes on the parts left out and the game's own issues.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct DefinitionImport {
   pub files: Vec<DefinitionImportFile>,
   pub notes: Vec<DefinitionImportNote>,
+  /// Issues the game finds when it loads `files`. A failure must be mended by hand before the game starts.
+  pub issues: DefinitionIssues,
 }
 
 impl DefinitionImport {
@@ -33,16 +38,17 @@ impl DefinitionImport {
   /// # Errors
   ///
   /// Returns an error listing every value the game would refuse, or when a file's text cannot be formatted.
-  pub fn read_tree(search: &XraySearch, system: &Ltx) -> XrfResult<Self> {
-    Self::read(system, &InfoPortionImport::read_listed(search, system))
+  pub fn read_tree(search: &XraySearch, system: &ConfigFile) -> XrfResult<Self> {
+    Self::read(system, &InfoPortionImport::read_listed(search, system.get_ltx()))
   }
 
-  /// Reads the definitions of `system` and of the info portions of `partners`, as [`Self::read_tree`] does.
+  /// Reads the definitions of `config` and of the info portions of `partners`, as [`Self::read_tree`] does.
   ///
   /// # Errors
   ///
   /// Returns an error listing every value the game would refuse, or when a file's text cannot be formatted.
-  pub(crate) fn read(system: &Ltx, partners: &DialogPartners) -> XrfResult<Self> {
+  pub(crate) fn read(config: &ConfigFile, partners: &DialogPartners) -> XrfResult<Self> {
+    let system: &Ltx = config.get_ltx();
     let mut notes: Vec<DefinitionImportNote> = Vec::new();
     let items: ObjectSections<'_> = ObjectSections::read(system, AlifeClass::is_inventory_item, &mut notes);
     let mut texts: Vec<DefinitionText> = ItemImport::read_all(&items, &mut notes);
@@ -74,7 +80,29 @@ impl DefinitionImport {
       .map(DefinitionText::into_file)
       .collect::<XrfResult<_>>()?;
 
-    Ok(Self { files, notes })
+    Ok(Self {
+      issues: Self::load(&files, config),
+      files,
+      notes,
+    })
+  }
+
+  /// Loads `files` as the game does, for the sections of `system`, and returns every issue it finds.
+  ///
+  /// The writer checks each value by its field alone. This also finds what only the system reading a kind refuses.
+  fn load(files: &[DefinitionImportFile], system: &ConfigFile) -> DefinitionIssues {
+    let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
+      files: files
+        .iter()
+        .map(|file| DefinitionSource {
+          path: file.path.clone(),
+          bytes: file.text.clone().into_bytes(),
+        })
+        .collect(),
+    }]);
+
+    GameDefinitions::read(&mut loader, Some(system));
+    loader.finish()
   }
 
   /// Writes every file under `directory`, a tree's `definitions`.

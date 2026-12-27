@@ -2,7 +2,7 @@ use serde::{Serialize, Serializer};
 use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_archive::StateKeySpace;
 use xrf_game_definition::{DefinitionKey, DefinitionLoader};
-use xrf_game_expression::{Condition, ExpressionFact, ExpressionNames};
+use xrf_game_expression::{ExpressionFact, ExpressionNames};
 use xrf_text::EditDistance;
 
 use crate::definition::declared_fact::DeclaredFact;
@@ -30,11 +30,8 @@ impl FactDefinitions {
     let mut declared: Self = Self::default();
 
     for (name, definition) in loader.read::<FactDefinition>() {
-      if !Condition::is_fact_name(&name) {
-        loader.push_definition_failure::<FactDefinition>(
-          &name,
-          format!("a condition reads '{name}' as a word of its own or a number: name the fact otherwise"),
-        );
+      if let Err(problem) = FactDefinition::check_name(&name) {
+        loader.push_definition_failure::<FactDefinition>(&name, problem);
 
         continue;
       }

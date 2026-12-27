@@ -14,7 +14,9 @@ pub(crate) struct GameRunImportDefinitions;
 
 impl GameRunImportDefinitions {
   /// Writes the definitions of `tree` under `directory`, over existing files when `is_forced`. Standard output lists
-  /// the files written and the config values that definitions cannot hold.
+  /// the files written, the config values that definitions cannot hold, and the issues the game finds in the files.
+  ///
+  /// The exit is [`GameExit::INVALID_CONFIGS_CODE`] when the game would refuse the written files.
   ///
   /// # Errors
   ///
@@ -22,20 +24,29 @@ impl GameRunImportDefinitions {
   /// the game does not take, or a file exists without `is_forced`; and when a file or the output cannot be written.
   pub(crate) fn run(tree: &GameTreeOptions, directory: &Path, is_forced: bool) -> XrfResult<GameExit> {
     let files: GameFileSystem = GameFileSystem::mount(&tree.read_root()?)?;
-    let import: DefinitionImport =
-      DefinitionImport::read_tree(&files.search()?, files.open_configs()?.get_system().get_ltx())?;
+    let import: DefinitionImport = DefinitionImport::read_tree(&files.search()?, files.open_configs()?.get_system())?;
 
     import.write(directory, is_forced)?;
 
     Self::write_report(&import, directory, &mut io::stdout().lock())?;
 
-    Ok(GameExit::new(
-      GameExit::SUCCESS_CODE,
-      format!("{} definition files are written", import.files.len()),
-    ))
+    Ok(Self::judge(&import))
   }
 
-  /// Writes to `output` each note of `import`, then each file written under `directory`.
+  /// Returns the exit of `import`, whose files are written: success unless the game would refuse them.
+  pub(crate) fn judge(import: &DefinitionImport) -> GameExit {
+    let written: String = format!("{} definition files are written", import.files.len());
+
+    match import.issues.count_failures() {
+      0 => GameExit::new(GameExit::SUCCESS_CODE, written),
+      failures => GameExit::new(
+        GameExit::INVALID_CONFIGS_CODE,
+        format!("{written}, and the game refuses them for {failures} failures"),
+      ),
+    }
+  }
+
+  /// Writes to `output` each note of `import`, then each file written under `directory` and each issue in them.
   fn write_report(import: &DefinitionImport, directory: &Path, output: &mut impl Write) -> io::Result<()> {
     for note in &import.notes {
       writeln!(output, "Note, {note}")?;
@@ -48,6 +59,10 @@ impl GameRunImportDefinitions {
         file.definitions,
         directory.join(&file.path).display()
       )?;
+    }
+
+    for issue in &import.issues {
+      writeln!(output, "{issue}")?;
     }
 
     if import.files.is_empty() {

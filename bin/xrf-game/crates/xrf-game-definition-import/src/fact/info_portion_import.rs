@@ -39,7 +39,7 @@ impl InfoPortionImport {
     for info_portion in partners.get_info_portions().values() {
       let id: &str = info_portion.get_id();
 
-      if let Err(problem) = DefinitionKey::check_name(id) {
+      if let Err(problem) = DefinitionKey::check_name(id).and_then(|()| FactDefinition::check_name(id)) {
         notes.push(DefinitionImportNote::of_section(id, &format!("is left out: {problem}")));
 
         continue;

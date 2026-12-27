@@ -1,5 +1,8 @@
+use std::sync::Arc;
+
 use xrf_dialog::DialogPartners;
-use xrf_ltx::Ltx;
+use xrf_game_config::ConfigFile;
+use xrf_ltx::{Ltx, LtxResolution};
 
 use crate::import::definition_import::DefinitionImport;
 
@@ -133,9 +136,14 @@ immunities_sect = boar_immunities
 #[test]
 fn writes_what_creatures_share_once_and_names_it_for_most_of_them() {
   let import: DefinitionImport = DefinitionImport::read(
-    &Ltx::read_from_str(SYSTEM)
-      .and_then(Ltx::into_inherited)
-      .expect("the config"),
+    &ConfigFile::of_resolution(
+      "system.ltx",
+      Arc::new(LtxResolution::new_plain(
+        Ltx::read_from_str(SYSTEM)
+          .and_then(Ltx::into_inherited)
+          .expect("the config"),
+      )),
+    ),
     &DialogPartners::default(),
   )
   .expect("imported");

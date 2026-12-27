@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use xrf_ltx::Ltx;
+use xrf_game_config::ConfigFile;
 use xrf_testing::GeneratedTree;
 use xrf_vfs::{XrayMountMode, XrayRoots, XraySearch, XrayVfs, XrayVfsHost};
 
@@ -21,7 +21,7 @@ fn writes_a_flag_for_each_listed_info_portion_and_notes_what_giving_it_does_besi
         "configs/gameplay/info_zaton.xml",
         "<game_information_portions>\n<info_portion id=\"zat_robbed\"></info_portion>\n<info_portion \
          id=\"zat_paid\"><disable>zat_robbed</disable><dialog>zat_thanks</dialog></info_portion>\n<info_portion \
-         id=\"Zat Lost\"></info_portion>\n</game_information_portions>\n",
+         id=\"Zat Lost\"></info_portion>\n<info_portion id=\"6\"></info_portion>\n</game_information_portions>\n",
       ),
       (
         "configs/gameplay/info_unlisted.xml",
@@ -30,9 +30,11 @@ fn writes_a_flag_for_each_listed_info_portion_and_notes_what_giving_it_does_besi
     ],
   )
   .expect("the tree is written");
-  let system: Ltx = Ltx::read_from_str("[info_portions]\nfiles = info_zaton, info_absent\n").expect("the config");
+  let system: ConfigFile =
+    ConfigFile::parse("system.ltx", "[info_portions]\nfiles = info_zaton, info_absent\n").expect("the config");
   let import: DefinitionImport = DefinitionImport::read_tree(&search(&root), &system).expect("imported");
 
+  assert!(import.issues.is_empty(), "{:?}", import.issues);
   assert_eq!(import.files.len(), 1);
   assert_eq!(import.files[0].path, "story/facts.ltx");
   assert_eq!(
@@ -46,6 +48,7 @@ fn writes_a_flag_for_each_listed_info_portion_and_notes_what_giving_it_does_besi
       "[zat_paid] disable: giving it also takes away zat_robbed, and setting the fact does not",
       "[zat_paid] dialog: giving it also opens zat_thanks, and setting the fact does not",
       "[Zat Lost]: is left out: 'Zat Lost' is no name: write lowercase letters, digits, '_' and '-'",
+      "[6]: is left out: a condition reads '6' as a word of its own or a number: name the fact otherwise",
     ]
   );
 }

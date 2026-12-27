@@ -1,5 +1,6 @@
 use xrf_dialog::DialogPartners;
-use xrf_ltx::Ltx;
+use xrf_game_config::ConfigFile;
+use xrf_game_definition::DefinitionIssue;
 
 use crate::import::definition_import::DefinitionImport;
 
@@ -113,7 +114,7 @@ fn text(import: &DefinitionImport, path: &str) -> String {
 #[test]
 fn writes_what_firearms_and_rounds_say_away_from_the_games_defaults() {
   let import: DefinitionImport = DefinitionImport::read(
-    &Ltx::read_from_str(SYSTEM).expect("the config"),
+    &ConfigFile::parse("system.ltx", SYSTEM).expect("the config"),
     &DialogPartners::default(),
   )
   .expect("imported");
@@ -242,4 +243,16 @@ reload.early_end = 0.1
   ] {
     assert!(notes.iter().any(|it| it == note), "{note}: {notes:#?}");
   }
+
+  let failures: Vec<String> = import
+    .issues
+    .iter()
+    .filter(|issue| issue.key.as_ref().is_some_and(|key| key.name == "wpn_broken"))
+    .map(DefinitionIssue::describe)
+    .collect();
+
+  assert!(
+    failures.contains(&String::from("[weapon.wpn_broken] hud: is missing")),
+    "what the game refuses is told of the written files: {failures:#?}"
+  );
 }

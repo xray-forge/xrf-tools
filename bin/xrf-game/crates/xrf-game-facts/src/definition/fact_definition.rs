@@ -1,4 +1,5 @@
 use xrf_game_definition::Definition;
+use xrf_game_expression::Condition;
 
 use crate::definition::fact_kind::FactKind;
 use crate::value::fact_type::FactType;
@@ -15,4 +16,21 @@ pub struct FactDefinition {
   pub kind: Option<String>,
   /// Value it has until something changes it. Without one a boolean is false, an integer 0 and the others `none`.
   pub default: Option<String>,
+}
+
+impl FactDefinition {
+  /// Checks that a condition can read a fact named `name`, already a definition's name.
+  ///
+  /// # Errors
+  ///
+  /// Returns the reason it cannot.
+  pub fn check_name(name: &str) -> Result<(), String> {
+    if Condition::is_fact_name(name) {
+      Ok(())
+    } else {
+      Err(format!(
+        "a condition reads '{name}' as a word of its own or a number: name the fact otherwise"
+      ))
+    }
+  }
 }

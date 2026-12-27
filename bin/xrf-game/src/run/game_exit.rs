@@ -18,8 +18,8 @@ impl GameExit {
   /// Exit code of a failed console line, and of a run that cannot run.
   pub(crate) const FAILURE_CODE: u8 = 1;
 
-  /// Exit code of `validate-configs` when a check failed, the same as `xrf-cli`'s. It differs from the code of a run
-  /// that could not check them.
+  /// Exit code of `validate-configs` when a check failed, the same as `xrf-cli`'s, and of `import-definitions` when
+  /// the game would refuse the written files. It differs from the code of a run that could not check them.
   pub(crate) const INVALID_CONFIGS_CODE: u8 = 3;
 
   /// Creates the exit with `code`, for `reason`.
