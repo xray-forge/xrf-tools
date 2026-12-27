@@ -15,8 +15,8 @@ pub enum RenderAntialiasing {
   Smaa,
   /// Temporal antialiasing: each frame is jittered within the pixel and resolved with earlier frames.
   Taa,
-  /// FSR 3.1, AMD's temporal upscaler, which also tracks motion, disocclusion, shading changes, reactivity and thin
-  /// features.
+  /// FSR 3.1, AMD's temporal upscaler, which also tracks motion, newly uncovered areas, changes of light and thin
+  /// details.
   Fsr,
   /// DLSS, NVIDIA's learned temporal upscaler; needs an RTX GPU and falls back to FSR without one.
   Dlss,

@@ -5,9 +5,10 @@ use xrf_setting_schema::SettingSchema;
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum GameItemPictureSource {
-  /// Inventory sheet, as in X-Ray.
+  /// The inventory sheet, as in X-Ray.
   Sheet,
-  /// Item's model, drawn when the picture is first shown and kept between runs; the sheet's picture shows until then.
+  /// The item's model, drawn when the picture is first shown and kept between runs; the sheet's picture shows until
+  /// then.
   #[default]
   Model,
 }

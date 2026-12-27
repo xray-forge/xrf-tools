@@ -1,5 +1,14 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
+/**
+ * Value a choice setting takes, with its explanation.
+ *
+ * It serializes as the value alone.
+ */
+export type SettingChoice =
+  /** Value as it serializes. */
+  string;
+
 /** Description of one setting. */
 export type SettingField = {
   /** Meaning of an unset value, such as `no limit`; `None` when the setting is always set. */
@@ -14,7 +23,7 @@ export enum ESettingKind {
   FLAG = "flag",
   /** A number between bounds. */
   NUMBER = "number",
-  /** One of `values`, each as it serializes. */
+  /** One of `values`. */
   CHOICE = "choice",
   /** One of the values a host lists at run time under the name `list`, such as the machine's GPUs or the key names. */
   SUPPLIED = "supplied",
@@ -33,8 +42,8 @@ export type SettingKind =
   | ({
       kind: "number";
     } & SettingNumber)
-  /** One of `values`, each as it serializes. */
-  | ({ kind: "choice"; values: Array<string> } & {
+  /** One of `values`. */
+  | ({ kind: "choice"; values: Array<SettingChoice> } & {
       least?: never;
       list?: never;
       max?: never;

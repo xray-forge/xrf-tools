@@ -2109,20 +2109,19 @@ export type RenderAmbientOcclusionGtaoSettings = {
   steps: number;
 };
 
-/** Search method of the ambient occlusion. */
+/**
+ * Search method of the ambient occlusion.
+ *
+ * `Gtao` follows XeGTAO.
+ */
 export enum ERenderAmbientOcclusionMethod {
-  /** GTAO, as XeGTAO computes it: every visible surface is treated as infinitely thick. */
+  /** Horizon search (GTAO), which treats every visible surface as infinitely thick. */
   GTAO = "gtao",
-  /**
-   * VBAO, visibility-bitmask ambient occlusion: every occluder has a set thickness, so light passes behind thin
-   * things.
-   */
+  /** Visibility bitmask (VBAO), which gives every occluder a set thickness, so light passes behind thin things. */
   VBAO = "vbao",
   /**
-   * RTAO: short rays traced against the level's geometry by hardware ray query, so off-screen and hidden geometry
-   * occludes too.
-   *
-   * A GPU without ray tracing uses VBAO instead.
+   * Short rays traced against the level's geometry (RTAO), so geometry that is hidden or off screen occludes too. A
+   * GPU without ray tracing uses VBAO instead.
    */
   RTAO = "rtao",
 }
@@ -2145,12 +2144,7 @@ export type RenderAmbientOcclusionRtaoSettings = {
 export type RenderAmbientOcclusionSettings = {
   /** Whether nearby geometry darkens the ambient light, as in creases and corners. */
   isEnabled: boolean;
-  /**
-   * Method that finds the occlusion, by horizons (GTAO), by occluders of a set thickness (VBAO) or by traced rays
-   * (RTAO).
-   *
-   * RTAO is accumulated and filtered as the `vbao` settings say. A GPU without ray tracing uses VBAO instead.
-   */
+  /** Method that finds the occlusion; `rtao` is accumulated and filtered as the `vbao` settings say. */
   method: RenderAmbientOcclusionMethod;
   /** Radius around a point within which geometry occludes it, in metres. */
   radius: number | null;
@@ -2190,8 +2184,8 @@ export enum ERenderAntialiasing {
   /** Temporal antialiasing: each frame is jittered within the pixel and resolved with earlier frames. */
   TAA = "taa",
   /**
-   * FSR 3.1, AMD's temporal upscaler, which also tracks motion, disocclusion, shading changes, reactivity and thin
-   * features.
+   * FSR 3.1, AMD's temporal upscaler, which also tracks motion, newly uncovered areas, changes of light and thin
+   * details.
    */
   FSR = "fsr",
   /** DLSS, NVIDIA's learned temporal upscaler; needs an RTX GPU and falls back to FSR without one. */
@@ -2374,11 +2368,15 @@ export type RenderBackdropCheckerboard = {
  *
  * It lists the backends of every platform, so settings and reports read the same everywhere; [`Self::ALL`] holds those
  * of this platform. The default is the first of them.
+ *
+ * Metal is experimental, as no CI job builds or tests it.
  */
 export enum ERenderBackend {
+  /** Direct3D 12, on Windows only. */
   D3D12 = "d3d12",
+  /** Vulkan, on every system but Apple's. */
   VULKAN = "vulkan",
-  /** Apple's API; experimental, as no CI job builds or tests it. */
+  /** Metal, on Apple's systems only; experimental. */
   METAL = "metal",
 }
 
@@ -2402,11 +2400,11 @@ export type RenderBackendAvailability = {
 
 /** Bloom drawn over the bright parts of the frame. */
 export enum ERenderBloomMode {
-  /** Engine bloom (`phase_bloom`), set by the level's look. */
+  /** X-Ray's bloom, set by the level's look (`phase_bloom`). */
   SEPARABLE = "separable",
   /**
-   * Mip-chain bloom: bright parts and self-lit surfaces of the finished frame, blurred over six halving sizes and
-   * back, then tonemapped and screened over the frame.
+   * Bright parts and self-lit surfaces of the finished frame, blurred over six halving sizes and back and laid over
+   * the frame.
    */
   MIP_CHAIN = "mipChain",
 }
@@ -2477,16 +2475,16 @@ export type RenderColor = {
   b: number;
 };
 
-/** Space a view computes its light in. */
+/**
+ * Space a view computes its light in.
+ *
+ * Under `Linear`, textures and irradiance cubes are decoded by a 2.2 power. Weather and lamp colours are decoded in
+ * hue only, so they keep the strength the game balanced them at.
+ */
 export enum ERenderColorSpace {
-  /** Display-encoded values, as every X-Ray renderer lights: textures, weather colours and lamps are used as stored. */
+  /** Display-encoded values, as X-Ray lights: textures, weather colours and lamps are used as stored. */
   GAMMA = "gamma",
-  /**
-   * Linear light: colours are decoded before lighting, and the frame is shown through a display transform.
-   *
-   * Textures and irradiance cubes are decoded by a 2.2 power. Weather and lamp colours are decoded in hue only, so
-   * they keep the strength the game balanced them at.
-   */
+  /** Linear light: colours are decoded before lighting, and the frame is shown through the display transform. */
   LINEAR = "linear",
 }
 
@@ -2495,7 +2493,7 @@ export type RenderColorSpace = `${ERenderColorSpace}`;
 
 /** Whether small shadows are added from the frame's depth. */
 export enum ERenderContactShadowMode {
-  /** Shadow maps only, as in the engine. */
+  /** Shadow maps only, as in X-Ray. */
   CASCADES_ONLY = "cascadesOnly",
   /** Contact shadows on top of the shadow maps: each pixel marches a ray towards the light over the frame's depth. */
   SCREEN_SPACE = "screenSpace",
@@ -2534,9 +2532,9 @@ export type RenderContactShadowSettings = {
 
 /** Smoothing of visible colour bands in the sky's gradients. */
 export enum ERenderDebandingMode {
-  /** Draws the sky unchanged, as the engine does. */
+  /** The sky unchanged, as X-Ray draws it. */
   OFF = "off",
-  /** Smooths the sky cubes and clouds by averaging each texel with neighbours less than one colour step apart. */
+  /** The sky and its clouds smoothed, by averaging each texel with neighbours less than one colour step apart. */
   SMOOTHED = "smoothed",
 }
 
@@ -2718,26 +2716,22 @@ export type RenderDeviceReport = {
  * Transform from the scene-referred frame of linear lighting to display colours.
  *
  * Gamma lighting always uses the engine's curve.
+ *
+ * `Engine` is `x (1 + x / W²) / (1 + x)` per channel, white at 1.7, over display-encoded light. `Agx` (Troy Sobotka)
+ * is a log encoding and a sigmoid over a rotated, inset gamut. `PbrNeutral` (Khronos, 2024) leaves out its toe, which
+ * darkens the shadows.
  */
 export enum ERenderDisplayTransform {
   /**
-   * Engine curve `x (1 + x / W²) / (1 + x)` per channel, white at 1.7, over display-encoded light.
-   *
-   * It shows the authored levels as the engine does. Each channel clips separately, so bright colours shift to yellow
-   * and white.
+   * X-Ray's curve, which shows the authored levels as X-Ray does. Each channel clips separately, so bright colours
+   * shift to yellow and white.
    */
   ENGINE = "engine",
-  /**
-   * AgX (Troy Sobotka; Blender's default view since 4.0): a log encoding and a sigmoid over a rotated, inset gamut.
-   *
-   * Highlights roll off towards white without a hue shift.
-   */
+  /** AgX, Blender's default view since 4.0, whose highlights roll off towards white without a hue shift. */
   AGX = "agx",
   /**
-   * Khronos PBR Neutral (2024): keeps colours unchanged up to a shoulder near white, then compresses and desaturates
-   * them.
-   *
-   * It suits materials that must look as authored. Its toe, which darkens the shadows, is left out.
+   * Khronos PBR Neutral, which keeps colours unchanged up to near white, then compresses and desaturates them. It
+   * suits materials that must look as authored.
    */
   PBR_NEUTRAL = "pbrNeutral",
 }
@@ -2817,7 +2811,7 @@ export type RenderExposureSettings = {
 
 /** Colour of the fog at the anchored light level; the other levels and gamma lighting use the weather's. */
 export enum ERenderFogColour {
-  /** Fog colour of the weather, as in the game. */
+  /** The weather's fog colour, as in X-Ray. */
   WEATHER = "weather",
   /** Equal mix of the weather's fog colour and the sky's colour along the view. */
   BLEND = "blend",
@@ -2830,7 +2824,7 @@ export type RenderFogColour = `${ERenderFogColour}`;
 
 /** Type of fog. */
 export enum ERenderFogMode {
-  /** The weather's distance fog, as in the engine. */
+  /** The weather's distance fog, as in X-Ray. */
   DISTANCE = "distance",
   /**
    * Distance fog that is thicker below a height, tinted towards the sun, with bright parts of the frame blurred into
@@ -2869,7 +2863,7 @@ export type RenderFogSettings = {
 
 /** Motion of trees and grass in the wind. */
 export enum ERenderFoliageMode {
-  /** Engine motion: trees lean with a wind that turns as the weather's `trees_*` keys say, and grass waves in place. */
+  /** X-Ray's motion: trees lean with a wind that turns as the weather's `trees_*` keys say, and grass waves in place. */
   SWAY = "sway",
   /** Trunks swing downwind, and a flow field drifting with the weather's wind carries branches and grass. */
   FLOW_FIELD = "flowField",
@@ -3054,11 +3048,11 @@ export type RenderFrameReport = {
 
 /** Rendering method of glass. */
 export enum ERenderGlassMode {
-  /** Engine glass: the base texture blended over the scene behind, mixed towards the sky cube where the glass is thin. */
+  /** X-Ray's glass: its texture blended over the scene behind, mixed towards the sky where the glass is thin. */
   BLENDED = "blended",
   /**
-   * Physically based glass: it refracts the scene behind, blurs it where dirty, reflects the sky by Fresnel and shows
-   * the sun's highlight.
+   * Physically based glass: it refracts the scene behind, blurs it where dirty, reflects the sky more at grazing
+   * angles and shows the sun's highlight.
    */
   REFRACTIVE = "refractive",
 }
@@ -3325,12 +3319,9 @@ export type RenderImageCorrections = {
 
 /** Source of the light that surfaces bounce onto each other. */
 export enum ERenderIndirectLightMode {
-  /** Hemisphere and ambient light only, as in the engine. */
+  /** No bounced light, only the hemisphere and ambient light, as in X-Ray. */
   AMBIENT = "ambient",
-  /**
-   * Screen-space indirect light: sunlight and lamplight on visible surfaces, bounced once onto the surfaces facing
-   * them.
-   */
+  /** Sunlight and lamplight on visible surfaces, bounced once onto the surfaces facing them. */
   SCREEN_SPACE = "screenSpace",
 }
 
@@ -3419,32 +3410,34 @@ export type RenderLibraries = {
  */
 export enum ERenderLightFalloff {
   /**
-   * Windowed inverse square from the bulb, brighter near it and dimmer towards the lamp's range.
-   *
-   * Its intensity gives as much light within the range as the engine's falloff does.
+   * Inverse square of the distance to the bulb, brighter near it and dimmer towards the lamp's range. It gives as much
+   * light within the range as X-Ray's falloff does.
    */
   PHYSICAL = "physical",
-  /** The engine's `1 - d²/r²`, which lights rooms evenly. */
+  /** X-Ray's `1 - d²/r²`, which lights rooms evenly. */
   ENGINE = "engine",
 }
 
 /** Every `ERenderLightFalloff` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderLightFalloff = `${ERenderLightFalloff}`;
 
-/** Brightness of linear lighting's sources relative to each other and to daylight. */
+/**
+ * Brightness of linear lighting's sources relative to each other and to daylight.
+ *
+ * Under `Anchored`, open shade matches the engine's decoded hemisphere and ambient, full sun its decoded sum, and a
+ * lamp its decoded colour over the ambient. `Authored` instead decodes the sum of all lights once, as the engine's
+ * display does.
+ */
 export enum ERenderLightLevel {
-  /** Weathers and lamps as authored: a night as bright as in the game, and lamps about a thousand times a real one. */
-  AUTHORED = "authored",
   /**
-   * Authored brightness converted per channel to light that adds linearly.
-   *
-   * Open shade matches the engine's decoded hemisphere and ambient, full sun its decoded sum, and a lamp its decoded
-   * colour over the ambient. `Authored` instead decodes the sum of all lights once, as the engine's display does.
+   * Weathers and lamps as authored: a night as bright as in X-Ray, and lamps about a thousand times as bright as real
+   * ones.
    */
+  AUTHORED = "authored",
+  /** Authored brightness converted to light that adds linearly, so open shade and full sun each match X-Ray's. */
   ANCHORED = "anchored",
   /**
    * Real-world brightness: nights dim to a fraction of a lux, and lamps and self-lit surfaces match real ones.
-   *
    * Exposure never shows the dark more than a few stops under middle grey.
    */
   PHYSICAL = "physical",
@@ -3463,28 +3456,33 @@ export type RenderLightScales = {
   ambient: number | null;
 };
 
-/** Filtering of local lights' shadow maps. */
+/**
+ * Filtering of local lights' shadow maps.
+ *
+ * `Engine` is vanilla `shadow_hw`: four bilinear comparisons 0.6 of a texel from the point, at the `r2_ls_depth_bias`
+ * of -0.0003. `Soft` is the extended engine's `shadow_pcss`: a blocker search and a penumbra of twelve comparisons, at
+ * its bias of -0.001.
+ */
 export enum ERenderLightShadowFilter {
-  /**
-   * Vanilla `shadow_hw`: four bilinear comparisons 0.6 of a texel from the point, at the `r2_ls_depth_bias` of
-   * -0.0003.
-   */
+  /** X-Ray's filter (`shadow_hw`), which leaves shadows with narrow edges. */
   ENGINE = "engine",
-  /** The extended engine's `shadow_pcss`: a blocker search and a penumbra of twelve comparisons, at its bias of -0.001. */
+  /** Shadow edges that widen with the distance from what casts them (`shadow_pcss`). */
   SOFT = "soft",
 }
 
 /** Every `ERenderLightShadowFilter` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderLightShadowFilter = `${ERenderLightShadowFilter}`;
 
-/** Shadowed lamps that draw light shafts. */
+/**
+ * Shadowed lamps that draw light shafts.
+ *
+ * `Engine` draws in vanilla the lamps whose spawn or zone asks for shafts, and in the extended engine every described
+ * one.
+ */
 export enum ERenderLightShafts {
-  /**
-   * Engine choice: in vanilla the lamps whose spawn or zone asks for shafts, in the extended engine every described
-   * one.
-   */
+  /** The lamps that the level gives shafts, as in X-Ray. */
   ENGINE = "engine",
-  /** Every shadowed lamp, with the engine's default shaft values unless it sets its own. */
+  /** Every shadowed lamp, with X-Ray's default shafts unless it has its own. */
   SHADOWED = "shadowed",
 }
 
@@ -3619,12 +3617,12 @@ export type RenderLodSettings = {
  * Without Reflex, on another GPU or on Vulkan, or without such a window, every mode acts as `Off`.
  */
 export enum ERenderLowLatency {
-  /** Frames paced by the renderer itself. */
+  /** No Reflex; the renderer paces the frames itself. */
   OFF = "off",
-  /** Frames started by the driver just in time for the GPU, so none waits in a queue. */
+  /** Reflex: the driver starts each frame just in time for the GPU, so none waits in a queue. */
   ON = "on",
   /**
-   * `On` with the GPU kept at its highest clocks, which lowers latency when the CPU limits the frame but uses more
+   * Reflex with the GPU kept at its highest clocks, which lowers latency when the CPU limits the frame but uses more
    * power.
    */
   BOOST = "boost",
@@ -3927,9 +3925,12 @@ export type RenderPagePlane = {
 
 /** Parallax method of the level's surfaces. */
 export enum ERenderParallaxMode {
-  /** Engine steep parallax, on level surfaces whose texture asks for it and never on terrain. */
+  /** X-Ray's steep parallax, on level surfaces whose texture asks for it and never on terrain. */
   STEEP = "steep",
-  /** Parallax occlusion: terrain layers are marched over their detail heights, shadow themselves and blend by height. */
+  /**
+   * Parallax occlusion, on terrain too: its layers are marched over their detail heights, shadow themselves and blend
+   * by height.
+   */
   OCCLUSION = "occlusion",
 }
 
@@ -4009,7 +4010,7 @@ export type RenderPoolUse = {
 
 /** Rendering method of falling rain. */
 export enum ERenderRainDropsMode {
-  /** Engine streaks: the rain texture tinted by the weather's rain colour. */
+  /** X-Ray's streaks: the rain texture tinted by the weather's rain colour. */
   STREAKS = "streaks",
   /**
    * Thin drops that refract a blurred copy of the scene and glint with the light around them, with splashes that
@@ -4023,9 +4024,12 @@ export type RenderRainDropsMode = `${ERenderRainDropsMode}`;
 
 /** Whether rain also leaves puddles; the engine's own surface wetting is drawn in both modes. */
 export enum ERenderRainMode {
-  /** Engine wetting only: splashes and running water near the camera, only while it rains. */
+  /** X-Ray's wet surfaces only: splashes and running water near the camera, only while it rains. */
   WET_SURFACES = "wetSurfaces",
-  /** Puddles on flat, low terrain that fill with the rain, drain after it and reflect as the reflection settings say. */
+  /**
+   * Puddles as well, on flat, low terrain: they fill with the rain, drain after it and reflect as the reflection
+   * settings say.
+   */
   PUDDLES = "puddles",
 }
 
@@ -4065,14 +4069,14 @@ export type RenderRainSettings = {
   isReliefFlooded: boolean;
 };
 
-/** DLSS ray reconstruction model, for every quality mode unless `Default`. */
+/**
+ * DLSS ray reconstruction model, for every quality mode unless `Default`.
+ *
+ * `Default` uses E under linear lighting, as F there breaks dark foliage against a bright sky into coloured blotches,
+ * and D holds sun glints on moving water for seconds.
+ */
 export enum ERenderRayReconstructionPreset {
-  /**
-   * NVIDIA's choice, which a driver update may change, but E under linear lighting.
-   *
-   * There F breaks dark foliage against a bright sky into coloured blotches, and D holds sun glints on moving water
-   * for seconds.
-   */
+  /** NVIDIA's choice, which a driver update may change, but model E in linear light. */
   DEFAULT = "default",
   /** Transformer model of DLSS 4, the one games ship. */
   D = "d",
@@ -4095,13 +4099,11 @@ export type RenderRect = {
 
 /** Reflections of glossy surfaces. */
 export enum ERenderReflectionMode {
-  /** Engine reflections: the irradiance cube along the reflected direction, weighted by the surface's gloss. */
+  /** X-Ray's reflections, read from the sky's cube along the reflected direction and weighted by the surface's gloss. */
   CUBE_MAP = "cubeMap",
   /**
-   * Screen-space reflections: a ray over the frame's depth finds the reflected colour, blended in by gloss and
-   * Fresnel.
-   *
-   * A ray that hits nothing falls back to the cube.
+   * Reflections of what is on screen, found by a ray over the frame's depth. A ray that hits nothing falls back to the
+   * reflection probe.
    */
   SCREEN_SPACE = "screenSpace",
 }
@@ -4234,16 +4236,17 @@ export type RenderRetainId = number;
 
 /** Quality mode of the upscaler, by the ratio of the viewport's side to the drawn side. */
 export enum ERenderScale {
+  /** The viewport's own size. */
   NATIVE = "native",
-  /** Ratio 1.3: about three quarters of each side. */
+  /** About three quarters of each side, a ratio of 1.3. */
   ULTRA_QUALITY = "ultraQuality",
-  /** Ratio 1.5: two thirds of each side. */
+  /** Two thirds of each side, a ratio of 1.5. */
   QUALITY = "quality",
-  /** Ratio 1.7: about 59% of each side. */
+  /** About 59% of each side, a ratio of 1.7. */
   BALANCED = "balanced",
-  /** Ratio 2: half of each side. */
+  /** Half of each side, a ratio of 2. */
   PERFORMANCE = "performance",
-  /** Ratio 3: a third of each side. */
+  /** A third of each side, a ratio of 3. */
   ULTRA_PERFORMANCE = "ultraPerformance",
 }
 
@@ -4561,14 +4564,17 @@ export type RenderTerrainSettings = {
   sharpness: number | null;
 };
 
-/** Tiling of a terrain's four detail textures over the ground. */
+/**
+ * Tiling of a terrain's four detail textures over the ground.
+ *
+ * Hex tiling is Mikkelsen's ("Practical Real-Time Hex-Tiling", JCGT 2022).
+ */
 export enum ERenderTerrainTiling {
-  /** Plain repeat every few metres, as in the engines. */
+  /** Plain repeat every few metres, as in X-Ray. */
   ENGINE = "engine",
   /**
-   * Hex tiling (Mikkelsen, "Practical Real-Time Hex-Tiling", JCGT 2022), which hides the repeat.
-   *
-   * Each detail is read in three randomly offset and turned copies, blended over a grid of hexagons.
+   * Hex tiling, which hides the repeat: each texture is read in three randomly offset and turned copies, blended over
+   * a grid of hexagons.
    */
   HEX_TILING = "hexTiling",
 }
@@ -4582,10 +4588,15 @@ export type RenderTerrainTiling = `${ERenderTerrainTiling}`;
  * Anisotropic filtering keeps ground and walls sharp at grazing angles.
  */
 export enum ERenderTextureFiltering {
+  /** Trilinear filtering, which blurs surfaces seen at grazing angles. */
   TRILINEAR = "trilinear",
+  /** Anisotropic filtering with up to 2 samples. */
   ANISOTROPIC2 = "anisotropic2",
+  /** Anisotropic filtering with up to 4 samples. */
   ANISOTROPIC4 = "anisotropic4",
+  /** Anisotropic filtering with up to 8 samples. */
   ANISOTROPIC8 = "anisotropic8",
+  /** Anisotropic filtering with up to 16 samples, the sharpest. */
   ANISOTROPIC16 = "anisotropic16",
 }
 
@@ -4651,14 +4662,12 @@ export type RenderTextureState =
  */
 export enum ERenderThreadAffinity {
   /**
-   * The fastest class of cores under one last-level cache, such as one CCD of a Ryzen or the performance cores of a
-   * hybrid Intel.
-   *
-   * There is no restriction when all cores share one cache and class, or when those cores are too few to record a
+   * The fastest cores that share one last-level cache, such as one CCD of a Ryzen or the performance cores of a hybrid
+   * Intel. Every core is used when all are alike and share one cache, or when those cores are too few to record a
    * frame.
    */
   AUTO = "auto",
-  /** No restriction. */
+  /** Every core. */
   OFF = "off",
 }
 
@@ -4667,12 +4676,14 @@ export type RenderThreadAffinity = `${ERenderThreadAffinity}`;
 
 /** Point of the frame at which it is tonemapped. */
 export enum ERenderTonemapMode {
-  /** Engine order: the combine pass tonemaps the lit scene, and later forward passes draw tonemapped colour. */
+  /**
+   * X-Ray's order: the lit scene is tonemapped once it is combined, and later passes draw colours that are already
+   * tonemapped.
+   */
   COMBINE = "combine",
   /**
-   * Late tonemapping: the scene stays exposed linear light through every pass and the resolve, as upscalers expect.
-   *
-   * The window pass then applies the engine's curve once, at the viewport's size.
+   * Late tonemapping: the scene stays linear light through every pass, as upscalers expect, and is tonemapped once at
+   * the viewport's size.
    */
   OUTPUT = "output",
 }
@@ -4682,7 +4693,9 @@ export type RenderTonemapMode = `${ERenderTonemapMode}`;
 
 /** Resolution of a trace: half the frame's width and height, one ray for four pixels, or full. */
 export enum ERenderTraceSize {
+  /** Half the frame's width and height, one ray for four pixels. */
   HALF = "half",
+  /** The frame's full width and height. */
   FULL = "full",
 }
 
@@ -4695,10 +4708,7 @@ export type RenderUpscalingSettings = {
   scale: RenderScale;
   /** RCAS sharpening of an upscaled or temporally resolved frame, from 0 for none to 1 for the most. */
   sharpening: number | null;
-  /**
-   * DLSS super resolution model; the default is NVIDIA's choice for each quality mode, which a driver update may
-   * change.
-   */
+  /** DLSS super resolution model. */
   dlssPreset: RenderDlssPreset;
   /**
    * Whether DLSS ray reconstruction replaces super resolution, denoising and upscaling the frame in one network.
@@ -4706,7 +4716,7 @@ export type RenderUpscalingSettings = {
    * It needs a GPU that supports it and a scene in linear light.
    */
   isRayReconstructed: boolean;
-  /** DLSS ray reconstruction model; the default is NVIDIA's choice, or model E in linear light. */
+  /** DLSS ray reconstruction model. */
   rayReconstructionPreset: RenderRayReconstructionPreset;
 };
 
@@ -4877,10 +4887,10 @@ export type RenderViewportLayout = {
 
 /** Rendering method of light scattered by the air. */
 export enum ERenderVolumetricMode {
-  /** Engine shafts: the sun's are marched along each pixel's ray, and shadowed lamps draw slices. */
+  /** X-Ray's shafts: the sun's are marched along each pixel's ray, and shadowed lamps draw slices. */
   SHAFTS = "shafts",
   /**
-   * Froxel volume: the sun and every local light scatter in one grid along the view, shadowed and accumulated over
+   * A grid along the view (froxels) in which the sun and every local light scatter, shadowed and accumulated over
    * frames.
    */
   FROXELS = "froxels",
@@ -4903,9 +4913,9 @@ export type RenderVolumetricSettings = {
 
 /** Rendering method of water. */
 export enum ERenderWaterMode {
-  /** Engine water (`water.ps`, `waterd.ps`), which reflects the sky over its base texture. */
+  /** X-Ray's water, which reflects the sky over its base texture (`water.ps`, `waterd.ps`). */
   SKY_REFLECTION = "skyReflection",
-  /** Refractive water: it refracts what lies under it, clouds with depth, reflects the scene and has soft edges. */
+  /** Water that refracts what lies under it, clouds with depth, reflects the scene and has soft edges. */
   REFRACTIVE = "refractive",
 }
 

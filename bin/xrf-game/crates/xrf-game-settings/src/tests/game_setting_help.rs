@@ -40,7 +40,14 @@ fn says_what_a_flag_a_list_and_a_choice_take_its_words_as_the_settings_file_writ
     list_lines("view.shadows.cascades"),
     ["a list, its values separated by commas, replaced whole"]
   );
-  assert_eq!(list_lines("window.mode"), ["one of windowed, fullscreen"]);
+  assert_eq!(
+    list_lines("window.mode"),
+    [
+      "one of:",
+      "  windowed - Framed, movable and resizable window at the configured size.",
+      "  fullscreen - Borderless window over the whole display in its mode."
+    ]
+  );
 }
 
 #[test]
@@ -50,8 +57,9 @@ fn says_what_none_means_for_an_optional_number_or_choice() {
     ["a whole number, held from 0 to 360", "or none: the foreground limit"]
   );
   assert_eq!(
-    list_lines("render.backend"),
-    ["one of d3d12, vulkan, metal", "or none: the first that starts"]
+    list_lines("render.backend").last().map(String::as_str),
+    Some("or none: the first that starts"),
+    "after the words"
   );
 }
 

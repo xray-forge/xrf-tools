@@ -6,8 +6,10 @@ use xrf_setting_schema::SettingSchema;
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, Hash, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderTraceSize {
+  /// Half the frame's width and height, one ray for four pixels.
   #[default]
   Half,
+  /// The frame's full width and height.
   Full,
 }
 

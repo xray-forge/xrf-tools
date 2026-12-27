@@ -6,7 +6,7 @@ use xrf_setting_schema::SettingSchema;
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderFoliageMode {
-  /// Engine motion: trees lean with a wind that turns as the weather's `trees_*` keys say, and grass waves in place.
+  /// X-Ray's motion: trees lean with a wind that turns as the weather's `trees_*` keys say, and grass waves in place.
   #[default]
   Sway,
   /// Trunks swing downwind, and a flow field drifting with the weather's wind carries branches and grass.

@@ -6,10 +6,9 @@ use xrf_setting_schema::SettingSchema;
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderIndirectLightMode {
-  /// Hemisphere and ambient light only, as in the engine.
+  /// No bounced light, only the hemisphere and ambient light, as in X-Ray.
   #[default]
   Ambient,
-  /// Screen-space indirect light: sunlight and lamplight on visible surfaces, bounced once onto the surfaces facing
-  /// them.
+  /// Sunlight and lamplight on visible surfaces, bounced once onto the surfaces facing them.
   ScreenSpace,
 }

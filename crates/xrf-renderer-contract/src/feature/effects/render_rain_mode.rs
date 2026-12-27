@@ -6,9 +6,10 @@ use xrf_setting_schema::SettingSchema;
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderRainMode {
-  /// Engine wetting only: splashes and running water near the camera, only while it rains.
+  /// X-Ray's wet surfaces only: splashes and running water near the camera, only while it rains.
   #[default]
   WetSurfaces,
-  /// Puddles on flat, low terrain that fill with the rain, drain after it and reflect as the reflection settings say.
+  /// Puddles as well, on flat, low terrain: they fill with the rain, drain after it and reflect as the reflection
+  /// settings say.
   Puddles,
 }

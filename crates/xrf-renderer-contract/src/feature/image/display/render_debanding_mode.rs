@@ -6,9 +6,9 @@ use xrf_setting_schema::SettingSchema;
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderDebandingMode {
-  /// Draws the sky unchanged, as the engine does.
+  /// The sky unchanged, as X-Ray draws it.
   #[default]
   Off,
-  /// Smooths the sky cubes and clouds by averaging each texel with neighbours less than one colour step apart.
+  /// The sky and its clouds smoothed, by averaging each texel with neighbours less than one colour step apart.
   Smoothed,
 }

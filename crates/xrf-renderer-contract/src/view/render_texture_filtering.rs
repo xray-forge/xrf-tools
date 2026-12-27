@@ -8,11 +8,16 @@ use xrf_setting_schema::SettingSchema;
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderTextureFiltering {
+  /// Trilinear filtering, which blurs surfaces seen at grazing angles.
   Trilinear,
+  /// Anisotropic filtering with up to 2 samples.
   Anisotropic2,
+  /// Anisotropic filtering with up to 4 samples.
   Anisotropic4,
+  /// Anisotropic filtering with up to 8 samples.
   #[default]
   Anisotropic8,
+  /// Anisotropic filtering with up to 16 samples, the sharpest.
   Anisotropic16,
 }
 

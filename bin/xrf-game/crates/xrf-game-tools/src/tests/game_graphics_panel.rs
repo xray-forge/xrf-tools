@@ -175,7 +175,7 @@ fn lists_each_setting_with_what_its_schema_says_it_takes() {
   assert_eq!(find_kind("view.grass.is_shadowed"), Some(SettingKind::Flag));
   assert!(matches!(
     find_kind("view.display_transform"),
-    Some(SettingKind::Choice { values }) if values.iter().any(|value| value == "pbrNeutral")
+    Some(SettingKind::Choice { values }) if values.iter().any(|choice| choice.value == "pbrNeutral")
   ));
   assert!(matches!(
     find_kind("render.texture_lod"),

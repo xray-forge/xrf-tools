@@ -6,11 +6,11 @@ use xrf_setting_schema::SettingSchema;
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderTonemapMode {
-  /// Engine order: the combine pass tonemaps the lit scene, and later forward passes draw tonemapped colour.
+  /// X-Ray's order: the lit scene is tonemapped once it is combined, and later passes draw colours that are already
+  /// tonemapped.
   #[default]
   Combine,
-  /// Late tonemapping: the scene stays exposed linear light through every pass and the resolve, as upscalers expect.
-  ///
-  /// The window pass then applies the engine's curve once, at the viewport's size.
+  /// Late tonemapping: the scene stays linear light through every pass, as upscalers expect, and is tonemapped once at
+  /// the viewport's size.
   Output,
 }

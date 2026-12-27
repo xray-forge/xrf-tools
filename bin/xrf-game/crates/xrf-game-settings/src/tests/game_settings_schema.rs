@@ -4,6 +4,13 @@ use xrf_setting_schema::{SettingField, SettingKind, SettingNumber, SettingSchema
 use crate::game_preset::GamePreset;
 use crate::game_settings::GameSettings;
 
+fn list_words(path: &str) -> Vec<String> {
+  match GameSettings::describe_setting(path).map(|field| field.kind) {
+    Some(SettingKind::Choice { values }) => values.into_iter().map(|choice| choice.value).collect(),
+    other => panic!("{path} is a choice, not {other:?}"),
+  }
+}
+
 #[test]
 fn holds_the_view_and_its_upscaling_as_the_renderer_holds_its_view_options() {
   let mut settings: GameSettings = GamePreset::High.get_settings();
@@ -37,20 +44,11 @@ fn describes_a_setting_as_the_renderer_does_its_choices_spelled_as_the_console_w
   assert_eq!((texture_lod.min, texture_lod.max), (0.0, 4.0));
   assert!(texture_lod.is_integer);
   assert_eq!(kind("view.grass.is_shadowed"), Some(SettingKind::Flag));
+  assert_eq!(list_words("view.display_transform"), ["engine", "agx", "pbr_neutral"]);
+  assert_eq!(list_words("render.backend"), ["d3d12", "vulkan", "metal"]);
   assert_eq!(
-    kind("view.display_transform"),
-    Some(SettingKind::Choice {
-      values: vec![String::from("engine"), String::from("agx"), String::from("pbr_neutral")],
-    })
-  );
-  assert_eq!(
-    GameSettings::describe_setting("render.backend").map(|SettingField { kind, none, .. }| (kind, none)),
-    Some((
-      SettingKind::Choice {
-        values: vec![String::from("d3d12"), String::from("vulkan"), String::from("metal")],
-      },
-      Some(String::from("the first that starts"))
-    )),
+    GameSettings::describe_setting("render.backend").and_then(|field| field.none),
+    Some(String::from("the first that starts")),
     "an optional choice keeps what none means"
   );
 }
@@ -75,12 +73,7 @@ fn describes_the_game_own_groups_as_their_settings_types_do() {
   assert_eq!(number("audio.volumes.music").max, 1.0);
   assert_eq!(number("input.sensitivity").max, 0.1);
   assert_eq!(kind("input.lookout_toggle"), Some(SettingKind::Flag));
-  assert_eq!(
-    kind("window.mode"),
-    Some(SettingKind::Choice {
-      values: vec![String::from("windowed"), String::from("fullscreen")],
-    })
-  );
+  assert_eq!(list_words("window.mode"), ["windowed", "fullscreen"]);
 }
 
 #[test]
@@ -92,7 +85,7 @@ fn describes_every_setting_the_paths_list_its_value_one_it_takes() {
     match field.kind {
       SettingKind::Flag => assert!(matches!(entry.value.as_str(), "true" | "false"), "{}", entry.path),
       SettingKind::Choice { values } => assert!(
-        values.contains(&entry.value) || is_unset,
+        values.iter().any(|choice| choice.value == entry.value) || is_unset,
         "{} = {}",
         entry.path,
         entry.value

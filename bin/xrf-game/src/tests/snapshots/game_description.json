@@ -2986,6 +2986,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0",
@@ -3000,6 +3001,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -3014,6 +3016,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -3028,6 +3031,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -3042,6 +3046,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -3056,6 +3061,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -3068,6 +3074,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "true",
@@ -3081,6 +3088,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3094,6 +3102,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3107,6 +3116,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3120,6 +3130,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3133,6 +3144,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3146,6 +3158,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3159,6 +3172,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3172,6 +3186,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3185,6 +3200,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3198,6 +3214,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3211,6 +3228,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3224,6 +3242,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3237,6 +3256,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3250,6 +3270,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3263,6 +3284,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3276,6 +3298,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3289,6 +3312,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3302,6 +3326,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3315,6 +3340,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3328,6 +3354,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3341,6 +3368,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3354,6 +3382,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3367,6 +3396,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3380,6 +3410,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3393,6 +3424,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3406,6 +3438,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3419,6 +3452,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3432,6 +3466,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3445,6 +3480,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3458,6 +3494,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3471,6 +3508,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3484,6 +3522,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3497,6 +3536,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3510,6 +3550,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3523,6 +3564,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3536,6 +3578,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3549,6 +3592,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3562,6 +3606,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3575,6 +3620,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3588,6 +3634,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3601,6 +3648,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3614,6 +3662,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3627,6 +3676,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3640,6 +3690,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3653,6 +3704,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3666,6 +3718,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3679,6 +3732,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3692,6 +3746,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3705,6 +3760,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3718,6 +3774,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3731,6 +3788,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3744,6 +3802,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3757,6 +3816,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3770,6 +3830,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3783,6 +3844,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3796,6 +3858,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3809,6 +3872,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3822,6 +3886,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3835,6 +3900,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3848,6 +3914,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3861,6 +3928,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3874,6 +3942,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3887,6 +3956,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3900,6 +3970,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3913,6 +3984,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3926,6 +3998,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3939,6 +4012,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3952,6 +4026,7 @@
           "description": "one of the keys the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the tree's binding",
         "defaults": {
           "high": "none",
@@ -3964,6 +4039,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "false",
@@ -3978,6 +4054,7 @@
           "minimum": 0.00001,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.0025",
@@ -3992,6 +4069,7 @@
           "minimum": 8.0,
           "type": "integer"
         },
+        "words": [],
         "unset": "as many as the screen shows",
         "defaults": {
           "high": "none",
@@ -4008,6 +4086,16 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "sheet",
+            "about": "The inventory sheet, as in X-Ray."
+          },
+          {
+            "name": "model",
+            "about": "The item's model, drawn when the picture is first shown and kept between runs; the sheet's picture shows until then."
+          }
+        ],
         "unset": null,
         "defaults": {
           "high": "model",
@@ -4027,6 +4115,28 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "trilinear",
+            "about": "Trilinear filtering, which blurs surfaces seen at grazing angles."
+          },
+          {
+            "name": "anisotropic2",
+            "about": "Anisotropic filtering with up to 2 samples."
+          },
+          {
+            "name": "anisotropic4",
+            "about": "Anisotropic filtering with up to 4 samples."
+          },
+          {
+            "name": "anisotropic8",
+            "about": "Anisotropic filtering with up to 8 samples."
+          },
+          {
+            "name": "anisotropic16",
+            "about": "Anisotropic filtering with up to 16 samples, the sharpest."
+          }
+        ],
         "unset": null,
         "defaults": {
           "high": "anisotropic16",
@@ -4041,6 +4151,7 @@
           "minimum": 0.0,
           "type": "integer"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0",
@@ -4058,6 +4169,20 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "d3d12",
+            "about": "Direct3D 12, on Windows only."
+          },
+          {
+            "name": "vulkan",
+            "about": "Vulkan, on every system but Apple's."
+          },
+          {
+            "name": "metal",
+            "about": "Metal, on Apple's systems only; experimental."
+          }
+        ],
         "unset": "the first that starts",
         "defaults": {
           "high": "none",
@@ -4072,6 +4197,7 @@
           "minimum": 0.0,
           "type": "integer"
         },
+        "words": [],
         "unset": "the foreground limit",
         "defaults": {
           "high": "30",
@@ -4084,6 +4210,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "false",
@@ -4098,6 +4225,7 @@
           "minimum": 0.0,
           "type": "integer"
         },
+        "words": [],
         "unset": "no limit",
         "defaults": {
           "high": "none",
@@ -4111,6 +4239,7 @@
           "description": "one of the gpus the game lists",
           "type": "string"
         },
+        "words": [],
         "unset": "the one the backend picks",
         "defaults": {
           "high": "none",
@@ -4123,6 +4252,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "true",
@@ -4135,6 +4265,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "true",
@@ -4147,6 +4278,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "true",
@@ -4159,6 +4291,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "true",
@@ -4171,6 +4304,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "false",
@@ -4188,6 +4322,20 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "off",
+            "about": "No Reflex; the renderer paces the frames itself."
+          },
+          {
+            "name": "on",
+            "about": "Reflex: the driver starts each frame just in time for the GPU, so none waits in a queue."
+          },
+          {
+            "name": "boost",
+            "about": "Reflex with the GPU kept at its highest clocks, which lowers latency when the CPU limits the frame but uses more power."
+          }
+        ],
         "unset": null,
         "defaults": {
           "high": "on",
@@ -4202,6 +4350,7 @@
           "minimum": 256.0,
           "type": "integer"
         },
+        "words": [],
         "unset": "sized from the GPU",
         "defaults": {
           "high": "none",
@@ -4216,6 +4365,7 @@
           "minimum": 1024.0,
           "type": "integer"
         },
+        "words": [],
         "unset": "sized from the GPU",
         "defaults": {
           "high": "none",
@@ -4235,6 +4385,28 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "trilinear",
+            "about": "Trilinear filtering, which blurs surfaces seen at grazing angles."
+          },
+          {
+            "name": "anisotropic2",
+            "about": "Anisotropic filtering with up to 2 samples."
+          },
+          {
+            "name": "anisotropic4",
+            "about": "Anisotropic filtering with up to 4 samples."
+          },
+          {
+            "name": "anisotropic8",
+            "about": "Anisotropic filtering with up to 8 samples."
+          },
+          {
+            "name": "anisotropic16",
+            "about": "Anisotropic filtering with up to 16 samples, the sharpest."
+          }
+        ],
         "unset": null,
         "defaults": {
           "high": "anisotropic16",
@@ -4249,6 +4421,7 @@
           "minimum": 0.0,
           "type": "integer"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0",
@@ -4265,6 +4438,16 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "auto",
+            "about": "The fastest cores that share one last-level cache, such as one CCD of a Ryzen or the performance cores of a hybrid Intel. Every core is used when all are alike and share one cache, or when those cores are too few to record a frame."
+          },
+          {
+            "name": "off",
+            "about": "Every core."
+          }
+        ],
         "unset": null,
         "defaults": {
           "high": "auto",
@@ -4279,6 +4462,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.5",
@@ -4291,6 +4475,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "false",
@@ -4305,6 +4490,7 @@
           "minimum": 25.0,
           "type": "integer"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "75",
@@ -4313,7 +4499,7 @@
       },
       {
         "name": "upscaling.dlss_preset",
-        "about": "DLSS super resolution model; the default is NVIDIA's choice for each quality mode, which a driver update may change.",
+        "about": "DLSS super resolution model.",
         "schema": {
           "enum": [
             "default",
@@ -4324,6 +4510,28 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "default",
+            "about": "NVIDIA's choice, which a driver update may change: K for DLAA, Quality and Balanced, M for Performance, L for Ultra Performance."
+          },
+          {
+            "name": "j",
+            "about": "Transformer model like K, with slightly less ghosting and more flicker."
+          },
+          {
+            "name": "k",
+            "about": "Transformer model with the best image and the highest cost."
+          },
+          {
+            "name": "l",
+            "about": "NVIDIA's model for Ultra Performance."
+          },
+          {
+            "name": "m",
+            "about": "NVIDIA's model for Performance."
+          }
+        ],
         "unset": null,
         "defaults": {
           "high": "default",
@@ -4336,6 +4544,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "false",
@@ -4344,7 +4553,7 @@
       },
       {
         "name": "upscaling.ray_reconstruction_preset",
-        "about": "DLSS ray reconstruction model; the default is NVIDIA's choice, or model E in linear light.",
+        "about": "DLSS ray reconstruction model.",
         "schema": {
           "enum": [
             "default",
@@ -4354,6 +4563,24 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "default",
+            "about": "NVIDIA's choice, which a driver update may change, but model E in linear light."
+          },
+          {
+            "name": "d",
+            "about": "Transformer model of DLSS 4, the one games ship."
+          },
+          {
+            "name": "e",
+            "about": "Another model of DLSS 4, not described in NVIDIA's guides."
+          },
+          {
+            "name": "f",
+            "about": "Second-generation transformer model of DLSS 4.5, NVIDIA's current choice."
+          }
+        ],
         "unset": null,
         "defaults": {
           "high": "default",
@@ -4374,6 +4601,32 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "native",
+            "about": "The viewport's own size."
+          },
+          {
+            "name": "ultra_quality",
+            "about": "About three quarters of each side, a ratio of 1.3."
+          },
+          {
+            "name": "quality",
+            "about": "Two thirds of each side, a ratio of 1.5."
+          },
+          {
+            "name": "balanced",
+            "about": "About 59% of each side, a ratio of 1.7."
+          },
+          {
+            "name": "performance",
+            "about": "Half of each side, a ratio of 2."
+          },
+          {
+            "name": "ultra_performance",
+            "about": "A third of each side, a ratio of 3."
+          }
+        ],
         "unset": null,
         "defaults": {
           "high": "native",
@@ -4388,6 +4641,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.1",
@@ -4402,6 +4656,7 @@
           "minimum": 1.0,
           "type": "integer"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "4",
@@ -4416,6 +4671,7 @@
           "minimum": 1.0,
           "type": "integer"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "3",
@@ -4428,6 +4684,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "true",
@@ -4436,7 +4693,7 @@
       },
       {
         "name": "view.ambient_occlusion.method",
-        "about": "Method that finds the occlusion, by horizons (GTAO), by occluders of a set thickness (VBAO) or by traced rays (RTAO). RTAO is accumulated and filtered as the `vbao` settings say. A GPU without ray tracing uses VBAO instead.",
+        "about": "Method that finds the occlusion; `rtao` is accumulated and filtered as the `vbao` settings say.",
         "schema": {
           "enum": [
             "gtao",
@@ -4445,6 +4702,20 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "gtao",
+            "about": "Horizon search (GTAO), which treats every visible surface as infinitely thick."
+          },
+          {
+            "name": "vbao",
+            "about": "Visibility bitmask (VBAO), which gives every occluder a set thickness, so light passes behind thin things."
+          },
+          {
+            "name": "rtao",
+            "about": "Short rays traced against the level's geometry (RTAO), so geometry that is hidden or off screen occludes too. A GPU without ray tracing uses VBAO instead."
+          }
+        ],
         "unset": null,
         "defaults": {
           "high": "vbao",
@@ -4459,6 +4730,7 @@
           "minimum": 0.1,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -4473,6 +4745,7 @@
           "minimum": 1.0,
           "type": "integer"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "2",
@@ -4487,6 +4760,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -4501,6 +4775,7 @@
           "minimum": 1.0,
           "type": "integer"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "8",
@@ -4515,6 +4790,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -4529,6 +4805,7 @@
           "minimum": 1.0,
           "type": "integer"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -4543,6 +4820,7 @@
           "minimum": 2.0,
           "type": "integer"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "8",
@@ -4557,6 +4835,7 @@
           "minimum": 0.01,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.25",
@@ -4577,6 +4856,32 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "none",
+            "about": "No smoothing."
+          },
+          {
+            "name": "fxaa",
+            "about": "One pass over the frame's edges: the softest and cheapest method."
+          },
+          {
+            "name": "smaa",
+            "about": "Three passes over the frame's edges: crisp and stable."
+          },
+          {
+            "name": "taa",
+            "about": "Temporal antialiasing: each frame is jittered within the pixel and resolved with earlier frames."
+          },
+          {
+            "name": "fsr",
+            "about": "FSR 3.1, AMD's temporal upscaler, which also tracks motion, newly uncovered areas, changes of light and thin details."
+          },
+          {
+            "name": "dlss",
+            "about": "DLSS, NVIDIA's learned temporal upscaler; needs an RTX GPU and falls back to FSR without one."
+          }
+        ],
         "unset": null,
         "defaults": {
           "high": "dlss",
@@ -4589,6 +4894,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "false",
@@ -4603,6 +4909,7 @@
           "minimum": 1.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "3",
@@ -4617,6 +4924,7 @@
           "minimum": 0.05,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.7",
@@ -4631,6 +4939,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.00001",
@@ -4645,6 +4954,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.5",
@@ -4659,6 +4969,7 @@
           "minimum": 1.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "2.8",
@@ -4673,6 +4984,7 @@
           "minimum": 0.1,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "10",
@@ -4687,6 +4999,7 @@
           "minimum": 1.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1.6",
@@ -4701,6 +5014,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.3",
@@ -4713,6 +5027,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "false",
@@ -4725,6 +5040,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "false",
@@ -4737,6 +5053,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "false",
@@ -4749,6 +5066,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "false",
@@ -4761,6 +5079,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "false",
@@ -4775,6 +5094,7 @@
           "minimum": 0.005,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.04",
@@ -4789,6 +5109,7 @@
           "minimum": 4.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "24",
@@ -4803,6 +5124,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.5",
@@ -4817,6 +5139,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.5",
@@ -4833,6 +5156,16 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "gamma",
+            "about": "Display-encoded values, as X-Ray lights: textures, weather colours and lamps are used as stored."
+          },
+          {
+            "name": "linear",
+            "about": "Linear light: colours are decoded before lighting, and the frame is shown through the display transform."
+          }
+        ],
         "unset": null,
         "defaults": {
           "high": "linear",
@@ -4847,6 +5180,7 @@
           "minimum": 0.5,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -4861,6 +5195,7 @@
           "minimum": 0.5,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -4880,6 +5215,7 @@
           "minItems": 3,
           "type": "array"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0, 0, 0",
@@ -4894,6 +5230,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -4910,6 +5247,16 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "off",
+            "about": "The sky unchanged, as X-Ray draws it."
+          },
+          {
+            "name": "smoothed",
+            "about": "The sky and its clouds smoothed, by averaging each texel with neighbours less than one colour step apart."
+          }
+        ],
         "unset": null,
         "defaults": {
           "high": "smoothed",
@@ -4927,6 +5274,20 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "engine",
+            "about": "X-Ray's curve, which shows the authored levels as X-Ray does. Each channel clips separately, so bright colours shift to yellow and white."
+          },
+          {
+            "name": "agx",
+            "about": "AgX, Blender's default view since 4.0, whose highlights roll off towards white without a hue shift."
+          },
+          {
+            "name": "pbr_neutral",
+            "about": "Khronos PBR Neutral, which keeps colours unchanged up to near white, then compresses and desaturates them. It suits materials that must look as authored."
+          }
+        ],
         "unset": null,
         "defaults": {
           "high": "pbr_neutral",
@@ -4941,6 +5302,7 @@
           "minimum": 0.01,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -4955,6 +5317,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.7",
@@ -4969,6 +5332,7 @@
           "minimum": -6.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0",
@@ -4981,6 +5345,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "true",
@@ -4995,6 +5360,7 @@
           "minimum": 0.0001,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.0001",
@@ -5009,6 +5375,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -5026,6 +5393,20 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "weather",
+            "about": "The weather's fog colour, as in X-Ray."
+          },
+          {
+            "name": "blend",
+            "about": "Equal mix of the weather's fog colour and the sky's colour along the view."
+          },
+          {
+            "name": "sky",
+            "about": "Colour of the sky along the view, so the land fades into the sky without a seam."
+          }
+        ],
         "unset": null,
         "defaults": {
           "high": "blend",
@@ -5040,6 +5421,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.4",
@@ -5054,6 +5436,7 @@
           "minimum": 1.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "8",
@@ -5070,6 +5453,16 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "distance",
+            "about": "The weather's distance fog, as in X-Ray."
+          },
+          {
+            "name": "height",
+            "about": "Distance fog that is thicker below a height, tinted towards the sun, with bright parts of the frame blurred into it."
+          }
+        ],
         "unset": null,
         "defaults": {
           "high": "height",
@@ -5084,6 +5477,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0",
@@ -5098,6 +5492,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.75",
@@ -5112,6 +5507,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.1",
@@ -5128,6 +5524,16 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "blended",
+            "about": "X-Ray's glass: its texture blended over the scene behind, mixed towards the sky where the glass is thin."
+          },
+          {
+            "name": "refractive",
+            "about": "Physically based glass: it refracts the scene behind, blurs it where dirty, reflects the sky more at grazing angles and shows the sun's highlight."
+          }
+        ],
         "unset": null,
         "defaults": {
           "high": "refractive",
@@ -5142,6 +5548,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -5156,6 +5563,7 @@
           "minimum": 0.5,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -5170,6 +5578,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -5184,6 +5593,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -5196,6 +5606,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "true",
@@ -5208,6 +5619,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "true",
@@ -5222,6 +5634,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -5236,6 +5649,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -5250,6 +5664,7 @@
           "minimum": 0.2,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.6",
@@ -5264,6 +5679,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1.5",
@@ -5278,6 +5694,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "9.5",
@@ -5292,6 +5709,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1.4",
@@ -5306,6 +5724,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.4",
@@ -5320,6 +5739,7 @@
           "minimum": 4.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "24",
@@ -5334,6 +5754,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0",
@@ -5348,6 +5769,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.1",
@@ -5364,6 +5786,16 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "sway",
+            "about": "X-Ray's motion: trees lean with a wind that turns as the weather's `trees_*` keys say, and grass waves in place."
+          },
+          {
+            "name": "flow_field",
+            "about": "Trunks swing downwind, and a flow field drifting with the weather's wind carries branches and grass."
+          }
+        ],
         "unset": null,
         "defaults": {
           "high": "flow_field",
@@ -5378,6 +5810,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.8",
@@ -5392,6 +5825,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.75",
@@ -5406,6 +5840,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.6",
@@ -5420,6 +5855,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.5",
@@ -5434,6 +5870,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "11",
@@ -5448,6 +5885,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.15",
@@ -5462,6 +5900,7 @@
           "minimum": 0.5,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -5474,6 +5913,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "true",
@@ -5486,6 +5926,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "true",
@@ -5498,6 +5939,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "true",
@@ -5512,6 +5954,7 @@
           "minimum": 49.0,
           "type": "integer"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "250",
@@ -5526,6 +5969,7 @@
           "minimum": 0.0,
           "type": "integer"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "2",
@@ -5540,6 +5984,7 @@
           "minimum": 5.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "75",
@@ -5554,6 +5999,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.7",
@@ -5568,6 +6014,7 @@
           "minimum": 10.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "90",
@@ -5582,6 +6029,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -5596,6 +6044,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -5612,6 +6061,16 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "ambient",
+            "about": "No bounced light, only the hemisphere and ambient light, as in X-Ray."
+          },
+          {
+            "name": "screen_space",
+            "about": "Sunlight and lamplight on visible surfaces, bounced once onto the surfaces facing them."
+          }
+        ],
         "unset": null,
         "defaults": {
           "high": "screen_space",
@@ -5626,6 +6085,7 @@
           "minimum": 0.5,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "3",
@@ -5640,6 +6100,7 @@
           "minimum": 1.0,
           "type": "integer"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "2",
@@ -5652,6 +6113,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "true",
@@ -5664,6 +6126,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "true",
@@ -5681,6 +6144,20 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "authored",
+            "about": "Weathers and lamps as authored: a night as bright as in X-Ray, and lamps about a thousand times as bright as real ones."
+          },
+          {
+            "name": "anchored",
+            "about": "Authored brightness converted to light that adds linearly, so open shade and full sun each match X-Ray's."
+          },
+          {
+            "name": "physical",
+            "about": "Real-world brightness: nights dim to a fraction of a lux, and lamps and self-lit surfaces match real ones. Exposure never shows the dark more than a few stops under middle grey."
+          }
+        ],
         "unset": null,
         "defaults": {
           "high": "authored",
@@ -5695,6 +6172,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -5709,6 +6187,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -5723,6 +6202,7 @@
           "minimum": -1.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -5739,6 +6219,16 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "physical",
+            "about": "Inverse square of the distance to the bulb, brighter near it and dimmer towards the lamp's range. It gives as much light within the range as X-Ray's falloff does."
+          },
+          {
+            "name": "engine",
+            "about": "X-Ray's `1 - d²/r²`, which lights rooms evenly."
+          }
+        ],
         "unset": null,
         "defaults": {
           "high": "physical",
@@ -5751,6 +6241,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "true",
@@ -5763,6 +6254,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "false",
@@ -5775,6 +6267,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "true",
@@ -5787,6 +6280,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "true",
@@ -5803,6 +6297,16 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "engine",
+            "about": "X-Ray's filter (`shadow_hw`), which leaves shadows with narrow edges."
+          },
+          {
+            "name": "soft",
+            "about": "Shadow edges that widen with the distance from what casts them (`shadow_pcss`)."
+          }
+        ],
         "unset": null,
         "defaults": {
           "high": "soft",
@@ -5817,6 +6321,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -5833,6 +6338,16 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "engine",
+            "about": "The lamps that the level gives shafts, as in X-Ray."
+          },
+          {
+            "name": "shadowed",
+            "about": "Every shadowed lamp, with X-Ray's default shafts unless it has its own."
+          }
+        ],
         "unset": null,
         "defaults": {
           "high": "engine",
@@ -5847,6 +6362,7 @@
           "minimum": 0.1,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.75",
@@ -5859,6 +6375,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "true",
@@ -5873,6 +6390,7 @@
           "minimum": 16.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "32",
@@ -5887,6 +6405,7 @@
           "minimum": 16.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "24",
@@ -5901,6 +6420,7 @@
           "minimum": 1.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "3.5",
@@ -5915,6 +6435,7 @@
           "minimum": 16.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "64",
@@ -5929,6 +6450,7 @@
           "minimum": 128.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "256",
@@ -5943,6 +6465,7 @@
           "minimum": 1.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "3",
@@ -5957,6 +6480,7 @@
           "minimum": 1.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "3",
@@ -5973,6 +6497,16 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "separable",
+            "about": "X-Ray's bloom, set by the level's look (`phase_bloom`)."
+          },
+          {
+            "name": "mip_chain",
+            "about": "Bright parts and self-lit surfaces of the finished frame, blurred over six halving sizes and back and laid over the frame."
+          }
+        ],
         "unset": null,
         "defaults": {
           "high": "mip_chain",
@@ -5987,6 +6521,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.6",
@@ -6001,6 +6536,7 @@
           "minimum": 1.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "5",
@@ -6015,6 +6551,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -6029,6 +6566,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.5",
@@ -6043,6 +6581,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -6057,6 +6596,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.02",
@@ -6069,6 +6609,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "true",
@@ -6081,6 +6622,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "true",
@@ -6097,6 +6639,16 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "steep",
+            "about": "X-Ray's steep parallax, on level surfaces whose texture asks for it and never on terrain."
+          },
+          {
+            "name": "occlusion",
+            "about": "Parallax occlusion, on terrain too: its layers are marched over their detail heights, shadow themselves and blend by height."
+          }
+        ],
         "unset": null,
         "defaults": {
           "high": "occlusion",
@@ -6111,6 +6663,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "60",
@@ -6125,6 +6678,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -6139,6 +6693,7 @@
           "minimum": 1.0,
           "type": "integer"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "8",
@@ -6153,6 +6708,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.02",
@@ -6167,6 +6723,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "60",
@@ -6181,6 +6738,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.1",
@@ -6195,6 +6753,7 @@
           "minimum": 30.0,
           "type": "integer"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "300",
@@ -6209,6 +6768,7 @@
           "minimum": 5.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "30",
@@ -6225,6 +6785,16 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "streaks",
+            "about": "X-Ray's streaks: the rain texture tinted by the weather's rain colour."
+          },
+          {
+            "name": "refractive_drops",
+            "about": "Thin drops that refract a blurred copy of the scene and glint with the light around them, with splashes that refract the surface they land on. They fall slower where the camera looks."
+          }
+        ],
         "unset": null,
         "defaults": {
           "high": "refractive_drops",
@@ -6237,6 +6807,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "true",
@@ -6253,6 +6824,16 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "wet_surfaces",
+            "about": "X-Ray's wet surfaces only: splashes and running water near the camera, only while it rains."
+          },
+          {
+            "name": "puddles",
+            "about": "Puddles as well, on flat, low terrain: they fill with the rain, drain after it and reflect as the reflection settings say."
+          }
+        ],
         "unset": null,
         "defaults": {
           "high": "puddles",
@@ -6267,6 +6848,7 @@
           "minimum": 1.0,
           "type": "integer"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -6281,6 +6863,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.5",
@@ -6295,6 +6878,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.4",
@@ -6309,6 +6893,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "75",
@@ -6323,6 +6908,7 @@
           "minimum": 0.5,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -6337,6 +6923,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -6351,6 +6938,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -6365,6 +6953,7 @@
           "minimum": 5.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "200",
@@ -6379,6 +6968,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -6391,6 +6981,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "false",
@@ -6403,6 +6994,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "true",
@@ -6415,6 +7007,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "true",
@@ -6427,6 +7020,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "true",
@@ -6439,6 +7033,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "true",
@@ -6455,6 +7050,16 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "cube_map",
+            "about": "X-Ray's reflections, read from the sky's cube along the reflected direction and weighted by the surface's gloss."
+          },
+          {
+            "name": "screen_space",
+            "about": "Reflections of what is on screen, found by a ray over the frame's depth. A ray that hits nothing falls back to the reflection probe."
+          }
+        ],
         "unset": null,
         "defaults": {
           "high": "screen_space",
@@ -6472,6 +7077,20 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "r256",
+            "about": "256 texels a side and 12 MB, for soft reflections."
+          },
+          {
+            "name": "r512",
+            "about": "512 texels a side and 50 MB, about a seventh of the frame's detail at the default field of view."
+          },
+          {
+            "name": "r1024",
+            "about": "1,024 texels a side and 200 MB, the cost of a planar reflection."
+          }
+        ],
         "unset": null,
         "defaults": {
           "high": "r1024",
@@ -6486,6 +7105,7 @@
           "minimum": 25.0,
           "type": "integer"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "300",
@@ -6500,6 +7120,7 @@
           "minimum": 0.5,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1.25",
@@ -6514,6 +7135,7 @@
           "minimum": 16.0,
           "type": "integer"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "96",
@@ -6528,6 +7150,7 @@
           "minimum": 1.0,
           "type": "integer"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "2",
@@ -6542,6 +7165,7 @@
           "minimum": 0.2,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.6",
@@ -6558,6 +7182,16 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "half",
+            "about": "Half the frame's width and height, one ray for four pixels."
+          },
+          {
+            "name": "full",
+            "about": "The frame's full width and height."
+          }
+        ],
         "unset": null,
         "defaults": {
           "high": "half",
@@ -6572,6 +7206,7 @@
           "minimum": 8.0,
           "type": "integer"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "16",
@@ -6586,6 +7221,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1.5",
@@ -6600,6 +7236,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.25",
@@ -6619,6 +7256,7 @@
           "minItems": 1,
           "type": "array"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "20, 40, 160, 480",
@@ -6633,6 +7271,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -6645,6 +7284,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "false",
@@ -6659,6 +7299,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.6",
@@ -6673,6 +7314,7 @@
           "minimum": 0.0,
           "type": "integer"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "4",
@@ -6689,6 +7331,16 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "cascades_only",
+            "about": "Shadow maps only, as in X-Ray."
+          },
+          {
+            "name": "screen_space",
+            "about": "Contact shadows on top of the shadow maps: each pixel marches a ray towards the light over the frame's depth."
+          }
+        ],
         "unset": null,
         "defaults": {
           "high": "screen_space",
@@ -6703,6 +7355,7 @@
           "minimum": 4.0,
           "type": "integer"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "24",
@@ -6717,6 +7370,7 @@
           "minimum": 0.01,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.1",
@@ -6731,6 +7385,7 @@
           "minimum": 0.0,
           "type": "integer"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "2",
@@ -6743,6 +7398,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "true",
@@ -6755,6 +7411,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "true",
@@ -6769,6 +7426,7 @@
           "minimum": 256.0,
           "type": "integer"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "2048",
@@ -6783,6 +7441,7 @@
           "minimum": 0.0,
           "type": "integer"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "2",
@@ -6802,6 +7461,7 @@
           "minItems": 1,
           "type": "array"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "30, 30, 15, 15",
@@ -6816,6 +7476,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0",
@@ -6830,6 +7491,7 @@
           "minimum": 8.0,
           "type": "integer"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "30",
@@ -6844,6 +7506,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0",
@@ -6858,6 +7521,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0",
@@ -6872,6 +7536,7 @@
           "minimum": 0.25,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "2",
@@ -6886,6 +7551,7 @@
           "minimum": 1.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "7",
@@ -6902,6 +7568,16 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "engine",
+            "about": "Plain repeat every few metres, as in X-Ray."
+          },
+          {
+            "name": "hex_tiling",
+            "about": "Hex tiling, which hides the repeat: each texture is read in three randomly offset and turned copies, blended over a grid of hexagons."
+          }
+        ],
         "unset": null,
         "defaults": {
           "high": "hex_tiling",
@@ -6918,6 +7594,16 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "combine",
+            "about": "X-Ray's order: the lit scene is tonemapped once it is combined, and later passes draw colours that are already tonemapped."
+          },
+          {
+            "name": "output",
+            "about": "Late tonemapping: the scene stays linear light through every pass, as upscalers expect, and is tonemapped once at the viewport's size."
+          }
+        ],
         "unset": null,
         "defaults": {
           "high": "output",
@@ -6932,6 +7618,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.25",
@@ -6946,6 +7633,7 @@
           "minimum": 25.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "200",
@@ -6960,6 +7648,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -6976,6 +7665,16 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "shafts",
+            "about": "X-Ray's shafts: the sun's are marched along each pixel's ray, and shadowed lamps draw slices."
+          },
+          {
+            "name": "froxels",
+            "about": "A grid along the view (froxels) in which the sun and every local light scatter, shadowed and accumulated over frames."
+          }
+        ],
         "unset": null,
         "defaults": {
           "high": "froxels",
@@ -6990,6 +7689,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.05",
@@ -7002,6 +7702,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "true",
@@ -7014,6 +7715,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "true",
@@ -7026,6 +7728,7 @@
         "schema": {
           "type": "boolean"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "true",
@@ -7042,6 +7745,16 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "sky_reflection",
+            "about": "X-Ray's water, which reflects the sky over its base texture (`water.ps`, `waterd.ps`)."
+          },
+          {
+            "name": "refractive",
+            "about": "Water that refracts what lies under it, clouds with depth, reflects the scene and has soft edges."
+          }
+        ],
         "unset": null,
         "defaults": {
           "high": "refractive",
@@ -7056,6 +7769,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -7070,6 +7784,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -7084,6 +7799,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -7098,6 +7814,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.05",
@@ -7112,6 +7829,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -7126,6 +7844,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.05",
@@ -7140,6 +7859,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.8",
@@ -7154,6 +7874,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.8",
@@ -7168,6 +7889,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.6",
@@ -7182,6 +7904,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.5",
@@ -7196,6 +7919,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.05",
@@ -7210,6 +7934,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "6",
@@ -7224,6 +7949,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "3",
@@ -7238,6 +7964,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.75",
@@ -7252,6 +7979,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -7266,6 +7994,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1",
@@ -7280,6 +8009,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.017",
@@ -7294,6 +8024,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "25",
@@ -7308,6 +8039,7 @@
           "minimum": 360.0,
           "type": "integer"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1080",
@@ -7324,6 +8056,16 @@
           ],
           "type": "string"
         },
+        "words": [
+          {
+            "name": "windowed",
+            "about": "Framed, movable and resizable window at the configured size."
+          },
+          {
+            "name": "fullscreen",
+            "about": "Borderless window over the whole display in its mode."
+          }
+        ],
         "unset": null,
         "defaults": {
           "high": "fullscreen",
@@ -7338,6 +8080,7 @@
           "minimum": 640.0,
           "type": "integer"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "1920",
@@ -7352,6 +8095,7 @@
           "minimum": 1.0,
           "type": "integer"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "8",
@@ -7366,6 +8110,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "44.72136",
@@ -7380,6 +8125,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "2",
@@ -7394,6 +8140,7 @@
           "minimum": 0.0,
           "type": "number"
         },
+        "words": [],
         "unset": null,
         "defaults": {
           "high": "0.3",

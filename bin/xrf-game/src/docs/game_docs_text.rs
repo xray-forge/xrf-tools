@@ -1,4 +1,4 @@
-use xrf_game_wire::GameAvailability;
+use xrf_game_wire::{GameAvailability, GameWordDescription};
 use xrf_text::Markdown;
 
 /// Text shared by the pages of the reference.
@@ -54,6 +54,28 @@ impl GameDocsText {
       .map(|word| format!("`{word}`"))
       .collect::<Vec<String>>()
       .join(", ")
+  }
+
+  /// Lists the meanings of the `words` that `name` takes, words of one meaning together.
+  pub(crate) fn list_words(name: &str, words: &[GameWordDescription]) -> String {
+    let mut text: String = format!("\nThe words of `{name}`:\n\n");
+
+    for (index, word) in words.iter().enumerate() {
+      if words[..index].iter().any(|earlier| earlier.about == word.about) {
+        continue;
+      }
+
+      let names: String = Self::format_words(
+        words[index..]
+          .iter()
+          .filter(|other| other.about == word.about)
+          .map(|other| other.name.as_str()),
+      );
+
+      text.push_str(&format!("- {names}: {}\n", Markdown::escape_prose(&word.about)));
+    }
+
+    text
   }
 
   /// Formats a link to the section of this page headed by the code `name`, such as `camera pose`.

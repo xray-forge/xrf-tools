@@ -6,14 +6,18 @@ use xrf_setting_schema::SettingSchema;
 ///
 /// It lists the backends of every platform, so settings and reports read the same everywhere; [`Self::ALL`] holds those
 /// of this platform. The default is the first of them.
+///
+/// Metal is experimental, as no CI job builds or tests it.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, Hash, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderBackend {
+  /// Direct3D 12, on Windows only.
   #[cfg_attr(not(target_vendor = "apple"), default)]
   D3d12,
+  /// Vulkan, on every system but Apple's.
   Vulkan,
-  /// Apple's API; experimental, as no CI job builds or tests it.
+  /// Metal, on Apple's systems only; experimental.
   #[cfg_attr(target_vendor = "apple", default)]
   Metal,
 }

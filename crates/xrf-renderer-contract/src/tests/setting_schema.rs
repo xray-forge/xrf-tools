@@ -55,11 +55,17 @@ fn describes_each_field_under_its_serialized_name_by_its_bounds_or_its_type() {
 
 #[test]
 fn offers_a_choice_of_each_variant_as_it_serializes() {
+  let SettingNode::Field(SettingField {
+    kind: SettingKind::Choice { values },
+    ..
+  }) = RenderFogMode::describe()
+  else {
+    panic!("the fog's mode is a choice");
+  };
+
   assert_eq!(
-    RenderFogMode::describe(),
-    SettingNode::Field(SettingField::from(SettingKind::Choice {
-      values: vec![String::from("distance"), String::from("height")],
-    }))
+    values.iter().map(|choice| choice.value.as_str()).collect::<Vec<&str>>(),
+    ["distance", "height"]
   );
 }
 
@@ -210,8 +216,8 @@ fn describes_every_device_setting_a_kind_holds_and_offers_a_preset_only_its_own(
   };
 
   assert_eq!(
-    values,
-    &["d3d12", "vulkan", "metal"],
+    values.iter().map(|choice| choice.value.as_str()).collect::<Vec<&str>>(),
+    ["d3d12", "vulkan", "metal"],
     "every backend, built here or not"
   );
   assert_eq!(none.as_deref(), Some("the first that starts"));

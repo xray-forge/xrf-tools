@@ -2,6 +2,7 @@
 
 mod access;
 mod setting_bounds;
+mod setting_choice;
 mod setting_field;
 mod setting_kind;
 mod setting_node;
@@ -25,6 +26,7 @@ pub use access::setting_scalar::SettingScalar;
 pub use access::setting_value::SettingValue;
 #[doc(hidden)]
 pub use setting_bounds::SettingBounds;
+pub use setting_choice::SettingChoice;
 pub use setting_field::SettingField;
 pub use setting_kind::SettingKind;
 pub use setting_node::SettingNode;

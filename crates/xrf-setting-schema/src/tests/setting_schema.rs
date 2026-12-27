@@ -3,13 +3,17 @@ use serde_json::json;
 use xrf_collections::BTreeMap;
 
 use crate::{
-  SettingEntry, SettingField, SettingKind, SettingNode, SettingNumber, SettingRefusal, SettingSchema, SettingValue,
+  SettingChoice, SettingEntry, SettingField, SettingKind, SettingNode, SettingNumber, SettingRefusal, SettingSchema,
+  SettingValue,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 enum Quality {
+  /// Blurred picture.
   Low,
+  /// Sharp picture,
+  /// at a cost.
   #[serde(rename = "ultra")]
   High,
 }
@@ -121,7 +125,16 @@ fn choice(value: &str) -> SettingValue {
 #[test]
 fn describes_each_field_under_its_serialized_name_leaving_one_skipped() {
   let quality = || SettingKind::Choice {
-    values: vec![String::from("low"), String::from("ultra")],
+    values: vec![
+      SettingChoice {
+        value: String::from("low"),
+        about: String::from("Blurred picture."),
+      },
+      SettingChoice {
+        value: String::from("ultra"),
+        about: String::from("Sharp picture, at a cost."),
+      },
+    ],
   };
   let expected: BTreeMap<String, SettingNode> = BTreeMap::from([
     (
@@ -229,7 +242,7 @@ fn writes_a_field_s_kind_beside_its_bounds_none_and_audience() {
   assert_eq!(
     serde_json::to_value(described.find_field(["preferred"])).unwrap(),
     json!({ "kind": "choice", "values": ["low", "ultra"], "none": "the first that starts", "isTuning": false }),
-    "the explanation left out"
+    "the explanations left out"
   );
 }
 

@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_renderer_contract::{RenderFrameReport, RenderMemoryReport, RenderMemorySection, RenderPassCost};
-use xrf_setting_schema::{SettingField, SettingKind, SettingNumber, SettingValue};
+use xrf_setting_schema::{SettingChoice, SettingField, SettingKind, SettingNumber, SettingValue};
 
 use crate::panel::devtools_panel::DevtoolsPanel;
 use crate::panel::devtools_panels::DevtoolsPanels;
@@ -259,7 +259,7 @@ fn shows_the_longest_setting_whole_in_its_control() {
       "render.texture_filtering",
       SettingValue::Choice(long.to_owned()),
       SettingKind::Choice {
-        values: vec![String::from("bilinear"), long.to_owned()],
+        values: vec![create_value("bilinear"), create_value(long)],
       },
     ),
   ]);
@@ -277,19 +277,21 @@ fn shows_the_longest_setting_whole_in_its_control() {
 }
 
 #[test]
-fn explains_a_setting_while_the_pointer_rests_on_its_path() {
-  let about: &str = "Quality of the textures.";
+fn explains_a_setting_and_its_choices_while_the_pointer_rests_on_its_path() {
+  let about: &str = "Filter of the textures.\ntrilinear - What trilinear does.\nanisotropic8 - What anisotropic8 does.";
   let mut drawn: Drawn = Drawn::new();
 
   drawn
     .context
     .all_styles_mut(|style| style.interaction.tooltip_delay = 0.0);
   drawn.panel.get_graphics_mut().set_settings(vec![create_any(
-    "render.texture_lod",
-    Some(SettingValue::Whole(0)),
+    "render.texture_filtering",
+    Some(SettingValue::Choice(String::from("trilinear"))),
     SettingField {
-      about: about.to_owned(),
-      ..SettingField::from(create_whole(0.0, 4.0))
+      about: String::from("Filter of the textures."),
+      ..SettingField::from(SettingKind::Choice {
+        values: vec![create_value("trilinear"), create_value("anisotropic8")],
+      })
     },
   )]);
   drawn.click("Settings");
@@ -297,7 +299,7 @@ fn explains_a_setting_while_the_pointer_rests_on_its_path() {
 
   assert!(!drawn.has_text(about));
 
-  let path: egui::Pos2 = drawn.find_text("render.texture_lod") + egui::vec2(4.0, 6.0);
+  let path: egui::Pos2 = drawn.find_text("render.texture_filtering") + egui::vec2(4.0, 6.0);
 
   drawn.run(vec![egui::Event::PointerMoved(path)]);
 
@@ -341,7 +343,10 @@ fn create_optional(path: &str, value: Option<SettingValue>, kind: SettingKind, n
 
 fn create_any(path: &str, value: Option<SettingValue>, field: SettingField) -> DevtoolsSetting {
   let choices: Vec<DevtoolsSettingChoice> = match &field.kind {
-    SettingKind::Choice { values } => values.iter().map(|word| create_choice(word, word)).collect(),
+    SettingKind::Choice { values } => values
+      .iter()
+      .map(|choice| create_choice(&choice.value, &choice.value))
+      .collect(),
     _ => Vec::new(),
   };
 
@@ -365,6 +370,13 @@ fn create_choice(word: &str, label: &str) -> DevtoolsSettingChoice {
   DevtoolsSettingChoice {
     word: word.to_owned(),
     label: label.to_owned(),
+  }
+}
+
+fn create_value(value: &str) -> SettingChoice {
+  SettingChoice {
+    value: value.to_owned(),
+    about: format!("What {value} does."),
   }
 }
 
@@ -458,7 +470,7 @@ fn offers_an_optional_choice_s_none_word_first_and_unsets_it_when_picked() {
       "render.backend",
       value.map(|word| SettingValue::Choice(word.to_owned())),
       SettingKind::Choice {
-        values: vec![String::from("vulkan"), String::from("metal")],
+        values: vec![create_value("vulkan"), create_value("metal")],
       },
       "the first that starts",
     )
@@ -799,7 +811,7 @@ fn asks_for_a_flag_switched_and_a_choice_picked_by_its_label_as_its_word() {
       "view.display_transform",
       SettingValue::Choice(String::from("engine")),
       SettingKind::Choice {
-        values: vec![String::from("engine"), String::from("pbrNeutral")],
+        values: vec![create_value("engine"), create_value("pbrNeutral")],
       },
     )
   };

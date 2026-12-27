@@ -6,17 +6,18 @@ use xrf_setting_schema::SettingSchema;
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderScale {
+  /// The viewport's own size.
   #[default]
   Native,
-  /// Ratio 1.3: about three quarters of each side.
+  /// About three quarters of each side, a ratio of 1.3.
   UltraQuality,
-  /// Ratio 1.5: two thirds of each side.
+  /// Two thirds of each side, a ratio of 1.5.
   Quality,
-  /// Ratio 1.7: about 59% of each side.
+  /// About 59% of each side, a ratio of 1.7.
   Balanced,
-  /// Ratio 2: half of each side.
+  /// Half of each side, a ratio of 2.
   Performance,
-  /// Ratio 3: a third of each side.
+  /// A third of each side, a ratio of 3.
   UltraPerformance,
 }
 

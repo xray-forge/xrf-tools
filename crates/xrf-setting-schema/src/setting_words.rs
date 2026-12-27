@@ -1,5 +1,6 @@
 use crate::access::setting_entry::SettingEntry;
 use crate::access::setting_value::SettingValue;
+use crate::setting_choice::SettingChoice;
 use crate::setting_field::SettingField;
 use crate::setting_kind::SettingKind;
 use crate::setting_node::SettingNode;
@@ -101,12 +102,13 @@ impl SettingWords {
 
   /// Finds the stored value that `text` names, as stored or in snake case; unknown text is returned unchanged and
   /// refused on writing.
-  fn parse_choice(values: &[String], text: &str) -> String {
+  fn parse_choice(values: &[SettingChoice], text: &str) -> String {
     values
       .iter()
+      .map(|choice| choice.value.as_str())
       .find(|value| *value == text || Self::format_choice(value) == text)
-      .cloned()
-      .unwrap_or_else(|| text.to_owned())
+      .unwrap_or(text)
+      .to_owned()
   }
 
   /// Writes a fraction as the shortest text that reads back equal, such as `1`, `0.7` or `0.00001`.

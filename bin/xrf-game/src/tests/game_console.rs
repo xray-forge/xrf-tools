@@ -215,7 +215,9 @@ fn helps_with_a_command_by_the_lists_its_words_take_and_with_a_setting_by_what_i
   assert_eq!(
     played.run("help window.mode").lines[2..],
     [
-      "one of windowed, fullscreen",
+      "one of:",
+      "  windowed - Framed, movable and resizable window at the configured size.",
+      "  fullscreen - Borderless window over the whole display in its mode.",
       "The window takes it the next time the game starts"
     ]
   );

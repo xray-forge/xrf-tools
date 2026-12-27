@@ -16,7 +16,7 @@ impl GameSettingsPage {
 A setting is written by its path in the settings file, in the [console](console.md) (`view.shadows.resolution 2048`)
 and in `--set view.shadows.resolution=2048`. A number past its bounds is held to the nearest one, the values of a list
 are separated by commas, and a flag may also be `on`, `off`, `yes`, `no`, `1` or `0`. The default comes from the
-preset, which `--preset` chooses.
+preset, which `--preset` chooses. The meanings of a setting's words follow the table of its group.
 ";
 
   pub(crate) fn write(settings: &GameSettingsDescription) -> String {
@@ -31,31 +31,37 @@ preset, which `--preset` chooses.
       Self::INTRODUCTION,
       GameDocsText::format_words(presets.iter().map(String::as_str)),
     );
-    let mut open: &str = "";
 
-    for setting in settings {
-      let name: &str = &setting.name;
-      let group: &str = name.split('.').next().unwrap_or(name);
+    for group in settings.chunk_by(|left, right| Self::get_group(left) == Self::get_group(right)) {
+      // Writing to a `String` never fails.
+      let _ = write!(
+        page,
+        "\n## `{}`\n\n| Setting | Default | Takes | Description |\n| ------- | ------- | ----- | ----------- |\n",
+        Self::get_group(&group[0])
+      );
 
-      if group != open {
-        // Writing to a `String` never fails.
-        let _ = write!(
+      for setting in group {
+        let _ = writeln!(
           page,
-          "\n## `{group}`\n\n| Setting | Default | Takes | Description |\n| ------- | ------- | ----- | ----------- |\n"
+          "| `{}` | {} | {} | {} |",
+          setting.name,
+          Self::format_default(setting, presets),
+          Self::format_values(setting),
+          GameDocsText::format_cell(&setting.about, &[])
         );
-        open = group;
       }
 
-      let _ = writeln!(
-        page,
-        "| `{name}` | {} | {} | {} |",
-        Self::format_default(setting, presets),
-        Self::format_values(setting),
-        GameDocsText::format_cell(&setting.about, &[])
-      );
+      for setting in group.iter().filter(|setting| !setting.words.is_empty()) {
+        page.push_str(&GameDocsText::list_words(&setting.name, &setting.words));
+      }
     }
 
     page
+  }
+
+  /// Returns the name of the group that holds `setting`, the first word of its path.
+  fn get_group(setting: &GameSettingDescription) -> &str {
+    setting.name.split('.').next().unwrap_or(&setting.name)
   }
 
   /// Formats what `setting` takes, with the meaning of `none` when it may be unset.

@@ -1,4 +1,4 @@
-use xrf_setting_schema::{SettingField, SettingValue};
+use xrf_setting_schema::{SettingChoice, SettingField, SettingKind, SettingValue};
 
 use crate::panel::settings::devtools_setting_change::DevtoolsSettingChange;
 use crate::panel::settings::devtools_setting_choice::DevtoolsSettingChoice;
@@ -35,6 +35,21 @@ impl DevtoolsSetting {
     }
   }
 
+  /// Formats the setting's explanation, with a line for each value of a choice.
+  pub(crate) fn format_about(&self) -> String {
+    let mut lines: Vec<String> = vec![self.field.about.clone()];
+
+    if let SettingKind::Choice { values } = &self.field.kind {
+      lines.extend(
+        values
+          .iter()
+          .map(|SettingChoice { value, about }| format!("{} - {about}", self.format_word(value))),
+      );
+    }
+
+    lines.join("\n")
+  }
+
   /// Formats the current value as shown.
   pub(crate) fn format_shown(&self) -> String {
     self.format_value(self.value.as_ref())
@@ -47,13 +62,18 @@ impl DevtoolsSetting {
       Some(SettingValue::Flag(is_on)) => is_on.to_string(),
       Some(SettingValue::Whole(value)) => value.to_string(),
       Some(SettingValue::Fraction(value)) => value.to_string(),
-      Some(SettingValue::Choice(word)) => self
-        .choices
-        .iter()
-        .find(|choice| choice.word == *word)
-        .map_or_else(|| word.clone(), |choice| choice.label.clone()),
+      Some(SettingValue::Choice(word)) => self.format_word(word),
       Some(SettingValue::List(entries)) => entries.iter().map(f32::to_string).collect::<Vec<String>>().join(", "),
     }
+  }
+
+  /// Formats a choice's `word` by its label, or as it is when no choice lists it.
+  fn format_word(&self, word: &str) -> String {
+    self
+      .choices
+      .iter()
+      .find(|choice| choice.word == word)
+      .map_or_else(|| word.to_owned(), |choice| choice.label.clone())
   }
 
   /// Creates the change to `value`.

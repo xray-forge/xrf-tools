@@ -10,6 +10,7 @@ console's help all read this description.
 | `SettingNode`    | Field, or a group of nodes by serialized name                                             |
 | `SettingField`   | One setting: its kind, explanation, meaning of none if optional, whether it is a tunable  |
 | `SettingKind`    | Kind of value: `Flag`, `Number`, `Choice`, `Supplied` or `List`                           |
+| `SettingChoice`  | Value a choice takes, with its explanation                                                |
 | `SettingNumber`  | Bounds of a number, whether it is whole, its recommended range and waste point            |
 | `SettingValue`   | Value of a setting: a flag, a whole number, a fraction, a choice's value or a list        |
 | `SettingEntry`   | Listed setting: its keys and its value, none while unset                                  |
@@ -37,7 +38,8 @@ Add `use xrf_setting_schema::SettingSchema;` and `#[derive(SettingSchema)]`. The
 [xrf-setting-schema-derive](../xrf-setting-schema-derive/README.md). The `typescript-bindings` feature mirrors the
 description's types for the editor.
 
-Each setting's doc comment explains it to the user, so a setting without one does not compile:
+The doc comments of a setting and of each value of a choice explain them to the user, so one without does not
+compile:
 
 ```rust,compile_fail
 use xrf_setting_schema::SettingSchema;

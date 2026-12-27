@@ -8,11 +8,10 @@ use xrf_setting_schema::SettingSchema;
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderLightFalloff {
-  /// Windowed inverse square from the bulb, brighter near it and dimmer towards the lamp's range.
-  ///
-  /// Its intensity gives as much light within the range as the engine's falloff does.
+  /// Inverse square of the distance to the bulb, brighter near it and dimmer towards the lamp's range. It gives as much
+  /// light within the range as X-Ray's falloff does.
   #[default]
   Physical,
-  /// The engine's `1 - d²/r²`, which lights rooms evenly.
+  /// X-Ray's `1 - d²/r²`, which lights rooms evenly.
   Engine,
 }

@@ -1,4 +1,4 @@
-use crate::{SettingField, SettingKind, SettingNumber, SettingValue, SettingWords};
+use crate::{SettingChoice, SettingField, SettingKind, SettingNumber, SettingValue, SettingWords};
 
 fn parse(kind: SettingKind, text: &str) -> Result<Option<SettingValue>, String> {
   SettingWords::parse(&SettingField::from(kind), text)
@@ -16,7 +16,12 @@ fn number(is_integer: bool) -> SettingKind {
 
 fn transform() -> SettingKind {
   SettingKind::Choice {
-    values: ["none", "agx", "pbrNeutral"].map(String::from).to_vec(),
+    values: ["none", "agx", "pbrNeutral"]
+      .map(|value| SettingChoice {
+        value: String::from(value),
+        about: String::new(),
+      })
+      .to_vec(),
   }
 }
 

@@ -4,8 +4,8 @@ use serde_json::{Value, json};
 use xrf_collections::BTreeMap;
 use xrf_game_definition::DefinitionBounds;
 use xrf_game_settings::{GamePreset, GameSettingEntry, GameSettings};
-use xrf_game_wire::{GameSettingDescription, GameSettingsDescription};
-use xrf_setting_schema::{SettingField, SettingKind, SettingNumber};
+use xrf_game_wire::{GameSettingDescription, GameSettingsDescription, GameWordDescription};
+use xrf_setting_schema::{SettingChoice, SettingField, SettingKind, SettingNumber};
 
 use crate::description::game_value_schema::GameValueSchema;
 
@@ -52,10 +52,25 @@ impl GameSettingsDescriber {
     Some(GameSettingDescription {
       name: path,
       about,
+      words: Self::list_words(&kind),
       schema: Self::create_schema(kind),
       unset: none,
       defaults: BTreeMap::new(),
     })
+  }
+
+  /// Lists the words of a choice; other kinds have none.
+  fn list_words(kind: &SettingKind) -> Vec<GameWordDescription> {
+    match kind {
+      SettingKind::Choice { values } => values
+        .iter()
+        .map(|SettingChoice { value, about }| GameWordDescription {
+          name: value.clone(),
+          about: about.clone(),
+        })
+        .collect(),
+      _ => Vec::new(),
+    }
   }
 
   fn create_schema(kind: SettingKind) -> Value {

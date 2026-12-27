@@ -6,10 +6,10 @@ use xrf_setting_schema::SettingSchema;
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderVolumetricMode {
-  /// Engine shafts: the sun's are marched along each pixel's ray, and shadowed lamps draw slices.
+  /// X-Ray's shafts: the sun's are marched along each pixel's ray, and shadowed lamps draw slices.
   #[default]
   Shafts,
-  /// Froxel volume: the sun and every local light scatter in one grid along the view, shadowed and accumulated over
+  /// A grid along the view (froxels) in which the sun and every local light scatter, shadowed and accumulated over
   /// frames.
   Froxels,
 }

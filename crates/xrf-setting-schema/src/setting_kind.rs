@@ -1,5 +1,6 @@
 use serde::Serialize;
 
+use crate::setting_choice::SettingChoice;
 use crate::setting_number::SettingNumber;
 
 /// Kind of value a setting takes.
@@ -11,8 +12,8 @@ pub enum SettingKind {
   Flag,
   /// A number between bounds.
   Number(SettingNumber),
-  /// One of `values`, each as it serializes.
-  Choice { values: Vec<String> },
+  /// One of `values`.
+  Choice { values: Vec<SettingChoice> },
   /// One of the values a host lists at run time under the name `list`, such as the machine's GPUs or the key names.
   Supplied { list: String },
   /// A list of `least` to `most` numbers, each between bounds; the two are equal for a fixed count, such as a colour's

@@ -6,7 +6,7 @@ use xrf_setting_schema::SettingSchema;
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderFogMode {
-  /// The weather's distance fog, as in the engine.
+  /// The weather's distance fog, as in X-Ray.
   #[default]
   Distance,
   /// Distance fog that is thicker below a height, tinted towards the sun, with bright parts of the frame blurred into

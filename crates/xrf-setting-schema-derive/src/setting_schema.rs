@@ -12,6 +12,9 @@ use crate::setting_about::read_about;
 /// Error of a setting without a doc comment.
 const UNEXPLAINED: &str = "a setting's doc comment is its explanation: `/// ..`";
 
+/// Error of a choice's variant without a doc comment.
+const UNEXPLAINED_CHOICE: &str = "the doc comment of a choice's variant is its explanation: `/// ..`";
+
 /// Expands `#[derive(SettingSchema)]` for a struct with named fields or a unit enum.
 pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
   let name: &Ident = &input.ident;
@@ -83,6 +86,7 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
     Data::Enum(choices) => {
       let choices: Vec<Choice> = list_choices(input, choices)?;
       let values: Vec<&String> = choices.iter().map(|choice| &choice.value).collect();
+      let abouts: Vec<&String> = choices.iter().map(|choice| &choice.about).collect();
       let variants: Vec<&Ident> = choices.iter().map(|choice| &choice.variant).collect();
       let value: TokenStream = quote!(::std::option::Option<#schema::SettingValue>);
 
@@ -92,7 +96,10 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
 
           fn describe() -> #schema::SettingNode {
             #schema::SettingNode::Field(#schema::SettingField::from(#schema::SettingKind::Choice {
-              values: ::std::vec![#(::std::string::String::from(#values)),*],
+              values: ::std::vec![#(#schema::SettingChoice {
+                value: ::std::string::String::from(#values),
+                about: ::std::string::String::from(#abouts),
+              }),*],
             }))
           }
 
@@ -201,10 +208,11 @@ struct FieldAccess {
   write: TokenStream,
 }
 
-/// Unit variant and its value as serde writes it.
+/// Unit variant, its value as serde writes it and its explanation.
 struct Choice {
   variant: Ident,
   value: String,
+  about: String,
 }
 
 /// Code of a struct's typed access by keys, collected from its described fields.
@@ -662,6 +670,7 @@ fn list_choices(input: &DeriveInput, choices: &DataEnum) -> syn::Result<Vec<Choi
       Ok(Choice {
         variant: variant.ident.clone(),
         value,
+        about: read_about(&variant.attrs).ok_or_else(|| Error::new_spanned(variant, UNEXPLAINED_CHOICE))?,
       })
     })
     .collect()
@@ -778,7 +787,7 @@ fn is_integer_type(ty: &Type) -> bool {
 mod tests {
   use syn::{DeriveInput, LitStr, parse_quote};
 
-  use super::{UNEXPLAINED, apply_rename_rule, expand, format_camel_case};
+  use super::{UNEXPLAINED, UNEXPLAINED_CHOICE, apply_rename_rule, expand, format_camel_case};
 
   fn refuse(input: &DeriveInput) -> String {
     expand(input).expect_err("refused").to_string()
@@ -844,6 +853,16 @@ mod tests {
       }),
       UNEXPLAINED,
       "an optional setting is never a group"
+    );
+    assert_eq!(
+      refuse(&parse_quote! {
+        enum Quality {
+          /// Lowest.
+          Low,
+          High,
+        }
+      }),
+      UNEXPLAINED_CHOICE
     );
   }
 

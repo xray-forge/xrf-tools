@@ -6,7 +6,7 @@ use xrf_setting_schema::SettingSchema;
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderRainDropsMode {
-  /// Engine streaks: the rain texture tinted by the weather's rain colour.
+  /// X-Ray's streaks: the rain texture tinted by the weather's rain colour.
   #[default]
   Streaks,
   /// Thin drops that refract a blurred copy of the scene and glint with the light around them, with splashes that

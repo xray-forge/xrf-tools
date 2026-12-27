@@ -7,6 +7,7 @@ use xrf_game_wire::{
 use xrf_text::Markdown;
 
 use crate::docs::definition::game_definition_text::GameDefinitionText;
+use crate::docs::game_docs_text::GameDocsText;
 
 /// Writes the Markdown page of one kind: a table of fields for the definition and for each part of it.
 pub(crate) struct GameDefinitionPage<'a> {
@@ -77,8 +78,7 @@ impl<'a> GameDefinitionPage<'a> {
     }
   }
 
-  /// Writes the meaning of each word `field` takes, words of one meaning together, or nothing for a field taking no
-  /// words.
+  /// Writes the meaning of each word `field` takes, or nothing for a field taking no words.
   ///
   /// `path` is the path of the section holding the field.
   fn write_words(&mut self, field: &'a GameFieldDescription, path: &'a str) {
@@ -101,25 +101,7 @@ impl<'a> GameDefinitionPage<'a> {
     }
 
     self.written.push((words, path));
-    self.push_line(format_args!("\nThe words of `{}`:\n", field.name));
-
-    for (index, word) in words.iter().enumerate() {
-      if words[..index].iter().any(|earlier| earlier.about == word.about) {
-        continue;
-      }
-
-      let names: Vec<String> = words[index..]
-        .iter()
-        .filter(|other| other.about == word.about)
-        .map(|other| format!("`{}`", other.name))
-        .collect();
-
-      self.push_line(format_args!(
-        "- {}: {}",
-        names.join(", "),
-        Markdown::escape_prose(&word.about)
-      ));
-    }
+    self.text.push_str(&GameDocsText::list_words(&field.name, words));
   }
 
   /// Returns the values a field of `shape` takes, with links to parts and to the kinds it refers to.

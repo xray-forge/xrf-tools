@@ -103,6 +103,17 @@ fn describes_every_setting_with_its_schema_and_its_default_in_each_preset() {
     find("window.mode").schema,
     json!({ "type": "string", "enum": ["windowed", "fullscreen"] })
   );
+  assert!(
+    settings.settings.iter().all(|setting| {
+      let names: Vec<&str> = setting.words.iter().map(|word| word.name.as_str()).collect();
+
+      setting
+        .schema
+        .get("enum")
+        .map_or(names.is_empty(), |words| *words == json!(names))
+    }),
+    "each word of a choice explained, and no other setting's"
+  );
   assert_eq!(
     find("render.frame_rate.background_limit").unset.as_deref(),
     Some("the foreground limit")

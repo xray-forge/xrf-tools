@@ -1,7 +1,7 @@
 use xrf_game_devtools::{DevtoolsSetting, DevtoolsSettingChoice, DevtoolsSettingReference};
 use xrf_game_settings::{GamePreset, GameSettings, GameSettingsGroup, GameSettingsStore};
 use xrf_setting_schema::{
-  SettingEntry, SettingField, SettingKind, SettingNode, SettingSchema, SettingValue, SettingWords,
+  SettingChoice, SettingEntry, SettingField, SettingKind, SettingNode, SettingSchema, SettingValue, SettingWords,
 };
 
 /// Settings a panel edits, each typed and bounded by its group's schema.
@@ -36,9 +36,9 @@ impl GamePanelSettings {
         let choices: Vec<DevtoolsSettingChoice> = match &field.kind {
           SettingKind::Choice { values } => values
             .iter()
-            .map(|word| DevtoolsSettingChoice {
-              word: word.clone(),
-              label: SettingWords::format_choice(word),
+            .map(|SettingChoice { value, .. }| DevtoolsSettingChoice {
+              word: value.clone(),
+              label: SettingWords::format_choice(value),
             })
             .collect(),
           SettingKind::Supplied { list } => supplied(list),

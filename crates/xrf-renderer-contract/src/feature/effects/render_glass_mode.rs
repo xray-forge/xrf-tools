@@ -6,10 +6,10 @@ use xrf_setting_schema::SettingSchema;
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderGlassMode {
-  /// Engine glass: the base texture blended over the scene behind, mixed towards the sky cube where the glass is thin.
+  /// X-Ray's glass: its texture blended over the scene behind, mixed towards the sky where the glass is thin.
   #[default]
   Blended,
-  /// Physically based glass: it refracts the scene behind, blurs it where dirty, reflects the sky by Fresnel and shows
-  /// the sun's highlight.
+  /// Physically based glass: it refracts the scene behind, blurs it where dirty, reflects the sky more at grazing
+  /// angles and shows the sun's highlight.
   Refractive,
 }

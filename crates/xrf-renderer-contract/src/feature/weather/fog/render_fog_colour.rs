@@ -6,7 +6,7 @@ use xrf_setting_schema::SettingSchema;
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderFogColour {
-  /// Fog colour of the weather, as in the game.
+  /// The weather's fog colour, as in X-Ray.
   Weather,
   /// Equal mix of the weather's fog colour and the sky's colour along the view.
   #[default]

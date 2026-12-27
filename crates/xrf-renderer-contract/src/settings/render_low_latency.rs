@@ -8,12 +8,12 @@ use xrf_setting_schema::SettingSchema;
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, Hash, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderLowLatency {
-  /// Frames paced by the renderer itself.
+  /// No Reflex; the renderer paces the frames itself.
   #[default]
   Off,
-  /// Frames started by the driver just in time for the GPU, so none waits in a queue.
+  /// Reflex: the driver starts each frame just in time for the GPU, so none waits in a queue.
   On,
-  /// `On` with the GPU kept at its highest clocks, which lowers latency when the CPU limits the frame but uses more
+  /// Reflex with the GPU kept at its highest clocks, which lowers latency when the CPU limits the frame but uses more
   /// power.
   Boost,
 }

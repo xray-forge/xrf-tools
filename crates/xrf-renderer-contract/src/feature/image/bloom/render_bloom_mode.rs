@@ -6,10 +6,10 @@ use xrf_setting_schema::SettingSchema;
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderBloomMode {
-  /// Engine bloom (`phase_bloom`), set by the level's look.
+  /// X-Ray's bloom, set by the level's look (`phase_bloom`).
   #[default]
   Separable,
-  /// Mip-chain bloom: bright parts and self-lit surfaces of the finished frame, blurred over six halving sizes and
-  /// back, then tonemapped and screened over the frame.
+  /// Bright parts and self-lit surfaces of the finished frame, blurred over six halving sizes and back and laid over
+  /// the frame.
   MipChain,
 }

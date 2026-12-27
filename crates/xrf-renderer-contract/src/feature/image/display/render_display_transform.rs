@@ -4,23 +4,21 @@ use xrf_setting_schema::SettingSchema;
 /// Transform from the scene-referred frame of linear lighting to display colours.
 ///
 /// Gamma lighting always uses the engine's curve.
+///
+/// `Engine` is `x (1 + x / W²) / (1 + x)` per channel, white at 1.7, over display-encoded light. `Agx` (Troy Sobotka)
+/// is a log encoding and a sigmoid over a rotated, inset gamut. `PbrNeutral` (Khronos, 2024) leaves out its toe, which
+/// darkens the shadows.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderDisplayTransform {
-  /// Engine curve `x (1 + x / W²) / (1 + x)` per channel, white at 1.7, over display-encoded light.
-  ///
-  /// It shows the authored levels as the engine does. Each channel clips separately, so bright colours shift to yellow
-  /// and white.
+  /// X-Ray's curve, which shows the authored levels as X-Ray does. Each channel clips separately, so bright colours
+  /// shift to yellow and white.
   #[default]
   Engine,
-  /// AgX (Troy Sobotka; Blender's default view since 4.0): a log encoding and a sigmoid over a rotated, inset gamut.
-  ///
-  /// Highlights roll off towards white without a hue shift.
+  /// AgX, Blender's default view since 4.0, whose highlights roll off towards white without a hue shift.
   Agx,
-  /// Khronos PBR Neutral (2024): keeps colours unchanged up to a shoulder near white, then compresses and desaturates
-  /// them.
-  ///
-  /// It suits materials that must look as authored. Its toe, which darkens the shadows, is left out.
+  /// Khronos PBR Neutral, which keeps colours unchanged up to near white, then compresses and desaturates them. It
+  /// suits materials that must look as authored.
   PbrNeutral,
 }
