@@ -7,11 +7,9 @@ use xrf_ltx_project::LtxProject;
 use xrf_vfs::XrayLogicalPath;
 
 use crate::catalog::environment_catalog::EnvironmentCatalog;
-use crate::catalog::environment_cycle_read::EnvironmentCycleRead;
 use crate::catalog::environment_read_options::EnvironmentReadOptions;
 use crate::catalog::read::environment_read_pass::EnvironmentReadPass;
 use crate::level::LevelWeather;
-use crate::weather::WeatherCycleId;
 
 /// Reads a game's environment configs as one engine reads them.
 pub struct EnvironmentReader;
@@ -37,22 +35,6 @@ impl EnvironmentReader {
   /// As [`Self::read`], and on cancellation.
   pub fn read_opt(project: &LtxProject, options: &EnvironmentReadOptions) -> XrfResult<EnvironmentCatalog> {
     EnvironmentReadPass::new(project, options).run()
-  }
-
-  /// Reads one cycle or effect by name, with the findings of its own config, or `None` where that config is missing or
-  /// fails to resolve.
-  ///
-  /// Findings about the definitions it names come only from [`Self::read`].
-  ///
-  /// # Errors
-  ///
-  /// Returns an error in the cases of [`Self::read`], and on cancellation.
-  pub fn read_cycle(
-    project: &LtxProject,
-    cycle: &WeatherCycleId,
-    options: &EnvironmentReadOptions,
-  ) -> XrfResult<Option<EnvironmentCycleRead>> {
-    EnvironmentReadPass::new(project, options).run_cycle(cycle)
   }
 
   /// Resolves the cycles a level can play from the `weathers` of its `game.ltx` section, or `[default]` where it writes

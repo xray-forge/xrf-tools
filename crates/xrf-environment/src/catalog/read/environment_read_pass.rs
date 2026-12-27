@@ -9,7 +9,6 @@ use xrf_ltx_project::LtxProject;
 use xrf_vfs::XrayLogicalPath;
 
 use crate::catalog::environment_catalog::EnvironmentCatalog;
-use crate::catalog::environment_cycle_read::EnvironmentCycleRead;
 use crate::catalog::environment_read_options::EnvironmentReadOptions;
 use crate::catalog::read::environment_config::EnvironmentConfig;
 use crate::catalog::read::environment_definitions::EnvironmentDefinitions;
@@ -21,7 +20,7 @@ use crate::definition::thunderbolt::{Thunderbolt, ThunderboltCollection, Thunder
 use crate::level::WeatherGraphs;
 use crate::section::EnvironmentSectionReader;
 use crate::section::finding::{EnvironmentFinding, EnvironmentRule};
-use crate::weather::{WeatherCycle, WeatherCycleId, WeatherCycleKind};
+use crate::weather::{WeatherCycle, WeatherCycleKind};
 
 /// One read of a game's environment configs, with its findings so far.
 pub(crate) struct EnvironmentReadPass<'a> {
@@ -138,27 +137,6 @@ impl<'a> EnvironmentReadPass<'a> {
     Self::sort(&mut catalog);
 
     Ok(catalog)
-  }
-
-  /// Reads one cycle or effect by name with its own config's findings, or `None` where that config is missing or fails
-  /// to resolve.
-  pub(crate) fn run_cycle(mut self, id: &WeatherCycleId) -> XrfResult<Option<EnvironmentCycleRead>> {
-    let path: XrayLogicalPath = self
-      .project
-      .config_path(Self::directory_of(id.kind))?
-      .join(&format!("{}.ltx", id.name))?;
-    let Some(config) = self.open(&path)? else {
-      return Ok(None);
-    };
-    let mut reader: EnvironmentSectionReader<'_> = self.reader(id.kind.get_subject(), &config);
-    let cycle: WeatherCycle = WeatherCycle::read(&mut reader, id, config.get_ltx());
-
-    self.findings.sort();
-
-    Ok(Some(EnvironmentCycleRead {
-      cycle,
-      findings: self.findings,
-    }))
   }
 
   /// Returns the directory of a kind of cycle.

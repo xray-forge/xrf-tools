@@ -11,7 +11,7 @@ pub(crate) mod weather;
 #[cfg(test)]
 mod tests;
 
-pub use crate::catalog::{EnvironmentCatalog, EnvironmentCycleRead, EnvironmentReadOptions, EnvironmentReader};
+pub use crate::catalog::{EnvironmentCatalog, EnvironmentReadOptions, EnvironmentReader};
 pub use crate::definition::ambient::{
   Ambient, AmbientEffect, AmbientEffectKey, AmbientKey, LevelAmbients, SoundChannel, SoundChannelKey,
 };

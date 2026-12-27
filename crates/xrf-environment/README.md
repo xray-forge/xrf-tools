@@ -44,8 +44,6 @@ fn main() -> xrf_error::XrfResult {
 - A config that is missing or will not resolve is a finding, not an error. `read` fails only when the project cannot be
   listed or a path cannot be built.
 - `read_opt` takes `EnvironmentReadOptions`: the engine, a `JobHandle` for cancellation, and `is_explained`.
-- `read_cycle` reads one cycle or effect, with the findings of its own config. It returns `None` when that config is
-  missing or will not resolve.
 - `read_level_weather` returns the cycles a level can play: its `game.ltx` section's `weathers`, or `[default]` when it
   has none, resolved against the weather graphs.
 
