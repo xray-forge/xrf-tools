@@ -14,6 +14,8 @@ pub(crate) struct GameRuleReading {
   /// Terms of its condition that do not hold now, each with the value it reads; empty for a rule that waits for an
   /// event, whose entities are not known before it.
   pub(crate) failing: Vec<String>,
+  /// Whether it waits for its condition to become true anew, which has held since it last ran.
+  pub(crate) is_holding: bool,
   pub(crate) stats: LogicStats,
   /// Why it did not fire at the latest event, for one that waits for an event.
   pub(crate) failed: Option<String>,
@@ -38,6 +40,7 @@ impl GameRuleReading {
         }
         _ => Vec::new(),
       },
+      is_holding: state.progress.world_rules.is_holding(id) && !state.progress.world_rules.is_spent(id),
       stats: entry.map(|entry| entry.stats).unwrap_or_default(),
       failed: entry
         .and_then(|entry| entry.failed.as_ref())
@@ -53,6 +56,12 @@ impl GameRuleReading {
 
     if !self.failing.is_empty() {
       lines.push(format!("  now {}", self.failing.join(", ")));
+    }
+
+    if self.is_holding {
+      lines.push(String::from(
+        "  now holds: runs again once its condition has stopped holding and becomes true",
+      ));
     }
 
     lines.push(format!("  {} since the start or load", self.stats));

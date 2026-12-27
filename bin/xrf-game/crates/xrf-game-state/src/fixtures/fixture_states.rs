@@ -30,7 +30,7 @@ use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopObserver, LoopSession, L
 use xrf_game_movement::{MovementCamera, MovementConfig, MovementInput, MovementMode, WalkMode, WalkStance};
 use xrf_game_navigation::{Crowd, NavigationConfig, NavigationGrid, PatrolCommand, PatrolRouteType};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTeleports};
-use xrf_game_script::{LogicTrace, RuleStates, ScriptCallbacks, StateMachineTimers, WorldStateMachines};
+use xrf_game_script::{LogicTimers, LogicTrace, RuleStates, ScriptCallbacks, WorldStateMachines};
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
 use xrf_game_sound::{MaterialSoundsConfig, SoundRangeCache};
 use xrf_game_vitals::{MetabolismConfig, StaminaConfig};
@@ -403,7 +403,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
     channels: GameChannels::default(),
     hooks: ResolvedHooks::default(),
     script_callbacks: ScriptCallbacks::default(),
-    state_machine_timers: StateMachineTimers::default(),
+    logic_timers: LogicTimers::default(),
     emitted_events: Vec::new(),
     logic_trace: LogicTrace::default(),
     pool: None,

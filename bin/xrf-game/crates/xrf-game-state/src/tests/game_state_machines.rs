@@ -316,3 +316,52 @@ states.asleep.final = true
     "entered once, so its time passes"
   );
 }
+
+#[test]
+fn counts_each_time_from_entering_the_state_down_to_a_single_tick() {
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(
+    TICK,
+    open(
+      "\
+[fact.met]
+
+[state_machine.door]
+initial = shut
+autostart = true
+states.shut.transitions.1 = { when.after = 0.01, to = open }
+states.open.transitions.1 = { when.every = 0.01, if = met, to = done }
+states.done.final = true
+
+[state_machine.pulse]
+initial = beating
+autostart = true
+states.beating.transitions.1 = { when.every = 0.04, to = beaten }
+states.beating.transitions.2 = { if = met, to = resting }
+states.resting.transitions.1 = { if = met, to = beating }
+states.beaten.final = true
+",
+    ),
+  );
+
+  step(&mut stepper, 2);
+  stepper
+    .step([set("met", "true"), enter("pulse", Some("resting"))])
+    .expect("a step");
+  stepper.step([set("met", "false")]).expect("a step");
+  stepper.step([enter("pulse", Some("beating"))]).expect("a step");
+  step(&mut stepper, 6);
+
+  assert_eq!(
+    list_fired(stepper.get_state()),
+    [
+      "0 door shut",
+      "0 pulse beating",
+      "1 door open",
+      "2 pulse resting",
+      "2 door done",
+      "4 pulse beating",
+      "8 pulse beaten",
+    ],
+    "the time of an earlier stay in the state is not counted"
+  );
+}

@@ -12812,7 +12812,7 @@
           "fields": [
             {
               "name": "when",
-              "about": "What it waits for. Without it, the rule runs when a fact or the state of a state machine that its `if` reads changes, and once when the game first has the rule.",
+              "about": "What it waits for. Without it, the rule runs each time its `if` becomes true, and does not run again while that stays true. One that is true as the game first has the rule counts.",
               "shape": "part",
               "part": "when",
               "optional": true,

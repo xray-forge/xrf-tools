@@ -4,6 +4,5 @@ pub(crate) mod state_machine_error;
 pub(crate) mod state_machine_instance;
 pub(crate) mod state_machine_request;
 pub(crate) mod state_machine_step;
-pub(crate) mod state_machine_timers;
 pub(crate) mod state_machine_values;
 pub(crate) mod world_state_machines;

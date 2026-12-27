@@ -11,7 +11,7 @@ use xrf_game_facts::WorldFacts;
 use xrf_game_movement::{CollisionMaterials, FlyMode, MovementConfig, MovementLadder, MovementModes};
 use xrf_game_navigation::{Crowd, NavigationConfig};
 use xrf_game_objects::ObjectRegistry;
-use xrf_game_script::{LogicTrace, RuleStates, ScriptCallbacks, StateMachineTimers, WorldStateMachines};
+use xrf_game_script::{LogicTimers, LogicTrace, RuleStates, ScriptCallbacks, WorldStateMachines};
 use xrf_game_sound::{MaterialSoundTable, SoundRangeCache, SoundRangeSource};
 use xrf_game_volumes::VolumeIndex;
 use xrf_game_weapons::WeaponConfigs;
@@ -164,7 +164,7 @@ impl GameState {
       },
       hooks: start.hooks,
       script_callbacks: ScriptCallbacks::default(),
-      state_machine_timers: StateMachineTimers::default(),
+      logic_timers: LogicTimers::default(),
       emitted_events: Vec::new(),
       logic_trace: LogicTrace::default(),
       channels: GameChannels::default(),

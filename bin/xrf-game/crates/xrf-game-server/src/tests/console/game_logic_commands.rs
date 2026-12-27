@@ -85,6 +85,16 @@ do.1 = { action = set_fact, fact = robbed }
       String::from("widowed      when guide or robbed or who is alive changes, if robbed and not is_alive(guide)"),
     ]
   );
+
+  // Nothing clears the fact now that the first rule has run its once.
+  assert_eq!(answer("facts set robbed").lines, ["Fact 'robbed' is true"]);
+  assert_eq!(
+    answer("logic rule widowed").lines[1..3],
+    [
+      "  do action = set_fact, fact = robbed",
+      "  now holds: runs again once its condition has stopped holding and becomes true",
+    ]
+  );
 }
 
 #[test]

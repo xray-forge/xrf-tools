@@ -16,8 +16,8 @@ impl DefinitionKind for RuleKind {
 #[derive(Debug, Definition)]
 #[definition(kind = RuleKind)]
 pub struct RuleDefinition {
-  /// What it waits for. Without it, the rule runs when a fact or the state of a state machine that its `if` reads
-  /// changes, and once when the game first has the rule.
+  /// What it waits for. Without it, the rule runs each time its `if` becomes true, and does not run again while that
+  /// stays true. One that is true as the game first has the rule counts.
   pub when: Option<RuleWhen>,
   /// Condition that must hold as the rule runs. Rules run one by one in name order, so it reads what earlier ones did.
   pub r#if: Option<Condition>,

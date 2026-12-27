@@ -1,7 +1,7 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_archive::{Archived, StateKeys, StateReadNote, StateWriter};
 use xrf_game_movement::Movement;
-use xrf_game_script::{LogicTrace, ScriptCallbacks, StateMachineTimers};
+use xrf_game_script::{LogicTimers, LogicTrace, ScriptCallbacks};
 use xrf_game_world::GameWorld;
 
 use crate::phase::game_channels::GameChannels;
@@ -57,7 +57,7 @@ impl GameState {
       // Kept for tools, which no step reads; a load empties it.
       logic_trace: _,
       // Built again from the states of the state machines after a load.
-      state_machine_timers: _,
+      logic_timers: _,
       // The run's threads, which change no result.
       pool: _,
     } = self;
@@ -169,7 +169,7 @@ impl GameState {
     self.channels = GameChannels::default();
     self.caches.fallen_poses_mut().clear();
     self.script_callbacks = ScriptCallbacks::default();
-    self.state_machine_timers = StateMachineTimers::default();
+    self.logic_timers = LogicTimers::default();
     self.emitted_events = Vec::new();
     self.logic_trace = LogicTrace::default();
     self.hooks.scripts.warn_unknown_binders(&self.world.stores.scripts);

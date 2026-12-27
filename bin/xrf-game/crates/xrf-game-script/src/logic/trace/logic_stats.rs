@@ -9,7 +9,7 @@ pub struct LogicStats {
   /// Times its condition was evaluated. The rest of the triggers came in vain: a rule that has run its once, or a
   /// transition out of a state that its state machine is not in or has entered this tick.
   pub evaluated: u64,
-  /// Times it held, and its actions ran.
+  /// Times its actions ran. A rule that waits for its condition alone does not fire again while that stays true.
   pub fired: u64,
 }
 

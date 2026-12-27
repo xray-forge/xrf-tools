@@ -6,8 +6,8 @@ use xrf_game_facts::FactValues;
 use xrf_game_movement::MoverEvent;
 use xrf_game_objects::{ObjectId, ObjectTransfer};
 use xrf_game_script::{
-  GameObjectApi, GameQueryContext, LogicChanges, LogicEvent, LogicStep, LogicTrace, RuleDefinitions, RuleStates,
-  ScriptContext, ScriptObjectEvent, StateMachineTimers, StateMachineValues,
+  GameObjectApi, GameQueryContext, LogicChanges, LogicEvent, LogicStep, LogicTimers, LogicTrace, RuleDefinitions,
+  RuleStates, ScriptContext, ScriptObjectEvent, StateMachineValues,
 };
 use xrf_game_volumes::VolumeEvent;
 use xrf_game_world::GameWorld;
@@ -124,7 +124,7 @@ impl GameState {
 
     // Taken out while the logic runs, as its actions are lent the rest of the game.
     let mut states: RuleStates = std::mem::take(&mut self.progress.world_rules);
-    let mut timers: StateMachineTimers = std::mem::take(&mut self.state_machine_timers);
+    let mut timers: LogicTimers = std::mem::take(&mut self.logic_timers);
     let mut trace: LogicTrace = std::mem::take(&mut self.logic_trace);
 
     LogicStep {
@@ -143,7 +143,7 @@ impl GameState {
     .run(self.open_scripts(tick));
 
     self.progress.world_rules = states;
-    self.state_machine_timers = timers;
+    self.logic_timers = timers;
     self.logic_trace = trace;
   }
 

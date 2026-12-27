@@ -58,8 +58,9 @@ if = item_count(subject, medkit) > 0
 do.1 = { action = set_fact, fact = medic_died }
 ```
 
-- **What wakes it.** Without `when`, a change of anything its `if` reads, and once when the game first has the rule.
-  Else one of:
+- **When it runs.** Without `when`, each time its `if` becomes true, and at once if that is true as the game first has
+  the rule. While it stays true the rule does not run again. It is evaluated as what it reads changes, and after the
+  rule's own actions, so a rule that clears its fact is ready for the next tick. To repeat, say `when`:
   - `when.changed`, facts whose every change runs it while its `if` holds; the rest of the `if` only guards;
   - `when.event`;
   - `when.every`, in seconds of play, first after that time.
@@ -86,7 +87,8 @@ do.1 = { action = set_fact, fact = medic_died }
   each evaluated on what those before it left, and after them the state machines. Two rules that wait for one fact, and
   each clear it, therefore give one reward.
 - **A fact a rule sets** wakes rules on the next tick, never in the same one.
-- **`RuleStates`** is saved: the rules the game has met, and those with `once` that have run. A load runs nothing again.
+- **`RuleStates`** is saved: the rules the game has met, those with `once` that have run, and those whose `if` holds. A
+  load runs nothing again.
 - **`LogicTrace`** keeps for tools, outside saves and digests, the latest runs of rules and state machines: what woke
   each, each term of its condition, and whether each action was done. For each rule and transition it also counts how
   often it was triggered, evaluated and fired (`LogicStats`), and keeps why the latest event did not fire it.
@@ -110,8 +112,8 @@ states.done.final = true
 
 - **What wakes a transition.** Without `when`, entering its state, then a change of what its `if` reads, as for a rule.
   Else `when.changed` or `when.event`, or `when.after` or `when.every`, both timed from entering the state. A state
-  machine that waits costs nothing: transitions are found by what changed, and times wait in one sorted set
-  (`StateMachineTimers`).
+  machine that waits costs nothing: transitions are found by what changed, and times wait, with those of rules, in one
+  queue (`LogicTimers`).
 - **Which is taken.** The first woken that holds, those of the state before the shared `transitions`, which leave every
   state but final ones and the one each leads to. A state machine takes at most one a tick, so none loops within a
   tick. The transition's `do` runs first, then the new state's `enter`.

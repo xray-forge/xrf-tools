@@ -12,7 +12,7 @@ use xrf_game_movement::{
 };
 use xrf_game_navigation::{PatrolCommandContext, PatrolRoutes};
 use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, TeleportCause};
-use xrf_game_script::{LogicEvent, LogicTrace, ScriptCallbacks, StateMachineTimers};
+use xrf_game_script::{LogicEvent, LogicTimers, LogicTrace, ScriptCallbacks};
 use xrf_game_sound::{MaterialContact, MaterialContactKind};
 use xrf_game_weapons::WeaponHolder;
 use xrf_game_world::GameWorld;
@@ -73,8 +73,8 @@ pub struct GameState {
   pub(crate) script_callbacks: ScriptCallbacks,
   /// Events emitted by commands for the logic of the tick that takes them.
   pub(crate) emitted_events: Vec<LogicEvent>,
-  /// Ticks at which state machines that wait for a time are looked at, which follow from their states.
-  pub(crate) state_machine_timers: StateMachineTimers,
+  /// Ticks at which time next wakes rules and state machines, which follow from the definitions and the states.
+  pub(crate) logic_timers: LogicTimers,
   /// What the world's rules and state machines did lately, for tools; nothing in play reads it.
   pub logic_trace: LogicTrace,
   /// Threads that step falls in parallel; `None` steps them on the loop's thread, with the same result.
@@ -612,8 +612,8 @@ impl LoopState for GameState {
       script_callbacks,
       // Emitted and heard within a tick.
       emitted_events: _,
-      // By state machine, not keyed by objects.
-      state_machine_timers: _,
+      // By rule and transition, not keyed by objects.
+      logic_timers: _,
       // What rules and state machines did, with the ids as they were.
       logic_trace: _,
       // The run's threads.

@@ -9,4 +9,6 @@ pub(crate) struct RuleState {
   pub(crate) rule: RuleId,
   /// Whether a rule that runs once has run.
   pub(crate) is_spent: bool,
+  /// Whether the condition that a rule waits for held when last evaluated, so the rule runs only as it becomes true.
+  pub(crate) is_holding: bool,
 }

@@ -435,7 +435,72 @@ do.1 = { action = set_health, entity = actor, health = 1 }
 
   assert_eq!(
     list_fired(stepper.get_state()),
-    ["2 a_kills", "3 c_is_dead", "4 b_heals", "4 d_is_back", "5 d_is_back"]
+    ["2 a_kills", "3 c_is_dead", "4 b_heals", "4 d_is_back"]
+  );
+}
+
+#[test]
+fn runs_each_time_its_condition_becomes_true_and_not_while_it_stays_so() {
+  const RULES: &str = "\
+[fact.brought]
+type = integer
+
+[fact.due]
+
+[fact.told]
+
+[rule.a_enough]
+if = brought >= 3 and not (told and due)
+do.1 = { action = set_health, entity = actor, health = 1 }
+
+[rule.b_pays]
+if = due
+do.1 = { action = set_fact, fact = due, value = false }
+
+[rule.c_tells]
+if = brought >= 3
+do.1 = { action = set_fact, fact = told }
+";
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, with(armed_state(), RULES));
+
+  // At tick 1, `a_enough` hears of `told`, which does not make it true anew.
+  for brought in ["3", "4", "2", "5"] {
+    stepper.step([set("brought", brought)]).expect("a step");
+  }
+
+  // A rule that ends its own condition is ready for the next tick.
+  stepper.step([set("due", "true")]).expect("a step");
+  stepper.step([set("due", "true")]).expect("a step");
+
+  let game: &GameState = stepper.get_state();
+
+  assert_eq!(
+    list_fired(game),
+    [
+      "0 a_enough",
+      "0 c_tells",
+      "3 a_enough",
+      "3 c_tells",
+      "4 b_pays",
+      "5 b_pays"
+    ]
+  );
+
+  let body: Vec<u8> = game
+    .take_saved()
+    .encode(&game.static_data.get_state_keys())
+    .expect("a save");
+  let mut loaded: GameState = with(armed_state(), RULES);
+  let (saved, _): (GameSaved, Vec<StateReadNote>) = loaded.read_saved(&body).expect("read");
+
+  loaded.load_saved(saved).expect("loaded");
+
+  let mut loaded: LoopStepper<GameState> = LoopStepper::at(TICK, 6, loaded);
+
+  loaded.step([set("brought", "6")]).expect("a step");
+  assert!(
+    !list_fired(loaded.get_state()).contains(&String::from("6 c_tells")),
+    "it held in the save"
   );
 }
 

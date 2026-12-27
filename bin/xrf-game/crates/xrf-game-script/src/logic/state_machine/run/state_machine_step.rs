@@ -8,9 +8,7 @@ use crate::logic::state_machine::declared::state_machine_definitions::StateMachi
 use crate::logic::state_machine::declared::state_machine_id::StateMachineId;
 use crate::logic::state_machine::declared::transition_id::TransitionId;
 use crate::logic::state_machine::declared::transition_trigger::TransitionTrigger;
-use crate::logic::state_machine::run::state_machine_instance::StateMachineInstance;
 use crate::logic::state_machine::run::state_machine_request::StateMachineRequest;
-use crate::logic::state_machine::run::state_machine_timers::StateMachineTimers;
 use crate::logic::trace::failed_condition::FailedCondition;
 use crate::logic::trace::logic_action_outcome::LogicActionOutcome;
 use crate::logic::trace::logic_cause::LogicCause;
@@ -18,6 +16,7 @@ use crate::logic::trace::logic_firing::LogicFiring;
 use crate::logic::trace::logic_id::LogicId;
 use crate::logic::trace::logic_source::LogicSource;
 use crate::logic::trace::logic_trace::LogicTrace;
+use crate::logic::wake::logic_timers::LogicTimers;
 
 /// Step of the state machines, which evaluates the transitions the tick woke. Nothing else of a state machine is looked
 /// at.
@@ -26,7 +25,6 @@ use crate::logic::trace::logic_trace::LogicTrace;
 /// machines that move each other never loop within one.
 pub(crate) struct StateMachineStep<'s> {
   pub(crate) definitions: &'s StateMachineDefinitions,
-  pub(crate) timers: &'s mut StateMachineTimers,
 }
 
 /// What the tick brought the state machines, fixed before anything runs.
@@ -47,12 +45,31 @@ impl StateMachineStep<'_> {
   /// Random domain of the draws of transitions' conditions.
   const RANDOM_DOMAIN: u64 = RandomAddress::domain("logic.state_machines");
 
-  /// Returns what `tick` wakes of the state machines of `api`, in the order it runs.
-  pub(crate) fn wake(&mut self, api: &mut GameObjectApi<'_>, tick: &LogicTick) -> StateMachineWakes {
-    if !self.timers.is_built {
-      self.build(api, tick);
-    }
+  /// Starts the state machines that start with the game, and queues in `timers` the times of those that run. Once after
+  /// a start or a load.
+  pub(crate) fn start_all(&self, api: &mut GameObjectApi<'_>, timers: &mut LogicTimers, tick: &LogicTick) {
+    api.context.state_machines.start_all(self.definitions);
 
+    for row in api.context.state_machines.iter() {
+      self.queue(api, timers, row.state_machine, tick);
+    }
+  }
+
+  /// Queues in `timers` the times of each state entered in the last tick, in place of those of the state before it.
+  pub(crate) fn queue_entered(&self, api: &GameObjectApi<'_>, timers: &mut LogicTimers, tick: &LogicTick) {
+    for state_machine in &tick.state_machines {
+      self.queue(api, timers, *state_machine, tick);
+    }
+  }
+
+  /// Returns what `tick` wakes of the state machines of `api`, in the order it runs, and queues in `timers` the next
+  /// time of the transitions that are due.
+  pub(crate) fn wake(
+    &self,
+    api: &mut GameObjectApi<'_>,
+    timers: &mut LogicTimers,
+    tick: &LogicTick,
+  ) -> StateMachineWakes {
     let mut transitions: Vec<WokenTransition> = Vec::new();
     let mut add = |numbers: &[TransitionId], cause: &LogicCause, roles: ExpressionRoles| {
       transitions.extend(numbers.iter().map(|number| WokenTransition {
@@ -63,19 +80,40 @@ impl StateMachineStep<'_> {
     };
 
     for state_machine in &tick.state_machines {
-      let entered: Vec<TransitionId> = self.list_current(api, *state_machine, |trigger, _| {
-        *trigger == TransitionTrigger::Condition
-      });
+      let Some((_, state)) = api
+        .context
+        .state_machines
+        .find_declared(self.definitions, *state_machine)
+      else {
+        continue;
+      };
 
-      add(&entered, &LogicCause::Entered, ExpressionRoles::default());
-      self.schedule(api, *state_machine, tick);
+      for (number, transition) in self.definitions.list_transitions(*state_machine, state) {
+        if transition.trigger == TransitionTrigger::Condition {
+          add(&[number], &LogicCause::Entered, ExpressionRoles::default());
+        }
+      }
     }
 
-    for state_machine in self.timers.take_due(tick.number) {
-      let due: Vec<TransitionId> = self.list_current(api, state_machine, |trigger, row| tick.is_due(trigger, row));
+    for due in &tick.due {
+      let LogicId::Transition(number) = due else {
+        continue;
+      };
+      let Some((state_machine, transition)) = self.definitions.find_transition(*number) else {
+        continue;
+      };
+      let cause: LogicCause = match transition.trigger {
+        TransitionTrigger::After(_) => LogicCause::After,
+        _ => LogicCause::Interval,
+      };
 
-      add(&due, &LogicCause::Interval, ExpressionRoles::default());
-      self.schedule(api, state_machine, tick);
+      add(&[*number], &cause, ExpressionRoles::default());
+
+      if let Some(row) = api.context.state_machines.get(state_machine) {
+        let from: u64 = tick.number.saturating_add(1);
+
+        timers.set(*due, Self::find_deadline(&transition.trigger, row.entered, tick, from));
+      }
     }
 
     for change in &tick.changes {
@@ -157,16 +195,12 @@ impl StateMachineStep<'_> {
     }
 
     if let TransitionTrigger::After(time) = &transition.trigger
-      && tick.number.saturating_sub(row.entered) < tick.count_ticks(*time)
+      && tick.number < tick.find_end(*time, row.entered)
     {
       return;
     }
 
     let from: Option<String> = Some(state.name.clone());
-    let cause: LogicCause = match (cause, &transition.trigger) {
-      (LogicCause::Interval, TransitionTrigger::After(_)) => LogicCause::After,
-      (cause, _) => cause,
-    };
     let ConditionReport { holds, terms } = api.evaluate(
       transition.condition.as_ref(),
       &roles,
@@ -225,70 +259,29 @@ impl StateMachineStep<'_> {
     }
   }
 
-  /// Starts the state machines that start with the game, and adds the timers of those that run. Once after a start or a
-  /// load.
-  fn build(&mut self, api: &mut GameObjectApi<'_>, tick: &LogicTick) {
-    api.context.state_machines.start_all(self.definitions);
+  /// Queues in `timers` the times that `state_machine` waits for in its state, and none of its others.
+  fn queue(&self, api: &GameObjectApi<'_>, timers: &mut LogicTimers, state_machine: StateMachineId, tick: &LogicTick) {
+    let current = api
+      .context
+      .state_machines
+      .find_declared(self.definitions, state_machine);
 
-    let running: Vec<StateMachineId> = api.context.state_machines.iter().map(|row| row.state_machine).collect();
+    for (number, transition) in self.definitions.iter_transitions(state_machine) {
+      let deadline: Option<u64> = current
+        .filter(|(_, state)| !state.is_final && transition.leaves(&state.name))
+        .and_then(|(row, _)| Self::find_deadline(&transition.trigger, row.entered, tick, tick.number));
 
-    for state_machine in running {
-      // Looked at from the last tick on, as a time may end at this one.
-      if let Some(next) = self.find_next(api, state_machine, tick, tick.number.saturating_sub(1)) {
-        self.timers.add(state_machine, next);
-      }
-    }
-
-    self.timers.is_built = true;
-  }
-
-  /// Adds the timer of the next time that `state_machine` waits for in its state, if any.
-  fn schedule(&mut self, api: &GameObjectApi<'_>, state_machine: StateMachineId, tick: &LogicTick) {
-    if let Some(next) = self.find_next(api, state_machine, tick, tick.number) {
-      self.timers.add(state_machine, next);
+      timers.set(LogicId::Transition(number), deadline);
     }
   }
 
-  /// Returns the first tick after `after` at which a time that `state_machine` waits for in its state ends.
-  fn find_next(
-    &self,
-    api: &GameObjectApi<'_>,
-    state_machine: StateMachineId,
-    tick: &LogicTick,
-    after: u64,
-  ) -> Option<u64> {
-    let (row, state) = api
-      .context
-      .state_machines
-      .find_declared(self.definitions, state_machine)?;
-
-    self
-      .definitions
-      .list_transitions(state_machine, state)
-      .filter_map(|(_, transition)| tick.find_next(&transition.trigger, row, after))
-      .min()
-  }
-
-  /// Returns the transitions out of the state of `state_machine` whose trigger `is_woken` accepts.
-  fn list_current(
-    &self,
-    api: &GameObjectApi<'_>,
-    state_machine: StateMachineId,
-    is_woken: impl Fn(&TransitionTrigger, &StateMachineInstance) -> bool,
-  ) -> Vec<TransitionId> {
-    let Some((row, state)) = api
-      .context
-      .state_machines
-      .find_declared(self.definitions, state_machine)
-    else {
-      return Vec::new();
-    };
-
-    self
-      .definitions
-      .list_transitions(state_machine, state)
-      .filter(|(_, transition)| is_woken(&transition.trigger, row))
-      .map(|(number, _)| number)
-      .collect()
+  /// Returns the first tick, `from` or later, at which a time ends that `trigger` waits for in a state entered at
+  /// `entered`. An earlier one was looked at in its tick.
+  fn find_deadline(trigger: &TransitionTrigger, entered: u64, tick: &LogicTick, from: u64) -> Option<u64> {
+    match trigger {
+      TransitionTrigger::After(time) => Some(tick.find_end(*time, entered)).filter(|end| *end >= from),
+      TransitionTrigger::Interval(interval) => Some(tick.find_interval_end(*interval, entered, from)),
+      TransitionTrigger::Condition | TransitionTrigger::Changed(_) | TransitionTrigger::Event(_) => None,
+    }
   }
 }

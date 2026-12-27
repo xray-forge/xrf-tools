@@ -52,6 +52,14 @@ impl LogicTrace {
     entry.failed = (!failed.terms.is_empty()).then_some(failed);
   }
 
+  /// Counts that `id` was evaluated and its condition held, as it did when `id` last fired.
+  pub(crate) fn keep(&mut self, id: LogicId) {
+    let entry: &mut LogicTraceEntry = self.entries.entry(id).or_default();
+
+    entry.stats.evaluated += 1;
+    entry.failed = None;
+  }
+
   /// Keeps that `id` was evaluated and ran as `firing` tells.
   pub(crate) fn fire(&mut self, id: LogicId, firing: LogicFiring) {
     let entry: &mut LogicTraceEntry = self.entries.entry(id).or_default();
