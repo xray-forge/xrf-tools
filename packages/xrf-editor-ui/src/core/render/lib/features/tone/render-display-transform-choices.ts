@@ -1,22 +1,6 @@
 import { ERenderDisplayTransform, RenderDisplayTransform } from "@xrf/ipc/types/xrf-renderer-contract";
 import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 
-const RENDER_DISPLAY_TRANSFORM_DESCRIPTIONS: Readonly<Record<RenderDisplayTransform, string>> = {
-  [ERenderDisplayTransform.ENGINE]:
-    "The engine's curve over the light encoded as the engine's values are: the game as the engine shows it. Each colour channel clips on its own, so bright colours turn yellow and white.",
-  [ERenderDisplayTransform.AGX]:
-    "AgX: highlights roll off towards white without their hues shifting, as Blender shows a render.",
-  [ERenderDisplayTransform.PBR_NEUTRAL]:
-    "Khronos PBR Neutral: colours as authored up to a shoulder near white, for reading materials.",
-};
-
-/**
- * Describes a display transform.
- */
-export function explainRenderDisplayTransform(transform: RenderDisplayTransform): string {
-  return RENDER_DISPLAY_TRANSFORM_DESCRIPTIONS[transform];
-}
-
 /**
  * Options of the display transform.
  */

@@ -12,19 +12,19 @@ pub struct RenderLodSettings {
   /// (`r__geometry_lod`).
   #[setting(min = 0.1, max = 2)]
   pub geometry_lod: f32,
-  /// Screen size below which a clump of trees draws its impostor (`r_ssaLOD_A`).
+  /// Screen size below which a clump of trees draws its impostor (`r2_ssa_lod_a`).
   #[setting(min = 16, max = 96)]
   pub ssa_a: f32,
-  /// Screen size above which a clump of trees draws its trees (`r_ssaLOD_B`).
+  /// Screen size above which a clump of trees draws its trees (`r2_ssa_lod_b`).
   #[setting(min = 16, max = 64)]
   pub ssa_b: f32,
-  /// Screen size below which an instanced object is not drawn (`r_ssaDISCARD`).
+  /// Screen size below which an instanced object is not drawn (`r__ssa_discard`).
   #[setting(min = 1, max = 10)]
   pub ssa_discard: f32,
-  /// Screen size above which a progressive mesh is drawn at full detail (`r_ssaGLOD_start`).
+  /// Screen size above which a progressive mesh is drawn at full detail (`r__ssa_glod_start`).
   #[setting(min = 128, max = 512)]
   pub ssa_glod_start: f32,
-  /// Screen size below which a progressive mesh is drawn at its coarsest (`r_ssaGLOD_end`).
+  /// Screen size below which a progressive mesh is drawn at its coarsest (`r__ssa_glod_end`).
   #[setting(min = 16, max = 96)]
   pub ssa_glod_end: f32,
 }

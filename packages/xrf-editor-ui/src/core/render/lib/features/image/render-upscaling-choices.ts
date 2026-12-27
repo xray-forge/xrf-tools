@@ -16,7 +16,7 @@ import { Nullable } from "@xrf/types";
 import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 
 import { IRenderLimits, toRenderLimits } from "@/core/render/lib/features/render-limits";
-import { ERenderSettingControl, TRenderSettings } from "@/core/render/lib/features/render-setting";
+import { ERenderSettingControl, toRenderSettings, TRenderSettings } from "@/core/render/lib/features/render-setting";
 import {
   IRenderFeatureSettings,
   TRenderUpscalingSettings,
@@ -110,21 +110,6 @@ const RENDER_DLSS_PRESET_NAMES: Readonly<Record<RenderDlssPreset, string>> = {
   [ERenderDlssPreset.M]: "M: performance",
 };
 
-const RENDER_DLSS_PRESET_DETAILS: Readonly<Record<RenderDlssPreset, string>> = {
-  [ERenderDlssPreset.DEFAULT]: "NVIDIA's pick by quality: K up to Balanced, M at Performance, L at Ultra performance.",
-  [ERenderDlssPreset.J]: "Transformer, like K, with slightly less ghosting and more flicker.",
-  [ERenderDlssPreset.K]: "Transformer: the sharpest image, at the highest cost.",
-  [ERenderDlssPreset.L]: "NVIDIA's model for Ultra performance.",
-  [ERenderDlssPreset.M]: "NVIDIA's model for Performance.",
-};
-
-/**
- * Describes a DLSS model.
- */
-export function describeDlssPreset(preset: RenderDlssPreset): string {
-  return RENDER_DLSS_PRESET_DETAILS[preset];
-}
-
 /**
  * Options of the DLSS model by letter, short enough for a popover's row.
  */
@@ -134,22 +119,6 @@ export const RENDER_DLSS_PRESET_SHORT_OPTIONS: ReadonlyArray<IChoiceFormRowOptio
   label: value === ERenderDlssPreset.DEFAULT ? "Default" : value.toUpperCase(),
   value,
 }));
-
-const RENDER_RAY_RECONSTRUCTION_PRESET_DETAILS: Readonly<Record<RenderRayReconstructionPreset, string>> = {
-  [ERenderRayReconstructionPreset.DEFAULT]:
-    "NVIDIA's pick, which a driver update may change; E under linear lighting, where F blotches dark foliage and D " +
-    "holds a moving sun's glint on water.",
-  [ERenderRayReconstructionPreset.D]: "DLSS 4's transformer model, the one games ship.",
-  [ERenderRayReconstructionPreset.E]: "A further model of DLSS 4's, which NVIDIA's guides do not describe.",
-  [ERenderRayReconstructionPreset.F]: "DLSS 4.5's second-generation transformer model, NVIDIA's pick now.",
-};
-
-/**
- * Describes a ray reconstruction model.
- */
-export function describeRayReconstructionPreset(preset: RenderRayReconstructionPreset): string {
-  return RENDER_RAY_RECONSTRUCTION_PRESET_DETAILS[preset];
-}
 
 /**
  * Options of the ray reconstruction model by letter.
@@ -181,49 +150,42 @@ function isUnresolvedByDlss(features: IRenderFeatureSettings): boolean {
  * Each surface disables its own rows for what the declarations do not check: the GPU's support, and a frame drawn at
  * its viewport's size, which sharpening skips.
  */
-export const RENDER_UPSCALING_SETTINGS: TRenderSettings<TRenderUpscalingSettings> = {
-  dlssPreset: {
-    control: ERenderSettingControl.CHOICE,
-    explain: describeDlssPreset,
-    isInert: (upscaling: TRenderUpscalingSettings, features: IRenderFeatureSettings) =>
-      isUnresolvedByDlss(features) || upscaling.isRayReconstructed,
-    label: "DLSS model",
-    options: RENDER_DLSS_PRESET_OPTIONS,
-  },
-  isRayReconstructed: {
-    control: ERenderSettingControl.CHECKBOX,
-    description:
-      "Denoises the traced light as DLSS upscales. Needs the Output tonemap or linear lighting, and an RTX GPU " +
-      "with ray reconstruction.",
-    isInert: (_: TRenderUpscalingSettings, features: IRenderFeatureSettings) =>
-      isUnresolvedByDlss(features) || !isRenderSceneLinear(features),
-    label: "DLSS ray reconstruction",
-  },
-  rayReconstructionPreset: {
-    control: ERenderSettingControl.CHOICE,
-    explain: describeRayReconstructionPreset,
-    isInert: (upscaling: TRenderUpscalingSettings, features: IRenderFeatureSettings) =>
-      isUnresolvedByDlss(features) || !upscaling.isRayReconstructed,
-    label: "Ray reconstruction model",
-    options: RENDER_RAY_RECONSTRUCTION_PRESET_OPTIONS,
-  },
-  scale: {
-    control: ERenderSettingControl.CHOICE,
-    description:
-      "Share of the output resolution the scene is drawn at. TAA, FSR and DLSS upscale temporally; other modes use " +
-      "FSR 1.",
-    entryLabel: "Quality",
-    isStacked: true,
-    label: "Upscaling quality",
-    options: RENDER_SCALE_OPTIONS,
-  },
-  sharpening: {
-    control: ERenderSettingControl.SLIDER,
-    description:
-      "RCAS sharpening of a frame drawn smaller than the viewport or resolved temporally (TAA, FSR, DLSS). " +
-      "Inactive otherwise.",
-    format: formatSharpening,
-    label: "Sharpening",
-    limits: RENDER_SHARPENING_LIMITS,
-  },
-};
+export const RENDER_UPSCALING_SETTINGS: TRenderSettings<TRenderUpscalingSettings> = toRenderSettings(
+  RENDER_FEATURE_SCHEMA.upscaling,
+  {
+    dlssPreset: {
+      control: ERenderSettingControl.CHOICE,
+      isInert: (upscaling: TRenderUpscalingSettings, features: IRenderFeatureSettings) =>
+        isUnresolvedByDlss(features) || upscaling.isRayReconstructed,
+      label: "DLSS model",
+      options: RENDER_DLSS_PRESET_OPTIONS,
+    },
+    isRayReconstructed: {
+      control: ERenderSettingControl.CHECKBOX,
+      isInert: (_: TRenderUpscalingSettings, features: IRenderFeatureSettings) =>
+        isUnresolvedByDlss(features) || !isRenderSceneLinear(features),
+      label: "DLSS ray reconstruction",
+    },
+    rayReconstructionPreset: {
+      control: ERenderSettingControl.CHOICE,
+      isInert: (upscaling: TRenderUpscalingSettings, features: IRenderFeatureSettings) =>
+        isUnresolvedByDlss(features) || !upscaling.isRayReconstructed,
+      label: "Ray reconstruction model",
+      options: RENDER_RAY_RECONSTRUCTION_PRESET_OPTIONS,
+    },
+    scale: {
+      control: ERenderSettingControl.CHOICE,
+      entryLabel: "Quality",
+      isSize: true,
+      isStacked: true,
+      label: "Upscaling quality",
+      options: RENDER_SCALE_OPTIONS,
+    },
+    sharpening: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatSharpening,
+      label: "Sharpening",
+      limits: RENDER_SHARPENING_LIMITS,
+    },
+  }
+);

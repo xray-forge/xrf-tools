@@ -4562,7 +4562,7 @@
       },
       {
         "name": "upscaling.is_ray_reconstructed",
-        "about": "Whether DLSS ray reconstruction replaces super resolution, denoising and upscaling the frame in one network. It needs a GPU that supports it and a scene in linear light.",
+        "about": "Whether DLSS ray reconstruction replaces super resolution, denoising and upscaling the frame in one network. It needs a GPU that supports it and a scene in linear light, from linear lighting or the late tonemap.",
         "schema": {
           "type": "boolean"
         },
@@ -4611,7 +4611,7 @@
       },
       {
         "name": "upscaling.scale",
-        "about": "Size the scene is drawn at before it is upscaled, from the viewport's own down to a third of each side.",
+        "about": "Size the scene is drawn at before it is upscaled, from the viewport's own down to a third of each side. TAA, FSR and DLSS upscale over several frames; the other antialiasing modes use FSR 1.",
         "schema": {
           "enum": [
             "native",
@@ -4715,7 +4715,7 @@
       },
       {
         "name": "view.ambient_occlusion.method",
-        "about": "Method that finds the occlusion; `rtao` is accumulated and filtered as the `vbao` settings say.",
+        "about": "Method that finds the occlusion. The traced method is accumulated and filtered as the visibility bitmask's settings say.",
         "schema": {
           "enum": [
             "gtao",
@@ -5185,7 +5185,7 @@
           },
           {
             "name": "linear",
-            "about": "Linear light: colours are decoded before lighting, and the frame is shown through the display transform."
+            "about": "Linear light: colours are decoded before lighting, and the frame is shown through the display transform. In development: its light ratios and tonemap are not calibrated yet."
           }
         ],
         "unset": null,
@@ -5363,7 +5363,7 @@
       },
       {
         "name": "view.exposure.is_enabled",
-        "about": "Whether exposure adapts to the brightness of the frame; when off it stays at a daylight value.",
+        "about": "Whether exposure adapts to the brightness of the frame (`r2_tonemap`). When off it stays at a daylight value, which the compensation shifts in linear light.",
         "schema": {
           "type": "boolean"
         },
@@ -5957,7 +5957,7 @@
       },
       {
         "name": "view.grass.is_shadowed",
-        "about": "Whether the grass casts shadows, which it never does in X-Ray. Contact shadows work within `shadow_radius`. Under ray reconstruction or traced occlusion the grass's shadows from the sun and the lamps are traced. Otherwise only the sun's are drawn, into its `shadow_cascades` nearest cascades (`ssfx_grass_shadows`).",
+        "about": "Whether the grass casts shadows, which it never does in X-Ray. Contact shadows work within the shadow radius. Under ray reconstruction or traced occlusion the grass's shadows from the sun and the lamps are traced. Otherwise only the sun's are drawn, into its nearest cascades (`ssfx_grass_shadows`).",
         "schema": {
           "type": "boolean"
         },
@@ -5985,7 +5985,7 @@
       },
       {
         "name": "view.grass.shadow_cascades",
-        "about": "Number of the sun's nearest cascades the grass cards are drawn into; 0 leaves the contact shadows only. The fourth cascade starts past the greatest `shadow_radius`, so 3 is enough.",
+        "about": "Number of the sun's nearest cascades the grass cards are drawn into; 0 leaves the contact shadows only. The fourth cascade starts past the greatest shadow radius, so 3 is enough.",
         "schema": {
           "maximum": 4.0,
           "minimum": 0.0,
@@ -6131,7 +6131,7 @@
       },
       {
         "name": "view.is_depth_prepassed",
-        "about": "Whether the depth of opaque surfaces is drawn first, so the G-buffer shades each pixel once.",
+        "about": "Whether the depth of opaque surfaces is drawn first, so the G-buffer shades each pixel once. It costs a little where few surfaces overlap, such as open ground seen from above.",
         "schema": {
           "type": "boolean"
         },
@@ -6272,7 +6272,7 @@
       },
       {
         "name": "view.lights.is_level_lights",
-        "about": "Whether the lights of the level file are drawn too, which X-Ray does only with `r2_allow_r1_lights`.",
+        "about": "Whether the lights of the level file are drawn too, on top of the lightmaps that already hold them. X-Ray draws them only with `r2_allow_r1_lights`.",
         "schema": {
           "type": "boolean"
         },
@@ -6406,7 +6406,7 @@
       },
       {
         "name": "view.lod.ssa_a",
-        "about": "Screen size below which a clump of trees draws its impostor (`r_ssaLOD_A`).",
+        "about": "Screen size below which a clump of trees draws its impostor (`r2_ssa_lod_a`).",
         "schema": {
           "maximum": 96.0,
           "minimum": 16.0,
@@ -6421,7 +6421,7 @@
       },
       {
         "name": "view.lod.ssa_b",
-        "about": "Screen size above which a clump of trees draws its trees (`r_ssaLOD_B`).",
+        "about": "Screen size above which a clump of trees draws its trees (`r2_ssa_lod_b`).",
         "schema": {
           "maximum": 64.0,
           "minimum": 16.0,
@@ -6436,7 +6436,7 @@
       },
       {
         "name": "view.lod.ssa_discard",
-        "about": "Screen size below which an instanced object is not drawn (`r_ssaDISCARD`).",
+        "about": "Screen size below which an instanced object is not drawn (`r__ssa_discard`).",
         "schema": {
           "maximum": 10.0,
           "minimum": 1.0,
@@ -6451,7 +6451,7 @@
       },
       {
         "name": "view.lod.ssa_glod_end",
-        "about": "Screen size below which a progressive mesh is drawn at its coarsest (`r_ssaGLOD_end`).",
+        "about": "Screen size below which a progressive mesh is drawn at its coarsest (`r__ssa_glod_end`).",
         "schema": {
           "maximum": 96.0,
           "minimum": 16.0,
@@ -6466,7 +6466,7 @@
       },
       {
         "name": "view.lod.ssa_glod_start",
-        "about": "Screen size above which a progressive mesh is drawn at full detail (`r_ssaGLOD_start`).",
+        "about": "Screen size above which a progressive mesh is drawn at full detail (`r__ssa_glod_start`).",
         "schema": {
           "maximum": 512.0,
           "minimum": 128.0,
@@ -6799,7 +6799,7 @@
       },
       {
         "name": "view.rain.drops",
-        "about": "Rendering method of falling rain, either X-Ray's streaks or drops that refract the scene; independent of `mode`.",
+        "about": "Rendering method of falling rain, either X-Ray's streaks or drops that refract the scene; independent of the wetness it leaves.",
         "schema": {
           "enum": [
             "streaks",
@@ -7012,7 +7012,7 @@
       },
       {
         "name": "view.reflections.is_ray_budgeted",
-        "about": "Whether dim, blurred or rough reflections trace fewer rays; when off, every traced pixel traces its own. In each 2 by 2 block, bright, sharp reflections and puddles trace every pixel, dim or blurred ones two, and ones that are both, or rough, one. The rest are filled from their neighbours.",
+        "about": "Whether dim, blurred or rough reflections trace fewer rays and fill the rest from their neighbours. It saves most at the full trace size and under ray reconstruction, where every pixel would trace.",
         "schema": {
           "type": "boolean"
         },
@@ -7038,7 +7038,7 @@
       },
       {
         "name": "view.reflections.is_water_fully_traced",
-        "about": "Whether the water traces every pixel every frame while `is_traced` is on, so it reflects things the screen cannot show, such as the underside of a pipe. It costs one ray for each water pixel, and includes the grass near the camera. When off, the screen is used first and only its misses are traced, every `trace_interval` frames.",
+        "about": "Whether the water traces every pixel every frame while missed rays are traced, so it reflects things the screen cannot show, such as the underside of a pipe. It costs one ray for each water pixel, and includes the grass near the camera. When off, the screen is used first and only its misses are traced, at the trace interval.",
         "schema": {
           "type": "boolean"
         },
@@ -7759,7 +7759,7 @@
       },
       {
         "name": "view.water.mode",
-        "about": "Rendering method of water, either X-Ray's, which reflects the sky, or refractive water, which `refractive` sets.",
+        "about": "Rendering method of water, either X-Ray's, which reflects the sky, or refractive water, which has settings of its own.",
         "schema": {
           "enum": [
             "sky_reflection",

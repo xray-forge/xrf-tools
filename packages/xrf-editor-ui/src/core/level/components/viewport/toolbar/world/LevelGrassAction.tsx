@@ -27,6 +27,7 @@ import {
   formatGrassRadius,
   fromGrassDensityScale,
   RENDER_FOLIAGE_SETTINGS,
+  RENDER_GRASS_DENSITY_DESCRIPTION,
   RENDER_GRASS_DENSITY_LIMITS,
   RENDER_GRASS_SETTINGS,
   toGrassDensityScale,
@@ -88,7 +89,7 @@ export function LevelGrassAction({
     >
       <EditorPopoverSliderRow
         label={RENDER_GRASS_SETTINGS.density.label}
-        description={RENDER_GRASS_SETTINGS.density.description as string}
+        description={RENDER_GRASS_DENSITY_DESCRIPTION}
         value={toGrassDensityScale(grass.density)}
         {...RENDER_GRASS_DENSITY_LIMITS}
         format={(scale: number) => formatGrassDensity(fromGrassDensityScale(scale))}

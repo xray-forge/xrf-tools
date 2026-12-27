@@ -6,6 +6,7 @@ import { ReactElement, useCallback } from "react";
 
 import {
   describeRenderSetting,
+  describeRenderSettingChoice,
   ERenderSettingControl,
   isRenderSettingInert,
   TRenderSettings,
@@ -74,7 +75,7 @@ export function RenderSettingRow<G, K extends keyof G>({
           id={id}
           className={className}
           label={setting.label}
-          description={setting.explain?.(value as never) ?? description}
+          description={describeRenderSettingChoice(setting, value as string, group, features)}
           options={options ?? setting.options}
           value={value as string}
           isDisabled={isOff}

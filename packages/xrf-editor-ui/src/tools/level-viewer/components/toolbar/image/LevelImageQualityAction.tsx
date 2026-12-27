@@ -43,15 +43,14 @@ import {
   RENDER_RESOLUTION_OPTIONS,
 } from "@/core/render/lib/features/image/render-display-choices";
 import {
-  describeDlssPreset,
   describeDlssUnavailability,
-  describeRayReconstructionPreset,
   describeRayReconstructionUnavailability,
   isRenderSceneLinear,
   RENDER_DLSS_PRESET_SHORT_OPTIONS,
   RENDER_RAY_RECONSTRUCTION_PRESET_OPTIONS,
   RENDER_UPSCALING_SETTINGS,
 } from "@/core/render/lib/features/image/render-upscaling-choices";
+import { describeRenderSetting, describeRenderSettingChoice } from "@/core/render/lib/features/render-setting";
 import { ERenderResolution } from "@/core/render/lib/settings/device/render-resolution";
 import { RenderSettingsService } from "@/core/render/services/render-settings";
 
@@ -166,7 +165,8 @@ export function LevelImageQualityAction({
             label={"Ray reconstruction"}
             description={
               isDlss
-                ? (rayFinding ?? (RENDER_UPSCALING_SETTINGS.isRayReconstructed.description as string))
+                ? (rayFinding ??
+                  describeRenderSetting(RENDER_UPSCALING_SETTINGS.isRayReconstructed, drawn.upscaling, drawn))
                 : "Comes with DLSS, under Antialiasing."
             }
             isChecked={isDlss && isRayReconstructed}
@@ -194,7 +194,14 @@ export function LevelImageQualityAction({
 
           {isDlss ? (
             <EditorPopoverNote>
-              {isRayReconstructed ? describeRayReconstructionPreset(rayPreset) : describeDlssPreset(dlssPreset)}
+              {isRayReconstructed
+                ? describeRenderSettingChoice(
+                    RENDER_UPSCALING_SETTINGS.rayReconstructionPreset,
+                    rayPreset,
+                    drawn.upscaling,
+                    drawn
+                  )
+                : describeRenderSettingChoice(RENDER_UPSCALING_SETTINGS.dlssPreset, dlssPreset, drawn.upscaling, drawn)}
             </EditorPopoverNote>
           ) : null}
 

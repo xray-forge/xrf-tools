@@ -6,6 +6,7 @@ import { IRenderLimits, toRenderLimits } from "@/core/render/lib/features/render
 import {
   ERenderSettingControl,
   IRenderSliderSetting,
+  toRenderSettings,
   TRenderSettings,
 } from "@/core/render/lib/features/render-setting";
 import { DEFAULT_RENDER_GRASS_SETTINGS } from "@/core/render/lib/settings/choice/render-feature-defaults";
@@ -33,6 +34,12 @@ export function toGrassDensityScale(density: number): number {
 export function fromGrassDensityScale(scale: number): number {
   return GAME_GRASS_DENSITY / scale;
 }
+
+/**
+ * Description of the density's control, whose multiple of the game's density runs against the setting's spacing.
+ */
+export const RENDER_GRASS_DENSITY_DESCRIPTION: string =
+  "Multiplier over the game's density. Higher costs more to generate and draw.";
 
 /**
  * Slider bounds of the grass density, as multiples of the game's.
@@ -103,20 +110,6 @@ export function formatGrassHeight(height: number): string {
   return `${formatNumber(height, 1)}×`;
 }
 
-const RENDER_FOLIAGE_MODE_DESCRIPTIONS: Readonly<Record<RenderFoliageMode, string>> = {
-  [ERenderFoliageMode.SWAY]:
-    "Leans each tree by the weather's tree wind and waves each tuft on its own, as the game does.",
-  [ERenderFoliageMode.FLOW_FIELD]:
-    "Swings trunks downwind and moves branches and grass on a flow field drifting with the wind.",
-};
-
-/**
- * Describes a foliage motion mode.
- */
-export function explainRenderFoliageMode(mode: RenderFoliageMode): string {
-  return RENDER_FOLIAGE_MODE_DESCRIPTIONS[mode];
-}
-
 /**
  * Options of the foliage motion mode.
  */
@@ -137,83 +130,72 @@ function isUnshadowedGrass(grass: TRenderGrassSettings): boolean {
  *
  * The density has a custom control, as a multiple of the game's within `RENDER_GRASS_DENSITY_LIMITS`.
  */
-export const RENDER_GRASS_SETTINGS: TRenderSettings<TRenderGrassSettings> = {
-  bending: { control: ERenderSettingControl.CUSTOM, label: "Bending" },
-  density: {
-    control: ERenderSettingControl.CUSTOM,
-    description: "Multiplier over the game's density. Higher costs more to generate and draw.",
-    label: "Density",
-  },
-  foliage: { control: ERenderSettingControl.CUSTOM, label: "Foliage" },
-  height: {
-    control: ERenderSettingControl.SLIDER,
-    description: "Height multiplier.",
-    format: formatGrassHeight,
-    label: "Height",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.grass.height, 0.1),
-  },
-  isAligned: {
-    control: ERenderSettingControl.CHECKBOX,
-    description: "Stands each tuft along its ground's slope rather than straight up.",
-    entryLabel: "Follow slope",
-    label: "Aligned to the ground",
-  },
-  isEnabled: {
-    control: ERenderSettingControl.CHECKBOX,
-    description: "Off, terrain is drawn bare.",
-    label: "Grass",
-  },
-  isShadowed: {
-    control: ERenderSettingControl.CHECKBOX,
-    description:
-      "Casts shadows from the grass: by the contact shadows, and as cards traced under ray reconstruction or in the " +
-      "sun's nearest cascades.",
-    label: "Shadows",
-  },
-  radius: {
-    control: ERenderSettingControl.SLIDER,
-    description: "Draw distance in metres, fading at the edge.",
-    format: formatGrassRadius,
-    label: "Radius",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.grass.radius, 1),
-  },
-  shadowCascades: {
-    control: ERenderSettingControl.SLIDER,
-    description:
-      "How many of the sun's nearest cascades draw the grass's own shadows, as far as the radius; the contact " +
-      "shadows shade the rest.",
-    entryLabel: "Cascades",
-    format: formatGrassShadowCascades,
-    isInert: isUnshadowedGrass,
-    label: "Shadow cascades",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.grass.shadowCascades, 1),
-  },
-  shadowRadius: {
-    control: ERenderSettingControl.SLIDER,
-    description: "How far from the camera the grass casts shadows, fading out over the last fifth.",
-    entryLabel: "Radius",
-    format: formatGrassRadius,
-    isInert: isUnshadowedGrass,
-    label: "Shadow radius",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.grass.shadowRadius, 1),
-  },
-  shadowStrength: {
-    control: ERenderSettingControl.SLIDER,
-    description: "How dark the grass's shadows are: full blocks the light as a wall does, less lets some through.",
-    entryLabel: "Strength",
-    format: formatGrassShadowStrength,
-    isInert: isUnshadowedGrass,
-    label: "Shadow strength",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.grass.shadowStrength, 0.05),
-  },
-  slopeLimit: {
-    control: ERenderSettingControl.SLIDER,
-    description: "Degrees of slope past which no grass grows, thinning out over the last fifth; 90 for none.",
-    format: formatGrassSlopeLimit,
-    label: "Slope limit",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.grass.slopeLimit, 1),
-  },
-};
+export const RENDER_GRASS_SETTINGS: TRenderSettings<TRenderGrassSettings> = toRenderSettings(
+  RENDER_FEATURE_SCHEMA.grass,
+  {
+    bending: { control: ERenderSettingControl.CUSTOM, label: "Bending" },
+    density: {
+      control: ERenderSettingControl.CUSTOM,
+      label: "Density",
+    },
+    foliage: { control: ERenderSettingControl.CUSTOM, label: "Foliage" },
+    height: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatGrassHeight,
+      label: "Height",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.grass.height, 0.1),
+    },
+    isAligned: {
+      control: ERenderSettingControl.CHECKBOX,
+      entryLabel: "Follow slope",
+      label: "Aligned to the ground",
+    },
+    isEnabled: {
+      control: ERenderSettingControl.CHECKBOX,
+      label: "Grass",
+    },
+    isShadowed: {
+      control: ERenderSettingControl.CHECKBOX,
+      label: "Shadows",
+    },
+    radius: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatGrassRadius,
+      label: "Radius",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.grass.radius, 1),
+    },
+    shadowCascades: {
+      control: ERenderSettingControl.SLIDER,
+      entryLabel: "Cascades",
+      format: formatGrassShadowCascades,
+      isInert: isUnshadowedGrass,
+      label: "Shadow cascades",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.grass.shadowCascades, 1),
+    },
+    shadowRadius: {
+      control: ERenderSettingControl.SLIDER,
+      entryLabel: "Radius",
+      format: formatGrassRadius,
+      isInert: isUnshadowedGrass,
+      label: "Shadow radius",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.grass.shadowRadius, 1),
+    },
+    shadowStrength: {
+      control: ERenderSettingControl.SLIDER,
+      entryLabel: "Strength",
+      format: formatGrassShadowStrength,
+      isInert: isUnshadowedGrass,
+      label: "Shadow strength",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.grass.shadowStrength, 0.05),
+    },
+    slopeLimit: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatGrassSlopeLimit,
+      label: "Slope limit",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.grass.slopeLimit, 1),
+    },
+  }
+);
 
 /**
  * Creates the slider of a flow-field foliage value, inert in the game's motion.
@@ -235,58 +217,64 @@ function toFoliageSlider(
 /**
  * Control declarations of the foliage settings: its motion, and the light through its leaves.
  */
-export const RENDER_FOLIAGE_SETTINGS: TRenderSettings<TRenderFoliageSettings> = {
-  grassPush: toFoliageSlider("Grass push", toRenderLimits(RENDER_FEATURE_SCHEMA.grass.foliage.grassPush, 0.05)),
-  grassSpeed: toFoliageSlider("Grass speed", toRenderLimits(RENDER_FEATURE_SCHEMA.grass.foliage.grassSpeed, 0.1)),
-  grassTurbulence: toFoliageSlider(
-    "Grass turbulence",
-    toRenderLimits(RENDER_FEATURE_SCHEMA.grass.foliage.grassTurbulence, 0.05)
-  ),
-  grassWave: toFoliageSlider("Grass wave", toRenderLimits(RENDER_FEATURE_SCHEMA.grass.foliage.grassWave, 0.05)),
-  gusts: {
-    ...toFoliageSlider("Gusts", toRenderLimits(RENDER_FEATURE_SCHEMA.grass.foliage.gusts, 0.05)),
-    description: "Gusts travelling with the wind over trees and grass; none at 0.",
-  },
-  gustSpacing: {
-    ...toFoliageSlider(
-      "Gust spacing",
-      toRenderLimits(RENDER_FEATURE_SCHEMA.grass.foliage.gustSpacing, 1),
-      formatGrassRadius
+export const RENDER_FOLIAGE_SETTINGS: TRenderSettings<TRenderFoliageSettings> = toRenderSettings(
+  RENDER_FEATURE_SCHEMA.grass.foliage,
+  {
+    grassPush: toFoliageSlider("Grass push", toRenderLimits(RENDER_FEATURE_SCHEMA.grass.foliage.grassPush, 0.05)),
+    grassSpeed: toFoliageSlider("Grass speed", toRenderLimits(RENDER_FEATURE_SCHEMA.grass.foliage.grassSpeed, 0.1)),
+    grassTurbulence: toFoliageSlider(
+      "Grass turbulence",
+      toRenderLimits(RENDER_FEATURE_SCHEMA.grass.foliage.grassTurbulence, 0.05)
     ),
-    isInert: (foliage: TRenderFoliageSettings) => foliage.mode !== ERenderFoliageMode.FLOW_FIELD || foliage.gusts <= 0,
-  },
-  minSpeed: toFoliageSlider(
-    "Least wind",
-    toRenderLimits(RENDER_FEATURE_SCHEMA.grass.foliage.minSpeed, 0.01),
-    formatWindShare
-  ),
-  mode: {
-    control: ERenderSettingControl.CHOICE,
-    explain: explainRenderFoliageMode,
-    isEntryDescribed: true,
-    label: "Mode",
-    options: RENDER_FOLIAGE_MODE_OPTIONS,
-  },
-  // The Grass popover heads it "Leaves' shadows".
-  shadowStrength: {
-    control: ERenderSettingControl.SLIDER,
-    description:
-      "How dark the sun's shadows of trees' leaves are: full blocks the sun as a trunk does, less lets some through.",
-    entryLabel: "Strength",
-    format: formatGrassShadowStrength,
-    label: "Leaves' shadow strength",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.grass.foliage.shadowStrength, 0.05),
-  },
-  // The Grass popover heads these two "Light through leaves".
-  sssColor: {
-    ...toFoliageSlider("Sun colour through leaves", toRenderLimits(RENDER_FEATURE_SCHEMA.grass.foliage.sssColor, 0.05)),
-    entryLabel: "Sun colour",
-  },
-  sssIntensity: {
-    ...toFoliageSlider("Light through leaves", toRenderLimits(RENDER_FEATURE_SCHEMA.grass.foliage.sssIntensity, 0.05)),
-    entryLabel: "Strength",
-  },
-  treesBend: toFoliageSlider("Trunk bend", toRenderLimits(RENDER_FEATURE_SCHEMA.grass.foliage.treesBend, 0.05)),
-  treesSpeed: toFoliageSlider("Branches speed", toRenderLimits(RENDER_FEATURE_SCHEMA.grass.foliage.treesSpeed, 0.1)),
-  treesTrunk: toFoliageSlider("Trunk speed", toRenderLimits(RENDER_FEATURE_SCHEMA.grass.foliage.treesTrunk, 0.01)),
-};
+    grassWave: toFoliageSlider("Grass wave", toRenderLimits(RENDER_FEATURE_SCHEMA.grass.foliage.grassWave, 0.05)),
+    gusts: {
+      ...toFoliageSlider("Gusts", toRenderLimits(RENDER_FEATURE_SCHEMA.grass.foliage.gusts, 0.05)),
+    },
+    gustSpacing: {
+      ...toFoliageSlider(
+        "Gust spacing",
+        toRenderLimits(RENDER_FEATURE_SCHEMA.grass.foliage.gustSpacing, 1),
+        formatGrassRadius
+      ),
+      isInert: (foliage: TRenderFoliageSettings) =>
+        foliage.mode !== ERenderFoliageMode.FLOW_FIELD || foliage.gusts <= 0,
+    },
+    minSpeed: toFoliageSlider(
+      "Least wind",
+      toRenderLimits(RENDER_FEATURE_SCHEMA.grass.foliage.minSpeed, 0.01),
+      formatWindShare
+    ),
+    mode: {
+      control: ERenderSettingControl.CHOICE,
+      isEntryDescribed: true,
+      label: "Mode",
+      options: RENDER_FOLIAGE_MODE_OPTIONS,
+    },
+    // The Grass popover heads it "Leaves' shadows".
+    shadowStrength: {
+      control: ERenderSettingControl.SLIDER,
+      entryLabel: "Strength",
+      format: formatGrassShadowStrength,
+      label: "Leaves' shadow strength",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.grass.foliage.shadowStrength, 0.05),
+    },
+    // The Grass popover heads these two "Light through leaves".
+    sssColor: {
+      ...toFoliageSlider(
+        "Sun colour through leaves",
+        toRenderLimits(RENDER_FEATURE_SCHEMA.grass.foliage.sssColor, 0.05)
+      ),
+      entryLabel: "Sun colour",
+    },
+    sssIntensity: {
+      ...toFoliageSlider(
+        "Light through leaves",
+        toRenderLimits(RENDER_FEATURE_SCHEMA.grass.foliage.sssIntensity, 0.05)
+      ),
+      entryLabel: "Strength",
+    },
+    treesBend: toFoliageSlider("Trunk bend", toRenderLimits(RENDER_FEATURE_SCHEMA.grass.foliage.treesBend, 0.05)),
+    treesSpeed: toFoliageSlider("Branches speed", toRenderLimits(RENDER_FEATURE_SCHEMA.grass.foliage.treesSpeed, 0.1)),
+    treesTrunk: toFoliageSlider("Trunk speed", toRenderLimits(RENDER_FEATURE_SCHEMA.grass.foliage.treesTrunk, 0.01)),
+  }
+);

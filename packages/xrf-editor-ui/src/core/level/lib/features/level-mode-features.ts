@@ -5,20 +5,11 @@ import {
   ERenderVolumetricMode,
 } from "@xrf/ipc/types/xrf-renderer-contract";
 
-import {
-  explainRenderDebandingMode,
-  RENDER_DEBANDING_SETTINGS,
-} from "@/core/render/lib/features/image/render-debanding-choices";
-import {
-  explainRenderVolumetricMode,
-  RENDER_VOLUMETRIC_SETTINGS,
-} from "@/core/render/lib/features/lighting/render-volumetric-choices";
+import { RENDER_DEBANDING_SETTINGS } from "@/core/render/lib/features/image/render-debanding-choices";
+import { RENDER_VOLUMETRIC_SETTINGS } from "@/core/render/lib/features/lighting/render-volumetric-choices";
 import { TRenderSettings } from "@/core/render/lib/features/render-setting";
-import {
-  explainRenderIndirectLightMode,
-  RENDER_INDIRECT_LIGHT_SETTINGS,
-} from "@/core/render/lib/features/tracing/render-indirect-light-choices";
-import { explainRenderGlassMode, RENDER_GLASS_SETTINGS } from "@/core/render/lib/features/world/render-glass-choices";
+import { RENDER_INDIRECT_LIGHT_SETTINGS } from "@/core/render/lib/features/tracing/render-indirect-light-choices";
+import { RENDER_GLASS_SETTINGS } from "@/core/render/lib/features/world/render-glass-choices";
 import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 
 /**
@@ -37,8 +28,6 @@ export type TLevelModeFeatureMode<K extends TLevelModeFeatureKey> = IRenderFeatu
 export interface ILevelModeFeature<K extends TLevelModeFeatureKey> {
   /** Name of the toggle for the tuned mode. */
   label: string;
-  /** Returns the note under the toggle that explains the current mode. */
-  explain: (mode: TLevelModeFeatureMode<K>) => string;
   /** Mode with the toggle off. */
   off: TLevelModeFeatureMode<K>;
   /** Mode with the toggle on, which the values tune. */
@@ -54,7 +43,6 @@ export interface ILevelModeFeature<K extends TLevelModeFeatureKey> {
  */
 export const LEVEL_MODE_FEATURES: { readonly [K in TLevelModeFeatureKey]: ILevelModeFeature<K> } = {
   debanding: {
-    explain: explainRenderDebandingMode,
     label: "Debanding",
     names: [],
     off: ERenderDebandingMode.OFF,
@@ -62,7 +50,6 @@ export const LEVEL_MODE_FEATURES: { readonly [K in TLevelModeFeatureKey]: ILevel
     settings: RENDER_DEBANDING_SETTINGS,
   },
   glass: {
-    explain: explainRenderGlassMode,
     label: "Refractive glass",
     names: ["refraction"],
     off: ERenderGlassMode.BLENDED,
@@ -70,7 +57,6 @@ export const LEVEL_MODE_FEATURES: { readonly [K in TLevelModeFeatureKey]: ILevel
     settings: RENDER_GLASS_SETTINGS,
   },
   indirectLight: {
-    explain: explainRenderIndirectLightMode,
     label: "Indirect light",
     names: ["intensity", "radius", "steps"],
     off: ERenderIndirectLightMode.AMBIENT,
@@ -78,7 +64,6 @@ export const LEVEL_MODE_FEATURES: { readonly [K in TLevelModeFeatureKey]: ILevel
     settings: RENDER_INDIRECT_LIGHT_SETTINGS,
   },
   volumetric: {
-    explain: explainRenderVolumetricMode,
     label: "Froxel volume",
     names: ["intensity", "anisotropy", "distance"],
     off: ERenderVolumetricMode.SHAFTS,

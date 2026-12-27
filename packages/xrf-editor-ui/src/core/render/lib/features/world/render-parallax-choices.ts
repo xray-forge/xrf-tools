@@ -3,8 +3,9 @@ import { ERenderParallaxMode, RenderParallaxMode } from "@xrf/ipc/types/xrf-rend
 import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 
 import { IRenderLimits } from "@/core/render/lib/features/render-limits";
-import { ERenderSettingControl, TRenderSettings } from "@/core/render/lib/features/render-setting";
+import { ERenderSettingControl, toRenderSettings, TRenderSettings } from "@/core/render/lib/features/render-setting";
 import { TRenderParallaxSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
+import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-feature-schema";
 
 /**
  * Slider bounds of the parallax occlusion values, narrower than the renderer's.
@@ -20,20 +21,6 @@ const RENDER_PARALLAX_LIMITS = {
   surfaceRange: { max: 100, min: 4, step: 1 },
   surfaceSmoothing: { max: 0.25, min: 0, step: 0.025 },
 } as const satisfies Record<string, IRenderLimits>;
-
-const RENDER_PARALLAX_MODE_DESCRIPTIONS: Readonly<Record<RenderParallaxMode, string>> = {
-  [ERenderParallaxMode.STEEP]:
-    "Draws steep parallax on surfaces whose texture asks for it and none on terrain, as the game does.",
-  [ERenderParallaxMode.OCCLUSION]:
-    "Marches terrain and bumped surfaces over their heights, shadows them towards the sun, blends terrain by height.",
-};
-
-/**
- * Describes a parallax mode.
- */
-export function explainRenderParallaxMode(mode: RenderParallaxMode): string {
-  return RENDER_PARALLAX_MODE_DESCRIPTIONS[mode];
-}
 
 /**
  * Options of the parallax mode.
@@ -89,95 +76,86 @@ function isEngineParallax(parallax: TRenderParallaxSettings): boolean {
 /**
  * Control declarations of the parallax settings.
  */
-export const RENDER_PARALLAX_SETTINGS: TRenderSettings<TRenderParallaxSettings> = {
-  blending: {
-    control: ERenderSettingControl.SLIDER,
-    description: "How far the terrain's layers blend by height, the one standing highest showing through.",
-    format: formatParallaxStrength,
-    isInert: isEngineParallax,
-    label: "Height blending",
-    limits: RENDER_PARALLAX_LIMITS.blending,
-  },
-  cavity: {
-    control: ERenderSettingControl.SLIDER,
-    description: "How much the low ground and pores of the relief darken.",
-    format: formatParallaxStrength,
-    isInert: isEngineParallax,
-    label: "Cavities",
-    limits: RENDER_PARALLAX_LIMITS.cavity,
-  },
-  height: {
-    control: ERenderSettingControl.SLIDER,
-    description: "How deep the relief reaches, in the detail's texture coordinates.",
-    format: formatParallaxHeight,
-    isInert: isEngineParallax,
-    label: "Height",
-    limits: RENDER_PARALLAX_LIMITS.height,
-  },
-  isRefined: {
-    control: ERenderSettingControl.CHECKBOX,
-    description: "Settles each march where it met the ground by halving its last step three times.",
-    isInert: isEngineParallax,
-    label: "Refined",
-  },
-  isSteep: {
-    control: ERenderSettingControl.CHECKBOX,
-    description: "The engine's steep parallax within 12 m on level surfaces whose texture asks for it.",
-    label: "Steep parallax",
-  },
-  mode: {
-    control: ERenderSettingControl.CHOICE,
-    explain: explainRenderParallaxMode,
-    isEntryDescribed: true,
-    label: "Mode",
-    options: RENDER_PARALLAX_MODE_OPTIONS,
-  },
-  range: {
-    control: ERenderSettingControl.SLIDER,
-    description: "Metres within which the terrain is marched, faded out over the last fifth.",
-    format: formatParallaxRange,
-    isInert: isEngineParallax,
-    label: "Range",
-    limits: RENDER_PARALLAX_LIMITS.range,
-  },
-  shadow: {
-    control: ERenderSettingControl.SLIDER,
-    description: "How much of the sun the relief keeps from its own hollows.",
-    format: formatParallaxStrength,
-    isInert: isEngineParallax,
-    label: "Self-shadowing",
-    limits: RENDER_PARALLAX_LIMITS.shadow,
-  },
-  steps: {
-    control: ERenderSettingControl.SLIDER,
-    description: "Steps a terrain march takes at most, looking along the ground; three looking straight down.",
-    format: formatParallaxSteps,
-    isInert: isEngineParallax,
-    label: "Steps",
-    limits: RENDER_PARALLAX_LIMITS.steps,
-  },
-  surfaceHeight: {
-    control: ERenderSettingControl.SLIDER,
-    description: "How deep the relief reaches on level surfaces whose texture asks for parallax, 20 cm at most.",
-    format: formatParallaxHeight,
-    isInert: isEngineParallax,
-    label: "Surface height",
-    limits: RENDER_PARALLAX_LIMITS.surfaceHeight,
-  },
-  surfaceRange: {
-    control: ERenderSettingControl.SLIDER,
-    description: "Metres within which those surfaces are marched, faded out over the last fifth.",
-    format: formatParallaxRange,
-    isInert: isEngineParallax,
-    label: "Surface range",
-    limits: RENDER_PARALLAX_LIMITS.surfaceRange,
-  },
-  surfaceSmoothing: {
-    control: ERenderSettingControl.SLIDER,
-    description: "How far those surfaces' ragged edges are smoothed, a share of their depth; more flattens grooves.",
-    format: formatParallaxStrength,
-    isInert: isEngineParallax,
-    label: "Surface smoothing",
-    limits: RENDER_PARALLAX_LIMITS.surfaceSmoothing,
-  },
-};
+export const RENDER_PARALLAX_SETTINGS: TRenderSettings<TRenderParallaxSettings> = toRenderSettings(
+  RENDER_FEATURE_SCHEMA.parallax,
+  {
+    blending: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatParallaxStrength,
+      isInert: isEngineParallax,
+      label: "Height blending",
+      limits: RENDER_PARALLAX_LIMITS.blending,
+    },
+    cavity: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatParallaxStrength,
+      isInert: isEngineParallax,
+      label: "Cavities",
+      limits: RENDER_PARALLAX_LIMITS.cavity,
+    },
+    height: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatParallaxHeight,
+      isInert: isEngineParallax,
+      label: "Height",
+      limits: RENDER_PARALLAX_LIMITS.height,
+    },
+    isRefined: {
+      control: ERenderSettingControl.CHECKBOX,
+      isInert: isEngineParallax,
+      label: "Refined",
+    },
+    isSteep: {
+      control: ERenderSettingControl.CHECKBOX,
+      label: "Steep parallax",
+    },
+    mode: {
+      control: ERenderSettingControl.CHOICE,
+      isEntryDescribed: true,
+      label: "Mode",
+      options: RENDER_PARALLAX_MODE_OPTIONS,
+    },
+    range: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatParallaxRange,
+      isInert: isEngineParallax,
+      label: "Range",
+      limits: RENDER_PARALLAX_LIMITS.range,
+    },
+    shadow: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatParallaxStrength,
+      isInert: isEngineParallax,
+      label: "Self-shadowing",
+      limits: RENDER_PARALLAX_LIMITS.shadow,
+    },
+    steps: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatParallaxSteps,
+      isInert: isEngineParallax,
+      label: "Steps",
+      limits: RENDER_PARALLAX_LIMITS.steps,
+    },
+    surfaceHeight: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatParallaxHeight,
+      isInert: isEngineParallax,
+      label: "Surface height",
+      limits: RENDER_PARALLAX_LIMITS.surfaceHeight,
+    },
+    surfaceRange: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatParallaxRange,
+      isInert: isEngineParallax,
+      label: "Surface range",
+      limits: RENDER_PARALLAX_LIMITS.surfaceRange,
+    },
+    surfaceSmoothing: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatParallaxStrength,
+      isInert: isEngineParallax,
+      label: "Surface smoothing",
+      limits: RENDER_PARALLAX_LIMITS.surfaceSmoothing,
+    },
+  }
+);

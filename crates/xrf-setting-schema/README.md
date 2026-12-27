@@ -36,7 +36,7 @@ host checks it on use.
 
 Add `use xrf_setting_schema::SettingSchema;` and `#[derive(SettingSchema)]`. The field attributes are in
 [xrf-setting-schema-derive](../xrf-setting-schema-derive/README.md). The `typescript-bindings` feature mirrors the
-description's types for the editor.
+description's types for the editor, whose bindings hold the explanations too.
 
 The doc comments of a setting and of each value of a choice explain them to the user, so one without does not
 compile:

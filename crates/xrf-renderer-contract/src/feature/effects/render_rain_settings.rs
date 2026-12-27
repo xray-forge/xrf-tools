@@ -14,7 +14,8 @@ use crate::feature::effects::render_rain_mode::RenderRainMode;
 pub struct RenderRainSettings {
   /// Wetness that rain leaves, either X-Ray's wet surfaces alone or puddles as well.
   pub mode: RenderRainMode,
-  /// Rendering method of falling rain, either X-Ray's streaks or drops that refract the scene; independent of `mode`.
+  /// Rendering method of falling rain, either X-Ray's streaks or drops that refract the scene; independent of the
+  /// wetness it leaves.
   pub drops: RenderRainDropsMode,
   /// Side of the square around the camera in which refractive drops fall, in metres; they thin out past 15 metres.
   #[setting(min = 5, max = 150)]

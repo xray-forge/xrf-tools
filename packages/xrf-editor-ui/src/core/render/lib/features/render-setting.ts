@@ -1,7 +1,14 @@
+import { ESettingKind } from "@xrf/ipc/types/xrf-setting-schema";
 import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 
 import { IRenderLimits } from "@/core/render/lib/features/render-limits";
 import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
+import {
+  explainRenderChoice,
+  explainRenderSetting,
+  isRenderSettingField,
+  TRenderSettingField,
+} from "@/core/render/lib/settings/schema/render-setting-field";
 
 /**
  * Kind of control that draws a setting, in the settings and in a popover.
@@ -25,9 +32,12 @@ interface IRenderSettingText<G> {
    * several.
    */
   entryLabel?: string;
-  /** Description under the settings row; a function when it depends on the group or another feature. */
-  description?: string | ((group: G, features: IRenderFeatureSettings) => string);
-  /** Whether a popover entry also shows the description under its row. */
+  /**
+   * Sentence after the schema's explanation, for what only the editor knows; a function when it depends on the group or
+   * another feature.
+   */
+  note?: string | ((group: G, features: IRenderFeatureSettings) => string | undefined);
+  /** Whether a popover entry also shows the explanation under its row, a choice's that of the chosen value. */
   isEntryDescribed?: boolean;
   /** Returns whether the setting changes nothing with the given values, so it shows disabled. */
   isInert?: (group: G, features: IRenderFeatureSettings) => boolean;
@@ -46,10 +56,10 @@ export interface IRenderCheckboxSetting<G> extends IRenderSettingText<G> {
 export interface IRenderChoiceSetting<G, T extends string> extends IRenderSettingText<G> {
   control: ERenderSettingControl.CHOICE;
   options: ReadonlyArray<IChoiceFormRowOption<T>>;
-  /** Describes the chosen value, in place of `description`. */
-  explain?: (value: T) => string;
   /** Whether a popover stacks the values, for names too long to share a row. */
   isStacked?: boolean;
+  /** Whether a value's explanation follows the setting's, for values that say a size but not of what. */
+  isSize?: boolean;
 }
 
 /**
@@ -81,19 +91,69 @@ export type TRenderSetting<G, V> = [V] extends [boolean]
       : IRenderCustomSetting<G>;
 
 /**
- * Control declarations of a group's settings, which both the settings' rows and a popover's entries draw.
+ * Control declarations of a group's settings.
  */
-export type TRenderSettings<G> = { readonly [K in keyof G]: TRenderSetting<G, G[K]> };
+export type TRenderSettingDeclarations<G> = { readonly [K in keyof G]: TRenderSetting<G, G[K]> };
 
 /**
- * Returns the description of a setting with the given values, or undefined when it has none.
+ * Setting's schema beside its declaration.
+ */
+interface IRenderSettingSchema {
+  /** Field that explains the setting; undefined for a group of settings, whose members have their own. */
+  field?: TRenderSettingField;
+}
+
+/**
+ * Controls of a group's settings, which both the settings' rows and a popover's entries draw.
+ */
+export type TRenderSettings<G> = { readonly [K in keyof G]: TRenderSetting<G, G[K]> & IRenderSettingSchema };
+
+/**
+ * Joins the declarations of a group's settings with the schema that explains them.
+ *
+ * @param schema - Schema of the group, or a wider one that holds its settings.
+ * @param declarations - Control declaration of each setting.
+ */
+export function toRenderSettings<G>(
+  schema: { readonly [K in keyof NoInfer<G>]: object },
+  declarations: TRenderSettingDeclarations<NoInfer<G>>
+): TRenderSettings<G> {
+  const settings: Partial<Record<keyof G, unknown>> = {};
+
+  for (const key of Object.keys(declarations) as Array<keyof G>) {
+    const node: object = schema[key];
+
+    settings[key] = { ...declarations[key], field: isRenderSettingField(node) ? node : undefined };
+  }
+
+  return settings as TRenderSettings<G>;
+}
+
+/**
+ * Describes what a setting does, with the declaration's note; undefined for a group of settings without one.
  */
 export function describeRenderSetting<G>(
-  setting: IRenderSettingText<G>,
+  setting: IRenderSettingText<G> & IRenderSettingSchema,
   group: G,
   features: IRenderFeatureSettings
 ): string | undefined {
-  return typeof setting.description === "function" ? setting.description(group, features) : setting.description;
+  return joinTexts(setting.field && explainRenderSetting(setting.field), toNote(setting, group, features));
+}
+
+/**
+ * Describes what the chosen value of a choice does, after the setting itself for a size, with the declaration's note.
+ */
+export function describeRenderSettingChoice<G>(
+  setting: IRenderSettingText<G> & IRenderSettingSchema & Pick<IRenderChoiceSetting<G, string>, "isSize">,
+  value: string,
+  group: G,
+  features: IRenderFeatureSettings
+): string | undefined {
+  return joinTexts(
+    setting.isSize && setting.field ? explainRenderSetting(setting.field) : undefined,
+    setting.field?.kind === ESettingKind.CHOICE ? explainRenderChoice(setting.field, value) : undefined,
+    toNote(setting, group, features)
+  );
 }
 
 /**
@@ -105,4 +165,18 @@ export function isRenderSettingInert<G>(
   features: IRenderFeatureSettings
 ): boolean {
   return setting.isInert?.(group, features) ?? false;
+}
+
+/**
+ * Returns the declaration's note with the given values, or undefined when it has none.
+ */
+function toNote<G>(setting: IRenderSettingText<G>, group: G, features: IRenderFeatureSettings): string | undefined {
+  return typeof setting.note === "function" ? setting.note(group, features) : setting.note;
+}
+
+/**
+ * Joins the texts given with a space, or returns undefined when there are none.
+ */
+function joinTexts(...texts: ReadonlyArray<string | undefined>): string | undefined {
+  return texts.filter(Boolean).join(" ") || undefined;
 }

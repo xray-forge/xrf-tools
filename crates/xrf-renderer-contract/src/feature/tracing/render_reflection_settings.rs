@@ -45,10 +45,9 @@ pub struct RenderReflectionSettings {
   ///
   /// When off they reflect the prefiltered sky until rain wets them, and only metal and glass-like surfaces are traced.
   pub is_dry_traced: bool,
-  /// Whether dim, blurred or rough reflections trace fewer rays; when off, every traced pixel traces its own.
+  /// Whether dim, blurred or rough reflections trace fewer rays and fill the rest from their neighbours.
   ///
-  /// In each 2 by 2 block, bright, sharp reflections and puddles trace every pixel, dim or blurred ones two, and ones
-  /// that are both, or rough, one. The rest are filled from their neighbours.
+  /// It saves most at the full trace size and under ray reconstruction, where every pixel would trace.
   pub is_ray_budgeted: bool,
   /// Whether refractive water reflects the screen; when off it reflects the sky cube only.
   pub is_water_reflected: bool,
@@ -70,11 +69,11 @@ pub struct RenderReflectionSettings {
   /// A higher interval costs less but refreshes reflections later.
   #[setting(min = 1, max = RenderReflectionSettings::TRACE_INTERVAL_MOST)]
   pub trace_interval: u32,
-  /// Whether the water traces every pixel every frame while `is_traced` is on, so it reflects things the screen cannot
-  /// show, such as the underside of a pipe.
+  /// Whether the water traces every pixel every frame while missed rays are traced, so it reflects things the screen
+  /// cannot show, such as the underside of a pipe.
   ///
   /// It costs one ray for each water pixel, and includes the grass near the camera. When off, the screen is used first
-  /// and only its misses are traced, every `trace_interval` frames.
+  /// and only its misses are traced, at the trace interval.
   pub is_water_fully_traced: bool,
 }
 

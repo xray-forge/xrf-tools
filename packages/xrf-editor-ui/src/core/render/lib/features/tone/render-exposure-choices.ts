@@ -6,6 +6,7 @@ import { IRenderLimits, toRenderLimits } from "@/core/render/lib/features/render
 import {
   ERenderSettingControl,
   IRenderSliderSetting,
+  toRenderSettings,
   TRenderSettings,
 } from "@/core/render/lib/features/render-setting";
 import {
@@ -35,19 +36,6 @@ export function formatLowLuminance(luminance: number): string {
   return formatNumber(luminance, 4);
 }
 
-const RENDER_TONEMAP_MODE_DESCRIPTIONS: Readonly<Record<RenderTonemapMode, string>> = {
-  [ERenderTonemapMode.COMBINE]: "Tonemaps what each pass draws, as the game does.",
-  [ERenderTonemapMode.OUTPUT]:
-    "Keeps the frame in linear light until it is shown, so blends mix as light does and upscalers get their input.",
-};
-
-/**
- * Describes a tonemap mode.
- */
-export function explainRenderTonemapMode(mode: RenderTonemapMode): string {
-  return RENDER_TONEMAP_MODE_DESCRIPTIONS[mode];
-}
-
 /**
  * Options of the tonemap mode.
  */
@@ -67,19 +55,16 @@ function isPhysicalLight(_: TRenderExposureSettings, features: IRenderFeatureSet
  * Creates the slider of an engine meter value, inert unless the exposure adapts in gamma lighting.
  *
  * @param label - Name of the value.
- * @param description - Effect of the value and its console variable.
  * @param limits - Bounds of the console variable.
  * @param format - Formats the value with its unit.
  */
 function toMeterSlider(
   label: string,
-  description: string,
   limits: IRenderLimits,
   format: (value: number) => string
 ): IRenderSliderSetting<TRenderExposureSettings> {
   return {
     control: ERenderSettingControl.SLIDER,
-    description,
     format,
     isInert: (exposure: TRenderExposureSettings, features: IRenderFeatureSettings) =>
       !exposure.isEnabled || isPhysicalLight(exposure, features),
@@ -91,46 +76,37 @@ function toMeterSlider(
 /**
  * Control declarations of the exposure settings, which also edit the look's values.
  */
-export const RENDER_EXPOSURE_SETTINGS: TRenderSettings<TRenderExposureSettings> = {
-  adaptation: toMeterSlider(
-    "Adaptation speed",
-    "How quickly the exposure follows the frame. Game setting: r2_tonemap_adaptation.",
-    toRenderLimits(RENDER_FEATURE_SCHEMA.exposure.adaptation, 0.01),
-    formatExposure
-  ),
-  amount: toMeterSlider(
-    "Strength",
-    "Share of the adaptation applied. Game setting: r2_tonemap_amount.",
-    toRenderLimits(RENDER_FEATURE_SCHEMA.exposure.amount, 0.05),
-    formatExposure
-  ),
-  compensation: {
-    control: ERenderSettingControl.SLIDER,
-    description: "Stops linear lighting's exposure lifts the frame over the level it meters it at, or lowers it.",
-    format: formatStops,
-    isInert: (exposure: TRenderExposureSettings, features: IRenderFeatureSettings) =>
-      !isPhysicalLight(exposure, features),
-    label: "Compensation",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.exposure.compensation, 0.1),
-  },
-  isEnabled: {
-    control: ERenderSettingControl.CHECKBOX,
-    description:
-      "Adapts brightness to the frame's average luminance. Off, the engine's fixed daylight exposure is used, or the " +
-      "compensation under linear lighting. Game setting: r2_tonemap.",
-    isEntryDescribed: true,
-    label: "Auto exposure",
-  },
-  lowLuminance: toMeterSlider(
-    "Luminance floor",
-    "Lowest luminance the meter reads. Game setting: r2_tonemap_lowlum.",
-    toRenderLimits(RENDER_FEATURE_SCHEMA.exposure.lowLuminance, 0.0001),
-    formatLowLuminance
-  ),
-  middleGray: toMeterSlider(
-    "Middle gray",
-    "Target luminance. Game setting: r2_tonemap_middlegray.",
-    toRenderLimits(RENDER_FEATURE_SCHEMA.exposure.middleGray, 0.05),
-    formatExposure
-  ),
-};
+export const RENDER_EXPOSURE_SETTINGS: TRenderSettings<TRenderExposureSettings> = toRenderSettings(
+  RENDER_FEATURE_SCHEMA.exposure,
+  {
+    adaptation: toMeterSlider(
+      "Adaptation speed",
+      toRenderLimits(RENDER_FEATURE_SCHEMA.exposure.adaptation, 0.01),
+      formatExposure
+    ),
+    amount: toMeterSlider("Strength", toRenderLimits(RENDER_FEATURE_SCHEMA.exposure.amount, 0.05), formatExposure),
+    compensation: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatStops,
+      isInert: (exposure: TRenderExposureSettings, features: IRenderFeatureSettings) =>
+        !isPhysicalLight(exposure, features),
+      label: "Compensation",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.exposure.compensation, 0.1),
+    },
+    isEnabled: {
+      control: ERenderSettingControl.CHECKBOX,
+      isEntryDescribed: true,
+      label: "Auto exposure",
+    },
+    lowLuminance: toMeterSlider(
+      "Luminance floor",
+      toRenderLimits(RENDER_FEATURE_SCHEMA.exposure.lowLuminance, 0.0001),
+      formatLowLuminance
+    ),
+    middleGray: toMeterSlider(
+      "Middle gray",
+      toRenderLimits(RENDER_FEATURE_SCHEMA.exposure.middleGray, 0.05),
+      formatExposure
+    ),
+  }
+);

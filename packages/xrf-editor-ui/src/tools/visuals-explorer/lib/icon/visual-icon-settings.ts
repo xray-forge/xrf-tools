@@ -26,7 +26,7 @@ export interface IVisualIconSettings extends IIconSettings {
 }
 
 /**
- * Fields shared by the size settings, without their limits.
+ * Fields shared by the size settings, without their explanations and limits.
  */
 const NUMBER = {
   isInteger: false,
@@ -42,9 +42,15 @@ const NUMBER = {
  */
 const SCHEMA: TRenderSettingSchema<IVisualIconSettings> = {
   ...ICON_SETTINGS_SCHEMA,
-  columns: { ...NUMBER, isInteger: true, max: 10, min: 1 },
-  density: { ...NUMBER, isInteger: true, max: Math.max(...ICON_DENSITIES), min: Math.min(...ICON_DENSITIES) },
-  rows: { ...NUMBER, isInteger: true, max: 6, min: 1 },
+  columns: { ...NUMBER, about: "Width of the icon, in inventory cells.", isInteger: true, max: 10, min: 1 },
+  density: {
+    ...NUMBER,
+    about: "Pixels a side of a cell.",
+    isInteger: true,
+    max: Math.max(...ICON_DENSITIES),
+    min: Math.min(...ICON_DENSITIES),
+  },
+  rows: { ...NUMBER, about: "Height of the icon, in inventory cells.", isInteger: true, max: 6, min: 1 },
 };
 
 /**

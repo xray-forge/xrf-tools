@@ -1,42 +1,11 @@
 import { formatPercent } from "@xrf/format";
-import {
-  ERenderRainDropsMode,
-  ERenderRainMode,
-  RenderRainDropsMode,
-  RenderRainMode,
-} from "@xrf/ipc/types/xrf-renderer-contract";
+import { ERenderRainDropsMode, ERenderRainMode } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { toRenderLimits } from "@/core/render/lib/features/render-limits";
-import { ERenderSettingControl, TRenderSettings } from "@/core/render/lib/features/render-setting";
+import { ERenderSettingControl, toRenderSettings, TRenderSettings } from "@/core/render/lib/features/render-setting";
 import { formatGrassRadius } from "@/core/render/lib/features/world/render-grass-choices";
 import { TRenderRainSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-feature-schema";
-
-const RENDER_RAIN_MODE_DESCRIPTIONS: Readonly<Record<RenderRainMode, string>> = {
-  [ERenderRainMode.WET_SURFACES]: "Wets surfaces as the game does: splashes and running water near the camera.",
-  [ERenderRainMode.PUDDLES]:
-    "Gathers puddles on flat, low ground over the game's wetting, filling with the rain and draining after.",
-};
-
-const RENDER_RAIN_DROPS_MODE_DESCRIPTIONS: Readonly<Record<RenderRainDropsMode, string>> = {
-  [ERenderRainDropsMode.STREAKS]: "Draws the game's rain streaks, tinted by the weather's rain colour.",
-  [ERenderRainDropsMode.REFRACTIVE_DROPS]:
-    "Draws thin drops that bend the scene behind them and catch its light, and splashes that bend the ground.",
-};
-
-/**
- * Describes a rain mode.
- */
-export function explainRenderRainMode(mode: RenderRainMode): string {
-  return RENDER_RAIN_MODE_DESCRIPTIONS[mode];
-}
-
-/**
- * Describes a falling rain mode.
- */
-export function explainRenderRainDropsMode(mode: RenderRainDropsMode): string {
-  return RENDER_RAIN_DROPS_MODE_DESCRIPTIONS[mode];
-}
 
 /**
  * Formats a rain strength as a percentage.
@@ -69,10 +38,9 @@ function isUnpuddled(rain: TRenderRainSettings): boolean {
 /**
  * Control declarations of the rain settings.
  */
-export const RENDER_RAIN_SETTINGS: TRenderSettings<TRenderRainSettings> = {
+export const RENDER_RAIN_SETTINGS: TRenderSettings<TRenderRainSettings> = toRenderSettings(RENDER_FEATURE_SCHEMA.rain, {
   distance: {
     control: ERenderSettingControl.SLIDER,
-    description: "Metres out to which puddles are drawn, fading over the last sixth.",
     format: formatGrassRadius,
     isInert: isUnpuddled,
     label: "Distance",
@@ -80,8 +48,6 @@ export const RENDER_RAIN_SETTINGS: TRenderSettings<TRenderRainSettings> = {
   },
   dropSquare: {
     control: ERenderSettingControl.SLIDER,
-    description:
-      "Metres across the square about the camera raindrops fall over; past 15 m they thin out with distance.",
     format: formatGrassRadius,
     isInert: isEngineRain,
     label: "Drop area",
@@ -94,7 +60,6 @@ export const RENDER_RAIN_SETTINGS: TRenderSettings<TRenderRainSettings> = {
   },
   isReliefFlooded: {
     control: ERenderSettingControl.CHECKBOX,
-    description: "Water fills the ground's hollows first where the parallax occlusion marches it.",
     isEntryDescribed: true,
     isInert: isUnpuddled,
     label: "Fill the relief",
@@ -106,14 +71,12 @@ export const RENDER_RAIN_SETTINGS: TRenderSettings<TRenderRainSettings> = {
   },
   pace: {
     control: ERenderSettingControl.SLIDER,
-    description: "How many times the game's own pace the level wets, dries, and fills and drains its puddles at.",
     format: formatRainPace,
     label: "Wetting pace",
     limits: toRenderLimits(RENDER_FEATURE_SCHEMA.rain.pace, 1),
   },
   puddles: {
     control: ERenderSettingControl.SLIDER,
-    description: "How many of the level's puddle sites hold water: about seven in ten at 100%.",
     format: formatRainShare,
     isInert: isUnpuddled,
     label: "Amount",
@@ -121,7 +84,6 @@ export const RENDER_RAIN_SETTINGS: TRenderSettings<TRenderRainSettings> = {
   },
   reflectivity: {
     control: ERenderSettingControl.SLIDER,
-    description: "How much of a reflection a puddle takes at most.",
     format: formatRainShare,
     isInert: isUnpuddled,
     label: "Reflectivity",
@@ -129,7 +91,6 @@ export const RENDER_RAIN_SETTINGS: TRenderSettings<TRenderRainSettings> = {
   },
   ringDistance: {
     control: ERenderSettingControl.SLIDER,
-    description: "Metres out to which raindrops leave rings on water and puddles, with puddles on.",
     format: formatGrassRadius,
     isInert: isEngineRain,
     label: "Ring distance",
@@ -137,7 +98,6 @@ export const RENDER_RAIN_SETTINGS: TRenderSettings<TRenderRainSettings> = {
   },
   ringSize: {
     control: ERenderSettingControl.SLIDER,
-    description: "How wide raindrops' rings spread and how long their waves are, of their designed size.",
     format: formatRainShare,
     isInert: isEngineRain,
     label: "Ring size",
@@ -145,7 +105,6 @@ export const RENDER_RAIN_SETTINGS: TRenderSettings<TRenderRainSettings> = {
   },
   ringStrength: {
     control: ERenderSettingControl.SLIDER,
-    description: "How strongly raindrops' rings ripple water and puddles, of their designed strength.",
     format: formatRainShare,
     isInert: isEngineRain,
     label: "Ring strength",
@@ -153,10 +112,9 @@ export const RENDER_RAIN_SETTINGS: TRenderSettings<TRenderRainSettings> = {
   },
   ripples: {
     control: ERenderSettingControl.SLIDER,
-    description: "How strongly raindrops ripple wet surfaces and puddles.",
     format: formatRainShare,
     isInert: isUnpuddled,
     label: "Ripples",
     limits: toRenderLimits(RENDER_FEATURE_SCHEMA.rain.ripples, 0.05),
   },
-};
+});

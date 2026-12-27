@@ -16,6 +16,7 @@ import {
   TLevelModeFeatureKey,
 } from "@/core/level/lib/features/level-mode-features";
 import { RenderSettingEntries } from "@/core/render/components/settings/RenderSettingEntries";
+import { describeRenderSettingChoice } from "@/core/render/lib/features/render-setting";
 import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 
 export interface ILevelModeSettingsSectionProps<K extends TLevelModeFeatureKey> extends BaseComponentProps {
@@ -46,7 +47,7 @@ export function LevelModeSettingsSection<K extends TLevelModeFeatureKey>({
       id={id}
       className={className}
       label={offered.label}
-      note={offered.explain(value.mode)}
+      note={describeRenderSettingChoice(offered.settings.mode, value.mode, value, drawn)}
       isOn={isOn}
       resetLabel={LEVEL_SETTINGS_RESET_LABEL}
       onToggle={() => set({ mode: isOn ? offered.off : offered.on } as ILevelFeatureOptions[K])}

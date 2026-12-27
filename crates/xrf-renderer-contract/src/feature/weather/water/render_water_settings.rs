@@ -14,7 +14,8 @@ use crate::feature::weather::water::render_water_mode::RenderWaterMode;
 pub struct RenderWaterSettings {
   /// Whether water is drawn; when off, what lies under it shows.
   pub is_enabled: bool,
-  /// Rendering method of water, either X-Ray's, which reflects the sky, or refractive water, which `refractive` sets.
+  /// Rendering method of water, either X-Ray's, which reflects the sky, or refractive water, which has settings of its
+  /// own.
   pub mode: RenderWaterMode,
   /// Whether the water fades and darkens with the depth behind it and lays foam in the shallows (`r2_soft_water`).
   pub is_soft: bool,

@@ -10,6 +10,7 @@ import { ReactElement, useCallback } from "react";
 
 import {
   describeRenderSetting,
+  describeRenderSettingChoice,
   ERenderSettingControl,
   isRenderSettingInert,
   TRenderSettings,
@@ -95,7 +96,9 @@ export function RenderSettingEntry<G, K extends keyof G>({
           />
 
           {setting.isEntryDescribed ? (
-            <EditorPopoverNote>{setting.explain?.(value as never) ?? description}</EditorPopoverNote>
+            <EditorPopoverNote>
+              {describeRenderSettingChoice(setting, value as string, group, features)}
+            </EditorPopoverNote>
           ) : null}
         </>
       );

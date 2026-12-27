@@ -11,6 +11,7 @@ import {
   RENDER_SHADOW_SWAY_RATE_OPTIONS,
   toShadowSwayRates,
 } from "@/core/render/lib/features/lighting/render-shadow-choices";
+import { describeRenderSetting } from "@/core/render/lib/features/render-setting";
 import { RENDER_SHADOW_CASCADE_WIDTHS } from "@/core/render/lib/settings/choice/render-feature-defaults";
 import {
   IRenderFeatureSettings,
@@ -47,7 +48,7 @@ export function SettingsRendererShadows(): ReactElement {
 
         <ChoiceFormRow
           label={RENDER_SHADOW_SETTINGS.cascades.label}
-          description={RENDER_SHADOW_SETTINGS.cascades.description as string}
+          description={describeRenderSetting(RENDER_SHADOW_SETTINGS.cascades, shadows, features)}
           options={RENDER_SHADOW_CASCADE_OPTIONS}
           value={String(shadows.cascades.length)}
           onChange={(count: string) => onSet({ cascades: RENDER_SHADOW_CASCADE_WIDTHS.slice(0, Number(count)) })}
@@ -55,7 +56,7 @@ export function SettingsRendererShadows(): ReactElement {
 
         <ChoiceFormRow
           label={RENDER_SHADOW_SETTINGS.resolution.label}
-          description={RENDER_SHADOW_SETTINGS.resolution.description as string}
+          description={describeRenderSetting(RENDER_SHADOW_SETTINGS.resolution, shadows, features)}
           options={RENDER_SHADOW_RESOLUTION_OPTIONS}
           value={String(shadows.resolution)}
           onChange={(resolution: string) => onSet({ resolution: Number(resolution) })}
@@ -71,7 +72,7 @@ export function SettingsRendererShadows(): ReactElement {
 
         <ChoiceFormRow
           label={RENDER_SHADOW_SETTINGS.swayRates.label}
-          description={RENDER_SHADOW_SETTINGS.swayRates.description as string}
+          description={describeRenderSetting(RENDER_SHADOW_SETTINGS.swayRates, shadows, features)}
           options={RENDER_SHADOW_SWAY_RATE_OPTIONS}
           value={String(shadows.swayRates[0])}
           onChange={(rate: string) => onSet({ swayRates: toShadowSwayRates(Number(rate)) })}

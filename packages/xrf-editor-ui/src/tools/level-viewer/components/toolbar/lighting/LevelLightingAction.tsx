@@ -18,14 +18,9 @@ import { ILevelConsoleProfile } from "@/core/level/lib/console-profile/level-con
 import { LevelConsoleProfileService } from "@/core/level/services/level-console-profile";
 import { LevelViewService } from "@/core/level/services/level-view";
 import { RenderSettingEntry } from "@/core/render/components/settings/RenderSettingEntry";
-import {
-  explainRenderColorSpace,
-  RENDER_LIGHT_SETTINGS,
-} from "@/core/render/lib/features/tone/render-color-space-choices";
-import {
-  explainRenderLightLevel,
-  RENDER_LIGHT_LEVEL_OPTIONS,
-} from "@/core/render/lib/features/tone/render-light-level-choices";
+import { describeRenderSettingChoice } from "@/core/render/lib/features/render-setting";
+import { RENDER_LIGHT_SETTINGS } from "@/core/render/lib/features/tone/render-color-space-choices";
+import { RENDER_LIGHT_LEVEL_OPTIONS } from "@/core/render/lib/features/tone/render-light-level-choices";
 import { TRenderLightSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { LevelConsoleSliders } from "@/tools/level-viewer/components/toolbar/LevelConsoleSliders";
 import { LEVEL_CONSOLE_LIGHT_SCALE_FIELDS } from "@/tools/level-viewer/lib/console-profile/level-console-fields";
@@ -71,7 +66,10 @@ export function LevelLightingAction({
       isActive={isLinear}
     >
       <EditorPopoverContent label={"Lighting"}>
-        <EditorPopoverGroupSection label={"Light"} note={explainRenderColorSpace(colorSpace)}>
+        <EditorPopoverGroupSection
+          label={"Light"}
+          note={describeRenderSettingChoice(RENDER_LIGHT_SETTINGS.colorSpace, colorSpace, drawn, drawn)}
+        >
           <RenderSettingEntry
             settings={RENDER_LIGHT_SETTINGS}
             name={"colorSpace"}
@@ -89,7 +87,11 @@ export function LevelLightingAction({
             onSet={onSetLight}
           />
 
-          {isLinear ? <EditorPopoverNote>{explainRenderLightLevel(lightLevel)}</EditorPopoverNote> : null}
+          {isLinear ? (
+            <EditorPopoverNote>
+              {describeRenderSettingChoice(RENDER_LIGHT_SETTINGS.lightLevel, lightLevel, drawn, drawn)}
+            </EditorPopoverNote>
+          ) : null}
 
           <RenderSettingEntry
             settings={RENDER_LIGHT_SETTINGS}

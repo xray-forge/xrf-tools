@@ -34,13 +34,12 @@ import { LevelConsoleProfileService } from "@/core/level/services/level-console-
 import { LevelViewService } from "@/core/level/services/level-view";
 import { RenderSettingEntries } from "@/core/render/components/settings/RenderSettingEntries";
 import { RenderSettingEntry } from "@/core/render/components/settings/RenderSettingEntry";
+import { describeRenderSettingChoice } from "@/core/render/lib/features/render-setting";
 import {
-  explainRenderBloomMode,
   RENDER_BLOOM_MODE_OPTIONS,
   RENDER_ENHANCED_BLOOM_SETTINGS,
 } from "@/core/render/lib/features/tone/render-bloom-choices";
 import { RENDER_LIGHT_SETTINGS } from "@/core/render/lib/features/tone/render-color-space-choices";
-import { explainRenderDisplayTransform } from "@/core/render/lib/features/tone/render-display-transform-choices";
 import { RENDER_EXPOSURE_SETTINGS } from "@/core/render/lib/features/tone/render-exposure-choices";
 import { RENDER_GRADING_SETTINGS } from "@/core/render/lib/features/tone/render-grading-choices";
 import {
@@ -230,7 +229,11 @@ export function LevelPostProcessAction({
 
         <EditorPopoverGroupSection
           label={"Display"}
-          note={isLinear ? explainRenderDisplayTransform(displayTransform) : "Under linear lighting only."}
+          note={
+            isLinear
+              ? describeRenderSettingChoice(RENDER_LIGHT_SETTINGS.displayTransform, displayTransform, drawn, drawn)
+              : "Under linear lighting only."
+          }
         >
           <RenderSettingEntry
             settings={RENDER_LIGHT_SETTINGS}
@@ -251,7 +254,7 @@ export function LevelPostProcessAction({
 
         <EditorPopoverGroupSection
           label={"Bloom"}
-          note={explainRenderBloomMode(bloom.mode)}
+          note={describeRenderSettingChoice(RENDER_ENHANCED_BLOOM_SETTINGS.mode, bloom.mode, bloom, drawn)}
           resetLabel={LEVEL_SETTINGS_RESET_LABEL}
           onReset={onBloomReset}
         >

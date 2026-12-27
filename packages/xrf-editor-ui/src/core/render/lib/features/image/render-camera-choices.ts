@@ -4,9 +4,11 @@ import { IRenderLimits } from "@/core/render/lib/features/render-limits";
 import {
   ERenderSettingControl,
   IRenderSliderSetting,
+  toRenderSettings,
   TRenderSettings,
 } from "@/core/render/lib/features/render-setting";
 import { TRenderCameraSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
+import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-feature-schema";
 
 /**
  * Formats the shutter, a share of the frame, as a shutter angle in degrees.
@@ -65,13 +67,11 @@ export function formatCameraGrainSize(size: number): string {
 function toCameraEffectSlider(
   effect: keyof TRenderCameraSettings,
   label: string,
-  description: string,
   limits: IRenderLimits,
   format: (value: number) => string
 ): IRenderSliderSetting<TRenderCameraSettings> {
   return {
     control: ERenderSettingControl.SLIDER,
-    description,
     format,
     isInert: (camera: TRenderCameraSettings) => !camera[effect],
     label,
@@ -86,107 +86,65 @@ function toCameraEffectSlider(
  * smears a turn into a wash. Past 200 m the far field is in focus at any aperture a level's view uses. Sensors range
  * from compact to medium format.
  */
-export const RENDER_CAMERA_SETTINGS: TRenderSettings<TRenderCameraSettings> = {
-  aberrationStrength: {
-    ...toCameraEffectSlider(
-      "isAberrated",
-      "Aberration strength",
-      "How far apart the colours split at the corners.",
-      { max: 1, min: 0, step: 0.05 },
-      formatCameraStrength
+export const RENDER_CAMERA_SETTINGS: TRenderSettings<TRenderCameraSettings> = toRenderSettings(
+  RENDER_FEATURE_SCHEMA.camera,
+  {
+    aberrationStrength: {
+      ...toCameraEffectSlider(
+        "isAberrated",
+        "Aberration strength",
+        { max: 1, min: 0, step: 0.05 },
+        formatCameraStrength
+      ),
+      entryLabel: "Strength",
+    },
+    fStop: toCameraEffectSlider("isDefocused", "Aperture", { max: 16, min: 1.4, step: 0.1 }, formatCameraFStop),
+    focusDistance: toCameraEffectSlider(
+      "isDefocused",
+      "Focus",
+      { max: 200, min: 0.5, step: 0.5 },
+      formatCameraFocusDistance
     ),
-    entryLabel: "Strength",
-  },
-  fStop: toCameraEffectSlider(
-    "isDefocused",
-    "Aperture",
-    "The lens's f-number: lower opens it wider and keeps less in focus.",
-    { max: 16, min: 1.4, step: 0.1 },
-    formatCameraFStop
-  ),
-  focusDistance: toCameraEffectSlider(
-    "isDefocused",
-    "Focus",
-    "How far from the camera the lens is focused.",
-    { max: 200, min: 0.5, step: 0.5 },
-    formatCameraFocusDistance
-  ),
-  grainSize: {
-    ...toCameraEffectSlider(
-      "isGrained",
-      "Grain size",
-      "How many pixels across a grain is.",
-      { max: 3, min: 1, step: 0.1 },
-      formatCameraGrainSize
+    grainSize: {
+      ...toCameraEffectSlider("isGrained", "Grain size", { max: 3, min: 1, step: 0.1 }, formatCameraGrainSize),
+      entryLabel: "Size",
+    },
+    grainStrength: {
+      ...toCameraEffectSlider("isGrained", "Grain strength", { max: 1, min: 0, step: 0.05 }, formatCameraStrength),
+      entryLabel: "Strength",
+    },
+    isAberrated: {
+      control: ERenderSettingControl.CHECKBOX,
+      label: "Chromatic aberration",
+    },
+    isDefocused: {
+      control: ERenderSettingControl.CHECKBOX,
+      label: "Depth of field",
+      note: "A pick in the viewer sets the focus.",
+    },
+    isGrained: {
+      control: ERenderSettingControl.CHECKBOX,
+      label: "Film grain",
+    },
+    isMotionBlurred: {
+      control: ERenderSettingControl.CHECKBOX,
+      label: "Motion blur",
+    },
+    isVignetted: {
+      control: ERenderSettingControl.CHECKBOX,
+      label: "Vignette",
+    },
+    motionLimit: toCameraEffectSlider(
+      "isMotionBlurred",
+      "Longest blur",
+      { max: 0.1, min: 0.01, step: 0.005 },
+      formatCameraMotionLimit
     ),
-    entryLabel: "Size",
-  },
-  grainStrength: {
-    ...toCameraEffectSlider(
-      "isGrained",
-      "Grain strength",
-      "How strongly the grain shows.",
-      { max: 1, min: 0, step: 0.05 },
-      formatCameraStrength
-    ),
-    entryLabel: "Strength",
-  },
-  isAberrated: {
-    control: ERenderSettingControl.CHECKBOX,
-    description: "Splits red and blue apart towards the frame's edges, as a lens's glass bends them unequally.",
-    label: "Chromatic aberration",
-  },
-  isDefocused: {
-    control: ERenderSettingControl.CHECKBOX,
-    description:
-      "Blurs what stands nearer or farther than the focus, as a lens of the view's field of view does. A pick in the " +
-      "viewer sets the focus.",
-    label: "Depth of field",
-  },
-  isGrained: {
-    control: ERenderSettingControl.CHECKBOX,
-    description: "Lays a fine grain over the frame, different every frame, strongest in the mid tones.",
-    label: "Film grain",
-  },
-  isMotionBlurred: {
-    control: ERenderSettingControl.CHECKBOX,
-    description: "Blurs what moves across the frame, and the frame as the camera turns, along its motion.",
-    label: "Motion blur",
-  },
-  isVignetted: {
-    control: ERenderSettingControl.CHECKBOX,
-    description: "Dims the frame's corners, as light reaching the film at an angle falls off through a lens.",
-    label: "Vignette",
-  },
-  motionLimit: toCameraEffectSlider(
-    "isMotionBlurred",
-    "Longest blur",
-    "How far a blur reaches at most, so a fast turn smears no further.",
-    { max: 0.1, min: 0.01, step: 0.005 },
-    formatCameraMotionLimit
-  ),
-  sensorHeight: toCameraEffectSlider(
-    "isDefocused",
-    "Sensor",
-    "The sensor's height: larger blurs more at the same view and aperture. 24 mm is full frame.",
-    { max: 44, min: 8, step: 1 },
-    formatCameraSensorHeight
-  ),
-  shutter: toCameraEffectSlider(
-    "isMotionBlurred",
-    "Shutter",
-    "How long the shutter stays open each frame, as a film camera's angle: 180° is film's look.",
-    { max: 1, min: 0.05, step: 0.05 },
-    formatCameraShutter
-  ),
-  vignetteStrength: {
-    ...toCameraEffectSlider(
-      "isVignetted",
-      "Vignette strength",
-      "How much of the lens's falloff the corners show.",
-      { max: 1, min: 0, step: 0.05 },
-      formatCameraStrength
-    ),
-    entryLabel: "Strength",
-  },
-};
+    sensorHeight: toCameraEffectSlider("isDefocused", "Sensor", { max: 44, min: 8, step: 1 }, formatCameraSensorHeight),
+    shutter: toCameraEffectSlider("isMotionBlurred", "Shutter", { max: 1, min: 0.05, step: 0.05 }, formatCameraShutter),
+    vignetteStrength: {
+      ...toCameraEffectSlider("isVignetted", "Vignette strength", { max: 1, min: 0, step: 0.05 }, formatCameraStrength),
+      entryLabel: "Strength",
+    },
+  }
+);

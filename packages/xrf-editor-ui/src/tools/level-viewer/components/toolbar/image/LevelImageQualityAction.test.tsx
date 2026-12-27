@@ -26,6 +26,8 @@ import {
 import { ILevelFeatureOptions } from "@/core/level/lib/features/level-feature-options";
 import { noteRenderDevice } from "@/core/render/fixtures/render-device";
 import { ERenderResolution } from "@/core/render/lib/settings/device/render-resolution";
+import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-feature-schema";
+import { explainRenderChoice } from "@/core/render/lib/settings/schema/render-setting-field";
 import { clearLocalStorage } from "@/core/storage";
 import { LevelImageQualityAction } from "@/tools/level-viewer/components/toolbar/image/LevelImageQualityAction";
 
@@ -204,7 +206,9 @@ describe("LevelImageQualityAction", () => {
 
     await openSettings(rendered);
 
-    expect(rendered.getByText(/NVIDIA's pick by quality/)).toBeInTheDocument();
+    expect(
+      rendered.getByText(explainRenderChoice(RENDER_FEATURE_SCHEMA.upscaling.dlssPreset, ERenderDlssPreset.DEFAULT))
+    ).toBeInTheDocument();
     expect(rendered.getByRole("slider", { name: "Sharpening" })).toBeInTheDocument();
 
     await userEvent.click(rendered.getByRole("button", { name: "K" }));

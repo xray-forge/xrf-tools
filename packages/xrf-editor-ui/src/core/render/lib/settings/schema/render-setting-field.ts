@@ -1,4 +1,4 @@
-import { ESettingKind, SettingField } from "@xrf/ipc/types/xrf-setting-schema";
+import { ESettingKind, SettingChoice, SettingField } from "@xrf/ipc/types/xrf-setting-schema";
 import { clamp } from "@xrf/math";
 import { Nullable } from "@xrf/types";
 
@@ -26,7 +26,7 @@ export type IRenderNumberField = Omit<Extract<TSettled<SettingField>, { kind: "n
  * Field of a setting with a fixed set of values.
  */
 export type IRenderChoiceField<T extends string> = Omit<Extract<TRenderSettingField, { kind: "choice" }>, "values"> & {
-  readonly values: ReadonlyArray<T>;
+  readonly values: ReadonlyArray<{ readonly value: T; readonly about: string }>;
 };
 
 /**
@@ -39,6 +39,20 @@ export type IRenderListField = Extract<TRenderSettingField, { kind: "list" }>;
  */
 export function isRenderSettingField(node: object): node is TRenderSettingField {
   return "kind" in node && Object.values(ESettingKind).includes((node as TRenderSettingField).kind as ESettingKind);
+}
+
+/**
+ * Explains a setting as the contract does.
+ */
+export function explainRenderSetting(field: TRenderSettingField): string {
+  return toPlainText(field.about);
+}
+
+/**
+ * Explains a value of a choice as the contract does; empty for a value the choice does not take.
+ */
+export function explainRenderChoice<T extends string>(field: IRenderChoiceField<T>, value: T): string {
+  return toPlainText(field.values.find((choice: { value: T }) => choice.value === value)?.about ?? "");
 }
 
 /**
@@ -60,7 +74,7 @@ export function toRenderSettingValue(field: TRenderSettingField, stored: unknown
       return typeof stored === "number" && Number.isFinite(stored) ? toBounded(field, stored) : undefined;
 
     case ESettingKind.CHOICE:
-      return field.values.find((value: string) => value === stored);
+      return field.values.find((choice: SettingChoice) => choice.value === stored)?.value;
 
     case ESettingKind.SUPPLIED:
       return typeof stored === "string" ? stored : undefined;
@@ -84,6 +98,13 @@ export function isSameRenderSetting(field: TRenderSettingField, a: unknown, b: u
   return field.kind === ESettingKind.LIST
     ? (a as ReadonlyArray<number>).join() === (b as ReadonlyArray<number>).join()
     : a === b;
+}
+
+/**
+ * Removes the Markdown marks around code, such as a console command's name.
+ */
+function toPlainText(about: string): string {
+  return about.replaceAll("`", "");
 }
 
 function toBounded(field: IRenderNumberField, value: number): number {

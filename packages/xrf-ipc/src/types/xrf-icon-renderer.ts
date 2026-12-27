@@ -84,6 +84,7 @@ export const ICON_PRESETS: Array<IconPresetEntry> = [
 /** Returns the schema of the icon view settings, with their bounds. */
 export const ICON_VIEW_SCHEMA: SettingNode = {
   fieldOfView: {
+    about: "Field of view in degrees; 0 is orthographic.",
     isInteger: false,
     isTuning: false,
     kind: "number",
@@ -94,6 +95,7 @@ export const ICON_VIEW_SCHEMA: SettingNode = {
     wastedAbove: null,
   },
   margin: {
+    about: "Share of the picture left empty along each edge.",
     isInteger: false,
     isTuning: false,
     kind: "number",
@@ -104,6 +106,7 @@ export const ICON_VIEW_SCHEMA: SettingNode = {
     wastedAbove: null,
   },
   pitch: {
+    about: "Angle of the camera above the model, in degrees.",
     isInteger: false,
     isTuning: false,
     kind: "number",
@@ -114,6 +117,7 @@ export const ICON_VIEW_SCHEMA: SettingNode = {
     wastedAbove: null,
   },
   roll: {
+    about: "Counter-clockwise rotation of the model in the picture, in degrees.",
     isInteger: false,
     isTuning: false,
     kind: "number",
@@ -124,6 +128,7 @@ export const ICON_VIEW_SCHEMA: SettingNode = {
     wastedAbove: null,
   },
   yaw: {
+    about: "Angle of the camera around the model, in degrees.",
     isInteger: false,
     isTuning: false,
     kind: "number",

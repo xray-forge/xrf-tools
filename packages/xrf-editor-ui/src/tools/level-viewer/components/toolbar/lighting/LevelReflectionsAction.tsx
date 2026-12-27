@@ -24,10 +24,8 @@ import { toLevelModeFeature } from "@/core/level/lib/features/level-feature-opti
 import { LevelDrawingService } from "@/core/level/services/level-drawing";
 import { RenderSettingEntries } from "@/core/render/components/settings/RenderSettingEntries";
 import { RenderSettingEntry } from "@/core/render/components/settings/RenderSettingEntry";
-import {
-  explainRenderReflectionMode,
-  RENDER_REFLECTION_SETTINGS,
-} from "@/core/render/lib/features/tracing/render-reflection-choices";
+import { describeRenderSetting, describeRenderSettingChoice } from "@/core/render/lib/features/render-setting";
+import { RENDER_REFLECTION_SETTINGS } from "@/core/render/lib/features/tracing/render-reflection-choices";
 import { RENDER_TRACE_SIZE_OPTIONS } from "@/core/render/lib/features/tracing/render-trace-size-choices";
 import { TRenderReflectionSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 
@@ -77,7 +75,7 @@ export function LevelReflectionsAction({
     >
       <EditorPopoverGroupSection
         label={"Surfaces"}
-        note={explainRenderReflectionMode(value.mode)}
+        note={describeRenderSettingChoice(RENDER_REFLECTION_SETTINGS.mode, value.mode, value, drawn)}
         isOn={isSurfaces}
         onToggle={() => set({ mode: isSurfaces ? ERenderReflectionMode.CUBE_MAP : ERenderReflectionMode.SCREEN_SPACE })}
       >
@@ -118,7 +116,7 @@ export function LevelReflectionsAction({
         label={"Water"}
         description={
           isWaterRefractive
-            ? "Rivers and lakes reflect the screen; off, the sky's cube alone"
+            ? describeRenderSetting(RENDER_REFLECTION_SETTINGS.isWaterReflected, value, drawn)
             : "The game's water reflects the sky's cube: Water, Refractive"
         }
         isOn={isWater}
@@ -139,7 +137,7 @@ export function LevelReflectionsAction({
         label={"Ray tracing"}
         description={
           isTraceable
-            ? "Traces what the surfaces' and the water's rays miss on the screen against the level"
+            ? describeRenderSetting(RENDER_REFLECTION_SETTINGS.isTraced, value, drawn)
             : "Needs a GPU that traces rays"
         }
         isOn={isTraced}

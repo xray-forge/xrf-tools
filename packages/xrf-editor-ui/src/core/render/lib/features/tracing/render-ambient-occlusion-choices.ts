@@ -7,7 +7,7 @@ import {
 import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 
 import { toRenderLimits } from "@/core/render/lib/features/render-limits";
-import { ERenderSettingControl, TRenderSettings } from "@/core/render/lib/features/render-setting";
+import { ERenderSettingControl, toRenderSettings, TRenderSettings } from "@/core/render/lib/features/render-setting";
 import {
   TRenderAmbientOcclusionGtaoSettings,
   TRenderAmbientOcclusionRtaoSettings,
@@ -22,27 +22,11 @@ const RENDER_AMBIENT_OCCLUSION_METHOD_NAMES: Readonly<Record<RenderAmbientOcclus
   [ERenderAmbientOcclusionMethod.RTAO]: "RTAO",
 };
 
-const RENDER_AMBIENT_OCCLUSION_METHOD_DESCRIPTIONS: Readonly<Record<RenderAmbientOcclusionMethod, string>> = {
-  [ERenderAmbientOcclusionMethod.GTAO]:
-    "Darkens all that lies behind whatever stands in front, however thin: XeGTAO's horizons.",
-  [ERenderAmbientOcclusionMethod.VBAO]:
-    "Takes every occluder as a thickness deep, so light passes behind grass, fences and branches.",
-  [ERenderAmbientOcclusionMethod.RTAO]:
-    "Traces rays against the level's geometry, so what is off screen or hidden occludes too; grass occludes nothing.",
-};
-
 /**
  * Returns the label of an ambient occlusion method.
  */
 export function describeRenderAmbientOcclusionMethod(method: RenderAmbientOcclusionMethod): string {
   return RENDER_AMBIENT_OCCLUSION_METHOD_NAMES[method];
-}
-
-/**
- * Describes an ambient occlusion method.
- */
-export function explainRenderAmbientOcclusionMethod(method: RenderAmbientOcclusionMethod): string {
-  return RENDER_AMBIENT_OCCLUSION_METHOD_DESCRIPTIONS[method];
 }
 
 /**
@@ -120,109 +104,106 @@ export function describeRenderAmbientOcclusionSearch(
  *
  * The values that apply depend on the method and on ray tracing on the GPU, which the popover checks itself.
  */
-export const RENDER_AMBIENT_OCCLUSION_SETTINGS: TRenderSettings<TRenderAmbientOcclusionSettings> = {
-  gtao: { control: ERenderSettingControl.CUSTOM, label: "GTAO" },
-  isEnabled: {
-    control: ERenderSettingControl.CHECKBOX,
-    description: "Off, only baked occlusion remains.",
-    label: "Ambient occlusion",
-  },
-  method: {
-    control: ERenderSettingControl.CHOICE,
-    explain: explainRenderAmbientOcclusionMethod,
-    label: "Method",
-    options: RENDER_AMBIENT_OCCLUSION_METHOD_OPTIONS,
-  },
-  radius: {
-    control: ERenderSettingControl.SLIDER,
-    description: "Occlusion radius in metres.",
-    format: formatOcclusionRadius,
-    label: "Radius",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.ambientOcclusion.radius, 0.1),
-  },
-  rtao: { control: ERenderSettingControl.CUSTOM, label: "RTAO" },
-  strength: {
-    control: ERenderSettingControl.SLIDER,
-    description: "Occlusion intensity. 1 is each method's own curve.",
-    format: formatOcclusionStrength,
-    label: "Strength",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.ambientOcclusion.strength, 0.1),
-  },
-  vbao: { control: ERenderSettingControl.CUSTOM, label: "VBAO" },
-};
+export const RENDER_AMBIENT_OCCLUSION_SETTINGS: TRenderSettings<TRenderAmbientOcclusionSettings> = toRenderSettings(
+  RENDER_FEATURE_SCHEMA.ambientOcclusion,
+  {
+    gtao: { control: ERenderSettingControl.CUSTOM, label: "GTAO" },
+    isEnabled: {
+      control: ERenderSettingControl.CHECKBOX,
+      label: "Ambient occlusion",
+    },
+    method: {
+      control: ERenderSettingControl.CHOICE,
+      label: "Method",
+      options: RENDER_AMBIENT_OCCLUSION_METHOD_OPTIONS,
+    },
+    radius: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatOcclusionRadius,
+      label: "Radius",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.ambientOcclusion.radius, 0.1),
+    },
+    rtao: { control: ERenderSettingControl.CUSTOM, label: "RTAO" },
+    strength: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatOcclusionStrength,
+      label: "Strength",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.ambientOcclusion.strength, 0.1),
+    },
+    vbao: { control: ERenderSettingControl.CUSTOM, label: "VBAO" },
+  }
+);
 
 /**
  * Control declarations of GTAO's search values. A popover shows one pair for either method, so its labels name none.
  */
-export const RENDER_AMBIENT_OCCLUSION_GTAO_SETTINGS: TRenderSettings<TRenderAmbientOcclusionGtaoSettings> = {
-  slices: {
-    control: ERenderSettingControl.SLIDER,
-    description: "Directions GTAO searches about a pixel for its horizons.",
-    entryLabel: "Slices",
-    format: formatCount,
-    label: "GTAO slices",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.ambientOcclusion.gtao.slices, 1),
-  },
-  steps: {
-    control: ERenderSettingControl.SLIDER,
-    description: "Steps each way along each of GTAO's slices.",
-    entryLabel: "Steps",
-    format: formatCount,
-    label: "GTAO steps",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.ambientOcclusion.gtao.steps, 1),
-  },
-};
+export const RENDER_AMBIENT_OCCLUSION_GTAO_SETTINGS: TRenderSettings<TRenderAmbientOcclusionGtaoSettings> =
+  toRenderSettings(RENDER_FEATURE_SCHEMA.ambientOcclusion.gtao, {
+    slices: {
+      control: ERenderSettingControl.SLIDER,
+      entryLabel: "Slices",
+      format: formatCount,
+      label: "GTAO slices",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.ambientOcclusion.gtao.slices, 1),
+    },
+    steps: {
+      control: ERenderSettingControl.SLIDER,
+      entryLabel: "Steps",
+      format: formatCount,
+      label: "GTAO steps",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.ambientOcclusion.gtao.steps, 1),
+    },
+  });
 
 /**
  * Control declarations of VBAO's search, and of the values it shares with RTAO.
  */
-export const RENDER_AMBIENT_OCCLUSION_VBAO_SETTINGS: TRenderSettings<TRenderAmbientOcclusionVbaoSettings> = {
-  accumulation: {
-    control: ERenderSettingControl.SLIDER,
-    format: formatOcclusionAccumulation,
-    label: "Accumulation",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.ambientOcclusion.vbao.accumulation, 1),
-  },
-  bounce: {
-    control: ERenderSettingControl.SLIDER,
-    format: formatOcclusionBounce,
-    label: "Bounce",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.ambientOcclusion.vbao.bounce, 0.05),
-  },
-  slices: {
-    control: ERenderSettingControl.SLIDER,
-    description: "Directions VBAO searches about a pixel, its visibility bitmask's.",
-    entryLabel: "Slices",
-    format: formatCount,
-    label: "VBAO slices",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.ambientOcclusion.vbao.slices, 1),
-  },
-  steps: {
-    control: ERenderSettingControl.SLIDER,
-    description: "Steps along each of VBAO's slices.",
-    entryLabel: "Steps",
-    format: formatCount,
-    label: "VBAO steps",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.ambientOcclusion.vbao.steps, 1),
-  },
-  thickness: {
-    control: ERenderSettingControl.SLIDER,
-    format: formatOcclusionThickness,
-    label: "Thickness",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.ambientOcclusion.vbao.thickness, 0.01),
-  },
-};
+export const RENDER_AMBIENT_OCCLUSION_VBAO_SETTINGS: TRenderSettings<TRenderAmbientOcclusionVbaoSettings> =
+  toRenderSettings(RENDER_FEATURE_SCHEMA.ambientOcclusion.vbao, {
+    accumulation: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatOcclusionAccumulation,
+      label: "Accumulation",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.ambientOcclusion.vbao.accumulation, 1),
+    },
+    bounce: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatOcclusionBounce,
+      label: "Bounce",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.ambientOcclusion.vbao.bounce, 0.05),
+    },
+    slices: {
+      control: ERenderSettingControl.SLIDER,
+      entryLabel: "Slices",
+      format: formatCount,
+      label: "VBAO slices",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.ambientOcclusion.vbao.slices, 1),
+    },
+    steps: {
+      control: ERenderSettingControl.SLIDER,
+      entryLabel: "Steps",
+      format: formatCount,
+      label: "VBAO steps",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.ambientOcclusion.vbao.steps, 1),
+    },
+    thickness: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatOcclusionThickness,
+      label: "Thickness",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.ambientOcclusion.vbao.thickness, 0.01),
+    },
+  });
 
 /**
  * Control declarations of RTAO's rays.
  */
-export const RENDER_AMBIENT_OCCLUSION_RTAO_SETTINGS: TRenderSettings<TRenderAmbientOcclusionRtaoSettings> = {
-  rays: {
-    control: ERenderSettingControl.SLIDER,
-    description: "Rays RTAO traces from each point a frame, on a GPU that traces rays.",
-    entryLabel: "Rays",
-    format: formatCount,
-    label: "RTAO rays",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.ambientOcclusion.rtao.rays, 1),
-  },
-};
+export const RENDER_AMBIENT_OCCLUSION_RTAO_SETTINGS: TRenderSettings<TRenderAmbientOcclusionRtaoSettings> =
+  toRenderSettings(RENDER_FEATURE_SCHEMA.ambientOcclusion.rtao, {
+    rays: {
+      control: ERenderSettingControl.SLIDER,
+      entryLabel: "Rays",
+      format: formatCount,
+      label: "RTAO rays",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.ambientOcclusion.rtao.rays, 1),
+    },
+  });

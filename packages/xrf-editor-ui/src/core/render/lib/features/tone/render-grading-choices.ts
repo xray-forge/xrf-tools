@@ -2,7 +2,7 @@ import { formatNumber } from "@xrf/format";
 import { ERenderColorSpace } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { toRenderLimits } from "@/core/render/lib/features/render-limits";
-import { ERenderSettingControl, TRenderSettings } from "@/core/render/lib/features/render-setting";
+import { ERenderSettingControl, toRenderSettings, TRenderSettings } from "@/core/render/lib/features/render-setting";
 import {
   IRenderFeatureSettings,
   TRenderGradingSettings,
@@ -26,23 +26,24 @@ function isGammaLight(_: TRenderGradingSettings, features: IRenderFeatureSetting
 /**
  * Control declarations of linear lighting's grading.
  */
-export const RENDER_GRADING_SETTINGS: TRenderSettings<TRenderGradingSettings> = {
-  contrast: {
-    control: ERenderSettingControl.SLIDER,
-    description: "Stops of linear lighting's frame about middle grey, raised before its display transform.",
-    entryLabel: "Contrast",
-    format: formatGrading,
-    isInert: isGammaLight,
-    label: "Display contrast",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.grading.contrast, 0.01),
-  },
-  saturation: {
-    control: ERenderSettingControl.SLIDER,
-    description: "How far linear lighting's frame is taken from grey before its display transform.",
-    entryLabel: "Saturation",
-    format: formatGrading,
-    isInert: isGammaLight,
-    label: "Display saturation",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.grading.saturation, 0.01),
-  },
-};
+export const RENDER_GRADING_SETTINGS: TRenderSettings<TRenderGradingSettings> = toRenderSettings(
+  RENDER_FEATURE_SCHEMA.grading,
+  {
+    contrast: {
+      control: ERenderSettingControl.SLIDER,
+      entryLabel: "Contrast",
+      format: formatGrading,
+      isInert: isGammaLight,
+      label: "Display contrast",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.grading.contrast, 0.01),
+    },
+    saturation: {
+      control: ERenderSettingControl.SLIDER,
+      entryLabel: "Saturation",
+      format: formatGrading,
+      isInert: isGammaLight,
+      label: "Display saturation",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.grading.saturation, 0.01),
+    },
+  }
+);

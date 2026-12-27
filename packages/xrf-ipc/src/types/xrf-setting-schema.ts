@@ -1,16 +1,17 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
-/**
- * Value a choice setting takes, with its explanation.
- *
- * It serializes as the value alone.
- */
-export type SettingChoice =
+/** Value a choice setting takes, with its explanation. */
+export type SettingChoice = {
   /** Value as it serializes. */
-  string;
+  value: string;
+  /** Explanation of the value, its variant's doc comment. */
+  about: string;
+};
 
 /** Description of one setting. */
 export type SettingField = {
+  /** Explanation of the setting, its field's doc comment; empty where a type is described without a field. */
+  about: string;
   /** Meaning of an unset value, such as `no limit`; `None` when the setting is always set. */
   none: string | null;
   /** Whether it is a tunable, chosen by the level's look, the weather or development and left out of a player's menu. */

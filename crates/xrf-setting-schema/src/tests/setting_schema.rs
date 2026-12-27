@@ -218,7 +218,7 @@ fn describes_each_field_under_its_serialized_name_leaving_one_skipped() {
 }
 
 #[test]
-fn writes_a_field_s_kind_beside_its_bounds_none_and_audience() {
+fn writes_a_field_s_kind_beside_its_bounds_explanation_none_and_audience() {
   let described: SettingNode = Settings::describe();
 
   assert_eq!(
@@ -230,6 +230,7 @@ fn writes_a_field_s_kind_beside_its_bounds_none_and_audience() {
       "isInteger": true,
       "recommended": null,
       "wastedAbove": null,
+      "about": "Most of it.",
       "none": "no limit",
       "isTuning": false,
     }),
@@ -237,12 +238,21 @@ fn writes_a_field_s_kind_beside_its_bounds_none_and_audience() {
   );
   assert_eq!(
     serde_json::to_value(described.find_field(["look", "isBloomed"])).unwrap(),
-    json!({ "kind": "flag", "none": null, "isTuning": true })
+    json!({ "kind": "flag", "about": "Whether it glows.", "none": null, "isTuning": true })
   );
   assert_eq!(
     serde_json::to_value(described.find_field(["preferred"])).unwrap(),
-    json!({ "kind": "choice", "values": ["low", "ultra"], "none": "the first that starts", "isTuning": false }),
-    "the explanations left out"
+    json!({
+      "kind": "choice",
+      "values": [
+        { "value": "low", "about": "Blurred picture." },
+        { "value": "ultra", "about": "Sharp picture, at a cost." },
+      ],
+      "about": "Quality tried first.",
+      "none": "the first that starts",
+      "isTuning": false,
+    }),
+    "each value with its explanation"
   );
 }
 

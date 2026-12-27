@@ -5,10 +5,8 @@ import { DetailSection } from "@xrf/ui/layout/detail-section";
 import { ReactElement } from "react";
 
 import { RenderSettingRows } from "@/core/render/components/settings/RenderSettingRows";
-import {
-  explainRenderIndirectLightMode,
-  RENDER_INDIRECT_LIGHT_SETTINGS,
-} from "@/core/render/lib/features/tracing/render-indirect-light-choices";
+import { describeRenderSettingChoice } from "@/core/render/lib/features/render-setting";
+import { RENDER_INDIRECT_LIGHT_SETTINGS } from "@/core/render/lib/features/tracing/render-indirect-light-choices";
 import {
   IRenderFeatureSettings,
   TRenderIndirectLightSettings,
@@ -33,7 +31,12 @@ export function SettingsRendererIndirectLight(): ReactElement {
       <div className={"mt-4 flex flex-col gap-6"}>
         <CheckboxFormRow
           label={RENDER_INDIRECT_LIGHT_SETTINGS.mode.label}
-          description={explainRenderIndirectLightMode(indirectLight.mode)}
+          description={describeRenderSettingChoice(
+            RENDER_INDIRECT_LIGHT_SETTINGS.mode,
+            indirectLight.mode,
+            indirectLight,
+            features
+          )}
           isChecked={indirectLight.mode === ERenderIndirectLightMode.SCREEN_SPACE}
           onChange={(isOn: boolean) =>
             onSet({ mode: isOn ? ERenderIndirectLightMode.SCREEN_SPACE : ERenderIndirectLightMode.AMBIENT })

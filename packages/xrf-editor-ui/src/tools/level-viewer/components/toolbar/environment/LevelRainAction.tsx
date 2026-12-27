@@ -30,12 +30,8 @@ import {
 import { LevelViewService } from "@/core/level/services/level-view";
 import { LevelWeatherService } from "@/core/level/services/level-weather";
 import { RenderSettingEntries } from "@/core/render/components/settings/RenderSettingEntries";
-import {
-  explainRenderRainDropsMode,
-  explainRenderRainMode,
-  formatRainShare,
-  RENDER_RAIN_SETTINGS,
-} from "@/core/render/lib/features/world/render-rain-choices";
+import { describeRenderSettingChoice } from "@/core/render/lib/features/render-setting";
+import { formatRainShare, RENDER_RAIN_SETTINGS } from "@/core/render/lib/features/world/render-rain-choices";
 import { TRenderRainSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { LevelWeatherCollectionSelect } from "@/tools/level-viewer/components/weather/LevelWeatherCollectionSelect";
 
@@ -127,7 +123,7 @@ export function LevelRainAction({
 
       <EditorPopoverGroupSection
         label={RENDER_RAIN_SETTINGS.drops.label}
-        note={explainRenderRainDropsMode(rain.drops)}
+        note={describeRenderSettingChoice(RENDER_RAIN_SETTINGS.drops, rain.drops, rain, drawn)}
         isOn={isRefracted}
         resetLabel={LEVEL_SETTINGS_RESET_LABEL}
         onToggle={() =>
@@ -174,7 +170,7 @@ export function LevelRainAction({
 
       <EditorPopoverGroupSection
         label={RENDER_RAIN_SETTINGS.mode.label}
-        note={explainRenderRainMode(rain.mode)}
+        note={describeRenderSettingChoice(RENDER_RAIN_SETTINGS.mode, rain.mode, rain, drawn)}
         isOn={isPuddled}
         resetLabel={LEVEL_SETTINGS_RESET_LABEL}
         onToggle={() => set({ mode: isPuddled ? ERenderRainMode.WET_SURFACES : ERenderRainMode.PUDDLES })}

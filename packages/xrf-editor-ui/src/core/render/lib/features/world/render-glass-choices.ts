@@ -3,22 +3,9 @@ import { ERenderGlassMode, RenderGlassMode } from "@xrf/ipc/types/xrf-renderer-c
 import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 
 import { toRenderLimits } from "@/core/render/lib/features/render-limits";
-import { ERenderSettingControl, TRenderSettings } from "@/core/render/lib/features/render-setting";
+import { ERenderSettingControl, toRenderSettings, TRenderSettings } from "@/core/render/lib/features/render-setting";
 import { TRenderGlassSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-feature-schema";
-
-const RENDER_GLASS_MODE_DESCRIPTIONS: Readonly<Record<RenderGlassMode, string>> = {
-  [ERenderGlassMode.BLENDED]: "Blends glass over what is behind it, mixed toward the sky's cube, as the game does.",
-  [ERenderGlassMode.REFRACTIVE]:
-    "Refracts what is behind the glass, blurred where it is dirty, and reflects the sky and the sun's highlight.",
-};
-
-/**
- * Describes a glass mode.
- */
-export function explainRenderGlassMode(mode: RenderGlassMode): string {
-  return RENDER_GLASS_MODE_DESCRIPTIONS[mode];
-}
 
 /**
  * Options of the glass mode.
@@ -38,19 +25,20 @@ export function formatGlassStrength(strength: number): string {
 /**
  * Control declarations of the glass settings.
  */
-export const RENDER_GLASS_SETTINGS: TRenderSettings<TRenderGlassSettings> = {
-  mode: {
-    control: ERenderSettingControl.CHOICE,
-    explain: explainRenderGlassMode,
-    label: "Mode",
-    options: RENDER_GLASS_MODE_OPTIONS,
-  },
-  refraction: {
-    control: ERenderSettingControl.SLIDER,
-    description: "How far the glass bends what is behind it: 1 as designed, 0 flat.",
-    format: formatGlassStrength,
-    isInert: (glass: TRenderGlassSettings) => glass.mode === ERenderGlassMode.BLENDED,
-    label: "Refraction",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.glass.refraction, 0.05),
-  },
-};
+export const RENDER_GLASS_SETTINGS: TRenderSettings<TRenderGlassSettings> = toRenderSettings(
+  RENDER_FEATURE_SCHEMA.glass,
+  {
+    mode: {
+      control: ERenderSettingControl.CHOICE,
+      label: "Mode",
+      options: RENDER_GLASS_MODE_OPTIONS,
+    },
+    refraction: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatGlassStrength,
+      isInert: (glass: TRenderGlassSettings) => glass.mode === ERenderGlassMode.BLENDED,
+      label: "Refraction",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.glass.refraction, 0.05),
+    },
+  }
+);

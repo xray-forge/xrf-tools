@@ -9,9 +9,7 @@ use crate::setting_kind::SettingKind;
 pub struct SettingField {
   #[serde(flatten)]
   pub kind: SettingKind,
-  /// Explanation of the setting, its field's doc comment; empty where a type is described without a field. It is left
-  /// out of the serialized description.
-  #[serde(skip)]
+  /// Explanation of the setting, its field's doc comment; empty where a type is described without a field.
   pub about: String,
   /// Meaning of an unset value, such as `no limit`; `None` when the setting is always set.
   pub none: Option<String>,

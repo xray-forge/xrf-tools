@@ -4,6 +4,8 @@ import { ERenderParallaxMode } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { LevelParallaxSettings } from "@/core/level/components/viewport/toolbar/world/LevelParallaxSettings";
 import { mockLevelViewContainer } from "@/core/level/fixtures/level-container";
+import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-feature-schema";
+import { explainRenderSetting } from "@/core/render/lib/settings/schema/render-setting-field";
 import { clearLocalStorage } from "@/core/storage";
 import { renderWithProviders } from "@/fixtures/utils/render";
 
@@ -29,7 +31,7 @@ describe("LevelParallaxSettings", () => {
     expect(getByRole("slider", { name: "Steps" })).toHaveAttribute("aria-valuetext", "8");
     expect(getByRole("slider", { name: "Range" })).toHaveAttribute("aria-valuetext", "60 m");
     expect(getByRole("slider", { name: "Range" })).toHaveAccessibleDescription(
-      "Metres within which the terrain is marched, faded out over the last fifth."
+      explainRenderSetting(RENDER_FEATURE_SCHEMA.parallax.range)
     );
   });
 });

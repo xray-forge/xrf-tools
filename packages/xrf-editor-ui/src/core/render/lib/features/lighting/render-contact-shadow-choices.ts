@@ -3,7 +3,7 @@ import { ERenderContactShadowMode, RenderContactShadowMode } from "@xrf/ipc/type
 import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 
 import { toRenderLimits } from "@/core/render/lib/features/render-limits";
-import { ERenderSettingControl, TRenderSettings } from "@/core/render/lib/features/render-setting";
+import { ERenderSettingControl, toRenderSettings, TRenderSettings } from "@/core/render/lib/features/render-setting";
 import { TRenderContactShadowSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-feature-schema";
 
@@ -42,19 +42,6 @@ export function formatContactShadowLights(lights: number): string {
   return lights ? `${lights} light${lights > 1 ? "s" : ""}` : "Sun only";
 }
 
-const RENDER_CONTACT_SHADOW_MODE_DESCRIPTIONS: Readonly<Record<RenderContactShadowMode, string>> = {
-  [ERenderContactShadowMode.CASCADES_ONLY]: "Shadows by the sun's shadow maps alone, as the game does.",
-  [ERenderContactShadowMode.SCREEN_SPACE]:
-    "Finds the small shadows the maps miss by marching each pixel towards the sun over the frame's depth.",
-};
-
-/**
- * Describes a contact shadow mode.
- */
-export function explainRenderContactShadowMode(mode: RenderContactShadowMode): string {
-  return RENDER_CONTACT_SHADOW_MODE_DESCRIPTIONS[mode];
-}
-
 /**
  * Options of the contact shadow mode.
  */
@@ -73,60 +60,55 @@ function isEngineContactShadow(contact: TRenderContactShadowSettings): boolean {
 /**
  * Control declarations of the contact shadow settings.
  */
-export const RENDER_CONTACT_SHADOW_SETTINGS: TRenderSettings<TRenderContactShadowSettings> = {
-  intensity: {
-    control: ERenderSettingControl.SLIDER,
-    description: "How much of the light a contact shadow takes away.",
-    format: formatContactShadowIntensity,
-    isInert: isEngineContactShadow,
-    label: "Intensity",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.shadows.contact.intensity, 0.05),
-  },
-  isFullResolution: {
-    control: ERenderSettingControl.CHECKBOX,
-    description: "Marches every pixel rather than one in four: thin foliage stops flickering, at four times the cost.",
-    isEntryDescribed: true,
-    isInert: isEngineContactShadow,
-    label: "Full resolution",
-  },
-  length: {
-    control: ERenderSettingControl.SLIDER,
-    description: "Metres a pixel's ray reaches towards the sun or a light over the frame's depth.",
-    format: formatContactShadowLength,
-    isInert: isEngineContactShadow,
-    label: "Length",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.shadows.contact.length, 0.05),
-  },
-  lights: {
-    control: ERenderSettingControl.SLIDER,
-    description:
-      "Shadowed lights each pixel marches towards too, the strongest there; none marches towards the sun alone.",
-    format: formatContactShadowLights,
-    isInert: isEngineContactShadow,
-    label: "Lights",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.shadows.contact.lights, 1),
-  },
-  mode: {
-    control: ERenderSettingControl.CHOICE,
-    explain: explainRenderContactShadowMode,
-    isEntryDescribed: true,
-    label: "Mode",
-    options: RENDER_CONTACT_SHADOW_MODE_OPTIONS,
-  },
-  steps: {
-    control: ERenderSettingControl.SLIDER,
-    description: "Depth reads along each ray: more finds smaller shadows and costs more.",
-    format: formatContactShadowSteps,
-    isInert: isEngineContactShadow,
-    label: "Steps",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.shadows.contact.steps, 1),
-  },
-  thickness: {
-    control: ERenderSettingControl.SLIDER,
-    description: "How deep what the frame's depth shows is taken to be: light passes behind anything thinner.",
-    format: formatContactShadowThickness,
-    isInert: isEngineContactShadow,
-    label: "Thickness",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.shadows.contact.thickness, 0.01),
-  },
-};
+export const RENDER_CONTACT_SHADOW_SETTINGS: TRenderSettings<TRenderContactShadowSettings> = toRenderSettings(
+  RENDER_FEATURE_SCHEMA.shadows.contact,
+  {
+    intensity: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatContactShadowIntensity,
+      isInert: isEngineContactShadow,
+      label: "Intensity",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.shadows.contact.intensity, 0.05),
+    },
+    isFullResolution: {
+      control: ERenderSettingControl.CHECKBOX,
+      isEntryDescribed: true,
+      isInert: isEngineContactShadow,
+      label: "Full resolution",
+    },
+    length: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatContactShadowLength,
+      isInert: isEngineContactShadow,
+      label: "Length",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.shadows.contact.length, 0.05),
+    },
+    lights: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatContactShadowLights,
+      isInert: isEngineContactShadow,
+      label: "Lights",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.shadows.contact.lights, 1),
+    },
+    mode: {
+      control: ERenderSettingControl.CHOICE,
+      isEntryDescribed: true,
+      label: "Mode",
+      options: RENDER_CONTACT_SHADOW_MODE_OPTIONS,
+    },
+    steps: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatContactShadowSteps,
+      isInert: isEngineContactShadow,
+      label: "Steps",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.shadows.contact.steps, 1),
+    },
+    thickness: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatContactShadowThickness,
+      isInert: isEngineContactShadow,
+      label: "Thickness",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.shadows.contact.thickness, 0.01),
+    },
+  }
+);

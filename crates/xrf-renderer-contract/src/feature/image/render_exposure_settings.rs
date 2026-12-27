@@ -8,7 +8,8 @@ use xrf_setting_schema::SettingSchema;
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderExposureSettings {
-  /// Whether exposure adapts to the brightness of the frame; when off it stays at a daylight value.
+  /// Whether exposure adapts to the brightness of the frame (`r2_tonemap`). When off it stays at a daylight value,
+  /// which the compensation shifts in linear light.
   pub is_enabled: bool,
   /// Strength of the adaptation, from 0 for none to 1 for full (`r2_tonemap_amount`).
   #[setting(min = 0, max = 1)]

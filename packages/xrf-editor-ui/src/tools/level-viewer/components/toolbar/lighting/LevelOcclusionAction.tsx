@@ -26,10 +26,10 @@ import { LevelDrawingService } from "@/core/level/services/level-drawing";
 import { LevelViewService } from "@/core/level/services/level-view";
 import { RenderSettingEntries } from "@/core/render/components/settings/RenderSettingEntries";
 import { RenderSettingEntry } from "@/core/render/components/settings/RenderSettingEntry";
+import { describeRenderSettingChoice } from "@/core/render/lib/features/render-setting";
 import {
   describeRenderAmbientOcclusionMethod,
   describeRenderAmbientOcclusionSearch,
-  explainRenderAmbientOcclusionMethod,
   formatOcclusionRadius,
   RENDER_AMBIENT_OCCLUSION_GTAO_SETTINGS,
   RENDER_AMBIENT_OCCLUSION_METHOD_OPTIONS,
@@ -135,7 +135,7 @@ export function LevelOcclusionAction({
         <EditorPopoverNote>
           {isUntraced
             ? "RTAO needs a GPU that traces rays: VBAO searches in its place."
-            : explainRenderAmbientOcclusionMethod(occlusion.method)}
+            : describeRenderSettingChoice(RENDER_AMBIENT_OCCLUSION_SETTINGS.method, occlusion.method, occlusion, drawn)}
         </EditorPopoverNote>
 
         {isGtao ? (

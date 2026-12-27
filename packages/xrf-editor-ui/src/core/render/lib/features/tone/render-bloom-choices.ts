@@ -6,23 +6,11 @@ import { IRenderLimits, toRenderLimits } from "@/core/render/lib/features/render
 import {
   ERenderSettingControl,
   IRenderSliderSetting,
+  toRenderSettings,
   TRenderSettings,
 } from "@/core/render/lib/features/render-setting";
 import { TRenderMipChainBloomSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-feature-schema";
-
-const RENDER_BLOOM_MODE_DESCRIPTIONS: Readonly<Record<RenderBloomMode, string>> = {
-  [ERenderBloomMode.SEPARABLE]: "Draws the game's bloom, as the look's bloom settings set it.",
-  [ERenderBloomMode.MIP_CHAIN]:
-    "Blurs the frame's bright parts and self-lit surfaces wide and screens them over it, in place of the game's bloom.",
-};
-
-/**
- * Describes a bloom mode.
- */
-export function explainRenderBloomMode(mode: RenderBloomMode): string {
-  return RENDER_BLOOM_MODE_DESCRIPTIONS[mode];
-}
 
 /**
  * Options of the bloom mode.
@@ -44,12 +32,10 @@ export function formatBloomStrength(strength: number): string {
  */
 function toMipChainBloomSlider(
   label: string,
-  description: string,
   limits: IRenderLimits
 ): IRenderSliderSetting<TRenderMipChainBloomSettings> {
   return {
     control: ERenderSettingControl.SLIDER,
-    description,
     format: formatBloomStrength,
     isInert: (bloom: TRenderMipChainBloomSettings) => bloom.mode === ERenderBloomMode.SEPARABLE,
     label,
@@ -60,36 +46,18 @@ function toMipChainBloomSlider(
 /**
  * Control declarations of the mip-chain bloom settings.
  */
-export const RENDER_ENHANCED_BLOOM_SETTINGS: TRenderSettings<TRenderMipChainBloomSettings> = {
-  blur: toMipChainBloomSlider(
-    "Blur",
-    "How wide the glow spreads.",
-    toRenderLimits(RENDER_FEATURE_SCHEMA.mipChainBloom.blur, 0.1)
-  ),
-  exposure: toMipChainBloomSlider(
-    "Brightness",
-    "How bright the glow is.",
-    toRenderLimits(RENDER_FEATURE_SCHEMA.mipChainBloom.exposure, 0.5)
-  ),
-  mode: {
-    control: ERenderSettingControl.CHOICE,
-    explain: explainRenderBloomMode,
-    label: "Mode",
-    options: RENDER_BLOOM_MODE_OPTIONS,
-  },
-  sky: toMipChainBloomSlider(
-    "Sky",
-    "How much the sky glows against the rest of the frame.",
-    toRenderLimits(RENDER_FEATURE_SCHEMA.mipChainBloom.sky, 0.1)
-  ),
-  threshold: toMipChainBloomSlider(
-    "Threshold",
-    "How bright a part must be to glow: the higher, the less glows.",
-    toRenderLimits(RENDER_FEATURE_SCHEMA.mipChainBloom.threshold, 0.1)
-  ),
-  vibrance: toMipChainBloomSlider(
-    "Vibrance",
-    "How saturated the glow is: 1 as the frame's colour, 0 grey.",
-    toRenderLimits(RENDER_FEATURE_SCHEMA.mipChainBloom.vibrance, 0.1)
-  ),
-};
+export const RENDER_ENHANCED_BLOOM_SETTINGS: TRenderSettings<TRenderMipChainBloomSettings> = toRenderSettings(
+  RENDER_FEATURE_SCHEMA.mipChainBloom,
+  {
+    blur: toMipChainBloomSlider("Blur", toRenderLimits(RENDER_FEATURE_SCHEMA.mipChainBloom.blur, 0.1)),
+    exposure: toMipChainBloomSlider("Brightness", toRenderLimits(RENDER_FEATURE_SCHEMA.mipChainBloom.exposure, 0.5)),
+    mode: {
+      control: ERenderSettingControl.CHOICE,
+      label: "Mode",
+      options: RENDER_BLOOM_MODE_OPTIONS,
+    },
+    sky: toMipChainBloomSlider("Sky", toRenderLimits(RENDER_FEATURE_SCHEMA.mipChainBloom.sky, 0.1)),
+    threshold: toMipChainBloomSlider("Threshold", toRenderLimits(RENDER_FEATURE_SCHEMA.mipChainBloom.threshold, 0.1)),
+    vibrance: toMipChainBloomSlider("Vibrance", toRenderLimits(RENDER_FEATURE_SCHEMA.mipChainBloom.vibrance, 0.1)),
+  }
+);

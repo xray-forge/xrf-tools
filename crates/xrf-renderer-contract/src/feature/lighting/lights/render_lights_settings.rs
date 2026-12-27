@@ -13,7 +13,8 @@ use crate::feature::weather::render_light_shafts::RenderLightShafts;
 pub struct RenderLightsSettings {
   /// Whether lamps and the level's other local lights are drawn.
   pub is_enabled: bool,
-  /// Whether the lights of the level file are drawn too, which X-Ray does only with `r2_allow_r1_lights`.
+  /// Whether the lights of the level file are drawn too, on top of the lightmaps that already hold them. X-Ray draws
+  /// them only with `r2_allow_r1_lights`.
   pub is_level_lights: bool,
   /// Whether the lights that cast shadows in X-Ray cast them.
   pub is_shadowed: bool,

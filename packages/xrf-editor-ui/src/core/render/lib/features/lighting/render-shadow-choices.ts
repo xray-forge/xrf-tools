@@ -2,7 +2,7 @@ import { formatNumber, formatPercent } from "@xrf/format";
 import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 
 import { toRenderLimits } from "@/core/render/lib/features/render-limits";
-import { ERenderSettingControl, TRenderSettings } from "@/core/render/lib/features/render-setting";
+import { ERenderSettingControl, toRenderSettings, TRenderSettings } from "@/core/render/lib/features/render-setting";
 import { RENDER_SHADOW_CASCADE_WIDTHS } from "@/core/render/lib/settings/choice/render-feature-defaults";
 import { TRenderShadowSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-feature-schema";
@@ -79,63 +79,56 @@ export function toShadowSwayRates(near: number): Array<number> {
  * The cascades, the resolution and the sway rates have custom controls: a count, a few sizes and the near cascades'
  * rate.
  */
-export const RENDER_SHADOW_SETTINGS: TRenderSettings<TRenderShadowSettings> = {
-  bias: {
-    control: ERenderSettingControl.SLIDER,
-    description: "Offset along the surface normal, in texels. Prevents self-shadowing.",
-    entryLabel: "Bias (texels)",
-    format: formatShadowBias,
-    label: "Normal offset (texels)",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.shadows.bias, 0.25),
-  },
-  blend: {
-    control: ERenderSettingControl.SLIDER,
-    description:
-      "Transition band between cascades, as a share of cascade width. 0 switches abruptly, as the game does.",
-    format: formatCascadeBlend,
-    label: "Cascade blend",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.shadows.blend, 0.01),
-  },
-  cascades: {
-    control: ERenderSettingControl.CUSTOM,
-    description: `Cascade count. Widths: ${formatCascadeWidths(RENDER_SHADOW_CASCADE_WIDTHS)}.`,
-    label: "Cascades",
-  },
-  contact: { control: ERenderSettingControl.CUSTOM, label: "Contact shadows" },
-  filter: {
-    control: ERenderSettingControl.SLIDER,
-    description: "PCF kernel radius in texels. 0 gives hard edges.",
-    format: formatShadowFilter,
-    label: "Filter (texels)",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.shadows.filter, 1),
-  },
-  isEnabled: {
-    control: ERenderSettingControl.CHECKBOX,
-    description: "Off, surfaces facing the sun are shaded by baked lighting alone.",
-    label: "Sun shadows",
-  },
-  isStaggered: {
-    control: ERenderSettingControl.CHECKBOX,
-    description:
-      "Updates far cascades every second and fourth frame. Exact for static scenes; keeps camera motion smooth.",
-    label: "Staggered updates",
-  },
-  resolution: {
-    control: ERenderSettingControl.CUSTOM,
-    description: "Texels per cascade map. Higher is sharper and uses more memory.",
-    entryLabel: "Resolution",
-    label: "Map resolution (texels)",
-  },
-  swayCascades: {
-    control: ERenderSettingControl.SLIDER,
-    description: "How many of the nearest cascades show trees swaying. Fewer is cheaper; far shadows hold still.",
-    format: formatShadowSwayCascades,
-    label: "Swaying cascades",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.shadows.swayCascades, 1),
-  },
-  swayRates: {
-    control: ERenderSettingControl.CUSTOM,
-    description: "How often a second the cascades redraw swaying trees. Fewer is cheaper; their shadows step.",
-    label: "Sway updates",
-  },
-};
+export const RENDER_SHADOW_SETTINGS: TRenderSettings<TRenderShadowSettings> = toRenderSettings(
+  RENDER_FEATURE_SCHEMA.shadows,
+  {
+    bias: {
+      control: ERenderSettingControl.SLIDER,
+      entryLabel: "Bias (texels)",
+      format: formatShadowBias,
+      label: "Normal offset (texels)",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.shadows.bias, 0.25),
+    },
+    blend: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatCascadeBlend,
+      label: "Cascade blend",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.shadows.blend, 0.01),
+    },
+    cascades: {
+      control: ERenderSettingControl.CUSTOM,
+      label: "Cascades",
+      note: `A count takes the nearest of ${formatCascadeWidths(RENDER_SHADOW_CASCADE_WIDTHS)}.`,
+    },
+    contact: { control: ERenderSettingControl.CUSTOM, label: "Contact shadows" },
+    filter: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatShadowFilter,
+      label: "Filter (texels)",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.shadows.filter, 1),
+    },
+    isEnabled: {
+      control: ERenderSettingControl.CHECKBOX,
+      label: "Sun shadows",
+    },
+    isStaggered: {
+      control: ERenderSettingControl.CHECKBOX,
+      label: "Staggered updates",
+    },
+    resolution: {
+      control: ERenderSettingControl.CUSTOM,
+      entryLabel: "Resolution",
+      label: "Map resolution (texels)",
+    },
+    swayCascades: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatShadowSwayCascades,
+      label: "Swaying cascades",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.shadows.swayCascades, 1),
+    },
+    swayRates: {
+      control: ERenderSettingControl.CUSTOM,
+      label: "Sway updates",
+    },
+  }
+);

@@ -17,8 +17,9 @@ import { LevelTerrainSettings } from "@/core/level/components/viewport/toolbar/w
 import { toLevelModeFeature } from "@/core/level/lib/features/level-feature-options";
 import { ILevelViewOptions } from "@/core/level/lib/view/level-view-options";
 import { LevelViewService } from "@/core/level/services/level-view";
+import { describeRenderSettingChoice } from "@/core/render/lib/features/render-setting";
 import { isRenderParallaxDrawn } from "@/core/render/lib/features/world/render-parallax-choices";
-import { explainRenderTerrainTiling } from "@/core/render/lib/features/world/render-terrain-choices";
+import { RENDER_TERRAIN_SETTINGS } from "@/core/render/lib/features/world/render-terrain-choices";
 import {
   TRenderParallaxSettings,
   TRenderTerrainSettings,
@@ -33,7 +34,7 @@ export function LevelSurfaceDetailAction({
   className,
 }: BaseComponentProps): ReactElement {
   const viewService: LevelViewService = useInjection(LevelViewService);
-  const { settings, features } = useLevelRenderFeatures();
+  const { settings, features, drawn } = useLevelRenderFeatures();
   const { set: setTerrain } = useLevelFeatureOverride("terrain");
 
   const onParallaxReset: Optional<() => void> = useLevelFeatureReset("parallax");
@@ -88,7 +89,12 @@ export function LevelSurfaceDetailAction({
       <EditorPopoverGroupSection
         data-testid={"level-terrain-tiling"}
         label={"Hex tiling"}
-        description={explainRenderTerrainTiling(ERenderTerrainTiling.HEX_TILING)}
+        description={describeRenderSettingChoice(
+          RENDER_TERRAIN_SETTINGS.tiling,
+          ERenderTerrainTiling.HEX_TILING,
+          terrain,
+          drawn
+        )}
         isOn={isTerrainHexTiled}
         resetLabel={LEVEL_SETTINGS_RESET_LABEL}
         onToggle={() =>

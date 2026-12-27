@@ -5,10 +5,8 @@ import { DetailSection } from "@xrf/ui/layout/detail-section";
 import { ReactElement } from "react";
 
 import { RenderSettingRows } from "@/core/render/components/settings/RenderSettingRows";
-import {
-  explainRenderReflectionMode,
-  RENDER_REFLECTION_SETTINGS,
-} from "@/core/render/lib/features/tracing/render-reflection-choices";
+import { describeRenderSettingChoice } from "@/core/render/lib/features/render-setting";
+import { RENDER_REFLECTION_SETTINGS } from "@/core/render/lib/features/tracing/render-reflection-choices";
 import {
   IRenderFeatureSettings,
   TRenderReflectionSettings,
@@ -33,7 +31,12 @@ export function SettingsRendererReflections(): ReactElement {
       <div className={"mt-4 flex flex-col gap-6"}>
         <CheckboxFormRow
           label={RENDER_REFLECTION_SETTINGS.mode.label}
-          description={explainRenderReflectionMode(reflections.mode)}
+          description={describeRenderSettingChoice(
+            RENDER_REFLECTION_SETTINGS.mode,
+            reflections.mode,
+            reflections,
+            features
+          )}
           isChecked={reflections.mode === ERenderReflectionMode.SCREEN_SPACE}
           onChange={(isOn: boolean) =>
             onSet({ mode: isOn ? ERenderReflectionMode.SCREEN_SPACE : ERenderReflectionMode.CUBE_MAP })

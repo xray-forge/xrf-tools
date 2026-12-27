@@ -5,7 +5,8 @@ import { DetailSection } from "@xrf/ui/layout/detail-section";
 import { ReactElement } from "react";
 
 import { RenderSettingRows } from "@/core/render/components/settings/RenderSettingRows";
-import { explainRenderRainDropsMode, RENDER_RAIN_SETTINGS } from "@/core/render/lib/features/world/render-rain-choices";
+import { describeRenderSettingChoice } from "@/core/render/lib/features/render-setting";
+import { RENDER_RAIN_SETTINGS } from "@/core/render/lib/features/world/render-rain-choices";
 import { IRenderFeatureSettings, TRenderRainSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { RenderSettingsService } from "@/core/render/services/render-settings";
 
@@ -27,7 +28,7 @@ export function SettingsRendererRainDrops(): ReactElement {
       <div className={"mt-4 flex flex-col gap-6"}>
         <CheckboxFormRow
           label={RENDER_RAIN_SETTINGS.drops.label}
-          description={explainRenderRainDropsMode(rain.drops)}
+          description={describeRenderSettingChoice(RENDER_RAIN_SETTINGS.drops, rain.drops, rain, features)}
           isChecked={rain.drops === ERenderRainDropsMode.REFRACTIVE_DROPS}
           onChange={(isOn: boolean) =>
             onSet({ drops: isOn ? ERenderRainDropsMode.REFRACTIVE_DROPS : ERenderRainDropsMode.STREAKS })

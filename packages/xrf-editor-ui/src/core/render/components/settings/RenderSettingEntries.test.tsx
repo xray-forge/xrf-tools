@@ -4,15 +4,14 @@ import { ERenderLightShafts } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { RenderSettingEntries } from "@/core/render/components/settings/RenderSettingEntries";
 import { RenderSettingRows } from "@/core/render/components/settings/RenderSettingRows";
-import {
-  explainRenderLightShafts,
-  RENDER_LIGHTS_SETTINGS,
-} from "@/core/render/lib/features/lighting/render-lights-choices";
+import { RENDER_LIGHTS_SETTINGS } from "@/core/render/lib/features/lighting/render-lights-choices";
 import {
   IRenderFeatureSettings,
   TRenderLightsSettings,
 } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { ERenderPreset, RENDER_PRESETS } from "@/core/render/lib/settings/choice/render-preset";
+import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-feature-schema";
+import { explainRenderChoice, explainRenderSetting } from "@/core/render/lib/settings/schema/render-setting-field";
 import { renderWithProviders } from "@/fixtures/utils/render";
 
 const FEATURES: IRenderFeatureSettings = RENDER_PRESETS[ERenderPreset.BASE];
@@ -52,9 +51,11 @@ describe("RenderSettingEntries", () => {
       return !it.classList.contains("sr-only");
     }
 
-    expect(getByText(explainRenderLightShafts(ERenderLightShafts.ENGINE))).toBeInTheDocument();
-    expect(getAllByText(RENDER_LIGHTS_SETTINGS.isVolumetric.description as string).some(isShown)).toBe(false);
-    expect(getAllByText(RENDER_LIGHTS_SETTINGS.isShadowed.description as string).some(isShown)).toBe(false);
+    expect(
+      getByText(explainRenderChoice(RENDER_FEATURE_SCHEMA.lights.shafts, ERenderLightShafts.ENGINE))
+    ).toBeInTheDocument();
+    expect(getAllByText(explainRenderSetting(RENDER_FEATURE_SCHEMA.lights.isVolumetric)).some(isShown)).toBe(false);
+    expect(getAllByText(explainRenderSetting(RENDER_FEATURE_SCHEMA.lights.isShadowed)).some(isShown)).toBe(false);
   });
 
   it("sets the one value it changes, the rest of the group left as it was", () => {
@@ -79,7 +80,9 @@ describe("RenderSettingRows", () => {
       />
     );
 
-    expect(getByText(RENDER_LIGHTS_SETTINGS.isShadowed.description as string)).toBeInTheDocument();
-    expect(getByText(explainRenderLightShafts(ERenderLightShafts.ENGINE))).toBeInTheDocument();
+    expect(getByText(explainRenderSetting(RENDER_FEATURE_SCHEMA.lights.isShadowed))).toBeInTheDocument();
+    expect(
+      getByText(explainRenderChoice(RENDER_FEATURE_SCHEMA.lights.shafts, ERenderLightShafts.ENGINE))
+    ).toBeInTheDocument();
   });
 });

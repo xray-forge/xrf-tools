@@ -83,7 +83,11 @@ impl GameSettingsDescriber {
 
         GameValueSchema::of_number(name, &Self::create_bounds(min, max))
       }
-      SettingKind::Choice { values } => json!({ "type": "string", "enum": values }),
+      SettingKind::Choice { values } => {
+        let words: Vec<String> = values.into_iter().map(|choice| choice.value).collect();
+
+        json!({ "type": "string", "enum": words })
+      }
       SettingKind::Supplied { list } => json!({
         "type": "string",
         "description": format!("one of the {list} the game lists"),

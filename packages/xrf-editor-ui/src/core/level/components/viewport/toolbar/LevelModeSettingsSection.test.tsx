@@ -8,8 +8,9 @@ import {
   mockLevelViewContainer,
   renderLevelView,
 } from "@/core/level/fixtures/level-container";
-import { explainRenderVolumetricMode } from "@/core/render/lib/features/lighting/render-volumetric-choices";
 import { DEFAULT_RENDER_DEBANDING_SETTINGS } from "@/core/render/lib/settings/choice/render-feature-defaults";
+import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-feature-schema";
+import { explainRenderChoice } from "@/core/render/lib/settings/schema/render-setting-field";
 import { clearLocalStorage } from "@/core/storage";
 
 beforeEach(() => {
@@ -30,7 +31,7 @@ describe("LevelModeSettingsSection", () => {
 
     // The explanation is a visible note, not only a tooltip.
     expect(
-      getByText(explainRenderVolumetricMode(ERenderVolumetricMode.SHAFTS)).closest(
+      getByText(explainRenderChoice(RENDER_FEATURE_SCHEMA.volumetric.mode, ERenderVolumetricMode.SHAFTS)).closest(
         "[data-testid='editor-popover-note']"
       )
     ).not.toBeNull();

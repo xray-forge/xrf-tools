@@ -1,5 +1,5 @@
 import { useInjection } from "@wirestate/react";
-import { ERenderScale, RenderAntialiasing, RenderTextureFiltering } from "@xrf/ipc/types/xrf-renderer-contract";
+import { ERenderScale } from "@xrf/ipc/types/xrf-renderer-contract";
 import { ChoiceFormRow } from "@xrf/ui/form/choice-row";
 import { SliderFormRow } from "@xrf/ui/form/slider-row";
 import { DetailSection } from "@xrf/ui/layout/detail-section";
@@ -8,10 +8,8 @@ import { ReactElement } from "react";
 import { RenderSettingRow } from "@/core/render/components/settings/RenderSettingRow";
 import { RenderSettingRows } from "@/core/render/components/settings/RenderSettingRows";
 import {
-  explainRenderAntialiasing,
   isTemporalAntialiasing,
-  RENDER_ANTIALIASING_OPTIONS,
-  RENDER_TEXTURE_FILTERING_OPTIONS,
+  RENDER_ANTIALIASING_SETTINGS,
   RENDER_TEXTURE_LOD_OPTIONS,
 } from "@/core/render/lib/features/image/render-antialiasing-choices";
 import {
@@ -20,7 +18,10 @@ import {
   RENDER_RESOLUTION_OPTIONS,
 } from "@/core/render/lib/features/image/render-display-choices";
 import { RENDER_UPSCALING_SETTINGS } from "@/core/render/lib/features/image/render-upscaling-choices";
-import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
+import {
+  IRenderFeatureSettings,
+  TRenderAntialiasingSettings,
+} from "@/core/render/lib/settings/choice/render-feature-settings";
 import { ERenderResolution } from "@/core/render/lib/settings/device/render-resolution";
 import { RenderSettingsService } from "@/core/render/services/render-settings";
 
@@ -72,24 +73,12 @@ export function SettingsRendererAntialiasing(): ReactElement {
           onSet={onSetUpscaling}
         />
 
-        <ChoiceFormRow
-          label={"Antialiasing"}
-          description={explainRenderAntialiasing(features.antialiasing)}
-          options={RENDER_ANTIALIASING_OPTIONS}
-          value={features.antialiasing}
-          onChange={(antialiasing: RenderAntialiasing) => renderSettingsService.setRendererOverrides({ antialiasing })}
-        />
-
-        <ChoiceFormRow
-          label={"Texture filtering"}
-          description={
-            "How surfaces sample their textures: anisotropic keeps grazing ground and walls sharp; trilinear blurs them."
-          }
-          options={RENDER_TEXTURE_FILTERING_OPTIONS}
-          value={features.textureFiltering}
-          onChange={(textureFiltering: RenderTextureFiltering) =>
-            renderSettingsService.setRendererOverrides({ textureFiltering })
-          }
+        <RenderSettingRows
+          settings={RENDER_ANTIALIASING_SETTINGS}
+          names={["antialiasing", "textureFiltering"]}
+          group={features}
+          features={features}
+          onSet={(part: Partial<TRenderAntialiasingSettings>) => renderSettingsService.setRendererOverrides(part)}
         />
 
         <ChoiceFormRow

@@ -136,6 +136,11 @@ export type TRenderLightSettings = Pick<
 >;
 
 /**
+ * Edge smoothing and texture filtering settings.
+ */
+export type TRenderAntialiasingSettings = Pick<IRenderFeatureSettings, "antialiasing" | "textureFiltering">;
+
+/**
  * Settings that skip geometry which would not show in the frame.
  */
 export type TRenderCullingSettings = Pick<IRenderFeatureSettings, "isDepthPrepassed" | "isOcclusionCulled">;

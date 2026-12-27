@@ -10,7 +10,8 @@ use crate::view::output::render_scale::RenderScale;
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderUpscalingSettings {
-  /// Size the scene is drawn at before it is upscaled, from the viewport's own down to a third of each side.
+  /// Size the scene is drawn at before it is upscaled, from the viewport's own down to a third of each side. TAA, FSR
+  /// and DLSS upscale over several frames; the other antialiasing modes use FSR 1.
   pub scale: RenderScale,
   /// RCAS sharpening of an upscaled or temporally resolved frame, from 0 for none to 1 for the most.
   #[setting(min = 0, max = 1, recommended = [0, 0.5])]
@@ -19,7 +20,7 @@ pub struct RenderUpscalingSettings {
   pub dlss_preset: RenderDlssPreset,
   /// Whether DLSS ray reconstruction replaces super resolution, denoising and upscaling the frame in one network.
   ///
-  /// It needs a GPU that supports it and a scene in linear light.
+  /// It needs a GPU that supports it and a scene in linear light, from linear lighting or the late tonemap.
   pub is_ray_reconstructed: bool,
   /// DLSS ray reconstruction model.
   pub ray_reconstruction_preset: RenderRayReconstructionPreset,

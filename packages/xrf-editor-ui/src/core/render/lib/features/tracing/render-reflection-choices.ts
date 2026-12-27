@@ -4,33 +4,18 @@ import {
   ERenderReflectionMode,
   ERenderReflectionProbeResolution,
   ERenderWaterMode,
-  RenderReflectionMode,
   RenderReflectionProbeResolution,
 } from "@xrf/ipc/types/xrf-renderer-contract";
 import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 
 import { toRenderLimits } from "@/core/render/lib/features/render-limits";
-import { ERenderSettingControl, TRenderSettings } from "@/core/render/lib/features/render-setting";
+import { ERenderSettingControl, toRenderSettings, TRenderSettings } from "@/core/render/lib/features/render-setting";
 import { RENDER_TRACE_SIZE_OPTIONS } from "@/core/render/lib/features/tracing/render-trace-size-choices";
 import {
   IRenderFeatureSettings,
   TRenderReflectionSettings,
 } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-feature-schema";
-
-const RENDER_REFLECTION_MODE_DESCRIPTIONS: Readonly<Record<RenderReflectionMode, string>> = {
-  [ERenderReflectionMode.CUBE_MAP]:
-    "The ground, puddles and glossy surfaces reflect the sky's cube alone, as the game does",
-  [ERenderReflectionMode.SCREEN_SPACE]:
-    "The ground, puddles and glossy surfaces reflect what their rays meet on the screen, the sky's cube elsewhere",
-};
-
-/**
- * Describes a reflection mode.
- */
-export function explainRenderReflectionMode(mode: RenderReflectionMode): string {
-  return RENDER_REFLECTION_MODE_DESCRIPTIONS[mode];
-}
 
 const RENDER_REFLECTION_PROBE_RESOLUTION_NAMES: Readonly<Record<RenderReflectionProbeResolution, string>> = {
   [ERenderReflectionProbeResolution.R256]: "256",
@@ -102,143 +87,121 @@ function isRayReconstructionAsked(features: IRenderFeatureSettings): boolean {
  *
  * Ray reconstruction and tracing also depend on the GPU and the drawn frame, which the popover checks itself.
  */
-export const RENDER_REFLECTION_SETTINGS: TRenderSettings<TRenderReflectionSettings> = {
-  distance: {
-    control: ERenderSettingControl.SLIDER,
-    description: "Metres a ray goes at most, the water's traced rays too.",
-    format: formatReflectionDistance,
-    isInert: isEngineReflection,
-    label: "Distance",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.reflections.distance, 5),
-  },
-  intensity: {
-    control: ERenderSettingControl.SLIDER,
-    description: "How much surfaces reflect: 1 as their material does.",
-    format: formatReflectionIntensity,
-    isInert: isEngineReflection,
-    label: "Intensity",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.reflections.intensity, 0.05),
-  },
-  isDryTraced: {
-    control: ERenderSettingControl.CHECKBOX,
-    description:
-      "Traces a dry level's surfaces that show little of what they reflect, a dielectric's 4%; off, only " +
-      "metal and glass-like surfaces trace until the rain wets the rest, which reflect the sky's cube.",
-    isEntryDescribed: true,
-    isInert: isEngineReflection,
-    label: "Trace dry surfaces",
-  },
-  isRayBudgeted: {
-    control: ERenderSettingControl.CHECKBOX,
-    description:
-      "Traces fewer rays where a reflection is dim or rough, sharing them in each quad of pixels; saves most " +
-      "at full size and under ray reconstruction, where every pixel would trace.",
-    isEntryDescribed: true,
-    isInert: isEngineReflection,
-    label: "Ray budgets",
-  },
-  isTraced: {
-    control: ERenderSettingControl.CHECKBOX,
-    description:
-      "Traces what the screen misses against the level's geometry on a GPU that traces rays, for the " +
-      "surfaces and the water alike; elsewhere they reflect the sky's cube.",
-    label: "Ray-traced reflections",
-  },
-  isWaterFullyTraced: {
-    control: ERenderSettingControl.CHECKBOX,
-    description:
-      "Traces every water pixel every frame, its rays meeting the grass near the eye, so cables, the undersides " +
-      "of pipes and reeds reflect as they stand and are lit; the screen answers only plants further out. Costs " +
-      "about a ray a water pixel a frame, and the grass's shadow cards where grass shadows are off.",
-    isInert: (reflections: TRenderReflectionSettings, features: IRenderFeatureSettings) =>
-      !reflections.isTraced || features.water.mode !== ERenderWaterMode.REFRACTIVE || !reflections.isWaterReflected,
-    label: "Trace all water",
-  },
-  isWaterReflected: {
-    control: ERenderSettingControl.CHECKBOX,
-    description: (_: TRenderReflectionSettings, features: IRenderFeatureSettings) =>
-      features.water.mode === ERenderWaterMode.REFRACTIVE
-        ? "Off, the water reflects the sky's cube alone and keeps the rest of its look."
-        : "The game's water reflects the sky's cube; set the water to Refractive.",
-    isInert: (_: TRenderReflectionSettings, features: IRenderFeatureSettings) =>
-      features.water.mode !== ERenderWaterMode.REFRACTIVE,
-    label: "Water reflects the screen",
-  },
-  // Drawn by its own toggle, which describes the mode in use.
-  mode: {
-    control: ERenderSettingControl.CUSTOM,
-    label: "Screen-space reflections",
-  },
-  probe: {
-    control: ERenderSettingControl.CHOICE,
-    description:
-      "How fine the cube is, in texels a side, that a ray meeting nothing on the screen reads; finer takes more memory.",
-    isInert: isEngineReflection,
-    label: "Reflection probe",
-    options: RENDER_REFLECTION_PROBE_RESOLUTION_OPTIONS,
-  },
-  reach: {
-    control: ERenderSettingControl.SLIDER,
-    description: "Metres out to which the rain wets the ground for the rays to trace; the game wets 25 m.",
-    format: formatReflectionDistance,
-    isInert: isEngineReflection,
-    label: "Wet reach",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.reflections.reach, 25),
-  },
-  skyGain: {
-    control: ERenderSettingControl.SLIDER,
-    description: "How bright the sky's highlights are in the reflections: 1 as the sky shows them.",
-    format: formatReflectionSkyGain,
-    isInert: isEngineReflection,
-    label: "Sky light",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.reflections.skyGain, 0.05),
-  },
-  steps: {
-    control: ERenderSettingControl.SLIDER,
-    description: "How many cells of the depth a ray walks at most; a rough surface's ray walks half.",
-    format: formatCount,
-    isInert: isEngineReflection,
-    label: "Steps",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.reflections.steps, 8),
-  },
-  traceInterval: {
-    control: ERenderSettingControl.SLIDER,
-    description: (_: TRenderReflectionSettings, features: IRenderFeatureSettings) =>
-      isRayReconstructionAsked(features)
-        ? "How often a missed pixel traces again, the last answer held between; the surfaces trace every " +
-          "frame under ray reconstruction."
-        : "How often a missed pixel traces again, the last answer held between.",
-    format: formatReflectionTraceInterval,
-    isInert: (reflections: TRenderReflectionSettings) => !reflections.isTraced,
-    label: "Frames per trace",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.reflections.traceInterval, 1),
-  },
-  traceRoughness: {
-    control: ERenderSettingControl.SLIDER,
-    description: "How rough a surface may be and still be traced; rougher ones reflect the sky. 0.4 traces less.",
-    format: formatReflectionTraceRoughness,
-    isInert: isEngineReflection,
-    label: "Trace roughness",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.reflections.traceRoughness, 0.05),
-  },
-  traceSize: {
-    control: ERenderSettingControl.CHOICE,
-    description: (_: TRenderReflectionSettings, features: IRenderFeatureSettings) =>
-      isRayReconstructionAsked(features)
-        ? "Full size every frame under ray reconstruction, which takes each pixel's own ray."
-        : "Half traces a ray for every four pixels; full, one for each.",
-    isInert: (reflections: TRenderReflectionSettings, features: IRenderFeatureSettings) =>
-      isEngineReflection(reflections) || isRayReconstructionAsked(features),
-    label: "Trace size",
-    options: RENDER_TRACE_SIZE_OPTIONS,
-  },
-  waterSteps: {
-    control: ERenderSettingControl.SLIDER,
-    description: "How many steps the water's reflection marches over the screen.",
-    format: formatCount,
-    isInert: (reflections: TRenderReflectionSettings, features: IRenderFeatureSettings) =>
-      features.water.mode !== ERenderWaterMode.REFRACTIVE || !reflections.isWaterReflected,
-    label: "March steps",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.reflections.waterSteps, 4),
-  },
-};
+export const RENDER_REFLECTION_SETTINGS: TRenderSettings<TRenderReflectionSettings> = toRenderSettings(
+  RENDER_FEATURE_SCHEMA.reflections,
+  {
+    distance: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatReflectionDistance,
+      isInert: isEngineReflection,
+      label: "Distance",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.reflections.distance, 5),
+    },
+    intensity: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatReflectionIntensity,
+      isInert: isEngineReflection,
+      label: "Intensity",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.reflections.intensity, 0.05),
+    },
+    isDryTraced: {
+      control: ERenderSettingControl.CHECKBOX,
+      isEntryDescribed: true,
+      isInert: isEngineReflection,
+      label: "Trace dry surfaces",
+    },
+    isRayBudgeted: {
+      control: ERenderSettingControl.CHECKBOX,
+      isEntryDescribed: true,
+      isInert: isEngineReflection,
+      label: "Ray budgets",
+    },
+    isTraced: {
+      control: ERenderSettingControl.CHECKBOX,
+      label: "Ray-traced reflections",
+    },
+    isWaterFullyTraced: {
+      control: ERenderSettingControl.CHECKBOX,
+      isInert: (reflections: TRenderReflectionSettings, features: IRenderFeatureSettings) =>
+        !reflections.isTraced || features.water.mode !== ERenderWaterMode.REFRACTIVE || !reflections.isWaterReflected,
+      label: "Trace all water",
+    },
+    isWaterReflected: {
+      control: ERenderSettingControl.CHECKBOX,
+      isInert: (_: TRenderReflectionSettings, features: IRenderFeatureSettings) =>
+        features.water.mode !== ERenderWaterMode.REFRACTIVE,
+      label: "Water reflects the screen",
+      note: (_: TRenderReflectionSettings, features: IRenderFeatureSettings) =>
+        features.water.mode === ERenderWaterMode.REFRACTIVE ? undefined : "Set the water to Refractive to use it.",
+    },
+    // Drawn by its own toggle, which describes the mode in use.
+    mode: {
+      control: ERenderSettingControl.CUSTOM,
+      label: "Screen-space reflections",
+    },
+    probe: {
+      control: ERenderSettingControl.CHOICE,
+      isInert: isEngineReflection,
+      isSize: true,
+      label: "Reflection probe",
+      options: RENDER_REFLECTION_PROBE_RESOLUTION_OPTIONS,
+    },
+    reach: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatReflectionDistance,
+      isInert: isEngineReflection,
+      label: "Wet reach",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.reflections.reach, 25),
+    },
+    skyGain: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatReflectionSkyGain,
+      isInert: isEngineReflection,
+      label: "Sky light",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.reflections.skyGain, 0.05),
+    },
+    steps: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatCount,
+      isInert: isEngineReflection,
+      label: "Steps",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.reflections.steps, 8),
+    },
+    traceInterval: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatReflectionTraceInterval,
+      isInert: (reflections: TRenderReflectionSettings) => !reflections.isTraced,
+      label: "Frames per trace",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.reflections.traceInterval, 1),
+      note: (_: TRenderReflectionSettings, features: IRenderFeatureSettings) =>
+        isRayReconstructionAsked(features) ? "Under ray reconstruction the surfaces trace every frame." : undefined,
+    },
+    traceRoughness: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatReflectionTraceRoughness,
+      isInert: isEngineReflection,
+      label: "Trace roughness",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.reflections.traceRoughness, 0.05),
+    },
+    traceSize: {
+      control: ERenderSettingControl.CHOICE,
+      isInert: (reflections: TRenderReflectionSettings, features: IRenderFeatureSettings) =>
+        isEngineReflection(reflections) || isRayReconstructionAsked(features),
+      isSize: true,
+      label: "Trace size",
+      note: (_: TRenderReflectionSettings, features: IRenderFeatureSettings) =>
+        isRayReconstructionAsked(features)
+          ? "Ray reconstruction traces every pixel at full size each frame."
+          : undefined,
+      options: RENDER_TRACE_SIZE_OPTIONS,
+    },
+    waterSteps: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatCount,
+      isInert: (reflections: TRenderReflectionSettings, features: IRenderFeatureSettings) =>
+        features.water.mode !== ERenderWaterMode.REFRACTIVE || !reflections.isWaterReflected,
+      label: "March steps",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.reflections.waterSteps, 4),
+    },
+  }
+);

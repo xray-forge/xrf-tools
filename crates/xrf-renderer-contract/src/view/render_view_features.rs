@@ -98,7 +98,8 @@ pub struct RenderViewFeatures {
   pub hemi_strength: f32,
   /// Whether surfaces hidden behind the last frame's depth are skipped.
   pub is_occlusion_culled: bool,
-  /// Whether the depth of opaque surfaces is drawn first, so the G-buffer shades each pixel once.
+  /// Whether the depth of opaque surfaces is drawn first, so the G-buffer shades each pixel once. It costs a little
+  /// where few surfaces overlap, such as open ground seen from above.
   pub is_depth_prepassed: bool,
 }
 

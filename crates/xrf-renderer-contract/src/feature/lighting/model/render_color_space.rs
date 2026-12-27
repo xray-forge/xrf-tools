@@ -12,6 +12,7 @@ pub enum RenderColorSpace {
   /// Display-encoded values, as X-Ray lights: textures, weather colours and lamps are used as stored.
   #[default]
   Gamma,
-  /// Linear light: colours are decoded before lighting, and the frame is shown through the display transform.
+  /// Linear light: colours are decoded before lighting, and the frame is shown through the display transform. In
+  /// development: its light ratios and tonemap are not calibrated yet.
   Linear,
 }

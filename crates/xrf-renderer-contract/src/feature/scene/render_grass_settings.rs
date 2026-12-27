@@ -40,8 +40,8 @@ pub struct RenderGrassSettings {
   pub bending: RenderGrassBendingSettings,
   /// Whether the grass casts shadows, which it never does in X-Ray.
   ///
-  /// Contact shadows work within `shadow_radius`. Under ray reconstruction or traced occlusion the grass's shadows from
-  /// the sun and the lamps are traced. Otherwise only the sun's are drawn, into its `shadow_cascades` nearest cascades
+  /// Contact shadows work within the shadow radius. Under ray reconstruction or traced occlusion the grass's shadows
+  /// from the sun and the lamps are traced. Otherwise only the sun's are drawn, into its nearest cascades
   /// (`ssfx_grass_shadows`).
   pub is_shadowed: bool,
   /// Distance from the camera to which grass casts shadows, in metres, fading over the last fifth.
@@ -54,7 +54,7 @@ pub struct RenderGrassSettings {
   pub shadow_strength: f32,
   /// Number of the sun's nearest cascades the grass cards are drawn into; 0 leaves the contact shadows only.
   ///
-  /// The fourth cascade starts past the greatest `shadow_radius`, so 3 is enough.
+  /// The fourth cascade starts past the greatest shadow radius, so 3 is enough.
   #[setting(min = 0, max = 4, recommended = [0, 3], wasted_above = 3)]
   pub shadow_cascades: u32,
 }

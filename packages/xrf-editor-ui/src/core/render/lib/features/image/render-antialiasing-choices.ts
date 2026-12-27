@@ -8,6 +8,10 @@ import {
 } from "@xrf/ipc/types/xrf-renderer-contract";
 import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 
+import { ERenderSettingControl, toRenderSettings, TRenderSettings } from "@/core/render/lib/features/render-setting";
+import { TRenderAntialiasingSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
+import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-feature-schema";
+
 const RENDER_ANTIALIASING_NAMES: Readonly<Record<RenderAntialiasing, string>> = {
   [ERenderAntialiasing.NONE]: "None",
   [ERenderAntialiasing.FXAA]: "FXAA",
@@ -16,23 +20,6 @@ const RENDER_ANTIALIASING_NAMES: Readonly<Record<RenderAntialiasing, string>> = 
   [ERenderAntialiasing.FSR]: "FSR 3.1",
   [ERenderAntialiasing.DLSS]: "DLSS",
 };
-
-const RENDER_ANTIALIASING_DESCRIPTIONS: Readonly<Record<RenderAntialiasing, string>> = {
-  [ERenderAntialiasing.NONE]: "Draws every edge as it falls, unsmoothed.",
-  [ERenderAntialiasing.FXAA]: "Smooths edges in one cheap pass, softening the image a little.",
-  [ERenderAntialiasing.SMAA]: "Smooths edges by their shapes, sharp and stable.",
-  [ERenderAntialiasing.TAA]: "Smooths edges over frames, foliage and thin geometry too.",
-  [ERenderAntialiasing.FSR]: "Smooths and upscales over frames with AMD's FSR 3.1, steadiest on fine detail.",
-  [ERenderAntialiasing.DLSS]:
-    "Smooths and upscales with NVIDIA's learned model on an RTX GPU; FSR stands in elsewhere.",
-};
-
-/**
- * Describes an antialiasing mode.
- */
-export function explainRenderAntialiasing(mode: RenderAntialiasing): string {
-  return RENDER_ANTIALIASING_DESCRIPTIONS[mode];
-}
 
 /**
  * Returns the label of an antialiasing mode.
@@ -65,7 +52,7 @@ export function isTemporalAntialiasing(mode: RenderAntialiasing): boolean {
 /**
  * Options of the antialiasing mode.
  */
-export const RENDER_ANTIALIASING_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderAntialiasing>> = Object.values(
+const RENDER_ANTIALIASING_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderAntialiasing>> = Object.values(
   ERenderAntialiasing
 ).map((value: RenderAntialiasing) => ({ label: describeRenderAntialiasing(value), value }));
 
@@ -80,11 +67,31 @@ const RENDER_TEXTURE_FILTERING_NAMES: Readonly<Record<RenderTextureFiltering, st
 /**
  * Options of the texture filtering.
  */
-export const RENDER_TEXTURE_FILTERING_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderTextureFiltering>> =
-  Object.values(ERenderTextureFiltering).map((value: RenderTextureFiltering) => ({
-    label: RENDER_TEXTURE_FILTERING_NAMES[value],
-    value,
-  }));
+const RENDER_TEXTURE_FILTERING_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderTextureFiltering>> = Object.values(
+  ERenderTextureFiltering
+).map((value: RenderTextureFiltering) => ({
+  label: RENDER_TEXTURE_FILTERING_NAMES[value],
+  value,
+}));
+
+/**
+ * Control declarations of the antialiasing and texture filtering settings.
+ */
+export const RENDER_ANTIALIASING_SETTINGS: TRenderSettings<TRenderAntialiasingSettings> = toRenderSettings(
+  RENDER_FEATURE_SCHEMA,
+  {
+    antialiasing: {
+      control: ERenderSettingControl.CHOICE,
+      label: "Antialiasing",
+      options: RENDER_ANTIALIASING_OPTIONS,
+    },
+    textureFiltering: {
+      control: ERenderSettingControl.CHOICE,
+      label: "Texture filtering",
+      options: RENDER_TEXTURE_FILTERING_OPTIONS,
+    },
+  }
+);
 
 /**
  * Options of the game's `texture_lod`, lowest quality first.
