@@ -67,7 +67,7 @@ stop - stops the running or loading game and frees it and its level
 time [hh:mm] - shows the time of day, or moves the game forward to the next hh:mm, never back
   time factor [factor] - shows or sets the number of game seconds in a real second, as X-Ray's al_time_factor
 timings - lists its commands: frame, main, tick
-  timings frame [seconds] - shows the frames drawn in the last seconds, 5 by default and at most 10: their count, median, p99 and worst times. Also shows what the tools draw into the view and the current debug view, while either changes the picture
+  timings frame [seconds] - shows the frames drawn in the last seconds, 5 by default and at most 10: their count, median, p99 and worst times, and 1% low. Also shows what the tools draw into the view and the current debug view, while either changes the picture
   timings main - shows the cost of the main thread over the last second, as the latest, mean and worst milliseconds. Covers each iteration, without its wait for events (events, flow, console, layer update and draw), and each overlay build (game side, egui run, tessellation), with the count of both
   timings tick - shows the cost of the game loop's ticks over the last second, as the latest, mean and worst milliseconds: the whole tick, the step, each system and the frame's assembly. Also shows how late the ticks began, and how many began more than a tick late
 tools [on|off] - switches tools mode, in which the menu bar and the panels take the mouse, as F10 does
@@ -338,12 +338,12 @@ time factor [factor] - shows or sets the number of game seconds in a real second
 
 > help timings
 timings - lists its commands: frame, main, tick
-  timings frame [seconds] - shows the frames drawn in the last seconds, 5 by default and at most 10: their count, median, p99 and worst times. Also shows what the tools draw into the view and the current debug view, while either changes the picture
+  timings frame [seconds] - shows the frames drawn in the last seconds, 5 by default and at most 10: their count, median, p99 and worst times, and 1% low. Also shows what the tools draw into the view and the current debug view, while either changes the picture
   timings main - shows the cost of the main thread over the last second, as the latest, mean and worst milliseconds. Covers each iteration, without its wait for events (events, flow, console, layer update and draw), and each overlay build (game side, egui run, tessellation), with the count of both
   timings tick - shows the cost of the game loop's ticks over the last second, as the latest, mean and worst milliseconds: the whole tick, the step, each system and the frame's assembly. Also shows how late the ticks began, and how many began more than a tick late
 
 > help timings frame
-timings frame [seconds] - shows the frames drawn in the last seconds, 5 by default and at most 10: their count, median, p99 and worst times. Also shows what the tools draw into the view and the current debug view, while either changes the picture
+timings frame [seconds] - shows the frames drawn in the last seconds, 5 by default and at most 10: their count, median, p99 and worst times, and 1% low. Also shows what the tools draw into the view and the current debug view, while either changes the picture
 
 > help timings main
 timings main - shows the cost of the main thread over the last second, as the latest, mean and worst milliseconds. Covers each iteration, without its wait for events (events, flow, console, layer update and draw), and each overlay build (game side, egui run, tessellation), with the count of both
