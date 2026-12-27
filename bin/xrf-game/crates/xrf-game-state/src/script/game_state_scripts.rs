@@ -3,14 +3,10 @@ use std::time::Duration;
 
 use xrf_game_contract::Hit;
 use xrf_game_facts::FactValues;
-use xrf_game_health::{CreatureDamage, CreatureDeath};
 use xrf_game_movement::MoverEvent;
-use xrf_game_objects::ObjectId;
 use xrf_game_script::{
-  GameObjectApi, GameQueryContext, LogicStep, RuleDefinitions, RuleStates, RuleTrace, ScriptContext, ScriptEvent,
-  ScriptObjectEvent,
+  GameObjectApi, GameQueryContext, LogicStep, RuleDefinitions, RuleStates, RuleTrace, ScriptContext, ScriptObjectEvent,
 };
-use xrf_game_weapons::{WeaponEvent, WeaponEventKind};
 use xrf_game_world::GameWorld;
 
 use crate::state::game_state::GameState;
@@ -63,69 +59,22 @@ impl GameState {
     self.open_scripts(tick).tell_movement(&events);
   }
 
-  /// Fires the hit callback for each of the tick's damages, then the death callback for each of its deaths.
-  pub(crate) fn fire_health_callbacks(&mut self, tick: u64) {
-    if !self.has_script_callbacks() {
-      return;
+  /// Fires the callbacks of the tick's shots and jams.
+  pub(crate) fn fire_weapon_callbacks(&mut self, tick: u64) {
+    if self.has_script_callbacks() {
+      let events: Vec<ScriptObjectEvent> = self.channels.list_weapon_events().collect();
+
+      self.open_scripts(tick).fire_all(&events);
     }
-
-    let damages: &[CreatureDamage] = self.channels.damages.get();
-    let deaths: &[CreatureDeath] = self.channels.deaths.get();
-    let hits = damages.iter().map(|damage| ScriptObjectEvent {
-      object: damage.hit.target,
-      event: ScriptEvent::Hit {
-        amount: damage.hit.power,
-        who: damage.hit.owner,
-        bone: damage.hit.bone.clone(),
-      },
-    });
-    let killed = deaths.iter().map(|death| ScriptObjectEvent {
-      object: death.creature,
-      event: ScriptEvent::Death { killer: death.killer },
-    });
-    let events: Vec<ScriptObjectEvent> = hits.chain(killed).collect();
-
-    self.open_scripts(tick).fire_all(&events);
   }
 
-  /// Fires the weapon fired callback for each shot of the tick, with the rounds left after the step, and the weapon
-  /// jammed callback after a shot that jammed.
-  pub(crate) fn fire_weapon_callbacks(&mut self, tick: u64) {
-    if !self.has_script_callbacks() {
-      return;
+  /// Fires the callbacks of the tick's hits, then those of its deaths.
+  pub(crate) fn fire_health_callbacks(&mut self, tick: u64) {
+    if self.has_script_callbacks() {
+      let events: Vec<ScriptObjectEvent> = self.channels.list_health_events().collect();
+
+      self.open_scripts(tick).fire_all(&events);
     }
-
-    let events: &[WeaponEvent] = self.channels.weapon_events.get();
-    let mut fired: Vec<ScriptObjectEvent> = Vec::new();
-
-    for event in events {
-      let WeaponEventKind::Shot { is_misfired, .. } = event.kind else {
-        continue;
-      };
-      let rounds: u16 = self
-        .world
-        .objects
-        .get_weapons()
-        .get(event.weapon)
-        .map_or(0, |weapon| weapon.rounds);
-
-      fired.push(ScriptObjectEvent {
-        object: event.owner,
-        event: ScriptEvent::WeaponFired {
-          weapon: event.weapon,
-          rounds,
-        },
-      });
-
-      if is_misfired {
-        fired.push(ScriptObjectEvent {
-          object: event.owner,
-          event: ScriptEvent::WeaponJammed { weapon: event.weapon },
-        });
-      }
-    }
-
-    self.open_scripts(tick).fire_all(&fired);
   }
 
   /// Runs the binder update of every bound online object over the tick's `step`.
@@ -133,10 +82,14 @@ impl GameState {
     self.open_scripts(tick).update_binders(step);
   }
 
-  /// Runs the world's rules on the tick's deaths, the facts changed since they last ran and the time.
+  /// Runs the world's rules on the tick's events, the facts changed since they last ran and the time.
   pub(crate) fn step_logic(&mut self, step: Duration, tick: u64) {
-    let deaths: Vec<ObjectId> = self.channels.deaths.get().iter().map(|death| death.creature).collect();
     let rules: Arc<RuleDefinitions> = Arc::clone(&self.static_data.world_rules);
+    let events: Vec<ScriptObjectEvent> = if rules.has_events() {
+      self.channels.list_script_events().collect()
+    } else {
+      Vec::new()
+    };
     // Taken out while the rules run, as the actions they run are lent the rest of the game.
     let mut states: RuleStates = std::mem::take(&mut self.progress.world_rules);
     let mut trace: RuleTrace = std::mem::take(&mut self.rule_trace);
@@ -145,7 +98,7 @@ impl GameState {
       rules: &rules,
       states: &mut states,
       trace: &mut trace,
-      deaths: &deaths,
+      events: &events,
       step,
     }
     .run(self.open_scripts(tick));

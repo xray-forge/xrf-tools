@@ -58,6 +58,11 @@ fn automatic_fire_spends_a_round_each_shot_time_until_let_go() {
     scene.count_events(|kind| matches!(kind, WeaponEventKind::Shot { .. })),
     spent
   );
+  assert_eq!(
+    scene.count_events(|kind| matches!(kind, WeaponEventKind::Shot { rounds: left, .. } if *left == rounds)),
+    1,
+    "each shot tells the rounds it left"
+  );
   assert_eq!(scene.get_hand().state, WeaponState::Idle);
 
   let condition: f32 = scene.objects.get_items().get(rifle).expect("an item").condition;

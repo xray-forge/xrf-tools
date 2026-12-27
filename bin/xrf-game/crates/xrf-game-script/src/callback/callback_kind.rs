@@ -1,7 +1,7 @@
 /// Kind of an object event that scripts set a callback for (`GameObject::ECallbackType`).
 ///
 /// Kinds are in the enum's order and include every optional one the engine's build enables. Scripts name them through
-/// the `callback` table.
+/// the `callback` table. The game tells those of `ScriptEventKind`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(u8)]
 pub enum CallbackKind {

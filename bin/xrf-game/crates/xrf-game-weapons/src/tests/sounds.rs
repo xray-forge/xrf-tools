@@ -102,6 +102,7 @@ fn a_shot_falls_back_through_the_players_own_sounds_and_then_everyones() {
   let misfired: WeaponEventKind = WeaponEventKind::Shot {
     is_first: true,
     is_misfired: true,
+    rounds: 0,
   };
   let mut sounds: WeaponSounds = WeaponSounds {
     shot: layers("shot"),
@@ -196,6 +197,7 @@ fn every_event_gives_its_sound_kind_and_handling_a_weapon_is_never_a_shot() {
       WeaponEventKind::Shot {
         is_first: true,
         is_misfired: false,
+        rounds: 0,
       },
       SoundKind::WeaponShot,
     ),

@@ -1,0 +1,40 @@
+use serde::Serialize;
+use xrf_game_definition::DefinitionChoice;
+
+use crate::callback::callback_kind::CallbackKind;
+
+/// Kind of an event the game tells, which rules name in `when.event` and scripts set a callback for.
+#[derive(Clone, Copy, Debug, DefinitionChoice, Eq, Ord, PartialEq, PartialOrd, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ScriptEventKind {
+  /// A creature was hit, by each bullet of a shot, whatever the harm and even when dead. It is the subject.
+  Hit,
+  /// A creature died. It is the subject.
+  Death,
+  /// A creature fired a round. It is the subject.
+  WeaponFired,
+  /// A creature's weapon jammed. The creature is the subject.
+  WeaponJammed,
+}
+
+impl ScriptEventKind {
+  /// Returns the kind of the callbacks that hear it.
+  pub fn get_callback(self) -> CallbackKind {
+    match self {
+      Self::Hit => CallbackKind::Hit,
+      Self::Death => CallbackKind::Death,
+      Self::WeaponFired => CallbackKind::WeaponFired,
+      Self::WeaponJammed => CallbackKind::WeaponJammed,
+    }
+  }
+
+  /// Returns the word that definitions name it by.
+  pub fn get_name(self) -> &'static str {
+    match self {
+      Self::Hit => "hit",
+      Self::Death => "death",
+      Self::WeaponFired => "weapon_fired",
+      Self::WeaponJammed => "weapon_jammed",
+    }
+  }
+}

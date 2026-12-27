@@ -5,10 +5,10 @@ use xrf_game_definition::DefinitionLoader;
 use xrf_game_expression::ExpressionScope;
 use xrf_game_facts::{FactDefinitions, FactId};
 
+use crate::event::script_event_kind::ScriptEventKind;
 use crate::function::expression::game_expression_functions::GameExpressionFunctions;
 use crate::logic::rule::declared_rule::DeclaredRule;
 use crate::logic::rule::rule_definition::RuleDefinition;
-use crate::logic::rule::rule_event::RuleEvent;
 use crate::logic::rule::rule_id::RuleId;
 use crate::logic::rule::rule_trigger::RuleTrigger;
 
@@ -19,7 +19,7 @@ pub struct RuleDefinitions {
   /// Rules sorted by name. The index of one is its id.
   rules: Vec<DeclaredRule>,
   by_fact: BTreeMap<u32, Vec<RuleId>>,
-  by_event: BTreeMap<RuleEvent, Vec<RuleId>>,
+  by_event: BTreeMap<ScriptEventKind, Vec<RuleId>>,
   intervals: Vec<RuleId>,
 }
 
@@ -77,8 +77,13 @@ impl RuleDefinitions {
     self.by_fact.get(&fact.get_number()).map_or(&[], Vec::as_slice)
   }
 
+  /// Returns whether a rule waits for an event, so that a tick without one need not list them.
+  pub fn has_events(&self) -> bool {
+    !self.by_event.is_empty()
+  }
+
   /// Returns the rules that `event` wakes.
-  pub(crate) fn list_by_event(&self, event: RuleEvent) -> &[RuleId] {
+  pub(crate) fn list_by_event(&self, event: ScriptEventKind) -> &[RuleId] {
     self.by_event.get(&event).map_or(&[], Vec::as_slice)
   }
 
@@ -90,7 +95,7 @@ impl RuleDefinitions {
   /// Lists the rules by what wakes them.
   fn index(&mut self) {
     let mut by_fact: BTreeMap<u32, Vec<RuleId>> = BTreeMap::new();
-    let mut by_event: BTreeMap<RuleEvent, Vec<RuleId>> = BTreeMap::new();
+    let mut by_event: BTreeMap<ScriptEventKind, Vec<RuleId>> = BTreeMap::new();
     let mut intervals: Vec<RuleId> = Vec::new();
 
     for (id, rule) in self.iter() {

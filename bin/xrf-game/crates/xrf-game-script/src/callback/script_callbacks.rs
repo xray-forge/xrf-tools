@@ -6,7 +6,7 @@ use xrf_game_objects::{ObjectId, ObjectLifecycle};
 
 use crate::api::game_object_api::GameObjectApi;
 use crate::callback::callback_kind::CallbackKind;
-use crate::callback::script_event::ScriptEvent;
+use crate::event::script_event::ScriptEvent;
 
 /// Event callback, called with the object the event fires on.
 pub type ScriptCallback = dyn Fn(&mut GameObjectApi<'_>, ObjectId, &ScriptEvent) + Send + Sync;

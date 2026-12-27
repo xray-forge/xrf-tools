@@ -8,7 +8,7 @@ use crate::api::game_query_context::GameQueryContext;
 use crate::api::script_context::ScriptContext;
 use crate::callback::callback_kind::CallbackKind;
 use crate::callback::script_callbacks::ScriptCallback;
-use crate::callback::script_event::ScriptEvent;
+use crate::event::script_event::ScriptEvent;
 use crate::hooks::script_hooks::ScriptHooks;
 
 /// World access of a running script (`game_object` and `alife()`). A setter writes at once, so the script reads its own
@@ -79,7 +79,7 @@ impl<'w> GameObjectApi<'w> {
 
   /// Fires `event` on `object`: first its own callback of the kind, then every global one in registration order.
   pub(crate) fn fire(&mut self, object: ObjectId, event: &ScriptEvent) {
-    let kind: CallbackKind = event.get_kind();
+    let kind: CallbackKind = event.get_kind().get_callback();
     let own: Option<Arc<ScriptCallback>> = self.context.callbacks.get(object, kind);
     let hooks: &ScriptHooks = self.context.hooks;
 

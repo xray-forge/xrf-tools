@@ -7,11 +7,14 @@ use xrf_game_archive::StateReadNote;
 use xrf_game_facts::{FactDefinitions, FactValue, FactValues};
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::ObjectId;
-use xrf_game_script::{GameAction, GameObjectApi, RuleCause, RuleDefinitions, RuleEvent, RuleFiring, SetHealthAction};
+use xrf_game_script::{
+  GameAction, GameObjectApi, RuleCause, RuleDefinitions, RuleFiring, ScriptEventKind, SetHealthAction,
+};
 
-use crate::fixtures::combat_fixtures::{add_shooter, armed_state};
+use crate::fixtures::combat_fixtures::{add_shooter, arm, armed_state, attack};
 use crate::fixtures::definition_fixtures::read_definitions;
-use crate::fixtures::fixture_states::{state, static_data_mut, world_command};
+use crate::fixtures::fixture_states::{player_id, state, static_data_mut, world_command};
+use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
@@ -195,7 +198,7 @@ do.2 = { action = set_health, entity = victim, health = 0.5 }
   let fired: Vec<&RuleFiring> = stepper.get_state().rule_trace.iter().collect();
 
   assert_eq!(fired.len(), 1);
-  assert_eq!(fired[0].cause, RuleCause::Event(RuleEvent::Death));
+  assert_eq!(fired[0].cause, RuleCause::Event(ScriptEventKind::Death));
   assert_eq!(fired[0].subject, Some(victim));
   assert_eq!(fired[0].terms[0].text, "is_alive(subject)");
   assert_eq!(fired[0].taken, [true, false], "no fact names a victim");
@@ -252,4 +255,59 @@ do.1 = { action = set_fact, fact = opened }
 
   assert_eq!(list_fired(added.get_state()), ["0 a_told", "0 added"]);
   assert_eq!(Arc::strong_count(&added.get_state().static_data.world_rules), 1);
+}
+
+/// The callbacks of the same attack are counted in `game_scripts`: two shots, two hits and a death.
+#[test]
+fn runs_for_each_shot_hit_and_death_that_callbacks_hear() {
+  let (mut stepper, stalker): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| {
+    let mut game: GameState = with(
+      armed_state(),
+      "\
+[fact.told]
+
+[rule.died]
+when.event = death
+do.1 = { action = set_fact, fact = told }
+
+[rule.fired]
+when.event = weapon_fired
+do.1 = { action = set_fact, fact = told }
+
+[rule.hit]
+when.event = hit
+do.1 = { action = set_fact, fact = told }
+",
+    );
+    let stalker: ObjectId = add_shooter(&mut game);
+
+    arm(&mut game, (stalker, 30));
+
+    (game, stalker)
+  });
+
+  attack(&mut stepper, stalker);
+
+  let game: &GameState = stepper.get_state();
+  let mut fired: Vec<(&str, Option<ObjectId>)> = game
+    .rule_trace
+    .iter()
+    .map(|firing| {
+      let rule = game.static_data.world_rules.get(firing.rule).expect("a rule");
+
+      (rule.name.as_str(), firing.subject)
+    })
+    .collect();
+
+  fired.sort_unstable();
+  assert_eq!(
+    fired,
+    [
+      ("died", Some(player_id())),
+      ("fired", Some(stalker)),
+      ("fired", Some(stalker)),
+      ("hit", Some(player_id())),
+      ("hit", Some(player_id())),
+    ]
+  );
 }

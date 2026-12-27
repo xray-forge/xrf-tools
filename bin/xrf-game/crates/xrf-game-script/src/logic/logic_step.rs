@@ -6,9 +6,10 @@ use xrf_random::RandomAddress;
 
 use crate::api::game_object_api::GameObjectApi;
 use crate::api::game_query_context::GameQueryContext;
+use crate::event::script_event_kind::ScriptEventKind;
+use crate::event::script_object_event::ScriptObjectEvent;
 use crate::logic::rule::declared_rule::DeclaredRule;
 use crate::logic::rule::rule_definitions::RuleDefinitions;
-use crate::logic::rule::rule_event::RuleEvent;
 use crate::logic::rule::rule_id::RuleId;
 use crate::logic::rule::rule_trigger::RuleTrigger;
 use crate::logic::state::rule_states::RuleStates;
@@ -25,8 +26,8 @@ pub struct LogicStep<'s> {
   pub rules: &'s RuleDefinitions,
   pub states: &'s mut RuleStates,
   pub trace: &'s mut RuleTrace,
-  /// Creatures that died this tick, in the order told.
-  pub deaths: &'s [ObjectId],
+  /// Events of the tick, in the order told.
+  pub events: &'s [ScriptObjectEvent],
   /// Simulated time of a tick.
   pub step: Duration,
 }
@@ -83,12 +84,10 @@ impl LogicStep<'_> {
       }
     }
 
-    for creature in self.deaths {
-      add(
-        self.rules.list_by_event(RuleEvent::Death),
-        RuleCause::Event(RuleEvent::Death),
-        Some(*creature),
-      );
+    for ScriptObjectEvent { object, event } in self.events {
+      let kind: ScriptEventKind = event.get_kind();
+
+      add(self.rules.list_by_event(kind), RuleCause::Event(kind), Some(*object));
     }
 
     woken.sort_by_key(|woken| woken.rule);

@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use xrf_game_archive::StateKeySpace;
 use xrf_game_facts::FactDefinitions;
-use xrf_game_script::{RuleCause, RuleEvent, RuleTrigger};
+use xrf_game_script::{RuleCause, RuleTrigger};
 
 /// Texts by which the console names what wakes a rule.
 pub(crate) struct GameRuleText;
@@ -17,7 +17,7 @@ impl GameRuleText {
         format!("when {} changes", names.join(" or "))
       }
       RuleTrigger::Interval(interval) => format!("every {} s", Self::round_seconds(*interval)),
-      RuleTrigger::Event(event) => format!("at each {}", Self::name_event(*event)),
+      RuleTrigger::Event(event) => format!("at each {}", event.get_name()),
     }
   }
 
@@ -30,13 +30,7 @@ impl GameRuleText {
         None => String::from("a fact changed"),
       },
       RuleCause::Interval => String::from("its time came"),
-      RuleCause::Event(event) => String::from(Self::name_event(event)),
-    }
-  }
-
-  fn name_event(event: RuleEvent) -> &'static str {
-    match event {
-      RuleEvent::Death => "death",
+      RuleCause::Event(event) => String::from(event.get_name()),
     }
   }
 

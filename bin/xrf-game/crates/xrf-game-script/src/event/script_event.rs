@@ -1,8 +1,8 @@
 use xrf_game_objects::ObjectId;
 
-use crate::callback::callback_kind::CallbackKind;
+use crate::event::script_event_kind::ScriptEventKind;
 
-/// Event passed to a callback, with the arguments the engine passes after the object.
+/// Event of an object, with the arguments the engine passes a callback after the object.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ScriptEvent {
   /// Hit on the object (`eHit`): its power, the striker and the bone. A hit carries no direction yet.
@@ -20,13 +20,12 @@ pub enum ScriptEvent {
 }
 
 impl ScriptEvent {
-  /// Returns the callback kind of the event.
-  pub(crate) fn get_kind(&self) -> CallbackKind {
+  pub fn get_kind(&self) -> ScriptEventKind {
     match self {
-      Self::Hit { .. } => CallbackKind::Hit,
-      Self::Death { .. } => CallbackKind::Death,
-      Self::WeaponFired { .. } => CallbackKind::WeaponFired,
-      Self::WeaponJammed { .. } => CallbackKind::WeaponJammed,
+      Self::Hit { .. } => ScriptEventKind::Hit,
+      Self::Death { .. } => ScriptEventKind::Death,
+      Self::WeaponFired { .. } => ScriptEventKind::WeaponFired,
+      Self::WeaponJammed { .. } => ScriptEventKind::WeaponJammed,
     }
   }
 }

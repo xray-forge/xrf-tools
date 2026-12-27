@@ -1,6 +1,6 @@
 use xrf_game_objects::ObjectId;
 
-use crate::callback::script_event::ScriptEvent;
+use crate::event::script_event::ScriptEvent;
 
 /// Script event with the object it fires on.
 #[derive(Clone, Debug, PartialEq)]

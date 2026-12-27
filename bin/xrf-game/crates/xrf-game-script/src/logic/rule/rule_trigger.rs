@@ -4,7 +4,7 @@ use serde::{Serialize, Serializer};
 use xrf_collections::BTreeSet;
 use xrf_game_expression::Condition;
 
-use crate::logic::rule::rule_event::RuleEvent;
+use crate::event::script_event_kind::ScriptEventKind;
 use crate::logic::rule::rule_when::RuleWhen;
 
 /// What wakes a rule.
@@ -15,7 +15,7 @@ pub enum RuleTrigger {
   /// Each end of this much simulated time, counted from the start of the game.
   Interval(Duration),
   /// An event, whose subject the rule runs for.
-  Event(RuleEvent),
+  Event(ScriptEventKind),
 }
 
 impl RuleTrigger {

@@ -6,12 +6,13 @@ use std::time::Duration;
 use xrf_game_contract::{CreatureRequests, Hit, MovementAction, MovementInputKind};
 use xrf_game_health::CreatureDeath;
 use xrf_game_movement::{MovementEvent, MovementInput};
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_script::{
   BeforeHitGuard, BinderUpdate, CallbackKind, GameAction, GameCondition, GameObjectApi, GameValueQuery, HealthQuery,
   IsAliveCondition, KnockDownAction, LaunchAction, MovementListener, PositionQuery, ScriptBinder, ScriptCallback,
   ScriptEvent, ScriptFunction, ScriptModule, ScriptValue, SectionQuery, SetHealthAction, StaggerAction,
 };
+use xrf_game_weapons::WeaponMisfireModifier;
 use xrf_game_world::{Persistent, Store};
 use xrf_math::glam::Vec3;
 
@@ -352,6 +353,45 @@ fn callbacks_fire_on_each_shot_hit_and_death() {
   assert_eq!(value(game, stalker, "fired"), Some(&ScriptValue::Number(2.0)));
   assert_eq!(value(game, player_id(), "hit"), Some(&ScriptValue::Number(2.0)));
   assert_eq!(value(game, player_id(), "killer"), Some(&ScriptValue::Id(stalker)));
+}
+
+#[test]
+fn a_shot_that_jams_tells_the_rounds_it_left_and_then_the_jam() {
+  let mut module: ScriptModule = ScriptModule::default();
+  let tell: Arc<ScriptCallback> = Arc::new(|api: &mut GameObjectApi<'_>, object: ObjectId, event: &ScriptEvent| {
+    let told: String = match event {
+      ScriptEvent::WeaponFired { rounds, .. } => format!("{rounds} left"),
+      _ => String::from("jammed"),
+    };
+    let before: String = match api.get_value(object, "told") {
+      Some(ScriptValue::String(before)) => format!("{before}, "),
+      _ => String::new(),
+    };
+
+    api.set_value(object, "told", ScriptValue::String(before + &told));
+  });
+
+  module.add_callback("weapon_jammed", Arc::clone(&tell));
+  module.add_callback("weapon_fired", tell);
+
+  let (mut stepper, stalker): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| {
+    let (mut game, stalker): (GameState, ObjectId) = scripted(&module);
+
+    game
+      .hooks
+      .weapons
+      .misfire
+      .replace(Arc::new(|_: &ObjectRegistry, _: ObjectId, _: f32| -> f32 { 1.0 }) as Arc<WeaponMisfireModifier>);
+
+    (game, stalker)
+  });
+
+  attack(&mut stepper, stalker);
+
+  assert_eq!(
+    value(stepper.get_state(), stalker, "told"),
+    Some(&ScriptValue::String(String::from("29 left, jammed")))
+  );
 }
 
 #[test]

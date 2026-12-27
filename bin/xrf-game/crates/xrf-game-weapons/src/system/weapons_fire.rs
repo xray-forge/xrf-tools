@@ -101,11 +101,18 @@ impl Weapons<'_> {
       hand.is_working = false;
     }
 
+    let rounds: u16 = context
+      .objects
+      .get_weapons()
+      .get(hand.item)
+      .map_or(0, |weapon| weapon.rounds.saturating_sub(1));
+
     self.emit(
       hand,
       WeaponEventKind::Shot {
         is_first: hand.shots == 1,
         is_misfired,
+        rounds,
       },
       context,
     );

@@ -9,7 +9,7 @@ use xrf_spawn::AlifeClass;
 
 use crate::api::game_object_api::GameObjectApi;
 use crate::binder::binder_update::BinderUpdate;
-use crate::callback::script_object_event::ScriptObjectEvent;
+use crate::event::script_object_event::ScriptObjectEvent;
 use crate::hooks::before_hit_guards::{BeforeHitGuard, BeforeHitGuards};
 use crate::hooks::movement_listeners::MovementListeners;
 

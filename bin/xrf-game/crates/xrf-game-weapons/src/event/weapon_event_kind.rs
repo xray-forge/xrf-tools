@@ -8,6 +8,8 @@ pub enum WeaponEventKind {
   Shot {
     is_first: bool,
     is_misfired: bool,
+    /// Rounds left in the magazine after it.
+    rounds: u16,
   },
   /// Trigger pulled on an empty or jammed weapon (`sndEmptyClick`, `sndClickMisfire`).
   EmptyClick {

@@ -39,7 +39,9 @@ impl WeaponPlayerSounds {
     match event {
       WeaponEventKind::Show => vec![&self.draw],
       WeaponEventKind::Hide => vec![&self.holster],
-      WeaponEventKind::Shot { is_first, is_misfired } => [
+      WeaponEventKind::Shot {
+        is_first, is_misfired, ..
+      } => [
         is_misfired.then_some(&self.misfired_shot),
         is_first.then_some(&self.first_shot),
         Some(&self.shot),

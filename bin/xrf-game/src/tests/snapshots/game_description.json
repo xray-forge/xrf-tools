@@ -12574,7 +12574,10 @@
               "value": {
                 "schema": {
                   "enum": [
-                    "death"
+                    "hit",
+                    "death",
+                    "weapon_fired",
+                    "weapon_jammed"
                   ],
                   "type": "string"
                 },
@@ -12582,8 +12585,20 @@
                 "reference": null,
                 "words": [
                   {
+                    "name": "hit",
+                    "about": "A creature was hit, by each bullet of a shot, whatever the harm and even when dead. It is the subject."
+                  },
+                  {
                     "name": "death",
                     "about": "A creature died. It is the subject."
+                  },
+                  {
+                    "name": "weapon_fired",
+                    "about": "A creature fired a round. It is the subject."
+                  },
+                  {
+                    "name": "weapon_jammed",
+                    "about": "A creature's weapon jammed. The creature is the subject."
                   }
                 ]
               },
