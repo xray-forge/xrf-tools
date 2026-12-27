@@ -15,7 +15,9 @@ tier = "foundation"
 
 [dependencies]
 xrf-collections = { workspace = true }
+xrf-error = { workspace = true }
 xrf-game-objects = { workspace = true }
+xrf-game-serialization = { workspace = true }
 xrf-random = { workspace = true }
 
 [lints]

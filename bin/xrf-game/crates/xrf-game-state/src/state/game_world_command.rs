@@ -84,7 +84,7 @@ impl<L> GameWorldCommand<L> {
         state_machine: state_machine.clone(),
         state: state.clone(),
       },
-      Self::EmitEvent(command) => GameWorldCommand::EmitEvent(*command),
+      Self::EmitEvent(command) => GameWorldCommand::EmitEvent(command.clone()),
     }
   }
 

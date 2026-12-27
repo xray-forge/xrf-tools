@@ -56,7 +56,7 @@ impl GameDefinitionPart {
       let path: String = format!("{prefix}{}", field.name);
 
       match field.shape {
-        DefinitionShape::Value(_) | DefinitionShape::List(_) => {}
+        DefinitionShape::Value(_) | DefinitionShape::List(_) | DefinitionShape::NamedValues(_) => {}
         DefinitionShape::Part(part) => Self::collect(part(), path, GamePartContainer::Single, parts),
         DefinitionShape::Records(record) => Self::collect(record(), path, GamePartContainer::List, parts),
         DefinitionShape::Map(part) | DefinitionShape::OrderedMap(part) => {

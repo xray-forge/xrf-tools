@@ -4,6 +4,8 @@ use xrf_game_definition::{DefinitionKinds, DefinitionLayer, DefinitionLoader, De
 use xrf_game_facts::{FactDefinition, FactDefinitions};
 use xrf_text::ValueRows;
 
+use crate::event::declaration::event_definition::EventDefinition;
+use crate::event::declaration::event_definitions::EventDefinitions;
 use crate::logic::rule::rule_definition::RuleDefinition;
 use crate::logic::rule::rule_definitions::RuleDefinitions;
 use crate::logic::rule::rule_trigger::RuleTrigger;
@@ -37,11 +39,13 @@ fn read_patched(fields: &str, patch: &str) -> (RuleDefinitions, Vec<String>) {
   let mut loader: DefinitionLoader = DefinitionLoader::new(
     DefinitionKinds::default()
       .with::<FactDefinition>()
+      .with::<EventDefinition>()
       .with::<RuleDefinition>(),
     &layers,
   );
   let facts: FactDefinitions = FactDefinitions::read(&mut loader);
-  let rules: RuleDefinitions = RuleDefinitions::read(&mut loader, &facts, &StateMachineDefinitions::default());
+  let events: EventDefinitions = EventDefinitions::read(&mut loader, &facts);
+  let rules: RuleDefinitions = RuleDefinitions::read(&mut loader, &facts, &events, &StateMachineDefinitions::default());
   let issues: Vec<String> = loader
     .finish()
     .iter()
@@ -159,7 +163,7 @@ fn checks_an_action_by_the_fields_and_values_its_name_picks() {
     (
       "action = stagger, entity = gide",
       [
-        "do.1.entity: 'gide' is no entity: write 'subject', 'killer', 'attacker', 'item', 'volume', 'actor' or a \
+        "do.1.entity: 'gide' is no entity: write 'attacker', 'item', 'killer', 'subject', 'volume', 'actor' or a \
        fact that holds one; did you mean 'guide'?",
       ]
       .as_slice(),
@@ -222,6 +226,6 @@ fn exports_a_rule_by_its_texts_and_names_no_fact_by_its_number() {
   );
   assert_eq!(
     export("when.event = death"),
-    [r#"["test"].condition = null"#, r#"["test"].trigger.event = death"#]
+    [r#"["test"].condition = null"#, r#"["test"].trigger.event = "death""#]
   );
 }

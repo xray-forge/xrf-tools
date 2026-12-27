@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_collections::{BTreeMap, HashMap, HashSet};
+use xrf_collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use crate::issue::definition_issue::DefinitionIssue;
 use crate::issue::definition_issues::DefinitionIssues;
@@ -19,6 +19,8 @@ pub(crate) struct DefinitionTree {
   kinds: BTreeMap<String, BTreeMap<String, DefinitionEntry>>,
   /// Line that deletes each definition no layer declared again since.
   deleted: BTreeMap<DefinitionKey, DefinitionLocation>,
+  /// Those the game declares itself, without a definition.
+  native: BTreeSet<DefinitionKey>,
 }
 
 impl DefinitionTree {
@@ -88,11 +90,32 @@ impl DefinitionTree {
       return format!("nothing declares [{key}], as {location} deletes it");
     }
 
-    key.describe_missing("nothing", self.list_kind(&key.kind).map(|(name, _)| name))
+    let names = self.list_kind(&key.kind).map(|(name, _)| name);
+
+    key.describe_missing("nothing", names.chain(self.list_native(&key.kind)))
   }
 
   pub(crate) fn get(&self, key: &DefinitionKey) -> Option<&DefinitionEntry> {
     self.kinds.get(&key.kind)?.get(&key.name)
+  }
+
+  /// Adds `key` as one the game declares itself, which definitions may name.
+  pub(crate) fn declare_native(&mut self, key: DefinitionKey) {
+    self.native.insert(key);
+  }
+
+  /// Returns whether a definition or the game itself declares `key`.
+  pub(crate) fn is_declared(&self, key: &DefinitionKey) -> bool {
+    self.contains(key) || self.native.contains(key)
+  }
+
+  /// Returns the names of `kind` that the game declares itself.
+  pub(crate) fn list_native(&self, kind: &str) -> impl Iterator<Item = &str> {
+    self
+      .native
+      .iter()
+      .filter(move |key| key.kind == kind)
+      .map(|key| key.name.as_str())
   }
 
   /// Removes each header of a file's `parts` that repeats an earlier one, reporting it as a failure.

@@ -20,7 +20,7 @@ use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryConfig, ItemDefinitions};
 use xrf_game_movement::{BodyBuild, MovementConfig};
 use xrf_game_navigation::NavigationConfig;
-use xrf_game_script::{RuleDefinitions, StateMachineDefinitions};
+use xrf_game_script::{EventDefinitions, EventId, RuleDefinitions, StateMachineDefinitions};
 use xrf_game_serialization::StateKeys;
 use xrf_game_sound::{MaterialSoundTable, MaterialSoundsConfig};
 use xrf_game_vitals::{MetabolismConfig, StaminaConfig};
@@ -75,6 +75,8 @@ pub struct GameStaticData {
   pub effects: EffectDefinitions,
   /// Facts known to the game; its progress keeps their values.
   pub facts: Arc<FactDefinitions>,
+  /// Events that the world's logic can wait for.
+  pub events: Arc<EventDefinitions>,
   /// Rules of the world's logic; the progress keeps which have run.
   pub world_rules: Arc<RuleDefinitions>,
   /// State machines of the world's logic; the progress keeps the state of each.
@@ -107,15 +109,21 @@ pub struct GameStaticData {
 }
 
 impl GameStaticData {
-  /// Returns the key spaces a save names game data by: effects, attributes, facts and rules, whose indexes are valid
-  /// only within one game.
+  /// Returns the key spaces a save names game data by: effects, attributes, facts, events, rules and state
+  /// machines, whose indexes are valid only within one game.
   pub fn get_state_keys(&self) -> StateKeys<'_> {
     StateKeys::default()
       .with(&self.effects)
       .with(&self.attributes)
       .with(&*self.facts)
+      .with(&*self.events)
       .with(&*self.world_rules)
       .with(&*self.state_machines)
+  }
+
+  /// Returns whether a rule or a state machine waits for `event`.
+  pub fn waits_for(&self, event: EventId) -> bool {
+    self.world_rules.waits_for(event) || self.state_machines.waits_for(event)
   }
 
   /// Returns how blows move the bodies of creatures of `section`; a section without a shape gets a man's.

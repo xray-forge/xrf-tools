@@ -2,7 +2,7 @@ use xrf_game_command::CommandAvailability;
 
 use crate::tests::fixtures::console;
 
-const DECLARED: [(&str, CommandAvailability); 91] = [
+const DECLARED: [(&str, CommandAvailability); 92] = [
   ("alife", CommandAvailability::Development),
   ("alife events", CommandAvailability::Development),
   ("alife status", CommandAvailability::Development),
@@ -40,6 +40,7 @@ const DECLARED: [(&str, CommandAvailability); 91] = [
   ("log level", CommandAvailability::Development),
   ("logic emit_event", CommandAvailability::Development),
   ("logic enter_state", CommandAvailability::Development),
+  ("logic events", CommandAvailability::Development),
   ("logic rule", CommandAvailability::Development),
   ("logic rules", CommandAvailability::Development),
   ("logic state_machine", CommandAvailability::Development),

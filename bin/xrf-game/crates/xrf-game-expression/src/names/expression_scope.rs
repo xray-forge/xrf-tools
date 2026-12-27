@@ -21,4 +21,9 @@ impl<'a> ExpressionScope<'a> {
       roles: &[],
     }
   }
+
+  /// Returns the role named `name`, if a condition may name its entity.
+  pub(crate) fn find_role(&self, name: &str) -> Option<&'a ExpressionRole> {
+    self.roles.iter().find(|role| role.get_name() == name)
+  }
 }

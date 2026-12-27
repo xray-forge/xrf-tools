@@ -5,7 +5,7 @@ use crate::logic::trace::logic_cause::LogicCause;
 use crate::logic::trace::logic_source::LogicSource;
 
 /// One run of a rule's actions, or one state that a state machine entered.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct LogicFiring {
   pub tick: u64,
   pub source: LogicSource,

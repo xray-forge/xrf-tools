@@ -1,5 +1,5 @@
 use xrf_game_console::ConsoleAnswer;
-use xrf_game_expression::ExpressionRoles;
+use xrf_game_expression::{ExpressionRole, ExpressionRoleEntity, ExpressionRoles};
 use xrf_game_objects::ObjectId;
 use xrf_game_state::fixtures::definition_fixtures::read_definitions;
 use xrf_game_state::fixtures::fixture_states::{state, static_data_mut};
@@ -190,13 +190,14 @@ states.idle.final = true
 #[test]
 fn names_everyone_an_event_concerns() {
   let game: GameState = state();
-  let death: ExpressionRoles = ExpressionRoles {
-    subject: Some(ObjectId::of_index(7)),
-    killer: Some(ObjectId::of_index(3)),
-    // Gone from the game since.
-    item: Some(ObjectId::of_index(9000)),
-    ..ExpressionRoles::default()
-  };
+  // The last is gone from the game since.
+  let death: ExpressionRoles = [("subject", 7), ("killer", 3), ("item", 9000)]
+    .into_iter()
+    .map(|(role, index)| ExpressionRoleEntity {
+      role: ExpressionRole::new(role),
+      entity: ObjectId::of_index(index),
+    })
+    .collect();
 
   assert_eq!(
     GameLogicText::describe_roles(&death, &game),
@@ -209,6 +210,7 @@ fn names_everyone_an_event_concerns() {
 fn emits_an_event_for_the_logic_alone_and_shows_why_it_moved_nothing() {
   let GameDefinitions {
     facts,
+    events,
     rules,
     state_machines,
     ..
@@ -216,9 +218,17 @@ fn emits_an_event_for_the_logic_alone_and_shows_why_it_moved_nothing() {
     "\
 [fact.mourned]
 
+[event.told]
+roles = subject, teller
+
 [rule.mourning]
 when.event = death
-if = subject == actor and killer != none
+if = not subject != actor and killer != none
+do.1 = { action = set_fact, fact = mourned }
+do.2 = { action = emit_event, event = told, roles.teller = actor }
+
+[rule.hear]
+when.event = told
 do.1 = { action = set_fact, fact = mourned }
 
 [state_machine.quest]
@@ -233,6 +243,7 @@ states.done.final = true
   let data = static_data_mut(&mut game);
 
   data.facts = facts;
+  data.events = events;
   data.world_rules = rules;
   data.state_machines = state_machines;
 
@@ -245,31 +256,41 @@ states.done.final = true
   );
   assert_eq!(
     answer("logic emit_event weapon_fired 7 3"),
-    ["Not taken: an event 'weapon_fired' concerns nobody but its subject"]
+    ["'7' is no entity of a role: write subject=7"]
   );
   assert_eq!(
-    answer("logic emit_event death 90000"),
+    answer("logic emit_event weapon_fired subject=7 killer=3"),
+    ["Not taken: the event 'weapon_fired' has no role 'killer': its roles are 'subject'"]
+  );
+  assert_eq!(
+    answer("logic emit_event deth"),
+    ["Not taken: there is no event 'deth'; did you mean 'death'?"]
+  );
+  assert_eq!(
+    answer("logic emit_event death subject=7 subject=3"),
+    ["The role 'subject' is given twice"]
+  );
+  assert_eq!(
+    answer("logic emit_event death subject=90000"),
     ["Not taken: object 90000 is not in the game"]
   );
-  assert_eq!(
-    answer("logic emit_event death 7"),
-    ["Event 'death' is emitted for object 7"]
-  );
+  assert_eq!(answer("logic emit_event death subject=7"), ["Event 'death' is emitted"]);
 
   let rule: Vec<String> = answer("logic rule mourning");
 
   assert_eq!(
-    rule[..3],
+    rule[..4],
     [
-      "mourning: at each death, if subject == actor and killer != none",
+      "mourning: at each death, if not subject != actor and killer != none",
       "  do action = set_fact, fact = mourned",
+      "  do action = emit_event, event = told, roles.teller = actor",
       "  triggered 1, evaluated 1, fired 0 since the start or load",
     ]
   );
-  assert!(rule[3].starts_with("  did not hold at tick "), "{rule:?}");
+  assert!(rule[4].starts_with("  did not hold at tick "), "{rule:?}");
   assert!(
-    rule[3].ends_with(&format!(
-      ", death of 7 stalker_7: subject == actor reads 7 and {player}, killer != none reads none"
+    rule[4].ends_with(&format!(
+      ", death of 7 stalker_7: not subject != actor reads 7 and {player}, killer != none reads none"
     )),
     "{rule:?}"
   );
@@ -283,16 +304,28 @@ states.done.final = true
     "{quest:?}"
   );
   assert_eq!(
-    answer(&format!("logic emit_event death {player} 7")),
-    [format!("Event 'death' is emitted for object {player}")]
+    answer(&format!("logic emit_event death subject={player} killer=7")),
+    ["Event 'death' is emitted"]
   );
   assert_eq!(answer("facts list mourned"), ["mourned  true, by default false"]);
   assert_eq!(
+    answer("logic events d")[..2],
+    [
+      "death           the game's own, roles 'subject', 'killer'",
+      "item_added      the game's own, roles 'subject', 'item'; nothing waits for it",
+    ]
+  );
+  assert_eq!(
+    answer("logic events told"),
+    ["told  emitted by actions, roles 'subject', 'teller'"]
+  );
+  assert_eq!(
     answer("logic stats"),
     [
-      "Since the start or load: triggered 4, evaluated 4, fired 1",
+      "Since the start or load: triggered 5, evaluated 5, fired 2",
       "mourning            triggered 2, evaluated 2, fired 1",
       "quest open -> done  triggered 2, evaluated 2, fired 0",
+      "hear                triggered 1, evaluated 1, fired 1",
     ]
   );
   assert_eq!(

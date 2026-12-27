@@ -1,34 +1,32 @@
-/// Part an entity plays in what a condition is evaluated for.
-#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
-pub enum ExpressionRole {
-  /// Entity it is about.
-  Subject,
-  /// Entity that killed the subject.
-  Killer,
-  /// Entity that struck the subject.
-  Attacker,
-  /// Item that the subject came to hold or no longer holds.
-  Item,
-  /// Volume that the subject entered or exited.
-  Volume,
-}
+use std::sync::Arc;
+
+use xrf_error::XrfResult;
+use xrf_game_serialization::{StateReader, StateSerialize, StateWriter};
+
+/// Part that an entity plays in what a condition is evaluated for, by its name, such as `killer`.
+#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
+pub struct ExpressionRole(Arc<str>);
 
 impl ExpressionRole {
-  pub const LIST: [Self; 5] = [Self::Subject, Self::Killer, Self::Attacker, Self::Item, Self::Volume];
+  /// Name of the role of whom or what an event is about.
+  pub const SUBJECT: &'static str = "subject";
 
-  /// Returns the word a text names it by.
-  pub fn get_name(self) -> &'static str {
-    match self {
-      Self::Subject => "subject",
-      Self::Killer => "killer",
-      Self::Attacker => "attacker",
-      Self::Item => "item",
-      Self::Volume => "volume",
-    }
+  pub fn new(name: &str) -> Self {
+    Self(Arc::from(name))
   }
 
-  /// Returns the role that `name` names, if any.
-  pub(crate) fn find(name: &str) -> Option<Self> {
-    Self::LIST.into_iter().find(|role| role.get_name() == name)
+  /// Returns the word a text names it by.
+  pub fn get_name(&self) -> &str {
+    &self.0
+  }
+}
+
+impl StateSerialize for ExpressionRole {
+  fn write<W: StateWriter>(&self, writer: &mut W) {
+    self.0.write(writer);
+  }
+
+  fn read(reader: &mut StateReader<'_>) -> XrfResult<Self> {
+    Arc::<str>::read(reader).map(Self)
   }
 }

@@ -102,6 +102,13 @@ impl DefinitionLoader {
       .collect()
   }
 
+  /// Declares `name`, of `T`'s kind, as one the game has without a definition, so that definitions may name it. It is a
+  /// failure for one to declare it too. Call it before the kind is read.
+  pub fn declare_native<T: DefinitionType>(&mut self, name: &str) {
+    self.push_definition_failure::<T>(name, "is one the game declares itself: name it otherwise");
+    self.tree.declare_native(Self::create_key::<T>(name));
+  }
+
   /// Returns the kinds it reads.
   pub fn get_kinds(&self) -> &DefinitionKinds {
     &self.kinds
@@ -114,7 +121,8 @@ impl DefinitionLoader {
         .tree
         .list_kinds()
         .map(|kind| {
-          let names: BTreeSet<String> = self.tree.list_kind(kind).map(|(name, _)| String::from(name)).collect();
+          let declared = self.tree.list_kind(kind).map(|(name, _)| name);
+          let names: BTreeSet<String> = declared.chain(self.tree.list_native(kind)).map(String::from).collect();
 
           (String::from(kind), names)
         })
@@ -202,10 +210,14 @@ impl DefinitionLoader {
     }
   }
 
-  /// Returns whether a failure was found so far. A check of what is unused is then skipped, since the user may be among
-  /// the definitions refused.
+  /// Returns whether a failure was found so far, a reference to nothing among them. A check of what is unused is then
+  /// skipped, since the user may be among the definitions refused.
   pub fn has_failures(&self) -> bool {
     self.issues.count_failures() > 0
+      || self
+        .references
+        .iter()
+        .any(|reference| !self.tree.is_declared(&reference.target))
   }
 
   /// Runs the checks that need every kind read, and returns all issues sorted by file and line.
@@ -221,7 +233,7 @@ impl DefinitionLoader {
         location,
       } in &self.references
       {
-        if !self.tree.contains(target) {
+        if !self.tree.is_declared(target) {
           self.issues.push(DefinitionIssue::of_field(
             location,
             key,

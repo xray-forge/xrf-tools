@@ -347,6 +347,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
       state_machines: WorldStateMachines::default(),
       transfers: Vec::new(),
       life_changes: Vec::new(),
+      emitted_events: Vec::new(),
     },
     rules: GameRules::default(),
     static_data: Arc::new(GameStaticData {
@@ -368,6 +369,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
       attributes: AttributeRegistry::default(),
       effects: EffectDefinitions::default(),
       facts: Arc::default(),
+      events: Arc::default(),
       world_rules: Arc::default(),
       state_machines: Arc::default(),
       animation: AnimationConfig::default(),
@@ -404,7 +406,6 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
     hooks: ResolvedHooks::default(),
     script_callbacks: ScriptCallbacks::default(),
     logic_timers: LogicTimers::default(),
-    emitted_events: Vec::new(),
     logic_trace: LogicTrace::default(),
     pool: None,
   };

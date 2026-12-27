@@ -22,12 +22,17 @@ pub struct DeclaredRule {
 }
 
 impl DeclaredRule {
-  /// Creates the rule `name` from its `definition`, which has `fingerprint`.
+  /// Creates the rule `name` from its `definition`, which has `fingerprint`, holding what it names to `roles`.
   ///
   /// # Errors
   ///
   /// Returns the reason it would never run or never do anything.
-  pub(crate) fn new(name: String, definition: RuleDefinition, fingerprint: Option<u64>) -> Result<Self, String> {
+  pub(crate) fn new(
+    name: String,
+    definition: RuleDefinition,
+    fingerprint: Option<u64>,
+    roles: &LogicRoles<'_>,
+  ) -> Result<Self, String> {
     let RuleDefinition {
       when,
       r#if: condition,
@@ -40,7 +45,7 @@ impl DeclaredRule {
       return Err(String::from("does nothing: write its first action as 'do.1'"));
     }
 
-    if let Some(problem) = LogicRoles::find_problem(condition.as_ref(), &actions, trigger.get_roles()) {
+    if let Some(problem) = roles.find_problem(condition.as_ref(), &actions, trigger.get_event()) {
       return Err(problem);
     }
 

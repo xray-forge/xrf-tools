@@ -12,7 +12,8 @@ use xrf_game_health::{ArmorDefinition, ArmorDefinitions, CreatureHealthDefinitio
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions};
 use xrf_game_navigation::CreatureLocomotionDefinition;
 use xrf_game_script::{
-  ConditionReads, RuleDefinition, RuleDefinitions, StateMachineDefinition, StateMachineDefinitions, WorldRead,
+  ConditionReads, EventDefinition, EventDefinitions, RuleDefinition, RuleDefinitions, StateMachineDefinition,
+  StateMachineDefinitions, WorldRead,
 };
 use xrf_game_weapons::{AmmoDefinition, WeaponDefinition, WeaponDefinitions, WeaponHudDefinition, WeaponKind};
 use xrf_spawn::ClsId;
@@ -31,6 +32,7 @@ pub struct GameDefinitions {
   pub armors: Arc<ArmorDefinitions>,
   pub creatures: GameCreatures,
   pub facts: Arc<FactDefinitions>,
+  pub events: Arc<EventDefinitions>,
   pub state_machines: Arc<StateMachineDefinitions>,
   pub rules: Arc<RuleDefinitions>,
 }
@@ -55,13 +57,15 @@ impl GameDefinitions {
     let creatures: GameCreatures = GameCreatures::read(loader, &sections);
     // Read after those, as a fact may name a definition of any of them.
     let facts: FactDefinitions = FactDefinitions::read(loader);
-    // Read last, as both name facts and what they may name, and a rule asks for states of state machines.
-    let state_machines: StateMachineDefinitions = StateMachineDefinitions::read(loader, &facts);
-    let rules: RuleDefinitions = RuleDefinitions::read(loader, &facts, &state_machines);
+    let events: EventDefinitions = EventDefinitions::read(loader, &facts);
+    // Read last, as both name facts, events and what they may name, and a rule asks for states of state machines.
+    let state_machines: StateMachineDefinitions = StateMachineDefinitions::read(loader, &facts, &events);
+    let rules: RuleDefinitions = RuleDefinitions::read(loader, &facts, &events, &state_machines);
 
     Self::check_weapons(loader, &items, &weapons);
     Self::check_armors(loader, &items, &armors);
     state_machines.check_started(loader, &rules);
+    events.check_used(loader, &rules, &state_machines);
 
     Self {
       effects,
@@ -70,6 +74,7 @@ impl GameDefinitions {
       armors: Arc::new(armors),
       creatures,
       facts: Arc::new(facts),
+      events: Arc::new(events),
       state_machines: Arc::new(state_machines),
       rules: Arc::new(rules),
     }
@@ -130,6 +135,7 @@ impl GameDefinitions {
       .with::<CreatureAttackDefinition>()
       .with::<CreatureLocomotionDefinition>()
       .with::<FactDefinition>()
+      .with::<EventDefinition>()
       .with::<StateMachineDefinition>()
       .with::<RuleDefinition>()
   }

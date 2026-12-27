@@ -266,7 +266,7 @@ fn reads_every_field_the_template_of_each_kind_writes() {
     .filter(|file| file.path.starts_with("definitions/templates/"))
     .collect();
 
-  assert_eq!(templates.len(), 17);
+  assert_eq!(templates.len(), 18);
 
   for GeneratedFile { path, text } in templates {
     let required: Vec<&str> = text

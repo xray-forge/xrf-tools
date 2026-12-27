@@ -27,6 +27,7 @@ pub use crate::description::launch::game_launch_description::GameLaunchDescripti
 pub use crate::description::launch::game_launch_option_description::GameLaunchOptionDescription;
 pub use crate::description::launch::game_launch_verb_description::GameLaunchVerbDescription;
 pub use crate::description::script::game_script_description::GameScriptDescription;
+pub use crate::description::script::game_script_event_description::GameScriptEventDescription;
 pub use crate::description::script::game_script_function_description::GameScriptFunctionDescription;
 pub use crate::description::script::game_script_function_kind::GameScriptFunctionKind;
 pub use crate::description::script::game_script_side_description::GameScriptSideDescription;

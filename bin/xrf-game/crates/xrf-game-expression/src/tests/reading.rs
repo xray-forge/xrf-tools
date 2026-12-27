@@ -2,10 +2,10 @@ use crate::condition::condition::Condition;
 use crate::names::expression_scope::ExpressionScope;
 use crate::operand::expression_role::ExpressionRole;
 use crate::syntax::expression_error::ExpressionError;
-use crate::tests::fixtures::{Names, SCOPE};
+use crate::tests::fixtures::{Names, scope};
 
 fn refuse(text: &str) -> Vec<String> {
-  refuse_in(SCOPE, text)
+  refuse_in(scope(), text)
 }
 
 fn refuse_in(scope: ExpressionScope<'_>, text: &str) -> Vec<String> {
@@ -135,17 +135,17 @@ fn refuses_a_call_by_its_function_its_entity_its_arguments_and_the_type_of_its_a
 
 #[test]
 fn refuses_a_subject_where_there_is_none_and_every_function_where_only_facts_are_read() {
-  let without_subject: ExpressionScope<'_> = ExpressionScope { roles: &[], ..SCOPE };
+  let without_subject: ExpressionScope<'_> = ExpressionScope { roles: &[], ..scope() };
 
   assert_eq!(
     refuse_in(without_subject, "health(subject) > 0"),
-    ["there is no subject here: write 'actor' or a fact that holds one (character 8)"]
+    ["'subject' is no entity: write 'actor' or a fact that holds one (character 8)"]
   );
   assert_eq!(
     refuse_in(without_subject, "guide == killer or killer == actor"),
     [
-      "there is no killer here: write 'actor' or a fact that holds one (character 10)",
-      "there is no killer here: write 'actor' or a fact that holds one (character 20)",
+      "'killer' is no entity: write 'actor' or a fact that holds one (character 10)",
+      "no definition declares a fact 'killer' (character 20)",
     ]
   );
   assert_eq!(
@@ -172,7 +172,7 @@ fn refuses_an_entity_that_is_not_compared_with_another() {
     ),
     (
       "subject == attacker",
-      "there is no attacker here: write 'subject', 'killer', 'actor' or a fact that holds one (character 12)",
+      "'attacker' is no entity: write 'subject', 'killer', 'actor' or a fact that holds one (character 12)",
     ),
     ("wanted == actor", "'actor' is no item (character 11)"),
   ] {
@@ -182,12 +182,17 @@ fn refuses_an_entity_that_is_not_compared_with_another() {
 
 #[test]
 fn lists_the_facts_and_the_roles_it_names_on_either_side() {
-  let condition: Condition = Condition::read("subject == guide or robbed or health(killer) > 0", SCOPE).expect("read");
+  let condition: Condition =
+    Condition::read("subject == guide or robbed or health(killer) > 0", scope()).expect("read");
 
   assert_eq!(condition.list_facts().into_iter().collect::<Vec<u32>>(), [0, 4]);
   assert_eq!(
-    condition.list_roles().into_iter().collect::<Vec<ExpressionRole>>(),
-    [ExpressionRole::Subject, ExpressionRole::Killer]
+    condition
+      .list_roles()
+      .into_iter()
+      .map(ExpressionRole::get_name)
+      .collect::<Vec<&str>>(),
+    ["killer", "subject"]
   );
 }
 
@@ -220,9 +225,6 @@ fn takes_as_a_facts_name_only_what_it_reads_as_one() {
     "two words",
     "a=b",
     "actor",
-    "subject",
-    "killer",
-    "attacker",
   ] {
     assert!(!Condition::is_fact_name(name), "{name}");
   }
@@ -232,7 +234,7 @@ fn takes_as_a_facts_name_only_what_it_reads_as_one() {
 fn refuses_nesting_that_would_exhaust_the_stack() {
   let nested = |depth: usize| -> String { format!("{}robbed{}", "(".repeat(depth), ")".repeat(depth)) };
 
-  assert!(Condition::read(&nested(32), SCOPE).is_ok());
+  assert!(Condition::read(&nested(32), scope()).is_ok());
 
   for text in [nested(33), nested(100_000), "not ".repeat(100_000)] {
     let refused: Vec<String> = refuse(&text);

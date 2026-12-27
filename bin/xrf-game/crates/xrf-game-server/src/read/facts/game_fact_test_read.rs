@@ -58,16 +58,19 @@ impl GameRead for GameFactTestRead {
     };
     let width: usize = terms
       .iter()
-      .map(|term| term.text.chars().count())
+      .map(|term| term.describe().chars().count())
       .max()
       .unwrap_or_default();
     let mut lines: Vec<String> = vec![String::from(if holds { "Holds" } else { "Does not hold" })];
 
-    lines.extend(
-      terms
-        .iter()
-        .map(|term| format!("{:width$}  {}, reads {}", term.text, term.holds, term.value)),
-    );
+    lines.extend(terms.iter().map(|term| {
+      format!(
+        "{:width$}  {}, reads {}",
+        term.describe(),
+        !term.is_failing(),
+        term.value
+      )
+    }));
 
     ConsoleAnswer::succeed(lines)
   }

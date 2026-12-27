@@ -26,6 +26,7 @@ pub use crate::read::definition_argument_issue::DefinitionArgumentIssue;
 pub use crate::read::definition_arguments::DefinitionArguments;
 pub use crate::read::definition_field::DefinitionField;
 pub use crate::read::definition_item::DefinitionItem;
+pub use crate::read::definition_named_values::DefinitionNamedValues;
 pub use crate::read::definition_part::DefinitionPart;
 pub use crate::read::definition_reader::DefinitionReader;
 pub use crate::read::definition_reference::DefinitionReference;

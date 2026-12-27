@@ -1,0 +1,44 @@
+use xrf_game_expression::{ExpressionRole, ExpressionRoleEntity, ExpressionRoles};
+use xrf_game_objects::ObjectId;
+
+use crate::event::script_event_kind::ScriptEventKind;
+
+/// Event that rules and state machines can wait for.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct DeclaredEvent {
+  pub name: String,
+  /// Parts that entities play in it, in the order declared.
+  pub roles: Vec<ExpressionRole>,
+  /// What of the game tells it, or `None` for an event that actions emit.
+  pub native: Option<ScriptEventKind>,
+}
+
+impl DeclaredEvent {
+  /// Returns the entity that `find` has for each role by its name, in the order declared.
+  pub fn give_roles(&self, find: impl Fn(&str) -> Option<ObjectId>) -> ExpressionRoles {
+    self
+      .roles
+      .iter()
+      .filter_map(|role| {
+        Some(ExpressionRoleEntity {
+          role: role.clone(),
+          entity: find(role.get_name())?,
+        })
+      })
+      .collect()
+  }
+
+  /// Describes its roles, quoted: `'subject', 'killer'`; `none` without any.
+  pub fn describe_roles(&self) -> String {
+    if self.roles.is_empty() {
+      return String::from("none");
+    }
+
+    self
+      .roles
+      .iter()
+      .map(|role| format!("'{}'", role.get_name()))
+      .collect::<Vec<String>>()
+      .join(", ")
+  }
+}

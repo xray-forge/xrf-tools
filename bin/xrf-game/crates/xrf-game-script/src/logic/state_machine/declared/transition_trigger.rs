@@ -2,10 +2,9 @@ use std::time::Duration;
 
 use serde::Serialize;
 use xrf_game_definition::DefinitionReference;
-use xrf_game_expression::ExpressionRole;
 use xrf_game_facts::FactKind;
 
-use crate::event::script_event_kind::ScriptEventKind;
+use crate::event::declaration::event_definition::EventKind;
 use crate::logic::state_machine::written::transition_when::TransitionWhen;
 
 /// What a transition of a state machine waits for.
@@ -21,7 +20,7 @@ pub enum TransitionTrigger {
   /// Each end of this much time in the state.
   Interval(Duration),
   /// An event, whose entities the transition is evaluated for.
-  Event(ScriptEventKind),
+  Event(DefinitionReference<EventKind>),
 }
 
 impl TransitionTrigger {
@@ -59,11 +58,11 @@ impl TransitionTrigger {
     }
   }
 
-  /// Returns the roles of the entities a transition is evaluated for.
-  pub(crate) fn get_roles(&self) -> &'static [ExpressionRole] {
+  /// Returns the event it waits for, if it is one.
+  pub(crate) fn get_event(&self) -> Option<&DefinitionReference<EventKind>> {
     match self {
-      Self::Event(event) => event.get_roles(),
-      Self::Condition | Self::Changed(_) | Self::After(_) | Self::Interval(_) => &[],
+      Self::Event(event) => Some(event),
+      _ => None,
     }
   }
 

@@ -31,11 +31,11 @@ impl ConditionOperand {
   }
 
   /// Returns the entity it names, or asks its function of.
-  pub(crate) fn get_entity(&self) -> Option<ExpressionEntity> {
+  pub(crate) fn get_entity(&self) -> Option<&ExpressionEntity> {
     match self {
       Self::Fact(_) => None,
-      Self::Entity(entity) => Some(*entity),
-      Self::Call { entity, .. } => *entity,
+      Self::Entity(entity) => Some(entity),
+      Self::Call { entity, .. } => entity.as_ref(),
     }
   }
 

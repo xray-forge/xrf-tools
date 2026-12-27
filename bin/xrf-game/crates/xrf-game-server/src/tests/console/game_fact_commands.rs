@@ -65,8 +65,8 @@ fn tests_a_condition_over_the_facts_with_the_value_of_each_term() {
     answer(condition).lines,
     [
       "Does not hold",
-      "robbed        false, reads false",
-      "brought >= 3  false, reads 2",
+      "robbed            false, reads false",
+      "not brought >= 3  true, reads 2",
     ]
   );
   assert_eq!(answer("facts set robbed").lines, ["Fact 'robbed' is true"]);
@@ -97,7 +97,7 @@ fn tests_a_condition_that_asks_functions_of_the_actor() {
   assert_eq!(
     answer("facts test is_alive(subject)"),
     ConsoleAnswer::fail(
-      "Not a condition: there is no subject here: write 'actor' or a fact that holds one (character 10)"
+      "Not a condition: 'subject' is no entity: write 'actor' or a fact that holds one (character 10)"
     )
   );
 }

@@ -3,7 +3,6 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_game_expression::ExpressionRole;
 use xrf_game_inventory::InventoryCommand;
 use xrf_game_loop::LoopStepper;
 use xrf_game_movement::MovementCamera;
@@ -199,7 +198,7 @@ fn a_quest_waits_for_an_item_and_a_volume_without_a_time() {
     .iter()
     .find(|firing| describe(game, firing) == "10 volume_entered")
     .expect("the entrance");
-  let volume: ObjectId = entered.roles.get(ExpressionRole::Volume).expect("the zone");
+  let volume: ObjectId = entered.roles.get("volume").expect("the zone");
 
   assert_eq!(
     game.world.objects.get_records().get(volume).map(|record| &*record.name),

@@ -286,7 +286,8 @@ Common commands; `help` lists all of them:
 | `logic state_machines [text]`                | List the state machines, such as quests, and the state each is in.             |
 | `logic state_machine <name>`                 | Show one state machine: its states, and what each transition still waits for.  |
 | `logic enter_state <name> [state]`           | Put a state machine in a state on the next tick; its initial one by default.   |
-| `logic emit_event <event> [subject] [other]` | Wake what waits for an event, as if it had happened.                           |
+| `logic events [text]`                        | List the events rules can wait for, with their roles and who emits each.       |
+| `logic emit_event <event> [role=id]..`       | Wake what waits for an event, as if it had happened.                           |
 | `logic stats [text]`                         | Show how often rules and state machines were triggered, evaluated and fired.   |
 | `facts test <condition>`                     | Show whether a condition holds, with the value of each part of it.             |
 | `patrol list [count]`                        | List the level's patrols, nearest first.                                       |

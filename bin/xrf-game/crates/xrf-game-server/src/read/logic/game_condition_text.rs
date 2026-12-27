@@ -49,8 +49,8 @@ impl GameConditionText {
   fn describe_terms(terms: &[ConditionTermReport]) -> Vec<String> {
     terms
       .iter()
-      .filter(|term| !term.holds)
-      .map(|term| format!("{} reads {}", term.text, term.value))
+      .filter(|term| term.is_failing())
+      .map(|term| format!("{} reads {}", term.describe(), term.value))
       .collect()
   }
 }

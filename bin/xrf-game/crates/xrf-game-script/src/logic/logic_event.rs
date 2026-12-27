@@ -1,21 +1,13 @@
 use xrf_game_expression::ExpressionRoles;
+use xrf_game_serialization::StateSerialize;
 
-use crate::event::script_event_kind::ScriptEventKind;
-use crate::event::script_object_event::ScriptObjectEvent;
+use crate::event::declaration::event_id::EventId;
 
-/// Event as rules and state machines hear it: its kind and the entities it concerns.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+/// Event as rules and state machines hear it: which one, and the entities it concerns.
+#[derive(Clone, Debug, Eq, PartialEq, StateSerialize)]
 pub struct LogicEvent {
-  pub kind: ScriptEventKind,
-  /// Some of [`ScriptEventKind::get_roles`].
+  #[state(required)]
+  pub event: EventId,
+  /// Some of the roles that the event declares.
   pub roles: ExpressionRoles,
-}
-
-impl From<&ScriptObjectEvent> for LogicEvent {
-  fn from(told: &ScriptObjectEvent) -> Self {
-    Self {
-      kind: told.event.get_kind(),
-      roles: told.get_roles(),
-    }
-  }
 }

@@ -9736,7 +9736,9 @@ name = "xrf-game-expression"
 version = "0.1.0"
 dependencies = [
  "xrf-collections",
+ "xrf-error",
  "xrf-game-objects",
+ "xrf-game-serialization",
  "xrf-random",
 ]
 

@@ -4,6 +4,7 @@ use xrf_game_objects::ObjectId;
 use crate::api::game_object_api::GameObjectApi;
 use crate::function::declaration::game_function_subject::GameFunctionSubject;
 use crate::function::game_action::GameAction;
+use crate::function::world::emit_event_action::EmitEventAction;
 
 /// Action with the parameters of one call, run on an entity; `false` when the change is not made.
 pub(crate) type BoundAction = dyn Fn(&mut GameObjectApi<'_>, Option<ObjectId>) -> bool + Send + Sync;
@@ -20,6 +21,8 @@ pub(crate) struct ReadAction {
   pub(crate) run: Box<BoundAction>,
   /// Name of the state machine it starts, if it starts one.
   pub(crate) started: Option<String>,
+  /// Event it emits, if it emits one.
+  pub(crate) emitted: Option<EmitEventAction>,
 }
 
 impl GameActionBinding {
@@ -38,6 +41,7 @@ impl GameActionBinding {
 
     Some(ReadAction {
       started: action.get_started().map(String::from),
+      emitted: action.get_emitted().cloned(),
       run: Box::new(move |api, entity| F::Subject::from_entity(entity).is_some_and(|subject| action.run(api, subject))),
     })
   }

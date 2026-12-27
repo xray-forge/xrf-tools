@@ -13,6 +13,7 @@ use xrf_game_volumes::VolumeEvent;
 use xrf_game_world::GameWorld;
 
 use crate::state::game_state::GameState;
+use crate::state::game_static_data::GameStaticData;
 
 impl GameState {
   /// Returns the game as conditions and value queries read it.
@@ -42,6 +43,8 @@ impl GameState {
       fact_definitions: &self.static_data.facts,
       state_machines: &mut self.progress.state_machines,
       state_machine_definitions: &self.static_data.state_machines,
+      event_definitions: &self.static_data.events,
+      emitted_events: &mut self.progress.emitted_events,
       volumes: &stores.volumes,
       random,
       stores: &mut stores.scripts,
@@ -97,7 +100,7 @@ impl GameState {
     let transfers: Vec<ObjectTransfer> = std::mem::take(&mut self.progress.transfers);
     let life_changes: Vec<ObjectId> = std::mem::take(&mut self.progress.life_changes);
     let volume_events: Vec<VolumeEvent> = self.channels.volume_events.get().to_vec();
-    let emitted: Vec<LogicEvent> = std::mem::take(&mut self.emitted_events);
+    let emitted: Vec<LogicEvent> = std::mem::take(&mut self.progress.emitted_events);
 
     let has_callbacks: bool = self.has_script_callbacks();
     let has_waiting: bool = rules.has_events() || self.static_data.state_machines.has_events();
@@ -112,12 +115,11 @@ impl GameState {
     }
 
     let events: Vec<LogicEvent> = if has_waiting {
-      let earlier = self.channels.list_script_events().map(|told| LogicEvent::from(&told));
+      let data: &GameStaticData = &self.static_data;
+      let hear = |told: &ScriptObjectEvent| data.events.hear(told, |event| data.waits_for(event));
+      let earlier = self.channels.list_script_events().filter_map(|told| hear(&told));
 
-      earlier
-        .chain(told.iter().map(LogicEvent::from))
-        .chain(emitted)
-        .collect()
+      earlier.chain(told.iter().filter_map(hear)).chain(emitted).collect()
     } else {
       Vec::new()
     };

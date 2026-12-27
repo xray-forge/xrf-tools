@@ -9,7 +9,7 @@ use crate::values::expression_value::ExpressionValue;
 use crate::values::expression_values::ExpressionValues;
 
 /// Entity as a text names it. An object's id is no such text, as it belongs to one game.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ExpressionEntity {
   Actor,
   /// Entity of this role in what the condition or the action is for.
@@ -23,7 +23,7 @@ impl ExpressionEntity {
 
   /// Returns whether `text` always names an entity, so that no fact can have the name.
   pub(crate) fn is_word(text: &str) -> bool {
-    text == Self::ACTOR || ExpressionRole::find(text).is_some()
+    text == Self::ACTOR
   }
 
   /// Reads the entity that `text` names in `scope`.
@@ -36,12 +36,8 @@ impl ExpressionEntity {
       return Ok(Self::Actor);
     }
 
-    if let Some(role) = ExpressionRole::find(text) {
-      return if scope.roles.contains(&role) {
-        Ok(Self::Role(role))
-      } else {
-        Err(format!("there is no {text} here: {}", Self::describe_all(scope)))
-      };
+    if let Some(role) = scope.find_role(text) {
+      return Ok(Self::Role(role.clone()));
     }
 
     match scope.facts.find_fact(text) {
@@ -72,11 +68,11 @@ impl ExpressionEntity {
   }
 
   /// Returns the entity now, or `None` when there is none.
-  pub fn find(self, values: &dyn ExpressionValues, roles: &ExpressionRoles) -> Option<ObjectId> {
+  pub fn find(&self, values: &dyn ExpressionValues, roles: &ExpressionRoles) -> Option<ObjectId> {
     match self {
       Self::Actor => values.get_actor(),
-      Self::Role(role) => roles.get(role),
-      Self::Fact(fact) => match values.get(fact) {
+      Self::Role(role) => roles.get(role.get_name()),
+      Self::Fact(fact) => match values.get(*fact) {
         Some(ExpressionValue::Entity(entity)) => Some(entity),
         _ => None,
       },
@@ -93,7 +89,7 @@ impl ExpressionEntity {
     scope
       .roles
       .iter()
-      .map(|role| role.get_name())
+      .map(ExpressionRole::get_name)
       .chain([Self::ACTOR])
       .map(|word| format!("'{word}'"))
       .collect::<Vec<String>>()

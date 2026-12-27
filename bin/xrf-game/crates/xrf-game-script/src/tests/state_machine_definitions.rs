@@ -3,7 +3,8 @@
 use xrf_game_definition::{DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_game_facts::{FactDefinition, FactDefinitions};
 
-use crate::event::script_event_kind::ScriptEventKind;
+use crate::event::declaration::event_definition::EventDefinition;
+use crate::event::declaration::event_definitions::EventDefinitions;
 use crate::logic::rule::rule_definition::RuleDefinition;
 use crate::logic::rule::rule_definitions::RuleDefinitions;
 use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
@@ -22,13 +23,15 @@ fn read(text: &str) -> (StateMachineDefinitions, Vec<String>) {
   let mut loader: DefinitionLoader = DefinitionLoader::new(
     DefinitionKinds::default()
       .with::<FactDefinition>()
+      .with::<EventDefinition>()
       .with::<StateMachineDefinition>()
       .with::<RuleDefinition>(),
     &layers,
   );
   let facts: FactDefinitions = FactDefinitions::read(&mut loader);
-  let state_machines: StateMachineDefinitions = StateMachineDefinitions::read(&mut loader, &facts);
-  let rules: RuleDefinitions = RuleDefinitions::read(&mut loader, &facts, &state_machines);
+  let events: EventDefinitions = EventDefinitions::read(&mut loader, &facts);
+  let state_machines: StateMachineDefinitions = StateMachineDefinitions::read(&mut loader, &facts, &events);
+  let rules: RuleDefinitions = RuleDefinitions::read(&mut loader, &facts, &events, &state_machines);
 
   state_machines.check_started(&mut loader, &rules);
 
@@ -91,7 +94,7 @@ states.angry.final = true
     ["jup.guard Some(\"calm\") -> angry"]
   );
   assert_eq!(
-    list(state_machines.list_by_event(ScriptEventKind::Death)),
+    list(state_machines.list_by_event(EventDefinitions::default().find("death").expect("the game's own"))),
     ["jup.door None -> shut"]
   );
   // A level's names may be written in any case.

@@ -105,6 +105,7 @@ impl GameState {
         state_machines: WorldStateMachines::default(),
         transfers: Vec::new(),
         life_changes: Vec::new(),
+        emitted_events: Vec::new(),
       },
       rules,
       static_data: Arc::new(GameStaticData {
@@ -132,6 +133,7 @@ impl GameState {
         attributes: start.attributes,
         effects: start.effects,
         facts: start.facts,
+        events: start.events,
         world_rules: start.world_rules,
         state_machines: start.state_machines,
         animation: AnimationConfig {
@@ -165,7 +167,6 @@ impl GameState {
       hooks: start.hooks,
       script_callbacks: ScriptCallbacks::default(),
       logic_timers: LogicTimers::default(),
-      emitted_events: Vec::new(),
       logic_trace: LogicTrace::default(),
       channels: GameChannels::default(),
       pool: Some(Arc::clone(pool)),

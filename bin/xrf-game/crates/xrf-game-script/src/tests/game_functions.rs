@@ -16,7 +16,10 @@ fn names_each_function_once_and_takes_only_plain_parameters() {
   for function in functions {
     for parameter in &function.parameters.fields {
       assert!(
-        matches!(parameter.shape, DefinitionShape::Value(_) | DefinitionShape::List(_)),
+        matches!(
+          parameter.shape,
+          DefinitionShape::Value(_) | DefinitionShape::List(_) | DefinitionShape::NamedValues(_)
+        ),
         "{} takes {}, which no call can write",
         function.name,
         parameter.name

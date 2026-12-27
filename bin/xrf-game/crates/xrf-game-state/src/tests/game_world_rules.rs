@@ -3,13 +3,14 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use xrf_game_expression::ConditionTermValue;
 use xrf_game_facts::{FactDefinitions, FactValue, FactValues};
 use xrf_game_health::LastHit;
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::ObjectId;
 use xrf_game_script::{
-  GameAction, GameObjectApi, LogicCause, LogicFiring, LogicSource, LogicStats, RuleDefinitions, RuleId,
-  ScriptEventKind, SetHealthAction,
+  EventDefinitions, GameAction, GameObjectApi, LogicCause, LogicFiring, LogicSource, LogicStats, RuleDefinitions,
+  RuleId, SetHealthAction,
 };
 use xrf_game_serialization::StateReadNote;
 
@@ -28,10 +29,13 @@ const TICK: Duration = Duration::from_millis(10);
 
 /// Gives `game` the facts and rules of `definitions`.
 fn with(mut game: GameState, definitions: &str) -> GameState {
-  let GameDefinitions { facts, rules, .. } = read_definitions(definitions);
+  let GameDefinitions {
+    facts, events, rules, ..
+  } = read_definitions(definitions);
   let data = static_data_mut(&mut game);
 
   data.facts = facts;
+  data.events = events;
   data.world_rules = rules;
 
   game
@@ -208,9 +212,12 @@ do.2 = { action = set_health, entity = victim, health = 0.5 }
   let fired: Vec<&LogicFiring> = stepper.get_state().logic_trace.iter().collect();
 
   assert_eq!(fired.len(), 1);
-  assert_eq!(fired[0].cause, LogicCause::Event(ScriptEventKind::Death));
-  assert_eq!(fired[0].roles.subject, Some(victim));
-  assert_eq!(fired[0].terms[0].text, "is_alive(subject)");
+  assert_eq!(
+    Some(fired[0].cause.clone()),
+    EventDefinitions::default().find("death").map(LogicCause::Event)
+  );
+  assert_eq!(fired[0].roles.get_subject(), Some(victim));
+  assert_eq!(&*fired[0].terms[0].text, "is_alive(subject)");
   assert_eq!(
     fired[0]
       .actions
@@ -363,7 +370,7 @@ do.1 = { action = set_fact, fact = told }
     .map(|firing| {
       let rule = game.static_data.world_rules.get(get_rule(firing)).expect("a rule");
 
-      (rule.name.as_str(), firing.roles.subject)
+      (rule.name.as_str(), firing.roles.get_subject())
     })
     .collect();
 
@@ -564,4 +571,103 @@ do.1 = {{ action = set_fact, fact = robbed_{number} }}
       fired: 1,
     }
   );
+}
+
+/// The save is taken between the tick that emits the event and the one that hears it.
+#[test]
+fn an_action_emits_a_declared_event_that_the_next_tick_hears_also_after_a_load() {
+  const RULES: &str = "\
+[fact.opened]
+
+[fact.finder]
+type = entity
+
+[event.jup.signal]
+roles = subject, scanner
+
+[rule.send]
+if = opened
+do.1 = { action = emit_event, event = jup.signal, roles.scanner = actor, roles.subject = finder }
+
+[rule.receive]
+when.event = jup.signal
+if = scanner == actor and subject == none
+do.1 = { action = set_fact, fact = opened, value = false }
+";
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, with(state(), RULES));
+
+  stepper.step([set("opened", "true")]).expect("a step");
+
+  let game: &GameState = stepper.get_state();
+  let body: Vec<u8> = game
+    .take_saved()
+    .encode(&game.static_data.get_state_keys())
+    .expect("a save");
+
+  assert_eq!(list_fired(game), ["0 send"]);
+
+  let mut loaded: GameState = with(state(), RULES);
+  let (saved, notes): (GameSaved, Vec<StateReadNote>) = loaded.read_saved(&body).expect("read");
+
+  assert!(notes.is_empty(), "{notes:?}");
+  loaded.load_saved(saved).expect("loaded");
+  assert_eq!(GameStateDigest::of(1, &loaded), GameStateDigest::of(1, game));
+
+  let mut loaded: LoopStepper<GameState> = LoopStepper::new(TICK, loaded);
+
+  for stepper in [&mut stepper, &mut loaded] {
+    stepper.step([]).expect("a step");
+    assert_eq!(get(stepper.get_state(), "opened"), FactValue::Boolean(false));
+    assert!(stepper.get_state().progress.emitted_events.is_empty());
+  }
+
+  let mut without: GameState = with(state(), "[fact.opened]\n[fact.finder]\ntype = entity\n");
+  let (saved, notes): (GameSaved, Vec<StateReadNote>) = without.read_saved(&body).expect("read");
+
+  assert!(
+    notes.iter().any(|note| format!("{note:?}").contains("jup.signal")),
+    "{notes:?}"
+  );
+  assert!(saved.progress.emitted_events.is_empty());
+}
+
+#[test]
+fn two_events_of_one_subject_in_a_tick_draw_apart() {
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(
+    TICK,
+    with(
+      state(),
+      "\
+[fact.opened]
+
+[event.told]
+roles = subject
+
+[rule.tell]
+if = opened
+do.1 = { action = emit_event, event = told, roles.subject = actor }
+do.2 = { action = emit_event, event = told, roles.subject = actor }
+
+[rule.hear]
+when.event = told
+if = chance(0.5) or opened
+do.1 = { action = set_fact, fact = opened }
+",
+    ),
+  );
+
+  stepper.step([set("opened", "true")]).expect("a step");
+  stepper.step([]).expect("a step");
+
+  let game: &GameState = stepper.get_state();
+  let draws: Vec<&ConditionTermValue> = game
+    .logic_trace
+    .iter()
+    .take(2)
+    .map(|firing| &firing.terms[0].value)
+    .collect();
+
+  assert_eq!(list_fired(game), ["0 tell", "1 hear", "1 hear"]);
+  assert!(matches!(draws[0], ConditionTermValue::Draw(_)), "{draws:?}");
+  assert_ne!(draws[0], draws[1]);
 }

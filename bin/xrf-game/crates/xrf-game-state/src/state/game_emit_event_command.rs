@@ -1,13 +1,12 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_script::ScriptEventKind;
+use xrf_collections::BTreeMap;
 
 /// Request to emit an event for rules and state machines alone, as if it had happened.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GameEmitEventCommand {
-  pub event: ScriptEventKind,
-  /// Raw id of the object that is its subject.
-  pub subject: u64,
-  /// Raw id of the object that it concerns beside the subject: a killer, an attacker, an item or a volume.
-  pub other: Option<u64>,
+  /// Name of one of the game's own events or of one that a definition declares.
+  pub event: String,
+  /// Raw ids of the objects it concerns, by the event's role for each.
+  pub roles: BTreeMap<String, u64>,
 }

@@ -4,7 +4,8 @@ use std::sync::Arc;
 
 use xrf_game_definition::{DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_game_expression::{
-  Condition, ConditionReport, ExpressionContext, ExpressionError, ExpressionRole, ExpressionRoles, ExpressionScope,
+  Condition, ConditionReport, ConditionTermValue, ExpressionContext, ExpressionError, ExpressionRole,
+  ExpressionRoleEntity, ExpressionScope,
 };
 use xrf_game_facts::{FactDefinition, FactDefinitions};
 use xrf_game_inventory::ItemDefinition;
@@ -46,7 +47,7 @@ fn read(game: &GameState, text: &str) -> Result<Condition, Vec<ExpressionError>>
     ExpressionScope {
       facts,
       functions: Some(&GameExpressionFunctions::new(facts.get_definition_names())),
-      roles: &[ExpressionRole::Subject],
+      roles: &[ExpressionRole::new(ExpressionRole::SUBJECT)],
     },
   )
 }
@@ -54,10 +55,12 @@ fn read(game: &GameState, text: &str) -> Result<Condition, Vec<ExpressionError>>
 fn report(game: &GameState, subject: ObjectId, text: &str) -> ConditionReport {
   read(game, text).expect(text).report(&ExpressionContext {
     values: &game.get_query_context(),
-    roles: ExpressionRoles {
-      subject: Some(subject),
-      ..ExpressionRoles::default()
-    },
+    roles: [ExpressionRoleEntity {
+      role: ExpressionRole::new(ExpressionRole::SUBJECT),
+      entity: subject,
+    }]
+    .into_iter()
+    .collect(),
     seed: 0,
     address: RandomAddress::default(),
   })
@@ -89,7 +92,7 @@ fn evaluates_functions_over_the_game_as_it_is_now() {
   let changed: ConditionReport = report(&game, stalker, "health(guide) < 0.5 and is_alive(guide)");
 
   assert!(changed.holds);
-  assert_eq!(changed.terms[0].value, "0.25");
+  assert_eq!(changed.terms[0].value, ConditionTermValue::Number(0.25));
 }
 
 #[test]

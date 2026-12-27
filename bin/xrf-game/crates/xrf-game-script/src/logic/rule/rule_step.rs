@@ -1,8 +1,7 @@
-use xrf_game_expression::{ConditionReport, ExpressionRoles};
+use xrf_game_expression::ConditionReport;
 use xrf_random::RandomAddress;
 
 use crate::api::game_object_api::GameObjectApi;
-use crate::logic::logic_event::LogicEvent;
 use crate::logic::logic_tick::LogicTick;
 use crate::logic::rule::declared_rule::DeclaredRule;
 use crate::logic::rule::rule_definitions::RuleDefinitions;
@@ -17,6 +16,7 @@ use crate::logic::trace::logic_id::LogicId;
 use crate::logic::trace::logic_source::LogicSource;
 use crate::logic::trace::logic_trace::LogicTrace;
 use crate::logic::wake::logic_timers::LogicTimers;
+use crate::logic::wake::logic_wake::LogicWake;
 
 /// Step of the rules: they run one by one, in name order and for one rule in the order its events were told.
 pub(crate) struct RuleStep<'s> {
@@ -27,8 +27,7 @@ pub(crate) struct RuleStep<'s> {
 /// Rule woken by the tick, before its condition is evaluated.
 pub(crate) struct WokenRule {
   rule: RuleId,
-  cause: LogicCause,
-  roles: ExpressionRoles,
+  wake: LogicWake,
 }
 
 impl RuleStep<'_> {
@@ -45,11 +44,10 @@ impl RuleStep<'_> {
   /// Returns the rules `tick` wakes, in the order they run, and queues in `timers` the next time of those that are due.
   pub(crate) fn wake(&mut self, timers: &mut LogicTimers, tick: &LogicTick) -> Vec<WokenRule> {
     let mut woken: Vec<WokenRule> = Vec::new();
-    let mut add = |rules: &[RuleId], cause: &LogicCause, roles: ExpressionRoles| {
+    let mut add = |rules: &[RuleId], wake: &LogicWake| {
       woken.extend(rules.iter().map(|rule| WokenRule {
         rule: *rule,
-        cause: cause.clone(),
-        roles,
+        wake: wake.clone(),
       }));
     };
 
@@ -63,31 +61,30 @@ impl RuleStep<'_> {
           .get(*rule)
           .is_some_and(|rule| matches!(rule.trigger, RuleTrigger::Reads(_)))
       });
-      add(&rules, &cause, ExpressionRoles::default());
+      add(&rules, &LogicWake::new(cause));
     }
 
     for change in &tick.changes {
       add(
         self.rules.list_by_read(&change.read),
-        &LogicCause::Changed(change.clone()),
-        ExpressionRoles::default(),
+        &LogicWake::new(LogicCause::Changed(change.clone())),
       );
     }
 
-    for LogicEvent { kind, roles } in &tick.events {
-      add(self.rules.list_by_event(*kind), &LogicCause::Event(*kind), *roles);
+    for (told, wake) in LogicWake::list(&tick.events) {
+      add(self.rules.list_by_event(told.event), &wake);
     }
 
     for due in &tick.due {
       if let LogicId::Rule(rule) = due {
-        add(&[*rule], &LogicCause::Interval, ExpressionRoles::default());
+        add(&[*rule], &LogicWake::new(LogicCause::Interval));
         timers.set(*due, self.find_deadline(*rule, tick, tick.number.saturating_add(1)));
       }
     }
 
     woken.sort_by_key(|woken| woken.rule);
     // Several things that one rule reads may change in a tick, which wake it once.
-    woken.dedup_by(|next, kept| next.rule == kept.rule && next.roles.subject.is_none());
+    woken.dedup_by(|next, kept| next.rule == kept.rule && next.wake.event.is_none());
 
     woken
   }
@@ -109,16 +106,11 @@ impl RuleStep<'_> {
     }
   }
 
-  /// Evaluates the condition of `rule` as the game stands, for `roles`.
-  fn evaluate_condition(
-    api: &GameObjectApi<'_>,
-    id: RuleId,
-    rule: &DeclaredRule,
-    roles: &ExpressionRoles,
-  ) -> ConditionReport {
+  /// Evaluates the condition of `rule` as the game stands, for `wake`.
+  fn evaluate_condition(api: &GameObjectApi<'_>, id: RuleId, rule: &DeclaredRule, wake: &LogicWake) -> ConditionReport {
     api.evaluate(
       rule.condition.as_ref(),
-      roles,
+      wake,
       Self::RANDOM_DOMAIN,
       u64::from(id.get_number()),
     )
@@ -127,7 +119,7 @@ impl RuleStep<'_> {
   /// Runs the actions of `woken` when its condition holds now. A rule that waits for its condition alone runs only when
   /// that did not hold before.
   fn evaluate(&mut self, api: &mut GameObjectApi<'_>, woken: WokenRule, trace: &mut LogicTrace) {
-    let WokenRule { rule: id, cause, roles } = woken;
+    let WokenRule { rule: id, wake } = woken;
     let Some(rule) = self.rules.get(id) else {
       return;
     };
@@ -137,7 +129,7 @@ impl RuleStep<'_> {
     }
 
     let tick: u64 = api.get_tick();
-    let ConditionReport { holds, terms } = Self::evaluate_condition(api, id, rule, &roles);
+    let ConditionReport { holds, terms } = Self::evaluate_condition(api, id, rule, &wake);
     let is_waiting_for_condition: bool = matches!(rule.trigger, RuleTrigger::Reads(_));
 
     if is_waiting_for_condition {
@@ -157,8 +149,8 @@ impl RuleStep<'_> {
         LogicId::Rule(id),
         FailedCondition {
           tick,
-          cause,
-          roles,
+          cause: wake.cause,
+          roles: wake.roles,
           terms,
         },
       );
@@ -170,13 +162,13 @@ impl RuleStep<'_> {
       self.states.spend(id);
     }
 
-    let actions: Vec<LogicActionOutcome> = api.run_actions(&rule.actions, &roles);
+    let actions: Vec<LogicActionOutcome> = api.run_actions(&rule.actions, &wake.roles);
 
     // One that ended its own condition runs again as soon as that is true again, be it on the next tick.
     if is_waiting_for_condition {
       self
         .states
-        .set_holding(id, Self::evaluate_condition(api, id, rule, &roles).holds);
+        .set_holding(id, Self::evaluate_condition(api, id, rule, &wake).holds);
     }
 
     trace.fire(
@@ -184,8 +176,8 @@ impl RuleStep<'_> {
       LogicFiring {
         tick,
         source: LogicSource::Rule(id),
-        cause,
-        roles,
+        cause: wake.cause,
+        roles: wake.roles,
         terms,
         actions,
       },

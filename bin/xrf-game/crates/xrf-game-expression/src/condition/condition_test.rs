@@ -1,3 +1,4 @@
+use crate::condition::condition_term_value::ConditionTermValue;
 use crate::operand::condition_operand::ConditionOperand;
 use crate::operand::expression_entity::ExpressionEntity;
 use crate::syntax::comparison_operator::ComparisonOperator;
@@ -52,9 +53,9 @@ impl ConditionTest {
   }
 
   /// Returns the entities it names.
-  pub(crate) fn list_entities(&self) -> impl Iterator<Item = ExpressionEntity> {
-    let compared: Option<ExpressionEntity> = match self {
-      Self::CompareEntity { other, .. } => *other,
+  pub(crate) fn list_entities(&self) -> impl Iterator<Item = &ExpressionEntity> {
+    let compared: Option<&ExpressionEntity> = match self {
+      Self::CompareEntity { other, .. } => other.as_ref(),
       _ => None,
     };
 
@@ -97,7 +98,7 @@ impl ConditionTest {
       } => {
         let held: Option<ExpressionValue<'_>> = operand.read(context);
         let is_same: bool = match other {
-          Some(other) => held.is_some() && held == Self::read_entity(*other, context),
+          Some(other) => held.is_some() && held == Self::read_entity(other, context),
           None => held.is_none(),
         };
 
@@ -107,31 +108,28 @@ impl ConditionTest {
     }
   }
 
-  /// Returns the value the test reads, for a person, and the entity it compares it with: `7311 and 0`.
-  pub(crate) fn describe_value(&self, context: &ExpressionContext<'_>) -> String {
-    let describe = |value: Option<ExpressionValue<'_>>| -> String {
-      value.map_or_else(|| String::from("none"), |value| value.to_string())
-    };
+  /// Returns the value the test reads, with the entity it compares it with.
+  pub(crate) fn read_value(&self, context: &ExpressionContext<'_>) -> ConditionTermValue {
+    let read_entity = |entity: &ExpressionEntity| entity.find(context.values, &context.roles);
 
-    match (self, self.get_operand()) {
-      (
-        Self::CompareEntity {
-          operand,
-          other: Some(other),
-          ..
+    match self {
+      Self::CompareEntity {
+        operand,
+        other: Some(other),
+        ..
+      } => ConditionTermValue::Entities {
+        held: match operand.read(context) {
+          Some(ExpressionValue::Entity(held)) => Some(held),
+          _ => None,
         },
-        _,
-      ) => format!(
-        "{} and {}",
-        describe(operand.read(context)),
-        describe(Self::read_entity(*other, context))
-      ),
-      (_, Some(operand)) => describe(operand.read(context)),
-      (_, None) => format!("{:.3}", context.draw()),
+        other: read_entity(other),
+      },
+      Self::Chance(_) => ConditionTermValue::Draw(context.draw()),
+      _ => self.get_operand().and_then(|operand| operand.read(context)).into(),
     }
   }
 
-  fn read_entity<'a>(entity: ExpressionEntity, context: &ExpressionContext<'a>) -> Option<ExpressionValue<'a>> {
+  fn read_entity<'a>(entity: &ExpressionEntity, context: &ExpressionContext<'a>) -> Option<ExpressionValue<'a>> {
     entity.find(context.values, &context.roles).map(ExpressionValue::Entity)
   }
 }

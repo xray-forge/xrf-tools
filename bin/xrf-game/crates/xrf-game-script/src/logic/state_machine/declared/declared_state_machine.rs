@@ -53,13 +53,17 @@ impl DeclaredStateMachine {
       .collect()
   }
 
-  /// Returns the names of the state machines its actions start.
-  pub fn list_started(&self) -> impl Iterator<Item = &str> {
+  /// Returns the actions of its states, then those of its transitions.
+  pub(crate) fn list_actions(&self) -> impl Iterator<Item = &GameActionCall> {
     self
       .states
       .iter()
       .flat_map(|state| &state.enter)
       .chain(self.transitions.iter().flat_map(|transition| &transition.actions))
-      .filter_map(GameActionCall::get_started)
+  }
+
+  /// Returns the names of the state machines its actions start.
+  pub fn list_started(&self) -> impl Iterator<Item = &str> {
+    self.list_actions().filter_map(GameActionCall::get_started)
   }
 }

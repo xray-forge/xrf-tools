@@ -4,6 +4,7 @@ pub(crate) mod definition_argument_issue;
 pub(crate) mod definition_arguments;
 pub(crate) mod definition_field;
 pub(crate) mod definition_item;
+pub(crate) mod definition_named_values;
 pub(crate) mod definition_part;
 pub(crate) mod definition_reader;
 pub(crate) mod definition_reference;

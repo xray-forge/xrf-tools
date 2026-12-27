@@ -1,12 +1,10 @@
-use serde::{Deserialize, Serialize};
-use xrf_game_definition::DefinitionChoice;
+use xrf_game_definition::{DefinitionChoice, DefinitionValue};
 use xrf_game_expression::ExpressionRole;
 
 use crate::callback::callback_kind::CallbackKind;
 
 /// Kind of an event the game tells, which rules name in `when.event` and scripts set a callback for.
-#[derive(Clone, Copy, Debug, DefinitionChoice, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, DefinitionChoice, Eq, Ord, PartialEq, PartialOrd)]
 pub enum ScriptEventKind {
   /// A creature was hit, by each bullet of a shot, whatever the harm and even when dead. It is the subject, and
   /// `attacker` who struck it: itself in a fall.
@@ -43,24 +41,15 @@ impl ScriptEventKind {
     Self::VolumeExited,
   ];
 
-  /// Returns the roles that the entities of its events have.
-  pub fn get_roles(self) -> &'static [ExpressionRole] {
+  /// Returns the names of the parts that entities play in its events, that of whom or what they are about first.
+  pub(crate) fn get_role_names(self) -> &'static [&'static str] {
     match self {
-      Self::Hit => &[ExpressionRole::Subject, ExpressionRole::Attacker],
-      Self::Death => &[ExpressionRole::Subject, ExpressionRole::Killer],
-      Self::WeaponFired | Self::WeaponJammed => &[ExpressionRole::Subject],
-      Self::ItemAdded | Self::ItemRemoved => &[ExpressionRole::Subject, ExpressionRole::Item],
-      Self::VolumeEntered | Self::VolumeExited => &[ExpressionRole::Subject, ExpressionRole::Volume],
+      Self::Hit => &[ExpressionRole::SUBJECT, "attacker"],
+      Self::Death => &[ExpressionRole::SUBJECT, "killer"],
+      Self::WeaponFired | Self::WeaponJammed => &[ExpressionRole::SUBJECT],
+      Self::ItemAdded | Self::ItemRemoved => &[ExpressionRole::SUBJECT, "item"],
+      Self::VolumeEntered | Self::VolumeExited => &[ExpressionRole::SUBJECT, "volume"],
     }
-  }
-
-  /// Returns the role of who or what its events concern beside their subject, if anyone.
-  pub fn get_other_role(self) -> Option<ExpressionRole> {
-    self
-      .get_roles()
-      .iter()
-      .copied()
-      .find(|role| *role != ExpressionRole::Subject)
   }
 
   /// Returns the kind of the callbacks that hear it.
@@ -75,6 +64,15 @@ impl ScriptEventKind {
       Self::VolumeEntered => CallbackKind::ZoneEnter,
       Self::VolumeExited => CallbackKind::ZoneExit,
     }
+  }
+
+  /// Returns when it happens and whom it concerns, for a person.
+  pub fn get_help(self) -> &'static str {
+    Self::describe()
+      .get_choices()
+      .iter()
+      .find(|word| word.name == self.get_name())
+      .map_or("", |word| word.help)
   }
 
   /// Returns the word that definitions name it by.

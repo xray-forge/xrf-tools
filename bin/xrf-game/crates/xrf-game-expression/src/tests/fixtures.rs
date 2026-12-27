@@ -1,6 +1,8 @@
 //! A fact of each type with values the tests set, and three functions: about an entity, with a parameter, and about the
 //! world.
 
+use std::sync::LazyLock;
+
 use xrf_game_objects::ObjectId;
 use xrf_random::RandomAddress;
 
@@ -15,18 +17,22 @@ use crate::names::expression_type::ExpressionType;
 use crate::operand::expression_role::ExpressionRole;
 use crate::values::expression_call::ExpressionCall;
 use crate::values::expression_context::ExpressionContext;
-use crate::values::expression_roles::ExpressionRoles;
+use crate::values::expression_role_entity::ExpressionRoleEntity;
 use crate::values::expression_value::ExpressionValue;
 use crate::values::expression_values::ExpressionValues;
 
 pub(crate) struct Names;
 
-/// Every fact and function, for a condition with a subject.
-pub(crate) const SCOPE: ExpressionScope<'static> = ExpressionScope {
-  facts: &Names,
-  functions: Some(&Names),
-  roles: &[ExpressionRole::Subject, ExpressionRole::Killer],
-};
+static ROLES: LazyLock<[ExpressionRole; 2]> = LazyLock::new(|| ["subject", "killer"].map(ExpressionRole::new));
+
+/// Returns every fact and function, for a condition with a subject and a killer.
+pub(crate) fn scope() -> ExpressionScope<'static> {
+  ExpressionScope {
+    facts: &Names,
+    functions: Some(&Names),
+    roles: &*ROLES,
+  }
+}
 
 impl Names {
   const FACTS: [(&'static str, ExpressionType); 5] = [
@@ -129,11 +135,16 @@ impl Values {
   pub(crate) fn seeded(&self, seed: u64) -> ExpressionContext<'_> {
     ExpressionContext {
       values: self,
-      roles: ExpressionRoles {
-        subject: Some(Self::get_subject_id()),
-        killer: self.killer,
-        ..ExpressionRoles::default()
-      },
+      roles: [Some(Self::get_subject_id()), self.killer]
+        .into_iter()
+        .zip(ROLES.iter())
+        .filter_map(|(entity, role)| {
+          Some(ExpressionRoleEntity {
+            role: role.clone(),
+            entity: entity?,
+          })
+        })
+        .collect(),
       seed,
       address: RandomAddress::default(),
     }
@@ -177,5 +188,5 @@ impl ExpressionValues for Values {
 }
 
 pub(crate) fn read(text: &str) -> Condition {
-  Condition::read(text, SCOPE).expect(text)
+  Condition::read(text, scope()).expect(text)
 }

@@ -1,4 +1,4 @@
-use crate::event::script_event_kind::ScriptEventKind;
+use crate::event::declaration::event_id::EventId;
 use crate::logic::wake::world_change::WorldChange;
 
 /// What woke a rule or a transition.
@@ -17,5 +17,5 @@ pub enum LogicCause {
   /// The time it waits for in the state passed.
   After,
   Interval,
-  Event(ScriptEventKind),
+  Event(EventId),
 }

@@ -1,13 +1,13 @@
 use xrf_collections::BTreeMap;
 
-use crate::event::script_event_kind::ScriptEventKind;
+use crate::event::declaration::event_id::EventId;
 use crate::logic::wake::world_read::WorldRead;
 
 /// Rules or transitions by what wakes each, so a change finds those that wait for it and nothing else is looked at.
 #[derive(Debug)]
 pub(crate) struct LogicIndex<T> {
   by_read: BTreeMap<WorldRead, Vec<T>>,
-  by_event: BTreeMap<ScriptEventKind, Vec<T>>,
+  by_event: BTreeMap<EventId, Vec<T>>,
 }
 
 impl<T> Default for LogicIndex<T> {
@@ -25,8 +25,8 @@ impl<T: Copy> LogicIndex<T> {
     self.by_read.entry(read).or_default().push(target);
   }
 
-  /// Has each event of kind `event` wake `target`.
-  pub(crate) fn add_event(&mut self, event: ScriptEventKind, target: T) {
+  /// Has each `event` wake `target`.
+  pub(crate) fn add_event(&mut self, event: EventId, target: T) {
     self.by_event.entry(event).or_default().push(target);
   }
 
@@ -35,8 +35,8 @@ impl<T: Copy> LogicIndex<T> {
     self.by_read.get(read).map_or(&[], Vec::as_slice)
   }
 
-  /// Returns what an event of kind `event` wakes, in the order it was added.
-  pub(crate) fn list_by_event(&self, event: ScriptEventKind) -> &[T] {
+  /// Returns what `event` wakes, in the order it was added.
+  pub(crate) fn list_by_event(&self, event: EventId) -> &[T] {
     self.by_event.get(&event).map_or(&[], Vec::as_slice)
   }
 

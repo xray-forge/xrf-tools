@@ -109,32 +109,48 @@ fn reports_every_term_with_its_text_value_and_answer() {
     brought: 2,
     ..Values::EMPTY
   };
-  let term = |text: &str, value: &str, holds: bool| -> ConditionTermReport {
-    ConditionTermReport {
-      text: String::from(text),
-      value: String::from(value),
-      holds,
-    }
+  let ConditionReport { holds, terms } = read(
+    "robbed or not (brought  >= 3) and wanted == none or health( actor ) > 0.75 or health(guide) > 0 \
+     or subject == guide",
+  )
+  .report(&values.seeded(0));
+
+  assert!(holds);
+  assert_eq!(
+    terms
+      .iter()
+      .map(|term| format!("{}: {}, {}", term.text, term.value, term.holds))
+      .collect::<Vec<String>>(),
+    [
+      "robbed: true, true",
+      "brought  >= 3: 2, false",
+      "wanted == none: none, true",
+      "health( actor ) > 0.75: 0.5, false",
+      "health(guide) > 0: none, false",
+      "subject == guide: 1 and none, false",
+    ]
+  );
+}
+
+#[test]
+fn names_a_term_under_a_not_as_what_fails_when_it_holds() {
+  let values: Values = Values {
+    robbed: true,
+    ..Values::EMPTY
+  };
+  let failing = |text: &str| -> Vec<String> {
+    read(text)
+      .report(&values.seeded(0))
+      .terms
+      .iter()
+      .filter(|term| term.is_failing())
+      .map(ConditionTermReport::describe)
+      .collect()
   };
 
-  assert_eq!(
-    read(
-      "robbed or not (brought  >= 3) and wanted == none or health( actor ) > 0.75 or health(guide) > 0 \
-       or subject == guide"
-    )
-    .report(&values.seeded(0)),
-    ConditionReport {
-      holds: true,
-      terms: vec![
-        term("robbed", "true", true),
-        term("brought  >= 3", "2", false),
-        term("wanted == none", "none", true),
-        term("health( actor ) > 0.75", "0.5", false),
-        term("health(guide) > 0", "none", false),
-        term("subject == guide", "1 and none", false),
-      ],
-    }
-  );
+  assert_eq!(failing("not robbed and brought < 3"), ["not robbed"]);
+  assert_eq!(failing("not (open or robbed)"), ["not robbed"]);
+  assert_eq!(failing("not not robbed and not not open"), ["open"]);
 }
 
 #[test]

@@ -2091,35 +2091,24 @@
         "name": "logic emit_event",
         "about": "wakes the rules and state machines that wait for an event as if it had happened. Nothing else changes: nobody dies of a death emitted, and no script hears it",
         "availability": "development",
-        "usage": "<event> [subject] [other]",
+        "usage": "<event> [roles...]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "event": {
-              "description": "Event, as `when.event` names it",
-              "enum": [
-                "hit",
-                "death",
-                "weapon_fired",
-                "weapon_jammed",
-                "item_added",
-                "item_removed",
-                "volume_entered",
-                "volume_exited"
-              ],
+              "description": "Event, as `when.event` names it and `logic events` lists it",
+              "maxLength": 128,
+              "minLength": 1,
               "type": "string"
             },
-            "other": {
-              "description": "Id of the killer, attacker, item or volume that the event also names; nobody by default",
-              "maximum": 9007199254740991,
-              "minimum": 0,
-              "type": "integer"
-            },
-            "subject": {
-              "description": "Id of its subject, as `find` shows it; the player by default",
-              "maximum": 9007199254740991,
-              "minimum": 0,
-              "type": "integer"
+            "roles": {
+              "description": "Entities it concerns, each as `role=id` with an id that `find` shows: `subject=7 killer=3`; one left out is nobody",
+              "items": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
             }
           },
           "required": [
@@ -2154,6 +2143,26 @@
           "required": [
             "state_machine"
           ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "logic events",
+        "about": "lists the events that rules and state machines can wait for, at most 50: the roles of each, whether the game or an action emits it, and whether anything waits for it",
+        "availability": "development",
+        "usage": "[text]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "description": "Part of the names of the events; every event without it",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
           "type": "object"
         },
         "exposure": null,
@@ -8613,6 +8622,46 @@
     "simulation": {
       "functions": [
         {
+          "name": "emit_event",
+          "kind": "action",
+          "subject": "none",
+          "about": "Emits an event that a definition declares. Rules and state machines hear it on the next tick.",
+          "parameters": [
+            {
+              "name": "event",
+              "about": "Event to emit.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "event",
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "roles",
+              "about": "Entities that play its parts: `roles.scanner = subject`. A part left out is nobody's.",
+              "shape": "named_values",
+              "value": {
+                "schema": {
+                  "format": "entity",
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            }
+          ],
+          "result": null
+        },
+        {
           "name": "health",
           "kind": "value",
           "subject": "entity",
@@ -8919,6 +8968,70 @@
             }
           ],
           "result": null
+        }
+      ],
+      "events": [
+        {
+          "name": "death",
+          "about": "A creature died. It is the subject, and `killer` who hit it last since it came online, also when it then bled out or a rule killed it: itself after a fall, nobody when never hit.",
+          "roles": [
+            "subject",
+            "killer"
+          ]
+        },
+        {
+          "name": "hit",
+          "about": "A creature was hit, by each bullet of a shot, whatever the harm and even when dead. It is the subject, and `attacker` who struck it: itself in a fall.",
+          "roles": [
+            "subject",
+            "attacker"
+          ]
+        },
+        {
+          "name": "item_added",
+          "about": "An object came to hold an item: picked up, traded, given or made there. The holder is the subject, and `item` what it holds.",
+          "roles": [
+            "subject",
+            "item"
+          ]
+        },
+        {
+          "name": "item_removed",
+          "about": "An object no longer holds an item: dropped, traded, taken or used up. Who held it is the subject, and `item` what it held, which is gone from the game when used up.",
+          "roles": [
+            "subject",
+            "item"
+          ]
+        },
+        {
+          "name": "volume_entered",
+          "about": "A creature entered a volume, such as a quest zone or a smart terrain. The creature is the subject, and `volume` what it entered.",
+          "roles": [
+            "subject",
+            "volume"
+          ]
+        },
+        {
+          "name": "volume_exited",
+          "about": "A creature exited a volume, also by going offline. The creature is the subject, and `volume` what it exited.",
+          "roles": [
+            "subject",
+            "volume"
+          ]
+        },
+        {
+          "name": "weapon_fired",
+          "about": "A creature fired a round. It is the subject.",
+          "roles": [
+            "subject"
+          ]
+        },
+        {
+          "name": "weapon_jammed",
+          "about": "A creature's weapon jammed. The creature is the subject.",
+          "roles": [
+            "subject"
+          ]
         }
       ]
     }
@@ -11580,6 +11693,36 @@
       ]
     },
     {
+      "name": "event",
+      "parts": [
+        {
+          "paths": [
+            ""
+          ],
+          "container": "single",
+          "about": "An event of the world beside the game's own, such as a door that opens for somebody. The action `emit_event` tells it to the rules and state machines that wait for it.",
+          "fields": [
+            {
+              "name": "roles",
+              "about": "Names of the parts that entities play in it: `roles = subject, scanner`. A condition and an action of what waits for the event name each entity so.",
+              "shape": "list",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        }
+      ]
+    },
+    {
       "name": "fact",
       "parts": [
         {
@@ -12885,58 +13028,15 @@
             },
             {
               "name": "event",
-              "about": "Event the rule runs at, once for each. Its `if` and its actions may name the event's `subject`, and who caused it where the event says.",
+              "about": "Event the rule runs at, once for each: one of the game's own, such as `death`, or one that a definition declares. Its `if` and its actions may name the event's entities by their roles, such as `subject`.",
               "shape": "value",
               "value": {
                 "schema": {
-                  "enum": [
-                    "hit",
-                    "death",
-                    "weapon_fired",
-                    "weapon_jammed",
-                    "item_added",
-                    "item_removed",
-                    "volume_entered",
-                    "volume_exited"
-                  ],
                   "type": "string"
                 },
                 "unit": null,
-                "reference": null,
-                "words": [
-                  {
-                    "name": "hit",
-                    "about": "A creature was hit, by each bullet of a shot, whatever the harm and even when dead. It is the subject, and `attacker` who struck it: itself in a fall."
-                  },
-                  {
-                    "name": "death",
-                    "about": "A creature died. It is the subject, and `killer` who hit it last since it came online, also when it then bled out or a rule killed it: itself after a fall, nobody when never hit."
-                  },
-                  {
-                    "name": "weapon_fired",
-                    "about": "A creature fired a round. It is the subject."
-                  },
-                  {
-                    "name": "weapon_jammed",
-                    "about": "A creature's weapon jammed. The creature is the subject."
-                  },
-                  {
-                    "name": "item_added",
-                    "about": "An object came to hold an item: picked up, traded, given or made there. The holder is the subject, and `item` what it holds."
-                  },
-                  {
-                    "name": "item_removed",
-                    "about": "An object no longer holds an item: dropped, traded, taken or used up. Who held it is the subject, and `item` what it held, which is gone from the game when used up."
-                  },
-                  {
-                    "name": "volume_entered",
-                    "about": "A creature entered a volume, such as a quest zone or a smart terrain. The creature is the subject, and `volume` what it entered."
-                  },
-                  {
-                    "name": "volume_exited",
-                    "about": "A creature exited a volume, also by going offline. The creature is the subject, and `volume` what it exited."
-                  }
-                ]
+                "reference": "event",
+                "words": []
               },
               "default": null,
               "required": false
@@ -12974,6 +13074,7 @@
               "value": {
                 "schema": {
                   "enum": [
+                    "emit_event",
                     "knock_down",
                     "launch",
                     "set_fact",
@@ -12986,6 +13087,10 @@
                 "unit": null,
                 "reference": null,
                 "words": [
+                  {
+                    "name": "emit_event",
+                    "about": "Emits an event that a definition declares. Rules and state machines hear it on the next tick."
+                  },
                   {
                     "name": "knock_down",
                     "about": "Knocks an online creature down: it falls limp, thrown with a velocity."
@@ -13019,6 +13124,42 @@
           "variants": {
             "field": "action",
             "variants": [
+              {
+                "name": "emit_event",
+                "fields": [
+                  {
+                    "name": "event",
+                    "about": "Event to emit.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "event",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "roles",
+                    "about": "Entities that play its parts: `roles.scanner = subject`. A part left out is nobody's.",
+                    "shape": "named_values",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": false
+                  }
+                ]
+              },
               {
                 "name": "knock_down",
                 "fields": [
@@ -13335,6 +13476,7 @@
               "value": {
                 "schema": {
                   "enum": [
+                    "emit_event",
                     "knock_down",
                     "launch",
                     "set_fact",
@@ -13347,6 +13489,10 @@
                 "unit": null,
                 "reference": null,
                 "words": [
+                  {
+                    "name": "emit_event",
+                    "about": "Emits an event that a definition declares. Rules and state machines hear it on the next tick."
+                  },
                   {
                     "name": "knock_down",
                     "about": "Knocks an online creature down: it falls limp, thrown with a velocity."
@@ -13380,6 +13526,42 @@
           "variants": {
             "field": "action",
             "variants": [
+              {
+                "name": "emit_event",
+                "fields": [
+                  {
+                    "name": "event",
+                    "about": "Event to emit.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "event",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "roles",
+                    "about": "Entities that play its parts: `roles.scanner = subject`. A part left out is nobody's.",
+                    "shape": "named_values",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": false
+                  }
+                ]
+              },
               {
                 "name": "knock_down",
                 "fields": [
@@ -13678,58 +13860,15 @@
             },
             {
               "name": "event",
-              "about": "Event it is evaluated at. Its `if` and its actions may name the event's `subject`, and who caused it where the event says.",
+              "about": "Event it is evaluated at: one of the game's own, such as `death`, or one that a definition declares. Its `if` and its actions may name the event's entities by their roles, such as `subject`.",
               "shape": "value",
               "value": {
                 "schema": {
-                  "enum": [
-                    "hit",
-                    "death",
-                    "weapon_fired",
-                    "weapon_jammed",
-                    "item_added",
-                    "item_removed",
-                    "volume_entered",
-                    "volume_exited"
-                  ],
                   "type": "string"
                 },
                 "unit": null,
-                "reference": null,
-                "words": [
-                  {
-                    "name": "hit",
-                    "about": "A creature was hit, by each bullet of a shot, whatever the harm and even when dead. It is the subject, and `attacker` who struck it: itself in a fall."
-                  },
-                  {
-                    "name": "death",
-                    "about": "A creature died. It is the subject, and `killer` who hit it last since it came online, also when it then bled out or a rule killed it: itself after a fall, nobody when never hit."
-                  },
-                  {
-                    "name": "weapon_fired",
-                    "about": "A creature fired a round. It is the subject."
-                  },
-                  {
-                    "name": "weapon_jammed",
-                    "about": "A creature's weapon jammed. The creature is the subject."
-                  },
-                  {
-                    "name": "item_added",
-                    "about": "An object came to hold an item: picked up, traded, given or made there. The holder is the subject, and `item` what it holds."
-                  },
-                  {
-                    "name": "item_removed",
-                    "about": "An object no longer holds an item: dropped, traded, taken or used up. Who held it is the subject, and `item` what it held, which is gone from the game when used up."
-                  },
-                  {
-                    "name": "volume_entered",
-                    "about": "A creature entered a volume, such as a quest zone or a smart terrain. The creature is the subject, and `volume` what it entered."
-                  },
-                  {
-                    "name": "volume_exited",
-                    "about": "A creature exited a volume, also by going offline. The creature is the subject, and `volume` what it exited."
-                  }
-                ]
+                "reference": "event",
+                "words": []
               },
               "default": null,
               "required": false

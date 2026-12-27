@@ -68,7 +68,8 @@ do.1 = { action = set_fact, fact = medic_died }
   of an item (`item_count`), who is inside a volume (`in_volume`) and which creatures are alive (`is_alive`). Each
   function says by `get_read` whether its answer is one of them, never changes (`section`), or changes without telling
   (`health`). A rule or a transition that waits by an `if` with the last kind is refused, as it could miss its moment.
-- **Its events** are those script callbacks hear (`src/event/`), each once:
+- **Its events** are the game's own, which script callbacks hear too, and those that definitions declare. The game's
+  own come once each (`src/event/`):
 
   | Event                             | Happens when                                 | Also names |
   | --------------------------------- | -------------------------------------------- | ---------- |
@@ -80,9 +81,25 @@ do.1 = { action = set_fact, fact = medic_died }
 
   Callbacks of the first four run right after the weapons and the health of the tick, those of the others just before
   the rules.
-- **Whom an event concerns.** Its `if` and its actions name them by role: `subject` in every event, and those of the
-  table, as in `if = subject == guide and killer == actor`. A rule that names a role its event does not have is refused
-  (`ScriptEventKind::get_roles`).
+
+- **A definition declares an event** with the roles of the entities it concerns, and the action `emit_event` tells it:
+
+  ```ltx
+  [event.jup_b32.signal]
+  roles = subject, scanner
+
+  [rule.scanner_found]
+  when.event = item_added
+  if = item_count(subject, jup_b32_scanner_device) > 0
+  do.1 = { action = emit_event, event = jup_b32.signal, roles.subject = subject, roles.scanner = item }
+  ```
+
+  It is heard on the next tick, and saved until then. No action emits one of the game's own. An event nothing emits, or
+  nothing waits for, is a warning. `EventDefinitions` holds both sorts.
+
+- **Whom an event concerns.** Its `if` and its actions name them by role, as in `if = subject == guide and killer ==
+actor`: `subject` in each of the game's own, and those of the table. A rule that names a role its event does not have
+  is refused, and no fact may have the name of one.
 - **`LogicStep`** runs once a tick. It fixes what the tick woke first, then runs the rules one by one in name order,
   each evaluated on what those before it left, and after them the state machines. Two rules that wait for one fact, and
   each clear it, therefore give one reward.
@@ -93,8 +110,8 @@ do.1 = { action = set_fact, fact = medic_died }
 - **`LogicTrace`** keeps for tools, outside saves and digests, the latest runs of rules and state machines: what woke
   each, each term of its condition, and whether each action was done. For each rule and transition it also counts how
   often it was triggered, evaluated and fired (`LogicStats`), and keeps why the latest event did not fire it.
-- **`LogicEvent`** is an event as the logic hears it: its kind and whom it concerns. A command may emit one
-  (`logic emit_event`) that callbacks never hear.
+- **`LogicEvent`** is an event as the logic hears it: which one, and whom it concerns. A command may emit any
+  (`logic emit_event`), and callbacks never hear it.
 
 ## State machines
 

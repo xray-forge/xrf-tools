@@ -21,11 +21,11 @@ facts, and [xrf-game-script](../xrf-game-script/README.md) the functions.
   - a fact that names an object by `==` or `!=` with another entity or `none`, never an id, which belongs to one game.
 - `not` binds tighter than `and`, and `and` tighter than `or`. Brackets group.
 - `true` and `false` are conditions too.
-- An entity is `actor`, a role in what the condition is evaluated for (`ExpressionRole`: `subject`, `killer`,
-  `attacker`) or a fact that holds one. A role stands only where the scope has it. Two entities are compared by `==` or
-  `!=`, and are not equal when both are missing.
-- No fact can be named by a number, `and`, `or`, `not`, `true`, `false`, `actor` or a role: `Condition::is_fact_name`
-  tells, and `xrf-game-facts` refuses such a definition.
+- An entity is `actor`, a role in what the condition is evaluated for, such as `subject`, or a fact that holds one. The
+  scope names the roles (`ExpressionRole`), and the crate knows none but `subject`. Two entities are compared by `==`
+  or `!=`, and are not equal when both are missing.
+- No fact can be named by a number, `and`, `or`, `not`, `true`, `false` or `actor`: `Condition::is_fact_name` tells,
+  and `xrf-game-facts` refuses such a definition. Who names a role keeps it apart from the facts.
 - A function is called with its arguments in brackets, split by commas, and its answer is tested as a fact of the same
   type is. A number with a fraction is compared as an integer is: `health(actor) < 0.5`.
 - A function about an entity takes it first, as in `is_alive(guide)`.
@@ -51,7 +51,8 @@ commas outside brackets split a list.
   type for every game.
 - **`Condition::holds`** evaluates it, stopping at the first term that decides.
 - **`Condition::report`** evaluates every term and returns each one's text, value and answer, for tools that show why a
-  condition holds or does not.
+  condition holds or does not. A value stays a value (`ConditionTermValue`) until it is written, so a report kept and
+  never read costs little. A term under a `not` says so, and counts as failing when it holds.
 - **`Select`** is a list of cases, each a value with a condition or without one. `pick` returns the value of the first
   case that holds.
 

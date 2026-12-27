@@ -18,7 +18,7 @@ use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryConfig, InventoryMut, InventoryStores, ItemDefinitions};
 use xrf_game_navigation::LocomotionSettings;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
-use xrf_game_script::{RuleDefinitions, ScriptModule, StateMachineDefinitions};
+use xrf_game_script::{EventDefinitions, RuleDefinitions, ScriptModule, StateMachineDefinitions};
 use xrf_game_simulation::{
   SimulationCharacters, SimulationConfig, SimulationConfigParts, SimulationStart, SimulationStartReport, SmartSpawn,
 };
@@ -77,6 +77,8 @@ pub struct GameStart {
   pub(crate) effects: EffectDefinitions,
   /// Facts the tree defines.
   pub(crate) facts: Arc<FactDefinitions>,
+  /// Events that rules and state machines wait for: the game's own and those the tree declares.
+  pub(crate) events: Arc<EventDefinitions>,
   /// Rules of the world's logic that the tree defines.
   pub(crate) world_rules: Arc<RuleDefinitions>,
   /// State machines of the world's logic that the tree defines.
@@ -341,6 +343,7 @@ impl GameStart {
       attributes,
       effects,
       facts: Arc::clone(&definitions.facts),
+      events: Arc::clone(&definitions.events),
       world_rules: Arc::clone(&definitions.rules),
       state_machines: Arc::clone(&definitions.state_machines),
       gaits,

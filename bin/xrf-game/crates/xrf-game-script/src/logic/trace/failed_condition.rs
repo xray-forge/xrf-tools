@@ -3,7 +3,7 @@ use xrf_game_expression::{ConditionTermReport, ExpressionRoles};
 use crate::logic::trace::logic_cause::LogicCause;
 
 /// Evaluation for an event of a rule or a transition whose condition did not hold.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct FailedCondition {
   pub tick: u64,
   pub cause: LogicCause,

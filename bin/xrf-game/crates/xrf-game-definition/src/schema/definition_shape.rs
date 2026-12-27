@@ -17,6 +17,8 @@ pub enum DefinitionShape {
   Map(fn() -> &'static DefinitionSchema),
   /// Parts as [`Self::Map`] holds, whose order counts: that in which they are written, a later layer's last.
   OrderedMap(fn() -> &'static DefinitionSchema),
+  /// Values under names of their own: `roles.scanner = actor`.
+  NamedValues(DefinitionValueType),
 }
 
 impl DefinitionShape {
@@ -24,7 +26,9 @@ impl DefinitionShape {
   pub(crate) fn is_whole(&self) -> bool {
     matches!(
       self,
-      Self::Value(DefinitionValueType::Whole) | Self::List(DefinitionValueType::Whole)
+      Self::Value(DefinitionValueType::Whole)
+        | Self::List(DefinitionValueType::Whole)
+        | Self::NamedValues(DefinitionValueType::Whole)
     )
   }
 
@@ -37,7 +41,7 @@ impl DefinitionShape {
   pub(crate) fn is_same(&self, left: &str, right: &str) -> bool {
     match self {
       Self::Value(value) => value.is_same(left, right),
-      Self::List(_) => left == right,
+      Self::List(_) | Self::NamedValues(_) => left == right,
       Self::Part(_) | Self::Records(_) | Self::Map(_) | Self::OrderedMap(_) => false,
     }
   }

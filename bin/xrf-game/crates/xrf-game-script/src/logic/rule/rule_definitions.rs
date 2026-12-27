@@ -1,12 +1,14 @@
 use serde::{Serialize, Serializer};
 use xrf_game_definition::DefinitionLoader;
-use xrf_game_expression::{ExpressionRole, ExpressionScope};
+use xrf_game_expression::ExpressionScope;
 use xrf_game_facts::FactDefinitions;
 use xrf_game_serialization::StateKeySpace;
 use xrf_text::EditDistance;
 
-use crate::event::script_event_kind::ScriptEventKind;
+use crate::event::declaration::event_definitions::EventDefinitions;
+use crate::event::declaration::event_id::EventId;
 use crate::function::expression::game_expression_functions::GameExpressionFunctions;
+use crate::logic::condition::logic_roles::LogicRoles;
 use crate::logic::rule::declared_rule::DeclaredRule;
 use crate::logic::rule::rule_definition::RuleDefinition;
 use crate::logic::rule::rule_id::RuleId;
@@ -26,14 +28,15 @@ pub struct RuleDefinitions {
 }
 
 impl RuleDefinitions {
-  /// Reads every rule of `loader`, whose conditions and actions name `facts`, `state_machines` and the native
-  /// functions. Read them after both.
+  /// Reads every rule of `loader`, whose conditions and actions name `facts`, `events`, `state_machines` and the native
+  /// functions. Read them after those.
   ///
   /// It is a failure for a rule to wait for nothing or for two things, to do nothing, to name an entity that what it
   /// waits for does not have, or to ask for a state that a state machine does not have.
   pub fn read(
     loader: &mut DefinitionLoader,
     facts: &FactDefinitions,
+    events: &EventDefinitions,
     state_machines: &StateMachineDefinitions,
   ) -> Self {
     let functions: GameExpressionFunctions<'_> = GameExpressionFunctions::new(facts.get_definition_names());
@@ -41,7 +44,7 @@ impl RuleDefinitions {
       facts,
       functions: Some(&functions),
       // Each rule is then held to the roles of the event it waits for.
-      roles: &ExpressionRole::LIST,
+      roles: events.get_roles(),
     };
     let mut declared: Self = Self::default();
 
@@ -52,13 +55,13 @@ impl RuleDefinitions {
 
       let fingerprint: Option<u64> = loader.find_fingerprint::<RuleDefinition>(&name);
 
-      match DeclaredRule::new(name.clone(), definition, fingerprint) {
+      match DeclaredRule::new(name.clone(), definition, fingerprint, &LogicRoles { events }) {
         Ok(rule) => declared.rules.push(rule),
         Err(problem) => loader.push_definition_failure::<RuleDefinition>(&name, problem),
       }
     }
 
-    declared.index(facts);
+    declared.index(facts, events);
 
     declared
   }
@@ -100,8 +103,8 @@ impl RuleDefinitions {
     self.waiting.has_events()
   }
 
-  /// Returns whether a rule waits for events of kind `event`.
-  pub fn waits_for(&self, event: ScriptEventKind) -> bool {
+  /// Returns whether a rule waits for `event`.
+  pub fn waits_for(&self, event: EventId) -> bool {
     !self.list_by_event(event).is_empty()
   }
 
@@ -110,8 +113,8 @@ impl RuleDefinitions {
     self.waiting.list_by_read(read)
   }
 
-  /// Returns the rules that an event of kind `event` wakes.
-  pub(crate) fn list_by_event(&self, event: ScriptEventKind) -> &[RuleId] {
+  /// Returns the rules that `event` wakes.
+  pub(crate) fn list_by_event(&self, event: EventId) -> &[RuleId] {
     self.waiting.list_by_event(event)
   }
 
@@ -120,8 +123,8 @@ impl RuleDefinitions {
     &self.intervals
   }
 
-  /// Lists the rules by what wakes them, some of it changes of `facts`.
-  fn index(&mut self, facts: &FactDefinitions) {
+  /// Lists the rules by what wakes them: changes of `facts` and more, `events` and time.
+  fn index(&mut self, facts: &FactDefinitions, events: &EventDefinitions) {
     let mut waiting: LogicIndex<RuleId> = LogicIndex::default();
     let mut intervals: Vec<RuleId> = Vec::new();
 
@@ -138,7 +141,11 @@ impl RuleDefinitions {
           }
         }
         RuleTrigger::Interval(_) => intervals.push(id),
-        RuleTrigger::Event(event) => waiting.add_event(*event, id),
+        RuleTrigger::Event(event) => {
+          if let Some(event) = events.find(event.get_name()) {
+            waiting.add_event(event, id);
+          }
+        }
       }
     }
 

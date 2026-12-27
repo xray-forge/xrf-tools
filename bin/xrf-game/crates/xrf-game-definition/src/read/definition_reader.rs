@@ -99,6 +99,29 @@ impl<'a> DefinitionReader<'a> {
     parts.into_iter().map(|(name, part)| Some((name, part?))).collect()
   }
 
+  /// Reads `field` as values by their names; empty when left out.
+  pub(crate) fn read_named_values<T: DefinitionValue>(
+    &mut self,
+    field: &DefinitionFieldSchema,
+  ) -> Option<BTreeMap<String, T>> {
+    let path: String = self.join(field.name);
+    let entry: &DefinitionEntry = self.entry;
+    let values: Vec<Option<(String, T)>> = entry
+      .list_under(&path)
+      .map(|(name, written)| {
+        let path: String = format!("{path}.{name}");
+        let value: Option<T> = match Self::get_text(&written.value, field) {
+          Ok(text) => self.parse(&text, field, &path, &written.location),
+          Err(message) => self.refuse(&written.location, &path, message),
+        };
+
+        Some((String::from(name), value?))
+      })
+      .collect();
+
+    values.into_iter().collect()
+  }
+
   /// Returns what the part's conditions may name.
   pub fn get_scope(&self) -> Option<ExpressionScope<'a>> {
     self.scope

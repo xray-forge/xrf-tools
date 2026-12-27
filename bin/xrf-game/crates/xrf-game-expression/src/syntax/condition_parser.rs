@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use crate::condition::condition_node::ConditionNode;
 use crate::condition::condition_term::ConditionTerm;
 use crate::condition::condition_test::ConditionTest;
@@ -280,8 +282,9 @@ impl<'t, 'n> ConditionParser<'t, 'n> {
   /// Adds the term written from `start` to `end`.
   fn add_term(&mut self, start: usize, end: usize, test: ConditionTest) -> ConditionNode {
     self.terms.push(ConditionTerm {
-      text: String::from(&self.text[start..end]),
+      text: Arc::from(&self.text[start..end]),
       test,
+      is_negated: false,
     });
 
     ConditionNode::Term(self.terms.len() - 1)

@@ -56,6 +56,9 @@ impl<'a> GameDefinitionTemplate<'a> {
         GameFieldShape::Value { value } | GameFieldShape::List { value } => {
           self.write_value(field, value, &path, optional);
         }
+        GameFieldShape::NamedValues { value } => {
+          self.write_value(field, value, &format!("{path}.my_name"), optional);
+        }
         GameFieldShape::Part { part, is_optional } => {
           let own: Option<&str> = is_optional.then_some(path.as_str());
 
@@ -145,7 +148,7 @@ impl<'a> GameDefinitionTemplate<'a> {
             self.write_needed(part, &path);
           }
         }
-        GameFieldShape::Records { .. } | GameFieldShape::Map { .. } => {}
+        GameFieldShape::NamedValues { .. } | GameFieldShape::Records { .. } | GameFieldShape::Map { .. } => {}
       }
     }
   }
@@ -159,6 +162,7 @@ impl<'a> GameDefinitionTemplate<'a> {
   ) {
     let several: &str = match field.shape {
       GameFieldShape::List { .. } => "; several are split by commas",
+      GameFieldShape::NamedValues { .. } => "; each stands under a name of your own",
       _ => "",
     };
     let need: String = match (field.is_required, optional) {

@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use xrf_collections::BTreeSet;
 
 use crate::condition::condition_node::ConditionNode;
@@ -30,7 +32,11 @@ impl Condition {
   ///
   /// Returns every unknown name, wrong comparison and refused argument, up to the first syntax mistake.
   pub fn read(text: &str, scope: ExpressionScope<'_>) -> Result<Self, Vec<ExpressionError>> {
-    let (root, terms) = ConditionParser::read(text, scope)?;
+    let (root, mut terms) = ConditionParser::read(text, scope)?;
+
+    for term in root.list_negated(false) {
+      terms[term].is_negated = true;
+    }
 
     Ok(Self {
       text: String::from(text),
@@ -56,7 +62,7 @@ impl Condition {
       _ => None,
     });
     let named = self.list_entities().filter_map(|entity| match entity {
-      ExpressionEntity::Fact(fact) => Some(fact),
+      ExpressionEntity::Fact(fact) => Some(*fact),
       _ => None,
     });
 
@@ -64,7 +70,7 @@ impl Condition {
   }
 
   /// Returns the roles whose entity it names.
-  pub fn list_roles(&self) -> BTreeSet<ExpressionRole> {
+  pub fn list_roles(&self) -> BTreeSet<&ExpressionRole> {
     self
       .list_entities()
       .filter_map(|entity| match entity {
@@ -95,15 +101,16 @@ impl Condition {
         .terms
         .iter()
         .map(|term| ConditionTermReport {
-          text: term.text.clone(),
-          value: term.test.describe_value(context),
+          text: Arc::clone(&term.text),
+          value: term.test.read_value(context),
           holds: term.test.holds(context),
+          is_negated: term.is_negated,
         })
         .collect(),
     }
   }
 
-  fn list_entities(&self) -> impl Iterator<Item = ExpressionEntity> {
+  fn list_entities(&self) -> impl Iterator<Item = &ExpressionEntity> {
     self.terms.iter().flat_map(|term| term.test.list_entities())
   }
 }

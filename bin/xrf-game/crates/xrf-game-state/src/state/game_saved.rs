@@ -62,6 +62,8 @@ impl GameSaved {
       time: _,
       transfers: _,
       life_changes: _,
+      // Read by the names of the events, so one no longer declared is already left out.
+      emitted_events: _,
     } = &mut self.progress;
     let changed_facts: Vec<FactId> = static_data.facts.list_changed(changes);
     let mut dropped: Vec<String> = facts.reconcile(&static_data.facts);

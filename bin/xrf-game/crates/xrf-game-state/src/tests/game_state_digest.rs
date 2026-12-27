@@ -13,6 +13,7 @@ use xrf_game_contract::{Difficulty, MovementAction, MovementHeading, Shot, ShotA
 use xrf_game_effects::{
   ActiveEffect, ActiveEffects, EffectDefinition, EffectDefinitions, EffectDuration, EffectId, EffectStacking,
 };
+use xrf_game_expression::ExpressionRoles;
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions};
 use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper, LoopSystem, LoopTime};
 use xrf_game_movement::{CharacterBody, MovementCamera};
@@ -21,7 +22,9 @@ use xrf_game_objects::{
   ObjectAmmo, ObjectBox, ObjectCharacter, ObjectCreature, ObjectId, ObjectPlace, ObjectRegistry, ObjectSchedule,
   ObjectScheduleKind, ObjectTrader, ObjectTransfer, ObjectVisual, TeleportCause,
 };
-use xrf_game_script::{CallbackKind, CallbackSet, NamedStore, ScriptBinder, ScriptFunction, ScriptModule, ScriptValue};
+use xrf_game_script::{
+  CallbackKind, CallbackSet, LogicEvent, NamedStore, ScriptBinder, ScriptFunction, ScriptModule, ScriptValue,
+};
 use xrf_game_serialization::StateKeyChanges;
 use xrf_game_sound::{
   MaterialContact, MaterialContactKind, MaterialSoundSet, MaterialSoundTable, MaterialSounds, MaterialSoundsConfig,
@@ -88,7 +91,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Changes with the digested data and with how a step moves the state. Older recordings then differ at their first
 /// digest.
-const PINNED: &str = "fc75628b7e215abc";
+const PINNED: &str = "1d3483aae7edb5fd";
 
 /// Shows which fields moved when [`PINNED`] changes.
 const PINNED_FIELDS: &str = "
@@ -153,6 +156,7 @@ const PINNED_FIELDS: &str = "
   progress.state_machines.redefined e754364a
   progress.transfers e754364a
   progress.life_changes e754364a
+  progress.emitted_events e754364a
   rules.difficulty 27d9dcee
   level.graph_level daef44ee
   level.entered ec8a6283
@@ -328,6 +332,7 @@ fn moves_with_each_part_of_the_state() {
         state_machines: _,
         transfers: _,
         life_changes: _,
+        emitted_events: _,
       },
     rules: GameRules { difficulty: _ },
     static_data: _,
@@ -349,7 +354,6 @@ fn moves_with_each_part_of_the_state() {
     hooks: _,
     script_callbacks: _,
     logic_timers: _,
-    emitted_events: _,
     logic_trace: _,
     pool: _,
   } = state();
@@ -835,6 +839,12 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
   });
   moves(&["progress.life_changes"], |game| {
     game.progress.life_changes.push(walker_id());
+  });
+  moves(&["progress.emitted_events"], |game| {
+    game.progress.emitted_events.push(LogicEvent {
+      event: game.static_data.events.find("death").expect("the game's own"),
+      roles: ExpressionRoles::default(),
+    });
   });
   moves(&["progress.time.tick"], |game| {
     game

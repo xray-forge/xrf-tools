@@ -1,4 +1,3 @@
-use xrf_game_expression::ExpressionRoles;
 use xrf_game_objects::{ObjectId, ObjectTransfer};
 use xrf_game_volumes::{VolumeEvent, VolumeEventKind};
 
@@ -46,37 +45,19 @@ impl ScriptObjectEvent {
     }
   }
 
-  /// Returns the entities it concerns by their role, some of [`ScriptEventKind::get_roles`].
+  /// Returns the entities it concerns, in the order of [`ScriptEventKind::get_role_names`]. One that is not there is
+  /// `None`.
   ///
-  /// [`ScriptEventKind::get_roles`]: crate::ScriptEventKind::get_roles
-  pub fn get_roles(&self) -> ExpressionRoles {
-    let subject: Option<ObjectId> = Some(self.object);
+  /// [`ScriptEventKind::get_role_names`]: crate::ScriptEventKind::get_role_names
+  pub(crate) fn get_entities(&self) -> [Option<ObjectId>; 2] {
+    let object: Option<ObjectId> = Some(self.object);
 
     match self.event {
-      ScriptEvent::Hit { who, .. } => ExpressionRoles {
-        subject,
-        attacker: Some(who),
-        ..ExpressionRoles::default()
-      },
-      ScriptEvent::Death { killer } => ExpressionRoles {
-        subject,
-        killer,
-        ..ExpressionRoles::default()
-      },
-      ScriptEvent::ItemAdded { item } | ScriptEvent::ItemRemoved { item } => ExpressionRoles {
-        subject,
-        item: Some(item),
-        ..ExpressionRoles::default()
-      },
-      ScriptEvent::VolumeEntered { who } | ScriptEvent::VolumeExited { who } => ExpressionRoles {
-        subject: Some(who),
-        volume: Some(self.object),
-        ..ExpressionRoles::default()
-      },
-      ScriptEvent::WeaponFired { .. } | ScriptEvent::WeaponJammed { .. } => ExpressionRoles {
-        subject,
-        ..ExpressionRoles::default()
-      },
+      ScriptEvent::Hit { who, .. } => [object, Some(who)],
+      ScriptEvent::Death { killer } => [object, killer],
+      ScriptEvent::ItemAdded { item } | ScriptEvent::ItemRemoved { item } => [object, Some(item)],
+      ScriptEvent::VolumeEntered { who } | ScriptEvent::VolumeExited { who } => [Some(who), object],
+      ScriptEvent::WeaponFired { .. } | ScriptEvent::WeaponJammed { .. } => [object, None],
     }
   }
 }

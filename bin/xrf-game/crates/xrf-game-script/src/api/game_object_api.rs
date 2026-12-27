@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_game_expression::{Condition, ConditionReport, ExpressionContext, ExpressionRoles};
+use xrf_game_expression::{Condition, ConditionReport, ExpressionContext, ExpressionEntity, ExpressionRoles};
 use xrf_game_facts::FactValues;
 use xrf_game_objects::ObjectId;
 use xrf_random::{RandomAddress, RandomStream};
@@ -14,6 +14,7 @@ use crate::function::action::game_action_call::GameActionCall;
 use crate::hooks::script_hooks::ScriptHooks;
 use crate::logic::state_machine::run::state_machine_values::StateMachineValues;
 use crate::logic::trace::logic_action_outcome::LogicActionOutcome;
+use crate::logic::wake::logic_wake::LogicWake;
 
 /// World access of a running script (`game_object` and `alife()`). A setter writes at once, so the script reads its own
 /// writes.
@@ -25,6 +26,8 @@ pub struct GameObjectApi<'w> {
   pub(crate) context: ScriptContext<'w>,
   /// Object the script runs for.
   subject: ObjectId,
+  /// Entities of the event that the actions run for.
+  roles: ExpressionRoles,
   random: Option<RandomStream>,
   /// Objects created during the yield, completed at its end.
   pub(crate) created: Vec<ObjectId>,
@@ -38,6 +41,7 @@ impl<'w> GameObjectApi<'w> {
   pub fn new(context: ScriptContext<'w>) -> Self {
     Self {
       subject: context.player,
+      roles: ExpressionRoles::default(),
       context,
       random: None,
       created: Vec::new(),
@@ -63,6 +67,11 @@ impl<'w> GameObjectApi<'w> {
       state_machines: StateMachineValues::new(self.context.state_machine_definitions, self.context.state_machines),
       volumes: self.context.volumes,
     }
+  }
+
+  /// Returns the entity that an action names, if it is there now.
+  pub(crate) fn find_entity(&self, entity: &ExpressionEntity) -> Option<ObjectId> {
+    entity.find(&self.get_query_context(), &self.roles)
   }
 
   pub fn get_tick(&self) -> u64 {
@@ -100,15 +109,15 @@ impl<'w> GameObjectApi<'w> {
     }
   }
 
-  /// Evaluates `condition` for the entities of `roles`; without one it holds. Its `chance` draws in `domain` by
-  /// `ordinal`, the number of what is evaluated.
+  /// Evaluates `condition` for the entities of `wake`; without one it holds. Its `chance` draws in `domain` by
+  /// `ordinal`, the number of what is evaluated, and by the event's place in the tick, so two hits of one creature draw
+  /// apart.
   ///
-  /// The terms are left out of a condition that fails for no event: most do, a term writes texts, and a tool can
-  /// evaluate such a condition again.
+  /// The terms are left out of a condition that fails for no event: most do, and a tool can evaluate it again.
   pub(crate) fn evaluate(
     &self,
     condition: Option<&Condition>,
-    roles: &ExpressionRoles,
+    wake: &LogicWake,
     domain: u64,
     ordinal: u64,
   ) -> ConditionReport {
@@ -121,17 +130,17 @@ impl<'w> GameObjectApi<'w> {
     let values: GameQueryContext<'_> = self.get_query_context();
     let context: ExpressionContext<'_> = ExpressionContext {
       values: &values,
-      roles: *roles,
+      roles: wake.roles.clone(),
       seed: self.context.random.get_seed(),
       address: RandomAddress {
         domain,
-        entity: roles.subject.map_or(0, ObjectId::get_raw),
+        entity: wake.event.map_or(0, |place| place.saturating_add(1)),
         step: self.context.tick,
         ordinal,
       },
     };
 
-    if roles.subject.is_none() && !condition.holds(&context) {
+    if wake.event.is_none() && !condition.holds(&context) {
       return ConditionReport {
         holds: false,
         terms: Vec::new(),
@@ -143,13 +152,14 @@ impl<'w> GameObjectApi<'w> {
 
   /// Runs `actions` in order for the entities of `roles`, and returns what became of each.
   pub(crate) fn run_actions(&mut self, actions: &[GameActionCall], roles: &ExpressionRoles) -> Vec<LogicActionOutcome> {
-    self.enter(roles.subject.unwrap_or(self.context.player));
+    self.enter(roles.get_subject().unwrap_or(self.context.player));
+    self.roles = roles.clone();
 
     actions
       .iter()
       .map(|action| LogicActionOutcome {
-        text: String::from(action.get_text()),
-        is_done: action.run(self, roles),
+        text: action.share_text(),
+        is_done: action.run(self),
       })
       .collect()
   }

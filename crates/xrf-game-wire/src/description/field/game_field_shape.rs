@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use crate::description::field::game_value_description::GameValueDescription;
 
 /// What a field holds. It is written as the member `shape`, with the shape's own members beside it. A parameter of a
-/// script function is a value or a list.
+/// script function holds values, never parts.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "shape", rename_all = "lowercase")]
 pub enum GameFieldShape {
@@ -24,6 +24,9 @@ pub enum GameFieldShape {
     /// First path of the part among the kind's parts.
     part: String,
   },
+  /// Values under names of their own: `roles.scanner = actor`.
+  #[serde(rename = "named_values")]
+  NamedValues { value: GameValueDescription },
   /// Parts under names of their own: `states.closed.final = true`.
   Map {
     /// First path of the part among the kind's parts.
@@ -32,10 +35,10 @@ pub enum GameFieldShape {
 }
 
 impl GameFieldShape {
-  /// Returns the field's value, or each value of its list; `None` when it holds parts.
+  /// Returns the field's value, or each of its values; `None` when it holds parts.
   pub fn get_value(&self) -> Option<&GameValueDescription> {
     match self {
-      Self::Value { value } | Self::List { value } => Some(value),
+      Self::Value { value } | Self::List { value } | Self::NamedValues { value } => Some(value),
       Self::Part { .. } | Self::Records { .. } | Self::Map { .. } => None,
     }
   }

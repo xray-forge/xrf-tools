@@ -1,45 +1,49 @@
+use std::sync::Arc;
+
+use xrf_error::XrfResult;
 use xrf_game_objects::ObjectId;
+use xrf_game_serialization::{StateReader, StateSerialize, StateWriter};
 
 use crate::operand::expression_role::ExpressionRole;
+use crate::values::expression_role_entity::ExpressionRoleEntity;
 
-/// Entities by their role in one evaluation. A role is `None` where nobody has it, as after a death without a killer.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub struct ExpressionRoles {
-  pub subject: Option<ObjectId>,
-  pub killer: Option<ObjectId>,
-  pub attacker: Option<ObjectId>,
-  pub item: Option<ObjectId>,
-  pub volume: Option<ObjectId>,
-}
+/// Entities by their role in one evaluation. A role that nobody has is left out, as after a death without a killer. A
+/// clone shares them.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct ExpressionRoles(Arc<[ExpressionRoleEntity]>);
 
 impl ExpressionRoles {
-  pub fn get(&self, role: ExpressionRole) -> Option<ObjectId> {
-    match role {
-      ExpressionRole::Subject => self.subject,
-      ExpressionRole::Killer => self.killer,
-      ExpressionRole::Attacker => self.attacker,
-      ExpressionRole::Item => self.item,
-      ExpressionRole::Volume => self.volume,
-    }
+  /// Returns the entity of the role named `name`.
+  pub fn get(&self, name: &str) -> Option<ObjectId> {
+    self
+      .iter()
+      .find(|given| given.role.get_name() == name)
+      .map(|given| given.entity)
   }
 
-  /// Gives `role` to `entity`.
-  pub fn set(&mut self, role: ExpressionRole, entity: ObjectId) {
-    let place: &mut Option<ObjectId> = match role {
-      ExpressionRole::Subject => &mut self.subject,
-      ExpressionRole::Killer => &mut self.killer,
-      ExpressionRole::Attacker => &mut self.attacker,
-      ExpressionRole::Item => &mut self.item,
-      ExpressionRole::Volume => &mut self.volume,
-    };
-
-    *place = Some(entity);
+  /// Returns whom or what the event is about, if it says.
+  pub fn get_subject(&self) -> Option<ObjectId> {
+    self.get(ExpressionRole::SUBJECT)
   }
 
   /// Returns each role that an entity has, with the entity.
-  pub fn iter(&self) -> impl Iterator<Item = (ExpressionRole, ObjectId)> {
-    ExpressionRole::LIST
-      .into_iter()
-      .filter_map(|role| Some((role, self.get(role)?)))
+  pub fn iter(&self) -> impl Iterator<Item = &ExpressionRoleEntity> {
+    self.0.iter()
+  }
+}
+
+impl StateSerialize for ExpressionRoles {
+  fn write<W: StateWriter>(&self, writer: &mut W) {
+    self.0.to_vec().write(writer);
+  }
+
+  fn read(reader: &mut StateReader<'_>) -> XrfResult<Self> {
+    Vec::<ExpressionRoleEntity>::read(reader).map(Self::from_iter)
+  }
+}
+
+impl FromIterator<ExpressionRoleEntity> for ExpressionRoles {
+  fn from_iter<I: IntoIterator<Item = ExpressionRoleEntity>>(given: I) -> Self {
+    Self(given.into_iter().collect())
   }
 }

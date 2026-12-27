@@ -130,6 +130,7 @@ impl<'a> GameDefinitionPage<'a> {
     match shape {
       GameFieldShape::Value { value } => Self::describe_value(value),
       GameFieldShape::List { value } => format!("list of: {}", Self::describe_value(value)),
+      GameFieldShape::NamedValues { value } => format!("under names of your own: {}", Self::describe_value(value)),
       GameFieldShape::Part { part, .. } => format!("[fields](#{})", Self::create_anchor(part)),
       GameFieldShape::Records { part } => format!("[records](#{})", Self::create_anchor(part)),
       GameFieldShape::Map { part } => format!("[named parts](#{})", Self::create_anchor(part)),

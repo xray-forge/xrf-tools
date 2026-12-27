@@ -33,6 +33,7 @@ impl DefinitionSchema {
             | DefinitionShape::Records(_)
             | DefinitionShape::Map(_)
             | DefinitionShape::OrderedMap(_)
+            | DefinitionShape::NamedValues(_)
         )
     })
   }
@@ -70,6 +71,11 @@ impl DefinitionSchema {
       (DefinitionShape::Map(_) | DefinitionShape::OrderedMap(_), None) => {
         refuse("holds parts, each under a name of its own, not a value")
       }
+      (DefinitionShape::NamedValues(_), None) => refuse("holds values, each under a name of its own, not one"),
+      (DefinitionShape::NamedValues(_), Some(rest)) if rest.contains('.') => {
+        refuse("holds values, each under a name without a dot")
+      }
+      (DefinitionShape::NamedValues(_), Some(_)) => Ok(*field),
       (DefinitionShape::Part(part), Some(rest)) => part()
         .find_field(rest, &|path| find_text(&format!("{name}.{path}")))
         .map_err(|error| error.into_nested(name)),
@@ -195,7 +201,7 @@ impl DefinitionSchema {
       walked.push_str(name);
 
       match field.shape {
-        DefinitionShape::Value(_) | DefinitionShape::List(_) => break,
+        DefinitionShape::Value(_) | DefinitionShape::List(_) | DefinitionShape::NamedValues(_) => break,
         DefinitionShape::Part(part) => {
           if field.presence == DefinitionPresence::Optional {
             parts.push(walked.clone());

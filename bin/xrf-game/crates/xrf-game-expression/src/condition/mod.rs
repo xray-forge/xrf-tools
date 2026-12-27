@@ -5,4 +5,5 @@ pub(crate) mod condition_node;
 pub(crate) mod condition_report;
 pub(crate) mod condition_term;
 pub(crate) mod condition_term_report;
+pub(crate) mod condition_term_value;
 pub(crate) mod condition_test;

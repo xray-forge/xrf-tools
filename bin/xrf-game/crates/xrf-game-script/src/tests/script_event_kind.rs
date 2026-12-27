@@ -1,5 +1,4 @@
 use xrf_game_definition::{DefinitionValue, DefinitionValueType};
-use xrf_game_expression::ExpressionRole;
 use xrf_game_objects::ObjectId;
 
 use crate::event::script_event::ScriptEvent;
@@ -44,12 +43,12 @@ fn an_event_gives_an_entity_for_each_role_of_its_kind() {
     ScriptEvent::VolumeExited { who: other },
   ] {
     let kind: ScriptEventKind = event.get_kind();
-    let given: Vec<ExpressionRole> = ScriptObjectEvent { object, event }
-      .get_roles()
-      .iter()
-      .map(|(role, _)| role)
-      .collect();
+    let given: usize = ScriptObjectEvent { object, event }
+      .get_entities()
+      .into_iter()
+      .flatten()
+      .count();
 
-    assert_eq!(given, kind.get_roles(), "{kind:?}");
+    assert_eq!(given, kind.get_role_names().len(), "{kind:?}");
   }
 }

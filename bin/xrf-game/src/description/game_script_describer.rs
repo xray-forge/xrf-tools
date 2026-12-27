@@ -1,8 +1,10 @@
 use xrf_game_definition::DefinitionBounds;
-use xrf_game_script::{GameFunctionDeclaration, GameFunctionKind, GameFunctionSubjectKind, GameFunctions};
+use xrf_game_script::{
+  EventDefinitions, GameFunctionDeclaration, GameFunctionKind, GameFunctionSubjectKind, GameFunctions,
+};
 use xrf_game_wire::{
-  GameScriptDescription, GameScriptFunctionDescription, GameScriptFunctionKind, GameScriptSideDescription,
-  GameScriptSubject,
+  GameScriptDescription, GameScriptEventDescription, GameScriptFunctionDescription, GameScriptFunctionKind,
+  GameScriptSideDescription, GameScriptSubject,
 };
 
 use crate::description::game_field_describer::GameFieldDescriber;
@@ -16,8 +18,23 @@ impl GameScriptDescriber {
       api_version: String::from(GameFunctions::API_VERSION),
       simulation: GameScriptSideDescription {
         functions: GameFunctions::list().iter().map(Self::describe_function).collect(),
+        events: Self::describe_events(),
       },
     }
+  }
+
+  /// Describes the events that the game tells without a definition, in name order.
+  fn describe_events() -> Vec<GameScriptEventDescription> {
+    EventDefinitions::default()
+      .iter()
+      .filter_map(|(_, event)| {
+        Some(GameScriptEventDescription {
+          name: event.name.clone(),
+          about: String::from(event.native?.get_help()),
+          roles: event.roles.iter().map(|role| String::from(role.get_name())).collect(),
+        })
+      })
+      .collect()
   }
 
   fn describe_function(function: &GameFunctionDeclaration) -> GameScriptFunctionDescription {

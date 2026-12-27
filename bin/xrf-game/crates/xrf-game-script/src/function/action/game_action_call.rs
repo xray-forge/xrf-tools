@@ -1,12 +1,12 @@
 use std::fmt::{self, Debug, Formatter};
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock};
 
 use serde::{Serialize, Serializer};
 use xrf_game_definition::{
   DefinitionFieldSchema, DefinitionItem, DefinitionPart, DefinitionReader, DefinitionSchema, DefinitionShape,
   DefinitionVariant, DefinitionVariants,
 };
-use xrf_game_expression::{ExpressionEntity, ExpressionRole, ExpressionRoles};
+use xrf_game_expression::{ExpressionEntity, ExpressionRole};
 use xrf_game_objects::ObjectId;
 
 use crate::api::game_object_api::GameObjectApi;
@@ -14,6 +14,7 @@ use crate::function::action::game_action_binding::{BoundAction, ReadAction};
 use crate::function::action::game_action_name::GameActionName;
 use crate::function::declaration::game_function_declaration::GameFunctionDeclaration;
 use crate::function::declaration::game_function_subject_kind::GameFunctionSubjectKind;
+use crate::function::world::emit_event_action::EmitEventAction;
 
 /// Action as a definition's record writes it: `{ action = set_health, entity = guide, health = 0.5 }`.
 ///
@@ -21,11 +22,13 @@ use crate::function::declaration::game_function_subject_kind::GameFunctionSubjec
 /// parameters its function declares.
 pub struct GameActionCall {
   /// Fields as written, for tools.
-  text: String,
+  text: Arc<str>,
   entity: Option<ExpressionEntity>,
   run: Box<BoundAction>,
   /// Name of the state machine it starts.
   started: Option<String>,
+  /// Event it emits.
+  emitted: Option<EmitEventAction>,
 }
 
 impl GameActionCall {
@@ -34,24 +37,34 @@ impl GameActionCall {
     &self.text
   }
 
+  /// Returns the fields as written, sharing the text.
+  pub(crate) fn share_text(&self) -> Arc<str> {
+    Arc::clone(&self.text)
+  }
+
   /// Returns the name of the state machine it starts, if it starts one.
   pub fn get_started(&self) -> Option<&str> {
     self.started.as_deref()
   }
 
-  /// Returns the role of the entity it is asked of, if it names one by its role.
-  pub(crate) fn get_role(&self) -> Option<ExpressionRole> {
-    match self.entity {
-      Some(ExpressionEntity::Role(role)) => Some(role),
-      _ => None,
-    }
+  /// Returns the event it emits, if it emits one.
+  pub(crate) fn get_emitted(&self) -> Option<&EmitEventAction> {
+    self.emitted.as_ref()
   }
 
-  /// Runs the action for the entities of `roles`; `false` when its entity is not there or does not take the change.
-  pub(crate) fn run(&self, api: &mut GameObjectApi<'_>, roles: &ExpressionRoles) -> bool {
-    let entity: Option<ObjectId> = self
-      .entity
-      .and_then(|entity| entity.find(&api.get_query_context(), roles));
+  /// Returns the roles by which it names an entity: the one it is asked of, or those it gives an event.
+  pub(crate) fn list_roles(&self) -> impl Iterator<Item = &ExpressionRole> {
+    let given = self.emitted.iter().flat_map(|emitted| emitted.roles.0.values());
+
+    self.entity.iter().chain(given).filter_map(|entity| match entity {
+      ExpressionEntity::Role(role) => Some(role),
+      _ => None,
+    })
+  }
+
+  /// Runs the action for the entities `api` holds; `false` when its entity is not there or does not take the change.
+  pub(crate) fn run(&self, api: &mut GameObjectApi<'_>) -> bool {
+    let entity: Option<ObjectId> = self.entity.as_ref().and_then(|entity| api.find_entity(entity));
 
     (self.run)(api, entity)
   }
@@ -119,13 +132,14 @@ impl DefinitionPart for GameActionCall {
     // Read before a missing entity ends the record, so each issue is reported.
     let read: Option<ReadAction> = action.and_then(|binding| (binding.read)(reader));
 
-    let ReadAction { run, started } = read?;
+    let ReadAction { run, started, emitted } = read?;
 
     Some(Self {
-      text: reader.list_written().join(", "),
+      text: Arc::from(reader.list_written().join(", ")),
       entity: entity?,
       run,
       started,
+      emitted,
     })
   }
 }

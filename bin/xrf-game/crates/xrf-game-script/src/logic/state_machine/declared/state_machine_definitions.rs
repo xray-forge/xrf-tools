@@ -4,12 +4,13 @@ use std::ops::Range;
 use serde::{Serialize, Serializer};
 use xrf_collections::{BTreeSet, OrderedMap};
 use xrf_game_definition::DefinitionLoader;
-use xrf_game_expression::{Condition, ExpressionRole, ExpressionScope};
+use xrf_game_expression::{Condition, ExpressionScope};
 use xrf_game_facts::FactDefinitions;
 use xrf_game_serialization::StateKeySpace;
 use xrf_text::EditDistance;
 
-use crate::event::script_event_kind::ScriptEventKind;
+use crate::event::declaration::event_definitions::EventDefinitions;
+use crate::event::declaration::event_id::EventId;
 use crate::function::action::game_action_call::GameActionCall;
 use crate::function::expression::game_expression_functions::GameExpressionFunctions;
 use crate::function::world::in_state_condition::InStateCondition;
@@ -39,30 +40,30 @@ pub struct StateMachineDefinitions {
 }
 
 impl StateMachineDefinitions {
-  /// Reads every state machine of `loader`, whose conditions and actions name `facts` and the native functions. Read
-  /// them after the facts.
+  /// Reads every state machine of `loader`, whose conditions and actions name `facts`, `events` and the native
+  /// functions. Read them after both.
   ///
   /// It is a failure for one to name a state that is not there, or to have a transition that would never be evaluated.
   /// A state nothing leads to, or nothing leaves without being final, is a warning.
-  pub fn read(loader: &mut DefinitionLoader, facts: &FactDefinitions) -> Self {
+  pub fn read(loader: &mut DefinitionLoader, facts: &FactDefinitions, events: &EventDefinitions) -> Self {
     let functions: GameExpressionFunctions<'_> = GameExpressionFunctions::new(facts.get_definition_names());
     let scope: ExpressionScope<'_> = ExpressionScope {
       facts,
       functions: Some(&functions),
       // Each transition is then held to the roles of the event it waits for.
-      roles: &ExpressionRole::LIST,
+      roles: events.get_roles(),
     };
     let mut declared: Self = Self::default();
 
     for (name, definition) in loader.read_in::<StateMachineDefinition>(scope) {
       if let Some(state_machine) = Self::declare(loader, name, definition)
-        && StateMachineChecks::new(&state_machine).check(loader)
+        && StateMachineChecks::new(&state_machine, events).check(loader)
       {
         declared.state_machines.push(state_machine);
       }
     }
 
-    declared.index(facts);
+    declared.index(facts, events);
 
     for state_machine in &declared.state_machines {
       for problem in
@@ -186,13 +187,13 @@ impl StateMachineDefinitions {
     self.waiting.list_by_read(read)
   }
 
-  /// Returns the transitions that an event of kind `event` wakes, those of state machines in another state too.
-  pub(crate) fn list_by_event(&self, event: ScriptEventKind) -> &[TransitionId] {
+  /// Returns the transitions that `event` wakes, those of state machines in another state too.
+  pub(crate) fn list_by_event(&self, event: EventId) -> &[TransitionId] {
     self.waiting.list_by_event(event)
   }
 
-  /// Returns whether a transition waits for events of kind `event`.
-  pub fn waits_for(&self, event: ScriptEventKind) -> bool {
+  /// Returns whether a transition waits for `event`.
+  pub fn waits_for(&self, event: EventId) -> bool {
     !self.list_by_event(event).is_empty()
   }
 
@@ -308,8 +309,8 @@ impl StateMachineDefinitions {
     })
   }
 
-  /// Numbers the transitions, and lists them by what wakes them, some of it changes of `facts`.
-  fn index(&mut self, facts: &FactDefinitions) {
+  /// Numbers the transitions, and lists them by what wakes them, changes of `facts` and `events` among it.
+  fn index(&mut self, facts: &FactDefinitions, events: &EventDefinitions) {
     let mut numbers: Vec<Range<u32>> = Vec::with_capacity(self.state_machines.len());
     let mut waiting: LogicIndex<TransitionId> = LogicIndex::default();
     let mut next: u32 = 0;
@@ -337,7 +338,11 @@ impl StateMachineDefinitions {
               waiting.add_read(read, number);
             }
           }
-          TransitionTrigger::Event(event) => waiting.add_event(*event, number),
+          TransitionTrigger::Event(event) => {
+            if let Some(event) = events.find(event.get_name()) {
+              waiting.add_event(event, number);
+            }
+          }
           // The clock of its state wakes it.
           TransitionTrigger::Interval(_) => {}
         }

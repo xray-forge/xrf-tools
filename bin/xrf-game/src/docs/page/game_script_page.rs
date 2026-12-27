@@ -1,8 +1,8 @@
 use std::fmt::Write;
 
 use xrf_game_wire::{
-  GameAvailability, GameFieldDescription, GameFieldShape, GameScriptDescription, GameScriptFunctionDescription,
-  GameScriptFunctionKind, GameScriptSubject, GameValueDescription,
+  GameAvailability, GameFieldDescription, GameFieldShape, GameScriptDescription, GameScriptEventDescription,
+  GameScriptFunctionDescription, GameScriptFunctionKind, GameScriptSubject, GameValueDescription,
 };
 
 use crate::docs::game_docs_schema::GameDocsSchema;
@@ -23,7 +23,32 @@ impl GameScriptPage {
       page.push_str(&Self::write_function(function));
     }
 
+    page.push_str(&Self::write_events(&script.simulation.events));
+
     page
+  }
+
+  fn write_events(events: &[GameScriptEventDescription]) -> String {
+    let mut text: String = String::from(
+      "\n## Events\n\nEvents that the game itself tells. A rule or a transition waits for one by its name, as in \
+       `when.event = death`, and names its entities by their roles. A definition of the kind \
+       [event](definitions/event.md) declares more.\n\n| Event | Roles | Description |\n| ----- | ----- | \
+       ----------- |\n",
+    );
+
+    for GameScriptEventDescription { name, about, roles } in events {
+      let roles: Vec<String> = roles.iter().map(|role| format!("`{role}`")).collect();
+
+      // Writing to a `String` never fails.
+      let _ = writeln!(
+        text,
+        "| `{name}` | {} | {} |",
+        roles.join(", "),
+        GameDocsText::format_cell(about, &[])
+      );
+    }
+
+    text
   }
 
   fn write_function(function: &GameScriptFunctionDescription) -> String {
@@ -68,6 +93,7 @@ impl GameScriptPage {
       let takes: String = shape.get_value().map(Self::describe_value).unwrap_or_default();
       let several: &str = match shape {
         GameFieldShape::List { .. } => "list of: ",
+        GameFieldShape::NamedValues { .. } => "under names: ",
         _ => "",
       };
 
@@ -83,6 +109,7 @@ impl GameScriptPage {
 
     text
   }
+
   /// Describes the values that `value` takes, with a link to the kind it names.
   fn describe_value(value: &GameValueDescription) -> String {
     let text: String = match &value.reference {

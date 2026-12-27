@@ -3,10 +3,10 @@ use std::time::Duration;
 use serde::{Serialize, Serializer};
 use xrf_collections::BTreeSet;
 use xrf_game_definition::DefinitionReference;
-use xrf_game_expression::{Condition, ExpressionRole};
+use xrf_game_expression::Condition;
 use xrf_game_facts::FactKind;
 
-use crate::event::script_event_kind::ScriptEventKind;
+use crate::event::declaration::event_definition::EventKind;
 use crate::logic::condition::condition_reads::ConditionReads;
 use crate::logic::rule::rule_when::RuleWhen;
 use crate::logic::wake::world_read::WorldRead;
@@ -21,7 +21,7 @@ pub enum RuleTrigger {
   /// Each end of this much simulated time, counted from the start of the game.
   Interval(Duration),
   /// An event, whose entities the rule runs for.
-  Event(ScriptEventKind),
+  Event(DefinitionReference<EventKind>),
 }
 
 impl RuleTrigger {
@@ -74,11 +74,11 @@ impl RuleTrigger {
     Ok(Self::Reads(reads.tracked))
   }
 
-  /// Returns the roles of the entities the rule runs for.
-  pub(crate) fn get_roles(&self) -> &'static [ExpressionRole] {
+  /// Returns the event it waits for, if it is one.
+  pub(crate) fn get_event(&self) -> Option<&DefinitionReference<EventKind>> {
     match self {
-      Self::Event(event) => event.get_roles(),
-      Self::Reads(_) | Self::Changed(_) | Self::Interval(_) => &[],
+      Self::Event(event) => Some(event),
+      _ => None,
     }
   }
 }

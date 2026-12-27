@@ -4,7 +4,7 @@ use crate::values::expression_roles::ExpressionRoles;
 use crate::values::expression_values::ExpressionValues;
 
 /// Values and draw of one evaluation.
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub struct ExpressionContext<'a> {
   pub values: &'a dyn ExpressionValues,
   /// Entities the condition is evaluated for.

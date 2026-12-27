@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use xrf_collections::BTreeSet;
 use xrf_game_definition::DefinitionReference;
-use xrf_game_expression::{ExpressionRole, ExpressionRoles};
+use xrf_game_expression::{ExpressionRole, ExpressionRoleEntity, ExpressionRoles};
 use xrf_game_facts::{FactDefinitions, FactKind};
 use xrf_game_objects::ObjectId;
 use xrf_game_script::{
@@ -50,7 +50,10 @@ impl GameLogicText {
       LogicCause::Entered => String::from("at once"),
       LogicCause::Changed(change) => Self::describe_change(change, state),
       LogicCause::After | LogicCause::Interval => String::from("its time came"),
-      LogicCause::Event(event) => String::from(event.get_name()),
+      LogicCause::Event(event) => match state.static_data.events.get(*event) {
+        Some(event) => event.name.clone(),
+        None => String::from("an event"),
+      },
     }
   }
 
@@ -85,11 +88,9 @@ impl GameLogicText {
   pub(crate) fn describe_roles(roles: &ExpressionRoles, state: &GameState) -> String {
     roles
       .iter()
-      .map(|(role, entity)| match role {
-        ExpressionRole::Subject => format!(" of {}", Self::describe_object(entity, state)),
-        ExpressionRole::Killer | ExpressionRole::Attacker | ExpressionRole::Item | ExpressionRole::Volume => {
-          format!(", {} {}", role.get_name(), Self::describe_object(entity, state))
-        }
+      .map(|ExpressionRoleEntity { role, entity }| match role.get_name() {
+        ExpressionRole::SUBJECT => format!(" of {}", Self::describe_object(*entity, state)),
+        name => format!(", {name} {}", Self::describe_object(*entity, state)),
       })
       .collect()
   }

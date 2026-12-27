@@ -29,7 +29,7 @@ impl ConditionBinder<'_, '_> {
   ///
   /// Returns that the entity is not here, or that nothing declares the fact, with the closest name when one is close.
   pub(crate) fn bind_name(&self, name: ExpressionToken<'_>) -> Result<ConditionOperand, ExpressionError> {
-    if ExpressionEntity::is_word(name.text) {
+    if ExpressionEntity::is_word(name.text) || self.scope.find_role(name.text).is_some() {
       return ExpressionEntity::read(name.text, self.scope)
         .map(ConditionOperand::Entity)
         .map_err(|problem| self.refuse(name.start, problem));

@@ -52,8 +52,6 @@ impl GameState {
       hooks: _,
       // Functions set by scripts, cleared by a load; the world's script stores save only their kinds.
       script_callbacks: _,
-      // Heard by the logic in the tick that took their commands, so empty between ticks.
-      emitted_events: _,
       // Kept for tools, which no step reads; a load empties it.
       logic_trace: _,
       // Built again from the states of the state machines after a load.
@@ -161,7 +159,6 @@ impl GameState {
     self.caches.fallen_poses_mut().clear();
     self.script_callbacks = ScriptCallbacks::default();
     self.logic_timers = LogicTimers::default();
-    self.emitted_events = Vec::new();
     self.logic_trace = LogicTrace::default();
     self.hooks.scripts.warn_unknown_binders(&self.world.stores.scripts);
 
