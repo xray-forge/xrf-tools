@@ -156,6 +156,8 @@ impl GamePreset {
     settings.render.texture_lod = 0;
     // NVIDIA Reflex Low Latency where the GPU has it. Boost is left to the player, since it costs power.
     settings.render.low_latency = RenderLowLatency::On;
+    // Reflex under vsync holds the frame rate below the display's refresh, so vsync is left to the player.
+    settings.render.frame_rate.is_vsync = false;
     // 30 frames a second while the window is unfocused or minimised.
     settings.render.frame_rate.background_limit = Some(30);
 

@@ -29,6 +29,7 @@ fn starts_the_high_preset_from_the_renderers_defaults() {
   assert_eq!(settings.view.shadows.resolution, 2048);
   assert_eq!(settings.view.bloom, RenderViewFeatures::default().bloom);
   assert_eq!(settings.window.mode, GameWindowMode::Fullscreen);
+  assert!(!settings.render.frame_rate.is_vsync);
 }
 
 #[test]
