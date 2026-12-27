@@ -263,6 +263,7 @@ impl<'a> OgfVerifier<'a> {
     description: &VisualDescription,
   ) -> Vec<Finding> {
     let mut findings: Vec<Finding> = Vec::new();
+    let mut is_without_root: bool = false;
 
     for submesh in &description.submeshes {
       let Some(reference) = submesh.texture_name.as_deref() else {
@@ -274,12 +275,15 @@ impl<'a> OgfVerifier<'a> {
       let subject: String = format!("{}#{}", self.subject(path), submesh.index);
 
       match textures.resolve(path, reference) {
+        // The root is the visual's, so the first submesh reports it for all of them.
+        TextureResolution::NoRoot if is_without_root => {}
         TextureResolution::NoRoot => {
+          is_without_root = true;
           stats.visuals_without_root += 1;
           findings.push(Finding::failure(
             RuleId::of_static("ogf.textures.root_missing"),
-            Some(subject),
-            format!("No directory above the visual holds both meshes and textures, so '{reference}' cannot resolve"),
+            Some(self.subject(path)),
+            "No directory above the visual holds both meshes and textures, so none of its textures can resolve",
           ));
         }
         TextureResolution::Missing { sources } => {
@@ -373,10 +377,10 @@ impl<'a> OgfVerifier<'a> {
     let computed: &VisualBounds = description.computed_bounds.as_ref()?;
     let declared: &VisualBounds = &description.declared_bounds;
 
-    let diagonal: f32 = (declared.bounding_box.max.x - declared.bounding_box.min.x).abs()
+    let side_sum: f32 = (declared.bounding_box.max.x - declared.bounding_box.min.x).abs()
       + (declared.bounding_box.max.y - declared.bounding_box.min.y).abs()
       + (declared.bounding_box.max.z - declared.bounding_box.min.z).abs();
-    let tolerance: f32 = (diagonal * BOUNDS_TOLERANCE_RATIO).max(BOUNDS_TOLERANCE_FLOOR);
+    let tolerance: f32 = (side_sum * BOUNDS_TOLERANCE_RATIO).max(BOUNDS_TOLERANCE_FLOOR);
 
     let excess: f32 = [
       declared.bounding_box.min.x - computed.bounding_box.min.x,
@@ -416,5 +420,72 @@ impl<'a> OgfVerifier<'a> {
   /// names assets.
   fn subject(&self, path: &Path) -> String {
     format_portable_path(path.strip_prefix(self.root).unwrap_or(path))
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use std::path::Path;
+
+  use xrf_math::{Aabb, Sphere, Vector3d};
+  use xrf_report::Finding;
+  use xrf_visual::{VisualBounds, VisualDescription, VisualSkipCause, VisualSubmesh, VisualSubmeshContent};
+
+  use super::OgfVerifier;
+  use crate::verify::ogf_texture_resolver::OgfTextureResolver;
+  use crate::verify::ogf_verification_stats::OgfVerificationStats;
+
+  fn textured_submesh(index: u32) -> VisualSubmesh {
+    VisualSubmesh {
+      content: VisualSubmeshContent::Skipped {
+        cause: VisualSkipCause::Unsupported,
+        reason: String::new(),
+      },
+      index,
+      model_type: 0,
+      model_type_label: String::new(),
+      shader_name: None,
+      texture_name: Some(format!("act\\act_{index}")),
+    }
+  }
+
+  #[test]
+  fn counts_a_visual_outside_any_root_once() {
+    let origin: Vector3d = Vector3d::new(0.0, 0.0, 0.0);
+    let description: VisualDescription = VisualDescription {
+      bones: Vec::new(),
+      buffer_length: 0,
+      computed_bounds: None,
+      declared_bounds: VisualBounds {
+        bounding_box: Aabb {
+          max: origin,
+          min: origin,
+        },
+        bounding_sphere: Sphere {
+          center: origin,
+          radius: 0.0,
+        },
+      },
+      embedded_motions: Vec::new(),
+      model_type: 0,
+      model_type_label: String::new(),
+      motion_refs: Vec::new(),
+      shader_id: 0,
+      source_file: None,
+      submeshes: vec![textured_submesh(0), textured_submesh(1)],
+      version: 4,
+    };
+    let mut stats: OgfVerificationStats = OgfVerificationStats::default();
+    let findings: Vec<Finding> = OgfVerifier::new(Path::new(""), Vec::new()).texture_findings(
+      &mut stats,
+      &mut OgfTextureResolver::new(Vec::new()),
+      Path::new("rootless.ogf"),
+      &description,
+    );
+
+    assert_eq!(stats.texture_references, 2);
+    assert_eq!(stats.visuals_without_root, 1);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].rule_id().as_str(), "ogf.textures.root_missing");
   }
 }
