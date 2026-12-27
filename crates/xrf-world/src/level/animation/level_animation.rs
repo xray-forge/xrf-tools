@@ -165,6 +165,8 @@ impl LevelAnimation {
     source: &Arc<dyn WorldLevelSource>,
     step: Duration,
   ) {
+    xrf_profiler::scope!("pose objects");
+
     self.take_skeletons();
 
     let Self {

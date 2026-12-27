@@ -31,6 +31,8 @@ impl LevelScene {
   /// first `SECTORS_OFFERED` by their bytes, and each waits at most `SECTOR_WAIT_MOST` frames. Failed sectors are kept
   /// for the world's feedback.
   pub(super) fn add_sectors(&mut self, context: &mut StaticItemContext<'_>, scheduler: &mut TimeSliceScheduler) {
+    xrf_profiler::scope!("add sectors");
+
     for LevelStagedSector {
       handle,
       staged,

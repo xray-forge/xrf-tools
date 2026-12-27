@@ -133,7 +133,15 @@ impl LoadWorkers {
     let producer: LoadProducer<T> = LoadProducer::new(Arc::clone(&cell));
 
     self.after(prerequisites, move |workers| {
-      let settle: Box<dyn FnOnce() + Send> = Box::new(move || producer.settle(work()));
+      let settle: Box<dyn FnOnce() + Send> = Box::new(move || {
+        let made: T = {
+          let _zone = xrf_profiler::Scope::enter(what);
+
+          work()
+        };
+
+        producer.settle(made);
+      });
 
       workers
         .dispatcher

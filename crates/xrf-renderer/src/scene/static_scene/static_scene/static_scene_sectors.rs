@@ -56,30 +56,48 @@ impl StaticScene {
     let mut swaying: Vec<StaticSwayingPlace> = Vec::new();
     let description = &package.description;
     let buffer: &[u8] = &package.buffer;
-    let sections: Vec<Vec4> = self.put_sections(&mut writer, context, descriptors, staged);
+    let sections: Vec<Vec4> = {
+      xrf_profiler::scope!("put sections");
 
-    if let Some(impostors) = &description.impostors {
-      self.put_impostors(&mut writer, impostors, buffer, context);
+      self.put_sections(&mut writer, context, descriptors, staged)
+    };
+
+    {
+      xrf_profiler::scope!("put instances");
+
+      if let Some(impostors) = &description.impostors {
+        self.put_impostors(&mut writer, impostors, buffer, context);
+      }
+
+      for mesh in 0..description.instances.len() as u32 {
+        self.put_instances(&mut writer, &mut swaying, staged, mesh, descriptors, context);
+      }
     }
 
-    for mesh in 0..description.instances.len() as u32 {
-      self.put_instances(&mut writer, &mut swaying, staged, mesh, descriptors, context);
-    }
+    {
+      xrf_profiler::scope!("put surfaces");
 
-    self
-      .surfaces
-      .put(context.device, context.queue, context.encoder, &writer);
+      self
+        .surfaces
+        .put(context.device, context.queue, context.encoder, &writer);
+    }
 
     self.cull.check_capacities(context.device, &writer.capacities)?;
 
-    let spans: StaticSpans = self.geometry.allocate(context.device, context.queue, &writer)?;
+    let spans: StaticSpans = {
+      xrf_profiler::scope!("write geometry");
 
-    writer.relocate(&spans);
-    self.geometry.write(&spans, &writer);
+      let spans: StaticSpans = self.geometry.allocate(context.device, context.queue, &writer)?;
 
-    for row in &writer.rows {
-      self.geometry.add_row(*row);
-    }
+      writer.relocate(&spans);
+      self.geometry.write(&spans, &writer);
+
+      for row in &writer.rows {
+        self.geometry.add_row(*row);
+      }
+
+      spans
+    };
 
     let standing: Vec<Vec4> = writer
       .rows

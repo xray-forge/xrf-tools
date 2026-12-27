@@ -583,6 +583,8 @@ impl RenderWorld for World {
   }
 
   fn advance_view(&mut self, viewport: RenderViewportId, input: RenderViewInput<'_>) -> RenderViewFrame {
+    xrf_profiler::scope!("advance view");
+
     let scene: Option<&mut WorldScene> = self
       .viewports
       .get(&viewport)
@@ -605,6 +607,8 @@ impl RenderWorld for World {
     now: Instant,
     mut feedback: HashMap<RenderSceneId, RenderSceneFeedback>,
   ) -> HashMap<RenderSceneId, RenderSceneFrame> {
+    xrf_profiler::scope!("advance scenes");
+
     let mut frames: HashMap<RenderSceneId, RenderSceneFrame> = HashMap::with_capacity(self.scenes.len());
     let listener: Option<RenderViewportId> = self.get_listener();
     let room: Option<RenderSceneId> = ListenerRoom::choose(self.scenes.iter().map(|(id, scene)| {

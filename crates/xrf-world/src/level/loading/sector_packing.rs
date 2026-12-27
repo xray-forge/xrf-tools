@@ -31,6 +31,8 @@ impl SectorPacking {
       let finished: Arc<AtomicU32> = Arc::clone(&self.finished);
 
       workers.submit(LoadPriority::Normal, move || {
+        xrf_profiler::scope!("pack sector");
+
         let _ = sender.send(SectorLoad {
           sector,
           pack: Self::pack(source.as_ref(), sector),

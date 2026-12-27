@@ -62,6 +62,8 @@ impl<'a> GameStartup<'a> {
       return;
     }
 
+    xrf_profiler::scope!("show window");
+
     self.is_shown = true;
 
     if let Err(error) = window.apply(PlatformWindowCommand::Show) {

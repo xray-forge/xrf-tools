@@ -150,6 +150,8 @@ impl LevelSound {
     effect: Option<EffectSound<'_>>,
     zones: &mut dyn ZoneStates,
   ) {
+    xrf_profiler::scope!("advance sound");
+
     if self.is_capturing_sequence && context.sequence.is_none() {
       self.time.resume(clock);
     } else {

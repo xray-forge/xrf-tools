@@ -152,6 +152,8 @@ impl RenderThread {
   ///
   /// Swapchain images are acquired later.
   fn ready_windows(&mut self, running: &mut RunningGpu, encoder: &mut FrameEncoder) -> Vec<WindowFrame> {
+    xrf_profiler::scope!("prepare windows");
+
     let RunningGpu { gpu, surfaces, .. } = running;
     let frame_rate: RenderFrameRate = self.settings.frame_rate;
     let mut windows: Vec<WindowFrame> = Vec::new();
@@ -324,6 +326,8 @@ impl RenderThread {
     // With nothing to draw into, the scenes' uploads are still submitted. Captures draw into their own textures, so
     // they need a frame.
     let is_presented: bool = if windows.is_empty() && !self.is_capturing() {
+      xrf_profiler::scope!("submit");
+
       let (commands, belt): (wgpu::CommandBuffer, StagingBelt) = encoder.finish();
 
       running.gpu.context.queue.submit([commands]);
@@ -462,6 +466,8 @@ impl RenderThread {
     recorders: &[SceneRecorder],
     encoder: &mut FrameEncoder,
   ) {
+    xrf_profiler::scope!("commit time-sliced work");
+
     for recorder in recorders {
       if let Some(scene) = self.scenes.get_mut(&recorder.scene) {
         self.time_slicer.set_owner(TimeSliceOwner::View(recorder.view));

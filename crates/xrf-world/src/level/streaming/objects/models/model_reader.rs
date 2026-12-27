@@ -139,6 +139,8 @@ impl ModelReader {
       self.submitted += 1;
       self.workers.after(&[&inputs], move |workers| {
         workers.submit(LoadPriority::Normal, move || {
+          xrf_profiler::scope!("read models");
+
           let names: Vec<String> = batch.iter().map(|visual| visual.name.visual.to_string()).collect();
 
           let read = if is_animated {

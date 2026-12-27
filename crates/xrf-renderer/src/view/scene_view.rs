@@ -89,6 +89,8 @@ pub(crate) struct SceneView {
 impl SceneView {
   /// Creates a view that has drawn nothing yet.
   pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue, view_layout: &wgpu::BindGroupLayout) -> Self {
+    xrf_profiler::scope!("new view");
+
     Self {
       shared: ViewFrame::default(),
       targets: None,
@@ -179,6 +181,8 @@ impl SceneView {
     self.is_resized = !self.targets.as_ref().is_some_and(|it| it.is_sized(width, height));
 
     if self.is_resized {
+      xrf_profiler::scope!("create view targets");
+
       self.targets = Some(ViewTargets::new(frame.device, width, height));
       self.features.statics.fit(frame.device, (width, height));
     }
@@ -271,6 +275,8 @@ impl SceneView {
   ///
   /// The resolve scales its history by the exposure, and the present pass shows the frame by its metering.
   fn decide(&mut self, frame: &ViewPrepare<'_>, now: Instant) {
+    xrf_profiler::scope!("prepare resolve");
+
     let options: &RenderViewOptions = frame.options;
     let is_striking: bool = frame.lighting.thunderbolt.is_some();
     let exposure: ExposureDecisions = self.features.exposure.prepare(frame.queue, options, is_striking, now);

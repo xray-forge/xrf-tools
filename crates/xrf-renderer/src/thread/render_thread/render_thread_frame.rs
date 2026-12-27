@@ -81,6 +81,8 @@ impl RenderThread {
       if !changed.is_empty()
         && let Some(RunningGpu { gpu, surfaces, .. }) = &mut self.running
       {
+        xrf_profiler::scope!("refresh shaders");
+
         gpu.refresh(&self.shaders, &changed);
         surfaces.refresh(gpu.get_pipeline_source(&self.shaders));
       }
@@ -147,6 +149,8 @@ impl RenderThread {
       return;
     }
 
+    xrf_profiler::scope!("save pipeline cache");
+
     running.gpu.save_driver_cache(self.derived_data.as_deref());
     running.is_level_cache_saved = true;
   }
@@ -158,7 +162,11 @@ impl RenderThread {
   fn advance_world(&mut self, now: Instant, delta: Duration) -> HashMap<RenderSceneId, RenderSceneFrame> {
     xrf_profiler::scope!("advance world");
 
-    let mut world: MutexGuard<'_, dyn RenderWorld> = self.world.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut world: MutexGuard<'_, dyn RenderWorld> = {
+      xrf_profiler::scope!("lock world");
+
+      self.world.lock().unwrap_or_else(PoisonError::into_inner)
+    };
 
     for viewport in self.viewports.values_mut() {
       let mut skies: SkyTextureRequests<'_> = SkyTextureRequests {
@@ -231,6 +239,8 @@ impl RenderThread {
   /// `now` is when the cameras were read. The budget is the loading one while any scene loads. Returns the encoder and
   /// the latest frame span, or `None` without a GPU.
   fn begin_frame_work(&mut self, delta: Duration, now: Instant) -> Option<(FrameEncoder, Option<FrameSpan>)> {
+    xrf_profiler::scope!("begin frame");
+
     let frame_rate: RenderFrameRate = self.get_frame_rate();
     let is_loading: bool = self.scenes.values().any(LevelScene::is_loading);
     let running: &mut RunningGpu = self.running.as_mut()?;
@@ -269,6 +279,8 @@ impl RenderThread {
     mut scene_frames: HashMap<RenderSceneId, RenderSceneFrame>,
     encoder: &mut FrameEncoder,
   ) -> HashSet<RenderSceneId> {
+    xrf_profiler::scope!("ingest scenes");
+
     let live: HashSet<RenderSceneId> = scene_frames.keys().copied().collect();
     let shown: HashSet<RenderSceneId> = self
       .viewports
@@ -416,16 +428,27 @@ impl RenderThread {
     let Some(RunningGpu { gpu, .. }) = &mut self.running else {
       return;
     };
-    xrf_profiler::scope!("texture binds");
 
-    gpu.textures.update(&gpu.context.device, encoder);
+    {
+      xrf_profiler::scope!("texture binds");
+
+      gpu.textures.update(&gpu.context.device, encoder);
+    }
+
     // todo: play the sequences by each scene's level clock, so a host's pause holds them as it holds the rest. All
     // scenes share them, so a capture that holds its time holds them all for its few frames.
     let played_at: Instant = held_time
       .and_then(|time| gpu.textures.get_sequences_start().checked_add(time))
       .unwrap_or(self.drawn_at);
 
-    gpu.textures.play(encoder, played_at);
+    {
+      xrf_profiler::scope!("texture sequences");
+
+      gpu.textures.play(encoder, played_at);
+    }
+
+    xrf_profiler::scope!("weather textures");
+
     gpu.weather_textures.update(&gpu.context.device, &gpu.context.queue);
   }
 
@@ -553,7 +576,12 @@ impl RenderThread {
     else {
       return;
     };
-    let _ = gpu.context.device.poll(wgpu::PollType::Poll);
+
+    {
+      xrf_profiler::scope!("poll device");
+
+      let _ = gpu.context.device.poll(wgpu::PollType::Poll);
+    }
 
     // Window passes belong to every viewport, so each reporting viewport gets their times.
     let is_any_due: bool = self.viewports.values().any(|viewport| viewport.is_report_due(now));

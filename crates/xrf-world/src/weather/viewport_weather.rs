@@ -246,6 +246,8 @@ impl ViewportWeather {
 
         self.workers.after(&[&inputs], move |workers| {
           workers.submit(LoadPriority::Normal, move || {
+            xrf_profiler::scope!("read weather cycle");
+
             let read = source.read_weather_cycle(&name);
 
             let _ = sender.send(WeatherLoad {

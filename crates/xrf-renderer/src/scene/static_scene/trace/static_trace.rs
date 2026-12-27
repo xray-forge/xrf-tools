@@ -83,6 +83,8 @@ impl StaticTrace {
   const ORIGIN_PLACE: u32 = 0;
 
   pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue) -> Self {
+    xrf_profiler::scope!("new trace");
+
     let size: wgpu::BlasTriangleGeometrySizeDescriptor = Self::get_placeholder_size();
     let placeholder: wgpu::Blas = device.create_blas(
       &wgpu::CreateBlasDescriptor {

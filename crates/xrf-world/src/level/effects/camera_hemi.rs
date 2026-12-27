@@ -96,6 +96,8 @@ impl CameraHemi {
       let estimator: Arc<HemiEstimator> = Arc::clone(estimator);
 
       self.workers.submit(LoadPriority::Background, move || {
+        xrf_profiler::scope!("estimate camera hemi");
+
         let _ = sender.send(estimator.estimate_sky(&Vector3d::from(eye)));
       });
       self.pending = Some(receiver);

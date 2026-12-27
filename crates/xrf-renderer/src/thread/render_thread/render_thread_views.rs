@@ -350,6 +350,8 @@ impl RenderThread {
   /// Requests the textures of each viewport whose level opens with drawing skipped (`LevelScene::is_drawing_skipped`),
   /// so the level waits for them before it shows.
   pub(super) fn prefetch_skipped_view_textures(&mut self) {
+    xrf_profiler::scope!("request view textures");
+
     let Some(RunningGpu { gpu, .. }) = &mut self.running else {
       return;
     };

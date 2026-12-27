@@ -320,7 +320,12 @@ impl LevelScene {
   pub(crate) fn settle<'a>(&mut self, views: impl IntoIterator<Item = &'a SceneAsks>) {
     let lights: Vec<&LightAsks> = views.into_iter().map(|asks| &asks.lights).collect();
 
-    self.light_shadows.settle(&lights, &self.lights, &self.statics);
+    {
+      xrf_profiler::scope!("settle light shadows");
+
+      self.light_shadows.settle(&lights, &self.lights, &self.statics);
+    }
+
     self.particles.settle();
   }
 

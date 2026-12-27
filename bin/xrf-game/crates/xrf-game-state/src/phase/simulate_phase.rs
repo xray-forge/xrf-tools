@@ -103,20 +103,28 @@ impl GameState {
         let GameWorld { objects, stores, .. } = &mut self.world;
         let GameStores { bodies, .. } = stores;
 
-        bodies.step(
-          time,
-          CreatureBodiesContext {
-            objects,
-            models: self.caches.body_models_mut(),
-          },
-        )?;
+        {
+          xrf_profiler::scope!("step bodies");
+
+          bodies.step(
+            time,
+            CreatureBodiesContext {
+              objects,
+              models: self.caches.body_models_mut(),
+            },
+          )?;
+        }
 
         // Visuals of bodies created this tick are read ahead of their first hit.
         let given = bodies.get_bodies().iter_changed_since(time.tick).map(|(_, body)| body);
 
-        self
-          .caches
-          .get_health_visuals(self.static_data.configs.as_deref(), given);
+        {
+          xrf_profiler::scope!("read health visuals");
+
+          self
+            .caches
+            .get_health_visuals(self.static_data.configs.as_deref(), given);
+        }
 
         // Last, because lying bodies are posed by their falls and the motions just stepped.
         let GameStores {

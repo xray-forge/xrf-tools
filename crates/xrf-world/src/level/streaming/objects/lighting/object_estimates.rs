@@ -130,6 +130,8 @@ impl ObjectEstimates {
           let sender: Sender<Vec<ObjectEstimate>> = self.sender.clone();
 
           self.workers.submit(LoadPriority::Normal, move || {
+            xrf_profiler::scope!("estimate object lighting");
+
             let _ = sender.send(
               requests
                 .iter()

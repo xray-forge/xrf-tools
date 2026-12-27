@@ -651,7 +651,11 @@ impl<S: LoopState> LoopThread<S> {
         outlets.snapshots.set_pace(self.find_pace());
       }
 
-      outlets.wake();
+      {
+        xrf_profiler::scope!("loop wake");
+
+        outlets.wake();
+      }
 
       if let Some(observer) = &mut self.observer {
         xrf_profiler::scope!("loop observer");
@@ -795,6 +799,8 @@ impl<S: LoopState> LoopThread<S> {
   /// The pace is published before the reply. The wake is explicit because a held loop publishes no frame that would
   /// wake it.
   fn take(&mut self, control: LoopControl<S>, outlets: &LoopOutlets<S>) {
+    xrf_profiler::scope!("loop control");
+
     let tick: u64 = self.stepper.get_time().tick;
 
     match control {

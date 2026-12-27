@@ -196,6 +196,8 @@ impl WeatherTextureCache {
     }
 
     self.workers.submit(LoadPriority::Normal, move || {
+      xrf_profiler::scope!("load weather texture");
+
       let texture: Result<Option<DecodedTexture>, String> = source
         .read_texture(&reference)
         .and_then(|bytes| bytes.map(|bytes| DecodedTexture::from_dds(&bytes)).transpose())

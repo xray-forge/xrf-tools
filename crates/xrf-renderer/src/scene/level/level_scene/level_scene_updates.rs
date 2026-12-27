@@ -10,6 +10,8 @@ use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 impl LevelScene {
   /// Applies the frame's updates in the order posted, and queues the sectors to be added.
   pub(super) fn apply(&mut self, context: &mut StaticItemContext<'_>, updates: Vec<RenderSceneUpdate>) {
+    xrf_profiler::scope!("apply updates");
+
     for update in updates {
       match update {
         RenderSceneUpdate::ReserveGeometry(size) => {
@@ -88,6 +90,8 @@ impl LevelScene {
               .replace(context.device, details, context.textures, context.source);
           }
           RenderLevelPart::Helpers(helpers) => {
+            xrf_profiler::scope!("add helpers");
+
             self.helpers = LevelHelpers::new(helpers, self.helpers.version + 1);
           }
           RenderLevelPart::Particles(definitions) => {
@@ -98,6 +102,8 @@ impl LevelScene {
               .add_definitions(context.device, context.textures, context.source, definitions);
           }
           RenderLevelPart::AiMap(map) => {
+            xrf_profiler::scope!("add AI map");
+
             self.ai_map = map.and_then(|map| AiMapLevel::new(context.device, &map));
 
             if let Some(level) = &self.ai_map {

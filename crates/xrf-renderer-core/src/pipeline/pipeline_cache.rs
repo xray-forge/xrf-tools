@@ -214,6 +214,8 @@ impl PipelineCache {
     source: &dyn ShaderSource,
     description: &RenderPipelineDescription,
   ) -> XrfResult<wgpu::RenderPipeline> {
+    xrf_profiler::scope!("create render pipeline", description.label);
+
     let module: wgpu::ShaderModule = self.get_module(device, source, description.module)?;
     let layout: wgpu::PipelineLayout = Self::create_layout(
       device,
@@ -301,6 +303,8 @@ impl PipelineCache {
     source: &dyn ShaderSource,
     description: &ComputePipelineDescription,
   ) -> XrfResult<wgpu::ComputePipeline> {
+    xrf_profiler::scope!("create compute pipeline", description.label);
+
     let module: wgpu::ShaderModule = self.get_module(device, source, description.module)?;
     let layout: wgpu::PipelineLayout = Self::create_layout(
       device,
@@ -393,6 +397,8 @@ impl PipelineCache {
     if let Some(compiled) = self.modules.lock().unwrap_or_else(PoisonError::into_inner).get(module) {
       return Ok(compiled.clone());
     }
+
+    xrf_profiler::scope!("compile shader module", module);
 
     let is_shipped: bool = self.lock_shipped().contains(module);
 

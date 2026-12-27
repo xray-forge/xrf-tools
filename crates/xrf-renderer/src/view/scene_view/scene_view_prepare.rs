@@ -51,6 +51,8 @@ impl SceneView {
     level: &LevelPrepare,
     now: Instant,
   ) -> LightingFrame {
+    xrf_profiler::scope!("prepare weather");
+
     let (device, options, lighting) = (frame.device, frame.options, frame.lighting);
     let time: ViewTime = level.time;
     let size: Option<(u32, u32)> = self.targets.as_ref().map(|targets| (targets.width, targets.height));
@@ -135,6 +137,8 @@ impl SceneView {
     lighting_frame: &LightingFrame,
     level: &LevelPrepare,
   ) -> LightAsks {
+    xrf_profiler::scope!("prepare scene");
+
     let (device, options, lighting, view) = (frame.device, frame.options, frame.lighting, frame.view);
     let time: ViewTime = level.time;
 
@@ -253,6 +257,8 @@ impl SceneView {
     frame: &ViewPrepare<'_>,
     level: &LevelPrepare,
   ) {
+    xrf_profiler::scope!("prepare view units");
+
     let has_previous: bool = self.targets.as_ref().is_some_and(ViewTargets::has_previous);
 
     self

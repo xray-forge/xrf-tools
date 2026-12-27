@@ -11365,6 +11365,7 @@ dependencies = [
  "xrf-bench",
  "xrf-collections",
  "xrf-job",
+ "xrf-profiler",
 ]
 
 [[package]]
@@ -11554,6 +11555,7 @@ dependencies = [
  "xrf-math",
  "xrf-ogf",
  "xrf-particles",
+ "xrf-profiler",
  "xrf-renderer-contract",
  "xrf-renderer-core",
  "xrf-setting-schema",

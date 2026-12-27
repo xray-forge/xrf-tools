@@ -278,6 +278,8 @@ impl ResolveFeature {
       // The old one is dropped first; NGX releases it once the device has finished with it.
       self.resolve = None;
 
+      xrf_profiler::scope!("create DLSS feature");
+
       match dlss.create_upscaler(settings) {
         Ok(upscaler) => {
           self.resolve = Some(Resolve::Dlss(Box::new(DlssResolve {
@@ -364,6 +366,8 @@ impl ResolveFeature {
     if !is_fitting {
       // The old one is dropped first; NGX releases it once the device has finished with it.
       self.resolve = None;
+
+      xrf_profiler::scope!("create DLSS feature");
 
       match dlss.create_ray_reconstructor(settings) {
         Ok(reconstructor) => {

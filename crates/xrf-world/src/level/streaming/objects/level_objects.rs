@@ -91,6 +91,8 @@ impl LevelObjects {
       &[&source.launch_inputs(workers, WorldLevelRead::Spawn)],
       move |workers| {
         workers.submit(LoadPriority::Critical, move || {
+          xrf_profiler::scope!("read spawn");
+
           let spawn: Option<RenderLevelSpawn> = reader
             .read_spawn()
             .inspect_err(|error| log::warn!("The level's spawned objects cannot be drawn: {error}"))

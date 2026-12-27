@@ -239,6 +239,8 @@ impl LevelStreaming {
     step: Duration,
     hidden: SpawnFilter<'_>,
   ) {
+    xrf_profiler::scope!("stream level");
+
     if let Some(grass) = self.grass.take() {
       updates.push(RenderSceneUpdate::SetPart(RenderLevelPart::Grass(grass)));
     }

@@ -102,9 +102,13 @@ impl<S: LoopState> LoopStepper<S> {
 
     let mut events: Vec<S::Event> = Vec::new();
 
-    for command in commands {
-      answer(self.state.apply(command));
-      self.state.apply_deferred();
+    {
+      xrf_profiler::scope!("apply commands");
+
+      for command in commands {
+        answer(self.state.apply(command));
+        self.state.apply_deferred();
+      }
     }
 
     for (place, system) in S::SYSTEMS.iter().enumerate() {

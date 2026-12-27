@@ -22,6 +22,9 @@ impl RenderThread {
     let Some(mut starting) = self.starting.take() else {
       return false;
     };
+
+    xrf_profiler::scope!("draw start screen");
+
     let started: Instant = Instant::now();
     let mut encoder: FrameEncoder = starting.begin_encoder();
     let mut windows: Vec<WindowFrame> = self.ready_ui_overlay_windows(&mut starting, &mut encoder);

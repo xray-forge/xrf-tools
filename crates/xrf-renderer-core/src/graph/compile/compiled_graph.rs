@@ -147,12 +147,16 @@ impl CompiledGraph<'_> {
       .map(|group| pending.drain(..group.passes.len()).collect())
       .collect();
     let started: Instant = Instant::now();
-    let recorded: Vec<RecordedGroup> = batches
-      .into_par_iter()
-      .zip(groups.par_iter())
-      .zip(stamps.par_iter_mut())
-      .map(|((passes, group), stamps)| recorder.record(group, passes, stamps.as_mut()))
-      .collect();
+    let recorded: Vec<RecordedGroup> = {
+      xrf_profiler::scope!("record groups");
+
+      batches
+        .into_par_iter()
+        .zip(groups.par_iter())
+        .zip(stamps.par_iter_mut())
+        .map(|((passes, group), stamps)| recorder.record(group, passes, stamps.as_mut()))
+        .collect()
+    };
     let errors: Vec<String> = recorded.iter().filter_map(RecordedGroup::describe_error).collect();
 
     // One refused group drops the whole frame, because the others drew parts of an unfinished one. Its stamps are never

@@ -224,6 +224,8 @@ impl LevelEffects {
     light_campfires: &[SpawnId],
     light_motions: &[String],
   ) -> EffectsFrame {
+    xrf_profiler::scope!("advance effects");
+
     let now: Duration = clocks.engine;
 
     self.now = now;

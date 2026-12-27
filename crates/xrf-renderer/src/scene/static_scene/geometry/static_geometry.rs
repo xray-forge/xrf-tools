@@ -170,6 +170,8 @@ impl StaticGeometry {
 
   /// Uploads what was added, changed and removed since the last frame.
   pub(crate) fn flush(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) {
+    xrf_profiler::scope!("flush geometry");
+
     for buffer in self.list_spans_mut() {
       buffer.flush(device, queue);
     }
