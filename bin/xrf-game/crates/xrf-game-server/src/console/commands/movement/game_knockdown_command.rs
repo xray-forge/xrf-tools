@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
-use xrf_game_state::{GameCommand, GameWorldCommand};
+use xrf_game_state::{GameCommandKind, GameWorldCommand};
 
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
@@ -38,7 +38,7 @@ impl ConsoleDeclaration<GameServerFamily> for GameKnockdownCommand {
     let (forward, up): (f32, f32) = (forward.unwrap_or(0.0), up.unwrap_or(0.0));
 
     line.send(
-      GameCommand::World(GameWorldCommand::Knockdown(xrf_game_state::GameKnockdownCommand {
+      GameCommandKind::World(GameWorldCommand::Knockdown(xrf_game_state::GameKnockdownCommand {
         creature,
         forward,
         up,

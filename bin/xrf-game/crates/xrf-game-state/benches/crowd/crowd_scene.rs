@@ -9,7 +9,7 @@ use xrf_game_navigation::{PatrolCommand, PatrolRouteType};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectVisual, TeleportCause};
 use xrf_game_state::fixtures::fixture_falls::{creature_shapes, knock_down};
 use xrf_game_state::fixtures::fixture_states::{
-  LEVEL, STALKERS, STEP, patrol_state, play_on, record, stand_player, static_data_mut,
+  LEVEL, STALKERS, STEP, patrol_state, play_on, record, stand_player, static_data_mut, world_command,
 };
 use xrf_game_state::{GameCommand, GameLaunchCommand, GameLevelVisuals, GameState, GameStaticData, GameWorldCommand};
 use xrf_job::testing::create_test_pool;
@@ -101,7 +101,7 @@ impl CrowdScene {
       .list_creatures()
       .enumerate()
       .map(|(index, id)| {
-        GameCommand::World(GameWorldCommand::Patrol(PatrolCommand::Follow {
+        world_command(GameWorldCommand::Patrol(PatrolCommand::Follow {
           object: id.get_raw(),
           patrol: Self::name_route(index % routes.len()),
           route_type: PatrolRouteType::Continue,
@@ -137,7 +137,7 @@ impl CrowdScene {
       .list_creatures()
       .take(usize::from(count))
       .map(|id| {
-        GameCommand::World(GameWorldCommand::Launch(GameLaunchCommand {
+        world_command(GameWorldCommand::Launch(GameLaunchCommand {
           creature: id.get_raw(),
           forward: 2.0,
           up: 5.0,

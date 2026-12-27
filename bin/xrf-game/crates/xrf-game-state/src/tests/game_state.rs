@@ -18,12 +18,12 @@ use xrf_spawn::ClsId;
 use crate::fixtures::fixture_states::{
   ARRIVAL, ARRIVAL_NODE, LEVEL, NEXT_LEVEL, SPAWN_LEVEL, assert_near, holds_player, latest_frame, navigation_grid,
   next_level, player_control, player_id, press, record, state, static_data_mut, stepper, travel_state, walking_state,
+  world_command,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::model::arrival::game_arrival_model::GameArrivalModel;
 use crate::model::arrival::game_arrival_model_read::GameArrivalModelRead;
 use crate::model::arrival::game_arrival_object::GameArrivalObject;
-use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
 use crate::state::game_error::GameError;
 use crate::state::game_frame::GameFrame;
@@ -61,7 +61,7 @@ fn declares_each_jump_of_the_player_in_its_frame_with_its_kind_and_none_for_a_mo
 
   stepper
     .step([
-      GameCommand::World(GameWorldCommand::Pose(MovementCamera::looking_at(near, near + Vec3::Z))),
+      world_command(GameWorldCommand::Pose(MovementCamera::looking_at(near, near + Vec3::Z))),
       press(MovementAction::Forward, true),
     ])
     .expect("a step");
@@ -86,7 +86,7 @@ fn declares_each_jump_of_the_player_in_its_frame_with_its_kind_and_none_for_a_mo
   let far: Vec3 = moved.state.camera.position + Vec3::Z * (TeleportCause::SNAP_RANGE * 3.0);
 
   stepper
-    .step([GameCommand::World(GameWorldCommand::Pose(MovementCamera::looking_at(
+    .step([world_command(GameWorldCommand::Pose(MovementCamera::looking_at(
       far,
       far + Vec3::Z,
     )))])
@@ -128,7 +128,7 @@ fn counts_the_players_teleports_in_the_registry_and_poses_each_object_with_its_o
   assert_eq!(stepper.get_state().world.objects.get_teleports(player_id()).count, 1);
 
   stepper
-    .step([GameCommand::World(GameWorldCommand::Pose(camera))])
+    .step([world_command(GameWorldCommand::Pose(camera))])
     .expect("a step");
 
   let frame: LoopFrame<GameFrame> = stepper.get_frame();
@@ -207,7 +207,7 @@ fn hands_on_what_was_done_to_objects_before_a_command_and_in_each_step() {
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state);
 
   stepper
-    .step([GameCommand::World(GameWorldCommand::Time(GameTimeCommand::SetFactor {
+    .step([world_command(GameWorldCommand::Time(GameTimeCommand::SetFactor {
       factor: 2.0,
     }))])
     .expect("a step");
@@ -224,7 +224,7 @@ fn routes_a_command_to_its_system_and_publishes_the_camera() {
   let camera: MovementCamera = MovementCamera::looking_at(Vec3::new(1.0, 2.0, 3.0), Vec3::new(1.0, 2.0, 9.0));
 
   stepper
-    .step([GameCommand::World(GameWorldCommand::Pose(camera))])
+    .step([world_command(GameWorldCommand::Pose(camera))])
     .expect("a step");
 
   assert_eq!(stepper.get_frame().state.camera, camera);
@@ -447,9 +447,10 @@ fn replaces_the_level_under_a_running_loop_keeping_the_game() {
   // The next level is built beside the running loop, as on the pool.
   assert!(
     game_loop
-      .send(GameCommand::World(GameWorldCommand::ReplaceLevel(Box::new(
-        next_level(Some(NEXT_LEVEL), None)
-      ))))
+      .send(world_command(GameWorldCommand::ReplaceLevel(Box::new(next_level(
+        Some(NEXT_LEVEL),
+        None
+      )))))
       .is_ok()
   );
 
@@ -484,9 +485,10 @@ fn arrives_on_the_vertex_the_graph_finds_teleported_once_facing_ahead_and_counte
   let before: LoopFrame<GameFrame> = stepper.get_frame();
 
   stepper
-    .step([GameCommand::World(GameWorldCommand::ReplaceLevel(Box::new(
-      next_level(Some(NEXT_LEVEL), None),
-    )))])
+    .step([world_command(GameWorldCommand::ReplaceLevel(Box::new(next_level(
+      Some(NEXT_LEVEL),
+      None,
+    ))))])
     .expect("a step");
 
   let entered: LoopFrame<GameFrame> = stepper.get_frame();
@@ -562,9 +564,10 @@ fn takes_the_left_level_offline_and_the_entered_one_online_in_the_step_that_ente
 
   // Entered well before A-Life's next update is due.
   stepper
-    .step([GameCommand::World(GameWorldCommand::ReplaceLevel(Box::new(
-      next_level(Some(NEXT_LEVEL), None),
-    )))])
+    .step([world_command(GameWorldCommand::ReplaceLevel(Box::new(next_level(
+      Some(NEXT_LEVEL),
+      None,
+    ))))])
     .expect("a step");
 
   assert_eq!(list_online(&stepper), [player_id(), carried, near_arrival]);
@@ -656,7 +659,7 @@ fn refuses_a_pose_outside_the_physics_world_and_steps_on() {
   let far: MovementCamera = MovementCamera::looking_at(Vec3::new(6000.0, eye, 0.0), Vec3::new(6000.0, eye, 1.0));
 
   assert_eq!(
-    stepper.step_refused(GameCommand::World(GameWorldCommand::Pose(far))),
+    stepper.step_refused(world_command(GameWorldCommand::Pose(far))),
     GameError::Movement(MovementError::OutsidePhysics {
       feet: Vec3::new(6000.0, 0.0, 0.0),
     })
@@ -678,9 +681,9 @@ fn refuses_a_pose_outside_the_physics_world_and_steps_on() {
 #[test]
 fn refuses_a_level_the_graph_leads_to_no_vertex_of_keeping_the_level_played() {
   let refusal = |mut state: GameState, entered: Option<u8>| {
-    let LoopOutcome::Refused(error) = state.apply(GameCommand::World(GameWorldCommand::ReplaceLevel(Box::new(
-      next_level(entered, None),
-    )))) else {
+    let LoopOutcome::Refused(error) = state.apply(world_command(GameWorldCommand::ReplaceLevel(Box::new(next_level(
+      entered, None,
+    ))))) else {
       panic!("the level change was taken");
     };
 
@@ -717,7 +720,7 @@ fn replaces_the_navigation_grid_with_the_level() {
 
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), game);
   let enter = |navigation_grid: Option<NavigationGrid>| {
-    GameCommand::World(GameWorldCommand::ReplaceLevel(Box::new(next_level(
+    world_command(GameWorldCommand::ReplaceLevel(Box::new(next_level(
       Some(NEXT_LEVEL),
       navigation_grid,
     ))))

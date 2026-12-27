@@ -27,6 +27,7 @@ use crate::phase::think_system::ThinkSystem;
 use crate::script::resolved_hooks::ResolvedHooks;
 use crate::state::game_caches::GameCaches;
 use crate::state::game_command::GameCommand;
+use crate::state::game_command_kind::GameCommandKind;
 use crate::state::game_error::GameError;
 use crate::state::game_event::GameEvent;
 use crate::state::game_frame::GameFrame;
@@ -493,12 +494,12 @@ impl LoopState for GameState {
 
   /// Routes `command` to its creature's controller or to its world system.
   fn apply(&mut self, command: GameCommand) -> LoopOutcome<GameError> {
-    match command {
-      GameCommand::Control(command) => match self.apply_control(command) {
+    match command.kind {
+      GameCommandKind::Control(command) => match self.apply_control(command) {
         Ok(()) => LoopOutcome::Taken,
         Err(error) => LoopOutcome::Refused(error),
       },
-      GameCommand::World(command) => self.apply_world(command),
+      GameCommandKind::World(command) => self.apply_world(command),
     }
   }
 

@@ -10,7 +10,7 @@ use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
 use crate::fixtures::combat_fixtures::{add_shooter, arm, armed_state};
-use crate::fixtures::fixture_states::{LEVEL, player_control, player_id, record};
+use crate::fixtures::fixture_states::{LEVEL, player_control, player_id, record, world_command};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::model::condition::game_condition_model_read::GameConditionModelRead;
 use crate::model::inventory::game_inventory_model_read::GameInventoryModelRead;
@@ -193,7 +193,7 @@ fn a_shot_and_a_hit_move_the_weapon_and_condition_keys_and_an_unmoved_key_builds
 
   let hits: Vec<Moved> = models.run(
     &mut stepper,
-    vec![GameCommand::World(GameWorldCommand::Attack(GameAttackCommand {
+    vec![world_command(GameWorldCommand::Attack(GameAttackCommand {
       attacker: stalker.get_raw(),
       target: Some(player_id().get_raw()),
     }))],

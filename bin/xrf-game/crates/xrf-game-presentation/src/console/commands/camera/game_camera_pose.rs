@@ -5,7 +5,7 @@ use xrf_game_contract::MovementHeading;
 use xrf_game_loop::GameLoop;
 use xrf_game_movement::MovementCamera;
 use xrf_game_server::GameServerLine;
-use xrf_game_state::{GameCommand, GameState, GameWorldCommand};
+use xrf_game_state::{GameCommandKind, GameState, GameWorldCommand};
 use xrf_math::glam::Vec3;
 
 use crate::console::commands::camera::game_camera_pose_answer::GameCameraPoseAnswer;
@@ -83,7 +83,7 @@ impl GameCameraPose {
     let reply: ConsoleReply =
       state
         .server
-        .send_taken(GameCommand::World(GameWorldCommand::Pose(camera)), move |tick| {
+        .send_taken(GameCommandKind::World(GameWorldCommand::Pose(camera)), move |tick| {
           ConsoleAnswer::answer::<GameCameraPoseCommand>(
             vec![line.clone()],
             &GameCameraPoseAnswer {

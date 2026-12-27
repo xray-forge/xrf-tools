@@ -11,7 +11,7 @@ use xrf_game_save::{
   SaveStore,
 };
 use xrf_game_state::fixtures::fixture_states::{start_loop, state};
-use xrf_game_state::{GameCommand, GameState};
+use xrf_game_state::{GameCommandKind, GameCommandSource, GameState};
 use xrf_logging::{LogFilter, LogLevels};
 use xrf_testing::GeneratedResources;
 
@@ -117,6 +117,7 @@ impl GameServerFixture {
     effects: &'a mut Vec<GameServerEffect>,
   ) -> GameServerLine<'a> {
     GameServerLine {
+      source: GameCommandSource::Console,
       game: self.lend_game(),
       saves: self.saves.as_ref(),
       frame: None,
@@ -130,7 +131,7 @@ impl GameServerFixture {
   }
 
   /// Sends `command` to the running game as a console line does, and answers `done` once taken.
-  pub fn send(&self, command: GameCommand, done: &str) -> ConsoleReply {
+  pub fn send(&self, command: GameCommandKind, done: &str) -> ConsoleReply {
     let log_levels: LogLevels = LogLevels::new(LogFilter::without_directives());
     let mut effects: Vec<GameServerEffect> = Vec::new();
 

@@ -7,7 +7,7 @@ use xrf_game_contract::{Difficulty, MovementAction, MovementInputKind};
 use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper};
 use xrf_game_movement::{MovementInput, WalkStance};
 
-use crate::fixtures::fixture_states::{patrol_state, player_control, squad_state, walking_state};
+use crate::fixtures::fixture_states::{patrol_state, player_control, squad_state, walking_state, world_command};
 use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::digest::game_state_digests::GameStateDigests;
 use crate::state::game_command::GameCommand;
@@ -130,7 +130,7 @@ fn keeps_through_a_save_the_difficulty_a_world_command_sets_moving_only_its_fiel
   let mut game: GameState = squad_state();
 
   assert!(matches!(
-    game.apply(GameCommand::World(GameWorldCommand::SetDifficulty(Difficulty::Veteran))),
+    game.apply(world_command(GameWorldCommand::SetDifficulty(Difficulty::Veteran))),
     LoopOutcome::Taken
   ));
 

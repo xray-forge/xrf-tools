@@ -1,6 +1,6 @@
 use xrf_game_command::{CommandDeclaration, CommandNoArguments, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
-use xrf_game_state::{GameCommand, GameWorldCommand};
+use xrf_game_state::{GameCommandKind, GameWorldCommand};
 
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
@@ -19,6 +19,6 @@ impl CommandDeclaration for GameNoclipCommand {
 
 impl ConsoleDeclaration<GameServerFamily> for GameNoclipCommand {
   fn run(line: &mut GameServerLine<'_>, _: CommandNoArguments) -> ConsoleReply {
-    line.send(GameCommand::World(GameWorldCommand::Noclip), "Movement switched")
+    line.send(GameCommandKind::World(GameWorldCommand::Noclip), "Movement switched")
   }
 }

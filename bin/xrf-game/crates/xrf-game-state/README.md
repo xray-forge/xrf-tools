@@ -28,7 +28,10 @@ The played level is in `state/level/`:
 
 ## Commands
 
-Commands have two families, split by effect rather than sender.
+A `GameCommand` names its sender (`GameCommandSource`: the player, a console, a script, the tools or the server) and
+what it asks for (`GameCommandKind`). Recordings keep the sender, and no command applies differently by it.
+
+The kinds have two families, split by effect rather than sender.
 
 - `GameControlCommand` gives the named creature a `GameControl`. Input and heading go to its `CreatureIntent`, the use
   key and firearm commands to its `CreatureRequests`, and an `InventoryCommand` to its inventory. A command that names

@@ -18,11 +18,11 @@ use xrf_spawn::ClsId;
 use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_states::{
   LEVEL, STALKERS, edit_inventory, fixture_visuals, player_id, record, state, static_data_mut, walking_state,
+  world_command,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::fixtures::weapon_definition_fixtures::read_weapon_definitions;
 use crate::state::game_attack_command::GameAttackCommand;
-use crate::state::game_command::GameCommand;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
 use crate::state::game_static_data::GameStaticData;
@@ -246,7 +246,7 @@ pub(crate) fn add_shooter_at(game: &mut GameState, aside: f32) -> ObjectId {
 /// Orders `stalker` to attack the player, runs the attack's ticks and returns its events.
 pub fn attack(stepper: &mut SyncTestStepper, stalker: ObjectId) -> Vec<GameEvent> {
   stepper.run(
-    [GameCommand::World(GameWorldCommand::Attack(GameAttackCommand {
+    [world_command(GameWorldCommand::Attack(GameAttackCommand {
       attacker: stalker.get_raw(),
       target: Some(player_id().get_raw()),
     }))],

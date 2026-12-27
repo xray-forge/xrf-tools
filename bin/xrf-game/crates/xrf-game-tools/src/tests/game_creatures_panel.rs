@@ -5,8 +5,8 @@ use xrf_game_devtools::{DevtoolsAnswerAge, DevtoolsCreatures};
 use xrf_game_loop::{GameLoop, LoopClock, LoopSession, LoopStepper};
 use xrf_game_presentation::GameFrameTimes;
 use xrf_game_settings::{GameLoadedSettings, GameSettingsStore};
-use xrf_game_state::fixtures::fixture_states::{follow_patrol, patrol_state};
-use xrf_game_state::{GameCommand, GameState, GameWorldCommand};
+use xrf_game_state::fixtures::fixture_states::{follow_patrol, patrol_state, world_command};
+use xrf_game_state::{GameState, GameWorldCommand};
 
 use crate::devtools::game_creatures_panel::GameCreaturesPanel;
 use crate::devtools::game_panel_ask::GamePanelAsk;
@@ -45,7 +45,7 @@ fn shows_the_running_games_walkers_and_inspects_the_one_of_a_row_clicked() {
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(clock.get_step(), patrol_state());
 
   stepper
-    .step([GameCommand::World(GameWorldCommand::Patrol(follow_patrol()))])
+    .step([world_command(GameWorldCommand::Patrol(follow_patrol()))])
     .expect("a step");
 
   let game: GameLoop<GameState> = GameLoop::start(stepper, clock, LoopSession::default()).expect("a loop");

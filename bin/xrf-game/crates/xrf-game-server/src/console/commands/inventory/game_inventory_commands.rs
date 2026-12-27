@@ -1,6 +1,6 @@
 use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry, ConsoleReply};
 use xrf_game_inventory::InventoryCommand;
-use xrf_game_state::{GameCommand, GameControl, GameControlCommand};
+use xrf_game_state::{GameCommandKind, GameControl, GameControlCommand};
 
 use crate::console::commands::inventory::game_inventory_command::GameInventoryCommand;
 use crate::console::commands::inventory::game_inventory_drop_active_command::GameInventoryDropActiveCommand;
@@ -54,7 +54,7 @@ impl GameInventoryCommands {
     let done: String = Self::describe(owner, &command);
 
     line.send(
-      GameCommand::Control(GameControlCommand {
+      GameCommandKind::Control(GameControlCommand {
         creature: owner,
         control: GameControl::Inventory(command),
       }),

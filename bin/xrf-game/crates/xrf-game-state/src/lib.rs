@@ -45,6 +45,8 @@ pub use crate::state::digest::game_state_digests::GameStateDigests;
 pub use crate::state::game_attack_command::GameAttackCommand;
 pub use crate::state::game_blast_command::GameBlastCommand;
 pub use crate::state::game_command::GameCommand;
+pub use crate::state::game_command_kind::GameCommandKind;
+pub use crate::state::game_command_source::GameCommandSource;
 pub use crate::state::game_control::GameControl;
 pub use crate::state::game_control_command::GameControlCommand;
 pub use crate::state::game_error::GameError;

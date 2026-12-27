@@ -6,6 +6,8 @@ pub(crate) mod game_blast_command;
 pub(crate) mod game_blast_error;
 pub(crate) mod game_caches;
 pub(crate) mod game_command;
+pub(crate) mod game_command_kind;
+pub(crate) mod game_command_source;
 pub(crate) mod game_control;
 pub(crate) mod game_control_command;
 pub(crate) mod game_control_error;

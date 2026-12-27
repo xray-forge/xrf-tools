@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
-use xrf_game_state::{GameCommand, GameWorldCommand};
+use xrf_game_state::{GameCommandKind, GameWorldCommand};
 use xrf_math::glam::Vec3;
 
 use crate::console::game_server_family::GameServerFamily;
@@ -40,7 +40,7 @@ impl ConsoleDeclaration<GameServerFamily> for GameBlastCommand {
     let reply: String = format!("{section} explodes at {position}");
 
     line.send(
-      GameCommand::World(GameWorldCommand::Blast(xrf_game_state::GameBlastCommand {
+      GameCommandKind::World(GameWorldCommand::Blast(xrf_game_state::GameBlastCommand {
         section,
         position,
       })),

@@ -1,6 +1,6 @@
 use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry, ConsoleReply};
 use xrf_game_contract::WeaponCommand;
-use xrf_game_state::{GameCommand, GameControl, GameControlCommand};
+use xrf_game_state::{GameCommandKind, GameControl, GameControlCommand};
 
 use crate::console::commands::weapon::game_attack_command::GameAttackCommand;
 use crate::console::commands::weapon::game_weapon_aim_command::GameWeaponAimCommand;
@@ -44,7 +44,7 @@ impl GameWeaponCommands {
     };
 
     line.send(
-      GameCommand::Control(GameControlCommand {
+      GameCommandKind::Control(GameControlCommand {
         creature: player,
         control: GameControl::Weapon(command),
       }),

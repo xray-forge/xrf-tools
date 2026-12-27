@@ -14,14 +14,14 @@ use xrf_game_movement::MovementMode;
 use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry};
 use xrf_game_state::fixtures::fixture_states::{
   NEXT_LEVEL, STEP, give_travel_graph, next_level, player_control, player_id, press, record as fixture_record,
-  static_data_mut, walking_state,
+  static_data_mut, walking_state, world_command,
 };
 use xrf_game_state::fixtures::fixture_walks::{
   WALK_TICKS, Walked, begun_commands_at, commands_at, walk, walk_taking, walking_stepper,
 };
 use xrf_game_state::{
-  GameCommand, GameControl, GameControlCommand, GamePauseReason, GameRules, GameState, GameStateDigest,
-  GameStateDigests, GameTimeCommand, GameWorldCommand,
+  GameCommand, GameCommandKind, GameCommandSource, GameControl, GameControlCommand, GamePauseReason, GameRules,
+  GameState, GameStateDigest, GameStateDigests, GameTimeCommand, GameWorldCommand,
 };
 use xrf_spawn::ClsId;
 use xrf_testing::GeneratedResources;
@@ -490,7 +490,7 @@ fn records_a_level_change_by_name_and_replays_it_on_the_level_supplied_at_its_ti
     LoopStepper::new(STEP, state)
   };
   let enter_next_level = || {
-    GameCommand::World(GameWorldCommand::ReplaceLevel(Box::new(next_level(
+    world_command(GameWorldCommand::ReplaceLevel(Box::new(next_level(
       Some(NEXT_LEVEL),
       None,
     ))))
@@ -625,7 +625,7 @@ fn says_where_a_replay_parted_from_its_recording_and_since_when_each_field_did()
       log
         .push(
           tick,
-          GameCommand::World(GameWorldCommand::Time(GameTimeCommand::SetFactor { factor: 60.0 })),
+          world_command(GameWorldCommand::Time(GameTimeCommand::SetFactor { factor: 60.0 })),
         )
         .expect("in order");
     }
@@ -776,10 +776,10 @@ fn timed_walk_at(tick: u64) -> Vec<GameCommand> {
   let mut commands: Vec<GameCommand> = commands_at(tick);
 
   match tick {
-    300 => commands.push(GameCommand::World(GameWorldCommand::Time(GameTimeCommand::SetFactor {
+    300 => commands.push(world_command(GameWorldCommand::Time(GameTimeCommand::SetFactor {
       factor: 60.0,
     }))),
-    800 => commands.push(GameCommand::World(GameWorldCommand::Time(GameTimeCommand::AdvanceTo {
+    800 => commands.push(world_command(GameWorldCommand::Time(GameTimeCommand::AdvanceTo {
       time_of_day: 22 * 60 * 60 * 1000,
     }))),
     _ => {}
@@ -804,7 +804,11 @@ fn records_the_time_set_and_moved_on_and_replays_it_to_every_digest() {
     .filter_map(
       |line| match serde_json::from_str::<GameRecordingLine>(line).expect("a line") {
         GameRecordingLine::Command {
-          command: GameRecordedCommand::World(GameWorldCommand::Time(command)),
+          command:
+            GameRecordedCommand {
+              kind: GameCommandKind::World(GameWorldCommand::Time(command)),
+              ..
+            },
           ..
         } => Some(command),
         _ => None,
@@ -839,7 +843,7 @@ fn refused_walk_at(tick: u64) -> Vec<GameCommand> {
   let mut commands: Vec<GameCommand> = commands_at(tick);
 
   if tick == 300 {
-    commands.push(GameCommand::World(GameWorldCommand::Time(GameTimeCommand::SetFactor {
+    commands.push(world_command(GameWorldCommand::Time(GameTimeCommand::SetFactor {
       factor: 0.0,
     })));
   }
@@ -868,7 +872,11 @@ fn records_a_refused_command_and_replays_it_to_the_digests_of_the_walk_without_i
         |line| match serde_json::from_str::<GameRecordingLine>(line).expect("a line") {
           GameRecordingLine::Command {
             tick,
-            command: GameRecordedCommand::World(GameWorldCommand::Time(command)),
+            command:
+              GameRecordedCommand {
+                kind: GameCommandKind::World(GameWorldCommand::Time(command)),
+                ..
+              },
           } => tick == 300 && command == GameTimeCommand::SetFactor { factor: 0.0 },
           _ => false,
         }
@@ -919,10 +927,14 @@ fn records_a_use_and_replays_it_to_the_digests_of_the_walk_without_it() {
           GameRecordingLine::Command {
             tick,
             command:
-              GameRecordedCommand::Control(GameControlCommand {
-                creature,
-                control: GameControl::Use,
-              }),
+              GameRecordedCommand {
+                source: GameCommandSource::Player,
+                kind:
+                  GameCommandKind::Control(GameControlCommand {
+                    creature,
+                    control: GameControl::Use,
+                  }),
+              },
           } => tick == 300 && creature == player_id().get_raw(),
           _ => false,
         }
@@ -967,7 +979,7 @@ fn dropping_walk_at(tick: u64) -> Vec<GameCommand> {
   let inventory = |command: InventoryCommand| player_control(GameControl::Inventory(command));
 
   match tick {
-    100 => commands.push(GameCommand::World(GameWorldCommand::Give {
+    100 => commands.push(world_command(GameWorldCommand::Give {
       owner: player_id().get_raw(),
       section: String::from(RIFLE),
     })),
@@ -994,10 +1006,13 @@ fn records_a_drop_of_the_hand_and_replays_it_to_every_digest_with_the_item_let_g
     commands.retain(|command| {
       !matches!(
         command,
-        GameCommand::Control(GameControlCommand {
-          control: GameControl::Inventory(InventoryCommand::DropActive),
+        GameCommand {
+          kind: GameCommandKind::Control(GameControlCommand {
+            control: GameControl::Inventory(InventoryCommand::DropActive),
+            ..
+          }),
           ..
-        })
+        }
       )
     });
     commands
@@ -1201,7 +1216,7 @@ fn refuses_a_recording_of_another_format_saying_why_or_without_a_header() {
     &headless,
     line(&GameRecordingLine::Command {
       tick: 0,
-      command: GameRecordedCommand::World(GameWorldCommand::Noclip),
+      command: world_command(GameWorldCommand::Noclip),
     }),
   )
   .expect("a file");

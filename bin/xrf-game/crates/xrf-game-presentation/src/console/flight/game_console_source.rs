@@ -1,3 +1,5 @@
+use xrf_game_state::GameCommandSource;
+
 /// Source of a console line, which decides where its answer shows.
 ///
 /// Every line shows in the drawer, and some sources also toast while it is shut (`GameConsoleShown::create_toast`).
@@ -40,6 +42,21 @@ impl GameConsoleSource {
       Self::Save => Some("save"),
       Self::Takeover => Some("takeover"),
       Self::Agent => Some("bridge"),
+    }
+  }
+}
+
+/// Sender of a line's commands: a person's keys and menus act for the player.
+impl From<GameConsoleSource> for GameCommandSource {
+  fn from(source: GameConsoleSource) -> Self {
+    match source {
+      GameConsoleSource::Drawer => Self::Console,
+      GameConsoleSource::Tools | GameConsoleSource::Agent => Self::Tools,
+      GameConsoleSource::Key
+      | GameConsoleSource::Menu
+      | GameConsoleSource::Screenshot
+      | GameConsoleSource::Save
+      | GameConsoleSource::Takeover => Self::Player,
     }
   }
 }

@@ -14,6 +14,7 @@ use xrf_physics::{ObstacleMotion, ObstaclePart, ObstaclePlace, ObstacleShape, Ph
 use crate::fixtures::fixture_falls::creature_shapes;
 use crate::fixtures::fixture_states::{
   GRID_ROWS, follow_patrol, navigation_grid_over, patrol_state, player_id, static_data_mut, walker_id, walking_state,
+  world_command,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::state::game_command::GameCommand;
@@ -121,7 +122,7 @@ fn crate_state(size: f32, gap: f32) -> GameState {
 }
 
 fn launch(creature: ObjectId, forward: f32, up: f32) -> GameCommand {
-  GameCommand::World(GameWorldCommand::Launch(GameLaunchCommand {
+  world_command(GameWorldCommand::Launch(GameLaunchCommand {
     creature: creature.get_raw(),
     forward,
     up,
@@ -163,7 +164,7 @@ fn jump(create: impl Fn() -> GameState) -> SyncTestStepper {
   let mut stepper: SyncTestStepper = SyncTestStepper::new(create);
 
   stepper.step([
-    GameCommand::World(GameWorldCommand::Patrol(follow_patrol())),
+    world_command(GameWorldCommand::Patrol(follow_patrol())),
     launch(walker_id(), 5.0, 6.0),
   ]);
 

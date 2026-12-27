@@ -10,7 +10,8 @@ use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
 use crate::fixtures::fixture_states::{
-  SPAWN_LEVEL, geometry_of, navigation_grid, player_control, player_id, record, state, static_data_mut, world_of,
+  SPAWN_LEVEL, geometry_of, navigation_grid, player_control, player_id, record, state, static_data_mut, world_command,
+  world_of,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::state::game_command::GameCommand;
@@ -148,7 +149,7 @@ fn drop_from(eye: Vec3) -> (Vec3, Option<u32>) {
 
   for command in [
     command(InventoryCommand::Take { item: item.get_raw() }),
-    GameCommand::World(GameWorldCommand::Pose(MovementCamera::looking_at(eye, eye + Vec3::Z))),
+    world_command(GameWorldCommand::Pose(MovementCamera::looking_at(eye, eye + Vec3::Z))),
     command(InventoryCommand::Drop { item: item.get_raw() }),
   ] {
     stepper.step([command]);

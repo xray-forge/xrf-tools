@@ -7,7 +7,7 @@ use xrf_math::glam::Vec3;
 
 use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_states::{
-  patrol_state, player_id, stand_player, static_data_mut, walker_id, walking_state,
+  patrol_state, player_id, stand_player, static_data_mut, walker_id, walking_state, world_command,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::state::game_command::GameCommand;
@@ -67,7 +67,7 @@ pub fn fall_state() -> GameState {
 
 /// Creates the command that knocks `id` down at 3 m/s forward and 1 m/s up.
 pub fn knock_down(id: ObjectId) -> GameCommand {
-  GameCommand::World(GameWorldCommand::Knockdown(GameKnockdownCommand {
+  world_command(GameWorldCommand::Knockdown(GameKnockdownCommand {
     creature: id.get_raw(),
     forward: 3.0,
     up: 1.0,

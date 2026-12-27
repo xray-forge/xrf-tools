@@ -5,7 +5,7 @@ use std::time::Duration;
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_loop::{LoopPauseReason, LoopSession};
 use xrf_game_movement::MovementMode;
-use xrf_game_state::{GameCommand, GamePauseReason, GameTimeCommand, GameWorldCommand};
+use xrf_game_state::{GameCommandKind, GamePauseReason, GameTimeCommand, GameWorldCommand};
 
 use crate::fixtures::fixture_server::{WAIT, wait_line};
 use crate::tests::fixtures::ServerConsole;
@@ -20,7 +20,7 @@ fn answers_a_command_sent_while_paused_at_once_and_one_to_a_stopped_loop_not_tak
   // No tick answers it while paused, so it is answered when sent.
   assert!(matches!(
     played.server.send(
-      GameCommand::World(GameWorldCommand::Time(GameTimeCommand::SetFactor { factor: -1.0 })),
+      GameCommandKind::World(GameWorldCommand::Time(GameTimeCommand::SetFactor { factor: -1.0 })),
       "time factor = -1"
     ),
     ConsoleReply::Now(ConsoleAnswer { ref lines, is_failed: false, .. })
@@ -32,7 +32,7 @@ fn answers_a_command_sent_while_paused_at_once_and_one_to_a_stopped_loop_not_tak
   // The loop stops before a tick takes the command, so the reply must end with a failure.
   let mut reply: ConsoleReply = played
     .server
-    .send(GameCommand::World(GameWorldCommand::Noclip), "Movement switched");
+    .send(GameCommandKind::World(GameWorldCommand::Noclip), "Movement switched");
 
   drop(played.server.game.take());
 

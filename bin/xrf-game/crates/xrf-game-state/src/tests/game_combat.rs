@@ -15,7 +15,9 @@ use xrf_game_weapons::WeaponEventKind;
 use xrf_math::glam::Vec3;
 
 use crate::fixtures::combat_fixtures::{add_shooter, add_shooter_at, arm, armed_state, armed_walking_state, attack};
-use crate::fixtures::fixture_states::{edit_inventory, player_control, player_id, press, static_data_mut};
+use crate::fixtures::fixture_states::{
+  edit_inventory, player_control, player_id, press, static_data_mut, world_command,
+};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::model::weapon::game_weapon_model::GameWeaponModel;
 use crate::model::weapon::game_weapon_model_read::GameWeaponModelRead;
@@ -229,7 +231,7 @@ fn fire_together(attackers: &[usize]) -> [FirstPull; 2] {
   let commands: Vec<GameCommand> = attackers
     .iter()
     .map(|index| {
-      GameCommand::World(GameWorldCommand::Attack(GameAttackCommand {
+      world_command(GameWorldCommand::Attack(GameAttackCommand {
         attacker: stalkers[*index].get_raw(),
         target: Some(player_id().get_raw()),
       }))
@@ -361,7 +363,7 @@ fn takes_stamina_from_the_player_in_the_tick_a_hit_lands() {
 
     (game, stalker)
   });
-  let order: GameCommand = GameCommand::World(GameWorldCommand::Attack(GameAttackCommand {
+  let order: GameCommand = world_command(GameWorldCommand::Attack(GameAttackCommand {
     attacker: stalker.get_raw(),
     target: Some(player_id().get_raw()),
   }));

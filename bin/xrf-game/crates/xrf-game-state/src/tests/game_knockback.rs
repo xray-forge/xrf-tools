@@ -12,7 +12,9 @@ use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
 use crate::fixtures::definition_fixtures::read_definitions;
-use crate::fixtures::fixture_states::{patrol_state, player_id, record, static_data_mut, walker_id, walking_state};
+use crate::fixtures::fixture_states::{
+  patrol_state, player_id, record, static_data_mut, walker_id, walking_state, world_command,
+};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::spawn::game_creatures::GameCreatures;
 use crate::state::game_attack_command::GameAttackCommand;
@@ -89,7 +91,7 @@ fn monster_state(section: &str, distance: f32) -> (GameState, ObjectId) {
 }
 
 fn attack(attacker: ObjectId) -> GameCommand {
-  GameCommand::World(GameWorldCommand::Attack(GameAttackCommand {
+  world_command(GameWorldCommand::Attack(GameAttackCommand {
     attacker: attacker.get_raw(),
     target: Some(player_id().get_raw()),
   }))
@@ -218,7 +220,7 @@ fn a_blast_throws_a_body_that_lies_dead_again() {
 
   let lay: Vec3 = feet(&stepper, player_id());
 
-  stepper.step([GameCommand::World(GameWorldCommand::Blast(blast(lay + Vec3::Z * 1.5)))]);
+  stepper.step([world_command(GameWorldCommand::Blast(blast(lay + Vec3::Z * 1.5)))]);
   stepper.step([]);
   assert_eq!(is_falling(&stepper), Some(true));
 
@@ -297,9 +299,7 @@ fn a_blast_throws_the_player_and_the_creatures_it_reaches_away_from_it() {
   let far: Vec3 = feet(&stepper, walker_id());
 
   stepper.step([]);
-  stepper.step([GameCommand::World(GameWorldCommand::Blast(blast(
-    PLAYER + Vec3::Z * 2.0,
-  )))]);
+  stepper.step([world_command(GameWorldCommand::Blast(blast(PLAYER + Vec3::Z * 2.0)))]);
   stepper.step([]);
   assert_eq!(mode(&stepper, boar), Some(MovementMode::Falling));
 
@@ -336,9 +336,7 @@ fn a_blast_beside_a_leaping_dog_throws_it_and_the_player() {
 
   stepper.step([]);
   stepper.run([attack(dog)], 10);
-  stepper.step([GameCommand::World(GameWorldCommand::Blast(blast(
-    PLAYER + Vec3::Z * 2.0,
-  )))]);
+  stepper.step([world_command(GameWorldCommand::Blast(blast(PLAYER + Vec3::Z * 2.0)))]);
   stepper.step([]);
 
   assert_eq!(mode(&stepper, dog), Some(MovementMode::Falling));

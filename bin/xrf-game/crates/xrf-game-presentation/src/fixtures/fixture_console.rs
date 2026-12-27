@@ -19,6 +19,7 @@ use crate::console::context::game_console_game::GameConsoleGame;
 use crate::console::context::game_console_music::GameConsoleMusic;
 use crate::console::context::game_console_play::GameConsolePlay;
 use crate::console::context::game_console_weather::GameConsoleWeather;
+use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::console::game_console::GameConsole;
 use crate::fixtures::fixture_presentation::StubView;
 use crate::hud::game_hud_visibility::GameHudVisibility;
@@ -51,6 +52,7 @@ pub fn lend_play<'a>(
   window_input: &'a mut GameWindowInput,
 ) -> GameConsolePlay<'a> {
   GameConsolePlay {
+    source: GameConsoleSource::Drawer,
     settings,
     window_input,
     hud_visibility: &HUD_SHOWN,

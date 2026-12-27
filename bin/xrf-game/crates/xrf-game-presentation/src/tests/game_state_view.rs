@@ -8,8 +8,8 @@ use xrf_game_contract::{MovementAction, MovementHeading};
 use xrf_game_loop::{LoopRead, LoopSnapshots, LoopStepper};
 use xrf_game_movement::MovementCamera;
 use xrf_game_settings::GameInputSettings;
-use xrf_game_state::fixtures::fixture_states::{assert_near, press, stepper};
-use xrf_game_state::{GameCommand, GameFrame, GameState, GameWorldCommand};
+use xrf_game_state::fixtures::fixture_states::{assert_near, press, stepper, world_command};
+use xrf_game_state::{GameFrame, GameState, GameWorldCommand};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::CameraJump;
 use xrf_world::{WorldHostCamera, WorldHostView, WorldViewProvider};
@@ -46,7 +46,7 @@ fn feeds_the_world_the_latest_tick_facing_the_look_through_its_lens_and_the_game
   let mut stepper: LoopStepper<GameState> = stepper();
 
   stepper
-    .step([GameCommand::World(GameWorldCommand::Pose(MovementCamera::looking_at(
+    .step([world_command(GameWorldCommand::Pose(MovementCamera::looking_at(
       Vec3::new(4.0, 5.0, 6.0),
       Vec3::new(5.0, 5.0, 6.0),
     )))])

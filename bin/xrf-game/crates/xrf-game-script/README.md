@@ -3,8 +3,7 @@
 The simulation's side of scripts: the API a script sees, the hooks it can define, and the script data kept for each
 object. No script runtime exists yet: Rust closures in a `ScriptModule` stand in for script functions.
 
-Screens will have a script side of their own, which this crate must not serve: everything here runs in the tick, and
-what it changes is saved and replayed.
+Everything here runs in the tick, and what it changes is saved and replayed. Nothing here may serve a screen.
 
 ## Running scripts
 

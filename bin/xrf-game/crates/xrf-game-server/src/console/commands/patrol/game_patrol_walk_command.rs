@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 use xrf_game_navigation::{PatrolCommand, PatrolRouteType};
-use xrf_game_state::{GameCommand, GameWorldCommand};
+use xrf_game_state::{GameCommandKind, GameWorldCommand};
 
 use crate::console::commands::patrol::game_patrol_commands::GamePatrolCommands;
 use crate::console::game_server_family::GameServerFamily;
@@ -74,6 +74,6 @@ impl ConsoleDeclaration<GameServerFamily> for GamePatrolWalkCommand {
     let command: PatrolCommand = Self::create_command(arguments);
     let done: String = Self::describe(&command);
 
-    line.send(GameCommand::World(GameWorldCommand::Patrol(command)), &done)
+    line.send(GameCommandKind::World(GameWorldCommand::Patrol(command)), &done)
   }
 }

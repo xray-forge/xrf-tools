@@ -36,7 +36,7 @@ use crate::fixtures::fixture_digests::assert_pinned;
 use crate::fixtures::fixture_falls::fallen_stepper;
 use crate::fixtures::fixture_states::{
   LEVEL, PATROL, edit_inventory, follow_patrol, patrol_state, player_control, player_id, press, squad_id, squad_state,
-  state, static_data_mut, walker_id,
+  state, static_data_mut, walker_id, world_command,
 };
 use crate::script::resolved_hooks::ResolvedHooks;
 use crate::state::digest::game_state_digest::GameStateDigest;
@@ -153,7 +153,7 @@ fn flight_at(tick: u64) -> Vec<GameCommand> {
     0 => vec![press(MovementAction::Forward, true)],
     200 => vec![press(MovementAction::Accel, true), press(MovementAction::Right, true)],
     350 => vec![press(MovementAction::Accel, false), press(MovementAction::Right, false)],
-    400 => vec![GameCommand::World(GameWorldCommand::Time(GameTimeCommand::SetFactor {
+    400 => vec![world_command(GameWorldCommand::Time(GameTimeCommand::SetFactor {
       factor: 60.0,
     }))],
     500 => vec![press(MovementAction::Up, true)],
@@ -360,7 +360,7 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
     });
   });
   moves(&["rules.difficulty"], |game| {
-    game.apply(GameCommand::World(GameWorldCommand::SetDifficulty(Difficulty::Master)));
+    game.apply(world_command(GameWorldCommand::SetDifficulty(Difficulty::Master)));
   });
   moves(&["world.objects.records"], |game| {
     game
@@ -395,7 +395,7 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
     })));
   });
   moves(&["world.stores.movers"], |game| {
-    game.apply(GameCommand::World(GameWorldCommand::Noclip));
+    game.apply(world_command(GameWorldCommand::Noclip));
   });
   moves(&["world.stores.character_bodies"], |game| {
     let camera: MovementCamera = MovementCamera::looking_at(Vec3::Y, Vec3::ZERO);
@@ -633,7 +633,7 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
     let mut followed: GameState = patrol_state();
 
     assert_eq!(
-      followed.apply(GameCommand::World(GameWorldCommand::Patrol(follow_patrol()))),
+      followed.apply(world_command(GameWorldCommand::Patrol(follow_patrol()))),
       LoopOutcome::Taken
     );
     game.world.stores.navigation.routes = followed.world.stores.navigation.routes;
@@ -642,7 +642,7 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
     let mut followed: GameState = squad_state();
 
     assert_eq!(
-      followed.apply(GameCommand::World(GameWorldCommand::Patrol(PatrolCommand::Follow {
+      followed.apply(world_command(GameWorldCommand::Patrol(PatrolCommand::Follow {
         object: squad_id().get_raw(),
         patrol: String::from(PATROL),
         route_type: PatrolRouteType::Continue,

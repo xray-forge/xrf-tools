@@ -11,7 +11,9 @@ use xrf_game_vitals::StaminaConfig;
 
 use crate::fixtures::combat_fixtures::STALKER_DEFINITIONS;
 use crate::fixtures::definition_fixtures::read_definitions;
-use crate::fixtures::fixture_states::{edit_inventory, player_control, player_id, state, static_data_mut};
+use crate::fixtures::fixture_states::{
+  control_command, edit_inventory, player_control, player_id, state, static_data_mut,
+};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::script::resolved_hooks::ResolvedHooks;
 use crate::spawn::game_definitions::GameDefinitions;
@@ -184,7 +186,7 @@ fn a_stalker_no_controller_drives_uses_an_item_too() {
 
     (game, (stalker, medkit))
   });
-  let events: Vec<GameEvent> = stepper.step([GameCommand::Control(GameControlCommand {
+  let events: Vec<GameEvent> = stepper.step([control_command(GameControlCommand {
     creature: stalker.get_raw(),
     control: GameControl::Inventory(InventoryCommand::Use { item: medkit.get_raw() }),
   })]);

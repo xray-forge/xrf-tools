@@ -9,8 +9,13 @@ use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_contract::Difficulty;
 use xrf_game_loop::{GameLoop, LoopCommandLog, LoopSession};
 use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord};
-use xrf_game_state::fixtures::fixture_states::{NEXT_LEVEL, STALKERS, next_level, player_id, record, state};
-use xrf_game_state::{GameCommand, GamePauseReason, GameRules, GameState, GameTimeCommand, GameWorldCommand};
+use xrf_game_state::fixtures::fixture_states::{
+  CommandSources, NEXT_LEVEL, STALKERS, next_level, player_id, record, state, world_command,
+};
+use xrf_game_state::{
+  GameCommand, GameCommandKind, GameCommandSource, GamePauseReason, GameRules, GameState, GameTimeCommand,
+  GameWorldCommand,
+};
 use xrf_spawn::ClsId;
 
 use crate::console::commands::play::game_stop_command::GameStopCommand;
@@ -520,6 +525,7 @@ fn says_no_answer_came_once_the_loop_stopped_before_reading() {
   let mut played: ServerConsole = ServerConsole::running(LoopSession::default());
   let game: GameLoop<GameState> = played.server.game.take().expect("a game runs");
   let mut line: GameServerLine<'_> = GameServerLine {
+    source: GameCommandSource::Console,
     game: Some(GameServerGame {
       game_loop: &game,
       alife_history: &played.server.alife_history,
@@ -555,9 +561,10 @@ fn answers_a_read_asked_as_the_level_is_replaced() {
     played
       .server
       .get_loop()
-      .send(GameCommand::World(GameWorldCommand::ReplaceLevel(Box::new(
-        next_level(Some(NEXT_LEVEL), None)
-      ))))
+      .send(world_command(GameWorldCommand::ReplaceLevel(Box::new(next_level(
+        Some(NEXT_LEVEL),
+        None
+      )))))
       .is_ok()
   );
 
@@ -635,10 +642,31 @@ fn sets_the_time_factor_and_moves_the_day_forward_through_the_loop() {
 }
 
 #[test]
+fn sends_a_lines_commands_as_the_lines_own_source() {
+  let sources: CommandSources = CommandSources::default();
+  let mut played: ServerConsole = ServerConsole::running(LoopSession {
+    observer: Some(Box::new(sources.clone())),
+    ..LoopSession::default()
+  });
+
+  for source in [GameCommandSource::Player, GameCommandSource::Tools] {
+    let mut line: GameServerLine<'_> = played.server.lend(&played.log_levels, &mut played.effects);
+
+    line.source = source;
+
+    let answer: ConsoleAnswer = wait_line(&mut played.registry.execute(&mut line, "noclip"));
+
+    assert!(!answer.is_failed, "{answer:?}");
+  }
+
+  assert_eq!(sources.get(), [GameCommandSource::Player, GameCommandSource::Tools]);
+}
+
+#[test]
 fn answers_not_taken_with_the_states_reason_once_the_tick_refused_a_command() {
   let mut played: ServerConsole = ServerConsole::running(LoopSession::default());
   let refused: ConsoleAnswer = wait_line(&mut played.server.send(
-    GameCommand::World(GameWorldCommand::Time(GameTimeCommand::SetFactor { factor: 0.0 })),
+    GameCommandKind::World(GameWorldCommand::Time(GameTimeCommand::SetFactor { factor: 0.0 })),
     "time factor = 0",
   ));
 
@@ -653,7 +681,7 @@ fn answers_not_taken_with_the_states_reason_once_the_tick_refused_a_command() {
   );
   assert_eq!(
     wait_line(&mut played.server.send(
-      GameCommand::World(GameWorldCommand::Time(GameTimeCommand::SetFactor { factor: 6.0 })),
+      GameCommandKind::World(GameWorldCommand::Time(GameTimeCommand::SetFactor { factor: 6.0 })),
       "time factor = 6"
     )),
     ConsoleAnswer::succeed(vec![String::from("time factor = 6")])

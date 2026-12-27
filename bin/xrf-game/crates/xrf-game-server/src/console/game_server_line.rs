@@ -3,7 +3,7 @@ use std::sync::mpsc::Receiver;
 
 use xrf_game_console::{ConsoleAnswer, ConsoleContext, ConsoleReply, ConsoleValue, ConsoleVariable, Pending};
 use xrf_game_loop::{GameLoop, LoopAnswer, LoopError, LoopOutcome};
-use xrf_game_state::{GameCommand, GameError, GameState};
+use xrf_game_state::{GameCommand, GameCommandKind, GameCommandSource, GameError, GameState};
 use xrf_logging::LogLevels;
 
 use crate::console::commands::play::game_travel_command::GameTravelCommand;
@@ -17,6 +17,8 @@ use crate::save::game_server_saves::GameServerSaves;
 
 /// State one line of the server's commands runs against. It holds no variables: those are presentation's settings.
 pub struct GameServerLine<'a> {
+  /// Sender of the line's commands.
+  pub source: GameCommandSource,
   /// Running game; `None` while no game runs.
   pub game: Option<GameServerGame<'a>>,
   /// Saves of the run; `None` for a run that keeps none.
@@ -58,20 +60,21 @@ impl GameServerLine<'_> {
   }
 
   /// Sends `command` as [`Self::send_taken`] does, and answers `done`.
-  pub(crate) fn send(&mut self, command: GameCommand, done: &str) -> ConsoleReply {
+  pub(crate) fn send(&mut self, command: GameCommandKind, done: &str) -> ConsoleReply {
     let done: String = String::from(done);
 
     self.send_taken(command, move |_| ConsoleAnswer::succeed(vec![done.clone()]))
   }
 
-  /// Sends `command` to the loop. Answers `taken` with the tick that took it, or `Not taken: <reason>` when the state
-  /// refuses it. Fails at once with no game, during a replay, or after the loop stopped.
+  /// Sends `command` to the loop as the line's source. Answers `taken` with the tick that took it, or
+  /// `Not taken: <reason>` when the state refuses it. Fails at once with no game, during a replay, or after the loop
+  /// stopped.
   ///
   /// While the game is paused, answers `taken` with no tick at once and adds a note that the next step takes the
   /// command. A [`GameServerEffect::Follow`] then reports a later refusal.
   pub fn send_taken(
     &mut self,
-    command: GameCommand,
+    command: GameCommandKind,
     taken: impl Fn(Option<u64>) -> ConsoleAnswer + 'static,
   ) -> ConsoleReply {
     let Some(game) = self.get_loop() else {
@@ -79,7 +82,10 @@ impl GameServerLine<'_> {
     };
 
     let is_paused: bool = game.get_snapshots().is_paused();
-    let answer: Receiver<LoopAnswer<GameError>> = match game.send_answered(command) {
+    let answer: Receiver<LoopAnswer<GameError>> = match game.send_answered(GameCommand {
+      source: self.source,
+      kind: command,
+    }) {
       Ok(answer) => answer,
       Err(refusal) => return ConsoleReply::Now(ConsoleAnswer::fail(Self::describe_not_taken(refusal))),
     };

@@ -7,7 +7,7 @@ use xrf_game_loop::{LoopOutcome, LoopState};
 use xrf_game_movement::MovementInput;
 use xrf_game_objects::ObjectId;
 
-use crate::fixtures::fixture_states::{player_id, state};
+use crate::fixtures::fixture_states::{control_command, player_id, state};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
@@ -21,7 +21,7 @@ use crate::state::game_state::GameState;
 const STALKER: u32 = 3;
 
 fn control(creature: u64, control: GameControl) -> GameCommand {
-  GameCommand::Control(GameControlCommand { creature, control })
+  control_command(GameControlCommand { creature, control })
 }
 
 fn digest(game: &GameState) -> GameStateDigest {

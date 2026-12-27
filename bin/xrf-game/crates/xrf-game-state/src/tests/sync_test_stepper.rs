@@ -8,9 +8,8 @@ use xrf_game_objects::{ObjectCreature, ObjectId};
 use xrf_game_script::{CallbackKind, GameObjectApi, ScriptEvent};
 
 use crate::fixtures::combat_fixtures::{add_shooter, arm, armed_state, attack};
-use crate::fixtures::fixture_states::{player_id, press, state, walking_state};
+use crate::fixtures::fixture_states::{player_id, press, state, walking_state, world_command};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
-use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
 
@@ -76,5 +75,5 @@ fn finds_commands_whose_order_matters() {
 #[test]
 #[should_panic(expected = "commands of tick 0 are refused")]
 fn finds_a_refused_command() {
-  SyncTestStepper::new(state).step([GameCommand::World(GameWorldCommand::Stagger(9_999))]);
+  SyncTestStepper::new(state).step([world_command(GameWorldCommand::Stagger(9_999))]);
 }

@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
-use xrf_game_state::{GameCommand, GameWorldCommand};
+use xrf_game_state::{GameCommandKind, GameWorldCommand};
 
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
@@ -68,7 +68,7 @@ impl ConsoleDeclaration<GameServerFamily> for GameAttackCommand {
           None => format!("Object {} stops attacking", order.attacker),
         };
 
-        line.send(GameCommand::World(GameWorldCommand::Attack(order)), &done)
+        line.send(GameCommandKind::World(GameWorldCommand::Attack(order)), &done)
       }
       Err(reason) => ConsoleReply::Now(ConsoleAnswer::fail(reason)),
     }

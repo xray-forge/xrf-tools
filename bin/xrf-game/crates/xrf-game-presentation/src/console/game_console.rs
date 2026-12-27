@@ -143,6 +143,7 @@ impl GameConsole {
     game: Option<GameConsoleGame<'a>>,
   ) -> GameConsoleState<'a> {
     let GameConsolePlay {
+      source,
       settings,
       window_input,
       hud_visibility,
@@ -157,6 +158,7 @@ impl GameConsole {
 
     GameConsoleState {
       server: GameServerLine {
+        source: source.into(),
         game: game.as_ref().map(|game| game.server),
         saves,
         frame,

@@ -7,8 +7,8 @@ use xrf_game_loop::{GameLoop, LoopSession};
 use xrf_game_movement::MovementCamera;
 use xrf_game_objects::{ObjectBox, ObjectId};
 use xrf_game_overlay::OverlayCorners;
-use xrf_game_state::fixtures::fixture_states::{drawn_rifle, player_id, start_loop};
-use xrf_game_state::{GameCommand, GameControl, GameEvent, GameHandFrame, GameState, GameWorldCommand};
+use xrf_game_state::fixtures::fixture_states::{drawn_rifle, player_id, start_loop, world_command};
+use xrf_game_state::{GameControl, GameEvent, GameHandFrame, GameState, GameWorldCommand};
 use xrf_math::glam::Vec3;
 
 use crate::catalog::game_item_icons::GameItemIcons;
@@ -242,7 +242,7 @@ fn a_search_stays_open_until_its_read_refuses_the_holder() {
 
   game
     .game_loop
-    .send(GameCommand::World(GameWorldCommand::Pose(MovementCamera::looking_at(
+    .send(world_command(GameWorldCommand::Pose(MovementCamera::looking_at(
       away,
       away + Vec3::Z,
     ))))

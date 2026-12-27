@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
-use xrf_game_state::{GameCommand, GameWorldCommand};
+use xrf_game_state::{GameCommandKind, GameWorldCommand};
 
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
@@ -29,7 +29,7 @@ impl CommandDeclaration for GameStaggerCommand {
 impl ConsoleDeclaration<GameServerFamily> for GameStaggerCommand {
   fn run(line: &mut GameServerLine<'_>, GameStaggerArguments { creature }: GameStaggerArguments) -> ConsoleReply {
     line.send(
-      GameCommand::World(GameWorldCommand::Stagger(creature)),
+      GameCommandKind::World(GameWorldCommand::Stagger(creature)),
       &format!("Object {creature} is told to stagger"),
     )
   }

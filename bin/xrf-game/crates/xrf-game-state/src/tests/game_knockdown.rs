@@ -8,9 +8,8 @@ use xrf_game_objects::{ObjectCreature, ObjectId};
 use xrf_math::glam::{Mat4, Vec3};
 
 use crate::fixtures::fixture_falls::{PLAYER, WALKER, fall_state, fallen_stepper, knock_down};
-use crate::fixtures::fixture_states::{player_id, walker_id};
+use crate::fixtures::fixture_states::{player_id, walker_id, world_command};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
-use crate::state::game_command::GameCommand;
 use crate::state::game_launch_error::GameLaunchError;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
@@ -194,7 +193,7 @@ fn the_player_falls_with_its_eye_and_a_new_pose_or_flight_stands_it_at_once() {
   assert!(eye(&stepper).y < 0.9, "{}", eye(&stepper));
   assert!(eye(&stepper).distance(PLAYER) < 6.0);
 
-  stepper.step([GameCommand::World(GameWorldCommand::Noclip)]);
+  stepper.step([world_command(GameWorldCommand::Noclip)]);
   assert_eq!(mode(&stepper, player_id()), Some(MovementMode::Fly));
   assert!(down(&stepper, player_id()).is_none());
 }

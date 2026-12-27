@@ -16,7 +16,7 @@ use xrf_game_server::{
 };
 use xrf_game_settings::GameSettings;
 use xrf_game_state::fixtures::fixture_states::player_id;
-use xrf_game_state::{GameCommand, GameTimeCommand, GameWorldCommand};
+use xrf_game_state::{GameCommandKind, GameTimeCommand, GameWorldCommand};
 
 use crate::control::game_control_layer::GameControlLayer;
 use crate::devtools::commands::game_inspect_command::GameInspectCommand;
@@ -32,7 +32,7 @@ use crate::tests::fixtures::{Played, list_screen_lines, panels, panels_mut, scre
 fn hands_the_bridge_a_states_refusal_as_the_games_by_its_reason() {
   let played: Played = Played::running(LoopSession::default());
   let refused: ConsoleAnswer = wait_line(&mut played.server.send(
-    GameCommand::World(GameWorldCommand::Time(GameTimeCommand::SetFactor {
+    GameCommandKind::World(GameWorldCommand::Time(GameTimeCommand::SetFactor {
       factor: f32::INFINITY,
     })),
     "time factor = inf",

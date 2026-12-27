@@ -4,9 +4,8 @@ use xrf_game_navigation::{MoveStatus, PatrolCommand, PatrolRouteType};
 use xrf_game_objects::{ObjectId, ObjectPlace, TeleportCause};
 use xrf_math::glam::Vec3;
 
-use crate::fixtures::fixture_states::{PATROL, STALKERS, navigation_grid_over, patrol_state};
+use crate::fixtures::fixture_states::{PATROL, STALKERS, navigation_grid_over, patrol_state, world_command};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
-use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
 
@@ -58,7 +57,7 @@ fn a_crowd_whose_ways_wait_to_be_searched_all_set_off() {
   let (mut stepper, ()): (SyncTestStepper, ()) = SyncTestStepper::new_in_any_order(|| (crowd_state(), ()));
 
   stepper.step(list_stalkers().map(|id| {
-    GameCommand::World(GameWorldCommand::Patrol(PatrolCommand::Follow {
+    world_command(GameWorldCommand::Patrol(PatrolCommand::Follow {
       object: id.get_raw(),
       patrol: String::from(PATROL),
       route_type: PatrolRouteType::Continue,
@@ -91,7 +90,7 @@ fn creatures_in_the_way_of_a_crowd_make_way() {
   let followers = list_stalkers().filter(|id| id.get_raw() / 10 % 2 == 1);
 
   stepper.step(followers.map(|id| {
-    GameCommand::World(GameWorldCommand::Patrol(PatrolCommand::Follow {
+    world_command(GameWorldCommand::Patrol(PatrolCommand::Follow {
       object: id.get_raw(),
       patrol: String::from(PATROL),
       route_type: PatrolRouteType::Continue,

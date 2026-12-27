@@ -5,8 +5,8 @@ use xrf_game_contract::{MovementAction, MovementHeading, MovementInputKind, Move
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopRead, LoopSession, LoopSnapshots, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementInput, MovementMode, WalkStance};
 use xrf_game_objects::{ObjectId, ObjectTeleports, TeleportKind};
-use xrf_game_state::fixtures::fixture_states::{assert_near, player_control, press_kind, state};
-use xrf_game_state::{GameCommand, GameControl, GameFrame, GamePauseReason, GameState, GameWorldCommand};
+use xrf_game_state::fixtures::fixture_states::{assert_near, player_control, press_kind, state, world_command};
+use xrf_game_state::{GameControl, GameFrame, GamePauseReason, GameState, GameWorldCommand};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::RenderSettleReport;
 use xrf_world::{WorldHostCamera, WorldHostClock, WorldHostPause, WorldViewProvider};
@@ -28,7 +28,7 @@ fn publish_standing(camera: MovementCamera, at: Instant) -> Arc<LoopSnapshots<Ga
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state());
 
   stepper
-    .step([GameCommand::World(GameWorldCommand::Pose(camera))])
+    .step([world_command(GameWorldCommand::Pose(camera))])
     .expect("a step");
   snapshots.publish(at, stepper.get_frame());
 

@@ -6,6 +6,7 @@ use xrf_math::glam::Vec3;
 
 use crate::fixtures::fixture_states::{
   GRID_ROWS, PATROL, follow_patrol, navigation_grid, patrol_state, squad_id, squad_members, squad_state, walker_id,
+  world_command,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::state::game_command::GameCommand;
@@ -20,8 +21,8 @@ const STOPPED: u64 = 700;
 
 fn commands_at(tick: u64) -> Vec<GameCommand> {
   match tick {
-    FOLLOWED => vec![GameCommand::World(GameWorldCommand::Patrol(follow_patrol()))],
-    STOPPED => vec![GameCommand::World(GameWorldCommand::Patrol(PatrolCommand::Stop {
+    FOLLOWED => vec![world_command(GameWorldCommand::Patrol(follow_patrol()))],
+    STOPPED => vec![world_command(GameWorldCommand::Patrol(PatrolCommand::Stop {
       object: walker_id().get_raw(),
     }))],
     _ => Vec::new(),
@@ -41,12 +42,12 @@ fn walker_at(stepper: &SyncTestStepper) -> Vec3 {
 
 fn squad_commands_at(tick: u64) -> Vec<GameCommand> {
   match tick {
-    FOLLOWED => vec![GameCommand::World(GameWorldCommand::Patrol(PatrolCommand::Follow {
+    FOLLOWED => vec![world_command(GameWorldCommand::Patrol(PatrolCommand::Follow {
       object: squad_id().get_raw(),
       patrol: String::from(PATROL),
       route_type: PatrolRouteType::Continue,
     }))],
-    STOPPED => vec![GameCommand::World(GameWorldCommand::Patrol(PatrolCommand::Stop {
+    STOPPED => vec![world_command(GameWorldCommand::Patrol(PatrolCommand::Stop {
       object: squad_id().get_raw(),
     }))],
     _ => Vec::new(),
@@ -152,7 +153,7 @@ fn a_following_creature_plays_its_walk_from_the_tick_it_set_off() {
 
   let standing: CreatureMotion = motion_at(&stepper);
 
-  stepper.step([GameCommand::World(GameWorldCommand::Patrol(follow_patrol()))]);
+  stepper.step([world_command(GameWorldCommand::Patrol(follow_patrol()))]);
 
   stepper.run([], 30);
 
@@ -176,7 +177,7 @@ fn follow_on(navigation_grid: Option<NavigationGrid>) -> ObjectPlace {
     state
   });
 
-  stepper.step([GameCommand::World(GameWorldCommand::Patrol(follow_patrol()))]);
+  stepper.step([world_command(GameWorldCommand::Patrol(follow_patrol()))]);
 
   stepper.run([], 300);
 

@@ -9,7 +9,7 @@ use xrf_game_movement::{MovementEvent, MovementInput, MoverEvent};
 use xrf_game_objects::ObjectId;
 use xrf_game_world::GameWorld;
 
-use crate::fixtures::fixture_states::{STEP, player_id, walking_state};
+use crate::fixtures::fixture_states::{STEP, control_command, player_id, walking_state, world_command};
 use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
@@ -32,7 +32,7 @@ pub fn walking_stepper() -> LoopStepper<GameState> {
 /// a short decimal, then a held walk, a sprint, a jump, a flight and a landing.
 pub fn walk_at(player: ObjectId, tick: u64) -> Vec<GameCommand> {
   let control = |control: GameControl| {
-    GameCommand::Control(GameControlCommand {
+    control_command(GameControlCommand {
       creature: player.get_raw(),
       control,
     })
@@ -43,7 +43,7 @@ pub fn walk_at(player: ObjectId, tick: u64) -> Vec<GameCommand> {
       kind: MovementInputKind::Action { action, is_pressed },
     }))
   };
-  let noclip = || GameCommand::World(GameWorldCommand::Noclip);
+  let noclip = || world_command(GameWorldCommand::Noclip);
   let mut commands: Vec<GameCommand> = match tick {
     0 => vec![press(MovementAction::Forward, true)],
     250 => vec![press(MovementAction::Accel, true), press(MovementAction::Right, true)],

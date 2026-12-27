@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
-use xrf_game_state::{GameCommand, GameTimeCommand, GameWorldCommand};
+use xrf_game_state::{GameCommandKind, GameTimeCommand, GameWorldCommand};
 
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
@@ -50,7 +50,7 @@ impl ConsoleDeclaration<GameServerFamily> for GameTimeOfDayCommand {
     };
 
     line.send(
-      GameCommand::World(GameWorldCommand::Time(GameTimeCommand::AdvanceTo { time_of_day })),
+      GameCommandKind::World(GameWorldCommand::Time(GameTimeCommand::AdvanceTo { time_of_day })),
       &format!("Game time moves forward to {time}"),
     )
   }

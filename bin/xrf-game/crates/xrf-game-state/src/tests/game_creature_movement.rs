@@ -8,7 +8,7 @@ use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace};
 use xrf_math::glam::Vec3;
 
 use crate::fixtures::fixture_falls::fall_state;
-use crate::fixtures::fixture_states::{STEP, follow_patrol, patrol_state, player_id, press, walker_id};
+use crate::fixtures::fixture_states::{STEP, follow_patrol, patrol_state, player_id, press, walker_id, world_command};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_command::GameCommand;
@@ -21,7 +21,7 @@ const REACTION_TICKS: u64 = (HitReaction::DURATION.as_millis() / STEP.as_millis(
 fn walking() -> SyncTestStepper {
   let mut stepper: SyncTestStepper = SyncTestStepper::new(patrol_state);
 
-  stepper.step([GameCommand::World(GameWorldCommand::Patrol(follow_patrol()))]);
+  stepper.step([world_command(GameWorldCommand::Patrol(follow_patrol()))]);
   stepper.run([], 50);
 
   stepper
@@ -50,7 +50,7 @@ fn target_id() -> ObjectId {
 }
 
 fn attack(target: Option<ObjectId>) -> GameCommand {
-  GameCommand::World(GameWorldCommand::Attack(GameAttackCommand {
+  world_command(GameWorldCommand::Attack(GameAttackCommand {
     attacker: walker_id().get_raw(),
     target: target.map(ObjectId::get_raw),
   }))
@@ -228,7 +228,7 @@ fn a_creature_has_a_mover_while_it_is_online() {
 fn the_player_stands_on_the_node_under_it_and_off_the_map_keeps_the_one_it_left() {
   let mut stepper: SyncTestStepper = SyncTestStepper::new(fall_state);
   let mut stand_at = |position: Vec3| {
-    stepper.step([GameCommand::World(GameWorldCommand::Pose(MovementCamera::looking_at(
+    stepper.step([world_command(GameWorldCommand::Pose(MovementCamera::looking_at(
       position,
       position + Vec3::Z,
     )))]);

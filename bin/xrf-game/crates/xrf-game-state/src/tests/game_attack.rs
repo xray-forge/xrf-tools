@@ -4,7 +4,7 @@ use xrf_game_objects::{ObjectCreature, ObjectId};
 use xrf_game_weapons::WeaponHand;
 
 use crate::fixtures::combat_fixtures::{add_shooter, arm, armed_state};
-use crate::fixtures::fixture_states::player_id;
+use crate::fixtures::fixture_states::{player_id, world_command};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_command::GameCommand;
@@ -16,7 +16,7 @@ use crate::state::game_world_command::GameWorldCommand;
 const LEFT_HELD: u64 = 200;
 
 fn attack(attacker: ObjectId, is_attacking: bool) -> GameCommand {
-  GameCommand::World(GameWorldCommand::Attack(GameAttackCommand {
+  world_command(GameWorldCommand::Attack(GameAttackCommand {
     attacker: attacker.get_raw(),
     target: is_attacking.then(|| player_id().get_raw()),
   }))

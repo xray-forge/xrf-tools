@@ -7,7 +7,7 @@ use std::time::Instant;
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_loop::LoopPace;
 use xrf_game_save::{SaveListing, SaveName};
-use xrf_game_state::{GamePauseReason, GameRules};
+use xrf_game_state::{GameCommandSource, GamePauseReason, GameRules};
 use xrf_job::testing::create_test_pool;
 use xrf_logging::{LogFilter, LogLevels};
 
@@ -242,6 +242,7 @@ fn refuses_travel_and_saves_while_a_save_is_put_in_place() {
   let log_levels: LogLevels = LogLevels::new(LogFilter::without_directives());
   let reply: ConsoleReply = GameServerCommands::create().execute(
     &mut GameServerLine {
+      source: GameCommandSource::Console,
       game: server.get_simulation().map(GameSimulation::lend_console),
       saves: server.get_saves(),
       frame: None,

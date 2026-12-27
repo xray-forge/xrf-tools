@@ -3,7 +3,7 @@ use serde_json::Value;
 use xrf_game_command::{CommandArguments, CommandDeclaration, Release};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 use xrf_game_contract::Difficulty;
-use xrf_game_state::{GameCommand, GameWorldCommand};
+use xrf_game_state::{GameCommandKind, GameWorldCommand};
 
 use crate::console::commands::rules::game_rules_command::GameRulesCommand;
 use crate::console::game_server_family::GameServerFamily;
@@ -55,7 +55,7 @@ impl ConsoleDeclaration<GameServerFamily> for GameRulesDifficultyCommand {
     match arguments.difficulty {
       None => line.ask(GameRulesDifficultyRead),
       Some(difficulty) => line.send(
-        GameCommand::World(GameWorldCommand::SetDifficulty(difficulty)),
+        GameCommandKind::World(GameWorldCommand::SetDifficulty(difficulty)),
         &Self::describe_value(difficulty),
       ),
     }

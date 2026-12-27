@@ -4,7 +4,9 @@ use std::task::Waker;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_loop::{GameLoop, LoopAnswer, LoopError, LoopOutcome};
-use xrf_game_state::{GameCommand, GameError, GamePauseReason, GameState, GameWorldCommand};
+use xrf_game_state::{
+  GameCommand, GameCommandKind, GameCommandSource, GameError, GamePauseReason, GameState, GameWorldCommand,
+};
 use xrf_streaming::{LoadPriority, LoadWorkers};
 
 use crate::flow::game_server_notice::GameServerNotice;
@@ -219,7 +221,10 @@ impl<P: GameLoadParts> GameTravel<P> {
     is_seamless: bool,
   ) -> Result<GameArrival<P>, LoopError> {
     let GameTravelLevel { entry, entered } = level;
-    let command: GameCommand = GameCommand::World(GameWorldCommand::ReplaceLevel(Box::new(entry)));
+    let command: GameCommand = GameCommand {
+      source: GameCommandSource::Server,
+      kind: GameCommandKind::World(GameWorldCommand::ReplaceLevel(Box::new(entry))),
+    };
     // A replay's waiting loop cannot step before it has the command, so the step is requested first. It also replaces a
     // developer's step, which would otherwise run on. A live loop would step at once, without the command.
     let answer: Receiver<LoopAnswer<GameError>> = if game_loop.is_replaying() {

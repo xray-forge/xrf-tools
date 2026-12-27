@@ -8,7 +8,7 @@ use xrf_game_contract::Difficulty;
 use xrf_game_loop::{GameLoop, LoopObserver, LoopStepper};
 use xrf_game_objects::ObjectId;
 use xrf_game_state::fixtures::fixture_starts::{SEED, SPAWN_GUID, spawn_start};
-use xrf_game_state::fixtures::fixture_states::STEP;
+use xrf_game_state::fixtures::fixture_states::{STEP, world_command};
 use xrf_game_state::fixtures::fixture_walks::walk_begun_at;
 use xrf_game_state::{GameCommand, GameRules, GameState, GameStateDigest, GameWorldCommand};
 
@@ -200,7 +200,7 @@ fn replays_a_walk_recorded_at_the_veterans_difficulty_by_the_rules_its_header_na
     let mut commands: Vec<GameCommand> = walk_begun_at(player, tick);
 
     if tick == CHANGED_AT + 50 {
-      commands.push(GameCommand::World(GameWorldCommand::SetDifficulty(Difficulty::Master)));
+      commands.push(world_command(GameWorldCommand::SetDifficulty(Difficulty::Master)));
     }
 
     commands

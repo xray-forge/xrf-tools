@@ -11,6 +11,7 @@ use xrf_game_server::{
   GameFlowStage, GameFollowedLine, GameLoadKind, GameServer, GameServerCommands, GameServerEffect, GameServerFamily,
   GameServerLine, GameServerNotice, GameServerSaves, GameSimulation,
 };
+use xrf_game_state::GameCommandSource;
 use xrf_logging::LogLevels;
 
 use crate::directories::game_directories::GameDirectories;
@@ -158,6 +159,7 @@ impl GameRunConsole {
 
         self.registry.execute(
           &mut GameServerLine {
+            source: GameCommandSource::Console,
             game: simulation.map(GameSimulation::lend_console),
             saves: self.server.get_saves(),
             frame: None,

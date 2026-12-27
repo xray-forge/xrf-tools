@@ -9,11 +9,12 @@ use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::{LoopCommandLog, LoopSession};
 use xrf_game_server::fixtures::fixture_server::wait_line;
 use xrf_game_settings::{GamePreset, GameSettings, GameSettingsGroup};
-use xrf_game_state::GameCommand;
-use xrf_game_state::fixtures::fixture_states::CommandCount;
+use xrf_game_state::fixtures::fixture_states::{CommandCount, CommandSources};
+use xrf_game_state::{GameCommand, GameCommandSource};
 use xrf_math::glam::Vec3;
 use xrf_testing::GeneratedResources;
 
+use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::input::game_action::GameAction;
 use crate::tests::fixtures::Played;
 
@@ -338,4 +339,34 @@ fn window_input_switches_while_paused_and_during_a_replay_sending_the_loop_nothi
   assert!(replaying.run("noclip").is_failed, "a live command is let go");
   assert!(!replaying.run("window_input off").is_failed);
   assert!(!replaying.window_input.is_playing());
+}
+
+#[test]
+fn sends_a_lines_commands_as_who_ran_the_line() {
+  let sources: CommandSources = CommandSources::default();
+  let mut played: Played = Played::running(LoopSession {
+    observer: Some(Box::new(sources.clone())),
+    ..LoopSession::default()
+  });
+
+  for source in [
+    GameConsoleSource::Drawer,
+    GameConsoleSource::Agent,
+    GameConsoleSource::Tools,
+    GameConsoleSource::Key,
+  ] {
+    played.source = source;
+
+    assert!(!wait_line(&mut played.ask("noclip")).is_failed);
+  }
+
+  assert_eq!(
+    sources.get(),
+    [
+      GameCommandSource::Console,
+      GameCommandSource::Tools,
+      GameCommandSource::Tools,
+      GameCommandSource::Player
+    ]
+  );
 }

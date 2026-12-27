@@ -161,6 +161,7 @@ impl<'a> GameLayerContext<'a> {
     let reply: ConsoleReply = execute(
       &mut self.console,
       GameConsolePlay {
+        source,
         settings: &mut self.settings,
         window_input: &mut self.window_input,
         main_times: &self.main_times,
@@ -297,6 +298,7 @@ impl<'a> GameLayerContext<'a> {
 
     self.console.complete(
       GameConsolePlay {
+        source: GameConsoleSource::Drawer,
         settings: &mut self.settings,
         window_input: &mut self.window_input,
         main_times: &self.main_times,

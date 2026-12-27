@@ -16,6 +16,7 @@ use crate::console::context::game_console_game::GameConsoleGame;
 use crate::console::context::game_console_music::GameConsoleMusic;
 use crate::console::context::game_console_play::GameConsolePlay;
 use crate::console::context::game_console_weather::GameConsoleWeather;
+use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::console::game_console::GameConsole;
 use crate::fixtures::fixture_presentation::StubView;
 use crate::hud::game_hud_visibility::GameHudVisibility;
@@ -59,6 +60,8 @@ pub struct GamePlayedFixture<A: GamePlayedAssembly> {
   pub hud_visibility: GameHudVisibility,
   pub main_times: GameMainTimes,
   pub camera_manager: Arc<GameCameraManager>,
+  /// Source of the lines run.
+  pub source: GameConsoleSource,
   pub is_release: bool,
   pub assembly: A,
 }
@@ -84,6 +87,7 @@ impl<A: GamePlayedAssembly> GamePlayedFixture<A> {
       hud_visibility: GameHudVisibility::default(),
       main_times: GameMainTimes::default(),
       camera_manager: Arc::new(GameCameraManager::default()),
+      source: GameConsoleSource::Drawer,
       is_release: false,
       assembly,
     }
@@ -144,6 +148,7 @@ impl<A: GamePlayedAssembly> GamePlayedFixture<A> {
     run(
       &mut self.console,
       GameConsolePlay {
+        source: self.source,
         settings: &mut self.store,
         window_input: &mut self.window_input,
         hud_visibility: &self.hud_visibility,

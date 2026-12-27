@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
-use xrf_game_state::{GameCommand, GameWorldCommand};
+use xrf_game_state::{GameCommandKind, GameWorldCommand};
 
 use crate::console::commands::inventory::game_inventory_commands::GameInventoryCommands;
 use crate::console::game_server_family::GameServerFamily;
@@ -38,7 +38,7 @@ impl ConsoleDeclaration<GameServerFamily> for GameInventoryGiveCommand {
     let done: String = format!("Object {owner} is given a {}", arguments.section);
 
     line.send(
-      GameCommand::World(GameWorldCommand::Give {
+      GameCommandKind::World(GameWorldCommand::Give {
         owner,
         section: arguments.section,
       }),

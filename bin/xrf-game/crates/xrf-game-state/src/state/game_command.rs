@@ -1,28 +1,26 @@
 use serde::{Deserialize, Serialize};
 
-use crate::state::game_control_command::GameControlCommand;
-use crate::state::game_world_command::GameWorldCommand;
+use crate::state::game_command_kind::GameCommandKind;
+use crate::state::game_command_source::GameCommandSource;
 use crate::state::level::game_level_entry::GameLevelEntry;
 
-/// External change to the game state: an instruction to one creature's controller, or a change of the world.
+/// External change to the game state, with who sent it.
 ///
 /// `L` is the payload of a level replacement: the level built beside the loop, or in a recording the data that names
 /// it. All other commands are the same in both.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case", deny_unknown_fields)]
-pub enum GameCommand<L = Box<GameLevelEntry>> {
-  /// Instructs one creature, as a player's keys or a network peer would.
-  Control(GameControlCommand),
-  /// Changes the world directly: a pose, game time, a patrol, a level, a spawn, an order.
-  World(GameWorldCommand<L>),
+#[serde(deny_unknown_fields)]
+pub struct GameCommand<L = Box<GameLevelEntry>> {
+  pub source: GameCommandSource,
+  pub kind: GameCommandKind<L>,
 }
 
 impl<L> GameCommand<L> {
   /// Returns the command with its level payload borrowed and everything else copied.
   pub fn borrow_level(&self) -> GameCommand<&L> {
-    match self {
-      Self::Control(command) => GameCommand::Control(command.clone()),
-      Self::World(command) => GameCommand::World(command.borrow_level()),
+    GameCommand {
+      source: self.source,
+      kind: self.kind.borrow_level(),
     }
   }
 
@@ -32,9 +30,9 @@ impl<L> GameCommand<L> {
   ///
   /// Returns the error of `turn`.
   pub fn try_map_level<M, E>(self, turn: impl FnOnce(L) -> Result<M, E>) -> Result<GameCommand<M>, E> {
-    Ok(match self {
-      Self::Control(command) => GameCommand::Control(command),
-      Self::World(command) => GameCommand::World(command.try_map_level(turn)?),
+    Ok(GameCommand {
+      source: self.source,
+      kind: self.kind.try_map_level(turn)?,
     })
   }
 }

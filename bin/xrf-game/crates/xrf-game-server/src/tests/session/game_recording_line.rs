@@ -7,9 +7,10 @@ use xrf_game_contract::{Difficulty, MovementAction, MovementHeading, MovementInp
 use xrf_game_inventory::{InventoryCommand, ItemPlace};
 use xrf_game_movement::{MovementCamera, MovementInput};
 use xrf_game_navigation::{PatrolCommand, PatrolRouteType};
+use xrf_game_state::fixtures::fixture_states::{control_command, world_command};
 use xrf_game_state::{
-  GameAttackCommand, GameBlastCommand, GameCommand, GameControl, GameControlCommand, GameKnockdownCommand,
-  GameLaunchCommand, GameSpawnCommand, GameTimeCommand, GameWorldCommand,
+  GameAttackCommand, GameBlastCommand, GameControl, GameControlCommand, GameKnockdownCommand, GameLaunchCommand,
+  GameSpawnCommand, GameTimeCommand, GameWorldCommand,
 };
 use xrf_math::glam::Vec3;
 use xrf_testing::GeneratedResources;
@@ -29,7 +30,7 @@ fn line(command: GameRecordedCommand) -> GameRecordingLine {
 }
 
 fn control(control: GameControl) -> GameRecordedCommand {
-  GameCommand::Control(GameControlCommand { creature: 982, control })
+  control_command(GameControlCommand { creature: 982, control })
 }
 
 fn forms() -> Vec<GameRecordedCommand> {
@@ -132,7 +133,7 @@ fn forms() -> Vec<GameRecordedCommand> {
     .map(GameControl::Inventory)
     .chain(controls)
     .map(control)
-    .chain(world.into_iter().map(GameCommand::World))
+    .chain(world.into_iter().map(world_command))
     .collect()
 }
 
@@ -166,40 +167,40 @@ fn every_command_form_round_trips_through_a_line() {
       item: 7
     }))))
     .expect("a line"),
-    r#"{"kind":"command","tick":5,"command":{"control":{"creature":982,"control":{"inventory":{"take":{"item":7}}}}}}"#
+    r#"{"kind":"command","tick":5,"command":{"source":"player","kind":{"control":{"creature":982,"control":{"inventory":{"take":{"item":7}}}}}}}"#
   );
   assert_eq!(
     serde_json::to_string(&line(control(GameControl::Inventory(InventoryCommand::TakeAll {
       holder: 8
     }))))
     .expect("a line"),
-    r#"{"kind":"command","tick":5,"command":{"control":{"creature":982,"control":{"inventory":{"take_all":{"holder":8}}}}}}"#
+    r#"{"kind":"command","tick":5,"command":{"source":"player","kind":{"control":{"creature":982,"control":{"inventory":{"take_all":{"holder":8}}}}}}}"#
   );
   assert_eq!(
     serde_json::to_string(&line(control(GameControl::Inventory(InventoryCommand::Drop {
       item: 7
     }))))
     .expect("a line"),
-    r#"{"kind":"command","tick":5,"command":{"control":{"creature":982,"control":{"inventory":{"drop":{"item":7}}}}}}"#
+    r#"{"kind":"command","tick":5,"command":{"source":"player","kind":{"control":{"creature":982,"control":{"inventory":{"drop":{"item":7}}}}}}}"#
   );
   assert_eq!(
     serde_json::to_string(&line(control(GameControl::Inventory(InventoryCommand::DropActive)))).expect("a line"),
-    r#"{"kind":"command","tick":5,"command":{"control":{"creature":982,"control":{"inventory":"drop_active"}}}}"#
+    r#"{"kind":"command","tick":5,"command":{"source":"player","kind":{"control":{"creature":982,"control":{"inventory":"drop_active"}}}}}"#
   );
   assert_eq!(
     serde_json::to_string(&line(control(GameControl::Use))).expect("a line"),
-    r#"{"kind":"command","tick":5,"command":{"control":{"creature":982,"control":"use"}}}"#
+    r#"{"kind":"command","tick":5,"command":{"source":"player","kind":{"control":{"creature":982,"control":"use"}}}}"#
   );
   assert_eq!(
-    serde_json::to_string(&line(GameCommand::World(GameWorldCommand::Noclip))).expect("a line"),
-    r#"{"kind":"command","tick":5,"command":{"world":"noclip"}}"#
+    serde_json::to_string(&line(world_command(GameWorldCommand::Noclip))).expect("a line"),
+    r#"{"kind":"command","tick":5,"command":{"source":"console","kind":{"world":"noclip"}}}"#
   );
   assert_eq!(
-    serde_json::to_string(&line(GameCommand::World(GameWorldCommand::SetDifficulty(
+    serde_json::to_string(&line(world_command(GameWorldCommand::SetDifficulty(
       Difficulty::Veteran
     ))))
     .expect("a line"),
-    r#"{"kind":"command","tick":5,"command":{"world":{"set_difficulty":"veteran"}}}"#
+    r#"{"kind":"command","tick":5,"command":{"source":"console","kind":{"world":{"set_difficulty":"veteran"}}}}"#
   );
 
   let file: PathBuf = write_recording("forms", &[HEADER, r#"{"kind":"end","tick":10}"#]);
@@ -237,10 +238,10 @@ fn refuses_a_line_with_a_field_no_line_has() {
       r#""rules":{"difficulty":"stalker"},"mode":"walk","tick_rate":100,"build":"x"}"#
     ),
     r#"{"kind":"digest","tick":100,"digest":"a95ed3f485ad1aa4","note":1}"#,
-    r#"{"kind":"command","tick":5,"command":{"control":{"creature":982,"control":{"weapon":"reload"},"by":"key"}}}"#,
-    r#"{"kind":"command","tick":5,"command":{"control":{"creature":982,"control":{"inventory":{"take":{"owner":982,"item":7}}}}}}"#,
-    r#"{"kind":"command","tick":5,"command":{"control":{"creature":982,"control":{"face":{"yaw":0.0,"pitch":0.0,"roll":0.0}}}}}"#,
-    r#"{"kind":"command","tick":5,"command":{"world":{"give":{"owner":982,"section":"medkit","count":2}}}}"#,
+    r#"{"kind":"command","tick":5,"command":{"source":"player","kind":{"control":{"creature":982,"control":{"weapon":"reload"},"by":"key"}}}}"#,
+    r#"{"kind":"command","tick":5,"command":{"source":"player","kind":{"control":{"creature":982,"control":{"inventory":{"take":{"owner":982,"item":7}}}}}}}"#,
+    r#"{"kind":"command","tick":5,"command":{"source":"player","kind":{"control":{"creature":982,"control":{"face":{"yaw":0.0,"pitch":0.0,"roll":0.0}}}}}}"#,
+    r#"{"kind":"command","tick":5,"command":{"source":"console","kind":{"world":{"give":{"owner":982,"section":"medkit","count":2}}}}}"#,
   ];
 
   for line in refused {
@@ -251,10 +252,10 @@ fn refuses_a_line_with_a_field_no_line_has() {
   for line in [
     HEADER,
     r#"{"kind":"digest","tick":100,"digest":"a95ed3f485ad1aa4"}"#,
-    r#"{"kind":"command","tick":5,"command":{"control":{"creature":982,"control":{"weapon":"reload"}}}}"#,
-    r#"{"kind":"command","tick":5,"command":{"control":{"creature":982,"control":{"inventory":{"take":{"item":7}}}}}}"#,
-    r#"{"kind":"command","tick":5,"command":{"control":{"creature":982,"control":{"face":{"yaw":0.0,"pitch":0.0}}}}}"#,
-    r#"{"kind":"command","tick":5,"command":{"world":{"give":{"owner":982,"section":"medkit"}}}}"#,
+    r#"{"kind":"command","tick":5,"command":{"source":"player","kind":{"control":{"creature":982,"control":{"weapon":"reload"}}}}}"#,
+    r#"{"kind":"command","tick":5,"command":{"source":"player","kind":{"control":{"creature":982,"control":{"inventory":{"take":{"item":7}}}}}}}"#,
+    r#"{"kind":"command","tick":5,"command":{"source":"player","kind":{"control":{"creature":982,"control":{"face":{"yaw":0.0,"pitch":0.0}}}}}}"#,
+    r#"{"kind":"command","tick":5,"command":{"source":"console","kind":{"world":{"give":{"owner":982,"section":"medkit"}}}}}"#,
   ] {
     assert!(serde_json::from_str::<GameRecordingLine>(line).is_ok(), "{line}");
   }

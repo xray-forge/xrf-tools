@@ -1,8 +1,8 @@
 //! Test games of the simulation, their builders and the helpers its tests share. They use no window, presentation or
 //! tools type.
 
-use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use uuid::Uuid;
@@ -54,6 +54,8 @@ use crate::spawn::game_custom_data::GameCustomData;
 use crate::spawn::game_start::GameStart;
 use crate::state::game_caches::GameCaches;
 use crate::state::game_command::GameCommand;
+use crate::state::game_command_kind::GameCommandKind;
+use crate::state::game_command_source::GameCommandSource;
 use crate::state::game_control::GameControl;
 use crate::state::game_control_command::GameControlCommand;
 use crate::state::game_frame::GameFrame;
@@ -64,6 +66,7 @@ use crate::state::game_saved::GameSaved;
 use crate::state::game_state::GameState;
 use crate::state::game_static_data::GameStaticData;
 use crate::state::game_stores::GameStores;
+use crate::state::game_world_command::GameWorldCommand;
 use crate::state::level::game_level_entry::GameLevelEntry;
 use crate::state::level::game_level_state::GameLevelState;
 use crate::state::level::game_level_visuals::GameLevelVisuals;
@@ -103,6 +106,31 @@ impl LoopObserver<GameState> for CommandCount {
   fn on_restore(&mut self, _: u64, _: &LoopStepper<GameState>) {}
 }
 
+/// Senders of the commands taken, in order, for tests of who a command is sent as.
+#[derive(Clone, Default)]
+pub struct CommandSources(Arc<Mutex<Vec<GameCommandSource>>>);
+
+impl CommandSources {
+  /// Returns the senders so far.
+  pub fn get(&self) -> Vec<GameCommandSource> {
+    self.0.lock().expect("the senders").clone()
+  }
+}
+
+impl LoopObserver<GameState> for CommandSources {
+  fn on_commands(&mut self, _: u64, commands: &[GameCommand]) {
+    self
+      .0
+      .lock()
+      .expect("the senders")
+      .extend(commands.iter().map(|command| command.source));
+  }
+
+  fn on_step(&mut self, _: &LoopStepper<GameState>) {}
+
+  fn on_restore(&mut self, _: u64, _: &LoopStepper<GameState>) {}
+}
+
 /// Length of one tick at the game rate.
 pub const STEP: Duration = Duration::from_millis(10);
 
@@ -125,10 +153,26 @@ pub fn press_kind(action: MovementAction, is_pressed: bool) -> MovementInputKind
 
 /// Creates the command that gives the player `control`, as its keys and windows do.
 pub fn player_control(control: GameControl) -> GameCommand {
-  GameCommand::Control(GameControlCommand {
+  control_command(GameControlCommand {
     creature: player_id().get_raw(),
     control,
   })
+}
+
+/// Creates the command of `control` as a player sends it.
+pub fn control_command<L>(control: GameControlCommand) -> GameCommand<L> {
+  GameCommand {
+    source: GameCommandSource::Player,
+    kind: GameCommandKind::Control(control),
+  }
+}
+
+/// Creates the command of `change` as a console line sends it.
+pub fn world_command<L>(change: GameWorldCommand<L>) -> GameCommand<L> {
+  GameCommand {
+    source: GameCommandSource::Console,
+    kind: GameCommandKind::World(change),
+  }
 }
 
 /// Creates the command of `action` pressed or released by the player's keys.

@@ -13,11 +13,12 @@ use xrf_spawn::ClsId;
 use xrf_visual::AnimatedSkeleton;
 
 use crate::fixtures::combat_fixtures::{ATTACK_TICKS, SHOT, add_shooter_at, arm, armed_state};
-use crate::fixtures::fixture_states::{LEVEL, NEXT_LEVEL, STALKERS, next_level, record, static_data_mut, travel_state};
+use crate::fixtures::fixture_states::{
+  LEVEL, NEXT_LEVEL, STALKERS, next_level, record, static_data_mut, travel_state, world_command,
+};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::fixtures::text_config_source::TextConfigSource;
 use crate::state::game_attack_command::GameAttackCommand;
-use crate::state::game_command::GameCommand;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
@@ -94,7 +95,7 @@ fn a_hit_is_weighed_by_the_immunity_the_visual_worn_names() {
   let (mut stepper, (target, shooter)): (SyncTestStepper, (ObjectId, ObjectId)) = SyncTestStepper::new_with(vest_game);
   let lost: Vec<f32> = stepper
     .run(
-      [GameCommand::World(GameWorldCommand::Attack(GameAttackCommand {
+      [world_command(GameWorldCommand::Attack(GameAttackCommand {
         attacker: shooter.get_raw(),
         target: Some(target.get_raw()),
       }))],
@@ -141,9 +142,10 @@ fn a_game_moving_to_another_level_reads_the_visuals_only_that_level_holds() {
   );
   // The next level's visuals hold both.
   assert_eq!(
-    game.apply(GameCommand::World(GameWorldCommand::ReplaceLevel(Box::new(
-      next_level(Some(NEXT_LEVEL), None)
-    )))),
+    game.apply(world_command(GameWorldCommand::ReplaceLevel(Box::new(next_level(
+      Some(NEXT_LEVEL),
+      None
+    ))))),
     LoopOutcome::Taken
   );
   assert!(

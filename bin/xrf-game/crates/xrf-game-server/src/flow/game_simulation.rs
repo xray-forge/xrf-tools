@@ -7,7 +7,9 @@ use xrf_game_loop::{GameLoop, LoopError, LoopEvent, LoopFrame, LoopPace, LoopSta
 use xrf_game_movement::{MovementEvent, MoverEvent};
 use xrf_game_objects::ObjectId;
 use xrf_game_save::{SaveFile, SaveRead};
-use xrf_game_state::{GameCommand, GameControl, GameControlCommand, GameEvent, GameFrame, GameState};
+use xrf_game_state::{
+  GameCommand, GameCommandKind, GameCommandSource, GameControl, GameControlCommand, GameEvent, GameFrame, GameState,
+};
 
 use crate::console::game_server_game::GameServerGame;
 use crate::read::events::game_alife_history::GameAlifeHistory;
@@ -243,10 +245,13 @@ impl GameSimulation {
   ///
   /// Returns an error during a replay or after the loop stopped; the control is dropped.
   pub fn send_player(&self, control: GameControl) -> Result<(), LoopError> {
-    self.send(GameCommand::Control(GameControlCommand {
-      creature: self.player.get_raw(),
-      control,
-    }))
+    self.send(GameCommand {
+      source: GameCommandSource::Player,
+      kind: GameCommandKind::Control(GameControlCommand {
+        creature: self.player.get_raw(),
+        control,
+      }),
+    })
   }
 
   /// Returns whether the loop runs, or how it ended.
