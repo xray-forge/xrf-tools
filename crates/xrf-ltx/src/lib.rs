@@ -16,7 +16,7 @@ pub use crate::binding::{
 };
 pub use crate::condlist::{Condlist, CondlistBranch, CondlistCondition};
 pub use crate::dialect::{
-  LtxDialect, LtxFieldOrigin, LtxProvenance, LtxResolution, LtxResolutionDiagnostic, LtxResolveRequest,
+  LtxDialect, LtxFieldOrigin, LtxLateParent, LtxProvenance, LtxResolution, LtxResolutionDiagnostic, LtxResolveRequest,
   LtxStandardDialect, LtxTextInterner,
 };
 pub use crate::document::{LtxCheck, LtxDocument, LtxItem, LtxItemKind, LtxKeyOperation, LtxSectionOperation, LtxSpan};

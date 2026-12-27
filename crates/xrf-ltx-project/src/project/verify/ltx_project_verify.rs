@@ -204,6 +204,20 @@ impl LtxProject {
         .push(LtxFinding::from_diagnostic(entry.as_str(), diagnostic, declared_in));
     }
 
+    match self
+      .get_dialect()
+      .find_late_parents(entry.as_str(), &self.document_source())
+    {
+      Ok(late_parents) => found.findings.extend(
+        late_parents
+          .into_iter()
+          .map(|late| LtxFinding::new_late_parent(entry.as_str(), late)),
+      ),
+      Err(error) => found
+        .findings
+        .push(LtxFinding::new_unreadable(entry.as_str(), error.to_string())),
+    }
+
     found
   }
 

@@ -2,7 +2,7 @@ use std::fmt::Debug;
 
 use xrf_error::XrfResult;
 
-use crate::dialect::{LtxResolution, LtxResolveRequest};
+use crate::dialect::{LtxLateParent, LtxResolution, LtxResolveRequest};
 use crate::source::LtxDocumentSource;
 
 /// Rules that turn a config tree into resolved sections: standard LTX here, or DLTX in `xrf-dltx`.
@@ -38,4 +38,13 @@ pub trait LtxDialect: Debug + Send + Sync {
   /// on.
   fn resolve(&self, root: &str, source: &dyn LtxDocumentSource, request: LtxResolveRequest)
   -> XrfResult<LtxResolution>;
+
+  /// Returns the parents of a root that the engine has not loaded where a section names them.
+  ///
+  /// [`Self::resolve`] accepts them, and only a verification pays for this walk.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a config cannot be read.
+  fn find_late_parents(&self, root: &str, source: &dyn LtxDocumentSource) -> XrfResult<Vec<LtxLateParent>>;
 }

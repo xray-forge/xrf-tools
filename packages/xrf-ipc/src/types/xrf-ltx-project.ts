@@ -25,6 +25,8 @@ export enum ELtxFindingKind {
   SCHEME = "scheme",
   /** A dialect diagnostic, for a statement the engine loads and then silently ignores. */
   DIALECT = "dialect",
+  /** A section that names a parent the engine has not loaded yet, which it refuses to start on. */
+  INHERITANCE = "inheritance",
   /** An `#include` that reached no file. */
   INCLUDE = "include",
   /**

@@ -89,9 +89,11 @@ impl LtxVerifier<'_> {
     match kind {
       LtxFindingKind::Scheme => GamedataVerificationRule::LtxSchema,
       LtxFindingKind::Dialect => GamedataVerificationRule::LtxDialect,
-      LtxFindingKind::Parse | LtxFindingKind::Include | LtxFindingKind::RootKeys | LtxFindingKind::Unreadable => {
-        GamedataVerificationRule::LtxVerification
-      }
+      LtxFindingKind::Parse
+      | LtxFindingKind::Inheritance
+      | LtxFindingKind::Include
+      | LtxFindingKind::RootKeys
+      | LtxFindingKind::Unreadable => GamedataVerificationRule::LtxVerification,
     }
   }
 

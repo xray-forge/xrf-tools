@@ -3,8 +3,8 @@ use std::sync::Arc;
 use xrf_collections::BTreeMap;
 use xrf_error::XrfResult;
 use xrf_ltx::{
-  Ltx, LtxDialect, LtxDocumentSource, LtxFieldOrigin, LtxProvenance, LtxResolution, LtxResolutionDiagnostic,
-  LtxResolveRequest, LtxStandardDialect, Section,
+  Ltx, LtxDialect, LtxDocumentSource, LtxFieldOrigin, LtxLateParent, LtxProvenance, LtxResolution,
+  LtxResolutionDiagnostic, LtxResolveRequest, LtxStandardDialect, Section,
 };
 
 use crate::discovery::dltx_discovery::DltxDiscovery;
@@ -86,6 +86,11 @@ impl LtxDialect for DltxDialect {
         LtxProvenance::default()
       },
     })
+  }
+
+  /// Returns nothing, since the extended engine resolves parents after it has read every file.
+  fn find_late_parents(&self, _root: &str, _source: &dyn LtxDocumentSource) -> XrfResult<Vec<LtxLateParent>> {
+    Ok(Vec::new())
   }
 }
 

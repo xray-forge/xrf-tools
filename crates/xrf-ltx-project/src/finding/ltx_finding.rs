@@ -1,7 +1,7 @@
 use std::fmt::{Display, Formatter};
 
 use serde::Serialize;
-use xrf_ltx::LtxResolutionDiagnostic;
+use xrf_ltx::{LtxLateParent, LtxResolutionDiagnostic};
 
 use crate::finding::LtxFindingKind;
 
@@ -56,6 +56,24 @@ impl LtxFinding {
       kind: LtxFindingKind::Unreadable,
       message: message.into(),
       section: None,
+    }
+  }
+
+  /// Creates a finding for a parent the engine has not loaded where its child names it.
+  pub fn new_late_parent(entry: &str, late: LtxLateParent) -> Self {
+    Self {
+      engine_behaviour: Some(String::from(
+        "the engine refuses to start, as it looks for a parent when it reads the header",
+      )),
+      entry: String::from(entry),
+      field: None,
+      file: Some(late.file),
+      kind: LtxFindingKind::Inheritance,
+      message: format!(
+        "Inherits [{}], which the engine has not loaded yet when it reads [{}]",
+        late.parent, late.child
+      ),
+      section: Some(late.child),
     }
   }
 

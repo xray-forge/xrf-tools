@@ -97,6 +97,7 @@ Both return `findings`, one `LtxFinding` for each:
 
 - section or field that breaks its scheme;
 - statement the dialect reports the engine ignores;
+- parent declared after its child in standard LTX, which the engine refuses to start on;
 - entry point that does not resolve (the run continues past it).
 
 Every finding fails the verification. `outcome` says whether a cancelled run stopped early. Findings name configs by

@@ -11,6 +11,8 @@ pub enum LtxFindingKind {
   Scheme,
   /// A dialect diagnostic, for a statement the engine loads and then silently ignores.
   Dialect,
+  /// A section that names a parent the engine has not loaded yet, which it refuses to start on.
+  Inheritance,
   /// An `#include` that reached no file.
   Include,
   /// Keys above the first section header, which no engine loads; not raised for a config with no section at all, which
@@ -27,6 +29,7 @@ impl LtxFindingKind {
       Self::Parse => "Ltx parse error",
       Self::Scheme => "Ltx scheme error",
       Self::Dialect => "Ltx dialect finding",
+      Self::Inheritance => "Ltx inheritance error",
       Self::Include => "Ltx include error",
       Self::RootKeys => "Ltx root keys",
       Self::Unreadable => "Ltx unreadable entry",

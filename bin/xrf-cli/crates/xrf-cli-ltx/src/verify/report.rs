@@ -78,6 +78,7 @@ impl LtxVerifyReport {
       LtxFindingKind::Parse => "ltx.parse",
       LtxFindingKind::Scheme => "ltx.scheme",
       LtxFindingKind::Dialect => "ltx.dialect",
+      LtxFindingKind::Inheritance => "ltx.inheritance",
       LtxFindingKind::Include => "ltx.include",
       LtxFindingKind::RootKeys => "ltx.root-keys",
       LtxFindingKind::Unreadable => "ltx.unreadable",

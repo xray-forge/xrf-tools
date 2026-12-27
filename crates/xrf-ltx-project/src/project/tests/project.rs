@@ -4,12 +4,12 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use xrf_error::XrfResult;
-use xrf_testing::GeneratedResources;
+use xrf_testing::{GeneratedResources, GeneratedTree};
 use xrf_vfs::{
   XrayInputKind, XrayInputRecord, XrayLogicalPath, XrayLookupScope, XrayMountMode, XrayRoots, XraySearch, XrayVfs,
 };
 
-use crate::finding::LtxFindingKind;
+use crate::finding::{LtxFinding, LtxFindingKind};
 use crate::project::{
   LtxFormatOptions, LtxProject, LtxProjectFormatResult, LtxProjectOptions, LtxVerifyEvent, LtxVerifyOptions,
 };
@@ -279,6 +279,46 @@ fn a_traced_verification_names_each_field_it_checks_and_counts_the_same() -> Xrf
   assert_eq!(result.findings.len(), 1, "box_size = 300 does not fit a u8");
 
   xrf_fs::remove_dir_all(root)?;
+
+  Ok(())
+}
+
+#[test]
+fn a_parent_the_engine_has_not_loaded_yet_is_reported() -> XrfResult {
+  let root: PathBuf = GeneratedTree::fill(
+    "project/late_parents",
+    &[
+      ("late.ltx", "[child]:parent\n[parent]\na = 1\n"),
+      ("ordered.ltx", "[parent]\na = 1\n[child]:Parent\n"),
+      ("included_first.ltx", "#include \"parts\\parent.ltx\"\n[child]:parent\n"),
+      ("closed.ltx", "[parent]\n[next]\n#include \"parts\\child.ltx\"\n"),
+      // `[parent]` is still open where the include stands, so the engine does not have it.
+      ("open.ltx", "[parent]\n#include \"parts\\child.ltx\"\n"),
+      ("parts/parent.ltx", "[parent]\na = 1\n"),
+      ("parts/child.ltx", "[child]:parent\n"),
+    ],
+  )?;
+  let findings: Vec<LtxFinding> = LtxProject::open_at_path(&root)?.verify_entries()?.findings;
+
+  assert!(findings.iter().all(|it| it.kind == LtxFindingKind::Inheritance));
+  assert_eq!(
+    findings
+      .iter()
+      .map(|it| (it.entry.as_str(), it.file.as_deref(), it.get_located_message()))
+      .collect::<Vec<(&str, Option<&str>, String)>>(),
+    vec![
+      (
+        "late.ltx",
+        Some("late.ltx"),
+        String::from("[child]: Inherits [parent], which the engine has not loaded yet when it reads [child]")
+      ),
+      (
+        "open.ltx",
+        Some("parts\\child.ltx"),
+        String::from("[child]: Inherits [parent], which the engine has not loaded yet when it reads [child]")
+      ),
+    ]
+  );
 
   Ok(())
 }

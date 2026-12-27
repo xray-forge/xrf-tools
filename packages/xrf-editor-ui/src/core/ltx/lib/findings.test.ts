@@ -28,6 +28,7 @@ describe("toFindingMark", () => {
     expect(toFindingMark(findingOf("dialect", FILE, 1))).toBe(ECodeLineMark.WARNING);
     expect(toFindingMark(findingOf("parse", FILE, 1))).toBe(ECodeLineMark.ERROR);
     expect(toFindingMark(findingOf("scheme", FILE, 1))).toBe(ECodeLineMark.ERROR);
+    expect(toFindingMark(findingOf("inheritance", FILE, 1))).toBe(ECodeLineMark.ERROR);
     expect(toFindingMark(findingOf("include", FILE, 1))).toBe(ECodeLineMark.ERROR);
     expect(toFindingMark(findingOf("unreadable", null, null))).toBe(ECodeLineMark.ERROR);
   });

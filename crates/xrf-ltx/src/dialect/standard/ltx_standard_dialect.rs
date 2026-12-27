@@ -1,6 +1,8 @@
 use xrf_error::{XrfError, XrfResult};
 
-use crate::dialect::{LtxDialect, LtxProvenance, LtxResolution, LtxResolveRequest, LtxTextInterner};
+use crate::dialect::{
+  LtxDialect, LtxLateParent, LtxLoadOrder, LtxProvenance, LtxResolution, LtxResolveRequest, LtxTextInterner,
+};
 use crate::document::LtxDocument;
 use crate::ltx::Ltx;
 use crate::source::LtxDocumentSource;
@@ -52,6 +54,10 @@ impl LtxDialect for LtxStandardDialect {
       ltx,
       provenance,
     })
+  }
+
+  fn find_late_parents(&self, root: &str, source: &dyn LtxDocumentSource) -> XrfResult<Vec<LtxLateParent>> {
+    LtxLoadOrder::find_late_parents(root, source)
   }
 }
 
