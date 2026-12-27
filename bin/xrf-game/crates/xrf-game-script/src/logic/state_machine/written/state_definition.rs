@@ -1,3 +1,4 @@
+use xrf_collections::OrderedMap;
 use xrf_game_definition::Definition;
 
 use crate::function::action::game_action_call::GameActionCall;
@@ -12,6 +13,7 @@ pub struct StateDefinition {
   /// start again.
   #[field(default = false)]
   pub r#final: bool,
-  /// Transitions out of the state. Of several that could be taken at once, the first is.
-  pub transitions: Vec<TransitionDefinition>,
+  /// Transitions out of the state, each under a name. Of several that could be taken at once, the first written is, but
+  /// for one of a higher `priority`.
+  pub transitions: OrderedMap<String, TransitionDefinition>,
 }

@@ -29,7 +29,10 @@ impl DefinitionSchema {
       field.name == name
         && matches!(
           field.shape,
-          DefinitionShape::Part(_) | DefinitionShape::Records(_) | DefinitionShape::Map(_)
+          DefinitionShape::Part(_)
+            | DefinitionShape::Records(_)
+            | DefinitionShape::Map(_)
+            | DefinitionShape::OrderedMap(_)
         )
     })
   }
@@ -64,7 +67,9 @@ impl DefinitionSchema {
       (DefinitionShape::Records(_), None) => {
         refuse("is a list of records, each numbered: write its fields under 1, 2, 3")
       }
-      (DefinitionShape::Map(_), None) => refuse("holds parts, each under a name of its own, not a value"),
+      (DefinitionShape::Map(_) | DefinitionShape::OrderedMap(_), None) => {
+        refuse("holds parts, each under a name of its own, not a value")
+      }
       (DefinitionShape::Part(part), Some(rest)) => part()
         .find_field(rest, &|path| find_text(&format!("{name}.{path}")))
         .map_err(|error| error.into_nested(name)),
@@ -87,7 +92,7 @@ impl DefinitionSchema {
           None => refuse("is a list of records, each holding fields of its own, not a value"),
         }
       }
-      (DefinitionShape::Map(part), Some(rest)) => {
+      (DefinitionShape::Map(part) | DefinitionShape::OrderedMap(part), Some(rest)) => {
         let (key, rest) = rest
           .split_once('.')
           .map_or((rest, None), |(key, rest)| (key, Some(rest)));
@@ -150,6 +155,25 @@ impl DefinitionSchema {
 }
 
 impl DefinitionSchema {
+  /// Returns whether the field at `path` holds named parts whose order counts.
+  pub(crate) fn is_ordered(&self, path: &str) -> bool {
+    let (name, rest) = path
+      .split_once('.')
+      .map_or((path, None), |(name, rest)| (name, Some(rest)));
+    let Some(field) = self.fields.iter().find(|field| field.name == name) else {
+      return false;
+    };
+
+    match (field.shape, rest) {
+      (DefinitionShape::OrderedMap(_), None) => true,
+      (DefinitionShape::Part(part), Some(rest)) => part().is_ordered(rest),
+      (DefinitionShape::Records(part) | DefinitionShape::Map(part) | DefinitionShape::OrderedMap(part), Some(rest)) => {
+        rest.split_once('.').is_some_and(|(_, rest)| part().is_ordered(rest))
+      }
+      _ => false,
+    }
+  }
+
   /// Returns the parts around the field at `path` that exist only through their written fields, the outermost first.
   ///
   /// These are the parts that may be left out, the records of lists and the parts of maps.
@@ -179,7 +203,7 @@ impl DefinitionSchema {
 
           schema = part();
         }
-        DefinitionShape::Records(part) | DefinitionShape::Map(part) => {
+        DefinitionShape::Records(part) | DefinitionShape::Map(part) | DefinitionShape::OrderedMap(part) => {
           let Some(key) = names.next() else {
             break;
           };

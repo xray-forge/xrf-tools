@@ -36,7 +36,7 @@ impl DefinitionTree {
         parts.into_iter().partition(|part| part.is_patch);
 
       tree.declare(layer, declarations, issues);
-      tree.patch(patches, is_complete, issues);
+      tree.patch(layer, patches, is_complete, issues);
       tree.check_bare(&bare, issues);
     }
 
@@ -115,11 +115,9 @@ impl DefinitionTree {
 
     for part in parts {
       let entries: &mut BTreeMap<String, DefinitionEntry> = self.kinds.entry(part.key.kind.clone()).or_default();
-      let entry: &mut DefinitionEntry = entries.entry(part.key.name.clone()).or_insert_with(|| DefinitionEntry {
-        layer,
-        location: part.location.clone(),
-        fields: BTreeMap::new(),
-      });
+      let entry: &mut DefinitionEntry = entries
+        .entry(part.key.name.clone())
+        .or_insert_with(|| DefinitionEntry::new(layer, part.location.clone()));
 
       if entry.layer != layer || entry.location.file != part.location.file {
         if refused.insert((part.key.clone(), Arc::clone(&part.location.file))) {
@@ -148,7 +146,8 @@ impl DefinitionTree {
             format!("is written already at {}", first.location),
           ));
         } else {
-          entry.fields.insert(
+          entry.set(
+            layer,
             statement.path,
             DefinitionEntryField {
               value: statement.value,
@@ -184,8 +183,8 @@ impl DefinitionTree {
     }
   }
 
-  /// Applies one layer's patches. A patch of an undeclared definition is a failure, reported once a header.
-  fn patch(&mut self, parts: Vec<DefinitionFilePart>, is_complete: bool, issues: &mut DefinitionIssues) {
+  /// Applies the patches of `layer`. A patch of an undeclared definition is a failure, reported once a header.
+  fn patch(&mut self, layer: usize, parts: Vec<DefinitionFilePart>, is_complete: bool, issues: &mut DefinitionIssues) {
     let mut patches: BTreeMap<DefinitionKey, DefinitionPatch> = BTreeMap::new();
 
     for part in parts {
@@ -214,7 +213,7 @@ impl DefinitionTree {
         .get_mut(&key.kind)
         .and_then(|entries| entries.get_mut(&key.name))
       {
-        patch.apply(&key, entry, issues);
+        patch.apply(layer, &key, entry, issues);
       }
     }
   }

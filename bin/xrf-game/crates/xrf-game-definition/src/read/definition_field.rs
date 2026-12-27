@@ -1,4 +1,4 @@
-use xrf_collections::BTreeMap;
+use xrf_collections::{BTreeMap, OrderedMap};
 use xrf_ltx::LtxValue;
 
 use crate::read::definition_item::DefinitionItem;
@@ -9,8 +9,8 @@ use crate::schema::definition_presence::DefinitionPresence;
 use crate::schema::definition_shape::DefinitionShape;
 use crate::source::definition_syntax::DefinitionSyntax;
 
-/// Type of a struct's field: an item, an `Option` of one that may be left out, a `Vec` for a list, or a `BTreeMap` for
-/// parts by their names.
+/// Type of a struct's field: an item, an `Option` of one that may be left out, a `Vec` for a list, or parts by
+/// their names: a `BTreeMap`, or an `OrderedMap` where the order written counts.
 pub trait DefinitionField: Sized {
   const PRESENCE: DefinitionPresence;
 
@@ -86,6 +86,22 @@ impl<T: DefinitionPart> DefinitionField for BTreeMap<String, T> {
 
   fn describe() -> DefinitionShape {
     DefinitionShape::Map(T::describe)
+  }
+
+  fn check_text(_text: &str) -> Result<(), String> {
+    Err(String::from("holds parts, each under a name of its own, not a value"))
+  }
+
+  fn read(reader: &mut DefinitionReader<'_>, field: &DefinitionFieldSchema) -> Option<Self> {
+    reader.read_named_parts(field).map(|parts| parts.into_iter().collect())
+  }
+}
+
+impl<T: DefinitionPart> DefinitionField for OrderedMap<String, T> {
+  const PRESENCE: DefinitionPresence = DefinitionPresence::Optional;
+
+  fn describe() -> DefinitionShape {
+    DefinitionShape::OrderedMap(T::describe)
   }
 
   fn check_text(_text: &str) -> Result<(), String> {

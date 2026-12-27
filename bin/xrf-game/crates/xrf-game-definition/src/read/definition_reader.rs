@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use xrf_collections::{BTreeMap, BTreeSet};
+use xrf_collections::{BTreeMap, BTreeSet, OrderedMap};
 use xrf_game_expression::ExpressionScope;
 use xrf_ltx::LtxValue;
 
@@ -83,11 +83,11 @@ impl<'a> DefinitionReader<'a> {
     records.into_iter().collect()
   }
 
-  /// Reads `field` as parts by their names; empty when left out.
+  /// Reads `field` as parts by their names, in the order written; empty when left out.
   pub(crate) fn read_named_parts<T: DefinitionPart>(
     &mut self,
     field: &DefinitionFieldSchema,
-  ) -> Option<BTreeMap<String, T>> {
+  ) -> Option<OrderedMap<String, T>> {
     let path: String = self.join(field.name);
     let entry: &DefinitionEntry = self.entry;
     let parts: Vec<(String, Option<T>)> = entry

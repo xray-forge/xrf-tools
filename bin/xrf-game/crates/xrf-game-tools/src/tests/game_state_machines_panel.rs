@@ -19,6 +19,7 @@ fn shows_a_long_condition_whole_in_rows_that_never_widen_the_panel() {
     is_autostart: true,
     states: Vec::new(),
     transitions: vec![GameTransitionReading {
+      name: String::from("found"),
       from: Some(String::from("placing")),
       to: String::from("done"),
       waits: Some(String::from("after 5 s")),
@@ -33,7 +34,7 @@ fn shows_a_long_condition_whole_in_rows_that_never_widen_the_panel() {
     starts: Vec::new(),
   };
   let transitions: DevtoolsTable = GameStateMachinesPanel::create_transitions(&reading);
-  let taken: Vec<&str> = transitions.get_rows().iter().map(|row| row[2].as_str()).collect();
+  let taken: Vec<&str> = transitions.get_rows().iter().map(|row| row[3].as_str()).collect();
 
   assert_eq!(taken.join(" "), format!("after 5 s, if {condition}"));
   assert!(

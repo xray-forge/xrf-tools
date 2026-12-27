@@ -26,7 +26,7 @@ pub struct GameStateMachineReading {
   pub is_autostart: bool,
   /// States, by name.
   pub states: Vec<GameStateReading>,
-  /// Transitions, those of each state in the order they are evaluated, then those out of every state.
+  /// Transitions, in the order they are evaluated.
   pub transitions: Vec<GameTransitionReading>,
   /// State machines whose state it asks for.
   pub reads: Vec<String>,
@@ -50,6 +50,7 @@ impl GameStateMachineReading {
         let is_waiting: bool = !row.is_finished && row.state.as_deref().is_some_and(|state| transition.leaves(state));
 
         GameTransitionReading {
+          name: transition.name.clone(),
           from: transition.from.clone(),
           to: transition.to.clone(),
           waits: GameLogicText::describe_wait(transition),

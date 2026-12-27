@@ -15,6 +15,8 @@ pub enum DefinitionShape {
   Records(fn() -> &'static DefinitionSchema),
   /// Parts under names of their own: `states.closed.final = true`, or `states.closed = { final = true }`.
   Map(fn() -> &'static DefinitionSchema),
+  /// Parts as [`Self::Map`] holds, whose order counts: that in which they are written, a later layer's last.
+  OrderedMap(fn() -> &'static DefinitionSchema),
 }
 
 impl DefinitionShape {
@@ -28,7 +30,7 @@ impl DefinitionShape {
     match self {
       Self::Value(value) => value.is_same(left, right),
       Self::List(_) => left == right,
-      Self::Part(_) | Self::Records(_) | Self::Map(_) => false,
+      Self::Part(_) | Self::Records(_) | Self::Map(_) | Self::OrderedMap(_) => false,
     }
   }
 }

@@ -126,6 +126,7 @@ impl GameStateMachinesPanel {
   pub(crate) fn create_transitions(reading: &GameStateMachineReading) -> DevtoolsTable {
     let mut table: DevtoolsTable = DevtoolsTable::new(vec![
       DevtoolsTableColumn::number("#"),
+      DevtoolsTableColumn::text("name"),
       DevtoolsTableColumn::text("to"),
       DevtoolsTableColumn::text("taken"),
     ]);
@@ -135,12 +136,13 @@ impl GameStateMachinesPanel {
 
       table.push(vec![
         i32::to_string(&number),
+        transition.name.clone(),
         transition.to.clone(),
         lines.next().unwrap_or_default(),
       ]);
 
       for line in lines {
-        table.push(vec![String::new(), String::new(), line]);
+        table.push(vec![String::new(), String::new(), String::new(), line]);
       }
     }
 

@@ -13270,8 +13270,8 @@
             },
             {
               "name": "transitions",
-              "about": "Transitions out of every state that is not final, but for the state each leads to. Those of the state itself go first.",
-              "shape": "records",
+              "about": "Transitions out of every state that is not final, but for the state each leads to. Of one priority, those of the state itself go first.",
+              "shape": "map",
               "part": "states.name.transitions",
               "default": null,
               "required": false
@@ -13311,8 +13311,8 @@
             },
             {
               "name": "transitions",
-              "about": "Transitions out of the state. Of several that could be taken at once, the first is.",
-              "shape": "records",
+              "about": "Transitions out of the state, each under a name. Of several that could be taken at once, the first written is, but for one of a higher `priority`.",
+              "shape": "map",
               "part": "states.name.transitions",
               "default": null,
               "required": false
@@ -13323,7 +13323,7 @@
         {
           "paths": [
             "states.name.enter",
-            "states.name.transitions.1.do"
+            "states.name.transitions.name.do"
           ],
           "container": "list",
           "about": "An action, with its parameters as the fields beside its name.",
@@ -13584,14 +13584,14 @@
             "states.name.transitions",
             "transitions"
           ],
-          "container": "list",
+          "container": "map",
           "about": "A transition to another state.",
           "fields": [
             {
               "name": "when",
               "about": "What it waits for. Without it, the transition is evaluated as the state is entered, and then each time a fact or the state of a state machine that its `if` reads changes.",
               "shape": "part",
-              "part": "states.name.transitions.1.when",
+              "part": "states.name.transitions.name.when",
               "optional": true,
               "default": null,
               "required": false
@@ -13628,6 +13628,22 @@
               "required": true
             },
             {
+              "name": "priority",
+              "about": "Its place before others: of transitions that could be taken at once, one of a higher priority is.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "integer"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "0",
+              "required": false
+            },
+            {
               "name": "do",
               "about": "Actions it runs as it is taken, in order, before those of the state it leads to.",
               "shape": "records",
@@ -13640,7 +13656,7 @@
         },
         {
           "paths": [
-            "states.name.transitions.1.when"
+            "states.name.transitions.name.when"
           ],
           "container": "single",
           "about": "What a transition waits for: one of these.",

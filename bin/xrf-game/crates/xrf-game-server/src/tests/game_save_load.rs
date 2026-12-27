@@ -181,7 +181,7 @@ do.1 = { action = set_fact, fact = paid }
 [state_machine.siege]
 initial = waiting
 autostart = true
-states.waiting.transitions.1 = { when.after = 3600, to = fallen }
+states.waiting.transitions.fallen = { when.after = 3600, to = fallen }
 states.fallen.final = true
 ";
   let changed: String = SAVED

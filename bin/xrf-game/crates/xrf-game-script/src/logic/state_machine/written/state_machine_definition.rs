@@ -1,4 +1,4 @@
-use xrf_collections::BTreeMap;
+use xrf_collections::{BTreeMap, OrderedMap};
 use xrf_game_definition::{Definition, DefinitionKind};
 
 use crate::logic::state_machine::written::state_definition::StateDefinition;
@@ -25,7 +25,7 @@ pub struct StateMachineDefinition {
   pub autostart: bool,
   /// Its states.
   pub states: BTreeMap<String, StateDefinition>,
-  /// Transitions out of every state that is not final, but for the state each leads to. Those of the state itself go
-  /// first.
-  pub transitions: Vec<TransitionDefinition>,
+  /// Transitions out of every state that is not final, but for the state each leads to. Of one priority, those of the
+  /// state itself go first.
+  pub transitions: OrderedMap<String, TransitionDefinition>,
 }

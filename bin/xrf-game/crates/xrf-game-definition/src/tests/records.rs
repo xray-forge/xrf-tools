@@ -7,6 +7,7 @@ use crate::issue::definition_issues::DefinitionIssues;
 use crate::load::definition_kinds::DefinitionKinds;
 use crate::load::definition_loader::DefinitionLoader;
 use crate::schema::definition_kind::DefinitionKind;
+use crate::source::definition_layer::DefinitionLayer;
 use crate::tests::fixtures::{BASE, MOD, layer};
 use crate::write::definition_writer::DefinitionWriter;
 
@@ -101,20 +102,113 @@ fn a_record_on_one_line_reads_as_its_dotted_fields() {
 }
 
 #[test]
-fn a_patch_in_either_spelling_changes_only_the_fields_it_names() {
-  let dotted: (Option<Camp>, Vec<String>) = load(DOTTED, "![camp.a]\nsquads.1.members = master\n");
-  let squad: &CampSquad = &dotted.0.as_ref().expect("the camp").squads[0];
+fn a_dot_in_a_patch_changes_one_field_and_braces_write_the_whole_record() {
+  let (camp, issues) = load(DOTTED, "![camp.a]\nsquads.1.members = master\n");
+  let squad: CampSquad = camp.expect("the camp").squads.remove(0);
 
-  assert_eq!(dotted.1, [""; 0]);
+  assert_eq!(issues, [""; 0]);
   assert_eq!(squad.members, ["master"]);
   assert_eq!(squad.place, Vec3::new(1.0, 2.5, -3.0), "the rest stays");
-  assert_eq!(load(ONE_LINE, "![camp.a]\nsquads.1 = { members = [master] }\n"), dotted);
 
-  let replaced: Camp = load(ONE_LINE, "![camp.a]\n!squads.1\nsquads.1 = { label = new }\n")
-    .0
-    .expect("the camp");
+  for patch in [
+    "![camp.a]\nsquads.1 = { label = new }\nsquads.1.orders.1.what = wait\n",
+    "![camp.a]\nsquads.1.orders.1.what = wait\nsquads.1 = { label = new }\n",
+    "![camp.a]\n!squads.1.members\nsquads.1 = { label = new, orders.1 = { what = wait } }\n",
+  ] {
+    let (camp, issues) = load(ONE_LINE, patch);
 
-  assert!(replaced.squads[0].label == "new" && replaced.squads[0].members.is_empty());
+    assert_eq!(issues, [""; 0], "{patch}");
+
+    let squads: Vec<CampSquad> = camp.expect("the camp").squads;
+
+    assert_eq!(squads.len(), 2, "{patch}");
+    assert_eq!(
+      squads[0],
+      CampSquad {
+        label: String::from("new"),
+        members: Vec::new(),
+        place: Vec3::ZERO,
+        orders: vec![CampOrder {
+          what: String::from("wait"),
+          hours: 1,
+        }],
+      },
+      "{patch}"
+    );
+  }
+
+  assert_eq!(
+    load(
+      ONE_LINE,
+      "![camp.a]\nsquads.1 = { label = b }\n[camp.b]\n![camp.a.squads]\n1 = { label = c }\n"
+    )
+    .1,
+    ["mod.ltx:5: failure: [camp.a] squads.1: is changed already at mod.ltx:2"]
+  );
+}
+
+/// Loads the camp `a` from a base layer and one for each of `mods`, `1.ltx` and on, with every issue as a line.
+fn load_mods(base: &str, mods: &[&str]) -> (Vec<String>, Vec<String>) {
+  let names: Vec<String> = (1..=mods.len()).map(|number| format!("{number}.ltx")).collect();
+  let layers: Vec<DefinitionLayer> = [layer(&[(BASE, base)])]
+    .into_iter()
+    .chain(names.iter().zip(mods).map(|(name, text)| layer(&[(name, text)])))
+    .collect();
+  let mut loader: DefinitionLoader = DefinitionLoader::new(DefinitionKinds::default().with::<Camp>(), &layers);
+  let camp: Camp = loader.read().remove("a").expect("the camp");
+
+  (
+    camp.squads.into_iter().map(|squad| squad.label).collect(),
+    loader.finish().iter().map(ToString::to_string).collect(),
+  )
+}
+
+#[test]
+fn each_layer_adds_records_with_a_place_of_their_own() {
+  let (labels, issues) = load_mods(
+    "[camp.a]\nsquads.1.label = base\n",
+    &[
+      "![camp.a]\n>squads = { label = one, orders.1 = { what = wait } }\n>squads = { label = two }\n",
+      "![camp.a.squads.1]\n>orders = { what = go }\n![camp.a]\n>squads = { label = three }\n",
+    ],
+  );
+
+  assert_eq!(issues, [""; 0]);
+  assert_eq!(labels, ["base", "one", "two", "three"]);
+}
+
+#[test]
+fn two_layers_that_write_one_number_are_told_of() {
+  let base: &str = "[camp.a]\nsquads.1.label = base\n";
+  let added: &str = "![camp.a]\nsquads.2 = { label = one, orders.1 = { what = wait } }\n";
+  let warning: &str = "warning: [camp.a] squads.2: is a record that another layer added at 1.ltx:2, and both write it: \
+                       add one with '>squads = { ... }'";
+
+  for (patch, labels) in [
+    (
+      "![camp.a]\nsquads.2.label = two\nsquads.2.orders.1.what = go\n",
+      ["base", "two"],
+    ),
+    ("![camp.a]\nsquads.2 = { label = two }\n", ["base", "two"]),
+  ] {
+    assert_eq!(
+      load_mods(base, &[added, patch]),
+      (labels.map(String::from).to_vec(), vec![format!("2.ltx:2: {warning}")]),
+      "{patch}"
+    );
+  }
+
+  assert_eq!(
+    load_mods(
+      base,
+      &[
+        added,
+        "![camp.a]\nsquads.1.label = changed\n!squads.2\n>squads = { label = two }\n"
+      ]
+    ),
+    (vec![String::from("changed"), String::from("two")], Vec::new()),
+    "a record of the base game is patched by its number, and one unset gives its number back"
+  );
 }
 
 #[test]
@@ -211,9 +305,14 @@ fn a_record_that_is_not_one_is_refused_by_its_line() {
 
   for (line, expected) in [
     (
-      ">squads = { label = b }",
-      "squads: adds or removes a whole record, which '>' does not do: write the record under its number",
+      "<squads = { label = b }",
+      "squads: removes a whole record, which '<' does not do: unset it by its number, as '!squads.1'",
     ),
+    (
+      ">squads = { Label = b }",
+      "squads: 'Label' is no name: write lowercase letters, digits, '_' and '-'",
+    ),
+    (">label = { a = b }", "label: holds one value, not fields of its own"),
     (
       ">squads.1.members = []",
       "squads.1.members: names nothing to add or remove",

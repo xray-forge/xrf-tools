@@ -1,7 +1,8 @@
+use std::cmp::Reverse;
 use std::ops::Range;
 
 use serde::{Serialize, Serializer};
-use xrf_collections::BTreeSet;
+use xrf_collections::{BTreeSet, OrderedMap};
 use xrf_game_archive::StateKeySpace;
 use xrf_game_definition::DefinitionLoader;
 use xrf_game_expression::{Condition, ExpressionRole, ExpressionScope};
@@ -246,27 +247,34 @@ impl StateMachineDefinitions {
     } = definition;
     let mut states: Vec<DeclaredState> = Vec::with_capacity(written.len());
     let mut transitions: Vec<Option<DeclaredTransition>> = Vec::new();
-    let mut declare = |from: Option<&str>, written: Vec<TransitionDefinition>| {
-      for (transition, number) in written.into_iter().zip(1..) {
+    let mut declare = |from: Option<&str>, written: OrderedMap<String, TransitionDefinition>| {
+      for (transition_name, transition) in written {
         let TransitionDefinition {
           when,
           r#if: condition,
           to,
+          priority,
           r#do: actions,
         } = transition;
 
         transitions.push(match TransitionTrigger::read(when) {
           Ok(trigger) => Some(DeclaredTransition {
+            name: transition_name,
             from: from.map(String::from),
             to,
             trigger,
             condition,
+            priority,
             actions,
           }),
           Err(problem) => {
             let part: String = from.map(|state| format!("states.{state}.")).unwrap_or_default();
 
-            loader.push_failure::<StateMachineDefinition>(&name, &format!("{part}transitions.{number}.when"), problem);
+            loader.push_failure::<StateMachineDefinition>(
+              &name,
+              &format!("{part}transitions.{transition_name}.when"),
+              problem,
+            );
 
             None
           }
@@ -285,7 +293,10 @@ impl StateMachineDefinitions {
 
     declare(None, shared);
 
-    let transitions: Vec<DeclaredTransition> = transitions.into_iter().collect::<Option<_>>()?;
+    let mut transitions: Vec<DeclaredTransition> = transitions.into_iter().collect::<Option<_>>()?;
+
+    // Stable, so those of one priority stay as written.
+    transitions.sort_by_key(|transition| Reverse(transition.priority));
 
     Some(DeclaredStateMachine {
       fingerprint: loader.find_fingerprint::<StateMachineDefinition>(&name),

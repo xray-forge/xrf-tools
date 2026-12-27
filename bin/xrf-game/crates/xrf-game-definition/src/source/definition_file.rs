@@ -8,6 +8,7 @@ use crate::issue::definition_issues::DefinitionIssues;
 use crate::issue::definition_location::DefinitionLocation;
 use crate::load::definition_kinds::DefinitionKinds;
 use crate::source::definition_file_part::DefinitionFilePart;
+use crate::source::definition_operation::DefinitionOperation;
 use crate::source::definition_source::DefinitionSource;
 use crate::source::definition_statement::DefinitionStatement;
 use crate::source::definition_syntax::DefinitionSyntax;
@@ -98,7 +99,7 @@ impl DefinitionFile {
 
           let statements: Result<Vec<DefinitionStatement>, String> =
             Self::read_statement(part, name, value.as_deref(), *operation, location.clone())
-              .and_then(DefinitionStatement::split_record);
+              .and_then(|statement| statement.split(part.is_patch));
 
           match statements {
             Ok(statements) => part.statements.extend(statements),
@@ -214,7 +215,7 @@ impl DefinitionFile {
       } else {
         format!("{}.{name}", part.path)
       },
-      operation,
+      operation: DefinitionOperation::of(operation),
       value,
       location,
     })

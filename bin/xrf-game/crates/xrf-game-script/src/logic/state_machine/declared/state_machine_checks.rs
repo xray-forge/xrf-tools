@@ -49,7 +49,9 @@ impl<'m> StateMachineChecks<'m> {
       }
     }
 
-    for (path, transition) in self.list_paths() {
+    for transition in &self.state_machine.transitions {
+      let path: String = transition.get_path();
+
       if let Some(problem) = self.find_state_problem(&transition.to) {
         failures.push((format!("{path}.to"), problem));
       }
@@ -106,11 +108,14 @@ impl<'m> StateMachineChecks<'m> {
       loader.push_warning::<StateMachineDefinition>(&self.state_machine.name, warning);
     }
 
-    for (path, transition) in self.list_paths() {
+    for transition in &self.state_machine.transitions {
       if self.is_never_first(transition) {
         loader.push_warning::<StateMachineDefinition>(
           &self.state_machine.name,
-          format!("never takes '{path}', as one before it needs no 'if' and is taken first"),
+          format!(
+            "never takes '{}', as one before it needs no 'if' and is taken first",
+            transition.get_path()
+          ),
         );
       }
     }
@@ -178,27 +183,6 @@ impl<'m> StateMachineChecks<'m> {
     }
 
     reached
-  }
-
-  /// Returns each transition with its path in the definition.
-  fn list_paths(&self) -> Vec<(String, &'m DeclaredTransition)> {
-    let mut paths: Vec<(String, &DeclaredTransition)> = Vec::new();
-    let mut number: usize = 0;
-    let mut last: Option<&Option<String>> = None;
-
-    for transition in &self.state_machine.transitions {
-      number = if last == Some(&transition.from) { number + 1 } else { 1 };
-      last = Some(&transition.from);
-      paths.push((
-        match &transition.from {
-          Some(state) => format!("states.{state}.transitions.{number}"),
-          None => format!("transitions.{number}"),
-        },
-        transition,
-      ));
-    }
-
-    paths
   }
 
   fn list_own(&self, state: &DeclaredState) -> impl Iterator<Item = &'m DeclaredTransition> {

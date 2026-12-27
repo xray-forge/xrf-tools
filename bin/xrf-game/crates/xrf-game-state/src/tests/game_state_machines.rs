@@ -26,14 +26,14 @@ const QUEST: &str = "\
 [state_machine.quest]
 initial = offered
 autostart = true
-states.offered.transitions.1 = { if = placed, to = scanning }
+states.offered.transitions.scanning = { if = placed, to = scanning }
 states.scanning.enter.1 = { action = start_state_machine, state_machine = quest.scanner }
-states.scanning.transitions.1 = { if = in_state(quest.scanner, ready), to = done }
+states.scanning.transitions.done = { if = in_state(quest.scanner, ready), to = done }
 states.done.final = true
 
 [state_machine.quest.scanner]
 initial = warming
-states.warming.transitions.1 = { when.after = 0.05, to = ready }
+states.warming.transitions.ready = { when.after = 0.05, to = ready }
 states.ready.final = true
 
 [rule.quest_reward]
@@ -189,8 +189,8 @@ fn takes_one_transition_a_tick_when_each_state_would_be_left_at_once() {
 [state_machine.lamp]
 initial = off
 autostart = true
-states.off.transitions.1 = { if = not dark, to = lit }
-states.lit.transitions.1 = { if = not dark, to = off }
+states.off.transitions.lit = { if = not dark, to = lit }
+states.lit.transitions.off = { if = not dark, to = off }
 ",
     ),
   );
@@ -213,13 +213,13 @@ fn evaluates_a_time_that_passed_again_when_its_condition_changes_and_an_interval
 [state_machine.late]
 initial = waiting
 autostart = true
-states.waiting.transitions.1 = { when.after = 0.03, if = met, to = gone }
+states.waiting.transitions.gone = { when.after = 0.03, if = met, to = gone }
 states.gone.final = true
 
 [state_machine.pulse]
 initial = beating
 autostart = true
-states.beating.transitions.1 = { when.every = 0.04, if = not met, to = beating }
+states.beating.transitions.beating = { when.every = 0.04, if = not met, to = beating }
 ",
     ),
   );
@@ -241,7 +241,7 @@ fn enters_a_state_by_command_and_starts_again_only_once_finished() {
 
 [state_machine.door]
 initial = shut
-states.shut.transitions.1 = { if = met, to = open }
+states.shut.transitions.open = { if = met, to = open }
 states.open.final = true
 
 [rule.opens]
@@ -299,9 +299,9 @@ fn stays_in_the_state_a_shared_transition_leads_to_while_its_condition_holds() {
 [state_machine.camp]
 initial = calm
 autostart = true
-transitions.1 = { if = robbed, to = angry }
-states.calm.transitions.1 = { when.after = 3600, to = asleep }
-states.angry.transitions.1 = { when.after = 0.03, to = asleep }
+transitions.angry = { if = robbed, to = angry }
+states.calm.transitions.asleep = { when.after = 3600, to = asleep }
+states.angry.transitions.asleep = { when.after = 0.03, to = asleep }
 states.asleep.final = true
 ",
     ),
@@ -329,16 +329,16 @@ fn counts_each_time_from_entering_the_state_down_to_a_single_tick() {
 [state_machine.door]
 initial = shut
 autostart = true
-states.shut.transitions.1 = { when.after = 0.01, to = open }
-states.open.transitions.1 = { when.every = 0.01, if = met, to = done }
+states.shut.transitions.open = { when.after = 0.01, to = open }
+states.open.transitions.done = { when.every = 0.01, if = met, to = done }
 states.done.final = true
 
 [state_machine.pulse]
 initial = beating
 autostart = true
-states.beating.transitions.1 = { when.every = 0.04, to = beaten }
-states.beating.transitions.2 = { if = met, to = resting }
-states.resting.transitions.1 = { if = met, to = beating }
+states.beating.transitions.beaten = { when.every = 0.04, to = beaten }
+states.beating.transitions.resting = { if = met, to = resting }
+states.resting.transitions.beating = { if = met, to = beating }
 states.beaten.final = true
 ",
     ),

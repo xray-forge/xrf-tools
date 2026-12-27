@@ -16,6 +16,7 @@ use crate::schema::definition_kind::DefinitionKind;
 use crate::schema::definition_kind_schema::DefinitionKindSchema;
 use crate::source::definition_file::DefinitionFile;
 use crate::source::definition_layer::DefinitionLayer;
+use crate::tree::definition_entry::DefinitionEntry;
 use crate::tree::definition_key::DefinitionKey;
 use crate::tree::definition_tree::DefinitionTree;
 
@@ -122,16 +123,20 @@ impl DefinitionLoader {
   }
 
   /// Returns a fingerprint of what `T`'s definition `name` says once every layer is merged, so a save can tell that a
-  /// definition changed since. Comments and the place of a field in its files change nothing. `None` for an undeclared
-  /// `name`.
+  /// definition changed since. Comments and the place of a line in its file change nothing, but for the order of parts
+  /// whose order counts. `None` for an undeclared `name`.
   pub fn find_fingerprint<T: DefinitionType>(&self, name: &str) -> Option<u64> {
-    let written: Vec<String> = self
-      .tree
-      .get(&Self::create_key::<T>(name))?
+    let entry: &DefinitionEntry = self.tree.get(&Self::create_key::<T>(name))?;
+    let fields = entry
       .fields
       .iter()
-      .flat_map(|(path, field)| [path.clone(), field.value.to_string()])
-      .collect();
+      .flat_map(|(path, field)| [path.clone(), field.value.to_string()]);
+    let orders = entry
+      .parts
+      .keys()
+      .filter(|path| T::describe().is_ordered(path))
+      .flat_map(|path| [path.clone(), entry.list_names(path).join(", ")]);
+    let written: Vec<String> = fields.chain(orders).collect();
     let parts: Vec<&[u8]> = written.iter().map(String::as_bytes).collect();
     let key: [u8; 16] = ContentKey::of_parts(&parts);
     // Half of the key tells the few versions of one definition apart.

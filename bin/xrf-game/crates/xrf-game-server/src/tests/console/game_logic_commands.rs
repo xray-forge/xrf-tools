@@ -108,9 +108,9 @@ fn shows_where_a_state_machine_stands_and_what_it_waits_for_and_moves_it() {
 [state_machine.quest]
 initial = offered
 autostart = true
-transitions.1 = { when.event = death, if = subject == actor, to = failed }
+transitions.failed = { when.event = death, if = subject == actor, to = failed }
 states.offered.enter.1 = { action = set_fact, fact = met, value = false }
-states.offered.transitions.1 = { if = met, to = quest_done }
+states.offered.transitions.quest_done = { if = met, to = quest_done }
 states.quest_done.final = true
 states.quest_done.enter.1 = { action = start_state_machine, state_machine = quest.spare }
 states.failed.final = true
@@ -152,8 +152,8 @@ states.idle.final = true
       "    do action = set_fact, fact = met, value = false",
       "state quest_done (final)",
       "    do action = start_state_machine, state_machine = quest.spare",
-      "> offered -> quest_done, if met; met reads false",
-      "> any state -> failed, at each death, if subject == actor",
+      "> quest_done: offered -> quest_done, if met; met reads false",
+      "> failed: any state -> failed, at each death, if subject == actor",
     ]
   );
   assert_eq!(answer("facts set met").lines, ["Fact 'met' is true"]);
@@ -224,7 +224,7 @@ do.1 = { action = set_fact, fact = mourned }
 [state_machine.quest]
 initial = open
 autostart = true
-states.open.transitions.1 = { when.event = death, if = killer == actor, to = done }
+states.open.transitions.done = { when.event = death, if = killer == actor, to = done }
 states.done.final = true
 ",
   );

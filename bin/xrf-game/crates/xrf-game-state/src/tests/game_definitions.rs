@@ -112,7 +112,7 @@ do.1 = { action = set_fact, fact = seen }
 [state_machine.quest]
 initial = open
 autostart = true
-states.open.transitions.1 = { if = in_volume(actor, qqqqqqqqqqqq), to = done }
+states.open.transitions.done = { if = in_volume(actor, qqqqqqqqqqqq), to = done }
 states.done.final = true
 ",
   );

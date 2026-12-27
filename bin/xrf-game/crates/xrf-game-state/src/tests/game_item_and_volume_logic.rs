@@ -43,9 +43,9 @@ cost = 1
 [state_machine.quest]
 initial = looking
 autostart = true
-states.looking.transitions.1 = { if = item_count(actor, scanner) > 0, to = carrying }
-states.carrying.transitions.1 = { if = item_count(actor, scanner) == 0, to = looking }
-states.carrying.transitions.2 = { if = in_volume(actor, test_zone), to = placed }
+states.looking.transitions.carrying = { if = item_count(actor, scanner) > 0, to = carrying }
+states.carrying.transitions.looking = { if = item_count(actor, scanner) == 0, to = looking }
+states.carrying.transitions.placed = { if = in_volume(actor, test_zone), to = placed }
 states.placed.final = true
 
 [rule.item_added]
@@ -263,8 +263,8 @@ type = entity
 [state_machine.quest]
 initial = waiting
 autostart = true
-states.waiting.transitions.1 = { when.changed = holder, if = is_alive(holder), to = carried }
-states.carried.transitions.1 = { if = not item_count(holder, scanner) > 0, to = lost }
+states.waiting.transitions.carried = { when.changed = holder, if = is_alive(holder), to = carried }
+states.carried.transitions.lost = { if = not item_count(holder, scanner) > 0, to = lost }
 states.lost.final = true
 ",
   );

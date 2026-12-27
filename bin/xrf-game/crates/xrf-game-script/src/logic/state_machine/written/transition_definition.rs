@@ -14,6 +14,9 @@ pub struct TransitionDefinition {
   pub r#if: Option<Condition>,
   /// State it leads to, which may be the same one, entered anew.
   pub to: String,
+  /// Its place before others: of transitions that could be taken at once, one of a higher priority is.
+  #[field(default = 0)]
+  pub priority: u8,
   /// Actions it runs as it is taken, in order, before those of the state it leads to.
   pub r#do: Vec<GameActionCall>,
 }

@@ -16,7 +16,8 @@ pub struct DeclaredStateMachine {
   pub is_autostart: bool,
   /// States, by name.
   pub states: Vec<DeclaredState>,
-  /// Transitions, those of each state in the order written, then those out of every state.
+  /// Transitions, in the order they are evaluated: by priority, then those of each state as written, then those out of
+  /// every state.
   pub transitions: Vec<DeclaredTransition>,
   /// Fingerprint of the definition it is read from (`DefinitionLoader::find_fingerprint`).
   #[serde(skip)]

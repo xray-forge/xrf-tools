@@ -4,6 +4,7 @@ use crate::issue::definition_issue::DefinitionIssue;
 use crate::issue::definition_issues::DefinitionIssues;
 use crate::issue::definition_location::DefinitionLocation;
 use crate::tree::definition_entry_field::DefinitionEntryField;
+use crate::tree::definition_entry_part::DefinitionEntryPart;
 use crate::tree::definition_key::DefinitionKey;
 
 /// Definition with every layer merged, its fields by their whole paths.
@@ -14,9 +15,43 @@ pub(crate) struct DefinitionEntry {
   /// Location of the header that declares the definition.
   pub(crate) location: DefinitionLocation,
   pub(crate) fields: BTreeMap<String, DefinitionEntryField>,
+  /// Parts that hold a field, by their whole paths.
+  pub(crate) parts: BTreeMap<String, DefinitionEntryPart>,
+  /// Number of parts written so far, those cleared since too.
+  written: usize,
 }
 
 impl DefinitionEntry {
+  /// Creates the definition that `layer` declares at `location`, with no field yet.
+  pub(crate) fn new(layer: usize, location: DefinitionLocation) -> Self {
+    Self {
+      layer,
+      location,
+      fields: BTreeMap::new(),
+      parts: BTreeMap::new(),
+      written: 0,
+    }
+  }
+
+  /// Sets the field at `path`, as `layer` writes it. A part it is the first field of takes the next place.
+  pub(crate) fn set(&mut self, layer: usize, path: String, field: DefinitionEntryField) {
+    for (dot, _) in path.match_indices('.') {
+      if !self.parts.contains_key(&path[..dot]) {
+        self.parts.insert(
+          String::from(&path[..dot]),
+          DefinitionEntryPart {
+            layer,
+            place: self.written,
+            location: field.location.clone(),
+          },
+        );
+        self.written += 1;
+      }
+    }
+
+    self.fields.insert(path, field);
+  }
+
   /// Returns the fields under `path`, each with the rest of its path: `rate` for `fire.rate` under `fire`.
   pub(crate) fn list_under<'a>(&'a self, path: &str) -> impl Iterator<Item = (&'a str, &'a DefinitionEntryField)> {
     let prefix: String = format!("{path}.");
@@ -40,13 +75,37 @@ impl DefinitionEntry {
       .collect()
   }
 
-  /// Returns the names of the parts in the map at `path`, in order.
-  pub(crate) fn list_names(&self, path: &str) -> BTreeSet<&str> {
-    self
+  /// Returns the names of the parts in the map at `path`, in the order first written: those of a later layer come
+  /// after, and one that a patch changes keeps its place.
+  pub(crate) fn list_names(&self, path: &str) -> Vec<&str> {
+    let names: BTreeSet<&str> = self
       .list_under(path)
       .filter_map(|(rest, _)| rest.split('.').next())
       .filter(|name| !Self::is_numbered(name))
-      .collect()
+      .collect();
+    let mut names: Vec<&str> = names.into_iter().collect();
+
+    // A name with a value of its own is no part, and is refused as one.
+    names.sort_by_key(|name| self.parts.get(&format!("{path}.{name}")).map(|part| part.place));
+
+    names
+  }
+
+  /// Returns the outermost record around the field at `path` that a layer other than `layer` added to a list it did not
+  /// make, with its path. A number is no name, so `layer` may have meant a record of its own.
+  pub(crate) fn find_foreign_record<'p>(&self, layer: usize, path: &'p str) -> Option<(&'p str, &DefinitionEntryPart)> {
+    path.match_indices('.').find_map(|(dot, _)| {
+      let record: &str = &path[..dot];
+      let (list, number) = record.rsplit_once('.')?;
+      let part: &DefinitionEntryPart = self.parts.get(record)?;
+      // Whoever wrote the part that holds the list numbers its records.
+      let owner: usize = list
+        .rsplit_once('.')
+        .and_then(|(holder, _)| self.parts.get(holder))
+        .map_or(self.layer, |holder| holder.layer);
+
+      (Self::is_numbered(number) && part.layer != owner && part.layer != layer).then_some((record, part))
+    })
   }
 
   /// Returns the line to report for an issue with `path`: the first field written at or under it, else the header.
@@ -61,22 +120,32 @@ impl DefinitionEntry {
       .unwrap_or(&self.location)
   }
 
-  /// Removes the field at `path` and everything under it, and returns whether anything was removed.
+  /// Removes the field at `path` and everything under it, with each part that is left empty, and returns whether
+  /// anything was removed.
   pub(crate) fn unset(&mut self, path: &str) -> bool {
-    let mut removed: Vec<String> = self
-      .list_under(path)
-      .map(|(rest, _)| format!("{path}.{rest}"))
-      .collect();
+    let is_removed: bool = self.clear(path);
+    let mut part: Option<&str> = Some(path);
 
-    if self.fields.contains_key(path) {
-      removed.push(String::from(path));
+    while let Some(emptied) = part.filter(|part| self.list_under(part).next().is_none()) {
+      self.parts.remove(emptied);
+      part = emptied.rsplit_once('.').map(|(holder, _)| holder);
     }
 
-    for path in &removed {
-      self.fields.remove(path);
-    }
+    is_removed
+  }
 
-    !removed.is_empty()
+  /// Removes the field at `path` and everything under it, but keeps the place of a part there, and returns whether
+  /// anything was removed.
+  pub(crate) fn clear(&mut self, path: &str) -> bool {
+    let prefix: String = format!("{path}.");
+    let count: usize = self.fields.len();
+
+    self
+      .fields
+      .retain(|written, _| written != path && !written.starts_with(&prefix));
+    self.parts.retain(|written, _| !written.starts_with(&prefix));
+
+    self.fields.len() != count
   }
 
   /// Checks that every numbered list of this definition, `key`, counts from 1 with no gap.

@@ -29,12 +29,13 @@ modes = single, automatic
 - Names are lowercase letters, digits, `_`, `-` and dots, which make a namespace: `[state_machine.jup_b32.scanner_1]`
   is the state machine `jup_b32.scanner_1`. A header's name ends at the first segment that is one of its kind's own
   parts, so `[weapon.wpn_ak74.fire]` is still the part `fire`.
-- A part that is a map has a name of the author's in place of a number: `states.scanning.final = true`.
+- A part that is a map has a name of the author's in place of a number: `states.scanning.final = true`. Where the order
+  of its parts counts, it is the order they are written in, a later layer's last.
 - A list of values is one line, separated by commas: `modes = single, automatic`, or `modes = [single, automatic]`. A
   list of records is numbered from 1 with no gap.
 - A position, a rotation or a colour is three numbers, written as a list of values: `position = 0.02, -0.01, 0.15`.
-- A part or a numbered record may be one line in braces. This only shortens its dotted fields: `1 = { amount = 2 }` is
-  `1.amount = 2`, in a patch too. Records nest: `1 = { bones = [head, neck], steps.1 = { wait = 5 } }`.
+- A part or a numbered record may be one line in braces, which shortens its dotted fields: `1 = { amount = 2 }` is
+  `1.amount = 2`. Records nest: `1 = { bones = [head, neck], steps.1 = { wait = 5 } }`.
 - Inside braces a list needs its square brackets. Commas in brackets, quotes or parentheses do not split.
 - A text takes quotes when it starts with `[` or `{`, when it contains `;` or `//`, or when it contains a comma inside a
   list or braces. Only the first quoted text of a line can contain `;` or `//`.
@@ -51,11 +52,21 @@ fire.rate = 600
 !hud_scale
 >fire.modes = burst
 <fire.modes = single
+
+![effect.bleeding]
+changes.2.amount = -0.3
+changes.1 = { attribute = satiety, amount = -0.1 }
+>changes = { attribute = health, amount = -0.1 }
 ```
 
-This sets a field, unsets another so its default returns, adds to a list and removes from one. Unsetting a part or a
-numbered list clears all of it, and the same patch may then write it again: `!changes.1` with `changes.1 = { ... }`
-replaces a whole record, which the braces alone do not. The order of files and lines inside a layer never matters.
+The first patch sets a field, unsets another so its default returns, adds to a list and removes from one. In the
+second, a dot writes one field of a record, braces write the record whole, and `>` with braces adds one after the last.
+Unsetting a part or a numbered list clears all of it, and the same patch may then write it again.
+
+A number is no name: two mods that each write `changes.3` mean two records, and the later one is warned of. Adding with
+`>` gives each its own. A named part that a patch changes keeps its place, and one that it unsets and writes again goes
+last. The order of files inside a layer never matters, and that of its lines only decides the order of the parts it
+adds.
 
 ## Kinds
 
@@ -101,7 +112,7 @@ A field is an `f32`, `u8`, `u16`, `u32`, `bool`, `String`, a `Vec3`, an enum der
 `DefinitionValue`. A `Condition` or an `ExpressionEntity`
 ([xrf-game-expression](../xrf-game-expression/README.md)) names facts and functions, so its kind is read with
 `DefinitionLoader::read_in`, which is given what they may name. `Option` makes a field optional, `Vec` makes it a list
-and a `BTreeMap<String, T>` of parts makes it a map. The
+and a `BTreeMap<String, T>` of parts makes it a map, an `OrderedMap` one whose order counts. The
 [derive's README](../xrf-game-definition-derive/README.md) lists the attributes.
 
 A part may have further fields that the word of one of its own picks (`DefinitionVariants`), as an action has its
@@ -120,7 +131,8 @@ their struct.
   bounds, a name that is not declared, a definition declared twice, or a patch of a missing one.
   A system adds its own with `DefinitionLoader::push_failure`, such as two fields that do not go together.
 - **A warning** does not stop it: an unknown field or kind, reported with the nearest name, a part's header with
-  nothing under it, or a patch that removes something absent. A system adds its own with `DefinitionLoader::push_warning`.
+  nothing under it, a patch that removes something absent, or one that writes a record another mod added. A system adds
+  its own with `DefinitionLoader::push_warning`.
 
 While a file does not parse, the loader does not report missing names, since that file may declare them.
 

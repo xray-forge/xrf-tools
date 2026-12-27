@@ -55,16 +55,16 @@ fn reads_a_state_machine_with_nested_names_and_wakes_its_transitions_by_what_the
 [state_machine.jup.door]
 initial = shut
 autostart = true
-transitions.1 = { when.event = death, if = subject == actor, to = shut }
-states.shut.transitions.1 = { if = opened, to = open }
-states.shut.transitions.2 = { when.after = 5, to = open }
+transitions.shut = { when.event = death, if = subject == actor, to = shut }
+states.shut.transitions.unlocked = { if = opened, to = open }
+states.shut.transitions.timeout = { when.after = 5, to = open }
 states.open.final = true
 
 [state_machine.jup.guard]
 initial = calm
 autostart = true
-states.calm.transitions.1 = { if = in_state(jup.door, open), to = angry }
-states.calm.transitions.2 = { if = in_volume(actor, Jup_Yard) and is_alive(actor), to = angry }
+states.calm.transitions.door_open = { if = in_state(jup.door, open), to = angry }
+states.calm.transitions.intruder = { if = in_volume(actor, Jup_Yard) and is_alive(actor), to = angry }
 states.angry.final = true
 ",
   );
@@ -105,32 +105,32 @@ states.angry.final = true
 fn refuses_what_would_never_run_as_written() {
   for (fields, issue) in [
     (
-      "states.shut.transitions.1 = { if = met, to = opem }",
+      "states.shut.transitions.opem = { if = met, to = opem }",
       "the state machine has no state 'opem'; did you mean 'open'?",
     ),
     (
-      "states.shut.transitions.1 = { if = chance(0.5), to = open }",
+      "states.shut.transitions.open = { if = chance(0.5), to = open }",
       "is evaluated only once, as its 'if' reads nothing that changes",
     ),
     (
-      "states.shut.transitions.1 = { if = met and health(actor) < 0.5, to = open }",
+      "states.shut.transitions.open = { if = met and health(actor) < 0.5, to = open }",
       "may miss what it waits for, as nothing tells when 'health' changes",
     ),
     (
-      "states.shut.transitions.1 = { when = { after = 1, every = 2 }, to = open }",
+      "states.shut.transitions.open = { when = { after = 1, every = 2 }, to = open }",
       "waits for more than one thing: write 'changed', 'event', 'after' or 'every'",
     ),
     (
-      "states.shut.transitions.1 = { if = met and is_alive(subject), to = open }",
+      "states.shut.transitions.open = { if = met and is_alive(subject), to = open }",
       "names 'subject', which only what waits for",
     ),
     (
-      "states.shut.transitions.1 = { if = met, to = open }\nstates.open.transitions.1 = { if = met, to = shut }",
+      "states.shut.transitions.open = { if = met, to = open }\nstates.open.transitions.shut = { if = met, to = shut }",
       "leaves a final state, which nothing does",
     ),
     (
-      "states.shut.transitions.1 = { if = met, to = open }\nstates.shut.transitions.2.to = ajar\n\
-       states.ajar.transitions.1.to = shut",
+      "states.shut.transitions.open = { if = met, to = open }\nstates.shut.transitions.ajar.to = ajar\n\
+       states.ajar.transitions.shut.to = shut",
       "goes round for ever, a state each tick, as nothing waits in 'ajar', 'shut'",
     ),
   ] {
@@ -144,20 +144,20 @@ fn refuses_what_would_never_run_as_written() {
 fn warns_of_a_state_nothing_reaches_or_leaves_and_of_a_state_machine_nothing_starts() {
   assert!(
     read_issue(
-      "states.shut.transitions.1 = { if = met, to = open }\nstates.lost.transitions.1 = { if = met, to = open }"
+      "states.shut.transitions.open = { if = met, to = open }\nstates.lost.transitions.open = { if = met, to = open }"
     )
     .contains("has a state 'lost' that nothing leads to")
   );
   assert!(
     read_issue(
-      "states.shut.transitions.1 = { if = met, to = stuck }\nstates.shut.transitions.2 = { if = opened, to = open }\n\
+      "states.shut.transitions.stuck = { if = met, to = stuck }\nstates.shut.transitions.open = { if = opened, to = open }\n\
        states.stuck.enter.1 = { action = set_fact, fact = met }"
     )
     .contains("never leaves its state 'stuck'")
   );
   assert!(
-    read_issue("states.shut.transitions.1.to = open\nstates.shut.transitions.2 = { if = met, to = open }")
-      .contains("never takes 'states.shut.transitions.2'")
+    read_issue("states.shut.transitions.open.to = open\nstates.shut.transitions.met = { if = met, to = open }")
+      .contains("never takes 'states.shut.transitions.met'")
   );
 
   let door = "initial = shut\nstates.shut.final = true\n";
@@ -194,8 +194,8 @@ fn accepts_a_branch_by_a_chance_and_refuses_a_state_another_state_machine_does_n
 [state_machine.coin]
 initial = thrown
 autostart = true
-states.thrown.transitions.1 = { if = chance(0.5), to = heads }
-states.thrown.transitions.2 = { to = tails }
+states.thrown.transitions.heads = { if = chance(0.5), to = heads }
+states.thrown.transitions.tails = { to = tails }
 states.heads.final = true
 states.tails.final = true
 
@@ -208,6 +208,41 @@ do.1 = { action = set_fact, fact = met }
   assert_eq!(issues.len(), 1, "{issues:?}");
   assert!(
     issues[0].contains("asks for the state 'head', which 'coin' does not have; did you mean 'heads'?"),
+    "{issues:?}"
+  );
+}
+
+#[test]
+fn tries_transitions_in_the_order_written_with_those_of_a_higher_priority_first() {
+  let (state_machines, issues) = read(
+    "\
+[state_machine.siege]
+initial = wave
+autostart = true
+transitions.quit = { if = met, to = lost }
+transitions.killed = { when.event = death, if = subject == actor, to = lost, priority = 2 }
+states.wave.transitions.won = { if = opened, to = won }
+states.wave.transitions.timeout = { when.after = 8, to = lost }
+states.wave.transitions.betrayed = { if = met, to = lost, priority = 1 }
+states.won.final = true
+states.lost.final = true
+",
+  );
+  let siege = state_machines.find("siege").expect("a state machine");
+  let names: Vec<&str> = state_machines
+    .iter_transitions(siege)
+    .map(|(_, transition)| transition.name.as_str())
+    .collect();
+
+  assert!(issues.is_empty(), "{issues:?}");
+  assert_eq!(names, ["killed", "betrayed", "won", "timeout", "quit"]);
+
+  let (_, issues) = read("[state_machine.a]\ninitial = b\nstates.b.transitions.1.to = b\n");
+
+  assert!(
+    issues
+      .iter()
+      .any(|issue| issue.contains("states.b.transitions.1: is a part under a name of its own, which is no number")),
     "{issues:?}"
   );
 }

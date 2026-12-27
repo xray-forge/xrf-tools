@@ -104,10 +104,10 @@ A `state_machine` definition is something of the world that is in one state at a
 [state_machine.jup_b32]
 initial = offered
 autostart = true
-states.offered.transitions.1 = { if = item_count(actor, jup_b32_scanner_device) > 0, to = carrying }
-states.carrying.transitions.1 = { if = in_volume(actor, jup_b32_sr_scanner_place_1), to = scanning }
+states.offered.transitions.carrying = { if = item_count(actor, jup_b32_scanner_device) > 0, to = carrying }
+states.carrying.transitions.scanning = { if = in_volume(actor, jup_b32_sr_scanner_place_1), to = scanning }
 states.scanning.enter.1 = { action = start_state_machine, state_machine = jup_b32.scanner_1 }
-states.scanning.transitions.1 = { if = in_state(jup_b32.scanner_1, ready), to = done }
+states.scanning.transitions.done = { if = in_state(jup_b32.scanner_1, ready), to = done }
 states.done.final = true
 ```
 
@@ -115,9 +115,10 @@ states.done.final = true
   Else `when.changed` or `when.event`, or `when.after` or `when.every`, both timed from entering the state. A state
   machine that waits costs nothing: transitions are found by what changed, and times wait, with those of rules, in one
   queue (`LogicTimers`).
-- **Which is taken.** The first woken that holds, those of the state before the shared `transitions`, which leave every
-  state but final ones and the one each leads to. A state machine takes at most one a tick, so none loops within a
-  tick. The transition's `do` runs first, then the new state's `enter`.
+- **Which is taken.** The first woken that holds, in the order written, those of the state before the shared
+  `transitions`, which leave every state but final ones and the one each leads to. A higher `priority` goes before all
+  others. A state machine takes at most one a tick, so none loops within a tick. The transition's `do` runs first, then
+  the new state's `enter`. Each has a name, by which tools show it and a mod changes it.
 - **What reads a state** (`in_state`) wakes on the next tick, as for a fact.
 - **Starting.** With the game (`autostart`), or by the action `start_state_machine`, on the next tick. One that runs is
   left alone, a finished one starts again.

@@ -1,6 +1,7 @@
-use xrf_ltx::{LtxKeyOperation, LtxValue, LtxValueField};
+use xrf_ltx::{LtxValue, LtxValueField};
 
 use crate::issue::definition_location::DefinitionLocation;
+use crate::source::definition_operation::DefinitionOperation;
 use crate::tree::definition_key::DefinitionKey;
 
 /// Field line of a definition file.
@@ -8,52 +9,74 @@ use crate::tree::definition_key::DefinitionKey;
 pub(crate) struct DefinitionStatement {
   /// Field's whole path inside its definition, including the header's part: `fire.rate`.
   pub(crate) path: String,
-  pub(crate) operation: LtxKeyOperation,
-  /// Value as written; an empty text when the operation takes none.
+  pub(crate) operation: DefinitionOperation,
+  /// Value as written; an empty text when the operation takes none. A record only for
+  /// [`DefinitionOperation::AppendRecord`].
   pub(crate) value: LtxValue,
   pub(crate) location: DefinitionLocation,
 }
 
 impl DefinitionStatement {
-  /// Returns one statement for each field of a record, at any depth, or the statement itself when its value is none.
-  ///
-  /// `fire = { rate = 2 }` is `fire.rate = 2` from here on, so nothing after the parsing tells them apart.
+  /// Returns what the line does, one field at a time: `fire = { rate = 2 }` is `fire.rate = 2` from here on, which in a
+  /// patch, `is_patch`, first clears `fire`.
   ///
   /// # Errors
   ///
-  /// Returns the reason the record is refused, phrased with the field as its subject.
-  pub(crate) fn split_record(self) -> Result<Vec<Self>, String> {
-    let Self {
-      path,
-      operation,
-      value: LtxValue::Record(fields),
-      location,
-    } = self
-    else {
+  /// Returns the reason its record is refused, phrased with the field as its subject.
+  pub(crate) fn split(self, is_patch: bool) -> Result<Vec<Self>, String> {
+    let LtxValue::Record(_) = &self.value else {
       return Ok(vec![self]);
     };
+    // Split for an added record too, whose number is not known yet, so its names are checked at its line.
+    let fields: Vec<Self> = self.list_fields(&self.path)?;
 
-    if operation != LtxKeyOperation::Set {
-      return Err(format!(
-        "adds or removes a whole record, which '{}' does not do: write the record under its number",
-        operation.as_prefix()
-      ));
+    match self.operation {
+      DefinitionOperation::Append => Ok(vec![Self {
+        operation: DefinitionOperation::AppendRecord,
+        ..self
+      }]),
+      DefinitionOperation::Set if is_patch => {
+        let cleared: Self = Self {
+          operation: DefinitionOperation::Replace,
+          value: LtxValue::Text(String::new()),
+          ..self
+        };
+
+        Ok([vec![cleared], fields].concat())
+      }
+      DefinitionOperation::Remove => Err(format!(
+        "removes a whole record, which '<' does not do: unset it by its number, as '!{}.1'",
+        self.path
+      )),
+      _ => Ok(fields),
     }
+  }
 
+  /// Returns a statement that sets each field of its record, at any depth, under `path`, or itself at `path` when its
+  /// value is none.
+  ///
+  /// # Errors
+  ///
+  /// Returns the reason a field has no name, phrased with the record as its subject.
+  pub(crate) fn list_fields(&self, path: &str) -> Result<Vec<Self>, String> {
+    let LtxValue::Record(fields) = &self.value else {
+      return Ok(vec![Self {
+        path: String::from(path),
+        operation: DefinitionOperation::Set,
+        ..self.clone()
+      }]);
+    };
     let mut statements: Vec<Self> = Vec::new();
 
     for LtxValueField { name, value } in fields {
-      DefinitionKey::check_path(&name)?;
+      DefinitionKey::check_path(name)?;
 
-      statements.extend(
-        Self {
-          path: format!("{path}.{name}"),
-          operation,
-          value,
-          location: location.clone(),
-        }
-        .split_record()?,
-      );
+      let field: Self = Self {
+        value: value.clone(),
+        ..self.clone()
+      };
+
+      statements.extend(field.list_fields(&format!("{path}.{name}"))?);
     }
 
     Ok(statements)

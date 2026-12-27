@@ -4,6 +4,8 @@ use serde::Serialize;
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameTransitionReading {
+  /// Name among those that leave the same state.
+  pub name: String,
   /// State it leaves; `None` for every state that is not final but the one it leads to.
   pub from: Option<String>,
   pub to: String,
@@ -25,10 +27,11 @@ pub struct GameTransitionReading {
 }
 
 impl GameTransitionReading {
-  /// Describes the transition in a line: `scanning -> done, after 5 s, if robbed; robbed reads false`.
+  /// Describes the transition in a line: `timeout: scanning -> done, after 5 s, if robbed; robbed reads false`.
   pub(crate) fn describe(&self) -> String {
     let mut text: String = format!(
-      "{} -> {}, {}",
+      "{}: {} -> {}, {}",
+      self.name,
       self.from.as_deref().unwrap_or("any state"),
       self.to,
       self.describe_need()

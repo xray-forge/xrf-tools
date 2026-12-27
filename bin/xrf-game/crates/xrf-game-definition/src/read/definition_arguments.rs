@@ -46,23 +46,19 @@ impl DefinitionArguments<'_> {
       kind: String::new(),
       name: String::new(),
     };
-    let entry: DefinitionEntry = DefinitionEntry {
-      layer: 0,
-      location: location.clone(),
-      fields: fields
-        .iter()
-        .zip(self.texts)
-        .map(|(field, text)| {
-          (
-            String::from(field.name),
-            DefinitionEntryField {
-              value: LtxValue::Text(String::from(*text)),
-              location: location.clone(),
-            },
-          )
-        })
-        .collect(),
-    };
+    let mut entry: DefinitionEntry = DefinitionEntry::new(0, location.clone());
+
+    for (field, text) in fields.iter().zip(self.texts) {
+      entry.set(
+        0,
+        String::from(field.name),
+        DefinitionEntryField {
+          value: LtxValue::Text(String::from(*text)),
+          location: location.clone(),
+        },
+      );
+    }
+
     let mut issues: DefinitionIssues = DefinitionIssues::default();
     let mut references: Vec<DefinitionReferenceUse> = Vec::new();
     let part: Option<T> = DefinitionReader::read_definition(&key, &entry, None, &mut issues, &mut references);

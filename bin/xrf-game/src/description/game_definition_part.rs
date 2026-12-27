@@ -59,7 +59,9 @@ impl GameDefinitionPart {
         DefinitionShape::Value(_) | DefinitionShape::List(_) => {}
         DefinitionShape::Part(part) => Self::collect(part(), path, GamePartContainer::Single, parts),
         DefinitionShape::Records(record) => Self::collect(record(), path, GamePartContainer::List, parts),
-        DefinitionShape::Map(part) => Self::collect(part(), path, GamePartContainer::Map, parts),
+        DefinitionShape::Map(part) | DefinitionShape::OrderedMap(part) => {
+          Self::collect(part(), path, GamePartContainer::Map, parts);
+        }
       }
     }
   }
