@@ -1,4 +1,4 @@
-use std::io::Read;
+use std::io::{Read, Result as IoResult};
 use std::path::{Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
@@ -180,12 +180,11 @@ impl XrayAssetSource for XrayDirectorySource {
       .map(|metadata| metadata.len())
   }
 
-  fn get_stamp(&self, path: &str) -> Option<XrayFileStamp> {
-    let asset = self.index.find(path).ok()??;
-
-    xrf_fs::metadata(asset.absolute_path())
-      .ok()
-      .map(|metadata| XrayFileStamp::of(&metadata))
+  fn get_stamp(&self, path: &str) -> IoResult<Option<XrayFileStamp>> {
+    match self.index.find(path) {
+      Ok(Some(asset)) => XrayFileStamp::read(&asset.absolute_path()),
+      _ => Ok(None),
+    }
   }
 
   fn get_collisions(&self) -> &[XrayPathCollision] {

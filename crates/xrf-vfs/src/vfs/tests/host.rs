@@ -9,7 +9,7 @@ use xrf_testing::GeneratedResources;
 
 use crate::asset::XrayAsset;
 use crate::change::{XrayChangeKind, XrayChangeSet};
-use crate::mount::{XrayMountMode, XrayRoots};
+use crate::mount::{XrayMountMode, XrayRoot, XrayRoots};
 use crate::search::XraySearch;
 use crate::vfs::{XrayCachePolicy, XrayVfs, XrayVfsHost};
 
@@ -240,6 +240,41 @@ fn applies_a_retained_file_changed_on_disk_and_keeps_an_unchanged_one() {
   );
 }
 
+#[test]
+fn a_retained_file_deleted_on_disk_gives_way_to_the_copy_it_hid() {
+  let name: &str = "configs\\system.ltx";
+  let base: PathBuf = install("deleted_base", &["gamedata/configs/system.ltx"]);
+  let patch: PathBuf = install("deleted_patch", &["gamedata/configs/system.ltx"]);
+  let layered: XrayRoots = XrayRoots {
+    asset: None,
+    roots: [&patch, &base]
+      .map(|root| XrayRoot::new(root.clone(), XrayMountMode::Installation))
+      .to_vec(),
+  };
+  let host: XrayVfsHost = XrayVfsHost::new(XrayVfs::new().with_cache_policy(XrayCachePolicy::configs()));
+  let parses: AtomicUsize = AtomicUsize::new(0);
+  let file: PathBuf = patch.join("gamedata/configs/system.ltx");
+
+  xrf_fs::write(&file, b"patched").expect("file rewritten");
+
+  let search: XraySearch = host.search_fresh(&layered).expect("the roots mount");
+
+  assert_eq!(parse(&search, name, &parses), "patched");
+
+  xrf_fs::remove_file(&file).expect("file deleted");
+
+  let changes: XrayChangeSet = host.apply_changed_on_disk(&search).expect("the change applies");
+  let after: XraySearch = host.search(&layered).expect("the roots are found");
+
+  assert_eq!(changes.get_changes().len(), 1);
+  assert_eq!(changes.get_changes()[0].get_kind(), XrayChangeKind::Deleted);
+  assert_eq!(parse(&after, name, &parses), "payload");
+  assert!(
+    host.apply_changed_on_disk(&after).expect("looked at again").is_empty(),
+    "a deleted file is not found deleted again"
+  );
+}
+
 fn write_volume(path: &Path, name: &str, payload: &[u8]) {
   let mut descriptors: Vec<u8> = Vec::new();
   let header: u16 = 16 + u16::try_from(name.len()).expect("a short name");
@@ -318,8 +353,8 @@ fn opening_a_missing_root_afresh_publishes_nothing() {
   let present: PathBuf = install("missing_present", &["gamedata/configs/system.ltx"]);
   let host: XrayVfsHost = XrayVfsHost::default();
   let spec: XrayRoots = XrayRoots::new([
-    crate::mount::XrayRoot::new(present.clone(), XrayMountMode::Installation),
-    crate::mount::XrayRoot::new(present.with_file_name("missing_absent"), XrayMountMode::Directory),
+    XrayRoot::new(present.clone(), XrayMountMode::Installation),
+    XrayRoot::new(present.with_file_name("missing_absent"), XrayMountMode::Directory),
   ]);
 
   host.search(&spec).expect("the roots mount");

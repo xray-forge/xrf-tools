@@ -89,9 +89,9 @@ impl XrayVfsHost {
     XraySearch::new(self.get_vfs()).with_search_path("writable", XrayLookupScope::writable())
   }
 
-  /// Applies a change for each retained loose file, in the mounts `search` reaches, that changed on disk since it was
-  /// read, and publishes the new snapshot. Without changes nothing is published. The check runs under the mount lock,
-  /// so two calls at once apply one change once.
+  /// Applies a change for each retained loose file, in the mounts `search` reaches, that was changed or deleted on
+  /// disk since it was read, and publishes the new snapshot. Without changes nothing is published. The check runs under
+  /// the mount lock, so two calls at once apply one change once.
   ///
   /// # Errors
   ///
@@ -110,7 +110,11 @@ impl XrayVfsHost {
       return Ok(XrayChangeSet::new(current.get_revision(), changes));
     }
 
-    // Not counted in `disk_changes`: these are files modified in place, which an index already holds.
+    // A file modified in place is not counted, since an index already holds it.
+    if changes.iter().any(XrayChange::is_structural) {
+      self.disk_changes.fetch_add(1, Ordering::AcqRel);
+    }
+
     let (next, changes): (XrayVfs, XrayChangeSet) = current.apply(changes)?;
 
     *self.recover(self.current.write()) = Arc::new(next);

@@ -40,7 +40,12 @@ impl XrayChange {
     Self::new(mount, path, XrayChangeKind::Deleted)
   }
 
-  fn new(mount: XrayMountId, path: &str, kind: XrayChangeKind) -> XrfResult<Self> {
+  /// Creates a change of the given kind.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when `path` is not a valid X-Ray logical path.
+  pub(crate) fn new(mount: XrayMountId, path: &str, kind: XrayChangeKind) -> XrfResult<Self> {
     Ok(Self {
       mount,
       path: XrayLogicalPath::new(path)?,

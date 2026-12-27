@@ -415,7 +415,7 @@ impl XrayVfs {
         .cache
         .get_policy()
         .is_allowed(kind)
-        .then(|| mount.get_source().get_stamp(source_path))
+        .then(|| mount.get_source().get_stamp(source_path).ok().flatten())
         .flatten();
       let bytes: Vec<u8> = self.read_from_mount(mount, source_path, logical_path)?;
       let length: u64 = bytes.len() as u64;

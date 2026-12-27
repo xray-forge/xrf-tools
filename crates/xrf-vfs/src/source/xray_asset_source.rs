@@ -1,4 +1,5 @@
 use std::fmt::Debug;
+use std::io::Result as IoResult;
 use std::path::{Path, PathBuf};
 
 use xrf_archive::ArchiveDescriptor;
@@ -126,12 +127,15 @@ pub trait XrayAssetSource: Debug + Send + Sync {
   /// Returns the size in bytes of an entry without reading it.
   fn get_size(&self, path: &str) -> Option<u64>;
 
-  /// Returns the current stamp of an entry's file, or `None` when entries cannot change in place or the file cannot be
-  /// inspected.
-  fn get_stamp(&self, path: &str) -> Option<XrayFileStamp> {
+  /// Returns the current stamp of an entry's file, or `None` when the file is gone or entries cannot change in place.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the file exists and cannot be inspected.
+  fn get_stamp(&self, path: &str) -> IoResult<Option<XrayFileStamp>> {
     let _ = path;
 
-    None
+    Ok(None)
   }
 
   /// Returns the recorded CRC32 of an entry's unpacked payload, or `None` when it would have to be read.
