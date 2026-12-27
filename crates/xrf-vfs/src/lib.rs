@@ -10,7 +10,7 @@ mod source;
 mod vfs;
 
 pub use asset::{XrayAsset, XrayAssetContainer, XrayAssetRules, XrayAssetType, require_writable_path};
-pub use change::{XrayChange, XrayChangeKind, XrayChangeSet, XrayTransaction};
+pub use change::{XrayChange, XrayChangeKind, XrayChangeSet, XrayDiskReading, XrayTransaction};
 pub use input::{XrayInput, XrayInputAnswer, XrayInputKind, XrayInputRecord, XrayRevision};
 pub use mount::{
   FsgameDeclaration, FsgameFile, XrayMount, XrayMountId, XrayMountMode, XrayRoot, XrayRootKind, XrayRootProbe,

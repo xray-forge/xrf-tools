@@ -98,6 +98,31 @@ pub trait XrayAssetSource: Debug + Send + Sync {
     )))
   }
 
+  /// Reads the source's directory again and returns a source of what it holds now. `None` when entries cannot change in
+  /// place, or when part of the directory cannot be read, so a missing file is not taken for a deleted one.
+  ///
+  /// Interrupted commits below the directory are settled first, so call it only when no commit of this process can be
+  /// running.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a path is not a valid X-Ray logical path.
+  fn read_again(&self) -> XrfResult<Option<Box<dyn XrayAssetSource>>> {
+    Ok(None)
+  }
+
+  /// Reads the directory as [`Self::read_again`] does, but in parallel on the caller's pool and settling nothing. `None`
+  /// also when a commit is running or was interrupted below it.
+  ///
+  /// Call it under no lock that a job of the pool may want.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error as [`Self::read_again`] does.
+  fn read_again_parallel(&self) -> XrfResult<Option<Box<dyn XrayAssetSource>>> {
+    Ok(None)
+  }
+
   /// Lists source-relative logical paths, already normalized, optionally only those under a component prefix.
   fn list_entries<'a>(&'a self, prefix: Option<&'a str>) -> Box<dyn Iterator<Item = String> + 'a>;
 

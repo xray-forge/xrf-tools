@@ -16,6 +16,8 @@ pub(crate) struct WalkedDirectory {
   pub(crate) entries: Vec<WalkedEntry>,
   /// Journals of running or interrupted commits.
   pub(crate) journals: Vec<PathBuf>,
+  /// Whether something that exists could not be read, so entries may be missing.
+  pub(crate) is_partial: bool,
 }
 
 impl WalkedDirectory {
@@ -32,11 +34,11 @@ impl WalkedDirectory {
       Ok(entries) => {
         for entry in entries {
           if let Err(error) = entry.and_then(|entry| walked.take(relative, &entry, &mut named)) {
-            Self::warn_unreadable(root, relative, &error);
+            walked.skip_unreadable(root, relative, &error);
           }
         }
       }
-      Err(error) => Self::warn_unreadable(root, relative, &error),
+      Err(error) => walked.skip_unreadable(root, relative, &error),
     }
 
     named.sort_unstable();
@@ -90,7 +92,10 @@ impl WalkedDirectory {
     Ok(())
   }
 
-  fn warn_unreadable(root: &Path, relative: &Path, error: &io::Error) {
+  /// Warns of an unreadable entry. One that is gone leaves the read whole.
+  fn skip_unreadable(&mut self, root: &Path, relative: &Path, error: &io::Error) {
+    self.is_partial |= error.kind() != io::ErrorKind::NotFound;
+
     log::warn!(
       "Skipping unreadable directory entry under {}: {error}",
       format_path(&root.join(relative))

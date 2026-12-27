@@ -4,8 +4,8 @@ use std::sync::{Arc, LockResult, Mutex, MutexGuard, RwLock};
 use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 
-use crate::change::{XrayChange, XrayChangeSet, XrayTransaction};
-use crate::mount::{XrayOpenedSources, XrayRoots};
+use crate::change::{XrayChange, XrayChangeSet, XrayDiskReading, XrayTransaction, XrayWalkedMount};
+use crate::mount::{XrayMountId, XrayOpenedSources, XrayRoots};
 use crate::search::{XrayLookupScope, XraySearch, XraySearchPath, XraySearchPlan};
 use crate::vfs::{XrayHostOpening, XrayVfs};
 
@@ -89,22 +89,43 @@ impl XrayVfsHost {
     XraySearch::new(self.get_vfs()).with_search_path("writable", XrayLookupScope::writable())
   }
 
-  /// Applies a change for each retained loose file, in the mounts `search` reaches, that was changed or deleted on
-  /// disk since it was read, and publishes the new snapshot. Without changes nothing is published. The check runs under
-  /// the mount lock, so two calls at once apply one change once.
+  /// Reads again from disk the writable loose mounts `search` reaches, for [`Self::apply_changed_on_disk`]. Only mounts
+  /// that `known` holds are read, because a newer one was read as it was mounted.
+  ///
+  /// It reads on the caller's pool, so call it under no lock that a job of the pool may want.
+  pub fn read_again(&self, known: &XrayVfs, search: &XraySearch) -> XrayDiskReading {
+    xrf_profiler::scope!("vfs read mounts again");
+
+    let disk_changes: u64 = self.disk_changes.load(Ordering::Acquire);
+    let current: Arc<XrayVfs> = self.get_vfs();
+    let mounts: Vec<XrayMountId> = current.list_known_writable(known, &Self::list_scopes(search));
+
+    XrayDiskReading {
+      disk_changes,
+      walked: current.read_mounts_again(&mounts, true),
+      mounts,
+    }
+  }
+
+  /// Applies a change for each loose file of `reading` created or deleted on disk behind this host, and for each
+  /// retained one modified or deleted in the mounts `search` reaches, and publishes the new snapshot. Without changes
+  /// nothing is published.
+  ///
+  /// The check runs under the mount lock, so two calls at once apply one change once. There the mounts are read once
+  /// more when this host changed files after `reading`.
   ///
   /// # Errors
   ///
   /// Returns an error as [`XrayVfs::apply`] does, with nothing in the host changed.
-  pub fn apply_changed_on_disk(&self, search: &XraySearch) -> XrfResult<XrayChangeSet> {
-    let scopes: Vec<XrayLookupScope> = search
-      .get_search_paths()
-      .iter()
-      .map(|search_path| search_path.get_scope().clone())
-      .collect();
+  pub fn apply_changed_on_disk(&self, search: &XraySearch, reading: XrayDiskReading) -> XrfResult<XrayChangeSet> {
     let _mounting: MutexGuard<'_, ()> = self.recover(self.mounting.lock());
     let current: Arc<XrayVfs> = self.get_vfs();
-    let changes: Vec<XrayChange> = current.list_changed_on_disk(&scopes);
+    let walked: Vec<XrayWalkedMount> = if reading.disk_changes == self.disk_changes.load(Ordering::Acquire) {
+      reading.walked
+    } else {
+      current.read_mounts_again(&reading.mounts, false)
+    };
+    let changes: Vec<XrayChange> = current.list_changed_on_disk(&Self::list_scopes(search), &walked);
 
     if changes.is_empty() {
       return Ok(XrayChangeSet::new(current.get_revision(), changes));
@@ -115,11 +136,20 @@ impl XrayVfsHost {
       self.disk_changes.fetch_add(1, Ordering::AcqRel);
     }
 
-    let (next, changes): (XrayVfs, XrayChangeSet) = current.apply(changes)?;
+    let (next, changes): (XrayVfs, XrayChangeSet) = current.with_walked(walked).apply(changes)?;
 
     *self.recover(self.current.write()) = Arc::new(next);
 
     Ok(changes)
+  }
+
+  /// Returns the scopes of a search's paths, in order.
+  fn list_scopes(search: &XraySearch) -> Vec<XrayLookupScope> {
+    search
+      .get_search_paths()
+      .iter()
+      .map(|search_path| search_path.get_scope().clone())
+      .collect()
   }
 
   /// Commits a transaction against the newest snapshot, publishes the new one and returns the changes. Runs under the

@@ -113,7 +113,7 @@ impl XrayVfs {
     let path: &str = change.get_path().as_str();
 
     if mount.get_kind() == XraySourceKind::Archive {
-      // todo: Open a changed volume set again and move every entry it holds, for a watcher that sees one change.
+      // todo: Open a changed volume set again and move every entry it holds, for a check that sees one change.
       return Err(XrfError::unsupported(format!(
         "cannot apply a change to '{path}': archive '{}' cannot take one in place",
         mount.get_label()
@@ -314,7 +314,7 @@ impl XrayVfs {
     })
   }
 
-  fn get_mount(&self, id: XrayMountId) -> XrfResult<&XrayMount> {
+  pub(super) fn get_mount(&self, id: XrayMountId) -> XrfResult<&XrayMount> {
     self
       .get_mounts()
       .get(id.0)

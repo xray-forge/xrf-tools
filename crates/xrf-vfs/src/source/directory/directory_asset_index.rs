@@ -11,6 +11,7 @@ pub(crate) struct DirectoryAssetIndex {
   root: PathBuf,
   /// Root-relative paths in path order as walked, then files created since in the order they were added.
   assets: Vec<PathBuf>,
+  is_partial: bool,
 }
 
 impl DirectoryAssetIndex {
@@ -53,6 +54,7 @@ impl DirectoryAssetIndex {
     Self {
       root: root.into(),
       assets: assets.iter().map(PathBuf::from).collect(),
+      is_partial: false,
     }
   }
 
@@ -61,7 +63,11 @@ impl DirectoryAssetIndex {
     xrf_profiler::scope!("vfs walk loose tree");
     log::debug!("reading directory assets from {}", format_path(root));
 
-    let WalkedTree { files, journals } = read(root, Path::new(""));
+    let WalkedTree {
+      files,
+      journals,
+      is_partial,
+    } = read(root, Path::new(""));
 
     log::debug!("read {} directory assets from {}", files.len(), format_path(root));
 
@@ -69,6 +75,7 @@ impl DirectoryAssetIndex {
       Self {
         root: root.to_path_buf(),
         assets: files,
+        is_partial,
       },
       journals,
     )
@@ -77,6 +84,11 @@ impl DirectoryAssetIndex {
   /// Returns the root from which relative paths are measured.
   pub(crate) fn root(&self) -> &Path {
     &self.root
+  }
+
+  /// Returns whether the walk could not read something that exists, so files may be missing.
+  pub(crate) fn is_partial(&self) -> bool {
+    self.is_partial
   }
 
   /// Iterates over the root-relative paths of all files in index order.

@@ -58,6 +58,11 @@ impl XrayDirectorySource {
     })
   }
 
+  /// Returns this source, or `None` when files may be missing from it.
+  fn into_whole(self) -> Option<Box<dyn XrayAssetSource>> {
+    (!self.index.is_partial()).then(|| -> Box<dyn XrayAssetSource> { Box::new(self) })
+  }
+
   /// Returns the file on disk that holds a source-relative path.
   ///
   /// # Errors
@@ -149,6 +154,14 @@ impl XrayAssetSource for XrayDirectorySource {
       index: self.index.with_changes(created, deleted)?,
       label: self.label.clone(),
     }))
+  }
+
+  fn read_again(&self) -> XrfResult<Option<Box<dyn XrayAssetSource>>> {
+    Self::read_ignoring(self.get_root_path(), self.index.ignored()).map(|source| source.into_whole())
+  }
+
+  fn read_again_parallel(&self) -> XrfResult<Option<Box<dyn XrayAssetSource>>> {
+    Self::read_unsettled(self.get_root_path(), self.index.ignored()).map(|source| source.and_then(Self::into_whole))
   }
 
   fn list_entries<'a>(&'a self, prefix: Option<&'a str>) -> Box<dyn Iterator<Item = String> + 'a> {

@@ -204,7 +204,9 @@ println!("{:?}", search.read_size("configs\\system.ltx"));
   for a user opening the roots. `search_writable` covers every writable loose mount.
 - `commit`, `apply` and `apply_changed_on_disk` run one at a time with mounts, and publish the next snapshot whole. A
   search never waits for them and keeps its own snapshot.
-- Ask for a search while holding no lock that a job of the current pool may want.
+- `read_again` and then `apply_changed_on_disk` find the loose files created, deleted or modified outside the process. A
+  modified file is found only while a value parsed from it is retained.
+- Ask for a search, and call `read_again`, while holding no lock that a job of the current pool may want.
 - The cache policy and read trace of the snapshot passed to [`XrayVfsHost::new`] carry over to every later one.
 - Reads stay on the calling thread, except [`XraySearch::read_asset_parallel`], which has its own lock rule.
 

@@ -105,6 +105,11 @@ impl XrayAssetIndex {
     !is_ignored && !is_volume
   }
 
+  /// Returns the normalized prefixes left out of the index.
+  pub(crate) fn ignored(&self) -> &[String] {
+    &self.ignored
+  }
+
   /// Finds the ignored prefix a normalized path lies under.
   pub(crate) fn find_ignored_prefix(&self, path: &str) -> Option<&str> {
     self
@@ -183,6 +188,11 @@ impl XrayAssetIndex {
   /// Returns the root containing the indexed files.
   pub(crate) fn root(&self) -> &Path {
     self.directory.root()
+  }
+
+  /// Returns whether files may be missing, as [`DirectoryAssetIndex::is_partial`] does.
+  pub(crate) fn is_partial(&self) -> bool {
+    self.directory.is_partial()
   }
 
   /// Returns the number of indexed logical paths, fewer than the files walked when some collide.

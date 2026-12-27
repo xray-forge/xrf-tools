@@ -5,10 +5,11 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 
+use xrf_error::XrfResult;
 use xrf_testing::GeneratedResources;
 
 use crate::asset::XrayAsset;
-use crate::change::{XrayChangeKind, XrayChangeSet};
+use crate::change::{XrayChangeKind, XrayChangeSet, XrayDiskReading, XrayTransaction};
 use crate::mount::{XrayMountMode, XrayRoot, XrayRoots};
 use crate::search::XraySearch;
 use crate::vfs::{XrayCachePolicy, XrayVfs, XrayVfsHost};
@@ -192,6 +193,12 @@ fn parse(search: &XraySearch, logical_path: &str, parses: &AtomicUsize) -> Strin
     .to_string()
 }
 
+fn look(host: &XrayVfsHost, search: &XraySearch) -> XrfResult<XrayChangeSet> {
+  let reading: XrayDiskReading = host.read_again(&host.get_vfs(), search);
+
+  host.apply_changed_on_disk(search, reading)
+}
+
 #[test]
 fn applies_a_retained_file_changed_on_disk_and_keeps_an_unchanged_one() {
   let root: PathBuf = install(
@@ -207,12 +214,7 @@ fn applies_a_retained_file_changed_on_disk_and_keeps_an_unchanged_one() {
 
   let unchanged: Arc<XrayVfs> = host.get_vfs();
 
-  assert!(
-    host
-      .apply_changed_on_disk(&search)
-      .expect("the files are looked at")
-      .is_empty()
-  );
+  assert!(look(&host, &search).expect("the files are looked at").is_empty());
   assert!(
     Arc::ptr_eq(&unchanged, &host.get_vfs()),
     "nothing changed publishes nothing"
@@ -220,7 +222,7 @@ fn applies_a_retained_file_changed_on_disk_and_keeps_an_unchanged_one() {
 
   xrf_fs::write(root.join("gamedata/configs/system.ltx"), b"edited behind the app").expect("file rewritten");
 
-  let changes: XrayChangeSet = host.apply_changed_on_disk(&search).expect("the change applies");
+  let changes: XrayChangeSet = look(&host, &search).expect("the change applies");
   let after: XraySearch = host.search(&roots(&root)).expect("the roots are found");
 
   assert_eq!(changes.get_changes().len(), 1);
@@ -235,7 +237,7 @@ fn applies_a_retained_file_changed_on_disk_and_keeps_an_unchanged_one() {
     "the changed file is parsed again and the unchanged one is served"
   );
   assert!(
-    host.apply_changed_on_disk(&after).expect("looked at again").is_empty(),
+    look(&host, &after).expect("looked at again").is_empty(),
     "a file read again is not changed again"
   );
 }
@@ -263,15 +265,100 @@ fn a_retained_file_deleted_on_disk_gives_way_to_the_copy_it_hid() {
 
   xrf_fs::remove_file(&file).expect("file deleted");
 
-  let changes: XrayChangeSet = host.apply_changed_on_disk(&search).expect("the change applies");
+  let changes: XrayChangeSet = look(&host, &search).expect("the change applies");
   let after: XraySearch = host.search(&layered).expect("the roots are found");
 
   assert_eq!(changes.get_changes().len(), 1);
   assert_eq!(changes.get_changes()[0].get_kind(), XrayChangeKind::Deleted);
   assert_eq!(parse(&after, name, &parses), "payload");
   assert!(
-    host.apply_changed_on_disk(&after).expect("looked at again").is_empty(),
+    look(&host, &after).expect("looked at again").is_empty(),
     "a deleted file is not found deleted again"
+  );
+}
+
+#[test]
+fn files_created_and_deleted_on_disk_are_found_without_being_read() {
+  let root: PathBuf = install(
+    "moved_on_disk",
+    &["gamedata/configs/system.ltx", "gamedata/textures/act/act_face.dds"],
+  );
+  let host: XrayVfsHost = XrayVfsHost::new(XrayVfs::new());
+  let search: XraySearch = host.search_fresh(&roots(&root)).expect("the roots mount");
+
+  xrf_fs::write(root.join("gamedata/configs/New.ltx"), b"new").expect("file created");
+  xrf_fs::remove_dir_all(root.join("gamedata/textures")).expect("directory removed");
+
+  let changes: XrayChangeSet = look(&host, &search).expect("the changes apply");
+  let after: XraySearch = host.search(&roots(&root)).expect("the roots are found");
+
+  assert_eq!(
+    changes
+      .get_changes()
+      .iter()
+      .map(|it| (it.get_kind(), it.get_path().as_str()))
+      .collect::<Vec<(XrayChangeKind, &str)>>(),
+    vec![
+      (XrayChangeKind::Created, "configs\\new.ltx"),
+      (XrayChangeKind::Deleted, "textures\\act\\act_face.dds"),
+    ]
+  );
+  // Its name on disk has a capital, which a host with a case-sensitive file system must open it by.
+  assert_eq!(after.read("configs\\new.ltx").expect("the new file is read"), b"new");
+  assert!(
+    after
+      .find("textures\\act\\act_face.dds")
+      .expect("the path is valid")
+      .is_none()
+  );
+  assert!(look(&host, &after).expect("looked at again").is_empty());
+}
+
+#[cfg(unix)]
+#[test]
+fn files_of_a_directory_that_cannot_be_read_are_not_taken_for_deleted() {
+  use std::os::unix::fs::PermissionsExt;
+
+  let root: PathBuf = install("unreadable_on_disk", &["gamedata/textures/act/act_face.dds"]);
+  let host: XrayVfsHost = XrayVfsHost::new(XrayVfs::new());
+  let search: XraySearch = host.search_fresh(&roots(&root)).expect("the roots mount");
+  let directory: PathBuf = root.join("gamedata/textures/act");
+  let set_mode = |mode: u32| xrf_fs::set_permissions(&directory, xrf_fs::Permissions::from_mode(mode));
+
+  set_mode(0o000).expect("the directory is closed");
+
+  let changes: XrfResult<XrayChangeSet> = look(&host, &search);
+
+  // Opened again before the assertion, so a failure leaves a tree that can be cleared.
+  set_mode(0o755).expect("the directory is opened");
+
+  assert!(changes.expect("looked at").is_empty());
+}
+
+#[test]
+fn a_reading_older_than_a_commit_does_not_undo_it() {
+  let root: PathBuf = install("stale_reading", &["gamedata/configs/system.ltx"]);
+  let host: XrayVfsHost = XrayVfsHost::new(XrayVfs::new());
+  let search: XraySearch = host.search_fresh(&roots(&root)).expect("the roots mount");
+  let reading: XrayDiskReading = host.read_again(&host.get_vfs(), &search);
+
+  host
+    .commit(&XrayTransaction::new(&search).with_file_write(root.join("gamedata/configs/saved.ltx"), "saved"))
+    .expect("the file is committed");
+
+  assert!(
+    host
+      .apply_changed_on_disk(&search, reading)
+      .expect("looked at")
+      .is_empty()
+  );
+  assert!(
+    host
+      .search(&roots(&root))
+      .expect("the roots are found")
+      .find("configs\\saved.ltx")
+      .expect("the path is valid")
+      .is_some()
   );
 }
 

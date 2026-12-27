@@ -8,8 +8,8 @@ use xrf_engine_target::{XrayEngineDetector, XrayEngineResolution};
 use xrf_error::XrfResult;
 use xrf_fs::{StagedFile, format_path};
 use xrf_vfs::{
-  XrayAssetType, XrayCachePolicy, XrayCacheStats, XrayChangeSet, XrayInputRecord, XrayRevision, XrayRoots, XraySearch,
-  XrayTransaction, XrayVfs, XrayVfsHost,
+  XrayAssetType, XrayCachePolicy, XrayCacheStats, XrayChangeSet, XrayDiskReading, XrayInputRecord, XrayRevision,
+  XrayRoots, XraySearch, XrayTransaction, XrayVfs, XrayVfsHost,
 };
 
 use crate::assets::change::{AssetChangeOrder, AssetChangeTicket};
@@ -90,17 +90,21 @@ impl AssetMountState {
 
   /// Returns a search over the roots of `spec`, planned again from disk, for a user opening them.
   ///
-  /// It retries every source that failed to open, such as a volume locked by a running game. It also checks the
-  /// retained loose files of the roots on disk, and reports those changed outside the editor as a commit does.
+  /// It retries every source that failed to open, such as a volume locked by a running game. It also finds the loose
+  /// files of the roots created, deleted or, where retained, modified outside the editor, and reports them as a commit
+  /// does.
   pub fn search_fresh(&self, spec: &XrayRoots) -> TauriResult<XraySearch> {
+    let known: Arc<XrayVfs> = self.get_vfs();
     let opened: XraySearch = self.host.search_fresh(spec)?;
-    let (changes, published) = self.publish(|host| host.apply_changed_on_disk(&opened))?;
+    // Read before `publish`, whose lock must not wait on the pool.
+    let reading: XrayDiskReading = self.host.read_again(&known, &opened);
+    let (changes, published) = self.publish(|host| host.apply_changed_on_disk(&opened, reading))?;
 
     let search: XraySearch = match published {
       None => opened,
       Some(published) => {
         log::info!(
-          "Read {} retained file(s) changed on disk again, at {:?}",
+          "Took {} file(s) changed on disk outside the editor, at {:?}",
           changes.get_changes().len(),
           changes.get_revision()
         );

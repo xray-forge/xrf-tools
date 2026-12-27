@@ -11,6 +11,8 @@ use crate::source::directory::{WalkedDirectory, WalkedEntry};
 pub(crate) struct WalkedTree {
   pub(crate) files: Vec<PathBuf>,
   pub(crate) journals: Vec<PathBuf>,
+  /// Whether a directory could not be read whole, so files may be missing.
+  pub(crate) is_partial: bool,
 }
 
 impl WalkedTree {
@@ -44,16 +46,22 @@ impl WalkedTree {
     let mut tree: Self = Self {
       files: Vec::new(),
       journals: walked.journals,
+      is_partial: walked.is_partial,
     };
 
     for entry in walked.entries {
       match entry {
         WalkedEntry::File(path) => tree.files.push(path),
         WalkedEntry::Directory(_) => {
-          let Self { files, journals } = below.next().unwrap_or_default();
+          let Self {
+            files,
+            journals,
+            is_partial,
+          } = below.next().unwrap_or_default();
 
           tree.files.extend(files);
           tree.journals.extend(journals);
+          tree.is_partial |= is_partial;
         }
       }
     }

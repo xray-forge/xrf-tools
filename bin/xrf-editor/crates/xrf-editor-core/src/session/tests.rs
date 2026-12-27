@@ -766,6 +766,15 @@ fn a_fresh_search_reads_a_file_changed_behind_the_app_again_and_moves_its_sessio
     3,
     "the changed file is parsed again and the unchanged one is served"
   );
+
+  xrf_fs::write(root.join("configs/new.ltx"), b"created behind the app").expect("file created");
+
+  let reopened: XraySearch = assets.search_fresh(&roots_at(&root)).expect("the roots open afresh");
+
+  assert_eq!(
+    reopened.read("configs\\new.ltx").expect("the new file is read"),
+    b"created behind the app"
+  );
 }
 
 #[test]
