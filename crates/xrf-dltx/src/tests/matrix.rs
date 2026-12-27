@@ -259,12 +259,16 @@ fn an_empty_list_operation_value_is_skipped() -> XrfResult {
   let resolved: DltxResolveResult = resolve(
     "system.ltx",
     &[
-      ("system.ltx", "[s]\nlist = a\n"),
+      ("system.ltx", "[s]\nlist = a, b\n"),
       ("mod_system_a.ltx", "![s]\n>list =\n"),
     ],
   )?;
 
-  assert_eq!(resolved.get("s", "list"), Some("a"), "nothing was appended");
+  assert_eq!(resolved.get("s", "list"), Some("a, b"), "the value stays as written");
+  assert_eq!(
+    resolved.provenance.get("s", "list").map(|origin| &*origin.file),
+    Some("system.ltx")
+  );
 
   Ok(())
 }

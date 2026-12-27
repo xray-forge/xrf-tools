@@ -336,8 +336,8 @@ impl<'a> DltxResolver<'a> {
     ordered.sort_by_key(|item| (Arc::clone(&item.key), item.insertion_index));
 
     for operation in ordered {
-      let Some(value) = &operation.value else {
-        // The engine skips `>key =` with nothing after it (`Xr_ini.cpp:1193-1198`).
+      // The engine skips `>key =` with nothing after it (`Xr_ini.cpp:1193-1198`).
+      let Some(value) = operation.value.as_ref().filter(|value| !value.is_empty()) else {
         continue;
       };
 
