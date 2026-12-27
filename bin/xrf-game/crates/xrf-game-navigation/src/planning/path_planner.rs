@@ -13,6 +13,7 @@ use crate::path::path_follower::PathFollower;
 use crate::path::path_leg::PathLeg;
 use crate::path::path_view::PathView;
 use crate::planning::path_context::PathContext;
+use crate::planning::path_planner_stats::PathPlannerStats;
 use crate::planning::path_request::PathRequest;
 use crate::search::path_search::PathSearch;
 
@@ -37,8 +38,8 @@ impl PathPlanner {
   /// Keeps the path of each requested creature, then searches the legs requested, until the budget is spent.
   ///
   /// A stronger source's leg goes first, then the longest waiting, then the lowest id. On a level without a grid every
-  /// path fails.
-  pub fn step(time: &LoopTime, mut context: PathContext<'_>) {
+  /// path fails. Returns the counts of the searches.
+  pub fn step(time: &LoopTime, mut context: PathContext<'_>) -> PathPlannerStats {
     let tick: u64 = time.tick;
     let requests: &[PathRequest] = context.requests;
 
@@ -49,11 +50,11 @@ impl PathPlanner {
         }
       }
 
-      return;
+      return PathPlannerStats::default();
     };
 
     if requests.is_empty() {
-      return;
+      return PathPlannerStats::default();
     }
 
     let occupied: HashSet<u32> = context.crowd.find_occupied_nodes();
@@ -67,7 +68,7 @@ impl PathPlanner {
       Self::keep(&mut context, request, planned);
     }
 
-    Self::search(&mut context, planned);
+    Self::search(&mut context, planned)
   }
 
   /// Brings the path of `request`'s creature up to its goal, writing its row only when that changes it.
@@ -149,7 +150,7 @@ impl PathPlanner {
   }
 
   /// Searches the requested legs until the tick's budget is spent.
-  fn search(context: &mut PathContext<'_>, planned: PlannedTick<'_>) {
+  fn search(context: &mut PathContext<'_>, planned: PlannedTick<'_>) -> PathPlannerStats {
     let PlannedTick { tick, grid, .. } = planned;
     let mut queue: Vec<QueuedSearch> = context
       .requests
@@ -164,9 +165,11 @@ impl PathPlanner {
       .collect();
 
     if queue.is_empty() {
-      return;
+      return PathPlannerStats::default();
     }
 
+    let queued: usize = queue.len();
+    let mut searches: usize = 0;
     let mut search: PathSearch<'_> = PathSearch::new(grid);
 
     // The requests are in id order, which a stable sort keeps among equals.
@@ -190,6 +193,13 @@ impl PathPlanner {
         .and_then(|(from, end)| search.find_leg(from, end, planned.find_filter(context.crowd, id)));
 
       path.take_leg(leg);
+      searches += 1;
+    }
+
+    PathPlannerStats {
+      searches,
+      expanded: search.get_expanded(),
+      waiting: queued - searches,
     }
   }
 }

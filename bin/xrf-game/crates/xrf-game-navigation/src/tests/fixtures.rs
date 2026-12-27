@@ -25,6 +25,7 @@ use crate::formation::formation_context::FormationContext;
 use crate::formation::formation_slots::FormationSlots;
 use crate::give_way::give_way_context::GiveWayContext;
 use crate::give_way::give_way_planner::GiveWayPlanner;
+use crate::give_way::give_way_stats::GiveWayStats;
 use crate::goal::move_goal::MoveGoal;
 use crate::goal::move_request::MoveRequest;
 use crate::goal::move_source::MoveSource;
@@ -40,6 +41,7 @@ use crate::patrol::patrol_route_type::PatrolRouteType;
 use crate::patrol::patrol_routes::PatrolRoutes;
 use crate::planning::path_context::PathContext;
 use crate::planning::path_planner::PathPlanner;
+use crate::planning::path_planner_stats::PathPlannerStats;
 use crate::planning::path_request::PathRequest;
 use crate::state::navigation_stores::NavigationStores;
 use crate::steering::steering::Steering;
@@ -423,6 +425,10 @@ pub(crate) struct World {
   /// Velocity of each creature at its last step.
   pub(crate) velocities: HashMap<ObjectId, Vec3>,
   pub(crate) crowd: Crowd,
+  /// Work of the last planning step.
+  pub(crate) path_stats: PathPlannerStats,
+  /// Work of the last give-way step.
+  pub(crate) give_way_stats: GiveWayStats,
 }
 
 impl World {
@@ -446,6 +452,8 @@ impl World {
       stores: NavigationStores::default(),
       velocities: HashMap::default(),
       crowd: Crowd::default(),
+      path_stats: PathPlannerStats::default(),
+      give_way_stats: GiveWayStats::default(),
     }
   }
 
@@ -603,7 +611,7 @@ impl World {
   pub(crate) fn step_give_way(&mut self) {
     self.gather();
 
-    GiveWayPlanner::step(
+    self.give_way_stats = GiveWayPlanner::step(
       &self.time,
       GiveWayContext {
         objects: &self.objects,
@@ -619,7 +627,7 @@ impl World {
   pub(crate) fn plan(&mut self, requests: &[PathRequest]) {
     self.gather();
 
-    PathPlanner::step(
+    self.path_stats = PathPlanner::step(
       &self.time,
       PathContext {
         requests,

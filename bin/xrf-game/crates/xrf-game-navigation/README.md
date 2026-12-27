@@ -121,3 +121,7 @@ loader and `xrf-level`'s AI map, never on another system.
 ## Checks
 
 Run `cargo test --locked -p xrf-game-navigation` from the repository root.
+
+Tests also bound the work done, which is the same on every machine. `PathPlanner::step` and `GiveWayPlanner::step`
+return their counts as `PathPlannerStats` and `GiveWayStats`, in no state, save or digest. A test plays a scene at two
+sizes and checks that the work grows no faster than the crowd, and for a trip that it does not grow with the map.

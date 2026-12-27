@@ -3,6 +3,7 @@ use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
 use crate::give_way::give_way::GiveWay;
+use crate::give_way::give_way_stats::GiveWayStats;
 use crate::goal::move_goal::MoveGoal;
 use crate::goal::move_source::MoveSource;
 use crate::goal::move_status::MoveStatus;
@@ -185,4 +186,49 @@ fn backs_off_to_another_place_where_its_own_lies_past_one_with_no_room() {
   walk(&mut world, &[(leaving, goal)], &[], 2500);
 
   assert_eq!(get_status(&world, leaving, &goal), Some(MoveStatus::Reached));
+}
+
+/// Sums the searches for room of `count` dogs that each walk through a door another stands in.
+fn sum_doors(count: u16) -> GiveWayStats {
+  let mut world: World = World::on(create_field(Vec3::ZERO, 23, count * 12, |column, row| {
+    (row % 12 != 11 && (!(10..13).contains(&column) || row % 12 == 5)).then_some(0)
+  }));
+  let walkers: Vec<(ObjectId, MoveGoal)> = (0..count)
+    .map(|index| {
+      let along: f32 = f32::from(index * 12 + 5);
+      let goal: MoveGoal = goal_on(&world.grid, Vec3::new(18.0, 0.0, along), 1.5);
+
+      dog(&mut world, Vec3::new(11.0, 0.0, along));
+
+      (dog(&mut world, Vec3::new(6.0, 0.0, along)), goal)
+    })
+    .collect();
+  let mut sum: GiveWayStats = GiveWayStats::default();
+
+  world.move_player(Vec3::new(1.0, 0.0, 1.0));
+
+  for _ in 0..2_000 {
+    world.step_sent(&walkers);
+    sum.blocked += world.give_way_stats.blocked;
+    sum.visited += world.give_way_stats.visited;
+    sum.waiting += world.give_way_stats.waiting;
+  }
+
+  for (id, goal) in &walkers {
+    assert_eq!(get_status(&world, *id, goal), Some(MoveStatus::Reached));
+  }
+
+  sum
+}
+
+#[test]
+fn searches_as_much_room_at_each_door_however_many_are_blocked() {
+  let (few, many): (GiveWayStats, GiveWayStats) = (sum_doors(2), sum_doors(8));
+
+  assert!((2..=2 * 4).contains(&few.blocked), "{few:?}");
+  assert!((2..=2 * 15).contains(&few.visited), "{few:?}");
+  // Four times as many doors.
+  assert!(many.blocked <= few.blocked * 5, "{many:?} after {few:?}");
+  assert!(many.visited <= few.visited * 5, "{many:?} after {few:?}");
+  assert_eq!(many.waiting, 0);
 }

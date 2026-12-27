@@ -10,6 +10,7 @@ use crate::path::leg_request::LegRequest;
 use crate::path::path_follower::PathFollower;
 use crate::planning::path_context::PathContext;
 use crate::planning::path_planner::PathPlanner;
+use crate::planning::path_planner_stats::PathPlannerStats;
 use crate::planning::path_request::PathRequest;
 use crate::tests::fixtures::{LEVEL, World, create, create_field, drawn_grid, goal_on};
 
@@ -62,7 +63,17 @@ fn searches_a_budget_of_nodes_a_tick_and_everybody_in_the_end() {
     ticks += 1;
 
     let left: Vec<ObjectId> = list_waiting(&world, &ids);
+    let PathPlannerStats {
+      searches,
+      expanded,
+      waiting: unsearched,
+    } = world.path_stats;
 
+    assert_eq!((searches, unsearched), (waiting.len() - left.len(), left.len()));
+    assert!(
+      left.is_empty() || expanded >= PathPlanner::SEARCH_BUDGET,
+      "{expanded} expanded"
+    );
     assert!(left.len() < waiting.len(), "at least one a tick");
     assert!(waiting.ends_with(&left), "the lowest ids first among as long waiting");
     waiting = left;
@@ -207,4 +218,48 @@ fn fails_everybody_on_a_level_without_a_grid() {
   );
 
   assert_eq!(world.stores.paths.get(id), Some(&PathFollower::failed(goal)));
+}
+
+/// Sums the planning of `count` dogs that each walk 50 m round walls in a lane of their own.
+fn sum_walks(count: u16) -> PathPlannerStats {
+  let grid: NavigationGrid = create_field(Vec3::ZERO, 60, count * 8, |column, row| {
+    (column % 16 != 15 || row % 8 == column / 16 * 2).then_some(0)
+  });
+  let mut world: World = World::on(grid);
+  let walkers: Vec<(ObjectId, MoveGoal)> = (0..count)
+    .map(|index| {
+      let along: f32 = f32::from(index * 8 + 4);
+      let goal: MoveGoal = goal_on(&world.grid, Vec3::new(54.0, 0.0, along), 3.0);
+
+      (dog(&mut world, Vec3::new(4.0, 0.0, along)), goal)
+    })
+    .collect();
+  let mut sum: PathPlannerStats = PathPlannerStats::default();
+
+  for _ in 0..2_500 {
+    world.step_sent(&walkers);
+    sum.searches += world.path_stats.searches;
+    sum.expanded += world.path_stats.expanded;
+    sum.waiting += world.path_stats.waiting;
+  }
+
+  assert!(
+    walkers
+      .iter()
+      .all(|(id, goal)| world.stores.get_status(*id, goal) == Some(MoveStatus::Reached))
+  );
+
+  sum
+}
+
+#[test]
+fn searches_as_much_for_each_walker_however_many_walk() {
+  let (few, many): (PathPlannerStats, PathPlannerStats) = (sum_walks(4), sum_walks(16));
+
+  assert!((4..=4 * 2).contains(&few.searches), "{few:?}");
+  assert!(few.expanded <= 4 * 250, "{few:?}");
+  // Four times as many walk.
+  assert!(many.searches <= few.searches * 5, "{many:?} after {few:?}");
+  assert!(many.expanded <= few.expanded * 5, "{many:?} after {few:?}");
+  assert_eq!(many.waiting, 0);
 }

@@ -4,7 +4,7 @@ use xrf_spawn::ClsId;
 
 use crate::crowd::crowd_body::CrowdBody;
 use crate::crowd::crowd_stance::CrowdStance;
-use crate::tests::fixtures::{LEVEL, World, create, goal_on};
+use crate::tests::fixtures::{LEVEL, World, create, create_field, goal_on};
 
 fn dog(world: &mut World, position: Vec3) -> ObjectId {
   create(&mut world.objects, "dog", ClsId::SmDogS, position, LEVEL)
@@ -85,4 +85,33 @@ fn finds_those_beside_a_body_by_how_wide_each_is() {
   assert!(radius > 0.35, "wider than the dog: {radius} m");
   assert_eq!(find(side - 0.49), [giant], "the dog, as far off, is not as wide");
   assert!(find(side - 0.51).is_empty());
+}
+
+/// Counts the bodies measured as each of `count` dogs, 3 m apart, looks for others within 6 m.
+fn count_candidates(count: u16) -> usize {
+  let side: u16 = count.isqrt();
+  let mut world: World = World::on(create_field(Vec3::ZERO, side * 3, side * 3, |_, _| Some(0)));
+
+  for index in 0..count {
+    let (column, row): (f32, f32) = (f32::from(index / side), f32::from(index % side));
+
+    dog(&mut world, Vec3::new(column * 3.0, 0.0, row * 3.0));
+  }
+
+  world.gather();
+  world
+    .objects
+    .get_creatures()
+    .iter()
+    .map(|(id, _)| world.crowd.find_candidates(world.get_position(id), 6.0).count())
+    .sum()
+}
+
+#[test]
+fn measures_only_bodies_near_each_other_however_large_the_crowd() {
+  let (few, many): (usize, usize) = (count_candidates(100), count_candidates(400));
+
+  assert!(few <= 100 * 40, "{few} by 100");
+  // Four times as many, and fewer of them at the edge.
+  assert!(many <= few * 5, "{many} by 400 after {few} by 100");
 }

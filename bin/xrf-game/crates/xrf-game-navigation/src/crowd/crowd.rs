@@ -61,6 +61,15 @@ impl Crowd {
   /// Returns the bodies on the floor of `position` whose middle is within `reach` metres of it in the level's plane, in
   /// the order of their cells.
   pub fn find_near(&self, position: Vec3, reach: f32) -> impl Iterator<Item = &CrowdBody> {
+    self.find_candidates(position, reach).filter(move |body| {
+      let way: Vec3 = body.position - position;
+
+      way.y.abs() <= Self::FLOOR_HEIGHT && way.with_y(0.0).length_squared() <= reach * reach
+    })
+  }
+
+  /// Returns the bodies a search within `reach` metres of `position` measures: all in the cells it touches.
+  pub(crate) fn find_candidates(&self, position: Vec3, reach: f32) -> impl Iterator<Item = &CrowdBody> {
     let rows: [i32; 2] = [Self::find_cell(position.z - reach), Self::find_cell(position.z + reach)];
 
     (Self::find_cell(position.x - reach)..=Self::find_cell(position.x + reach))
@@ -74,11 +83,6 @@ impl Crowd {
           .take_while(move |cell| cell.column == column && cell.row <= rows[1])
       })
       .map(|cell| &self.bodies[cell.index])
-      .filter(move |body| {
-        let way: Vec3 = body.position - position;
-
-        way.y.abs() <= Self::FLOOR_HEIGHT && way.with_y(0.0).length_squared() <= reach * reach
-      })
   }
 
   /// Returns the bodies on the floor of `position` whose sides are within `gap` metres of a body of `radius` there, in

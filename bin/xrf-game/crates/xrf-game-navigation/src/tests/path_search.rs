@@ -187,3 +187,34 @@ fn leads_round_somebody_standing_in_the_open() {
 
   assert_eq!(filter.measure_walk(stood, goal), Some(0));
 }
+
+/// Counts what a 90 m trip round walls expands on a map `side` metres a side.
+fn count_expanded(side: u16) -> usize {
+  let grid: NavigationGrid = create_field(Vec3::ZERO, side, side, |column, row| {
+    (column % 24 != 23 || row % 48 < 4).then_some(0)
+  });
+  let goal: NavigationLocation = at(&grid, 100.0, 70.0);
+  let occupied: HashSet<u32> = HashSet::default();
+  let mut search: PathSearch<'_> = PathSearch::new(&grid);
+  let mut from: NavigationLocation = at(&grid, 10.0, 70.0);
+
+  loop {
+    let leg: PathLeg = search
+      .find_leg(from, goal, filter_of(&grid, 0.35, &occupied))
+      .expect("a way");
+
+    if leg.is_last {
+      return search.get_expanded();
+    }
+
+    from = *list_turns(&grid, &leg).last().expect("a turn");
+  }
+}
+
+#[test]
+fn expands_as_much_for_a_trip_on_a_map_nine_times_as_large() {
+  let (small, large): (usize, usize) = (count_expanded(160), count_expanded(480));
+
+  assert!((1..1_500).contains(&small), "{small} nodes and regions");
+  assert_eq!(large, small, "the ground past the trip is never searched");
+}

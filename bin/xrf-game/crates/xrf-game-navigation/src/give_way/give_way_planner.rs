@@ -8,6 +8,7 @@ use crate::crowd::crowd_body::CrowdBody;
 use crate::crowd::crowd_stance::CrowdStance;
 use crate::give_way::give_way::GiveWay;
 use crate::give_way::give_way_context::GiveWayContext;
+use crate::give_way::give_way_stats::GiveWayStats;
 use crate::give_way::way_ahead::WayAhead;
 use crate::goal::move_goal::MoveGoal;
 use crate::goal::move_status::MoveStatus;
@@ -46,8 +47,9 @@ impl GiveWayPlanner {
   /// Nodes a tick may visit for places to stand aside. The search that crosses it is the tick's last.
   const SEARCH_BUDGET: usize = 2048;
 
-  /// Ends the rows whose time is over, then clears the way of the blocked, the longest blocked first.
-  pub fn step(time: &LoopTime, context: GiveWayContext<'_>) {
+  /// Ends the rows whose time is over, then clears the way of the blocked, the longest blocked first. Returns the
+  /// counts of the searches.
+  pub fn step(time: &LoopTime, context: GiveWayContext<'_>) -> GiveWayStats {
     let tick: u64 = time.tick;
     let ended: Vec<ObjectId> = context
       .stores
@@ -62,7 +64,7 @@ impl GiveWayPlanner {
     }
 
     let Some(grid) = context.navigation_grid else {
-      return;
+      return GiveWayStats::default();
     };
     let mut blocked: Vec<BlockedCreature> = context
       .stores
@@ -83,16 +85,23 @@ impl GiveWayPlanner {
       context,
       grid,
       tick,
-      looked_at: 0,
+      stats: GiveWayStats {
+        waiting: blocked.len(),
+        ..GiveWayStats::default()
+      },
     };
 
     for BlockedCreature { id, .. } in blocked {
-      if search.looked_at >= Self::SEARCH_BUDGET {
+      if search.stats.visited >= Self::SEARCH_BUDGET {
         break;
       }
 
       search.clear_way(id);
+      search.stats.blocked += 1;
+      search.stats.waiting -= 1;
     }
+
+    search.stats
   }
 }
 
@@ -122,8 +131,7 @@ struct GiveWaySearch<'a> {
   context: GiveWayContext<'a>,
   grid: &'a NavigationGrid,
   tick: u64,
-  /// Number of nodes visited so far.
-  looked_at: usize,
+  stats: GiveWayStats,
 }
 
 impl GiveWaySearch<'_> {
@@ -245,7 +253,7 @@ impl GiveWaySearch<'_> {
         let is_past_asker: bool =
           Self::measure(location.position, asker.position) < body.radius + asker.radius && node != start;
 
-        self.looked_at += 1;
+        self.stats.visited += 1;
 
         if is_past_asker {
           continue;

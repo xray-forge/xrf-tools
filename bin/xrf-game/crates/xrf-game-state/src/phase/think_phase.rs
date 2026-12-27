@@ -71,16 +71,18 @@ impl GameState {
           },
         );
       }
-      ThinkSystem::GiveWay => GiveWayPlanner::step(
-        time,
-        GiveWayContext {
-          objects: &self.world.objects,
-          config: &self.static_data.navigation,
-          stores: &mut self.world.stores.navigation,
-          crowd: &self.level.crowd,
-          navigation_grid: self.level.navigation_grid.as_ref(),
-        },
-      ),
+      ThinkSystem::GiveWay => {
+        GiveWayPlanner::step(
+          time,
+          GiveWayContext {
+            objects: &self.world.objects,
+            config: &self.static_data.navigation,
+            stores: &mut self.world.stores.navigation,
+            crowd: &self.level.crowd,
+            navigation_grid: self.level.navigation_grid.as_ref(),
+          },
+        );
+      }
       ThinkSystem::Attack => {
         let GameStores {
           attacks,
