@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use xrf_game_contract::MovementAction;
 use xrf_game_objects::{ObjectCreature, ObjectId};
-use xrf_game_script::{CallbackKind, GameObjectApi, ScriptEvent};
+use xrf_game_script::{CallbackKind, GameAction, GameObjectApi, ScriptEvent, SetHealthAction};
 
 use crate::fixtures::combat_fixtures::{add_shooter, arm, armed_state, attack};
 use crate::fixtures::fixture_states::{player_id, press, state, walking_state, world_command};
@@ -49,7 +49,7 @@ fn finds_what_a_save_leaves_out() {
       CallbackKind::Hit,
       Some(Arc::new(
         |api: &mut GameObjectApi<'_>, object: ObjectId, _: &ScriptEvent| {
-          api.set_health(object, 1.0);
+          SetHealthAction { health: 1.0 }.run(api, object);
         },
       )),
     );

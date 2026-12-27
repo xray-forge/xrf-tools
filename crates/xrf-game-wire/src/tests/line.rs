@@ -6,6 +6,7 @@ use crate::description::game_console_description::GameConsoleDescription;
 use crate::description::game_description::GameDescription;
 use crate::description::game_description_digest::GameDescriptionDigest;
 use crate::description::game_launch_description::GameLaunchDescription;
+use crate::description::game_script_description::GameScriptDescription;
 use crate::game_attach::GameAttach;
 use crate::line::arguments::game_capture_mode::GameCaptureMode;
 use crate::line::arguments::game_input::GameInput;
@@ -667,6 +668,7 @@ fn asks_for_the_description_and_carries_it_back_as_written_with_the_runs_level_b
     },
     GameConsoleDescription { commands: Vec::new() },
     Vec::new(),
+    GameScriptDescription::default(),
   );
   let described: GameDescribeResult = GameDescribeResult {
     description: description.clone(),

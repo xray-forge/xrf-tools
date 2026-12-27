@@ -3,13 +3,14 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_game_contract::{Hit, MovementAction, MovementInputKind};
+use xrf_game_contract::{CreatureRequests, Hit, MovementAction, MovementInputKind};
 use xrf_game_health::CreatureDeath;
 use xrf_game_movement::{MovementEvent, MovementInput};
 use xrf_game_objects::ObjectId;
 use xrf_game_script::{
-  BeforeHitGuard, BinderUpdate, CallbackKind, GameObjectApi, MovementListener, ScriptBinder, ScriptCallback,
-  ScriptEvent, ScriptFunction, ScriptModule, ScriptValue,
+  BeforeHitGuard, BinderUpdate, CallbackKind, GameAction, GameCondition, GameObjectApi, GameValueQuery, HealthQuery,
+  IsAliveCondition, KnockDownAction, LaunchAction, MovementListener, PositionQuery, ScriptBinder, ScriptCallback,
+  ScriptEvent, ScriptFunction, ScriptModule, ScriptValue, SectionQuery, SetHealthAction, StaggerAction,
 };
 use xrf_game_world::{Persistent, Store};
 use xrf_math::glam::Vec3;
@@ -120,11 +121,11 @@ fn a_guard_reads_the_health_it_set_in_the_same_call() {
       let target: ObjectId = hit.target;
 
       if api.get_value(target, "was_alive").is_none() {
-        let was_alive: bool = api.is_alive(target);
+        let was_alive: bool = IsAliveCondition {}.holds(api, target);
 
-        api.set_health(target, 0.0);
+        SetHealthAction { health: 0.0 }.run(api, target);
 
-        let is_alive: bool = api.is_alive(target);
+        let is_alive: bool = IsAliveCondition {}.holds(api, target);
 
         api.set_value(target, "was_alive", ScriptValue::Bool(was_alive));
         api.set_value(target, "is_alive", ScriptValue::Bool(is_alive));
@@ -166,7 +167,7 @@ fn a_guard_creates_a_weapon_and_reads_its_id_and_position_at_once() {
 
       if api.get_value(target, "created").is_none() {
         let created: ObjectId = api.create("wpn_ak74", Vec3::new(1.0, 2.0, 3.0)).expect("a rifle");
-        let at: Vec3 = api.get_position(created).expect("its position");
+        let at: Vec3 = PositionQuery {}.find(api, created).expect("its position");
 
         api.set_value(target, "created", ScriptValue::Id(created));
         api.set_value(target, "created_at", ScriptValue::Vector(at));
@@ -362,7 +363,7 @@ fn an_objects_own_callback_fires_on_its_hits_and_its_kind_is_saved() {
       CallbackKind::Hit,
       Some(Arc::new(
         |api: &mut GameObjectApi<'_>, object: ObjectId, _: &ScriptEvent| {
-          api.set_health(object, 1.0);
+          SetHealthAction { health: 1.0 }.run(api, object);
         },
       )),
     );
@@ -467,4 +468,56 @@ fn tells_the_actors_jump_and_landing_to_their_listeners_with_the_world_open() {
 
   assert_eq!(heard("CActor_on_jump"), Some(ScriptValue::Number(1.0)));
   assert_eq!(heard("CActor_on_land"), Some(ScriptValue::Number(1.0)));
+}
+
+/// Each action's change is in the game at once, or in the request its system takes next.
+#[test]
+fn runs_each_declared_function_on_a_creature_and_refuses_an_object_that_is_none() {
+  let (mut game, stalker): (GameState, ObjectId) = scripted(&ScriptModule::default());
+  let up: Vec3 = Vec3::new(0.0, 4.0, 0.0);
+  let mut api: GameObjectApi<'_> = game.open_scripts(0);
+  let rifle: ObjectId = api.create("wpn_ak74", Vec3::ZERO).expect("a rifle");
+
+  assert!(SetHealthAction { health: 0.5 }.run(&mut api, stalker));
+  assert_eq!(HealthQuery {}.find(&api, stalker), Some(0.5));
+  assert!(LaunchAction { velocity: up }.run(&mut api, stalker));
+  assert!(KnockDownAction { velocity: -up }.run(&mut api, stalker));
+  assert!(StaggerAction {}.run(&mut api, stalker));
+
+  assert_eq!(SectionQuery {}.find(&api, rifle).as_deref(), Some("wpn_ak74"));
+  assert!(!IsAliveCondition {}.holds(&api, rifle));
+  assert_eq!(HealthQuery {}.find(&api, rifle), None);
+  assert!(!SetHealthAction { health: 1.0 }.run(&mut api, rifle));
+  assert!(!StaggerAction {}.run(&mut api, rifle));
+  api.close();
+
+  assert_eq!(
+    game.world.stores.requests.get(stalker),
+    Some(&CreatureRequests {
+      launch: Some(up),
+      knockdown: Some(-up),
+      stagger: true,
+      ..CreatureRequests::default()
+    })
+  );
+  assert!(game.world.stores.requests.get(rifle).is_none());
+}
+
+/// No system steps an offline creature, so a request would be lost; its health is kept offline too.
+#[test]
+fn refuses_to_move_an_offline_creature_but_sets_its_health() {
+  let (mut game, stalker): (GameState, ObjectId) = scripted(&ScriptModule::default());
+
+  game.world.objects.take_offline(stalker);
+
+  let mut api: GameObjectApi<'_> = game.open_scripts(0);
+
+  assert!(!LaunchAction { velocity: Vec3::Y }.run(&mut api, stalker));
+  assert!(!KnockDownAction { velocity: Vec3::Y }.run(&mut api, stalker));
+  assert!(!StaggerAction {}.run(&mut api, stalker));
+  assert!(SetHealthAction { health: 0.5 }.run(&mut api, stalker));
+  assert_eq!(HealthQuery {}.find(&api, stalker), Some(0.5));
+  api.close();
+
+  assert!(game.world.stores.requests.get(stalker).is_none());
 }

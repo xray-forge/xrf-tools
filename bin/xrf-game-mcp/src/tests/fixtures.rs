@@ -5,7 +5,7 @@ use log::{Level, Record};
 use serde_json::{Value, json};
 use xrf_game_wire::{
   GameConsoleCommandDescription, GameConsoleDescription, GameDescription, GameLaunchDescription,
-  GameLaunchVerbDescription,
+  GameLaunchVerbDescription, GameScriptDescription,
 };
 use xrf_logging::{LogLayout, LogTimestamp};
 
@@ -219,5 +219,6 @@ pub(crate) fn describe(commands: Vec<GameConsoleCommandDescription>) -> GameDesc
     },
     GameConsoleDescription { commands },
     read_pinned_description().reads,
+    GameScriptDescription::default(),
   )
 }

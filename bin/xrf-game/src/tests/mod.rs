@@ -13,4 +13,5 @@ mod game_process;
 mod game_run_console;
 mod game_run_end;
 mod game_run_validate_configs;
+mod game_script_describer;
 mod game_window_input;

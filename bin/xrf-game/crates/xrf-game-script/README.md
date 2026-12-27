@@ -16,6 +16,21 @@ Everything here runs in the tick, and what it changes is saved and replayed. Not
 - **Runs** (`game_object_api_run.rs`) take the API by value and end its yield: `guard_hits`, `tell_movement`, `fire_all`
   and `update_binders`. A script holds the API by reference, so it cannot start one.
 
+## Functions
+
+Scripts and definitions call a native function by name on one object, its subject. A function is a struct of its
+parameters deriving `Definition`, so their types, bounds and help are declared once, as a definition's fields are. It
+implements one trait, which decides what it may do:
+
+- **`GameCondition`** answers yes or no from a read-only API, and never draws.
+- **`GameValueQuery`** answers a value from a read-only API, or nothing when the object has none.
+- **`GameAction`** changes the game, and answers whether the object could take the change.
+
+`GameFunctions::list` names them all, and the game's description lists them from it with `API_VERSION`. To add one,
+write its file under `src/function/`, implement a trait, and add it to the list. Native code calls the same struct
+(`SetHealthAction { health: 0.5 }.run(api, id)`), so no function has a second implementation. Bounds are checked where a
+call is read from text, not in a native call.
+
 ## Hooks
 
 `ScriptHooks::resolve` binds a module's functions to typed fields once at game start and refuses an unknown name, a

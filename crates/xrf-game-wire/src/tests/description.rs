@@ -9,6 +9,12 @@ use crate::description::game_launch_description::GameLaunchDescription;
 use crate::description::game_launch_option_description::GameLaunchOptionDescription;
 use crate::description::game_launch_verb_description::GameLaunchVerbDescription;
 use crate::description::game_read_description::GameReadDescription;
+use crate::description::game_script_description::GameScriptDescription;
+use crate::description::game_script_function_description::GameScriptFunctionDescription;
+use crate::description::game_script_function_kind::GameScriptFunctionKind;
+use crate::description::game_script_parameter_description::GameScriptParameterDescription;
+use crate::description::game_script_side_description::GameScriptSideDescription;
+use crate::description::game_script_subject::GameScriptSubject;
 
 fn describe() -> GameDescription {
   GameDescription::new(
@@ -68,6 +74,26 @@ fn describe() -> GameDescription {
         "additionalProperties": false
       }),
     }],
+    GameScriptDescription {
+      api_version: String::from("0.1.0"),
+      simulation: GameScriptSideDescription {
+        functions: vec![GameScriptFunctionDescription {
+          name: String::from("set_health"),
+          kind: GameScriptFunctionKind::Action,
+          subject: GameScriptSubject::Entity,
+          about: String::from("Sets the health"),
+          parameters: vec![GameScriptParameterDescription {
+            name: String::from("health"),
+            about: String::from("New health"),
+            schema: json!({ "type": "number" }),
+            unit: None,
+            default: None,
+            is_required: true,
+          }],
+          result: None,
+        }],
+      },
+    },
   )
 }
 
@@ -106,6 +132,29 @@ fn writes_each_section_as_plain_json_in_its_format_version() {
     })
   );
   assert_eq!(
+    written["script"],
+    json!({
+      "api_version": "0.1.0",
+      "simulation": {
+        "functions": [{
+          "name": "set_health",
+          "kind": "action",
+          "subject": "entity",
+          "about": "Sets the health",
+          "parameters": [{
+            "name": "health",
+            "about": "New health",
+            "schema": { "type": "number" },
+            "unit": null,
+            "default": null,
+            "required": true,
+          }],
+          "result": null,
+        }],
+      },
+    })
+  );
+  assert_eq!(
     serde_json::from_value::<GameDescription>(written).expect("a description reads"),
     describe(),
     "read back as written"
@@ -136,7 +185,7 @@ fn digests_the_canonical_json_to_one_stable_number_a_change_moves() {
   assert_ne!(digest, GameDescriptionDigest::of(&changed));
   assert_eq!(
     digest.to_string(),
-    "4e9332d61171761f",
+    "1b0da323ecdef771",
     "pinned: a change of the hash or of the canonical form moves every bridge's digest"
   );
 }

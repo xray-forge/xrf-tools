@@ -2,3 +2,4 @@
 
 pub(crate) mod game_definition_docs;
 pub(crate) mod game_describer;
+pub(crate) mod game_script_describer;

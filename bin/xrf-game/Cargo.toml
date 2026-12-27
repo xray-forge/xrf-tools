@@ -55,6 +55,7 @@ xrf-game-movement = { workspace = true }
 xrf-game-platform = { workspace = true }
 xrf-game-presentation = { workspace = true }
 xrf-game-save = { workspace = true }
+xrf-game-script = { workspace = true }
 xrf-game-server = { workspace = true }
 xrf-game-settings = { workspace = true }
 xrf-game-state = { workspace = true }

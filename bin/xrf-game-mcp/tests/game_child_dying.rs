@@ -10,7 +10,7 @@ use log::{Level, Record};
 use xrf_game_mcp::{GameBridge, GameFailure, GameLogs};
 use xrf_game_wire::{
   GameConsoleDescription, GameDescription, GameDescriptionDigest, GameEvent, GameLaunch, GameLaunchDescription,
-  GameRequestKind,
+  GameRequestKind, GameScriptDescription,
 };
 use xrf_logging::{LogLayout, LogPanic, LogTimestamp};
 
@@ -106,6 +106,7 @@ fn describe_nothing() -> GameDescription {
     },
     GameConsoleDescription { commands: Vec::new() },
     Vec::new(),
+    GameScriptDescription::default(),
   )
 }
 

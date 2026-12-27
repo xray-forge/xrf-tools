@@ -30,6 +30,7 @@ use std::task::Waker;
 use xrf_game_endpoint::{GameEndpoint, GameEndpointMessage};
 use xrf_game_wire::{
   GameConsoleDescription, GameDescribeResult, GameDescription, GameLaunchDescription, GameResponse,
+  GameScriptDescription,
 };
 
 let described: GameDescribeResult = GameDescribeResult {
@@ -37,6 +38,7 @@ let described: GameDescribeResult = GameDescribeResult {
     GameLaunchDescription { options: Vec::new(), verbs: Vec::new() },
     GameConsoleDescription { commands: Vec::new() },
     Vec::new(),
+    GameScriptDescription::default(),
   ),
   is_development: false,
 };

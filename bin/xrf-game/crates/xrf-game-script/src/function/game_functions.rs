@@ -1,0 +1,35 @@
+use crate::function::creature::health_query::HealthQuery;
+use crate::function::creature::is_alive_condition::IsAliveCondition;
+use crate::function::creature::knock_down_action::KnockDownAction;
+use crate::function::creature::launch_action::LaunchAction;
+use crate::function::creature::set_health_action::SetHealthAction;
+use crate::function::creature::stagger_action::StaggerAction;
+use crate::function::game_function_declaration::GameFunctionDeclaration;
+use crate::function::object::position_query::PositionQuery;
+use crate::function::object::section_query::SectionQuery;
+
+/// Native functions of the simulation's side.
+pub struct GameFunctions;
+
+impl GameFunctions {
+  /// Version of the script API, by semantic versioning. Nothing is stable before 1.0.0.
+  pub const API_VERSION: &'static str = "0.1.0";
+
+  /// Returns every native function, in name order.
+  pub fn list() -> Vec<GameFunctionDeclaration> {
+    let mut functions: Vec<GameFunctionDeclaration> = vec![
+      GameFunctionDeclaration::of_condition::<IsAliveCondition>(),
+      GameFunctionDeclaration::of_value::<HealthQuery>(),
+      GameFunctionDeclaration::of_value::<PositionQuery>(),
+      GameFunctionDeclaration::of_value::<SectionQuery>(),
+      GameFunctionDeclaration::of_action::<KnockDownAction>(),
+      GameFunctionDeclaration::of_action::<LaunchAction>(),
+      GameFunctionDeclaration::of_action::<SetHealthAction>(),
+      GameFunctionDeclaration::of_action::<StaggerAction>(),
+    ];
+
+    functions.sort_by_key(|function| function.name);
+
+    functions
+  }
+}

@@ -9,7 +9,7 @@ use xrf_game_contract::{Hit, SoundKind, WeaponCommand};
 use xrf_game_health::CreatureDamage;
 use xrf_game_loop::LoopState;
 use xrf_game_objects::{ObjectId, ObjectPlace, ObjectVisual, TeleportCause};
-use xrf_game_script::{GameObjectApi, ScriptFunction, ScriptModule};
+use xrf_game_script::{GameAction, GameObjectApi, ScriptFunction, ScriptModule, SetHealthAction};
 use xrf_game_sound::SoundRangeCache;
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
 use xrf_job::testing::create_test_pool;
@@ -180,7 +180,7 @@ fn killing_binder() -> ScriptModule {
     "killing_binder",
     ScriptFunction::Binder(Arc::new(
       |api: &mut GameObjectApi<'_>, object: ObjectId, _: Duration| {
-        api.set_health(object, 0.0);
+        SetHealthAction { health: 0.0 }.run(api, object);
       },
     )),
   );

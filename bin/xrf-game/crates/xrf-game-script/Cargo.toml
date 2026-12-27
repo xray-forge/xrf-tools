@@ -19,6 +19,7 @@ xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-game-archive = { workspace = true }
 xrf-game-contract = { workspace = true }
+xrf-game-definition = { workspace = true }
 xrf-game-health = { workspace = true }
 xrf-game-hooks = { workspace = true }
 xrf-game-inventory = { workspace = true }

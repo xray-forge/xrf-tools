@@ -231,6 +231,9 @@ Documentation, script annotations and agent tools are generated from it. It has 
 - **`reads`** (`GameReadDescription`): every read of the running game in the game's order, each with `name`, `about`
   and `input` (its arguments as JSON Schema). Every run answers them. Reads sharing an argument name give it the same
   kind and bounds, so a bridge can merge them into one tool.
+- **`script`** (`GameScriptDescription`): the native script API, with its `api_version` and a section for each side of
+  the game, `simulation` alone today. A side's `functions` are in name order, each with `name`, `kind` (`condition`,
+  `value` or `action`), `subject` (`entity`), `about`, ordered `parameters` and `result`. Nothing a mod adds is listed.
 
 The order is stable, and the description contains no path, time or machine detail. `GameDescriptionDigest::of` hashes
 its canonical JSON (compact, sorted keys) with 64-bit FNV-1a, written as 16 hexadecimal digits.

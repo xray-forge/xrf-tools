@@ -12,31 +12,35 @@ use xrf_game_wire::{
 use xrf_logging::{LogFilter, LogLevels};
 
 use crate::arguments::game_arguments::GameArguments;
+use crate::description::game_script_describer::GameScriptDescriber;
 use crate::launch::windowed::game_development_option::GameDevelopmentOption;
 use crate::run::game_run::GameRun;
 
 /// Describes the interfaces of this build (`GameDescription`): the command line from its parser, the console from every
-/// command registered, and the reads from the list the control endpoint answers by.
+/// command registered, the reads from the list the control endpoint answers by, and the script API from its functions'
+/// declarations.
 ///
 /// It needs no game, window or data. `xrf-game help` prints the description, and the control endpoint answers the
 /// bridge's `describe` with it.
 pub struct GameDescriber;
 
 impl GameDescriber {
-  /// Describes this build's command line, console and reads. The console's `log level` gets log levels that are
-  /// installed nowhere, which no description reads.
+  /// Describes this build's command line, console, reads and script API. The console's `log level` gets log levels that
+  /// are installed nowhere, which no description reads.
   pub fn describe() -> GameDescription {
     Self::describe_assembled(&GameRun::create_console(Arc::new(LogLevels::new(
       LogFilter::from_environment(),
     ))))
   }
 
-  /// Describes this build's command line and reads, with the assembled `console` (`GameRun::create_console`).
+  /// Describes this build's command line, reads and script API, with the assembled `console`
+  /// (`GameRun::create_console`).
   pub(crate) fn describe_assembled(console: &GameConsole) -> GameDescription {
     GameDescription::new(
       Self::describe_launch(),
       Self::describe_console(console),
       GameRun::list_reads().iter().map(Self::describe_read).collect(),
+      GameScriptDescriber::describe(),
     )
   }
 

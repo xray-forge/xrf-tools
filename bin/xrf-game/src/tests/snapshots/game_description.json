@@ -1,5 +1,5 @@
 {
-  "format_version": 2,
+  "format_version": 3,
   "launch": {
     "options": [
       {
@@ -3082,5 +3082,132 @@
         "type": "object"
       }
     }
-  ]
+  ],
+  "script": {
+    "api_version": "0.1.0",
+    "simulation": {
+      "functions": [
+        {
+          "name": "health",
+          "kind": "value",
+          "subject": "entity",
+          "about": "Health of a creature, up to 1 for full health.",
+          "parameters": [],
+          "result": {
+            "type": "number"
+          }
+        },
+        {
+          "name": "is_alive",
+          "kind": "condition",
+          "subject": "entity",
+          "about": "Whether a creature has health left. False for an object that is no creature.",
+          "parameters": [],
+          "result": null
+        },
+        {
+          "name": "knock_down",
+          "kind": "action",
+          "subject": "entity",
+          "about": "Knocks an online creature down: it falls limp, thrown with a velocity.",
+          "parameters": [
+            {
+              "name": "velocity",
+              "about": "Change of its velocity, in world axes.",
+              "schema": {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              },
+              "unit": "metres a second",
+              "default": null,
+              "required": true
+            }
+          ],
+          "result": null
+        },
+        {
+          "name": "launch",
+          "kind": "action",
+          "subject": "entity",
+          "about": "Launches an online creature off the ground, as a jump or a blast does.",
+          "parameters": [
+            {
+              "name": "velocity",
+              "about": "Change of its velocity, in world axes.",
+              "schema": {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              },
+              "unit": "metres a second",
+              "default": null,
+              "required": true
+            }
+          ],
+          "result": null
+        },
+        {
+          "name": "position",
+          "kind": "value",
+          "subject": "entity",
+          "about": "Position of an object in its level, in metres.",
+          "parameters": [],
+          "result": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          }
+        },
+        {
+          "name": "section",
+          "kind": "value",
+          "subject": "entity",
+          "about": "Name of the section an object was made from, such as `wpn_ak74`.",
+          "parameters": [],
+          "result": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "set_health",
+          "kind": "action",
+          "subject": "entity",
+          "about": "Sets the health of a creature at once. A creature left with none dies in the next health step.",
+          "parameters": [
+            {
+              "name": "health",
+              "about": "New health, 1 being full.",
+              "schema": {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              "unit": null,
+              "default": null,
+              "required": true
+            }
+          ],
+          "result": null
+        },
+        {
+          "name": "stagger",
+          "kind": "action",
+          "subject": "entity",
+          "about": "Makes an online creature stagger, as enough hits do. A creature that hits never stagger ignores it.",
+          "parameters": [],
+          "result": null
+        }
+      ]
+    }
+  }
 }

@@ -29,21 +29,6 @@ impl GameObjectApi<'_> {
     Some(id)
   }
 
-  /// Returns the position of object `id` (`game_object:position()`); `None` when it does not exist.
-  pub fn get_position(&self, id: ObjectId) -> Option<Vec3> {
-    self.context.objects.get_records().get(id).map(|record| record.position)
-  }
-
-  /// Returns the section of object `id` (`game_object:section()`); `None` when it does not exist.
-  pub fn get_section(&self, id: ObjectId) -> Option<&str> {
-    self
-      .context
-      .objects
-      .get_records()
-      .get(id)
-      .map(|record| record.section.as_str())
-  }
-
   /// Returns the server class of object `id`; `None` when it does not exist.
   pub(crate) fn get_class(&self, id: ObjectId) -> Option<AlifeClass> {
     self

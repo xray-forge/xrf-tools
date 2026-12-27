@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 use serde_json::json;
 use xrf_game_wire::{
   GameAttach, GameCaptureMode, GameConsoleDescription, GameDescribeResult, GameDescription, GameErrorCode,
-  GameLaunchDescription, GameLine, GameRequest, GameRequestKind, GameResponse,
+  GameLaunchDescription, GameLine, GameRequest, GameRequestKind, GameResponse, GameScriptDescription,
 };
 use xrf_testing::GeneratedResources;
 
@@ -118,6 +118,7 @@ fn answers_the_refusal_of_an_unreadable_line_to_its_driver() {
         },
         GameConsoleDescription { commands: Vec::new() },
         Vec::new(),
+        GameScriptDescription::default(),
       ),
       is_development: false,
     },
