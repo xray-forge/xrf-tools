@@ -94,6 +94,9 @@ impl AssetMountState {
   /// files of the roots created, deleted or, where retained, modified outside the editor, and reports them as a commit
   /// does.
   pub fn search_fresh(&self, spec: &XrayRoots) -> TauriResult<XraySearch> {
+    // todo: Run this check for the open roots when the editor window regains focus too, at most once in a few seconds,
+    //  so open pages follow a file changed outside without being opened again. First check that no editor loses unsaved
+    //  edits to it, and time the walk on Windows.
     let known: Arc<XrayVfs> = self.get_vfs();
     let opened: XraySearch = self.host.search_fresh(spec)?;
     // Read before `publish`, whose lock must not wait on the pool.
