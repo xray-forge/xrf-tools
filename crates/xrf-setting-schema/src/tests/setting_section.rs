@@ -5,8 +5,10 @@ use crate::{SettingSchema, SettingSection};
 #[derive(Clone, Debug, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 struct Light {
+  /// Brightness.
   #[setting(min = 0, max = 8)]
   intensity: f32,
+  /// Colour.
   #[setting(list, min = 0, max = 1)]
   color: [f32; 3],
 }
@@ -15,9 +17,12 @@ struct Light {
 #[serde(rename_all = "camelCase")]
 struct Look {
   rim_light: Light,
+  /// Whether it is sharp.
   is_sharp: bool,
+  /// Samples.
   #[setting(min = 1, max = 64)]
   samples: u32,
+  /// Angle.
   #[setting(min = 0, max = 90, integer)]
   angle: f32,
 }

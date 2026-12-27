@@ -8,7 +8,7 @@ console's help all read this description.
 | ---------------- | ----------------------------------------------------------------------------------------- |
 | `SettingSchema`  | Trait (`describe`, `hold_to_bounds`, typed access by keys) and its derive                 |
 | `SettingNode`    | Field, or a group of nodes by serialized name                                             |
-| `SettingField`   | One setting: its kind, the meaning of none where it may be unset, whether it is a tunable |
+| `SettingField`   | One setting: its kind, explanation, meaning of none if optional, whether it is a tunable  |
 | `SettingKind`    | Kind of value: `Flag`, `Number`, `Choice`, `Supplied` or `List`                           |
 | `SettingNumber`  | Bounds of a number, whether it is whole, its recommended range and waste point            |
 | `SettingValue`   | Value of a setting: a flag, a whole number, a fraction, a choice's value or a list        |
@@ -36,6 +36,17 @@ host checks it on use.
 Add `use xrf_setting_schema::SettingSchema;` and `#[derive(SettingSchema)]`. The field attributes are in
 [xrf-setting-schema-derive](../xrf-setting-schema-derive/README.md). The `typescript-bindings` feature mirrors the
 description's types for the editor.
+
+Each setting's doc comment explains it to the user, so a setting without one does not compile:
+
+```rust,compile_fail
+use xrf_setting_schema::SettingSchema;
+
+#[derive(SettingSchema)]
+struct Look {
+  is_sharp: bool,
+}
+```
 
 ## Checks
 

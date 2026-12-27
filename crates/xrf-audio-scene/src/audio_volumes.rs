@@ -10,6 +10,7 @@ use crate::audio_gains::AudioGains;
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct AudioVolumes {
+  /// Overall volume, which scales every other one.
   #[setting(min = 0, max = 1)]
   pub master: f32,
   /// A level's music tracks.

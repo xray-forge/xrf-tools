@@ -17,7 +17,9 @@ enum Quality {
 #[derive(Clone, Debug, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 struct Look {
+  /// Whether it glows.
   is_bloomed: bool,
+  /// Size of the glow; 1 is the designed size.
   #[setting(min = 0, max = 3)]
   scale: f32,
 }
@@ -25,18 +27,29 @@ struct Look {
 #[derive(Clone, Debug, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 struct Settings {
+  /// Whether it is on.
   is_on: bool,
+  /// Quality of the picture,
+  /// lowest first.
+  ///
+  /// It applies at the next start.
   quality: Quality,
+  /// Quality tried first.
   #[setting(none = "the first that starts")]
   preferred: Option<Quality>,
+  /// Share of it.
   #[setting(min = 0, max = 1)]
   share: f32,
+  /// Most of it.
   #[setting(min = 0, max = 360, none = "no limit")]
   limit: Option<u32>,
+  /// Widths of it.
   #[setting(list, min = 0.5, max = 2, least = 1, most = 2)]
   widths: Vec<f32>,
+  /// Tint of it.
   #[setting(list, min = 0, max = 1)]
   tint: [f32; 3],
+  /// Key of it.
   #[setting(supplied = "keys", none = "the default")]
   key: Option<String>,
   #[setting(tuning)]
@@ -73,6 +86,16 @@ fn tuning(kind: SettingKind) -> SettingNode {
   })
 }
 
+fn explained(node: SettingNode, about: &str) -> SettingNode {
+  match node {
+    SettingNode::Field(field) => SettingNode::Field(SettingField {
+      about: String::from(about),
+      ..field
+    }),
+    SettingNode::Group(group) => panic!("a field, not {group:?}"),
+  }
+}
+
 fn create_settings() -> Settings {
   Settings {
     is_on: true,
@@ -101,43 +124,79 @@ fn describes_each_field_under_its_serialized_name_leaving_one_skipped() {
     values: vec![String::from("low"), String::from("ultra")],
   };
   let expected: BTreeMap<String, SettingNode> = BTreeMap::from([
-    (String::from("isOn"), field(SettingKind::Flag)),
-    (String::from("quality"), field(quality())),
-    (String::from("preferred"), optional(quality(), "the first that starts")),
-    (String::from("share"), field(number(0.0, 1.0, false))),
-    (String::from("limit"), optional(number(0.0, 360.0, true), "no limit")),
+    (
+      String::from("isOn"),
+      explained(field(SettingKind::Flag), "Whether it is on."),
+    ),
+    (
+      String::from("quality"),
+      explained(
+        field(quality()),
+        "Quality of the picture, lowest first. It applies at the next start.",
+      ),
+    ),
+    (
+      String::from("preferred"),
+      explained(optional(quality(), "the first that starts"), "Quality tried first."),
+    ),
+    (
+      String::from("share"),
+      explained(field(number(0.0, 1.0, false)), "Share of it."),
+    ),
+    (
+      String::from("limit"),
+      explained(optional(number(0.0, 360.0, true), "no limit"), "Most of it."),
+    ),
     (
       String::from("widths"),
-      field(SettingKind::List {
-        min: 0.5,
-        max: 2.0,
-        least: 1,
-        most: 2,
-      }),
+      explained(
+        field(SettingKind::List {
+          min: 0.5,
+          max: 2.0,
+          least: 1,
+          most: 2,
+        }),
+        "Widths of it.",
+      ),
     ),
     (
       String::from("tint"),
-      field(SettingKind::List {
-        min: 0.0,
-        max: 1.0,
-        least: 3,
-        most: 3,
-      }),
+      explained(
+        field(SettingKind::List {
+          min: 0.0,
+          max: 1.0,
+          least: 3,
+          most: 3,
+        }),
+        "Tint of it.",
+      ),
     ),
     (
       String::from("key"),
-      optional(
-        SettingKind::Supplied {
-          list: String::from("keys"),
-        },
-        "the default",
+      explained(
+        optional(
+          SettingKind::Supplied {
+            list: String::from("keys"),
+          },
+          "the default",
+        ),
+        "Key of it.",
       ),
     ),
     (
       String::from("look"),
       SettingNode::Group(BTreeMap::from([
-        (String::from("isBloomed"), tuning(SettingKind::Flag)),
-        (String::from("scale"), tuning(number(0.0, 3.0, false))),
+        (
+          String::from("isBloomed"),
+          explained(tuning(SettingKind::Flag), "Whether it glows."),
+        ),
+        (
+          String::from("scale"),
+          explained(
+            tuning(number(0.0, 3.0, false)),
+            "Size of the glow; 1 is the designed size.",
+          ),
+        ),
       ])),
     ),
   ]);
@@ -166,6 +225,11 @@ fn writes_a_field_s_kind_beside_its_bounds_none_and_audience() {
   assert_eq!(
     serde_json::to_value(described.find_field(["look", "isBloomed"])).unwrap(),
     json!({ "kind": "flag", "none": null, "isTuning": true })
+  );
+  assert_eq!(
+    serde_json::to_value(described.find_field(["preferred"])).unwrap(),
+    json!({ "kind": "choice", "values": ["low", "ultra"], "none": "the first that starts", "isTuning": false }),
+    "the explanation left out"
   );
 }
 

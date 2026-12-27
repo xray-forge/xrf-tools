@@ -8,8 +8,10 @@ use crate::feature::scene::render_parallax_mode::RenderParallaxMode;
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderParallaxSettings {
+  /// Parallax method of the level's surfaces, either X-Ray's steep parallax or parallax occlusion, which also covers
+  /// terrain.
   pub mode: RenderParallaxMode,
-  /// `r2_steep_parallax`: whether level surfaces whose texture asks for it draw steep parallax.
+  /// Whether level surfaces whose texture asks for it draw steep parallax (`r2_steep_parallax`).
   pub is_steep: bool,
   /// Most steps of an occlusion march, taken at grazing angles; looking straight down takes three.
   #[setting(min = 1, max = 64, recommended = [8, 32])]
@@ -32,15 +34,18 @@ pub struct RenderParallaxSettings {
   /// 2 the most.
   #[setting(min = 0, max = 2)]
   pub cavity: f32,
-  /// Depth of parallax occlusion on level surfaces whose texture asks for parallax, in its own texture coordinates. It
-  /// is held to 20 cm where a repeat of the texture spans so far that it would reach deeper.
+  /// Depth of parallax occlusion on level surfaces whose texture asks for parallax, in its own texture coordinates.
+  ///
+  /// It is held to 20 cm where a repeat of the texture spans so far that it would reach deeper.
   #[setting(min = 0, max = 0.1)]
   pub surface_height: f32,
-  /// Distance to which parallax occlusion is drawn on those surfaces, in metres.
+  /// Distance to which parallax occlusion is drawn on level surfaces, in metres.
   #[setting(min = 0, max = 100)]
   pub surface_range: f32,
-  /// How wide a slope the ragged edges of such a surface's heights are smoothed to, a share of its relief's depth: none
-  /// for the heights as authored. The width is taken up to a whole mip level, so it changes at a doubling.
+  /// Width of the slope that ragged edges in a level surface's heights are smoothed to, as a share of the relief's
+  /// depth; 0 keeps the heights as authored.
+  ///
+  /// The width is taken up to a whole mip level, so it changes at a doubling.
   #[setting(min = 0, max = 1)]
   pub surface_smoothing: f32,
 }

@@ -11,8 +11,8 @@ use crate::panel::settings::control::devtools_optional_number_control::DevtoolsO
 use crate::panel::settings::devtools_setting::DevtoolsSetting;
 use crate::panel::settings::devtools_setting_change::DevtoolsSettingChange;
 
-/// Rows of a panel's settings, each with its path, a reset and the control that its schema selects. It holds only the
-/// value being dragged or typed.
+/// Rows of a panel's settings, each with its path, a reset and the control that its schema selects. The path's tooltip
+/// explains the setting. It holds only the value being dragged or typed.
 #[derive(Debug, Default)]
 pub(crate) struct DevtoolsSettingRows {
   /// Value of the slider or list entry while dragged or typed, shown instead of the setting's.
@@ -50,7 +50,7 @@ impl DevtoolsSettingRows {
           .spacing(egui::vec2(16.0, 2.0))
           .show(ui, |ui| {
             for setting in settings {
-              ui.label(&setting.path);
+              ui.label(&setting.path).on_hover_text(&setting.field.about);
 
               let reset: Option<DevtoolsSettingChange> = Self::show_reset(ui, setting);
               let set: Option<DevtoolsSettingChange> = self.show_control(ui, setting, width);

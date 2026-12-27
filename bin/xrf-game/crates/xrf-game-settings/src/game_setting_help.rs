@@ -2,7 +2,8 @@ use xrf_setting_schema::{SettingField, SettingKind, SettingNumber, SettingWords}
 
 use crate::game_settings::GameSettings;
 
-/// Description `help <setting>` prints: the kind of value with its words, list or bounds, and the meaning of `none`.
+/// Description `help <setting>` prints: the explanation, the kind of value with its words, list or bounds, and the
+/// meaning of `none`.
 ///
 /// It is read from the settings' schema (`GameSettings::describe_setting`).
 pub struct GameSettingHelp;
@@ -10,13 +11,12 @@ pub struct GameSettingHelp;
 impl GameSettingHelp {
   /// Returns `help`'s lines for the setting at dotted snake-case `path`; `None` when it names a group or nothing.
   pub fn list_lines(path: &str) -> Option<Vec<String>> {
-    let SettingField { kind, none, .. } = GameSettings::describe_setting(path)?;
-    let kind: String = Self::describe_kind(kind);
+    let SettingField { kind, about, none, .. } = GameSettings::describe_setting(path)?;
+    let mut lines: Vec<String> = vec![about, Self::describe_kind(kind)];
 
-    Some(match none {
-      Some(none) => vec![kind, format!("or {}: {none}", SettingWords::UNSET)],
-      None => vec![kind],
-    })
+    lines.extend(none.map(|none| format!("or {}: {none}", SettingWords::UNSET)));
+
+    Some(lines)
   }
 
   /// Describes the values a kind takes: a choice's words, a supplied list's name, or a number's bounds.

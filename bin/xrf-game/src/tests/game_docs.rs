@@ -95,6 +95,11 @@ fn names_every_verb_option_command_setting_read_and_function_on_pages_the_index_
     names("settings.md", &format!("| `{}` |", setting.name));
   }
 
+  names(
+    "settings.md",
+    "| `audio.volumes.music` | `1` | number from 0 to 1 | A level's music tracks. |",
+  );
+
   for read in &description.reads {
     names("reads.md", &format!("\n## `{}`\n", read.name));
   }

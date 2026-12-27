@@ -10,7 +10,7 @@ use crate::feature::tracing::render_trace_size::RenderTraceSize;
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderReflectionSettings {
-  /// Reflections of the surfaces (ground, puddles, wet and glossy ones): the engine's sky cube or a screen-space trace.
+  /// Reflections of the ground, puddles and other glossy surfaces, either X-Ray's sky cube or a trace over the screen.
   pub mode: RenderReflectionMode,
   /// Multiplier of the surfaces' reflections; 1 follows the material.
   #[setting(min = 0, max = 4)]
@@ -18,8 +18,8 @@ pub struct RenderReflectionSettings {
   /// Longest reflection ray in metres, for the surfaces and the water; past 200 a ray leaves the frame before its end.
   #[setting(min = 5, max = 200)]
   pub distance: f32,
-  /// Distance to which rain makes the ground glossy enough to reflect, in metres, fading over the last fifth; the
-  /// engine wets 25 metres.
+  /// Distance to which rain makes the ground glossy enough to reflect, in metres, fading over the last fifth; X-Ray
+  /// wets 25 metres.
   #[setting(min = 25, max = 1000, integer)]
   pub reach: f32,
   /// Resolution the surfaces' rays are traced at.
@@ -34,7 +34,7 @@ pub struct RenderReflectionSettings {
   pub steps: u32,
   /// Resolution of the reflection probe, read by rays that hit nothing on screen.
   pub probe: RenderReflectionProbeResolution,
-  /// Brightness of the sky's highlights in traced reflections; 1 matches the engine's sky picture.
+  /// Brightness of the sky's highlights in traced reflections; 1 matches the sky as X-Ray shows it.
   #[setting(min = 0.5, max = 3)]
   pub sky_gain: f32,
   /// Highest roughness that is traced, fading over the last third into the prefiltered sky that rougher surfaces
@@ -45,10 +45,10 @@ pub struct RenderReflectionSettings {
   ///
   /// When off they reflect the prefiltered sky until rain wets them, and only metal and glass-like surfaces are traced.
   pub is_dry_traced: bool,
-  /// Whether each 2 by 2 block of traced pixels gets rays by what it shows, as in Battlefield V and AMD's SSSR.
+  /// Whether dim, blurred or rough reflections trace fewer rays; when off, every traced pixel traces its own.
   ///
-  /// Bright, sharp reflections and puddles trace every pixel, dim or blurred ones two, and ones that are both, or
-  /// rough, one. The rest are filled from their neighbours. When off, every pixel traces its own ray.
+  /// In each 2 by 2 block, bright, sharp reflections and puddles trace every pixel, dim or blurred ones two, and ones
+  /// that are both, or rough, one. The rest are filled from their neighbours.
   pub is_ray_budgeted: bool,
   /// Whether refractive water reflects the screen; when off it reflects the sky cube only.
   pub is_water_reflected: bool,
@@ -60,21 +60,21 @@ pub struct RenderReflectionSettings {
     wasted_above = 24
   )]
   pub water_steps: u32,
-  /// Whether rays that miss on screen are traced against the level's static geometry by hardware ray query.
+  /// Whether reflection rays that miss on screen are traced against the level's static geometry.
   ///
-  /// A hit is lit and replaces the sky. It covers the surfaces and the water while each reflects; a device without ray
-  /// queries reflects the sky.
+  /// A hit is lit and replaces the sky, on the surfaces and the water while each reflects. A GPU without ray tracing
+  /// reflects the sky.
   pub is_traced: bool,
   /// Frames between traced rays of a pixel that misses on screen; the last result is kept in between.
   ///
   /// A higher interval costs less but refreshes reflections later.
   #[setting(min = 1, max = RenderReflectionSettings::TRACE_INTERVAL_MOST)]
   pub trace_interval: u32,
-  /// Whether the water traces every pixel every frame while `is_traced` is on, with grass cards within their reach.
+  /// Whether the water traces every pixel every frame while `is_traced` is on, so it reflects things the screen cannot
+  /// show, such as the underside of a pipe.
   ///
-  /// It reflects things the screen cannot show, such as the underside of a pipe, for one ray per water pixel and a
-  /// frame-sized request list. When off, the screen is used first and only its misses are traced, every
-  /// `trace_interval` frames.
+  /// It costs one ray for each water pixel, and includes the grass near the camera. When off, the screen is used first
+  /// and only its misses are traced, every `trace_interval` frames.
   pub is_water_fully_traced: bool,
 }
 

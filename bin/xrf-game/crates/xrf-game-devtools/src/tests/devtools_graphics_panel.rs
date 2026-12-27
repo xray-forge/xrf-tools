@@ -277,6 +277,39 @@ fn shows_the_longest_setting_whole_in_its_control() {
 }
 
 #[test]
+fn explains_a_setting_while_the_pointer_rests_on_its_path() {
+  let about: &str = "Quality of the textures.";
+  let mut drawn: Drawn = Drawn::new();
+
+  drawn
+    .context
+    .all_styles_mut(|style| style.interaction.tooltip_delay = 0.0);
+  drawn.panel.get_graphics_mut().set_settings(vec![create_any(
+    "render.texture_lod",
+    Some(SettingValue::Whole(0)),
+    SettingField {
+      about: about.to_owned(),
+      ..SettingField::from(create_whole(0.0, 4.0))
+    },
+  )]);
+  drawn.click("Settings");
+  drawn.run(Vec::new());
+
+  assert!(!drawn.has_text(about));
+
+  let path: egui::Pos2 = drawn.find_text("render.texture_lod") + egui::vec2(4.0, 6.0);
+
+  drawn.run(vec![egui::Event::PointerMoved(path)]);
+
+  // egui shows a tooltip once the pointer has come to rest.
+  for _ in 0..60 {
+    drawn.run(Vec::new());
+  }
+
+  assert!(drawn.has_text(about), "{:?}", drawn.texts);
+}
+
+#[test]
 fn shows_a_value_of_another_kind_than_its_schema_s_as_it_stands_and_asks_nothing_for_it() {
   let mut drawn: Drawn = Drawn::new();
 

@@ -10,18 +10,17 @@ use xrf_setting_schema::SettingSchema;
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct WorldGrassSettings {
-  /// Creatures and shots bending the grass at once (`ssfx_grass_interactive.y`), from 1 to
-  /// [`RenderGrassBender::LIMIT`].
+  /// Most creatures and shots that bend the grass at once (`ssfx_grass_interactive.y`).
   #[setting(min = 1, max = RenderGrassBender::LIMIT)]
   pub benders: u32,
   /// Ground distance from the camera, in metres, beyond which nothing bends the grass (the square root of
-  /// `ssfx_grass_interactive.z`), up to [`Self::MAX_DISTANCE`].
+  /// `ssfx_grass_interactive.z`).
   #[setting(min = 0, max = Self::MAX_DISTANCE)]
   pub distance: f32,
-  /// Strength of a shot's push ahead of its muzzle, from 0 to 1, and its radius in metres, up to
-  /// [`Self::MAX_SHOT_RADIUS`] (`ssfx_int_grass_params_2.z`, `.w`).
+  /// Strength at which a shot pushes the grass ahead of its muzzle (`ssfx_int_grass_params_2.z`).
   #[setting(min = 0, max = 1)]
   pub shot_strength: f32,
+  /// Radius of the grass a shot pushes, in metres (`ssfx_int_grass_params_2.w`).
   #[setting(min = 0, max = Self::MAX_SHOT_RADIUS)]
   pub shot_radius: f32,
 }

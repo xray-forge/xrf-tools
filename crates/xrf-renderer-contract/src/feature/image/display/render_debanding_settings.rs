@@ -8,6 +8,7 @@ use crate::feature::image::display::render_debanding_mode::RenderDebandingMode;
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderDebandingSettings {
+  /// Smoothing of visible colour bands in the sky and its clouds.
   pub mode: RenderDebandingMode,
 }
 

@@ -8,22 +8,23 @@ use xrf_setting_schema::SettingSchema;
 pub struct RenderLodSettings {
   /// Whether distant trees are drawn as impostors.
   pub is_impostors: bool,
-  /// `r__geometry_lod`: a higher value lowers every threshold, so full detail is kept to a greater distance.
+  /// Distance to which full detail is kept; a higher value keeps it farther by lowering every screen size threshold
+  /// (`r__geometry_lod`).
   #[setting(min = 0.1, max = 2)]
   pub geometry_lod: f32,
-  /// `r_ssaLOD_A`: a clump of trees draws its impostor below this size.
+  /// Screen size below which a clump of trees draws its impostor (`r_ssaLOD_A`).
   #[setting(min = 16, max = 96)]
   pub ssa_a: f32,
-  /// `r_ssaLOD_B`: a clump of trees draws its trees above this size.
+  /// Screen size above which a clump of trees draws its trees (`r_ssaLOD_B`).
   #[setting(min = 16, max = 64)]
   pub ssa_b: f32,
-  /// `r_ssaDISCARD`: an instanced object smaller than this on screen is not drawn.
+  /// Screen size below which an instanced object is not drawn (`r_ssaDISCARD`).
   #[setting(min = 1, max = 10)]
   pub ssa_discard: f32,
-  /// `r_ssaGLOD_start`: a progressive mesh draws at full detail above this size.
+  /// Screen size above which a progressive mesh is drawn at full detail (`r_ssaGLOD_start`).
   #[setting(min = 128, max = 512)]
   pub ssa_glod_start: f32,
-  /// `r_ssaGLOD_end`: a progressive mesh draws at its coarsest below this size.
+  /// Screen size below which a progressive mesh is drawn at its coarsest (`r_ssaGLOD_end`).
   #[setting(min = 16, max = 96)]
   pub ssa_glod_end: f32,
 }

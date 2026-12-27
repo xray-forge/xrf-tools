@@ -6,6 +6,7 @@ use xrf_setting_schema::SettingSchema;
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderAmbientOcclusionGtaoSettings {
+  /// Directions searched around each pixel; more give less noise and cost more GPU time.
   #[setting(
     min = RenderAmbientOcclusionGtaoSettings::SLICES_RANGE.0,
     max = RenderAmbientOcclusionGtaoSettings::SLICES_RANGE.1,
@@ -13,6 +14,7 @@ pub struct RenderAmbientOcclusionGtaoSettings {
     wasted_above = 6
   )]
   pub slices: u32,
+  /// Depth reads each way along a direction.
   #[setting(
     min = RenderAmbientOcclusionGtaoSettings::STEPS_RANGE.0,
     max = RenderAmbientOcclusionGtaoSettings::STEPS_RANGE.1,

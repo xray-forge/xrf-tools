@@ -6,6 +6,7 @@ use xrf_setting_schema::SettingSchema;
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderAmbientOcclusionRtaoSettings {
+  /// Rays traced from each point every frame; more give less noise and cost more GPU time.
   #[setting(
     min = RenderAmbientOcclusionRtaoSettings::RAYS_RANGE.0,
     max = RenderAmbientOcclusionRtaoSettings::RAYS_RANGE.1,

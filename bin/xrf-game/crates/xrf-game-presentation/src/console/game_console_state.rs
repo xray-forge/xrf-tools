@@ -226,7 +226,8 @@ impl ConsoleContext for GameConsoleState<'_> {
     ConsoleAnswer::succeed(lines)
   }
 
-  /// Describes setting `name` by its kind and its values or bounds (`GameSettingHelp`), or the settings group `name`.
+  /// Describes setting `name` by its explanation, kind and values or bounds (`GameSettingHelp`), or the settings group
+  /// `name`.
   ///
   /// A window setting also says when it applies.
   fn describe_variable(&self, name: &str) -> Option<Vec<String>> {

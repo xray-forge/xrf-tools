@@ -10,6 +10,7 @@ pub const RENDER_MAX_AMBIENT_OCCLUSION_ACCUMULATION: u32 = 32;
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderAmbientOcclusionVbaoSettings {
+  /// Directions searched around each pixel; more give less noise and cost more GPU time.
   #[setting(
     min = RenderAmbientOcclusionVbaoSettings::SLICES_RANGE.0,
     max = RenderAmbientOcclusionVbaoSettings::SLICES_RANGE.1,
@@ -17,6 +18,7 @@ pub struct RenderAmbientOcclusionVbaoSettings {
     wasted_above = 2
   )]
   pub slices: u32,
+  /// Depth reads each way along a direction.
   #[setting(
     min = RenderAmbientOcclusionVbaoSettings::STEPS_RANGE.0,
     max = RenderAmbientOcclusionVbaoSettings::STEPS_RANGE.1,

@@ -38,7 +38,7 @@ pub struct RenderViewFeatures {
   pub exposure: RenderExposureSettings,
   /// Point of the frame at which it is tonemapped.
   pub tonemap: RenderTonemapMode,
-  /// Space the light is computed in: the engine's display-encoded values, or linear light.
+  /// Space the light is computed in, either display-encoded values as in X-Ray or linear light.
   pub color_space: RenderColorSpace,
   /// Brightness of linear lighting's sources relative to each other and to daylight.
   pub light_level: RenderLightLevel,

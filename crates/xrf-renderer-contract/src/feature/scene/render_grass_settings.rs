@@ -14,10 +14,11 @@ pub(crate) const RENDER_MAX_GRASS_RADIUS: f32 = 512.0;
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderGrassSettings {
+  /// Whether the grass is drawn.
   pub is_enabled: bool,
-  /// Spacing of the grass (`r__detail_density`): 0.2 is the densest, 0.99 the sparsest.
+  /// Spacing of the grass (`r__detail_density`); 0.2 is the densest, 0.99 the sparsest.
   ///
-  /// The console allows 0.1. Below 0.2 the buffers of the widest radius exceed what the GPU process can hold, and the
+  /// X-Ray's console allows 0.1. Below 0.2 the widest radius needs more memory than the GPU process can hold, and the
   /// renderer crashes.
   #[setting(min = 0.2, max = 0.99)]
   pub density: f32,
@@ -29,19 +30,19 @@ pub struct RenderGrassSettings {
   pub height: f32,
   /// Wind motion of trees and grass, and the sunlight on their leaves.
   pub foliage: RenderFoliageSettings,
-  /// Steepest slope grass is planted on, in degrees, thinning out over the last fifth; 90 plants on any ground, as the
-  /// engine does.
+  /// Steepest slope grass is planted on, in degrees, thinning out over the last fifth; 90 plants on any ground, as
+  /// X-Ray does.
   #[setting(min = 10, max = 90)]
   pub slope_limit: f32,
   /// Whether a tuft stands along the ground's normal rather than straight up.
   pub is_aligned: bool,
   /// Bending of the grass by the camera and by things that move through it.
   pub bending: RenderGrassBendingSettings,
-  /// Whether the grass casts shadows, which neither engine does.
+  /// Whether the grass casts shadows, which it never does in X-Ray.
   ///
-  /// Contact shadows work within `shadow_radius`. Card shadows (`GrassCards`) are traced for the sun and the lamps
-  /// under ray reconstruction or traced occlusion. Otherwise they are drawn for the sun only, into its
-  /// `shadow_cascades` nearest cascades, as Screen Space Shaders' `ssfx_grass_shadows` does.
+  /// Contact shadows work within `shadow_radius`. Under ray reconstruction or traced occlusion the grass's shadows from
+  /// the sun and the lamps are traced. Otherwise only the sun's are drawn, into its `shadow_cascades` nearest cascades
+  /// (`ssfx_grass_shadows`).
   pub is_shadowed: bool,
   /// Distance from the camera to which grass casts shadows, in metres, fading over the last fifth.
   ///

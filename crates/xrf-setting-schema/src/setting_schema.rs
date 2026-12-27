@@ -13,6 +13,9 @@ use crate::setting_node::SettingNode;
 /// Each setting is also read and written as a typed value by its keys, the serialized names leading to it as
 /// [`Self::describe`] gives them. A skipped field cannot be reached by keys.
 pub trait SettingSchema {
+  /// Whether [`Self::describe`] gives a group rather than one setting, which its field has to explain.
+  const IS_GROUP: bool;
+
   fn describe() -> SettingNode;
 
   /// Clamps every setting to the bounds [`Self::describe`] gives. Flags and choices need none, and skipped fields stay
@@ -71,6 +74,8 @@ pub trait SettingSchema {
 }
 
 impl SettingSchema for bool {
+  const IS_GROUP: Self = false;
+
   fn describe() -> SettingNode {
     SettingNode::Field(SettingField::from(SettingKind::Flag))
   }

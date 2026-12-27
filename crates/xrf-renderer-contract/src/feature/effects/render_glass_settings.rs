@@ -8,6 +8,7 @@ use crate::feature::effects::render_glass_mode::RenderGlassMode;
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderGlassSettings {
+  /// Rendering method of glass, either X-Ray's blended texture or physically based glass that refracts and reflects.
   pub mode: RenderGlassMode,
   /// Refraction strength of refractive glass: 0 is flat, 1 is the designed bend.
   #[setting(min = 0, max = 2)]

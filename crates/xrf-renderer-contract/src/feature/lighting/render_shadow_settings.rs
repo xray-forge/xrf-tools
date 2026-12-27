@@ -25,6 +25,7 @@ pub(crate) const RENDER_MAX_SHADOW_CASCADE_WIDTH: f32 = 10_000.0;
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderShadowSettings {
+  /// Whether the sun casts shadows, which its light shafts and contact shadows need.
   pub is_enabled: bool,
   /// Width of each cascade in metres, nearest first; one to four cascades.
   #[setting(list, min = 1, max = 2000, least = 1, most = RENDER_MAX_SHADOW_CASCADES)]
@@ -41,10 +42,11 @@ pub struct RenderShadowSettings {
   /// Width of the band at a cascade's edge that blends into the next one, as a share of the cascade's width.
   #[setting(min = 0, max = 0.4)]
   pub blend: f32,
-  /// Whether cascade `n` is redrawn at most every `2^n` frames, with the far cascades on frames the near one skips.
+  /// Whether the farther cascades are redrawn on fewer frames, at most every 2nd, 4th and 8th for the second to the
+  /// fourth.
   ///
-  /// The swaying trees of the farther cascades are then also redrawn in larger parts on frames of their own, and the
-  /// grass's shadows skip the frames that still leave them redrawn 60 times a second.
+  /// Their swaying trees are then also redrawn in larger parts on frames of their own, and the grass's shadows skip the
+  /// frames that still leave them redrawn 60 times a second.
   pub is_staggered: bool,
   /// Most redraws of each cascade's swaying trees a second, nearest first; the last value also covers any cascade after
   /// it.

@@ -30,6 +30,9 @@ These go beside any of them but `skip`:
 A unit enum is a choice of its variants as serde writes them (a variant's `rename`, or the enum's `rename_all`). A
 generic type, a tuple struct and an enum with data are refused.
 
+A setting's doc comment is its explanation (`SettingField::about`), its lines joined into one, so write it for a player
+or a modder. A setting without one does not compile. A group needs none, and its doc comment is not kept.
+
 Each described field is also read and written by its serialized name. A single value converts through its type's
 `SettingScalar`: a number or a list (`f32`, `u32`, `Vec<f32>`, `[f32; N]`), a flag, a choice, a word (`String`), or an
 `Option` of one. A unit enum gets its `SettingScalar` from the derive. A group is reached through its own

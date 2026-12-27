@@ -8,6 +8,7 @@ use crate::feature::weather::render_volumetric_mode::RenderVolumetricMode;
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderVolumetricSettings {
+  /// Light scattered by the air, either X-Ray's shafts or a volume that the sun and every local light scatter in.
   pub mode: RenderVolumetricMode,
   /// Scattering strength of the froxel volume; 1 is the designed strength.
   #[setting(min = 0, max = 4)]

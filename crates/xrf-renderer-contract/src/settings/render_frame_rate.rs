@@ -8,15 +8,13 @@ use xrf_setting_schema::SettingSchema;
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderFrameRate {
-  /// Most frames a second, up to `MOST`; `None` or 0 for no limit.
+  /// Most frames a second; 0 sets no limit.
   ///
-  /// Without a limit frames follow the display's refresh when `is_vsync` is on, and otherwise come as fast as they are
-  /// drawn.
+  /// Without a limit, frames follow the display's refresh while `is_vsync` is on, and otherwise come as fast as the
+  /// host allows.
   #[setting(min = 0, max = RenderFrameRate::MOST, none = "no limit")]
   pub limit: Option<u32>,
-  /// Most frames a second while the application is in the background, up to `MOST` and never above `limit`.
-  ///
-  /// `None` or 0 applies `limit` there too; settings stored without the field read as `None`.
+  /// Most frames a second while the application is in the background, never above `limit`; 0 also keeps `limit` there.
   #[serde(default)]
   #[setting(min = 0, max = RenderFrameRate::MOST, none = "the foreground limit")]
   pub background_limit: Option<u32>,

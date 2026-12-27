@@ -14,8 +14,12 @@ use crate::feature::lighting::ambient_occlusion::render_ambient_occlusion_vbao_s
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderAmbientOcclusionSettings {
+  /// Whether nearby geometry darkens the ambient light, as in creases and corners.
   pub is_enabled: bool,
-  /// Search method; RTAO is accumulated and filtered as `vbao` says.
+  /// Method that finds the occlusion, by horizons (GTAO), by occluders of a set thickness (VBAO) or by traced rays
+  /// (RTAO).
+  ///
+  /// RTAO is accumulated and filtered as the `vbao` settings say. A GPU without ray tracing uses VBAO instead.
   pub method: RenderAmbientOcclusionMethod,
   /// Radius around a point within which geometry occludes it, in metres.
   #[setting(min = 0.1, max = 8)]

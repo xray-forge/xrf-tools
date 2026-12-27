@@ -7,10 +7,12 @@ use crate::game_window_mode::GameWindowMode;
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct GameWindowSettings {
+  /// Display mode of the window, either framed or borderless over the whole display.
   pub mode: GameWindowMode,
-  /// Windowed size in display logical units, from 640 by 360 to 16384 a side.
+  /// Width of the framed window, in display logical units.
   #[setting(min = 640, max = 16384)]
   pub width: u32,
+  /// Height of the framed window, in display logical units.
   #[setting(min = 360, max = 16384)]
   pub height: u32,
 }

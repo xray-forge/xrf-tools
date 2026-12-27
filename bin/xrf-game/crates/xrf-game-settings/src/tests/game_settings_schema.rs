@@ -44,13 +44,13 @@ fn describes_a_setting_as_the_renderer_does_its_choices_spelled_as_the_console_w
     })
   );
   assert_eq!(
-    GameSettings::describe_setting("render.backend"),
-    Some(SettingField {
-      none: Some(String::from("the first that starts")),
-      ..SettingField::from(SettingKind::Choice {
+    GameSettings::describe_setting("render.backend").map(|SettingField { kind, none, .. }| (kind, none)),
+    Some((
+      SettingKind::Choice {
         values: vec![String::from("d3d12"), String::from("vulkan"), String::from("metal")],
-      })
-    }),
+      },
+      Some(String::from("the first that starts"))
+    )),
     "an optional choice keeps what none means"
   );
 }

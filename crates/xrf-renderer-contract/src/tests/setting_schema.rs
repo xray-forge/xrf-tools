@@ -19,32 +19,36 @@ fn as_group(node: SettingNode) -> BTreeMap<String, SettingNode> {
   }
 }
 
+fn find_kind(node: &SettingNode) -> &SettingKind {
+  match node {
+    SettingNode::Field(field) => &field.kind,
+    SettingNode::Group(group) => panic!("a field, not {group:?}"),
+  }
+}
+
 #[test]
 fn describes_each_field_under_its_serialized_name_by_its_bounds_or_its_type() {
   let shadows: BTreeMap<String, SettingNode> = as_group(RenderShadowSettings::describe());
 
+  assert_eq!(find_kind(&shadows["isEnabled"]), &SettingKind::Flag);
   assert_eq!(
-    shadows["isEnabled"],
-    SettingNode::Field(SettingField::from(SettingKind::Flag))
-  );
-  assert_eq!(
-    shadows["resolution"],
-    SettingNode::Field(SettingField::from(SettingKind::Number(SettingNumber {
+    find_kind(&shadows["resolution"]),
+    &SettingKind::Number(SettingNumber {
       min: 256.0,
       max: 8192.0,
       is_integer: true,
       recommended: Some([1024.0, 4096.0]),
       wasted_above: None,
-    })))
+    })
   );
   assert_eq!(
-    shadows["cascades"],
-    SettingNode::Field(SettingField::from(SettingKind::List {
+    find_kind(&shadows["cascades"]),
+    &SettingKind::List {
       min: 1.0,
       max: 2000.0,
       least: 1,
       most: RENDER_MAX_SHADOW_CASCADES as u32,
-    }))
+    }
   );
   assert!(matches!(shadows["contact"], SettingNode::Group(_)));
 }
@@ -64,8 +68,8 @@ fn finds_a_field_by_its_serialized_names_and_nothing_at_a_group_or_past_a_field(
   let features: SettingNode = RenderViewFeatures::describe();
 
   assert_eq!(
-    features.find_field(["shadows", "isEnabled"]),
-    Some(&SettingField::from(SettingKind::Flag))
+    features.find_field(["shadows", "isEnabled"]).map(|field| &field.kind),
+    Some(&SettingKind::Flag)
   );
   assert_eq!(features.find_field(["shadows"]), None, "a group");
   assert_eq!(
@@ -134,23 +138,20 @@ fn holds_each_setting_to_its_bounds_the_tunables_too() {
 
 #[test]
 fn describes_an_optional_number_naming_its_none_and_holds_it_when_set_leaving_none() {
-  let limit = |none: &str| SettingField {
-    none: Some(String::from(none)),
-    ..SettingField::from(SettingKind::Number(SettingNumber {
-      min: 0.0,
-      max: RenderFrameRate::MOST as f32,
-      is_integer: true,
-      recommended: None,
-      wasted_above: None,
-    }))
-  };
+  let kind: SettingKind = SettingKind::Number(SettingNumber {
+    min: 0.0,
+    max: RenderFrameRate::MOST as f32,
+    is_integer: true,
+    recommended: None,
+    wasted_above: None,
+  });
   let settings: SettingNode = RenderSettings::describe();
 
-  assert_eq!(settings.find_field(["frameRate", "limit"]), Some(&limit("no limit")));
-  assert_eq!(
-    settings.find_field(["frameRate", "backgroundLimit"]),
-    Some(&limit("the foreground limit"))
-  );
+  for (key, none) in [("limit", "no limit"), ("backgroundLimit", "the foreground limit")] {
+    let field: &SettingField = settings.find_field(["frameRate", key]).expect("a setting");
+
+    assert_eq!((&field.kind, field.none.as_deref()), (&kind, Some(none)), "{key}");
+  }
 
   let held = |limit: Option<u32>| {
     let mut frame_rate: RenderFrameRate = RenderFrameRate {
@@ -189,15 +190,14 @@ fn describes_every_device_setting_a_kind_holds_and_offers_a_preset_only_its_own(
     assert!(settings.contains_key(described), "{described} is a setting");
   }
 
-  assert_eq!(
-    settings["gpu"],
-    SettingNode::Field(SettingField {
-      none: Some(String::from("the one the backend picks")),
-      ..SettingField::from(SettingKind::Supplied {
-        list: String::from(RenderGpu::LIST),
-      })
-    }),
-    "an adapter of the list the machine supplies"
+  assert!(
+    matches!(
+      &settings["gpu"],
+      SettingNode::Field(SettingField { kind: SettingKind::Supplied { list }, none: Some(none), .. })
+        if list == RenderGpu::LIST && none == "the one the backend picks"
+    ),
+    "an adapter of the list the machine supplies: {:?}",
+    settings["gpu"]
   );
 
   let SettingNode::Field(SettingField {

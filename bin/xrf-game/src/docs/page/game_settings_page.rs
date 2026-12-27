@@ -41,16 +41,17 @@ preset, which `--preset` chooses.
         // Writing to a `String` never fails.
         let _ = write!(
           page,
-          "\n## `{group}`\n\n| Setting | Default | Takes |\n| ------- | ------- | ----- |\n"
+          "\n## `{group}`\n\n| Setting | Default | Takes | Description |\n| ------- | ------- | ----- | ----------- |\n"
         );
         open = group;
       }
 
       let _ = writeln!(
         page,
-        "| `{name}` | {} | {} |",
+        "| `{name}` | {} | {} | {} |",
         Self::format_default(setting, presets),
-        Self::format_values(setting)
+        Self::format_values(setting),
+        GameDocsText::format_cell(&setting.about, &[])
       );
     }
 

@@ -2103,7 +2103,9 @@ export const RENDER_STRONGEST_WIND: number = 20.0;
 
 /** Search density of GTAO: `slices` directions around a pixel, with `steps` depth reads each way along each. */
 export type RenderAmbientOcclusionGtaoSettings = {
+  /** Directions searched around each pixel; more give less noise and cost more GPU time. */
   slices: number;
+  /** Depth reads each way along a direction. */
   steps: number;
 };
 
@@ -2130,6 +2132,7 @@ export type RenderAmbientOcclusionMethod = `${ERenderAmbientOcclusionMethod}`;
 
 /** Rays RTAO casts from each point every frame. */
 export type RenderAmbientOcclusionRtaoSettings = {
+  /** Rays traced from each point every frame; more give less noise and cost more GPU time. */
   rays: number;
 };
 
@@ -2140,8 +2143,14 @@ export type RenderAmbientOcclusionRtaoSettings = {
  * to every method.
  */
 export type RenderAmbientOcclusionSettings = {
+  /** Whether nearby geometry darkens the ambient light, as in creases and corners. */
   isEnabled: boolean;
-  /** Search method; RTAO is accumulated and filtered as `vbao` says. */
+  /**
+   * Method that finds the occlusion, by horizons (GTAO), by occluders of a set thickness (VBAO) or by traced rays
+   * (RTAO).
+   *
+   * RTAO is accumulated and filtered as the `vbao` settings say. A GPU without ray tracing uses VBAO instead.
+   */
   method: RenderAmbientOcclusionMethod;
   /** Radius around a point within which geometry occludes it, in metres. */
   radius: number | null;
@@ -2154,7 +2163,9 @@ export type RenderAmbientOcclusionSettings = {
 
 /** Settings of VBAO: `slices` directions around a pixel with `steps` depth reads along each, and the fields below. */
 export type RenderAmbientOcclusionVbaoSettings = {
+  /** Directions searched around each pixel; more give less noise and cost more GPU time. */
   slices: number;
+  /** Depth reads each way along a direction. */
   steps: number;
   /**
    * Depth behind a visible surface that counts as solid, in metres; light passes behind anything thinner.
@@ -2403,14 +2414,22 @@ export enum ERenderBloomMode {
 /** Every `ERenderBloomMode` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderBloomMode = `${ERenderBloomMode}`;
 
-/** Console settings of the engine's bloom (`phase_bloom`), within the ranges `xrRender_console.cpp` registers. */
+/**
+ * Console settings of the engine's bloom (`phase_bloom`), within the ranges `xrRender_console.cpp` registers.
+ *
+ * The least `strength` is the extended engine's; the vanilla engine's is 0.5.
+ */
 export type RenderBloomSettings = {
+  /** Whether X-Ray's bloom is drawn; the mip-chain bloom replaces it when that method is chosen. */
   isEnabled: boolean;
-  /** `r2_ls_bloom_threshold`: value subtracted from the summed brightness before it scales the blur. */
+  /**
+   * Value subtracted from the brightness that scales the blur; a higher one leaves only brighter parts glowing
+   * (`r2_ls_bloom_threshold`).
+   */
   threshold: number | null;
-  /** `r2_ls_bloom_kernel_g`: blur radius, in texels of the 256 by 256 bloom target. */
+  /** Blur radius, in texels of the 256 by 256 bloom target (`r2_ls_bloom_kernel_g`). */
   radius: number | null;
-  /** `r2_ls_bloom_kernel_scale`: blur strength. The minimum is the extended engine's; the vanilla engine's is 0.5. */
+  /** Blur strength (`r2_ls_bloom_kernel_scale`). */
   strength: number | null;
 };
 
@@ -2431,7 +2450,7 @@ export type RenderCameraSettings = {
   isDefocused: boolean;
   /** Aperture as an f-number; lower opens the lens wider and keeps less in focus. */
   fStop: number | null;
-  /** Distance from the camera to the focus plane, in metres; a pick in the viewer sets it. */
+  /** Distance from the camera to the focus plane, in metres. */
   focusDistance: number | null;
   /** Sensor height in millimetres, which with the field of view gives the focal length; 24 is full-frame film. */
   sensorHeight: number | null;
@@ -2489,9 +2508,10 @@ export type RenderContactShadowMode = `${ERenderContactShadowMode}`;
  * Contact shadows, found in the frame's depth.
  *
  * They add the small shadows that the sun's cascades and the lights' maps are too coarse for. A light that casts no
- * shadow gets none.
+ * shadow gets none, and a ray longer than a few metres finds nothing useful on screen.
  */
 export type RenderContactShadowSettings = {
+  /** Small shadows added to the shadow maps, either none or ones found in the frame's depth. */
   mode: RenderContactShadowMode;
   /** Length of each pixel's ray in metres, which never passes a local light. */
   length: number | null;
@@ -2504,8 +2524,8 @@ export type RenderContactShadowSettings = {
   /**
    * Whether the sun's rays are marched at the frame's full size rather than half.
    *
-   * At half size thin blades of grass flicker under a temporal resolve. A frame upscaled from half its size or less is
-   * always marched at full size.
+   * At half size thin blades of grass flicker under temporal antialiasing. A frame upscaled from half its size or less
+   * is always marched at full size.
    */
   isFullResolution: boolean;
   /** Most shadowed local lights each pixel marches towards, strongest first; 0 leaves the sun's contact shadows only. */
@@ -2525,6 +2545,7 @@ export type RenderDebandingMode = `${ERenderDebandingMode}`;
 
 /** Sky debanding settings. */
 export type RenderDebandingSettings = {
+  /** Smoothing of visible colour bands in the sky and its clouds. */
   mode: RenderDebandingMode;
 };
 
@@ -2780,20 +2801,17 @@ export type RenderDrawableReport = {
  * Each frame its average luminance is measured, and the tonemap's scale moves towards `middle_gray / luminance`.
  */
 export type RenderExposureSettings = {
-  /** Whether exposure adapts; when off the scale is 1, the engine's value at noon. */
+  /** Whether exposure adapts to the brightness of the frame; when off it stays at a daylight value. */
   isEnabled: boolean;
-  /** `r2_tonemap_amount`: strength of the adaptation, from 0 for none to 1 for full. */
+  /** Strength of the adaptation, from 0 for none to 1 for full (`r2_tonemap_amount`). */
   amount: number | null;
-  /** `r2_tonemap_middlegray`: luminance the frame is brought towards. */
+  /** Luminance the frame is brought towards (`r2_tonemap_middlegray`). */
   middleGray: number | null;
-  /** `r2_tonemap_lowlum`: lowest luminance used, so a black frame is not brightened without limit. */
+  /** Lowest luminance used, so a black frame is not brightened without limit (`r2_tonemap_lowlum`). */
   lowLuminance: number | null;
-  /** `r2_tonemap_adaptation`: speed at which the scale follows the frame. */
+  /** Speed at which exposure follows the frame (`r2_tonemap_adaptation`). */
   adaptation: number | null;
-  /**
-   * Exposure compensation of linear lighting in stops; positive brightens, negative darkens. The engine's exposure
-   * ignores it.
-   */
+  /** Exposure compensation in stops, in linear light only; positive brightens, negative darkens. */
   compensation: number | null;
 };
 
@@ -2826,6 +2844,10 @@ export type RenderFogMode = `${ERenderFogMode}`;
 
 /** Settings of the fog beyond the weather's own keys, most of them for the height fog. */
 export type RenderFogSettings = {
+  /**
+   * Type of fog, either the weather's distance fog or one that is also thicker near the ground and tinted towards the
+   * sun.
+   */
   mode: RenderFogMode;
   /** Distance above and below the world's zero height over which the height fog grows from none to full, in metres. */
   height: number | null;
@@ -2838,7 +2860,7 @@ export type RenderFogSettings = {
   /**
    * Fog share at which fogged surfaces start to fade into the sky, reaching it at full fog; height fog only.
    *
-   * At 0 they fade by the square of the fog, as in the engine, which shows the sky through the middle distance.
+   * At 0 they fade by the square of the fog, as in X-Ray, which shows the sky through the middle distance.
    */
   skyFade: number | null;
   /** Colour of the fog at the anchored light level. */
@@ -2858,6 +2880,7 @@ export type RenderFoliageMode = `${ERenderFoliageMode}`;
 
 /** Wind motion of trees and grass, and the sunlight on their leaves. */
 export type RenderFoliageSettings = {
+  /** Motion of trees and grass in the wind, either X-Ray's sway or a flow field that drifts with the wind. */
   mode: RenderFoliageMode;
   /** Lowest wind the foliage moves at, as a share of the strongest wind. */
   minSpeed: number | null;
@@ -2884,7 +2907,7 @@ export type RenderFoliageSettings = {
    * passes all the light that a leaf's lit side leaves.
    */
   sssIntensity: number | null;
-  /** Share of the sun's colour that this light keeps; 0 leaves it grey. */
+  /** Share of the sun's colour kept by the light that shines through leaves and grass; 0 leaves it grey. */
   sssColor: number | null;
   /** Share of the sunlight that tree leaves block for what stands behind them. */
   shadowStrength: number | null;
@@ -2915,17 +2938,13 @@ export type RenderFramePhases = {
 /** Frame rate limits and presentation of a viewport. */
 export type RenderFrameRate = {
   /**
-   * Most frames a second, up to `MOST`; `None` or 0 for no limit.
+   * Most frames a second; 0 sets no limit.
    *
-   * Without a limit frames follow the display's refresh when `is_vsync` is on, and otherwise come as fast as they are
-   * drawn.
+   * Without a limit, frames follow the display's refresh while `is_vsync` is on, and otherwise come as fast as the
+   * host allows.
    */
   limit: number | null;
-  /**
-   * Most frames a second while the application is in the background, up to `MOST` and never above `limit`.
-   *
-   * `None` or 0 applies `limit` there too; settings stored without the field read as `None`.
-   */
+  /** Most frames a second while the application is in the background, never above `limit`; 0 also keeps `limit` there. */
   backgroundLimit?: number | null;
   /** Whether a frame waits for the display's refresh, which also caps the frame rate at the refresh rate. */
   isVsync: boolean;
@@ -2963,7 +2982,8 @@ export type RenderFrameReport = {
   /** GPU time of each frame read back in the span, in order, in milliseconds; results arrive a few frames late. */
   gpuTimes: Array<number | null>;
   /**
-   * Mean time from reading a frame's camera to the GPU finishing its last command, in milliseconds.
+   * Mean time from reading a frame's camera to the GPU finishing its last command, in milliseconds, or to the end of
+   * the hold that shows a rate-limited frame at an even time.
    *
    * It leaves out the present queue and the display's scanout. `None` when the device cannot time frames or match the
    * GPU's clock to the CPU's, which only D3D12 can.
@@ -3048,6 +3068,7 @@ export type RenderGlassMode = `${ERenderGlassMode}`;
 
 /** Settings of glass. */
 export type RenderGlassSettings = {
+  /** Rendering method of glass, either X-Ray's blended texture or physically based glass that refracts and reflects. */
   mode: RenderGlassMode;
   /** Refraction strength of refractive glass: 0 is flat, 1 is the designed bend. */
   refraction: number | null;
@@ -3063,7 +3084,9 @@ export type RenderGpuDescription = {
 
 /** Grading of linear lighting's frame in scene-referred light, before the display transform; 1 leaves either unchanged. */
 export type RenderGradingSettings = {
+  /** Contrast in linear light, as a power of luminance around middle grey; 1 leaves it unchanged. */
   contrast: number | null;
+  /** Saturation in linear light, mixed with a colour's own luminance; 0 is grey, 1 is unchanged. */
   saturation: number | null;
 };
 
@@ -3152,16 +3175,15 @@ export type RenderGraphTransient = {
  * host has its own setting for the benders it gives.
  */
 export type RenderGrassBendingSettings = {
+  /** Whether the camera, creatures and shots bend the grass. */
   isEnabled: boolean;
   /** Whether the camera bends the grass around it, as the player does (`ssfx_grass_interactive.x`). */
   isCameraBending: boolean;
   /** Bending radius in metres, around the camera and any bender without its own reach (`ssfx_int_grass_params_1.x`). */
   radius: number | null;
-  /**
-   * Strength at which grass is pushed aside; `vertical` is the strength at which it is pushed down
-   * (`ssfx_int_grass_params_1.y` and `.z`).
-   */
+  /** Strength at which grass is pushed aside (`ssfx_int_grass_params_1.y`). */
   horizontal: number | null;
+  /** Strength at which grass is pushed down (`ssfx_int_grass_params_1.z`). */
   vertical: number | null;
 };
 
@@ -3171,11 +3193,12 @@ export type RenderGrassBendingSettings = {
  * The engine's defaults are a radius of 49 metres and a density of 0.6 (`r__detail_radius`, `r__detail_density`).
  */
 export type RenderGrassSettings = {
+  /** Whether the grass is drawn. */
   isEnabled: boolean;
   /**
-   * Spacing of the grass (`r__detail_density`): 0.2 is the densest, 0.99 the sparsest.
+   * Spacing of the grass (`r__detail_density`); 0.2 is the densest, 0.99 the sparsest.
    *
-   * The console allows 0.1. Below 0.2 the buffers of the widest radius exceed what the GPU process can hold, and the
+   * X-Ray's console allows 0.1. Below 0.2 the widest radius needs more memory than the GPU process can hold, and the
    * renderer crashes.
    */
   density: number | null;
@@ -3186,8 +3209,8 @@ export type RenderGrassSettings = {
   /** Wind motion of trees and grass, and the sunlight on their leaves. */
   foliage: RenderFoliageSettings;
   /**
-   * Steepest slope grass is planted on, in degrees, thinning out over the last fifth; 90 plants on any ground, as the
-   * engine does.
+   * Steepest slope grass is planted on, in degrees, thinning out over the last fifth; 90 plants on any ground, as
+   * X-Ray does.
    */
   slopeLimit: number | null;
   /** Whether a tuft stands along the ground's normal rather than straight up. */
@@ -3195,11 +3218,11 @@ export type RenderGrassSettings = {
   /** Bending of the grass by the camera and by things that move through it. */
   bending: RenderGrassBendingSettings;
   /**
-   * Whether the grass casts shadows, which neither engine does.
+   * Whether the grass casts shadows, which it never does in X-Ray.
    *
-   * Contact shadows work within `shadow_radius`. Card shadows (`GrassCards`) are traced for the sun and the lamps
-   * under ray reconstruction or traced occlusion. Otherwise they are drawn for the sun only, into its
-   * `shadow_cascades` nearest cascades, as Screen Space Shaders' `ssfx_grass_shadows` does.
+   * Contact shadows work within `shadow_radius`. Under ray reconstruction or traced occlusion the grass's shadows from
+   * the sun and the lamps are traced. Otherwise only the sun's are drawn, into its `shadow_cascades` nearest cascades
+   * (`ssfx_grass_shadows`).
    */
   isShadowed: boolean;
   /**
@@ -3317,11 +3340,13 @@ export type RenderIndirectLightMode = `${ERenderIndirectLightMode}`;
 /**
  * Screen-space indirect light: one bounce of sunlight and lamplight between visible surfaces.
  *
- * It uses VBAO's search, and shares it when VBAO is the occlusion method.
+ * It uses VBAO's search, and shares it when VBAO is the occlusion method. Past a radius of eight metres the steps lie
+ * too far apart to follow a surface.
  */
 export type RenderIndirectLightSettings = {
+  /** Light that surfaces bounce onto each other, either none or one bounce between the surfaces on screen. */
   mode: RenderIndirectLightMode;
-  /** Strength of the bounced light; 1 adds all of it. */
+  /** Strength of the bounced light; 1 adds all of it, and more makes up for light from off the screen. */
   intensity: number | null;
   /** Radius light is gathered from, in metres; at least the ambient occlusion's radius. */
   radius: number | null;
@@ -3428,14 +3453,13 @@ export enum ERenderLightLevel {
 /** Every `ERenderLightLevel` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderLightLevel = `${ERenderLightLevel}`;
 
-/**
- * Console multipliers of the weather's light: `r2_sun_lumscale`, `r2_sun_lumscale_hemi` and `r2_sun_lumscale_amb`.
- *
- * They scale the sun's colour, the hemisphere and the ambient, within the ranges `xrRender_console.cpp` registers.
- */
+/** Console multipliers of the weather's light, within the ranges `xrRender_console.cpp` registers. */
 export type RenderLightScales = {
+  /** Multiplier of the sun's colour (`r2_sun_lumscale`). */
   sun: number | null;
+  /** Multiplier of the light from the sky's hemisphere (`r2_sun_lumscale_hemi`). */
   hemi: number | null;
+  /** Multiplier of the ambient light (`r2_sun_lumscale_amb`). */
   ambient: number | null;
 };
 
@@ -3489,19 +3513,21 @@ export type RenderLightsReport = {
  * sun.
  */
 export type RenderLightsSettings = {
+  /** Whether lamps and the level's other local lights are drawn. */
   isEnabled: boolean;
-  /** Whether the level file's own lights are drawn too; the engine draws them only with `r2_allow_r1_lights`. */
+  /** Whether the lights of the level file are drawn too, which X-Ray does only with `r2_allow_r1_lights`. */
   isLevelLights: boolean;
-  /** Whether lights that cast shadows in the engine cast them here. */
+  /** Whether the lights that cast shadows in X-Ray cast them. */
   isShadowed: boolean;
+  /** Filtering of the lamps' shadow maps, either X-Ray's narrow filter or one with soft penumbras. */
   shadowFilter: RenderLightShadowFilter;
   /** Whether shadowed lights draw light shafts (`r2_volumetric_lights`). */
   isVolumetric: boolean;
-  /** Shadowed lights that draw shafts. */
+  /** Choice of the shadowed lamps that draw light shafts, either X-Ray's or every one. */
   shafts: RenderLightShafts;
   /** Strength of every lamp's shafts, in both volumetric modes; 1 is the game's. */
   shaftStrength: number | null;
-  /** Falloff of lamps at the anchored light level only (`RenderViewOptions::is_falloff_inverse_square`). */
+  /** Falloff of lamps, at the anchored light level only. */
   falloff: RenderLightFalloff;
 };
 
@@ -3570,17 +3596,20 @@ export type RenderLoadReport = {
 export type RenderLodSettings = {
   /** Whether distant trees are drawn as impostors. */
   isImpostors: boolean;
-  /** `r__geometry_lod`: a higher value lowers every threshold, so full detail is kept to a greater distance. */
+  /**
+   * Distance to which full detail is kept; a higher value keeps it farther by lowering every screen size threshold
+   * (`r__geometry_lod`).
+   */
   geometryLod: number | null;
-  /** `r_ssaLOD_A`: a clump of trees draws its impostor below this size. */
+  /** Screen size below which a clump of trees draws its impostor (`r_ssaLOD_A`). */
   ssaA: number | null;
-  /** `r_ssaLOD_B`: a clump of trees draws its trees above this size. */
+  /** Screen size above which a clump of trees draws its trees (`r_ssaLOD_B`). */
   ssaB: number | null;
-  /** `r_ssaDISCARD`: an instanced object smaller than this on screen is not drawn. */
+  /** Screen size below which an instanced object is not drawn (`r_ssaDISCARD`). */
   ssaDiscard: number | null;
-  /** `r_ssaGLOD_start`: a progressive mesh draws at full detail above this size. */
+  /** Screen size above which a progressive mesh is drawn at full detail (`r_ssaGLOD_start`). */
   ssaGlodStart: number | null;
-  /** `r_ssaGLOD_end`: a progressive mesh draws at its coarsest below this size. */
+  /** Screen size below which a progressive mesh is drawn at its coarsest (`r_ssaGLOD_end`). */
   ssaGlodEnd: number | null;
 };
 
@@ -3693,6 +3722,7 @@ export type RenderMeterReading = {
 
 /** Bloom method and the settings of the mip-chain bloom. */
 export type RenderMipChainBloomSettings = {
+  /** Bloom method, either X-Ray's or a mip chain that blurs the bright parts over six halving sizes. */
   mode: RenderBloomMode;
   /** Power the finished frame is raised to before it blooms; a higher value leaves only brighter parts glowing. */
   threshold: number | null;
@@ -3763,6 +3793,7 @@ export type RenderObjectLight = {
   elevation: number | null;
   /** Brightness of the light; 0 switches it off. */
   intensity: number | null;
+  /** Colour of the light, as red, green and blue. */
   color: [number | null, number | null, number | null];
 };
 
@@ -3779,7 +3810,9 @@ export type RenderObjectLook = {
   fill: RenderObjectLight;
   /** Light that separates the object's edge from the background. */
   rim: RenderObjectLight;
+  /** Brightness of the uniform ambient light; 0 for none. */
   ambientIntensity: number | null;
+  /** Colour of the ambient light, as red, green and blue. */
   ambientColor: [number | null, number | null, number | null];
   /** Strength of light bounced between the object's own surfaces; 0 for none. */
   bounce: number | null;
@@ -3793,8 +3826,9 @@ export type RenderObjectLook = {
   colorSpace: RenderColorSpace;
   /** Transform that brings linear light to the display. */
   displayTransform: RenderDisplayTransform;
-  /** Contrast of linear light before the display transform; 1 leaves it unchanged, as it does `saturation`. */
+  /** Contrast of linear light before the display transform; 1 leaves it unchanged. */
   contrast: number | null;
+  /** Saturation of linear light before the display transform; 0 is grey, 1 is unchanged. */
   saturation: number | null;
   /** Sharpening applied after the picture is reduced to its pixels; 0 for none. The live view does not show it. */
   sharpness: number | null;
@@ -3904,8 +3938,12 @@ export type RenderParallaxMode = `${ERenderParallaxMode}`;
 
 /** Settings of parallax, the depth that surfaces show from their height maps. */
 export type RenderParallaxSettings = {
+  /**
+   * Parallax method of the level's surfaces, either X-Ray's steep parallax or parallax occlusion, which also covers
+   * terrain.
+   */
   mode: RenderParallaxMode;
-  /** `r2_steep_parallax`: whether level surfaces whose texture asks for it draw steep parallax. */
+  /** Whether level surfaces whose texture asks for it draw steep parallax (`r2_steep_parallax`). */
   isSteep: boolean;
   /** Most steps of an occlusion march, taken at grazing angles; looking straight down takes three. */
   steps: number;
@@ -3925,15 +3963,18 @@ export type RenderParallaxSettings = {
    */
   cavity: number | null;
   /**
-   * Depth of parallax occlusion on level surfaces whose texture asks for parallax, in its own texture coordinates. It
-   * is held to 20 cm where a repeat of the texture spans so far that it would reach deeper.
+   * Depth of parallax occlusion on level surfaces whose texture asks for parallax, in its own texture coordinates.
+   *
+   * It is held to 20 cm where a repeat of the texture spans so far that it would reach deeper.
    */
   surfaceHeight: number | null;
-  /** Distance to which parallax occlusion is drawn on those surfaces, in metres. */
+  /** Distance to which parallax occlusion is drawn on level surfaces, in metres. */
   surfaceRange: number | null;
   /**
-   * How wide a slope the ragged edges of such a surface's heights are smoothed to, a share of its relief's depth: none
-   * for the heights as authored. The width is taken up to a whole mip level, so it changes at a doubling.
+   * Width of the slope that ragged edges in a level surface's heights are smoothed to, as a share of the relief's
+   * depth; 0 keeps the heights as authored.
+   *
+   * The width is taken up to a whole mip level, so it changes at a doubling.
    */
   surfaceSmoothing: number | null;
 };
@@ -3991,10 +4032,16 @@ export enum ERenderRainMode {
 /** Every `ERenderRainMode` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderRainMode = `${ERenderRainMode}`;
 
-/** Settings of falling rain, wet surfaces and puddles. */
+/**
+ * Settings of falling rain, wet surfaces and puddles.
+ *
+ * At the farthest `ring_distance` a ring is a pixel or two wide, and at half size its waves still span a few texels.
+ * `distance` stops at the widest grass radius. At the highest `pace` a moderate rain fills puddles in seconds.
+ */
 export type RenderRainSettings = {
+  /** Wetness that rain leaves, either X-Ray's wet surfaces alone or puddles as well. */
   mode: RenderRainMode;
-  /** Rendering method of falling rain, independent of `mode`. */
+  /** Rendering method of falling rain, either X-Ray's streaks or drops that refract the scene; independent of `mode`. */
   drops: RenderRainDropsMode;
   /** Side of the square around the camera in which refractive drops fall, in metres; they thin out past 15 metres. */
   dropSquare: number | null;
@@ -4082,15 +4129,15 @@ export type RenderReflectionProbeResolution = `${ERenderReflectionProbeResolutio
 
 /** Settings of reflections: on glossy surfaces, on refractive water, and the ray tracing that both fall back to. */
 export type RenderReflectionSettings = {
-  /** Reflections of the surfaces (ground, puddles, wet and glossy ones): the engine's sky cube or a screen-space trace. */
+  /** Reflections of the ground, puddles and other glossy surfaces, either X-Ray's sky cube or a trace over the screen. */
   mode: RenderReflectionMode;
   /** Multiplier of the surfaces' reflections; 1 follows the material. */
   intensity: number | null;
   /** Longest reflection ray in metres, for the surfaces and the water; past 200 a ray leaves the frame before its end. */
   distance: number | null;
   /**
-   * Distance to which rain makes the ground glossy enough to reflect, in metres, fading over the last fifth; the
-   * engine wets 25 metres.
+   * Distance to which rain makes the ground glossy enough to reflect, in metres, fading over the last fifth; X-Ray
+   * wets 25 metres.
    */
   reach: number | null;
   /** Resolution the surfaces' rays are traced at. */
@@ -4099,7 +4146,7 @@ export type RenderReflectionSettings = {
   steps: number;
   /** Resolution of the reflection probe, read by rays that hit nothing on screen. */
   probe: RenderReflectionProbeResolution;
-  /** Brightness of the sky's highlights in traced reflections; 1 matches the engine's sky picture. */
+  /** Brightness of the sky's highlights in traced reflections; 1 matches the sky as X-Ray shows it. */
   skyGain: number | null;
   /**
    * Highest roughness that is traced, fading over the last third into the prefiltered sky that rougher surfaces
@@ -4113,10 +4160,10 @@ export type RenderReflectionSettings = {
    */
   isDryTraced: boolean;
   /**
-   * Whether each 2 by 2 block of traced pixels gets rays by what it shows, as in Battlefield V and AMD's SSSR.
+   * Whether dim, blurred or rough reflections trace fewer rays; when off, every traced pixel traces its own.
    *
-   * Bright, sharp reflections and puddles trace every pixel, dim or blurred ones two, and ones that are both, or
-   * rough, one. The rest are filled from their neighbours. When off, every pixel traces its own ray.
+   * In each 2 by 2 block, bright, sharp reflections and puddles trace every pixel, dim or blurred ones two, and ones
+   * that are both, or rough, one. The rest are filled from their neighbours.
    */
   isRayBudgeted: boolean;
   /** Whether refractive water reflects the screen; when off it reflects the sky cube only. */
@@ -4124,10 +4171,10 @@ export type RenderReflectionSettings = {
   /** Steps of the water's march over the screen. */
   waterSteps: number;
   /**
-   * Whether rays that miss on screen are traced against the level's static geometry by hardware ray query.
+   * Whether reflection rays that miss on screen are traced against the level's static geometry.
    *
-   * A hit is lit and replaces the sky. It covers the surfaces and the water while each reflects; a device without ray
-   * queries reflects the sky.
+   * A hit is lit and replaces the sky, on the surfaces and the water while each reflects. A GPU without ray tracing
+   * reflects the sky.
    */
   isTraced: boolean;
   /**
@@ -4137,11 +4184,11 @@ export type RenderReflectionSettings = {
    */
   traceInterval: number;
   /**
-   * Whether the water traces every pixel every frame while `is_traced` is on, with grass cards within their reach.
+   * Whether the water traces every pixel every frame while `is_traced` is on, so it reflects things the screen cannot
+   * show, such as the underside of a pipe.
    *
-   * It reflects things the screen cannot show, such as the underside of a pipe, for one ray per water pixel and a
-   * frame-sized request list. When off, the screen is used first and only its misses are traced, every
-   * `trace_interval` frames.
+   * It costs one ray for each water pixel, and includes the grass near the camera. When off, the screen is used first
+   * and only its misses are traced, every `trace_interval` frames.
    */
   isWaterFullyTraced: boolean;
 };
@@ -4274,37 +4321,31 @@ export type RenderSettings = {
   /** Optimizations of the frame graph. */
   graph: RenderGraphSettings;
   /**
-   * Graphics API to draw with, or `None` for the first that starts.
+   * Graphics API to draw with.
    *
-   * One that cannot start falls back to the first that does, and `XRF_RENDER_BACKEND` overrides the setting.
+   * One that cannot start falls back to the first that does. The `XRF_RENDER_BACKEND` environment variable overrides
+   * the setting.
    */
   backend: RenderBackend | null;
   /**
-   * GPU to draw with, one of the adapters the host lists (`RenderGpu::LIST`), or `None` for the backend's
-   * high-performance adapter.
+   * GPU to draw with, one of the adapters the host lists.
    *
-   * One that the backend does not have falls back to automatic.
+   * One that the backend does not have falls back to the backend's high-performance adapter.
    */
   gpu: RenderGpu | null;
   /**
-   * Least GPU time each frame gives to deferrable work, in milliseconds.
+   * Least GPU time each frame gives to work that can wait, in milliseconds.
    *
-   * That work is drawn once in several frames: shadow cascades and faces, top-down maps, the reflection probe's faces
-   * and the sky's refill. A frame held to a limit or to vsync also gives its spare time, up to
-   * `RENDER_TIME_SLICE_MOST`.
+   * That work is drawn once in several frames, such as shadow cascades, top-down maps, the reflection probe and the
+   * sky's refill. A frame held to a limit or to vsync also gives its spare time, up to the most this setting allows.
    */
   timeSliceBudget: number | null;
-  /**
-   * Texture filtering of the level's surfaces in every viewport.
-   *
-   * An object picture uses its own (`RenderObjectCapture::texture_filtering`).
-   */
+  /** Texture filtering of the level's surfaces in every viewport; object pictures have their own. */
   textureFiltering: RenderTextureFiltering;
   /**
-   * `texture_lod`, the engine's texture quality from 0 to 4: 0 loads textures as stored, and higher values load them
-   * coarser.
+   * Texture quality; 0 loads textures as stored, and higher values load them coarser (X-Ray's `texture_lod`).
    *
-   * It applies to every source that does not set its own (`RenderAssetSource::get_texture_lod`).
+   * A source with its own quality, such as an object picture, ignores it.
    */
   textureLod: number;
   /** GPU memory for the levels' textures and geometry. */
@@ -4343,6 +4384,7 @@ export type RenderSettleReport = {
  * `r2_smap_size`).
  */
 export type RenderShadowSettings = {
+  /** Whether the sun casts shadows, which its light shafts and contact shadows need. */
   isEnabled: boolean;
   /** Width of each cascade in metres, nearest first; one to four cascades. */
   cascades: Array<number | null>;
@@ -4355,10 +4397,11 @@ export type RenderShadowSettings = {
   /** Width of the band at a cascade's edge that blends into the next one, as a share of the cascade's width. */
   blend: number | null;
   /**
-   * Whether cascade `n` is redrawn at most every `2^n` frames, with the far cascades on frames the near one skips.
+   * Whether the farther cascades are redrawn on fewer frames, at most every 2nd, 4th and 8th for the second to the
+   * fourth.
    *
-   * The swaying trees of the farther cascades are then also redrawn in larger parts on frames of their own, and the
-   * grass's shadows skip the frames that still leave them redrawn 60 times a second.
+   * Their swaying trees are then also redrawn in larger parts on frames of their own, and the grass's shadows skip the
+   * frames that still leave them redrawn 60 times a second.
    */
   isStaggered: boolean;
   /**
@@ -4454,27 +4497,29 @@ export type RenderStreamingPoolReport = {
  */
 export type RenderStreamingPools = {
   /**
-   * Budget of the level textures in MiB, or `None` for half the memory the GPU's driver budgets, at least
-   * `TEXTURES_FLOOR`.
+   * GPU memory for the level textures, in MiB; textures in use may exceed it.
+   *
+   * Unset, it is half the memory the GPU's driver budgets, at least 2,048 MiB.
    */
   textures: number | null;
   /**
-   * Budget of the sectors' geometry in MiB, or `None` for a twelfth of the memory the GPU's driver budgets, at least
-   * `GEOMETRY_FLOOR`.
+   * GPU memory for the geometry of the levels' sectors, in MiB; geometry in use may exceed it.
+   *
+   * Unset, it is a twelfth of the memory the GPU's driver budgets, at least 512 MiB.
    */
   geometry: number | null;
 };
 
-/** Quality of the sun's light shafts; a view switches them on through `RenderShowFlags::is_sun_shafted`. */
+/**
+ * Quality of the sun's light shafts; a view switches them on through `RenderShowFlags::is_sun_shafted`.
+ *
+ * The three `r2_sunshafts_quality` levels take 20, 20 and 40 steps in vanilla, and 15, 25 and 30 in the extended
+ * engine.
+ */
 export type RenderSunShafts = {
-  /**
-   * Steps along each ray in `accum_volumetric_sun`.
-   *
-   * The three `r2_sunshafts_quality` levels take 20, 20 and 40 steps in vanilla, and 15, 25 and 30 in the extended
-   * engine.
-   */
+  /** Steps along each ray of the sun's shafts; more give less noise and cost more GPU time. */
   steps: number;
-  /** `r2_sunshafts_min`: lowest density of the shafts, whatever the weather sets; 0 keeps the weather's. */
+  /** Lowest density of the shafts, whatever the weather sets; 0 keeps the weather's (`r2_sunshafts_min`). */
   minimum: number | null;
 };
 
@@ -4646,9 +4691,14 @@ export type RenderTraceSize = `${ERenderTraceSize}`;
 
 /** Drawing size of the scene, its upscaling to the viewport, and the DLSS models. */
 export type RenderUpscalingSettings = {
+  /** Size the scene is drawn at before it is upscaled, from the viewport's own down to a third of each side. */
   scale: RenderScale;
   /** RCAS sharpening of an upscaled or temporally resolved frame, from 0 for none to 1 for the most. */
   sharpening: number | null;
+  /**
+   * DLSS super resolution model; the default is NVIDIA's choice for each quality mode, which a driver update may
+   * change.
+   */
   dlssPreset: RenderDlssPreset;
   /**
    * Whether DLSS ray reconstruction replaces super resolution, denoising and upscaling the frame in one network.
@@ -4656,6 +4706,7 @@ export type RenderUpscalingSettings = {
    * It needs a GPU that supports it and a scene in linear light.
    */
   isRayReconstructed: boolean;
+  /** DLSS ray reconstruction model; the default is NVIDIA's choice, or model E in linear light. */
   rayReconstructionPreset: RenderRayReconstructionPreset;
 };
 
@@ -4664,7 +4715,7 @@ export type RenderViewFeatures = {
   exposure: RenderExposureSettings;
   /** Point of the frame at which it is tonemapped. */
   tonemap: RenderTonemapMode;
-  /** Space the light is computed in: the engine's display-encoded values, or linear light. */
+  /** Space the light is computed in, either display-encoded values as in X-Ray or linear light. */
   colorSpace: RenderColorSpace;
   /** Brightness of linear lighting's sources relative to each other and to daylight. */
   lightLevel: RenderLightLevel;
@@ -4840,6 +4891,7 @@ export type RenderVolumetricMode = `${ERenderVolumetricMode}`;
 
 /** Rendering method of scattered light and the settings of the froxel volume. */
 export type RenderVolumetricSettings = {
+  /** Light scattered by the air, either X-Ray's shafts or a volume that the sun and every local light scatter in. */
   mode: RenderVolumetricMode;
   /** Scattering strength of the froxel volume; 1 is the designed strength. */
   intensity: number | null;
@@ -4863,33 +4915,31 @@ export type RenderWaterMode = `${ERenderWaterMode}`;
 /**
  * Settings of water (`water.vs`, `water.ps`, `waterd.ps`).
  *
- * The defaults are the engine's constants from `shared/waterconfig.h` and `def_distort`.
+ * The defaults are the engine's constants from `shared/waterconfig.h` and `def_distort`, with the wave height of 1/60
+ * rounded to the setting's step.
  */
 export type RenderWaterSettings = {
   /** Whether water is drawn; when off, what lies under it shows. */
   isEnabled: boolean;
-  /** Rendering method; `refractive` holds the settings of refractive water. */
+  /** Rendering method of water, either X-Ray's, which reflects the sky, or refractive water, which `refractive` sets. */
   mode: RenderWaterMode;
-  /** `r2_soft_water`: whether the water fades and darkens with the depth behind it and lays foam in the shallows. */
+  /** Whether the water fades and darkens with the depth behind it and lays foam in the shallows (`r2_soft_water`). */
   isSoft: boolean;
   /** Whether water distorts what is seen through it. */
   isDistorted: boolean;
   /**
-   * Wave height of engine water in metres (`W_POSITION_SHIFT_HEIGHT`, 1/60 rounded to the setting's step).
+   * Wave height of X-Ray's water, in metres (`W_POSITION_SHIFT_HEIGHT`).
    *
    * Refractive water has a flat surface and waves in its textures only.
    */
   waveHeight: number | null;
-  /** `W_POSITION_SHIFT_SPEED`: speed of the engine water's waves. */
+  /** Speed of the waves of X-Ray's water (`W_POSITION_SHIFT_SPEED`). */
   waveSpeed: number | null;
-  /** Scroll speed of the two normal layers; 1 is the engine's. */
+  /** Scroll speed of the two normal layers; 1 is X-Ray's. */
   ripple: number | null;
-  /** Strength of the sky's reflection; 1 is the engine's. */
+  /** Strength of the sky's reflection; 1 is X-Ray's. */
   reflection: number | null;
-  /**
-   * `def_distort`: largest shift of a distorted picture, as a share of the screen; it also applies to distorting
-   * particles.
-   */
+  /** Largest shift of what is seen through distorting water and particles, as a share of the screen (`def_distort`). */
   distortion: number | null;
   refractive: RenderRefractiveWaterSettings;
 };

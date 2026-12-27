@@ -19,8 +19,10 @@ pub struct RenderObjectLook {
   pub fill: RenderObjectLight,
   /// Light that separates the object's edge from the background.
   pub rim: RenderObjectLight,
+  /// Brightness of the uniform ambient light; 0 for none.
   #[setting(min = 0, max = 4)]
   pub ambient_intensity: f32,
+  /// Colour of the ambient light, as red, green and blue.
   #[setting(list, min = 0, max = 1)]
   pub ambient_color: [f32; 3],
   /// Strength of light bounced between the object's own surfaces; 0 for none.
@@ -39,9 +41,10 @@ pub struct RenderObjectLook {
   pub color_space: RenderColorSpace,
   /// Transform that brings linear light to the display.
   pub display_transform: RenderDisplayTransform,
-  /// Contrast of linear light before the display transform; 1 leaves it unchanged, as it does `saturation`.
+  /// Contrast of linear light before the display transform; 1 leaves it unchanged.
   #[setting(min = 0.5, max = 2)]
   pub contrast: f32,
+  /// Saturation of linear light before the display transform; 0 is grey, 1 is unchanged.
   #[setting(min = 0, max = 2)]
   pub saturation: f32,
   /// Sharpening applied after the picture is reduced to its pixels; 0 for none. The live view does not show it.

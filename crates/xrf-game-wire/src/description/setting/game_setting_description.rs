@@ -7,6 +7,8 @@ use xrf_collections::BTreeMap;
 pub struct GameSettingDescription {
   /// Dotted path that the settings file and the console write (`view.shadows.resolution`).
   pub name: String,
+  /// Explanation of what it changes.
+  pub about: String,
   /// JSON Schema of its value. The game holds a number past its bounds to the nearest one.
   pub schema: Value,
   /// Meaning of the value `none`, which unsets the setting; null when it is always set.

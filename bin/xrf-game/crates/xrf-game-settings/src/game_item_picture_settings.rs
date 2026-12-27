@@ -10,6 +10,8 @@ use crate::game_item_picture_source::GameItemPictureSource;
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct GameItemPictureSettings {
+  /// Source of an item's picture when its tree gives it only a place on the inventory sheet, either that sheet or the
+  /// item's model.
   pub source: GameItemPictureSource,
   /// Most pixels a picture has per side of an inventory cell; X-Ray's sheet has 50. It does not change the size on
   /// screen.
@@ -17,7 +19,7 @@ pub struct GameItemPictureSettings {
   pub density: Option<u32>,
   /// Texture filtering of a drawn model.
   pub texture_filtering: RenderTextureFiltering,
-  /// `texture_lod` of a drawn model, from 0 to 4: how much coarser than stored its textures load.
+  /// Texture quality of a drawn model; 0 loads its textures as stored, and higher values load them coarser.
   #[setting(min = 0, max = RENDER_TEXTURE_LOD_MOST)]
   pub texture_lod: u32,
 }

@@ -34,32 +34,28 @@ pub struct RenderSettings {
   pub thread_affinity: RenderThreadAffinity,
   /// Optimizations of the frame graph.
   pub graph: RenderGraphSettings,
-  /// Graphics API to draw with, or `None` for the first that starts.
+  /// Graphics API to draw with.
   ///
-  /// One that cannot start falls back to the first that does, and `XRF_RENDER_BACKEND` overrides the setting.
+  /// One that cannot start falls back to the first that does. The `XRF_RENDER_BACKEND` environment variable overrides
+  /// the setting.
   #[setting(none = "the first that starts")]
   pub backend: Option<RenderBackend>,
-  /// GPU to draw with, one of the adapters the host lists (`RenderGpu::LIST`), or `None` for the backend's
-  /// high-performance adapter.
+  /// GPU to draw with, one of the adapters the host lists.
   ///
-  /// One that the backend does not have falls back to automatic.
+  /// One that the backend does not have falls back to the backend's high-performance adapter.
   #[setting(supplied = RenderGpu::LIST, none = "the one the backend picks")]
   pub gpu: Option<RenderGpu>,
-  /// Least GPU time each frame gives to deferrable work, in milliseconds.
+  /// Least GPU time each frame gives to work that can wait, in milliseconds.
   ///
-  /// That work is drawn once in several frames: shadow cascades and faces, top-down maps, the reflection probe's faces
-  /// and the sky's refill. A frame held to a limit or to vsync also gives its spare time, up to
-  /// `RENDER_TIME_SLICE_MOST`.
+  /// That work is drawn once in several frames, such as shadow cascades, top-down maps, the reflection probe and the
+  /// sky's refill. A frame held to a limit or to vsync also gives its spare time, up to the most this setting allows.
   #[setting(min = 0, max = RENDER_TIME_SLICE_MOST)]
   pub time_slice_budget: f32,
-  /// Texture filtering of the level's surfaces in every viewport.
-  ///
-  /// An object picture uses its own (`RenderObjectCapture::texture_filtering`).
+  /// Texture filtering of the level's surfaces in every viewport; object pictures have their own.
   pub texture_filtering: RenderTextureFiltering,
-  /// `texture_lod`, the engine's texture quality from 0 to 4: 0 loads textures as stored, and higher values load them
-  /// coarser.
+  /// Texture quality; 0 loads textures as stored, and higher values load them coarser (X-Ray's `texture_lod`).
   ///
-  /// It applies to every source that does not set its own (`RenderAssetSource::get_texture_lod`).
+  /// A source with its own quality, such as an object picture, ignores it.
   #[setting(min = 0, max = RENDER_TEXTURE_LOD_MOST)]
   pub texture_lod: u32,
   /// GPU memory for the levels' textures and geometry.

@@ -22,7 +22,7 @@ pub struct RenderCameraSettings {
   /// Aperture as an f-number; lower opens the lens wider and keeps less in focus.
   #[setting(min = 1, max = 22)]
   pub f_stop: f32,
-  /// Distance from the camera to the focus plane, in metres; a pick in the viewer sets it.
+  /// Distance from the camera to the focus plane, in metres.
   #[setting(min = 0.1, max = 2000)]
   pub focus_distance: f32,
   /// Sensor height in millimetres, which with the field of view gives the focal length; 24 is full-frame film.

@@ -5,99 +5,121 @@ use xrf_setting_schema::SettingSchema;
 ///
 /// A binding is an SDL key name (`W`, `Left Shift`) or an X-Ray mouse button (`mouse1`) from the names the game
 /// supplies (`Self::KEYS`). An unset action keeps the tree's binding, so mod controls still apply.
+///
+/// The numbered actions are stored with the underscore before their digit, which camel case would drop.
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct GameBindingSettings {
+  /// Key that moves forward; W in X-Ray's trees.
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub forward: Option<String>,
+  /// Key that moves back; S in X-Ray's trees.
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub back: Option<String>,
+  /// Key that steps left; A in X-Ray's trees.
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub lstrafe: Option<String>,
+  /// Key that steps right; D in X-Ray's trees.
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub rstrafe: Option<String>,
+  /// Key that jumps, or rises in flight; Space in X-Ray's trees.
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub jump: Option<String>,
+  /// Key that crouches while held, or sinks in flight; Left Ctrl in X-Ray's trees.
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub crouch: Option<String>,
+  /// Key that slows a run to a walk and a crouch to a low crouch while held, or speeds up flight; Left Shift in X-Ray's
+  /// trees.
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub accel: Option<String>,
+  /// Key that turns sprinting on or off; X in X-Ray's trees.
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub sprint_toggle: Option<String>,
+  /// Key that leans left; Q in X-Ray's trees.
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub llookout: Option<String>,
+  /// Key that leans right; E in X-Ray's trees.
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub rlookout: Option<String>,
-  /// Use key, which takes the item looked at, bound to F in X-Ray's trees.
+  /// Key that takes the item or searches the holder looked at; F in X-Ray's trees.
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub r#use: Option<String>,
-  /// Drop key for the item in hand, bound to G in X-Ray's trees.
+  /// Key that drops the item in hand; G in X-Ray's trees.
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub drop: Option<String>,
-  /// Toggle between walking and flight, a game-specific action Call of Pripyat leaves unbound.
+  /// Key that switches between walking and flight; X-Ray has no such action, so its trees bind none.
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub noclip: Option<String>,
-  /// Screenshot, bound to F12 in X-Ray's trees.
+  /// Key that takes a screenshot; F12 in X-Ray's trees.
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub screenshot: Option<String>,
-  /// Quick save and quick load, bound to F5 and F9 in X-Ray's trees.
+  /// Key that saves the game as the next quick save; F5 in X-Ray's trees.
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub quick_save: Option<String>,
+  /// Key that loads the newest quick save; F9 in X-Ray's trees.
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub quick_load: Option<String>,
-  /// Pause and resume, bound to Pause in X-Ray's trees.
+  /// Key that pauses or resumes the game; Pause in X-Ray's trees.
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub pause: Option<String>,
-  /// Trigger and sights, bound to the left and right mouse buttons in X-Ray's trees.
+  /// Key that pulls the trigger while held; the left mouse button (`mouse1`) in X-Ray's trees.
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub wpn_fire: Option<String>,
+  /// Key that raises the sights while held; the right mouse button (`mouse2`) in X-Ray's trees.
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub wpn_zoom: Option<String>,
-  /// Reload, and reload with the next ammo type, bound to R and Y in X-Ray's trees.
+  /// Key that reloads the weapon in hand; R in X-Ray's trees.
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub wpn_reload: Option<String>,
+  /// Key that reloads with the next ammo type carried; Y in X-Ray's trees.
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub wpn_next: Option<String>,
-  /// Next and previous fire mode, bound to 0 and 9 in X-Ray's trees.
+  /// Key that switches to the next fire mode; 0 in X-Ray's trees.
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub wpn_firemode_next: Option<String>,
+  /// Key that switches to the previous fire mode; 9 in X-Ray's trees.
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub wpn_firemode_prev: Option<String>,
-  /// Slots 1 to 6 taken in hand or put away, bound to 1 to 6 in X-Ray's trees.
-  ///
-  /// They are stored by their X-Ray names, since camel case would drop the underscore before the digit.
+  /// Key that takes slot 1's item in hand or puts it away; 1 in X-Ray's trees.
   #[serde(rename = "wpn_1")]
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub wpn_1: Option<String>,
+  /// Key that takes slot 2's item in hand or puts it away; 2 in X-Ray's trees.
   #[serde(rename = "wpn_2")]
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub wpn_2: Option<String>,
+  /// Key that takes slot 3's item in hand or puts it away; 3 in X-Ray's trees.
   #[serde(rename = "wpn_3")]
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub wpn_3: Option<String>,
+  /// Key that takes slot 4's item in hand or puts it away; 4 in X-Ray's trees.
   #[serde(rename = "wpn_4")]
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub wpn_4: Option<String>,
+  /// Key that takes slot 5's item in hand or puts it away; 5 in X-Ray's trees.
   #[serde(rename = "wpn_5")]
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub wpn_5: Option<String>,
+  /// Key that takes slot 6's item in hand or puts it away; 6 in X-Ray's trees.
   #[serde(rename = "wpn_6")]
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub wpn_6: Option<String>,
-  /// Inventory window, bound to I in X-Ray's trees.
+  /// Key that opens or closes the inventory window; I in X-Ray's trees.
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub inventory: Option<String>,
-  /// Quick slots 1 to 4, bound to F1 to F4 in X-Ray's trees; stored with the underscore before the digit, as `wpn_1`
-  /// is.
+  /// Key that uses the item of quick slot 1; F1 in X-Ray's trees.
   #[serde(rename = "quickUse_1")]
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub quick_use_1: Option<String>,
+  /// Key that uses the item of quick slot 2; F2 in X-Ray's trees.
   #[serde(rename = "quickUse_2")]
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub quick_use_2: Option<String>,
+  /// Key that uses the item of quick slot 3; F3 in X-Ray's trees.
   #[serde(rename = "quickUse_3")]
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub quick_use_3: Option<String>,
+  /// Key that uses the item of quick slot 4; F4 in X-Ray's trees.
   #[serde(rename = "quickUse_4")]
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub quick_use_4: Option<String>,

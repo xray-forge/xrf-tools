@@ -17,6 +17,7 @@ pub struct RenderObjectLight {
   /// Brightness of the light; 0 switches it off.
   #[setting(min = 0, max = 12)]
   pub intensity: f32,
+  /// Colour of the light, as red, green and blue.
   #[setting(list, min = 0, max = 1)]
   pub color: [f32; 3],
 }

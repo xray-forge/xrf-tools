@@ -1,10 +1,16 @@
 use proc_macro2::{Ident, TokenStream};
-use quote::{format_ident, quote};
+use quote::{format_ident, quote, quote_spanned};
 use syn::ext::IdentExt;
 use syn::punctuated::Punctuated;
+use syn::spanned::Spanned;
 use syn::{
   Attribute, Data, DataEnum, DataStruct, DeriveInput, Error, Expr, Field, Fields, LitStr, Token, Type, TypePath,
 };
+
+use crate::setting_about::read_about;
+
+/// Error of a setting without a doc comment.
+const UNEXPLAINED: &str = "a setting's doc comment is its explanation: `/// ..`";
 
 /// Expands `#[derive(SettingSchema)]` for a struct with named fields or a unit enum.
 pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
@@ -54,6 +60,8 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
 
       Ok(quote! {
         impl #schema::SettingSchema for #name {
+          const IS_GROUP: bool = true;
+
           fn describe() -> #schema::SettingNode {
             let mut group: #schema::BTreeMap<::std::string::String, #schema::SettingNode> =
               #schema::BTreeMap::new();
@@ -80,6 +88,8 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
 
       Ok(quote! {
         impl #schema::SettingSchema for #name {
+          const IS_GROUP: bool = false;
+
           fn describe() -> #schema::SettingNode {
             #schema::SettingNode::Field(#schema::SettingField::from(#schema::SettingKind::Choice {
               values: ::std::vec![#(::std::string::String::from(#values)),*],
@@ -307,6 +317,8 @@ fn describe_field(field: &Field, is_camel_case: bool, schema: &TokenStream) -> s
     _ => {}
   }
 
+  let is_group_possible: bool = matches!((&described, inner), (Described::ByType, None));
+
   // A number, a list, a supplied choice and any `Option` convert as one value through `SettingScalar`. A flag, a choice
   // or a group is reached through its type's `SettingSchema`; a group is never optional.
   let access: FieldAccess = match (&described, inner) {
@@ -450,11 +462,26 @@ fn describe_field(field: &Field, is_camel_case: bool, schema: &TokenStream) -> s
     None => node,
   };
   let node: TokenStream = if is_tuning { quote!(#node.into_tuning()) } else { node };
+  let entry: TokenStream = match read_about(&field.attrs) {
+    Some(about) => quote! {
+      group.insert(::std::string::String::from(#key), #node.into_explained(#about));
+    },
+    // Only the type tells a group from a setting here, so the compiler checks it.
+    None if is_group_possible => {
+      let check: TokenStream = quote_spanned! {field.span()=>
+        const _: () = ::std::assert!(<#ty as #schema::SettingSchema>::IS_GROUP, #UNEXPLAINED);
+      };
+
+      quote! {
+        #check
+        group.insert(::std::string::String::from(#key), #node);
+      }
+    }
+    None => return Err(Error::new_spanned(field, UNEXPLAINED)),
+  };
 
   Ok(Some(FieldCode {
-    entry: quote! {
-      group.insert(::std::string::String::from(#key), #node);
-    },
+    entry,
     hold,
     access: FieldAccess {
       visit: quote! {
@@ -751,7 +778,7 @@ fn is_integer_type(ty: &Type) -> bool {
 mod tests {
   use syn::{DeriveInput, LitStr, parse_quote};
 
-  use super::{apply_rename_rule, expand, format_camel_case};
+  use super::{UNEXPLAINED, apply_rename_rule, expand, format_camel_case};
 
   fn refuse(input: &DeriveInput) -> String {
     expand(input).expect_err("refused").to_string()
@@ -794,6 +821,29 @@ mod tests {
         }
       }),
       "`skip` takes nothing beside it"
+    );
+  }
+
+  #[test]
+  fn refuses_a_setting_without_a_doc_comment() {
+    assert_eq!(
+      refuse(&parse_quote! {
+        struct Settings {
+          #[setting(min = 0, max = 1)]
+          share: f32,
+        }
+      }),
+      UNEXPLAINED
+    );
+    assert_eq!(
+      refuse(&parse_quote! {
+        struct Settings {
+          #[setting(none = "the first that starts")]
+          backend: Option<Backend>,
+        }
+      }),
+      UNEXPLAINED,
+      "an optional setting is never a group"
     );
   }
 

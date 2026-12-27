@@ -9,6 +9,8 @@ use crate::feature::weather::fog::render_fog_mode::RenderFogMode;
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderFogSettings {
+  /// Type of fog, either the weather's distance fog or one that is also thicker near the ground and tinted towards the
+  /// sun.
   pub mode: RenderFogMode,
   /// Distance above and below the world's zero height over which the height fog grows from none to full, in metres.
   #[setting(min = 1, max = 20)]
@@ -24,7 +26,7 @@ pub struct RenderFogSettings {
   pub scattering: f32,
   /// Fog share at which fogged surfaces start to fade into the sky, reaching it at full fog; height fog only.
   ///
-  /// At 0 they fade by the square of the fog, as in the engine, which shows the sky through the middle distance.
+  /// At 0 they fade by the square of the fog, as in X-Ray, which shows the sky through the middle distance.
   #[setting(min = 0, max = 0.95)]
   pub sky_fade: f32,
   /// Colour of the fog at the anchored light level.

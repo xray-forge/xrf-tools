@@ -8,22 +8,21 @@ use xrf_setting_schema::SettingSchema;
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderExposureSettings {
-  /// Whether exposure adapts; when off the scale is 1, the engine's value at noon.
+  /// Whether exposure adapts to the brightness of the frame; when off it stays at a daylight value.
   pub is_enabled: bool,
-  /// `r2_tonemap_amount`: strength of the adaptation, from 0 for none to 1 for full.
+  /// Strength of the adaptation, from 0 for none to 1 for full (`r2_tonemap_amount`).
   #[setting(min = 0, max = 1)]
   pub amount: f32,
-  /// `r2_tonemap_middlegray`: luminance the frame is brought towards.
+  /// Luminance the frame is brought towards (`r2_tonemap_middlegray`).
   #[setting(min = 0, max = 2)]
   pub middle_gray: f32,
-  /// `r2_tonemap_lowlum`: lowest luminance used, so a black frame is not brightened without limit.
+  /// Lowest luminance used, so a black frame is not brightened without limit (`r2_tonemap_lowlum`).
   #[setting(min = 0.0001, max = 1)]
   pub low_luminance: f32,
-  /// `r2_tonemap_adaptation`: speed at which the scale follows the frame.
+  /// Speed at which exposure follows the frame (`r2_tonemap_adaptation`).
   #[setting(min = 0.01, max = 10)]
   pub adaptation: f32,
-  /// Exposure compensation of linear lighting in stops; positive brightens, negative darkens. The engine's exposure
-  /// ignores it.
+  /// Exposure compensation in stops, in linear light only; positive brightens, negative darkens.
   #[setting(min = -6, max = 6)]
   pub compensation: f32,
 }

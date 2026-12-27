@@ -17,6 +17,17 @@ pub enum SettingNode {
 }
 
 impl SettingNode {
+  /// Gives a field its explanation. A group stays unchanged, since its settings have their own.
+  pub fn into_explained(self, about: &str) -> Self {
+    match self {
+      Self::Field(field) => Self::Field(SettingField {
+        about: String::from(about),
+        ..field
+      }),
+      Self::Group(group) => Self::Group(group),
+    }
+  }
+
   /// Marks a field as one that may be unset, where `none` tells the meaning of that. A group stays unchanged.
   pub fn into_optional(self, none: &str) -> Self {
     match self {

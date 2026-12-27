@@ -2980,6 +2980,7 @@
     "settings": [
       {
         "name": "audio.background",
+        "about": "Share of the master volume heard while the game is in the background, from 0 (silent, the default) to 1.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -2993,6 +2994,7 @@
       },
       {
         "name": "audio.volumes.ambience",
+        "about": "Static sounds, weather ambience, rain, thunder and ambient effects.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -3006,6 +3008,7 @@
       },
       {
         "name": "audio.volumes.master",
+        "about": "Overall volume, which scales every other one.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -3019,6 +3022,7 @@
       },
       {
         "name": "audio.volumes.music",
+        "about": "A level's music tracks.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -3032,6 +3036,7 @@
       },
       {
         "name": "audio.volumes.previews",
+        "about": "Tool previews, such as an archived sound.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -3045,6 +3050,7 @@
       },
       {
         "name": "audio.volumes.world",
+        "about": "Sounds of world objects, such as anomalies and campfires.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -3058,6 +3064,7 @@
       },
       {
         "name": "cache.is_enabled",
+        "about": "Whether derived data is read from and written to the cache; on by default.",
         "schema": {
           "type": "boolean"
         },
@@ -3069,6 +3076,7 @@
       },
       {
         "name": "input.bindings.accel",
+        "about": "Key that slows a run to a walk and a crouch to a low crouch while held, or speeds up flight; Left Shift in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3081,6 +3089,7 @@
       },
       {
         "name": "input.bindings.back",
+        "about": "Key that moves back; S in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3093,6 +3102,7 @@
       },
       {
         "name": "input.bindings.crouch",
+        "about": "Key that crouches while held, or sinks in flight; Left Ctrl in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3105,6 +3115,7 @@
       },
       {
         "name": "input.bindings.drop",
+        "about": "Key that drops the item in hand; G in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3117,6 +3128,7 @@
       },
       {
         "name": "input.bindings.forward",
+        "about": "Key that moves forward; W in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3129,6 +3141,7 @@
       },
       {
         "name": "input.bindings.inventory",
+        "about": "Key that opens or closes the inventory window; I in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3141,6 +3154,7 @@
       },
       {
         "name": "input.bindings.jump",
+        "about": "Key that jumps, or rises in flight; Space in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3153,6 +3167,7 @@
       },
       {
         "name": "input.bindings.llookout",
+        "about": "Key that leans left; Q in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3165,6 +3180,7 @@
       },
       {
         "name": "input.bindings.lstrafe",
+        "about": "Key that steps left; A in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3177,6 +3193,7 @@
       },
       {
         "name": "input.bindings.noclip",
+        "about": "Key that switches between walking and flight; X-Ray has no such action, so its trees bind none.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3189,6 +3206,7 @@
       },
       {
         "name": "input.bindings.pause",
+        "about": "Key that pauses or resumes the game; Pause in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3201,6 +3219,7 @@
       },
       {
         "name": "input.bindings.quick_load",
+        "about": "Key that loads the newest quick save; F9 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3213,6 +3232,7 @@
       },
       {
         "name": "input.bindings.quick_save",
+        "about": "Key that saves the game as the next quick save; F5 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3225,6 +3245,7 @@
       },
       {
         "name": "input.bindings.quick_use_1",
+        "about": "Key that uses the item of quick slot 1; F1 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3237,6 +3258,7 @@
       },
       {
         "name": "input.bindings.quick_use_2",
+        "about": "Key that uses the item of quick slot 2; F2 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3249,6 +3271,7 @@
       },
       {
         "name": "input.bindings.quick_use_3",
+        "about": "Key that uses the item of quick slot 3; F3 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3261,6 +3284,7 @@
       },
       {
         "name": "input.bindings.quick_use_4",
+        "about": "Key that uses the item of quick slot 4; F4 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3273,6 +3297,7 @@
       },
       {
         "name": "input.bindings.rlookout",
+        "about": "Key that leans right; E in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3285,6 +3310,7 @@
       },
       {
         "name": "input.bindings.rstrafe",
+        "about": "Key that steps right; D in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3297,6 +3323,7 @@
       },
       {
         "name": "input.bindings.screenshot",
+        "about": "Key that takes a screenshot; F12 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3309,6 +3336,7 @@
       },
       {
         "name": "input.bindings.sprint_toggle",
+        "about": "Key that turns sprinting on or off; X in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3321,6 +3349,7 @@
       },
       {
         "name": "input.bindings.use",
+        "about": "Key that takes the item or searches the holder looked at; F in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3333,6 +3362,7 @@
       },
       {
         "name": "input.bindings.wpn_1",
+        "about": "Key that takes slot 1's item in hand or puts it away; 1 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3345,6 +3375,7 @@
       },
       {
         "name": "input.bindings.wpn_2",
+        "about": "Key that takes slot 2's item in hand or puts it away; 2 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3357,6 +3388,7 @@
       },
       {
         "name": "input.bindings.wpn_3",
+        "about": "Key that takes slot 3's item in hand or puts it away; 3 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3369,6 +3401,7 @@
       },
       {
         "name": "input.bindings.wpn_4",
+        "about": "Key that takes slot 4's item in hand or puts it away; 4 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3381,6 +3414,7 @@
       },
       {
         "name": "input.bindings.wpn_5",
+        "about": "Key that takes slot 5's item in hand or puts it away; 5 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3393,6 +3427,7 @@
       },
       {
         "name": "input.bindings.wpn_6",
+        "about": "Key that takes slot 6's item in hand or puts it away; 6 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3405,6 +3440,7 @@
       },
       {
         "name": "input.bindings.wpn_fire",
+        "about": "Key that pulls the trigger while held; the left mouse button (`mouse1`) in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3417,6 +3453,7 @@
       },
       {
         "name": "input.bindings.wpn_firemode_next",
+        "about": "Key that switches to the next fire mode; 0 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3429,6 +3466,7 @@
       },
       {
         "name": "input.bindings.wpn_firemode_prev",
+        "about": "Key that switches to the previous fire mode; 9 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3441,6 +3479,7 @@
       },
       {
         "name": "input.bindings.wpn_next",
+        "about": "Key that reloads with the next ammo type carried; Y in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3453,6 +3492,7 @@
       },
       {
         "name": "input.bindings.wpn_reload",
+        "about": "Key that reloads the weapon in hand; R in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3465,6 +3505,7 @@
       },
       {
         "name": "input.bindings.wpn_zoom",
+        "about": "Key that raises the sights while held; the right mouse button (`mouse2`) in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3477,6 +3518,7 @@
       },
       {
         "name": "input.bindings_secondary.accel",
+        "about": "Key that slows a run to a walk and a crouch to a low crouch while held, or speeds up flight; Left Shift in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3489,6 +3531,7 @@
       },
       {
         "name": "input.bindings_secondary.back",
+        "about": "Key that moves back; S in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3501,6 +3544,7 @@
       },
       {
         "name": "input.bindings_secondary.crouch",
+        "about": "Key that crouches while held, or sinks in flight; Left Ctrl in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3513,6 +3557,7 @@
       },
       {
         "name": "input.bindings_secondary.drop",
+        "about": "Key that drops the item in hand; G in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3525,6 +3570,7 @@
       },
       {
         "name": "input.bindings_secondary.forward",
+        "about": "Key that moves forward; W in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3537,6 +3583,7 @@
       },
       {
         "name": "input.bindings_secondary.inventory",
+        "about": "Key that opens or closes the inventory window; I in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3549,6 +3596,7 @@
       },
       {
         "name": "input.bindings_secondary.jump",
+        "about": "Key that jumps, or rises in flight; Space in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3561,6 +3609,7 @@
       },
       {
         "name": "input.bindings_secondary.llookout",
+        "about": "Key that leans left; Q in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3573,6 +3622,7 @@
       },
       {
         "name": "input.bindings_secondary.lstrafe",
+        "about": "Key that steps left; A in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3585,6 +3635,7 @@
       },
       {
         "name": "input.bindings_secondary.noclip",
+        "about": "Key that switches between walking and flight; X-Ray has no such action, so its trees bind none.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3597,6 +3648,7 @@
       },
       {
         "name": "input.bindings_secondary.pause",
+        "about": "Key that pauses or resumes the game; Pause in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3609,6 +3661,7 @@
       },
       {
         "name": "input.bindings_secondary.quick_load",
+        "about": "Key that loads the newest quick save; F9 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3621,6 +3674,7 @@
       },
       {
         "name": "input.bindings_secondary.quick_save",
+        "about": "Key that saves the game as the next quick save; F5 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3633,6 +3687,7 @@
       },
       {
         "name": "input.bindings_secondary.quick_use_1",
+        "about": "Key that uses the item of quick slot 1; F1 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3645,6 +3700,7 @@
       },
       {
         "name": "input.bindings_secondary.quick_use_2",
+        "about": "Key that uses the item of quick slot 2; F2 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3657,6 +3713,7 @@
       },
       {
         "name": "input.bindings_secondary.quick_use_3",
+        "about": "Key that uses the item of quick slot 3; F3 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3669,6 +3726,7 @@
       },
       {
         "name": "input.bindings_secondary.quick_use_4",
+        "about": "Key that uses the item of quick slot 4; F4 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3681,6 +3739,7 @@
       },
       {
         "name": "input.bindings_secondary.rlookout",
+        "about": "Key that leans right; E in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3693,6 +3752,7 @@
       },
       {
         "name": "input.bindings_secondary.rstrafe",
+        "about": "Key that steps right; D in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3705,6 +3765,7 @@
       },
       {
         "name": "input.bindings_secondary.screenshot",
+        "about": "Key that takes a screenshot; F12 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3717,6 +3778,7 @@
       },
       {
         "name": "input.bindings_secondary.sprint_toggle",
+        "about": "Key that turns sprinting on or off; X in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3729,6 +3791,7 @@
       },
       {
         "name": "input.bindings_secondary.use",
+        "about": "Key that takes the item or searches the holder looked at; F in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3741,6 +3804,7 @@
       },
       {
         "name": "input.bindings_secondary.wpn_1",
+        "about": "Key that takes slot 1's item in hand or puts it away; 1 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3753,6 +3817,7 @@
       },
       {
         "name": "input.bindings_secondary.wpn_2",
+        "about": "Key that takes slot 2's item in hand or puts it away; 2 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3765,6 +3830,7 @@
       },
       {
         "name": "input.bindings_secondary.wpn_3",
+        "about": "Key that takes slot 3's item in hand or puts it away; 3 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3777,6 +3843,7 @@
       },
       {
         "name": "input.bindings_secondary.wpn_4",
+        "about": "Key that takes slot 4's item in hand or puts it away; 4 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3789,6 +3856,7 @@
       },
       {
         "name": "input.bindings_secondary.wpn_5",
+        "about": "Key that takes slot 5's item in hand or puts it away; 5 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3801,6 +3869,7 @@
       },
       {
         "name": "input.bindings_secondary.wpn_6",
+        "about": "Key that takes slot 6's item in hand or puts it away; 6 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3813,6 +3882,7 @@
       },
       {
         "name": "input.bindings_secondary.wpn_fire",
+        "about": "Key that pulls the trigger while held; the left mouse button (`mouse1`) in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3825,6 +3895,7 @@
       },
       {
         "name": "input.bindings_secondary.wpn_firemode_next",
+        "about": "Key that switches to the next fire mode; 0 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3837,6 +3908,7 @@
       },
       {
         "name": "input.bindings_secondary.wpn_firemode_prev",
+        "about": "Key that switches to the previous fire mode; 9 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3849,6 +3921,7 @@
       },
       {
         "name": "input.bindings_secondary.wpn_next",
+        "about": "Key that reloads with the next ammo type carried; Y in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3861,6 +3934,7 @@
       },
       {
         "name": "input.bindings_secondary.wpn_reload",
+        "about": "Key that reloads the weapon in hand; R in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3873,6 +3947,7 @@
       },
       {
         "name": "input.bindings_secondary.wpn_zoom",
+        "about": "Key that raises the sights while held; the right mouse button (`mouse2`) in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3885,6 +3960,7 @@
       },
       {
         "name": "input.lookout_toggle",
+        "about": "Whether a lean key toggles the lean instead of leaning while held (`g_lookout_toggle`); off by default.",
         "schema": {
           "type": "boolean"
         },
@@ -3896,6 +3972,7 @@
       },
       {
         "name": "input.sensitivity",
+        "about": "Look turn in radians per mouse count, above 0 and at most 0.1; replaces X-Ray's `mouse_sens`.",
         "schema": {
           "maximum": 0.1,
           "minimum": 0.00001,
@@ -3909,6 +3986,7 @@
       },
       {
         "name": "interface.item_pictures.density",
+        "about": "Most pixels a picture has per side of an inventory cell; X-Ray's sheet has 50. It does not change the size on screen.",
         "schema": {
           "maximum": 400.0,
           "minimum": 8.0,
@@ -3922,6 +4000,7 @@
       },
       {
         "name": "interface.item_pictures.source",
+        "about": "Source of an item's picture when its tree gives it only a place on the inventory sheet, either that sheet or the item's model.",
         "schema": {
           "enum": [
             "sheet",
@@ -3937,6 +4016,7 @@
       },
       {
         "name": "interface.item_pictures.texture_filtering",
+        "about": "Texture filtering of a drawn model.",
         "schema": {
           "enum": [
             "trilinear",
@@ -3955,6 +4035,7 @@
       },
       {
         "name": "interface.item_pictures.texture_lod",
+        "about": "Texture quality of a drawn model; 0 loads its textures as stored, and higher values load them coarser.",
         "schema": {
           "maximum": 4.0,
           "minimum": 0.0,
@@ -3968,6 +4049,7 @@
       },
       {
         "name": "render.backend",
+        "about": "Graphics API to draw with. One that cannot start falls back to the first that does. The `XRF_RENDER_BACKEND` environment variable overrides the setting.",
         "schema": {
           "enum": [
             "d3d12",
@@ -3984,6 +4066,7 @@
       },
       {
         "name": "render.frame_rate.background_limit",
+        "about": "Most frames a second while the application is in the background, never above `limit`; 0 also keeps `limit` there.",
         "schema": {
           "maximum": 360.0,
           "minimum": 0.0,
@@ -3997,17 +4080,19 @@
       },
       {
         "name": "render.frame_rate.is_vsync",
+        "about": "Whether a frame waits for the display's refresh, which also caps the frame rate at the refresh rate.",
         "schema": {
           "type": "boolean"
         },
         "unset": null,
         "defaults": {
-          "high": "true",
-          "ultra": "true"
+          "high": "false",
+          "ultra": "false"
         }
       },
       {
         "name": "render.frame_rate.limit",
+        "about": "Most frames a second; 0 sets no limit. Without a limit, frames follow the display's refresh while `is_vsync` is on, and otherwise come as fast as the host allows.",
         "schema": {
           "maximum": 360.0,
           "minimum": 0.0,
@@ -4021,6 +4106,7 @@
       },
       {
         "name": "render.gpu",
+        "about": "GPU to draw with, one of the adapters the host lists. One that the backend does not have falls back to the backend's high-performance adapter.",
         "schema": {
           "description": "one of the gpus the game lists",
           "type": "string"
@@ -4033,6 +4119,7 @@
       },
       {
         "name": "render.graph.is_culling",
+        "about": "Whether passes whose results nothing reads are dropped.",
         "schema": {
           "type": "boolean"
         },
@@ -4044,6 +4131,7 @@
       },
       {
         "name": "render.graph.is_grouping",
+        "about": "Whether encode groups are recorded in parallel, each into its own encoder; when off, the whole frame uses one.",
         "schema": {
           "type": "boolean"
         },
@@ -4055,6 +4143,7 @@
       },
       {
         "name": "render.graph.is_merging",
+        "about": "Whether consecutive raster passes into the same attachments become one render pass.",
         "schema": {
           "type": "boolean"
         },
@@ -4066,6 +4155,7 @@
       },
       {
         "name": "render.graph.is_pooling",
+        "about": "Whether transients whose lifetimes do not overlap share one texture or buffer.",
         "schema": {
           "type": "boolean"
         },
@@ -4077,6 +4167,7 @@
       },
       {
         "name": "render.is_gpu_timed",
+        "about": "Whether each pass is timed on the GPU, on devices that support timestamps.",
         "schema": {
           "type": "boolean"
         },
@@ -4088,6 +4179,7 @@
       },
       {
         "name": "render.low_latency",
+        "about": "NVIDIA Reflex mode for the frames of a low-latency window; the frame rate limit applies in every mode.",
         "schema": {
           "enum": [
             "off",
@@ -4104,6 +4196,7 @@
       },
       {
         "name": "render.streaming_pools.geometry",
+        "about": "GPU memory for the geometry of the levels' sectors, in MiB; geometry in use may exceed it. Unset, it is a twelfth of the memory the GPU's driver budgets, at least 512 MiB.",
         "schema": {
           "maximum": 4096.0,
           "minimum": 256.0,
@@ -4117,6 +4210,7 @@
       },
       {
         "name": "render.streaming_pools.textures",
+        "about": "GPU memory for the level textures, in MiB; textures in use may exceed it. Unset, it is half the memory the GPU's driver budgets, at least 2,048 MiB.",
         "schema": {
           "maximum": 16384.0,
           "minimum": 1024.0,
@@ -4130,6 +4224,7 @@
       },
       {
         "name": "render.texture_filtering",
+        "about": "Texture filtering of the level's surfaces in every viewport; object pictures have their own.",
         "schema": {
           "enum": [
             "trilinear",
@@ -4148,6 +4243,7 @@
       },
       {
         "name": "render.texture_lod",
+        "about": "Texture quality; 0 loads textures as stored, and higher values load them coarser (X-Ray's `texture_lod`). A source with its own quality, such as an object picture, ignores it.",
         "schema": {
           "maximum": 4.0,
           "minimum": 0.0,
@@ -4161,6 +4257,7 @@
       },
       {
         "name": "render.thread_affinity",
+        "about": "Cores that the render thread and its recording pool may run on.",
         "schema": {
           "enum": [
             "auto",
@@ -4176,6 +4273,7 @@
       },
       {
         "name": "render.time_slice_budget",
+        "about": "Least GPU time each frame gives to work that can wait, in milliseconds. That work is drawn once in several frames, such as shadow cascades, top-down maps, the reflection probe and the sky's refill. A frame held to a limit or to vsync also gives its spare time, up to the most this setting allows.",
         "schema": {
           "maximum": 4.0,
           "minimum": 0.0,
@@ -4189,6 +4287,7 @@
       },
       {
         "name": "streaming.is_preloading",
+        "about": "Whether levels are preloaded by path distance to their changers; turning it off releases them.",
         "schema": {
           "type": "boolean"
         },
@@ -4200,6 +4299,7 @@
       },
       {
         "name": "streaming.preload_range",
+        "about": "Metres of game graph path to a changer within which its level is preloaded, 75 by default. A level is released past 1.5 times this range. A longer range mostly preloads levels the player never enters.",
         "schema": {
           "maximum": 300.0,
           "minimum": 25.0,
@@ -4213,6 +4313,7 @@
       },
       {
         "name": "upscaling.dlss_preset",
+        "about": "DLSS super resolution model; the default is NVIDIA's choice for each quality mode, which a driver update may change.",
         "schema": {
           "enum": [
             "default",
@@ -4231,6 +4332,7 @@
       },
       {
         "name": "upscaling.is_ray_reconstructed",
+        "about": "Whether DLSS ray reconstruction replaces super resolution, denoising and upscaling the frame in one network. It needs a GPU that supports it and a scene in linear light.",
         "schema": {
           "type": "boolean"
         },
@@ -4242,6 +4344,7 @@
       },
       {
         "name": "upscaling.ray_reconstruction_preset",
+        "about": "DLSS ray reconstruction model; the default is NVIDIA's choice, or model E in linear light.",
         "schema": {
           "enum": [
             "default",
@@ -4259,6 +4362,7 @@
       },
       {
         "name": "upscaling.scale",
+        "about": "Size the scene is drawn at before it is upscaled, from the viewport's own down to a third of each side.",
         "schema": {
           "enum": [
             "native",
@@ -4278,6 +4382,7 @@
       },
       {
         "name": "upscaling.sharpening",
+        "about": "RCAS sharpening of an upscaled or temporally resolved frame, from 0 for none to 1 for the most.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -4291,6 +4396,7 @@
       },
       {
         "name": "view.ambient_occlusion.gtao.slices",
+        "about": "Directions searched around each pixel; more give less noise and cost more GPU time.",
         "schema": {
           "maximum": 9.0,
           "minimum": 1.0,
@@ -4304,6 +4410,7 @@
       },
       {
         "name": "view.ambient_occlusion.gtao.steps",
+        "about": "Depth reads each way along a direction.",
         "schema": {
           "maximum": 6.0,
           "minimum": 1.0,
@@ -4317,6 +4424,7 @@
       },
       {
         "name": "view.ambient_occlusion.is_enabled",
+        "about": "Whether nearby geometry darkens the ambient light, as in creases and corners.",
         "schema": {
           "type": "boolean"
         },
@@ -4328,6 +4436,7 @@
       },
       {
         "name": "view.ambient_occlusion.method",
+        "about": "Method that finds the occlusion, by horizons (GTAO), by occluders of a set thickness (VBAO) or by traced rays (RTAO). RTAO is accumulated and filtered as the `vbao` settings say. A GPU without ray tracing uses VBAO instead.",
         "schema": {
           "enum": [
             "gtao",
@@ -4344,6 +4453,7 @@
       },
       {
         "name": "view.ambient_occlusion.radius",
+        "about": "Radius around a point within which geometry occludes it, in metres.",
         "schema": {
           "maximum": 8.0,
           "minimum": 0.1,
@@ -4357,6 +4467,7 @@
       },
       {
         "name": "view.ambient_occlusion.rtao.rays",
+        "about": "Rays traced from each point every frame; more give less noise and cost more GPU time.",
         "schema": {
           "maximum": 8.0,
           "minimum": 1.0,
@@ -4370,6 +4481,7 @@
       },
       {
         "name": "view.ambient_occlusion.strength",
+        "about": "Darkness of the occlusion, as a power: 0 for none, 1 for the method's own result, 2 for its square.",
         "schema": {
           "maximum": 2.0,
           "minimum": 0.0,
@@ -4383,6 +4495,7 @@
       },
       {
         "name": "view.ambient_occlusion.vbao.accumulation",
+        "about": "Most frames each pixel's occlusion is averaged over; 1 averages none, which leaves the noise visible but still.",
         "schema": {
           "maximum": 32.0,
           "minimum": 1.0,
@@ -4396,6 +4509,7 @@
       },
       {
         "name": "view.ambient_occlusion.vbao.bounce",
+        "about": "Share of the light bounced between the sides of a surface's creases that is added back.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -4409,6 +4523,7 @@
       },
       {
         "name": "view.ambient_occlusion.vbao.slices",
+        "about": "Directions searched around each pixel; more give less noise and cost more GPU time.",
         "schema": {
           "maximum": 4.0,
           "minimum": 1.0,
@@ -4422,6 +4537,7 @@
       },
       {
         "name": "view.ambient_occlusion.vbao.steps",
+        "about": "Depth reads each way along a direction.",
         "schema": {
           "maximum": 16.0,
           "minimum": 2.0,
@@ -4435,6 +4551,7 @@
       },
       {
         "name": "view.ambient_occlusion.vbao.thickness",
+        "about": "Depth behind a visible surface that counts as solid, in metres; light passes behind anything thinner. Above two metres it no longer differs from an infinitely thick occluder.",
         "schema": {
           "maximum": 2.0,
           "minimum": 0.01,
@@ -4448,6 +4565,7 @@
       },
       {
         "name": "view.antialiasing",
+        "about": "Edge smoothing of the finished frame.",
         "schema": {
           "enum": [
             "none",
@@ -4467,6 +4585,7 @@
       },
       {
         "name": "view.bloom.is_enabled",
+        "about": "Whether X-Ray's bloom is drawn; the mip-chain bloom replaces it when that method is chosen.",
         "schema": {
           "type": "boolean"
         },
@@ -4478,6 +4597,7 @@
       },
       {
         "name": "view.bloom.radius",
+        "about": "Blur radius, in texels of the 256 by 256 bloom target (`r2_ls_bloom_kernel_g`).",
         "schema": {
           "maximum": 7.0,
           "minimum": 1.0,
@@ -4491,6 +4611,7 @@
       },
       {
         "name": "view.bloom.strength",
+        "about": "Blur strength (`r2_ls_bloom_kernel_scale`).",
         "schema": {
           "maximum": 2.0,
           "minimum": 0.05,
@@ -4504,6 +4625,7 @@
       },
       {
         "name": "view.bloom.threshold",
+        "about": "Value subtracted from the brightness that scales the blur; a higher one leaves only brighter parts glowing (`r2_ls_bloom_threshold`).",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -4517,6 +4639,7 @@
       },
       {
         "name": "view.camera.aberration_strength",
+        "about": "Strength of the colour split at the corners.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -4530,6 +4653,7 @@
       },
       {
         "name": "view.camera.f_stop",
+        "about": "Aperture as an f-number; lower opens the lens wider and keeps less in focus.",
         "schema": {
           "maximum": 22.0,
           "minimum": 1.0,
@@ -4543,6 +4667,7 @@
       },
       {
         "name": "view.camera.focus_distance",
+        "about": "Distance from the camera to the focus plane, in metres.",
         "schema": {
           "maximum": 2000.0,
           "minimum": 0.1,
@@ -4556,6 +4681,7 @@
       },
       {
         "name": "view.camera.grain_size",
+        "about": "Size of a grain, in pixels.",
         "schema": {
           "maximum": 4.0,
           "minimum": 1.0,
@@ -4569,6 +4695,7 @@
       },
       {
         "name": "view.camera.grain_strength",
+        "about": "Strength of the grain, which also varies with the brightness of the frame.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -4582,6 +4709,7 @@
       },
       {
         "name": "view.camera.is_aberrated",
+        "about": "Whether the lens splits red and blue apart towards the edges of the frame.",
         "schema": {
           "type": "boolean"
         },
@@ -4593,6 +4721,7 @@
       },
       {
         "name": "view.camera.is_defocused",
+        "about": "Whether things nearer or farther than the focus distance blur by depth of field.",
         "schema": {
           "type": "boolean"
         },
@@ -4604,6 +4733,7 @@
       },
       {
         "name": "view.camera.is_grained",
+        "about": "Whether film grain is added, varying every frame.",
         "schema": {
           "type": "boolean"
         },
@@ -4615,6 +4745,7 @@
       },
       {
         "name": "view.camera.is_motion_blurred",
+        "about": "Whether moving things blur along their motion while the shutter is open.",
         "schema": {
           "type": "boolean"
         },
@@ -4626,6 +4757,7 @@
       },
       {
         "name": "view.camera.is_vignetted",
+        "about": "Whether the lens darkens the corners of the frame.",
         "schema": {
           "type": "boolean"
         },
@@ -4637,6 +4769,7 @@
       },
       {
         "name": "view.camera.motion_limit",
+        "about": "Longest motion blur, as a share of the frame's height.",
         "schema": {
           "maximum": 0.2,
           "minimum": 0.005,
@@ -4650,6 +4783,7 @@
       },
       {
         "name": "view.camera.sensor_height",
+        "about": "Sensor height in millimetres, which with the field of view gives the focal length; 24 is full-frame film.",
         "schema": {
           "maximum": 56.0,
           "minimum": 4.0,
@@ -4663,6 +4797,7 @@
       },
       {
         "name": "view.camera.shutter",
+        "about": "Share of a frame the shutter stays open: 0 is closed, 0.5 is film's 180° shutter, 1 is the whole frame.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -4676,6 +4811,7 @@
       },
       {
         "name": "view.camera.vignette_strength",
+        "about": "Share of the lens's natural corner falloff that is shown.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -4689,6 +4825,7 @@
       },
       {
         "name": "view.color_space",
+        "about": "Space the light is computed in, either display-encoded values as in X-Ray or linear light.",
         "schema": {
           "enum": [
             "gamma",
@@ -4704,6 +4841,7 @@
       },
       {
         "name": "view.corrections.exposure",
+        "about": "Multiplier of the frame's brightness.",
         "schema": {
           "maximum": 4.0,
           "minimum": 0.5,
@@ -4717,6 +4855,7 @@
       },
       {
         "name": "view.corrections.gamma",
+        "about": "Gamma of the frame, applied as the power `1 / gamma`; higher brightens the mid tones.",
         "schema": {
           "maximum": 2.2,
           "minimum": 0.5,
@@ -4730,6 +4869,7 @@
       },
       {
         "name": "view.corrections.grading",
+        "about": "Colour the mid tones are graded towards; black grades nothing.",
         "schema": {
           "items": {
             "maximum": 1.0,
@@ -4748,6 +4888,7 @@
       },
       {
         "name": "view.corrections.saturation",
+        "about": "Saturation of the frame: 0 is grey, 1 is unchanged.",
         "schema": {
           "maximum": 2.0,
           "minimum": 0.0,
@@ -4761,6 +4902,7 @@
       },
       {
         "name": "view.debanding.mode",
+        "about": "Smoothing of visible colour bands in the sky and its clouds.",
         "schema": {
           "enum": [
             "off",
@@ -4776,6 +4918,7 @@
       },
       {
         "name": "view.display_transform",
+        "about": "Transform that brings linear lighting's frame to the display.",
         "schema": {
           "enum": [
             "engine",
@@ -4792,6 +4935,7 @@
       },
       {
         "name": "view.exposure.adaptation",
+        "about": "Speed at which exposure follows the frame (`r2_tonemap_adaptation`).",
         "schema": {
           "maximum": 10.0,
           "minimum": 0.01,
@@ -4805,6 +4949,7 @@
       },
       {
         "name": "view.exposure.amount",
+        "about": "Strength of the adaptation, from 0 for none to 1 for full (`r2_tonemap_amount`).",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -4818,6 +4963,7 @@
       },
       {
         "name": "view.exposure.compensation",
+        "about": "Exposure compensation in stops, in linear light only; positive brightens, negative darkens.",
         "schema": {
           "maximum": 6.0,
           "minimum": -6.0,
@@ -4831,6 +4977,7 @@
       },
       {
         "name": "view.exposure.is_enabled",
+        "about": "Whether exposure adapts to the brightness of the frame; when off it stays at a daylight value.",
         "schema": {
           "type": "boolean"
         },
@@ -4842,6 +4989,7 @@
       },
       {
         "name": "view.exposure.low_luminance",
+        "about": "Lowest luminance used, so a black frame is not brightened without limit (`r2_tonemap_lowlum`).",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0001,
@@ -4855,6 +5003,7 @@
       },
       {
         "name": "view.exposure.middle_gray",
+        "about": "Luminance the frame is brought towards (`r2_tonemap_middlegray`).",
         "schema": {
           "maximum": 2.0,
           "minimum": 0.0,
@@ -4868,6 +5017,7 @@
       },
       {
         "name": "view.fog.colour",
+        "about": "Colour of the fog at the anchored light level.",
         "schema": {
           "enum": [
             "weather",
@@ -4884,6 +5034,7 @@
       },
       {
         "name": "view.fog.density",
+        "about": "Extra thickness of the distance fog where the height fog is full; 1 doubles it.",
         "schema": {
           "maximum": 5.0,
           "minimum": 0.0,
@@ -4897,6 +5048,7 @@
       },
       {
         "name": "view.fog.height",
+        "about": "Distance above and below the world's zero height over which the height fog grows from none to full, in metres.",
         "schema": {
           "maximum": 20.0,
           "minimum": 1.0,
@@ -4910,6 +5062,7 @@
       },
       {
         "name": "view.fog.mode",
+        "about": "Type of fog, either the weather's distance fog or one that is also thicker near the ground and tinted towards the sun.",
         "schema": {
           "enum": [
             "distance",
@@ -4925,6 +5078,7 @@
       },
       {
         "name": "view.fog.scattering",
+        "about": "Strength at which bright parts of the frame blur into the height fog; 0 for none.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -4938,6 +5092,7 @@
       },
       {
         "name": "view.fog.sky_fade",
+        "about": "Fog share at which fogged surfaces start to fade into the sky, reaching it at full fog; height fog only. At 0 they fade by the square of the fog, as in X-Ray, which shows the sky through the middle distance.",
         "schema": {
           "maximum": 0.95,
           "minimum": 0.0,
@@ -4951,6 +5106,7 @@
       },
       {
         "name": "view.fog.sun_color",
+        "about": "Strength of the sun's colour in the height fog when looking towards the sun.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -4964,6 +5120,7 @@
       },
       {
         "name": "view.glass.mode",
+        "about": "Rendering method of glass, either X-Ray's blended texture or physically based glass that refracts and reflects.",
         "schema": {
           "enum": [
             "blended",
@@ -4979,6 +5136,7 @@
       },
       {
         "name": "view.glass.refraction",
+        "about": "Refraction strength of refractive glass: 0 is flat, 1 is the designed bend.",
         "schema": {
           "maximum": 2.0,
           "minimum": 0.0,
@@ -4992,6 +5150,7 @@
       },
       {
         "name": "view.grading.contrast",
+        "about": "Contrast in linear light, as a power of luminance around middle grey; 1 leaves it unchanged.",
         "schema": {
           "maximum": 2.0,
           "minimum": 0.5,
@@ -5005,6 +5164,7 @@
       },
       {
         "name": "view.grading.saturation",
+        "about": "Saturation in linear light, mixed with a colour's own luminance; 0 is grey, 1 is unchanged.",
         "schema": {
           "maximum": 2.0,
           "minimum": 0.0,
@@ -5018,6 +5178,7 @@
       },
       {
         "name": "view.grass.bending.horizontal",
+        "about": "Strength at which grass is pushed aside (`ssfx_int_grass_params_1.y`).",
         "schema": {
           "maximum": 5.0,
           "minimum": 0.0,
@@ -5031,6 +5192,7 @@
       },
       {
         "name": "view.grass.bending.is_camera_bending",
+        "about": "Whether the camera bends the grass around it, as the player does (`ssfx_grass_interactive.x`).",
         "schema": {
           "type": "boolean"
         },
@@ -5042,6 +5204,7 @@
       },
       {
         "name": "view.grass.bending.is_enabled",
+        "about": "Whether the camera, creatures and shots bend the grass.",
         "schema": {
           "type": "boolean"
         },
@@ -5053,6 +5216,7 @@
       },
       {
         "name": "view.grass.bending.radius",
+        "about": "Bending radius in metres, around the camera and any bender without its own reach (`ssfx_int_grass_params_1.x`).",
         "schema": {
           "maximum": 5.0,
           "minimum": 0.0,
@@ -5066,6 +5230,7 @@
       },
       {
         "name": "view.grass.bending.vertical",
+        "about": "Strength at which grass is pushed down (`ssfx_int_grass_params_1.z`).",
         "schema": {
           "maximum": 5.0,
           "minimum": 0.0,
@@ -5079,6 +5244,7 @@
       },
       {
         "name": "view.grass.density",
+        "about": "Spacing of the grass (`r__detail_density`); 0.2 is the densest, 0.99 the sparsest. X-Ray's console allows 0.1. Below 0.2 the widest radius needs more memory than the GPU process can hold, and the renderer crashes.",
         "schema": {
           "maximum": 0.99,
           "minimum": 0.2,
@@ -5092,6 +5258,7 @@
       },
       {
         "name": "view.grass.foliage.grass_push",
+        "about": "Distance the wind pushes the grass downwind.",
         "schema": {
           "maximum": 5.0,
           "minimum": 0.0,
@@ -5105,6 +5272,7 @@
       },
       {
         "name": "view.grass.foliage.grass_speed",
+        "about": "Drift speed of the grass's flow field.",
         "schema": {
           "maximum": 20.0,
           "minimum": 0.0,
@@ -5118,6 +5286,7 @@
       },
       {
         "name": "view.grass.foliage.grass_turbulence",
+        "about": "Strength at which the flow field tosses the grass.",
         "schema": {
           "maximum": 5.0,
           "minimum": 0.0,
@@ -5131,6 +5300,7 @@
       },
       {
         "name": "view.grass.foliage.grass_wave",
+        "about": "Height gusts lift the grass by.",
         "schema": {
           "maximum": 5.0,
           "minimum": 0.0,
@@ -5144,6 +5314,7 @@
       },
       {
         "name": "view.grass.foliage.gust_spacing",
+        "about": "Distance between two gusts, in metres.",
         "schema": {
           "maximum": 100.0,
           "minimum": 4.0,
@@ -5157,6 +5328,7 @@
       },
       {
         "name": "view.grass.foliage.gusts",
+        "about": "Strength of gusts that travel with the wind, calming and driving the foliage and tilting the grass; 0 for none.",
         "schema": {
           "maximum": 5.0,
           "minimum": 0.0,
@@ -5170,6 +5342,7 @@
       },
       {
         "name": "view.grass.foliage.min_speed",
+        "about": "Lowest wind the foliage moves at, as a share of the strongest wind.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -5183,6 +5356,7 @@
       },
       {
         "name": "view.grass.foliage.mode",
+        "about": "Motion of trees and grass in the wind, either X-Ray's sway or a flow field that drifts with the wind.",
         "schema": {
           "enum": [
             "sway",
@@ -5198,6 +5372,7 @@
       },
       {
         "name": "view.grass.foliage.shadow_strength",
+        "about": "Share of the sunlight that tree leaves block for what stands behind them.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -5211,6 +5386,7 @@
       },
       {
         "name": "view.grass.foliage.sss_color",
+        "about": "Share of the sun's colour kept by the light that shines through leaves and grass; 0 leaves it grey.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -5224,6 +5400,7 @@
       },
       {
         "name": "view.grass.foliage.sss_intensity",
+        "about": "Strength of sunlight that shines through leaves and grass from behind; only the flow-field mode draws it. The most passes all the light that a leaf's lit side leaves.",
         "schema": {
           "maximum": 1.5,
           "minimum": 0.0,
@@ -5237,6 +5414,7 @@
       },
       {
         "name": "view.grass.foliage.trees_bend",
+        "about": "Distance the trunks swing.",
         "schema": {
           "maximum": 5.0,
           "minimum": 0.0,
@@ -5250,6 +5428,7 @@
       },
       {
         "name": "view.grass.foliage.trees_speed",
+        "about": "Drift speed of the branches' flow field.",
         "schema": {
           "maximum": 20.0,
           "minimum": 0.0,
@@ -5263,6 +5442,7 @@
       },
       {
         "name": "view.grass.foliage.trees_trunk",
+        "about": "Swing speed of the trunks.",
         "schema": {
           "maximum": 5.0,
           "minimum": 0.0,
@@ -5276,6 +5456,7 @@
       },
       {
         "name": "view.grass.height",
+        "about": "Scale of every planted tuft (`r__detail_height`).",
         "schema": {
           "maximum": 2.0,
           "minimum": 0.5,
@@ -5289,6 +5470,7 @@
       },
       {
         "name": "view.grass.is_aligned",
+        "about": "Whether a tuft stands along the ground's normal rather than straight up.",
         "schema": {
           "type": "boolean"
         },
@@ -5300,6 +5482,7 @@
       },
       {
         "name": "view.grass.is_enabled",
+        "about": "Whether the grass is drawn.",
         "schema": {
           "type": "boolean"
         },
@@ -5311,6 +5494,7 @@
       },
       {
         "name": "view.grass.is_shadowed",
+        "about": "Whether the grass casts shadows, which it never does in X-Ray. Contact shadows work within `shadow_radius`. Under ray reconstruction or traced occlusion the grass's shadows from the sun and the lamps are traced. Otherwise only the sun's are drawn, into its `shadow_cascades` nearest cascades (`ssfx_grass_shadows`).",
         "schema": {
           "type": "boolean"
         },
@@ -5322,6 +5506,7 @@
       },
       {
         "name": "view.grass.radius",
+        "about": "Radius around the camera grass is planted in, in whole metres (`r__detail_radius`).",
         "schema": {
           "maximum": 450.0,
           "minimum": 49.0,
@@ -5335,6 +5520,7 @@
       },
       {
         "name": "view.grass.shadow_cascades",
+        "about": "Number of the sun's nearest cascades the grass cards are drawn into; 0 leaves the contact shadows only. The fourth cascade starts past the greatest `shadow_radius`, so 3 is enough.",
         "schema": {
           "maximum": 4.0,
           "minimum": 0.0,
@@ -5348,6 +5534,7 @@
       },
       {
         "name": "view.grass.shadow_radius",
+        "about": "Distance from the camera to which grass casts shadows, in metres, fading over the last fifth. Card shadows also end where their cascades do.",
         "schema": {
           "maximum": 150.0,
           "minimum": 5.0,
@@ -5361,6 +5548,7 @@
       },
       {
         "name": "view.grass.shadow_strength",
+        "about": "Share of the light a blade blocks in every grass shadow; 1 shades like a wall, less lets light through.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -5374,6 +5562,7 @@
       },
       {
         "name": "view.grass.slope_limit",
+        "about": "Steepest slope grass is planted on, in degrees, thinning out over the last fifth; 90 plants on any ground, as X-Ray does.",
         "schema": {
           "maximum": 90.0,
           "minimum": 10.0,
@@ -5387,6 +5576,7 @@
       },
       {
         "name": "view.hemi_strength",
+        "about": "Strength at which the baked hemisphere darkens the ambient, 0 for none; a tuning value of the view itself.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -5400,6 +5590,7 @@
       },
       {
         "name": "view.indirect_light.intensity",
+        "about": "Strength of the bounced light; 1 adds all of it, and more makes up for light from off the screen.",
         "schema": {
           "maximum": 4.0,
           "minimum": 0.0,
@@ -5413,6 +5604,7 @@
       },
       {
         "name": "view.indirect_light.mode",
+        "about": "Light that surfaces bounce onto each other, either none or one bounce between the surfaces on screen.",
         "schema": {
           "enum": [
             "ambient",
@@ -5428,6 +5620,7 @@
       },
       {
         "name": "view.indirect_light.radius",
+        "about": "Radius light is gathered from, in metres; at least the ambient occlusion's radius.",
         "schema": {
           "maximum": 8.0,
           "minimum": 0.5,
@@ -5441,6 +5634,7 @@
       },
       {
         "name": "view.indirect_light.steps",
+        "about": "Search steps beyond the ambient occlusion's radius.",
         "schema": {
           "maximum": 8.0,
           "minimum": 1.0,
@@ -5454,6 +5648,7 @@
       },
       {
         "name": "view.is_depth_prepassed",
+        "about": "Whether the depth of opaque surfaces is drawn first, so the G-buffer shades each pixel once.",
         "schema": {
           "type": "boolean"
         },
@@ -5465,6 +5660,7 @@
       },
       {
         "name": "view.is_occlusion_culled",
+        "about": "Whether surfaces hidden behind the last frame's depth are skipped.",
         "schema": {
           "type": "boolean"
         },
@@ -5476,6 +5672,7 @@
       },
       {
         "name": "view.light_level",
+        "about": "Brightness of linear lighting's sources relative to each other and to daylight.",
         "schema": {
           "enum": [
             "authored",
@@ -5492,6 +5689,7 @@
       },
       {
         "name": "view.light_scales.ambient",
+        "about": "Multiplier of the ambient light (`r2_sun_lumscale_amb`).",
         "schema": {
           "maximum": 3.0,
           "minimum": 0.0,
@@ -5505,6 +5703,7 @@
       },
       {
         "name": "view.light_scales.hemi",
+        "about": "Multiplier of the light from the sky's hemisphere (`r2_sun_lumscale_hemi`).",
         "schema": {
           "maximum": 3.0,
           "minimum": 0.0,
@@ -5518,6 +5717,7 @@
       },
       {
         "name": "view.light_scales.sun",
+        "about": "Multiplier of the sun's colour (`r2_sun_lumscale`).",
         "schema": {
           "maximum": 3.0,
           "minimum": -1.0,
@@ -5531,6 +5731,7 @@
       },
       {
         "name": "view.lights.falloff",
+        "about": "Falloff of lamps, at the anchored light level only.",
         "schema": {
           "enum": [
             "physical",
@@ -5546,6 +5747,7 @@
       },
       {
         "name": "view.lights.is_enabled",
+        "about": "Whether lamps and the level's other local lights are drawn.",
         "schema": {
           "type": "boolean"
         },
@@ -5557,6 +5759,7 @@
       },
       {
         "name": "view.lights.is_level_lights",
+        "about": "Whether the lights of the level file are drawn too, which X-Ray does only with `r2_allow_r1_lights`.",
         "schema": {
           "type": "boolean"
         },
@@ -5568,6 +5771,7 @@
       },
       {
         "name": "view.lights.is_shadowed",
+        "about": "Whether the lights that cast shadows in X-Ray cast them.",
         "schema": {
           "type": "boolean"
         },
@@ -5579,6 +5783,7 @@
       },
       {
         "name": "view.lights.is_volumetric",
+        "about": "Whether shadowed lights draw light shafts (`r2_volumetric_lights`).",
         "schema": {
           "type": "boolean"
         },
@@ -5590,6 +5795,7 @@
       },
       {
         "name": "view.lights.shadow_filter",
+        "about": "Filtering of the lamps' shadow maps, either X-Ray's narrow filter or one with soft penumbras.",
         "schema": {
           "enum": [
             "engine",
@@ -5605,6 +5811,7 @@
       },
       {
         "name": "view.lights.shaft_strength",
+        "about": "Strength of every lamp's shafts, in both volumetric modes; 1 is the game's.",
         "schema": {
           "maximum": 4.0,
           "minimum": 0.0,
@@ -5618,6 +5825,7 @@
       },
       {
         "name": "view.lights.shafts",
+        "about": "Choice of the shadowed lamps that draw light shafts, either X-Ray's or every one.",
         "schema": {
           "enum": [
             "engine",
@@ -5633,6 +5841,7 @@
       },
       {
         "name": "view.lod.geometry_lod",
+        "about": "Distance to which full detail is kept; a higher value keeps it farther by lowering every screen size threshold (`r__geometry_lod`).",
         "schema": {
           "maximum": 2.0,
           "minimum": 0.1,
@@ -5646,6 +5855,7 @@
       },
       {
         "name": "view.lod.is_impostors",
+        "about": "Whether distant trees are drawn as impostors.",
         "schema": {
           "type": "boolean"
         },
@@ -5657,6 +5867,7 @@
       },
       {
         "name": "view.lod.ssa_a",
+        "about": "Screen size below which a clump of trees draws its impostor (`r_ssaLOD_A`).",
         "schema": {
           "maximum": 96.0,
           "minimum": 16.0,
@@ -5670,6 +5881,7 @@
       },
       {
         "name": "view.lod.ssa_b",
+        "about": "Screen size above which a clump of trees draws its trees (`r_ssaLOD_B`).",
         "schema": {
           "maximum": 64.0,
           "minimum": 16.0,
@@ -5683,6 +5895,7 @@
       },
       {
         "name": "view.lod.ssa_discard",
+        "about": "Screen size below which an instanced object is not drawn (`r_ssaDISCARD`).",
         "schema": {
           "maximum": 10.0,
           "minimum": 1.0,
@@ -5696,6 +5909,7 @@
       },
       {
         "name": "view.lod.ssa_glod_end",
+        "about": "Screen size below which a progressive mesh is drawn at its coarsest (`r_ssaGLOD_end`).",
         "schema": {
           "maximum": 96.0,
           "minimum": 16.0,
@@ -5709,6 +5923,7 @@
       },
       {
         "name": "view.lod.ssa_glod_start",
+        "about": "Screen size above which a progressive mesh is drawn at full detail (`r_ssaGLOD_start`).",
         "schema": {
           "maximum": 512.0,
           "minimum": 128.0,
@@ -5722,6 +5937,7 @@
       },
       {
         "name": "view.mip_chain_bloom.blur",
+        "about": "Spread of the blur's samples at each halving size, in texels; higher widens the glow.",
         "schema": {
           "maximum": 5.0,
           "minimum": 1.0,
@@ -5735,6 +5951,7 @@
       },
       {
         "name": "view.mip_chain_bloom.exposure",
+        "about": "Exposure the bloom is tonemapped at; higher is brighter.",
         "schema": {
           "maximum": 100.0,
           "minimum": 1.0,
@@ -5748,6 +5965,7 @@
       },
       {
         "name": "view.mip_chain_bloom.mode",
+        "about": "Bloom method, either X-Ray's or a mip chain that blurs the bright parts over six halving sizes.",
         "schema": {
           "enum": [
             "separable",
@@ -5763,6 +5981,7 @@
       },
       {
         "name": "view.mip_chain_bloom.sky",
+        "about": "Strength of the sky's bloom relative to the rest of the frame.",
         "schema": {
           "maximum": 10.0,
           "minimum": 0.0,
@@ -5776,6 +5995,7 @@
       },
       {
         "name": "view.mip_chain_bloom.threshold",
+        "about": "Power the finished frame is raised to before it blooms; a higher value leaves only brighter parts glowing.",
         "schema": {
           "maximum": 10.0,
           "minimum": 1.0,
@@ -5789,6 +6009,7 @@
       },
       {
         "name": "view.mip_chain_bloom.vibrance",
+        "about": "Saturation of the bloom: 0 is grey, 1 is unchanged.",
         "schema": {
           "maximum": 10.0,
           "minimum": 0.0,
@@ -5802,6 +6023,7 @@
       },
       {
         "name": "view.parallax.blending",
+        "about": "Strength of blending terrain layers by height, so the highest shows through; 0 blends by the terrain mask alone.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -5815,6 +6037,7 @@
       },
       {
         "name": "view.parallax.cavity",
+        "about": "Darkness of the hollows in the relief and of the pores its smoothing fills; 1 is the designed strength, 0 for none, 2 the most.",
         "schema": {
           "maximum": 2.0,
           "minimum": 0.0,
@@ -5828,6 +6051,7 @@
       },
       {
         "name": "view.parallax.height",
+        "about": "Depth of parallax occlusion on terrain, in the detail's texture coordinates.",
         "schema": {
           "maximum": 0.2,
           "minimum": 0.0,
@@ -5841,6 +6065,7 @@
       },
       {
         "name": "view.parallax.is_refined",
+        "about": "Whether a march is refined by halving its last step three times.",
         "schema": {
           "type": "boolean"
         },
@@ -5852,6 +6077,7 @@
       },
       {
         "name": "view.parallax.is_steep",
+        "about": "Whether level surfaces whose texture asks for it draw steep parallax (`r2_steep_parallax`).",
         "schema": {
           "type": "boolean"
         },
@@ -5863,6 +6089,7 @@
       },
       {
         "name": "view.parallax.mode",
+        "about": "Parallax method of the level's surfaces, either X-Ray's steep parallax or parallax occlusion, which also covers terrain.",
         "schema": {
           "enum": [
             "steep",
@@ -5878,6 +6105,7 @@
       },
       {
         "name": "view.parallax.range",
+        "about": "Distance to which parallax occlusion is drawn on terrain, in metres, fading over the last fifth.",
         "schema": {
           "maximum": 100.0,
           "minimum": 0.0,
@@ -5891,6 +6119,7 @@
       },
       {
         "name": "view.parallax.shadow",
+        "about": "Strength of the shadow the relief casts into its own hollows, from 0 for none to 1 for full.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -5904,6 +6133,7 @@
       },
       {
         "name": "view.parallax.steps",
+        "about": "Most steps of an occlusion march, taken at grazing angles; looking straight down takes three.",
         "schema": {
           "maximum": 64.0,
           "minimum": 1.0,
@@ -5917,6 +6147,7 @@
       },
       {
         "name": "view.parallax.surface_height",
+        "about": "Depth of parallax occlusion on level surfaces whose texture asks for parallax, in its own texture coordinates. It is held to 20 cm where a repeat of the texture spans so far that it would reach deeper.",
         "schema": {
           "maximum": 0.1,
           "minimum": 0.0,
@@ -5930,6 +6161,7 @@
       },
       {
         "name": "view.parallax.surface_range",
+        "about": "Distance to which parallax occlusion is drawn on level surfaces, in metres.",
         "schema": {
           "maximum": 100.0,
           "minimum": 0.0,
@@ -5943,6 +6175,7 @@
       },
       {
         "name": "view.parallax.surface_smoothing",
+        "about": "Width of the slope that ragged edges in a level surface's heights are smoothed to, as a share of the relief's depth; 0 keeps the heights as authored. The width is taken up to a whole mip level, so it changes at a doubling.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -5956,6 +6189,7 @@
       },
       {
         "name": "view.rain.distance",
+        "about": "Distance to which puddles are drawn, in metres, fading over the last sixth.",
         "schema": {
           "maximum": 450.0,
           "minimum": 30.0,
@@ -5969,6 +6203,7 @@
       },
       {
         "name": "view.rain.drop_square",
+        "about": "Side of the square around the camera in which refractive drops fall, in metres; they thin out past 15 metres.",
         "schema": {
           "maximum": 150.0,
           "minimum": 5.0,
@@ -5982,6 +6217,7 @@
       },
       {
         "name": "view.rain.drops",
+        "about": "Rendering method of falling rain, either X-Ray's streaks or drops that refract the scene; independent of `mode`.",
         "schema": {
           "enum": [
             "streaks",
@@ -5997,6 +6233,7 @@
       },
       {
         "name": "view.rain.is_relief_flooded",
+        "about": "Whether puddles fill the relief of parallax-occluded ground from its hollows up, with shores that follow it.",
         "schema": {
           "type": "boolean"
         },
@@ -6008,6 +6245,7 @@
       },
       {
         "name": "view.rain.mode",
+        "about": "Wetness that rain leaves, either X-Ray's wet surfaces alone or puddles as well.",
         "schema": {
           "enum": [
             "wet_surfaces",
@@ -6023,6 +6261,7 @@
       },
       {
         "name": "view.rain.pace",
+        "about": "Speed at which the level wets and dries and its puddles fill and drain, as a multiple of the game's.",
         "schema": {
           "maximum": 100.0,
           "minimum": 1.0,
@@ -6036,6 +6275,7 @@
       },
       {
         "name": "view.rain.puddles",
+        "about": "Share of puddle sites that hold a puddle: 0 for none, 1 for about 7 in 10, 2 for nearly all.",
         "schema": {
           "maximum": 2.0,
           "minimum": 0.0,
@@ -6049,6 +6289,7 @@
       },
       {
         "name": "view.rain.reflectivity",
+        "about": "Largest share of a reflection a puddle shows.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -6062,6 +6303,7 @@
       },
       {
         "name": "view.rain.ring_distance",
+        "about": "Distance to which rings of refractive drops ripple water and puddles, in metres, fading over the last fifth.",
         "schema": {
           "maximum": 300.0,
           "minimum": 0.0,
@@ -6075,6 +6317,7 @@
       },
       {
         "name": "view.rain.ring_size",
+        "about": "Width of the rings of refractive drops and the length of their waves; 1 is the designed size.",
         "schema": {
           "maximum": 2.0,
           "minimum": 0.5,
@@ -6088,6 +6331,7 @@
       },
       {
         "name": "view.rain.ring_strength",
+        "about": "Strength of the rings of refractive drops; 1 is the designed strength.",
         "schema": {
           "maximum": 3.0,
           "minimum": 0.0,
@@ -6101,6 +6345,7 @@
       },
       {
         "name": "view.rain.ripples",
+        "about": "Strength of rain ripples on wet surfaces and puddles; 1 is the designed strength.",
         "schema": {
           "maximum": 2.0,
           "minimum": 0.0,
@@ -6114,6 +6359,7 @@
       },
       {
         "name": "view.reflections.distance",
+        "about": "Longest reflection ray in metres, for the surfaces and the water; past 200 a ray leaves the frame before its end.",
         "schema": {
           "maximum": 200.0,
           "minimum": 5.0,
@@ -6127,6 +6373,7 @@
       },
       {
         "name": "view.reflections.intensity",
+        "about": "Multiplier of the surfaces' reflections; 1 follows the material.",
         "schema": {
           "maximum": 4.0,
           "minimum": 0.0,
@@ -6140,6 +6387,7 @@
       },
       {
         "name": "view.reflections.is_dry_traced",
+        "about": "Whether dry surfaces that reflect only a dielectric's 4% are traced. When off they reflect the prefiltered sky until rain wets them, and only metal and glass-like surfaces are traced.",
         "schema": {
           "type": "boolean"
         },
@@ -6151,6 +6399,7 @@
       },
       {
         "name": "view.reflections.is_ray_budgeted",
+        "about": "Whether dim, blurred or rough reflections trace fewer rays; when off, every traced pixel traces its own. In each 2 by 2 block, bright, sharp reflections and puddles trace every pixel, dim or blurred ones two, and ones that are both, or rough, one. The rest are filled from their neighbours.",
         "schema": {
           "type": "boolean"
         },
@@ -6162,6 +6411,7 @@
       },
       {
         "name": "view.reflections.is_traced",
+        "about": "Whether reflection rays that miss on screen are traced against the level's static geometry. A hit is lit and replaces the sky, on the surfaces and the water while each reflects. A GPU without ray tracing reflects the sky.",
         "schema": {
           "type": "boolean"
         },
@@ -6173,6 +6423,7 @@
       },
       {
         "name": "view.reflections.is_water_fully_traced",
+        "about": "Whether the water traces every pixel every frame while `is_traced` is on, so it reflects things the screen cannot show, such as the underside of a pipe. It costs one ray for each water pixel, and includes the grass near the camera. When off, the screen is used first and only its misses are traced, every `trace_interval` frames.",
         "schema": {
           "type": "boolean"
         },
@@ -6184,6 +6435,7 @@
       },
       {
         "name": "view.reflections.is_water_reflected",
+        "about": "Whether refractive water reflects the screen; when off it reflects the sky cube only.",
         "schema": {
           "type": "boolean"
         },
@@ -6195,6 +6447,7 @@
       },
       {
         "name": "view.reflections.mode",
+        "about": "Reflections of the ground, puddles and other glossy surfaces, either X-Ray's sky cube or a trace over the screen.",
         "schema": {
           "enum": [
             "cube_map",
@@ -6210,6 +6463,7 @@
       },
       {
         "name": "view.reflections.probe",
+        "about": "Resolution of the reflection probe, read by rays that hit nothing on screen.",
         "schema": {
           "enum": [
             "r256",
@@ -6226,6 +6480,7 @@
       },
       {
         "name": "view.reflections.reach",
+        "about": "Distance to which rain makes the ground glossy enough to reflect, in metres, fading over the last fifth; X-Ray wets 25 metres.",
         "schema": {
           "maximum": 1000.0,
           "minimum": 25.0,
@@ -6239,6 +6494,7 @@
       },
       {
         "name": "view.reflections.sky_gain",
+        "about": "Brightness of the sky's highlights in traced reflections; 1 matches the sky as X-Ray shows it.",
         "schema": {
           "maximum": 3.0,
           "minimum": 0.5,
@@ -6252,6 +6508,7 @@
       },
       {
         "name": "view.reflections.steps",
+        "about": "Most cells of the depth pyramid a surface's ray crosses; a rough surface's ray crosses half as many.",
         "schema": {
           "maximum": 128.0,
           "minimum": 16.0,
@@ -6265,6 +6522,7 @@
       },
       {
         "name": "view.reflections.trace_interval",
+        "about": "Frames between traced rays of a pixel that misses on screen; the last result is kept in between. A higher interval costs less but refreshes reflections later.",
         "schema": {
           "maximum": 8.0,
           "minimum": 1.0,
@@ -6278,6 +6536,7 @@
       },
       {
         "name": "view.reflections.trace_roughness",
+        "about": "Highest roughness that is traced, fading over the last third into the prefiltered sky that rougher surfaces reflect.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.2,
@@ -6291,6 +6550,7 @@
       },
       {
         "name": "view.reflections.trace_size",
+        "about": "Resolution the surfaces' rays are traced at.",
         "schema": {
           "enum": [
             "half",
@@ -6306,6 +6566,7 @@
       },
       {
         "name": "view.reflections.water_steps",
+        "about": "Steps of the water's march over the screen.",
         "schema": {
           "maximum": 32.0,
           "minimum": 8.0,
@@ -6319,6 +6580,7 @@
       },
       {
         "name": "view.shadows.bias",
+        "about": "Offset of a point along its normal before it is compared, in texels of its cascade; it prevents self-shadowing.",
         "schema": {
           "maximum": 5.0,
           "minimum": 0.0,
@@ -6332,6 +6594,7 @@
       },
       {
         "name": "view.shadows.blend",
+        "about": "Width of the band at a cascade's edge that blends into the next one, as a share of the cascade's width.",
         "schema": {
           "maximum": 0.4,
           "minimum": 0.0,
@@ -6345,6 +6608,7 @@
       },
       {
         "name": "view.shadows.cascades",
+        "about": "Width of each cascade in metres, nearest first; one to four cascades.",
         "schema": {
           "items": {
             "maximum": 2000.0,
@@ -6363,6 +6627,7 @@
       },
       {
         "name": "view.shadows.contact.intensity",
+        "about": "Share of the light a hit blocks; 1 blocks all of it.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -6376,6 +6641,7 @@
       },
       {
         "name": "view.shadows.contact.is_full_resolution",
+        "about": "Whether the sun's rays are marched at the frame's full size rather than half. At half size thin blades of grass flicker under temporal antialiasing. A frame upscaled from half its size or less is always marched at full size.",
         "schema": {
           "type": "boolean"
         },
@@ -6387,6 +6653,7 @@
       },
       {
         "name": "view.shadows.contact.length",
+        "about": "Length of each pixel's ray in metres, which never passes a local light.",
         "schema": {
           "maximum": 4.0,
           "minimum": 0.0,
@@ -6400,6 +6667,7 @@
       },
       {
         "name": "view.shadows.contact.lights",
+        "about": "Most shadowed local lights each pixel marches towards, strongest first; 0 leaves the sun's contact shadows only.",
         "schema": {
           "maximum": 8.0,
           "minimum": 0.0,
@@ -6413,6 +6681,7 @@
       },
       {
         "name": "view.shadows.contact.mode",
+        "about": "Small shadows added to the shadow maps, either none or ones found in the frame's depth.",
         "schema": {
           "enum": [
             "cascades_only",
@@ -6428,6 +6697,7 @@
       },
       {
         "name": "view.shadows.contact.steps",
+        "about": "Depth reads along each ray.",
         "schema": {
           "maximum": 64.0,
           "minimum": 4.0,
@@ -6441,6 +6711,7 @@
       },
       {
         "name": "view.shadows.contact.thickness",
+        "about": "Depth behind a visible surface that counts as solid, in metres near the camera; it grows with distance.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.01,
@@ -6454,6 +6725,7 @@
       },
       {
         "name": "view.shadows.filter",
+        "about": "Reach of the shadow filter in texels each way: 0 compares the four around the point, 1 a 3 by 3 square.",
         "schema": {
           "maximum": 3.0,
           "minimum": 0.0,
@@ -6467,6 +6739,7 @@
       },
       {
         "name": "view.shadows.is_enabled",
+        "about": "Whether the sun casts shadows, which its light shafts and contact shadows need.",
         "schema": {
           "type": "boolean"
         },
@@ -6478,6 +6751,7 @@
       },
       {
         "name": "view.shadows.is_staggered",
+        "about": "Whether the farther cascades are redrawn on fewer frames, at most every 2nd, 4th and 8th for the second to the fourth. Their swaying trees are then also redrawn in larger parts on frames of their own, and the grass's shadows skip the frames that still leave them redrawn 60 times a second.",
         "schema": {
           "type": "boolean"
         },
@@ -6489,6 +6763,7 @@
       },
       {
         "name": "view.shadows.resolution",
+        "about": "Width and height of each cascade's map, in texels.",
         "schema": {
           "maximum": 8192.0,
           "minimum": 256.0,
@@ -6502,6 +6777,7 @@
       },
       {
         "name": "view.shadows.sway_cascades",
+        "about": "Number of nearest cascades whose trees keep swaying; the farther ones keep the trees as last drawn.",
         "schema": {
           "maximum": 4.0,
           "minimum": 0.0,
@@ -6515,6 +6791,7 @@
       },
       {
         "name": "view.shadows.sway_rates",
+        "about": "Most redraws of each cascade's swaying trees a second, nearest first; the last value also covers any cascade after it. A lower rate costs less, but the trees' shadows move in visible steps. Each redraw is spread over the frames of its interval.",
         "schema": {
           "items": {
             "maximum": 60.0,
@@ -6533,6 +6810,7 @@
       },
       {
         "name": "view.sun_shafts.minimum",
+        "about": "Lowest density of the shafts, whatever the weather sets; 0 keeps the weather's (`r2_sunshafts_min`).",
         "schema": {
           "maximum": 0.5,
           "minimum": 0.0,
@@ -6546,6 +6824,7 @@
       },
       {
         "name": "view.sun_shafts.steps",
+        "about": "Steps along each ray of the sun's shafts; more give less noise and cost more GPU time.",
         "schema": {
           "maximum": 64.0,
           "minimum": 8.0,
@@ -6559,6 +6838,7 @@
       },
       {
         "name": "view.sun_tint",
+        "about": "Share of the weather's sun colour in the sun's hue at the physical light level: 0 uses the atmosphere's alone, 1 the weather's.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -6572,6 +6852,7 @@
       },
       {
         "name": "view.terrain.rotation",
+        "about": "Largest turn of each copy, where 1 is up to half a turn either way. Details have light and shade painted in, which turns with them, so even 0.2 can mottle the ground with hexagons lit from different sides.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -6585,6 +6866,7 @@
       },
       {
         "name": "view.terrain.scale",
+        "about": "Density of the hexagon grid; higher makes smaller hexagons. At 2 the hexagon corners are about a seventh of a detail's repeat apart, small enough to scatter fine repeated features instead of moving whole rows of them.",
         "schema": {
           "maximum": 8.0,
           "minimum": 0.25,
@@ -6598,6 +6880,7 @@
       },
       {
         "name": "view.terrain.sharpness",
+        "about": "Sharpness of the seams between copies; lower blends them wider and blurrier, higher keeps each copy whole. The hex tiling demo uses 7.",
         "schema": {
           "maximum": 32.0,
           "minimum": 1.0,
@@ -6611,6 +6894,7 @@
       },
       {
         "name": "view.terrain.tiling",
+        "about": "Tiling method of the detail textures; the other fields shape hex tiling only.",
         "schema": {
           "enum": [
             "engine",
@@ -6626,6 +6910,7 @@
       },
       {
         "name": "view.tonemap",
+        "about": "Point of the frame at which it is tonemapped.",
         "schema": {
           "enum": [
             "combine",
@@ -6641,6 +6926,7 @@
       },
       {
         "name": "view.volumetric.anisotropy",
+        "about": "Preference for scattering forwards: 0 scatters evenly in all directions, 0.9 almost only ahead.",
         "schema": {
           "maximum": 0.9,
           "minimum": 0.0,
@@ -6654,6 +6940,7 @@
       },
       {
         "name": "view.volumetric.distance",
+        "about": "Depth of the froxel volume along the view, in metres.",
         "schema": {
           "maximum": 300.0,
           "minimum": 25.0,
@@ -6667,6 +6954,7 @@
       },
       {
         "name": "view.volumetric.intensity",
+        "about": "Scattering strength of the froxel volume; 1 is the designed strength.",
         "schema": {
           "maximum": 4.0,
           "minimum": 0.0,
@@ -6680,6 +6968,7 @@
       },
       {
         "name": "view.volumetric.mode",
+        "about": "Light scattered by the air, either X-Ray's shafts or a volume that the sun and every local light scatter in.",
         "schema": {
           "enum": [
             "shafts",
@@ -6695,6 +6984,7 @@
       },
       {
         "name": "view.water.distortion",
+        "about": "Largest shift of what is seen through distorting water and particles, as a share of the screen (`def_distort`).",
         "schema": {
           "maximum": 0.2,
           "minimum": 0.0,
@@ -6708,6 +6998,7 @@
       },
       {
         "name": "view.water.is_distorted",
+        "about": "Whether water distorts what is seen through it.",
         "schema": {
           "type": "boolean"
         },
@@ -6719,6 +7010,7 @@
       },
       {
         "name": "view.water.is_enabled",
+        "about": "Whether water is drawn; when off, what lies under it shows.",
         "schema": {
           "type": "boolean"
         },
@@ -6730,6 +7022,7 @@
       },
       {
         "name": "view.water.is_soft",
+        "about": "Whether the water fades and darkens with the depth behind it and lays foam in the shallows (`r2_soft_water`).",
         "schema": {
           "type": "boolean"
         },
@@ -6741,6 +7034,7 @@
       },
       {
         "name": "view.water.mode",
+        "about": "Rendering method of water, either X-Ray's, which reflects the sky, or refractive water, which `refractive` sets.",
         "schema": {
           "enum": [
             "sky_reflection",
@@ -6756,6 +7050,7 @@
       },
       {
         "name": "view.water.reflection",
+        "about": "Strength of the sky's reflection; 1 is X-Ray's.",
         "schema": {
           "maximum": 4.0,
           "minimum": 0.0,
@@ -6769,6 +7064,7 @@
       },
       {
         "name": "view.water.refractive.blur_noise",
+        "about": "Share of noise that mixes the clear reflection into the blurred one.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -6782,6 +7078,7 @@
       },
       {
         "name": "view.water.refractive.calm_flow",
+        "about": "Speed the water keeps without wind; 1 is the designed speed, 0 stops it in still air.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -6795,6 +7092,7 @@
       },
       {
         "name": "view.water.refractive.caustics",
+        "about": "Brightness of the caustics on the bottom.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -6808,6 +7106,7 @@
       },
       {
         "name": "view.water.refractive.flow",
+        "about": "Speed of every scrolling texture; 1 is the designed speed, 0 stops the water.",
         "schema": {
           "maximum": 2.0,
           "minimum": 0.0,
@@ -6821,6 +7120,7 @@
       },
       {
         "name": "view.water.refractive.parallax_height",
+        "about": "Height of the waves in the parallax; 0 draws the water flat.",
         "schema": {
           "maximum": 0.1,
           "minimum": 0.0,
@@ -6834,6 +7134,7 @@
       },
       {
         "name": "view.water.refractive.reflection_blur",
+        "about": "Blur of the reflection.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -6847,6 +7148,7 @@
       },
       {
         "name": "view.water.refractive.reflectivity",
+        "about": "Strength of the reflection, on top of Fresnel; 0 for none.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -6860,6 +7162,7 @@
       },
       {
         "name": "view.water.refractive.refraction",
+        "about": "Distance the waves shift the scene under the water.",
         "schema": {
           "maximum": 2.0,
           "minimum": 0.0,
@@ -6873,6 +7176,7 @@
       },
       {
         "name": "view.water.refractive.ripples",
+        "about": "Strength of rain ripples; 0 for none.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -6886,6 +7190,7 @@
       },
       {
         "name": "view.water.refractive.soft_border",
+        "about": "Depth over which the water's edge fades into the ground, in metres.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -6899,6 +7204,7 @@
       },
       {
         "name": "view.water.refractive.specular",
+        "about": "Brightness of the sun's highlight.",
         "schema": {
           "maximum": 10.0,
           "minimum": 0.0,
@@ -6912,6 +7218,7 @@
       },
       {
         "name": "view.water.refractive.turbidity",
+        "about": "Murkiness; higher clouds the water into its own colour at a smaller depth.",
         "schema": {
           "maximum": 10.0,
           "minimum": 0.0,
@@ -6925,6 +7232,7 @@
       },
       {
         "name": "view.water.refractive.variation",
+        "about": "Strength of the measures that hide the textures' repeat; 0 leaves it visible. They tile the second layer differently, fade in a broad layer with distance, and bend and mix the colour reads.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -6938,6 +7246,7 @@
       },
       {
         "name": "view.water.refractive.vibrance",
+        "about": "Saturation of the reflection: 0 is grey, 1 is unchanged.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -6951,6 +7260,7 @@
       },
       {
         "name": "view.water.ripple",
+        "about": "Scroll speed of the two normal layers; 1 is X-Ray's.",
         "schema": {
           "maximum": 4.0,
           "minimum": 0.0,
@@ -6964,6 +7274,7 @@
       },
       {
         "name": "view.water.wave_height",
+        "about": "Wave height of X-Ray's water, in metres (`W_POSITION_SHIFT_HEIGHT`). Refractive water has a flat surface and waves in its textures only.",
         "schema": {
           "maximum": 0.2,
           "minimum": 0.0,
@@ -6977,6 +7288,7 @@
       },
       {
         "name": "view.water.wave_speed",
+        "about": "Speed of the waves of X-Ray's water (`W_POSITION_SHIFT_SPEED`).",
         "schema": {
           "maximum": 100.0,
           "minimum": 0.0,
@@ -6990,6 +7302,7 @@
       },
       {
         "name": "window.height",
+        "about": "Height of the framed window, in display logical units.",
         "schema": {
           "maximum": 16384.0,
           "minimum": 360.0,
@@ -7003,6 +7316,7 @@
       },
       {
         "name": "window.mode",
+        "about": "Display mode of the window, either framed or borderless over the whole display.",
         "schema": {
           "enum": [
             "windowed",
@@ -7018,6 +7332,7 @@
       },
       {
         "name": "window.width",
+        "about": "Width of the framed window, in display logical units.",
         "schema": {
           "maximum": 16384.0,
           "minimum": 640.0,
@@ -7031,6 +7346,7 @@
       },
       {
         "name": "world.grass.benders",
+        "about": "Most creatures and shots that bend the grass at once (`ssfx_grass_interactive.y`).",
         "schema": {
           "maximum": 15.0,
           "minimum": 1.0,
@@ -7044,6 +7360,7 @@
       },
       {
         "name": "world.grass.distance",
+        "about": "Ground distance from the camera, in metres, beyond which nothing bends the grass (the square root of `ssfx_grass_interactive.z`).",
         "schema": {
           "maximum": 70.7,
           "minimum": 0.0,
@@ -7057,6 +7374,7 @@
       },
       {
         "name": "world.grass.shot_radius",
+        "about": "Radius of the grass a shot pushes, in metres (`ssfx_int_grass_params_2.w`).",
         "schema": {
           "maximum": 5.0,
           "minimum": 0.0,
@@ -7070,6 +7388,7 @@
       },
       {
         "name": "world.grass.shot_strength",
+        "about": "Strength at which a shot pushes the grass ahead of its muzzle (`ssfx_int_grass_params_2.z`).",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,

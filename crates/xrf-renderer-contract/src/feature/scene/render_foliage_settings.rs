@@ -8,6 +8,7 @@ use crate::feature::scene::render_foliage_mode::RenderFoliageMode;
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderFoliageSettings {
+  /// Motion of trees and grass in the wind, either X-Ray's sway or a flow field that drifts with the wind.
   pub mode: RenderFoliageMode,
   /// Lowest wind the foliage moves at, as a share of the strongest wind.
   #[setting(min = 0, max = 1)]
@@ -43,7 +44,7 @@ pub struct RenderFoliageSettings {
   /// passes all the light that a leaf's lit side leaves.
   #[setting(min = 0, max = 1.5)]
   pub sss_intensity: f32,
-  /// Share of the sun's colour that this light keeps; 0 leaves it grey.
+  /// Share of the sun's colour kept by the light that shines through leaves and grass; 0 leaves it grey.
   #[setting(min = 0, max = 1)]
   pub sss_color: f32,
   /// Share of the sunlight that tree leaves block for what stands behind them.

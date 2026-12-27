@@ -47,10 +47,11 @@ impl GameSettingsDescriber {
 
   /// Describes the setting at `path`, without its defaults; `None` when the schema has no such setting.
   fn describe_setting(path: String) -> Option<GameSettingDescription> {
-    let SettingField { kind, none, .. } = GameSettings::describe_setting(&path)?;
+    let SettingField { kind, about, none, .. } = GameSettings::describe_setting(&path)?;
 
     Some(GameSettingDescription {
       name: path,
+      about,
       schema: Self::create_schema(kind),
       unset: none,
       defaults: BTreeMap::new(),

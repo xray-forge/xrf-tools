@@ -1,7 +1,19 @@
 use crate::game_setting_help::GameSettingHelp;
 
+/// Lists the lines after the setting's explanation.
 fn list_lines(path: &str) -> Vec<String> {
-  GameSettingHelp::list_lines(path).expect("a setting")
+  GameSettingHelp::list_lines(path).expect("a setting").split_off(1)
+}
+
+#[test]
+fn opens_with_the_setting_s_explanation() {
+  assert_eq!(
+    GameSettingHelp::list_lines("audio.volumes.music"),
+    Some(vec![
+      String::from("A level's music tracks."),
+      String::from("a number, held from 0 to 1"),
+    ])
+  );
 }
 
 #[test]

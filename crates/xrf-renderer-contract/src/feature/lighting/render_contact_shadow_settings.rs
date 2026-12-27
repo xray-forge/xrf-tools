@@ -10,12 +10,12 @@ pub const RENDER_MAX_CONTACT_SHADOW_LIGHTS: u32 = 8;
 /// Contact shadows, found in the frame's depth.
 ///
 /// They add the small shadows that the sun's cascades and the lights' maps are too coarse for. A light that casts no
-/// shadow gets none.
+/// shadow gets none, and a ray longer than a few metres finds nothing useful on screen.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderContactShadowSettings {
-  // Screen space shows nothing useful beyond a few metres of ray.
+  /// Small shadows added to the shadow maps, either none or ones found in the frame's depth.
   pub mode: RenderContactShadowMode,
   /// Length of each pixel's ray in metres, which never passes a local light.
   #[setting(min = 0, max = 4)]
@@ -31,8 +31,8 @@ pub struct RenderContactShadowSettings {
   pub steps: u32,
   /// Whether the sun's rays are marched at the frame's full size rather than half.
   ///
-  /// At half size thin blades of grass flicker under a temporal resolve. A frame upscaled from half its size or less is
-  /// always marched at full size.
+  /// At half size thin blades of grass flicker under temporal antialiasing. A frame upscaled from half its size or less
+  /// is always marched at full size.
   pub is_full_resolution: bool,
   /// Most shadowed local lights each pixel marches towards, strongest first; 0 leaves the sun's contact shadows only.
   #[setting(min = 0, max = RENDER_MAX_CONTACT_SHADOW_LIGHTS)]

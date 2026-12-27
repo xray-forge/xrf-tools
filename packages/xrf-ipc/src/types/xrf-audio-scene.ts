@@ -5,6 +5,7 @@
  * reads NaN as silence. Hosts persist it and turn it into mixer gains.
  */
 export type AudioVolumes = {
+  /** Overall volume, which scales every other one. */
   master: number | null;
   /** A level's music tracks. */
   music: number | null;

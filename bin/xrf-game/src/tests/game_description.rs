@@ -108,6 +108,11 @@ fn describes_every_setting_with_its_schema_and_its_default_in_each_preset() {
     Some("the foreground limit")
   );
   assert_eq!(find("view.shadows.sway_rates").defaults["ultra"], "60, 60, 30, 30");
+  assert_eq!(
+    find("audio.volumes.music").about,
+    "A level's music tracks.",
+    "its field's doc comment"
+  );
 }
 
 #[test]

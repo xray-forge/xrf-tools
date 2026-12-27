@@ -5,15 +5,15 @@ use crate::feature::lighting::render_indirect_light_mode::RenderIndirectLightMod
 
 /// Screen-space indirect light: one bounce of sunlight and lamplight between visible surfaces.
 ///
-/// It uses VBAO's search, and shares it when VBAO is the occlusion method.
+/// It uses VBAO's search, and shares it when VBAO is the occlusion method. Past a radius of eight metres the steps lie
+/// too far apart to follow a surface.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderIndirectLightSettings {
-  // Above 1 makes up for light that a screen-space search cannot see. Past eight metres the steps lie too far apart to
-  // follow a surface.
+  /// Light that surfaces bounce onto each other, either none or one bounce between the surfaces on screen.
   pub mode: RenderIndirectLightMode,
-  /// Strength of the bounced light; 1 adds all of it.
+  /// Strength of the bounced light; 1 adds all of it, and more makes up for light from off the screen.
   #[setting(min = 0, max = 4)]
   pub intensity: f32,
   /// Radius light is gathered from, in metres; at least the ambient occlusion's radius.

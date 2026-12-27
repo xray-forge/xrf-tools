@@ -9,16 +9,18 @@ use xrf_setting_schema::SettingSchema;
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderStreamingPools {
-  /// Budget of the level textures in MiB, or `None` for half the memory the GPU's driver budgets, at least
-  /// `TEXTURES_FLOOR`.
+  /// GPU memory for the level textures, in MiB; textures in use may exceed it.
+  ///
+  /// Unset, it is half the memory the GPU's driver budgets, at least 2,048 MiB.
   #[setting(
     min = RenderStreamingPools::TEXTURES_LEAST,
     max = RenderStreamingPools::TEXTURES_MOST,
     none = "sized from the GPU"
   )]
   pub textures: Option<u32>,
-  /// Budget of the sectors' geometry in MiB, or `None` for a twelfth of the memory the GPU's driver budgets, at least
-  /// `GEOMETRY_FLOOR`.
+  /// GPU memory for the geometry of the levels' sectors, in MiB; geometry in use may exceed it.
+  ///
+  /// Unset, it is a twelfth of the memory the GPU's driver budgets, at least 512 MiB.
   #[setting(
     min = RenderStreamingPools::GEOMETRY_LEAST,
     max = RenderStreamingPools::GEOMETRY_MOST,

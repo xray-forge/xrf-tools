@@ -10,16 +10,17 @@ use xrf_setting_schema::SettingSchema;
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderGrassBendingSettings {
+  /// Whether the camera, creatures and shots bend the grass.
   pub is_enabled: bool,
   /// Whether the camera bends the grass around it, as the player does (`ssfx_grass_interactive.x`).
   pub is_camera_bending: bool,
   /// Bending radius in metres, around the camera and any bender without its own reach (`ssfx_int_grass_params_1.x`).
   #[setting(min = 0, max = 5)]
   pub radius: f32,
-  /// Strength at which grass is pushed aside; `vertical` is the strength at which it is pushed down
-  /// (`ssfx_int_grass_params_1.y` and `.z`).
+  /// Strength at which grass is pushed aside (`ssfx_int_grass_params_1.y`).
   #[setting(min = 0, max = 5)]
   pub horizontal: f32,
+  /// Strength at which grass is pushed down (`ssfx_int_grass_params_1.z`).
   #[setting(min = 0, max = 5)]
   pub vertical: f32,
 }

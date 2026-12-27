@@ -78,6 +78,7 @@ fn describe() -> GameDescription {
       default_preset: String::from("high"),
       settings: vec![GameSettingDescription {
         name: String::from("view.distance"),
+        about: String::from("Distance drawn, in metres"),
         schema: json!({ "type": "number", "minimum": 1.0 }),
         unset: None,
         defaults: BTreeMap::from([
@@ -231,6 +232,7 @@ fn writes_each_section_as_plain_json_in_its_format_version() {
       "default_preset": "high",
       "settings": [{
         "name": "view.distance",
+        "about": "Distance drawn, in metres",
         "schema": { "type": "number", "minimum": 1.0 },
         "unset": null,
         "defaults": { "low": "100", "high": "300" },
@@ -301,7 +303,7 @@ fn digests_the_canonical_json_to_one_stable_number_a_change_moves() {
   assert_ne!(digest, GameDescriptionDigest::of(&changed));
   assert_eq!(
     digest.to_string(),
-    "7e98aea2d44aea06",
+    "98729e7d6e3b724d",
     "pinned: a change of the hash or of the canonical form moves every bridge's digest"
   );
 }

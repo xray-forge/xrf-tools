@@ -6,10 +6,10 @@ use xrf_setting_schema::SettingSchema;
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderGradingSettings {
-  // Contrast is a power of luminance around middle grey. Saturation mixes a colour with its own luminance, so 0 is
-  // grey.
+  /// Contrast in linear light, as a power of luminance around middle grey; 1 leaves it unchanged.
   #[setting(min = 0.5, max = 2)]
   pub contrast: f32,
+  /// Saturation in linear light, mixed with a colour's own luminance; 0 is grey, 1 is unchanged.
   #[setting(min = 0, max = 2)]
   pub saturation: f32,
 }

@@ -208,11 +208,12 @@ fn helps_with_a_command_by_the_lists_its_words_take_and_with_a_setting_by_what_i
     played.run("help view debug").lines[1].starts_with("view: off, ai_links, ai_high_cover, ai_low_cover, albedo,")
   );
 
-  let texture_lod: ConsoleAnswer = played.run("help render.texture_lod");
-
-  assert_eq!(texture_lod.lines[1..], ["a whole number, held from 0 to 4"]);
   assert_eq!(
-    played.run("help window.mode").lines[1..],
+    played.run("help audio.volumes.music").lines[1..],
+    ["A level's music tracks.", "a number, held from 0 to 1"]
+  );
+  assert_eq!(
+    played.run("help window.mode").lines[2..],
     [
       "one of windowed, fullscreen",
       "The window takes it the next time the game starts"

@@ -1,5 +1,6 @@
 #![doc = include_str!("../README.md")]
 
+mod setting_about;
 mod setting_schema;
 
 use proc_macro::TokenStream;

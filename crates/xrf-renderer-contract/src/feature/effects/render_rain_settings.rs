@@ -5,15 +5,16 @@ use crate::feature::effects::render_rain_drops_mode::RenderRainDropsMode;
 use crate::feature::effects::render_rain_mode::RenderRainMode;
 
 /// Settings of falling rain, wet surfaces and puddles.
+///
+/// At the farthest `ring_distance` a ring is a pixel or two wide, and at half size its waves still span a few texels.
+/// `distance` stops at the widest grass radius. At the highest `pace` a moderate rain fills puddles in seconds.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderRainSettings {
-  // Limits: a ring is a pixel or two wide at the farthest `ring_distance`, and at half size its waves still span a few
-  // texels. `distance` stops at the widest grass radius. At the highest `pace` a moderate rain fills puddles in
-  // seconds.
+  /// Wetness that rain leaves, either X-Ray's wet surfaces alone or puddles as well.
   pub mode: RenderRainMode,
-  /// Rendering method of falling rain, independent of `mode`.
+  /// Rendering method of falling rain, either X-Ray's streaks or drops that refract the scene; independent of `mode`.
   pub drops: RenderRainDropsMode,
   /// Side of the square around the camera in which refractive drops fall, in metres; they thin out past 15 metres.
   #[setting(min = 5, max = 150)]
