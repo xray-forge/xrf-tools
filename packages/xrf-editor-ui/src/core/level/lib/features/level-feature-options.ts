@@ -44,7 +44,7 @@ import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-
  */
 export type TLevelShadowOptions = Pick<
   TRenderShadowSettings,
-  "bias" | "blend" | "cascades" | "contact" | "filter" | "resolution" | "swayCascades" | "swayRates"
+  "bias" | "blend" | "cascades" | "contact" | "filter" | "resolution" | "sunRate" | "swayCascades" | "swayRates"
 >;
 
 /**
@@ -286,6 +286,7 @@ const LEVEL_GROUP_KEYS: {
     contact: true,
     filter: true,
     resolution: true,
+    sunRate: true,
     swayCascades: true,
     swayRates: true,
   },

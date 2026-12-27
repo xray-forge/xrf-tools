@@ -47,7 +47,10 @@ impl LevelShadows {
     };
     let shadow_length: f32 = level.get_shadow_length(sun);
 
-    self.sun.follow(sun);
+    self.sun.follow(sun, frame.sway.time);
+
+    // The turn a map holds through to last the settings' interval, where its texels allow less.
+    let interval_turn: f32 = self.sun.get_held_turn(frame.settings.get_sun_interval());
 
     while self.cascades.len() < count.min(RENDER_MAX_SHADOW_CASCADES) {
       let index: usize = self.cascades.len();
@@ -59,9 +62,10 @@ impl LevelShadows {
 
     for (index, cascade) in self.cascades.iter_mut().take(count).enumerate() {
       let width: f32 = frame.settings.get_cascade_width(index);
-      let aim: SunAim = self
-        .sun
-        .aim(sun, SunCascade::get_lead(width, resolution, shadow_length));
+      let aim: SunAim = self.sun.aim(
+        sun,
+        SunCascade::get_held_turn(width, resolution, shadow_length).max(interval_turn),
+      );
       let level: SunLevelExtent = SunLevelExtent {
         along: scene.get_depth_range(aim.light),
         ..level

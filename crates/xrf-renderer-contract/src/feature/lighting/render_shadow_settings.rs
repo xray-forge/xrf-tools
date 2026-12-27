@@ -58,6 +58,12 @@ pub struct RenderShadowSettings {
   /// Number of nearest cascades whose trees keep swaying; the farther ones keep the trees as last drawn.
   #[setting(min = 0, max = RENDER_MAX_SHADOW_CASCADES)]
   pub sway_cascades: u32,
+  /// Most redraws of a cascade a second for the turning sun alone.
+  ///
+  /// The sun redraws a cascade once its longest shadow has moved half a texel, which under a low sun is many times a
+  /// second. A lower rate costs less then, but shadows creep in larger steps.
+  #[setting(min = 10, max = 120)]
+  pub sun_rate: f32,
   /// Contact shadows; the sun's are drawn only while its cascades are, the local lights' always.
   pub contact: RenderContactShadowSettings,
 }
@@ -77,6 +83,7 @@ impl Default for RenderShadowSettings {
       is_staggered: true,
       sway_rates: vec![30.0, 30.0, 15.0, 15.0],
       sway_cascades: RENDER_MAX_SHADOW_CASCADES as u32,
+      sun_rate: 30.0,
       contact: RenderContactShadowSettings::default(),
     }
   }
@@ -85,6 +92,9 @@ impl Default for RenderShadowSettings {
 impl RenderShadowSettings {
   /// Most redraws of a cascade's swaying trees a second, whatever the settings ask.
   pub const SWAY_RATE_MOST: f32 = 60.0;
+
+  /// Most redraws of a cascade a second for the turning sun, whatever the settings ask.
+  pub const SUN_RATE_MOST: f32 = 120.0;
 
   /// Returns whether the trees of cascade `index` are redrawn as they sway.
   pub fn is_swaying(&self, index: usize) -> bool {
@@ -99,6 +109,19 @@ impl RenderShadowSettings {
     let rate: f32 = match self.sway_rates.get(index).or(self.sway_rates.last()) {
       Some(rate) if !rate.is_nan() => rate.clamp(1.0, Self::SWAY_RATE_MOST),
       _ => Self::SWAY_RATE_MOST,
+    };
+
+    1.0 / rate
+  }
+
+  /// Returns the least seconds between redraws of a cascade for the turning sun alone.
+  ///
+  /// The rate is held to 1 to `SUN_RATE_MOST` a second, and is `SUN_RATE_MOST` when it is NaN.
+  pub fn get_sun_interval(&self) -> f32 {
+    let rate: f32 = if self.sun_rate.is_nan() {
+      Self::SUN_RATE_MOST
+    } else {
+      self.sun_rate.clamp(1.0, Self::SUN_RATE_MOST)
     };
 
     1.0 / rate

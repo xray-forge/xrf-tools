@@ -57,6 +57,15 @@ export function formatShadowSwayCascades(count: number): string {
 }
 
 /**
+ * Returns the label of the most redraws a second for the turning sun.
+ *
+ * @param rate - Redraws a second of a cascade.
+ */
+export function formatShadowSunRate(rate: number): string {
+  return `${formatNumber(rate, 0)} Hz`;
+}
+
+/**
  * Sway rates offered for the near cascades, in redraws a second; the far two redraw at half the rate.
  */
 const RENDER_SHADOW_SWAY_RATES: ReadonlyArray<number> = [30, 60];
@@ -119,6 +128,12 @@ export const RENDER_SHADOW_SETTINGS: TRenderSettings<TRenderShadowSettings> = to
       control: ERenderSettingControl.CUSTOM,
       entryLabel: "Resolution",
       label: "Map resolution (texels)",
+    },
+    sunRate: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatShadowSunRate,
+      label: "Sun updates",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.shadows.sunRate, 5),
     },
     swayCascades: {
       control: ERenderSettingControl.SLIDER,

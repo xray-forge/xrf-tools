@@ -195,6 +195,7 @@ export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
     isEnabled: true,
     isStaggered: true,
     resolution: 2048,
+    sunRate: 30.0,
     swayCascades: 4,
     swayRates: [30.0, 30.0, 15.0, 15.0],
   },
@@ -2150,6 +2151,18 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       min: 256.0,
       none: null,
       recommended: [1024.0, 4096.0],
+      wastedAbove: null,
+    },
+    sunRate: {
+      about:
+        "Most redraws of a cascade a second for the turning sun alone. The sun redraws a cascade once its longest shadow has moved half a texel, which under a low sun is many times a second. A lower rate costs less then, but shadows creep in larger steps.",
+      isInteger: false,
+      isTuning: false,
+      kind: "number",
+      max: 120.0,
+      min: 10.0,
+      none: null,
+      recommended: null,
       wastedAbove: null,
     },
     swayCascades: {
@@ -5351,6 +5364,13 @@ export type RenderShadowSettings = {
   swayRates: Array<number | null>;
   /** Number of nearest cascades whose trees keep swaying; the farther ones keep the trees as last drawn. */
   swayCascades: number;
+  /**
+   * Most redraws of a cascade a second for the turning sun alone.
+   *
+   * The sun redraws a cascade once its longest shadow has moved half a texel, which under a low sun is many times a
+   * second. A lower rate costs less then, but shadows creep in larger steps.
+   */
+  sunRate: number | null;
   /** Contact shadows; the sun's are drawn only while its cascades are, the local lights' always. */
   contact: RenderContactShadowSettings;
 };

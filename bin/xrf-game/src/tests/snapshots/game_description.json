@@ -7496,6 +7496,21 @@
         }
       },
       {
+        "name": "view.shadows.sun_rate",
+        "about": "Most redraws of a cascade a second for the turning sun alone. The sun redraws a cascade once its longest shadow has moved half a texel, which under a low sun is many times a second. A lower rate costs less then, but shadows creep in larger steps.",
+        "schema": {
+          "maximum": 120.0,
+          "minimum": 10.0,
+          "type": "number"
+        },
+        "words": [],
+        "unset": null,
+        "defaults": {
+          "high": "30",
+          "ultra": "30"
+        }
+      },
+      {
         "name": "view.shadows.sway_cascades",
         "about": "Number of nearest cascades whose trees keep swaying; the farther ones keep the trees as last drawn.",
         "schema": {

@@ -108,7 +108,7 @@ export function LevelShadowAction({
 
       <RenderSettingEntries
         settings={RENDER_SHADOW_SETTINGS}
-        names={["swayCascades"]}
+        names={["swayCascades", "sunRate"]}
         group={shadows}
         features={drawn}
         onSet={set}

@@ -12,6 +12,7 @@ use crate::lighting::sun::sun_level_extent::SunLevelExtent;
 use crate::lighting::sun::sun_motion::SunMotion;
 use crate::lighting::sun::sun_view_rays::SunViewRays;
 use crate::scene::static_scene::static_depth_range::StaticDepthRange;
+use crate::tests::support::test_time::at;
 
 const DOWN: Vec3 = Vec3::new(0.0, -1.0, 0.0);
 
@@ -552,13 +553,15 @@ fn sun_cascade_holds_a_map_tile_whole_in_its_diagonal() -> XrfResult {
 #[test]
 fn sun_cascade_drawn_ahead_of_a_turning_sun_lasts_longer_and_errs_no_more() {
   const STEP: f32 = 1e-5;
+  const SECONDS: f64 = 0.01;
   let camera: CameraView = create_forward_camera(Vec3::new(0.0, 1.7, 0.0));
   let start: Vec3 = Vec3::new(0.3, -1.0, 0.2).normalize();
   let axis: Vec3 = start.any_orthonormal_vector();
   let up: StaticDepthRange = create_heights(60.0);
 
-  // Maps drawn over the frames, and the farthest the sun strayed from the light of the one shown.
-  let run = |is_ahead: bool| -> (u32, f32) {
+  // Maps drawn over the frames, each held for `interval` seconds of the turn at least, and the farthest the sun strayed
+  // from the light of the one shown.
+  let run = |is_ahead: bool, interval: f32| -> (u32, f32) {
     let mut motion: SunMotion = SunMotion::default();
     let mut shown: Option<(SunCascade, Vec3)> = None;
     let (mut draws, mut worst): (u32, f32) = (0, 0.0);
@@ -570,11 +573,12 @@ fn sun_cascade_drawn_ahead_of_a_turning_sun_lasts_longer_and_errs_no_more() {
         up,
       };
 
-      motion.follow(sun);
+      motion.follow(sun, at(f64::from(frame) * SECONDS));
 
-      let lead: f32 = SunCascade::get_lead(160.0, 2048, level(sun).get_shadow_length(sun));
+      let held_turn: f32 =
+        SunCascade::get_held_turn(160.0, 2048, level(sun).get_shadow_length(sun)).max(motion.get_held_turn(interval));
       let aim: SunAim = if is_ahead {
-        motion.aim(sun, lead)
+        motion.aim(sun, held_turn)
       } else {
         SunAim::at(sun)
       };
@@ -599,9 +603,57 @@ fn sun_cascade_drawn_ahead_of_a_turning_sun_lasts_longer_and_errs_no_more() {
 
     (draws, worst)
   };
-  let ((plain, plain_worst), (ahead, ahead_worst)): ((u32, f32), (u32, f32)) = (run(false), run(true));
+  let ((plain, plain_worst), (ahead, ahead_worst)): ((u32, f32), (u32, f32)) = (run(false, 0.0), run(true, 0.0));
 
   assert!(plain > 20, "{plain}");
   assert!((ahead as f32) < plain as f32 * 0.6, "{ahead} maps against {plain}");
   assert!(ahead_worst <= plain_worst * 1.05, "{ahead_worst} against {plain_worst}");
+
+  // Twenty seconds of the turn: held no shorter than asked, and strayed by half the turn of that time.
+  let interval: f32 = 2.0;
+  let (held, held_worst): (u32, f32) = run(true, interval);
+  let turned: f32 = interval / SECONDS as f32 * STEP;
+
+  assert!((9..=11).contains(&held), "{held} maps held {interval} seconds");
+  assert!(held_worst < turned * 0.6, "{held_worst} strayed of {turned} turned");
+  assert_eq!(run(true, 0.01), (ahead, ahead_worst), "held longer by its texels");
+}
+
+// The sun's measured speed varies from frame to frame, which must not redraw a map before its time.
+#[test]
+fn sun_cascade_map_lasts_the_turn_it_was_drawn_for_as_the_sun_slows() {
+  const HELD_TURN: f32 = 1e-3;
+  let camera: CameraView = create_forward_camera(Vec3::new(0.0, 1.7, 0.0));
+  let start: Vec3 = Vec3::new(0.3, -1.0, 0.2).normalize();
+  let axis: Vec3 = start.any_orthonormal_vector();
+  let turned = |angle: f32| glam::Quat::from_axis_angle(axis, angle) * start;
+  let fit = |angle: f32, held_turn: f32| -> SunCascade {
+    let light: Vec3 = turned(angle + SunMotion::LEAD * held_turn);
+    let mut cascade: SunCascade = SunCascade::default();
+
+    cascade.fit(
+      &camera,
+      &mut SunViewRays::new(&camera),
+      SunAim {
+        sun: turned(angle),
+        light,
+        held_turn,
+      },
+      160.0,
+      2048,
+      SunLevelExtent {
+        along: get_depth_range(&LEVEL, light),
+        up: create_heights(60.0),
+      },
+    );
+
+    cascade
+  };
+  let drawn: SunCascade = fit(0.0, HELD_TURN);
+
+  for held_turn in [HELD_TURN, HELD_TURN * 0.7] {
+    assert!(fit(0.0, held_turn).is_held_by(&drawn), "{held_turn}");
+    assert!(fit(HELD_TURN * 1.8, held_turn).is_held_by(&drawn), "{held_turn}");
+    assert!(!fit(HELD_TURN * 2.0, held_turn).is_held_by(&drawn), "{held_turn}");
+  }
 }

@@ -23,10 +23,6 @@ const DRIFT: f32 = 1.0 / 16.0;
 /// A running clock turns the light a little every frame, which would otherwise redraw every cascade.
 const TURN_TEXELS: f32 = 0.5;
 
-/// Share of the turn a map holds through that it is drawn ahead of a turning sun: it is then right half way through its
-/// time and errs by no more at either end, so it holds nearly twice as long. Short of the whole, for rounding.
-const LEAD: f32 = 0.9;
-
 /// One cascade of the sun's shadow: a square of the level seen from the sun.
 ///
 /// It is placed every frame as in the engine (`compute_caster_model_fixed`), then snapped to whole texels of its map,
@@ -41,8 +37,8 @@ pub(crate) struct SunCascade {
   pub version: u64,
   /// Reach of the map from the centre of its square towards the sun, in metres, past the farthest caster.
   back: f32,
-  /// Length in metres of the longest shadow the map may show, bounded by the level's height and by `back`.
-  shadow_length: f32,
+  /// Radians the sun may stand from the light a map is drawn for before the map is out of date.
+  held_turn: f32,
   /// Depth of the map along the light from its camera, in metres.
   far: f32,
   /// Direction of the sun when it was fitted, which the light it is drawn for may lead.
@@ -62,7 +58,7 @@ impl Default for SunCascade {
       texel: 0.0,
       version: 0,
       back: 0.0,
-      shadow_length: 0.0,
+      held_turn: 0.0,
       far: 0.0,
       sun: Vec3::ZERO,
       key: [f32::NAN; 10],
@@ -133,7 +129,8 @@ impl SunCascade {
 
     self.texel = texel;
     self.back = back;
-    self.shadow_length = level.get_shadow_length(basis.light).min(back);
+    self.held_turn =
+      Self::get_held_turn(width, resolution, level.get_shadow_length(basis.light).min(back)).max(aim.held_turn);
     self.far = far;
     self.sun = aim.sun.try_normalize().unwrap_or(Vec3::NEG_Y);
     self.view = CameraView {
@@ -144,15 +141,10 @@ impl SunCascade {
     };
   }
 
-  /// Returns how many radians ahead of a turning sun a map `width` metres and `resolution` texels across is drawn, where
-  /// the level's longest shadow is `shadow_length` metres.
-  pub(crate) fn get_lead(width: f32, resolution: u32, shadow_length: f32) -> f32 {
-    LEAD * Self::get_turn_most(width / resolution.max(1) as f32, shadow_length)
-  }
-
-  /// Returns the radians the light may turn from a map's before the end of a shadow moves `TURN_TEXELS` texels.
-  fn get_turn_most(texel: f32, shadow_length: f32) -> f32 {
-    TURN_TEXELS * texel / shadow_length.max(1.0)
+  /// Returns the radians the light may turn before the end of a shadow `shadow_length` metres long moves `TURN_TEXELS`
+  /// texels of a map `width` metres and `resolution` texels across.
+  pub(crate) fn get_held_turn(width: f32, resolution: u32, shadow_length: f32) -> f32 {
+    TURN_TEXELS * width / resolution.max(1) as f32 / shadow_length.max(1.0)
   }
 
   /// Returns whether a map drawn at `drawn` is still close enough to this fit to wait for its turn to be redrawn.
@@ -160,7 +152,7 @@ impl SunCascade {
   /// The width and resolution have to match, and three moves have limits:
   ///
   /// - the centre, on each axis across the light: `DRIFT`
-  /// - the end of the longest shadow, as the sun turns from the map's light: `TURN_TEXELS`
+  /// - the end of the longest shadow, as the sun turns from the map's light: `TURN_TEXELS`, or the turn it was aimed for
   /// - each end of the level's span along the light: the `DEPTH_STEP` margin of `fit`, less the move from the turn
   ///
   /// The map is sampled with the matrix it was drawn with, so within these limits its depth holds every caster and
@@ -221,7 +213,8 @@ impl SunCascade {
   /// Returns the share of the turn the map drawn at `drawn` holds through that the sun has made, past one once the sun
   /// stands too far from the map's light. `turn` is the angle between the lights the two are drawn for.
   fn get_turned(&self, drawn: &Self, turn: f32) -> f32 {
-    let most: f32 = Self::get_turn_most(self.texel, self.shadow_length);
+    // The map's own limit, which its lead was measured by: this frame's follows the sun's speed, and may be less.
+    let most: f32 = drawn.held_turn;
     let drawn_light: Vec3 = Vec3::from_slice(&drawn.key[7..]);
     let strayed: f32 = self.sun.cross(drawn_light).length() / most;
 

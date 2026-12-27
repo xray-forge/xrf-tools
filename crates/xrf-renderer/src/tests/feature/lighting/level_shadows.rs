@@ -267,6 +267,22 @@ fn caps_each_cascade_s_sway_rate_the_last_for_those_past_the_list() {
 }
 
 #[test]
+fn caps_the_turning_sun_s_rate() {
+  let interval = |sun_rate: f32| -> f32 {
+    RenderShadowSettings {
+      sun_rate,
+      ..RenderShadowSettings::default()
+    }
+    .get_sun_interval()
+  };
+
+  assert_eq!(interval(20.0), 1.0 / 20.0);
+  assert_eq!(interval(0.0), 1.0);
+  assert_eq!(interval(500.0), 1.0 / 120.0);
+  assert_eq!(interval(f32::NAN), 1.0 / 120.0);
+}
+
+#[test]
 fn draws_what_moves_every_frame_over_the_kept_layer_while_the_trees_wait() {
   let moving: CascadeSplitState = CascadeSplitState {
     has_moving: true,
