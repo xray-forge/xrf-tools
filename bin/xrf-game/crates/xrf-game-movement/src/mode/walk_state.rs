@@ -63,6 +63,12 @@ impl WalkState {
   /// Seconds after a jump or a landing before the next jump (`s_fJumpTime`).
   pub(crate) const JUMP_WAIT: f32 = 0.3;
 
+  /// Share of the lean's gap closed per second, per metre of eye height.
+  const LEAN_RATE: f32 = 4.0;
+
+  /// Roll in radians under which an easing actor counts as upright, its eye within half a millimetre of it.
+  const UPRIGHT_ROLL: f32 = 0.001;
+
   /// Drops any ladder and adds `rise` m/s to the upward speed.
   pub(crate) fn launch(&mut self, rise: f32) {
     self.ladder = None;
@@ -128,12 +134,6 @@ impl WalkState {
 
     Ok(())
   }
-
-  /// Share of the lean's gap closed per second, per metre of eye height.
-  const LEAN_RATE: f32 = 4.0;
-
-  /// Roll in radians under which an easing actor counts as upright, its eye within half a millimetre of it.
-  const UPRIGHT_ROLL: f32 = 0.001;
 
   /// Counts the time off the ground over `seconds` and returns the landing when a fall ends on the ground.
   ///

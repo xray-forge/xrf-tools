@@ -30,6 +30,9 @@ impl SessionPart for LevelCollisionPart {
 }
 
 impl LevelCollisionPart {
+  /// Cache bucket of the tracer hierarchies.
+  const CACHE_BUCKET: &'static str = "tracer";
+
   /// Returns the open level's collision, read on first request and kept.
   ///
   /// With a derived data cache, the tracer's hierarchy is restored from it, or built and stored there for the next
@@ -43,9 +46,6 @@ impl LevelCollisionPart {
       .parts
       .get_or_record::<Self>(search, |search| Self::read(current, search))
   }
-
-  /// Cache bucket of the tracer hierarchies.
-  const CACHE_BUCKET: &'static str = "tracer";
 
   /// Returns the cache key of the tracer of a form with `key` (`LevelCollisionForm::key`), which includes the
   /// hierarchy's revision.

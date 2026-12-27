@@ -22,6 +22,9 @@ pub(crate) struct OverlaysFeature {
 }
 
 impl OverlaysFeature {
+  /// Line width of a selected object's box, in CSS pixels.
+  const BOX_WIDTH: f32 = 1.0;
+
   /// Rebuilds the overlays when the page's overlays or the selection's box changed. The box is drawn after the page's.
   pub(crate) fn set(
     &mut self,
@@ -95,9 +98,6 @@ impl OverlaysFeature {
   pub(crate) fn get_overlays(&self) -> Option<&LevelOverlays> {
     self.overlays.as_ref()
   }
-
-  /// Line width of a selected object's box, in CSS pixels.
-  const BOX_WIDTH: f32 = 1.0;
 
   /// Returns the twelve edges of a box as lines in one colour, visible through what is in front.
   fn outline_box(object_box: StaticObjectBox, color: [f32; 3]) -> RenderOverlay {

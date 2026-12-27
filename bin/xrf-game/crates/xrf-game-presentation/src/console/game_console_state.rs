@@ -46,6 +46,10 @@ impl GameConsoleState<'_> {
   /// Note that a window setting applies from the next start.
   const WINDOW_NEXT_START: &'static str = "The window takes it the next time the game starts";
 
+  /// Settings groups of key bindings that override the tree's, main and secondary.
+  pub(crate) const BINDINGS: &'static str = "input.bindings";
+  pub(crate) const BINDINGS_SECONDARY: &'static str = "input.bindings_secondary";
+
   /// Returns the main thread's times as play last recorded them.
   pub fn get_main_times(&self) -> &GameMainTimes {
     self.main_times
@@ -92,10 +96,6 @@ impl GameConsoleState<'_> {
       None => ConsoleAnswer::fail(GameServerLine::NO_GAME),
     }
   }
-
-  /// Settings groups of key bindings that override the tree's, main and secondary.
-  pub(crate) const BINDINGS: &'static str = "input.bindings";
-  pub(crate) const BINDINGS_SECONDARY: &'static str = "input.bindings_secondary";
 
   /// Binds the action `name` to `key`, an SDL or X-Ray name, in the secondary bindings when `is_second`.
   ///

@@ -118,13 +118,19 @@ impl WalkMode {
   /// Metres above and below the feet within which ground straight under them counts as stood on.
   const GROUND_PROBE: f32 = 0.1;
 
+  /// Metres X-Ray subtracts from the box height before placing the eye (`cammera_into_collision_shift`).
+  const EYE_SHIFT: f32 = 0.05;
+
+  /// Share of a sideways key counted in a sprint (`g_cl_CheckControls`).
+  const SPRINT_SIDEWAYS: f32 = 0.5;
+
+  /// Speed in m/s below which a moving actor counts as standing (`g_cl_ValidateMState`).
+  const STANDING_SPEED: f32 = 0.2;
+
   /// Returns the ground speed in m/s at `factor` times `walk_accel`: walking at 1, running at `run`.
   pub fn get_speed(&self, factor: f32) -> f32 {
     self.walk_accel * factor * Self::SPEED_PER_ACCELERATION
   }
-
-  /// Metres X-Ray subtracts from the box height before placing the eye (`cammera_into_collision_shift`).
-  const EYE_SHIFT: f32 = 0.05;
 
   /// Returns the eye height over the feet in `stance`.
   pub fn get_eye_height(&self, stance: WalkStance) -> f32 {
@@ -508,9 +514,6 @@ impl WalkMode {
     self.walk_accel * pace * crouch * climb * sprint * strafe
   }
 
-  /// Share of a sideways key counted in a sprint (`g_cl_CheckControls`).
-  const SPRINT_SIDEWAYS: f32 = 0.5;
-
   /// Returns whether the actor sprints: `toggle` on, standing, and allowed to run and sprint (`CanSprint`).
   fn is_sprinting(toggle: MovementSprint, state: &WalkState, capabilities: MovementCapabilities) -> bool {
     toggle.is_on()
@@ -560,7 +563,4 @@ impl WalkMode {
       WalkPace::Sprint => StaminaActivity::Sprinting,
     }
   }
-
-  /// Speed in m/s below which a moving actor counts as standing (`g_cl_ValidateMState`).
-  const STANDING_SPEED: f32 = 0.2;
 }

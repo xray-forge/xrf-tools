@@ -25,11 +25,6 @@ pub struct LevelObjectKindEntry {
 }
 
 impl LevelObjectKindEntry {
-  /// Returns the colour as sRGB floats in `0..=1`; invalid channels read as zero.
-  pub fn get_rgb(&self) -> [f32; 3] {
-    HelperColor::parse_rgb(self.color)
-  }
-
   /// Shared row of spawned visuals: drawn as a model, helper off by default.
   const SPAWNED: Self = Self {
     kind: LevelObjectKind::Props,
@@ -77,6 +72,11 @@ impl LevelObjectKindEntry {
     is_drawn: false,
     is_helped_by_default: false,
   };
+
+  /// Returns the colour as sRGB floats in `0..=1`; invalid channels read as zero.
+  pub fn get_rgb(&self) -> [f32; 3] {
+    HelperColor::parse_rgb(self.color)
+  }
 }
 
 /// Every level object kind, in `LevelObjectKind` order.
