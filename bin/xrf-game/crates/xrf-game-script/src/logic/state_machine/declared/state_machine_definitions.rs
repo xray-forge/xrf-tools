@@ -288,6 +288,7 @@ impl StateMachineDefinitions {
     let transitions: Vec<DeclaredTransition> = transitions.into_iter().collect::<Option<_>>()?;
 
     Some(DeclaredStateMachine {
+      fingerprint: loader.find_fingerprint::<StateMachineDefinition>(&name),
       name,
       initial,
       is_autostart,
@@ -369,6 +370,10 @@ impl StateKeySpace for StateMachineDefinitions {
       .binary_search_by(|state_machine| state_machine.name.as_str().cmp(key))
       .ok()
       .and_then(|index| u32::try_from(index).ok())
+  }
+
+  fn find_fingerprint(&self, index: u32) -> Option<u64> {
+    self.state_machines.get(usize::try_from(index).ok()?)?.fingerprint
   }
 
   fn get_count(&self) -> u32 {

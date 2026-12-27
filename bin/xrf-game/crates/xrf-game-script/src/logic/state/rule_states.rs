@@ -1,8 +1,11 @@
-use xrf_game_archive::Archived;
+use xrf_collections::BTreeSet;
+use xrf_game_archive::{Archived, StateKeyChanges};
+use xrf_game_facts::FactId;
 
 use crate::logic::rule::rule_definitions::RuleDefinitions;
 use crate::logic::rule::rule_id::RuleId;
 use crate::logic::state::rule_state::RuleState;
+use crate::logic::wake::world_read::WorldRead;
 
 /// Rules a game has met, with those that run once and have, and those whose condition holds. Saves and digests keep
 /// them, so a load runs nothing again, and a rule added to the tree since the save counts as new.
@@ -10,6 +13,8 @@ use crate::logic::state::rule_state::RuleState;
 pub struct RuleStates {
   /// One row a rule, sorted by rule.
   rows: Vec<RuleState>,
+  /// Rules that a load found changed, to be evaluated on the next tick.
+  redefined: BTreeSet<RuleId>,
 }
 
 impl RuleStates {
@@ -35,6 +40,30 @@ impl RuleStates {
     if let Ok(index) = self.find_row(rule) {
       self.rows[index].is_spent = true;
     }
+  }
+
+  /// Fits the rules of a save to `definitions`: those that `changes` tells of, or that read one of `facts`, whose
+  /// declaration changed, are evaluated on the next tick. Whether each had run or held is kept, so one that was
+  /// corrected runs, and one that comes to the same runs no second time.
+  pub fn reconcile(&mut self, definitions: &RuleDefinitions, facts: &[FactId], changes: &StateKeyChanges) {
+    let redefined: Vec<RuleId> = changes
+      .iter(RuleId::SPACE)
+      .filter_map(|name| definitions.find(name))
+      .chain(
+        facts
+          .iter()
+          .flat_map(|fact| definitions.list_by_read(&WorldRead::Fact(fact.get_number())))
+          .copied(),
+      )
+      .filter(|rule| self.find_row(*rule).is_ok())
+      .collect();
+
+    self.redefined.extend(redefined);
+  }
+
+  /// Takes the rules that a load found changed.
+  pub(crate) fn take_redefined(&mut self) -> BTreeSet<RuleId> {
+    std::mem::take(&mut self.redefined)
   }
 
   /// Adds the rules of `definitions` that the game has not met, and returns them.

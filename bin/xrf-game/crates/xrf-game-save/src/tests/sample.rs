@@ -1,4 +1,22 @@
-use crate::{SaveBuild, SaveFile, SaveHeader, SaveKeySpace, SaveLevel, SaveMoment, SaveOrigin, SavePart, SavePlayer};
+use uuid::Uuid;
+
+use crate::{
+  SaveBuild, SaveFile, SaveHeader, SaveKey, SaveKeySpace, SaveLevel, SaveMoment, SaveOrigin, SavePart, SavePlayer,
+};
+
+/// Returns the key space `name` of `keys`, each with its length as its fingerprint.
+pub(crate) fn space(name: &str, keys: &[&str]) -> SaveKeySpace {
+  SaveKeySpace {
+    name: name.to_owned(),
+    entries: keys
+      .iter()
+      .map(|key| SaveKey {
+        name: (*key).to_owned(),
+        fingerprint: Some(key.len() as u64),
+      })
+      .collect(),
+  }
+}
 
 pub(crate) fn origin() -> SaveOrigin {
   SaveOrigin {
@@ -8,14 +26,12 @@ pub(crate) fn origin() -> SaveOrigin {
       is_dirty: false,
     },
     spawn: "all".to_owned(),
+    spawn_guid: Uuid::from_u128(1),
     level: SaveLevel {
       name: "shore".to_owned(),
       identity: 0x1f2e_3d4c_5b6a_7980,
     },
-    key_spaces: vec![SaveKeySpace {
-      name: "effects".to_owned(),
-      keys: vec!["bleeding".to_owned(), "radiation".to_owned(), "psy".to_owned()],
-    }],
+    key_spaces: vec![space("effects", &["bleeding", "radiation", "psy"])],
   }
 }
 

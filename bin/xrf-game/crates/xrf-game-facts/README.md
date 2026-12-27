@@ -34,7 +34,7 @@ default = af_medusa
 [xrf-game-expression](../xrf-game-expression/README.md) reads and evaluates conditions over facts. `FactDefinitions`
 gives it their names and types, and `FactValues` their values.
 
-A save made with other definitions may keep a value its fact no longer takes. `WorldFacts::settle` drops those after a
+A save made with other definitions may keep a value its fact no longer takes. `WorldFacts::reconcile` drops those at a
 load and names them.
 
 A stale entity id is not dropped when its object goes: it finds no object, and slots never give an id out twice.

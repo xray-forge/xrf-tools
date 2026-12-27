@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use xrf_collections::BTreeSet;
 use xrf_game_facts::FactId;
 
 use crate::api::game_object_api::GameObjectApi;
@@ -22,6 +23,8 @@ pub(crate) struct LogicTick {
   pub(crate) events: Vec<LogicEvent>,
   /// State machines that entered a state in the last tick.
   pub(crate) state_machines: Vec<StateMachineId>,
+  /// State machines that a load found changed.
+  pub(crate) redefined: BTreeSet<StateMachineId>,
   /// Rules and transitions that time wakes.
   pub(crate) due: Vec<LogicId>,
 }
@@ -70,6 +73,7 @@ impl LogicTick {
       changes: facts.chain(states).chain(items).chain(lives).chain(volumes).collect(),
       events: events.to_vec(),
       state_machines,
+      redefined: api.context.state_machines.take_redefined(),
       due: Vec::new(),
     }
   }

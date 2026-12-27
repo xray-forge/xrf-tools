@@ -1,11 +1,12 @@
-use xrf_game_archive::Archived;
+use uuid::Uuid;
+use xrf_game_archive::{Archived, StateKeyChanges};
 
 use crate::origin::save_build::SaveBuild;
 use crate::origin::save_difference::SaveDifference;
 use crate::origin::save_key_space::SaveKeySpace;
 use crate::origin::save_level::SaveLevel;
 
-/// Origin of a save: its build, spawn, level and every game data key it may name.
+/// Origin of a save: its build, spawn, level and every game data key it may name, with what each said.
 ///
 /// A load compares it with the running game's to report differences, and checks the loaded digest only when there are
 /// none.
@@ -14,8 +15,10 @@ pub struct SaveOrigin {
   pub build: SaveBuild,
   /// Name of the starting spawn, under the tree's `spawns`.
   pub spawn: String,
+  /// GUID of that spawn, which differs once the spawn is built again.
+  pub spawn_guid: Uuid,
   pub level: SaveLevel,
-  /// Key spaces the body refers to, with all their keys.
+  /// Key spaces the body refers to, with all their entries.
   pub key_spaces: Vec<SaveKeySpace>,
 }
 
@@ -32,10 +35,10 @@ impl SaveOrigin {
       });
     }
 
-    if self.spawn != current.spawn {
+    if (&self.spawn, self.spawn_guid) != (&current.spawn, current.spawn_guid) {
       differences.push(SaveDifference::Spawn {
-        saved: self.spawn.clone(),
-        current: current.spawn.clone(),
+        saved: format!("'{}' ({})", self.spawn, self.spawn_guid),
+        current: format!("'{}' ({})", current.spawn, current.spawn_guid),
       });
     }
 
@@ -50,17 +53,32 @@ impl SaveOrigin {
       let found: Option<&SaveKeySpace> = current.key_spaces.iter().find(|space| space.name == saved.name);
       let missing: Vec<String> = saved.find_missing(found);
       let added: usize = found.map_or(0, |found| found.find_missing(Some(saved)).len());
+      let changed: Vec<String> = found.map(|found| saved.find_changed(found)).unwrap_or_default();
 
-      if !missing.is_empty() || added > 0 {
+      if !missing.is_empty() || !changed.is_empty() || added > 0 {
         differences.push(SaveDifference::KeySpace {
           name: saved.name.clone(),
           missing,
+          changed,
           added,
         });
       }
     }
 
     differences
+  }
+
+  /// Returns the keys that `differences` tell are changed, for the load to reconcile the save with.
+  pub fn list_changes(differences: &[SaveDifference]) -> StateKeyChanges {
+    let mut changes: StateKeyChanges = StateKeyChanges::default();
+
+    for difference in differences {
+      if let SaveDifference::KeySpace { name, changed, .. } = difference {
+        changes.add(name, changed.iter().cloned());
+      }
+    }
+
+    changes
   }
 
   /// Returns whether a load must reproduce the save's digest: both builds are clean, and no difference is found.

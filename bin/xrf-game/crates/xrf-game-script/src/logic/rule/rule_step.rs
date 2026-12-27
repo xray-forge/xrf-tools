@@ -53,15 +53,18 @@ impl RuleStep<'_> {
       }));
     };
 
-    let mut met: Vec<RuleId> = self.states.meet(self.rules);
+    let met: Vec<RuleId> = self.states.meet(self.rules);
+    let redefined: Vec<RuleId> = self.states.take_redefined().into_iter().collect();
 
-    met.retain(|rule| {
-      self
-        .rules
-        .get(*rule)
-        .is_some_and(|rule| matches!(rule.trigger, RuleTrigger::Reads(_)))
-    });
-    add(&met, &LogicCause::Start, ExpressionRoles::default());
+    for (mut rules, cause) in [(met, LogicCause::Start), (redefined, LogicCause::Redefined)] {
+      rules.retain(|rule| {
+        self
+          .rules
+          .get(*rule)
+          .is_some_and(|rule| matches!(rule.trigger, RuleTrigger::Reads(_)))
+      });
+      add(&rules, &cause, ExpressionRoles::default());
+    }
 
     for change in &tick.changes {
       add(

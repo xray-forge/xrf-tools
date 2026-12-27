@@ -12,6 +12,10 @@ pub trait StateKeySpace {
   /// Returns the index of the entry named `key`.
   fn find_index(&self, key: &str) -> Option<u32>;
 
+  /// Returns the fingerprint of what the entry at `index` says, which changes with any part of it, so a load finds the
+  /// entries that changed since the save. `None` for one built into the game, which its build identifies.
+  fn find_fingerprint(&self, index: u32) -> Option<u64>;
+
   /// Returns the number of entries.
   fn get_count(&self) -> u32;
 }

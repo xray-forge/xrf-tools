@@ -1,5 +1,5 @@
 use serde::{Serialize, Serializer};
-use xrf_game_archive::StateKeySpace;
+use xrf_game_archive::{StateKeyChanges, StateKeySpace};
 use xrf_game_definition::{DefinitionKey, DefinitionLoader, DefinitionNames};
 use xrf_game_expression::{ExpressionFact, ExpressionNames};
 use xrf_text::EditDistance;
@@ -57,6 +57,7 @@ impl FactDefinitions {
           }
 
           declared.facts.push(DeclaredFact {
+            fingerprint: loader.find_fingerprint::<FactDefinition>(&name),
             name,
             r#type: definition.r#type,
             kind: definition.kind,
@@ -90,6 +91,11 @@ impl FactDefinitions {
   /// Returns the id whose [`FactId::get_number`] is `number`.
   pub(crate) fn find_id(&self, number: u32) -> Option<FactId> {
     self.find_key(number).map(|name| FactId::new(number, name))
+  }
+
+  /// Returns the facts whose declaration `changes` tells of.
+  pub fn list_changed(&self, changes: &StateKeyChanges) -> Vec<FactId> {
+    changes.iter(FactId::SPACE).filter_map(|name| self.find(name)).collect()
   }
 
   /// Returns every fact by its id, in name order.
@@ -234,6 +240,10 @@ impl StateKeySpace for FactDefinitions {
 
   fn find_index(&self, key: &str) -> Option<u32> {
     self.find(key).map(FactId::get_number)
+  }
+
+  fn find_fingerprint(&self, index: u32) -> Option<u64> {
+    self.facts.get(usize::try_from(index).ok()?)?.fingerprint
   }
 
   fn get_count(&self) -> u32 {

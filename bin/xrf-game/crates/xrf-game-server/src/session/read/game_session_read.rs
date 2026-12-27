@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use uuid::Uuid;
 use xrf_error::XrfResult;
 use xrf_game_state::{GameLevelMap, GameSpawnStart, GameStart, GameStartParts};
 
@@ -18,6 +19,8 @@ pub(crate) struct GameSessionRead {
   pub(crate) request: GameLoadRequest,
   pub(crate) host: Arc<GameHost>,
   pub(crate) recording: GameSessionRecording,
+  /// GUID of the spawn the game starts from.
+  pub(crate) spawn_guid: Uuid,
   pub(crate) start: GameStart,
   pub(crate) map: GameLevelMap,
 }
@@ -44,6 +47,7 @@ impl GameSessionRead {
     }
 
     // Copied, as the new game's read takes the spawn.
+    let spawn_guid: Uuid = spawn.spawn.guid;
     let level_name: String = spawn.level.name.clone();
     let tree: &GameFileSystem = host.get_file_system();
     // The new game and the AI map read different files, so both read on the pool in parallel. The map ends well before
@@ -69,6 +73,7 @@ impl GameSessionRead {
       request: request.clone(),
       host,
       recording,
+      spawn_guid,
       start,
       map,
     })

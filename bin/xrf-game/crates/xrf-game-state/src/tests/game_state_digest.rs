@@ -5,6 +5,7 @@ use std::time::Duration;
 use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_alife::{Alife, AlifeContext, AlifeEvent, AlifeHooks};
 use xrf_game_animation::{CreatureMotions, CreatureMotionsContext};
+use xrf_game_archive::StateKeyChanges;
 use xrf_game_attributes::{AttributeId, CreatureAttributes};
 use xrf_game_ballistics::{Ballistics, BallisticsContext, Blast};
 use xrf_game_behaviour::{AttackOrder, CreatureMemory, Sense, Stagger, Stimulus};
@@ -41,6 +42,7 @@ use crate::fixtures::fixture_states::{
   state, static_data_mut, walker_id, world_command,
 };
 use crate::script::resolved_hooks::ResolvedHooks;
+use crate::spawn::game_definitions::GameDefinitions;
 use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::digest::game_state_digests::GameStateDigests;
 use crate::state::game_command::GameCommand;
@@ -86,7 +88,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Changes with the digested data and with how a step moves the state. Older recordings then differ at their first
 /// digest.
-const PINNED: &str = "faa858fa8b011446";
+const PINNED: &str = "fc75628b7e215abc";
 
 /// Shows which fields moved when [`PINNED`] changes.
 const PINNED_FIELDS: &str = "
@@ -144,9 +146,11 @@ const PINNED_FIELDS: &str = "
   progress.facts.stored e754364a
   progress.facts.changed e754364a
   progress.world_rules.rows e754364a
+  progress.world_rules.redefined e754364a
   progress.state_machines.rows e754364a
   progress.state_machines.changed e754364a
   progress.state_machines.requests e754364a
+  progress.state_machines.redefined e754364a
   progress.transfers e754364a
   progress.life_changes e754364a
   rules.difficulty 27d9dcee
@@ -411,6 +415,35 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
         read_definitions("[state_machine.test]\ninitial = open\nautostart = true\nstates.open = { final = true }\n")
           .state_machines;
       game.step_logic(Duration::from_millis(10), 0);
+    },
+  );
+  moves(
+    &[
+      "progress.state_machines.changed",
+      "progress.state_machines.redefined",
+      "progress.state_machines.rows",
+      "progress.world_rules.redefined",
+      "progress.world_rules.rows",
+    ],
+    |game| {
+      let definitions: GameDefinitions = read_definitions(
+        "[fact.test]\n[rule.test]\nif = test\ndo.1 = { action = set_fact, fact = test }\n[state_machine.test]\ninitial = \
+         open\nautostart = true\nstates.open = { final = true }\n",
+      );
+      let data = static_data_mut(game);
+      let mut changes: StateKeyChanges = StateKeyChanges::default();
+
+      data.world_rules = Arc::clone(&definitions.rules);
+      data.state_machines = Arc::clone(&definitions.state_machines);
+      game.step_logic(Duration::from_millis(10), 0);
+
+      changes.add("rules", [String::from("test")]);
+      changes.add("state_machines", [String::from("test")]);
+      game.progress.world_rules.reconcile(&definitions.rules, &[], &changes);
+      game
+        .progress
+        .state_machines
+        .reconcile(&definitions.state_machines, &[], &changes);
     },
   );
   moves(&["rules.difficulty"], |game| {

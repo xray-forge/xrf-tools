@@ -1,4 +1,6 @@
-use xrf_game_archive::Archived;
+use xrf_collections::BTreeSet;
+use xrf_game_archive::{Archived, StateKeyChanges};
+use xrf_game_facts::FactId;
 
 use crate::logic::state_machine::declared::declared_state::DeclaredState;
 use crate::logic::state_machine::declared::declared_state_machine::DeclaredStateMachine;
@@ -7,6 +9,7 @@ use crate::logic::state_machine::declared::state_machine_id::StateMachineId;
 use crate::logic::state_machine::run::state_machine_error::StateMachineError;
 use crate::logic::state_machine::run::state_machine_instance::StateMachineInstance;
 use crate::logic::state_machine::run::state_machine_request::StateMachineRequest;
+use crate::logic::wake::world_read::WorldRead;
 
 /// States of the state machines a game has started, finished ones too. Saves and digests keep them.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Archived)]
@@ -18,6 +21,8 @@ pub struct WorldStateMachines {
   changed: Vec<StateMachineId>,
   /// States to enter on the next tick, in the order asked.
   requests: Vec<StateMachineRequest>,
+  /// State machines that a load found changed, whose transitions are evaluated on the next tick.
+  redefined: BTreeSet<StateMachineId>,
 }
 
 impl WorldStateMachines {
@@ -132,16 +137,27 @@ impl WorldStateMachines {
     std::mem::take(&mut self.changed)
   }
 
+  /// Takes the state machines that a load found changed.
+  pub(crate) fn take_redefined(&mut self) -> BTreeSet<StateMachineId> {
+    std::mem::take(&mut self.redefined)
+  }
+
   /// Takes the states asked for since the last call.
   pub(crate) fn take_requests(&mut self) -> Vec<StateMachineRequest> {
     std::mem::take(&mut self.requests)
   }
 
-  /// Drops each state machine whose state `definitions` no longer have, and returns a line for each. One that starts
-  /// with the game then starts again.
+  /// Fits the state machines of a save to `definitions`: drops each whose state is gone, which then starts again if it
+  /// starts with the game, and returns a line for each.
   ///
-  /// Call it after loading a save, whose state machines may have been declared otherwise.
-  pub fn settle(&mut self, definitions: &StateMachineDefinitions) -> Vec<String> {
+  /// The transitions of those that `changes` tells of, or that read one of `facts`, whose declaration changed, are
+  /// evaluated on the next tick, a time that has passed by the new definition included.
+  pub fn reconcile(
+    &mut self,
+    definitions: &StateMachineDefinitions,
+    facts: &[FactId],
+    changes: &StateKeyChanges,
+  ) -> Vec<String> {
     let mut dropped: Vec<String> = Vec::new();
     let mut has_state = |state_machine: StateMachineId, state: &str| -> bool {
       // A load names saved state machines by the game's definitions, so each is declared.
@@ -152,7 +168,7 @@ impl WorldStateMachines {
 
       if !is_there {
         dropped.push(format!(
-          "state machine '{}' is not started: it has no state '{state}' any more",
+          "State machine '{}' is not started: it has no state '{state}' any more",
           declared.name
         ));
       }
@@ -164,6 +180,20 @@ impl WorldStateMachines {
     self
       .requests
       .retain(|request| has_state(request.state_machine, &request.state));
+
+    let redefined: Vec<StateMachineId> = changes
+      .iter(StateMachineId::SPACE)
+      .filter_map(|name| definitions.find(name))
+      .chain(
+        facts
+          .iter()
+          .flat_map(|fact| definitions.list_by_read(&WorldRead::Fact(fact.get_number())))
+          .filter_map(|number| Some(definitions.find_transition(*number)?.0)),
+      )
+      .filter(|state_machine| self.find_row(*state_machine).is_ok())
+      .collect();
+
+    self.redefined.extend(redefined);
 
     dropped
   }

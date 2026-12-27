@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use uuid::Uuid;
 use xrf_build_info::BuildInfo;
 use xrf_game_archive::StateKeys;
 use xrf_game_save::{SaveBuild, SaveKeySpace, SaveLevel, SaveOrigin};
@@ -11,12 +12,13 @@ use xrf_game_state::GameStaticData;
 pub struct GameSaveContext {
   build: SaveBuild,
   spawn: String,
+  spawn_guid: Uuid,
   static_data: Arc<GameStaticData>,
 }
 
 impl GameSaveContext {
-  /// Creates the context of a session started from `spawn` with `static_data`, run by `build`.
-  pub(crate) fn new(spawn: String, static_data: &Arc<GameStaticData>, build: &BuildInfo) -> Self {
+  /// Creates the context of a session started from `spawn` of `spawn_guid` with `static_data`, run by `build`.
+  pub(crate) fn new(spawn: String, spawn_guid: Uuid, static_data: &Arc<GameStaticData>, build: &BuildInfo) -> Self {
     Self {
       build: SaveBuild {
         version: build.version.to_owned(),
@@ -24,6 +26,7 @@ impl GameSaveContext {
         is_dirty: build.is_dirty,
       },
       spawn,
+      spawn_guid,
       static_data: Arc::clone(static_data),
     }
   }
@@ -38,16 +41,14 @@ impl GameSaveContext {
     self.static_data.get_state_keys()
   }
 
-  /// Creates the origin of a save of this session on `level`.
+  /// Creates the origin of a save of this session on `level`. It lists every table that the save's body names by key.
   pub fn create_origin(&self, level: SaveLevel) -> SaveOrigin {
     SaveOrigin {
       build: self.build.clone(),
       spawn: self.spawn.clone(),
+      spawn_guid: self.spawn_guid,
       level,
-      key_spaces: vec![
-        SaveKeySpace::of(&self.static_data.effects),
-        SaveKeySpace::of(&self.static_data.attributes),
-      ],
+      key_spaces: self.get_keys().iter().map(SaveKeySpace::of).collect(),
     }
   }
 }

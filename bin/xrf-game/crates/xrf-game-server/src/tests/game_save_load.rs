@@ -3,8 +3,10 @@
 use xrf_error::XrfError;
 use xrf_game_loop::LoopStepper;
 use xrf_game_save::{SaveHeader, SaveLevel, SaveMoment, SaveName, SavePlayer};
-use xrf_game_state::fixtures::fixture_states::{STEP, squad_state};
-use xrf_game_state::{GameSaved, GameState, GameStateDigest};
+use xrf_game_script::LogicSource;
+use xrf_game_state::fixtures::definition_fixtures::read_definitions;
+use xrf_game_state::fixtures::fixture_states::{STEP, squad_state, state, static_data_mut, world_command};
+use xrf_game_state::{GameDefinitions, GameSaved, GameState, GameStateDigest, GameWorldCommand};
 
 use crate::fixtures::fixture_saves::save_context;
 use crate::save::file::game_save_context::GameSaveContext;
@@ -110,5 +112,135 @@ fn refuses_a_body_leaving_the_running_game_and_its_caches_as_they_were() {
   assert_eq!(
     GameStateDigest::of(stepper.get_time().tick, stepper.get_state()),
     GameStateDigest::of(untouched.get_time().tick, untouched.get_state())
+  );
+}
+
+/// Returns the fixture game with the facts, rules and state machines of `definitions`.
+fn open(definitions: &str) -> GameState {
+  let GameDefinitions {
+    facts,
+    rules,
+    state_machines,
+    ..
+  } = read_definitions(definitions);
+  let mut game: GameState = state();
+  let data = static_data_mut(&mut game);
+
+  data.facts = facts;
+  data.world_rules = rules;
+  data.state_machines = state_machines;
+
+  game
+}
+
+/// Returns the rules that fired and the states entered since the load, in order.
+fn list_fired(game: &GameState) -> Vec<String> {
+  let mut fired: Vec<String> = game
+    .logic_trace
+    .iter()
+    .map(|firing| match &firing.source {
+      LogicSource::Rule(rule) => game.static_data.world_rules.get(*rule).expect("a rule").name.clone(),
+      LogicSource::StateMachine { to, .. } => to.clone(),
+    })
+    .collect();
+
+  fired.reverse();
+
+  fired
+}
+
+#[test]
+fn loads_into_changed_definitions_and_evaluates_what_they_changed() {
+  const SAVED: &str = "\
+[fact.done]
+
+[fact.gate_open]
+
+[fact.lost]
+
+[fact.paid]
+
+[fact.robbed]
+
+[rule.corrected]
+if = done
+do.1 = { action = set_fact, fact = paid }
+
+[rule.gate]
+if = gate_open
+do.1 = { action = set_fact, fact = paid }
+
+[rule.held]
+if = robbed
+do.1 = { action = set_fact, fact = lost }
+
+[rule.named]
+if = robbed
+do.1 = { action = set_fact, fact = paid }
+
+[state_machine.siege]
+initial = waiting
+autostart = true
+states.waiting.transitions.1 = { when.after = 3600, to = fallen }
+states.fallen.final = true
+";
+  let changed: String = SAVED
+    .replace("[fact.lost]\n\n", "")
+    .replace("fact = lost", "fact = paid")
+    .replace("if = done", "if = robbed")
+    .replace("[fact.gate_open]", "[fact.gate_open]\ndefault = true")
+    .replace("[rule.named]", "[rule.renamed]")
+    .replace("after = 3600", "after = 0.02");
+  let mut played: LoopStepper<GameState> = LoopStepper::new(STEP, open(SAVED));
+
+  played
+    .step([world_command(GameWorldCommand::SetFact {
+      fact: String::from("robbed"),
+      value: None,
+    })])
+    .expect("a step");
+
+  for _ in 0..8 {
+    played.step([]).expect("a step");
+  }
+
+  let tick: u64 = played.get_time().tick;
+  let context: GameSaveContext = save_context(&played.get_state().static_data);
+  let snapshot: GameSaveSnapshot = GameSaveSnapshot::take(&played);
+  let header: SaveHeader = snapshot.create_header(&context, &SaveName::new("Changed").expect("a name"), 0);
+  let body: Vec<u8> = snapshot.saved.encode(&context.get_keys()).expect("a save");
+  let same: GameSaveLoad = GameSaveLoad::apply(&mut open(SAVED), &header, &body, &context).expect("loaded");
+
+  assert!(same.differences.is_empty(), "{:?}", same.differences);
+  assert_eq!(same.proof, GameSaveProof::Proven);
+
+  let mut game: GameState = open(&changed);
+  let context: GameSaveContext = save_context(&game.static_data);
+  let load: GameSaveLoad = GameSaveLoad::apply(&mut game, &header, &body, &context).expect("loaded");
+  let differences: Vec<String> = load.differences.iter().map(ToString::to_string).collect();
+
+  assert_eq!(
+    differences,
+    [
+      "The game's facts changed: 1 gone (lost), what named them dropped; 1 changed (gate_open)",
+      "The game's rules changed: 1 gone (named), what named them dropped; 2 changed (corrected, held); 1 added",
+      "The game's state_machines changed: 1 changed (siege)",
+    ]
+  );
+  assert_eq!(
+    load.notes,
+    [
+      "An entry naming facts 'lost', which the game no longer has, is dropped",
+      "An entry naming rules 'named', which the game no longer has, is dropped",
+    ]
+  );
+
+  let mut loaded: LoopStepper<GameState> = LoopStepper::at(STEP, tick, game);
+
+  loaded.step([]).expect("a step");
+  assert_eq!(
+    list_fired(loaded.get_state()),
+    ["corrected", "gate", "renamed", "fallen"],
+    "a rule whose condition held before and holds still has nothing new to say"
   );
 }

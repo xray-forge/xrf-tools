@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use xrf_game_archive::StateReadNote;
+use xrf_game_archive::{StateKeyChanges, StateReadNote};
 use xrf_game_loop::{LoopState, LoopStepper};
 use xrf_game_script::LogicSource;
 
@@ -109,9 +109,10 @@ fn encode(game: &GameState) -> Vec<u8> {
 
 fn load(definitions: &str, body: &[u8]) -> GameState {
   let mut loaded: GameState = open(definitions);
-  let (saved, notes): (GameSaved, Vec<StateReadNote>) = loaded.read_saved(body).expect("read");
+  let (mut saved, notes): (GameSaved, Vec<StateReadNote>) = loaded.read_saved(body).expect("read");
 
   assert!(notes.is_empty(), "{notes:?}");
+  saved.reconcile(&loaded.static_data, &StateKeyChanges::default());
   loaded.load_saved(saved).expect("loaded");
 
   loaded

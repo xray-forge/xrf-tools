@@ -80,19 +80,19 @@ impl StateMachineStep<'_> {
     };
 
     for state_machine in &tick.state_machines {
-      let Some((_, state)) = api
-        .context
-        .state_machines
-        .find_declared(self.definitions, *state_machine)
-      else {
-        continue;
-      };
+      let entered: Vec<TransitionId> =
+        self.list_current(api, *state_machine, |trigger| *trigger == TransitionTrigger::Condition);
 
-      for (number, transition) in self.definitions.list_transitions(*state_machine, state) {
-        if transition.trigger == TransitionTrigger::Condition {
-          add(&[number], &LogicCause::Entered, ExpressionRoles::default());
-        }
-      }
+      add(&entered, &LogicCause::Entered, ExpressionRoles::default());
+    }
+
+    for state_machine in &tick.redefined {
+      // A time that has not passed yet is in the timers, and the transition is not taken before it.
+      let redefined: Vec<TransitionId> = self.list_current(api, *state_machine, |trigger| {
+        matches!(trigger, TransitionTrigger::Condition | TransitionTrigger::After(_))
+      });
+
+      add(&redefined, &LogicCause::Redefined, ExpressionRoles::default());
     }
 
     for due in &tick.due {
@@ -257,6 +257,29 @@ impl StateMachineStep<'_> {
       Some(state) => api.run_actions(&state.enter, &ExpressionRoles::default()),
       None => Vec::new(),
     }
+  }
+
+  /// Returns the transitions out of the state of `state_machine` whose trigger `is_woken` accepts.
+  fn list_current(
+    &self,
+    api: &GameObjectApi<'_>,
+    state_machine: StateMachineId,
+    is_woken: impl Fn(&TransitionTrigger) -> bool,
+  ) -> Vec<TransitionId> {
+    let Some((_, state)) = api
+      .context
+      .state_machines
+      .find_declared(self.definitions, state_machine)
+    else {
+      return Vec::new();
+    };
+
+    self
+      .definitions
+      .list_transitions(state_machine, state)
+      .filter(|(_, transition)| is_woken(&transition.trigger))
+      .map(|(number, _)| number)
+      .collect()
   }
 
   /// Queues in `timers` the times that `state_machine` waits for in its state, and none of its others.

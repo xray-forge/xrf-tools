@@ -1,5 +1,7 @@
 //! Changes a layer may make to an earlier layer's definitions, and repeats refused inside one layer.
 
+use crate::load::definition_kinds::DefinitionKinds;
+use crate::load::definition_loader::DefinitionLoader;
 use crate::source::definition_layer::DefinitionLayer;
 use crate::tests::fixtures::{BASE, Effect, FireMode, Loaded, MOD, RIFLE, Weapon, layer, load, load_layers, load_mod};
 
@@ -144,4 +146,28 @@ fn the_order_of_a_layers_files_changes_nothing() {
 
   assert_eq!(read([0, 1, 2])["wpn_new"].fire.rate, 2.0);
   assert_eq!(read([0, 1, 2]), read([2, 1, 0]));
+}
+
+#[test]
+fn a_fingerprint_changes_with_what_a_definition_says_and_not_with_how_it_is_written() {
+  let fingerprint = |layers: &[&str]| -> u64 {
+    let layers: Vec<DefinitionLayer> = layers.iter().map(|text| layer(&[(BASE, text)])).collect();
+
+    DefinitionLoader::new(DefinitionKinds::default().with::<Weapon>(), &layers)
+      .find_fingerprint::<Weapon>("wpn_ak74")
+      .expect("a definition")
+  };
+  let written: u64 = fingerprint(&["[weapon.wpn_ak74]\nhud_scale = 0.5\nfire.rate = 570\n"]);
+
+  assert_eq!(
+    fingerprint(&["; a rifle\n[weapon.wpn_ak74.fire]\nrate = 570\n\n[weapon.wpn_ak74]\nhud_scale = 0.5\n"]),
+    written
+  );
+  assert_ne!(
+    fingerprint(&[
+      "[weapon.wpn_ak74]\nhud_scale = 0.5\nfire.rate = 570\n",
+      "![weapon.wpn_ak74]\nfire.rate = 600\n"
+    ]),
+    written
+  );
 }

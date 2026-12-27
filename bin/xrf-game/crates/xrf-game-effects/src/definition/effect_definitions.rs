@@ -16,6 +16,8 @@ pub struct EffectDefinitions {
   names: Vec<String>,
   /// Definition of each name, by the same index.
   definitions: Vec<EffectDefinition>,
+  /// Fingerprint of each definition read from a tree, by the same index (`DefinitionLoader::find_fingerprint`).
+  fingerprints: Vec<Option<u64>>,
 }
 
 impl EffectDefinitions {
@@ -23,7 +25,11 @@ impl EffectDefinitions {
   pub fn new(definitions: BTreeMap<String, EffectDefinition>) -> Self {
     let (names, definitions): (Vec<String>, Vec<EffectDefinition>) = definitions.into_iter().unzip();
 
-    Self { names, definitions }
+    Self {
+      names,
+      definitions,
+      fingerprints: Vec::new(),
+    }
   }
 
   /// Reads every effect of `loader`, and reports a failure for each part that would change nothing.
@@ -39,7 +45,13 @@ impl EffectDefinitions {
       });
     }
 
-    Self::new(definitions)
+    Self {
+      fingerprints: definitions
+        .keys()
+        .map(|name| loader.find_fingerprint::<EffectDefinition>(name))
+        .collect(),
+      ..Self::new(definitions)
+    }
   }
 
   /// Returns the definition of `effect`, or `None` for an id of other definitions.
@@ -137,6 +149,10 @@ impl StateKeySpace for EffectDefinitions {
 
   fn find_index(&self, key: &str) -> Option<u32> {
     self.find(key).map(|effect| effect.get_number())
+  }
+
+  fn find_fingerprint(&self, index: u32) -> Option<u64> {
+    self.fingerprints.get(usize::try_from(index).ok()?).copied()?
   }
 
   fn get_count(&self) -> u32 {

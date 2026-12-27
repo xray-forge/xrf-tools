@@ -6,6 +6,8 @@ use crate::logic::wake::world_change::WorldChange;
 pub enum LogicCause {
   /// The game first had the rule.
   Start,
+  /// A load found its definition, or that of a fact it reads, changed since the save.
+  Redefined,
   /// An action, a command or the start of the game asked for the state machine's state.
   Request,
   /// The state machine entered the state that the transition leaves.

@@ -3,7 +3,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_game_archive::StateReadNote;
+use xrf_game_archive::{StateKeyChanges, StateReadNote};
 use xrf_game_definition::{DefinitionPart, DefinitionReference, DefinitionValue};
 use xrf_game_facts::{FactDefinitions, FactValue, FactValues};
 use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper};
@@ -110,9 +110,13 @@ fn loads_saved_facts_into_changed_definitions_at_the_defaults_they_do_not_fit() 
   assert_eq!(GameStateDigest::of(0, &same), GameStateDigest::of(0, &game));
 
   let mut changed: GameState = declared("[fact.brought]\n");
-  let (saved, notes): (GameSaved, Vec<StateReadNote>) = changed.read_saved(&body).expect("read");
+  let (mut saved, notes): (GameSaved, Vec<StateReadNote>) = changed.read_saved(&body).expect("read");
 
   assert_eq!(notes.len(), 2, "its value and its change: {notes:?}");
+  assert_eq!(
+    saved.reconcile(&changed.static_data, &StateKeyChanges::default()),
+    ["Fact 'brought' starts at its default: '3' is of another type"]
+  );
   changed.load_saved(saved).expect("loaded");
   assert_eq!(get(&changed, "brought"), FactValue::Boolean(false));
   assert_eq!(Arc::strong_count(&changed.static_data.facts), 1);

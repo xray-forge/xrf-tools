@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_expression::ExpressionScope;
+use xrf_hash::ContentKey;
 use xrf_text::EditDistance;
 
 use crate::issue::definition_issue::DefinitionIssue;
@@ -118,6 +119,25 @@ impl DefinitionLoader {
         })
         .collect(),
     }
+  }
+
+  /// Returns a fingerprint of what `T`'s definition `name` says once every layer is merged, so a save can tell that a
+  /// definition changed since. Comments and the place of a field in its files change nothing. `None` for an undeclared
+  /// `name`.
+  pub fn find_fingerprint<T: DefinitionType>(&self, name: &str) -> Option<u64> {
+    let written: Vec<String> = self
+      .tree
+      .get(&Self::create_key::<T>(name))?
+      .fields
+      .iter()
+      .flat_map(|(path, field)| [path.clone(), field.value.to_string()])
+      .collect();
+    let parts: Vec<&[u8]> = written.iter().map(String::as_bytes).collect();
+    let key: [u8; 16] = ContentKey::of_parts(&parts);
+    // Half of the key tells the few versions of one definition apart.
+    let (half, _) = key.split_first_chunk::<8>()?;
+
+    Some(u64::from_le_bytes(*half))
   }
 
   /// Adds a reference to `target` that the field at `path` of definition `name` writes as plain text, checked as a

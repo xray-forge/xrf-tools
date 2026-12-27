@@ -15,6 +15,11 @@ impl<'a> StateKeys<'a> {
     self
   }
 
+  /// Returns every key space, in the order added.
+  pub fn iter(&self) -> impl Iterator<Item = &'a dyn StateKeySpace> {
+    self.spaces.iter().copied()
+  }
+
   /// Returns the key of entry `index` in `space`.
   ///
   /// # Errors

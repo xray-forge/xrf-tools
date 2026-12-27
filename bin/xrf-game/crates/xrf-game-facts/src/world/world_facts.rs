@@ -13,7 +13,7 @@ use crate::world::stored_fact::StoredFact;
 /// A value that equals the default is kept too: a later change of the default then moves only the facts the game never
 /// set, not what already happened in it.
 ///
-/// Every value is one its fact takes, once a load has settled a save's.
+/// Every value is one its fact takes, once a load has reconciled a save's.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Archived)]
 pub struct WorldFacts {
   /// Sorted by fact, so a digest does not depend on the order of writes.
@@ -67,11 +67,9 @@ impl WorldFacts {
     std::mem::take(&mut self.changed)
   }
 
-  /// Drops each value that its fact in `definitions` no longer takes, which changes the fact, and returns a line for
-  /// each.
-  ///
-  /// Call it after loading a save, whose facts may have been declared otherwise.
-  pub fn settle(&mut self, definitions: &FactDefinitions) -> Vec<String> {
+  /// Fits the facts of a save to `definitions`, which may declare them otherwise: drops each value that its fact no
+  /// longer takes, which changes the fact, and returns a line for each.
+  pub fn reconcile(&mut self, definitions: &FactDefinitions) -> Vec<String> {
     let mut dropped: Vec<String> = Vec::new();
     let mut changed: Vec<FactId> = Vec::new();
 
@@ -82,7 +80,7 @@ impl WorldFacts {
       };
 
       if let Some(problem) = definitions.find_problem(declared, value) {
-        dropped.push(format!("fact '{}' starts at its default: {problem}", declared.name));
+        dropped.push(format!("Fact '{}' starts at its default: {problem}", declared.name));
         changed.push(*fact);
 
         return false;

@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use uuid::Uuid;
 use xrf_game_command::{CommandDeclaration, CommandValues};
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_loop::{GameLoop, LoopPace, LoopSession};
@@ -203,6 +204,7 @@ pub fn write_save(directory: &Path, name: &str, written_unix_ms: u64) -> PathBuf
           is_dirty: false,
         },
         spawn: String::from("all"),
+        spawn_guid: Uuid::nil(),
         level: SaveLevel {
           name: String::from("shore"),
           identity: 0,

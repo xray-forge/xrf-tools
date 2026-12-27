@@ -45,6 +45,7 @@ impl GameLogicText {
   pub(crate) fn describe_cause(cause: &LogicCause, state: &GameState) -> String {
     match cause {
       LogicCause::Start => String::from("new to the game"),
+      LogicCause::Redefined => String::from("its definition changed"),
       LogicCause::Request => String::from("asked for"),
       LogicCause::Entered => String::from("at once"),
       LogicCause::Changed(change) => Self::describe_change(change, state),

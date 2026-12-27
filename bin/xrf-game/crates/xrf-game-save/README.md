@@ -24,10 +24,12 @@ it with `GameState::write_saved` and reads it back by name.
 
 ## Origin and differences
 
-[`SaveOrigin`] records the build, the spawn, the level with a fingerprint of its files, and every key of each table
-of game data the body refers to. [`SaveOrigin::compare`] lists the differences from the loading game as
-[`SaveDifference`]s. Each becomes one warning line, and the save still loads. The state digest of the snapshot is checked
-only when [`SaveOrigin::is_provable_by`] returns true: the same clean build, spawn, level and keys.
+[`SaveOrigin`] records the build, the spawn with its GUID, the level with a fingerprint of its files, and every entry of
+each table of game data the body refers to: its key and a fingerprint of what it said. [`SaveOrigin::compare`] lists the
+differences from the loading game as [`SaveDifference`]s: keys that are gone, changed or added. Each becomes one warning
+line, and the save still loads. [`SaveOrigin::list_changes`] gives the changed keys, which the game reconciles the state
+with. The state digest of the snapshot is checked only when [`SaveOrigin::is_provable_by`] returns true: the same clean
+build, spawn, level and entries.
 
 ## The directory
 

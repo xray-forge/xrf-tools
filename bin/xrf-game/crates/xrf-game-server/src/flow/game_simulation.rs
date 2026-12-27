@@ -221,7 +221,7 @@ impl GameSimulation {
           name,
           tick,
           differences: load.differences.iter().map(ToString::to_string).collect(),
-          notes: load.notes.iter().map(ToString::to_string).collect(),
+          notes: load.notes,
           proof: load.proof,
           backup_reason,
         },

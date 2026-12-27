@@ -50,7 +50,9 @@ impl RuleDefinitions {
         loader.push_failure::<RuleDefinition>(&name, "if", problem);
       }
 
-      match DeclaredRule::new(name.clone(), definition) {
+      let fingerprint: Option<u64> = loader.find_fingerprint::<RuleDefinition>(&name);
+
+      match DeclaredRule::new(name.clone(), definition, fingerprint) {
         Ok(rule) => declared.rules.push(rule),
         Err(problem) => loader.push_definition_failure::<RuleDefinition>(&name, problem),
       }
@@ -170,6 +172,10 @@ impl StateKeySpace for RuleDefinitions {
       .binary_search_by(|rule| rule.name.as_str().cmp(key))
       .ok()
       .and_then(|index| u32::try_from(index).ok())
+  }
+
+  fn find_fingerprint(&self, index: u32) -> Option<u64> {
+    self.rules.get(usize::try_from(index).ok()?)?.fingerprint
   }
 
   fn get_count(&self) -> u32 {

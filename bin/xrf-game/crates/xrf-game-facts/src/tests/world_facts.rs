@@ -25,12 +25,12 @@ fn save(definitions: &FactDefinitions, facts: &WorldFacts) -> Vec<u8> {
   encoder.finish().expect("a save")
 }
 
-/// Loads `bytes` into a game with `definitions`, with the lines settling them gives.
+/// Loads `bytes` into a game with `definitions`, with the lines reconciling them gives.
 fn load(definitions: &FactDefinitions, bytes: &[u8]) -> (WorldFacts, Vec<String>) {
   let keys: StateKeys<'_> = StateKeys::default().with(definitions);
   let mut reader: StateReader<'_> = StateReader::new(bytes, StateReadMode::Tolerant, &keys).expect("a name table");
   let mut facts: WorldFacts = WorldFacts::read(&mut reader).expect("facts");
-  let dropped: Vec<String> = facts.settle(definitions);
+  let dropped: Vec<String> = facts.reconcile(definitions);
 
   (facts, dropped)
 }
@@ -139,8 +139,8 @@ fn loads_the_values_it_saved_and_drops_those_new_definitions_do_not_take() {
   assert_eq!(
     dropped,
     [
-      "fact 'brought' starts at its default: '3' is of another type",
-      "fact 'wanted' starts at its default: nothing declares [item.medkit]",
+      "Fact 'brought' starts at its default: '3' is of another type",
+      "Fact 'wanted' starts at its default: nothing declares [item.medkit]",
     ]
   );
 }

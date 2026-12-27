@@ -268,6 +268,10 @@ impl crate::reference::state_key_space::StateKeySpace for Effects {
     self.0.iter().position(|it| *it == key).map(|index| index as u32)
   }
 
+  fn find_fingerprint(&self, _: u32) -> Option<u64> {
+    None
+  }
+
   fn get_count(&self) -> u32 {
     self.0.len() as u32
   }

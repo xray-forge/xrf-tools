@@ -1,3 +1,4 @@
+use uuid::Uuid;
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::glam::{Quat, Vec3};
 use xrf_spawn::{ClsId, GameVertexId, SpawnId};
@@ -38,6 +39,19 @@ impl Archived for ClsId {
     let name: String = reader.read_str()?;
 
     Self::from_class_name(&name).ok_or_else(|| XrfError::serialization(format!("A save names class '{name}', unknown")))
+  }
+}
+
+impl Archived for Uuid {
+  /// Writes its text.
+  fn write<W: StateWriter>(&self, writer: &mut W) {
+    writer.write_str(&self.to_string());
+  }
+
+  fn read(reader: &mut StateReader<'_>) -> XrfResult<Self> {
+    let text: String = reader.read_str()?;
+
+    Self::parse_str(&text).map_err(|error| XrfError::serialization(format!("A save holds the GUID '{text}': {error}")))
   }
 }
 

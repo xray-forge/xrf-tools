@@ -17,6 +17,7 @@ pub use crate::header::save_part::SavePart;
 pub use crate::header::save_player::SavePlayer;
 pub use crate::origin::save_build::SaveBuild;
 pub use crate::origin::save_difference::SaveDifference;
+pub use crate::origin::save_key::SaveKey;
 pub use crate::origin::save_key_space::SaveKeySpace;
 pub use crate::origin::save_level::SaveLevel;
 pub use crate::origin::save_origin::SaveOrigin;

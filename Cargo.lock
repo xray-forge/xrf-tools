@@ -9470,6 +9470,7 @@ dependencies = [
 name = "xrf-game-archive"
 version = "0.1.0"
 dependencies = [
+ "uuid",
  "xrf-collections",
  "xrf-error",
  "xrf-game-archive-derive",
@@ -9662,6 +9663,7 @@ dependencies = [
  "xrf-error",
  "xrf-game-definition-derive",
  "xrf-game-expression",
+ "xrf-hash",
  "xrf-ltx",
  "xrf-math",
  "xrf-report",
@@ -10022,6 +10024,7 @@ name = "xrf-game-save"
 version = "0.1.0"
 dependencies = [
  "log",
+ "uuid",
  "xrf-collections",
  "xrf-error",
  "xrf-fs",

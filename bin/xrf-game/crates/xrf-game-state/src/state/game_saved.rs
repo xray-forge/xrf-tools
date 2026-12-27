@@ -1,9 +1,13 @@
 use xrf_error::XrfResult;
-use xrf_game_archive::{Archived, StateEncoder, StateKeys, StateReadMode, StateReadNote, StateReader, StateResources};
+use xrf_game_archive::{
+  Archived, StateEncoder, StateKeyChanges, StateKeys, StateReadMode, StateReadNote, StateReader, StateResources,
+};
+use xrf_game_facts::FactId;
 use xrf_game_world::GameWorld;
 
 use crate::state::game_progress::GameProgress;
 use crate::state::game_rules::GameRules;
+use crate::state::game_static_data::GameStaticData;
 use crate::state::game_stores::GameStores;
 use crate::state::level::game_saved_level::GameSavedLevel;
 
@@ -40,6 +44,32 @@ impl GameSaved {
     self.write(&mut encoder);
 
     encoder.finish()
+  }
+
+  /// Fits a save that was read to the game of `static_data`, whose definitions may have changed since as `changes`
+  /// tells, and returns a line for each part that no longer fits and is dropped. Changed rules and state machines are
+  /// evaluated on the next tick.
+  ///
+  /// Prove the save by its digest before this, and put it in place ([`GameState::load_saved`]) after.
+  ///
+  /// [`GameState::load_saved`]: crate::state::game_state::GameState::load_saved
+  pub fn reconcile(&mut self, static_data: &GameStaticData, changes: &StateKeyChanges) -> Vec<String> {
+    let GameProgress {
+      facts,
+      world_rules,
+      state_machines,
+      // Of objects, which name no definition by a key.
+      time: _,
+      transfers: _,
+      life_changes: _,
+    } = &mut self.progress;
+    let changed_facts: Vec<FactId> = static_data.facts.list_changed(changes);
+    let mut dropped: Vec<String> = facts.reconcile(&static_data.facts);
+
+    world_rules.reconcile(&static_data.world_rules, &changed_facts, changes);
+    dropped.extend(state_machines.reconcile(&static_data.state_machines, &changed_facts, changes));
+
+    dropped
   }
 
   /// Reads a save's body tolerantly, finding game data by `keys` and creatures' body models through `resources`.

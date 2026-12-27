@@ -61,6 +61,7 @@ impl GameSession {
         mut replay,
         file: recording,
       },
+      spawn_guid,
       start,
       map,
     } = read;
@@ -92,8 +93,12 @@ impl GameSession {
         pool,
       },
     )?;
-    let save_context: Arc<GameSaveContext> =
-      Arc::new(GameSaveContext::new(request.spawn.clone(), &state.static_data, &build));
+    let save_context: Arc<GameSaveContext> = Arc::new(GameSaveContext::new(
+      request.spawn.clone(),
+      spawn_guid,
+      &state.static_data,
+      &build,
+    ));
     let codec: GameSaveCodec = GameSaveCodec {
       context: Arc::clone(&save_context),
     };

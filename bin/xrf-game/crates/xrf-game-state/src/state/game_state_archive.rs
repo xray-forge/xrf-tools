@@ -107,13 +107,12 @@ impl GameState {
     GameSaved::decode(body, &keys, self.caches.body_models_mut())
   }
 
-  /// Replaces the saved parts of the state with `saved`, between ticks, on the played level.
+  /// Replaces the saved parts of the state with `saved`, which fits this game's definitions
+  /// ([`GameSaved::reconcile`]), between ticks, on the played level.
   ///
   /// Saved walkers are placed in the level's physics where and as they stood, and the replaced state's actors and
   /// obstacles leave it; the next step adds the new obstacles. Channels start empty, and the view keeps its saved
   /// recoil.
-  ///
-  /// A saved fact whose definition no longer takes its value starts at its default, with a warning.
   ///
   /// Saved binders update by their classes, with a warning for a class no script defines. Callback functions set by
   /// scripts are cleared, because a save keeps only their kinds.
@@ -132,7 +131,7 @@ impl GameState {
 
     let GameSaved {
       mut world,
-      mut progress,
+      progress,
       rules,
       level: GameSavedLevel {
         graph_level: _,
@@ -152,14 +151,6 @@ impl GameState {
     }
 
     let mut replaced: GameWorld<GameStores> = std::mem::replace(&mut self.world, world);
-
-    for dropped in progress.facts.settle(&self.static_data.facts) {
-      log::warn!("The loaded save's {dropped}");
-    }
-
-    for dropped in progress.state_machines.settle(&self.static_data.state_machines) {
-      log::warn!("The loaded save's {dropped}");
-    }
 
     self.level.obstacles.release(&mut self.level.physics);
     self.progress = progress;
