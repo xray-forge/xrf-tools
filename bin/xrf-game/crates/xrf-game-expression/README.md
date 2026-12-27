@@ -5,6 +5,7 @@ Conditions over the facts and functions of a game, written as text, and values p
 ```text
 zat_b30_sultan_loose and not (zat_b5_meat or artefacts_brought >= 3)
 is_alive(subject) and item_count(actor, medkit) >= 2
+subject == guide and killer == actor
 ```
 
 The crate knows no facts and no functions. The caller supplies them when a condition is read (`ExpressionScope`), and
@@ -17,15 +18,17 @@ facts, and [xrf-game-script](../xrf-game-script/README.md) the functions.
 - Any other fact is compared with a value:
   - an integer by `==`, `!=`, `<`, `<=`, `>` or `>=` with a whole number;
   - a fact that names a definition by `==` or `!=` with a definition's name or `none`;
-  - a fact that names an object by `==` or `!=` with `none` alone, as an object's id belongs to one game.
+  - a fact that names an object by `==` or `!=` with another entity or `none`, never an id, which belongs to one game.
 - `not` binds tighter than `and`, and `and` tighter than `or`. Brackets group.
 - `true` and `false` are conditions too.
-- No fact can be named by a number, `and`, `or`, `not`, `true`, `false`, `actor` or `subject`: `Condition::is_fact_name`
+- An entity is `actor`, a role in what the condition is evaluated for (`ExpressionRole`: `subject`, `killer`,
+  `attacker`) or a fact that holds one. A role stands only where the scope has it. Two entities are compared by `==` or
+  `!=`, and are not equal when both are missing.
+- No fact can be named by a number, `and`, `or`, `not`, `true`, `false`, `actor` or a role: `Condition::is_fact_name`
   tells, and `xrf-game-facts` refuses such a definition.
 - A function is called with its arguments in brackets, split by commas, and its answer is tested as a fact of the same
   type is. A number with a fraction is compared as an integer is: `health(actor) < 0.5`.
-- A function about an entity takes it first: `actor`, `subject`, which is the entity the condition is evaluated for, or
-  a fact that holds one, as in `is_alive(guide)`. A condition read where there is no subject cannot name it.
+- A function about an entity takes it first, as in `is_alive(guide)`.
 - `chance(0.3)` holds in 3 of 10 draws.
 
 **Every `chance` of one evaluation compares the same number.** Cases of `chance(0.33)`, `chance(0.66)` and no condition

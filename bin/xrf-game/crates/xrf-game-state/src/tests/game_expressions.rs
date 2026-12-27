@@ -3,7 +3,9 @@
 use std::sync::Arc;
 
 use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
-use xrf_game_expression::{Condition, ConditionReport, ExpressionContext, ExpressionError, ExpressionScope};
+use xrf_game_expression::{
+  Condition, ConditionReport, ExpressionContext, ExpressionError, ExpressionRole, ExpressionRoles, ExpressionScope,
+};
 use xrf_game_facts::FactDefinitions;
 use xrf_game_objects::ObjectId;
 use xrf_game_script::{GameAction, GameExpressionFunctions, GameObjectApi, SetHealthAction};
@@ -38,7 +40,7 @@ fn read(game: &GameState, text: &str) -> Result<Condition, Vec<ExpressionError>>
     ExpressionScope {
       facts,
       functions: Some(&GameExpressionFunctions::new(facts.get_definition_names())),
-      has_subject: true,
+      roles: &[ExpressionRole::Subject],
     },
   )
 }
@@ -46,7 +48,10 @@ fn read(game: &GameState, text: &str) -> Result<Condition, Vec<ExpressionError>>
 fn report(game: &GameState, subject: ObjectId, text: &str) -> ConditionReport {
   read(game, text).expect(text).report(&ExpressionContext {
     values: &game.get_query_context(),
-    subject: Some(subject),
+    roles: ExpressionRoles {
+      subject: Some(subject),
+      ..ExpressionRoles::default()
+    },
     seed: 0,
     address: RandomAddress::default(),
   })

@@ -1,5 +1,7 @@
 use xrf_game_console::ConsoleAnswer;
-use xrf_game_expression::{Condition, ConditionReport, ExpressionContext, ExpressionError, ExpressionScope};
+use xrf_game_expression::{
+  Condition, ConditionReport, ExpressionContext, ExpressionError, ExpressionRoles, ExpressionScope,
+};
 use xrf_game_facts::FactDefinitions;
 use xrf_game_loop::LoopStepper;
 use xrf_game_script::GameExpressionFunctions;
@@ -29,12 +31,12 @@ impl GameRead for GameFactTestRead {
     let scope: ExpressionScope<'_> = ExpressionScope {
       facts: definitions,
       functions: Some(&GameExpressionFunctions::new(definitions.get_definition_names())),
-      has_subject: false,
+      roles: &[],
     };
 
     Ok(Condition::read(&self.condition, scope)?.report(&ExpressionContext {
       values: &state.get_query_context(),
-      subject: None,
+      roles: ExpressionRoles::default(),
       seed: state.world.random.get_seed(),
       address: RandomAddress {
         domain: Self::DOMAIN,

@@ -79,6 +79,30 @@ fn asks_a_function_of_the_actor_the_subject_or_the_entity_a_fact_holds() {
 }
 
 #[test]
+fn compares_entities_and_takes_two_missing_ones_as_no_match() {
+  let killed: Values = Values {
+    guide: Some(Values::get_subject_id()),
+    killer: Some(Values::get_actor_id()),
+    ..Values::EMPTY
+  };
+
+  for text in [
+    "killer == actor and actor == killer",
+    "subject == guide and killer != guide",
+    "killer != none and not killer == none",
+  ] {
+    assert!(killed.holds(text), "{text}");
+  }
+
+  for text in [
+    "killer == none and killer != actor",
+    "killer != guide and not killer == guide",
+  ] {
+    assert!(Values::EMPTY.holds(text), "{text}: neither is there");
+  }
+}
+
+#[test]
 fn reports_every_term_with_its_text_value_and_answer() {
   let values: Values = Values {
     robbed: true,
@@ -94,8 +118,11 @@ fn reports_every_term_with_its_text_value_and_answer() {
   };
 
   assert_eq!(
-    read("robbed or not (brought  >= 3) and wanted == none or health( actor ) > 0.75 or health(guide) > 0")
-      .report(&values.seeded(0)),
+    read(
+      "robbed or not (brought  >= 3) and wanted == none or health( actor ) > 0.75 or health(guide) > 0 \
+       or subject == guide"
+    )
+    .report(&values.seeded(0)),
     ConditionReport {
       holds: true,
       terms: vec![
@@ -104,6 +131,7 @@ fn reports_every_term_with_its_text_value_and_answer() {
         term("wanted == none", "none", true),
         term("health( actor ) > 0.75", "0.5", false),
         term("health(guide) > 0", "none", false),
+        term("subject == guide", "1 and none", false),
       ],
     }
   );

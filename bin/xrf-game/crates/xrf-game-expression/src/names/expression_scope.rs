@@ -1,5 +1,6 @@
 use crate::names::expression_functions::ExpressionFunctions;
 use crate::names::expression_names::ExpressionNames;
+use crate::operand::expression_role::ExpressionRole;
 
 /// What a condition may name where it is written.
 #[derive(Clone, Copy)]
@@ -7,8 +8,8 @@ pub struct ExpressionScope<'a> {
   pub facts: &'a dyn ExpressionNames,
   /// `None` where a condition reads facts alone.
   pub functions: Option<&'a dyn ExpressionFunctions>,
-  /// Whether the condition is evaluated for an entity, its `subject`.
-  pub has_subject: bool,
+  /// Roles whose entity a condition may name.
+  pub roles: &'a [ExpressionRole],
 }
 
 impl<'a> ExpressionScope<'a> {
@@ -17,7 +18,7 @@ impl<'a> ExpressionScope<'a> {
     Self {
       facts,
       functions: None,
-      has_subject: false,
+      roles: &[],
     }
   }
 }

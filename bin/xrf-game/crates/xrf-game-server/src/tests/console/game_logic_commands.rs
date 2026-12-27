@@ -1,9 +1,12 @@
 use xrf_game_console::ConsoleAnswer;
+use xrf_game_expression::ExpressionRoles;
+use xrf_game_objects::ObjectId;
 use xrf_game_state::fixtures::definition_fixtures::read_definitions;
 use xrf_game_state::fixtures::fixture_states::{state, static_data_mut};
 use xrf_game_state::{GameDefinitions, GameState};
 
 use crate::fixtures::fixture_server::wait_line;
+use crate::read::logic::game_rule_text::GameRuleText;
 use crate::tests::fixtures::ServerConsole;
 
 #[test]
@@ -68,4 +71,16 @@ do.1 = { action = set_fact, fact = robbed }
       String::from("night        every 86400 s, if robbed"),
     ]
   );
+}
+
+#[test]
+fn names_everyone_an_event_concerns() {
+  let death: ExpressionRoles = ExpressionRoles {
+    subject: Some(ObjectId::of_index(7)),
+    killer: Some(ObjectId::of_index(3)),
+    ..ExpressionRoles::default()
+  };
+
+  assert_eq!(GameRuleText::describe_roles(&death), " of 7, killer 3");
+  assert_eq!(GameRuleText::describe_roles(&ExpressionRoles::default()), "");
 }

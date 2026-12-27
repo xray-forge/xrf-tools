@@ -272,13 +272,16 @@ fn reads_every_field_the_template_of_each_kind_writes() {
       .lines()
       .filter(|line| !line.starts_with(';') && line.ends_with(" ="))
       .collect();
+    let followers = text.lines().skip(1).chain([""]);
     let offered: String = text
       .lines()
-      .map(|line| {
+      .zip(followers)
+      .map(|(line, next)| {
         let field: &str = line.trim_start_matches("; ");
 
         match field.split_once(" =") {
-          Some((name, _)) if !name.contains(' ') => format!("{field}\n"),
+          // A field ends its comment: a wrapped line of its help may start as one does.
+          Some((name, _)) if !name.contains(' ') && next.is_empty() => format!("{field}\n"),
           _ => format!("{line}\n"),
         }
       })

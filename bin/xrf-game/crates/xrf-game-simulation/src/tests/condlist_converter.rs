@@ -1,5 +1,5 @@
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigValue};
-use xrf_game_expression::{ExpressionContext, Select};
+use xrf_game_expression::{ExpressionContext, ExpressionRoles, Select};
 use xrf_game_facts::{FactDefinitions, FactValues, WorldFacts};
 use xrf_random::RandomAddress;
 
@@ -51,7 +51,7 @@ impl Facts {
       .expect("converts")
       .pick(&ExpressionContext {
         values: &FactValues::new(&self.definitions, &self.world),
-        subject: None,
+        roles: ExpressionRoles::default(),
         seed: 1,
         address: RandomAddress::default(),
       })?

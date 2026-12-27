@@ -7,6 +7,7 @@ use crate::condition::condition_term_report::ConditionTermReport;
 use crate::names::expression_scope::ExpressionScope;
 use crate::operand::condition_operand::ConditionOperand;
 use crate::operand::expression_entity::ExpressionEntity;
+use crate::operand::expression_role::ExpressionRole;
 use crate::syntax::condition_parser::ConditionParser;
 use crate::syntax::expression_error::ExpressionError;
 use crate::syntax::expression_lexer::ExpressionLexer;
@@ -39,7 +40,7 @@ impl Condition {
 
   /// Returns whether a condition can read a fact named `name`, which is neither one of its own words nor a number.
   pub fn is_fact_name(name: &str) -> bool {
-    ExpressionLexer::is_name(name) && !matches!(name, ExpressionEntity::ACTOR | ExpressionEntity::SUBJECT)
+    ExpressionLexer::is_name(name) && !ExpressionEntity::is_word(name)
   }
 
   /// Returns the condition as written.
@@ -47,32 +48,29 @@ impl Condition {
     &self.text
   }
 
-  /// Returns the numbers of the facts it reads, those that hold the entity of a call included.
+  /// Returns the numbers of the facts it reads, those that hold an entity included.
   pub fn list_facts(&self) -> BTreeSet<u32> {
-    self
-      .list_operands()
-      .filter_map(|operand| match operand {
-        ConditionOperand::Fact(fact) => Some(fact.id),
-        ConditionOperand::Call {
-          entity: Some(ExpressionEntity::Fact(fact)),
-          ..
-        } => Some(*fact),
-        ConditionOperand::Call { .. } => None,
-      })
-      .collect()
+    let read = self.terms.iter().filter_map(|term| match term.test.get_operand() {
+      Some(ConditionOperand::Fact(fact)) => Some(fact.id),
+      _ => None,
+    });
+    let named = self.list_entities().filter_map(|entity| match entity {
+      ExpressionEntity::Fact(fact) => Some(fact),
+      _ => None,
+    });
+
+    read.chain(named).collect()
   }
 
-  /// Returns whether it names the entity it is evaluated for.
-  pub fn has_subject(&self) -> bool {
-    self.list_operands().any(|operand| {
-      matches!(
-        operand,
-        ConditionOperand::Call {
-          entity: Some(ExpressionEntity::Subject),
-          ..
-        }
-      )
-    })
+  /// Returns the roles whose entity it names.
+  pub fn list_roles(&self) -> BTreeSet<ExpressionRole> {
+    self
+      .list_entities()
+      .filter_map(|entity| match entity {
+        ExpressionEntity::Role(role) => Some(role),
+        _ => None,
+      })
+      .collect()
   }
 
   /// Returns whether the condition holds.
@@ -96,8 +94,8 @@ impl Condition {
     }
   }
 
-  fn list_operands(&self) -> impl Iterator<Item = &ConditionOperand> {
-    self.terms.iter().filter_map(|term| term.test.get_operand())
+  fn list_entities(&self) -> impl Iterator<Item = ExpressionEntity> {
+    self.terms.iter().flat_map(|term| term.test.list_entities())
   }
 }
 

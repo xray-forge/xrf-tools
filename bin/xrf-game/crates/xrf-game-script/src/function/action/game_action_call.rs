@@ -5,7 +5,7 @@ use xrf_game_definition::{
   DefinitionFieldSchema, DefinitionItem, DefinitionPart, DefinitionReader, DefinitionSchema, DefinitionShape,
   DefinitionVariant, DefinitionVariants,
 };
-use xrf_game_expression::ExpressionEntity;
+use xrf_game_expression::{ExpressionEntity, ExpressionRole, ExpressionRoles};
 use xrf_game_objects::ObjectId;
 
 use crate::api::game_object_api::GameObjectApi;
@@ -31,16 +31,19 @@ impl GameActionCall {
     &self.text
   }
 
-  /// Returns whether it is asked of the subject of whatever runs it.
-  pub(crate) fn has_subject(&self) -> bool {
-    self.entity == Some(ExpressionEntity::Subject)
+  /// Returns the role of the entity it is asked of, if it names one by its role.
+  pub(crate) fn get_role(&self) -> Option<ExpressionRole> {
+    match self.entity {
+      Some(ExpressionEntity::Role(role)) => Some(role),
+      _ => None,
+    }
   }
 
-  /// Runs the action for `subject`; `false` when its entity is not there or does not take the change.
-  pub(crate) fn run(&self, api: &mut GameObjectApi<'_>, subject: Option<ObjectId>) -> bool {
+  /// Runs the action for the entities of `roles`; `false` when its entity is not there or does not take the change.
+  pub(crate) fn run(&self, api: &mut GameObjectApi<'_>, roles: &ExpressionRoles) -> bool {
     let entity: Option<ObjectId> = self
       .entity
-      .and_then(|entity| entity.find(&api.get_query_context(), subject));
+      .and_then(|entity| entity.find(&api.get_query_context(), roles));
 
     (self.run)(api, entity)
   }

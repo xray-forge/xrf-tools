@@ -77,6 +77,17 @@ fn wakes_by_the_facts_a_condition_reads_unless_it_says_when() {
 }
 
 #[test]
+fn wakes_by_a_fact_an_entity_is_compared_with() {
+  let (rules, issues) = read("if = guide == actor\ndo.1 = { action = stagger, entity = guide }");
+
+  assert_eq!(issues, Vec::<String>::new());
+  assert!(matches!(
+    rules.iter().next().map(|(_, rule)| &rule.trigger),
+    Some(RuleTrigger::Facts(facts)) if facts.len() == 1
+  ));
+}
+
+#[test]
 fn refuses_a_rule_that_never_runs_or_never_does_anything() {
   let action: &str = "do.1 = { action = set_fact, fact = robbed }";
 
@@ -95,7 +106,15 @@ fn refuses_a_rule_that_never_runs_or_never_does_anything() {
     ),
     (
       format!("when.every = 1\nif = is_alive(subject)\n{action}"),
-      "names 'subject', which only a rule that waits for 'when.event' has",
+      "names 'subject', which only a rule that waits for 'hit' or 'death' or 'weapon_fired' or 'weapon_jammed' has",
+    ),
+    (
+      format!("when.event = hit\nif = killer == actor\n{action}"),
+      "names 'killer', which only a rule that waits for 'death' has",
+    ),
+    (
+      String::from("when.event = death\ndo.1 = { action = stagger, entity = attacker }"),
+      "names 'attacker', which only a rule that waits for 'hit' has",
     ),
   ] {
     assert_eq!(refuse(&fields), issue);
@@ -114,8 +133,11 @@ fn checks_an_action_by_the_fields_and_values_its_name_picks() {
     ("action = stagger", ["do.1.entity: is missing"].as_slice()),
     (
       "action = stagger, entity = gide",
-      ["do.1.entity: 'gide' is no entity: write 'subject', 'actor' or a fact that holds one; did you mean 'guide'?"]
-        .as_slice(),
+      [
+        "do.1.entity: 'gide' is no entity: write 'subject', 'killer', 'attacker', 'actor' or a fact that \
+       holds one; did you mean 'guide'?",
+      ]
+      .as_slice(),
     ),
     (
       "action = set_health, entity = actor, health = 2",

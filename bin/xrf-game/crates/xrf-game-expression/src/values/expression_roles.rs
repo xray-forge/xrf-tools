@@ -1,0 +1,28 @@
+use xrf_game_objects::ObjectId;
+
+use crate::operand::expression_role::ExpressionRole;
+
+/// Entities by their role in one evaluation. A role is `None` where nobody has it, as after a death without a killer.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct ExpressionRoles {
+  pub subject: Option<ObjectId>,
+  pub killer: Option<ObjectId>,
+  pub attacker: Option<ObjectId>,
+}
+
+impl ExpressionRoles {
+  pub fn get(&self, role: ExpressionRole) -> Option<ObjectId> {
+    match role {
+      ExpressionRole::Subject => self.subject,
+      ExpressionRole::Killer => self.killer,
+      ExpressionRole::Attacker => self.attacker,
+    }
+  }
+
+  /// Returns each role that an entity has, with the entity.
+  pub fn iter(&self) -> impl Iterator<Item = (ExpressionRole, ObjectId)> {
+    ExpressionRole::LIST
+      .into_iter()
+      .filter_map(|role| Some((role, self.get(role)?)))
+  }
+}

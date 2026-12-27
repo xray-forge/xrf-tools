@@ -12,8 +12,10 @@ use crate::names::expression_functions::ExpressionFunctions;
 use crate::names::expression_names::ExpressionNames;
 use crate::names::expression_scope::ExpressionScope;
 use crate::names::expression_type::ExpressionType;
+use crate::operand::expression_role::ExpressionRole;
 use crate::values::expression_call::ExpressionCall;
 use crate::values::expression_context::ExpressionContext;
+use crate::values::expression_roles::ExpressionRoles;
 use crate::values::expression_value::ExpressionValue;
 use crate::values::expression_values::ExpressionValues;
 
@@ -23,7 +25,7 @@ pub(crate) struct Names;
 pub(crate) const SCOPE: ExpressionScope<'static> = ExpressionScope {
   facts: &Names,
   functions: Some(&Names),
-  has_subject: true,
+  roles: &[ExpressionRole::Subject, ExpressionRole::Killer],
 };
 
 impl Names {
@@ -102,6 +104,7 @@ pub(crate) struct Values {
   pub(crate) brought: i32,
   pub(crate) wanted: Option<&'static str>,
   pub(crate) guide: Option<ObjectId>,
+  pub(crate) killer: Option<ObjectId>,
 }
 
 impl Values {
@@ -111,6 +114,7 @@ impl Values {
     brought: 0,
     wanted: None,
     guide: None,
+    killer: None,
   };
 
   pub(crate) fn get_actor_id() -> ObjectId {
@@ -125,7 +129,11 @@ impl Values {
   pub(crate) fn seeded(&self, seed: u64) -> ExpressionContext<'_> {
     ExpressionContext {
       values: self,
-      subject: Some(Self::get_subject_id()),
+      roles: ExpressionRoles {
+        subject: Some(Self::get_subject_id()),
+        killer: self.killer,
+        ..ExpressionRoles::default()
+      },
       seed,
       address: RandomAddress::default(),
     }

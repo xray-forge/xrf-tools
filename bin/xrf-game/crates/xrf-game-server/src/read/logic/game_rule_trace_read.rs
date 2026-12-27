@@ -18,15 +18,12 @@ impl GameRuleTraceRead {
 
   /// Describes `firing` of `rule`: what woke it, then a line for each term of its condition and each action.
   fn describe_firing(state: &GameState, rule: &DeclaredRule, firing: &RuleFiring) -> Vec<String> {
-    let subject: String = firing
-      .subject
-      .map(|subject| format!(" of {subject}"))
-      .unwrap_or_default();
     let head: String = format!(
-      "Tick {}: {}, {}{subject}",
+      "Tick {}: {}, {}{}",
       firing.tick,
       rule.name,
-      GameRuleText::describe_cause(firing.cause, &state.static_data.facts)
+      GameRuleText::describe_cause(firing.cause, &state.static_data.facts),
+      GameRuleText::describe_roles(&firing.roles)
     );
     let terms = firing
       .terms

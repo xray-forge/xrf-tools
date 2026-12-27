@@ -23,13 +23,19 @@ impl ConditionBinder<'_, '_> {
   /// Value of what names nothing.
   const NONE: &'static str = "none";
 
-  /// Finds the fact `name`.
+  /// Finds the fact or the entity `name`.
   ///
   /// # Errors
   ///
-  /// Returns that nothing declares it, with the closest name when one is close.
-  pub(crate) fn bind_fact(&self, name: ExpressionToken<'_>) -> Result<ExpressionFact, ExpressionError> {
-    self.scope.facts.find_fact(name.text).ok_or_else(|| {
+  /// Returns that the entity is not here, or that nothing declares the fact, with the closest name when one is close.
+  pub(crate) fn bind_name(&self, name: ExpressionToken<'_>) -> Result<ConditionOperand, ExpressionError> {
+    if ExpressionEntity::is_word(name.text) {
+      return ExpressionEntity::read(name.text, self.scope)
+        .map(ConditionOperand::Entity)
+        .map_err(|problem| self.refuse(name.start, problem));
+    }
+
+    let fact: ExpressionFact = self.scope.facts.find_fact(name.text).ok_or_else(|| {
       let advice: String = self
         .scope
         .facts
@@ -41,6 +47,11 @@ impl ConditionBinder<'_, '_> {
         name.start,
         format!("no definition declares a fact '{}'{advice}", name.text),
       )
+    })?;
+
+    Ok(match fact.r#type {
+      ExpressionType::Entity => ConditionOperand::Entity(ExpressionEntity::Fact(fact.id)),
+      _ => ConditionOperand::Fact(fact),
     })
   }
 
@@ -166,34 +177,25 @@ impl ConditionBinder<'_, '_> {
             format!("'{}' takes a number, not '{}'", name.text, value.text),
           )
         }),
-      (ExpressionType::Definition | ExpressionType::Entity, Some(comparison)) => {
-        self.bind_name_test(operand, name, comparison)
-      }
+      (ExpressionType::Definition, Some(comparison)) => self.bind_definition_test(operand, name, comparison),
+      (ExpressionType::Entity, Some(comparison)) => self.bind_entity_test(operand, name, comparison),
     }
   }
 
-  /// Returns the test of `operand`, which names a definition or an entity.
-  fn bind_name_test(
+  /// Returns the test of `operand`, which names a definition.
+  fn bind_definition_test(
     &self,
     operand: ConditionOperand,
     name: ExpressionToken<'_>,
     ExpressionComparison { operator, value }: ExpressionComparison<'_>,
   ) -> Result<ConditionTest, ExpressionError> {
-    if operator.is_ordering() {
-      return Err(self.refuse(
-        name.start,
-        format!("'{}' has no order: compare it with '==' or '!='", name.text),
-      ));
-    }
+    self.check_equality(name, operator)?;
 
     let problem: Option<String> = match &operand {
       _ if value.text == Self::NONE => None,
-      ConditionOperand::Fact(ExpressionFact {
-        id,
-        r#type: ExpressionType::Definition,
-      }) => self.scope.facts.find_definition_problem(*id, value.text),
+      ConditionOperand::Fact(fact) => self.scope.facts.find_definition_problem(fact.id, value.text),
       _ => Some(format!(
-        "'{}' is an object, whose id belongs to one game: compare it with '{}'",
+        "'{}' names a definition no fact declares: compare it with '{}'",
         name.text,
         Self::NONE
       )),
@@ -208,6 +210,53 @@ impl ConditionBinder<'_, '_> {
       is_equal: operator == ComparisonOperator::Equal,
       definition: (value.text != Self::NONE).then(|| String::from(value.text)),
     })
+  }
+
+  /// Returns the test of `operand`, which is an entity.
+  fn bind_entity_test(
+    &self,
+    operand: ConditionOperand,
+    name: ExpressionToken<'_>,
+    ExpressionComparison { operator, value }: ExpressionComparison<'_>,
+  ) -> Result<ConditionTest, ExpressionError> {
+    self.check_equality(name, operator)?;
+
+    let other: Option<ExpressionEntity> = match value {
+      _ if value.text == Self::NONE => None,
+      ExpressionToken {
+        kind: ExpressionTokenKind::Number,
+        ..
+      } => {
+        return Err(self.refuse(
+          value.start,
+          format!(
+            "'{}' is an object, whose id belongs to one game: compare it with {}, a fact that holds one or '{}'",
+            name.text,
+            ExpressionEntity::list_words(self.scope),
+            Self::NONE
+          ),
+        ));
+      }
+      _ => Some(ExpressionEntity::read(value.text, self.scope).map_err(|problem| self.refuse(value.start, problem))?),
+    };
+
+    Ok(ConditionTest::CompareEntity {
+      operand,
+      is_equal: operator == ComparisonOperator::Equal,
+      other,
+    })
+  }
+
+  /// Checks that `operator` asks no order of `name`, which has none.
+  fn check_equality(&self, name: ExpressionToken<'_>, operator: ComparisonOperator) -> Result<(), ExpressionError> {
+    if operator.is_ordering() {
+      return Err(self.refuse(
+        name.start,
+        format!("'{}' has no order: compare it with '==' or '!='", name.text),
+      ));
+    }
+
+    Ok(())
   }
 
   fn read_number(value: ExpressionToken<'_>) -> Option<f32> {

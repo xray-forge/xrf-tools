@@ -1,7 +1,9 @@
 use serde::ser::SerializeStruct;
 use serde::{Serialize, Serializer};
-use xrf_game_expression::Condition;
+use xrf_collections::BTreeSet;
+use xrf_game_expression::{Condition, ExpressionRole};
 
+use crate::event::script_event_kind::ScriptEventKind;
 use crate::function::action::game_action_call::GameActionCall;
 use crate::logic::rule::rule_definition::RuleDefinition;
 use crate::logic::rule::rule_trigger::RuleTrigger;
@@ -37,11 +39,17 @@ impl DeclaredRule {
       return Err(String::from("does nothing: write its first action as 'do.1'"));
     }
 
-    if !trigger.has_subject()
-      && (condition.as_ref().is_some_and(Condition::has_subject) || actions.iter().any(GameActionCall::has_subject))
-    {
-      return Err(String::from(
-        "names 'subject', which only a rule that waits for 'when.event' has",
+    let named: BTreeSet<ExpressionRole> = condition
+      .iter()
+      .flat_map(Condition::list_roles)
+      .chain(actions.iter().filter_map(GameActionCall::get_role))
+      .collect();
+
+    if let Some(role) = named.into_iter().find(|role| !trigger.get_roles().contains(role)) {
+      return Err(format!(
+        "names '{}', which only a rule that waits for {} has",
+        role.get_name(),
+        Self::describe_events(role)
       ));
     }
 
@@ -52,6 +60,16 @@ impl DeclaredRule {
       actions,
       is_once,
     })
+  }
+
+  /// Returns the events that have an entity of `role`, quoted: `'hit' or 'death'`.
+  fn describe_events(role: ExpressionRole) -> String {
+    ScriptEventKind::LIST
+      .into_iter()
+      .filter(|event| event.get_roles().contains(&role))
+      .map(|event| format!("'{}'", event.get_name()))
+      .collect::<Vec<String>>()
+      .join(" or ")
   }
 }
 

@@ -59,10 +59,12 @@ do.1 = { action = set_fact, fact = medic_died }
 ```
 
 - **What wakes it.** Without `when`, a change of any fact its `if` reads, and once when the game first has the rule.
-  Else `when.event`, whose subject the rule may name, or `when.every`, in seconds of play, first
-  after that time.
+  Else `when.event`, or `when.every`, in seconds of play, first after that time.
 - **Its events** are those script callbacks hear (`src/event/`): `hit`, `death`, `weapon_fired` and `weapon_jammed`.
   Callbacks run right after the weapons and the health of the tick, rules later in it. A rule runs once for each event.
+- **Whom an event concerns.** Its `if` and its actions name them by role: `subject` in every event, `killer` in
+  `death`, `attacker` in `hit`, as in `if = subject == guide and killer == actor`. A rule that names a role its event
+  does not have is refused (`ScriptEventKind::get_roles`).
 - **`LogicStep`** runs once a tick. It fixes the woken rules first, then runs them one by one in name order, each judged
   on what those before it left. Two rules that wait for one fact, and each clear it, therefore give one reward.
 - **A fact a rule sets** wakes rules on the next tick, never in the same one.

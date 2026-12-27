@@ -100,7 +100,7 @@ impl<'t, 'n> ConditionParser<'t, 'n> {
     Ok(Self::join(parts, ConditionNode::All))
   }
 
-  /// Reads a bracket, a constant, a call or a fact, with any `not` before it.
+  /// Reads a bracket, a constant, a call, a fact or an entity, with any `not` before it.
   fn read_part(&mut self) -> Result<ConditionNode, ExpressionError> {
     let Some(token) = self.peek() else {
       return Err(self.refuse(self.text.len(), "a condition is missing"));
@@ -133,7 +133,7 @@ impl<'t, 'n> ConditionParser<'t, 'n> {
       ExpressionTokenKind::Name => match self.take(ExpressionTokenKind::OpenBracket) {
         Some(bracket) if token.text == Self::CHANCE => self.read_chance(token, bracket),
         Some(bracket) => self.read_call(token, bracket),
-        None => self.read_fact(token),
+        None => self.read_name(token),
       },
       ExpressionTokenKind::Number
       | ExpressionTokenKind::Comparison(_)
@@ -218,14 +218,11 @@ impl<'t, 'n> ConditionParser<'t, 'n> {
     }
   }
 
-  /// Reads the fact `name` with the comparison after it, if any.
-  fn read_fact(&mut self, name: ExpressionToken<'t>) -> Result<ConditionNode, ExpressionError> {
+  /// Reads the fact or the entity `name` with the comparison after it, if any.
+  fn read_name(&mut self, name: ExpressionToken<'t>) -> Result<ConditionNode, ExpressionError> {
     let comparison: Option<ExpressionComparison<'t>> = self.read_comparison()?;
-    let operand: Result<ConditionOperand, Vec<ExpressionError>> = self
-      .binder
-      .bind_fact(name)
-      .map(ConditionOperand::Fact)
-      .map_err(|problem| vec![problem]);
+    let operand: Result<ConditionOperand, Vec<ExpressionError>> =
+      self.binder.bind_name(name).map_err(|problem| vec![problem]);
 
     Ok(self.add_test(operand, name, comparison))
   }

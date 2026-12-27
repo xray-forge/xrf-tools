@@ -1,5 +1,5 @@
 use xrf_collections::BTreeMap;
-use xrf_game_expression::ExpressionContext;
+use xrf_game_expression::{ExpressionContext, ExpressionRoles};
 use xrf_game_facts::FactValues;
 use xrf_game_graph::{GameGraph, GamePatrols};
 use xrf_game_objects::{
@@ -197,7 +197,7 @@ impl SimulationStart<'_> {
       .spawn_point
       .pick(&ExpressionContext {
         values: &self.facts,
-        subject: None,
+        roles: ExpressionRoles::default(),
         seed: self.seed,
         address: Self::address(Self::SPAWN_POINT_DOMAIN, id),
       })?

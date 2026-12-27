@@ -2,7 +2,7 @@ use serde::{Serialize, Serializer};
 use xrf_collections::BTreeMap;
 use xrf_game_archive::StateKeySpace;
 use xrf_game_definition::DefinitionLoader;
-use xrf_game_expression::ExpressionScope;
+use xrf_game_expression::{ExpressionRole, ExpressionScope};
 use xrf_game_facts::{FactDefinitions, FactId};
 
 use crate::event::script_event_kind::ScriptEventKind;
@@ -27,14 +27,15 @@ impl RuleDefinitions {
   /// Reads every rule of `loader`, whose conditions and actions name `facts` and the native functions. Read them after
   /// the facts.
   ///
-  /// It is a failure for a rule to wait for nothing or for two things, to do nothing, or to name a subject that it
-  /// does not have.
+  /// It is a failure for a rule to wait for nothing or for two things, to do nothing, or to name an entity that what it
+  /// waits for does not have.
   pub fn read(loader: &mut DefinitionLoader, facts: &FactDefinitions) -> Self {
     let functions: GameExpressionFunctions<'_> = GameExpressionFunctions::new(facts.get_definition_names());
     let scope: ExpressionScope<'_> = ExpressionScope {
       facts,
       functions: Some(&functions),
-      has_subject: true,
+      // Each rule is then held to the roles of the event it waits for.
+      roles: &ExpressionRole::LIST,
     };
     let mut declared: Self = Self::default();
 

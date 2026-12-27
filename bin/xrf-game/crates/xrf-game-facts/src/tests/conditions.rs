@@ -1,5 +1,5 @@
 use xrf_game_definition::{Definition, DefinitionKind, DefinitionLayer, DefinitionLoader, DefinitionSource};
-use xrf_game_expression::{Condition, ExpressionContext, ExpressionError, ExpressionScope};
+use xrf_game_expression::{Condition, ExpressionContext, ExpressionError, ExpressionRoles, ExpressionScope};
 use xrf_random::RandomAddress;
 
 use crate::definition::fact_definitions::FactDefinitions;
@@ -12,7 +12,7 @@ fn holds(definitions: &FactDefinitions, facts: &WorldFacts, text: &str) -> bool 
     .expect(text)
     .holds(&ExpressionContext {
       values: &FactValues::new(definitions, facts),
-      subject: None,
+      roles: ExpressionRoles::default(),
       seed: 0,
       address: RandomAddress::default(),
     })

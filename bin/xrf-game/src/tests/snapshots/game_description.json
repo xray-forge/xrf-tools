@@ -12584,7 +12584,7 @@
           "fields": [
             {
               "name": "event",
-              "about": "Event the rule runs at, once for each. Its `if` and its actions may name the event's subject.",
+              "about": "Event the rule runs at, once for each. Its `if` and its actions may name the event's `subject`, and who caused it where the event says.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -12601,11 +12601,11 @@
                 "words": [
                   {
                     "name": "hit",
-                    "about": "A creature was hit, by each bullet of a shot, whatever the harm and even when dead. It is the subject."
+                    "about": "A creature was hit, by each bullet of a shot, whatever the harm and even when dead. It is the subject, and `attacker` who struck it: itself in a fall."
                   },
                   {
                     "name": "death",
-                    "about": "A creature died. It is the subject."
+                    "about": "A creature died. It is the subject, and `killer` who hit it last in the tick it died: itself in a fall, nobody when it bled out or was killed without a hit, as by a rule."
                   },
                   {
                     "name": "weapon_fired",

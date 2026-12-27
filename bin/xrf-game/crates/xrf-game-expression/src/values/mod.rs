@@ -2,5 +2,6 @@
 
 pub(crate) mod expression_call;
 pub(crate) mod expression_context;
+pub(crate) mod expression_roles;
 pub(crate) mod expression_value;
 pub(crate) mod expression_values;

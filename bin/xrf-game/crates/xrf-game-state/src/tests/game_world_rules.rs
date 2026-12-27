@@ -199,7 +199,7 @@ do.2 = { action = set_health, entity = victim, health = 0.5 }
 
   assert_eq!(fired.len(), 1);
   assert_eq!(fired[0].cause, RuleCause::Event(ScriptEventKind::Death));
-  assert_eq!(fired[0].subject, Some(victim));
+  assert_eq!(fired[0].roles.subject, Some(victim));
   assert_eq!(fired[0].terms[0].text, "is_alive(subject)");
   assert_eq!(fired[0].taken, [true, false], "no fact names a victim");
 }
@@ -259,7 +259,7 @@ do.1 = { action = set_fact, fact = opened }
 
 /// The callbacks of the same attack are counted in `game_scripts`: two shots, two hits and a death.
 #[test]
-fn runs_for_each_shot_hit_and_death_that_callbacks_hear() {
+fn runs_for_each_shot_hit_and_death_that_callbacks_hear_and_knows_who_caused_it() {
   let (mut stepper, stalker): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| {
     let mut game: GameState = with(
       armed_state(),
@@ -268,6 +268,12 @@ fn runs_for_each_shot_hit_and_death_that_callbacks_hear() {
 
 [rule.died]
 when.event = death
+if = subject == actor and killer != actor
+do.1 = { action = set_health, entity = killer, health = 0.5 }
+
+[rule.died_by_itself]
+when.event = death
+if = killer == subject
 do.1 = { action = set_fact, fact = told }
 
 [rule.fired]
@@ -276,6 +282,7 @@ do.1 = { action = set_fact, fact = told }
 
 [rule.hit]
 when.event = hit
+if = attacker != subject and is_alive(attacker)
 do.1 = { action = set_fact, fact = told }
 ",
     );
@@ -295,7 +302,7 @@ do.1 = { action = set_fact, fact = told }
     .map(|firing| {
       let rule = game.static_data.world_rules.get(firing.rule).expect("a rule");
 
-      (rule.name.as_str(), firing.subject)
+      (rule.name.as_str(), firing.roles.subject)
     })
     .collect();
 
@@ -309,5 +316,15 @@ do.1 = { action = set_fact, fact = told }
       ("hit", Some(player_id())),
       ("hit", Some(player_id())),
     ]
+  );
+  assert_eq!(
+    game
+      .world
+      .objects
+      .get_creatures()
+      .get(stalker)
+      .map(|creature| creature.health),
+    Some(0.5),
+    "the killer's"
   );
 }

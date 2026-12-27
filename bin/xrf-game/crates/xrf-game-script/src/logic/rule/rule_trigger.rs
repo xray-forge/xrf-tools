@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use serde::{Serialize, Serializer};
 use xrf_collections::BTreeSet;
-use xrf_game_expression::Condition;
+use xrf_game_expression::{Condition, ExpressionRole};
 
 use crate::event::script_event_kind::ScriptEventKind;
 use crate::logic::rule::rule_when::RuleWhen;
@@ -14,7 +14,7 @@ pub enum RuleTrigger {
   Facts(BTreeSet<u32>),
   /// Each end of this much simulated time, counted from the start of the game.
   Interval(Duration),
-  /// An event, whose subject the rule runs for.
+  /// An event, whose entities the rule runs for.
   Event(ScriptEventKind),
 }
 
@@ -46,9 +46,12 @@ impl RuleTrigger {
     }
   }
 
-  /// Returns whether the rule runs for a subject.
-  pub(crate) fn has_subject(&self) -> bool {
-    matches!(self, Self::Event(_))
+  /// Returns the roles of the entities the rule runs for.
+  pub(crate) fn get_roles(&self) -> &'static [ExpressionRole] {
+    match self {
+      Self::Event(event) => event.get_roles(),
+      Self::Facts(_) | Self::Interval(_) => &[],
+    }
   }
 }
 

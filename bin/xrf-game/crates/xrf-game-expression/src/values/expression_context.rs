@@ -1,14 +1,14 @@
-use xrf_game_objects::ObjectId;
 use xrf_random::{RandomAddress, RandomStream};
 
+use crate::values::expression_roles::ExpressionRoles;
 use crate::values::expression_values::ExpressionValues;
 
 /// Values and draw of one evaluation.
 #[derive(Clone, Copy)]
 pub struct ExpressionContext<'a> {
   pub values: &'a dyn ExpressionValues,
-  /// Entity the condition is evaluated for, if any.
-  pub subject: Option<ObjectId>,
+  /// Entities the condition is evaluated for.
+  pub roles: ExpressionRoles,
   /// Seed of the game, for `chance`.
   pub seed: u64,
   /// Address of the evaluation's one draw. Evaluations that should draw apart need different addresses.

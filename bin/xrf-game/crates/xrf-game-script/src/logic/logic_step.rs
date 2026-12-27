@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use xrf_game_expression::{Condition, ConditionTermReport, ExpressionContext};
+use xrf_game_expression::{Condition, ConditionTermReport, ExpressionContext, ExpressionRoles};
 use xrf_game_objects::ObjectId;
 use xrf_random::RandomAddress;
 
@@ -36,7 +36,7 @@ pub struct LogicStep<'s> {
 struct WokenRule {
   rule: RuleId,
   cause: RuleCause,
-  subject: Option<ObjectId>,
+  roles: ExpressionRoles,
 }
 
 impl LogicStep<'_> {
@@ -56,11 +56,11 @@ impl LogicStep<'_> {
   fn wake(&mut self, api: &mut GameObjectApi<'_>) -> Vec<WokenRule> {
     let tick: u64 = api.get_tick();
     let mut woken: Vec<WokenRule> = Vec::new();
-    let mut add = |rules: &[RuleId], cause: RuleCause, subject: Option<ObjectId>| {
+    let mut add = |rules: &[RuleId], cause: RuleCause, roles: ExpressionRoles| {
       woken.extend(rules.iter().map(|rule| WokenRule {
         rule: *rule,
         cause,
-        subject,
+        roles,
       }));
     };
 
@@ -72,27 +72,31 @@ impl LogicStep<'_> {
         .get(*rule)
         .is_some_and(|rule| matches!(rule.trigger, RuleTrigger::Facts(_)))
     });
-    add(&met, RuleCause::Start, None);
+    add(&met, RuleCause::Start, ExpressionRoles::default());
 
     for fact in api.context.facts.take_changed() {
-      add(self.rules.list_by_fact(fact), RuleCause::Fact(fact), None);
+      add(
+        self.rules.list_by_fact(fact),
+        RuleCause::Fact(fact),
+        ExpressionRoles::default(),
+      );
     }
 
     for rule in self.rules.list_intervals() {
       if self.is_due(*rule, tick) {
-        add(&[*rule], RuleCause::Interval, None);
+        add(&[*rule], RuleCause::Interval, ExpressionRoles::default());
       }
     }
 
-    for ScriptObjectEvent { object, event } in self.events {
-      let kind: ScriptEventKind = event.get_kind();
+    for told in self.events {
+      let kind: ScriptEventKind = told.event.get_kind();
 
-      add(self.rules.list_by_event(kind), RuleCause::Event(kind), Some(*object));
+      add(self.rules.list_by_event(kind), RuleCause::Event(kind), told.get_roles());
     }
 
     woken.sort_by_key(|woken| woken.rule);
     // Several facts of one rule may change in a tick, which wake it once.
-    woken.dedup_by(|next, kept| next.rule == kept.rule && next.subject.is_none());
+    woken.dedup_by(|next, kept| next.rule == kept.rule && next.roles.subject.is_none());
 
     woken
   }
@@ -116,11 +120,7 @@ impl LogicStep<'_> {
 
   /// Runs the actions of `woken` when its condition holds now.
   fn judge(&mut self, api: &mut GameObjectApi<'_>, woken: &WokenRule) {
-    let WokenRule {
-      rule: id,
-      cause,
-      subject,
-    } = *woken;
+    let WokenRule { rule: id, cause, roles } = *woken;
     let Some(rule) = self.rules.get(id) else {
       return;
     };
@@ -137,15 +137,15 @@ impl LogicStep<'_> {
       self.states.spend(id);
     }
 
-    api.enter(subject.unwrap_or(api.context.player));
+    api.enter(roles.subject.unwrap_or(api.context.player));
 
-    let taken: Vec<bool> = rule.actions.iter().map(|action| action.run(api, subject)).collect();
+    let taken: Vec<bool> = rule.actions.iter().map(|action| action.run(api, &roles)).collect();
 
     self.trace.push(RuleFiring {
       tick: api.get_tick(),
       rule: id,
       cause,
-      subject,
+      roles,
       terms,
       taken,
     });
@@ -161,11 +161,11 @@ impl LogicStep<'_> {
     let values: GameQueryContext<'_> = api.get_query_context();
     let context: ExpressionContext<'_> = ExpressionContext {
       values: &values,
-      subject: woken.subject,
+      roles: woken.roles,
       seed: api.context.random.get_seed(),
       address: RandomAddress {
         domain: Self::RANDOM_DOMAIN,
-        entity: woken.subject.map_or(0, ObjectId::get_raw),
+        entity: woken.roles.subject.map_or(0, ObjectId::get_raw),
         step: api.get_tick(),
         ordinal: u64::from(woken.rule.get_number()),
       },

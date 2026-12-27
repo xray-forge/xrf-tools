@@ -1,5 +1,6 @@
 use crate::condition::condition::Condition;
 use crate::names::expression_scope::ExpressionScope;
+use crate::operand::expression_role::ExpressionRole;
 use crate::syntax::expression_error::ExpressionError;
 use crate::tests::fixtures::{Names, SCOPE};
 
@@ -23,7 +24,8 @@ fn refuses_every_unknown_name_and_wrong_comparison_at_once() {
       "no definition declares a fact 'robed'; did you mean 'robbed'? (character 1)",
       "'brought' is an integer: compare it, as in 'brought > 0' (character 11)",
       "'wanted' has no order: compare it with '==' or '!=' (character 23)",
-      "'guide' is an object, whose id belongs to one game: compare it with 'none' (character 50)",
+      "'guide' is an object, whose id belongs to one game: compare it with 'subject', 'killer', 'actor', a fact that \
+       holds one or 'none' (character 50)",
       "'robbed' is a boolean: write 'robbed' or 'not robbed' (character 55)",
       "'brought' takes a whole number from -2147483648 to 2147483647, not '1.5' (character 83)",
       "'rope' is no item (character 100)",
@@ -87,23 +89,24 @@ fn refuses_a_call_by_its_function_its_entity_its_arguments_and_the_type_of_its_a
     ("helth(actor) > 1", "'helth' is no function (character 1)"),
     (
       "health() > 1",
-      "'health' is asked of an entity: write 'subject', 'actor' or a fact that holds one (character 8)",
+      "'health' is asked of an entity: write 'subject', 'killer', 'actor' or a fact that holds one (character 8)",
     ),
     (
       "health(7) > 1",
-      "'7' is no entity: write 'subject', 'actor' or a fact that holds one (character 8)",
+      "'7' is no entity: write 'subject', 'killer', 'actor' or a fact that holds one (character 8)",
     ),
     (
       "health(robbed) > 1",
-      "the fact 'robbed' holds no entity: write 'subject', 'actor' or a fact that holds one (character 8)",
+      "the fact 'robbed' holds no entity: write 'subject', 'killer', 'actor' or a fact that holds one (character 8)",
     ),
     (
       "health(gide) > 1",
-      "'gide' is no entity: write 'subject', 'actor' or a fact that holds one; did you mean 'guide'? (character 8)",
+      "'gide' is no entity: write 'subject', 'killer', 'actor' or a fact that holds one; did you mean 'guide'? \
+       (character 8)",
     ),
     (
       "health(robed) > 1",
-      "'robed' is no entity: write 'subject', 'actor' or a fact that holds one (character 8)",
+      "'robed' is no entity: write 'subject', 'killer', 'actor' or a fact that holds one (character 8)",
     ),
     ("item_count(actor, rope) > 1", "'item_count' refused (character 19)"),
     ("item_count(actor) > 1", "'item_count' refused (character 17)"),
@@ -132,18 +135,59 @@ fn refuses_a_call_by_its_function_its_entity_its_arguments_and_the_type_of_its_a
 
 #[test]
 fn refuses_a_subject_where_there_is_none_and_every_function_where_only_facts_are_read() {
-  let without_subject: ExpressionScope<'_> = ExpressionScope {
-    has_subject: false,
-    ..SCOPE
-  };
+  let without_subject: ExpressionScope<'_> = ExpressionScope { roles: &[], ..SCOPE };
 
   assert_eq!(
     refuse_in(without_subject, "health(subject) > 0"),
     ["there is no subject here: write 'actor' or a fact that holds one (character 8)"]
   );
   assert_eq!(
+    refuse_in(without_subject, "guide == killer or killer == actor"),
+    [
+      "there is no killer here: write 'actor' or a fact that holds one (character 10)",
+      "there is no killer here: write 'actor' or a fact that holds one (character 20)",
+    ]
+  );
+  assert_eq!(
     refuse_in(ExpressionScope::of_facts(&Names), "health(actor) > 0 or chance(1)"),
     ["'health' is not called here: only 'chance' is (character 1)"]
+  );
+}
+
+#[test]
+fn refuses_an_entity_that_is_not_compared_with_another() {
+  for (text, refusal) in [
+    (
+      "killer",
+      "'killer' is no boolean: compare it, as in 'killer != none' (character 1)",
+    ),
+    (
+      "killer > actor",
+      "'killer' has no order: compare it with '==' or '!=' (character 1)",
+    ),
+    (
+      "subject == gide",
+      "'gide' is no entity: write 'subject', 'killer', 'actor' or a fact that holds one; did you mean 'guide'? \
+       (character 12)",
+    ),
+    (
+      "subject == attacker",
+      "there is no attacker here: write 'subject', 'killer', 'actor' or a fact that holds one (character 12)",
+    ),
+    ("wanted == actor", "'actor' is no item (character 11)"),
+  ] {
+    assert_eq!(refuse(text), [refusal], "{text}");
+  }
+}
+
+#[test]
+fn lists_the_facts_and_the_roles_it_names_on_either_side() {
+  let condition: Condition = Condition::read("subject == guide or robbed or health(killer) > 0", SCOPE).expect("read");
+
+  assert_eq!(condition.list_facts().into_iter().collect::<Vec<u32>>(), [0, 4]);
+  assert_eq!(
+    condition.list_roles().into_iter().collect::<Vec<ExpressionRole>>(),
+    [ExpressionRole::Subject, ExpressionRole::Killer]
   );
 }
 
@@ -177,6 +221,8 @@ fn takes_as_a_facts_name_only_what_it_reads_as_one() {
     "a=b",
     "actor",
     "subject",
+    "killer",
+    "attacker",
   ] {
     assert!(!Condition::is_fact_name(name), "{name}");
   }
