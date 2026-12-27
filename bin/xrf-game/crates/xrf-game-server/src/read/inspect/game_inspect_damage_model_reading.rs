@@ -1,5 +1,6 @@
 use serde::Serialize;
 use xrf_collections::BTreeMap;
+use xrf_game_objects::ObjectId;
 
 use crate::read::inspect::game_inspect_armor_reading::GameInspectArmorReading;
 use crate::read::inspect::game_inspect_damage_model::GameInspectDamageModel;
@@ -19,6 +20,8 @@ pub(crate) struct GameInspectDamageModelReading<'a> {
   pub(crate) invulnerable_time_s: f32,
   /// Last tick on which a spared creature takes no damage; null when not spared.
   pub(crate) spared_until_tick: Option<u64>,
+  /// Id of the owner of the last hit, whom its death would name; null when not hit since it came online.
+  pub(crate) last_attacker_id: Option<u64>,
   /// Health lost in a game second for each unit of bleeding.
   pub(crate) bleeding_rate: f32,
   /// Factor of the wounds' total size in bleeding.
@@ -64,6 +67,7 @@ impl<'a> GameInspectDamageModelReading<'a> {
       last_chance_health: model.condition.last_chance_health,
       invulnerable_time_s: model.condition.invulnerable_time,
       spared_until_tick: model.spared_until,
+      last_attacker_id: model.last_attacker.map(ObjectId::get_raw),
       bleeding_rate: model.condition.bleeding_rate,
       bleeding_factor: model.condition.bleeding_factor,
       wound_healing_rate: model.condition.wound_healing_rate,

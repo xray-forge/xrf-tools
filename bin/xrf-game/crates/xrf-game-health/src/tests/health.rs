@@ -36,6 +36,7 @@ fn tells_each_creature_a_tick_takes_from_alive_to_dead_once() {
   scene.step(std::slice::from_ref(&hit));
   scene.step(std::slice::from_ref(&hit));
 
+  assert!(scene.stores.last_hits.is_empty(), "a hit on the dead is not kept");
   assert_eq!(scene.deaths.len(), 1, "a dead creature dies once");
   assert_eq!(
     (scene.deaths[0].creature, scene.deaths[0].killer),

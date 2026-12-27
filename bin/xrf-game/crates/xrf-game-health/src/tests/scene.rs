@@ -8,7 +8,8 @@ use xrf_game_attributes::{
 use xrf_game_contract::{Hit, HitKind};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{
-  ObjectCreature, ObjectId, ObjectItem, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTrader, ObjectVisual,
+  ObjectCreature, ObjectId, ObjectItem, ObjectLifecycle, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTrader,
+  ObjectVisual,
 };
 use xrf_game_world::{Online, RandomStreams, Store};
 use xrf_math::glam::Vec3;
@@ -259,6 +260,13 @@ impl Scene {
       |_| Some((stamina, limp)),
       self.time.tick,
     );
+  }
+
+  /// Ends the condition of creatures that left since the last call.
+  pub(crate) fn forget(&mut self) {
+    let lifecycle: ObjectLifecycle = self.objects.take_lifecycle();
+
+    self.stores.forget(&lifecycle);
   }
 
   pub(crate) fn wait(&mut self, count: u64) {

@@ -85,7 +85,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Changes with the digested data and with how a step moves the state. Older recordings then differ at their first
 /// digest.
-const PINNED: &str = "399a5f846e26607f";
+const PINNED: &str = "2669a32f1b632ca6";
 
 /// Shows which fields moved when [`PINNED`] changes.
 const PINNED_FIELDS: &str = "
@@ -122,7 +122,7 @@ const PINNED_FIELDS: &str = "
   world.stores.weapons 40ee8da5
   world.stores.bullets e754364a
   world.stores.blasts e754364a
-  world.stores.health d22eedd7
+  world.stores.health 01c0ed0b
   world.stores.attributes 87ec3517
   world.stores.effects e754364a
   world.stores.views bfac2603

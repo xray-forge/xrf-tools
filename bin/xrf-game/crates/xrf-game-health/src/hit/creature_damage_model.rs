@@ -2,8 +2,9 @@ use crate::config::bone_protections::BoneProtections;
 use crate::definition::defined_creature::DefinedCreature;
 use crate::definition::hit_immunities::HitImmunities;
 use crate::equipment::worn_armor::WornArmor;
+use crate::hit::last_hit::LastHit;
 
-/// Everything that weighs the hits on one creature now.
+/// Everything that weighs the hits on one creature now, and the last of them.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CreatureDamageModel<'a> {
   /// Health and immunity definitions of the creature's section.
@@ -20,4 +21,6 @@ pub struct CreatureDamageModel<'a> {
   pub is_visual_immunities: bool,
   /// Tick until which a spared creature takes no harm. `None` for one not spared.
   pub spared_until: Option<u64>,
+  /// Hit its death would name now. `None` for one not hit since it came online.
+  pub last_hit: Option<LastHit>,
 }

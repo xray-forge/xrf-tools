@@ -143,7 +143,9 @@ both health and stamina.
   the power after armour, none for radiation; vitals spends it), the wound it opened and the creature's health after.
   Hits on objects that are not creatures are dropped.
 - **Deaths:** each creature that went from alive to dead this step is a `CreatureDeath`, naming the attacker and weapon
-  of its last hit. A creature set to zero health outside a hit (by a script) dies at the next step.
+  of its last hit, whatever took its health: as in X-Ray, one that bleeds out names who shot it. The hit is kept in
+  `HealthStores::last_hits` until the creature dies or goes offline, however long ago it was. A creature set to zero
+  health outside a hit (by a script) dies at the next step.
 
 ## Attributes
 

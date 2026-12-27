@@ -37,6 +37,7 @@ fn stalker() -> GameInspectDamageModel {
     skin: None,
     armors: Vec::new(),
     spared_until: Some(420),
+    last_attacker: Some(ObjectId::of_index(7)),
     wounds,
   }
 }
@@ -125,7 +126,7 @@ fn tells_a_stalkers_condition_last_chance_wounds_rank_immunities_and_armour() {
     stalker().describe(),
     [
       "hit share 0.50, last chance above 0.30: left at 0.05 for 1500 ms, spared to tick 420",
-      "bleeding 0.0050/game s: bip01_spine 0.500",
+      "bleeding 0.0050/game s: bip01_spine 0.500; last hit by 7",
       "bleeds 0.0100 × wound size, regains 0.00003/game s",
       "wounds heal 0.0020/game s, close below 0.0100",
       "rank ×0.90",
@@ -181,6 +182,7 @@ fn tells_a_monsters_hide_and_reads_it_for_agents() {
       hit_fraction: 0.1,
     }),
     spared_until: None,
+    last_attacker: None,
     wounds: CreatureWounds::default(),
     ..stalker()
   };
@@ -206,8 +208,12 @@ fn tells_a_monsters_hide_and_reads_it_for_agents() {
     Some(20.0)
   );
   assert_eq!(
-    (&reading["boneArmor"], &reading["sparedUntilTick"]),
-    (&Value::Null, &Value::Null)
+    (
+      &reading["boneArmor"],
+      &reading["sparedUntilTick"],
+      &reading["lastAttackerId"]
+    ),
+    (&Value::Null, &Value::Null, &Value::Null)
   );
   assert_eq!(reading["wounds"], json!([]));
   assert_eq!(reading["bleedingPerGameS"].to_string(), "0.0", "no negative zero");
@@ -217,4 +223,5 @@ fn tells_a_monsters_hide_and_reads_it_for_agents() {
 
   assert_eq!(reading["wounds"], json!([{ "bone": "bip01_spine", "size": 0.5 }]));
   assert_eq!(reading["bleedingPerGameS"], json!(0.005_f32));
+  assert_eq!(reading["lastAttackerId"], json!(7));
 }

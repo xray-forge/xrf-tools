@@ -14,6 +14,7 @@ use crate::definition::creature_limp::CreatureLimp;
 use crate::hit::creature_damage::CreatureDamage;
 use crate::hit::creature_death::CreatureDeath;
 use crate::hit::creature_harm::CreatureHarm;
+use crate::hit::last_hit::LastHit;
 use crate::hooks::health_hooks::HealthHitModifier;
 use crate::state::health_stores::HealthStores;
 use crate::system::health_context::HealthContext;
@@ -72,7 +73,6 @@ impl<'a> Health<'a> {
     let modify: &HealthHitModifier = hooks.after_hit_calcs.get();
     let mut harms: Vec<(&Hit, CreatureHarm)> = Vec::with_capacity(hits.len());
     let mut losses: BTreeMap<ObjectId, f32> = BTreeMap::new();
-    let mut last_hits: BTreeMap<ObjectId, &Hit> = BTreeMap::new();
 
     for hit in hits {
       let values: AttributeValues<'_> = AttributeValues::new(registry, attributes.get(hit.target));
@@ -86,11 +86,21 @@ impl<'a> Health<'a> {
       }
 
       *losses.entry(hit.target).or_default() += harm.lost;
-      last_hits.insert(hit.target, hit);
+
+      // The dead name nobody more, except one whose death is still to be told.
+      if objects.is_alive(hit.target) || stores.killed.contains(hit.target) {
+        let last: LastHit = LastHit {
+          owner: hit.owner,
+          weapon: hit.weapon,
+        };
+
+        stores.last_hits.insert(hit.target, last, time.tick);
+      }
+
       harms.push((hit, harm));
     }
 
-    Self::tell_killed(&mut stores.killed, &*objects, &last_hits, &mut *deaths);
+    Self::tell_killed(stores, &*objects, &mut *deaths);
     // Changes come before the tick's hits open their wounds, as an item use falls between X-Ray's frames.
     Self::take_changes(configs, &mut stores.wounds, changes, &mut losses, objects, time.tick);
 
@@ -137,13 +147,7 @@ impl<'a> Health<'a> {
       objects.set_creature(id, left);
 
       if !left.is_alive() {
-        let last: Option<&&Hit> = last_hits.get(&id);
-
-        deaths.push(CreatureDeath {
-          creature: id,
-          killer: last.map(|hit| hit.owner),
-          weapon: last.and_then(|hit| hit.weapon),
-        });
+        deaths.push(Self::take_death(&mut stores.last_hits, id));
       }
     }
 
@@ -187,6 +191,11 @@ impl<'a> Health<'a> {
     self.stores.spared.get(id).copied()
   }
 
+  /// Returns the last hit on creature `id` since it came online, or `None` for one not hit or dead.
+  pub(crate) fn get_last_hit(&self, id: ObjectId) -> Option<LastHit> {
+    self.stores.last_hits.get(id).copied()
+  }
+
   /// Returns the open wounds of creature `id`, or `None` for a creature without wounds.
   pub fn get_wounds(&self, id: ObjectId) -> Option<&'a CreatureWounds> {
     self.stores.wounds.get(id)
@@ -206,32 +215,31 @@ impl<'a> Health<'a> {
 
   /// Reports the death of each creature in `killed` that still has no health, in id order, and clears the list.
   ///
-  /// The killer is the owner of the tick's last hit on the creature. A creature without health at the start of the step
-  /// dies here and not by its hits.
-  fn tell_killed(
-    killed: &mut Store<u64, Persistent>,
-    objects: &ObjectRegistry,
-    last_hits: &BTreeMap<ObjectId, &Hit>,
-    deaths: &mut Vec<CreatureDeath>,
-  ) {
-    let ids: Vec<ObjectId> = killed.iter().map(|(id, _)| id).collect();
+  /// A creature without health at the start of the step dies here and not by its hits.
+  fn tell_killed(stores: &mut HealthStores, objects: &ObjectRegistry, deaths: &mut Vec<CreatureDeath>) {
+    let ids: Vec<ObjectId> = stores.killed.iter().map(|(id, _)| id).collect();
 
     for id in ids {
-      killed.remove(id);
+      stores.killed.remove(id);
 
       if objects
         .get_creatures()
         .get(id)
         .is_some_and(|creature| !creature.is_alive())
       {
-        let last: Option<&&Hit> = last_hits.get(&id);
-
-        deaths.push(CreatureDeath {
-          creature: id,
-          killer: last.map(|hit| hit.owner),
-          weapon: last.and_then(|hit| hit.weapon),
-        });
+        deaths.push(Self::take_death(&mut stores.last_hits, id));
       }
+    }
+  }
+
+  /// Returns the death of creature `id` by its last hit, whose row it removes.
+  fn take_death(last_hits: &mut Store<LastHit, Online>, id: ObjectId) -> CreatureDeath {
+    let last: Option<LastHit> = last_hits.remove(id);
+
+    CreatureDeath {
+      creature: id,
+      killer: last.map(|hit| hit.owner),
+      weapon: last.and_then(|hit| hit.weapon),
     }
   }
 

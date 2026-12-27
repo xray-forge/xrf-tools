@@ -57,6 +57,7 @@ impl<'a> Health<'a> {
       immunities: visual_immunities.unwrap_or(&creature.immunities),
       is_visual_immunities: visual_immunities.is_some(),
       spared_until: self.get_spared_until(id),
+      last_hit: self.get_last_hit(id),
     })
   }
 

@@ -12605,7 +12605,7 @@
                   },
                   {
                     "name": "death",
-                    "about": "A creature died. It is the subject, and `killer` who hit it last in the tick it died: itself in a fall, nobody when it bled out or was killed without a hit, as by a rule."
+                    "about": "A creature died. It is the subject, and `killer` who hit it last since it came online, also when it then bled out or a rule killed it: itself after a fall, nobody when never hit."
                   },
                   {
                     "name": "weapon_fired",

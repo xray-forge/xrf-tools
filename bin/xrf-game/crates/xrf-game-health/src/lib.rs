@@ -44,6 +44,7 @@ pub use crate::equipment::worn_armor::WornArmor;
 pub use crate::hit::creature_damage::CreatureDamage;
 pub use crate::hit::creature_damage_model::CreatureDamageModel;
 pub use crate::hit::creature_death::CreatureDeath;
+pub use crate::hit::last_hit::LastHit;
 pub use crate::hooks::health_hooks::{HealthHitModifier, HealthHooks};
 pub use crate::state::health_stores::HealthStores;
 pub use crate::system::health::Health;

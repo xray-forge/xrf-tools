@@ -11,7 +11,7 @@ pub enum ScriptEvent {
     who: ObjectId,
     bone: Option<String>,
   },
-  /// Death of the object (`eDeath`), with its killer when known.
+  /// Death of the object (`eDeath`), with who hit it last, if anyone.
   Death { killer: Option<ObjectId> },
   /// Shot by the holder (`eOnWeaponFired`), with the rounds left in the magazine.
   WeaponFired { weapon: ObjectId, rounds: u16 },

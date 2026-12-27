@@ -2,11 +2,12 @@ use xrf_game_health::{
   ArmorBullets, BoneProtections, CreatureCondition, CreatureDamageModel, CreatureWound, CreatureWounds, HitImmunities,
   SkinArmor,
 };
-use xrf_game_objects::ObjectRegistry;
+use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::read::inspect::game_inspect_armor::GameInspectArmor;
 
-/// Damage model of an inspected creature: what weighs its hits, its last chance and its open wounds.
+/// Damage model of an inspected creature: what weighs its hits, its last chance, its open wounds and its
+/// last attacker.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GameInspectDamageModel {
   pub(crate) condition: CreatureCondition,
@@ -23,6 +24,8 @@ pub(crate) struct GameInspectDamageModel {
   pub(crate) armors: Vec<GameInspectArmor>,
   /// Last tick on which a spared creature takes no damage; `None` when not spared.
   pub(crate) spared_until: Option<u64>,
+  /// Owner of the last hit, whom its death would name; `None` when not hit since it came online.
+  pub(crate) last_attacker: Option<ObjectId>,
   /// Open wounds, in the order they opened.
   pub(crate) wounds: CreatureWounds,
 }
@@ -46,6 +49,7 @@ impl GameInspectDamageModel {
         .map(|armor| GameInspectArmor::of(armor, objects))
         .collect(),
       spared_until: model.spared_until,
+      last_attacker: model.last_hit.map(|hit| hit.owner),
       wounds: wounds.cloned().unwrap_or_default(),
     }
   }
@@ -126,12 +130,17 @@ impl GameInspectDamageModel {
     lines
   }
 
-  /// Describes the bleeding: the health lost in a game second, then the bone and size of each wound.
+  /// Describes the bleeding: the health lost in a game second, then the bone and size of each wound, and the last
+  /// attacker.
   fn describe_bleeding(&self) -> String {
     let wounds: &[CreatureWound] = self.wounds.get_wounds();
+    let attacker: String = self
+      .last_attacker
+      .map(|attacker| format!("; last hit by {attacker}"))
+      .unwrap_or_default();
 
     if wounds.is_empty() {
-      return String::from("no wounds");
+      return format!("no wounds{attacker}");
     }
 
     let listed: Vec<String> = wounds
@@ -139,7 +148,11 @@ impl GameInspectDamageModel {
       .map(|wound| format!("{} {:.3}", wound.bone.as_deref().unwrap_or("no bone"), wound.get_size()))
       .collect();
 
-    format!("bleeding {:.4}/game s: {}", self.get_bleeding(), listed.join(", "))
+    format!(
+      "bleeding {:.4}/game s: {}{attacker}",
+      self.get_bleeding(),
+      listed.join(", ")
+    )
   }
 
   /// Describes the wound rates: bleeding and health regained, then healing.

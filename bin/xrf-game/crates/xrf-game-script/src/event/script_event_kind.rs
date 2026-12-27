@@ -11,8 +11,8 @@ pub enum ScriptEventKind {
   /// A creature was hit, by each bullet of a shot, whatever the harm and even when dead. It is the subject, and
   /// `attacker` who struck it: itself in a fall.
   Hit,
-  /// A creature died. It is the subject, and `killer` who hit it last in the tick it died: itself in a fall, nobody
-  /// when it bled out or was killed without a hit, as by a rule.
+  /// A creature died. It is the subject, and `killer` who hit it last since it came online, also when it then bled out
+  /// or a rule killed it: itself after a fall, nobody when never hit.
   Death,
   /// A creature fired a round. It is the subject.
   WeaponFired,

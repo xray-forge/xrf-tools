@@ -4,6 +4,7 @@ use xrf_game_objects::ObjectId;
 use xrf_spawn::ClsId;
 
 use crate::hit::creature_damage::CreatureDamage;
+use crate::hit::creature_death::CreatureDeath;
 use crate::tests::scene::{Scene, bullet};
 use crate::wound::creature_wound::CreatureWound;
 use crate::wound::creature_wounds::CreatureWounds;
@@ -40,6 +41,55 @@ fn opens_a_wound_on_the_struck_bone_by_its_wound_scale_and_a_draw() {
   assert_eq!(wound.bone.as_deref(), Some("bip01_spine"));
   assert_near(wound.get_size_of(HitKind::FireWound), damage.wound);
   assert_near(wound.get_size(), damage.wound);
+}
+
+#[test]
+fn a_creature_that_bleeds_out_names_the_last_one_that_hit_it() {
+  let mut scene: Scene = Scene::new();
+  let stalker: ObjectId = scene.add_stalker(50);
+  let shooters: [ObjectId; 2] = [scene.add_stalker(50), scene.add_stalker(50)];
+  let rifle: ObjectId = scene
+    .wear(shooters[1], Some("vest_outfit"), None)
+    .outfit
+    .expect("an item");
+
+  scene.set_hit_power(0.4);
+
+  for shooter in shooters {
+    scene.step(&[Hit {
+      owner: shooter,
+      weapon: Some(rifle),
+      ..bullet(stalker, Some("bip01_spine"), 1.0, 0.0)
+    }]);
+  }
+
+  assert!(scene.get_health(stalker) > 0.0, "neither hit kills");
+
+  scene.set_health(stalker, 0.001);
+  scene.set_time_factor(10.0);
+  scene.wait(3);
+
+  assert_eq!(
+    scene.deaths,
+    [CreatureDeath {
+      creature: stalker,
+      killer: Some(shooters[1]),
+      weapon: Some(rifle),
+    }]
+  );
+  assert!(scene.stores.last_hits.is_empty(), "a told death keeps nothing");
+}
+
+#[test]
+fn a_creature_offline_since_its_last_hit_names_nobody() {
+  let (mut scene, stalker, _) = wounded();
+
+  assert!(scene.get_damage_model(stalker).last_hit.is_some());
+
+  scene.objects.take_offline(stalker);
+  scene.forget();
+
+  assert_eq!(scene.get_damage_model(stalker).last_hit, None);
 }
 
 #[test]

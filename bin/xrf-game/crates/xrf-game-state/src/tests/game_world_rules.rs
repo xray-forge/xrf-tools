@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use xrf_game_archive::StateReadNote;
 use xrf_game_facts::{FactDefinitions, FactValue, FactValues};
+use xrf_game_health::LastHit;
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::ObjectId;
 use xrf_game_script::{
@@ -202,6 +203,49 @@ do.2 = { action = set_health, entity = victim, health = 0.5 }
   assert_eq!(fired[0].roles.subject, Some(victim));
   assert_eq!(fired[0].terms[0].text, "is_alive(subject)");
   assert_eq!(fired[0].taken, [true, false], "no fact names a victim");
+}
+
+#[test]
+fn names_the_killer_of_a_creature_that_dies_of_an_earlier_hit_across_a_save() {
+  const RULES: &str = "\
+[fact.murdered]
+
+[rule.murder]
+when.event = death
+if = killer == actor
+do.1 = { action = set_fact, fact = murdered }
+";
+
+  let mut game: GameState = with(armed_state(), RULES);
+  let victim: ObjectId = add_shooter(&mut game);
+  let last: LastHit = LastHit {
+    owner: player_id(),
+    weapon: None,
+  };
+
+  game.world.stores.health.last_hits.insert(victim, last, 0);
+
+  let body: Vec<u8> = game
+    .take_saved()
+    .encode(&game.static_data.get_state_keys())
+    .expect("a save");
+  let mut game: GameState = with(armed_state(), RULES);
+  let (saved, notes): (GameSaved, Vec<StateReadNote>) = game.read_saved(&body).expect("read");
+
+  assert!(notes.is_empty(), "{notes:?}");
+  game.load_saved(saved).expect("loaded");
+
+  let mut api: GameObjectApi<'_> = game.open_scripts(0);
+
+  assert!(SetHealthAction { health: 0.0 }.run(&mut api, victim));
+  api.close();
+
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, game);
+
+  stepper.step([]).expect("a step");
+  stepper.step([]).expect("a step");
+
+  assert_eq!(get(stepper.get_state(), "murdered"), FactValue::Boolean(true));
 }
 
 /// The load comes between a fact's change by a rule and the tick it wakes the next, and the tree has a new rule.
