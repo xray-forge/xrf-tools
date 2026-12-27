@@ -67,7 +67,7 @@ fn vs_model_lit(@builtin(vertex_index) vertex_index: u32, @builtin(instance_inde
   let normal_world: vec3<f32> = normalize(rotation * out.normal);
   let facing: f32 = dot(out.normal, lighting.to_sun.xyz);
   let sun: f32 = sun_shadow(sun_maps_cascades, shadow_compare, shadows, world,
-    normal_world, facing, normal_world);
+    normal_world, facing, normal_world, 0u);
 
   out.light = out.sky * max(0.0, normal_world.y) * lighting.forward_hemi.rgb + lighting.forward_ambient.rgb
     + sun * lighting.forward_sun.rgb * saturate(facing);

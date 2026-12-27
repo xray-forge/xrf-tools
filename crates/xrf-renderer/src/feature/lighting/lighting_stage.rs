@@ -61,6 +61,7 @@ impl LightingStage {
     self
       .contact_shadows
       .prepare(options, &shared.lighting, height, frame.resolved.1, resolve.noise_frame);
+    self.sun.prepare(resolve);
     self.sun_trace.prepare(options, &shared.lighting, resolve);
   }
 

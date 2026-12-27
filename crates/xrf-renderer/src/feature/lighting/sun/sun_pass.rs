@@ -8,6 +8,7 @@ use crate::feature::lighting::sun::sun_parameters::SunParameters;
 use crate::feature::tracing::sun_trace::sun_trace_pass::SunTracePass;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline_with;
+use crate::pass::build::pass_build::PassBuild;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::build::texel::create_texel;
 use crate::pass::view::view_binding::ViewBinding;
@@ -28,22 +29,26 @@ pub(crate) struct SunPass {
   pipelines: PipelineSet<[SunPipelines; Self::REACHES]>,
 }
 
-/// The sun's pipelines at one filter reach: shadowed by the cascades or the traced shadow, each by the engine's light
-/// or split into the shared BRDF's diffuse and coloured specular.
+/// The sun's pipelines at one filter reach: shadowed by the cascades, blended or dithered into each other, or by the
+/// traced shadow, each by the engine's light or split into the shared BRDF's diffuse and coloured specular.
 struct SunPipelines {
-  cascaded: wgpu::RenderPipeline,
+  blended: wgpu::RenderPipeline,
+  dithered: wgpu::RenderPipeline,
   traced: wgpu::RenderPipeline,
-  split_cascaded: wgpu::RenderPipeline,
+  split_blended: wgpu::RenderPipeline,
+  split_dithered: wgpu::RenderPipeline,
   split_traced: wgpu::RenderPipeline,
 }
 
 impl SunPipelines {
   fn get(&self, draw: SunDraw) -> &wgpu::RenderPipeline {
-    match (draw.is_split, draw.is_traced) {
-      (false, false) => &self.cascaded,
-      (false, true) => &self.traced,
-      (true, false) => &self.split_cascaded,
-      (true, true) => &self.split_traced,
+    match (draw.is_split, draw.is_traced, draw.is_dithered) {
+      (false, true, _) => &self.traced,
+      (false, false, false) => &self.blended,
+      (false, false, true) => &self.dithered,
+      (true, true, _) => &self.split_traced,
+      (true, false, false) => &self.split_blended,
+      (true, false, true) => &self.split_dithered,
     }
   }
 }
@@ -119,6 +124,7 @@ impl SunPass {
     pass.draw(0..3, 0..1);
   }
 
+  /// Creates the pipelines of every filter reach in parallel, each reach on its own thread.
   fn create_pipelines(
     source: PipelineSource<'_>,
     view_layout: &wgpu::BindGroupLayout,
@@ -130,9 +136,10 @@ impl SunPass {
       Some(Self::SEEN_FORMAT.into()),
       Some(ViewTargets::LIGHT.into()),
     ];
-    let create = |entry: &'static str, drawn: usize, reach: i32| {
+    let create = |entry: &'static str, drawn: usize, reach: i32, is_dithered: bool| {
       let permutation: SunFilterPermutation = SunFilterPermutation {
         sun_filter_reach: reach,
+        is_sun_cascade_dithered: is_dithered,
       };
 
       create_fullscreen_pipeline_with(
@@ -146,18 +153,25 @@ impl SunPass {
     };
     let create_reaching = |reach: i32| -> XrfResult<SunPipelines> {
       Ok(SunPipelines {
-        cascaded: create("fs_sun", 2, reach)?,
-        traced: create("fs_sun_traced", 2, reach)?,
-        split_cascaded: create("fs_sun_split", 3, reach)?,
-        split_traced: create("fs_sun_split_traced", 3, reach)?,
+        blended: create("fs_sun", 2, reach, false)?,
+        dithered: create("fs_sun", 2, reach, true)?,
+        traced: create("fs_sun_traced", 2, reach, false)?,
+        split_blended: create("fs_sun_split", 3, reach, false)?,
+        split_dithered: create("fs_sun_split", 3, reach, true)?,
+        split_traced: create("fs_sun_split_traced", 3, reach, false)?,
       })
     };
 
-    Ok([
-      create_reaching(0)?,
-      create_reaching(1)?,
-      create_reaching(2)?,
-      create_reaching(3)?,
-    ])
+    // Compiled first, or each thread would compile it for itself.
+    source
+      .cache
+      .get_module(source.device, &source, SunFilterPermutation::MODULE)?;
+
+    std::thread::scope(|threads| {
+      let reaches = [0, 1, 2, 3].map(|reach| threads.spawn(move || create_reaching(reach)));
+      let [none, one, two, three] = reaches.map(PassBuild::join);
+
+      Ok([none?, one?, two?, three?])
+    })
   }
 }

@@ -33,6 +33,14 @@ const RECEIVER_SLOPE_MOST: f32 = 4.0;
 // to use the shadows' uniform. With the uniform as their bound, the loops run several times slower on Vulkan.
 override SUN_FILTER_REACH: i32 = -1;
 
+// Whether each point is read from one cascade alone (`dithered_sun_cascade`), fixed by the pipeline so the blend of two
+// compiles out. It needs a temporal resolve, which averages the dither into that blend.
+override IS_SUN_CASCADE_DITHERED: bool = false;
+
+// Least inset, as a share of its map, at which the next cascade is picked for a point. It keeps the point inside that
+// map after its offset along the normal.
+const DITHERED_INSET: f32 = 0.01;
+
 // Returns the texels the filter reaches each way: the pipeline's when fixed, otherwise the uniform's.
 fn sun_filter_reach(shadows: Shadows) -> i32 {
   return select(i32(shadows.filter_reach), SUN_FILTER_REACH, SUN_FILTER_REACH >= 0);
@@ -181,16 +189,41 @@ fn sun_cascade(shadows: Shadows, position: vec3<f32>) -> u32 {
   return count;
 }
 
-// Returns the sun's share at a point: the first cascade that holds it, blended into the next within its band (`blends`)
-// at the edge, and one past every cascade.
+// Returns how far inside a cascade's kept edge (`EDGE`) a point lies, as a share of the map, or a negative value when
+// the cascade does not hold it.
+fn cascade_inset(shadows: Shadows, view: u32, position: vec3<f32>) -> f32 {
+  let clip: vec4<f32> = shadows.matrices[view] * vec4<f32>(position, 1.0);
+  let uv: vec2<f32> = vec2<f32>(clip.x * 0.5 + 0.5, clip.y * -0.5 + 0.5);
+
+  return select(-1.0, min(min(uv.x, uv.y), min(1.0 - uv.x, 1.0 - uv.y)) - EDGE, clip.z > 0.0 && clip.z < 1.0);
+}
+
+// Returns the cascade a point is read from alone: the first that holds it or, within its band (`blends`), the next one
+// for a share of the `noise` from 0 to 1 that grows to all of it at the edge. Averaged over the noise, it is the blend
+// of the two.
+fn dithered_sun_cascade(shadows: Shadows, position: vec3<f32>, noise: f32) -> u32 {
+  let nearest: u32 = sun_cascade(shadows, position);
+  let next: u32 = nearest + 1u;
+
+  if (next >= min(shadows.count, 4u)) {
+    return nearest;
+  }
+
+  let is_near: bool = noise * shadows.blends[nearest] <= cascade_inset(shadows, nearest, position);
+
+  return select(next, nearest, is_near || cascade_inset(shadows, next, position) < DITHERED_INSET);
+}
+
+// Returns the sun's share at a point: the first cascade from `nearest` on that holds it, blended into the next within
+// its band (`blends`) at the edge, and one past every cascade.
 //
 // The point is moved along its shading `normal`, up to twice as far where the light grazes it, so a lit surface does
 // not shadow itself. The filter follows the surface's `plane`, its geometric normal and never a bumped one, so a slope
 // needs no larger offset and a fitting a few centimetres off a wall keeps its shadow. A caller whose normal is
 // geometric passes it as both.
 fn sun_shadow(maps: texture_depth_2d_array, compare: sampler_comparison, shadows: Shadows, position: vec3<f32>,
-  normal: vec3<f32>, facing: f32, plane: vec3<f32>) -> f32 {
-  return sun_shadow_by(maps, compare, shadows, position, normal, facing, plane, false, true);
+  normal: vec3<f32>, facing: f32, plane: vec3<f32>, nearest: u32) -> f32 {
+  return sun_shadow_by(maps, compare, shadows, position, normal, facing, plane, nearest, false, true);
 }
 
 // Returns the sun's share on a plant, like `sun_shadow` but through the leaves before the point (`cascade_through`).
@@ -198,15 +231,15 @@ fn sun_shadow(maps: texture_depth_2d_array, compare: sampler_comparison, shadows
 // A blade's normal is bent for its shading and gives no plane to follow, so the offset grows by each texel the filter
 // reaches instead. Among the leaves it is at most `PLANT_OFFSET_MOST` in any cascade.
 fn plant_sun_shadow(maps: texture_depth_2d_array, compare: sampler_comparison, shadows: Shadows, position: vec3<f32>,
-  normal: vec3<f32>, facing: f32) -> f32 {
-  return sun_shadow_by(maps, compare, shadows, position, normal, facing, normal, true, true);
+  normal: vec3<f32>, facing: f32, nearest: u32) -> f32 {
+  return sun_shadow_by(maps, compare, shadows, position, normal, facing, normal, nearest, true, true);
 }
 
 // Returns the sun's share on grass, like `plant_sun_shadow` without the translucent casters. Those are the grass
 // itself, whose cards would blacken the tuft that cast them.
 fn grass_sun_shadow(maps: texture_depth_2d_array, compare: sampler_comparison, shadows: Shadows, position: vec3<f32>,
-  normal: vec3<f32>, facing: f32) -> f32 {
-  return sun_shadow_by(maps, compare, shadows, position, normal, facing, normal, true, false);
+  normal: vec3<f32>, facing: f32, nearest: u32) -> f32 {
+  return sun_shadow_by(maps, compare, shadows, position, normal, facing, normal, nearest, true, false);
 }
 
 // Returns a surface's unit normal in the light's axes, the same in every cascade: across and up the maps in `xy`,
@@ -250,7 +283,7 @@ fn cascade_slope(shadows: Shadows, view: u32, lit_plane: vec3<f32>, followed: f3
 // - The foliage's layer then takes the foliage's strength of what it shadows (a plant's by `cascade_through`), and the
 //   translucent layer its own.
 fn sun_shadow_by(maps: texture_depth_2d_array, compare: sampler_comparison, shadows: Shadows, position: vec3<f32>,
-  normal: vec3<f32>, facing: f32, plane: vec3<f32>, is_plant: bool, is_translucent_shaded: bool) -> f32 {
+  normal: vec3<f32>, facing: f32, plane: vec3<f32>, nearest: u32, is_plant: bool, is_translucent_shaded: bool) -> f32 {
   let lean: f32 = 1.0 + sqrt(1.0 - saturate(facing) * saturate(facing));
   var lit_plane: vec3<f32> = vec3<f32>(0.0, 0.0, 1.0);
 
@@ -266,7 +299,7 @@ fn sun_shadow_by(maps: texture_depth_2d_array, compare: sampler_comparison, shad
   var inset: f32 = 0.0;
   var band: f32 = 0.0;
 
-  for (var view: u32 = 0u; view < min(shadows.count, 4u); view++) {
+  for (var view: u32 = nearest; view < min(shadows.count, 4u); view++) {
     let offset: f32 = shadows.bias * shadows.texels[view] * lean * reaches;
     let moved: vec3<f32> = position + normal * select(offset, min(offset, PLANT_OFFSET_MOST), is_plant);
     let clip: vec4<f32> = shadows.matrices[view] * vec4<f32>(moved, 1.0);
@@ -328,7 +361,7 @@ fn sun_shadow_by(maps: texture_depth_2d_array, compare: sampler_comparison, shad
     band = shadows.blends[view];
 
     // Blends only inside the band and where there is a next cascade.
-    if (inset < band && shadows.count > view + 1u) {
+    if (!IS_SUN_CASCADE_DITHERED && inset < band && shadows.count > view + 1u) {
       is_blending = true;
     } else {
       break;

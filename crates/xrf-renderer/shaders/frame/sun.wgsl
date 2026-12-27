@@ -4,6 +4,7 @@
 #import "common/hmodel"
 #import "common/fullscreen"
 #import "common/sun_shadow"
+#import "common/noise"
 #import "common/screen_plane"
 #import "common/occlusion"
 #import "common/scene_light"
@@ -82,14 +83,14 @@ fn light_sun(in: FullscreenVarying, is_traced: bool, is_split: bool) -> SunSplit
   let material: vec4<f32> = textureLoad(material_target, texel, 0);
 
   // Cascades debug view: the pixel's cascade counted from one, zero past them all, and the visible share of the sun,
-  // for self-lit surfaces too.
-  if (view == LIGHT_VIEW_CASCADES) {
+  // for self-lit surfaces too. No debug view is resolved temporally, so the dithered pipeline goes without it.
+  if (!IS_SUN_CASCADE_DITHERED && view == LIGHT_VIEW_CASCADES) {
     let world: vec3<f32> = (transpose(camera.view) * vec4<f32>(position, 0.0)).xyz + camera.position.xyz;
     let world_normal: vec3<f32> = normalize((transpose(camera.view) * vec4<f32>(normal, 0.0)).xyz);
     let cascade: u32 = sun_cascade(shadows, world);
     let order: f32 = select(0.0, f32(cascade) + 1.0, cascade < shadows.count);
     let seen: f32 = sun_shadow(sun_maps_cascades, shadow_compare, shadows, world,
-      world_normal, dot(normal, lighting.to_sun.xyz), world_plane(texel, in.clip.xy, position));
+      world_normal, dot(normal, lighting.to_sun.xyz), world_plane(texel, in.clip.xy, position), 0u);
 
     return SunSplitTargets(vec4<f32>(order, seen, 0.0, 0.0), vec4<f32>(0.0), vec4<f32>(0.0));
   }
@@ -124,18 +125,23 @@ fn light_sun(in: FullscreenVarying, is_traced: bool, is_split: bool) -> SunSplit
     has_gbuffer_flag(material.a, GBUFFER_FLAG_TERRAIN) || has_gbuffer_flag(material.a, GBUFFER_FLAG_RELIEF);
   let relief: f32 = select(1.0, material.y, is_marched);
   var seen: f32;
+  var nearest: u32 = 0u;
+
+  if (IS_SUN_CASCADE_DITHERED && !is_traced) {
+    nearest = dithered_sun_cascade(shadows, world, gradient_noise(in.clip.xy + contact.noise));
+  }
 
   if (is_traced) {
     seen = textureLoad(sun_traced, texel, 0).x;
   } else if (has_gbuffer_flag(material.a, GBUFFER_FLAG_GRASS)) {
     seen = grass_sun_shadow(sun_maps_cascades, shadow_compare, shadows, world,
-      world_normal, dot(normal, to_light));
+      world_normal, dot(normal, to_light), nearest);
   } else if (has_gbuffer_flag(material.a, GBUFFER_FLAG_PLANT)) {
     seen = plant_sun_shadow(sun_maps_cascades, shadow_compare, shadows, world,
-      world_normal, dot(normal, to_light));
+      world_normal, dot(normal, to_light), nearest);
   } else {
     seen = sun_shadow(sun_maps_cascades, shadow_compare, shadows, world, world_normal,
-      dot(normal, to_light), world_plane(texel, in.clip.xy, position));
+      dot(normal, to_light), world_plane(texel, in.clip.xy, position), nearest);
   }
 
   // Take the lesser of the shadow and the contact shadow: both see the casters near a pixel, and a product would darken

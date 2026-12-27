@@ -124,6 +124,7 @@ impl ResolveFeature {
     ResolveDecisions {
       noise_frame: self.noise_frame,
       reference_sample: self.get_reference_sample(),
+      is_temporal: self.temporal.is_some(),
       is_ray_reconstructed: self.is_ray_reconstructed(),
     }
   }

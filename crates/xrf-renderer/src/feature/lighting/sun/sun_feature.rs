@@ -1,5 +1,6 @@
 use xrf_renderer_core::{GraphColorAttachment, GraphDeclaration, GraphTexture, GraphTextureDescriptor};
 
+use crate::feature::image::resolve::resolve_decisions::ResolveDecisions;
 use crate::feature::lighting::contact_shadows::contact_shadows_recorded::ContactShadowsRecorded;
 use crate::feature::lighting::sun::sun_draw::SunDraw;
 use crate::feature::lighting::sun::sun_parameters::SunParameters;
@@ -13,9 +14,18 @@ use crate::feature::weather::wet::wet_targets::WetTargets;
 /// It also writes the share of the sun each pixel sees, which combine's glint reads, and under the shared BRDF its
 /// coloured specular.
 #[derive(Default)]
-pub(crate) struct SunFeature;
+pub(crate) struct SunFeature {
+  /// Whether a pixel where two cascades meet reads one of them, picked by dither, in place of a blend of both.
+  is_dithered: bool,
+}
 
 impl SunFeature {
+  /// Prepares this frame's sun: its cascades are dithered into each other where a temporal resolve averages the dither
+  /// away, and blended otherwise.
+  pub(crate) fn prepare(&mut self, resolve: ResolveDecisions) {
+    self.is_dithered = resolve.is_temporal;
+  }
+
   /// Draws the sun and returns the share of it each pixel sees.
   ///
   /// Its trace (`sun_traced`) shadows it, or else its cascades filtered `filter_reach` texels each way. Under the
@@ -86,6 +96,7 @@ impl SunFeature {
     let draw: SunDraw = SunDraw {
       is_traced,
       is_split,
+      is_dithered: self.is_dithered,
       filter_reach,
     };
 

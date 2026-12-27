@@ -27,7 +27,7 @@ fn ray_visibility(toward: vec3<f32>) -> f32 {
   }
 
   return sun_shadow(sun_maps_cascades, shadow_compare, shadows, camera.position.xyz,
-    flares.sun.xyz, 1.0, flares.sun.xyz);
+    flares.sun.xyz, 1.0, flares.sun.xyz, 0u);
 }
 
 @compute @workgroup_size(1)

@@ -128,7 +128,7 @@ fn fs_glass(in: GBufferVarying) -> @location(0) vec4<f32> {
   // Flat normal of the pane towards the eye, without the waviness.
   let pane_world: vec3<f32> = normalize(rotation * select(flat_normal, -flat_normal, dot(flat_normal, eye) > 0.0));
   let sun: f32 = sun_shadow(sun_maps_cascades, shadow_compare, shadows, in.world,
-    normal_world, dot(facing, lighting.to_sun.xyz), pane_world);
+    normal_world, dot(facing, lighting.to_sun.xyz), pane_world, 0u);
   let texel: vec3<f32> = mix(untextured_color(surface.color), base.rgb, camera.switches.x);
   let dirt_lit: vec3<f32> = saturate(dirt_light(normal_world, open, sun, to_sun_world) * texel * 2.0);
   let reflection: vec3<f32> = glass_sky(reflect(normalize(rotation * position), normal_world)) * open;

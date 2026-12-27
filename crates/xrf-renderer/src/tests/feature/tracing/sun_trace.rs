@@ -16,6 +16,7 @@ fn traces_the_sun_only_while_it_has_a_colour() {
   let resolve: ResolveDecisions = ResolveDecisions {
     noise_frame: 0,
     reference_sample: None,
+    is_temporal: true,
     is_ray_reconstructed: true,
   };
   let lighting = |sun: Vec4| LightingUniform {
