@@ -6,6 +6,7 @@ mod level_source;
 mod level_start;
 mod new_game;
 mod offered_cycles;
+mod spawn_object_details;
 mod spawn_visuals;
 mod surfaces;
 mod textures;

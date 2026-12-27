@@ -18,8 +18,8 @@ import { mockSessionResponse, mockSessionSnapshot } from "@/fixtures/mocks/sessi
 import { deferred, flush } from "@/fixtures/utils/promise";
 import { LevelViewerObjectsService } from "@/tools/level-viewer/services/level-viewer-objects";
 
-function mockDetails(id: number): LevelSpawnObjectDetails {
-  return { customData: "", gameVertexId: 1, id, levelVertexId: 2 };
+function mockDetails(spawnId: number): LevelSpawnObjectDetails {
+  return { customData: "", gameVertexId: 1, levelVertexId: 2, spawnId };
 }
 
 async function mockObjects(
@@ -59,7 +59,7 @@ describe("LevelViewerObjectsService", () => {
     first.resolve(mockSessionSnapshot(mockDetails(400)));
     await earlier;
 
-    expect(objects.details.value?.id).toBe(401);
+    expect(objects.details.value?.spawnId).toBe(401);
   });
 
   it("forgets what was read once nothing is chosen", async () => {

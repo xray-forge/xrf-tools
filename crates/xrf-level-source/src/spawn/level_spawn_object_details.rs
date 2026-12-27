@@ -6,8 +6,8 @@ use xrf_spawn::{AlifeObject, AlifeObjectAbstract};
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelSpawnObjectDetails {
-  /// ALife id in the spawn.
-  pub id: u16,
+  /// Id in the game's built spawn, unique there.
+  pub spawn_id: u16,
   /// Game graph vertex; `None` without an abstract part.
   pub game_vertex_id: Option<u16>,
   /// Level graph vertex on the AI map, if any.
@@ -23,7 +23,7 @@ impl LevelSpawnObjectDetails {
     let base: Option<&AlifeObjectAbstract> = object.inherited.get_abstract();
 
     Self {
-      id: object.header.id,
+      spawn_id: object.header.spawn_id,
       game_vertex_id: base.map(|it| it.game_vertex_id),
       level_vertex_id: base.map(|it| it.level_vertex_id),
       custom_data: base.map(|it| it.custom_data.clone()).unwrap_or_default(),

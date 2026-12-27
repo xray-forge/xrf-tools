@@ -152,8 +152,8 @@ export type LevelSource =
 
 /** Spawned object data the viewer shows beyond position: ids and custom data. */
 export type LevelSpawnObjectDetails = {
-  /** ALife id in the spawn. */
-  id: number;
+  /** Id in the game's built spawn, unique there. */
+  spawnId: number;
   /** Game graph vertex; `None` without an abstract part. */
   gameVertexId: number | null;
   /** Level graph vertex on the AI map, if any. */

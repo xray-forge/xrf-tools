@@ -81,8 +81,8 @@ async function renderPanel(
     [ELevelsCommand.DESCRIBE_SPAWN_OBJECT]: mockSessionResponse({
       customData: "[logic]\nactive = ph_idle",
       gameVertexId: 12,
-      id: 400,
       levelVertexId: 3456,
+      spawnId: 400,
     }),
     // Each open gets a new session, as from the backend.
     [ELevelsCommand.OPEN_LEVEL]: () => mockSessionSnapshot(level, `level-session-${(opened += 1)}`),

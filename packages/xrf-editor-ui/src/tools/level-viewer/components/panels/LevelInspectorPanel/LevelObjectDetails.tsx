@@ -118,7 +118,7 @@ export function LevelObjectDetails({
       {spawn ? (
         read ? (
           <>
-            <EditorPanelProperty label={"ALife id"} value={read.id} />
+            <EditorPanelProperty label={"Spawn id"} value={read.spawnId} />
             <EditorPanelProperty label={"Game vertex"} value={read.gameVertexId ?? "None"} />
             <EditorPanelProperty label={"Level vertex"} value={read.levelVertexId ?? "None"} />
             <EditorPanelProperty label={"Custom data"} value={read.customData.trim() || "None"} isMonospace />
