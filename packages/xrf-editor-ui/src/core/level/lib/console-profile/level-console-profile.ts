@@ -87,19 +87,6 @@ export const ANOMALY_LEVEL_CONSOLE_PROFILE: ILevelConsoleProfile = {
 };
 
 /**
- * Built-in profile from a modpack installer's `modpack_patches/appdata/user.ltx`, which it writes over a fresh profile.
- *
- * Sun scale 2.2, ambient 0.25, middle grey 0.7 with a low luminance of 0.25, saturation 1.05, grading towards a grey of
- * 0.5, and a barely visible bloom.
- */
-export const GAMMA_LEVEL_CONSOLE_PROFILE: ILevelConsoleProfile = {
-  bloom: ANOMALY_LEVEL_CONSOLE_PROFILE.bloom,
-  corrections: { exposure: 1, gamma: 1, grading: [0.5, 0.5, 0.5], saturation: 1.05 },
-  exposure: { adaptation: 10, amount: 1, compensation: 0, isEnabled: true, lowLuminance: 0.25, middleGray: 0.7 },
-  lightScales: { ambient: 0.25, hemi: 1, sun: 2.2 },
-};
-
-/**
  * Profile of XRF's render presets in `rspec_shared.ltx`: hemisphere scale 0.6, ambient 0.1, and middle grey 1.1 with a
  * low luminance of 0.4.
  *

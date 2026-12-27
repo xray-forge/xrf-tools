@@ -2,7 +2,6 @@ import { isRecord, Nullable } from "@xrf/types";
 
 import {
   ANOMALY_LEVEL_CONSOLE_PROFILE,
-  GAMMA_LEVEL_CONSOLE_PROFILE,
   ILevelConsoleProfile,
   ILevelImageCorrections,
   ILevelLightScales,
@@ -27,8 +26,6 @@ export enum ELevelConsoleProfileSource {
   XRF = "xrf",
   /** Built-in mod profile, regardless of the open game. */
   ANOMALY = "anomaly",
-  /** Built-in modpack profile, regardless of the open game. */
-  GAMMA = "gamma",
   /** Built-in engine defaults, regardless of the open game. */
   OPENXRAY = "openxray",
   /** Values edited by hand. */
@@ -80,9 +77,6 @@ export function resolveLevelConsoleProfile(
 
     case ELevelConsoleProfileSource.ANOMALY:
       return withCompensation(ANOMALY_LEVEL_CONSOLE_PROFILE, exposure);
-
-    case ELevelConsoleProfileSource.GAMMA:
-      return withCompensation(GAMMA_LEVEL_CONSOLE_PROFILE, exposure);
 
     case ELevelConsoleProfileSource.OPENXRAY:
       return withCompensation(OPENXRAY_LEVEL_CONSOLE_PROFILE, exposure);

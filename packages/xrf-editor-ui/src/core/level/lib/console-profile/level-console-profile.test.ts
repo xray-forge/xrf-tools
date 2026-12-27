@@ -3,8 +3,8 @@ import { EXrayEngine } from "@xrf/ipc/types/xrf-engine-target";
 import { LevelConsoleDefaults } from "@xrf/ipc/types/xrf-level-source";
 
 import {
+  ANOMALY_LEVEL_CONSOLE_PROFILE,
   EXTENDED_LEVEL_BLOOM,
-  GAMMA_LEVEL_CONSOLE_PROFILE,
   ILevelConsoleProfile,
   NEUTRAL_LEVEL_IMAGE_CORRECTIONS,
   NEUTRAL_LEVEL_LIGHT_SCALES,
@@ -110,27 +110,21 @@ describe("level console profile", () => {
       )
     ).toBe(custom);
     expect(
-      resolveLevelConsoleProfile({ ...DEFAULT_LEVEL_LOOK_CHOICE, source: ELevelConsoleProfileSource.GAMMA }, game, {
+      resolveLevelConsoleProfile({ ...DEFAULT_LEVEL_LOOK_CHOICE, source: ELevelConsoleProfileSource.ANOMALY }, game, {
         ...DEFAULT_RENDER_EXPOSURE_SETTINGS,
         compensation: 1.5,
       })
     ).toEqual({
-      ...GAMMA_LEVEL_CONSOLE_PROFILE,
-      exposure: { ...GAMMA_LEVEL_CONSOLE_PROFILE.exposure, compensation: 1.5 },
+      ...ANOMALY_LEVEL_CONSOLE_PROFILE,
+      exposure: { ...ANOMALY_LEVEL_CONSOLE_PROFILE.exposure, compensation: 1.5 },
     });
-  });
-
-  it("keeps G.A.M.M.A.'s console profile as its installer writes it", () => {
-    expect(GAMMA_LEVEL_CONSOLE_PROFILE.lightScales).toEqual({ ambient: 0.25, hemi: 1, sun: 2.2 });
-    expect(GAMMA_LEVEL_CONSOLE_PROFILE.exposure.middleGray).toBe(0.7);
-    expect(GAMMA_LEVEL_CONSOLE_PROFILE.corrections.saturation).toBe(1.05);
-    expect(
-      toLevelConsoleProfileChoice({ source: ELevelConsoleProfileSource.GAMMA }, DEFAULT_RENDER_EXPOSURE_SETTINGS).source
-    ).toBe(ELevelConsoleProfileSource.GAMMA);
   });
 
   it("keeps only what is well formed of a stored choice", () => {
     expect(toLevelConsoleProfileChoice("junk", DEFAULT_RENDER_EXPOSURE_SETTINGS)).toBe(DEFAULT_LEVEL_LOOK_CHOICE);
+    expect(toLevelConsoleProfileChoice({ source: "removed" }, DEFAULT_RENDER_EXPOSURE_SETTINGS).source).toBe(
+      ELevelConsoleProfileSource.GAME
+    );
     // Without values, a custom profile falls back to the game's.
     expect(
       toLevelConsoleProfileChoice({ source: ELevelConsoleProfileSource.CUSTOM }, DEFAULT_RENDER_EXPOSURE_SETTINGS)

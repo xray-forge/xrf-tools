@@ -68,7 +68,6 @@ const BUILT_IN_SOURCES: ReadonlyArray<Exclude<ELevelConsoleProfileSource, ELevel
   ELevelConsoleProfileSource.GAME,
   ELevelConsoleProfileSource.XRF,
   ELevelConsoleProfileSource.ANOMALY,
-  ELevelConsoleProfileSource.GAMMA,
   ELevelConsoleProfileSource.OPENXRAY,
   ELevelConsoleProfileSource.SETTINGS,
 ];
@@ -82,7 +81,6 @@ const BUILT_IN_LABELS: Readonly<
   [ELevelConsoleProfileSource.GAME]: "Game defaults",
   [ELevelConsoleProfileSource.XRF]: "XRF",
   [ELevelConsoleProfileSource.ANOMALY]: "Anomaly",
-  [ELevelConsoleProfileSource.GAMMA]: "G.A.M.M.A.",
   [ELevelConsoleProfileSource.OPENXRAY]: "OpenXRay",
   [ELevelConsoleProfileSource.SETTINGS]: "Settings",
 };
