@@ -1,5 +1,8 @@
 use xrf_collections::BTreeMap;
 use xrf_game_config::{Condlist, ConfigReader};
+use xrf_game_expression::Select;
+
+use crate::condlist::condlist_converter::CondlistConverter;
 
 /// Props of a simulation object as a squad's target, for a smart terrain, a squad section or the actor
 /// (`simulation_objects_props.ltx` under `misc` or `managers\simulation`).
@@ -8,7 +11,7 @@ use xrf_game_config::{Condlist, ConfigReader};
 /// absent.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SimulationProps {
-  pub available: Condlist,
+  pub available: Select<Option<String>>,
   pub values: BTreeMap<String, f32>,
 }
 
@@ -18,9 +21,11 @@ impl SimulationProps {
 
   /// Reads the props of `section`. A value that is not a number is an issue and is skipped; an invalid `sim_avail`
   /// returns `None` with an issue.
-  pub fn read(section: &mut ConfigReader<'_, '_>) -> Option<Self> {
+  pub(crate) fn read(section: &mut ConfigReader<'_, '_>, condlists: &mut CondlistConverter<'_>) -> Option<Self> {
+    let available: Condlist = section.read_or_parse(Self::AVAILABLE_KEY, "true")?;
+
     Some(Self {
-      available: section.read_or_parse(Self::AVAILABLE_KEY, "true")?,
+      available: condlists.convert(section, Self::AVAILABLE_KEY, &available)?,
       values: section.read_all(&[Self::AVAILABLE_KEY]),
     })
   }

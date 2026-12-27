@@ -1,5 +1,7 @@
 use xrf_game_config::{Condlist, ConfigReader, ConfigValue};
+use xrf_game_expression::Select;
 
+use crate::condlist::condlist_converter::CondlistConverter;
 use crate::squad::squad_size::SquadSize;
 
 /// Squad section of `system.ltx` (`squad_descr*.ltx`), read as `sim_squad_scripted:init_squad` and `create_npc` do.
@@ -14,9 +16,9 @@ pub struct SquadDescription {
   pub random_members: Vec<String>,
   pub size: SquadSize,
   /// Point where members are created (`spawn_point`): `self` for the smart terrain, or the first point of a patrol.
-  pub spawn_point: Condlist,
+  pub spawn_point: Select<Option<String>>,
   /// Target set by a script (`target_smart`); `None` when the simulation chooses it.
-  pub target: Option<Condlist>,
+  pub target: Option<Select<Option<String>>>,
   /// Behaviour that weighs targets (`behaviour`), the faction's by default.
   pub behaviour: String,
   /// Whether it always walks (`always_walk`). `always_arrived` treats it as arrived anywhere.
@@ -27,7 +29,7 @@ pub struct SquadDescription {
 impl SquadDescription {
   /// Reads the squad in `section`. Returns `None` with an issue without a faction or members, or with an invalid size
   /// or condlist.
-  pub fn read(section: &mut ConfigReader<'_, '_>) -> Option<Self> {
+  pub(crate) fn read(section: &mut ConfigReader<'_, '_>, condlists: &mut CondlistConverter<'_>) -> Option<Self> {
     let faction: String = section.require("faction")?;
     let members: Vec<String> = section.read_names("npc");
     let random_members: Vec<String> = section.read_names("npc_random");
@@ -40,8 +42,13 @@ impl SquadDescription {
 
     let size: SquadSize = Self::read_size(section)?;
     let spawn_point: Condlist = section.read_or_parse("spawn_point", "self")?;
-    let target: Option<Condlist> = match section.get_text("target_smart") {
-      Some(text) if !text.is_empty() => Some(section.read_or_parse("target_smart", text)?),
+    let spawn_point: Select<Option<String>> = condlists.convert(section, "spawn_point", &spawn_point)?;
+    let target: Option<Select<Option<String>>> = match section.get_text("target_smart") {
+      Some(text) if !text.is_empty() => {
+        let target: Condlist = section.read_or_parse("target_smart", text)?;
+
+        Some(condlists.convert(section, "target_smart", &target)?)
+      }
       _ => None,
     };
 

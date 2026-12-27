@@ -1,4 +1,6 @@
 use xrf_collections::BTreeMap;
+use xrf_game_expression::ExpressionContext;
+use xrf_game_facts::FactValues;
 use xrf_game_graph::{GameGraph, GamePatrols};
 use xrf_game_objects::{
   ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSchedule, ObjectScheduleKind, TeleportCause,
@@ -8,7 +10,6 @@ use xrf_random::{RandomAddress, RandomStream};
 use xrf_spawn::{AlifeClass, ClsId};
 
 use crate::character::simulation_characters::SimulationCharacters;
-use crate::condlist::simulation_condlists::SimulationCondlists;
 use crate::config::simulation_config::SimulationConfig;
 use crate::squad::squad_description::SquadDescription;
 use crate::start::ring_formation::RingFormation;
@@ -24,7 +25,8 @@ pub struct SimulationStart<'a> {
   pub config: &'a SimulationConfig,
   pub graph: &'a GameGraph,
   pub patrols: &'a GamePatrols,
-  pub condlists: SimulationCondlists<'a>,
+  /// Values of the facts that the conditions of `config` read.
+  pub facts: FactValues<'a>,
   pub characters: &'a SimulationCharacters<'a>,
   pub seed: u64,
 }
@@ -191,9 +193,14 @@ impl SimulationStart<'_> {
 
   /// Chooses the spawn point of squad `id` (`create_npc`'s `spawn_point`).
   fn pick_spawn_point<'a>(&self, squad: &'a SquadDescription, id: ObjectId) -> Option<&'a str> {
-    let mut random: RandomStream = RandomStream::new(self.seed, Self::address(Self::SPAWN_POINT_DOMAIN, id));
-
-    self.condlists.pick(&squad.spawn_point, &mut random)
+    squad
+      .spawn_point
+      .pick(&ExpressionContext {
+        values: &self.facts,
+        seed: self.seed,
+        address: Self::address(Self::SPAWN_POINT_DOMAIN, id),
+      })?
+      .as_deref()
   }
 
   /// Draws the members of squad `id`: each fixed member once, then `npc_in_squad` random ones, with repeated names more

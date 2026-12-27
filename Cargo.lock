@@ -9750,6 +9750,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "xrf-game-expression"
+version = "0.1.0"
+dependencies = [
+ "xrf-game-objects",
+ "xrf-random",
+]
+
+[[package]]
 name = "xrf-game-facts"
 version = "0.1.0"
 dependencies = [
@@ -9758,7 +9766,9 @@ dependencies = [
  "xrf-error",
  "xrf-game-archive",
  "xrf-game-definition",
+ "xrf-game-expression",
  "xrf-game-objects",
+ "xrf-random",
  "xrf-text",
 ]
 
@@ -10070,6 +10080,7 @@ dependencies = [
  "xrf-game-contract",
  "xrf-game-definition",
  "xrf-game-effects",
+ "xrf-game-expression",
  "xrf-game-facts",
  "xrf-game-graph",
  "xrf-game-health",
@@ -10097,6 +10108,7 @@ dependencies = [
  "xrf-math",
  "xrf-physics",
  "xrf-profiler",
+ "xrf-random",
  "xrf-report",
  "xrf-session",
  "xrf-sound",
@@ -10136,6 +10148,7 @@ dependencies = [
  "xrf-error",
  "xrf-game-config",
  "xrf-game-definition",
+ "xrf-game-expression",
  "xrf-game-facts",
  "xrf-game-graph",
  "xrf-game-hooks",

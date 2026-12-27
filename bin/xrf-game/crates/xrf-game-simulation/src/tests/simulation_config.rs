@@ -1,8 +1,10 @@
 use xrf_spawn::ClsId;
 
 use crate::config::simulation_config::SimulationConfig;
+use crate::config::simulation_config_parts::SimulationConfigParts;
 use crate::smart::smart_spawn::SmartSpawn;
 use crate::tests::config_source::TextSource;
+use crate::tests::fixtures::declare_facts;
 
 const SYSTEM: &str = concat!(
   "[stalker_novice]\nclass = ON_OFF_S\nfaction = stalker\nnpc_random = sim_stalker, sim_stalker\nnpc_in_squad = 2, 3\n",
@@ -54,6 +56,15 @@ fn source(simulation: &str) -> TextSource {
   )
 }
 
+fn read(source: &TextSource, smarts: &[SmartSpawn]) -> SimulationConfig {
+  SimulationConfig::read(SimulationConfigParts {
+    configs: source,
+    facts: &declare_facts("[fact.open]\n"),
+    levels: &["shore", "vault", "hilltop"].map(String::from),
+    smarts,
+  })
+}
+
 fn issues_of(config: &SimulationConfig) -> String {
   config
     .get_issues()
@@ -63,18 +74,13 @@ fn issues_of(config: &SimulationConfig) -> String {
     .join("\n")
 }
 
-fn levels() -> Vec<String> {
-  vec![String::from("shore"), String::from("vault"), String::from("hilltop")]
-}
-
 #[test]
 fn reads_start_squads_level_by_level_in_the_engines_line_order_skipping_a_level_without_any() {
-  let config: SimulationConfig = SimulationConfig::read(
+  let config: SimulationConfig = read(
     &source(concat!(
       "[start_position_shore]\nstalker_novice = zat_base, zat_sim_1\nbandit_novice = zat_sim_1\n",
       "[start_position_hilltop]\nstalker_novice = jup_sim_1, nowhere\n"
     )),
-    &levels(),
     &smarts(),
   );
   let start: Vec<String> = config
@@ -103,9 +109,8 @@ fn reads_start_squads_level_by_level_in_the_engines_line_order_skipping_a_level_
 
 #[test]
 fn reads_a_section_per_smart_when_no_level_section_is_written() {
-  let config: SimulationConfig = SimulationConfig::read(
+  let config: SimulationConfig = read(
     &source("[zat_base]\nstalker_novice = 2\nbandit_novice\n[unplaced]\nstalker_novice\n"),
-    &levels(),
     &smarts(),
   );
   let start: Vec<String> = config
@@ -126,7 +131,7 @@ fn reads_a_section_per_smart_when_no_level_section_is_written() {
 
 #[test]
 fn reads_smarts_from_custom_data_or_their_cfg_and_keeps_what_does_not_read_as_issues() {
-  let config: SimulationConfig = SimulationConfig::read(&source("[start_position_shore]\n"), &levels(), &smarts());
+  let config: SimulationConfig = read(&source("[start_position_shore]\n"), &smarts());
 
   assert_eq!(
     config.get_smart("zat_base").map(|smart| smart.kind.as_str()),
@@ -157,28 +162,30 @@ fn reads_smarts_from_custom_data_or_their_cfg_and_keeps_what_does_not_read_as_is
 }
 
 #[test]
-fn names_the_condition_functions_its_condlists_call_once() {
+fn names_what_its_condlists_cannot_answer_once_for_every_file() {
   let mut smarts: Vec<SmartSpawn> = smarts();
 
-  smarts[0].custom_data = String::from("[smart_terrain]\nmax_population = {=surge_started} 0, {!is_night} 1, 2\n");
+  smarts[0].custom_data =
+    String::from("[smart_terrain]\nmax_population = {=surge_started} 0, {!is_night} 1, {+absent} 2\n");
+  smarts[2].custom_data = String::from("[smart_terrain]\nmax_population = {=surge_started +open +lost} 0\n");
 
-  let config: SimulationConfig = SimulationConfig::read(&source("[start_position_shore]\n"), &levels(), &smarts);
-  let issue: String = config
-    .get_issues()
-    .iter()
-    .map(ToString::to_string)
-    .find(|issue| issue.contains("condition functions"))
-    .expect("the functions are named");
+  let issues: String = issues_of(&read(&source("[start_position_shore]\n"), &smarts));
 
   assert!(
-    issue.contains("2 condition functions") && issue.contains("is_night, surge_started"),
-    "{issue}"
+    issues.contains("read 2 info portions that no boolean fact declares, which the actor never has: absent, lost"),
+    "{issues}"
+  );
+  assert!(
+    issues.contains(
+      "call 2 condition functions the game does not implement yet, which answer false: is_night, surge_started"
+    ),
+    "{issues}"
   );
 }
 
 #[test]
 fn reads_behaviours_and_props_with_inheritance() {
-  let config: SimulationConfig = SimulationConfig::read(&source("[start_position_shore]\n"), &levels(), &smarts());
+  let config: SimulationConfig = read(&source("[start_position_shore]\n"), &smarts());
 
   assert_eq!(
     config
@@ -196,11 +203,11 @@ fn reads_behaviours_and_props_with_inheritance() {
   let props = config.get_props("zat_base").expect("the smart's props");
 
   assert_eq!(props.values.get("base"), Some(&2.0));
-  assert_eq!(props.available.branches.len(), 2);
+  assert_eq!(props.available.cases.len(), 2);
   assert_eq!(
     config
       .get_props("default")
-      .map(|props| props.available.branches[0].result.clone()),
+      .map(|props| props.available.cases[0].value.clone()),
     Some(Some(String::from("true")))
   );
 }

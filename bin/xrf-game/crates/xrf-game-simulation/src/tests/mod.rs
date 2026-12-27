@@ -1,7 +1,8 @@
+mod condlist_converter;
 mod config_source;
+mod fixtures;
 mod ring_formation;
 mod simulation_characters;
-mod simulation_condlists;
 mod simulation_config;
 mod simulation_creature;
 mod simulation_start;

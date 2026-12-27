@@ -34,15 +34,15 @@ are skipped instead of stopping, and a smart's `respawn_radius` is used instead 
 
 ## Condlists
 
-`SimulationCondlists::pick` evaluates a condlist as `xr_logic.pick_section_from_condlist` does, returning the first
-branch whose conditions all hold.
+Each condlist of the configs is converted into a `Select` as it is read, a branch into a case with one condition
+([xrf-game-expression](../xrf-game-expression/README.md)). `{+a -b ~33} x` becomes `a and not b and chance(0.33)`, which
+picks `x`. The first case that holds is picked, as in `xr_logic.pick_section_from_condlist`.
 
-- An info portion holds while the boolean fact of its name is true
-  ([xrf-game-facts](../xrf-game-facts/README.md)). One that no definition declares never holds.
-- Probabilities (`~50`) share one draw per pick, as X-Ray draws `math.random(100)` once.
-- Condition functions are `SimulationFunctions` entries named `xr_conditions.<name>`. None are implemented yet, so they
-  return false where X-Ray would abort.
-- Branch effects are not run.
+- An info portion is the boolean fact of its name ([xrf-game-facts](../xrf-game-facts/README.md)). One that nothing
+  declares never holds, and one issue names them all.
+- Probabilities share one draw per pick, as X-Ray draws `math.random(100)` once.
+- No condition function is implemented yet. They answer false where X-Ray aborts, and one issue names them all.
+- Branch effects are dropped.
 
 ## Start
 

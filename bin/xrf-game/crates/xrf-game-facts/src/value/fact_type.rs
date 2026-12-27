@@ -1,5 +1,6 @@
 use serde::Serialize;
 use xrf_game_definition::{DefinitionChoice, DefinitionValue};
+use xrf_game_expression::ExpressionType;
 use xrf_game_objects::ObjectId;
 
 use crate::value::fact_value::FactValue;
@@ -22,6 +23,16 @@ pub enum FactType {
 impl FactType {
   /// Text of a definition or an entity that is none.
   pub(crate) const NONE: &'static str = "none";
+
+  /// Returns the type a condition compares the fact by.
+  pub(crate) fn to_expression_type(self) -> ExpressionType {
+    match self {
+      Self::Boolean => ExpressionType::Boolean,
+      Self::Integer => ExpressionType::Integer,
+      Self::Definition => ExpressionType::Definition,
+      Self::Entity => ExpressionType::Entity,
+    }
+  }
 
   /// Returns the value of a fact that declares no default.
   pub(crate) fn get_empty(self) -> FactValue {

@@ -130,6 +130,20 @@ impl DefinitionLoader {
     }
   }
 
+  /// Reports a failure of definition `name` as a whole that only the system reading it can find, such as a name it does
+  /// not take.
+  ///
+  /// An undeclared `name` is ignored.
+  pub fn push_definition_failure<T: DefinitionType>(&mut self, name: &str, message: impl Into<String>) {
+    let key: DefinitionKey = Self::create_key::<T>(name);
+
+    if let Some(entry) = self.tree.get(&key) {
+      self
+        .issues
+        .push(DefinitionIssue::of_definition(&entry.location, &key, message));
+    }
+  }
+
   /// Reports a warning of definition `name` as a whole that only the system reading it can find, such as an unused
   /// definition.
   ///

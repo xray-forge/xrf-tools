@@ -20,7 +20,7 @@ use xrf_game_navigation::LocomotionSettings;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_script::ScriptModule;
 use xrf_game_simulation::{
-  SimulationCharacters, SimulationCondlists, SimulationConfig, SimulationStart, SimulationStartReport, SmartSpawn,
+  SimulationCharacters, SimulationConfig, SimulationConfigParts, SimulationStart, SimulationStartReport, SmartSpawn,
 };
 use xrf_game_sound::MaterialSoundsConfig;
 use xrf_game_weapons::WeaponDefinitions;
@@ -197,7 +197,7 @@ impl GameStart {
 
     let ladders: Arc<GameLadders> = Arc::new(GameLadders::of_spawn(&spawn.placed));
     let mut custom_data: GameCustomData = GameCustomData::of_spawn(&spawn.placed, configs);
-    let simulation: SimulationConfig = Self::read_simulation(configs, &spawn);
+    let simulation: SimulationConfig = Self::read_simulation(configs, &definitions.facts, &spawn);
     let GameSpawn {
       placed, graph, patrols, ..
     } = spawn;
@@ -260,11 +260,8 @@ impl GameStart {
       config: &simulation,
       graph: &graph,
       patrols: &patrols,
-      condlists: SimulationCondlists {
-        // Every fact of a new game has its default.
-        facts: FactValues::new(&definitions.facts, &WorldFacts::default()),
-        functions: &hooks.functions,
-      },
+      // Every fact of a new game has its default.
+      facts: FactValues::new(&definitions.facts, &WorldFacts::default()),
       characters: &picker,
       seed,
     }
@@ -351,8 +348,9 @@ impl GameStart {
     ResolvedHooks::resolve(&ScriptModule::default())
   }
 
-  /// Reads the simulation configs for the levels and smart terrains of `spawn`, logging their counts and issues.
-  fn read_simulation(configs: &dyn ConfigSource, spawn: &GameSpawn) -> SimulationConfig {
+  /// Reads the simulation configs for the levels and smart terrains of `spawn`, with conditions over `facts`, logging
+  /// their counts and issues.
+  fn read_simulation(configs: &dyn ConfigSource, facts: &FactDefinitions, spawn: &GameSpawn) -> SimulationConfig {
     let started: Instant = Instant::now();
     let levels: Vec<String> = spawn
       .graph
@@ -360,7 +358,12 @@ impl GameStart {
       .iter()
       .map(|level| level.name.clone())
       .collect();
-    let simulation: SimulationConfig = SimulationConfig::read(configs, &levels, &SmartSpawn::of_spawn(&spawn.placed));
+    let simulation: SimulationConfig = SimulationConfig::read(SimulationConfigParts {
+      configs,
+      facts,
+      levels: &levels,
+      smarts: &SmartSpawn::of_spawn(&spawn.placed),
+    });
 
     log::info!(
       "Simulation: {} smart terrains, {} squad sections, {} start squads, {} behaviours, {} props, {} issues, read in \

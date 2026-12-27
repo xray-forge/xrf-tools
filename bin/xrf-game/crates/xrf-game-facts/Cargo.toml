@@ -19,8 +19,12 @@ xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-game-archive = { workspace = true }
 xrf-game-definition = { workspace = true }
+xrf-game-expression = { workspace = true }
 xrf-game-objects = { workspace = true }
 xrf-text = { workspace = true }
+
+[dev-dependencies]
+xrf-random = { workspace = true }
 
 [lints]
 workspace = true

@@ -1,4 +1,4 @@
-use xrf_game_config::Condlist;
+use xrf_game_expression::Select;
 
 /// Respawn rule of a smart terrain, from a section named in `respawn_params`: the squads to draw from (`spawn_squads`)
 /// and the most to keep (`spawn_num`, a condlist).
@@ -6,5 +6,5 @@ use xrf_game_config::Condlist;
 pub struct SmartRespawn {
   pub section: String,
   pub squads: Vec<String>,
-  pub count: Condlist,
+  pub count: Select<Option<String>>,
 }

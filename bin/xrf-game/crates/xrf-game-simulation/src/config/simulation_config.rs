@@ -1,10 +1,10 @@
 use xrf_collections::{BTreeMap, BTreeSet};
-use xrf_game_config::{
-  CondlistCondition, ConfigFile, ConfigIssue, ConfigIssues, ConfigReader, ConfigSource, ConfigValue, Severity,
-};
+use xrf_game_config::{ConfigFile, ConfigIssue, ConfigIssues, ConfigReader, ConfigSource, ConfigValue, Severity};
 use xrf_spawn::ClsId;
 
 use crate::character::simulation_creature::SimulationCreature;
+use crate::condlist::condlist_converter::CondlistConverter;
+use crate::config::simulation_config_parts::SimulationConfigParts;
 use crate::props::simulation_props::SimulationProps;
 use crate::smart::smart_config::SmartConfig;
 use crate::smart::smart_spawn::SmartSpawn;
@@ -47,68 +47,37 @@ impl SimulationConfig {
     "managers\\simulation\\simulation_objects_props.ltx",
   ];
 
-  /// Location in issues about condlist functions that are not implemented.
-  const CONDLISTS: &'static str = "the simulation's condlists";
-
-  /// Reads the simulation configs from `source` for the graph `levels`, in graph order, and the `smarts` of the spawn.
-  pub fn read(source: &dyn ConfigSource, levels: &[String], smarts: &[SmartSpawn]) -> Self {
+  /// Reads the simulation configs from `parts`.
+  pub fn read(parts: SimulationConfigParts<'_>) -> Self {
+    let SimulationConfigParts {
+      configs,
+      facts,
+      levels,
+      smarts,
+    } = parts;
     let mut config: Self = Self::default();
+    let mut condlists: CondlistConverter<'_> = CondlistConverter::new(facts);
 
-    config.behaviours = config.read_sections(source, &Self::BEHAVIOURS_FILES, |section| {
+    config.behaviours = config.read_sections(configs, &Self::BEHAVIOURS_FILES, |section| {
       Some(SquadBehaviour::read(section))
     });
-    config.props = config.read_sections(source, &Self::PROPS_FILES, SimulationProps::read);
+    config.props = config.read_sections(configs, &Self::PROPS_FILES, |section| {
+      SimulationProps::read(section, &mut condlists)
+    });
 
     for smart in smarts {
-      if let Some(read) = config.read_smart(source, smart) {
+      if let Some(read) = config.read_smart(configs, smart, &mut condlists) {
         config.smarts.insert(smart.name.clone(), read);
       }
     }
 
-    if let Some(file) = config.read_first(source, &Self::START_FILES) {
+    if let Some(file) = config.read_first(configs, &Self::START_FILES) {
       config.start = config.read_start(&file, levels);
     }
 
-    config.read_squads(source.get_system());
-    config.report_functions();
+    config.read_squads(configs.get_system(), &mut condlists);
+    condlists.report(&mut config.issues);
     config
-  }
-
-  /// Adds one issue that lists the condition functions used by condlists. They return false until a script registers
-  /// them (`SimulationFunctions`).
-  fn report_functions(&mut self) {
-    let condlists = self
-      .smarts
-      .values()
-      .flat_map(|smart| {
-        std::iter::once(&smart.max_population).chain(smart.respawns.iter().map(|respawn| &respawn.count))
-      })
-      .chain(
-        self
-          .squads
-          .values()
-          .flat_map(|squad| std::iter::once(&squad.spawn_point).chain(&squad.target)),
-      )
-      .chain(self.props.values().map(|props| &props.available));
-    let functions: BTreeSet<&str> = condlists
-      .flat_map(|condlist| &condlist.branches)
-      .flat_map(|branch| &branch.conditions)
-      .filter_map(|condition| match condition {
-        CondlistCondition::Function { name, .. } => Some(name.as_str()),
-        _ => None,
-      })
-      .collect();
-
-    if !functions.is_empty() {
-      let names: Vec<&str> = functions.into_iter().collect();
-      let message: String = format!(
-        "call {} condition functions the game does not implement yet, which answer false: {}",
-        names.len(),
-        names.join(", ")
-      );
-
-      self.issues.push_file(Self::CONDLISTS, message);
-    }
   }
 
   pub fn get_squad(&self, section: &str) -> Option<&SquadDescription> {
@@ -185,7 +154,7 @@ impl SimulationConfig {
     &mut self,
     source: &dyn ConfigSource,
     paths: &[&str],
-    read: impl Fn(&mut ConfigReader<'_, '_>) -> Option<T>,
+    mut read: impl FnMut(&mut ConfigReader<'_, '_>) -> Option<T>,
   ) -> BTreeMap<String, T> {
     let Some(file) = self.read_first(source, paths) else {
       return BTreeMap::new();
@@ -204,7 +173,12 @@ impl SimulationConfig {
 
   /// Reads a smart terrain's config from its custom data or its `cfg` file, or returns `None` with an issue when it
   /// does not read.
-  fn read_smart(&mut self, source: &dyn ConfigSource, smart: &SmartSpawn) -> Option<SmartConfig> {
+  fn read_smart(
+    &mut self,
+    source: &dyn ConfigSource,
+    smart: &SmartSpawn,
+    condlists: &mut CondlistConverter<'_>,
+  ) -> Option<SmartConfig> {
     let origin: String = format!("custom data of smart terrain '{}'", smart.name);
     let custom: ConfigFile = match ConfigFile::parse(&origin, &smart.custom_data) {
       Ok(custom) => custom,
@@ -231,7 +205,7 @@ impl SimulationConfig {
       None => custom,
     };
 
-    SmartConfig::read(&smart.name, &file, &mut self.issues)
+    SmartConfig::read(&smart.name, &file, condlists, &mut self.issues)
   }
 
   /// Reads the start squads from vanilla's `[start_position_<level>]` sections in graph order, one line for a squad and
@@ -316,7 +290,7 @@ impl SimulationConfig {
 
   /// Reads from `system` every squad section named by the start and the respawns, with an issue for each missing squad
   /// or member.
-  fn read_squads(&mut self, system: &ConfigFile) {
+  fn read_squads(&mut self, system: &ConfigFile, condlists: &mut CondlistConverter<'_>) {
     let names: BTreeSet<String> = self
       .start
       .iter()
@@ -332,7 +306,7 @@ impl SimulationConfig {
     for name in names {
       let Some(squad) = system
         .require_section(&name, &mut self.issues)
-        .and_then(|mut section| SquadDescription::read(&mut section))
+        .and_then(|mut section| SquadDescription::read(&mut section, condlists))
       else {
         continue;
       };

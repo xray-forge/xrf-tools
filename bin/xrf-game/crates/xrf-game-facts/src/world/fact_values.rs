@@ -1,3 +1,5 @@
+use xrf_game_expression::{ExpressionValue, ExpressionValues};
+
 use crate::definition::fact_definitions::FactDefinitions;
 use crate::definition::fact_id::FactId;
 use crate::value::fact_value::FactValue;
@@ -23,13 +25,15 @@ impl<'a> FactValues<'a> {
       .get_stored(fact)
       .or_else(|| self.definitions.get(fact).map(|declared| &declared.default))
   }
+}
 
-  /// Returns whether the boolean fact `name` is true. A fact that is not declared, or of another type, is not.
-  pub fn is_true(&self, name: &str) -> bool {
-    self
-      .definitions
-      .find(name)
-      .and_then(|fact| self.get(fact))
-      .is_some_and(|value| *value == FactValue::Boolean(true))
+impl ExpressionValues for FactValues<'_> {
+  fn get(&self, fact: u32) -> Option<ExpressionValue<'_>> {
+    match FactValues::get(self, self.definitions.find_id(fact)?)? {
+      FactValue::Boolean(value) => Some(ExpressionValue::Boolean(*value)),
+      FactValue::Integer(value) => Some(ExpressionValue::Integer(*value)),
+      FactValue::Definition(name) => name.as_deref().map(ExpressionValue::Definition),
+      FactValue::Entity(entity) => entity.map(ExpressionValue::Entity),
+    }
   }
 }

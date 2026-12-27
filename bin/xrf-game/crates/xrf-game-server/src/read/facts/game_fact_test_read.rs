@@ -1,0 +1,66 @@
+use xrf_game_console::ConsoleAnswer;
+use xrf_game_expression::{Condition, ConditionReport, ExpressionContext, ExpressionError};
+use xrf_game_facts::{FactDefinitions, FactValues};
+use xrf_game_loop::LoopStepper;
+use xrf_game_state::GameState;
+use xrf_random::RandomAddress;
+
+use crate::read::game_read::GameRead;
+
+/// Read of `facts test`: whether the condition `condition` holds, with each term's value.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct GameFactTestRead {
+  pub(crate) condition: String,
+}
+
+impl GameFactTestRead {
+  /// Random domain of a tested `chance`, which draws once a tick.
+  const DOMAIN: u64 = RandomAddress::domain("facts.test");
+}
+
+impl GameRead for GameFactTestRead {
+  type Report = Result<ConditionReport, Vec<ExpressionError>>;
+
+  fn read(self, stepper: &LoopStepper<GameState>) -> Self::Report {
+    let state: &GameState = stepper.get_state();
+    let definitions: &FactDefinitions = &state.static_data.facts;
+
+    Ok(
+      Condition::read(&self.condition, definitions)?.report(&ExpressionContext {
+        values: &FactValues::new(definitions, &state.progress.facts),
+        seed: state.world.random.get_seed(),
+        address: RandomAddress {
+          domain: Self::DOMAIN,
+          entity: 0,
+          step: stepper.get_time().tick,
+          ordinal: 0,
+        },
+      }),
+    )
+  }
+
+  fn describe(report: Self::Report) -> ConsoleAnswer {
+    let ConditionReport { holds, terms } = match report {
+      Ok(report) => report,
+      Err(errors) => {
+        let problems: Vec<String> = errors.iter().map(ToString::to_string).collect();
+
+        return ConsoleAnswer::fail(format!("Not a condition: {}", problems.join("; ")));
+      }
+    };
+    let width: usize = terms
+      .iter()
+      .map(|term| term.text.chars().count())
+      .max()
+      .unwrap_or_default();
+    let mut lines: Vec<String> = vec![String::from(if holds { "Holds" } else { "Does not hold" })];
+
+    lines.extend(
+      terms
+        .iter()
+        .map(|term| format!("{:width$}  {}, reads {}", term.text, term.holds, term.value)),
+    );
+
+    ConsoleAnswer::succeed(lines)
+  }
+}

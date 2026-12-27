@@ -1,11 +1,16 @@
 use xrf_game_config::{ConfigFile, ConfigIssues};
+use xrf_game_facts::FactDefinitions;
 
+use crate::condlist::condlist_converter::CondlistConverter;
 use crate::smart::smart_config::SmartConfig;
+use crate::tests::fixtures::declare_facts;
 
 fn read_with_issues(text: &str) -> (Option<SmartConfig>, ConfigIssues) {
   let file: ConfigFile = ConfigFile::parse("zat_sim_13.ltx", text).expect("reads");
   let mut issues: ConfigIssues = ConfigIssues::default();
-  let smart: Option<SmartConfig> = SmartConfig::read("zat_sim_13", &file, &mut issues);
+  let facts: FactDefinitions = declare_facts("[fact.searched]\n");
+  let smart: Option<SmartConfig> =
+    SmartConfig::read("zat_sim_13", &file, &mut CondlistConverter::new(&facts), &mut issues);
 
   (smart, issues)
 }
@@ -26,7 +31,7 @@ fn reads_a_smart_with_its_respawn_sections_in_the_engines_order() {
 
   assert_eq!(smart.kind, "default");
   assert_eq!(smart.squad_id, 23);
-  assert_eq!(smart.max_population.branches[0].result.as_deref(), Some("1"));
+  assert_eq!(smart.max_population.cases[0].value.as_deref(), Some("1"));
   assert_eq!(
     smart
       .respawns
@@ -36,7 +41,7 @@ fn reads_a_smart_with_its_respawn_sections_in_the_engines_order() {
     vec!["spawn_bandit@advanced", "spawn_bandit@novice"]
   );
   assert_eq!(smart.respawns[0].squads, vec!["bandit_novice", "bandit_advanced"]);
-  assert_eq!(smart.respawns[1].count.branches.len(), 2);
+  assert_eq!(smart.respawns[1].count.cases.len(), 2);
   assert_eq!(smart.respawn_radius, 150.0);
   assert_eq!(smart.respawn_idle, 1_000.0);
   assert_eq!(smart.arrive_distance, 30.0);
@@ -51,7 +56,7 @@ fn keeps_vanillas_defaults_and_reads_what_a_tree_sets() {
   .expect("reads");
 
   assert_eq!(smart.kind, "resource");
-  assert_eq!(smart.max_population.branches[0].result.as_deref(), Some("0"));
+  assert_eq!(smart.max_population.cases[0].value.as_deref(), Some("0"));
   assert!(smart.respawns.is_empty());
   assert_eq!(smart.respawn_radius, 300.0);
   assert_eq!(smart.respawn_idle, 43_200.0);

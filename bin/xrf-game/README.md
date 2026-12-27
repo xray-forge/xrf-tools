@@ -275,6 +275,7 @@ Common commands; `help` lists all of them:
 | `camera goto <id>`                           | Fly the [free camera](#free-camera) to an object.                              |
 | `facts list [text]`                          | List the facts this game has set, or those whose name contains a text.         |
 | `facts set <fact> [value]`                   | Set a fact of the world; without a value, a boolean becomes true.              |
+| `facts test <condition>`                     | Show whether a condition over facts holds, with the value of each part.        |
 | `patrol list [count]`                        | List the level's patrols, nearest first.                                       |
 | `patrol walk <id> [patrol] [continue\|stop]` | Walk a creature or squad along a spawn patrol; without a patrol, stop it.      |
 | `launch <id> <up> [forward]`                 | Throw an online creature off its feet, in m/s up and the way it faces.         |
@@ -644,6 +645,8 @@ The game's crates live in `crates/`. Each declares its tier as `tier` under `[pa
 - [xrf-game-config](crates/xrf-game-config/README.md): typed config reading with logged issues.
 - [xrf-game-definition](crates/xrf-game-definition/README.md): definitions, declared in Rust and read from LTX layers.
 - [xrf-game-definition-derive](crates/xrf-game-definition-derive/README.md): derives for definition kinds and choices.
+- [xrf-game-expression](crates/xrf-game-expression/README.md): conditions over facts, written as text, and values picked
+  by them.
 - [xrf-game-hooks](crates/xrf-game-hooks/README.md): typed hooks that scripts can replace.
 - [xrf-game-graph](crates/xrf-game-graph/README.md): the game graph and patrol paths.
 - [xrf-game-save](crates/xrf-game-save/README.md): save files and the save directory.

@@ -44,6 +44,7 @@ xrf-game-config = { workspace = true }
 xrf-game-console = { workspace = true }
 xrf-game-contract = { workspace = true }
 xrf-game-definition = { workspace = true }
+xrf-game-expression = { workspace = true }
 xrf-game-facts = { workspace = true }
 xrf-game-graph = { workspace = true }
 xrf-game-health = { workspace = true }
@@ -71,6 +72,7 @@ xrf-material = { workspace = true }
 xrf-math = { workspace = true }
 xrf-physics = { workspace = true }
 xrf-profiler = { workspace = true }
+xrf-random = { workspace = true }
 xrf-report = { workspace = true }
 xrf-session = { workspace = true }
 xrf-sound = { workspace = true }

@@ -1481,6 +1481,28 @@
         "answer": null
       },
       {
+        "name": "facts test",
+        "about": "shows whether a condition over the world's facts holds now, with the value each part of it reads. It takes and, or, not, brackets, comparisons such as brought >= 3 and wanted == none, and chance(0.3)",
+        "availability": "development",
+        "usage": "<condition>",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "condition": {
+              "description": "Condition over facts, such as robbed and not (brought >= 3)",
+              "maxLength": 32768,
+              "type": "string"
+            }
+          },
+          "required": [
+            "condition"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "find",
         "about": "finds objects by id, or by part of their name, section, class or story id, ignoring case, on any level, online or offline. Lists those on the actor's level first, nearest first, then the rest by id: 50 by default and at most 200",
         "availability": "development",
@@ -1530,7 +1552,7 @@
       },
       {
         "name": "hooks",
-        "about": "lists every registered hook point by name, with its kind (event, guard, modifier, condition, effect) and whether it was replaced",
+        "about": "lists every registered hook point by name, with its kind (event, guard, modifier) and whether it was replaced",
         "availability": "development",
         "usage": "",
         "input": {

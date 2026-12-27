@@ -55,9 +55,6 @@ fn reads_the_default_of_a_fact_until_it_is_set_and_keeps_every_value_set() {
     assert_eq!(get(&definitions, &facts, name), value);
   }
 
-  assert!(FactValues::new(&definitions, &facts).is_true("robbed"));
-  assert!(!FactValues::new(&definitions, &facts).is_true("brought"));
-
   for (name, text) in [
     ("robbed", "false"),
     ("open", "true"),

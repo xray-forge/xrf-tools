@@ -1,0 +1,21 @@
+[package]
+name = "xrf-game-expression"
+version = "0.1.0"
+publish = false
+description = "XRF game: conditions written as text, checked when read and evaluated over the world's facts"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[package.metadata.xrf]
+tier = "foundation"
+
+[dependencies]
+xrf-game-objects = { workspace = true }
+xrf-random = { workspace = true }
+
+[lints]
+workspace = true

@@ -1,5 +1,7 @@
 use xrf_game_config::{Condlist, ConfigFile, ConfigIssues, ConfigReader};
+use xrf_game_expression::Select;
 
+use crate::condlist::condlist_converter::CondlistConverter;
 use crate::smart::smart_respawn::SmartRespawn;
 
 /// Config of a smart terrain from its `[smart_terrain]` section, in custom data or a `cfg` file, as
@@ -12,7 +14,7 @@ pub struct SmartConfig {
   /// Squad number given to its members (`squad_id`).
   pub squad_id: u32,
   /// Most squads it keeps (`max_population`, a condlist); 0 when absent, so it never respawns.
-  pub max_population: Condlist,
+  pub max_population: Select<Option<String>>,
   /// Respawn sections (`respawn_params`) in engine order; empty for a smart terrain that never respawns.
   pub respawns: Vec<SmartRespawn>,
   /// Whether it only respawns squads and is never their target (`respawn_only_smart`).
@@ -45,7 +47,12 @@ impl SmartConfig {
   ///
   /// Returns `None` with an issue when `[smart_terrain]` is missing, the kind is unknown, or a respawn section or
   /// condlist does not read.
-  pub fn read(name: &str, file: &ConfigFile, issues: &mut ConfigIssues) -> Option<Self> {
+  pub(crate) fn read(
+    name: &str,
+    file: &ConfigFile,
+    condlists: &mut CondlistConverter<'_>,
+    issues: &mut ConfigIssues,
+  ) -> Option<Self> {
     let mut section: ConfigReader<'_, '_> = file.require_section(Self::SECTION, issues)?;
     let kind: String = section.read_or("sim_type", String::from("default"));
 
@@ -55,11 +62,12 @@ impl SmartConfig {
       return None;
     }
 
+    let max_population: Condlist = section.read_or_parse("max_population", "0")?;
     let mut smart: Self = Self {
       name: String::from(name),
       kind,
       squad_id: section.read_or("squad_id", 0),
-      max_population: section.read_or_parse("max_population", "0")?,
+      max_population: condlists.convert(&mut section, "max_population", &max_population)?,
       respawns: Vec::new(),
       respawn_only: section.read_or("respawn_only_smart", false),
       respawn_radius: section.read_or("respawn_radius", Self::RESPAWN_RADIUS),
@@ -72,7 +80,7 @@ impl SmartConfig {
     let params: Option<&str> = section.get_text("respawn_params").filter(|params| !params.is_empty());
 
     if let Some(params) = params {
-      smart.respawns = Self::read_respawns(file, params, issues)?;
+      smart.respawns = Self::read_respawns(file, params, condlists, issues)?;
     }
 
     Some(smart)
@@ -80,7 +88,12 @@ impl SmartConfig {
 
   /// Reads the respawn sections listed in section `params`, as `check_respawn_params` does. Returns `None` with an
   /// issue when a section is missing or lacks squads or a count.
-  fn read_respawns(file: &ConfigFile, params: &str, issues: &mut ConfigIssues) -> Option<Vec<SmartRespawn>> {
+  fn read_respawns(
+    file: &ConfigFile,
+    params: &str,
+    condlists: &mut CondlistConverter<'_>,
+    issues: &mut ConfigIssues,
+  ) -> Option<Vec<SmartRespawn>> {
     let names: Vec<&str> = file.require_section(params, issues)?.get_keys();
 
     names
@@ -95,10 +108,12 @@ impl SmartConfig {
           return None;
         }
 
+        let count: Condlist = section.require("spawn_num")?;
+
         Some(SmartRespawn {
           section: String::from(name),
           squads,
-          count: section.require("spawn_num")?,
+          count: condlists.convert(&mut section, "spawn_num", &count)?,
         })
       })
       .collect()

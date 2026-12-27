@@ -1,0 +1,136 @@
+use xrf_game_objects::ObjectId;
+
+use crate::condition::condition_report::ConditionReport;
+use crate::condition::condition_term_report::ConditionTermReport;
+use crate::select::select::Select;
+use crate::select::select_case::SelectCase;
+use crate::tests::fixtures::{Values, read};
+
+#[test]
+fn binds_not_before_and_before_or_and_groups_by_brackets() {
+  let robbed: Values = Values {
+    robbed: true,
+    ..Values::EMPTY
+  };
+
+  assert!(robbed.holds("robbed or robbed and open"));
+  assert!(!robbed.holds("(robbed or robbed) and open"));
+  assert!(robbed.holds("not open and robbed"));
+  assert!(!robbed.holds("not (open or robbed)"));
+  assert!(robbed.holds("not not robbed"));
+  assert!(robbed.holds("true and not false"));
+}
+
+#[test]
+fn compares_a_fact_by_its_type_with_a_value_or_none() {
+  let values: Values = Values {
+    brought: 3,
+    ..Values::EMPTY
+  };
+
+  for (text, holds) in [
+    ("brought == 3", true),
+    ("brought != 3", false),
+    ("brought < 3", false),
+    ("brought <= 3", true),
+    ("brought > -1", true),
+    ("brought >= 4", false),
+    ("wanted == none", true),
+    ("wanted == bread", false),
+    ("wanted != bread", true),
+    ("guide == none", true),
+  ] {
+    assert_eq!(values.holds(text), holds, "{text}");
+  }
+
+  let named: Values = Values {
+    wanted: Some("bread"),
+    guide: Some(ObjectId::of_index(7)),
+    ..values
+  };
+
+  assert!(named.holds("wanted == bread and wanted != none and guide != none"));
+}
+
+#[test]
+fn reports_every_term_with_its_text_value_and_answer() {
+  let values: Values = Values {
+    robbed: true,
+    brought: 2,
+    ..Values::EMPTY
+  };
+  let term = |text: &str, value: &str, holds: bool| -> ConditionTermReport {
+    ConditionTermReport {
+      text: String::from(text),
+      value: String::from(value),
+      holds,
+    }
+  };
+
+  assert_eq!(
+    read("robbed or not (brought  >= 3) and wanted == none").report(&values.seeded(0)),
+    ConditionReport {
+      holds: true,
+      terms: vec![
+        term("robbed", "true", true),
+        term("brought  >= 3", "2", false),
+        term("wanted == none", "none", true),
+      ],
+    }
+  );
+}
+
+#[test]
+fn picks_the_first_case_that_holds_and_nothing_when_none_does() {
+  let select: Select<&str> = Select {
+    cases: vec![
+      SelectCase {
+        condition: Some(read("robbed")),
+        value: "robbed",
+      },
+      SelectCase {
+        condition: Some(read("open")),
+        value: "open",
+      },
+    ],
+  };
+  let open: Values = Values {
+    open: true,
+    ..Values::EMPTY
+  };
+
+  assert_eq!(select.pick(&open.seeded(0)), Some(&"open"));
+  assert_eq!(select.pick(&Values { robbed: true, ..open }.seeded(0)), Some(&"robbed"));
+  assert_eq!(select.pick(&Values::EMPTY.seeded(0)), None);
+}
+
+#[test]
+fn compares_one_draw_with_every_chance_of_an_evaluation() {
+  let case = |condition: Option<&str>, value: usize| -> SelectCase<usize> {
+    SelectCase {
+      condition: condition.map(read),
+      value,
+    }
+  };
+  let select: Select<usize> = Select {
+    cases: vec![
+      case(Some("chance(0.3)"), 0),
+      case(Some("chance(0.6)"), 1),
+      case(None, 2),
+    ],
+  };
+  let mut counts: [u32; 3] = [0; 3];
+
+  for seed in 0..3_000 {
+    if let Some(picked) = select.pick(&Values::EMPTY.seeded(seed)) {
+      counts[*picked] += 1;
+    }
+  }
+
+  // With a draw for each chance, the second case would take 42 of 100 picks.
+  for (count, expected) in counts.iter().zip([900, 900, 1_200]) {
+    assert!(count.abs_diff(expected) < 130, "{counts:?}");
+  }
+
+  assert!(Values::EMPTY.holds("chance(1) and not chance(0)"));
+}

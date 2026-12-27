@@ -13,8 +13,7 @@ the default behaviour; scripts may override it. No script engine runs yet.
 - **Kinds:**
   - events: notified afterwards, in id order;
   - guards: called before an action, which they may refuse;
-  - modifiers: may change a value;
-  - condlist conditions and effects, named after X-Ray's script tables (`xr_conditions.<name>`, `xr_effects.<name>`).
+  - modifiers: may change a value.
 - **`EventBuffer`** collects a system's events during a step. Afterwards the game drains it in id order, keeping each
   object's own order, first to the event hooks and then to presentation.
 

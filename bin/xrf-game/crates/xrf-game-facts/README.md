@@ -30,6 +30,9 @@ default = af_medusa
   changes, an old save takes the new one only for facts it never set. Saves name facts, and digests cover them.
 - **`FactValues`** reads the current values: the one set, or the default.
 
+[xrf-game-expression](../xrf-game-expression/README.md) reads and evaluates conditions over facts. `FactDefinitions`
+gives it their names and types, and `FactValues` their values.
+
 A save made with other definitions may keep a value its fact no longer takes. `WorldFacts::settle` drops those after a
 load and names them.
 

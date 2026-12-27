@@ -2,6 +2,8 @@ use serde::{Serialize, Serializer};
 use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_archive::StateKeySpace;
 use xrf_game_definition::{DefinitionKey, DefinitionLoader};
+use xrf_game_expression::{Condition, ExpressionFact, ExpressionNames};
+use xrf_text::EditDistance;
 
 use crate::definition::declared_fact::DeclaredFact;
 use crate::definition::fact_definition::FactDefinition;
@@ -22,12 +24,21 @@ pub struct FactDefinitions {
 impl FactDefinitions {
   /// Reads every fact of `loader`. Read them after every other kind, since a fact may name definitions of any.
   ///
-  /// It is a failure to have a `kind` that no definitions are read of, none for the type `definition` or one for
-  /// another type, and a default that the type does not take.
+  /// It is a failure to have a name no condition can read, a `kind` that no definitions are read of, none for the type
+  /// `definition` or one for another type, and a default that the type does not take.
   pub fn read(loader: &mut DefinitionLoader) -> Self {
     let mut declared: Self = Self::default();
 
     for (name, definition) in loader.read::<FactDefinition>() {
+      if !Condition::is_fact_name(&name) {
+        loader.push_definition_failure::<FactDefinition>(
+          &name,
+          format!("a condition reads '{name}' as a word of its own or a number: name the fact otherwise"),
+        );
+
+        continue;
+      }
+
       if let Some(problem) = Self::check_kind(loader, &definition) {
         loader.push_failure::<FactDefinition>(&name, "kind", problem);
 
@@ -79,6 +90,11 @@ impl FactDefinitions {
     let index: usize = self.facts.binary_search_by(|fact| fact.name.as_str().cmp(name)).ok()?;
 
     Some(FactId::new(u32::try_from(index).ok()?, name))
+  }
+
+  /// Returns the id whose [`FactId::get_number`] is `number`.
+  pub(crate) fn find_id(&self, number: u32) -> Option<FactId> {
+    self.find_key(number).map(|name| FactId::new(number, name))
   }
 
   /// Returns every fact by its id, in name order.
@@ -154,6 +170,27 @@ impl Serialize for FactDefinitions {
   /// Writes each fact under its name.
   fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
     serializer.collect_map(self.facts.iter().map(|fact| (&fact.name, fact)))
+  }
+}
+
+impl ExpressionNames for FactDefinitions {
+  fn find_fact(&self, name: &str) -> Option<ExpressionFact> {
+    let fact: FactId = self.find(name)?;
+
+    Some(ExpressionFact {
+      id: fact.get_number(),
+      r#type: self.get(fact)?.r#type.to_expression_type(),
+    })
+  }
+
+  fn find_closest_fact(&self, name: &str) -> Option<&str> {
+    EditDistance::find_closest(name, self.facts.iter().map(|fact| fact.name.as_str()))
+  }
+
+  fn find_definition_problem(&self, fact: u32, definition: &str) -> Option<String> {
+    let declared: &DeclaredFact = self.get(self.find_id(fact)?)?;
+
+    self.find_problem(declared, &FactValue::Definition(Some(String::from(definition))))
   }
 }
 

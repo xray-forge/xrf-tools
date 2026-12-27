@@ -1,5 +1,5 @@
 use xrf_game_archive::Archived;
-use xrf_text::EditDistance;
+use xrf_game_expression::ExpressionNames;
 
 use crate::definition::declared_fact::DeclaredFact;
 use crate::definition::fact_definitions::FactDefinitions;
@@ -38,8 +38,7 @@ impl WorldFacts {
       .and_then(|fact| Some((fact, definitions.get(fact)?)))
       .ok_or_else(|| FactError::Undeclared {
         fact: String::from(name),
-        closest: EditDistance::find_closest(name, definitions.iter().map(|(_, fact)| fact.name.as_str()))
-          .map(String::from),
+        closest: definitions.find_closest_fact(name).map(String::from),
       })?;
     let value: FactValue = Self::read_value(definitions, declared, text).map_err(|problem| FactError::Value {
       fact: String::from(name),

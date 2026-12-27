@@ -26,6 +26,23 @@ fn reads_each_type_with_its_default_or_an_empty_value() {
 }
 
 #[test]
+fn refuses_a_name_that_a_condition_reads_as_something_else() {
+  let (definitions, issues) = load("[fact.true]\n[fact.12]\n[fact.robbed]\n");
+
+  assert_eq!(definitions.len(), 1);
+  assert_eq!(issues.len(), 2, "{issues:?}");
+
+  for (issue, name) in issues.iter().zip(["true", "12"]) {
+    assert!(
+      issue.ends_with(&format!(
+        "[fact.{name}]: a condition reads '{name}' as a word of its own or a number: name the fact otherwise"
+      )),
+      "{issue}"
+    );
+  }
+}
+
+#[test]
 fn refuses_a_default_or_a_kind_the_type_does_not_take() {
   for (fields, issue) in [
     ("default = yes", "default: 'yes' is neither 'true' nor 'false'"),

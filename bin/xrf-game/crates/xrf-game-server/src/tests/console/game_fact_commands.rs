@@ -48,3 +48,34 @@ fn sets_facts_by_console_lines_and_lists_them_by_change_and_by_name() {
   assert_eq!(visited[0], "visited_00  false");
   assert_eq!(visited[50], "10 more facts");
 }
+
+#[test]
+fn tests_a_condition_over_the_facts_with_the_value_of_each_term() {
+  let mut game: GameState = state();
+
+  static_data_mut(&mut game).facts =
+    read_definitions("[fact.brought]\ntype = integer\ndefault = 2\n\n[fact.robbed]\n").facts;
+
+  let mut console: ServerConsole = ServerConsole::over(game);
+  let mut answer = |line: &str| -> ConsoleAnswer { wait_line(&mut console.ask(line)) };
+  let condition: &str = "facts test robbed and not (brought >= 3)";
+
+  assert_eq!(
+    answer(condition).lines,
+    [
+      "Does not hold",
+      "robbed        false, reads false",
+      "brought >= 3  false, reads 2",
+    ]
+  );
+  assert_eq!(answer("facts set robbed").lines, ["Fact 'robbed' is true"]);
+  assert_eq!(answer(condition).lines[0], "Holds");
+  assert_eq!(answer("facts test true").lines, ["Holds"]);
+  assert_eq!(
+    answer("facts test robed or brought"),
+    ConsoleAnswer::fail(
+      "Not a condition: no definition declares a fact 'robed'; did you mean 'robbed'? (character 1); 'brought' is an \
+       integer: compare it, as in 'brought > 0' (character 10)"
+    )
+  );
+}

@@ -140,6 +140,7 @@ xrf-game-definition-import = { path = "bin/xrf-game/crates/xrf-game-definition-i
 xrf-game-devtools = { path = "bin/xrf-game/crates/xrf-game-devtools" }
 xrf-game-effects = { path = "bin/xrf-game/crates/xrf-game-effects" }
 xrf-game-endpoint = { path = "bin/xrf-game/crates/xrf-game-endpoint" }
+xrf-game-expression = { path = "bin/xrf-game/crates/xrf-game-expression" }
 xrf-game-facts = { path = "bin/xrf-game/crates/xrf-game-facts" }
 xrf-game-graph = { path = "bin/xrf-game/crates/xrf-game-graph" }
 xrf-game-health = { path = "bin/xrf-game/crates/xrf-game-health" }

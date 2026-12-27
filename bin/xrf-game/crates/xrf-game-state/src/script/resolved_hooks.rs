@@ -5,7 +5,7 @@ use xrf_game_health::HealthHooks;
 use xrf_game_hooks::HookListing;
 use xrf_game_inventory::InventoryHooks;
 use xrf_game_script::{ScriptHooks, ScriptModule};
-use xrf_game_simulation::{CharacterHooks, SimulationFunctions};
+use xrf_game_simulation::CharacterHooks;
 use xrf_game_sound::SoundHooks;
 use xrf_game_weapons::WeaponHooks;
 
@@ -15,8 +15,6 @@ pub struct ResolvedHooks {
   pub alife: AlifeHooks,
   pub(crate) characters: CharacterHooks,
   pub(crate) death: DeathHooks,
-  /// Condlist conditions by name.
-  pub(crate) functions: SimulationFunctions,
   pub(crate) health: HealthHooks,
   pub inventory: InventoryHooks,
   pub(crate) scripts: ScriptHooks,
@@ -43,7 +41,6 @@ impl ResolvedHooks {
       self.alife.list(),
       self.characters.list(),
       self.death.list(),
-      self.functions.list(),
       self.health.list(),
       self.inventory.list(),
       self.scripts.list(),
