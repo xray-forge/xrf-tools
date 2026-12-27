@@ -11,7 +11,11 @@ use crate::scene::static_scene::geometry::static_cluster::StaticCluster;
 use crate::scene::static_scene::geometry::static_geometry_run::StaticGeometryRun;
 use crate::scene::static_scene::geometry::static_geometry_source::StaticGeometrySource;
 use crate::scene::static_scene::geometry::static_impostor::StaticImpostor;
+use crate::scene::static_scene::geometry::static_record_kind::StaticRecordKind;
+use crate::scene::static_scene::geometry::static_record_run::StaticRecordRun;
 use crate::scene::static_scene::geometry::static_spans::StaticSpans;
+use crate::scene::static_scene::item::sector::static_staged_records::StaticStagedRecords;
+use crate::scene::static_scene::item::sector::static_staged_run::StaticStagedRun;
 use crate::scene::static_scene::item::static_place::StaticPlace;
 use crate::scene::static_scene::item::static_scene_writer::StaticSceneWriter;
 
@@ -278,8 +282,46 @@ impl StaticGeometry {
     }
   }
 
-  /// Queues a writer's records into its ranges; staged geometry is copied on the GPU.
+  /// Queues a writer's geometry and records into its ranges; staged geometry is copied on the GPU.
   pub(crate) fn write(&mut self, spans: &StaticSpans, writer: &StaticSceneWriter<'_>) {
+    self.write_geometry(spans, writer);
+
+    for StaticRecordRun { kind, bytes } in writer.list_records() {
+      if let Some(span) = kind.find_span(spans) {
+        self.get_records_mut(kind).write_lane(span, kind.get_lane(), 0, bytes);
+      }
+    }
+  }
+
+  /// Queues a writer's geometry into its ranges, and copies of its records from `staged`, where a loader thread wrote
+  /// them; `None` where it has none.
+  pub(crate) fn copy(
+    &mut self,
+    spans: &StaticSpans,
+    writer: &StaticSceneWriter<'_>,
+    staged: Option<&StaticStagedRecords>,
+  ) {
+    self.write_geometry(spans, writer);
+
+    let Some(StaticStagedRecords { staging, runs }) = staged else {
+      return;
+    };
+
+    for StaticStagedRun { kind, offset } in runs {
+      if let Some(span) = kind.find_span(spans) {
+        self.get_records_mut(*kind).copy_lane(
+          span,
+          kind.get_lane(),
+          0,
+          staging.get_buffer(),
+          *offset,
+          span.get_count(),
+        );
+      }
+    }
+  }
+
+  fn write_geometry(&mut self, spans: &StaticSpans, writer: &StaticSceneWriter<'_>) {
     for StaticGeometryRun { layout, base, source } in &writer.geometry {
       if let (Some(words), Some(indices)) = (&spans.words[layout.get_index()], &spans.indices) {
         let vertices: &mut SpanBuffer = &mut self.words[layout.get_index()];
@@ -309,37 +351,17 @@ impl StaticGeometry {
         }
       }
     }
+  }
 
-    if let Some(span) = &spans.clusters {
-      self.clusters.write(span, 0, bytemuck::cast_slice(&writer.clusters));
-      self
-        .clusters
-        .write_lane(span, Self::CLUSTER_SPHERES, 0, bytemuck::cast_slice(&writer.spheres));
-    }
-
-    if let Some(span) = &spans.slots {
-      self.slots.write(span, 0, bytemuck::cast_slice(&writer.slots));
-    }
-
-    if let Some(span) = &spans.places {
-      self.places.write(span, 0, bytemuck::cast_slice(&writer.places));
-    }
-
-    if let Some(span) = &spans.impostors {
-      self.impostors.write(span, 0, bytemuck::cast_slice(&writer.impostors));
-      self
-        .impostors
-        .write_lane(span, Self::IMPOSTOR_CORNERS, 0, bytemuck::cast_slice(&writer.corners));
-    }
-
-    if let Some(span) = &spans.skins {
-      self.skins.write(span, 0, bytemuck::cast_slice(&writer.skins));
-    }
-
-    if let Some(span) = &spans.trace_densities {
-      self
-        .trace_densities
-        .write(span, 0, bytemuck::cast_slice(&writer.trace_densities));
+  /// Returns the span buffer that holds the records of `kind`.
+  fn get_records_mut(&mut self, kind: StaticRecordKind) -> &mut SpanBuffer {
+    match kind {
+      StaticRecordKind::Cluster | StaticRecordKind::ClusterSphere => &mut self.clusters,
+      StaticRecordKind::Slot => &mut self.slots,
+      StaticRecordKind::Place => &mut self.places,
+      StaticRecordKind::Impostor | StaticRecordKind::ImpostorCorner => &mut self.impostors,
+      StaticRecordKind::Skin => &mut self.skins,
+      StaticRecordKind::TraceDensity => &mut self.trace_densities,
     }
   }
 

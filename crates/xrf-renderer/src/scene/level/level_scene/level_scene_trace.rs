@@ -29,10 +29,13 @@ impl LevelScene {
       return;
     }
 
+    let is_undrawn: bool = self.is_drawing_skipped();
     let turn: &mut TimeSliceTurn = &mut self.trace_turn;
     let trace: &mut StaticTrace = self
       .trace
       .get_or_insert_with(|| StaticTrace::new(upload.device, upload.queue));
+
+    trace.hold_listing(is_undrawn);
 
     let built: u64 = trace.update(upload, &self.statics, |triangles| {
       if triangles == 0 {

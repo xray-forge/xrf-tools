@@ -10,8 +10,8 @@ use crate::scene::static_scene::item::sector::static_staged_range::StaticStagedR
 use crate::scene::static_scene::item::static_scene_writer::StaticSceneWriter;
 use crate::scene::static_scene::trace::static_trace::trace_structures::TraceStructures;
 
-/// Sector prepared on a loader thread: its geometry in one staging buffer and its records, so adding it only records
-/// GPU copies and moves the records to their ranges.
+/// Sector prepared on a loader thread: its geometry in one staging buffer, and its records, which move to their ranges
+/// once the scene allocated them (`StaticPlacedSector`).
 ///
 /// Its package is freed once staged.
 pub(crate) struct StaticStagedSector {

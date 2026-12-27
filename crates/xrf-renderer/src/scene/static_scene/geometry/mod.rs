@@ -7,4 +7,6 @@ pub(crate) mod static_geometry_base;
 pub(crate) mod static_geometry_run;
 pub(crate) mod static_geometry_source;
 pub(crate) mod static_impostor;
+pub(crate) mod static_record_kind;
+pub(crate) mod static_record_run;
 pub(crate) mod static_spans;

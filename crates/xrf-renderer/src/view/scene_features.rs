@@ -115,6 +115,7 @@ impl SceneFeatures {
   pub(crate) fn reuse_resources(&mut self, last: Self) {
     self.shadows.reuse_resources(last.shadows);
     self.reflection_probe.reuse_resources(last.reflection_probe);
+    self.grass.reuse_resources(last.grass);
     self.resolve.reuse_resources(last.resolve);
     self.nearest_depth = last.nearest_depth;
     self.reflections.reuse_resources(last.reflections);

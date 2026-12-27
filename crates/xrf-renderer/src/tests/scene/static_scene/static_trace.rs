@@ -27,6 +27,7 @@ use crate::scene::texture::texture_cache::TextureCache;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::scene::static_scene::sector_fixture::{create_large_sector, create_sector};
 use crate::tests::support::test_context::create_test_context;
+use crate::tests::support::test_sectors::add_sector;
 use crate::tests::support::test_source::EmptySource;
 use crate::tests::support::test_workers::create_workers;
 
@@ -168,19 +169,18 @@ fn traces_a_sector_through_its_records() {
     records, structures, ..
   } = staged;
 
-  scene
-    .add_sector(
-      &mut StaticItemContext {
-        device,
-        encoder: &mut encoder,
-        textures: &mut textures,
-        source: &source,
-      },
-      &[],
-      handle,
-      records,
-    )
-    .unwrap();
+  add_sector(
+    &mut scene,
+    &mut StaticItemContext {
+      device,
+      encoder: &mut encoder,
+      textures: &mut textures,
+      source: &source,
+    },
+    handle,
+    records,
+  )
+  .unwrap();
   scene.prepare_draws(device, &mut encoder);
 
   let mut trace: StaticTrace = StaticTrace::new(device, queue);
@@ -229,21 +229,20 @@ fn keeps_a_sector_s_structure_when_the_arenas_grow() {
   let mut trace: StaticTrace = StaticTrace::new(device, queue);
 
   for package in [create_sector(0), create_large_sector(1, 70_000)] {
-    scene
-      .add_sector(
-        &mut StaticItemContext {
-          device,
-          encoder: &mut encoder,
-          textures: &mut textures,
-          source: &source,
-        },
-        &[],
-        sectors.allocate(),
-        StaticStagedSector::stage(&UploadContext::new(device), StaticSector::from(package), &[])
-          .unwrap()
-          .records,
-      )
-      .unwrap();
+    add_sector(
+      &mut scene,
+      &mut StaticItemContext {
+        device,
+        encoder: &mut encoder,
+        textures: &mut textures,
+        source: &source,
+      },
+      sectors.allocate(),
+      StaticStagedSector::stage(&UploadContext::new(device), StaticSector::from(package), &[])
+        .unwrap()
+        .records,
+    )
+    .unwrap();
     scene.prepare_draws(device, &mut encoder);
     trace.update(
       FrameUpload {
@@ -291,21 +290,20 @@ fn builds_structures_a_budget_of_triangles_a_frame() {
   let mut trace: StaticTrace = StaticTrace::new(device, queue);
 
   for package in [create_sector(0), create_large_sector(1, 8)] {
-    scene
-      .add_sector(
-        &mut StaticItemContext {
-          device,
-          encoder: &mut encoder,
-          textures: &mut textures,
-          source: &source,
-        },
-        &[],
-        sectors.allocate(),
-        StaticStagedSector::stage(&UploadContext::new(device), StaticSector::from(package), &[])
-          .unwrap()
-          .records,
-      )
-      .unwrap();
+    add_sector(
+      &mut scene,
+      &mut StaticItemContext {
+        device,
+        encoder: &mut encoder,
+        textures: &mut textures,
+        source: &source,
+      },
+      sectors.allocate(),
+      StaticStagedSector::stage(&UploadContext::new(device), StaticSector::from(package), &[])
+        .unwrap()
+        .records,
+    )
+    .unwrap();
   }
 
   scene.prepare_draws(device, &mut encoder);
@@ -329,6 +327,62 @@ fn builds_structures_a_budget_of_triangles_a_frame() {
     frames,
     [(1, 1), (2, 2), (2, 2)],
     "a structure a frame, each standing once built"
+  );
+}
+
+#[test]
+fn lists_a_held_scene_once_all_its_structures_are_built() {
+  let Some(context) = create_tracing_context() else {
+    return;
+  };
+  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
+  let mut textures: TextureCache = TextureCache::new(device, queue, &create_workers());
+  let mut scene: StaticScene = StaticScene::new(device);
+  let mut sectors: ProxyAllocator<RenderSector> = ProxyAllocator::new();
+  let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+  let mut trace: StaticTrace = StaticTrace::new(device, queue);
+
+  for package in [create_sector(0), create_large_sector(1, 8)] {
+    add_sector(
+      &mut scene,
+      &mut StaticItemContext {
+        device,
+        encoder: &mut encoder,
+        textures: &mut textures,
+        source: &source,
+      },
+      sectors.allocate(),
+      StaticStagedSector::stage(&UploadContext::new(device), StaticSector::from(package), &[])
+        .unwrap()
+        .records,
+    )
+    .unwrap();
+  }
+
+  scene.prepare_draws(device, &mut encoder);
+
+  trace.hold_listing(true);
+
+  let mut frames: Vec<(u64, usize)> = Vec::new();
+
+  for _ in 0..3 {
+    trace.update(
+      FrameUpload {
+        device,
+        queue,
+        encoder: &mut encoder,
+      },
+      &scene,
+      |_| 1,
+    );
+    frames.push((trace.get_structures_built(), trace.get_instance_count()));
+  }
+
+  assert_eq!(
+    frames,
+    [(1, 0), (2, 2), (2, 2)],
+    "a structure a frame, both standing once the last is built"
   );
 }
 
@@ -633,21 +687,20 @@ fn traces_spawned_objects_where_they_stand() {
   let standing: [ProxyHandle<RenderObject>; 2] = [objects.allocate(), objects.allocate()];
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
 
-  scene
-    .add_sector(
-      &mut StaticItemContext {
-        device,
-        encoder: &mut encoder,
-        textures: &mut textures,
-        source: &source,
-      },
-      &[],
-      sectors.allocate(),
-      StaticStagedSector::stage(&UploadContext::new(device), StaticSector::from(create_sector(0)), &[])
-        .unwrap()
-        .records,
-    )
-    .unwrap();
+  add_sector(
+    &mut scene,
+    &mut StaticItemContext {
+      device,
+      encoder: &mut encoder,
+      textures: &mut textures,
+      source: &source,
+    },
+    sectors.allocate(),
+    StaticStagedSector::stage(&UploadContext::new(device), StaticSector::from(create_sector(0)), &[])
+      .unwrap()
+      .records,
+  )
+  .unwrap();
   scene
     .add_model(
       &mut StaticItemContext {

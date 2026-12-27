@@ -72,9 +72,11 @@ impl StaticsFeature {
     }
   }
 
-  /// Takes over the depth pyramid of `last`, which holds no depth to test against.
+  /// Takes over the depth pyramid of `last`, which holds no depth to test against, and its cull's buffers, which every
+  /// cull fills whole.
   pub(crate) fn reuse_resources(&mut self, last: Self) {
     self.pyramid = last.pyramid;
+    self.camera = last.camera;
   }
 
   /// Makes the depth pyramid for new targets of `width` by `height`. A pyramid of another size holds no depth to test

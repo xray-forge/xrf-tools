@@ -108,6 +108,15 @@ impl GrassView {
     }
   }
 
+  /// Takes over the ring, the lists and the cards of `last`. Every slot is planted again and the cards laid out anew,
+  /// since the generation goes on from the one that planted them.
+  pub(crate) fn reuse_resources(&mut self, last: Self) {
+    self.build = last.build;
+    self.values.generation = last.values.generation;
+    self.cards = last.cards;
+    self.card_capacity = last.card_capacity;
+  }
+
   /// Takes this frame's planting budget (`get_budget`) and clears the cut it answers.
   pub(crate) fn take_budget(&mut self, is_orthographic: bool) -> u32 {
     let budget: u32 = self.get_budget(is_orthographic);
@@ -296,6 +305,12 @@ impl GrassView {
   #[cfg(test)]
   pub(crate) fn get_generation(&self) -> u32 {
     self.values.generation
+  }
+
+  /// Returns the ring and lists, or `None` when the view holds none.
+  #[cfg(test)]
+  pub(crate) fn get_build(&self) -> Option<&GrassBuild> {
+    self.build.as_ref()
   }
 
   /// Returns the cards, or `None` when the view keeps none.

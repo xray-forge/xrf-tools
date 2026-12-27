@@ -231,11 +231,28 @@ impl SpanBuffer {
   ///
   /// Panics when the elements reach past the span or past `source`.
   pub fn copy(&mut self, span: &Span, first: u32, source: &wgpu::Buffer, source_offset: u64, count: u32) {
+    self.copy_lane(span, 0, first, source, source_offset, count);
+  }
+
+  /// Queues the same as [`Self::copy`] into one lane, by its index in the lanes given at creation.
+  ///
+  /// # Panics
+  ///
+  /// Panics when the elements reach past the span or past `source`.
+  pub fn copy_lane(
+    &mut self,
+    span: &Span,
+    lane: usize,
+    first: u32,
+    source: &wgpu::Buffer,
+    source_offset: u64,
+    count: u32,
+  ) {
     if count == 0 {
       return;
     }
 
-    let lane: &mut LaneBuffer = &mut self.lanes[0];
+    let lane: &mut LaneBuffer = &mut self.lanes[lane];
     let bytes: u64 = u64::from(count) * lane.lane.stride;
 
     assert!(

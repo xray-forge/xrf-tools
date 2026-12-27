@@ -617,6 +617,32 @@ fn a_replaced_grass_is_planted_again_and_drawn_without_a_validation_error() {
 }
 
 #[test]
+fn the_next_view_plants_every_slot_again_in_the_ring_it_takes_over() {
+  let Some(context) = create_test_context("to draw with") else {
+    return;
+  };
+  let scope: wgpu::ErrorScopeGuard = context.device.push_error_scope(wgpu::ErrorFilter::Validation);
+  let mut frames: GrassFrames = GrassFrames::new(&context);
+  let level: GrassLevel = frames.create_level(&context, 1);
+  let mut last: GrassView = GrassView::new(&context.device);
+
+  frames.draw(&context, &mut last, &level, 0, false);
+
+  let (generation, keys): (u32, wgpu::Buffer) = (last.get_generation(), last.get_build().unwrap().keys.clone());
+  let mut next: GrassView = GrassView::new(&context.device);
+
+  next.reuse_resources(last);
+  frames.draw(&context, &mut next, &level, 1, false);
+
+  assert_eq!(next.get_build().unwrap().keys, keys, "the ring is kept");
+  assert!(next.get_generation() > generation, "every slot is planted again");
+
+  context.device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
+
+  assert!(pollster::block_on(scope.pop()).is_none());
+}
+
+#[test]
 fn draws_nothing_of_the_grass_on_a_lost_gpu() {
   let Some(context) = create_own_test_context("to lose") else {
     return;

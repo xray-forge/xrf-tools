@@ -57,6 +57,10 @@ pub(crate) struct StaticTrace {
   /// Structures not built yet, in the order their geometry arrived. One made again may appear twice, and one whose
   /// geometry left is skipped when reached.
   unbuilt: VecDeque<TraceStructure>,
+  /// Whether structures were built or changed since the last listing.
+  is_listing_due: bool,
+  /// Whether nothing traces the scene yet, so its instances are listed once, after all structures are built.
+  is_listing_held: bool,
   /// Traced contents of the scene (`StaticScene::get_traced_contents`) at the last listing.
   listed_contents: Option<usize>,
   /// Top-level instances of the last listing, by index.
@@ -140,6 +144,8 @@ impl StaticTrace {
       models: HashMap::new(),
       staged: HashMap::new(),
       unbuilt: VecDeque::new(),
+      is_listing_due: false,
+      is_listing_held: false,
       listed_contents: None,
       listed_instances: Vec::new(),
       movable_instances: HashMap::new(),
@@ -227,6 +233,12 @@ impl StaticTrace {
     self.staged.insert(sector, structures);
   }
 
+  /// Holds the listing back until no structure waits, for a scene no view draws yet. A level's load then lists its
+  /// instances once rather than after each frame's builds.
+  pub(crate) fn hold_listing(&mut self, is_held: bool) {
+    self.is_listing_held = is_held;
+  }
+
   /// Estimates the structures of `statics` not built yet: the queued ones, some of whose geometry may have left, or at
   /// least one when the scene changed since the last listing.
   pub(crate) fn count_unbuilt(&self, statics: &StaticScene) -> u32 {
@@ -250,7 +262,7 @@ impl StaticTrace {
     let is_changed: bool = self.listed_contents != Some(contents);
 
     // Nothing changed and nothing waits, so the last listing still holds.
-    if !is_changed && self.unbuilt.is_empty() {
+    if !is_changed && !self.is_listing_due && self.unbuilt.is_empty() {
       allow(0);
 
       return 0;
@@ -277,7 +289,10 @@ impl StaticTrace {
       self.build(upload.encoder, &inputs, &chosen);
     }
 
-    if is_changed || !chosen.is_empty() {
+    self.is_listing_due |= is_changed || !chosen.is_empty();
+
+    if self.is_listing_due && (!self.is_listing_held || self.unbuilt.is_empty()) {
+      self.is_listing_due = false;
       self.list_instances(upload.device, upload.encoder, &inputs);
     }
 

@@ -5,16 +5,23 @@ use xrf_renderer_core::UploadContext;
 use xrf_streaming::{LoadNode, LoadPriority, LoadWorkers, LoaderReceiver, StagingBudget, StagingReservation};
 
 use crate::scene::level::load::level_backlog::LevelBacklog;
+use crate::scene::level::load::level_placed_sector::LevelPlacedSector;
 use crate::scene::level::load::level_posted_sector::LevelPostedSector;
 use crate::scene::level::load::level_staged_sector::LevelStagedSector;
+use crate::scene::level::load::level_written_sector::LevelWrittenSector;
+use crate::scene::static_scene::item::sector::static_staged_records::StaticStagedRecords;
 use crate::scene::static_scene::item::sector::static_staged_sector::StaticStagedSector;
 
-/// Sectors being staged on loader threads (`StaticStagedSector`) and the staged ones waiting to be taken, so the render
-/// thread never copies sector geometry.
+/// Sectors on loader threads and the finished ones waiting to be taken, so the render thread never copies their data.
+///
+/// A sector goes there twice: posted, for its geometry and records (`StaticStagedSector`), and once the scene allocated
+/// its ranges, for the records moved there (`LevelPlacedSector`).
 pub(crate) struct LevelSectorStaging {
   sender: Sender<LevelStagedSector>,
   receiver: LoaderReceiver<LevelStagedSector>,
-  /// Sectors sent and not received yet, and their pack bytes.
+  written_sender: Sender<LevelWrittenSector>,
+  written_receiver: LoaderReceiver<LevelWrittenSector>,
+  /// Sectors sent either way and not received yet, and their pack bytes.
   sectors: u32,
   bytes: u64,
 }
@@ -22,10 +29,13 @@ pub(crate) struct LevelSectorStaging {
 impl LevelSectorStaging {
   pub(crate) fn new() -> Self {
     let (sender, receiver) = LoaderReceiver::channel();
+    let (written_sender, written_receiver) = LoaderReceiver::channel();
 
     Self {
       sender,
       receiver,
+      written_sender,
+      written_receiver,
       sectors: 0,
       bytes: 0,
     }
@@ -83,7 +93,33 @@ impl LevelSectorStaging {
     staged
   }
 
-  /// Returns the count and pack bytes of sectors still being staged, and nothing else.
+  /// Sends a placed sector to have its records written on `workers`.
+  ///
+  /// It does not wait for the staging budget, whose bytes its geometry holds until the scene adds it.
+  pub(crate) fn place(&mut self, workers: &LoadWorkers, uploads: &UploadContext, mut sector: LevelPlacedSector) {
+    let (sender, uploads): (Sender<_>, UploadContext) = (self.written_sender.clone(), uploads.clone());
+
+    self.sectors += 1;
+    self.bytes += sector.bytes;
+    let _: LoadNode<()> = workers.launch(LoadPriority::Normal, "sector records", &[], move || {
+      let staged: XrfResult<Option<StaticStagedRecords>> = sector.placed.stage(&uploads);
+      let _ = sender.send(LevelWrittenSector { sector, staged });
+    });
+  }
+
+  /// Takes the sectors whose records were written since the last call.
+  pub(crate) fn take_written(&mut self) -> Vec<LevelWrittenSector> {
+    let written: Vec<LevelWrittenSector> = self.written_receiver.try_iter().collect();
+
+    for LevelWrittenSector { sector, .. } in &written {
+      self.sectors -= 1;
+      self.bytes -= sector.bytes;
+    }
+
+    written
+  }
+
+  /// Returns the count and pack bytes of sectors on loader threads, and nothing else.
   pub(crate) fn get_backlog(&self) -> LevelBacklog {
     LevelBacklog {
       sectors: self.sectors,

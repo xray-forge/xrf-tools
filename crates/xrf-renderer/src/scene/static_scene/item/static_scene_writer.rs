@@ -14,6 +14,8 @@ use crate::scene::static_scene::geometry::static_geometry_base::StaticGeometryBa
 use crate::scene::static_scene::geometry::static_geometry_run::StaticGeometryRun;
 use crate::scene::static_scene::geometry::static_geometry_source::StaticGeometrySource;
 use crate::scene::static_scene::geometry::static_impostor::StaticImpostor;
+use crate::scene::static_scene::geometry::static_record_kind::StaticRecordKind;
+use crate::scene::static_scene::geometry::static_record_run::StaticRecordRun;
 use crate::scene::static_scene::geometry::static_spans::StaticSpans;
 use crate::scene::static_scene::item::static_place::StaticPlace;
 use crate::scene::static_scene::item::static_sorted_run::StaticSortedRun;
@@ -141,6 +143,22 @@ impl<'a> StaticSceneWriter<'a> {
         count,
       },
     }
+  }
+
+  /// Lists its records by kind, leaving out the kinds it has none of.
+  pub(crate) fn list_records(&self) -> impl Iterator<Item = StaticRecordRun<'_>> {
+    let records: [StaticRecordRun<'_>; 8] = [
+      StaticRecordRun::new(StaticRecordKind::Cluster, &self.clusters),
+      StaticRecordRun::new(StaticRecordKind::ClusterSphere, &self.spheres),
+      StaticRecordRun::new(StaticRecordKind::Slot, &self.slots),
+      StaticRecordRun::new(StaticRecordKind::Place, &self.places),
+      StaticRecordRun::new(StaticRecordKind::Impostor, &self.impostors),
+      StaticRecordRun::new(StaticRecordKind::ImpostorCorner, &self.corners),
+      StaticRecordRun::new(StaticRecordKind::Skin, &self.skins),
+      StaticRecordRun::new(StaticRecordKind::TraceDensity, &self.trace_densities),
+    ];
+
+    records.into_iter().filter(|record| !record.bytes.is_empty())
   }
 
   /// Replaces the surface numbers of a sector's records by their `rows` in the scene's surfaces.

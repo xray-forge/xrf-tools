@@ -5,6 +5,7 @@ use xrf_renderer_contract::{RenderAssetSource, RenderSector, RenderSelectionTarg
 use xrf_renderer_core::{FrameEncoder, ProxyAllocator, ProxyHandle, UploadContext};
 
 use crate::scene::static_scene::draw::static_pick::StaticPick;
+use crate::scene::static_scene::item::sector::static_placed_sector::StaticPlacedSector;
 use crate::scene::static_scene::item::sector::static_staged_sector::StaticStagedSector;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 use crate::scene::static_scene::static_depth_range::StaticDepthRange;
@@ -12,6 +13,7 @@ use crate::scene::static_scene::static_scene::StaticScene;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::tests::scene::static_scene::sector_fixture::create_sector;
 use crate::tests::support::test_context::create_test_context;
+use crate::tests::support::test_sectors::add_sector;
 use crate::tests::support::test_source::EmptySource;
 use crate::tests::support::test_workers::create_workers;
 
@@ -43,25 +45,24 @@ fn picks_each_sector_through_where_it_was_put() {
   for sector in [7, 9] {
     let handle: ProxyHandle<RenderSector> = sectors.allocate();
 
-    scene
-      .add_sector(
-        &mut StaticItemContext {
-          device,
-          encoder: &mut encoder,
-          textures: &mut textures,
-          source: &source,
-        },
+    add_sector(
+      &mut scene,
+      &mut StaticItemContext {
+        device,
+        encoder: &mut encoder,
+        textures: &mut textures,
+        source: &source,
+      },
+      handle,
+      StaticStagedSector::stage(
+        &UploadContext::new(device),
+        StaticSector::from(create_sector(sector)),
         &[],
-        handle,
-        StaticStagedSector::stage(
-          &UploadContext::new(device),
-          StaticSector::from(create_sector(sector)),
-          &[],
-        )
-        .unwrap()
-        .records,
       )
-      .unwrap();
+      .unwrap()
+      .records,
+    )
+    .unwrap();
   }
 
   queue.submit([encoder.finish().0]);
@@ -105,4 +106,47 @@ fn picks_each_sector_through_where_it_was_put() {
 
   assert!(select(&scene, 8).is_empty(), "no sector 8 was put");
   assert!(scene.resolve_pick(second.iter().max().unwrap() + 1, 0).is_none());
+}
+
+#[test]
+fn frees_the_ranges_of_a_sector_it_does_not_add() {
+  let Some(context) = create_test_context("to hold a scene") else {
+    return;
+  };
+  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
+  let uploads: UploadContext = UploadContext::new(device);
+  let mut textures: TextureCache = TextureCache::new(device, queue, &create_workers());
+  let mut scene: StaticScene = StaticScene::new(device);
+  let mut sectors: ProxyAllocator<RenderSector> = ProxyAllocator::new();
+  let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+  let mut context: StaticItemContext<'_> = StaticItemContext {
+    device,
+    encoder: &mut encoder,
+    textures: &mut textures,
+    source: &source,
+  };
+  let handle: ProxyHandle<RenderSector> = sectors.allocate();
+  let mut place = |scene: &mut StaticScene, sector: u32| -> StaticPlacedSector {
+    let staged: StaticStagedSector =
+      StaticStagedSector::stage(&uploads, StaticSector::from(create_sector(sector)), &[]).unwrap();
+
+    scene.place_sector(&mut context, &[], staged.records).unwrap()
+  };
+
+  // Both are placed before either is added, as two posted in one frame are.
+  let (mut first, mut second): (StaticPlacedSector, StaticPlacedSector) = (place(&mut scene, 7), place(&mut scene, 9));
+  let (first_staged, second_staged) = (first.stage(&uploads), second.stage(&uploads));
+
+  scene.add_sector(&encoder, handle, first, first_staged).unwrap();
+
+  let used: u32 = select(&scene, 7).len() as u32;
+
+  assert!(
+    scene.add_sector(&encoder, handle, second, second_staged).is_err(),
+    "the handle is taken"
+  );
+  assert_eq!(scene.get_pools().clusters.used, used);
+
+  queue.submit([encoder.finish().0]);
 }
