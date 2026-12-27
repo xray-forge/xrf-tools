@@ -205,9 +205,7 @@ fn reads_behaviours_and_props_with_inheritance() {
   assert_eq!(props.values.get("base"), Some(&2.0));
   assert_eq!(props.available.cases.len(), 2);
   assert_eq!(
-    config
-      .get_props("default")
-      .map(|props| props.available.cases[0].value.clone()),
-    Some(Some(String::from("true")))
+    config.get_props("default").map(|props| props.available.cases[0].value),
+    Some(Some(true))
   );
 }

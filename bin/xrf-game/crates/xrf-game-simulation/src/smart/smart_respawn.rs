@@ -6,5 +6,5 @@ use xrf_game_expression::Select;
 pub struct SmartRespawn {
   pub section: String,
   pub squads: Vec<String>,
-  pub count: Select<Option<String>>,
+  pub count: Select<Option<u32>>,
 }

@@ -1,4 +1,4 @@
-use xrf_game_config::{Condlist, ConfigFile, ConfigIssues, ConfigReader};
+use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader};
 use xrf_game_expression::Select;
 
 use crate::condlist::condlist_converter::CondlistConverter;
@@ -14,7 +14,7 @@ pub struct SmartConfig {
   /// Squad number given to its members (`squad_id`).
   pub squad_id: u32,
   /// Most squads it keeps (`max_population`, a condlist); 0 when absent, so it never respawns.
-  pub max_population: Select<Option<String>>,
+  pub max_population: Select<Option<u32>>,
   /// Respawn sections (`respawn_params`) in engine order; empty for a smart terrain that never respawns.
   pub respawns: Vec<SmartRespawn>,
   /// Whether it only respawns squads and is never their target (`respawn_only_smart`).
@@ -62,12 +62,11 @@ impl SmartConfig {
       return None;
     }
 
-    let max_population: Condlist = section.read_or_parse("max_population", "0")?;
     let mut smart: Self = Self {
       name: String::from(name),
       kind,
       squad_id: section.read_or("squad_id", 0),
-      max_population: condlists.convert(&mut section, "max_population", &max_population)?,
+      max_population: condlists.read_or_parse(&mut section, "max_population", "0")?,
       respawns: Vec::new(),
       respawn_only: section.read_or("respawn_only_smart", false),
       respawn_radius: section.read_or("respawn_radius", Self::RESPAWN_RADIUS),
@@ -108,12 +107,10 @@ impl SmartConfig {
           return None;
         }
 
-        let count: Condlist = section.require("spawn_num")?;
-
         Some(SmartRespawn {
           section: String::from(name),
           squads,
-          count: condlists.convert(&mut section, "spawn_num", &count)?,
+          count: condlists.require(&mut section, "spawn_num")?,
         })
       })
       .collect()

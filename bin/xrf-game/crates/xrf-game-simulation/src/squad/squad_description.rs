@@ -1,4 +1,4 @@
-use xrf_game_config::{Condlist, ConfigReader, ConfigValue};
+use xrf_game_config::{ConfigReader, ConfigValue};
 use xrf_game_expression::Select;
 
 use crate::condlist::condlist_converter::CondlistConverter;
@@ -41,14 +41,9 @@ impl SquadDescription {
     }
 
     let size: SquadSize = Self::read_size(section)?;
-    let spawn_point: Condlist = section.read_or_parse("spawn_point", "self")?;
-    let spawn_point: Select<Option<String>> = condlists.convert(section, "spawn_point", &spawn_point)?;
+    let spawn_point: Select<Option<String>> = condlists.read_or_parse(section, "spawn_point", "self")?;
     let target: Option<Select<Option<String>>> = match section.get_text("target_smart") {
-      Some(text) if !text.is_empty() => {
-        let target: Condlist = section.read_or_parse("target_smart", text)?;
-
-        Some(condlists.convert(section, "target_smart", &target)?)
-      }
+      Some(text) if !text.is_empty() => Some(condlists.require(section, "target_smart")?),
       _ => None,
     };
 

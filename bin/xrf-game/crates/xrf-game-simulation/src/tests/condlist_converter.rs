@@ -1,4 +1,4 @@
-use xrf_game_config::{Condlist, ConfigFile, ConfigIssues};
+use xrf_game_config::{ConfigFile, ConfigIssues, ConfigValue};
 use xrf_game_expression::{ExpressionContext, Select};
 use xrf_game_facts::{FactDefinitions, FactValues, WorldFacts};
 use xrf_random::RandomAddress;
@@ -26,15 +26,18 @@ impl Facts {
     self.world.set(&self.definitions, name, None).expect("a declared fact");
   }
 
-  /// Converts `condlist`, with the issues of it and of the report.
+  /// Reads `condlist` as a pick of text, with the issues of it and of the report.
   fn convert(&self, condlist: &str) -> (Option<Select<Option<String>>>, Vec<String>) {
-    let file: ConfigFile = ConfigFile::parse("test.ltx", "[section]\n").expect("reads");
-    let condlist: Condlist = Condlist::parse(condlist).expect("parses");
+    self.convert_as(condlist)
+  }
+
+  fn convert_as<T: ConfigValue>(&self, condlist: &str) -> (Option<Select<Option<T>>>, Vec<String>) {
+    let file: ConfigFile = ConfigFile::parse("test.ltx", &format!("[section]\nkey = {condlist}\n")).expect("reads");
     let mut converter: CondlistConverter<'_> = CondlistConverter::new(&self.definitions);
     let mut issues: ConfigIssues = ConfigIssues::default();
-    let select: Option<Select<Option<String>>> = file
+    let select: Option<Select<Option<T>>> = file
       .read_section("section", &mut issues)
-      .and_then(|mut section| converter.convert(&mut section, "key", &condlist));
+      .and_then(|mut section| converter.require(&mut section, "key"));
 
     converter.report(&mut issues);
 
@@ -102,6 +105,20 @@ fn answers_false_for_what_the_game_cannot_answer_and_names_it() {
        is_night, surge_started",
     ]
   );
+}
+
+#[test]
+fn picks_nothing_for_a_result_of_another_type_and_reports_it() {
+  let (select, issues) = Facts::new().convert_as::<u32>("{+jup_gathering} ten, {~50} %=effect%, 2");
+  let values: Vec<Option<u32>> = select
+    .expect("keeps the other results")
+    .cases
+    .into_iter()
+    .map(|case| case.value)
+    .collect();
+
+  assert_eq!(values, [None, None, Some(2)]);
+  assert_eq!(issues, ["test.ltx [section] key: 'ten' is no number"]);
 }
 
 #[test]

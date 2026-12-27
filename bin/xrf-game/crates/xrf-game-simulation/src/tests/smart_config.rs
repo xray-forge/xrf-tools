@@ -31,7 +31,7 @@ fn reads_a_smart_with_its_respawn_sections_in_the_engines_order() {
 
   assert_eq!(smart.kind, "default");
   assert_eq!(smart.squad_id, 23);
-  assert_eq!(smart.max_population.cases[0].value.as_deref(), Some("1"));
+  assert_eq!(smart.max_population.cases[0].value, Some(1));
   assert_eq!(
     smart
       .respawns
@@ -56,7 +56,7 @@ fn keeps_vanillas_defaults_and_reads_what_a_tree_sets() {
   .expect("reads");
 
   assert_eq!(smart.kind, "resource");
-  assert_eq!(smart.max_population.cases[0].value.as_deref(), Some("0"));
+  assert_eq!(smart.max_population.cases[0].value, Some(0));
   assert!(smart.respawns.is_empty());
   assert_eq!(smart.respawn_radius, 300.0);
   assert_eq!(smart.respawn_idle, 43_200.0);

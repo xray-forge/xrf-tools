@@ -1,5 +1,5 @@
 use xrf_collections::BTreeMap;
-use xrf_game_config::{Condlist, ConfigReader};
+use xrf_game_config::ConfigReader;
 use xrf_game_expression::Select;
 
 use crate::condlist::condlist_converter::CondlistConverter;
@@ -11,7 +11,7 @@ use crate::condlist::condlist_converter::CondlistConverter;
 /// absent.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SimulationProps {
-  pub available: Select<Option<String>>,
+  pub available: Select<Option<bool>>,
   pub values: BTreeMap<String, f32>,
 }
 
@@ -22,10 +22,8 @@ impl SimulationProps {
   /// Reads the props of `section`. A value that is not a number is an issue and is skipped; an invalid `sim_avail`
   /// returns `None` with an issue.
   pub(crate) fn read(section: &mut ConfigReader<'_, '_>, condlists: &mut CondlistConverter<'_>) -> Option<Self> {
-    let available: Condlist = section.read_or_parse(Self::AVAILABLE_KEY, "true")?;
-
     Some(Self {
-      available: condlists.convert(section, Self::AVAILABLE_KEY, &available)?,
+      available: condlists.read_or_parse(section, Self::AVAILABLE_KEY, "true")?,
       values: section.read_all(&[Self::AVAILABLE_KEY]),
     })
   }

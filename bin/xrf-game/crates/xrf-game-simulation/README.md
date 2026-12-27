@@ -42,6 +42,8 @@ picks `x`. The first case that holds is picked, as in `xr_logic.pick_section_fro
   declares never holds, and one issue names them all.
 - Probabilities share one draw per pick, as X-Ray draws `math.random(100)` once.
 - No condition function is implemented yet. They answer false where X-Ray aborts, and one issue names them all.
+- A result is read as the type of its field: counts as whole numbers, `sim_avail` as a flag, the others as text. One
+  that does not read is an issue, and its branch picks nothing.
 - Branch effects are dropped.
 
 ## Start

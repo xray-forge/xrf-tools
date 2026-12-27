@@ -1,5 +1,5 @@
 use xrf_collections::BTreeSet;
-use xrf_game_config::{Condlist, CondlistBranch, CondlistCondition, ConfigIssues, ConfigReader};
+use xrf_game_config::{Condlist, CondlistBranch, CondlistCondition, ConfigIssues, ConfigReader, ConfigValue};
 use xrf_game_expression::{Condition, ExpressionError, ExpressionNames, ExpressionType, Select, SelectCase};
 use xrf_game_facts::FactDefinitions;
 
@@ -29,23 +29,51 @@ impl<'a> CondlistConverter<'a> {
     }
   }
 
-  /// Converts `condlist`, read from `key` of `section`. A branch without a result picks `None`, and its effects are
-  /// dropped.
+  /// Reads the condlist at `key` of `section`, or `default` when the key is missing, as a pick of values of `T`.
   ///
-  /// Returns `None` with an issue when a probability is no number.
-  pub(crate) fn convert(
+  /// A branch without a result picks `None`, and so does one whose result is no `T`, which is an issue. Effects are
+  /// dropped. Returns `None` with an issue when the condlist does not read.
+  pub(crate) fn read_or_parse<T: ConfigValue>(
+    &mut self,
+    section: &mut ConfigReader<'_, '_>,
+    key: &str,
+    default: &str,
+  ) -> Option<Select<Option<T>>> {
+    let condlist: Condlist = section.read_or_parse(key, default)?;
+
+    self.convert(section, key, &condlist)
+  }
+
+  /// Reads the condlist at `key` of `section` as [`CondlistConverter::read_or_parse`] does. A missing key is an issue.
+  pub(crate) fn require<T: ConfigValue>(
+    &mut self,
+    section: &mut ConfigReader<'_, '_>,
+    key: &str,
+  ) -> Option<Select<Option<T>>> {
+    let condlist: Condlist = section.require(key)?;
+
+    self.convert(section, key, &condlist)
+  }
+
+  /// Converts `condlist`, read from `key` of `section`, or returns `None` with an issue when a probability is no
+  /// number.
+  fn convert<T: ConfigValue>(
     &mut self,
     section: &mut ConfigReader<'_, '_>,
     key: &str,
     condlist: &Condlist,
-  ) -> Option<Select<Option<String>>> {
-    let cases: Result<Vec<SelectCase<Option<String>>>, Vec<ExpressionError>> = condlist
+  ) -> Option<Select<Option<T>>> {
+    let cases: Result<Vec<SelectCase<Option<T>>>, Vec<ExpressionError>> = condlist
       .branches
       .iter()
       .map(|branch| {
         Ok(SelectCase {
           condition: self.convert_conditions(branch)?,
-          value: branch.result.clone(),
+          value: branch.result.as_deref().and_then(|result| {
+            T::parse(result)
+              .inspect_err(|problem| section.push_key(key, problem.as_str()))
+              .ok()
+          }),
         })
       })
       .collect();
