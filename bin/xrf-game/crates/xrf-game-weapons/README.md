@@ -59,8 +59,7 @@ light.time = 0.2
 draw.1.files = weapons\ak74\ak74_draw
 shot.1.files = weapons\ak74\ak74_shoot
 shot.2.files = weapons\_distance_shooting_mid\ak_distant
-empty_click.1.files = weapons\ak_empty
-empty_click.1.volume = 0.7
+empty_click.1 = { files = [weapons\ak_empty], volume = 0.7 }
 
 [weapon_hud.wpn_ak74_hud]
 visual = dynamics\weapons\wpn_ak74\wpn_ak74_hud.ogf

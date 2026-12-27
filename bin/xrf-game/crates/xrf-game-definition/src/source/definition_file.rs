@@ -89,8 +89,12 @@ impl DefinitionFile {
             continue;
           };
 
-          match Self::read_statement(part, name, value.as_deref(), *operation, location.clone()) {
-            Ok(statement) => part.statements.push(statement),
+          let statements: Result<Vec<DefinitionStatement>, String> =
+            Self::read_statement(part, name, value.as_deref(), *operation, location.clone())
+              .and_then(DefinitionStatement::split_record);
+
+          match statements {
+            Ok(statements) => part.statements.extend(statements),
             Err(message) => issues.push(DefinitionIssue::of_field(&location, &part.key, name, message)),
           }
         }
@@ -158,7 +162,7 @@ impl DefinitionFile {
     }
 
     if !path.is_empty() || name.ends_with('.') {
-      Self::check_path(path)?;
+      DefinitionKey::check_path(path)?;
     }
 
     Ok((
@@ -178,7 +182,7 @@ impl DefinitionFile {
     operation: LtxKeyOperation,
     location: DefinitionLocation,
   ) -> Result<DefinitionStatement, String> {
-    Self::check_path(name)?;
+    DefinitionKey::check_path(name)?;
 
     if operation.is_patch() && !part.is_patch {
       return Err(format!(
@@ -195,6 +199,12 @@ impl DefinitionFile {
       (LtxKeyOperation::ListAppend | LtxKeyOperation::ListRemove, None | Some("")) => {
         return Err(String::from("names nothing to add or remove"));
       }
+      // Read as text, the brackets would silently become part of the first and the last item.
+      (_, Some(text)) if text.starts_with('[') => {
+        return Err(String::from(
+          "stands in square brackets, which a list has only in a record on one line; a text takes quotes",
+        ));
+      }
       (_, text) => text.unwrap_or_default(),
     };
 
@@ -206,12 +216,8 @@ impl DefinitionFile {
       },
       operation,
       text: String::from(text),
+      is_bracketed: false,
       location,
     })
-  }
-
-  /// Checks every name of the dotted `path`.
-  fn check_path(path: &str) -> Result<(), String> {
-    path.split('.').try_for_each(DefinitionKey::check_name)
   }
 }

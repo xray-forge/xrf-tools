@@ -11,11 +11,16 @@ pub enum DefinitionShape {
   /// Fields under the field's name: `fire.rate = 570`. The schema is a function, since a part may hold itself in a
   /// list.
   Part(fn() -> &'static DefinitionSchema),
-  /// List of parts numbered from 1: `changes.1.amount = 0.5`.
+  /// List of parts numbered from 1: `changes.1.amount = 0.5`, or `changes.1 = { amount = 0.5 }`.
   Records(fn() -> &'static DefinitionSchema),
 }
 
 impl DefinitionShape {
+  /// Returns whether commas split the field's text, so a record on one line holds it in square brackets.
+  pub(crate) fn is_split(&self) -> bool {
+    matches!(self, Self::List(_) | Self::Value(DefinitionValueType::Vector))
+  }
+
   /// Returns whether `left` and `right` read into the same value; always false for parts and records.
   pub(crate) fn is_same(&self, left: &str, right: &str) -> bool {
     match self {

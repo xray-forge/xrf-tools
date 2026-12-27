@@ -80,10 +80,8 @@ fn writes_a_plate_for_each_armour_and_what_hits_wear() {
     "\
 [armor.novice_outfit]
 bullets.hit_fraction = 0.75
-bullets.plates.1.bones = bip01_pelvis, bip01_spine
-bullets.plates.1.armor = 0.05
-bullets.plates.2.bones = bip01_neck
-bullets.plates.2.armor = 0.3
+bullets.plates.1 = { bones = [bip01_pelvis, bip01_spine], armor = 0.05 }
+bullets.plates.2 = { bones = [bip01_neck], armor = 0.3 }
 
 [armor.novice_outfit.protection]
 burn = 0.025

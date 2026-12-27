@@ -16,8 +16,7 @@ cost = 3000
 
 [armor.my_vest]
 bullets.hit_fraction = 0.5
-bullets.plates.1.bones = bip01_spine, bip01_spine1
-bullets.plates.1.armor = 0.3
+bullets.plates.1 = { bones = [bip01_spine, bip01_spine1], armor = 0.3 }
 
 [armor.my_vest.protection]
 burn = 0.1
@@ -27,6 +26,8 @@ burn = 0.1
 - An item that protects or fires is two definitions of one name: its `item`, and its `armor` or `weapon`.
 - A dot goes one level deeper, in a header or in a field. `protection.burn` under `[armor.my_vest]` means the same.
 - A list of values stands on one line, split by commas. A list of records is numbered from 1 with no gap.
+- A record may stand on one line in braces, where a list, a position or a colour takes square brackets. The two lines
+  `bullets.plates.1.bones = bip01_spine, bip01_spine1` and `bullets.plates.1.armor = 0.3` mean the same.
 - `;` and `//` start a comment. A text holding either stands in quotes.
 - A header starting with `!` changes a definition declared already: `![armor.my_vest]`. Without the mark, a second
   definition of one name is refused.

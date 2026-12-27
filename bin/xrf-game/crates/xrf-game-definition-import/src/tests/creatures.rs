@@ -222,9 +222,7 @@ invulnerable_time = 1.5
 [creature_health.boar_template.hit_scales]
 default.hit = 0.5
 default.wound = 0.3
-zones.1.bones = head, neck
-zones.1.hit = 1.5
-zones.1.wound = 0.3
+zones.1 = { bones = [head, neck], hit = 1.5, wound = 0.3 }
 
 [creature_health.boar_template.skin]
 hit_fraction = 0.1
@@ -238,9 +236,7 @@ invulnerable_time = 1.5
 [creature_health.boar.hit_scales]
 default.hit = 0.5
 default.wound = 0.3
-zones.1.bones = head, neck
-zones.1.hit = 1.5
-zones.1.wound = 0.3
+zones.1 = { bones = [head, neck], hit = 1.5, wound = 0.3 }
 
 [creature_health.boar.skin]
 armor = 0.7
@@ -296,18 +292,15 @@ factors.creature = 0.5
 threshold = 0.4
 
 [creature_stagger.boar.parts]
-1.bones = bip01_head
-1.motion = critical_hit_head_0
-2.bones = bip01_spine
-2.motion = critical_hit_torso_0
+1 = { bones = [bip01_head], motion = critical_hit_head_0 }
+2 = { bones = [bip01_spine], motion = critical_hit_torso_0 }
 
 [creature_stagger.stalker]
 threshold = 1
 recovery = 0.5
 
 [creature_stagger.stalker.parts]
-1.bones = bip01_head
-1.motion = norm_critical_hit_head_
+1 = { bones = [bip01_head], motion = norm_critical_hit_head_ }
 "
   );
   assert_eq!(

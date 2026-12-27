@@ -82,8 +82,7 @@ stagger = dog
 threshold = 0.3
 
 [creature_stagger.dog.parts]
-1.bones = bip01_head, bip01_neck
-1.motion = critical_hit_head_0
+1 = { bones = [bip01_head, bip01_neck], motion = critical_hit_head_0 }
 2.bones = bip01_spine, bip01_pelvis
 2.motion = critical_hit_torso_0
 ```

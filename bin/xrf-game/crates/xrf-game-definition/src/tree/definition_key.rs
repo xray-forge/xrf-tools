@@ -29,6 +29,11 @@ impl DefinitionKey {
       ))
     }
   }
+
+  /// Checks every name of the dotted `path`, returning the reason the first refused one cannot be written.
+  pub(crate) fn check_path(path: &str) -> Result<(), String> {
+    path.split('.').try_for_each(Self::check_name)
+  }
 }
 
 impl Display for DefinitionKey {

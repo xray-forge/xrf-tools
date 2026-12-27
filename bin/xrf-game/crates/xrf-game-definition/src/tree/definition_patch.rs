@@ -73,6 +73,7 @@ impl DefinitionPatch {
       path,
       operation,
       text,
+      is_bracketed,
       location,
     } = statement;
     let held: String = entry.fields.get(path).map(|it| it.text.clone()).unwrap_or_default();
@@ -124,6 +125,7 @@ impl DefinitionPatch {
       path.clone(),
       DefinitionText {
         text,
+        is_bracketed: *is_bracketed,
         location: location.clone(),
       },
     );

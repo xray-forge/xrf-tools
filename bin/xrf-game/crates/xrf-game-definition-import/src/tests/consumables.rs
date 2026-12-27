@@ -57,13 +57,11 @@ sound = interface\\inv_food
 effects = bread, bread_boost_health_restore
 
 [effect.bread]
-changes.1.attribute = satiety
-changes.1.amount = 0.6
+changes.1 = { attribute = satiety, amount = 0.6 }
 
 [effect.bread_boost_health_restore]
 duration = 5
-modifiers.1.attribute = health_restore
-modifiers.1.magnitude = 0.002
+modifiers.1 = { attribute = health_restore, magnitude = 0.002 }
 stacking.group = boost_health_restore
 
 [item.drug_psy_blockade]
@@ -77,17 +75,13 @@ cost = 0
 effects = drug_psy_blockade, drug_psy_blockade_boost_telepat_immunity
 
 [effect.drug_psy_blockade]
-changes.1.attribute = health
-changes.1.amount = 0.25
-changes.2.attribute = wounds
-changes.2.amount = 1
-changes.3.attribute = alcohol
-changes.3.amount = -0.1
+changes.1 = { attribute = health, amount = 0.25 }
+changes.2 = { attribute = wounds, amount = 1 }
+changes.3 = { attribute = alcohol, amount = -0.1 }
 
 [effect.drug_psy_blockade_boost_telepat_immunity]
 duration = 60
-modifiers.1.attribute = immunity_telepatic
-modifiers.1.magnitude = -0.05
+modifiers.1 = { attribute = immunity_telepatic, magnitude = -0.05 }
 stacking.group = boost_telepat_immunity
 "
   );
@@ -214,8 +208,7 @@ cost = 0
 effects = medkit
 
 [effect.medkit]
-changes.1.attribute = health
-changes.1.amount = 0.5
+changes.1 = { attribute = health, amount = 0.5 }
 "
   );
   assert_eq!(

@@ -21,16 +21,20 @@ rate = 570
 modes = single, automatic
 
 [effect.bleeding.changes]
-1.attribute = health
-1.amount = -0.1
+1 = { attribute = health, amount = -0.1 }
 2.attribute = power
 2.amount = -0.2
 ```
 
 - Names are lowercase letters, digits, `_` and `-`.
 - A list of values is one line, separated by commas. A list of records is numbered from 1 with no gap.
+- A numbered record may be one line in braces. This only shortens its dotted fields: `1 = { amount = 2 }` is
+  `1.amount = 2`, in a patch too. A record inside it takes lines of its own: `1.steps.1 = { wait = 5 }`.
 - A position, a rotation or a colour is three numbers separated by commas: `position = 0.02, -0.01, 0.15`.
-- A text may be quoted, so it can contain `;` or `//`. A text in a list cannot contain a comma, quoted or not.
+- Inside braces, a list, a position or a colour stands in square brackets, and only there:
+  `1 = { bones = [head, neck], armor = 0.3 }`. A comma in brackets or quotes does not end a field.
+- A text may be quoted, so it can contain `;` or `//`; on one line, only the first quoted text can. A text in a list
+  cannot contain a comma, quoted or not.
 - A file is UTF-8, and a definition is written whole in one file. There is no `#include`, parent or deletion.
 
 ## Layers
@@ -47,8 +51,8 @@ fire.rate = 600
 ```
 
 This sets a field, unsets another so its default returns, adds to a list and removes from one. Unsetting a part or a
-numbered list clears all of it, and the same patch may then write it again. The order of files and lines inside a layer
-never matters.
+numbered list clears all of it, and the same patch may then write it again: `!changes.1` with `changes.1 = { ... }`
+replaces a whole record, which the braces alone do not. The order of files and lines inside a layer never matters.
 
 ## Kinds
 

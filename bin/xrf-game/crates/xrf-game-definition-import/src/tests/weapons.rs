@@ -172,8 +172,7 @@ end_probability = 0.043
 first_shot = 0.001
 
 [weapon.wpn_ak74.addons]
-scope.fits.1.item = wpn_addon_scope_x2_7
-scope.fits.1.picture_x = 0.94
+scope.fits.1 = { item = wpn_addon_scope_x2_7, picture_x = 0.94 }
 silencer.is_built_in = true
 
 [weapon.wpn_ak74.aim]
@@ -188,10 +187,8 @@ light.range_spread = 0.5
 
 [weapon.wpn_ak74.sounds]
 shot.1.files = weapons\\shot, weapons\\shot_1
-shot.2.files = weapons\\tail
-shot.2.volume = 0.4
-empty_click.1.files = weapons\\empty, weapons\\empty_1
-empty_click.1.volume = 0.7
+shot.2 = { files = [weapons\\tail], volume = 0.4 }
+empty_click.1 = { files = [weapons\\empty, weapons\\empty_1], volume = 0.7 }
 player.first_shot.1.files = weapons\\first
 "
   );

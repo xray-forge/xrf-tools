@@ -82,7 +82,7 @@ impl<'a> DefinitionReader<'a> {
   pub(crate) fn read_value<T: DefinitionValue>(&mut self, field: &DefinitionFieldSchema) -> Option<T> {
     let path: String = self.join(field.name);
 
-    if let Some(DefinitionText { text, location }) = self.entry.fields.get(&path) {
+    if let Some(DefinitionText { text, location, .. }) = self.entry.fields.get(&path) {
       return self.parse(text, field, &path, location);
     }
 
@@ -108,7 +108,7 @@ impl<'a> DefinitionReader<'a> {
   /// Reads `field` as values split by commas, empty when left out.
   pub(crate) fn read_values<T: DefinitionValue>(&mut self, field: &DefinitionFieldSchema) -> Option<Vec<T>> {
     let path: String = self.join(field.name);
-    let Some(DefinitionText { text, location }) = self.entry.fields.get(&path) else {
+    let Some(DefinitionText { text, location, .. }) = self.entry.fields.get(&path) else {
       return Some(Vec::new());
     };
     let items: Vec<Option<T>> = DefinitionText::split_items(text)
@@ -178,13 +178,32 @@ impl<'a> DefinitionReader<'a> {
     }
   }
 
-  /// Reports each written field that `T` does not declare, or declares in another shape, once at its first line.
+  /// Reports each written field that `T` does not declare, or declares in another shape, once at its first line, and
+  /// each single value written as a list.
   fn check_fields<T: DefinitionPart>(&mut self) {
     let mut told: BTreeMap<String, DefinitionIssue> = BTreeMap::new();
 
-    for (path, DefinitionText { location, .. }) in &self.entry.fields {
-      let Err(error) = T::describe().find_field(path) else {
-        continue;
+    for (
+      path,
+      DefinitionText {
+        is_bracketed, location, ..
+      },
+    ) in &self.entry.fields
+    {
+      let error: DefinitionPathError = match T::describe().find_field(path) {
+        // Read as text, the items of the brackets would silently become one value with commas.
+        Ok(field) if *is_bracketed && !field.shape.is_split() => {
+          self.issues.push(DefinitionIssue::of_field(
+            location,
+            self.key,
+            path,
+            "holds one value, which takes no square brackets",
+          ));
+
+          continue;
+        }
+        Ok(_) => continue,
+        Err(error) => error,
       };
       let issue: DefinitionIssue = DefinitionIssue::of_field(location, self.key, error.get_path(), error.describe());
       let issue: DefinitionIssue = match error {

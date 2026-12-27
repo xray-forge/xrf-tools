@@ -156,6 +156,7 @@ impl DefinitionTree {
             statement.path,
             DefinitionText {
               text: statement.text,
+              is_bracketed: statement.is_bracketed,
               location: statement.location,
             },
           );

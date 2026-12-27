@@ -49,7 +49,10 @@ impl<'a> GameDefinitionPage<'a> {
     }
 
     if part.is_record {
-      self.push_line("A list of records: each field follows its record's number, as in `1.` and `2.`.\n");
+      self.push_line(
+        "A list of records: each field follows its record's number, as in `1.` and `2.`, or a record stands on one \
+         line, `1 = { ... }`.\n",
+      );
     }
 
     match part.paths.len() {

@@ -46,6 +46,7 @@ impl DefinitionWriter {
       name: String::from(path),
       text: value.to_string(),
       is_default: false,
+      is_split: false,
     };
     let path: String = field.get_path();
 
@@ -55,6 +56,7 @@ impl DefinitionWriter {
           self.issues.push(format!("{path}: {message}"));
         }
 
+        field.is_split = schema.shape.is_split();
         field.is_default = matches!(schema.presence, DefinitionPresence::Default(default)
           if schema.shape.is_same(default, &field.text));
       }

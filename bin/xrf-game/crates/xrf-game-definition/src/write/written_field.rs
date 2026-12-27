@@ -1,3 +1,5 @@
+use crate::tree::definition_entry::DefinitionEntry;
+
 /// Field of a definition being written.
 #[derive(Clone, Debug)]
 pub(crate) struct WrittenField {
@@ -8,9 +10,23 @@ pub(crate) struct WrittenField {
   pub(crate) text: String,
   /// Whether the field can be left out without changing the definition.
   pub(crate) is_default: bool,
+  /// Whether commas split the text.
+  pub(crate) is_split: bool,
 }
 
 impl WrittenField {
+  /// Returns the path, inside the part, of the numbered record that holds the field directly: `changes.1` for
+  /// `changes.1.amount`.
+  pub(crate) fn get_record(&self) -> Option<&str> {
+    let (record, _) = self.name.rsplit_once('.')?;
+
+    record
+      .rsplit('.')
+      .next()
+      .is_some_and(DefinitionEntry::is_numbered)
+      .then_some(record)
+  }
+
   /// Returns the field's whole path in the definition.
   pub(crate) fn get_path(&self) -> String {
     if self.part.is_empty() {

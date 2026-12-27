@@ -4,6 +4,8 @@ use crate::issue::definition_location::DefinitionLocation;
 #[derive(Clone, Debug)]
 pub(crate) struct DefinitionText {
   pub(crate) text: String,
+  /// Whether the last change wrote it in square brackets, which only a list, a position or a colour takes.
+  pub(crate) is_bracketed: bool,
   pub(crate) location: DefinitionLocation,
 }
 
