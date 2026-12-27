@@ -63,7 +63,8 @@ impl PipelineCache {
   /// Creates a cache that uses the driver's own pipeline cache when `device` has `Features::PIPELINE_CACHE`.
   ///
   /// `data` is what [`Self::get_driver_data`] returned in an earlier run. The driver's cache starts empty when the
-  /// checksum does not match, which logs a warning, or when wgpu finds the data is from another adapter or driver.
+  /// checksum does not match, which logs a warning, or when wgpu finds the data is from another adapter, driver or
+  /// shader compiler.
   pub fn with_driver_cache(device: &wgpu::Device, data: Option<&[u8]>) -> Self {
     let data: Option<&[u8]> = data.and_then(|data| {
       let checked: Option<&[u8]> = Self::read_checked(data);
@@ -76,7 +77,7 @@ impl PipelineCache {
     });
     let driver: Option<wgpu::PipelineCache> = device.features().contains(wgpu::Features::PIPELINE_CACHE).then(|| {
       // SAFETY: the data is what `get_driver_data` returned and its checksum matches, so it is intact; wgpu refuses
-      // data of another adapter, driver or size, starting the cache empty instead.
+      // data of another adapter, driver, shader compiler or size, starting the cache empty instead.
       unsafe {
         device.create_pipeline_cache(&wgpu::PipelineCacheDescriptor {
           label: Some("pipelines"),

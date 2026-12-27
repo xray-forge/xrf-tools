@@ -1,5 +1,4 @@
 use wgpu::util::StagingBelt;
-use xrf_cache::DerivedDataCache;
 use xrf_renderer_core::{FrameEncoder, GraphRuntime};
 
 use crate::frame::timing::pacing::present_timer::PresentTimer;
@@ -23,7 +22,7 @@ pub(crate) struct RunningGpu {
   pub gpu: GpuState,
   /// Window swapchains and the UI overlay pass, carried over from the starting GPU.
   pub surfaces: WindowSurfaces,
-  /// Whether the driver pipelines were saved after a level first became ready.
+  /// Whether saving the pipelines was started after a level first became ready.
   pub is_level_cache_saved: bool,
   /// Hold that shows a rate-limited window's frames at even times.
   pub present_timer: PresentTimer,
@@ -40,13 +39,13 @@ impl RunningGpu {
     FrameEncoder::new(device, belt)
   }
 
-  /// Releases the GPU after waiting for its work, and saves the driver pipelines unless the device was lost.
+  /// Releases the GPU after waiting for its work, and saves the pipelines unless the device was lost.
   ///
   /// Swapchains are dropped before the device, so the windows are free for the next backend.
-  pub(crate) fn release(mut self, derived_data: Option<&dyn DerivedDataCache>) {
+  pub(crate) fn release(mut self) {
     if !self.gpu.context.is_lost() {
       let _ = self.gpu.context.device.poll(wgpu::PollType::wait_indefinitely());
-      self.gpu.save_driver_cache(derived_data);
+      self.gpu.kept_pipelines.save();
     }
 
     self.surfaces.swapchains.clear();

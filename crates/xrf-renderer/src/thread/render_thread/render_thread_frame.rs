@@ -8,7 +8,7 @@ use xrf_renderer_contract::{
   RenderSceneId, RenderViewFrame, RenderViewInput, RenderViewSequenceCapture, RenderViewportId, RenderWorld,
 };
 use xrf_renderer_core::{FrameEncoder, GraphOwner, GraphPassTime, GraphTaggedTime};
-use xrf_streaming::LoadWorkers;
+use xrf_streaming::{LoadPriority, LoadWorkers};
 
 use super::{POOL_SWEEP, RenderThread};
 use crate::context::gpu_memory_budget::GpuMemoryBudget;
@@ -20,6 +20,7 @@ use crate::scene::level::level_scene::LevelScene;
 use crate::scene::streaming_pool::StreamingPool;
 use crate::scene::streaming_pool_candidate::StreamingPoolCandidate;
 use crate::scene::texture::sky_texture_requests::SkyTextureRequests;
+use crate::thread::gpu::kept_pipelines::KeptPipelines;
 use crate::thread::gpu::running_gpu::RunningGpu;
 use crate::view::scene_view::SceneView;
 use crate::view::view_settle::ViewSettle;
@@ -139,7 +140,8 @@ impl RenderThread {
     (now, delta)
   }
 
-  /// Saves the driver's pipelines once a level is first ready on this GPU, when its passes have built most of theirs.
+  /// Saves the pipelines once a level is first ready on this GPU, when its passes have built most of theirs. A loader
+  /// thread does it, since hashing and writing the data takes longer than a frame has to spare.
   fn save_level_pipelines(&mut self) {
     let Some(running) = &mut self.running else {
       return;
@@ -149,9 +151,9 @@ impl RenderThread {
       return;
     }
 
-    xrf_profiler::scope!("save pipeline cache");
+    let kept: Arc<KeptPipelines> = Arc::clone(&running.gpu.kept_pipelines);
 
-    running.gpu.save_driver_cache(self.derived_data.as_deref());
+    self.workers.submit(LoadPriority::Background, move || kept.save());
     running.is_level_cache_saved = true;
   }
 

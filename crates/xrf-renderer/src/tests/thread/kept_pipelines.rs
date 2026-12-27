@@ -1,0 +1,58 @@
+use std::sync::{Arc, Mutex};
+
+use xrf_cache::{DerivedDataCache, DerivedDataKey};
+
+use crate::tests::support::test_context::create_test_context;
+use crate::thread::gpu::kept_pipelines::KeptPipelines;
+
+/// Host's cache holding one entry, whatever its key.
+struct SavedData {
+  data: Mutex<Option<Vec<u8>>>,
+}
+
+impl SavedData {
+  fn take(&self) -> Option<Vec<u8>> {
+    self.data.lock().unwrap().take()
+  }
+}
+
+impl DerivedDataCache for SavedData {
+  fn get(&self, _key: DerivedDataKey) -> Option<Vec<u8>> {
+    self.data.lock().unwrap().clone()
+  }
+
+  fn put(&self, _key: DerivedDataKey, bytes: &[u8]) {
+    *self.data.lock().unwrap() = Some(bytes.to_vec());
+  }
+}
+
+#[test]
+fn saves_pipelines_whose_data_changed_even_when_it_shrank() {
+  let Some(context) = create_test_context("to keep pipelines of") else {
+    return;
+  };
+
+  // Metal has no such cache.
+  if !context.device.features().contains(wgpu::Features::PIPELINE_CACHE) {
+    return;
+  }
+
+  let damaged: Vec<u8> = vec![7; 1 << 20];
+  let derived_data: Arc<SavedData> = Arc::new(SavedData {
+    data: Mutex::new(Some(damaged.clone())),
+  });
+  let host: Arc<dyn DerivedDataCache> = Arc::clone(&derived_data) as Arc<dyn DerivedDataCache>;
+  let kept: KeptPipelines = KeptPipelines::open(&context, Some(&host));
+
+  assert!(!kept.is_unsaved());
+
+  kept.save();
+
+  let saved: Vec<u8> = derived_data.take().expect("the data saved");
+
+  assert!(saved.len() < damaged.len());
+
+  kept.save();
+
+  assert_eq!(derived_data.take(), None, "unchanged data is not saved again");
+}

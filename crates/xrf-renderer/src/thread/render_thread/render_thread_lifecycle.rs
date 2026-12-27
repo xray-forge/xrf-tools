@@ -97,7 +97,7 @@ impl RenderThread {
   /// Releases the running or starting GPU with everything on its device; a starting one waits for its pass thread.
   fn let_gpu_go(&mut self) {
     if let Some(running) = self.running.take() {
-      running.release(self.derived_data.as_deref());
+      running.release();
     }
 
     if let Some(starting) = self.starting.take() {

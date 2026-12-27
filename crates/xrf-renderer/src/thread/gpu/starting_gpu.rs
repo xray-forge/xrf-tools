@@ -52,7 +52,7 @@ impl StartingGpu {
     workers: &LoadWorkers,
     derived_data: Option<&Arc<dyn DerivedDataCache>>,
   ) -> XrfResult<Self> {
-    let kept: KeptPipelines = KeptPipelines::open(&context, derived_data.map(Arc::as_ref));
+    let kept: KeptPipelines = KeptPipelines::open(&context, derived_data);
     let pipelines: Arc<PipelineCache> = Arc::clone(&kept.cache);
     let surfaces: WindowSurfaces = WindowSurfaces::new(PipelineSource {
       cache: &pipelines,

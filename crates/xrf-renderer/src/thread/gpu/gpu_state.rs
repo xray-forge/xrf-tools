@@ -1,6 +1,5 @@
 use std::sync::Arc;
 
-use xrf_cache::{DerivedDataCache, DerivedDataKey};
 use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_renderer_core::{PassParameters, PipelineCache};
@@ -62,10 +61,8 @@ pub(crate) struct GpuState {
   grids: HashMap<wgpu::TextureFormat, GridPass>,
   /// Grid pass build failures per format, retried only after a shader reload.
   grid_failures: HashMap<wgpu::TextureFormat, String>,
-  /// Driver pipeline cache key for this adapter and driver; `None` when the backend has no such cache.
-  driver_cache_key: Option<DerivedDataKey>,
-  /// Size in bytes of the saved cache; only a larger one is written.
-  driver_cache_kept: usize,
+  /// Saves `pipelines` for the next start, on a loader thread while frames are drawn.
+  pub kept_pipelines: Arc<KeptPipelines>,
 }
 
 impl GpuState {
@@ -80,11 +77,7 @@ impl GpuState {
       workers,
       derived_data,
     } = sources;
-    let KeptPipelines {
-      cache: pipelines,
-      key: cache_key,
-      kept,
-    } = kept;
+    let pipelines: Arc<PipelineCache> = Arc::clone(&kept.cache);
     let device: &wgpu::Device = &context.device;
     let view_layout: wgpu::BindGroupLayout = ViewBinding::create_layout(device);
     let textures: TextureCache =
@@ -119,7 +112,7 @@ impl GpuState {
       nothing: &nothing,
     };
 
-    let mut state: Self = std::thread::scope(|threads| -> XrfResult<Self> {
+    let state: Self = std::thread::scope(|threads| -> XrfResult<Self> {
       let scene = threads.spawn(move || ScenePasses::new(build));
       let lighting = threads.spawn(move || LightingPasses::new(build));
       let tracing = threads.spawn(move || TracingPasses::new(build));
@@ -147,8 +140,7 @@ impl GpuState {
         textures,
         view_layout,
         context,
-        driver_cache_key: None,
-        driver_cache_kept: 0,
+        kept_pipelines: Arc::new(kept),
       })
     })?;
 
@@ -156,28 +148,12 @@ impl GpuState {
       .get_pipeline_source(shaders)
       .warm(&state.image.mip_chain_bloom.describe_pipelines())?;
 
-    state.driver_cache_key = cache_key;
-    state.driver_cache_kept = kept;
-    state.save_driver_cache(derived_data.map(Arc::as_ref));
+    // A first start is the slow one, so what it built is saved even if no level is ever drawn.
+    if state.kept_pipelines.is_unsaved() {
+      state.kept_pipelines.save();
+    }
 
     Ok(state)
-  }
-
-  /// Saves the driver's pipelines for the next start when there are more than were saved before.
-  ///
-  /// Composition, grids and feature units create pipelines on demand, so the cache keeps growing after the start.
-  pub(crate) fn save_driver_cache(&mut self, derived_data: Option<&dyn DerivedDataCache>) {
-    let (Some(derived_data), Some(key)) = (derived_data, self.driver_cache_key) else {
-      return;
-    };
-    let Some(data) = self.pipelines.get_driver_data() else {
-      return;
-    };
-
-    if data.len() > self.driver_cache_kept {
-      derived_data.put(key, &data);
-      self.driver_cache_kept = data.len();
-    }
   }
 
   /// Returns the pipeline source for feature units, built from `shaders`.
