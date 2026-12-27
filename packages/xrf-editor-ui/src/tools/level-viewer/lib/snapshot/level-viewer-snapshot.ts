@@ -113,9 +113,9 @@ export interface ILevelViewerSnapshotContext {
 /**
  * Keys that describe a file rather than hold a part of the view.
  *
- * `screenshot` and `frame` come from the report of a screenshot.
+ * `screenshot`, `frame` and `device` come from the report of a screenshot.
  */
-const META_KEYS: ReadonlyArray<string> = ["format", "build", "exportedAt", "level", "screenshot", "frame"];
+const META_KEYS: ReadonlyArray<string> = ["format", "build", "exportedAt", "level", "screenshot", "frame", "device"];
 
 /**
  * Example of the camera's place, for the type of each value.

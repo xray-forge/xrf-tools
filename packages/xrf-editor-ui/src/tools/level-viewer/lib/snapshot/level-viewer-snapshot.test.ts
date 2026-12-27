@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 
 import { DEFAULT_RENDER_EXPOSURE_SETTINGS } from "@/core/render/lib/settings/choice/render-feature-defaults";
+import { ILevelViewerScreenshotReport } from "@/tools/level-viewer/lib/screenshot/level-viewer-screenshot";
 import {
   compareLevelViewerSnapshot,
   ELevelViewerSnapshotStatus,
@@ -71,6 +72,17 @@ describe("level view snapshot", () => {
     expect(entries["weather.time"]).toMatchObject({ applied: 3600, status: ELevelViewerSnapshotStatus.SAME });
     expect(entries["options.isGrassy"].status).toBe(ELevelViewerSnapshotStatus.CHANGE);
     expect(entries["camera.fieldOfView"].status).toBe(ELevelViewerSnapshotStatus.SAME);
+  });
+
+  it("leaves out what a screenshot's report adds to its view", () => {
+    // Typed by the report, so a key added there must be added here too.
+    const added: Record<Exclude<keyof ILevelViewerScreenshotReport, keyof ILevelViewerSnapshot>, unknown> = {
+      device: { name: "GPU" },
+      frame: { drawCalls: 8 },
+      screenshot: { file: "a.png" },
+    };
+
+    expect(Object.keys(compare({ options: { isGrassy: false }, ...added }))).toEqual(["options.isGrassy"]);
   });
 
   it("skips what the view does not take, unless the view draws it so already", () => {
