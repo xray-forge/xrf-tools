@@ -1,5 +1,5 @@
 use serde_json::Value;
-use xrf_game_wire::{GameDescribeResult, GameDescription, GameDescriptionDigest};
+use xrf_game_wire::{GameDescription, GameDescriptionDigest};
 
 /// Game's description with its digest, which tells whether a driven game must be asked for its own description.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -21,11 +21,22 @@ impl GameDescribed {
 
   /// Reads a description as `help --json` prints it.
   ///
+  /// The format version is read first, as a description in another format need not read as this one.
+  ///
   /// # Errors
   ///
   /// Returns the reason when `written` is no description or has another format version than this bridge reads.
   pub fn read(written: Value) -> Result<GameDescription, String> {
-    Self::check_format(serde_json::from_value(written).map_err(|error| format!("it is no description: {error}"))?)
+    let format: Option<u64> = written["format_version"].as_u64();
+
+    if let Some(format) = format.filter(|format| *format != u64::from(GameDescription::FORMAT_VERSION)) {
+      return Err(format!(
+        "it is in format {format}, and this bridge reads {}",
+        GameDescription::FORMAT_VERSION
+      ));
+    }
+
+    serde_json::from_value(written).map_err(|error| format!("it is no description: {error}"))
   }
 
   /// Reads the description in a `describe` answer; the run level beside it is taken from elsewhere.
@@ -33,28 +44,12 @@ impl GameDescribed {
   /// # Errors
   ///
   /// Returns the reason when [`Self::read`] would.
-  pub fn read_answer(written: Value) -> Result<GameDescription, String> {
-    let answer: GameDescribeResult =
-      serde_json::from_value(written).map_err(|error| format!("it is no description: {error}"))?;
-
-    Self::check_format(answer.description)
+  pub fn read_answer(mut written: Value) -> Result<GameDescription, String> {
+    Self::read(written.get_mut("description").map(Value::take).unwrap_or_default())
   }
 
   /// Returns whether `digest` differs from the digest of `described`, or nothing is described.
   pub fn is_other(described: Option<&Self>, digest: GameDescriptionDigest) -> bool {
     described.is_none_or(|described| described.digest != digest)
-  }
-
-  /// Returns `description`, refusing a format version this bridge does not read.
-  fn check_format(description: GameDescription) -> Result<GameDescription, String> {
-    if description.format_version != GameDescription::FORMAT_VERSION {
-      return Err(format!(
-        "it is in format {}, and this bridge reads {}",
-        description.format_version,
-        GameDescription::FORMAT_VERSION
-      ));
-    }
-
-    Ok(description)
   }
 }

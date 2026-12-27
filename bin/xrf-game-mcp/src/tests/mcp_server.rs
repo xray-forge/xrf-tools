@@ -385,19 +385,21 @@ fn says_why_a_game_that_cannot_describe_itself_leaves_the_bridges_own_tools_alon
   let refused: String = GameHelpChild::describe(&this, GameHelpChild::WAIT).expect_err("no game");
 
   assert!(refused.starts_with("`help --json` exited with"), "{refused}");
+
+  // A description in another format is refused by its version, though it does not read as this one.
+  let other: Value = json!({ "format_version": GameDescription::FORMAT_VERSION + 1 });
+  let refusal: Result<GameDescription, String> = Err(format!(
+    "it is in format {}, and this bridge reads {}",
+    GameDescription::FORMAT_VERSION + 1,
+    GameDescription::FORMAT_VERSION
+  ));
+
+  assert_eq!(GameDescribed::read(other.clone()), refusal);
   assert_eq!(
-    GameDescribed::read(json!({
-      "format_version": GameDescription::FORMAT_VERSION + 1,
-      "launch": { "options": [], "verbs": [] },
-      "console": { "commands": [] },
-      "reads": []
-    })),
-    Err(format!(
-      "it is in format {}, and this bridge reads {}",
-      GameDescription::FORMAT_VERSION + 1,
-      GameDescription::FORMAT_VERSION
-    ))
+    GameDescribed::read_answer(json!({ "description": other, "development": true })),
+    refusal
   );
+  assert!(GameDescribed::read_answer(json!({})).is_err_and(|reason| reason.starts_with("it is no description: ")));
 }
 
 #[test]
