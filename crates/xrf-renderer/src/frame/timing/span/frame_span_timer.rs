@@ -1,5 +1,6 @@
 use std::time::Instant;
 
+use crate::context::gpu_requirements::can_stamp_between_passes;
 use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::frame::timing::span::frame_span::FrameSpan;
 use crate::frame::timing::span::gpu_clock_calibration::GpuClockCalibration;
@@ -35,16 +36,13 @@ impl FrameSpanTimer {
   const STRIDE: u64 = wgpu::QUERY_RESOLVE_BUFFER_ALIGNMENT;
 
   pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue) -> Self {
-    let queries: Option<wgpu::QuerySet> = device
-      .features()
-      .contains(wgpu::Features::TIMESTAMP_QUERY | wgpu::Features::TIMESTAMP_QUERY_INSIDE_ENCODERS)
-      .then(|| {
-        device.create_query_set(&wgpu::QuerySetDescriptor {
-          label: Some("frame span"),
-          ty: wgpu::QueryType::Timestamp,
-          count: Self::SLOTS as u32 * 2,
-        })
-      });
+    let queries: Option<wgpu::QuerySet> = can_stamp_between_passes(device.features()).then(|| {
+      device.create_query_set(&wgpu::QuerySetDescriptor {
+        label: Some("frame span"),
+        ty: wgpu::QueryType::Timestamp,
+        count: Self::SLOTS as u32 * 2,
+      })
+    });
     let now: Instant = Instant::now();
 
     Self {

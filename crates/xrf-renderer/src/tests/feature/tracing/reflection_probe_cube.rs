@@ -6,6 +6,7 @@ use crate::context::gpu_context::GpuContext;
 use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
 use crate::feature::lighting::shadows::shadow_sway::ShadowSway;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
+use crate::feature::tracing::reflection_probe::reflection_probe_band::ReflectionProbeBand;
 use crate::feature::tracing::reflection_probe::reflection_probe_cube::ReflectionProbeCube;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;
@@ -38,6 +39,10 @@ impl<'a> ProbedScene<'a> {
   }
 
   fn frame(&mut self, position: Vec3) {
+    self.frame_within(position, 0.0);
+  }
+
+  fn frame_within(&mut self, position: Vec3, budget: f32) {
     let Self {
       device,
       statics,
@@ -72,7 +77,7 @@ impl<'a> ProbedScene<'a> {
     let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();
     let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
 
-    scheduler.begin(0.0, &[], &[]);
+    scheduler.begin(budget, &[], &[]);
     cube.offer(device, &shadow, PROBE, &mut scheduler);
     scheduler.grant();
     culls.begin(statics.cull.get_list_bytes());
@@ -120,6 +125,43 @@ fn draws_every_face_again_from_where_the_camera_cut_to() {
       assert!(scene.count_drawn_from(there) < 2, "a jump's faces wait their bands");
     }
   }
+}
+
+#[test]
+fn limits_a_band_only_where_the_device_cannot_time_it() {
+  let passes: wgpu::Features = wgpu::Features::TIMESTAMP_QUERY;
+  let encoders: wgpu::Features = wgpu::Features::TIMESTAMP_QUERY_INSIDE_ENCODERS;
+
+  assert_eq!(
+    ReflectionProbeCube::get_band_parts_most(passes | encoders),
+    ReflectionProbeBand::PARTS
+  );
+  assert_eq!(ReflectionProbeCube::get_band_parts_most(passes), 2);
+  assert_eq!(ReflectionProbeCube::get_band_parts_most(wgpu::Features::empty()), 2);
+}
+
+// Under a budget that fits a whole face, the bands take as many frames as the device's limit asks, and the face shows
+// on the next.
+#[test]
+fn draws_a_face_over_as_many_frames_as_its_bands_need() {
+  let Some(context) = create_test_context("to hold the reflection probe's faces") else {
+    return;
+  };
+  let there: Vec3 = Vec3::new(2.0, 0.0, 0.0);
+  let bands: u32 = ReflectionProbeBand::PARTS / ReflectionProbeCube::get_band_parts_most(context.device.features());
+  let mut scene: ProbedScene<'_> = ProbedScene::new(&context);
+
+  scene.frame(Vec3::ZERO);
+
+  for band in 0..bands {
+    scene.frame_within(there, 1000.0);
+
+    assert_eq!(scene.count_drawn_from(there), 0, "band {band} of {bands}");
+  }
+
+  scene.frame_within(there, 1000.0);
+
+  assert_eq!(scene.count_drawn_from(there), 1);
 }
 
 // A cube at rest lights a face every few frames. After a lighting cut it lights all six on that frame from its kept

@@ -160,14 +160,14 @@ impl ReflectionProbeCube {
     let Some(redraw) = &mut self.redraw else {
       return false;
     };
-    let left: u32 = ReflectionProbeBand::PARTS - redraw.parts;
+    let parts: u32 = (ReflectionProbeBand::PARTS - redraw.parts).min(self.band_parts_most);
     let job: TimeSliceJob = TimeSliceJob::new_waiting(
       &BAND_PASSES[redraw.face as usize],
       Self::DRAW_SEED,
-      texels * left as f32 / ReflectionProbeBand::PARTS as f32,
+      texels * parts as f32 / ReflectionProbeBand::PARTS as f32,
       Self::BAND_WAIT_MOST,
     )
-    .in_parts(left, Self::PARTS_LEAST);
+    .in_parts(parts, Self::PARTS_LEAST);
 
     redraw.turn.offer(scheduler, job);
     self.offer = Some(CubeOffer::Band);

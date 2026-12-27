@@ -3,6 +3,7 @@ use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::{CameraView, RenderReflectionProbeResolution};
 use xrf_renderer_core::BindGroupCache;
 
+use crate::context::gpu_requirements::can_stamp_between_passes;
 use crate::feature::tracing::reflection_probe::reflection_probe_band::ReflectionProbeBand;
 use crate::feature::tracing::reflection_probe::reflection_probe_faces::ReflectionProbeFaces;
 use crate::feature::tracing::reflection_probe::reflection_probe_pass::ReflectionProbePass;
@@ -48,6 +49,8 @@ pub(crate) struct ReflectionProbeCube {
   redraw: Option<FaceRedraw>,
   /// Frames prepared since creation.
   frame: u32,
+  /// Most parts of a face a band draws, by `get_band_parts_most`.
+  band_parts_most: u32,
   /// Offer of this frame.
   offer: Option<CubeOffer>,
   /// Whether the camera cut since the last offer, which forgets every face.
@@ -138,13 +141,28 @@ impl ReflectionProbeCube {
   /// most frames a band waits.
   const PARTS_LEAST: u32 = 4;
   const BAND_WAIT_MOST: u32 = 2;
+  /// Most parts a band draws where its cost cannot be timed.
+  const PARTS_MOST_UNTIMED: u32 = 2;
   /// Milliseconds per texel of a drawn face, and per relit face, before the timer measures one.
   const DRAW_SEED: f32 = 1.1e-6;
   const LIGHT_SEED: f32 = 0.01;
 
+  /// Returns the most parts of a face a band draws on a device with `features`.
+  ///
+  /// The budget alone limits a band whose cost is timed. Elsewhere the budget goes by a guess far from the GPU's own
+  /// cost, and would draw most of a face in one long frame.
+  pub(crate) fn get_band_parts_most(features: wgpu::Features) -> u32 {
+    if can_stamp_between_passes(features) {
+      ReflectionProbeBand::PARTS
+    } else {
+      Self::PARTS_MOST_UNTIMED
+    }
+  }
+
   pub(crate) fn new(device: &wgpu::Device, view_layout: &wgpu::BindGroupLayout) -> Self {
     Self {
       face_views: std::array::from_fn(|_| ViewBinding::new(device, view_layout)),
+      band_parts_most: Self::get_band_parts_most(device.features()),
       band_view: ViewBinding::new(device, view_layout),
       band_slot: None,
       faces: None,

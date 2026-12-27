@@ -68,6 +68,13 @@ pub(crate) fn get_required_limits(limits: wgpu::Limits) -> wgpu::Limits {
   }
 }
 
+/// Returns whether a device with `features` writes timestamps between passes, by which a frame and its jobs are timed.
+///
+/// Apple's GPUs write them only at the ends of passes, which overlap there, so a job's own cost cannot be told.
+pub(crate) fn can_stamp_between_passes(features: wgpu::Features) -> bool {
+  features.contains(wgpu::Features::TIMESTAMP_QUERY | wgpu::Features::TIMESTAMP_QUERY_INSIDE_ENCODERS)
+}
+
 /// Returns whether `device` supports ray queries.
 pub(crate) fn can_trace(device: &wgpu::Device) -> bool {
   device.features().contains(RAY_QUERY_FEATURES)
