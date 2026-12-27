@@ -8,6 +8,8 @@ pub struct GameFrameTimes {
   times: VecDeque<f32>,
   /// Sum of the kept times, in milliseconds.
   total: f32,
+  /// Whether the newest times are of a covered picture.
+  is_covered: bool,
 }
 
 impl GameFrameTimes {
@@ -38,6 +40,17 @@ impl GameFrameTimes {
     if self.times.is_empty() {
       self.total = 0.0;
     }
+  }
+
+  /// Notes whether the next times are of a covered picture, and drops every kept time once it shows again, so a loading
+  /// view's frames never count as play.
+  pub fn follow_cover(&mut self, is_covered: bool) {
+    if self.is_covered && !is_covered {
+      self.times.clear();
+      self.total = 0.0;
+    }
+
+    self.is_covered = is_covered;
   }
 
   /// Returns the newest frames within `span`, oldest first, as a copy so the lock is released before sorting.

@@ -321,7 +321,13 @@ impl RenderThread {
         .map_or(Duration::ZERO, |last| presenting.duration_since(last));
 
       for drawn in &window.drawn {
+        let is_covered: bool = self
+          .viewports
+          .get(&drawn.id)
+          .is_some_and(|viewport| self.is_viewport_covered(viewport));
+
         if let Some(viewport) = self.viewports.get_mut(&drawn.id) {
+          viewport.follow_cover(is_covered, presenting);
           viewport.count_frame(interval, cpu, span, &window_phases, groups);
 
           if let Some(record) = viewport.get_record_mut() {

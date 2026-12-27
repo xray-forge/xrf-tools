@@ -90,7 +90,7 @@ impl GameToolsOverlay {
       .read(GameTimingsFrameCommand::SPAN);
     let mut lines: Vec<String> = DevtoolsReadout::get_lines(
       panel_context.frame_report.as_deref(),
-      GameFrameTimesSummary::of(times).map(|summary| summary.p99),
+      GameFrameTimesSummary::of(times).map(|summary| summary.get_low_frame_rate()),
       panel_context
         .process_memory
         .map(DevtoolsProcessMemory::from)

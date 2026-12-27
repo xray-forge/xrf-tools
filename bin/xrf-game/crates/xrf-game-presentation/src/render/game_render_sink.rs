@@ -1,5 +1,5 @@
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::task::Waker;
 
 use xrf_renderer_contract::{
@@ -57,11 +57,13 @@ impl RenderEventSink for GameRenderSink {
       }
       RenderViewportEvent::Frame { report } => {
         self.drawn.fetch_add(1, Ordering::AcqRel);
-        self
-          .frame_times
-          .lock()
-          .unwrap_or_else(PoisonError::into_inner)
-          .push(&report.frame_times);
+
+        let mut frame_times: MutexGuard<'_, GameFrameTimes> =
+          self.frame_times.lock().unwrap_or_else(PoisonError::into_inner);
+
+        frame_times.follow_cover(report.is_covered);
+        frame_times.push(&report.frame_times);
+        drop(frame_times);
         // The report is shared, so a reader on the main thread only copies a reference under the lock.
         *self.frame.lock().unwrap_or_else(PoisonError::into_inner) = Some(Arc::from(report));
       }

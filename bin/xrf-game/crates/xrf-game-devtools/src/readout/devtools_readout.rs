@@ -10,18 +10,17 @@ pub struct DevtoolsReadout;
 impl DevtoolsReadout {
   /// Returns the readout lines of `report` with `process` memory, or one placeholder line before the first report.
   ///
-  /// `p99` is the 99th percentile of milliseconds between presented frames over the last seconds. Given, it shows as
-  /// the 1% low frame rate instead of the frame time.
+  /// `low` is the 1% low frame rate over the last seconds. Given, it shows instead of the frame time.
   pub fn get_lines(
     report: Option<&RenderFrameReport>,
-    p99: Option<f32>,
+    low: Option<f32>,
     process: DevtoolsProcessMemory,
   ) -> Vec<String> {
     let Some(report) = report else {
       return vec![String::from("Waiting for a frame")];
     };
-    let rate: String = match p99 {
-      Some(p99) => format!("{:.0} fps · 1% low {:.0}", report.frames_per_second, 1000.0 / p99),
+    let rate: String = match low {
+      Some(low) => format!("{:.0} fps · 1% low {low:.0}", report.frames_per_second),
       None => format!("{:.0} fps · {:.1} ms", report.frames_per_second, report.frame_time),
     };
     let mut lines: Vec<String> = vec![

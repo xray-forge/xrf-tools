@@ -41,7 +41,7 @@ fn shows_the_processs_commit_and_working_set_and_the_gpus_memory_against_its_bud
 #[test]
 fn shows_the_1_percent_low_frame_rate_in_place_of_the_frame_time_when_told() {
   let report: RenderFrameReport = create_report(None, None, None);
-  let lines: Vec<String> = DevtoolsReadout::get_lines(Some(&report), Some(12.5), process(GIB, GIB));
+  let lines: Vec<String> = DevtoolsReadout::get_lines(Some(&report), Some(80.0), process(GIB, GIB));
 
   assert_eq!(lines[0], "81 fps · 1% low 80");
   assert!(lines[1].starts_with("Commit"), "{}", lines[1]);
@@ -115,7 +115,7 @@ fn keeps_the_memory_lines_width_as_its_digits_change() {
 #[test]
 fn waits_for_the_first_report_before_any_figure() {
   assert_eq!(
-    DevtoolsReadout::get_lines(None, Some(16.0), process(GIB, GIB)),
+    DevtoolsReadout::get_lines(None, Some(60.0), process(GIB, GIB)),
     ["Waiting for a frame"]
   );
 }

@@ -2945,6 +2945,11 @@ export type RenderFrameReport = {
   frameTimeMax: number | null;
   /** Each time between two presented frames in the span, in order, in milliseconds. */
   frameTimes: Array<number | null>;
+  /**
+   * Whether the picture was covered in the span, as by a loading view. A span ends where that changes, and what it
+   * counted since the last report is left out.
+   */
+  isCovered: boolean;
   /** Mean render thread work a frame in milliseconds, recording and submitting without the waits. */
   cpuTime: number | null;
   /** Render thread work of each frame in the span, in order, in milliseconds. */

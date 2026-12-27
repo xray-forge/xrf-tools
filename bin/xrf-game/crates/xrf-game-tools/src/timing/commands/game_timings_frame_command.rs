@@ -46,8 +46,8 @@ impl CommandDeclaration for GameTimingsFrameCommand {
   const NAME: &'static str = "frame";
   const GROUP: Option<&'static str> = Some(GameTimingsCommands::TIMINGS);
   const ABOUT: &'static str = "shows the frames drawn in the last seconds, 5 by default and at most 10: their count, \
-    median, p99 and worst times. Also shows what the tools draw into the view and the current debug view, while \
-    either changes the picture";
+    median, p99 and worst times, and 1% low. Also shows what the tools draw into the view and the current debug view, \
+    while either changes the picture";
 
   type Availability = Development;
   type Arguments = GameTimingsFrameArguments;

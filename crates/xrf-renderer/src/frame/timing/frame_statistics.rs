@@ -11,6 +11,8 @@ use crate::frame::timing::span::frame_span::FrameSpan;
 #[derive(Clone, Debug)]
 pub(crate) struct FrameStatistics {
   since: Instant,
+  /// Whether the picture was covered in every frame counted.
+  is_covered: bool,
   frames: u32,
   intervals: Vec<f32>,
   interval_sum: f32,
@@ -33,6 +35,7 @@ impl FrameStatistics {
   pub(crate) fn new(now: Instant) -> Self {
     Self {
       since: now,
+      is_covered: false,
       frames: 0,
       intervals: Vec::new(),
       interval_sum: 0.0,
@@ -43,6 +46,16 @@ impl FrameStatistics {
       render_latencies: Vec::new(),
       phase_sums: FramePhases::default(),
       group_sums: Vec::new(),
+    }
+  }
+
+  /// Starts over at `now` when the picture gets covered or shown, so no report mixes the two.
+  pub(crate) fn follow_cover(&mut self, is_covered: bool, now: Instant) {
+    if is_covered != self.is_covered {
+      *self = Self {
+        is_covered,
+        ..Self::new(now)
+      };
     }
   }
 
@@ -102,6 +115,7 @@ impl FrameStatistics {
       frame_time: self.interval_sum / frames,
       frame_time_max: self.interval_max,
       frame_times: std::mem::take(&mut self.intervals),
+      is_covered: self.is_covered,
       cpu_time: self.cpu_sum / frames,
       cpu_times: std::mem::take(&mut self.cpu_times),
       gpu_time: (!self.gpu_times.is_empty()).then(|| self.gpu_times.iter().sum::<f32>() / self.gpu_times.len() as f32),
@@ -120,7 +134,10 @@ impl FrameStatistics {
         .collect(),
     };
 
-    *self = Self::new(now);
+    *self = Self {
+      is_covered: self.is_covered,
+      ..Self::new(now)
+    };
 
     Some(summary)
   }

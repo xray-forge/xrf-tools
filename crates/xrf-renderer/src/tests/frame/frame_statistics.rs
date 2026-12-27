@@ -70,3 +70,37 @@ fn reports_only_once_due_and_drawn() {
   assert!((summary.phases.present - 6.0).abs() < 1e-3);
   assert_eq!(summary.phases.acquire, 0.0);
 }
+
+#[test]
+fn starts_over_when_the_picture_shows_again() {
+  let start: Instant = Instant::now();
+  let mut statistics: FrameStatistics = FrameStatistics::new(start);
+  let record = |statistics: &mut FrameStatistics, is_covered: bool, at: u64, interval: u64| {
+    statistics.follow_cover(is_covered, start + Duration::from_millis(at));
+    statistics.record(
+      Duration::from_millis(interval),
+      Duration::from_millis(1),
+      None,
+      &FramePhases::default(),
+      &[],
+    );
+  };
+
+  record(&mut statistics, true, 0, 300);
+
+  let covered = statistics
+    .take(start + Duration::from_millis(300))
+    .expect("a covered report");
+
+  assert!(covered.is_covered);
+
+  record(&mut statistics, true, 400, 100);
+  record(&mut statistics, false, 410, 10);
+
+  let shown = statistics
+    .take(start + Duration::from_millis(700))
+    .expect("a shown report");
+
+  assert!(!shown.is_covered);
+  assert_eq!(shown.frame_times, [10.0]);
+}

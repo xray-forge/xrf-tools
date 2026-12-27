@@ -28,6 +28,9 @@ pub struct RenderFrameReport {
   pub frame_time_max: f32,
   /// Each time between two presented frames in the span, in order, in milliseconds.
   pub frame_times: Vec<f32>,
+  /// Whether the picture was covered in the span, as by a loading view. A span ends where that changes, and what it
+  /// counted since the last report is left out.
+  pub is_covered: bool,
   /// Mean render thread work a frame in milliseconds, recording and submitting without the waits.
   pub cpu_time: f32,
   /// Render thread work of each frame in the span, in order, in milliseconds.

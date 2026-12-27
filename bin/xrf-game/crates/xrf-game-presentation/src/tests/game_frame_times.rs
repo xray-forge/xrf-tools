@@ -46,6 +46,7 @@ fn sums_a_run_of_frames_up_by_its_median_p99_and_worst() {
       span: 5_050.0,
       median: 50.5,
       p99: 99.0,
+      slowest: 100.0,
       worst: 100.0,
     }
   );
@@ -62,6 +63,7 @@ fn sums_a_run_of_frames_up_by_its_median_p99_and_worst() {
       span: 16.0,
       median: 16.0,
       p99: 16.0,
+      slowest: 16.0,
       worst: 16.0,
     })
   );
@@ -74,8 +76,38 @@ fn says_a_summary_with_its_frame_rate() {
 
   assert_eq!(
     summary.describe(),
-    "4 frames over 0.1 s: median 16.5 ms, p99 32.0 ms, worst 32.0 ms (50 fps)"
+    "4 frames over 0.1 s: median 16.5 ms, p99 32.0 ms, worst 32.0 ms (50 fps, 1% low 31)"
   );
+}
+
+#[test]
+fn takes_the_1_percent_low_from_the_mean_of_the_slowest_hundredth() {
+  let mut times: Vec<f32> = vec![10.0; 198];
+
+  times.extend([20.0, 60.0]);
+
+  let summary: GameFrameTimesSummary = GameFrameTimesSummary::of(times).expect("a summary");
+
+  assert_eq!(summary.p99, 10.0);
+  assert_eq!(summary.get_low_frame_rate(), 25.0);
+}
+
+#[test]
+fn drops_what_a_covered_picture_took_once_it_shows() {
+  let mut frame_times: GameFrameTimes = GameFrameTimes::default();
+
+  frame_times.push(&[10.0]);
+  frame_times.follow_cover(true);
+  frame_times.push(&[300.0]);
+
+  assert_eq!(frame_times.read(Duration::from_secs(1)), vec![10.0, 300.0]);
+
+  frame_times.follow_cover(false);
+  frame_times.push(&[8.0]);
+  frame_times.follow_cover(false);
+  frame_times.push(&[9.0]);
+
+  assert_eq!(frame_times.read(Duration::from_secs(1)), vec![8.0, 9.0]);
 }
 
 #[test]

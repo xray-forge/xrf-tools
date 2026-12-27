@@ -33,6 +33,11 @@ impl RenderViewport {
     self.statistics.record(interval, cpu, span, phases, groups);
   }
 
+  /// Notes whether the picture is covered in the next counted frame, presented at `now`.
+  pub(crate) fn follow_cover(&mut self, is_covered: bool, now: Instant) {
+    self.statistics.follow_cover(is_covered, now);
+  }
+
   /// Records the state of NVIDIA Reflex for the next report.
   pub(crate) fn note_reflex(&mut self, reflex: ReportedReflex) {
     self.reflex = reflex;
@@ -96,6 +101,7 @@ impl RenderViewport {
       frame_time,
       frame_time_max,
       frame_times,
+      is_covered,
       cpu_time,
       cpu_times,
       gpu_time,
@@ -126,6 +132,7 @@ impl RenderViewport {
       frame_time,
       frame_time_max,
       frame_times,
+      is_covered,
       cpu_time,
       cpu_times,
       gpu_time,

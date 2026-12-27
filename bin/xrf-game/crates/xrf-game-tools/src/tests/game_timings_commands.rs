@@ -32,11 +32,11 @@ fn reads_the_views_recent_frame_times_at_once_over_the_span_asked() {
 
   assert_eq!(
     played.run("timings frame").lines,
-    vec!["248 frames over 5.0 s: median 20.0 ms, p99 20.0 ms, worst 50.0 ms (50 fps)"]
+    vec!["248 frames over 5.0 s: median 20.0 ms, p99 20.0 ms, worst 50.0 ms (50 fps, 1% low 33)"]
   );
   assert_eq!(
     played.run("timings frame 1").lines,
-    vec!["48 frames over 1.0 s: median 20.0 ms, p99 50.0 ms, worst 50.0 ms (48 fps)"]
+    vec!["48 frames over 1.0 s: median 20.0 ms, p99 50.0 ms, worst 50.0 ms (48 fps, 1% low 20)"]
   );
   assert!(played.run("timings frame 0").is_failed);
   assert!(played.run("timings frame 11").is_failed);
@@ -48,7 +48,7 @@ fn reads_the_views_recent_frame_times_at_once_over_the_span_asked() {
   assert_eq!(
     played.run("timings frame 1").lines,
     vec![
-      "48 frames over 1.0 s: median 20.0 ms, p99 50.0 ms, worst 50.0 ms (48 fps)",
+      "48 frames over 1.0 s: median 20.0 ms, p99 50.0 ms, worst 50.0 ms (48 fps, 1% low 20)",
       "Drawing: squads, switch"
     ]
   );

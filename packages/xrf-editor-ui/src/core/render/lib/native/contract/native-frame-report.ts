@@ -90,6 +90,7 @@ export const EMPTY_RENDER_FRAME_REPORT: RenderFrameReport = {
   isRayReconstructed: false,
   height: 0,
   isGpuTimed: false,
+  isCovered: false,
   isReflex: false,
   job: null,
   latePipelines: 0,

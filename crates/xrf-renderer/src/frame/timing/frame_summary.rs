@@ -7,6 +7,8 @@ pub(crate) struct FrameSummary {
   pub frame_time: f32,
   pub frame_time_max: f32,
   pub frame_times: Vec<f32>,
+  /// Whether the picture was covered throughout.
+  pub is_covered: bool,
   pub cpu_time: f32,
   pub cpu_times: Vec<f32>,
   pub gpu_time: Option<f32>,
