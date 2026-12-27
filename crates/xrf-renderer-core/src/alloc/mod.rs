@@ -2,7 +2,6 @@
 //! loader threads, and an upload ring for one frame's data.
 
 mod buffer_init;
-mod idle_staging;
 mod span;
 mod span_allocator;
 mod span_buffer;

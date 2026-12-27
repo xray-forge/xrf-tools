@@ -1,5 +1,4 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::time::Instant;
 
 use xrf_error::XrfResult;
 
@@ -15,7 +14,7 @@ use crate::alloc::staging_pool::StagingPool;
 pub struct UploadContext {
   device: wgpu::Device,
   staging: Arc<StagingPool>,
-  /// Turn of the loader making or freeing a resource. The render thread never takes it.
+  /// Turn of the loader making a resource. The render thread never takes it.
   turn: Arc<Mutex<()>>,
 }
 
@@ -51,30 +50,21 @@ impl UploadContext {
   /// Returns an error when the device is lost or cannot make the buffer.
   pub fn stage(&self, label: &str, size: u64, fill: impl FnOnce(&mut wgpu::BufferViewMut)) -> XrfResult<StagingBuffer> {
     let buffer: wgpu::Buffer = self.staging.take(size).unwrap_or_else(|| {
+      let capacity: u64 = StagingPool::get_capacity(size);
       let _turn: MutexGuard<'_, ()> = self.take_turn();
+
+      drop(self.staging.take_excess(capacity));
 
       BufferInit::create_mapped(
         &self.device,
         Some("staging"),
-        StagingPool::get_capacity(size),
+        capacity,
         wgpu::BufferUsages::MAP_WRITE | wgpu::BufferUsages::COPY_SRC,
       )
     });
     let filled: Result<(), wgpu::MapRangeError> = BufferInit::fill(&buffer, size, fill);
 
     BufferInit::check(buffer, filled, label).map(|buffer| StagingBuffer::new(buffer, Arc::clone(&self.staging)))
-  }
-
-  /// Takes one staging buffer that is no longer needed at `now`, for a loader thread to free with `free`.
-  pub fn take_stale(&self, now: Instant) -> Option<wgpu::Buffer> {
-    self.staging.take_stale(now)
-  }
-
-  /// Frees `buffer` once no other loader makes a resource. It takes milliseconds, so never on the render thread.
-  pub fn free(&self, buffer: wgpu::Buffer) {
-    let _turn: MutexGuard<'_, ()> = self.take_turn();
-
-    drop(buffer);
   }
 
   fn take_turn(&self) -> MutexGuard<'_, ()> {

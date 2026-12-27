@@ -1,5 +1,3 @@
-use std::time::{Duration, Instant};
-
 use crate::alloc::tests::gpu_allocators::read_back;
 use crate::alloc::{StagingBuffer, UploadContext};
 use crate::tests::test_device::create_device;
@@ -54,57 +52,49 @@ fn writes_an_upload_into_the_buffer_of_a_finished_one() {
 }
 
 #[test]
-fn lets_go_of_a_buffer_once_it_stands_idle() {
-  let Some((device, queue)) = create_device() else {
+fn makes_a_large_upload_at_its_own_size() {
+  let Some((device, _)) = create_device() else {
     return;
   };
-  let uploads: UploadContext = UploadContext::new(&device);
-  let staged: StagingBuffer = uploads.stage("test", 4, |_| {}).expect("the upload stages");
-
-  copy(&device, &queue, staged, 4);
-
-  assert!(uploads.take_stale(Instant::now()).is_none());
-
-  let later: Instant = Instant::now() + Duration::from_secs(60);
-  let stale: wgpu::Buffer = uploads.take_stale(later).expect("an idle buffer");
-
-  uploads.free(stale);
-
-  assert!(uploads.take_stale(later).is_none());
-}
-
-#[test]
-fn makes_an_upload_too_large_to_keep_at_its_own_size_and_lets_go_of_it_at_once() {
-  let Some((device, queue)) = create_device() else {
-    return;
-  };
-  let uploads: UploadContext = UploadContext::new(&device);
   let size: u64 = 16 * 1024 * 1024 + 4;
-  let staged: StagingBuffer = uploads.stage("test", size, |_| {}).expect("the upload stages");
+  let staged: StagingBuffer = UploadContext::new(&device)
+    .stage("test", size, |_| {})
+    .expect("the upload stages");
 
   assert_eq!(staged.get_size(), size);
-
-  copy(&device, &queue, staged, 4);
-
-  assert!(uploads.take_stale(Instant::now()).is_some());
 }
 
 #[test]
-fn keeps_a_bounded_amount_idle() {
+fn frees_the_longest_idle_buffers_only_to_make_another() {
   let Some((device, queue)) = create_device() else {
     return;
   };
   let uploads: UploadContext = UploadContext::new(&device);
+  let stage = |size: u64| -> StagingBuffer { uploads.stage("test", size, |_| {}).expect("the upload stages") };
   let size: u64 = 16 * 1024 * 1024;
-  let staged: Vec<StagingBuffer> = (0..17)
-    .map(|_| uploads.stage("test", size, |_| {}).expect("the upload stages"))
-    .collect();
+  // One more than may stay idle beside a new buffer.
+  let staged: Vec<StagingBuffer> = (0..17).map(|_| stage(size)).collect();
+  let buffers: Vec<wgpu::Buffer> = staged.iter().map(|staged| staged.get_buffer().clone()).collect();
 
   for staged in staged {
     copy(&device, &queue, staged, 4);
   }
 
-  // Sixteen of them are the most kept.
-  assert!(uploads.take_stale(Instant::now()).is_some());
-  assert!(uploads.take_stale(Instant::now()).is_none());
+  let reused: Vec<StagingBuffer> = (0..17).map(|_| stage(size)).collect();
+
+  assert!(
+    reused
+      .iter()
+      .zip(&buffers)
+      .all(|(reused, buffer)| reused.get_buffer() == buffer)
+  );
+
+  for staged in reused {
+    copy(&device, &queue, staged, 4);
+  }
+
+  // None of them is small enough for this one, so it is made, and the two longest idle make room for it.
+  stage(4);
+
+  assert_eq!(stage(size).get_buffer(), &buffers[2]);
 }

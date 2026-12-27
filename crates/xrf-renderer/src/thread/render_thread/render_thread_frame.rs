@@ -7,8 +7,8 @@ use xrf_renderer_contract::{
   RenderAssetSource, RenderFrameRate, RenderLoadReport, RenderMemoryReport, RenderSceneFeedback, RenderSceneFrame,
   RenderSceneId, RenderViewFrame, RenderViewInput, RenderViewSequenceCapture, RenderViewportId, RenderWorld,
 };
-use xrf_renderer_core::{GraphOwner, GraphPassTime, GraphTaggedTime, UploadContext};
-use xrf_streaming::{LoadPriority, LoadWorkers};
+use xrf_renderer_core::{GraphOwner, GraphPassTime, GraphTaggedTime};
+use xrf_streaming::LoadWorkers;
 
 use super::{POOL_SWEEP, RenderThread};
 use crate::context::gpu_memory_budget::GpuMemoryBudget;
@@ -413,7 +413,6 @@ impl RenderThread {
     xrf_profiler::scope!("texture binds");
 
     gpu.textures.update(&gpu.context.device, encoder);
-    Self::free_stale_staging(gpu.textures.get_uploads(), &self.workers, now);
     // todo: play the sequences by each scene's level clock, so a host's pause holds them as it holds the rest. All
     // scenes share them, so a capture that holds its time holds them all for its few frames.
     let played_at: Instant = held_time
@@ -422,15 +421,6 @@ impl RenderThread {
 
     gpu.textures.play(encoder, played_at);
     gpu.weather_textures.update(&gpu.context.device, &gpu.context.queue);
-  }
-
-  /// Frees one staging buffer that is no longer needed, on a loader thread. One a frame keeps its cost off play.
-  fn free_stale_staging(uploads: &UploadContext, workers: &LoadWorkers, now: Instant) {
-    if let Some(buffer) = uploads.take_stale(now) {
-      let uploads: UploadContext = uploads.clone();
-
-      workers.submit(LoadPriority::Background, move || uploads.free(buffer));
-    }
   }
 
   /// Trims the streaming pools, at most once every `POOL_SWEEP`, to sizes from the settings or the driver's budget.
