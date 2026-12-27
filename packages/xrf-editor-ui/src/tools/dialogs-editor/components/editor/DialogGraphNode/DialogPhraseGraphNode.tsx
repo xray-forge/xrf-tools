@@ -8,14 +8,14 @@ import { IDialogGraphNodeData } from "@/tools/dialogs-editor/lib";
 import { DialogGraphNodeFrame } from "./DialogGraphNodeFrame";
 
 /**
- * Returns the accent colour of a phrase: unresolved text first, then whether another phrase leads to it.
+ * Returns the accent colour of a phrase: unresolved text first, then whether the conversation leads to it.
  */
 function toPhraseAccent(data: IDialogGraphNodeData): string {
   if (data.isUnresolved) {
     return "warning.main";
   }
 
-  // Dimmed when no phrase leads here.
+  // Dimmed when nothing leads here.
   return data.hasIncoming ? "divider" : "text.disabled";
 }
 

@@ -109,7 +109,7 @@ describe("buildDialogGraph", () => {
 
     expect(graph.edges.map((edge: TGraphEdge) => edge.target)).toEqual(["0"]);
     expect(nodeOf(graph, "orphan").data.hasIncoming).toBe(false);
-    expect(nodeOf(graph, "0").data.hasIncoming).toBe(false);
+    expect(nodeOf(graph, "0").data.hasIncoming).toBe(true);
   });
 
   it("counts both spellings of an ending as terminal", () => {

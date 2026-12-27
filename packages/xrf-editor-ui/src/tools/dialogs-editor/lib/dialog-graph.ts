@@ -57,7 +57,7 @@ export interface IDialogGraphNodeData extends Record<string, unknown> {
    * `is_final`.
    */
   isTerminal: boolean;
-  /** Whether any phrase leads here; the dialog's edge to the entry phrase does not count. */
+  /** Whether another phrase leads here, or the dialog itself, as it does to the entry phrase. */
   hasIncoming: boolean;
 }
 
@@ -147,7 +147,7 @@ export function buildDialogGraph(dialog: Nullable<DialogDescriptor>): IDialogGra
     ...phrases.map((phrase: DialogPhraseDescriptor) => ({
       data: {
         badges: toBadges(phrase.elements),
-        hasIncoming: referenced.has(phrase.id),
+        hasIncoming: phrase.id === ENTRY_PHRASE_ID || referenced.has(phrase.id),
         isFinal: phrase.isFinal,
         isTerminal: phrase.isFinal || !phrase.next.length,
         name: phrase.id,
