@@ -1,6 +1,8 @@
 use std::fmt::{Display, Write};
 use std::ptr;
 
+use xrf_text::Markdown;
+
 use crate::documentation::definition_page_section::DefinitionPageSection;
 use crate::schema::definition_choice_value::DefinitionChoiceValue;
 use crate::schema::definition_field_schema::DefinitionFieldSchema;
@@ -38,20 +40,16 @@ impl<'a> DefinitionPage<'a> {
     page.text
   }
 
-  /// Escapes `text` for a table cell.
-  pub(crate) fn escape_cell(text: &str) -> String {
-    text.replace('|', "\\|")
-  }
-
   fn write_section(&mut self, section: &DefinitionPageSection) {
     let kind: &str = self.kind.name;
     let path: &str = section.get_path();
+    let help: String = Markdown::escape_prose(section.schema.help);
 
     if path.is_empty() {
-      self.push_line(format_args!("# {kind}\n\n{}\n", section.schema.help));
+      self.push_line(format_args!("# {kind}\n\n{help}\n"));
       self.push_line(format_args!("```ltx\n[{kind}.<name>]\n```\n"));
     } else {
-      self.push_line(format_args!("\n## {path}\n\n{}\n", section.schema.help));
+      self.push_line(format_args!("\n## {path}\n\n{help}\n"));
       self.push_line(format_args!("```ltx\n[{kind}.<name>.{path}]\n```\n"));
     }
 
@@ -74,9 +72,9 @@ impl<'a> DefinitionPage<'a> {
       self.push_line(format_args!(
         "| `{}` | {} | {} | {} |",
         field.name,
-        Self::escape_cell(&self.describe_shape(field)),
+        Markdown::escape_cell(&self.describe_shape(field)),
         Self::describe_presence(field),
-        Self::escape_cell(field.help)
+        Markdown::escape_prose_cell(field.help)
       ));
     }
 
@@ -126,7 +124,11 @@ impl<'a> DefinitionPage<'a> {
         .map(|other| format!("`{}`", other.name))
         .collect();
 
-      self.push_line(format_args!("- {}: {}", words.join(", "), choice.help));
+      self.push_line(format_args!(
+        "- {}: {}",
+        words.join(", "),
+        Markdown::escape_prose(choice.help)
+      ));
     }
   }
 

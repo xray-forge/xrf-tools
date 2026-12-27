@@ -1,10 +1,8 @@
-use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use xrf_cli_core::command::{CommandContext, CommandError, CommandInput, CommandResult, GenericCommand};
-use xrf_error::XrfError;
-use xrf_fs::{StagedFile, format_path};
+use xrf_fs::{GeneratedFiles, GeneratedFilesWrite, format_path};
 use xrf_output::OutputOptions;
 
 use super::group_reference::GroupReference;
@@ -67,7 +65,7 @@ impl GenericCommand for GenerateCommand {
       .map(GroupReference::from_group)
       .collect();
 
-    let pages: Vec<(String, String)> = ReferenceMarkdownRenderer::render_pages(&groups);
+    let pages: GeneratedFiles = GeneratedFiles::new(GENERATED_HEADER, ReferenceMarkdownRenderer::render_pages(&groups));
 
     if matches.get_flag("check") {
       Self::check_pages(context, output_directory, &pages, &output)
@@ -79,36 +77,21 @@ impl GenericCommand for GenerateCommand {
 
 impl GenerateCommand {
   /// Writes the generated pages and removes the stale ones left by a renamed group.
-  ///
-  /// A page belongs to this command when it starts with the generated header. Without `--force`, any other Markdown
-  /// page refuses the run before anything is written; with it, such a page is replaced only when it has a generated
-  /// page's name.
   fn write_pages(
     context: &mut CommandContext,
     directory: &Path,
-    pages: &[(String, String)],
+    pages: &GeneratedFiles,
     is_forced: bool,
     output: &OutputOptions,
   ) -> CommandResult {
-    xrf_fs::create_dir_all(directory)?;
+    let GeneratedFilesWrite { removed, kept } = pages.write(directory, is_forced)?;
 
-    let (removed, foreign): (Vec<String>, Vec<String>) = Self::sort_existing_pages(directory, pages)?;
-
-    Self::ensure_no_foreign_pages(directory, &foreign, is_forced)?;
-
-    for name in &foreign {
-      if !Self::is_page(pages, name) {
-        xrf_output::info!(output, "Leaving a page it did not generate: {name}");
-      }
+    for name in &kept {
+      xrf_output::info!(output, "Left a page it did not generate: {name}");
     }
 
     for name in &removed {
-      xrf_output::info!(output, "Removing stale documentation page: {name}");
-      xrf_fs::remove_file(directory.join(name))?;
-    }
-
-    for (name, content) in pages {
-      StagedFile::write(&directory.join(name), content.as_bytes())?;
+      xrf_output::info!(output, "Removed stale documentation page: {name}");
     }
 
     xrf_output::success!(
@@ -124,23 +107,10 @@ impl GenerateCommand {
   fn check_pages(
     context: &mut CommandContext,
     directory: &Path,
-    pages: &[(String, String)],
+    pages: &GeneratedFiles,
     output: &OutputOptions,
   ) -> CommandResult {
-    let mut stale: Vec<String> = Vec::new();
-
-    for (name, content) in pages {
-      match xrf_fs::read_to_string(directory.join(name)) {
-        // A Windows checkout may have CRLF line endings.
-        Ok(existing) if existing.replace("\r\n", "\n") == *content => {}
-        Ok(_) => stale.push(format!("outdated: {name}")),
-        Err(_) => stale.push(format!("missing: {name}")),
-      }
-    }
-
-    for name in Self::list_unexpected_pages(directory, pages) {
-      stale.push(format!("unexpected: {name}"));
-    }
+    let stale: Vec<String> = pages.list_drift(directory)?.iter().map(ToString::to_string).collect();
 
     if stale.is_empty() {
       xrf_output::success!(
@@ -171,81 +141,6 @@ impl GenerateCommand {
     } else {
       Err(CommandError::new_check_failed(drifted))
     }
-  }
-
-  /// Returns the directory's stale pages, which the command generated and no longer does, then the pages it did not
-  /// generate; each list is sorted by name.
-  fn sort_existing_pages(directory: &Path, pages: &[(String, String)]) -> CommandResult<(Vec<String>, Vec<String>)> {
-    let mut stale: Vec<String> = Vec::new();
-    let mut foreign: Vec<String> = Vec::new();
-
-    for entry in xrf_fs::read_dir(directory)? {
-      let entry: xrf_fs::DirEntry = entry?;
-      let Ok(name) = entry.file_name().into_string() else {
-        continue;
-      };
-
-      if !entry.file_type()?.is_file() || !Self::is_markdown(&name) {
-        continue;
-      }
-
-      let is_generated: bool =
-        xrf_fs::read_to_string(entry.path()).is_ok_and(|content| content.starts_with(GENERATED_HEADER));
-
-      if !is_generated {
-        foreign.push(name);
-      } else if !Self::is_page(pages, &name) {
-        stale.push(name);
-      }
-    }
-
-    stale.sort();
-    foreign.sort();
-
-    Ok((stale, foreign))
-  }
-
-  /// Refuses a directory with Markdown pages this command did not generate, unless forced.
-  fn ensure_no_foreign_pages(directory: &Path, foreign: &[String], is_forced: bool) -> CommandResult {
-    if foreign.is_empty() || is_forced {
-      return Ok(());
-    }
-
-    Err(
-      XrfError::io(
-        format!(
-          "{} holds Markdown pages this command did not generate ({}); force it to write beside them, replacing those \
-           of a generated page's name",
-          format_path(directory),
-          foreign.join(", ")
-        ),
-        ErrorKind::AlreadyExists,
-      )
-      .into(),
-    )
-  }
-
-  /// Returns whether `name` is one of the generated pages, ignoring case as Windows and macOS file systems do.
-  fn is_page(pages: &[(String, String)], name: &str) -> bool {
-    pages.iter().any(|(page, _)| page.eq_ignore_ascii_case(name))
-  }
-
-  fn is_markdown(name: &str) -> bool {
-    Path::new(name)
-      .extension()
-      .is_some_and(|extension| extension.eq_ignore_ascii_case("md"))
-  }
-
-  fn list_unexpected_pages(directory: &Path, pages: &[(String, String)]) -> Vec<String> {
-    let Ok(entries) = xrf_fs::read_dir(directory) else {
-      return Vec::new();
-    };
-
-    entries
-      .flatten()
-      .filter_map(|entry| entry.file_name().into_string().ok())
-      .filter(|name| Self::is_markdown(name) && !pages.iter().any(|(page, _)| page == name))
-      .collect()
   }
 }
 
@@ -297,21 +192,6 @@ mod tests {
   fn check_mode_is_disabled_by_default() {
     assert!(!parse_matches(&[]).get_flag("check"));
     assert!(parse_matches(&["--check"]).get_flag("check"));
-  }
-
-  #[test]
-  fn removes_a_stale_page_it_generated() -> CommandResult {
-    let directory: PathBuf = create_reference(
-      "stale",
-      &[("renamed.md", format!("{GENERATED_HEADER}\n\n# Renamed commands\n"))],
-    )?;
-
-    generate(&directory, &[])?;
-
-    assert!(!directory.join("renamed.md").exists());
-    assert!(directory.join("README.md").is_file());
-
-    Ok(())
   }
 
   #[test]

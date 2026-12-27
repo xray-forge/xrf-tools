@@ -1,5 +1,7 @@
 use std::fmt::Write;
 
+use xrf_text::Markdown;
+
 use crate::documentation::definition_document::DefinitionDocument;
 use crate::documentation::definition_page::DefinitionPage;
 use crate::documentation::definition_template::DefinitionTemplate;
@@ -26,7 +28,7 @@ impl DefinitionDocumentation {
         index,
         "| [{}]({page}) | {} | [{template}]({template}) |",
         kind.name,
-        DefinitionPage::escape_cell(kind.schema.help)
+        Markdown::escape_prose_cell(kind.schema.help)
       );
 
       documents.push(DefinitionDocument {

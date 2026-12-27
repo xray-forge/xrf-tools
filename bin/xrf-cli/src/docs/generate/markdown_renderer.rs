@@ -1,3 +1,6 @@
+use xrf_fs::GeneratedFile;
+use xrf_text::Markdown;
+
 use super::argument_reference::ArgumentReference;
 use super::command_reference::CommandReference;
 use super::group_reference::GroupReference;
@@ -15,12 +18,18 @@ pub(crate) const GROUPS_ANCHOR: &str = "groups";
 pub(crate) struct ReferenceMarkdownRenderer;
 
 impl ReferenceMarkdownRenderer {
-  /// Renders the index and one page per command group as `(file name, content)` pairs.
-  pub(crate) fn render_pages(groups: &[GroupReference]) -> Vec<(String, String)> {
-    let mut pages: Vec<(String, String)> = vec![(String::from("README.md"), Self::render_index_page(groups))];
+  /// Renders the index and one page per command group.
+  pub(crate) fn render_pages(groups: &[GroupReference]) -> Vec<GeneratedFile> {
+    let mut pages: Vec<GeneratedFile> = vec![GeneratedFile {
+      path: String::from("README.md"),
+      text: Self::render_index_page(groups),
+    }];
 
     for group in groups {
-      pages.push((format!("{}.md", group.slug), Self::render_group_page(group)));
+      pages.push(GeneratedFile {
+        path: format!("{}.md", group.slug),
+        text: Self::render_group_page(group),
+      });
     }
 
     pages
@@ -73,7 +82,7 @@ impl ReferenceMarkdownRenderer {
     );
 
     if let Some(about) = &command.about {
-      section.push_str(&format!("\n{}\n", Self::escape_prose(about)));
+      section.push_str(&format!("\n{}\n", Markdown::escape_prose(about)));
     }
 
     section.push_str(&format!("\n```txt\n{}\n```\n", command.usage));
@@ -115,54 +124,22 @@ impl ReferenceMarkdownRenderer {
 
     format!(
       "| `{}` | {} | {} | {} |\n",
-      Self::escape_cell(&argument.display),
+      Markdown::escape_cell(&argument.display),
       if argument.is_required { "yes" } else { "" },
       argument
         .default_value
         .as_ref()
         .map(|value| format!("`{value}`"))
         .unwrap_or_default(),
-      Self::escape_prose_cell(description.trim())
+      Markdown::escape_prose_cell(description.trim())
     )
-  }
-
-  /// Escapes the delimiters and line breaks of a table cell.
-  fn escape_cell(text: &str) -> String {
-    text.replace('|', "\\|").replace('\n', " ")
-  }
-
-  /// Escapes a table cell of prose, angle brackets included; a code cell shows them as written.
-  fn escape_prose_cell(text: &str) -> String {
-    Self::escape_prose(&Self::escape_cell(text))
-  }
-
-  /// Escapes angle brackets in prose, except inside code spans.
-  ///
-  /// Descriptions write a placeholder as `<name>`, which Markdown reads as an unclosed HTML tag: mdBook warns and drops
-  /// it from the page. A code span shows the bracket as written, and would show an entity as its source.
-  fn escape_prose(text: &str) -> String {
-    let segments: Vec<&str> = text.split('`').collect();
-    let last_index: usize = segments.len() - 1;
-
-    segments
-      .iter()
-      .enumerate()
-      .map(|(index, segment)| {
-        let is_code: bool = index % 2 == 1 && index < last_index;
-
-        if is_code {
-          (*segment).to_owned()
-        } else {
-          segment.replace('<', "&lt;").replace('>', "&gt;")
-        }
-      })
-      .collect::<Vec<String>>()
-      .join("`")
   }
 }
 
 #[cfg(test)]
 mod tests {
+  use xrf_fs::GeneratedFile;
+
   use super::super::argument_reference::ArgumentReference;
   use super::super::command_reference::CommandReference;
   use super::super::group_reference::GroupReference;
@@ -200,15 +177,15 @@ mod tests {
 
   #[test]
   fn renders_group_page() {
-    let pages: Vec<(String, String)> = ReferenceMarkdownRenderer::render_pages(&[build_group()]);
+    let pages: Vec<GeneratedFile> = ReferenceMarkdownRenderer::render_pages(&[build_group()]);
 
     assert_eq!(pages.len(), 2);
-    assert_eq!(pages[0].0, "README.md");
-    assert_eq!(pages[1].0, "example.md");
+    assert_eq!(pages[0].path, "README.md");
+    assert_eq!(pages[1].path, "example.md");
 
     // The anchor wraps only the command sections, so a page that includes it gets no title or generated-file banner.
     assert_eq!(
-      pages[1].1,
+      pages[1].text,
       format!(
         "{GENERATED_HEADER}\n\n\
          # Example commands\n\n\
@@ -245,11 +222,15 @@ mod tests {
       }],
     };
 
-    let pages: Vec<(String, String)> = ReferenceMarkdownRenderer::render_pages(&[group]);
+    let pages: Vec<GeneratedFile> = ReferenceMarkdownRenderer::render_pages(&[group]);
 
     // Escaped in prose, unchanged where the cell is a code span.
-    assert!(pages[1].1.contains("Written as &lt;name&gt;.db0 and &lt;name&gt;.db1"));
-    assert!(pages[1].1.contains("`-n, --name <name>`"));
+    assert!(
+      pages[1]
+        .text
+        .contains("Written as &lt;name&gt;.db0 and &lt;name&gt;.db1")
+    );
+    assert!(pages[1].text.contains("`-n, --name <name>`"));
   }
 
   #[test]
@@ -258,11 +239,11 @@ mod tests {
 
     group.commands[0].about = Some(String::from("Writes each part as meshes/part#<n>.ogf"));
 
-    let pages: Vec<(String, String)> = ReferenceMarkdownRenderer::render_pages(&[group]);
+    let pages: Vec<GeneratedFile> = ReferenceMarkdownRenderer::render_pages(&[group]);
 
     assert!(
       pages[1]
-        .1
+        .text
         .contains("\n\nWrites each part as meshes/part#&lt;n&gt;.ogf\n\n")
     );
   }
@@ -274,25 +255,27 @@ mod tests {
     group.commands[0].about = Some(String::from("Writes `part#<n>.ogf` for each <part>"));
     group.commands[0].arguments[0].help = Some(String::from("Reads `<name>.db0` of <name>"));
 
-    let pages: Vec<(String, String)> = ReferenceMarkdownRenderer::render_pages(&[group]);
+    let pages: Vec<GeneratedFile> = ReferenceMarkdownRenderer::render_pages(&[group]);
 
-    assert!(pages[1].1.contains("\nWrites `part#<n>.ogf` for each &lt;part&gt;\n"));
-    assert!(pages[1].1.contains("| Reads `<name>.db0` of &lt;name&gt; |"));
-    // An unpaired backtick is text, and so is what follows it.
-    assert_eq!(ReferenceMarkdownRenderer::escape_prose("a ` <b>"), "a ` &lt;b&gt;");
+    assert!(
+      pages[1]
+        .text
+        .contains("\nWrites `part#<n>.ogf` for each &lt;part&gt;\n")
+    );
+    assert!(pages[1].text.contains("| Reads `<name>.db0` of &lt;name&gt; |"));
   }
 
   #[test]
   fn renders_index_with_anchors() {
-    let pages: Vec<(String, String)> = ReferenceMarkdownRenderer::render_pages(&[build_group()]);
+    let pages: Vec<GeneratedFile> = ReferenceMarkdownRenderer::render_pages(&[build_group()]);
 
     assert!(
-      pages[0].1.contains(
+      pages[0].text.contains(
         "| [Example](example.md) | [`example example-command`](example.md#xrf-cli-example-example-command) |"
       )
     );
     // The table has an anchor too, so an overview page can include it.
-    assert!(pages[0].1.contains(&format!("<!-- ANCHOR: {GROUPS_ANCHOR} -->")));
-    assert!(pages[0].1.contains(&format!("<!-- ANCHOR_END: {GROUPS_ANCHOR} -->")));
+    assert!(pages[0].text.contains(&format!("<!-- ANCHOR: {GROUPS_ANCHOR} -->")));
+    assert!(pages[0].text.contains(&format!("<!-- ANCHOR_END: {GROUPS_ANCHOR} -->")));
   }
 }

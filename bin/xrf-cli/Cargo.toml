@@ -39,6 +39,7 @@ xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-job = { workspace = true }
 xrf-output = { workspace = true }
+xrf-text = { workspace = true }
 xrf-profiler = { workspace = true }
 
 [dev-dependencies]

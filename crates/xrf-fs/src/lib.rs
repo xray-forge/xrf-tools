@@ -25,4 +25,4 @@ pub use crate::source::{DirectorySource, FileSource};
 pub use crate::staging::StagingFaults;
 pub use crate::staging::{StagedBatch, StagedFile, StagedTree};
 pub use crate::unpacked::UnpackedDirectory;
-pub use crate::written::WrittenFiles;
+pub use crate::written::{GeneratedFile, GeneratedFileDrift, GeneratedFiles, GeneratedFilesWrite, WrittenFiles};
