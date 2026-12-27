@@ -507,6 +507,7 @@ impl LoopState for GameState {
     GameSystem::Simulate(SimulateSystem::ReadAhead),
     GameSystem::Simulate(SimulateSystem::Animation),
     GameSystem::Simulate(SimulateSystem::Body),
+    GameSystem::Simulate(SimulateSystem::Volumes),
     GameSystem::ScriptUpdate,
     GameSystem::Logic,
     GameSystem::Perceive,
@@ -573,6 +574,7 @@ impl LoopState for GameState {
           // Game-wide, not keyed by objects.
           world_rules: _,
           state_machines: _,
+          transfers,
         },
       // Game-wide, not keyed by objects.
       rules: _,
@@ -592,6 +594,8 @@ impl LoopState for GameState {
           crowd: _,
           identity: _,
           ladders: _,
+          // It looks each object up in the registry.
+          volumes: _,
           entered: _,
         },
       // Filled and emptied within a tick; events keep the ids as they were when written.
@@ -630,6 +634,7 @@ impl LoopState for GameState {
     }
     .place_online(objects, &lifecycle);
     script_callbacks.forget(&lifecycle);
+    transfers.extend_from_slice(lifecycle.get_transfers());
     time.apply_deferred(&lifecycle);
   }
 

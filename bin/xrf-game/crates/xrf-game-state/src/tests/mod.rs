@@ -15,6 +15,7 @@ mod game_death_loot;
 mod game_definitions;
 mod game_expressions;
 mod game_facts;
+mod game_item_and_volume_logic;
 mod game_item_use;
 mod game_knockback;
 mod game_knockdown;

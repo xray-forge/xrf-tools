@@ -5,6 +5,7 @@ use xrf_game_body::CreatureBodiesContext;
 use xrf_game_loop::{LoopSystem, LoopTime};
 use xrf_game_movement::Mover;
 use xrf_game_sound::{MaterialContact, MaterialSounds, MaterialSoundsContext};
+use xrf_game_volumes::{Volumes, VolumesContext};
 use xrf_game_world::GameWorld;
 use xrf_math::glam::Vec3;
 
@@ -143,6 +144,17 @@ impl GameState {
           &self.world.objects,
           knockdowns,
         );
+      }
+      SimulateSystem::Volumes => {
+        let GameWorld { objects, stores, .. } = &mut self.world;
+
+        Volumes::step(VolumesContext {
+          index: &mut self.level.volumes,
+          occupants: &mut stores.volumes,
+          objects,
+          creatures: &mut stores.movers.iter().map(|(id, _)| id),
+          events: self.channels.volume_events.write(&phase),
+        });
       }
     }
 

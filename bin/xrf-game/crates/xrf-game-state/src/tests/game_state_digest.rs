@@ -19,7 +19,7 @@ use xrf_game_movement::{CharacterBody, MovementCamera};
 use xrf_game_navigation::{GiveWay, MoveGoal, MoveStatus, PathFollower, PatrolCommand, PatrolRouteType};
 use xrf_game_objects::{
   ObjectAmmo, ObjectBox, ObjectCharacter, ObjectCreature, ObjectId, ObjectPlace, ObjectRegistry, ObjectSchedule,
-  ObjectScheduleKind, ObjectTrader, ObjectVisual, TeleportCause,
+  ObjectScheduleKind, ObjectTrader, ObjectTransfer, ObjectVisual, TeleportCause,
 };
 use xrf_game_script::{CallbackKind, CallbackSet, NamedStore, ScriptBinder, ScriptFunction, ScriptModule, ScriptValue};
 use xrf_game_sound::{
@@ -27,6 +27,7 @@ use xrf_game_sound::{
   MaterialSoundsContext,
 };
 use xrf_game_vitals::StaminaConfig;
+use xrf_game_volumes::VolumeOccupant;
 use xrf_game_world::{GameWorld, RandomStreams};
 use xrf_math::glam::Vec3;
 use xrf_physics::CharacterControllerSettings;
@@ -85,7 +86,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Changes with the digested data and with how a step moves the state. Older recordings then differ at their first
 /// digest.
-const PINNED: &str = "336a7e613a76e558";
+const PINNED: &str = "daa19aa7bdfa0a59";
 
 /// Shows which fields moved when [`PINNED`] changes.
 const PINNED_FIELDS: &str = "
@@ -135,6 +136,7 @@ const PINNED_FIELDS: &str = "
   world.stores.alife 788143a5
   world.stores.animation dbfa2a37
   world.stores.bodies dbfa2a37
+  world.stores.volumes e754364a
   world.stores.corpses e754364a
   progress.time.clock bc417627
   progress.time.elapsed 6ab6c301
@@ -145,6 +147,7 @@ const PINNED_FIELDS: &str = "
   progress.state_machines.rows e754364a
   progress.state_machines.changed e754364a
   progress.state_machines.requests e754364a
+  progress.transfers e754364a
   rules.difficulty 27d9dcee
   level.graph_level daef44ee
   level.entered ec8a6283
@@ -308,15 +311,18 @@ fn moves_with_each_part_of_the_state() {
             alife: _,
             animation: _,
             bodies: _,
+            volumes: _,
             corpses: _,
           },
       },
-    progress: GameProgress {
-      time: _,
-      facts: _,
-      world_rules: _,
-      state_machines: _,
-    },
+    progress:
+      GameProgress {
+        time: _,
+        facts: _,
+        world_rules: _,
+        state_machines: _,
+        transfers: _,
+      },
     rules: GameRules { difficulty: _ },
     static_data: _,
     caches: _,
@@ -330,6 +336,7 @@ fn moves_with_each_part_of_the_state() {
         crowd: _,
         identity: _,
         ladders: _,
+        volumes: _,
         entered: _,
       },
     channels: _,
@@ -772,6 +779,23 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
   );
   moves(&["world.stores.corpses"], |game| {
     assert!(game.world.stores.corpses.register(walker_id(), 0));
+  });
+  moves(&["world.stores.volumes"], |game| {
+    game.world.stores.volumes.replace(
+      vec![VolumeOccupant {
+        creature: walker_id(),
+        volume: ObjectId::of_index(2),
+      }],
+      &mut Vec::new(),
+    );
+  });
+  moves(&["progress.transfers"], |game| {
+    game.progress.transfers.push(ObjectTransfer {
+      object: ObjectId::of_index(2),
+      section: String::from("medkit"),
+      from: None,
+      to: Some(walker_id()),
+    });
   });
   moves(&["progress.time.tick"], |game| {
     game

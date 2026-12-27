@@ -6,6 +6,7 @@ use xrf_game_effects::EffectEvent;
 use xrf_game_health::{CreatureDamage, CreatureDeath};
 use xrf_game_inventory::{HolderSearch, ItemUse};
 use xrf_game_movement::MoverEvent;
+use xrf_game_volumes::VolumeEvent;
 use xrf_game_weapons::WeaponEvent;
 use xrf_game_world::TickChannel;
 
@@ -56,6 +57,8 @@ pub(crate) struct GameChannels {
   pub(crate) contact_cues: TickChannel<SoundCue, SimulatePhase>,
   /// A-Life's changes to objects, after its hooks ran.
   pub(crate) alife_events: TickChannel<AlifeEvent, SimulatePhase>,
+  /// Creatures entering and exiting volumes.
+  pub(crate) volume_events: TickChannel<VolumeEvent, SimulatePhase>,
 }
 
 impl GameChannels {
@@ -80,6 +83,7 @@ impl GameChannels {
       deaths,
       contact_cues,
       alife_events,
+      volume_events,
     } = self;
 
     strikes.is_empty()
@@ -100,5 +104,6 @@ impl GameChannels {
       && deaths.is_empty()
       && contact_cues.is_empty()
       && alife_events.is_empty()
+      && volume_events.is_empty()
   }
 }

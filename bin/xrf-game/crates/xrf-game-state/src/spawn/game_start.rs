@@ -23,6 +23,7 @@ use xrf_game_simulation::{
   SimulationCharacters, SimulationConfig, SimulationConfigParts, SimulationStart, SimulationStartReport, SmartSpawn,
 };
 use xrf_game_sound::MaterialSoundsConfig;
+use xrf_game_volumes::SpawnVolumes;
 use xrf_game_weapons::WeaponDefinitions;
 
 use crate::script::resolved_hooks::ResolvedHooks;
@@ -57,6 +58,8 @@ pub struct GameStart {
   pub(crate) graph_level: Option<u8>,
   /// Ladders of every level, shared with the levels entered later.
   pub ladders: Arc<GameLadders>,
+  /// Volumes of every level, such as quest zones.
+  pub volumes: Arc<SpawnVolumes>,
   pub(crate) player_config: GamePlayerConfig,
   /// Collide sound volumes from `[sound]`.
   pub(crate) material_sounds: MaterialSoundsConfig,
@@ -200,6 +203,14 @@ impl GameStart {
     );
 
     let ladders: Arc<GameLadders> = Arc::new(GameLadders::of_spawn(&spawn.placed));
+    let volumes: Arc<SpawnVolumes> = Arc::new(SpawnVolumes::of_spawn(&spawn.placed));
+
+    ConfigIssueLog {
+      target: module_path!(),
+      subject: "World logic",
+    }
+    .warn(definitions.list_unknown_volumes(volumes.get_names()).iter());
+
     let mut custom_data: GameCustomData = GameCustomData::of_spawn(&spawn.placed, configs);
     let simulation: SimulationConfig = Self::read_simulation(configs, &definitions.facts, &spawn);
     let GameSpawn {
@@ -320,6 +331,7 @@ impl GameStart {
       level: level.name,
       graph_level,
       ladders,
+      volumes,
       player_config,
       material_sounds,
       ballistics,

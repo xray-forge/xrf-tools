@@ -1,7 +1,9 @@
+use xrf_collections::BTreeSet;
 use xrf_game_config::{ConfigFile, ConfigIssue};
 use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
 
 use crate::fixtures::combat_fixtures::{RIFLE_DEFINITIONS, RIFLE_HUD};
+use crate::fixtures::definition_fixtures::read_definitions;
 use crate::spawn::game_definitions::GameDefinitions;
 
 fn read(files: Vec<DefinitionSource>, system: Option<&ConfigFile>) -> (GameDefinitions, Vec<String>) {
@@ -95,4 +97,31 @@ fn fails_a_creature_naming_a_health_nothing_declares() {
   assert!(definitions.creatures.healths.is_empty());
   assert_eq!(issues.len(), 1, "{issues:?}");
   assert!(issues[0].starts_with("creatures.ltx:2: "), "{issues:?}");
+}
+
+#[test]
+fn tells_of_each_volume_that_no_level_has_with_the_closest_name() {
+  let definitions: GameDefinitions = read_definitions(
+    "\
+[fact.seen]
+
+[rule.seen]
+if = in_volume(actor, Zat_Yard) or in_volume(actor, zat_yrad)
+do.1 = { action = set_fact, fact = seen }
+
+[state_machine.quest]
+initial = open
+autostart = true
+states.open.transitions.1 = { if = in_volume(actor, qqqqqqqqqqqq), to = done }
+states.done.final = true
+",
+  );
+
+  assert_eq!(
+    definitions.list_unknown_volumes(&BTreeSet::from([String::from("zat_yard")])),
+    [
+      "[rule.seen] asks for the volume 'zat_yrad', which no level has; did you mean 'zat_yard'?",
+      "[state_machine.quest] asks for the volume 'qqqqqqqqqqqq', which no level has",
+    ]
+  );
 }

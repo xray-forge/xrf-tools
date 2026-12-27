@@ -1,18 +1,17 @@
 use serde::{Serialize, Serializer};
-use xrf_collections::BTreeMap;
 use xrf_game_archive::StateKeySpace;
 use xrf_game_definition::DefinitionLoader;
 use xrf_game_expression::{ExpressionRole, ExpressionScope};
-use xrf_game_facts::{FactDefinitions, FactId};
+use xrf_game_facts::FactDefinitions;
 
-use crate::event::script_event_kind::ScriptEventKind;
 use crate::function::expression::game_expression_functions::GameExpressionFunctions;
 use crate::logic::rule::declared_rule::DeclaredRule;
 use crate::logic::rule::rule_definition::RuleDefinition;
 use crate::logic::rule::rule_id::RuleId;
 use crate::logic::rule::rule_trigger::RuleTrigger;
 use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
-use crate::logic::state_machine::declared::state_machine_id::StateMachineId;
+use crate::logic::wake::logic_index::LogicIndex;
+use crate::logic::wake::logic_wake::LogicWake;
 
 /// Rules of a game, in name order, with those each trigger wakes. They are read once at its start and never saved or
 /// digested; `RuleStates` keeps what the game knows of them.
@@ -20,9 +19,7 @@ use crate::logic::state_machine::declared::state_machine_id::StateMachineId;
 pub struct RuleDefinitions {
   /// Rules sorted by name. The index of one is its id.
   rules: Vec<DeclaredRule>,
-  by_fact: BTreeMap<u32, Vec<RuleId>>,
-  by_state_machine: BTreeMap<StateMachineId, Vec<RuleId>>,
-  by_event: BTreeMap<ScriptEventKind, Vec<RuleId>>,
+  waiting: LogicIndex<RuleId>,
   intervals: Vec<RuleId>,
 }
 
@@ -84,24 +81,14 @@ impl RuleDefinitions {
     self.rules.is_empty()
   }
 
-  /// Returns the rules that a change of `fact` wakes.
-  pub(crate) fn list_by_fact(&self, fact: FactId) -> &[RuleId] {
-    self.by_fact.get(&fact.get_number()).map_or(&[], Vec::as_slice)
-  }
-
-  /// Returns the rules that a new state of `state_machine` wakes.
-  pub(crate) fn list_by_state_machine(&self, state_machine: StateMachineId) -> &[RuleId] {
-    self.by_state_machine.get(&state_machine).map_or(&[], Vec::as_slice)
-  }
-
   /// Returns whether a rule waits for an event, so that a tick without one need not list them.
   pub fn has_events(&self) -> bool {
-    !self.by_event.is_empty()
+    self.waiting.has_events()
   }
 
-  /// Returns the rules that `event` wakes.
-  pub(crate) fn list_by_event(&self, event: ScriptEventKind) -> &[RuleId] {
-    self.by_event.get(&event).map_or(&[], Vec::as_slice)
+  /// Returns the rules that `wake` wakes.
+  pub(crate) fn list_by(&self, wake: &LogicWake) -> &[RuleId] {
+    self.waiting.list(wake)
   }
 
   /// Returns the rules that time wakes.
@@ -111,34 +98,18 @@ impl RuleDefinitions {
 
   /// Lists the rules by what wakes them, some of it the states of `state_machines`.
   fn index(&mut self, state_machines: &StateMachineDefinitions) {
-    let mut by_fact: BTreeMap<u32, Vec<RuleId>> = BTreeMap::new();
-    let mut by_state_machine: BTreeMap<StateMachineId, Vec<RuleId>> = BTreeMap::new();
-    let mut by_event: BTreeMap<ScriptEventKind, Vec<RuleId>> = BTreeMap::new();
+    let mut waiting: LogicIndex<RuleId> = LogicIndex::default();
     let mut intervals: Vec<RuleId> = Vec::new();
 
     for (id, rule) in self.iter() {
       match &rule.trigger {
-        RuleTrigger::Reads(reads) => {
-          for fact in &reads.facts {
-            by_fact.entry(*fact).or_default().push(id);
-          }
-
-          for state_machine in reads
-            .state_machines
-            .iter()
-            .filter_map(|state_machine| state_machines.find(state_machine))
-          {
-            by_state_machine.entry(state_machine).or_default().push(id);
-          }
-        }
+        RuleTrigger::Reads(reads) => waiting.add_reads(reads, |name| state_machines.find(name), id),
         RuleTrigger::Interval(_) => intervals.push(id),
-        RuleTrigger::Event(event) => by_event.entry(*event).or_default().push(id),
+        RuleTrigger::Event(event) => waiting.add_event(*event, id),
       }
     }
 
-    self.by_fact = by_fact;
-    self.by_state_machine = by_state_machine;
-    self.by_event = by_event;
+    self.waiting = waiting;
     self.intervals = intervals;
   }
 }

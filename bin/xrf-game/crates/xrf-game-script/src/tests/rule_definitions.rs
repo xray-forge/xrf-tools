@@ -101,7 +101,7 @@ fn refuses_a_rule_that_never_runs_or_never_does_anything() {
   for (fields, issue) in [
     (
       format!("if = is_alive(actor)\n{action}"),
-      "never runs, as its 'if' reads no fact and no state machine: write 'when.event' or 'when.every'",
+      "never runs, as its 'if' reads nothing that tells of a change: write 'when.event' or 'when.every'",
     ),
     (
       format!("when = {{ every = 1, event = death }}\n{action}"),
@@ -113,7 +113,7 @@ fn refuses_a_rule_that_never_runs_or_never_does_anything() {
     ),
     (
       format!("when.every = 1\nif = is_alive(subject)\n{action}"),
-      "names 'subject', which only what waits for 'hit' or 'death' or 'weapon_fired' or 'weapon_jammed' has",
+      "names 'subject', which only what waits for an event has",
     ),
     (
       format!("when.event = hit\nif = killer == actor\n{action}"),
@@ -141,8 +141,8 @@ fn checks_an_action_by_the_fields_and_values_its_name_picks() {
     (
       "action = stagger, entity = gide",
       [
-        "do.1.entity: 'gide' is no entity: write 'subject', 'killer', 'attacker', 'actor' or a fact that \
-       holds one; did you mean 'guide'?",
+        "do.1.entity: 'gide' is no entity: write 'subject', 'killer', 'attacker', 'item', 'volume', 'actor' or a \
+       fact that holds one; did you mean 'guide'?",
       ]
       .as_slice(),
     ),

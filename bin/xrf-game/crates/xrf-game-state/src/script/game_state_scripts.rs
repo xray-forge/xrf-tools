@@ -4,10 +4,12 @@ use std::time::Duration;
 use xrf_game_contract::Hit;
 use xrf_game_facts::FactValues;
 use xrf_game_movement::MoverEvent;
+use xrf_game_objects::ObjectTransfer;
 use xrf_game_script::{
-  GameObjectApi, GameQueryContext, LogicStep, LogicTrace, RuleDefinitions, RuleStates, ScriptContext,
+  GameObjectApi, GameQueryContext, LogicChanges, LogicStep, LogicTrace, RuleDefinitions, RuleStates, ScriptContext,
   ScriptObjectEvent, StateMachineTimers, StateMachineValues,
 };
+use xrf_game_volumes::VolumeEvent;
 use xrf_game_world::GameWorld;
 
 use crate::state::game_state::GameState;
@@ -20,6 +22,7 @@ impl GameState {
       player: self.world.player,
       facts: FactValues::new(&self.static_data.facts, &self.progress.facts),
       state_machines: StateMachineValues::new(&self.static_data.state_machines, &self.progress.state_machines),
+      volumes: &self.world.stores.volumes,
     }
   }
 
@@ -39,6 +42,7 @@ impl GameState {
       fact_definitions: &self.static_data.facts,
       state_machines: &mut self.progress.state_machines,
       state_machine_definitions: &self.static_data.state_machines,
+      volumes: &stores.volumes,
       random,
       stores: &mut stores.scripts,
       requests: &mut stores.requests,
@@ -86,14 +90,29 @@ impl GameState {
     self.open_scripts(tick).update_binders(step);
   }
 
-  /// Runs the world's rules and state machines on the tick's events, what changed since they last ran and the time.
+  /// Fires the callbacks of items that changed holder and of volumes entered and exited, then runs the world's rules
+  /// and state machines on the tick's events, what changed since they last ran and the time.
   pub(crate) fn step_logic(&mut self, step: Duration, tick: u64) {
     let rules: Arc<RuleDefinitions> = Arc::clone(&self.static_data.world_rules);
-    let events: Vec<ScriptObjectEvent> = if rules.has_events() || self.static_data.state_machines.has_events() {
-      self.channels.list_script_events().collect()
+    let transfers: Vec<ObjectTransfer> = std::mem::take(&mut self.progress.transfers);
+    let volume_events: Vec<VolumeEvent> = self.channels.volume_events.get().to_vec();
+
+    let has_callbacks: bool = self.has_script_callbacks();
+    let has_waiting: bool = rules.has_events() || self.static_data.state_machines.has_events();
+    let mut events: Vec<ScriptObjectEvent> = if has_callbacks || has_waiting {
+      Self::list_item_and_volume_events(&transfers, &volume_events).collect()
     } else {
       Vec::new()
     };
+
+    if has_callbacks {
+      self.open_scripts(tick).fire_all(&events);
+    }
+
+    if has_waiting {
+      events.splice(..0, self.channels.list_script_events());
+    }
+
     // Taken out while the logic runs, as its actions are lent the rest of the game.
     let mut states: RuleStates = std::mem::take(&mut self.progress.world_rules);
     let mut timers: StateMachineTimers = std::mem::take(&mut self.state_machine_timers);
@@ -104,7 +123,11 @@ impl GameState {
       states: &mut states,
       timers: &mut timers,
       trace: &mut trace,
-      events: &events,
+      changes: LogicChanges {
+        transfers: &transfers,
+        volume_events: &volume_events,
+        events: &events,
+      },
       step,
     }
     .run(self.open_scripts(tick));
@@ -112,6 +135,17 @@ impl GameState {
     self.progress.world_rules = states;
     self.state_machine_timers = timers;
     self.logic_trace = trace;
+  }
+
+  /// Returns the events of `transfers`, then those of `volumes`.
+  fn list_item_and_volume_events(
+    transfers: &[ObjectTransfer],
+    volumes: &[VolumeEvent],
+  ) -> impl Iterator<Item = ScriptObjectEvent> {
+    transfers
+      .iter()
+      .flat_map(ScriptObjectEvent::list_transfer)
+      .chain(volumes.iter().map(ScriptObjectEvent::of_volume))
   }
 
   /// Returns whether any callback is set, on an object or globally.

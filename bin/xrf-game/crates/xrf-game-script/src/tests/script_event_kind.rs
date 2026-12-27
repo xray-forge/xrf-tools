@@ -38,6 +38,10 @@ fn an_event_gives_an_entity_for_each_role_of_its_kind() {
       rounds: 1,
     },
     ScriptEvent::WeaponJammed { weapon: other },
+    ScriptEvent::ItemAdded { item: other },
+    ScriptEvent::ItemRemoved { item: other },
+    ScriptEvent::VolumeEntered { who: other },
+    ScriptEvent::VolumeExited { who: other },
   ] {
     let kind: ScriptEventKind = event.get_kind();
     let given: Vec<ExpressionRole> = ScriptObjectEvent { object, event }

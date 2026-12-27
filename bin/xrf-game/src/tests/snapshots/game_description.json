@@ -8581,6 +8581,30 @@
           "result": null
         },
         {
+          "name": "in_volume",
+          "kind": "condition",
+          "subject": "entity",
+          "about": "Whether a creature is inside a volume of the played level, such as a quest zone or a smart terrain. False for an object that is no creature, and for a creature that is offline.",
+          "parameters": [
+            {
+              "name": "volume",
+              "about": "Name the volume's object has in the level.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            }
+          ],
+          "result": null
+        },
+        {
           "name": "is_alive",
           "kind": "condition",
           "subject": "entity",
@@ -12768,7 +12792,11 @@
                     "hit",
                     "death",
                     "weapon_fired",
-                    "weapon_jammed"
+                    "weapon_jammed",
+                    "item_added",
+                    "item_removed",
+                    "volume_entered",
+                    "volume_exited"
                   ],
                   "type": "string"
                 },
@@ -12790,6 +12818,22 @@
                   {
                     "name": "weapon_jammed",
                     "about": "A creature's weapon jammed. The creature is the subject."
+                  },
+                  {
+                    "name": "item_added",
+                    "about": "An object came to hold an item: picked up, traded, given or made there. The holder is the subject, and `item` what it holds."
+                  },
+                  {
+                    "name": "item_removed",
+                    "about": "An object no longer holds an item: dropped, traded, taken or used up. Who held it is the subject, and `item` what it held, which is gone from the game when used up."
+                  },
+                  {
+                    "name": "volume_entered",
+                    "about": "A creature entered a volume, such as a quest zone or a smart terrain. The creature is the subject, and `volume` what it entered."
+                  },
+                  {
+                    "name": "volume_exited",
+                    "about": "A creature exited a volume, also by going offline. The creature is the subject, and `volume` what it exited."
                   }
                 ]
               },
@@ -13510,7 +13554,11 @@
                     "hit",
                     "death",
                     "weapon_fired",
-                    "weapon_jammed"
+                    "weapon_jammed",
+                    "item_added",
+                    "item_removed",
+                    "volume_entered",
+                    "volume_exited"
                   ],
                   "type": "string"
                 },
@@ -13532,6 +13580,22 @@
                   {
                     "name": "weapon_jammed",
                     "about": "A creature's weapon jammed. The creature is the subject."
+                  },
+                  {
+                    "name": "item_added",
+                    "about": "An object came to hold an item: picked up, traded, given or made there. The holder is the subject, and `item` what it holds."
+                  },
+                  {
+                    "name": "item_removed",
+                    "about": "An object no longer holds an item: dropped, traded, taken or used up. Who held it is the subject, and `item` what it held, which is gone from the game when used up."
+                  },
+                  {
+                    "name": "volume_entered",
+                    "about": "A creature entered a volume, such as a quest zone or a smart terrain. The creature is the subject, and `volume` what it entered."
+                  },
+                  {
+                    "name": "volume_exited",
+                    "about": "A creature exited a volume, also by going offline. The creature is the subject, and `volume` what it exited."
                   }
                 ]
               },

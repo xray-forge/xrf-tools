@@ -34,6 +34,7 @@ use xrf_game_script::{LogicTrace, RuleStates, ScriptCallbacks, StateMachineTimer
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
 use xrf_game_sound::{MaterialSoundsConfig, SoundRangeCache};
 use xrf_game_vitals::{MetabolismConfig, StaminaConfig};
+use xrf_game_volumes::VolumeIndex;
 use xrf_game_weapons::WeaponHand;
 use xrf_game_world::{GameWorld, RandomStreams};
 use xrf_gamemtl::GameMtlFile;
@@ -344,6 +345,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
       facts: WorldFacts::default(),
       world_rules: RuleStates::default(),
       state_machines: WorldStateMachines::default(),
+      transfers: Vec::new(),
     },
     rules: GameRules::default(),
     static_data: Arc::new(GameStaticData {
@@ -394,6 +396,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
       crowd: Crowd::default(),
       identity: 0,
       ladders: Arc::from([]),
+      volumes: VolumeIndex::default(),
       entered: 0,
     },
     channels: GameChannels::default(),
@@ -640,6 +643,7 @@ pub fn next_level(graph_level: Option<u8>, navigation_grid: Option<NavigationGri
       crowd: Crowd::default(),
       identity: 0,
       ladders: Arc::from([]),
+      volumes: VolumeIndex::default(),
       entered: 0,
     },
   }

@@ -19,6 +19,7 @@ use crate::record::object_weapon::ObjectWeapon;
 use crate::registry::object_lifecycle::ObjectLifecycle;
 use crate::registry::object_registry::ObjectRegistry;
 use crate::registry::object_release::ObjectRelease;
+use crate::registry::object_transfer::ObjectTransfer;
 use crate::teleport::teleport_cause::TeleportCause;
 use crate::tests::fixtures::record;
 
@@ -733,4 +734,33 @@ fn tells_a_living_creature_from_a_dead_one_and_from_no_creature() {
     [0, 1, 2].map(|index| registry.is_alive(id(index))),
     [true, false, false]
   );
+}
+
+#[test]
+fn tells_of_each_change_of_holder_in_order_until_taken() {
+  let mut registry: ObjectRegistry = registry_of(3);
+  let transfer = |object: u32, from: Option<u32>, to: Option<u32>| ObjectTransfer {
+    object: id(object),
+    section: record().section,
+    from: from.map(id),
+    to: to.map(id),
+  };
+
+  registry.take_lifecycle();
+
+  assert!(registry.transfer(id(2), Some(id(0)), 1));
+  // Given to the one that holds it.
+  assert!(registry.transfer(id(2), Some(id(0)), 1));
+  assert!(registry.transfer(id(2), Some(id(1)), 1));
+  registry.release(id(2));
+
+  assert_eq!(
+    registry.take_lifecycle().get_transfers(),
+    [
+      transfer(2, None, Some(0)),
+      transfer(2, Some(0), Some(1)),
+      transfer(2, Some(1), None),
+    ]
+  );
+  assert!(registry.take_lifecycle().get_transfers().is_empty());
 }

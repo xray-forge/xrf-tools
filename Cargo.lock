@@ -10048,6 +10048,7 @@ dependencies = [
  "xrf-game-inventory",
  "xrf-game-movement",
  "xrf-game-objects",
+ "xrf-game-volumes",
  "xrf-game-world",
  "xrf-math",
  "xrf-random",
@@ -10099,6 +10100,7 @@ dependencies = [
  "xrf-game-script",
  "xrf-game-sound",
  "xrf-game-state",
+ "xrf-game-volumes",
  "xrf-game-weapons",
  "xrf-game-world",
  "xrf-gamemtl",
@@ -10225,6 +10227,7 @@ dependencies = [
  "xrf-game-sound",
  "xrf-game-state",
  "xrf-game-vitals",
+ "xrf-game-volumes",
  "xrf-game-weapons",
  "xrf-game-world",
  "xrf-gamemtl",
@@ -10239,6 +10242,7 @@ dependencies = [
  "xrf-skeleton",
  "xrf-spawn",
  "xrf-testing",
+ "xrf-text",
  "xrf-visual",
  "xrf-weapon",
 ]
@@ -10313,6 +10317,18 @@ dependencies = [
  "xrf-game-contract",
  "xrf-game-objects",
  "xrf-game-world",
+]
+
+[[package]]
+name = "xrf-game-volumes"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "xrf-collections",
+ "xrf-game-archive",
+ "xrf-game-objects",
+ "xrf-math",
+ "xrf-spawn",
 ]
 
 [[package]]

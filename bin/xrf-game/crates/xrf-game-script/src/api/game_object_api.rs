@@ -61,6 +61,7 @@ impl<'w> GameObjectApi<'w> {
       player: self.context.player,
       facts: FactValues::new(self.context.fact_definitions, self.context.facts),
       state_machines: StateMachineValues::new(self.context.state_machine_definitions, self.context.state_machines),
+      volumes: self.context.volumes,
     }
   }
 

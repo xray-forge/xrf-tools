@@ -3,6 +3,7 @@ use std::time::Duration;
 use xrf_game_archive::StateKeySpace;
 use xrf_game_expression::{ExpressionRole, ExpressionRoles};
 use xrf_game_facts::FactDefinitions;
+use xrf_game_objects::ObjectId;
 use xrf_game_script::{ConditionReads, DeclaredTransition, LogicCause, RuleTrigger, TransitionTrigger};
 use xrf_game_state::GameState;
 
@@ -48,29 +49,47 @@ impl GameLogicText {
         Some(declared) => format!("{} entered a state", declared.name),
         None => String::from("a state machine entered a state"),
       },
+      LogicCause::Items(holder) => format!("the items of {} changed", Self::describe_object(holder, state)),
+      LogicCause::Volume(volume) => {
+        format!("somebody entered or exited {}", Self::describe_object(volume, state))
+      }
       LogicCause::After | LogicCause::Interval => String::from("its time came"),
       LogicCause::Event(event) => String::from(event.get_name()),
     }
   }
 
-  /// Describes the entities an event concerns, to follow its cause: ` of 7327, killer 7311`. Empty without any.
-  pub(crate) fn describe_roles(roles: &ExpressionRoles) -> String {
+  /// Describes an object as `find` lists it: `7327 zat_guide`. Its id alone once it is gone from the game.
+  fn describe_object(id: ObjectId, state: &GameState) -> String {
+    match state.world.objects.get_records().get(id) {
+      Some(record) => format!("{id} {}", record.name),
+      None => id.to_string(),
+    }
+  }
+
+  /// Describes the entities an event concerns, to follow its cause: ` of 7327 zat_guide, killer 7311 zat_bandit`. Empty
+  /// without any.
+  pub(crate) fn describe_roles(roles: &ExpressionRoles, state: &GameState) -> String {
     roles
       .iter()
       .map(|(role, entity)| match role {
-        ExpressionRole::Subject => format!(" of {entity}"),
-        ExpressionRole::Killer | ExpressionRole::Attacker => format!(", {} {entity}", role.get_name()),
+        ExpressionRole::Subject => format!(" of {}", Self::describe_object(entity, state)),
+        ExpressionRole::Killer | ExpressionRole::Attacker | ExpressionRole::Item | ExpressionRole::Volume => {
+          format!(", {} {}", role.get_name(), Self::describe_object(entity, state))
+        }
       })
       .collect()
   }
 
   /// Describes a change of `reads`: `when opened or robbed changes`.
   fn describe_reads(reads: &ConditionReads, facts: &FactDefinitions) -> String {
-    let names: Vec<&str> = reads
+    let names: Vec<String> = reads
       .facts
       .iter()
       .filter_map(|fact| facts.find_key(*fact))
-      .chain(reads.state_machines.iter().map(String::as_str))
+      .map(String::from)
+      .chain(reads.state_machines.iter().cloned())
+      .chain(reads.items.iter().map(|item| format!("who holds {item}")))
+      .chain(reads.volumes.iter().map(|volume| format!("who is in {volume}")))
       .collect();
 
     format!("when {} changes", names.join(" or "))

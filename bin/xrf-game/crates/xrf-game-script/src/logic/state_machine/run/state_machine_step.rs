@@ -2,7 +2,6 @@ use xrf_game_expression::ExpressionRoles;
 use xrf_random::RandomAddress;
 
 use crate::api::game_object_api::GameObjectApi;
-use crate::event::script_event_kind::ScriptEventKind;
 use crate::logic::logic_tick::LogicTick;
 use crate::logic::state_machine::declared::declared_state::DeclaredState;
 use crate::logic::state_machine::declared::declared_transition::DeclaredTransition;
@@ -17,6 +16,7 @@ use crate::logic::trace::logic_cause::LogicCause;
 use crate::logic::trace::logic_firing::LogicFiring;
 use crate::logic::trace::logic_source::LogicSource;
 use crate::logic::trace::logic_trace::LogicTrace;
+use crate::logic::wake::logic_woken::LogicWoken;
 
 /// Step of the state machines, which judges the transitions the tick woke. Nothing else of a state machine is looked
 /// at.
@@ -47,7 +47,7 @@ impl StateMachineStep<'_> {
   const RANDOM_DOMAIN: u64 = RandomAddress::domain("logic.state_machines");
 
   /// Returns what `tick` wakes of the state machines of `api`, in the order it runs.
-  pub(crate) fn wake(&mut self, api: &mut GameObjectApi<'_>, tick: &LogicTick<'_>) -> StateMachineWakes {
+  pub(crate) fn wake(&mut self, api: &mut GameObjectApi<'_>, tick: &LogicTick) -> StateMachineWakes {
     if !self.timers.is_built {
       self.build(api, tick);
     }
@@ -67,11 +67,6 @@ impl StateMachineStep<'_> {
       });
 
       add(&entered, LogicCause::Entered, ExpressionRoles::default());
-      add(
-        self.definitions.list_by_state_machine(*state_machine),
-        LogicCause::StateMachine(*state_machine),
-        ExpressionRoles::default(),
-      );
       self.schedule(api, *state_machine, tick);
     }
 
@@ -82,22 +77,8 @@ impl StateMachineStep<'_> {
       self.schedule(api, state_machine, tick);
     }
 
-    for fact in &tick.facts {
-      add(
-        self.definitions.list_by_fact(*fact),
-        LogicCause::Fact(*fact),
-        ExpressionRoles::default(),
-      );
-    }
-
-    for told in tick.events {
-      let kind: ScriptEventKind = told.event.get_kind();
-
-      add(
-        self.definitions.list_by_event(kind),
-        LogicCause::Event(kind),
-        told.get_roles(),
-      );
+    for LogicWoken { wake, cause, roles } in &tick.woken {
+      add(self.definitions.list_by(wake), *cause, *roles);
     }
 
     // Numbers follow the names of the state machines and then the order their transitions are judged in.
@@ -114,7 +95,7 @@ impl StateMachineStep<'_> {
   pub(crate) fn run(
     &self,
     api: &mut GameObjectApi<'_>,
-    tick: &LogicTick<'_>,
+    tick: &LogicTick,
     wakes: StateMachineWakes,
     trace: &mut LogicTrace,
   ) {
@@ -148,7 +129,7 @@ impl StateMachineStep<'_> {
   }
 
   /// Takes the transition of `woken` when its state machine is in the state it leaves and its condition holds now.
-  fn judge(&self, api: &mut GameObjectApi<'_>, tick: &LogicTick<'_>, woken: &WokenTransition) -> Option<LogicFiring> {
+  fn judge(&self, api: &mut GameObjectApi<'_>, tick: &LogicTick, woken: &WokenTransition) -> Option<LogicFiring> {
     let WokenTransition { number, cause, roles } = *woken;
     let (state_machine, transition): (StateMachineId, &DeclaredTransition) =
       self.definitions.find_transition(number)?;
@@ -214,7 +195,7 @@ impl StateMachineStep<'_> {
 
   /// Starts the state machines that start with the game, and adds the timers of those that run. Once after a start or a
   /// load.
-  fn build(&mut self, api: &mut GameObjectApi<'_>, tick: &LogicTick<'_>) {
+  fn build(&mut self, api: &mut GameObjectApi<'_>, tick: &LogicTick) {
     api.context.state_machines.start_all(self.definitions);
 
     let running: Vec<StateMachineId> = api.context.state_machines.iter().map(|row| row.state_machine).collect();
@@ -230,7 +211,7 @@ impl StateMachineStep<'_> {
   }
 
   /// Adds the timer of the next time that `state_machine` waits for in its state, if any.
-  fn schedule(&mut self, api: &GameObjectApi<'_>, state_machine: StateMachineId, tick: &LogicTick<'_>) {
+  fn schedule(&mut self, api: &GameObjectApi<'_>, state_machine: StateMachineId, tick: &LogicTick) {
     if let Some(next) = self.find_next(api, state_machine, tick, tick.number) {
       self.timers.add(state_machine, next);
     }
@@ -241,7 +222,7 @@ impl StateMachineStep<'_> {
     &self,
     api: &GameObjectApi<'_>,
     state_machine: StateMachineId,
-    tick: &LogicTick<'_>,
+    tick: &LogicTick,
     after: u64,
   ) -> Option<u64> {
     let (row, state) = api

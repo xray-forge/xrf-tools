@@ -1,0 +1,245 @@
+//! Rules and state machines that wait for items and volumes in a whole game: what wakes them, and what a save keeps.
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use xrf_game_archive::StateReadNote;
+use xrf_game_expression::ExpressionRole;
+use xrf_game_inventory::InventoryCommand;
+use xrf_game_loop::LoopStepper;
+use xrf_game_movement::MovementCamera;
+use xrf_game_objects::{ObjectId, ObjectRecord, ObjectTransfer};
+use xrf_game_script::{LogicFiring, LogicSource};
+use xrf_game_volumes::{LevelVolume, LevelVolumes, VolumeIndex, VolumeShape};
+use xrf_math::glam::Vec3;
+use xrf_spawn::{ClsId, SpawnId};
+
+use crate::fixtures::definition_fixtures::read_definitions;
+use crate::fixtures::fixture_states::{
+  SPAWN_LEVEL, player_control, player_id, record, state, static_data_mut, world_command,
+};
+use crate::spawn::game_definitions::GameDefinitions;
+use crate::state::game_command::GameCommand;
+use crate::state::game_control::GameControl;
+use crate::state::game_saved::GameSaved;
+use crate::state::game_state::GameState;
+use crate::state::game_world_command::GameWorldCommand;
+
+const TICK: Duration = Duration::from_millis(10);
+
+const ZONE: SpawnId = SpawnId(900);
+
+/// Place of the zone's centre, away from where the player starts.
+const ZONE_AT: Vec3 = Vec3::new(300.0, 0.0, 300.0);
+
+/// A quest that wants a scanner carried into a zone, and a rule for each event of items and volumes. Nothing polls.
+const SCANNER: &str = "\
+[item.scanner]
+class = II_ATTCH
+weight = 1
+cost = 1
+
+[state_machine.quest]
+initial = looking
+autostart = true
+states.looking.transitions.1 = { if = item_count(actor, scanner) > 0, to = carrying }
+states.carrying.transitions.1 = { if = item_count(actor, scanner) == 0, to = looking }
+states.carrying.transitions.2 = { if = in_volume(actor, test_zone), to = placed }
+states.placed.final = true
+
+[rule.item_added]
+when.event = item_added
+if = subject == actor
+do.1 = { action = set_health, entity = subject, health = 1 }
+
+[rule.item_removed]
+when.event = item_removed
+if = subject == actor
+do.1 = { action = set_health, entity = subject, health = 1 }
+
+[rule.volume_entered]
+when.event = volume_entered
+if = subject == actor
+do.1 = { action = set_health, entity = subject, health = 1 }
+
+[rule.volume_exited]
+when.event = volume_exited
+if = subject == actor
+do.1 = { action = set_health, entity = subject, health = 1 }
+";
+
+/// Returns the fixture game with [`SCANNER`]'s logic, a zone of 5 m at [`ZONE_AT`], and the scanner within the player's
+/// reach.
+fn open() -> (GameState, ObjectId) {
+  let GameDefinitions {
+    items,
+    rules,
+    state_machines,
+    ..
+  } = read_definitions(SCANNER);
+  let mut game: GameState = state();
+  let data = static_data_mut(&mut game);
+
+  data.items = items;
+  data.world_rules = rules;
+  data.state_machines = state_machines;
+  game.world.objects.bring_online(player_id(), 0);
+  game
+    .world
+    .objects
+    .create(
+      record(String::from("test_zone"), ClsId::SpcRsS, ZONE_AT, ZONE),
+      Some(SPAWN_LEVEL),
+    )
+    .expect("an id for the zone");
+
+  let lying: ObjectRecord = ObjectRecord {
+    section: String::from("scanner"),
+    ..record(
+      String::from("scanner"),
+      ClsId::IIAttch,
+      Vec3::new(0.0, 0.0, 1.5),
+      SpawnId::NONE,
+    )
+  };
+  let scanner: ObjectId = game
+    .world
+    .objects
+    .create(lying, Some(SPAWN_LEVEL))
+    .expect("an id for the scanner");
+
+  game.level.volumes = create_volumes();
+
+  (game, scanner)
+}
+
+fn create_volumes() -> VolumeIndex {
+  VolumeIndex::new(Arc::new(LevelVolumes::new(vec![LevelVolume {
+    spawn_id: ZONE,
+    shapes: vec![VolumeShape::Sphere {
+      center: ZONE_AT,
+      radius: 5.0,
+    }],
+  }])))
+}
+
+fn go(place: Vec3) -> GameCommand {
+  world_command(GameWorldCommand::Pose(MovementCamera::looking_at(
+    place,
+    place + Vec3::Z,
+  )))
+}
+
+fn give(command: InventoryCommand) -> GameCommand {
+  player_control(GameControl::Inventory(command))
+}
+
+fn step(stepper: &mut LoopStepper<GameState>, ticks: usize) {
+  for _ in 0..ticks {
+    stepper.step([]).expect("a step");
+  }
+}
+
+fn describe(game: &GameState, firing: &LogicFiring) -> String {
+  let data = &game.static_data;
+
+  match &firing.source {
+    LogicSource::Rule(rule) => format!("{} {}", firing.tick, data.world_rules.get(*rule).expect("a rule").name),
+    LogicSource::StateMachine { to, .. } => format!("{} {to}", firing.tick),
+  }
+}
+
+/// Returns what fired, oldest first: `12 carrying`, or `13 item_added` for a rule.
+fn list_fired(game: &GameState) -> Vec<String> {
+  let mut fired: Vec<String> = game.logic_trace.iter().map(|firing| describe(game, firing)).collect();
+
+  fired.reverse();
+
+  fired
+}
+
+#[test]
+fn a_quest_waits_for_an_item_and_a_volume_without_a_time() {
+  let (game, scanner) = open();
+  let item: u64 = scanner.get_raw();
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, game);
+
+  step(&mut stepper, 3);
+  stepper.step([give(InventoryCommand::Take { item })]).expect("a step");
+  step(&mut stepper, 2);
+  stepper.step([give(InventoryCommand::Drop { item })]).expect("a step");
+  step(&mut stepper, 1);
+  stepper.step([give(InventoryCommand::Take { item })]).expect("a step");
+  step(&mut stepper, 1);
+  stepper.step([go(ZONE_AT)]).expect("a step");
+  step(&mut stepper, 1);
+  stepper.step([go(Vec3::ZERO)]).expect("a step");
+
+  let game: &GameState = stepper.get_state();
+
+  assert_eq!(
+    list_fired(game),
+    [
+      "0 looking",
+      "3 item_added",
+      "3 carrying",
+      "6 item_removed",
+      "6 looking",
+      "8 item_added",
+      "8 carrying",
+      "10 volume_entered",
+      "10 placed",
+      "12 volume_exited",
+    ]
+  );
+
+  let entered: &LogicFiring = game
+    .logic_trace
+    .iter()
+    .find(|firing| describe(game, firing) == "10 volume_entered")
+    .expect("the entrance");
+  let volume: ObjectId = entered.roles.get(ExpressionRole::Volume).expect("the zone");
+
+  assert_eq!(
+    game.world.objects.get_records().get(volume).map(|record| &*record.name),
+    Some("test_zone")
+  );
+}
+
+#[test]
+fn a_load_keeps_who_is_inside_and_a_transfer_no_step_has_seen() {
+  let (game, scanner) = open();
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, game);
+
+  stepper.step([go(ZONE_AT)]).expect("a step");
+  step(&mut stepper, 2);
+
+  let game: &GameState = stepper.get_state();
+  let mut saved: GameSaved = game.take_saved();
+
+  // As a command that the save follows before the next tick.
+  assert!(saved.world.objects.transfer(scanner, Some(player_id()), 3));
+
+  let transfers: Vec<ObjectTransfer> = saved.world.objects.take_lifecycle().get_transfers().to_vec();
+
+  saved.progress.transfers.extend(transfers);
+
+  let body: Vec<u8> = saved.encode(&game.static_data.get_state_keys()).expect("a save");
+  let (mut loaded, _) = open();
+  let (saved, notes): (GameSaved, Vec<StateReadNote>) = loaded.read_saved(&body).expect("read");
+
+  assert!(notes.is_empty(), "{notes:?}");
+  loaded.load_saved(saved).expect("loaded");
+
+  let mut stepper: LoopStepper<GameState> = LoopStepper::at(TICK, 3, loaded);
+
+  step(&mut stepper, 2);
+
+  let fired: Vec<String> = list_fired(stepper.get_state())
+    .iter()
+    .filter_map(|line| Some(String::from(line.split_once(' ')?.1)))
+    .collect();
+
+  // Not entered anew, and found inside at once by the state that asks.
+  assert_eq!(fired, ["item_added", "carrying", "placed"]);
+}

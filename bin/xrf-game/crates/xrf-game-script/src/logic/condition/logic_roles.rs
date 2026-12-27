@@ -29,11 +29,17 @@ impl LogicRoles {
     })
   }
 
-  /// Returns the events that have an entity of `role`, quoted: `'hit' or 'death'`.
+  /// Returns the events that have an entity of `role`, quoted: `'hit' or 'death'`. `an event` when every one has it.
   fn describe_events(role: ExpressionRole) -> String {
+    let has_role = |event: &ScriptEventKind| event.get_roles().contains(&role);
+
+    if ScriptEventKind::LIST.iter().all(has_role) {
+      return String::from("an event");
+    }
+
     ScriptEventKind::LIST
       .into_iter()
-      .filter(|event| event.get_roles().contains(&role))
+      .filter(has_role)
       .map(|event| format!("'{}'", event.get_name()))
       .collect::<Vec<String>>()
       .join(" or ")

@@ -31,6 +31,10 @@ pub struct GameInspectObject {
   pub(crate) members: Option<GameInspectRelatives>,
   /// Smart terrain assigned to the object or to its squad.
   pub(crate) smart: Option<GameInspectRelative>,
+  /// Volumes the creature is inside of.
+  pub(crate) volumes: GameInspectRelatives,
+  /// Creatures inside the object's own volume.
+  pub(crate) occupants: GameInspectRelatives,
   pub(crate) schedule: Option<ObjectSchedule>,
   pub(crate) creature: Option<ObjectCreature>,
   /// Damage model of a creature; `None` for an object without one.
@@ -112,7 +116,7 @@ impl GameInspectObject {
     ]
   }
 
-  /// Describes the relations: parent, children, squad or members, and assigned smart terrain.
+  /// Describes the relations: parent, children, squad or members, assigned smart terrain, and who is inside what.
   pub fn describe_relations(&self) -> Vec<String> {
     let mut lines: Vec<String> = vec![match (&self.parent, self.place) {
       (None, _) => String::from("held by nothing"),
@@ -139,6 +143,12 @@ impl GameInspectObject {
         || String::from("assigned to no smart terrain"),
         |smart| format!("assigned to smart terrain {}", smart.describe()),
       ));
+    }
+
+    for (title, list) in [("inside volumes", &self.volumes), ("creatures inside", &self.occupants)] {
+      if list.count > 0 {
+        lines.extend(list.describe(title));
+      }
     }
 
     lines

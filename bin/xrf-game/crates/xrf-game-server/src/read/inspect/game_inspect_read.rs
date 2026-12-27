@@ -5,6 +5,7 @@ use xrf_game_inventory::{Inventory, InventoryOwner};
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{ObjectGroup, ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_game_state::GameState;
+use xrf_game_volumes::VolumeOccupants;
 use xrf_game_world::{Online, Store};
 use xrf_spawn::AlifeClass;
 
@@ -52,6 +53,10 @@ impl GameInspectRead {
       .or_else(|| squad.and_then(|squad| objects.get_groups().get(squad)))
       .and_then(|group| group.smart);
 
+    let inside: &VolumeOccupants = &state.world.stores.volumes;
+    let volumes: Vec<ObjectId> = inside.list_volumes(id).collect();
+    let occupants: Vec<ObjectId> = inside.list_occupants(id).collect();
+
     Some(GameInspectObject {
       id,
       record: record.clone(),
@@ -64,6 +69,8 @@ impl GameInspectRead {
       squad: squad.and_then(|squad| GameInspectRelative::find(objects, squad)),
       members: group.map(|group| GameInspectRelatives::find(objects, &group.members, Self::LISTED)),
       smart: smart.and_then(|smart| GameInspectRelative::find(objects, smart)),
+      volumes: GameInspectRelatives::find(objects, &volumes, Self::LISTED),
+      occupants: GameInspectRelatives::find(objects, &occupants, Self::LISTED),
       schedule: objects.get_schedules().get(id).copied(),
       creature: objects.get_creatures().get(id).copied(),
       damage_model: state

@@ -3,6 +3,7 @@ use std::sync::Arc;
 use xrf_game_collision::Obstacles;
 use xrf_game_movement::MovementLadder;
 use xrf_game_navigation::{Crowd, NavigationGrid};
+use xrf_game_volumes::VolumeIndex;
 use xrf_physics::PhysicsWorld;
 
 /// Played level as the simulation steps it, rebuilt on every level change.
@@ -23,6 +24,8 @@ pub struct GameLevelState {
   pub identity: u64,
   /// Ladders from the level's climbable objects, read-only.
   pub ladders: Arc<[MovementLadder]>,
+  /// Volumes of the level, such as quest zones, and the objects they belong to.
+  pub volumes: VolumeIndex,
   /// Number of levels the game entered before this one, 0 on the first. It lets presentation see a level change even
   /// back to the same level.
   pub entered: u32,

@@ -38,7 +38,7 @@ pub const START: Vec3 = Vec3::new(3.0, 0.0, 4.0);
 /// It changes with what a new game reads from its configs and spawn, how the state is built from it, and the digested
 /// data. Older recordings then differ at their first digest: record the replays kept as checks again, then set the new
 /// digest here.
-pub const OPENED: &str = "40615a47b1d8ffce";
+pub const OPENED: &str = "2e8ad47789bb14df";
 
 /// Value of each field in the opened game, which shows what moved when [`OPENED`] changes.
 pub const OPENED_FIELDS: &str = "
@@ -88,6 +88,7 @@ pub const OPENED_FIELDS: &str = "
   world.stores.alife bbe13be6
   world.stores.animation dbfa2a37
   world.stores.bodies dbfa2a37
+  world.stores.volumes e754364a
   world.stores.corpses e754364a
   progress.time.clock 07de0e47
   progress.time.elapsed e754364a
@@ -98,6 +99,7 @@ pub const OPENED_FIELDS: &str = "
   progress.state_machines.rows e754364a
   progress.state_machines.changed e754364a
   progress.state_machines.requests e754364a
+  progress.transfers e754364a
   rules.difficulty 27d9dcee
   level.graph_level daef44ee
   level.entered ec8a6283

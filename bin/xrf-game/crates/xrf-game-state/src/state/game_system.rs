@@ -61,6 +61,7 @@ impl GameSystem {
       Self::Simulate(SimulateSystem::ReadAhead) => "read ahead",
       Self::Simulate(SimulateSystem::Animation) => "animation",
       Self::Simulate(SimulateSystem::Body) => "body",
+      Self::Simulate(SimulateSystem::Volumes) => "volumes",
       Self::ScriptUpdate => "script update",
       Self::Logic => "logic",
       Self::Perceive => "perceive",

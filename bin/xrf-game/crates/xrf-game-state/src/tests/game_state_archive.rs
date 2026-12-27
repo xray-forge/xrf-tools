@@ -69,6 +69,7 @@ fn names_every_part_of_the_state_a_save_keeps() {
       "world.stores.alife",
       "world.stores.animation",
       "world.stores.bodies",
+      "world.stores.volumes",
       "world.stores.corpses",
       "progress",
       "rules",

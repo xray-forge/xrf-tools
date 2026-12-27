@@ -8,6 +8,8 @@ pub struct ExpressionRoles {
   pub subject: Option<ObjectId>,
   pub killer: Option<ObjectId>,
   pub attacker: Option<ObjectId>,
+  pub item: Option<ObjectId>,
+  pub volume: Option<ObjectId>,
 }
 
 impl ExpressionRoles {
@@ -16,6 +18,8 @@ impl ExpressionRoles {
       ExpressionRole::Subject => self.subject,
       ExpressionRole::Killer => self.killer,
       ExpressionRole::Attacker => self.attacker,
+      ExpressionRole::Item => self.item,
+      ExpressionRole::Volume => self.volume,
     }
   }
 

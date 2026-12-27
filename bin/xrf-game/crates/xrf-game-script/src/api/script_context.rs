@@ -2,6 +2,7 @@ use xrf_game_contract::CreatureRequests;
 use xrf_game_facts::{FactDefinitions, WorldFacts};
 use xrf_game_inventory::ItemDefinitions;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_volumes::VolumeOccupants;
 use xrf_game_world::{Online, Persistent, RandomStreams, Store};
 
 use crate::callback::script_callbacks::ScriptCallbacks;
@@ -18,6 +19,7 @@ pub struct ScriptContext<'w> {
   pub fact_definitions: &'w FactDefinitions,
   pub state_machines: &'w mut WorldStateMachines,
   pub state_machine_definitions: &'w StateMachineDefinitions,
+  pub volumes: &'w VolumeOccupants,
   pub random: &'w mut RandomStreams,
   pub stores: &'w mut ScriptStores,
   /// Requests to creatures, each taken by its system's next step.

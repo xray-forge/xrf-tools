@@ -58,15 +58,28 @@ if = item_count(subject, medkit) > 0
 do.1 = { action = set_fact, fact = medic_died }
 ```
 
-- **What wakes it.** Without `when`, a change of any fact or state machine its `if` reads, and once when the game first has the rule.
-  Else `when.event`, or `when.every`, in seconds of play, first after that time.
-- **Its events** are those script callbacks hear (`src/event/`): `hit`, `death`, `weapon_fired` and `weapon_jammed`.
-  Callbacks run right after the weapons and the health of the tick, rules later in it. A rule runs once for each event.
-- **Whom an event concerns.** Its `if` and its actions name them by role: `subject` in every event, `killer` in
-  `death`, `attacker` in `hit`, as in `if = subject == guide and killer == actor`. A rule that names a role its event
-  does not have is refused (`ScriptEventKind::get_roles`).
-- **`LogicStep`** runs once a tick. It fixes what the tick woke first, then runs the rules one by one in name order, each
-  judged on what those before it left, and after them the state machines. Two rules that wait for one fact, and each clear it, therefore give one reward.
+- **What wakes it.** Without `when`, a change of anything its `if` reads that tells of its changes, and once when the
+  game first has the rule. Those are facts, the state of a state machine (`in_state`), how many of an item something
+  holds (`item_count`) and who is inside a volume (`in_volume`). A function says so by `get_read`; the others, such as
+  `is_alive`, wake nothing. Else `when.event`, or `when.every`, in seconds of play, first after that time.
+- **Its events** are those script callbacks hear (`src/event/`), each once:
+
+  | Event                             | Happens when                                 | Also names |
+  | --------------------------------- | -------------------------------------------- | ---------- |
+  | `hit`                             | a creature is hit                            | `attacker` |
+  | `death`                           | a creature dies                              | `killer`   |
+  | `weapon_fired`, `weapon_jammed`   | a creature's weapon fires or jams            |            |
+  | `item_added`, `item_removed`      | something comes to hold an item, or loses it | `item`     |
+  | `volume_entered`, `volume_exited` | a creature crosses a volume's border         | `volume`   |
+
+  Callbacks of the first four run right after the weapons and the health of the tick, those of the others just before
+  the rules.
+- **Whom an event concerns.** Its `if` and its actions name them by role: `subject` in every event, and those of the
+  table, as in `if = subject == guide and killer == actor`. A rule that names a role its event does not have is refused
+  (`ScriptEventKind::get_roles`).
+- **`LogicStep`** runs once a tick. It fixes what the tick woke first, then runs the rules one by one in name order,
+  each judged on what those before it left, and after them the state machines. Two rules that wait for one fact, and
+  each clear it, therefore give one reward.
 - **A fact a rule sets** wakes rules on the next tick, never in the same one.
 - **`RuleStates`** is saved: the rules the game has met, and those with `once` that have run. A load runs nothing again.
 - **`LogicTrace`** keeps the latest firings of rules and state machines for tools, outside saves and digests: what woke
@@ -80,15 +93,16 @@ A `state_machine` definition is something of the world that is in one state at a
 [state_machine.jup_b32]
 initial = offered
 autostart = true
-states.offered.transitions.1 = { if = jup_b32_scanners_taken, to = scanning }
+states.offered.transitions.1 = { if = item_count(actor, jup_b32_scanner_device) > 0, to = carrying }
+states.carrying.transitions.1 = { if = in_volume(actor, jup_b32_sr_scanner_place_1), to = scanning }
 states.scanning.enter.1 = { action = start_state_machine, state_machine = jup_b32.scanner_1 }
 states.scanning.transitions.1 = { if = in_state(jup_b32.scanner_1, ready), to = done }
 states.done.final = true
 ```
 
-- **What wakes a transition.** Without `when`, entering its state, then a change of any fact or state machine its `if`
-  reads. Else `when.event`, `when.after` or `when.every`, both timed from entering the state. A state machine that waits
-  costs nothing: transitions are found by what changed, and times wait in one sorted set (`StateMachineTimers`).
+- **What wakes a transition.** Without `when`, entering its state, then a change of what its `if` reads, as for a rule.
+  Else `when.event`, `when.after` or `when.every`, both timed from entering the state. A state machine that waits costs
+  nothing: transitions are found by what changed, and times wait in one sorted set (`StateMachineTimers`).
 - **Which is taken.** The first woken that holds, those of the state before the shared `transitions`, which leave every
   state but final ones and the one each leads to. A state machine takes at most one a tick, so none loops within a
   tick. The transition's `do` runs first, then the new state's `enter`.

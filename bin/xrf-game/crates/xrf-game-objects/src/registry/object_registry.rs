@@ -24,6 +24,7 @@ use crate::record::object_visual::ObjectVisual;
 use crate::record::object_weapon::ObjectWeapon;
 use crate::registry::object_lifecycle::ObjectLifecycle;
 use crate::registry::object_release::ObjectRelease;
+use crate::registry::object_transfer::ObjectTransfer;
 use crate::teleport::object_teleports::ObjectTeleports;
 use crate::teleport::teleport_cause::TeleportCause;
 use crate::teleport::teleport_kind::TeleportKind;
@@ -522,6 +523,12 @@ impl ObjectRegistry {
     std::mem::take(&mut self.lifecycle)
   }
 
+  /// Forgets the changes of holders since the last take. A new game is made with its items held, which is no
+  /// transfer in play.
+  pub fn forget_transfers(&mut self) {
+    self.lifecycle.forget_transfers();
+  }
+
   /// Returns the online table.
   pub fn get_online(&self) -> &ObjectTable<ObjectOnline> {
     &self.online
@@ -562,7 +569,20 @@ impl ObjectRegistry {
       return false;
     }
 
-    if let Some(previous) = self.parents.remove(id)
+    let previous: Option<ObjectId> = self.parents.remove(id);
+
+    if previous != parent
+      && let Some(record) = self.records.get(id)
+    {
+      self.lifecycle.add_transfer(ObjectTransfer {
+        object: id,
+        section: record.section.clone(),
+        from: previous,
+        to: parent,
+      });
+    }
+
+    if let Some(previous) = previous
       && let Some(children) = self.children.get_mut(previous)
     {
       children.retain(|child| *child != id);

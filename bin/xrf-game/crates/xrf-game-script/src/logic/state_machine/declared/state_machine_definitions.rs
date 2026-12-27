@@ -1,14 +1,13 @@
 use std::ops::Range;
 
 use serde::{Serialize, Serializer};
-use xrf_collections::{BTreeMap, BTreeSet};
+use xrf_collections::BTreeSet;
 use xrf_game_archive::StateKeySpace;
 use xrf_game_definition::DefinitionLoader;
 use xrf_game_expression::{Condition, ExpressionRole, ExpressionScope};
-use xrf_game_facts::{FactDefinitions, FactId};
+use xrf_game_facts::FactDefinitions;
 use xrf_text::EditDistance;
 
-use crate::event::script_event_kind::ScriptEventKind;
 use crate::function::action::game_action_call::GameActionCall;
 use crate::function::expression::game_expression_functions::GameExpressionFunctions;
 use crate::function::world::in_state_condition::InStateCondition;
@@ -22,6 +21,8 @@ use crate::logic::state_machine::declared::state_machine_id::StateMachineId;
 use crate::logic::state_machine::declared::transition_trigger::TransitionTrigger;
 use crate::logic::state_machine::written::state_machine_definition::StateMachineDefinition;
 use crate::logic::state_machine::written::transition_definition::TransitionDefinition;
+use crate::logic::wake::logic_index::LogicIndex;
+use crate::logic::wake::logic_wake::LogicWake;
 
 /// Place of a transition among those of every state machine, in the order they are judged.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
@@ -35,9 +36,7 @@ pub struct StateMachineDefinitions {
   state_machines: Vec<DeclaredStateMachine>,
   /// Numbers of each state machine's transitions.
   numbers: Vec<Range<u32>>,
-  by_fact: BTreeMap<u32, Vec<TransitionNumber>>,
-  by_state_machine: BTreeMap<StateMachineId, Vec<TransitionNumber>>,
-  by_event: BTreeMap<ScriptEventKind, Vec<TransitionNumber>>,
+  waiting: LogicIndex<TransitionNumber>,
 }
 
 impl StateMachineDefinitions {
@@ -157,7 +156,7 @@ impl StateMachineDefinitions {
 
   /// Returns whether a transition waits for an event, so that a tick without one need not list them.
   pub fn has_events(&self) -> bool {
-    !self.by_event.is_empty()
+    self.waiting.has_events()
   }
 
   /// Returns the reasons that `conditions` ask for states which the state machines they name do not have.
@@ -183,19 +182,9 @@ impl StateMachineDefinitions {
       .collect()
   }
 
-  /// Returns the transitions that a change of `fact` wakes.
-  pub(crate) fn list_by_fact(&self, fact: FactId) -> &[TransitionNumber] {
-    self.by_fact.get(&fact.get_number()).map_or(&[], Vec::as_slice)
-  }
-
-  /// Returns the transitions that a new state of `state_machine` wakes, those of state machines that read it.
-  pub(crate) fn list_by_state_machine(&self, state_machine: StateMachineId) -> &[TransitionNumber] {
-    self.by_state_machine.get(&state_machine).map_or(&[], Vec::as_slice)
-  }
-
-  /// Returns the transitions that `event` wakes.
-  pub(crate) fn list_by_event(&self, event: ScriptEventKind) -> &[TransitionNumber] {
-    self.by_event.get(&event).map_or(&[], Vec::as_slice)
+  /// Returns the transitions that `wake` wakes, those of state machines in another state too.
+  pub(crate) fn list_by(&self, wake: &LogicWake) -> &[TransitionNumber] {
+    self.waiting.list(wake)
   }
 
   /// Returns the state machine of the transition `number`, and the transition.
@@ -293,9 +282,7 @@ impl StateMachineDefinitions {
   /// Numbers the transitions, and lists them by what wakes them.
   fn index(&mut self) {
     let mut numbers: Vec<Range<u32>> = Vec::with_capacity(self.state_machines.len());
-    let mut by_fact: BTreeMap<u32, Vec<TransitionNumber>> = BTreeMap::new();
-    let mut by_state_machine: BTreeMap<StateMachineId, Vec<TransitionNumber>> = BTreeMap::new();
-    let mut by_event: BTreeMap<ScriptEventKind, Vec<TransitionNumber>> = BTreeMap::new();
+    let mut waiting: LogicIndex<TransitionNumber> = LogicIndex::default();
     let mut next: u32 = 0;
 
     for state_machine in &self.state_machines {
@@ -307,24 +294,13 @@ impl StateMachineDefinitions {
         next += 1;
 
         if let TransitionTrigger::Event(event) = transition.trigger {
-          by_event.entry(event).or_default().push(number);
+          waiting.add_event(event, number);
         }
 
         if let Some(condition) = &transition.condition
           && transition.trigger.hears_changes()
         {
-          let ConditionReads { facts, state_machines } = ConditionReads::of(condition);
-
-          for fact in facts {
-            by_fact.entry(fact).or_default().push(number);
-          }
-
-          for state_machine in state_machines
-            .iter()
-            .filter_map(|state_machine| self.find(state_machine))
-          {
-            by_state_machine.entry(state_machine).or_default().push(number);
-          }
+          waiting.add_reads(&ConditionReads::of(condition), |name| self.find(name), number);
         }
       }
 
@@ -332,9 +308,7 @@ impl StateMachineDefinitions {
     }
 
     self.numbers = numbers;
-    self.by_fact = by_fact;
-    self.by_state_machine = by_state_machine;
-    self.by_event = by_event;
+    self.waiting = waiting;
   }
 }
 

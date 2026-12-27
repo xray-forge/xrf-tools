@@ -7,10 +7,14 @@ pub enum ExpressionRole {
   Killer,
   /// Entity that struck the subject.
   Attacker,
+  /// Item that the subject came to hold or no longer holds.
+  Item,
+  /// Volume that the subject entered or exited.
+  Volume,
 }
 
 impl ExpressionRole {
-  pub const LIST: [Self; 3] = [Self::Subject, Self::Killer, Self::Attacker];
+  pub const LIST: [Self; 5] = [Self::Subject, Self::Killer, Self::Attacker, Self::Item, Self::Volume];
 
   /// Returns the word a text names it by.
   pub fn get_name(self) -> &'static str {
@@ -18,6 +22,8 @@ impl ExpressionRole {
       Self::Subject => "subject",
       Self::Killer => "killer",
       Self::Attacker => "attacker",
+      Self::Item => "item",
+      Self::Volume => "volume",
     }
   }
 

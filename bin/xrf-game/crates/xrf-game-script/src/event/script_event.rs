@@ -17,6 +17,14 @@ pub enum ScriptEvent {
   WeaponFired { weapon: ObjectId, rounds: u16 },
   /// Jam of the holder's `weapon` (`eOnWeaponJammed`).
   WeaponJammed { weapon: ObjectId },
+  /// Item that the holder came to hold (`eOnItemTake`).
+  ItemAdded { item: ObjectId },
+  /// Item that the holder no longer holds (`eOnItemDrop`). One used up is gone from the game.
+  ItemRemoved { item: ObjectId },
+  /// Creature that entered the volume (`eZoneEnter`).
+  VolumeEntered { who: ObjectId },
+  /// Creature that exited the volume (`eZoneExit`).
+  VolumeExited { who: ObjectId },
 }
 
 impl ScriptEvent {
@@ -26,6 +34,10 @@ impl ScriptEvent {
       Self::Death { .. } => ScriptEventKind::Death,
       Self::WeaponFired { .. } => ScriptEventKind::WeaponFired,
       Self::WeaponJammed { .. } => ScriptEventKind::WeaponJammed,
+      Self::ItemAdded { .. } => ScriptEventKind::ItemAdded,
+      Self::ItemRemoved { .. } => ScriptEventKind::ItemRemoved,
+      Self::VolumeEntered { .. } => ScriptEventKind::VolumeEntered,
+      Self::VolumeExited { .. } => ScriptEventKind::VolumeExited,
     }
   }
 }

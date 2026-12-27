@@ -18,6 +18,7 @@ use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectRegistry};
 use xrf_game_script::ScriptStores;
 use xrf_game_sound::LastStepSound;
 use xrf_game_vitals::Stamina;
+use xrf_game_volumes::VolumeOccupants;
 use xrf_game_weapons::{WeaponHolder, WeaponStores};
 use xrf_game_world::{Online, Persistent, RowMut, Store};
 
@@ -68,6 +69,8 @@ pub struct GameStores {
   pub animation: AnimationStores,
   /// Bodies of online creatures: the bone shapes bullets meet.
   pub bodies: CreatureBodies,
+  /// Creatures inside each volume of the played level.
+  pub volumes: VolumeOccupants,
   /// Dead stalkers' bodies waiting to be released, in the order they died.
   pub corpses: Corpses,
 }
@@ -177,6 +180,8 @@ impl GameStores {
       animation: _,
       scripts: _,
       last_steps: _,
+      // The next step tells that they exited the old level's volumes.
+      volumes: _,
     } = self;
 
     // They belong to the old level, and xrf-engine also forgets its corpses on loading another.
@@ -186,7 +191,7 @@ impl GameStores {
     alife.enter_level();
   }
 
-  /// Forgets the rows of objects released or offline at `tick`, in every store but the five skipped below, each by its
+  /// Forgets the rows of objects released or offline at `tick`, in every store but the six skipped below, each by its
   /// policy. Every field is named, so a new one does not build until it is handled.
   pub(crate) fn forget(&mut self, lifecycle: &ObjectLifecycle, tick: u64) {
     let Self {
@@ -215,6 +220,8 @@ impl GameStores {
       alife,
       animation,
       bodies,
+      // The next step tells of their exit.
+      volumes: _,
       corpses,
     } = self;
 

@@ -54,6 +54,10 @@ pub struct GameInspectReading<'a> {
   pub(crate) members: Option<&'a GameInspectRelatives>,
   /// Assigned smart terrain; null when none.
   pub(crate) smart: Option<&'a GameInspectRelative>,
+  /// Volumes, such as quest zones and smart terrains, that a creature is inside of.
+  pub(crate) volumes: &'a GameInspectRelatives,
+  /// Creatures inside the object's own volume.
+  pub(crate) occupants: &'a GameInspectRelatives,
   /// Schedule row kind: `creature`, `smartZone` or `group`; null when A-Life never updates the object offline.
   pub(crate) schedule_kind: Option<&'static str>,
   /// Whether a script controls the object directly; null without a schedule row.
@@ -116,6 +120,8 @@ impl<'a> GameInspectReading<'a> {
       squad: object.squad.as_ref(),
       members: object.members.as_ref(),
       smart: object.smart.as_ref(),
+      volumes: &object.volumes,
+      occupants: &object.occupants,
       schedule_kind: object.schedule.map(|schedule| Self::name_schedule(schedule.kind)),
       is_directly_controlled: object.schedule.map(|schedule| schedule.direct_control),
       schedule_updated_tick: object.schedule.and_then(|schedule| schedule.updated),

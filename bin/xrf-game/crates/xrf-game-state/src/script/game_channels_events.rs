@@ -5,7 +5,7 @@ use crate::phase::game_channels::GameChannels;
 
 /// Events of the tick as scripts and the world's rules hear them, read from the channels the systems filled.
 impl GameChannels {
-  /// Returns every event of the tick, in the order callbacks hear them.
+  /// Returns every event of the tick's weapons and health, in the order callbacks hear them.
   pub(crate) fn list_script_events(&self) -> impl Iterator<Item = ScriptObjectEvent> {
     self.list_weapon_events().chain(self.list_health_events())
   }

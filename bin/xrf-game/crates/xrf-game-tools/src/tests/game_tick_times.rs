@@ -116,6 +116,7 @@ fn names_each_of_the_games_spans_in_step_order() {
       "read ahead",
       "animation",
       "body",
+      "volumes",
       "script update",
       "logic",
       "perceive",

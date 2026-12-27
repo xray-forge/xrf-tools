@@ -2,7 +2,6 @@ use xrf_game_expression::ExpressionRoles;
 use xrf_random::RandomAddress;
 
 use crate::api::game_object_api::GameObjectApi;
-use crate::event::script_event_kind::ScriptEventKind;
 use crate::logic::logic_tick::LogicTick;
 use crate::logic::rule::declared_rule::DeclaredRule;
 use crate::logic::rule::rule_definitions::RuleDefinitions;
@@ -14,6 +13,7 @@ use crate::logic::trace::logic_cause::LogicCause;
 use crate::logic::trace::logic_firing::LogicFiring;
 use crate::logic::trace::logic_source::LogicSource;
 use crate::logic::trace::logic_trace::LogicTrace;
+use crate::logic::wake::logic_woken::LogicWoken;
 
 /// Step of the rules: they run one by one, in name order and for one rule in the order its events were told.
 pub(crate) struct RuleStep<'s> {
@@ -33,7 +33,7 @@ impl RuleStep<'_> {
   const RANDOM_DOMAIN: u64 = RandomAddress::domain("logic.rules");
 
   /// Returns the rules `tick` wakes, in the order they run.
-  pub(crate) fn wake(&mut self, tick: &LogicTick<'_>) -> Vec<WokenRule> {
+  pub(crate) fn wake(&mut self, tick: &LogicTick) -> Vec<WokenRule> {
     let mut woken: Vec<WokenRule> = Vec::new();
     let mut add = |rules: &[RuleId], cause: LogicCause, roles: ExpressionRoles| {
       woken.extend(rules.iter().map(|rule| WokenRule {
@@ -53,20 +53,8 @@ impl RuleStep<'_> {
     });
     add(&met, LogicCause::Start, ExpressionRoles::default());
 
-    for fact in &tick.facts {
-      add(
-        self.rules.list_by_fact(*fact),
-        LogicCause::Fact(*fact),
-        ExpressionRoles::default(),
-      );
-    }
-
-    for state_machine in &tick.state_machines {
-      add(
-        self.rules.list_by_state_machine(*state_machine),
-        LogicCause::StateMachine(*state_machine),
-        ExpressionRoles::default(),
-      );
+    for LogicWoken { wake, cause, roles } in &tick.woken {
+      add(self.rules.list_by(wake), *cause, *roles);
     }
 
     for rule in self.rules.list_intervals() {
@@ -75,18 +63,8 @@ impl RuleStep<'_> {
       }
     }
 
-    for told in tick.events {
-      let kind: ScriptEventKind = told.event.get_kind();
-
-      add(
-        self.rules.list_by_event(kind),
-        LogicCause::Event(kind),
-        told.get_roles(),
-      );
-    }
-
     woken.sort_by_key(|woken| woken.rule);
-    // Several facts of one rule may change in a tick, which wake it once.
+    // Several things that one rule reads may change in a tick, which wake it once.
     woken.dedup_by(|next, kept| next.rule == kept.rule && next.roles.subject.is_none());
 
     woken
@@ -103,7 +81,7 @@ impl RuleStep<'_> {
 
   /// Returns whether an interval of `rule` ends at `tick`. They are counted from the start of the game, so nothing of
   /// them is saved.
-  fn is_due(&self, rule: RuleId, tick: &LogicTick<'_>) -> bool {
+  fn is_due(&self, rule: RuleId, tick: &LogicTick) -> bool {
     let Some(DeclaredRule {
       trigger: RuleTrigger::Interval(interval),
       ..

@@ -48,6 +48,7 @@ xrf-game-script = { workspace = true }
 xrf-game-simulation = { workspace = true }
 xrf-game-sound = { workspace = true }
 xrf-game-vitals = { workspace = true }
+xrf-game-volumes = { workspace = true }
 xrf-game-weapons = { workspace = true }
 xrf-game-world = { workspace = true }
 xrf-gamemtl = { workspace = true }
@@ -59,6 +60,7 @@ xrf-physics = { workspace = true }
 xrf-profiler = { workspace = true }
 xrf-random = { workspace = true }
 xrf-spawn = { workspace = true }
+xrf-text = { workspace = true }
 xrf-visual = { workspace = true }
 
 [dev-dependencies]

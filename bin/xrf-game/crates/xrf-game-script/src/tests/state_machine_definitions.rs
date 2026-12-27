@@ -8,6 +8,7 @@ use crate::logic::rule::rule_definition::RuleDefinition;
 use crate::logic::rule::rule_definitions::RuleDefinitions;
 use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
 use crate::logic::state_machine::written::state_machine_definition::StateMachineDefinition;
+use crate::logic::wake::logic_wake::LogicWake;
 
 /// Reads the state machines and rules of `text` beside the facts `met` and `opened`, and returns the state machines
 /// with a line for each issue.
@@ -63,6 +64,7 @@ states.open.final = true
 initial = calm
 autostart = true
 states.calm.transitions.1 = { if = in_state(jup.door, open), to = angry }
+states.calm.transitions.2 = { if = in_volume(actor, Jup_Yard) and is_alive(actor), to = angry }
 states.angry.final = true
 ",
   );
@@ -86,12 +88,17 @@ states.angry.final = true
   };
 
   assert_eq!(
-    list(state_machines.list_by_state_machine(door)),
+    list(state_machines.list_by(&LogicWake::StateMachine(door))),
     ["jup.guard Some(\"calm\") -> angry"]
   );
   assert_eq!(
-    list(state_machines.list_by_event(ScriptEventKind::Death)),
+    list(state_machines.list_by(&LogicWake::Event(ScriptEventKind::Death))),
     ["jup.door None -> shut"]
+  );
+  // A level's names may be written in any case.
+  assert_eq!(
+    list(state_machines.list_by(&LogicWake::Volume(String::from("jup_yard")))),
+    ["jup.guard Some(\"calm\") -> angry"]
   );
 }
 
@@ -104,7 +111,7 @@ fn refuses_what_would_never_run_as_written() {
     ),
     (
       "states.shut.transitions.1 = { if = is_alive(actor), to = open }",
-      "is judged only once, as its 'if' reads no fact and no state machine",
+      "is judged only once, as its 'if' reads nothing that tells of a change",
     ),
     (
       "states.shut.transitions.1 = { when = { after = 1, every = 2 }, to = open }",

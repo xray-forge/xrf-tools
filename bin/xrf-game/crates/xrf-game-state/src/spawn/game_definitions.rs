@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use xrf_collections::BTreeSet;
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_behaviour::{CreatureAttackDefinition, CreaturePerceptionDefinition, CreatureStaggerDefinition};
 use xrf_game_collision::CreatureBodyDefinition;
@@ -10,9 +11,12 @@ use xrf_game_facts::{FactDefinition, FactDefinitions};
 use xrf_game_health::{ArmorDefinition, ArmorDefinitions, CreatureHealthDefinition, HitImmunities};
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions};
 use xrf_game_navigation::CreatureLocomotionDefinition;
-use xrf_game_script::{RuleDefinition, RuleDefinitions, StateMachineDefinition, StateMachineDefinitions};
+use xrf_game_script::{
+  ConditionReads, RuleDefinition, RuleDefinitions, StateMachineDefinition, StateMachineDefinitions,
+};
 use xrf_game_weapons::{AmmoDefinition, WeaponDefinition, WeaponDefinitions, WeaponHudDefinition, WeaponKind};
 use xrf_spawn::ClsId;
+use xrf_text::EditDistance;
 
 use crate::spawn::creature_definition::CreatureDefinition;
 use crate::spawn::game_creatures::GameCreatures;
@@ -69,6 +73,38 @@ impl GameDefinitions {
       state_machines: Arc::new(state_machines),
       rules: Arc::new(rules),
     }
+  }
+
+  /// Returns a line for each volume that a rule or a state machine names and that is not among `known`, the lowercase
+  /// names of the spawn's.
+  pub(crate) fn list_unknown_volumes(&self, known: &BTreeSet<String>) -> Vec<String> {
+    let rules = self
+      .rules
+      .iter()
+      .map(|(_, rule)| (format!("rule.{}", rule.name), rule.condition.as_ref()));
+    let transitions = self.state_machines.iter().flat_map(|(_, state_machine)| {
+      state_machine.transitions.iter().map(|transition| {
+        (
+          format!("state_machine.{}", state_machine.name),
+          transition.condition.as_ref(),
+        )
+      })
+    });
+
+    rules
+      .chain(transitions)
+      .filter_map(|(name, condition)| Some((name, ConditionReads::of(condition?).volumes)))
+      .flat_map(|(name, volumes)| volumes.into_iter().map(move |volume| (name.clone(), volume)))
+      .filter(|(_, volume)| !known.contains(volume))
+      .map(
+        |(name, volume)| match EditDistance::find_closest(&volume, known.iter().map(String::as_str)) {
+          Some(closest) => {
+            format!("[{name}] asks for the volume '{volume}', which no level has; did you mean '{closest}'?")
+          }
+          None => format!("[{name}] asks for the volume '{volume}', which no level has"),
+        },
+      )
+      .collect()
   }
 
   /// Lists every kind [`Self::read`] reads, for its loader and for the docs.

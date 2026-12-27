@@ -1,11 +1,12 @@
 use xrf_game_archive::Archived;
 use xrf_game_facts::WorldFacts;
+use xrf_game_objects::ObjectTransfer;
 use xrf_game_script::{RuleStates, WorldStateMachines};
 
 use crate::time::game_time::GameTime;
 
-/// Game time, the facts of the world, what its rules did and the states of its state machines, kept across levels
-/// beside the game world.
+/// Game time, the facts of the world, what its rules did, the states of its state machines and the changes they have
+/// yet to hear of, kept across levels beside the game world.
 #[derive(Clone, Debug, PartialEq, Archived)]
 pub struct GameProgress {
   #[archived(required)]
@@ -16,4 +17,7 @@ pub struct GameProgress {
   pub world_rules: RuleStates,
   /// States of the state machines the game has started.
   pub state_machines: WorldStateMachines,
+  /// Objects that changed holder since the world's logic last ran, in the order they did. Saved, as what waits for them
+  /// is still to wake.
+  pub transfers: Vec<ObjectTransfer>,
 }

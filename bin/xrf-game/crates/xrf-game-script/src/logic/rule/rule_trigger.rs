@@ -40,7 +40,7 @@ impl RuleTrigger {
       None => match condition.map(ConditionReads::of) {
         Some(reads) if !reads.is_empty() => Ok(Self::Reads(reads)),
         _ => Err(String::from(
-          "never runs, as its 'if' reads no fact and no state machine: write 'when.event' or 'when.every'",
+          "never runs, as its 'if' reads nothing that tells of a change: write 'when.event' or 'when.every'",
         )),
       },
     }

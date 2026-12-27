@@ -13,6 +13,7 @@ use xrf_game_navigation::{Crowd, NavigationConfig};
 use xrf_game_objects::ObjectRegistry;
 use xrf_game_script::{LogicTrace, RuleStates, ScriptCallbacks, StateMachineTimers, WorldStateMachines};
 use xrf_game_sound::{MaterialSoundTable, SoundRangeCache, SoundRangeSource};
+use xrf_game_volumes::VolumeIndex;
 use xrf_game_weapons::WeaponConfigs;
 use xrf_game_world::{GameWorld, RandomStreams};
 use xrf_gamemtl::GameMtlFile;
@@ -58,6 +59,7 @@ impl GameState {
     let sound_table: MaterialSoundTable =
       MaterialSoundTable::of_materials(materials, MaterialSoundTable::ACTOR_MATERIAL);
     let ladders: Arc<[MovementLadder]> = start.ladders.get(start.graph_level);
+    let volumes: VolumeIndex = VolumeIndex::new(start.volumes.get(start.graph_level));
     let navigation: NavigationConfig = NavigationConfig {
       locomotion: start.creatures.locomotions,
     };
@@ -101,6 +103,7 @@ impl GameState {
         facts: WorldFacts::default(),
         world_rules: RuleStates::default(),
         state_machines: WorldStateMachines::default(),
+        transfers: Vec::new(),
       },
       rules,
       static_data: Arc::new(GameStaticData {
@@ -155,6 +158,7 @@ impl GameState {
         crowd: Crowd::default(),
         identity: map.identity,
         ladders,
+        volumes,
         entered: 0,
       },
       hooks: start.hooks,
@@ -164,6 +168,8 @@ impl GameState {
       channels: GameChannels::default(),
       pool: Some(Arc::clone(pool)),
     };
+
+    state.world.objects.forget_transfers();
 
     // Movement starts at the level's camera, so the actor is moved to its spawn place before the first frame, which
     // must not show a teleport.

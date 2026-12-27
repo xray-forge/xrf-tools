@@ -42,6 +42,8 @@ impl GameState {
           identity: _,
           // Fixed by the spawn; compared through the player climbing them.
           ladders: _,
+          // Fixed by the spawn; compared through who is inside.
+          volumes: _,
           entered,
         },
       // Emptied at the end of each tick, so empty between ticks.
@@ -161,6 +163,7 @@ impl GameState {
     self.progress = progress;
     self.rules = rules;
     self.level.entered = entered;
+    self.level.volumes.forget_objects();
     self.channels = GameChannels::default();
     self.caches.fallen_poses_mut().clear();
     self.script_callbacks = ScriptCallbacks::default();

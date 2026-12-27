@@ -3,33 +3,66 @@ use std::time::Duration;
 use xrf_game_facts::FactId;
 
 use crate::api::game_object_api::GameObjectApi;
-use crate::event::script_object_event::ScriptObjectEvent;
+use crate::event::script_event_kind::ScriptEventKind;
+use crate::logic::logic_changes::LogicChanges;
 use crate::logic::state_machine::declared::state_machine_id::StateMachineId;
 use crate::logic::state_machine::declared::transition_trigger::TransitionTrigger;
 use crate::logic::state_machine::run::state_machine_instance::StateMachineInstance;
+use crate::logic::trace::logic_cause::LogicCause;
+use crate::logic::wake::logic_wake::LogicWake;
+use crate::logic::wake::logic_woken::LogicWoken;
 
 /// What a tick brings the world's logic, fixed before any of it runs.
-pub(crate) struct LogicTick<'t> {
+pub(crate) struct LogicTick {
   pub(crate) number: u64,
   /// Simulated time of a tick.
   step: Duration,
-  /// Facts that changed since the last tick.
-  pub(crate) facts: Vec<FactId>,
+  /// What changed since the last tick, then its events in the order told.
+  pub(crate) woken: Vec<LogicWoken>,
   /// State machines that entered a state in the last tick.
   pub(crate) state_machines: Vec<StateMachineId>,
-  /// Events of the tick, in the order told.
-  pub(crate) events: &'t [ScriptObjectEvent],
 }
 
-impl<'t> LogicTick<'t> {
-  /// Takes what changed in the game `api` lends.
-  pub(crate) fn take(api: &mut GameObjectApi<'_>, events: &'t [ScriptObjectEvent], step: Duration) -> Self {
+impl LogicTick {
+  /// Takes what changed in the game `api` lends, and `changes` with it.
+  pub(crate) fn take(api: &mut GameObjectApi<'_>, changes: &LogicChanges<'_>, step: Duration) -> Self {
+    let facts: Vec<FactId> = api.context.facts.take_changed();
+    let state_machines: Vec<StateMachineId> = api.context.state_machines.take_changed();
+    let records = api.context.objects.get_records();
+    let facts = facts
+      .into_iter()
+      .map(|fact| LogicWoken::new(LogicWake::Fact(fact.get_number()), LogicCause::Fact(fact)));
+    let states = state_machines
+      .iter()
+      .map(|entered| LogicWoken::new(LogicWake::StateMachine(*entered), LogicCause::StateMachine(*entered)));
+    let items = changes.transfers.iter().filter_map(|transfer| {
+      Some(LogicWoken::new(
+        LogicWake::Items(transfer.section.to_ascii_lowercase()),
+        LogicCause::Items(transfer.to.or(transfer.from)?),
+      ))
+    });
+    // One whose object is gone from the game wakes nothing, as it has no name left; nothing releases one in play.
+    let volumes = changes.volume_events.iter().filter_map(|told| {
+      Some(LogicWoken::new(
+        LogicWake::Volume(records.get(told.volume)?.name.to_ascii_lowercase()),
+        LogicCause::Volume(told.volume),
+      ))
+    });
+    let events = changes.events.iter().map(|told| {
+      let kind: ScriptEventKind = told.event.get_kind();
+
+      LogicWoken {
+        wake: LogicWake::Event(kind),
+        cause: LogicCause::Event(kind),
+        roles: told.get_roles(),
+      }
+    });
+
     Self {
       number: api.get_tick(),
       step,
-      facts: api.context.facts.take_changed(),
-      state_machines: api.context.state_machines.take_changed(),
-      events,
+      woken: facts.chain(states).chain(items).chain(volumes).chain(events).collect(),
+      state_machines,
     }
   }
 

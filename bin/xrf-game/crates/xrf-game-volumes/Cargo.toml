@@ -1,0 +1,25 @@
+[package]
+name = "xrf-game-volumes"
+version = "0.1.0"
+publish = false
+description = "XRF game: volumes of a level, such as quest zones, and which creatures are inside each"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[package.metadata.xrf]
+tier = "system"
+
+[dependencies]
+log = { workspace = true }
+xrf-collections = { workspace = true }
+xrf-game-archive = { workspace = true }
+xrf-game-objects = { workspace = true }
+xrf-math = { workspace = true }
+xrf-spawn = { workspace = true }
+
+[lints]
+workspace = true

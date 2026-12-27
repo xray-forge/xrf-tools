@@ -91,6 +91,7 @@ pub(crate) fn create_played_server_with<P: GameLoadParts<Start = (), Level = ()>
     Arc::clone(&host.game),
     Arc::clone(&state.static_data.graph),
     Arc::default(),
+    Arc::default(),
   );
   let mut session: GameSession = GameSession {
     save_context: Arc::new(save_context(&state.static_data)),

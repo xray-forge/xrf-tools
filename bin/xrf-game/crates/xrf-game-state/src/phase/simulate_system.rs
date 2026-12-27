@@ -15,4 +15,6 @@ pub enum SimulateSystem {
   Animation,
   /// Bodies of creatures that come online.
   Body,
+  /// Who is inside which volume, after everything that moves creatures or takes them offline.
+  Volumes,
 }

@@ -168,12 +168,18 @@ states.idle.final = true
 
 #[test]
 fn names_everyone_an_event_concerns() {
+  let game: GameState = state();
   let death: ExpressionRoles = ExpressionRoles {
     subject: Some(ObjectId::of_index(7)),
     killer: Some(ObjectId::of_index(3)),
+    // Gone from the game since.
+    item: Some(ObjectId::of_index(9000)),
     ..ExpressionRoles::default()
   };
 
-  assert_eq!(GameLogicText::describe_roles(&death), " of 7, killer 3");
-  assert_eq!(GameLogicText::describe_roles(&ExpressionRoles::default()), "");
+  assert_eq!(
+    GameLogicText::describe_roles(&death, &game),
+    " of 7 stalker_7, killer 3 stalker_3, item 9000"
+  );
+  assert_eq!(GameLogicText::describe_roles(&ExpressionRoles::default(), &game), "");
 }

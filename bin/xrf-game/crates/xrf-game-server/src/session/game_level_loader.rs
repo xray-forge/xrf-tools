@@ -8,6 +8,7 @@ use xrf_game_collision::Obstacles;
 use xrf_game_graph::{GameGraph, GameGraphLevel};
 use xrf_game_navigation::{Crowd, NavigationGrid};
 use xrf_game_state::{GameLadders, GameLevelMap, GameLevelState};
+use xrf_game_volumes::{SpawnVolumes, VolumeIndex};
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelAiFile, LevelAiNodes};
 use xrf_level_source::{LevelCollisionForm, LevelCollisionFormPart, SelectedLevel};
@@ -18,13 +19,14 @@ use crate::host::game_file_system::GameFileSystem;
 use crate::host::game_host::GameHost;
 use crate::level::game_level::GameLevel;
 
-/// Reader of a level's simulated part: its physics world, navigation grid and ladders. Cheap to clone, so each reading
-/// thread takes its own.
+/// Reader of a level's simulated part: its physics world, navigation grid, ladders and volumes. Cheap to clone, so each
+/// reading thread takes its own.
 #[derive(Clone)]
 pub(crate) struct GameLevelLoader {
   host: Arc<GameHost>,
   graph: Arc<GameGraph>,
   ladders: Arc<GameLadders>,
+  volumes: Arc<SpawnVolumes>,
 }
 
 impl GameLevelLoader {
@@ -37,8 +39,18 @@ impl GameLevelLoader {
   /// Level parts the physics read depends on.
   const PHYSICS_DEPENDENCIES: &'static [SessionPartId] = &[SessionPartId::of::<LevelCollisionFormPart>()];
 
-  pub(crate) fn new(host: Arc<GameHost>, graph: Arc<GameGraph>, ladders: Arc<GameLadders>) -> Self {
-    Self { host, graph, ladders }
+  pub(crate) fn new(
+    host: Arc<GameHost>,
+    graph: Arc<GameGraph>,
+    ladders: Arc<GameLadders>,
+    volumes: Arc<SpawnVolumes>,
+  ) -> Self {
+    Self {
+      host,
+      graph,
+      ladders,
+      volumes,
+    }
   }
 
   pub(crate) fn get_host(&self) -> &Arc<GameHost> {
@@ -86,6 +98,7 @@ impl GameLevelLoader {
       crowd: Crowd::default(),
       identity: map.identity,
       ladders: self.ladders.get(Some(level.id)),
+      volumes: VolumeIndex::new(self.volumes.get(Some(level.id))),
       entered: 0,
     }
   }

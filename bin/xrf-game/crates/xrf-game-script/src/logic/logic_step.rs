@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use crate::api::game_object_api::GameObjectApi;
-use crate::event::script_object_event::ScriptObjectEvent;
+use crate::logic::logic_changes::LogicChanges;
 use crate::logic::logic_tick::LogicTick;
 use crate::logic::rule::rule_definitions::RuleDefinitions;
 use crate::logic::rule::rule_step::{RuleStep, WokenRule};
@@ -22,8 +22,7 @@ pub struct LogicStep<'s> {
   pub states: &'s mut RuleStates,
   pub timers: &'s mut StateMachineTimers,
   pub trace: &'s mut LogicTrace,
-  /// Events of the tick, in the order told.
-  pub events: &'s [ScriptObjectEvent],
+  pub changes: LogicChanges<'s>,
   /// Simulated time of a tick.
   pub step: Duration,
 }
@@ -32,7 +31,7 @@ impl LogicStep<'_> {
   /// Runs the tick's logic on the game `api` lends, and ends its yield.
   pub fn run(self, mut api: GameObjectApi<'_>) {
     let definitions: &StateMachineDefinitions = api.context.state_machine_definitions;
-    let tick: LogicTick<'_> = LogicTick::take(&mut api, self.events, self.step);
+    let tick: LogicTick = LogicTick::take(&mut api, &self.changes, self.step);
     let mut rules: RuleStep<'_> = RuleStep {
       rules: self.rules,
       states: self.states,

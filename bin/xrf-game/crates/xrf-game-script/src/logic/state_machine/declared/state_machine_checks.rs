@@ -65,8 +65,8 @@ impl<'m> StateMachineChecks<'m> {
         failures.push((
           path,
           String::from(
-            "is judged only once, as its 'if' reads no fact and no state machine: write 'when.event' or 'when.every', or add \
-             the same transition without an 'if' after it",
+            "is judged only once, as its 'if' reads nothing that tells of a change: write 'when.event' or 'when.every', or \
+             add the same transition without an 'if' after it",
           ),
         ));
       }

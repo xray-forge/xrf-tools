@@ -18,10 +18,30 @@ pub enum ScriptEventKind {
   WeaponFired,
   /// A creature's weapon jammed. The creature is the subject.
   WeaponJammed,
+  /// An object came to hold an item: picked up, traded, given or made there. The holder is the subject, and `item` what
+  /// it holds.
+  ItemAdded,
+  /// An object no longer holds an item: dropped, traded, taken or used up. Who held it is the subject, and `item` what
+  /// it held, which is gone from the game when used up.
+  ItemRemoved,
+  /// A creature entered a volume, such as a quest zone or a smart terrain. The creature is the subject, and `volume`
+  /// what it entered.
+  VolumeEntered,
+  /// A creature exited a volume, also by going offline. The creature is the subject, and `volume` what it exited.
+  VolumeExited,
 }
 
 impl ScriptEventKind {
-  pub const LIST: [Self; 4] = [Self::Hit, Self::Death, Self::WeaponFired, Self::WeaponJammed];
+  pub const LIST: [Self; 8] = [
+    Self::Hit,
+    Self::Death,
+    Self::WeaponFired,
+    Self::WeaponJammed,
+    Self::ItemAdded,
+    Self::ItemRemoved,
+    Self::VolumeEntered,
+    Self::VolumeExited,
+  ];
 
   /// Returns the roles that the entities of its events have.
   pub fn get_roles(self) -> &'static [ExpressionRole] {
@@ -29,6 +49,8 @@ impl ScriptEventKind {
       Self::Hit => &[ExpressionRole::Subject, ExpressionRole::Attacker],
       Self::Death => &[ExpressionRole::Subject, ExpressionRole::Killer],
       Self::WeaponFired | Self::WeaponJammed => &[ExpressionRole::Subject],
+      Self::ItemAdded | Self::ItemRemoved => &[ExpressionRole::Subject, ExpressionRole::Item],
+      Self::VolumeEntered | Self::VolumeExited => &[ExpressionRole::Subject, ExpressionRole::Volume],
     }
   }
 
@@ -39,6 +61,10 @@ impl ScriptEventKind {
       Self::Death => CallbackKind::Death,
       Self::WeaponFired => CallbackKind::WeaponFired,
       Self::WeaponJammed => CallbackKind::WeaponJammed,
+      Self::ItemAdded => CallbackKind::ItemTake,
+      Self::ItemRemoved => CallbackKind::ItemDrop,
+      Self::VolumeEntered => CallbackKind::ZoneEnter,
+      Self::VolumeExited => CallbackKind::ZoneExit,
     }
   }
 
@@ -49,6 +75,10 @@ impl ScriptEventKind {
       Self::Death => "death",
       Self::WeaponFired => "weapon_fired",
       Self::WeaponJammed => "weapon_jammed",
+      Self::ItemAdded => "item_added",
+      Self::ItemRemoved => "item_removed",
+      Self::VolumeEntered => "volume_entered",
+      Self::VolumeExited => "volume_exited",
     }
   }
 }

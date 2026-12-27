@@ -1,6 +1,7 @@
 use xrf_game_expression::{ExpressionCall, ExpressionValue, ExpressionValues};
 use xrf_game_facts::FactValues;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_volumes::VolumeOccupants;
 
 use crate::function::expression::game_function_call::GameFunctionCall;
 use crate::logic::state_machine::run::state_machine_values::StateMachineValues;
@@ -13,6 +14,8 @@ pub struct GameQueryContext<'a> {
   pub player: ObjectId,
   pub facts: FactValues<'a>,
   pub state_machines: StateMachineValues<'a>,
+  /// Who is inside which volume.
+  pub volumes: &'a VolumeOccupants,
 }
 
 impl ExpressionValues for GameQueryContext<'_> {
