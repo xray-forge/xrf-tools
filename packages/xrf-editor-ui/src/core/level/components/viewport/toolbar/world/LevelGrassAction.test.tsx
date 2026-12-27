@@ -36,7 +36,7 @@ describe("LevelGrassAction", () => {
   it("offers no reset for the foliage's motion alone, and keeps it on setting the grass back", async () => {
     const descriptor: ILevelViewContainerDescriptor = mockLevelViewContainer();
     const FOLIAGE: TRenderFoliageSettings = descriptor.renderSettings.rendererFeatures.grass.foliage;
-    const moved: TRenderFoliageSettings = { ...FOLIAGE, grassSpeed: FOLIAGE.grassSpeed + 0.5 };
+    const moved: Partial<TRenderFoliageSettings> = { grassSpeed: FOLIAGE.grassSpeed + 0.5 };
 
     descriptor.view.setFeatures({ ...descriptor.view.features, grass: { foliage: moved } });
 

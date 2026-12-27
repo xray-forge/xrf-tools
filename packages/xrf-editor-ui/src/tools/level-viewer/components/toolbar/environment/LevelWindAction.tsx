@@ -39,13 +39,13 @@ export function LevelWindAction({
   className,
 }: BaseComponentProps): ReactElement {
   const weatherService: LevelWeatherService = useInjection(LevelWeatherService);
-  const { settings, features, drawn } = useLevelRenderFeatures();
+  const { features, drawn } = useLevelRenderFeatures();
   const { isOn, toggle } = useLevelViewToggle("isWindy");
   const { state, setNested } = useLevelFeature("grass");
   const onWeatherReset: Optional<() => void> = useLevelWeatherReset(LEVEL_MANUAL_WEATHER_WIND_KEYS);
   const onMotionReset: Optional<() => void> = useLevelFeatureReset(
     "grass",
-    resetLevelFoliageKeys(features.grass, settings.grass.foliage, LEVEL_FOLIAGE_MOTION_KEYS)
+    resetLevelFoliageKeys(features.grass, LEVEL_FOLIAGE_MOTION_KEYS)
   );
 
   const manual: ILevelManualWeather = weatherService.shown;

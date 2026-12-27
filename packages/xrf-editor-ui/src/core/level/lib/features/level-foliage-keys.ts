@@ -1,4 +1,4 @@
-import { TLevelGrassOptions } from "@/core/level/lib/features/level-feature-options";
+import { TLevelGrassOptions, withoutLevelFeatureKeys } from "@/core/level/lib/features/level-feature-options";
 import { TRenderFoliageSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 
 /**
@@ -29,35 +29,20 @@ export const LEVEL_FOLIAGE_LIGHT_KEYS: ReadonlyArray<keyof TRenderFoliageSetting
 export const LEVEL_FOLIAGE_SHADOW_KEYS: ReadonlyArray<keyof TRenderFoliageSettings> = ["shadowStrength"];
 
 /**
- * Resets some foliage settings in a view's grass overrides.
+ * Removes some foliage settings from a view's grass overrides, so they follow the settings again.
  *
- * The other foliage values are kept. The foliage is removed once every value equals the settings.
+ * The other foliage values are kept. The foliage is removed once none is left.
  *
  * @param grass - Grass overrides of the view.
- * @param settings - Foliage of the settings.
  * @param keys - Foliage settings to reset.
  * @returns The new grass overrides.
  */
 export function resetLevelFoliageKeys(
   grass: Partial<TLevelGrassOptions>,
-  settings: TRenderFoliageSettings,
   keys: ReadonlyArray<keyof TRenderFoliageSettings>
 ): Partial<TLevelGrassOptions> {
   const { foliage, ...rest } = grass;
+  const kept: Partial<TRenderFoliageSettings> = withoutLevelFeatureKeys<TRenderFoliageSettings>(foliage ?? {}, keys);
 
-  if (!foliage) {
-    return rest;
-  }
-
-  const next: TRenderFoliageSettings = { ...foliage };
-
-  for (const key of keys) {
-    Object.assign(next, { [key]: settings[key] });
-  }
-
-  const isSettings: boolean = (Object.keys(settings) as Array<keyof TRenderFoliageSettings>).every(
-    (key) => next[key] === settings[key]
-  );
-
-  return isSettings ? rest : { ...rest, foliage: next };
+  return Object.keys(kept).length ? { ...rest, foliage: kept } : rest;
 }

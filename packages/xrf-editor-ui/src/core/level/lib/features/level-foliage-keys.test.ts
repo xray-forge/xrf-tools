@@ -20,23 +20,22 @@ describe("resetLevelFoliageKeys", () => {
   });
 
   it("sets the motion back, keeping the light through leaves the view set", () => {
-    const foliage: TRenderFoliageSettings = {
-      ...SETTINGS,
+    const foliage: Partial<TRenderFoliageSettings> = {
       mode: ERenderFoliageMode.FLOW_FIELD,
-      sssIntensity: SETTINGS.sssIntensity + 0.25,
-      treesBend: SETTINGS.treesBend + 0.5,
+      sssIntensity: 0.25,
+      treesBend: 0.5,
     };
 
-    expect(resetLevelFoliageKeys({ density: 2, foliage }, SETTINGS, LEVEL_FOLIAGE_MOTION_KEYS)).toEqual({
+    expect(resetLevelFoliageKeys({ density: 2, foliage }, LEVEL_FOLIAGE_MOTION_KEYS)).toEqual({
       density: 2,
-      foliage: { ...SETTINGS, sssIntensity: SETTINGS.sssIntensity + 0.25 },
+      foliage: { sssIntensity: 0.25 },
     });
   });
 
-  it("leaves the foliage to the settings once nothing of it differs", () => {
-    const foliage: TRenderFoliageSettings = { ...SETTINGS, treesBend: SETTINGS.treesBend + 0.5 };
-
-    expect(resetLevelFoliageKeys({ density: 2, foliage }, SETTINGS, LEVEL_FOLIAGE_MOTION_KEYS)).toEqual({ density: 2 });
-    expect(resetLevelFoliageKeys({ radius: 30 }, SETTINGS, LEVEL_FOLIAGE_LIGHT_KEYS)).toEqual({ radius: 30 });
+  it("leaves the foliage to the settings once the view holds none of it", () => {
+    expect(resetLevelFoliageKeys({ density: 2, foliage: { treesBend: 2 } }, LEVEL_FOLIAGE_MOTION_KEYS)).toEqual({
+      density: 2,
+    });
+    expect(resetLevelFoliageKeys({ radius: 30 }, LEVEL_FOLIAGE_LIGHT_KEYS)).toEqual({ radius: 30 });
   });
 });

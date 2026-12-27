@@ -16,6 +16,7 @@ import {
   TRenderCameraSettings,
   TRenderDebandingSettings,
   TRenderFogSettings,
+  TRenderFoliageSettings,
   TRenderGlassSettings,
   TRenderGradingSettings,
   TRenderGrassSettings,
@@ -132,7 +133,6 @@ export type TLevelMipChainBloomOptions = TRenderMipChainBloomSettings;
 export type TLevelGrassOptions = Pick<
   TRenderGrassSettings,
   | "density"
-  | "foliage"
   | "height"
   | "isAligned"
   | "isShadowed"
@@ -141,7 +141,10 @@ export type TLevelGrassOptions = Pick<
   | "shadowRadius"
   | "shadowStrength"
   | "slopeLimit"
->;
+> & {
+  /** Foliage settings the view has changed; the others follow the settings. */
+  foliage: Partial<TRenderFoliageSettings>;
+};
 
 /**
  * Water settings a level view may override; a toolbar toggle controls whether water is drawn.

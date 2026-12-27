@@ -46,12 +46,12 @@ export function LevelGrassAction({
   id,
   className,
 }: BaseComponentProps): ReactElement {
-  const { settings, features, drawn } = useLevelRenderFeatures();
+  const { features, drawn } = useLevelRenderFeatures();
   const { isOn, toggle } = useLevelViewToggle("isGrassy");
   const { state, set, setNested } = useLevelFeature("grass");
   const onReset: Optional<() => void> = useLevelFeatureReset(
     "grass",
-    resetLevelFoliageKeys({ foliage: features.grass.foliage }, settings.grass.foliage, [
+    resetLevelFoliageKeys({ foliage: features.grass.foliage }, [
       ...LEVEL_FOLIAGE_LIGHT_KEYS,
       ...LEVEL_FOLIAGE_SHADOW_KEYS,
     ])
