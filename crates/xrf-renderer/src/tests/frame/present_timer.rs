@@ -21,19 +21,22 @@ fn a_held_queue_runs_on_at_its_time_and_after_the_timer_is_dropped() {
   let Some(context) = create_test_context("to hold presents on") else {
     return;
   };
-  let mut timer: PresentTimer = PresentTimer::default();
-  let at: Instant = Instant::now() + Duration::from_millis(60);
 
-  let is_held: bool = timer.hold(&context.queue, at);
+  {
+    let mut timer: PresentTimer = PresentTimer::default();
+    let at: Instant = Instant::now() + Duration::from_millis(60);
 
-  finish_work(&context);
-  assert_eq!(is_held, context.adapter.get_info().backend == wgpu::Backend::Dx12);
+    let is_held: bool = timer.hold(&context.queue, at);
 
-  if is_held {
-    assert!(Instant::now() >= at, "the queue ran before its time");
+    finish_work(&context);
+    assert_eq!(is_held, context.adapter.get_info().backend == wgpu::Backend::Dx12);
+
+    if is_held {
+      assert!(Instant::now() >= at, "the queue ran before its time");
+    }
+
+    timer.hold(&context.queue, Instant::now() + Duration::from_millis(20));
   }
 
-  timer.hold(&context.queue, Instant::now() + Duration::from_millis(20));
-  drop(timer);
   finish_work(&context);
 }
