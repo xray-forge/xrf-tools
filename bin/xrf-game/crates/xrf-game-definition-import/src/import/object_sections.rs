@@ -1,8 +1,8 @@
 use xrf_collections::BTreeMap;
 use xrf_game_config::SectionNames;
-use xrf_ltx::Ltx;
 use xrf_spawn::{AlifeClass, ClsId};
 
+use crate::import::config_reader::ConfigReader;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::object_section::ObjectSection;
 
@@ -18,14 +18,14 @@ impl<'a> ObjectSections<'a> {
   /// Reads the sections whose class satisfies `is_kind`. Of two with the same definition name, the first is kept and
   /// the other noted.
   pub(crate) fn read(
-    system: &'a Ltx,
+    config: &'a ConfigReader<'a>,
     is_kind: impl Fn(&AlifeClass) -> bool,
     notes: &mut Vec<DefinitionImportNote>,
   ) -> Self {
     let mut sections: Vec<ObjectSection<'a>> = Vec::new();
     let mut indexes: BTreeMap<String, usize> = BTreeMap::new();
 
-    for (name, section) in system {
+    for (name, section) in config.get_system() {
       let Some(class) = section
         .get("class")
         .and_then(|class| ClsId::from_class_name(class.trim()))
@@ -51,6 +51,12 @@ impl<'a> ObjectSections<'a> {
         continue;
       }
 
+      let Some(section) = config.find(name) else {
+        continue;
+      };
+
+      // Its class is read above, before the section is opened.
+      section.skip(&["class"]);
       indexes.insert(definition_name.clone(), sections.len());
       sections.push(ObjectSection {
         name,

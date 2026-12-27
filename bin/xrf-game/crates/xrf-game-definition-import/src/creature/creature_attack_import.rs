@@ -1,9 +1,9 @@
 use xrf_game_behaviour::CreatureAttackDefinition;
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
-use xrf_ltx::Section;
 
 use crate::creature::attack_row::AttackRow;
 use crate::creature::creature_sections::CreatureSections;
+use crate::import::config_section::ConfigSection;
 
 /// Import of a monster's attack: the strikes of its `attack_params` section, and its jump (`CControlJump::load`).
 pub(crate) struct CreatureAttackImport;
@@ -30,14 +30,17 @@ impl CreatureAttackImport {
   ];
 
   /// Reads the attack of creature section `name`, or returns `None` when it is not a monster's.
-  pub(crate) fn read(sections: &mut CreatureSections<'_>, name: &str, section: &Section) -> Option<WrittenDefinition> {
+  pub(crate) fn read(
+    sections: &mut CreatureSections<'_>,
+    name: &str,
+    section: ConfigSection<'_>,
+  ) -> Option<WrittenDefinition> {
     let rows_name: &str = section.get(Self::STRIKES_KEY)?.trim();
-    let rows: &Section = sections.find_named(name, section, Self::STRIKES_KEY, "it does not attack")?;
+    let rows: ConfigSection<'_> = sections.find_named(name, section, Self::STRIKES_KEY, "it does not attack")?;
     let mut attack: DefinitionWriter = DefinitionWriter::new::<CreatureAttackDefinition>();
     // Sorted by motion name.
     let mut motions: Vec<&str> = rows
-      .iter()
-      .map(|(motion, _)| motion)
+      .list_keys()
       .filter(|motion| motion.starts_with(Self::STANDING))
       .collect();
     let mut count: usize = 0;
@@ -68,7 +71,12 @@ impl CreatureAttackImport {
   }
 
   /// Returns the strike of `motion` in `rows`, the section `name`, or `None` with a note when the row does not parse.
-  fn read_row(sections: &mut CreatureSections<'_>, name: &str, rows: &Section, motion: &str) -> Option<AttackRow> {
+  fn read_row(
+    sections: &mut CreatureSections<'_>,
+    name: &str,
+    rows: ConfigSection<'_>,
+    motion: &str,
+  ) -> Option<AttackRow> {
     let row: Option<AttackRow> = rows.get(motion).and_then(AttackRow::parse);
 
     if row.is_none() {
@@ -82,7 +90,7 @@ impl CreatureAttackImport {
   fn read_jump(
     sections: &mut CreatureSections<'_>,
     name: &str,
-    section: &Section,
+    section: ConfigSection<'_>,
     row: AttackRow,
     attack: &mut DefinitionWriter,
   ) {

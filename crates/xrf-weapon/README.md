@@ -41,9 +41,9 @@ Fitting items are read only for an `Attachable` kind, as the engine reads them:
 The icon offset is in inventory cells from the weapon icon's top-left corner. Configs write it in fiftieths of a cell,
 whatever the icon pixel size.
 
-`WeaponAddons::read` reports each unreadable key through its callback and continues without it; an unreadable status
-reads as `Disabled`. `WeaponAddons::read_declared` is for viewers: it returns `None` for a section with no status key
-and reports nothing.
+`WeaponAddons::read` (or `read_with`, for sections that are not an `Ltx`'s own) reports each unreadable key through its
+callback and continues without it; an unreadable status reads as `Disabled`. `WeaponAddons::read_declared` is for
+viewers: it returns `None` for a section with no status key and reports nothing.
 
 ## Bones
 

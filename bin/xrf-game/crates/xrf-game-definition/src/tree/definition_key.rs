@@ -39,10 +39,10 @@ impl DefinitionKey {
   }
 
   /// Returns the reason nothing is found by the key, with the closest of `names`, those of its kind, when one is close.
-  pub(crate) fn describe_missing<'a>(&self, names: impl IntoIterator<Item = &'a str>) -> String {
+  pub(crate) fn describe_missing<'a>(&self, declarer: &str, names: impl IntoIterator<Item = &'a str>) -> String {
     match EditDistance::find_closest(&self.name, names) {
-      Some(name) => format!("nothing declares [{self}]; did you mean '{name}'?"),
-      None => format!("nothing declares [{self}]"),
+      Some(name) => format!("{declarer} declares [{self}]; did you mean '{name}'?"),
+      None => format!("{declarer} declares [{self}]"),
     }
   }
 }

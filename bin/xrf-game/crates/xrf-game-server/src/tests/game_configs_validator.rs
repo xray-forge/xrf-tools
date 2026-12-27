@@ -81,10 +81,15 @@ fn places_each_issue_at_the_line_that_writes_the_value() {
 fn reports_configs_that_do_not_resolve_as_one_failure() {
   let report: Report =
     validate("unresolved", &[("configs/system.ltx", "[a]:missing\n")]).expect("the configs are checked");
-  let findings: Vec<&Finding> = report.checks().iter().flat_map(CheckReport::findings).collect();
+  let failures: Vec<&Finding> = report
+    .checks()
+    .iter()
+    .flat_map(CheckReport::findings)
+    .filter(|finding| finding.is_failure())
+    .collect();
 
   assert_eq!(report.status(), Status::Failed);
-  assert!(findings.len() == 1 && findings[0].is_failure(), "{findings:?}");
+  assert_eq!(failures.len(), 1, "{failures:?}");
 }
 
 #[test]
@@ -190,4 +195,21 @@ fn a_game_does_not_start_on_definitions_with_errors() {
 #[test]
 fn refuses_a_tree_with_no_system_config() {
   assert!(validate("empty", &[("configs/other.ltx", "")]).is_err());
+}
+
+#[test]
+fn tells_what_it_checks_the_volumes_against() {
+  let configs: (&str, &str) = ("configs/system.ltx", "");
+  let without: Report = validate("no-spawn", &[configs]).expect("the tree is checked");
+  let broken: Report =
+    validate("broken-spawn", &[configs, ("spawns/all.spawn", "no spawn")]).expect("the tree is checked");
+
+  assert_eq!(check(&without, "volumes").status(), Status::Skipped);
+  assert!(
+    check(&without, "volumes").findings()[0]
+      .message()
+      .starts_with("the tree has no spawn")
+  );
+  assert_eq!(check(&broken, "volumes").status(), Status::Failed);
+  assert!(has(check(&broken, "volumes"), "spawns\\all.spawn", "does not read: "));
 }

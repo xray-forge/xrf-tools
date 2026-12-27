@@ -1,8 +1,9 @@
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
 use xrf_game_health::ArmorDefinition;
-use xrf_ltx::{Ltx, Section};
 use xrf_spawn::AlifeClass;
 
+use crate::import::config_reader::ConfigReader;
+use crate::import::config_section::ConfigSection;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
 use crate::import::object_section::ObjectSection;
@@ -12,7 +13,7 @@ use crate::import::object_sections::ObjectSections;
 pub(crate) struct ArmorImport<'a> {
   /// Name of the section.
   name: &'a str,
-  section: &'a Section,
+  section: ConfigSection<'a>,
   is_helmet: bool,
   armor: DefinitionWriter,
   notes: &'a mut Vec<DefinitionImportNote>,
@@ -36,7 +37,7 @@ impl ArmorImport<'_> {
 
   /// Reads every outfit and helmet of `items`.
   pub(crate) fn read_all(
-    system: &Ltx,
+    config: &ConfigReader<'_>,
     items: &ObjectSections<'_>,
     notes: &mut Vec<DefinitionImportNote>,
   ) -> DefinitionText {
@@ -57,12 +58,12 @@ impl ArmorImport<'_> {
       };
       let armor: WrittenDefinition = ArmorImport {
         name,
-        section,
+        section: *section,
         is_helmet,
         armor: DefinitionWriter::new::<ArmorDefinition>(),
         notes,
       }
-      .read(system);
+      .read(config);
 
       text.push(definition_name, &armor);
     }
@@ -71,8 +72,8 @@ impl ArmorImport<'_> {
   }
 
   /// Reads the armour of the section.
-  fn read(mut self, system: &Ltx) -> WrittenDefinition {
-    self.write_bullets(system);
+  fn read(mut self, config: &ConfigReader<'_>) -> WrittenDefinition {
+    self.write_bullets(config);
     self.armor.start_part("protection");
 
     for hit in Self::HITS {
@@ -83,15 +84,15 @@ impl ArmorImport<'_> {
 
     // Only helmets have a `use_condition` key.
     if !self.is_helmet || self.section.get_bool("use_condition") != Some(false) {
-      self.write_wear(system);
+      self.write_wear(config);
     }
 
     self.armor.finish()
   }
 
   /// Writes the wear from each kind of hit.
-  fn write_wear(&mut self, system: &Ltx) {
-    let wear: Option<&Section> = self.find_section(system, "immunities_sect");
+  fn write_wear(&mut self, config: &ConfigReader<'_>) {
+    let wear: Option<ConfigSection<'_>> = self.find_section(config, "immunities_sect");
 
     if wear.is_none() {
       self.note("immunities_sect", "names no section, so every hit wears it whole");
@@ -107,12 +108,12 @@ impl ArmorImport<'_> {
   }
 
   /// Writes the protection against bullets: the bones of `bones_koeff_protection`, one plate for each armour value.
-  fn write_bullets(&mut self, system: &Ltx) {
+  fn write_bullets(&mut self, config: &ConfigReader<'_>) {
     let hit_fraction: f32 = self.require(self.section, "hit_fraction_actor", 1.0);
 
     self.armor.write("bullets.hit_fraction", hit_fraction);
 
-    if let Some(bones) = self.find_section(system, "bones_koeff_protection") {
+    if let Some(bones) = self.find_section(config, "bones_koeff_protection") {
       self
         .armor
         .write("bullets.piercing_scale", bones.get_f32("ap_scale").unwrap_or(1.0));
@@ -131,18 +132,19 @@ impl ArmorImport<'_> {
   }
 
   /// Writes the armour of each bone of `bones`, leaving out bones at the default. Armour below 0 counts as none.
-  fn write_plates(&mut self, bones: &Section) {
+  fn write_plates(&mut self, bones: ConfigSection<'_>) {
     let default: f32 = bones.get("default").map_or(0.0, Self::parse_armor);
     let mut plates: Vec<(f32, Vec<&str>)> = Vec::new();
 
     self.armor.write("bullets.default_armor", default);
 
-    for (bone, line) in bones {
+    for bone in bones.list_keys() {
+      // A line of another key is left unread, so it is noted.
       if bone.contains("hit_fraction") || matches!(bone, "ap_scale" | "default") {
         continue;
       }
 
-      let armor: f32 = Self::parse_armor(line);
+      let armor: f32 = bones.get(bone).map_or(0.0, Self::parse_armor);
 
       if armor == default {
         continue;
@@ -162,13 +164,13 @@ impl ArmorImport<'_> {
     }
   }
 
-  /// Returns the section of `system` that `key` names.
-  fn find_section<'s>(&self, system: &'s Ltx, key: &str) -> Option<&'s Section> {
-    system.section(self.section.get(key)?.trim())
+  /// Returns the section that `key` names.
+  fn find_section<'s>(&self, config: &'s ConfigReader<'s>, key: &str) -> Option<ConfigSection<'s>> {
+    config.find(self.section.get(key)?.trim())
   }
 
   /// Returns the number of `key` in `section`, or `fallback` with a note. X-Ray requires the key.
-  fn require(&mut self, section: &Section, key: &str, fallback: f32) -> f32 {
+  fn require(&mut self, section: ConfigSection<'_>, key: &str, fallback: f32) -> f32 {
     section.get_f32(key).unwrap_or_else(|| {
       self.note(key, &format!("is missing, so it is written as {fallback}"));
 

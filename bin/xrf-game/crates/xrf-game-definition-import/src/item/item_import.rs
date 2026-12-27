@@ -2,11 +2,11 @@ use xrf_collections::BTreeMap;
 use xrf_game_definition::DefinitionWriter;
 use xrf_game_inventory::ItemDefinition;
 use xrf_item::{ItemCategory, ItemCells, ItemIcon, ItemIconRender, ItemIconSheet};
-use xrf_ltx::Section;
 use xrf_spawn::{AlifeClass, ClsId};
 
 use crate::consumable::consumable_effect::ConsumableEffect;
 use crate::consumable::consumable_import::ConsumableImport;
+use crate::import::config_section::ConfigSection;
 use crate::import::config_vector::ConfigVector;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
@@ -17,7 +17,7 @@ use crate::item::item_file::ItemFile;
 /// Import of one item section, read as `CInventoryItem::Load`, the equipment classes and the inventory screens do.
 pub(crate) struct ItemImport<'a> {
   name: &'a str,
-  section: &'a Section,
+  section: ConfigSection<'a>,
   class: ClsId,
   category: ItemCategory,
   /// Slot the item fits, numbered from 1.
@@ -25,6 +25,12 @@ pub(crate) struct ItemImport<'a> {
 }
 
 impl<'a> ItemImport<'a> {
+  /// Keys of an explosive's blast, which the game reads of the config itself.
+  const BLAST_KEYS: [&'static str; 5] = ["blast", "blast_impulse", "blast_r", "hit_type_blast", "up_throw_factor"];
+
+  /// Keys of an artefact's light in the world, which its viewers read of the config itself.
+  const LIGHT_KEYS: [&'static str; 3] = ["idle_light_shadow", "lights_enabled", "trail_light_range"];
+
   /// Slots, numbered from 1, of worn gear that has no class for itself.
   const HELMET_SLOT: u8 = 12;
   const BACKPACK_SLOT: u8 = 13;
@@ -41,9 +47,17 @@ impl<'a> ItemImport<'a> {
       definition_name,
       section,
       class,
-      ..
+      alife_class,
     } in items.iter()
     {
+      let section: ConfigSection<'_> = *section;
+
+      section.skip(&Self::BLAST_KEYS);
+
+      if *alife_class == AlifeClass::CseAlifeItemArtefact {
+        section.skip(&Self::LIGHT_KEYS);
+      }
+
       let file: ItemFile = ItemFile::of_class(class);
       let text: &mut DefinitionText = texts
         .entry(file)
@@ -55,7 +69,7 @@ impl<'a> ItemImport<'a> {
         name,
         section,
         class: class.clone(),
-        category: ItemCategory::of_section(section),
+        category: ItemCategory::of_section(&section),
         slot: Self::read_slot(name, section, notes),
       }
       .write(&mut item, notes);
@@ -79,6 +93,7 @@ impl<'a> ItemImport<'a> {
   /// Writes every field of the item except its usage.
   fn write(&self, item: &mut DefinitionWriter, notes: &mut Vec<DefinitionImportNote>) {
     let is_belt: bool = self.is_set("belt", false);
+    let is_ruck_default: bool = self.is_set("default_to_ruck", true);
 
     item.write("class", self.class.get_class_name());
     item.write("category", self.category.get_key());
@@ -96,10 +111,7 @@ impl<'a> ItemImport<'a> {
     item.write("is_belt", is_belt);
 
     // The engine reads `default_to_ruck` only for an item with a slot or a place on the belt.
-    item.write(
-      "is_ruck_default",
-      (self.slot.is_none() && !is_belt) || self.is_set("default_to_ruck", true),
-    );
+    item.write("is_ruck_default", (self.slot.is_none() && !is_belt) || is_ruck_default);
 
     for (field, key, default) in [
       ("can_take", "can_take", true),
@@ -170,7 +182,7 @@ impl<'a> ItemImport<'a> {
   /// Writes the inventory cells and the picture's source, or nothing for a section without cells or marked as having no
   /// icon.
   fn write_picture(&self, item: &mut DefinitionWriter) {
-    let Some(cells) = ItemCells::read(self.section).filter(|_| ItemIcon::read_claim(self.section) != Some(false))
+    let Some(cells) = ItemCells::read(&self.section).filter(|_| ItemIcon::read_claim(&self.section) != Some(false))
     else {
       return;
     };
@@ -179,12 +191,12 @@ impl<'a> ItemImport<'a> {
     item.write("picture.rows", cells.rows);
     self.write_text(item, "picture.texture", "inv_icon");
 
-    if let Some(sheet) = ItemIconSheet::read_cells(self.section) {
+    if let Some(sheet) = ItemIconSheet::read_cells(&self.section) {
       item.write("picture.sheet.column", sheet.x);
       item.write("picture.sheet.row", sheet.y);
     }
 
-    match ItemIconRender::read(self.section) {
+    match ItemIconRender::read(&self.section) {
       ItemIconRender::Category => {}
       ItemIconRender::Never => item.write("picture.is_model_drawn", false),
       ItemIconRender::Section { name } => item.write("picture.model_look", name),
@@ -210,7 +222,7 @@ impl<'a> ItemImport<'a> {
   }
 
   /// Returns the slot numbered from 1. The section numbers slots from 0, with -1 for none.
-  fn read_slot(name: &str, section: &Section, notes: &mut Vec<DefinitionImportNote>) -> Option<u8> {
+  fn read_slot(name: &str, section: ConfigSection<'_>, notes: &mut Vec<DefinitionImportNote>) -> Option<u8> {
     let slot: f32 = section.get_f32("slot").unwrap_or(-1.0).trunc();
 
     #[expect(

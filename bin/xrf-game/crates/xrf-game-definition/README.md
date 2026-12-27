@@ -39,12 +39,15 @@ modes = single, automatic
 - Inside braces a list needs its square brackets. Commas in brackets, quotes or parentheses do not split.
 - A text takes quotes when it starts with `[` or `{`, when it contains `;` or `//`, or when it contains a comma inside a
   list or braces. Only the first quoted text of a line can contain `;` or `//`.
-- A file is UTF-8, and a definition is written whole in one file. There is no `#include`, parent or deletion.
+- A comment starts at `;`, or at `//` with a space before it. Text that LTX would pass over or read otherwise than it
+  looks is refused: anything else after a header's bracket, an unquoted `https://`, and a comment that ends up in the
+  value.
+- A file is UTF-8, and a definition is written whole in one file. There is no `#include` and no parent.
 
 ## Layers
 
 A layer is the base game or a mod, and later ones build on earlier ones. Only a header marked `!` changes an
-existing definition.
+existing definition, and only one marked `!!` deletes it.
 
 ```ltx
 ![weapon.wpn_ak74]
@@ -67,6 +70,11 @@ A number is no name: two mods that each write `changes.3` mean two records, and 
 `>` gives each its own. A named part that a patch changes keeps its place, and one that it unsets and writes again goes
 last. The order of files inside a layer never matters, and that of its lines only decides the order of the parts it
 adds.
+
+`!![weapon.wpn_ak74]` deletes the whole definition that earlier layers made, and takes no lines of its own. The same
+layer, or a later one, may declare the name anew. A layer that still patches what an earlier one deleted is warned of,
+since mods may do both. What still refers to a deleted definition is a failure that names the line deleting it: patch or
+delete that too. A part is not deleted but unset, as `!sway`.
 
 ## Kinds
 
@@ -127,11 +135,12 @@ their struct.
 
 `DefinitionLoader` never stops at the first issue. Use its results only when `finish` returns no failure.
 
-- **A failure** means the game must not start: a file that does not parse, a missing field, a value of the wrong type or out of
-  bounds, a name that is not declared, a definition declared twice, or a patch of a missing one.
-  A system adds its own with `DefinitionLoader::push_failure`, such as two fields that do not go together.
-- **A warning** does not stop it: an unknown field or kind, reported with the nearest name, a part's header with
-  nothing under it, a patch that removes something absent, or one that writes a record another mod added. A system adds
+- **A failure** means the game must not start: a file that does not parse, a missing field, a value of the wrong type or
+  out of bounds, a name that is not declared, a definition declared twice, or a patch of one that no layer declares. A
+  number is held to its bounds as written and as stored, so `1e-60` is not above 0. What a patch takes away is reported
+  at the patch. A system adds its own with `DefinitionLoader::push_failure`, such as two fields that do not go together.
+- **A warning** does not stop it: an unknown field or kind, reported with the nearest name, a part's header with nothing
+  under it, a patch or a deletion of something absent, or a patch that writes a record another mod added. A system adds
   its own with `DefinitionLoader::push_warning`.
 
 While a file does not parse, the loader does not report missing names, since that file may declare them.

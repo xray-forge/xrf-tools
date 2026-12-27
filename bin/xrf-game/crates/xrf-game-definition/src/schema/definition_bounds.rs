@@ -18,6 +18,15 @@ impl DefinitionBounds {
   pub(crate) fn contains(&self, number: f64) -> bool {
     (self.min, self.max).contains(&number)
   }
+
+  /// Returns whether the bounds hold `number` as the game stores it. They are rounded as it is, so the `f32` nearest to
+  /// 0.1 is within a bound of 0.1.
+  pub(crate) fn contains_stored(&self, number: f32) -> bool {
+    #[expect(clippy::cast_possible_truncation, reason = "a bound is rounded as the number was")]
+    let round = |bound: Bound<f64>| -> Bound<f32> { bound.map(|bound| bound as f32) };
+
+    (round(self.min), round(self.max)).contains(&number)
+  }
 }
 
 impl Display for DefinitionBounds {

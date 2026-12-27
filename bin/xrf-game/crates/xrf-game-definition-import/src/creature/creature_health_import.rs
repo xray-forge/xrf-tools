@@ -1,17 +1,40 @@
 use xrf_game_config::SectionNames;
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
 use xrf_game_health::CreatureHealthDefinition;
-use xrf_ltx::Section;
 use xrf_spawn::AlifeClass;
 
 use crate::creature::bone_scale::BoneScale;
 use crate::creature::creature_sections::CreatureSections;
+use crate::import::config_section::ConfigSection;
 
 /// Import of a creature's health: hits, bleeding and healing, read as `CEntityAlive::Load` and
 /// `CEntityCondition::LoadCondition` do.
 pub(crate) struct CreatureHealthImport;
 
 impl CreatureHealthImport {
+  /// Keys the game reads of the actor's condition itself: its stamina and metabolism.
+  const ACTOR_KEYS: [&'static str; 19] = [
+    "accel_k",
+    "alcohol_v",
+    "cant_sprint_power_begin",
+    "cant_sprint_power_end",
+    "cant_walk_power_begin",
+    "cant_walk_power_end",
+    "jump_power",
+    "jump_weight_power",
+    "limping_power_begin",
+    "limping_power_end",
+    "max_walk_weight",
+    "overweight_jump_k",
+    "overweight_walk_k",
+    "satiety_power_v",
+    "satiety_v",
+    "sprint_k",
+    "stand_power",
+    "walk_power",
+    "walk_weight_power",
+  ];
+
   /// Reads the health of creature section `name` of `class`.
   ///
   /// Returns `None` when the section names no immunities or its condition section has no `health_hit_part`, both of
@@ -19,13 +42,13 @@ impl CreatureHealthImport {
   pub(crate) fn read(
     sections: &mut CreatureSections<'_>,
     name: &str,
-    section: &Section,
+    section: ConfigSection<'_>,
     class: &AlifeClass,
   ) -> Option<WrittenDefinition> {
     section.get("immunities_sect")?;
 
     let condition_name: &str = section.get("condition_sect").map_or(name, str::trim);
-    let condition: &Section = if section.contains_key("condition_sect") {
+    let condition: ConfigSection<'_> = if section.contains_key("condition_sect") {
       sections.find_named(name, section, "condition_sect", "nothing harms it")?
     } else {
       section
@@ -45,7 +68,7 @@ impl CreatureHealthImport {
     }
 
     if *class == AlifeClass::SeMonster {
-      let hide: Option<&Section> = sections.find_named(name, section, "protections_sect", "it is left out");
+      let hide: Option<ConfigSection<'_>> = sections.find_named(name, section, "protections_sect", "it is left out");
       let read = |key: &str, fallback: f32| -> f32 { hide.and_then(|hide| hide.get_f32(key)).unwrap_or(fallback) };
 
       health.start_part("skin");
@@ -59,7 +82,7 @@ impl CreatureHealthImport {
   /// Returns the shared name of the health, from its `damage` section: `m_boar_damage` gives `boar`.
   ///
   /// Returns `None` for a name not ending in `_damage`.
-  pub(crate) fn get_name(section: &Section) -> Option<String> {
+  pub(crate) fn get_name(section: ConfigSection<'_>) -> Option<String> {
     let name: &str = section.get("damage")?.trim().strip_suffix("_damage")?;
 
     Some(SectionNames::get_name(name.strip_prefix("m_").unwrap_or(name)).into_owned())
@@ -69,7 +92,7 @@ impl CreatureHealthImport {
   fn read_condition(
     sections: &mut CreatureSections<'_>,
     name: &str,
-    condition: &Section,
+    condition: ConfigSection<'_>,
     health: &mut DefinitionWriter,
   ) {
     health.start_part("condition");
@@ -103,7 +126,14 @@ impl CreatureHealthImport {
   /// Reads the hunger and limp of `condition`, named `name`.
   ///
   /// X-Ray reads them for the actor alone, though other conditions have the keys too.
-  fn read_actor(sections: &mut CreatureSections<'_>, name: &str, condition: &Section, health: &mut DefinitionWriter) {
+  fn read_actor(
+    sections: &mut CreatureSections<'_>,
+    name: &str,
+    condition: ConfigSection<'_>,
+    health: &mut DefinitionWriter,
+  ) {
+    condition.skip(&Self::ACTOR_KEYS);
+
     let health_rate: f32 = sections.require(name, condition, "satiety_health_v", 0.0);
     let critical: f32 = sections.require(name, condition, "satiety_critical", 0.0);
 
@@ -123,7 +153,7 @@ impl CreatureHealthImport {
   /// line.
   ///
   /// Without a `default` line, other bones take the whole hit.
-  fn read_bones(bones: &Section, health: &mut DefinitionWriter) {
+  fn read_bones(bones: ConfigSection<'_>, health: &mut DefinitionWriter) {
     let default: BoneScale = bones.get("default").map_or(BoneScale::WHOLE, BoneScale::parse);
     let mut zones: Vec<(BoneScale, Vec<&str>)> = Vec::new();
 
@@ -131,7 +161,7 @@ impl CreatureHealthImport {
     health.write("default.hit", default.hit);
     health.write("default.wound", default.wound);
 
-    for (bone, line) in bones {
+    for (bone, line) in bones.iter() {
       let scale: BoneScale = BoneScale::parse(line);
 
       if bone.eq_ignore_ascii_case("default") || scale == default {

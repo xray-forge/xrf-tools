@@ -8,6 +8,8 @@ use crate::issue::definition_issues::DefinitionIssues;
 use crate::issue::definition_location::DefinitionLocation;
 use crate::load::definition_kinds::DefinitionKinds;
 use crate::source::definition_file_part::DefinitionFilePart;
+use crate::source::definition_header_operation::DefinitionHeaderOperation;
+use crate::source::definition_line::DefinitionLine;
 use crate::source::definition_operation::DefinitionOperation;
 use crate::source::definition_source::DefinitionSource;
 use crate::source::definition_statement::DefinitionStatement;
@@ -51,7 +53,8 @@ impl DefinitionFile {
     // Lines under a header that does not parse are skipped, since the header is already reported.
     let mut is_skipping: bool = false;
 
-    for item in document.get_items() {
+    for (item, line) in document.get_items().iter().zip(document.get_source_lines()) {
+      let line: DefinitionLine<'_> = DefinitionLine(line);
       let location: DefinitionLocation = locate(item.span.line);
 
       match &item.kind {
@@ -66,15 +69,17 @@ impl DefinitionFile {
           parents,
           ..
         } => {
-          let header = Self::read_header(name, *operation, parents, kinds);
+          let header = line
+            .check_header()
+            .and_then(|()| Self::read_header(name, *operation, parents, kinds));
 
           is_skipping = header.is_err();
 
           match header {
-            Ok((key, path)) => parts.push(DefinitionFilePart {
+            Ok((operation, key, path)) => parts.push(DefinitionFilePart {
               key,
               path,
-              is_patch: operation.is_patch(),
+              operation,
               location,
               statements: Vec::new(),
             }),
@@ -97,9 +102,10 @@ impl DefinitionFile {
             continue;
           };
 
-          let statements: Result<Vec<DefinitionStatement>, String> =
-            Self::read_statement(part, name, value.as_deref(), *operation, location.clone())
-              .and_then(|statement| statement.split(part.is_patch));
+          let statements: Result<Vec<DefinitionStatement>, String> = line
+            .check_comment(value.as_deref().unwrap_or_default())
+            .and_then(|()| Self::read_statement(part, name, value.as_deref(), *operation, location.clone()))
+            .and_then(|statement| statement.split(part.is_patch()));
 
           match statements {
             Ok(statements) => part.statements.extend(statements),
@@ -124,32 +130,29 @@ impl DefinitionFile {
       )
     })?;
 
-    Ltx::read_document_from_str(text).map_err(|error| match error {
+    Ltx::read_document_from_str_preserving_source(text).map_err(|error| match error {
       XrfError::Syntax { line, message, .. } => (u32::try_from(line).unwrap_or(u32::MAX), message),
       error => (1, error.to_string()),
     })
   }
 
-  /// Parses a header into its definition and the path inside it, or returns the reason it is refused.
+  /// Parses a header into what it does, its definition and the path inside it, or returns the reason it is refused.
   fn read_header(
     name: &str,
     operation: LtxSectionOperation,
     parents: &[Box<str>],
     kinds: &DefinitionKinds,
-  ) -> Result<(DefinitionKey, String), String> {
-    match operation {
-      LtxSectionOperation::Declare | LtxSectionOperation::Override => {}
+  ) -> Result<(DefinitionHeaderOperation, DefinitionKey, String), String> {
+    let operation: DefinitionHeaderOperation = match operation {
+      LtxSectionOperation::Declare => DefinitionHeaderOperation::Declare,
+      LtxSectionOperation::Override => DefinitionHeaderOperation::Patch,
+      LtxSectionOperation::Delete => DefinitionHeaderOperation::Delete,
       LtxSectionOperation::SafeOverride => {
         return Err(String::from(
           "'@' would declare what is missing, which hides a misspelt name: mark a patch with '!'",
         ));
       }
-      LtxSectionOperation::Delete => {
-        return Err(String::from(
-          "a definition cannot be deleted: a patch changes its fields",
-        ));
-      }
-    }
+    };
 
     if !parents.is_empty() {
       return Err(String::from(
@@ -166,7 +169,14 @@ impl DefinitionFile {
     };
     let (definition, path) = kinds.split_name(kind, rest);
 
+    if operation == DefinitionHeaderOperation::Delete && !path.is_empty() {
+      return Err(format!(
+        "only a whole definition is deleted: unset a part of one in a patch, as '!{path}'"
+      ));
+    }
+
     Ok((
+      operation,
       DefinitionKey {
         kind: String::from(kind),
         name: String::from(definition),
@@ -185,7 +195,11 @@ impl DefinitionFile {
   ) -> Result<DefinitionStatement, String> {
     DefinitionKey::check_path(name)?;
 
-    if operation.is_patch() && !part.is_patch {
+    if part.operation == DefinitionHeaderOperation::Delete {
+      return Err(String::from("stands under a header that deletes the definition"));
+    }
+
+    if operation.is_patch() && !part.is_patch() {
       return Err(format!(
         "'{}' changes a field, which only a patch does: mark the header with '!'",
         operation.as_prefix()

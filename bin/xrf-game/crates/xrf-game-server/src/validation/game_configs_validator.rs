@@ -2,11 +2,12 @@ use std::time::{Duration, Instant};
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::{ConfigIssue, ConfigSource, Severity};
-use xrf_game_state::GameConfigCheck;
+use xrf_game_state::{GameConfigCheck, GameDefinitions};
+use xrf_game_volumes::SpawnVolumes;
 use xrf_ltx::{LtxResolution, SYSTEM_LTX_LOGICAL_PATH};
 use xrf_ltx_inspect::{LtxRootReader, LtxSourceLocation};
 use xrf_ltx_project::LtxProject;
-use xrf_report::{CheckId, CheckReport, Finding, Report, RuleId};
+use xrf_report::{CheckId, CheckReport, Finding, Report, RuleId, Status};
 use xrf_vfs::XrayLogicalPath;
 
 use crate::host::game_configs::GameConfigs;
@@ -26,7 +27,10 @@ impl GameConfigsValidator {
   /// Name of the check of the definition files.
   const DEFINITIONS_CHECK: &'static str = "definitions";
 
-  /// Checks the configs of `files`. When `system.ltx` does not resolve, that is the report's only failure.
+  /// Name of the check of the volumes that definitions name.
+  const VOLUMES_CHECK: &'static str = "volumes";
+
+  /// Checks the configs of `files`. When `system.ltx` does not resolve, only the checks that need no config follow.
   ///
   /// # Errors
   ///
@@ -43,11 +47,13 @@ impl GameConfigsValidator {
     let configs: GameConfigs = match files.open_configs() {
       Ok(configs) => configs,
       Err(error @ (XrfError::Syntax { .. } | XrfError::Invalid { .. } | XrfError::NotFound { .. })) => {
+        let definitions: GameDefinitionFiles = GameDefinitionFiles::read(files, None)?;
         let refusal: Finding = Finding::failure(Self::create_rule(Self::RESOLVE_CHECK)?, None, error.to_string());
 
         return Ok(Report::new(vec![
           Self::judge(Self::RESOLVE_CHECK, started.elapsed(), vec![refusal])?,
-          Self::report_definitions(&GameDefinitionFiles::read(files, None)?)?,
+          Self::report_definitions(&definitions)?,
+          Self::report_volumes(files, &definitions.definitions)?,
         ]));
       }
       Err(error) => return Err(error),
@@ -64,6 +70,7 @@ impl GameConfigsValidator {
 
     reports.extend(Self::report_checks(&configs, &checks)?);
     reports.push(Self::report_definitions(&definitions)?);
+    reports.push(Self::report_volumes(files, &definitions.definitions)?);
 
     Ok(Report::new(reports))
   }
@@ -86,6 +93,50 @@ impl GameConfigsValidator {
       .collect();
 
     Self::judge(Self::DEFINITIONS_CHECK, definitions.elapsed, findings)
+  }
+
+  /// Reports the volumes that rules and state machines name and a spawn of the tree lacks, as a start of that spawn
+  /// warns. The check is skipped, with a warning, for a tree that has no spawn.
+  fn report_volumes(files: &GameFileSystem, definitions: &GameDefinitions) -> XrfResult<CheckReport> {
+    let started: Instant = Instant::now();
+    let rule: RuleId = Self::create_rule(Self::VOLUMES_CHECK)?;
+    let spawns: Vec<String> = files.list_spawns()?;
+    let mut findings: Vec<Finding> = Vec::new();
+
+    if spawns.is_empty() {
+      let left_out: Finding = Finding::warning(
+        rule,
+        None,
+        "the tree has no spawn, so the volumes that rules and state machines name are not checked",
+      );
+
+      return Ok(CheckReport::new(
+        CheckId::new(Self::VOLUMES_CHECK)?,
+        Status::Skipped,
+        None,
+        vec![left_out],
+      ));
+    }
+
+    for name in spawns {
+      let subject: Option<String> = Some(GameFileSystem::get_spawn_path(&name));
+
+      match files.read_spawn(&name) {
+        Ok(spawn) => findings.extend(
+          definitions
+            .list_unknown_volumes(SpawnVolumes::of_spawn(&spawn.placed).get_names())
+            .into_iter()
+            .map(|issue| Finding::warning(rule.clone(), subject.clone(), issue)),
+        ),
+        Err(error) => findings.push(Finding::failure(
+          rule.clone(),
+          subject,
+          format!("does not read: {error}"),
+        )),
+      }
+    }
+
+    Self::judge(Self::VOLUMES_CHECK, started.elapsed(), findings)
   }
 
   /// Reports `checks` with the location of each issue. `system.ltx` is resolved again with the source of each value,

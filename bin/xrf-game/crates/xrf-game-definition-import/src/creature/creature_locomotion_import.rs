@@ -2,9 +2,9 @@ use std::f32::consts::PI;
 
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
 use xrf_game_navigation::CreatureLocomotionDefinition;
-use xrf_ltx::Section;
 
 use crate::creature::creature_sections::CreatureSections;
+use crate::import::config_section::ConfigSection;
 
 /// Import of a creature's movement and turning speeds.
 ///
@@ -20,10 +20,14 @@ impl CreatureLocomotionImport {
   const DEFAULT_ACCELERATION: f32 = 4.0;
 
   /// Reads the locomotion of creature section `name`, or returns `None` when it gives no walking speed.
-  pub(crate) fn read(sections: &mut CreatureSections<'_>, name: &str, section: &Section) -> Option<WrittenDefinition> {
+  pub(crate) fn read(
+    sections: &mut CreatureSections<'_>,
+    name: &str,
+    section: ConfigSection<'_>,
+  ) -> Option<WrittenDefinition> {
     if section.contains_key("movement_speeds") {
       let speeds_name: &str = section.get("movement_speeds")?.trim();
-      let speeds: &Section = sections.find_named(name, section, "movement_speeds", "it stays where it is")?;
+      let speeds: ConfigSection<'_> = sections.find_named(name, section, "movement_speeds", "it stays where it is")?;
       let walk: f32 = Self::read_speed(sections, speeds_name, speeds, "free_stand_walk_forward", 0)?;
       let run: Option<f32> = Self::read_speed(sections, speeds_name, speeds, "free_stand_run_forward", 0);
 
@@ -68,7 +72,7 @@ impl CreatureLocomotionImport {
   fn read_speed(
     sections: &mut CreatureSections<'_>,
     name: &str,
-    section: &Section,
+    section: ConfigSection<'_>,
     key: &str,
     index: usize,
   ) -> Option<f32> {

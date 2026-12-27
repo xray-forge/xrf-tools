@@ -20,6 +20,14 @@ pub enum DefinitionShape {
 }
 
 impl DefinitionShape {
+  /// Returns whether the field holds whole numbers alone.
+  pub(crate) fn is_whole(&self) -> bool {
+    matches!(
+      self,
+      Self::Value(DefinitionValueType::Whole) | Self::List(DefinitionValueType::Whole)
+    )
+  }
+
   /// Returns whether the field takes values split by commas, so it may stand in square brackets.
   pub(crate) fn is_split(&self) -> bool {
     matches!(self, Self::List(_) | Self::Value(DefinitionValueType::Vector))

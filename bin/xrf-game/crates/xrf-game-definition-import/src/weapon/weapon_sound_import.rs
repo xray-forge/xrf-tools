@@ -1,6 +1,7 @@
 use xrf_game_definition::DefinitionWriter;
-use xrf_ltx::{Ltx, Section};
 
+use crate::import::config_reader::ConfigReader;
+use crate::import::config_section::ConfigSection;
 use crate::import::definition_import_note::DefinitionImportNote;
 
 /// Import of a firearm section's sound lines, read as `HUD_SOUND_COLLECTION_LAYERED::LoadSound` does.
@@ -10,8 +11,8 @@ use crate::import::definition_import_note::DefinitionImportNote;
 pub(crate) struct WeaponSoundImport<'a> {
   /// Name of the firearm section.
   pub(crate) name: &'a str,
-  pub(crate) section: &'a Section,
-  pub(crate) system: &'a Ltx,
+  pub(crate) section: ConfigSection<'a>,
+  pub(crate) config: &'a ConfigReader<'a>,
 }
 
 impl WeaponSoundImport<'_> {
@@ -74,7 +75,7 @@ impl WeaponSoundImport<'_> {
     let Some(line) = self.section.get(key) else {
       return Vec::new();
     };
-    let layers: Vec<Vec<(&str, f32)>> = match self.system.section(Self::get_item(line, 0).unwrap_or_default()) {
+    let layers: Vec<Vec<(&str, f32)>> = match self.config.find(Self::get_item(line, 0).unwrap_or_default()) {
       Some(layered) => (1..)
         .map(|layer: usize| format!("snd_{layer}_layer"))
         .map_while(|layer| layered.get(&layer).is_some().then(|| Self::read_layer(layered, &layer)))
@@ -86,7 +87,7 @@ impl WeaponSoundImport<'_> {
   }
 
   /// Reads `key` and the numbered keys after it until one is missing, skipping lines that name no sound.
-  fn read_layer<'a>(section: &'a Section, key: &str) -> Vec<(&'a str, f32)> {
+  fn read_layer<'a>(section: ConfigSection<'a>, key: &str) -> Vec<(&'a str, f32)> {
     let mut line: Option<&str> = section.get(key);
     let mut sounds: Vec<(&str, f32)> = Vec::new();
 

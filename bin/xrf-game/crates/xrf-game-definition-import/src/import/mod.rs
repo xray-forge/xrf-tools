@@ -1,5 +1,7 @@
 //! Whole import: its files, its notes, and the conversion of config values.
 
+pub(crate) mod config_reader;
+pub(crate) mod config_section;
 pub(crate) mod config_vector;
 pub(crate) mod definition_import;
 pub(crate) mod definition_import_file;

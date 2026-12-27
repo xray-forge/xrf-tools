@@ -266,6 +266,14 @@ impl DefinitionLoader {
         let Some((parent, last)) = name.rsplit_once('.') else {
           continue;
         };
+
+        if !self.tree.contains(&DefinitionKey {
+          kind: String::from(kind),
+          name: String::from(parent),
+        }) {
+          continue;
+        }
+
         let fields = schema.fields.iter().map(|field| field.name);
         let Some(closest) = EditDistance::find_closest(last, fields) else {
           continue;
@@ -275,16 +283,14 @@ impl DefinitionLoader {
           name: String::from(name),
         };
 
-        if self.tree.list_kind(kind).any(|(name, _)| name == parent) {
-          self.issues.push(
-            DefinitionIssue::of_definition(
-              &entry.location,
-              &key,
-              format!("is a definition of its own beside [{kind}.{parent}]; did you mean its field '{closest}'?"),
-            )
-            .into_warning(),
-          );
-        }
+        self.issues.push(
+          DefinitionIssue::of_definition(
+            &entry.location,
+            &key,
+            format!("is a definition of its own beside [{kind}.{parent}]; did you mean its field '{closest}'?"),
+          )
+          .into_warning(),
+        );
       }
     }
   }

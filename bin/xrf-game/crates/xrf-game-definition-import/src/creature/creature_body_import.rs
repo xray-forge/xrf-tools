@@ -1,8 +1,8 @@
 use xrf_game_collision::CreatureBodyDefinition;
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
-use xrf_ltx::Section;
 
 use crate::creature::creature_sections::CreatureSections;
+use crate::import::config_section::ConfigSection;
 use crate::import::config_vector::ConfigVector;
 
 /// Import of a creature's body, a capsule made from its first box as in `CPHSimpleCharacter::Create`.
@@ -13,7 +13,11 @@ impl CreatureBodyImport {
   const DEFAULT_MASS: f32 = 94.0;
 
   /// Reads the body of creature section `name`, or returns `None` when its first box is missing or has no size.
-  pub(crate) fn read(sections: &mut CreatureSections<'_>, name: &str, section: &Section) -> Option<WrittenDefinition> {
+  pub(crate) fn read(
+    sections: &mut CreatureSections<'_>,
+    name: &str,
+    section: ConfigSection<'_>,
+  ) -> Option<WrittenDefinition> {
     let [x, center_height, z] = ConfigVector::read(section, "ph_box0_center")?.get();
     let [half_width, half_height, half_depth] = ConfigVector::read(section, "ph_box0_size")?.get();
     let radius: f32 = half_width.min(half_depth);

@@ -219,6 +219,7 @@ changes.1 = { attribute = health, amount = 0.5 }
       "[medkit] eat_max_power: the game has no maximum stamina to raise yet",
       "[medkit] apply_time_sec: the game makes a use's changes at once, not over time",
       "[medkit] boost_health_restore: has no `boost_time` to last, so it is left out",
+      "[empty]: nothing is imported of eat_health",
     ]
   );
 }

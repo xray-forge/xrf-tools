@@ -2,8 +2,9 @@ use xrf_collections::BTreeSet;
 use xrf_game_config::SectionNames;
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
 use xrf_game_weapons::WeaponHudDefinition;
-use xrf_ltx::{Ltx, Section};
 
+use crate::import::config_reader::ConfigReader;
+use crate::import::config_section::ConfigSection;
 use crate::import::config_vector::ConfigVector;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
@@ -12,7 +13,7 @@ use crate::import::definition_text::DefinitionText;
 pub(crate) struct WeaponHudImport<'a> {
   /// Name of the section.
   name: &'a str,
-  section: &'a Section,
+  section: ConfigSection<'a>,
   hud: DefinitionWriter,
   notes: &'a mut Vec<DefinitionImportNote>,
 }
@@ -69,19 +70,19 @@ impl WeaponHudImport<'_> {
     ("close_empty", "anm_close_empty"),
   ];
 
-  /// Reads the sections named in `huds`, in the order of `system`.
+  /// Reads the sections named in `huds`, in the config's order.
   pub(crate) fn read_all(
-    system: &Ltx,
+    config: &ConfigReader<'_>,
     huds: &BTreeSet<String>,
     notes: &mut Vec<DefinitionImportNote>,
   ) -> DefinitionText {
     let mut text: DefinitionText = DefinitionText::new(Self::PATH);
     let mut names: BTreeSet<String> = BTreeSet::new();
 
-    for (name, section) in system {
-      if !huds.contains(name) {
+    for (name, _) in config.get_system() {
+      let Some(section) = huds.get(name).and_then(|name| config.find(name)) else {
         continue;
-      }
+      };
 
       let definition_name: String = SectionNames::get_name(name).into_owned();
 
@@ -151,13 +152,14 @@ impl WeaponHudImport<'_> {
       ("aim_offset.rotation", "aim_hud_offset_rot", true),
     ] {
       let widescreen: String = format!("{key}_16x9");
-      let source: &str = if self.section.get(&widescreen).is_some() {
+      let plain: Option<&str> = self.section.get(key);
+      let source: &str = if self.section.contains_key(&widescreen) {
         &widescreen
       } else {
         key
       };
 
-      if !is_required && self.section.get(source).is_none() {
+      if !is_required && source == key && plain.is_none() {
         continue;
       }
 

@@ -51,3 +51,9 @@ pub trait LtxSectionRead {
       .transpose()
   }
 }
+
+impl<S: LtxSectionRead + ?Sized> LtxSectionRead for &S {
+  fn get(&self, key: &str) -> Option<&str> {
+    (**self).get(key)
+  }
+}

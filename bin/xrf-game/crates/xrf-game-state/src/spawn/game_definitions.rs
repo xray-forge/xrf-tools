@@ -77,7 +77,7 @@ impl GameDefinitions {
 
   /// Returns a line for each volume that a rule or a state machine names and that is not among `known`, the lowercase
   /// names of the spawn's.
-  pub(crate) fn list_unknown_volumes(&self, known: &BTreeSet<String>) -> Vec<String> {
+  pub fn list_unknown_volumes(&self, known: &BTreeSet<String>) -> Vec<String> {
     let rules = self
       .rules
       .iter()

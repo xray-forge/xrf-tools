@@ -1,6 +1,6 @@
 use serde::Serialize;
 use xrf_error::{XrfError, XrfResult};
-use xrf_ltx::{Ltx, Section, fold_section_name};
+use xrf_ltx::{Ltx, LtxSectionRead, fold_section_name};
 
 use crate::item::{ITEM_CATEGORIES, ItemCategory};
 
@@ -26,7 +26,7 @@ impl ItemIconRender {
   const NEVER: &'static str = "none";
 
   /// Reads the setting of `section`; an empty value clears an inherited one.
-  pub fn read(section: &Section) -> Self {
+  pub fn read(section: &impl LtxSectionRead) -> Self {
     section.get(Self::KEY).map_or(Self::Category, Self::parse)
   }
 

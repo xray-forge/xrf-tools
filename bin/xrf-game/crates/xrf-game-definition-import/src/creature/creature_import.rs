@@ -1,8 +1,10 @@
+use std::borrow::Cow;
+
 use xrf_collections::BTreeSet;
 use xrf_game_config::SectionNames;
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
 use xrf_game_state::CreatureDefinition;
-use xrf_ltx::{Ltx, Section};
+use xrf_ltx::fold_section_name;
 use xrf_spawn::AlifeClass;
 
 use crate::creature::creature_attack_import::CreatureAttackImport;
@@ -16,6 +18,8 @@ use crate::creature::creature_stagger_import::CreatureStaggerImport;
 use crate::creature::hit_immunities_import::HitImmunitiesImport;
 use crate::creature::imported_creature::ImportedCreature;
 use crate::creature::shared_definitions::SharedDefinitions;
+use crate::import::config_reader::ConfigReader;
+use crate::import::config_section::ConfigSection;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
 use crate::import::object_section::ObjectSection;
@@ -31,10 +35,50 @@ pub(crate) struct CreatureImport<'a> {
 impl<'a> CreatureImport<'a> {
   const HEALTH: &'static str = "health";
 
-  /// Reads every section of `system` whose class makes a creature. Sections with an equal part share its definition.
-  pub(crate) fn read_all(system: &'a Ltx, notes: &'a mut Vec<DefinitionImportNote>) -> Vec<DefinitionText> {
-    let objects: ObjectSections<'a> = ObjectSections::read(system, AlifeClass::is_creature, notes);
-    let mut sections: CreatureSections<'a> = CreatureSections::new(system, notes);
+  /// Keys the game reads of a creature's config itself: its look, its character, what it carries, its script and how it
+  /// falls dead.
+  const CONFIG_KEYS: [&'static str; 5] = [
+    "character_profile",
+    "custom_data",
+    "inv_max_weight",
+    "random_death_animations",
+    "visual",
+  ];
+
+  /// Keys the game reads of the actor's config itself: how it walks and how steady it holds a weapon.
+  const ACTOR_KEYS: [&'static str; 23] = [
+    "air_control_param",
+    "camera_height_factor",
+    "climb_coef",
+    "crouch_coef",
+    "disp_accel_factor",
+    "disp_aim",
+    "disp_base",
+    "disp_crouch_factor",
+    "disp_crouch_no_acc_factor",
+    "disp_vel_factor",
+    "jump_speed",
+    "ph_box1_size",
+    "ph_box2_size",
+    "ph_crash_speed_max",
+    "ph_crash_speed_min",
+    "run_back_coef",
+    "run_coef",
+    "run_strafe_coef",
+    "sprint_koef",
+    "sprint_strafe_coef",
+    "walk_accel",
+    "walk_back_coef",
+    "walk_strafe_coef",
+  ];
+
+  /// Reads every section of `config` whose class makes a creature. Sections with an equal part share its definition.
+  pub(crate) fn read_all(
+    config: &'a ConfigReader<'a>,
+    notes: &'a mut Vec<DefinitionImportNote>,
+  ) -> Vec<DefinitionText> {
+    let objects: ObjectSections<'a> = ObjectSections::read(config, AlifeClass::is_creature, notes);
+    let mut sections: CreatureSections<'a> = CreatureSections::new(config, notes);
     let mut import: Self = Self {
       creatures: Vec::new(),
       parts: Self::list_parts(),
@@ -85,7 +129,14 @@ impl<'a> CreatureImport<'a> {
 
   /// Reads one creature. Its shared definitions take the name of its health, or else its own.
   fn read(&mut self, sections: &mut CreatureSections<'a>, object: &ObjectSection<'a>) {
-    let section: &'a Section = object.section;
+    let section: ConfigSection<'a> = object.section;
+
+    section.skip(&Self::CONFIG_KEYS);
+
+    if object.alife_class == AlifeClass::SeActor {
+      section.skip(&Self::ACTOR_KEYS);
+    }
+
     let shared_name: Option<String> = CreatureHealthImport::get_name(section);
     let parts: Vec<Option<usize>> = self
       .parts
@@ -117,7 +168,7 @@ impl<'a> CreatureImport<'a> {
   fn write(self, sections: &mut CreatureSections<'_>) -> Vec<DefinitionText> {
     let mut creatures: DefinitionText = DefinitionText::new("creatures/creatures.ltx");
     let mut immunities: DefinitionText = DefinitionText::new("creatures/immunities.ltx");
-    let mut written: BTreeSet<&str> = BTreeSet::new();
+    let mut written: BTreeSet<Cow<'_, str>> = BTreeSet::new();
     let mut texts: Vec<DefinitionText> = Vec::new();
     let mut names: Vec<Vec<String>> = Vec::new();
 
@@ -142,7 +193,7 @@ impl<'a> CreatureImport<'a> {
 
         writer.write("immunities", &name);
 
-        if written.insert(section) {
+        if written.insert(fold_section_name(section)) {
           immunities.push(&name, &HitImmunitiesImport::read(sections, section));
         }
       }

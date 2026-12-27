@@ -20,7 +20,7 @@ impl DefinitionNames {
     if names.is_some_and(|names| names.contains(&key.name)) {
       Ok(())
     } else {
-      Err(key.describe_missing(names.into_iter().flatten().map(String::as_str)))
+      Err(key.describe_missing("nothing", names.into_iter().flatten().map(String::as_str)))
     }
   }
 }

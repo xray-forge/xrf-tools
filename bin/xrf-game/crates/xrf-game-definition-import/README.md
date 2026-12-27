@@ -10,6 +10,10 @@ replace existing files unless forced. `xrf-game import-definitions` runs both.
 Each definition is written with the type the game reads it into, by the `DefinitionWriter` of
 [xrf-game-definition](../xrf-game-definition/README.md):
 
+- Every key of a section it opens is imported or noted. The last notes list, for each section, the keys that nothing
+  read, each once, at the first section that has it, with the number of sections. Left out of them are the SDK's own
+  keys (`$`), those that attach X-Ray's own code (`cform`, `script_binding`, `scheduled`, `ef_*`), and those the game
+  reads of the configs itself, such as the actor's walking speeds.
 - An import writes every field the configs decide, at X-Ray's own default where a key is missing. The writer leaves out
   values equal to the game's default, so the import code contains no game defaults.
 - A field the game does not read, or a value it does not accept, stops the import. It reports every such value of every
@@ -109,7 +113,7 @@ Every section of class `S_FOOD` also gives, after its item:
   kind share a stack group, so a new one replaces the last, even from another item. A booster of an immunity lowers
   the factor on hits; every other one raises its rate, weight or protection.
 
-A dot in a section's name is written as an underscore, since a definition's name cannot contain one.
+A dot in a section's name is written as an underscore, and a capital in lower case, wherever a config spells the name.
 
 Noted and not written: a slot below 0 other than -1; `eat_max_power` and `apply_time_sec`, which the game does not
 model; a booster without a duration; the use of a section that can never be used or has no effect, such as a template

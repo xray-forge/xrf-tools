@@ -154,7 +154,7 @@ misfire_end_prob = 0.1
 condition_shot_dec = 0.002
 condition_queue_shot_dec = 0.003
 modular_attachments = true
-hud = wpn_spas12_hud
+hud = WPN_Spas12_HUD
 hud_fov_addition_modifier = 0.05
 motion_mark_reload = filled
 bullet_bones = shell
@@ -390,7 +390,7 @@ hit_fraction_monster = 0.3
 ";
 
 const CREATURE_KEYS: &str = "\
-immunities_sect = immunities
+immunities_sect = Immunities
 damage = actor_damage
 health_hit_part = 0.1
 power_hit_part = 0.2
@@ -439,10 +439,13 @@ fn reads_every_field_of_creatures_an_import_writes() {
     limp: None,
   };
 
-  assert!(
-    import.notes.is_empty() && issues.is_empty(),
-    "{:?} {issues:?}",
-    import.notes
+  assert!(issues.is_empty(), "{issues:?}");
+  assert_eq!(
+    import.notes.iter().map(ToString::to_string).collect::<Vec<String>>(),
+    [
+      "[boar.strong]: nothing is imported of satiety_health_v, satiety_critical, limping_health_begin, \
+       limping_health_end"
+    ]
   );
   assert_eq!(boar.health.condition, condition);
   assert_eq!(

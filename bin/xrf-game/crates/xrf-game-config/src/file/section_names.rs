@@ -1,6 +1,7 @@
 use std::borrow::Cow;
 
 use xrf_collections::{BTreeMap, BTreeSet, HashMap};
+use xrf_ltx::fold_section_name;
 
 use crate::file::config_file::ConfigFile;
 
@@ -38,12 +39,14 @@ impl SectionNames {
     Self { dotted }
   }
 
-  /// Returns the name of the definition for `section`.
+  /// Returns the name of the definition for `section`, in lower case however a config spells it.
   pub fn get_name(section: &str) -> Cow<'_, str> {
+    let section: Cow<'_, str> = fold_section_name(section);
+
     if section.contains('.') {
       Cow::Owned(section.replace('.', "_"))
     } else {
-      Cow::Borrowed(section)
+      section
     }
   }
 

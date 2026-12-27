@@ -1,5 +1,5 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_ltx::{Ltx, Section};
+use xrf_ltx::{Ltx, LtxSectionRead};
 use xrf_math::Rect;
 use xrf_vfs::{XrayAssetType, XrayLogicalPath};
 
@@ -47,7 +47,7 @@ impl ItemIconSheet {
 
   /// Reads the sheet cells of a section's icon (`inv_grid_*`); `None` when any of the four fields is missing or
   /// invalid.
-  pub fn read_cells(section: &Section) -> Option<Rect<u32>> {
+  pub fn read_cells(section: &impl LtxSectionRead) -> Option<Rect<u32>> {
     let cells: ItemCells = ItemCells::read(section)?;
 
     Some(Rect::new(

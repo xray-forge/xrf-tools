@@ -7,6 +7,7 @@ use crate::issue::definition_issues::DefinitionIssues;
 use crate::issue::definition_location::DefinitionLocation;
 use crate::source::definition_file::DefinitionFile;
 use crate::source::definition_file_part::DefinitionFilePart;
+use crate::source::definition_header_operation::DefinitionHeaderOperation;
 use crate::tree::definition_entry::DefinitionEntry;
 use crate::tree::definition_entry_field::DefinitionEntryField;
 use crate::tree::definition_key::DefinitionKey;
@@ -16,6 +17,8 @@ use crate::tree::definition_patch::DefinitionPatch;
 #[derive(Clone, Debug, Default)]
 pub(crate) struct DefinitionTree {
   kinds: BTreeMap<String, BTreeMap<String, DefinitionEntry>>,
+  /// Line that deletes each definition no layer declared again since.
+  deleted: BTreeMap<DefinitionKey, DefinitionLocation>,
 }
 
 impl DefinitionTree {
@@ -32,9 +35,13 @@ impl DefinitionTree {
         .flat_map(|file| Self::drop_repeats(file.parts, issues))
         .collect();
       let bare: Vec<DefinitionFilePart> = parts.iter().filter(|part| part.is_bare()).cloned().collect();
-      let (patches, declarations): (Vec<DefinitionFilePart>, Vec<DefinitionFilePart>) =
-        parts.into_iter().partition(|part| part.is_patch);
+      let (patches, parts): (Vec<DefinitionFilePart>, Vec<DefinitionFilePart>) =
+        parts.into_iter().partition(DefinitionFilePart::is_patch);
+      let (deletions, declarations): (Vec<DefinitionFilePart>, Vec<DefinitionFilePart>) = parts
+        .into_iter()
+        .partition(|part| part.operation == DefinitionHeaderOperation::Delete);
 
+      tree.delete(deletions, is_complete, issues);
       tree.declare(layer, declarations, issues);
       tree.patch(layer, patches, is_complete, issues);
       tree.check_bare(&bare, issues);
@@ -74,9 +81,14 @@ impl DefinitionTree {
     self.get(key).is_some()
   }
 
-  /// Returns the reason `key` is not found, with the closest name of its kind when one is close.
+  /// Returns the reason `key` is not found: the line that deletes it, or the closest name of its kind when one is
+  /// close.
   pub(crate) fn describe_missing(&self, key: &DefinitionKey) -> String {
-    key.describe_missing(self.list_kind(&key.kind).map(|(name, _)| name))
+    if let Some(location) = self.deleted.get(key) {
+      return format!("nothing declares [{key}], as {location} deletes it");
+    }
+
+    key.describe_missing("nothing", self.list_kind(&key.kind).map(|(name, _)| name))
   }
 
   pub(crate) fn get(&self, key: &DefinitionKey) -> Option<&DefinitionEntry> {
@@ -85,11 +97,13 @@ impl DefinitionTree {
 
   /// Removes each header of a file's `parts` that repeats an earlier one, reporting it as a failure.
   fn drop_repeats(parts: Vec<DefinitionFilePart>, issues: &mut DefinitionIssues) -> Vec<DefinitionFilePart> {
-    let mut written: HashMap<(DefinitionKey, String, bool), DefinitionLocation> = HashMap::default();
+    let mut written: HashMap<(DefinitionKey, String, DefinitionHeaderOperation), DefinitionLocation> =
+      HashMap::default();
     let mut kept: Vec<DefinitionFilePart> = Vec::with_capacity(parts.len());
 
     for part in parts {
-      let header: (DefinitionKey, String, bool) = (part.key.clone(), part.path.clone(), part.is_patch);
+      let header: (DefinitionKey, String, DefinitionHeaderOperation) =
+        (part.key.clone(), part.path.clone(), part.operation);
 
       if let Some(first) = written.get(&header) {
         issues.push(DefinitionIssue::of_definition(
@@ -106,6 +120,30 @@ impl DefinitionTree {
     kept
   }
 
+  /// Deletes the definitions that `parts`, one layer's, name. Deleting one that no earlier layer declares is a warning.
+  fn delete(&mut self, parts: Vec<DefinitionFilePart>, is_complete: bool, issues: &mut DefinitionIssues) {
+    for DefinitionFilePart { key, location, .. } in parts {
+      let is_deleted: bool = self
+        .kinds
+        .get_mut(&key.kind)
+        .is_some_and(|entries| entries.remove(&key.name).is_some());
+
+      if is_deleted {
+        self.deleted.insert(key, location);
+      } else if is_complete {
+        let reason: String = if self.deleted.contains_key(&key) {
+          self.describe_missing(&key)
+        } else {
+          // This layer may still declare it.
+          key.describe_missing("no earlier layer", self.list_kind(&key.kind).map(|(name, _)| name))
+        };
+        let message: String = format!("deletes nothing: {reason}");
+
+        issues.push(DefinitionIssue::of_definition(&location, &key, message).into_warning());
+      }
+    }
+  }
+
   /// Adds the definitions `layer` declares.
   ///
   /// Declaring a name again is a failure, reported once a file: a definition is written in one file, and a later layer
@@ -114,6 +152,8 @@ impl DefinitionTree {
     let mut refused: HashSet<(DefinitionKey, Arc<str>)> = HashSet::default();
 
     for part in parts {
+      self.deleted.remove(&part.key);
+
       let entries: &mut BTreeMap<String, DefinitionEntry> = self.kinds.entry(part.key.kind.clone()).or_default();
       let entry: &mut DefinitionEntry = entries
         .entry(part.key.name.clone())
@@ -165,9 +205,9 @@ impl DefinitionTree {
   /// skipped.
   fn check_bare(&self, bare: &[DefinitionFilePart], issues: &mut DefinitionIssues) {
     for part in bare {
-      let is_left_out: bool = self
-        .get(&part.key)
-        .is_some_and(|entry| (part.is_patch || entry.location.file == part.location.file) && !entry.holds(&part.path));
+      let is_left_out: bool = self.get(&part.key).is_some_and(|entry| {
+        (part.is_patch() || entry.location.file == part.location.file) && !entry.holds(&part.path)
+      });
 
       if is_left_out {
         issues.push(
@@ -183,18 +223,25 @@ impl DefinitionTree {
     }
   }
 
-  /// Applies the patches of `layer`. A patch of an undeclared definition is a failure, reported once a header.
+  /// Applies the patches of `layer`. A patch of an undeclared definition is a failure, reported once a header, and one
+  /// of a deleted definition a warning, since nothing is left to change.
   fn patch(&mut self, layer: usize, parts: Vec<DefinitionFilePart>, is_complete: bool, issues: &mut DefinitionIssues) {
     let mut patches: BTreeMap<DefinitionKey, DefinitionPatch> = BTreeMap::new();
 
     for part in parts {
       if !self.contains(&part.key) {
         if is_complete {
-          issues.push(DefinitionIssue::of_definition(
+          let issue: DefinitionIssue = DefinitionIssue::of_definition(
             &part.location,
             &part.key,
             format!("patches nothing: {}", self.describe_missing(&part.key)),
-          ));
+          );
+
+          issues.push(if self.deleted.contains_key(&part.key) {
+            issue.into_warning()
+          } else {
+            issue
+          });
         }
 
         continue;

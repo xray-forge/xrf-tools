@@ -148,6 +148,10 @@ impl<'a> DefinitionReader<'a> {
       return None;
     }
 
+    if let Some(location) = self.entry.find_unset(&path) {
+      return self.refuse(location, &path, "is missing, as this line takes it away");
+    }
+
     // A field missing from a part is reported at the part's first written line, otherwise at the definition's header.
     let location: DefinitionLocation = if self.path.is_empty() {
       self.entry.location.clone()

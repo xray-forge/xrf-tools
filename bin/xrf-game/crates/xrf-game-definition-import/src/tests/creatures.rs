@@ -360,6 +360,7 @@ turn_rate = 3.1415927
       "[lost] condition_sect: names [lost_condition], which is missing, so nothing harms it",
       "[boar_immunities] explosion_immunity: is missing, so it is written as 1",
       "[missing]: is missing, so creatures naming it take every hit whole",
+      "[boar_template]: nothing is imported of satiety_critical (3 sections)",
     ]
   );
 }

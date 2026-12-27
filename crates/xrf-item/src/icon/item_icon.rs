@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_ltx::Section;
+use xrf_ltx::{LtxSectionRead, Section};
 use xrf_vfs::XrayLogicalPath;
 
 use crate::icon::{ItemCells, ItemIconDeclaration, ItemIconRender, ItemIconSource};
@@ -16,7 +16,7 @@ pub struct ItemIcon {
 impl ItemIcon {
   /// Returns `$inventory_icon`: whether the section owns an icon, which the packing tools then write, or `None` when
   /// unset.
-  pub fn read_claim(section: &Section) -> Option<bool> {
+  pub fn read_claim(section: &impl LtxSectionRead) -> Option<bool> {
     section.get_bool("$inventory_icon")
   }
 

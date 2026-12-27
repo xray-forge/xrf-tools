@@ -1,6 +1,6 @@
 use std::fmt::{Display, Formatter, Result as FormatResult};
 
-use xrf_ltx::Section;
+use crate::import::config_section::ConfigSection;
 
 /// Three numbers of a config section, displayed as a definition writes them.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -8,7 +8,7 @@ pub(crate) struct ConfigVector([f32; 3]);
 
 impl ConfigVector {
   /// Reads `key` of `section`, or returns `None` when it is missing or not three numbers.
-  pub(crate) fn read(section: &Section, key: &str) -> Option<Self> {
+  pub(crate) fn read(section: ConfigSection<'_>, key: &str) -> Option<Self> {
     let numbers: Vec<f32> = section
       .get(key)?
       .split(',')

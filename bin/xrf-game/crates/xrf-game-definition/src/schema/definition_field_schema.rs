@@ -71,25 +71,39 @@ impl DefinitionFieldSchema {
     (self.check)(text).and_then(|()| self.check_bounds(text))
   }
 
-  /// Checks that each number of `text`, a value or a list of them, is within the field's bounds.
+  /// Checks that each number of `text`, a value or a list of them, is within the field's bounds as written and as
+  /// stored: a number too small for an `f32` is stored as 0.
   ///
   /// # Errors
   ///
   /// Returns the text and the allowed range, phrased with the field as its subject.
   pub(crate) fn check_bounds(&self, text: &str) -> Result<(), String> {
-    // Compared as `f64`, since the `f32` nearest to 0.1 is above a bound of 0.1. Each number of a vector is checked.
-    let is_inside: bool = self.bounds == DefinitionBounds::UNBOUNDED
-      || text
-        .split(',')
-        .all(|number| number.trim().parse().is_ok_and(|number| self.bounds.contains(number)));
+    if self.bounds == DefinitionBounds::UNBOUNDED {
+      return Ok(());
+    }
 
-    if is_inside {
-      Ok(())
-    } else {
+    let refuse = |stored: String| -> Result<(), String> {
       let unit: String = self.unit.map(|unit| format!(" {unit}")).unwrap_or_default();
 
-      Err(format!("is {text}, and takes a number {}{unit}", self.bounds))
+      Err(format!("is {text}{stored}, and takes a number {}{unit}", self.bounds))
+    };
+
+    // Each number of a vector is checked.
+    for number in text.split(',').map(str::trim) {
+      if !number.parse().is_ok_and(|number| self.bounds.contains(number)) {
+        return refuse(String::new());
+      }
+
+      // A whole number is stored as it is written.
+      if let Ok(stored) = number.parse::<f32>()
+        && !self.shape.is_whole()
+        && !self.bounds.contains_stored(stored)
+      {
+        return refuse(format!(", which is stored as {stored}"));
+      }
     }
+
+    Ok(())
   }
 
   /// Returns whether the field must be written: a value with no default, or a part holding such a field.

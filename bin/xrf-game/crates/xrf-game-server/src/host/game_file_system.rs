@@ -123,6 +123,30 @@ impl GameFileSystem {
       .then(|| format!("'{name}' is no spawn name: give the name alone, as 'all' for spawns\\all.spawn"))
   }
 
+  /// Returns the path of spawn `name` in a tree.
+  pub(crate) fn get_spawn_path(name: &str) -> String {
+    format!("{}\\{name}.{}", Self::SPAWNS_DIRECTORY, Self::SPAWN_EXTENSION)
+  }
+
+  /// Lists the names of the tree's spawns.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the tree cannot be searched.
+  pub(crate) fn list_spawns(&self) -> XrfResult<Vec<String>> {
+    Ok(
+      self
+        .search()?
+        .list_children(Self::SPAWNS_DIRECTORY)?
+        .files
+        .iter()
+        .filter_map(|asset| asset.get_logical_path().as_str().rsplit('\\').next()?.rsplit_once('.'))
+        .filter(|(_, extension)| *extension == Self::SPAWN_EXTENSION)
+        .map(|(name, _)| String::from(name))
+        .collect(),
+    )
+  }
+
   /// Reads spawn `name` from `spawns\<name>.spawn`: its placed objects, without the unreadable ones, its game graph and
   /// its patrols.
   ///
@@ -134,10 +158,7 @@ impl GameFileSystem {
       return Err(XrfError::invalid(reason));
     }
 
-    let bytes: Vec<u8> =
-      self
-        .search()?
-        .read(&format!("{}\\{name}.{}", Self::SPAWNS_DIRECTORY, Self::SPAWN_EXTENSION))?;
+    let bytes: Vec<u8> = self.search()?.read(&Self::get_spawn_path(name))?;
     let chunks: Vec<ChunkReader<InMemoryChunkDataSource>> = ChunkReader::from_vec(bytes)?.read_children()?;
 
     Ok(GameSpawn {

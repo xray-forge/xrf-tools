@@ -1,9 +1,9 @@
 use xrf_collections::BTreeSet;
 use xrf_game_behaviour::CreatureStaggerDefinition;
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
-use xrf_ltx::Section;
 
 use crate::creature::creature_sections::CreatureSections;
+use crate::import::config_section::ConfigSection;
 
 /// Import of a creature's stagger, the critical wounds of `CCustomMonster`.
 pub(crate) struct CreatureStaggerImport;
@@ -32,7 +32,11 @@ impl CreatureStaggerImport {
   /// Reads the stagger of creature section `name`.
   ///
   /// Returns `None` when it never staggers: its threshold is missing or below zero, or it names no bones.
-  pub(crate) fn read(sections: &mut CreatureSections<'_>, name: &str, section: &Section) -> Option<WrittenDefinition> {
+  pub(crate) fn read(
+    sections: &mut CreatureSections<'_>,
+    name: &str,
+    section: ConfigSection<'_>,
+  ) -> Option<WrittenDefinition> {
     let threshold: f32 = section
       .get_f32("critical_wound_threshold")
       .filter(|threshold| *threshold >= 0.0)?;
@@ -46,8 +50,8 @@ impl CreatureStaggerImport {
     stagger.write("recovery", recovery);
     stagger.start_part("parts");
 
-    let parts: Vec<(&Section, &str, &str)> = if section.contains_key(Self::PARTS_KEY) {
-      let parts: &Section = sections.find_named(name, section, Self::PARTS_KEY, "it never staggers")?;
+    let parts: Vec<(ConfigSection<'_>, &str, &str)> = if section.contains_key(Self::PARTS_KEY) {
+      let parts: ConfigSection<'_> = sections.find_named(name, section, Self::PARTS_KEY, "it never staggers")?;
 
       Self::STALKER_PARTS
         .iter()

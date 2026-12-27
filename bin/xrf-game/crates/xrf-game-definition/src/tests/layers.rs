@@ -171,3 +171,68 @@ fn a_fingerprint_changes_with_what_a_definition_says_and_not_with_how_it_is_writ
     written
   );
 }
+
+#[test]
+fn what_a_patch_takes_away_is_told_at_the_patch() {
+  assert_eq!(
+    load_mod("![weapon.wpn_ak74]\n!fire.rate\n").lines(),
+    ["mod.ltx:2: failure: [weapon.wpn_ak74] fire.rate: is missing, as this line takes it away"]
+  );
+  assert_eq!(
+    load_mod("![weapon.wpn_ak74]\n!fire\nfire.modes = single\n").lines(),
+    ["mod.ltx:2: failure: [weapon.wpn_ak74] fire.rate: is missing, as this line takes it away"]
+  );
+  assert_eq!(
+    load_mod("![effect.bleeding]\nchanges.1 = { attribute = power }\n").lines(),
+    ["mod.ltx:2: failure: [effect.bleeding] changes.1.amount: is missing, as this line takes it away"]
+  );
+  assert_eq!(
+    load_mod("![effect.bleeding]\n!changes.1\n").lines(),
+    [
+      "mod.ltx:2: failure: [effect.bleeding] changes.2: the list has no 1, as this line takes it away: number its \
+       records from 1 with no gap"
+    ]
+  );
+}
+
+#[test]
+fn a_layer_deletes_a_definition_and_may_write_it_anew() {
+  let loaded: Loaded = load_mod("!![effect.burning]\n!![effect.bleeding]\n[effect.bleeding]\nkind = instant\n");
+
+  assert_eq!(loaded.lines(), [""; 0]);
+  assert_eq!(loaded.effects.keys().collect::<Vec<_>>(), ["bleeding"]);
+  assert!(
+    loaded.effects["bleeding"].changes.is_empty(),
+    "nothing of the old one is left"
+  );
+}
+
+#[test]
+fn what_uses_a_deleted_definition_is_told_who_deleted_it() {
+  let loaded: Loaded = load_layers(&[
+    layer(&[(BASE, RIFLE)]),
+    layer(&[(MOD, "!![effect.bleeding]\n!![effect.burning]\n!![effect.brning]\n")]),
+    layer(&[("last.ltx", "![effect.burning]\nkind = timed\n!![effect.bleeding]\n")]),
+  ]);
+
+  assert_eq!(
+    loaded.lines(),
+    [
+      "base.ltx:3: failure: [weapon.wpn_ak74] on_hit: nothing declares [effect.bleeding], as mod.ltx:1 deletes it",
+      "last.ltx:1: warning: [effect.burning]: patches nothing: nothing declares [effect.burning], as mod.ltx:2 deletes it",
+      "last.ltx:3: warning: [effect.bleeding]: deletes nothing: nothing declares [effect.bleeding], as mod.ltx:1 deletes it",
+      "mod.ltx:3: warning: [effect.brning]: deletes nothing: no earlier layer declares [effect.brning]",
+    ]
+  );
+  assert_eq!(
+    load_mod("!![effect.burning]\nkind = timed\n").lines(),
+    ["mod.ltx:2: failure: [effect.burning] kind: stands under a header that deletes the definition"]
+  );
+  assert_eq!(
+    load_mod("!![weapon.wpn_ak74.fire]\n").lines(),
+    [
+      "mod.ltx:1: failure: [weapon.wpn_ak74.fire]: only a whole definition is deleted: unset a part of one in a patch, \
+       as '!fire'"
+    ]
+  );
+}

@@ -234,6 +234,46 @@ cost = 10
       "[ammo_5_45x39_ap]: takes the same name as [ammo_5.45x39_ap], so it is defined as that one",
       "[ammo_base] box_size: gives a box no rounds, so it is written with one",
       "[af_medusa] slot: -2 is no slot, so it is written with none",
+      "[af_medusa]: nothing is imported of power_loss",
+    ]
+  );
+}
+
+#[test]
+fn notes_every_key_that_nothing_reads_once() {
+  let import: DefinitionImport = DefinitionImport::read(
+    &ConfigFile::parse(
+      "system.ltx",
+      "\
+[af_medusa]
+$prefetch = 8
+class = ARTEFACT
+cform = skeleton
+script_binding = bind.artefact
+inv_weight = 0.5
+health_restore_speed = 0.001
+hit_absorbation_sect = af_medusa_absorbation
+
+[af_fireball]
+class = ARTEFACT
+inv_weight = 0.5
+health_restore_speed = 0.002
+radius = 2
+
+[af_medusa_absorbation]
+burn_immunity = 0.1
+",
+    )
+    .expect("the config"),
+    &DialogPartners::default(),
+  )
+  .expect("imported");
+
+  assert_eq!(
+    import.notes.iter().map(ToString::to_string).collect::<Vec<String>>(),
+    [
+      "[af_medusa]: nothing is imported of health_restore_speed (2 sections), hit_absorbation_sect",
+      "[af_fireball]: nothing is imported of radius",
     ]
   );
 }

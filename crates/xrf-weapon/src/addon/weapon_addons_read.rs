@@ -1,4 +1,4 @@
-use xrf_ltx::{Ltx, Section};
+use xrf_ltx::{Ltx, LtxSectionRead, Section};
 use xrf_math::Vector2d;
 use xrf_text::read_engine_integer;
 
@@ -16,7 +16,17 @@ impl WeaponAddons {
   /// An unreadable key is passed to `report` and left out; an unreadable status reads as
   /// [`WeaponAddonStatus::Disabled`].
   pub fn read(ltx: &Ltx, section: &str, report: &mut dyn FnMut(&str, String)) -> Self {
-    let weapon: Option<&Section> = ltx.section(section);
+    Self::read_with(&|name| ltx.section(name), section, report)
+  }
+
+  /// Reads the addons of the weapon `section` as [`Self::read`] does, from the sections that `find` returns by name.
+  pub fn read_with<S: LtxSectionRead>(
+    find: &dyn Fn(&str) -> Option<S>,
+    section: &str,
+    report: &mut dyn FnMut(&str, String),
+  ) -> Self {
+    let weapon: Option<S> = find(section);
+    let weapon: Option<&S> = weapon.as_ref();
     let is_modular: bool = weapon
       .and_then(|weapon| weapon.get_bool("modular_attachments"))
       .unwrap_or(false);
@@ -28,7 +38,7 @@ impl WeaponAddons {
           let status: WeaponAddonStatus = Self::read_status(weapon, WeaponAddonKeys::of(entry.kind).status, report);
 
           let addons: Vec<WeaponAddon> = if status == WeaponAddonStatus::Attachable {
-            Self::read_fitting(ltx, weapon, entry.kind, report)
+            Self::read_fitting(find, weapon, entry.kind, report)
           } else {
             Vec::new()
           };
@@ -49,7 +59,11 @@ impl WeaponAddons {
       .then(|| Self::read(ltx, section, &mut |_, _| {}))
   }
 
-  fn read_status(weapon: Option<&Section>, key: &str, report: &mut dyn FnMut(&str, String)) -> WeaponAddonStatus {
+  fn read_status(
+    weapon: Option<&impl LtxSectionRead>,
+    key: &str,
+    report: &mut dyn FnMut(&str, String),
+  ) -> WeaponAddonStatus {
     let number: Option<i32> = Self::read_number(weapon, key, report);
 
     number
@@ -66,9 +80,9 @@ impl WeaponAddons {
   }
 
   /// Reads the items that fit an attachable kind: the weapon's own, or one scope per section in `scopes_sect`.
-  fn read_fitting(
-    ltx: &Ltx,
-    weapon: Option<&Section>,
+  fn read_fitting<S: LtxSectionRead>(
+    find: &dyn Fn(&str) -> Option<S>,
+    weapon: Option<&S>,
     kind: WeaponAddonKind,
     report: &mut dyn FnMut(&str, String),
   ) -> Vec<WeaponAddon> {
@@ -82,7 +96,7 @@ impl WeaponAddons {
         .map(str::trim)
         .filter(|name| !name.is_empty())
         .filter_map(|name| {
-          Self::read_addon(ltx.section(name), kind, &mut |key, problem| {
+          Self::read_addon(find(name).as_ref(), kind, &mut |key, problem| {
             report(key, format!("of [{name}] {problem}"));
           })
         })
@@ -92,7 +106,7 @@ impl WeaponAddons {
   }
 
   fn read_addon(
-    holder: Option<&Section>,
+    holder: Option<&impl LtxSectionRead>,
     kind: WeaponAddonKind,
     report: &mut dyn FnMut(&str, String),
   ) -> Option<WeaponAddon> {
@@ -107,7 +121,7 @@ impl WeaponAddons {
     })
   }
 
-  fn read_number(holder: Option<&Section>, key: &str, report: &mut dyn FnMut(&str, String)) -> Option<i32> {
+  fn read_number(holder: Option<&impl LtxSectionRead>, key: &str, report: &mut dyn FnMut(&str, String)) -> Option<i32> {
     let text: &str = Self::read_text(holder, key, report)?;
     let unsigned: &str = text.strip_prefix(['-', '+']).unwrap_or(text);
 
@@ -120,7 +134,11 @@ impl WeaponAddons {
     Some(read_engine_integer(text))
   }
 
-  fn read_text<'a>(holder: Option<&'a Section>, key: &str, report: &mut dyn FnMut(&str, String)) -> Option<&'a str> {
+  fn read_text<'a>(
+    holder: Option<&'a impl LtxSectionRead>,
+    key: &str,
+    report: &mut dyn FnMut(&str, String),
+  ) -> Option<&'a str> {
     let text: Option<&str> = holder
       .and_then(|holder| holder.get(key))
       .map(str::trim)

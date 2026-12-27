@@ -16,6 +16,7 @@ fn names_stand_for_the_sections_whose_dots_they_write_as_underscores() {
   ]);
 
   assert_eq!(SectionNames::get_name("ammo_5.45"), "ammo_5_45");
+  assert_eq!(SectionNames::get_name("WPN_AK74_HUD"), "wpn_ak74_hud");
   assert_eq!(names.get_section("ammo_5_45"), "ammo_5.45");
   assert_eq!(names.get_section("bread"), "bread");
   assert_eq!(

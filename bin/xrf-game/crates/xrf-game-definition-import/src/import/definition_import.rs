@@ -6,13 +6,13 @@ use xrf_fs::{StagedFile, WrittenFiles};
 use xrf_game_config::ConfigFile;
 use xrf_game_definition::{DefinitionIssues, DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_game_state::GameDefinitions;
-use xrf_ltx::Ltx;
 use xrf_spawn::AlifeClass;
 use xrf_vfs::XraySearch;
 
 use crate::armor::armor_import::ArmorImport;
 use crate::creature::creature_import::CreatureImport;
 use crate::fact::info_portion_import::InfoPortionImport;
+use crate::import::config_reader::ConfigReader;
 use crate::import::definition_import_file::DefinitionImportFile;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
@@ -48,17 +48,18 @@ impl DefinitionImport {
   ///
   /// Returns an error listing every value the game would refuse, or when a file's text cannot be formatted.
   pub(crate) fn read(config: &ConfigFile, partners: &DialogPartners) -> XrfResult<Self> {
-    let system: &Ltx = config.get_ltx();
+    let reader: ConfigReader<'_> = ConfigReader::new(config.get_ltx());
     let mut notes: Vec<DefinitionImportNote> = Vec::new();
-    let items: ObjectSections<'_> = ObjectSections::read(system, AlifeClass::is_inventory_item, &mut notes);
+    let items: ObjectSections<'_> = ObjectSections::read(&reader, AlifeClass::is_inventory_item, &mut notes);
     let mut texts: Vec<DefinitionText> = ItemImport::read_all(&items, &mut notes);
-    let armor: DefinitionText = ArmorImport::read_all(system, &items, &mut notes);
+    let armor: DefinitionText = ArmorImport::read_all(&reader, &items, &mut notes);
     let ammo: DefinitionText = AmmoImport::read_all(&items);
-    let (hud_names, firearms) = WeaponImport::read_all(system, &items, &mut notes);
-    let huds: DefinitionText = WeaponHudImport::read_all(system, &hud_names, &mut notes);
+    let (hud_names, firearms) = WeaponImport::read_all(&reader, &items, &mut notes);
+    let huds: DefinitionText = WeaponHudImport::read_all(&reader, &hud_names, &mut notes);
 
     texts.extend([armor, ammo, firearms, huds]);
-    texts.extend(CreatureImport::read_all(system, &mut notes));
+    texts.extend(CreatureImport::read_all(&reader, &mut notes));
+    notes.extend(reader.list_unread());
     texts.push(InfoPortionImport::read_all(partners, &mut notes));
 
     let issues: Vec<&str> = texts

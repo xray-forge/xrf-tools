@@ -115,6 +115,7 @@ fire_wound = 1
       "[helmet] hit_fraction_actor: is missing, so it is written as 1",
       "[helmet] explosion_protection: is missing, so it is written as 0",
       "[helmet] immunities_sect: names no section, so every hit wears it whole",
+      "[helm.dotted]: nothing is imported of immunities_sect",
     ]
   );
 }

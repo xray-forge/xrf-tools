@@ -130,7 +130,9 @@ every issue in one run. It checks in this order:
 1. `configs`: `system.ltx` resolves;
 2. `weapons`: the hands' motions and the actor's accuracy;
 3. `items`: every item section has a definition;
-4. `definitions`: the definition files.
+4. `definitions`: the definition files;
+5. `volumes`: each spawn of the tree has the volumes that rules and state machines name. A tree with no spawn skips it,
+   with a warning.
 
 ```text
 configs\creatures\actor.ltx:41: failure: [actor] disp_base: 'steady' is no number
@@ -139,12 +141,13 @@ configs: passed, 0 failures, 0 warnings, 43.7ms
 weapons: failed, 1 failures, 0 warnings, 14.0ms
 items: passed, 0 failures, 0 warnings, 2.4ms
 definitions: passed, 0 failures, 1 warnings, 0.3ms
+volumes: passed, 0 failures, 0 warnings, 90.2ms
 ```
 
 - The file and line are where the value is written: the parent's line for an inherited value, the section's header for a
   missing key.
-- Configs that do not parse or resolve stop their checks at the first such error. The definition files are still
-  checked.
+- Configs that do not parse or resolve stop their checks at the first such error. The definition files and the volumes
+  are still checked.
 - A failure is a value the game cannot read or use. A warning is a value that reads but has no or less effect; it never
   fails a check.
 - `--json` prints an [xrf-report](../../crates/xrf-report/README.md) `Report`. Standard output carries only the report;

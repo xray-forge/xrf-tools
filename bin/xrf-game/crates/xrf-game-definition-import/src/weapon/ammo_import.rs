@@ -1,8 +1,8 @@
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
 use xrf_game_weapons::AmmoDefinition;
-use xrf_ltx::Section;
 use xrf_spawn::AlifeClass;
 
+use crate::import::config_section::ConfigSection;
 use crate::import::definition_text::DefinitionText;
 use crate::import::object_sections::ObjectSections;
 
@@ -38,7 +38,7 @@ impl AmmoImport {
     text
   }
 
-  fn read(section: &Section) -> WrittenDefinition {
+  fn read(section: ConfigSection<'_>) -> WrittenDefinition {
     let mut round: DefinitionWriter = DefinitionWriter::new::<AmmoDefinition>();
 
     for (field, key) in Self::FACTORS {

@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_ltx::Section;
+use xrf_ltx::LtxSectionRead;
 
 /// Size of an item's icon in inventory cells, which are layout units rather than pixels.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -12,7 +12,7 @@ pub struct ItemCells {
 
 impl ItemCells {
   /// Reads the size from `inv_grid_width` and `inv_grid_height`; `None` when either is missing or zero.
-  pub fn read(section: &Section) -> Option<Self> {
+  pub fn read(section: &impl LtxSectionRead) -> Option<Self> {
     let read_extent = |key: &str| Self::read_number(section, key).filter(|extent| *extent > 0);
 
     Some(Self {
@@ -22,7 +22,7 @@ impl ItemCells {
   }
 
   /// Reads a count of cells; `None` when `key` is missing or not a whole number.
-  pub(crate) fn read_number(section: &Section, key: &str) -> Option<u32> {
+  pub(crate) fn read_number(section: &impl LtxSectionRead, key: &str) -> Option<u32> {
     section.get(key)?.trim().parse::<u32>().ok()
   }
 }

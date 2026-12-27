@@ -2,10 +2,11 @@ use xrf_collections::BTreeSet;
 use xrf_game_config::SectionNames;
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
 use xrf_game_weapons::{WeaponDefinition, WeaponKind};
-use xrf_ltx::{Ltx, Section};
 use xrf_spawn::AlifeClass;
 use xrf_weapon::{WeaponAddon, WeaponAddonKind, WeaponAddonStatus, WeaponAddons};
 
+use crate::import::config_reader::ConfigReader;
+use crate::import::config_section::ConfigSection;
 use crate::import::config_vector::ConfigVector;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
@@ -17,7 +18,7 @@ use crate::weapon::weapon_sound_import::WeaponSoundImport;
 pub(crate) struct WeaponImport<'a> {
   /// Name of the section.
   name: &'a str,
-  section: &'a Section,
+  section: ConfigSection<'a>,
   kind: WeaponKind,
   weapon: DefinitionWriter,
   notes: &'a mut Vec<DefinitionImportNote>,
@@ -38,7 +39,7 @@ impl WeaponImport<'_> {
 
   /// Reads every firearm of `items`, returning the names of their hud sections and the file.
   pub(crate) fn read_all(
-    system: &Ltx,
+    config: &ConfigReader<'_>,
     items: &ObjectSections<'_>,
     notes: &mut Vec<DefinitionImportNote>,
   ) -> (BTreeSet<String>, DefinitionText) {
@@ -66,12 +67,12 @@ impl WeaponImport<'_> {
 
       let weapon: WrittenDefinition = WeaponImport {
         name,
-        section,
+        section: *section,
         kind,
         weapon: DefinitionWriter::new::<WeaponDefinition>(),
         notes,
       }
-      .read(system, items, &mut huds);
+      .read(config, items, &mut huds);
 
       text.push(definition_name, &weapon);
     }
@@ -89,11 +90,16 @@ impl WeaponImport<'_> {
   }
 
   /// Reads the firearm and adds its hud section to `huds`.
-  fn read(mut self, system: &Ltx, items: &ObjectSections<'_>, huds: &mut BTreeSet<String>) -> WrittenDefinition {
+  fn read(
+    mut self,
+    config: &ConfigReader<'_>,
+    items: &ObjectSections<'_>,
+    huds: &mut BTreeSet<String>,
+  ) -> WrittenDefinition {
     self.weapon.write("kind", Self::get_kind_name(self.kind));
     self.write_ammo(items);
     self.write_magazine_size();
-    self.write_hud(system, huds);
+    self.write_hud(config, huds);
     self.weapon.start_part("fire");
     self.write_fire();
     self.write_reload();
@@ -131,14 +137,14 @@ impl WeaponImport<'_> {
       self.weapon.write("next_shot", next_shot);
     }
 
-    self.write_addons(system, items);
+    self.write_addons(config, items);
     self.write_aim();
     self.write_muzzle();
 
     WeaponSoundImport {
       name: self.name,
       section: self.section,
-      system,
+      config,
     }
     .write(&mut self.weapon, self.notes);
 
@@ -146,10 +152,12 @@ impl WeaponImport<'_> {
   }
 
   /// Writes the hud and the first-person field of view.
-  fn write_hud(&mut self, system: &Ltx, huds: &mut BTreeSet<String>) {
+  fn write_hud(&mut self, config: &ConfigReader<'_>, huds: &mut BTreeSet<String>) {
     let hud: &str = self.section.get("hud").unwrap_or_default();
 
-    if system.section(hud).is_some() {
+    if let Some(hud) = config.find(hud) {
+      let hud: &str = hud.get_name();
+
       huds.insert(String::from(hud));
       self.weapon.write("hud", SectionNames::get_name(hud));
     } else {
@@ -205,10 +213,10 @@ impl WeaponImport<'_> {
   }
 
   /// Writes the addon slots as `xrf-weapon` reads them.
-  fn write_addons(&mut self, system: &Ltx, items: &ObjectSections<'_>) {
+  fn write_addons(&mut self, config: &ConfigReader<'_>, items: &ObjectSections<'_>) {
     let name: &str = self.name;
     let notes: &mut Vec<DefinitionImportNote> = self.notes;
-    let addons: WeaponAddons = WeaponAddons::read(system, name, &mut |key, problem| {
+    let addons: WeaponAddons = WeaponAddons::read_with(&|name| config.find(name), name, &mut |key, problem| {
       notes.push(DefinitionImportNote::of_key(
         name,
         key,

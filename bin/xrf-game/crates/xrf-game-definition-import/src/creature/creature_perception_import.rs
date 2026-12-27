@@ -1,8 +1,8 @@
 use xrf_game_behaviour::CreaturePerceptionDefinition;
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
-use xrf_ltx::Section;
 
 use crate::creature::creature_sections::CreatureSections;
+use crate::import::config_section::ConfigSection;
 
 /// Import of a creature's hearing and memory, a stalker's as in `CSoundMemoryManager` and a monster's as in
 /// `CBaseMonster`.
@@ -19,7 +19,7 @@ impl CreaturePerceptionImport {
   const DEFAULT_THRESHOLD: f32 = 0.05;
 
   /// Reads the perception of creature section `name`.
-  pub(crate) fn read(sections: &mut CreatureSections<'_>, name: &str, section: &Section) -> WrittenDefinition {
+  pub(crate) fn read(sections: &mut CreatureSections<'_>, name: &str, section: ConfigSection<'_>) -> WrittenDefinition {
     let mut perception: DefinitionWriter = DefinitionWriter::new::<CreaturePerceptionDefinition>();
 
     perception.start_part("memory");
@@ -44,7 +44,7 @@ impl CreaturePerceptionImport {
   fn read_monster(
     sections: &mut CreatureSections<'_>,
     name: &str,
-    section: &Section,
+    section: ConfigSection<'_>,
     perception: &mut DefinitionWriter,
   ) {
     Self::push_threshold(section, Self::MONSTER_KEY, perception);
@@ -61,10 +61,10 @@ impl CreaturePerceptionImport {
   fn read_stalker(
     sections: &mut CreatureSections<'_>,
     name: &str,
-    section: &Section,
+    section: ConfigSection<'_>,
     perception: &mut DefinitionWriter,
   ) {
-    let factors: Option<&Section> = if section.contains_key("sound_perceive_section") {
+    let factors: Option<ConfigSection<'_>> = if section.contains_key("sound_perceive_section") {
       sections.find_named(name, section, "sound_perceive_section", "sounds are not weighed")
     } else {
       Some(section)
@@ -85,7 +85,7 @@ impl CreaturePerceptionImport {
     }
   }
 
-  fn push_threshold(section: &Section, key: &str, perception: &mut DefinitionWriter) {
+  fn push_threshold(section: ConfigSection<'_>, key: &str, perception: &mut DefinitionWriter) {
     let threshold: f32 = section.get_f32(key).unwrap_or(Self::DEFAULT_THRESHOLD);
 
     perception.write("threshold", threshold);

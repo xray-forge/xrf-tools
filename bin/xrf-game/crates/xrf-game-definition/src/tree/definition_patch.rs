@@ -115,12 +115,12 @@ impl DefinitionPatch {
 
     match operation {
       DefinitionOperation::Unset => {
-        if !entry.unset(path) {
+        if !entry.unset(path, location) {
           issues.push(refuse(String::from("is not set, so unsetting it changes nothing")).into_warning());
         }
       }
       DefinitionOperation::Replace => {
-        entry.clear(path);
+        entry.clear(path, location);
       }
       DefinitionOperation::Set => Self::set(entry, layer, path, value.clone(), location),
       DefinitionOperation::Remove => {

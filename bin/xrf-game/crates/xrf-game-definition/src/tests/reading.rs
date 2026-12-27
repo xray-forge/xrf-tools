@@ -226,3 +226,19 @@ fn a_system_s_own_failure_stands_at_the_field_it_blames() {
     ]
   );
 }
+
+#[test]
+fn a_number_is_held_to_its_bounds_as_the_game_stores_it() {
+  let tell = |scale: &str| load(&format!("[weapon.a]\nhud_scale = {scale}\nfire.rate = 1\n")).lines();
+
+  assert_eq!(
+    tell("1e-60"),
+    ["base.ltx:2: failure: [weapon.a] hud_scale: is 1e-60, which is stored as 0, and takes a number above 0 to 2"]
+  );
+  assert_eq!(tell("1e-30"), [""; 0]);
+  assert_eq!(
+    load("[weapon.a]\nfire.rate = 1\nsway.amplitude = 0.1\n").lines(),
+    [""; 0],
+    "0.1 is within a bound of 0.1, though its `f32` is above"
+  );
+}

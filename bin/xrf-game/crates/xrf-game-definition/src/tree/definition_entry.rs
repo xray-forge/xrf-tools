@@ -17,6 +17,8 @@ pub(crate) struct DefinitionEntry {
   pub(crate) fields: BTreeMap<String, DefinitionEntryField>,
   /// Parts that hold a field, by their whole paths.
   pub(crate) parts: BTreeMap<String, DefinitionEntryPart>,
+  /// Line of the patch that last took each field away, by its whole path.
+  unset: BTreeMap<String, DefinitionLocation>,
   /// Number of parts written so far, those cleared since too.
   written: usize,
 }
@@ -29,6 +31,7 @@ impl DefinitionEntry {
       location,
       fields: BTreeMap::new(),
       parts: BTreeMap::new(),
+      unset: BTreeMap::new(),
       written: 0,
     }
   }
@@ -120,10 +123,10 @@ impl DefinitionEntry {
       .unwrap_or(&self.location)
   }
 
-  /// Removes the field at `path` and everything under it, with each part that is left empty, and returns whether
-  /// anything was removed.
-  pub(crate) fn unset(&mut self, path: &str) -> bool {
-    let is_removed: bool = self.clear(path);
+  /// Removes the field at `path` and everything under it, as the line at `location` asks, with each part that is left
+  /// empty. Returns whether anything was removed.
+  pub(crate) fn unset(&mut self, path: &str, location: &DefinitionLocation) -> bool {
+    let is_removed: bool = self.clear(path, location);
     let mut part: Option<&str> = Some(path);
 
     while let Some(emptied) = part.filter(|part| self.list_under(part).next().is_none()) {
@@ -134,18 +137,37 @@ impl DefinitionEntry {
     is_removed
   }
 
-  /// Removes the field at `path` and everything under it, but keeps the place of a part there, and returns whether
-  /// anything was removed.
-  pub(crate) fn clear(&mut self, path: &str) -> bool {
+  /// Removes the field at `path` and everything under it, as the line at `location` asks, but keeps the place of a part
+  /// there. Returns whether anything was removed.
+  pub(crate) fn clear(&mut self, path: &str, location: &DefinitionLocation) -> bool {
     let prefix: String = format!("{path}.");
-    let count: usize = self.fields.len();
+    let removed: Vec<String> = self
+      .fields
+      .extract_if(.., |written, _| written == path || written.starts_with(&prefix))
+      .map(|(written, _)| written)
+      .collect();
+    let is_removed: bool = !removed.is_empty();
 
     self
-      .fields
-      .retain(|written, _| written != path && !written.starts_with(&prefix));
+      .unset
+      .extend(removed.into_iter().map(|written| (written, location.clone())));
     self.parts.retain(|written, _| !written.starts_with(&prefix));
 
-    self.fields.len() != count
+    is_removed
+  }
+
+  /// Returns the line of the patch that took the field at `path` away, or a field under it; `None` when none did.
+  pub(crate) fn find_unset(&self, path: &str) -> Option<&DefinitionLocation> {
+    let prefix: String = format!("{path}.");
+
+    self.unset.get(path).or_else(|| {
+      self
+        .unset
+        .range(prefix.clone()..)
+        .next()
+        .filter(|(written, _)| written.starts_with(&prefix))
+        .map(|(_, location)| location)
+    })
   }
 
   /// Checks that every numbered list of this definition, `key`, counts from 1 with no gap.
@@ -184,11 +206,18 @@ impl DefinitionEntry {
         .zip(&numbers)
         .find(|(expected, (number, _))| expected != *number)
       {
+        let unset: Option<&DefinitionLocation> = self.find_unset(&format!("{list}.{expected}"));
+        let cause: &str = if unset.is_some() {
+          ", as this line takes it away"
+        } else {
+          ""
+        };
+
         issues.push(DefinitionIssue::of_field(
-          location,
+          unset.unwrap_or(location),
           key,
           &format!("{list}.{number}"),
-          format!("the list has no {expected}: number its records from 1 with no gap"),
+          format!("the list has no {expected}{cause}: number its records from 1 with no gap"),
         ));
       }
     }

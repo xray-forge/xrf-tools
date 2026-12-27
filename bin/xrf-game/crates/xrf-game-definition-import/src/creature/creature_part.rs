@@ -1,13 +1,13 @@
 use xrf_game_definition::WrittenDefinition;
-use xrf_ltx::Section;
 use xrf_spawn::AlifeClass;
 
 use crate::creature::creature_sections::CreatureSections;
 use crate::creature::shared_definitions::SharedDefinitions;
+use crate::import::config_section::ConfigSection;
 
 /// Reader of a part from a creature's name, section and class; `None` for a creature without the part.
 pub(crate) type CreaturePartReader =
-  fn(&mut CreatureSections<'_>, &str, &Section, &AlifeClass) -> Option<WrittenDefinition>;
+  fn(&mut CreatureSections<'_>, &str, ConfigSection<'_>, &AlifeClass) -> Option<WrittenDefinition>;
 
 /// Part of a creature, whose definition creatures with an equal part share.
 #[derive(Debug)]

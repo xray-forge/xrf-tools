@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_ltx::Section;
+use xrf_ltx::LtxSectionRead;
 
 /// Category of an item, read from `quest_item`, `kind`, `weapon_class` and `class`; [`Self::Other`] when none of them
 /// gives one.
@@ -41,7 +41,7 @@ pub enum ItemCategory {
 impl ItemCategory {
   /// Returns the category of a resolved section: [`Self::Quest`] for a quest item, else the first that `kind`,
   /// `weapon_class` and `class` give.
-  pub fn of_section(section: &Section) -> Self {
+  pub fn of_section(section: &impl LtxSectionRead) -> Self {
     if section.get_bool("quest_item").unwrap_or(false) {
       return Self::Quest;
     }

@@ -1,16 +1,16 @@
 use xrf_game_config::SectionNames;
 use xrf_game_definition::DefinitionWriter;
-use xrf_ltx::Section;
 
 use crate::consumable::attribute_key::AttributeKey;
 use crate::consumable::consumable_effect::ConsumableEffect;
+use crate::import::config_section::ConfigSection;
 use crate::import::definition_import_note::DefinitionImportNote;
 
 /// Import of the use of one `S_FOOD` section, read as `CEatableItem` and `CActorCondition` do.
 pub(crate) struct ConsumableImport<'a> {
   /// Name of the section.
   pub(crate) name: &'a str,
-  pub(crate) section: &'a Section,
+  pub(crate) section: ConfigSection<'a>,
   pub(crate) notes: &'a mut Vec<DefinitionImportNote>,
 }
 
