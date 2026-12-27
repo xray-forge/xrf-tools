@@ -7,10 +7,6 @@ use xrf_ltx::{LtxDialect, LtxStandardDialect};
 pub struct LtxProjectOptions {
   /// Whether to load section schemes when the project opens.
   pub is_with_schemes_check: bool,
-  /// Whether to refuse `#include` statements that match a file name only when case is ignored.
-  ///
-  /// The check finds none, because logical paths are already lower case when they are compared.
-  pub is_strict_check: bool,
   /// Dialect that resolves this project's configs; standard LTX by default.
   pub dialect: Arc<dyn LtxDialect>,
   /// Whether resolved roots are kept for the life of the project; off by default.
@@ -25,7 +21,6 @@ impl Default for LtxProjectOptions {
     Self {
       dialect: Arc::new(LtxStandardDialect),
       is_caching_resolutions: false,
-      is_strict_check: false,
       is_with_schemes_check: false,
     }
   }

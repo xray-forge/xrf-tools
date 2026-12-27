@@ -31,7 +31,6 @@ impl LtxProjectOpening {
       is_caching_resolutions: false,
       dialect: LtxDialectArgument::of(matches),
       is_with_schemes_check: true,
-      is_strict_check: true,
     };
 
     match LtxInstallation::mount(path)? {

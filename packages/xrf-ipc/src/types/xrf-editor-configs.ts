@@ -139,10 +139,4 @@ export type ConfigsVerifyRequest = {
   prefix: string | null;
   /** Whether to resolve configs with the DLTX patch dialect. */
   isDltx: boolean;
-  /**
-   * Whether to also report what breaks only on a case-sensitive file system, such as an include with another case.
-   *
-   * The vanilla game data has such includes.
-   */
-  isStrict: boolean;
 };

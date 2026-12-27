@@ -2,7 +2,6 @@ import { useInjection } from "@wirestate/react";
 import { Logger } from "@xrf/logging";
 import { useLogger } from "@xrf/logging/react";
 import { Nullable } from "@xrf/types";
-import { CheckboxFormRow } from "@xrf/ui/form/checkbox-row";
 import { ReactElement, useCallback, useMemo, useState } from "react";
 
 import { ConfigsDialectFormRow } from "@/core/ltx/components/ConfigsDialectFormRow";
@@ -16,7 +15,6 @@ import { ConfigsVerifyResult } from "./components/ConfigsVerifyResult";
 interface IVerifyRequest {
   directory: string;
   isDltx: boolean;
-  isStrict: boolean;
 }
 
 export function ConfigsVerifierTool(): ReactElement {
@@ -36,18 +34,17 @@ export function ConfigsVerifierTool(): ReactElement {
   });
 
   const [isDltx, setDltx] = useState<boolean>(false);
-  const [isStrict, setIsStrict] = useState<boolean>(false);
 
   const request: Nullable<IVerifyRequest> = useMemo(
-    () => (configs.value ? { directory: configs.value, isDltx, isStrict } : null),
-    [configs.value, isDltx, isStrict]
+    () => (configs.value ? { directory: configs.value, isDltx } : null),
+    [configs.value, isDltx]
   );
 
   const onVerify = useCallback(
     async (submitted: IVerifyRequest) => {
       log.info("Verifying:", submitted);
 
-      await verifierService.verify(submitted.directory, submitted.isDltx, submitted.isStrict);
+      await verifierService.verify(submitted.directory, submitted.isDltx);
     },
     [log, verifierService]
   );
@@ -71,14 +68,6 @@ export function ConfigsVerifierTool(): ReactElement {
       />
 
       <ConfigsDialectFormRow isDltx={isDltx} isDisabled={isRunning} onChange={setDltx} />
-
-      <CheckboxFormRow
-        label={"Strict"}
-        description={"Also report what only a case-sensitive file system breaks on, such as an include in another case"}
-        isChecked={isStrict}
-        isDisabled={isRunning}
-        onChange={setIsStrict}
-      />
     </JobPickerForm>
   );
 }

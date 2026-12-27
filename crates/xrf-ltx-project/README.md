@@ -83,12 +83,9 @@ The options carry the job that reports progress and takes cancellation. Canonica
 
 ## Verify
 
-`LtxProjectOptions`, both off by default:
-
-- `is_with_schemes_check` loads section schemes (`scheme.ltx` and `*.scheme.ltx`) when the project opens. A section
-  opts in with a `$scheme` field. Schemes judge resolved values, since a required field may be inherited.
-- `is_strict_check` is meant to refuse an `#include` that matches a file name only when case is ignored. It reports
-  nothing today, because logical paths are already lower case.
+`LtxProjectOptions::is_with_schemes_check`, off by default, loads section schemes (`scheme.ltx` and `*.scheme.ltx`) when
+the project opens. A section opts in with a `$scheme` field. Schemes judge resolved values, since a required field may
+be inherited.
 
 Calls:
 

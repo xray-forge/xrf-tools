@@ -32,7 +32,6 @@ impl OpenedConfigsProject {
       dialect: DltxDialect::select(is_dltx),
       is_caching_resolutions: true,
       is_with_schemes_check: true,
-      is_strict_check: false,
     };
     let project: LtxProject = LtxProject::open_at_search_opt(
       roots.describe(),

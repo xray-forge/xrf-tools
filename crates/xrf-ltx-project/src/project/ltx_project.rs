@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use xrf_collections::HashMap;
-use xrf_error::{XrfError, XrfResult};
+use xrf_error::XrfResult;
 use xrf_job::parallel::prelude::*;
 use xrf_ltx::{
   LTX_SCHEME_EXTENSION, LTX_SCHEME_LTX_FILENAME, Ltx, LtxDialect, LtxDocument, LtxDocumentSource, LtxResolution,
@@ -240,7 +240,6 @@ impl LtxProject {
     )?;
 
     let mut ltx_file_entries: Vec<XrayLogicalPath> = Vec::new();
-    let mut ltx_file_entries_failures: Vec<(XrayLogicalPath, XrayLogicalPath)> = Vec::new();
 
     // Configs that no other config includes are entry points.
     for ltx_file_path in &ltx_files {
@@ -255,29 +254,7 @@ impl LtxProject {
         continue;
       }
 
-      // Finds includes that match only when case is ignored, which works on Windows and fails on Linux. Strict only,
-      // since original gamedata has such includes. Both paths are lower case here, so nothing matches.
-      if options.is_strict_check
-        && let Some(matching_path) = included
-          .iter()
-          .find(|it| it.as_str().eq_ignore_ascii_case(ltx_file_path.as_str()))
-      {
-        ltx_file_entries_failures.push((ltx_file_path.clone(), matching_path.clone()));
-        continue;
-      }
-
       ltx_file_entries.push(ltx_file_path.clone());
-    }
-
-    if !ltx_file_entries_failures.is_empty() {
-      return Err(XrfError::invalid(format!(
-        "Cannot read LTX project safely, detected case-insensitive #include statements:\n{}",
-        ltx_file_entries_failures
-          .iter()
-          .map(|(first, second)| format!("  - {first} incorrectly imported as {second}"))
-          .collect::<Vec<_>>()
-          .join("\n")
-      )));
     }
 
     // Scheme files that no other config includes are scheme entry points.

@@ -28,12 +28,7 @@ pub(crate) async fn configs_verify_directory(
     .with_kind_exclusion()
     .with_progress(progress);
 
-  let ConfigsVerifyRequest {
-    roots,
-    prefix,
-    is_dltx,
-    is_strict,
-  } = request;
+  let ConfigsVerifyRequest { roots, prefix, is_dltx } = request;
 
   log::info!("Verifying ltx configs in {}", roots.describe());
 
@@ -53,7 +48,6 @@ pub(crate) async fn configs_verify_directory(
               is_caching_resolutions: false,
               dialect: DltxDialect::select(is_dltx),
               is_with_schemes_check: true,
-              is_strict_check: is_strict,
             },
           )?
         };

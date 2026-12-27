@@ -38,7 +38,7 @@ describe("ConfigsVerifierService operation", () => {
 
     container.get(EventBus).subscribe(EMIT_NOTIFICATION_EVENT, (event) => notices.push(event.payload));
 
-    await service.verify("C:\\configs", true, true);
+    await service.verify("C:\\configs", true);
 
     expect(mockInvoke).toHaveBeenCalledWith(
       EConfigsCommand.VERIFY_DIRECTORY,
@@ -47,7 +47,6 @@ describe("ConfigsVerifierService operation", () => {
           roots: { roots: [{ path: "C:\\configs", mode: "auto" }], asset: null },
           prefix: null,
           isDltx: true,
-          isStrict: true,
         },
       })
     );
@@ -86,7 +85,7 @@ describe("ConfigsVerifierService operation", () => {
 
     container.get(EventBus).subscribe(EMIT_NOTIFICATION_EVENT, (event) => notices.push(event.payload));
 
-    const running = service.verify("C:\\configs", false, false);
+    const running = service.verify("C:\\configs", false);
 
     // Leaving the tool removes its services and releases its scope.
     container.unbind(ConfigsVerifierService);

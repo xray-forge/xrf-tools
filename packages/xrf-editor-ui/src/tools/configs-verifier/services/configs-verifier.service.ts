@@ -27,21 +27,15 @@ export class ConfigsVerifierService {
    * @param directory - Configs directory to verify.
    * @param isDltx - Whether to resolve with the DLTX dialect, which applies a `mod_<base>_*.ltx` file to its base
    *   config instead of reading it as a config.
-   * @param isStrict - Whether to also report what breaks only on a case-sensitive file system, such as an include
-   *   naming a file in another case.
    */
   @LeadingFlow("operation")
-  public *verify(directory: string, isDltx: boolean, isStrict: boolean): TFlow {
+  public *verify(directory: string, isDltx: boolean): TFlow {
     this.log.info("Verifying:", directory);
 
     yield* this.operation.run({
       kind: CONFIGS_JOB_VERIFY,
       invoke: (id: string, progress) =>
-        configsCommands.verifyDirectory(
-          { roots: createRoots([directory]), prefix: null, isDltx, isStrict },
-          id,
-          progress
-        ),
+        configsCommands.verifyDirectory({ roots: createRoots([directory]), prefix: null, isDltx }, id, progress),
       describe: (outcome: IJobOutcome<LtxProjectVerifyResult>): IJobNotice => describeVerifyOutcome(directory, outcome),
     });
   }
