@@ -92,11 +92,7 @@ impl OgfChunksProcessor {
     entries: &mut Vec<OgfChunkEntry>,
   ) -> XrfResult {
     for chunk in chunks {
-      entries.push(OgfChunkEntry {
-        id: chunk.id,
-        depth,
-        size: chunk.read_bytes_len(),
-      });
+      entries.push(OgfChunkEntry { id: chunk.id, depth });
 
       if chunk.id != OgfChildrenChunk::CHUNK_ID {
         continue;
