@@ -295,7 +295,7 @@ fn cs_decompress(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_work
   let top: f32 = heights.y;
   let ids: array<u32, 4> = array<u32, 4>((w0 >> 20u) & 0x3fu, (w0 >> 26u) & 0x3fu, w1 & 0x3fu, (w1 >> 6u) & 0x3fu);
   let sun: f32 = grass_slot_light(w1, GRASS_LIGHT_SUN);
-  let hemi: f32 = grass_slot_light(w1, GRASS_LIGHT_HEMI);
+  let hemi: f32 = grass_slot_hemi(w1);
   let palettes: array<u32, 4> = array<u32, 4>(w2 & 0xffffu, w2 >> 16u, w3 & 0xffffu, w3 >> 16u);
 
   shapes[cell] = vec4<f32>((base + top) * 0.5, (top - base) * 0.5, hemi, sun);

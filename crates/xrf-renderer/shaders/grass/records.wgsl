@@ -49,3 +49,12 @@ fn grass_slot_heights(first: u32) -> vec2<f32> {
 fn grass_slot_light(second: u32, place: u32) -> f32 {
   return f32((second >> (12u + place * 4u)) & 0xfu) / 15.0;
 }
+
+// Least hemisphere a tuft is lit by, about what the ground in a wood's shade takes. A slot stores its light in sixteen
+// steps, so a dim one reads none at all, which alone would leave its tufts black on lit ground.
+const GRASS_LEAST_HEMI: f32 = 0.15;
+
+// Returns the hemisphere a slot's tufts are lit by, from its second stored word.
+fn grass_slot_hemi(second: u32) -> f32 {
+  return max(grass_slot_light(second, GRASS_LIGHT_HEMI), GRASS_LEAST_HEMI);
+}

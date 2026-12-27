@@ -720,7 +720,7 @@ fn scene_grass_slot(slot: vec2<i32>, within: vec2<f32>, standing: f32) -> SceneG
 
   out.base = heights.x;
   out.top = heights.y;
-  out.hemi = grass_slot_light(w1, GRASS_LIGHT_HEMI);
+  out.hemi = grass_slot_hemi(w1);
 
   for (var object: u32 = 0u; object < 4u; object++) {
     if (ids[object] != GRASS_EMPTY_ID && ids[object] < trace_grass.model_count) {
