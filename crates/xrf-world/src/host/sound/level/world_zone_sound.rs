@@ -4,7 +4,7 @@ use crate::host::sound::world_sound::WorldSound;
 /// Zone of a level that plays sound (`CCustomZone`), positioned in engine space.
 #[derive(Clone, Debug, PartialEq)]
 pub struct WorldZoneSound {
-  /// Id of the spawned object, used to switch a campfire and to slow a zone down.
+  /// Spawn id, used to switch a campfire and to slow a zone down.
   pub id: u16,
   /// Helper id of the level object; `None` when the level's objects could not be listed.
   pub object: Option<u32>,

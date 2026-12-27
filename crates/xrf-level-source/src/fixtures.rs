@@ -101,7 +101,7 @@ pub fn new_item_base(visual: &str) -> AlifeObjectItem {
 pub fn new_object(name: &str, section: &str, clsid: ClsId, inherited: AlifeObjectInherited) -> AlifeObject {
   AlifeObject {
     header: SpawnPacketHeader {
-      id: 0,
+      id: u16::MAX,
       net_action: 1,
       section: String::from(section),
       name: String::from(name),

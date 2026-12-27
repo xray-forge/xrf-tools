@@ -25,7 +25,7 @@ use crate::level::loading::loader_once::LoaderOnce;
 pub(crate) struct ZoneFastModes {
   pending: LoaderOnce<WorldLevelZones>,
   zones: WorldLevelZones,
-  /// Spawned object ids of the slow zones.
+  /// Spawn ids of the slow zones.
   slow: HashSet<u16>,
 }
 
@@ -86,18 +86,18 @@ impl ZoneFastModes {
     }
   }
 
-  /// Returns whether the zone of spawned object `id` is slow this frame.
+  /// Returns whether the zone of spawn id `id` is slow this frame.
   pub(crate) fn is_slow(&self, id: u16) -> bool {
     self.slow.contains(&id)
   }
 
-  /// Returns whether the zone of spawned object `id` has its idle particles and sound stopped, which only the extended
+  /// Returns whether the zone of spawn id `id` has its idle particles and sound stopped, which only the extended
   /// engine does for a slow zone.
   pub(crate) fn is_idle_stopped(&self, id: u16) -> bool {
     self.zones.engine == XrayEngine::Extended && self.is_slow(id)
   }
 
-  /// Lists the slow zones of this frame by their spawned object ids.
+  /// Lists the slow zones of this frame by their spawn ids.
   pub(crate) fn list_slow(&self) -> &HashSet<u16> {
     &self.slow
   }

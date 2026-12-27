@@ -278,10 +278,12 @@ impl<'a> LightsPacker<'a> {
       is_shadowed,
       // A `Z_CFIRE` section makes the client object a `CZoneCampfire`, which no motion moves, whatever its spawn.
       source: if section.get("class").and_then(ClsId::from_class_name) == Some(ClsId::ZCFire) {
-        LightSource::Campfire { id: object.header.id }
+        LightSource::Campfire {
+          id: object.header.spawn_id,
+        }
       } else {
         LightSource::Zone {
-          id: object.header.id,
+          id: object.header.spawn_id,
           motion: torrid.and_then(|zone| zone.motion.get_name()).map(|name| LightMotion {
             name: name.to_owned(),
             height,

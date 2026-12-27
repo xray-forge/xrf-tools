@@ -1419,6 +1419,7 @@ export type SpawnHeaderChunk = {
 
 /** Header of every entity's spawn packet (`CSE_Abstract::Spawn_Write`), up to the size of the class's own fields. */
 export type SpawnPacketHeader = {
+  /** Id of the running object (`ID`), mostly `0xffff` in a built spawn, so only the spawn id tells objects apart there. */
   id: number;
   /** Net action, always `M_SPAWN`; the engine asserts it. */
   netAction: number;
@@ -1440,6 +1441,7 @@ export type SpawnPacketHeader = {
   scriptVersion: number;
   /** Saved state of the client object (`CSE_Abstract::client_data`), kept as raw bytes. The field form cannot hold any. */
   clientData: Array<number>;
+  /** Id of the object in its built spawn (`m_tSpawnID`), unique there; `0xffff` before the build. */
   spawnId: number;
 };
 

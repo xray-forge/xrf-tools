@@ -13,6 +13,7 @@ use crate::data::alife::packet::spawn_layout::SpawnLayout;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SpawnPacketHeader {
+  /// Id of the running object (`ID`), mostly `0xffff` in a built spawn, so only the spawn id tells objects apart there.
   pub id: u16,
   /// Net action, always `M_SPAWN`; the engine asserts it.
   pub net_action: u16,
@@ -34,6 +35,7 @@ pub struct SpawnPacketHeader {
   pub script_version: u16,
   /// Saved state of the client object (`CSE_Abstract::client_data`), kept as raw bytes. The field form cannot hold any.
   pub client_data: Vec<u8>,
+  /// Id of the object in its built spawn (`m_tSpawnID`), unique there; `0xffff` before the build.
   pub spawn_id: u16,
 }
 

@@ -178,7 +178,7 @@ impl LevelParticlesPart {
   /// Places a zone's idle particles at its `XFORM` (`CCustomZone::PlayIdleParticles`), with a torrid zone's motion.
   ///
   /// A campfire with all three effects also carries its disabled and enabling particles.
-  fn place_zone(object: &AlifeObject, sections: &Ltx) -> Option<RenderParticlePlacement> {
+  pub(crate) fn place_zone(object: &AlifeObject, sections: &Ltx) -> Option<RenderParticlePlacement> {
     object.inherited.get_custom_zone()?;
 
     let section: &Section = sections.section(&object.header.section)?;
@@ -196,13 +196,13 @@ impl LevelParticlesPart {
       read("enabling_particles"),
     ) {
       (true, Some(disabled), Some(enabling)) => RenderParticleSource::Campfire {
-        id: object.header.id,
+        id: object.header.spawn_id,
         idle,
         disabled,
         enabling,
       },
       _ => RenderParticleSource::Zone {
-        id: object.header.id,
+        id: object.header.spawn_id,
         idle,
       },
     };

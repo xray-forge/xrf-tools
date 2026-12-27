@@ -6,7 +6,7 @@ use crate::level::effects::campfire::Campfire;
 use crate::level::effects::campfire_frame::CampfireFrame;
 use crate::level::effects::campfire_state::CampfireState;
 
-/// Campfires of a level by the id of their spawned object, all switched together by the view's toggle.
+/// Campfires of a level by their spawn id, all switched together by the view's toggle.
 ///
 /// A campfire takes the toggle's current state when first requested, and turns on every change, even while its
 /// particles and light are not drawn.

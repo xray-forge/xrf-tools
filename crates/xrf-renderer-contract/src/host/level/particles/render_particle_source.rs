@@ -5,14 +5,14 @@ pub enum RenderParticleSource {
   Static { name: String },
   /// `idle_particles` of a zone, playing while the zone is enabled.
   Zone {
-    /// Id of the zone's spawned object, by which its slow mode is switched.
+    /// Spawn id of the zone, by which its slow mode is switched.
     id: u16,
     idle: String,
   },
   /// Campfire (`CZoneCampfire`): `idle` plays while lit, `enabling` once as it is lit, and `disabled` once as it goes
   /// out.
   Campfire {
-    /// Id of the campfire's spawned object, which its idle light, switching and slow mode use.
+    /// Spawn id of the campfire, which its idle light, switching and slow mode use.
     id: u16,
     idle: String,
     disabled: String,
@@ -25,7 +25,7 @@ pub enum RenderParticleSource {
 }
 
 impl RenderParticleSource {
-  /// Returns the spawned id of the zone or campfire, whose slow mode can stop the idle effect.
+  /// Returns the spawn id of the zone or campfire, whose slow mode can stop the idle effect.
   pub fn get_zone(&self) -> Option<u16> {
     match self {
       Self::Zone { id, .. } | Self::Campfire { id, .. } => Some(*id),

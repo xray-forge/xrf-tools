@@ -44,10 +44,9 @@ pub struct RenderSceneFrame {
   pub skeleton_segments: Arc<[(Vec3, Vec3)]>,
   /// Wind of the ambient effects this frame, which moves the grass, the rain and the campfires.
   pub gust: AmbientGust,
-  /// Visible share of each campfire's idle light this frame, by the id of its spawned object.
+  /// Visible share of each campfire's idle light this frame, by its spawn id.
   pub campfire_shares: HashMap<u16, f32>,
-  /// Zones in slow mode this frame (`o_switch_2_slow`), by the ids of their spawned objects; the idle lights of torrid
-  /// ones are off.
+  /// Spawn ids of the zones in slow mode this frame (`o_switch_2_slow`); the idle lights of torrid ones are off.
   pub slow_zones: HashSet<u16>,
   /// Whether the lights of artefacts that a detector must reveal are on, as their models are drawn.
   pub is_detector_hidden_lit: bool,

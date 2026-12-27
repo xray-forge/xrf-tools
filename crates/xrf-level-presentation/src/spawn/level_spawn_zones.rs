@@ -29,7 +29,7 @@ impl LevelSpawnZones {
     });
 
     Some(WorldZone {
-      id: object.header.id,
+      id: object.header.spawn_id,
       transform: Mat4::from_cols_array(
         &VisualTransform::of_spawn(&object.header.position, &object.header.direction)
           .mirrored()

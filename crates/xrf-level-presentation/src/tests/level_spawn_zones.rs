@@ -16,7 +16,7 @@ use xrf_world::WorldZone;
 use crate::spawn::LevelSpawnZones;
 
 /// Turned a quarter about the vertical, with one sphere a metre along its own `+z`.
-fn new_torrid(id: u16, custom_data: &str) -> AlifeObject {
+fn new_torrid(spawn_id: u16, custom_data: &str) -> AlifeObject {
   let mut object: AlifeObject = new_object(
     "torrid",
     "fireball_zone",
@@ -47,7 +47,7 @@ fn new_torrid(id: u16, custom_data: &str) -> AlifeObject {
     })),
   );
 
-  object.header.id = id;
+  object.header.spawn_id = spawn_id;
   object.header.direction = Vector3d::new(0.0, FRAC_PI_2, 0.0);
   object
 }

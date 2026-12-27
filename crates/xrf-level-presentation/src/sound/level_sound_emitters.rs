@@ -153,7 +153,7 @@ impl LevelSoundEmitters {
       .collect()
   }
 
-  fn find_zone(
+  pub(crate) fn find_zone(
     object: &AlifeObject,
     sections: &Ltx,
     place: Option<u32>,
@@ -174,7 +174,7 @@ impl LevelSoundEmitters {
     }
 
     Some(WorldZoneSound {
-      id: object.header.id,
+      id: object.header.spawn_id,
       object: place,
       position: [
         object.header.position.x,

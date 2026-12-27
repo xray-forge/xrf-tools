@@ -88,7 +88,7 @@ fn lamp(flags: u16, game_vertex_id: u16) -> AlifeObjectHangingLamp {
 fn object(name: &str, lamp: AlifeObjectHangingLamp) -> AlifeObject {
   AlifeObject {
     header: SpawnPacketHeader {
-      id: 0,
+      id: u16::MAX,
       net_action: 1,
       section: String::from("lights_hanging_lamp"),
       name: String::from(name),
@@ -466,7 +466,7 @@ fn lights_a_zone_its_section_lights_over_it_by_its_animation_alone() {
   for section in ["campfire", "zone_quiet", "zone_unanimated"] {
     let mut zone: AlifeObject = object(section, lamp(FLAG_R2, 0));
 
-    zone.header.id = 7;
+    zone.header.spawn_id = 7;
     zone.header.section = String::from(section);
     packer.add_zone(&zone, None);
   }
@@ -535,7 +535,7 @@ fn carries_a_torrid_zones_light_along_its_motion() {
   for section in ["fireball", "campfire"] {
     let mut zone: AlifeObject = object(section, lamp(FLAG_R2, 0));
 
-    zone.header.id = 7;
+    zone.header.spawn_id = 7;
     zone.header.section = String::from(section);
     packer.add_zone(&zone, Some(&torrid));
   }
@@ -564,7 +564,7 @@ fn keeps_a_still_zones_light_on_in_slow_mode() {
   let mut packer: LightsPacker<'_> = LightsPacker::new(Some(&animations)).with_sections(&ltx);
   let mut zone: AlifeObject = object("fireball", lamp(FLAG_R2, 0));
 
-  zone.header.id = 9;
+  zone.header.spawn_id = 9;
   zone.header.section = String::from("fireball");
   packer.add_zone(&zone, None);
 

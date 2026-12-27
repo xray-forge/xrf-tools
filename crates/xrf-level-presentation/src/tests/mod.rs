@@ -8,6 +8,7 @@ mod level_reads;
 mod level_sound_files;
 mod level_spawn_render;
 mod level_spawn_zones;
+mod level_zone_ids;
 mod music_tracks;
 mod particles;
 mod render_reload;

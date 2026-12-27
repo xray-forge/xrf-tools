@@ -6,7 +6,7 @@ use xrf_math::glam::{Mat4, Vec3};
 /// `[fast_mode] always_fast` never slows down and is not listed.
 #[derive(Clone, Debug, PartialEq)]
 pub struct WorldZone {
-  /// Id of the spawned object, used by its idle light, particles and sounds.
+  /// Spawn id, used by its idle light, particles and sounds.
   pub id: u16,
   /// Spawn transform (`XFORM()`).
   pub transform: Mat4,
