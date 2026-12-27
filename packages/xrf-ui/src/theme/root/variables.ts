@@ -72,7 +72,6 @@ export function getThemeVariables(theme: Theme) {
     "--xrf-reading-label": px(LAYOUT.readingLabelWidth),
     "--xrf-status-bar-height": px(LAYOUT.statusBarHeight),
     "--xrf-title-bar-height": px(LAYOUT.titleBarHeight),
-    "--xrf-toolbar-slider-width": px(LAYOUT.toolbarSliderWidth),
     "--xrf-tree-icon-gap": px(TREE.iconGap),
     "--xrf-tree-icon-size": px(TREE.iconSize),
     "--xrf-tree-icon-width": px(TREE.iconWidth),

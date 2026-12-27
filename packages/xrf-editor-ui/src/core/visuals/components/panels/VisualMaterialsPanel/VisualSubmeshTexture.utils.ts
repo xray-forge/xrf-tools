@@ -28,9 +28,6 @@ export function describeTextureState(state: EVisualTextureState): IVisualTexture
     case EVisualTextureState.ABSENT:
       return { color: "default", label: "None declared" };
 
-    case EVisualTextureState.UNSUPPORTED_FORMAT:
-      return { color: "warning", label: "Format unsupported" };
-
     case EVisualTextureState.UNRESOLVED:
       return { color: "warning", label: "Not found" };
 

@@ -18,8 +18,6 @@ export enum EVisualTextureState {
    * of raw pixels, not of blocks.
    */
   DECODED = "decoded",
-  /** Located, but in a format that neither the renderer nor the backend can read. */
-  UNSUPPORTED_FORMAT = "unsupportedFormat",
   /** Not located: nothing could be searched, or neither the reference nor the engine's dummy was found. */
   UNRESOLVED = "unresolved",
   /** Located but not readable, or an invalid reference. */

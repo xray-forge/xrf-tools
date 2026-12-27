@@ -91,12 +91,6 @@ export const LAYOUT = {
   titleBarHeight: 36,
   windowControlWidth: 36,
   windowControlHeight: 36,
-  /** Width of a slider in a toolbar popover. */
-  toolbarSliderWidth: 200,
-  /** Width of the motion picker, which fits a name such as `norm_walk_fwd_1`. */
-  motionPickerWidth: 260,
-  /** Width of the frame counter beside the motion slider, which fits four digits on each side. */
-  motionCounterWidth: 118,
   /** Maximum width of a column of labelled rows. */
   readingColumnWidth: 860,
   /** Width of the label column in such a row, which fits `External normal map` on one line. */

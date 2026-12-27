@@ -86,7 +86,6 @@
   --spacing-rail-button: var(--xrf-rail-button-size);
   --spacing-rail: var(--xrf-rail-width);
   --spacing-title-bar: var(--xrf-title-bar-height);
-  --spacing-toolbar-slider: var(--xrf-toolbar-slider-width);
   --spacing-status-bar: var(--xrf-status-bar-height);
 
   /* Shows a loader after a delay without a timer; combine it with `invisible`, which hides the loader until then. */

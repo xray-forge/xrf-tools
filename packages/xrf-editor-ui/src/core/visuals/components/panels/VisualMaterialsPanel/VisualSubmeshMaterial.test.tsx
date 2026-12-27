@@ -181,11 +181,11 @@ describe("VisualSubmeshMaterial", () => {
     const failed = renderWithProviders(
       <VisualSubmeshMaterial
         material={mockMaterialDescriptor()}
-        status={{ submeshIndex: 0, bump: "applied", companion: "unsupportedFormat", reason: null } as never}
+        status={{ submeshIndex: 0, bump: "applied", companion: "failed", reason: null } as never}
       />
     );
 
-    expect(failed.getByText("bump applied, bump# format unsupported")).toBeInTheDocument();
+    expect(failed.getByText("bump applied, bump# failed")).toBeInTheDocument();
     failed.unmount();
 
     const { queryByText } = renderWithProviders(

@@ -34,7 +34,6 @@ const merge = extendTailwindMerge({
         "rail-button",
         "rail",
         "title-bar",
-        "toolbar-slider",
         "status-bar",
       ],
       text: ["tree-icon", "content-state-icon", "badge", "panel-action-icon", "editor-action-icon"],
