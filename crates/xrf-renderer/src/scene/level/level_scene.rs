@@ -277,6 +277,9 @@ impl LevelScene {
     self.grass_benders = grass_benders;
     self.lights.begin_frame(&motions);
     self.helpers.follow(&motions);
+
+    xrf_profiler::scope!("prepare draws");
+
     self.statics.prepare_draws(device, queue, encoder);
   }
 

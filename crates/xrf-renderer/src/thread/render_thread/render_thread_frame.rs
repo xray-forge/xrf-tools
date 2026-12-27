@@ -288,6 +288,8 @@ impl RenderThread {
     for (id, frame) in scene_frames.drain() {
       let is_kept: bool = !frame.is_released && !shown.contains(&id);
       let scene: &mut LevelScene = self.scenes.entry(id).or_insert_with(|| {
+        xrf_profiler::scope!("new scene");
+
         LevelScene::new(
           &gpu.context.device,
           &gpu.context.queue,
@@ -337,6 +339,8 @@ impl RenderThread {
   /// A level is shown at once. A scene of models only, or a level recreated after a restart, is shown once it is
   /// complete, with the previous scene drawn until then, so swapping a model never leaves the viewport empty.
   fn show_asked_scenes(&mut self) {
+    xrf_profiler::scope!("show scenes");
+
     let Some(RunningGpu { gpu, surfaces, .. }) = &self.running else {
       return;
     };
@@ -396,6 +400,8 @@ impl RenderThread {
       .values()
       .filter_map(RenderViewport::get_shown_scene)
       .collect();
+
+    xrf_profiler::scope!("drop scenes");
 
     self.scenes.retain(|id, _| live.contains(id) || shown.contains(id));
     self.reopening.retain(live);

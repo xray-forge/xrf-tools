@@ -13,6 +13,8 @@ impl LevelScene {
     for update in updates {
       match update {
         RenderSceneUpdate::ReserveGeometry(size) => {
+          xrf_profiler::scope!("reserve geometry");
+
           match self.statics.geometry.reserve(context.device, context.queue, &size) {
             Ok(()) => log::info!(
               "Native viewport geometry sized for the level: {} baked and {} instanced vertices, {} indices",
@@ -37,6 +39,8 @@ impl LevelScene {
           );
         }
         RenderSceneUpdate::AddModel { handle, model } => {
+          xrf_profiler::scope!("add model");
+
           if let Err(error) = self.statics.add_model(context, handle, &model) {
             log::warn!("Native viewport could not add a spawned model: {error}");
 
@@ -53,6 +57,8 @@ impl LevelScene {
         RenderSceneUpdate::AddObject { model, .. }
           if self.model_failures.iter().any(|failure| failure.handle == model) => {}
         RenderSceneUpdate::AddObject { handle, model, place } => {
+          xrf_profiler::scope!("add object");
+
           if let Err(error) = self
             .statics
             .add_object(context.device, context.queue, handle, model, &place)
@@ -69,8 +75,14 @@ impl LevelScene {
         RenderSceneUpdate::UpdateTransforms(updates) => self.statics.update_transforms(&updates),
         RenderSceneUpdate::UpdateLighting(updates) => self.statics.update_lighting(&updates),
         RenderSceneUpdate::SetPart(part) => match part {
-          RenderLevelPart::Lights(lights) => self.lights.add_lights(lights, context.textures, context.source),
+          RenderLevelPart::Lights(lights) => {
+            xrf_profiler::scope!("add lights");
+
+            self.lights.add_lights(lights, context.textures, context.source);
+          }
           RenderLevelPart::Grass(details) => {
+            xrf_profiler::scope!("replace grass");
+
             self
               .grass
               .replace(context.device, details, context.textures, context.source);
@@ -79,6 +91,8 @@ impl LevelScene {
             self.helpers = LevelHelpers::new(helpers, self.helpers.version + 1);
           }
           RenderLevelPart::Particles(definitions) => {
+            xrf_profiler::scope!("add particle definitions");
+
             self
               .particles
               .add_definitions(context.device, context.textures, context.source, definitions);

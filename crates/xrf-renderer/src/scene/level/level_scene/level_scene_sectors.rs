@@ -87,6 +87,8 @@ impl LevelScene {
     handle: ProxyHandle<RenderSector>,
     sector: StaticStagedSector,
   ) {
+    xrf_profiler::scope!("add sector");
+
     let started: Instant = Instant::now();
     let added: XrfResult = self
       .statics
