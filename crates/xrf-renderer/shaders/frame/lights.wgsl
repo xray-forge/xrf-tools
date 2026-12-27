@@ -86,9 +86,8 @@ fn light_lights(in: FullscreenVarying, is_split: bool) -> LightsSplitTargets {
     let wet: vec4<f32> = load_frame_target(wet_surface, texel);
 
     surface = brdf_surface(brdf_table,
-      surface_material(vec4<f32>(authored_colour(stored.rgb), stored.a), material_texel,
-        water_film(wet, load_frame_target(wet_reach, texel)),
-        wet.a + surface_variance(normal_target, depth_target, texel, wet.g), true),
+      gbuffer_surface_material(normal_target, depth_target, texel, vec4<f32>(authored_colour(stored.rgb), stored.a),
+        material_texel, wet, load_frame_target(wet_reach, texel), true),
       dot(pixel.normal, to_eye));
   }
 

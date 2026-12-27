@@ -168,9 +168,8 @@ fn light_sun(in: FullscreenVarying, is_traced: bool, is_split: bool) -> SunSplit
   let wet: vec4<f32> = load_frame_target(wet_surface, texel);
   let to_eye: vec3<f32> = -camera_view_ray(position);
   let surface: BrdfSurface = brdf_surface(brdf_table,
-    surface_material(vec4<f32>(authored_colour(stored.rgb), stored.a), material,
-      water_film(wet, load_frame_target(wet_reach, texel)),
-      wet.a + surface_variance(normal_target, depth_target, texel, wet.g), true),
+    gbuffer_surface_material(normal_target, depth_target, texel, vec4<f32>(authored_colour(stored.rgb), stored.a),
+      material, wet, load_frame_target(wet_reach, texel), true),
     dot(normal, to_eye));
   let specular: vec3<f32> = lighting.sun.rgb * PI * surface.shadowing *
     sun_glint(normal, to_eye, to_light, surface.roughness, surface.head_on) *

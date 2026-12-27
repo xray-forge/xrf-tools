@@ -9,6 +9,7 @@ mod light_shadow_tiles;
 mod light_tile_list;
 mod shadow_tile_allocator;
 mod sun_shadow;
+mod surface_material;
 mod top_down_map;
 mod translucent_cadence;
 mod vbao;

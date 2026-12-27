@@ -426,6 +426,22 @@ fn surface_material(albedo: vec4<f32>, material: vec4<f32>, water: WaterFilm, va
     saturate(50.0 * max(head_on.r, max(head_on.g, head_on.b))));
 }
 
+// Returns the material of the G-buffer's surface at a texel, from its `albedo` and `material` there and its texels of
+// the wet surface (`wet`) and the wet reach (`reach`).
+//
+// Under the shared BRDF only a film of water has a lobe the variance widens, so a dry surface skips its reads.
+fn gbuffer_surface_material(normals: texture_2d<f32>, depth: texture_depth_2d, texel: vec2<i32>, albedo: vec4<f32>,
+  material: vec4<f32>, wet: vec4<f32>, reach: vec4<f32>, is_shared: bool) -> SurfaceMaterial {
+  let water: WaterFilm = water_film(wet, reach);
+  var variance: f32 = 0.0;
+
+  if (!is_shared || water.film > 0.0) {
+    variance = wet.a + surface_variance(normals, depth, texel, wet.g);
+  }
+
+  return surface_material(albedo, material, water, variance, is_shared);
+}
+
 // Surface as the BRDF (`common/brdf`) shades it: its material, and `white`, its lobe's directional albedo for white.
 struct BrdfSurface {
   roughness: f32,

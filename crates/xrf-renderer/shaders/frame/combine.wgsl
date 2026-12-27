@@ -311,8 +311,8 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
 // Returns the reflective properties of the pixel's surface, under the water on it.
 fn reflecting_surface(texel: vec2<i32>, albedo: vec4<f32>, material: vec4<f32>, wet: vec4<f32>, reach: vec4<f32>)
   -> SurfaceMaterial {
-  return surface_material(albedo, material, water_film(wet, reach),
-    wet.a + surface_variance(normal_target, depth_target, texel, wet.g), is_brdf_shared(lighting));
+  return gbuffer_surface_material(normal_target, depth_target, texel, albedo, material, wet, reach,
+    is_brdf_shared(lighting));
 }
 
 // Returns the sky's high part, the bloom's source: the picture as drawn over `def_hdr`, as in the engine. Under linear
