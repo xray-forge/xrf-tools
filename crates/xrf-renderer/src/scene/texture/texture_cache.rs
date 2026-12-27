@@ -9,6 +9,7 @@ use xrf_collections::{BTreeSet, HashMap, HashSet};
 use xrf_renderer_contract::{
   RenderAssetSource, RenderTextureFiltering, RenderTextureGroup, RenderTextureReport, RenderTextureState,
 };
+use xrf_renderer_core::UploadContext;
 use xrf_streaming::{LoadWorkers, LoaderReceiver};
 
 use crate::scene::streaming_pool::StreamingPool;
@@ -78,8 +79,8 @@ pub(crate) struct TextureCache {
   /// Workers for new loads: those of the scene being updated (`ask_as`), else the renderer's, at a shown level's
   /// priority.
   asker: LoadWorkers,
-  /// Device on which loader threads create textures and staging buffers.
-  device: wgpu::Device,
+  /// Creates the textures and staging buffers of loader threads.
+  uploads: UploadContext,
   /// Persistent cache of the textures loader threads derive, if any.
   derived_data: Option<Arc<dyn DerivedDataCache>>,
 }
@@ -145,7 +146,7 @@ impl TextureCache {
       sweeps: 0,
       environments: EnvironmentSlots::default(),
       asker: workers.clone(),
-      device: device.clone(),
+      uploads: UploadContext::new(device),
       derived_data: None,
     }
   }
@@ -154,6 +155,11 @@ impl TextureCache {
   /// derives them again every run.
   pub(crate) fn with_derived_data_cache(self, derived_data: Option<Arc<dyn DerivedDataCache>>) -> Self {
     Self { derived_data, ..self }
+  }
+
+  /// Returns the context in which loader threads create and stage what they upload.
+  pub(crate) fn get_uploads(&self) -> &UploadContext {
+    &self.uploads
   }
 
   /// Returns the environment cubes named by the scenes' surfaces.

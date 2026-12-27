@@ -1,3 +1,5 @@
+use xrf_renderer_core::UploadContext;
+
 use crate::context::gpu_context::GpuContext;
 use crate::scene::texture::decoded_texture::DecodedTexture;
 use crate::scene::texture::staged_texture::StagedTexture;
@@ -72,7 +74,12 @@ fn stages_every_level_and_layer_of_a_texture_whose_rows_are_shorter_than_the_ali
     is_expanded: false,
   };
   let staged: StagedTexture = texture
-    .stage_layers(&context.device, "staged", 2, wgpu::TextureUsages::COPY_SRC)
+    .stage_layers(
+      &UploadContext::new(&context.device),
+      "staged",
+      2,
+      wgpu::TextureUsages::COPY_SRC,
+    )
     .expect("the texture stages");
   let gpu: wgpu::Texture = staged.get_texture().clone();
   let mut encoder: wgpu::CommandEncoder = context.device.create_command_encoder(&Default::default());
@@ -107,7 +114,12 @@ fn refuses_a_texture_the_gpu_cannot_make() {
   };
   let is_staged = |width: u32| -> bool {
     create(width)
-      .stage_layers(&context.device, "staged", 1, wgpu::TextureUsages::empty())
+      .stage_layers(
+        &UploadContext::new(&context.device),
+        "staged",
+        1,
+        wgpu::TextureUsages::empty(),
+      )
       .is_ok()
   };
 

@@ -1,4 +1,5 @@
 use xrf_renderer_contract::RenderTextureState;
+use xrf_renderer_core::UploadContext;
 use xrf_streaming::{StagingBudget, StagingReservation};
 
 use crate::scene::texture::decoded_texture::DecodedTexture;
@@ -30,14 +31,14 @@ impl ReadyTexture {
   /// Fails with the reason when the texture exceeds the device's limits or memory, or is a cube or volume, since the
   /// bindless array holds only two dimensional textures.
   pub(super) fn stage(
-    device: &wgpu::Device,
+    uploads: &UploadContext,
     budget: &StagingBudget,
     loaded: LoadedTexture,
     role: TextureRole,
   ) -> Result<Self, String> {
     let texture: &DecodedTexture = loaded.get_decoded();
     // A single invalid view would invalidate the whole bindless group and every surface with it.
-    let limits: wgpu::Limits = device.limits();
+    let limits: wgpu::Limits = uploads.get_device().limits();
 
     if !texture.is_within(&limits) {
       return Err(format!(
@@ -66,7 +67,7 @@ impl ReadyTexture {
     let (view, staged, sequence): (wgpu::TextureView, Vec<StagedTexture>, Option<PlayedSequence>) = match &loaded {
       LoadedTexture::Still(texture) => {
         let staged: StagedTexture = texture
-          .stage_layers(device, "level texture", 1, wgpu::TextureUsages::empty())
+          .stage_layers(uploads, "level texture", 1, wgpu::TextureUsages::empty())
           .map_err(|error| error.to_string())?;
         let view: wgpu::TextureView = staged
           .get_texture()
@@ -75,7 +76,7 @@ impl ReadyTexture {
         (view, vec![staged], None)
       }
       LoadedTexture::Sequence(sequence) => {
-        let (played, view, staged) = PlayedSequence::stage(device, sequence).map_err(|error| error.to_string())?;
+        let (played, view, staged) = PlayedSequence::stage(uploads, sequence).map_err(|error| error.to_string())?;
 
         (view, Vec::from(staged), Some(played))
       }

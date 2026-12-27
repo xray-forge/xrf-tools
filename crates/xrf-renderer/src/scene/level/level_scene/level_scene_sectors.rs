@@ -56,7 +56,7 @@ impl LevelScene {
         std::mem::replace(&mut self.pending, TimeSliceQueue::new());
 
       pending.take_within(Self::LOADING_SLICE, |(handle, sector, _reservation)| {
-        self.add_sector(context, handle, &sector);
+        self.add_sector(context, handle, sector);
       });
       self.pending = pending;
 
@@ -76,7 +76,7 @@ impl LevelScene {
         });
 
     for (handle, sector, _reservation) in granted {
-      self.add_sector(context, handle, &sector);
+      self.add_sector(context, handle, sector);
     }
   }
 
@@ -85,12 +85,15 @@ impl LevelScene {
     &mut self,
     context: &mut StaticItemContext<'_>,
     handle: ProxyHandle<RenderSector>,
-    sector: &StaticStagedSector,
+    sector: StaticStagedSector,
   ) {
     let started: Instant = Instant::now();
     let added: XrfResult = self
       .statics
-      .add_sector(context, self.source.get_surfaces(), handle, sector);
+      .add_sector(context, self.source.get_surfaces(), handle, &sector);
+
+    // The frame's encoder is submitted after the scene flushes the sector's copies.
+    sector.recall(context.encoder);
 
     self.sector_time = started.elapsed().as_secs_f32() * 1000.0;
 

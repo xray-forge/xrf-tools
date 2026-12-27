@@ -1,5 +1,6 @@
 use xrf_material::{XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDraw};
 use xrf_renderer_contract::{StaticLayout, StaticSector};
+use xrf_renderer_core::UploadContext;
 
 use crate::scene::static_scene::item::static_staged_sector::StaticStagedSector;
 use crate::scene::static_scene::trace::static_trace_density::StaticTraceDensity;
@@ -29,9 +30,13 @@ fn measures_the_density_words_of_cut_out_sections_alone_as_it_stages() {
   let sector: StaticSector = StaticSector::from(create_sector(0));
   let expected: Vec<u32> = StaticTraceDensity::measure(StaticLayout::Baked, &sector.baked.words, &[0, 1, 2, 0, 2, 3]);
   let staged: StaticStagedSector =
-    StaticStagedSector::stage(&context.device, sector, &[cut_out]).expect("the sector stages");
-  let opaque: StaticStagedSector =
-    StaticStagedSector::stage(&context.device, StaticSector::from(create_sector(0)), &[]).expect("the sector stages");
+    StaticStagedSector::stage(&UploadContext::new(&context.device), sector, &[cut_out]).expect("the sector stages");
+  let opaque: StaticStagedSector = StaticStagedSector::stage(
+    &UploadContext::new(&context.device),
+    StaticSector::from(create_sector(0)),
+    &[],
+  )
+  .expect("the sector stages");
 
   assert_eq!(staged.get_section_densities(0), expected.as_slice());
   assert_eq!(staged.get_section_densities(1).len(), 1);
@@ -46,5 +51,12 @@ fn refuses_to_stage_a_sector_on_a_lost_gpu() {
 
   context.device.destroy();
 
-  assert!(StaticStagedSector::stage(&context.device, StaticSector::from(create_sector(0)), &[]).is_err());
+  assert!(
+    StaticStagedSector::stage(
+      &UploadContext::new(&context.device),
+      StaticSector::from(create_sector(0)),
+      &[]
+    )
+    .is_err()
+  );
 }

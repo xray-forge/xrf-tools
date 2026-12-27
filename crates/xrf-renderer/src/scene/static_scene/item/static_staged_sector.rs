@@ -1,7 +1,7 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_material::XraySurfaceDescriptor;
 use xrf_renderer_contract::{StaticGeometryWords, StaticLayout, StaticSector, StaticVertexWords};
-use xrf_renderer_core::BufferInit;
+use xrf_renderer_core::{StagingBuffer, UploadContext};
 use xrf_visual::{SectorInstanceGroup, SectorPackage, SectorProgressive, SectorSurface, VisualDrawRange};
 
 use crate::scene::static_scene::draw::static_class::StaticClass;
@@ -17,7 +17,7 @@ use crate::scene::static_scene::trace::static_trace_density::StaticTraceDensity;
 pub(crate) struct StaticStagedSector {
   pub package: SectorPackage,
   /// `None` for a sector without geometry.
-  staging: Option<wgpu::Buffer>,
+  staging: Option<StagingBuffer>,
   baked: StaticStagedRange,
   /// Range of each instanced mesh, in package order.
   instances: Vec<StaticStagedRange>,
@@ -31,7 +31,7 @@ pub(crate) struct StaticStagedSector {
 }
 
 impl StaticStagedSector {
-  /// Writes `sector`'s geometry into a staging buffer of `device` and measures its densities and sway reach, taking
+  /// Writes `sector`'s geometry into a staging buffer from `uploads` and measures its densities and sway reach, taking
   /// surface classes from `descriptors`, the level's shader table.
   ///
   /// Safe on any thread, since it does not lock the queue.
@@ -40,10 +40,11 @@ impl StaticStagedSector {
   ///
   /// Returns an error when the geometry exceeds the device's largest buffer, or the device is out of memory or lost.
   pub(crate) fn stage(
-    device: &wgpu::Device,
+    uploads: &UploadContext,
     sector: StaticSector,
     descriptors: &[XraySurfaceDescriptor],
   ) -> XrfResult<Self> {
+    let limit: u64 = uploads.get_device().limits().max_buffer_size;
     let StaticSector {
       package,
       baked,
@@ -66,11 +67,10 @@ impl StaticStagedSector {
       bytes += size_of_val(geometry.indices.as_slice()) as u64;
     }
 
-    if bytes > device.limits().max_buffer_size {
+    if bytes > limit {
       return Err(XrfError::invalid(format!(
-        "Sector {} stages {bytes} bytes of geometry, past the device's {}",
-        package.description.sector,
-        device.limits().max_buffer_size
+        "Sector {} stages {bytes} bytes of geometry, past the device's {limit}",
+        package.description.sector
       )));
     }
 
@@ -87,9 +87,7 @@ impl StaticStagedSector {
           .copy_from_slice(indices);
       }
     };
-    let staging: Option<wgpu::Buffer> = (bytes > 0)
-      .then(|| BufferInit::stage(device, "sector staging", bytes, write))
-      .transpose()?;
+    let staging: Option<StagingBuffer> = (bytes > 0).then(|| uploads.stage("sector", bytes, write)).transpose()?;
     let is_cut_out = |surface: &SectorSurface| -> bool {
       StaticSurfaceBuilder::plan(surface, descriptors.get(surface.shader_id as usize))
         .is_some_and(|plan| plan.class == StaticClass::CutOut)
@@ -156,7 +154,7 @@ impl StaticStagedSector {
   }
   /// Returns the size of its staging buffer in bytes.
   pub(crate) fn get_staging_bytes(&self) -> u64 {
-    self.staging.as_ref().map_or(0, wgpu::Buffer::size)
+    self.staging.as_ref().map_or(0, StagingBuffer::get_size)
   }
 
   /// Returns the progressive bands of an instanced group, finest first, and their shared slide windows. A group without
@@ -174,6 +172,13 @@ impl StaticStagedSector {
           count: group.geometry.index_count,
         }],
       },
+    }
+  }
+
+  /// Gives its staging buffer back once the GPU finishes `encoder`, submitted after the sector's queued copies.
+  pub(crate) fn recall(self, encoder: &wgpu::CommandEncoder) {
+    if let Some(staging) = self.staging {
+      staging.recall(encoder);
     }
   }
 
@@ -204,8 +209,8 @@ impl StaticStagedSector {
 
   fn get_source(&self, range: StaticStagedRange) -> StaticGeometrySource<'_> {
     match &self.staging {
-      Some(buffer) => StaticGeometrySource::Staged {
-        buffer,
+      Some(staging) => StaticGeometrySource::Staged {
+        buffer: staging.get_buffer(),
         vertex_offset: range.vertex_offset,
         index_offset: range.index_offset,
         vertex_count: range.vertex_count,

@@ -1,4 +1,5 @@
 use xrf_error::XrfResult;
+use xrf_renderer_core::UploadContext;
 
 use crate::scene::texture::sequence::decoded_sequence::DecodedSequence;
 use crate::scene::texture::sequence::texture_sequence_timing::TextureSequenceTiming;
@@ -25,11 +26,11 @@ impl PlayedSequence {
   ///
   /// Returns an error when the device refuses either texture, is out of memory or is lost.
   pub(crate) fn stage(
-    device: &wgpu::Device,
+    uploads: &UploadContext,
     sequence: &DecodedSequence,
   ) -> XrfResult<(Self, wgpu::TextureView, [StagedTexture; 2])> {
     let frames: StagedTexture = sequence.frames.stage_layers(
-      device,
+      uploads,
       "texture sequence frames",
       sequence.get_count(),
       wgpu::TextureUsages::COPY_SRC,
@@ -37,7 +38,7 @@ impl PlayedSequence {
     let shown: StagedTexture =
       sequence
         .frames
-        .stage_layers(device, "level texture", 1, wgpu::TextureUsages::empty())?;
+        .stage_layers(uploads, "level texture", 1, wgpu::TextureUsages::empty())?;
     let view: wgpu::TextureView = shown.get_texture().create_view(&wgpu::TextureViewDescriptor {
       dimension: Some(wgpu::TextureViewDimension::D2),
       ..Default::default()

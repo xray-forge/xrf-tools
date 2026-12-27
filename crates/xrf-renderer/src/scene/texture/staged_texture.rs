@@ -1,3 +1,5 @@
+use xrf_renderer_core::StagingBuffer;
+
 use crate::scene::texture::staged_level::StagedLevel;
 
 /// GPU texture whose levels are in a staging buffer, waiting for its copies to be recorded on a frame's encoder
@@ -6,12 +8,12 @@ use crate::scene::texture::staged_level::StagedLevel;
 /// Loader threads fill the buffers without locking the queue, so the render thread only records copies.
 pub(crate) struct StagedTexture {
   texture: wgpu::Texture,
-  staging: wgpu::Buffer,
+  staging: StagingBuffer,
   levels: Vec<StagedLevel>,
 }
 
 impl StagedTexture {
-  pub(crate) fn new(texture: wgpu::Texture, staging: wgpu::Buffer, levels: Vec<StagedLevel>) -> Self {
+  pub(crate) fn new(texture: wgpu::Texture, staging: StagingBuffer, levels: Vec<StagedLevel>) -> Self {
     Self {
       texture,
       staging,
@@ -26,7 +28,7 @@ impl StagedTexture {
 
   /// Returns the size of the staging buffer in bytes.
   pub(crate) fn get_staging_bytes(&self) -> u64 {
-    self.staging.size()
+    self.staging.get_size()
   }
 
   /// Returns the bytes its texture takes on the GPU, over every level and layer in whole blocks.
@@ -47,12 +49,13 @@ impl StagedTexture {
       .sum()
   }
 
-  /// Records the copies of every staged level on `encoder`, which must be submitted before a draw samples the texture.
+  /// Records the copies of every staged level on `encoder`, which must be submitted before a draw samples the texture,
+  /// and gives the staging buffer back once they are done.
   pub(crate) fn record(self, encoder: &mut wgpu::CommandEncoder) {
     for level in &self.levels {
       encoder.copy_buffer_to_texture(
         wgpu::TexelCopyBufferInfo {
-          buffer: &self.staging,
+          buffer: self.staging.get_buffer(),
           layout: wgpu::TexelCopyBufferLayout {
             offset: level.offset,
             bytes_per_row: Some(level.bytes_per_row),
@@ -68,5 +71,7 @@ impl StagedTexture {
         level.extent,
       );
     }
+
+    self.staging.recall(encoder);
   }
 }

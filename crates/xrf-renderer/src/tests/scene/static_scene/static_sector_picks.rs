@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderAssetSource, RenderSector, RenderSelectionTarget, StaticSector};
-use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
+use xrf_renderer_core::{ProxyAllocator, ProxyHandle, UploadContext};
 
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::scene::static_scene::draw::static_pick::StaticPick;
@@ -55,7 +55,12 @@ fn picks_each_sector_through_where_it_was_put() {
         },
         &[],
         handle,
-        &StaticStagedSector::stage(device, StaticSector::from(create_sector(sector)), &[]).unwrap(),
+        &StaticStagedSector::stage(
+          &UploadContext::new(device),
+          StaticSector::from(create_sector(sector)),
+          &[],
+        )
+        .unwrap(),
       )
       .unwrap();
   }

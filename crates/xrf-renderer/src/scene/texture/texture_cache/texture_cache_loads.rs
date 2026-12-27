@@ -2,6 +2,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use xrf_renderer_contract::{RenderAssetSource, RenderTextureState, get_texture_name};
+use xrf_renderer_core::UploadContext;
 use xrf_streaming::{LoadNode, LoadPriority, StagingBudget};
 
 use crate::scene::texture::loaded_texture::LoadedTexture;
@@ -162,7 +163,7 @@ impl TextureCache {
     };
     let (sender, generation) = (self.sender.clone(), held.get_generation());
     let current: Arc<AtomicU32> = Arc::clone(&held.generation);
-    let device: wgpu::Device = self.device.clone();
+    let uploads: UploadContext = self.uploads.clone();
     let budget: StagingBudget = self.asker.get_staging_budget();
 
     self.slots[slot as usize].loader = Some(self.asker.clone());
@@ -183,7 +184,7 @@ impl TextureCache {
 
       let texture: Result<Option<ReadyTexture>, String> = read.and_then(|loaded| {
         loaded
-          .map(|loaded| ReadyTexture::stage(&device, &budget, loaded, reader.role))
+          .map(|loaded| ReadyTexture::stage(&uploads, &budget, loaded, reader.role))
           .transpose()
       });
 

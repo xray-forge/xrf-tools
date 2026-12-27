@@ -44,7 +44,7 @@ impl BufferInit {
     let filled: Result<(), wgpu::MapRangeError> = if contents.is_empty() {
       Ok(())
     } else {
-      Self::fill(&buffer, |mapped| {
+      Self::fill(&buffer, buffer.size(), |mapped| {
         mapped.slice(..contents.len()).copy_from_slice(contents);
       })
     };
@@ -52,33 +52,12 @@ impl BufferInit {
     (buffer, filled)
   }
 
-  /// Creates a staging buffer of `size` bytes written by `fill`, for copies recorded later.
-  ///
-  /// `size` is a positive multiple of four.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when the device is lost or cannot make the buffer.
-  pub fn stage(
-    device: &wgpu::Device,
-    label: &str,
-    size: u64,
-    fill: impl FnOnce(&mut wgpu::BufferViewMut),
-  ) -> XrfResult<wgpu::Buffer> {
-    let buffer: wgpu::Buffer = Self::create_mapped(
-      device,
-      Some(label),
-      size,
-      wgpu::BufferUsages::MAP_WRITE | wgpu::BufferUsages::COPY_SRC,
-    );
-
-    let filled: Result<(), wgpu::MapRangeError> = Self::fill(&buffer, fill);
-
-    Self::check(buffer, filled, label)
-  }
-
   /// Returns `buffer` when it could be filled, which fails only when the GPU could not make it.
-  fn check(buffer: wgpu::Buffer, filled: Result<(), wgpu::MapRangeError>, label: &str) -> XrfResult<wgpu::Buffer> {
+  pub(super) fn check(
+    buffer: wgpu::Buffer,
+    filled: Result<(), wgpu::MapRangeError>,
+    label: &str,
+  ) -> XrfResult<wgpu::Buffer> {
     match filled {
       Ok(()) => Ok(buffer),
       Err(_) => Err(XrfError::internal(format!(
@@ -88,7 +67,13 @@ impl BufferInit {
     }
   }
 
-  fn create_mapped(device: &wgpu::Device, label: Option<&str>, size: u64, usage: wgpu::BufferUsages) -> wgpu::Buffer {
+  /// Creates a buffer mapped for `fill`.
+  pub(super) fn create_mapped(
+    device: &wgpu::Device,
+    label: Option<&str>,
+    size: u64,
+    usage: wgpu::BufferUsages,
+  ) -> wgpu::Buffer {
     device.create_buffer(&wgpu::BufferDescriptor {
       label,
       size,
@@ -97,10 +82,15 @@ impl BufferInit {
     })
   }
 
-  /// Writes a buffer mapped at its creation and unmaps it.
-  fn fill(buffer: &wgpu::Buffer, fill: impl FnOnce(&mut wgpu::BufferViewMut)) -> Result<(), wgpu::MapRangeError> {
+  /// Writes the first `size` bytes of a mapped buffer and unmaps it.
+  pub(super) fn fill(
+    buffer: &wgpu::Buffer,
+    size: u64,
+    fill: impl FnOnce(&mut wgpu::BufferViewMut),
+  ) -> Result<(), wgpu::MapRangeError> {
     // The mapped view must be dropped before the buffer is unmapped.
-    let filled: Result<(), wgpu::MapRangeError> = buffer.get_mapped_range_mut(..).map(|mut mapped| fill(&mut mapped));
+    let filled: Result<(), wgpu::MapRangeError> =
+      buffer.get_mapped_range_mut(..size).map(|mut mapped| fill(&mut mapped));
 
     buffer.unmap();
 

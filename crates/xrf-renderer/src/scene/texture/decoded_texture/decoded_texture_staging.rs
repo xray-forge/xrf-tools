@@ -1,5 +1,5 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_renderer_core::{BufferInit, GpuErrorScopes};
+use xrf_renderer_core::{GpuErrorScopes, StagingBuffer, UploadContext};
 
 use crate::scene::texture::decoded_texture::DecodedTexture;
 use crate::scene::texture::staged_level::StagedLevel;
@@ -16,18 +16,18 @@ impl DecodedTexture {
   /// Returns an error when the device refuses the texture, is out of memory or is lost.
   pub(crate) fn stage_layers(
     &self,
-    device: &wgpu::Device,
+    uploads: &UploadContext,
     label: &str,
     layers: u32,
     usage: wgpu::TextureUsages,
   ) -> XrfResult<StagedTexture> {
-    let scopes: GpuErrorScopes = GpuErrorScopes::push(device);
+    let scopes: GpuErrorScopes = GpuErrorScopes::push(uploads.get_device());
     let size: wgpu::Extent3d = wgpu::Extent3d {
       width: self.width,
       height: self.height,
       depth_or_array_layers: layers,
     };
-    let texture: wgpu::Texture = device.create_texture(&wgpu::TextureDescriptor {
+    let texture: wgpu::Texture = uploads.create_texture(&wgpu::TextureDescriptor {
       label: Some(label),
       size,
       mip_level_count: self.levels.len() as u32,
@@ -64,7 +64,7 @@ impl DecodedTexture {
       offset += u64::from(bytes_per_row) * u64::from(rows_per_image) * u64::from(layers);
     }
 
-    let staging: XrfResult<wgpu::Buffer> = BufferInit::stage(device, label, offset, |mapped| {
+    let staging: XrfResult<StagingBuffer> = uploads.stage(label, offset, |mapped| {
       for (staged, bytes) in levels.iter().zip(&self.levels) {
         let tight: usize = (staged.extent.width / block_width * block_bytes) as usize;
         let rows: usize = (staged.rows_per_image * layers) as usize;
