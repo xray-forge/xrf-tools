@@ -3,14 +3,15 @@ import { VisualBone } from "@xrf/ipc/types/xrf-visual";
 import { ITreeNode } from "@xrf/ui/tree";
 
 import { toBoneTree } from "@/core/visuals/components/panels/VisualBonesPanel/VisualBonesPanel.utils";
+import { mockVisualBone } from "@/core/visuals/fixtures/visual.mocks";
 
-function print(node: ITreeNode<VisualBone>): string {
-  return node.children?.length ? `${node.id}(${node.children.map(print).join(" ")})` : node.id;
+function toNodeOutline(node: ITreeNode<VisualBone>): string {
+  return node.children?.length ? `${node.id}(${node.children.map(toNodeOutline).join(" ")})` : node.id;
 }
 
 function toOutline(bones: Record<string, string>): string {
-  return toBoneTree(Object.entries(bones).map(([name, parent]) => ({ name, parent }) as VisualBone))
-    .map(print)
+  return toBoneTree(Object.entries(bones).map(([name, parent]: [string, string]) => mockVisualBone({ name, parent })))
+    .map(toNodeOutline)
     .join(" ");
 }
 

@@ -42,7 +42,7 @@ export function resetLevelFoliageKeys(
   keys: ReadonlyArray<keyof TRenderFoliageSettings>
 ): Partial<TLevelGrassOptions> {
   const { foliage, ...rest } = grass;
-  const kept: Partial<TRenderFoliageSettings> = withoutLevelFeatureKeys<TRenderFoliageSettings>(foliage ?? {}, keys);
+  const kept: Partial<TRenderFoliageSettings> = withoutLevelFeatureKeys(foliage ?? {}, keys);
 
   return Object.keys(kept).length ? { ...rest, foliage: kept } : rest;
 }

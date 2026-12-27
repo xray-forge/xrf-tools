@@ -195,7 +195,7 @@ export function ArchivesPatcherTool(): ReactElement {
     return <ToolLoader />;
   }
 
-  const blocker: Nullable<string> = describePatchBlocker({
+  const runBlocker: Nullable<string> = describePatchBlocker({
     destination: destination.value,
     input: input.value,
     isBusy,
@@ -216,17 +216,17 @@ export function ArchivesPatcherTool(): ReactElement {
         >
           <EditorTextAction
             label={"Compare"}
-            description={blocker ?? "Report what differs without writing"}
+            description={runBlocker ?? "Report what differs without writing"}
             icon={<CompareArrowsIcon />}
-            isDisabled={blocker !== null}
+            isDisabled={Boolean(runBlocker)}
             onClick={() => onConfirm("compare")}
           />
 
           <EditorTextAction
             label={"Patch"}
-            description={blocker ?? "Write the patch volumes"}
+            description={runBlocker ?? "Write the patch volumes"}
             icon={<DifferenceIcon />}
-            isDisabled={blocker !== null}
+            isDisabled={Boolean(runBlocker)}
             variant={"contained"}
             onClick={() => onConfirm("patch")}
           />

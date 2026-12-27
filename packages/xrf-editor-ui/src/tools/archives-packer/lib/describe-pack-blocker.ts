@@ -19,7 +19,7 @@ export interface IPackReadiness {
  */
 export function describePackBlocker(state: IPackReadiness): Nullable<string> {
   if (state.isBusy) {
-    return "Wait for the running task to end";
+    return "Wait for the current operation to finish";
   }
 
   if (!state.source || !state.destination) {

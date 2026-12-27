@@ -131,7 +131,7 @@ export function ArchivesPackerTool(): ReactElement {
     return <ToolLoader />;
   }
 
-  const blocker: Nullable<string> = describePackBlocker({
+  const packBlocker: Nullable<string> = describePackBlocker({
     destination: destination.value,
     isBusy: isBusy || isPacking,
     source: source.value,
@@ -149,9 +149,9 @@ export function ArchivesPackerTool(): ReactElement {
         >
           <EditorTextAction
             label={"Pack"}
-            description={blocker ?? "Write the volumes"}
+            description={packBlocker ?? "Write the volumes"}
             icon={<ArchiveIcon />}
-            isDisabled={blocker !== null}
+            isDisabled={Boolean(packBlocker)}
             variant={"contained"}
             onClick={onConfirmPack}
           />

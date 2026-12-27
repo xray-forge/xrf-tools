@@ -24,7 +24,7 @@ export interface IPatchReadiness {
  */
 export function describePatchBlocker(state: IPatchReadiness): Nullable<string> {
   if (state.isBusy) {
-    return "Wait for the running task to end";
+    return "Wait for the current operation to finish";
   }
 
   if (state.input === null || state.destination === null) {
@@ -36,7 +36,7 @@ export function describePatchBlocker(state: IPatchReadiness): Nullable<string> {
   }
 
   if (!state.name.trim()) {
-    return "Enter a volume name first";
+    return "Enter a volume name";
   }
 
   return state.volumeSizeError && `Volume size: ${state.volumeSizeError}`;
