@@ -63,11 +63,10 @@ impl LevelLoad {
       return;
     }
 
-    for part in LevelPart::LOADED
-      .into_iter()
-      .filter(|part| progress.done.contains(*part))
-    {
-      if let Some(duration) = Self::get_duration(&mut self.durations, part) {
+    for part in LevelPart::LOADED {
+      if self.is_done(part)
+        && let Some(duration) = Self::get_duration(&mut self.durations, part)
+      {
         duration.get_or_insert(elapsed);
       }
     }
@@ -79,6 +78,11 @@ impl LevelLoad {
 
       self.audit.warn_timed_out(Self::OPENING_TIMEOUT, &blockers);
     }
+  }
+
+  /// Returns whether a part is read and built.
+  fn is_done(&self, part: LevelPart) -> bool {
+    self.progress.done.contains(part) && !self.backlog.staged.contains(part)
   }
 
   /// Returns the report's duration field of a part, or `None` for a part the load does not wait for.
@@ -183,6 +187,9 @@ impl LevelLoad {
 
   /// Returns the blockers other than textures: unfinished parts (`LevelPart::LOADED`), sectors not added, skeletons
   /// being read and acceleration structures not built.
+  ///
+  /// Before the level was ever ready, any other posted part still being built blocks it too, so its first frames lack
+  /// nothing posted by then.
   fn list_blockers_besides_textures(&self) -> impl Iterator<Item = LevelLoadBlocker> + '_ {
     let counted: [LevelLoadBlocker; 3] = [
       LevelLoadBlocker::Sectors(self.backlog.sectors),
@@ -190,9 +197,16 @@ impl LevelLoad {
       LevelLoadBlocker::Structures(self.backlog.structures),
     ];
 
+    let staged = self
+      .backlog
+      .staged
+      .iter()
+      .filter(|part| !self.has_been_ready() && !LevelPart::LOADED.contains(part));
+
     LevelPart::LOADED
       .into_iter()
-      .filter(|part| !self.progress.done.contains(*part))
+      .filter(|part| !self.is_done(*part))
+      .chain(staged)
       .map(LevelLoadBlocker::Part)
       .chain(counted.into_iter().filter(|blocker| blocker.count() > 0))
   }
@@ -224,7 +238,7 @@ mod tests {
       backlog: LevelBacklog {
         sectors: 2,
         bytes: 1_500,
-        structures: 0,
+        ..LevelBacklog::default()
       },
       ..LevelLoad::new(Instant::now())
     };

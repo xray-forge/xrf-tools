@@ -12,6 +12,7 @@ use crate::scene::static_scene::trace::static_trace::trace_inputs::TraceInputs;
 use crate::scene::static_scene::trace::static_trace::trace_pending_build::TracePendingBuild;
 use crate::scene::static_scene::trace::static_trace::trace_sector::TraceSector;
 use crate::scene::static_scene::trace::static_trace::trace_structure::TraceStructure;
+use crate::scene::static_scene::trace::static_trace::trace_structures::TraceStructures;
 use crate::scene::static_scene::trace::static_trace::trace_tlas_instance::TraceTlasInstance;
 use crate::scene::static_scene::trace::static_trace_group::StaticTraceGroup;
 use crate::scene::static_scene::trace::static_trace_instance::StaticTraceInstance;
@@ -25,6 +26,7 @@ mod trace_listing;
 mod trace_pending_build;
 mod trace_sector;
 mod trace_structure;
+pub(crate) mod trace_structures;
 mod trace_tlas_instance;
 
 /// Static geometry of a level for hardware ray queries, as bottom-level acceleration structures and the instances of a
@@ -50,6 +52,8 @@ pub(crate) struct StaticTrace {
   sectors: HashMap<u32, TraceSector>,
   /// Structure of each traced model in the scene.
   models: HashMap<ProxyHandle<RenderModel>, TraceBlas>,
+  /// Structures created on a loader thread for sectors added since the last listing, by the sector's index.
+  staged: HashMap<u32, TraceStructures>,
   /// Structures not built yet, in the order their geometry arrived. One made again may appear twice, and one whose
   /// geometry left is skipped when reached.
   unbuilt: VecDeque<TraceStructure>,
@@ -134,6 +138,7 @@ impl StaticTrace {
       placeholder,
       sectors: HashMap::new(),
       models: HashMap::new(),
+      staged: HashMap::new(),
       unbuilt: VecDeque::new(),
       listed_contents: None,
       listed_instances: Vec::new(),
@@ -215,6 +220,11 @@ impl StaticTrace {
     if self.listed_instances.is_empty() {
       tlas[0] = Some(Self::create_placeholder_instance(&self.placeholder));
     }
+  }
+
+  /// Takes the structures a loader thread created for a sector just added, so the next update does not create them.
+  pub(crate) fn put_staged(&mut self, sector: u32, structures: TraceStructures) {
+    self.staged.insert(sector, structures);
   }
 
   /// Estimates the structures of `statics` not built yet: the queued ones, some of whose geometry may have left, or at
@@ -299,8 +309,8 @@ impl StaticTrace {
     structure: TraceStructure,
   ) -> Option<&'b TraceBlas> {
     match structure {
-      TraceStructure::Baked(sector) => sectors.get(&sector)?.baked.as_ref(),
-      TraceStructure::Group(sector, group) => sectors.get(&sector)?.groups.get(group),
+      TraceStructure::Baked(sector) => sectors.get(&sector)?.structures.baked.as_ref(),
+      TraceStructure::Group(sector, group) => sectors.get(&sector)?.structures.groups.get(group),
       TraceStructure::Model(model) => models.get(&model),
     }
   }
@@ -312,8 +322,8 @@ impl StaticTrace {
     structure: TraceStructure,
   ) -> Option<&'b mut TraceBlas> {
     match structure {
-      TraceStructure::Baked(sector) => sectors.get_mut(&sector)?.baked.as_mut(),
-      TraceStructure::Group(sector, group) => sectors.get_mut(&sector)?.groups.get_mut(group),
+      TraceStructure::Baked(sector) => sectors.get_mut(&sector)?.structures.baked.as_mut(),
+      TraceStructure::Group(sector, group) => sectors.get_mut(&sector)?.structures.groups.get_mut(group),
       TraceStructure::Model(model) => models.get_mut(&model),
     }
   }

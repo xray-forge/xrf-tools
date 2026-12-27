@@ -107,6 +107,20 @@ impl SceneView {
     }
   }
 
+  /// Takes over the size-bound GPU resources of `last`, which showed another scene, and none of what it drew.
+  pub(crate) fn reuse_resources(&mut self, last: Self) {
+    xrf_profiler::scope!("reuse view resources");
+
+    self.targets = last.targets;
+
+    if let Some(targets) = &mut self.targets {
+      targets.invalidate_previous();
+    }
+
+    self.features.reuse_resources(last.features);
+    self.stages.reuse_resources(last.stages);
+  }
+
   /// Requests the textures the weather draws with: rain, bolts, flares and sky.
   pub(crate) fn request_textures(
     &mut self,

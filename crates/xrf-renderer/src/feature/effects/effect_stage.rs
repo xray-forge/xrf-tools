@@ -48,6 +48,11 @@ impl EffectStage {
     }
   }
 
+  /// Takes over the froxels' textures of `last`.
+  pub(crate) fn reuse_resources(&mut self, last: Self) {
+    self.volumetric.reuse_resources(last.volumetric);
+  }
+
   /// Requests the textures of the lens flares the `weather` shows now and fades to.
   pub(crate) fn request_textures(
     &self,

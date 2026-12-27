@@ -81,11 +81,11 @@ fn bench_alloc(criterion: &mut Criterion) {
   }
 
   assert_eq!(spans.len(), HELD, "every range given back is taken again");
-  assert_eq!(
-    scattered().take_runs().len(),
-    RECORDS / GROUP,
-    "each group goes up as one run"
-  );
+
+  let mut runs: usize = 0;
+
+  scattered().take_runs(|_, _| runs += 1);
+  assert_eq!(runs, RECORDS / GROUP, "each group goes up as one run");
 
   let mut group = criterion.benchmark_group("alloc");
   let mut round: usize = 0;
@@ -97,7 +97,15 @@ fn bench_alloc(criterion: &mut Criterion) {
     });
   });
   group.bench_function("runs", |bencher| {
-    bencher.iter_batched_ref(scattered, SpanWrites::take_runs, BatchSize::SmallInput);
+    bencher.iter_batched_ref(
+      scattered,
+      |writes| {
+        writes.take_runs(|offset, bytes| {
+          black_box((offset, bytes));
+        });
+      },
+      BatchSize::SmallInput,
+    );
   });
   group.finish();
 }

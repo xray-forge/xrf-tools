@@ -42,6 +42,7 @@ fn waits_for_its_sectors_skeletons_and_structures_saying_what_holds_it() {
     sectors,
     bytes: u64::from(sectors) * 500,
     structures,
+    staged: LevelParts::NONE,
   };
 
   load.advance(posing(3), backlog(2, 4), &[], &textures);
@@ -60,6 +61,33 @@ fn waits_for_its_sectors_skeletons_and_structures_saying_what_holds_it() {
   load.advance(posing(0), backlog(0, 0), &[], &textures);
   assert!(load.has_been_ready());
   assert!(!load.is_opening());
+}
+
+// The world counts a part as read before the scene has built it, and the first frames must not lack it. Helpers read
+// again later are drawn as they were meanwhile, so the level stays ready.
+#[test]
+fn waits_for_the_parts_it_builds_after_they_are_read() {
+  let Some(context) = create_test_context("to settle textures on") else {
+    return;
+  };
+  let textures: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
+  let staging = |part: LevelPart| LevelBacklog {
+    staged: LevelParts::NONE.with(part),
+    ..LevelBacklog::default()
+  };
+
+  for part in [LevelPart::Grass, LevelPart::Helpers] {
+    let mut load: LevelLoad = LevelLoad::new(Instant::now());
+
+    load.advance(all_read(), staging(part), &[], &textures);
+    assert!(!load.has_been_ready(), "{part:?}");
+
+    load.advance(all_read(), LevelBacklog::default(), &[], &textures);
+    assert!(load.has_been_ready(), "{part:?}");
+
+    load.advance(all_read(), staging(part), &[], &textures);
+    assert_eq!(load.is_ready([0; 0], &textures), part == LevelPart::Helpers, "{part:?}");
+  }
 }
 
 // A level that stops opening unready reports once what still blocks it, since it then streams at play's pace.

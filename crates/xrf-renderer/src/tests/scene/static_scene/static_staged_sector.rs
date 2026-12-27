@@ -2,7 +2,8 @@ use xrf_material::{XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDra
 use xrf_renderer_contract::{StaticLayout, StaticSector};
 use xrf_renderer_core::UploadContext;
 
-use crate::scene::static_scene::item::static_staged_sector::StaticStagedSector;
+use crate::scene::static_scene::item::sector::static_sector_records::StaticSectorRecords;
+use crate::scene::static_scene::item::sector::static_staged_sector::StaticStagedSector;
 use crate::scene::static_scene::trace::static_trace_density::StaticTraceDensity;
 use crate::tests::scene::static_scene::sector_fixture::create_sector;
 use crate::tests::support::test_context::create_test_context;
@@ -38,9 +39,43 @@ fn measures_the_density_words_of_cut_out_sections_alone_as_it_stages() {
   )
   .expect("the sector stages");
 
-  assert_eq!(staged.get_section_densities(0), expected.as_slice());
-  assert_eq!(staged.get_section_densities(1).len(), 1);
-  assert!(opaque.get_section_densities(0).is_empty() && opaque.get_section_densities(1).is_empty());
+  let [first, second] = staged.records.writer.trace_geometries.as_slice() else {
+    panic!("both sections are traced");
+  };
+
+  assert!(first.is_cut_out && second.is_cut_out);
+  assert_eq!([first.first_density, second.first_density], [0, expected.len() as u32]);
+  assert_eq!(staged.records.writer.trace_densities[..expected.len()], expected);
+  assert_eq!(staged.records.writer.trace_densities.len(), expected.len() + 1);
+  assert!(opaque.records.writer.trace_densities.is_empty());
+}
+
+// Records built off the render thread name their surfaces by number, which adding the sector turns into rows; both of
+// the fixture's sections share one.
+#[test]
+fn numbers_a_sectors_surfaces_until_the_scene_gives_them_rows() {
+  let Some(context) = create_test_context("to stage a sector") else {
+    return;
+  };
+  let mut records: StaticSectorRecords = StaticStagedSector::stage(
+    &UploadContext::new(&context.device),
+    StaticSector::from(create_sector(0)),
+    &[],
+  )
+  .expect("the sector stages")
+  .records;
+  let list = |records: &StaticSectorRecords| -> Vec<u32> {
+    let traced = records.writer.trace_geometries.iter().map(|it| it.surface);
+
+    records.writer.slots.iter().map(|it| it.surface).chain(traced).collect()
+  };
+
+  assert_eq!(records.surfaces.len(), 1);
+  assert_eq!(list(&records), [1; 4]);
+
+  records.writer.relocate_surfaces(&[0, 9]);
+
+  assert_eq!(list(&records), [9; 4]);
 }
 
 #[test]

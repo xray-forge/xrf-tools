@@ -241,6 +241,13 @@ pub(crate) struct LevelShadows {
 }
 
 impl LevelShadows {
+  /// Takes over the maps of `last`; its cascades are not taken, so every one is drawn afresh.
+  pub(crate) fn reuse_resources(&mut self, last: Self) {
+    self.maps = last.maps;
+    self.statics = last.statics;
+    self.kept = last.kept;
+  }
+
   /// Returns whether any opaque dynamic casters land in a cascade this frame.
   fn has_moving(&self, index: usize) -> bool {
     self.dynamic.iter().any(|landed| landed.is_opaque_in(index))

@@ -110,6 +110,18 @@ impl SceneFeatures {
       present: PresentFeature::default(),
     }
   }
+
+  /// Takes over the large GPU resources of `last`; a unit not listed starts without any.
+  pub(crate) fn reuse_resources(&mut self, last: Self) {
+    self.shadows.reuse_resources(last.shadows);
+    self.reflection_probe.reuse_resources(last.reflection_probe);
+    self.resolve.reuse_resources(last.resolve);
+    self.nearest_depth = last.nearest_depth;
+    self.reflections.reuse_resources(last.reflections);
+    self.water.reuse_resources(last.water);
+    self.sky.reuse_resources(last.sky);
+    self.statics.reuse_resources(last.statics);
+  }
 }
 
 view_units!(SceneFeatures {

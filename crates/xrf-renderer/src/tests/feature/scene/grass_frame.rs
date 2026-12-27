@@ -5,6 +5,7 @@ use xrf_renderer_contract::{CameraView, RenderAssetSource, RenderGrassSettings, 
 use xrf_renderer_core::{
   FrameGraph, GraphBindings, GraphCompileOptions, GraphDeclaration, GraphRuntime, GraphTexture, PipelineCache,
 };
+use xrf_streaming::LoadWorkers;
 use xrf_testing::TestSkip;
 use xrf_visual::{DetailsDescription, DetailsModel, DetailsPackage, VisualSection};
 
@@ -22,6 +23,7 @@ use crate::feature::scene::grass::grass_view::GrassView;
 use crate::feature::scene::grass::grass_view_frame::GrassViewFrame;
 use crate::feature::scene::grass::level::grass_level::GrassLevel;
 use crate::feature::scene::grass::level::grass_source::GrassSource;
+use crate::feature::scene::grass::level::grass_textures::GrassTextures;
 use crate::feature::scene::statics::cull::static_occlusion_uniform::StaticOcclusionUniform;
 use crate::feature::scene::wind::foliage_wind_values::FoliageWindValues;
 use crate::feature::view::view_feature::ViewFeature;
@@ -138,6 +140,13 @@ struct GrassFrames {
 }
 
 impl GrassFrames {
+  fn create_level(&mut self, context: &GpuContext, models: usize) -> GrassLevel {
+    let details: RenderLevelDetails = create_details(models);
+    let textures: GrassTextures = GrassTextures::request(&details, &mut self.textures, &self.assets);
+
+    GrassLevel::new(&context.device, &details, textures)
+  }
+
   fn new(context: &GpuContext) -> Self {
     let device: &wgpu::Device = &context.device;
     let shaders: ShaderLibrary = ShaderLibrary::default();
@@ -389,12 +398,7 @@ fn plants_draws_and_casts_the_grass_without_a_validation_error() {
   };
   let scope: wgpu::ErrorScopeGuard = context.device.push_error_scope(wgpu::ErrorFilter::Validation);
   let mut frames: GrassFrames = GrassFrames::new(&context);
-  let level: GrassLevel = GrassLevel::new(
-    &context.device,
-    &create_details(1),
-    &mut frames.textures,
-    &frames.assets,
-  );
+  let level: GrassLevel = frames.create_level(&context, 1);
   let mut grass: GrassView = GrassView::new(&context.device);
 
   for frame in 0..2 {
@@ -422,12 +426,7 @@ fn a_kept_layout_holds_the_same_triangles_and_every_tuft_that_comes_to_stand() {
 
   let scope: wgpu::ErrorScopeGuard = context.device.push_error_scope(wgpu::ErrorFilter::Validation);
   let mut frames: GrassFrames = GrassFrames::new(&context);
-  let level: GrassLevel = GrassLevel::new(
-    &context.device,
-    &create_details(2),
-    &mut frames.textures,
-    &frames.assets,
-  );
+  let level: GrassLevel = frames.create_level(&context, 2);
   let mut grass: GrassView = GrassView::new(&context.device);
 
   // Past the slots a frame plants, so a new ring takes several frames, and short of where a half planted ring asks for
@@ -486,12 +485,7 @@ fn the_cards_stand_for_the_waters_trace_whether_or_not_they_shadow() {
   }
 
   let mut frames: GrassFrames = GrassFrames::new(&context);
-  let level: GrassLevel = GrassLevel::new(
-    &context.device,
-    &create_details(1),
-    &mut frames.textures,
-    &frames.assets,
-  );
+  let level: GrassLevel = frames.create_level(&context, 1);
   let mut grass: GrassView = GrassView::new(&context.device);
   let whole: f32 = GrassCards::get_whole_reach(&frames.settings);
   let traced = |frames: &GrassFrames, grass: &mut GrassView, asked: (bool, bool)| -> (Option<u8>, f32) {
@@ -546,12 +540,7 @@ fn the_cards_are_kept_while_none_of_the_water_that_asks_for_them_shows() {
   }
 
   let mut frames: GrassFrames = GrassFrames::new(&context);
-  let level: GrassLevel = GrassLevel::new(
-    &context.device,
-    &create_details(1),
-    &mut frames.textures,
-    &frames.assets,
-  );
+  let level: GrassLevel = frames.create_level(&context, 1);
   let mut grass: GrassView = GrassView::new(&context.device);
 
   frames.settings.is_shadowed = false;
@@ -585,6 +574,7 @@ fn a_replaced_grass_is_planted_again_and_drawn_without_a_validation_error() {
   };
   let scope: wgpu::ErrorScopeGuard = context.device.push_error_scope(wgpu::ErrorFilter::Validation);
   let mut frames: GrassFrames = GrassFrames::new(&context);
+  let workers: LoadWorkers = create_workers();
   let mut scene: LevelGrass = LevelGrass::default();
   let mut grass: GrassView = GrassView::new(&context.device);
   let mut generations: Vec<u32> = Vec::new();
@@ -593,10 +583,16 @@ fn a_replaced_grass_is_planted_again_and_drawn_without_a_validation_error() {
     if frame % 2 == 0 {
       scene.replace(
         &context.device,
+        &workers,
         Some(create_details(models)),
         &mut frames.textures,
         &frames.assets,
       );
+
+      while scene.is_staged() {
+        scene.take_staged();
+        std::thread::yield_now();
+      }
     }
 
     let level: &GrassLevel = scene.get_level().expect("the grass is posted");
@@ -611,7 +607,7 @@ fn a_replaced_grass_is_planted_again_and_drawn_without_a_validation_error() {
   assert!(generations[2] > generations[1], "a replaced grass is planted again");
   assert_eq!(generations[2], generations[3]);
 
-  scene.replace(&context.device, None, &mut frames.textures, &frames.assets);
+  scene.replace(&context.device, &workers, None, &mut frames.textures, &frames.assets);
 
   assert!(scene.get_level().is_none());
 
@@ -627,14 +623,7 @@ fn draws_nothing_of_the_grass_on_a_lost_gpu() {
   };
   let mut frames: GrassFrames = GrassFrames::new(&context);
   let mut grass: GrassView = GrassView::new(&context.device);
-  let take_in = |frames: &mut GrassFrames| {
-    GrassLevel::new(
-      &context.device,
-      &create_details(1),
-      &mut frames.textures,
-      &frames.assets,
-    )
-  };
+  let take_in = |frames: &mut GrassFrames| frames.create_level(&context, 1);
   let level: GrassLevel = take_in(&mut frames);
 
   frames.draw(&context, &mut grass, &level, 0, false);

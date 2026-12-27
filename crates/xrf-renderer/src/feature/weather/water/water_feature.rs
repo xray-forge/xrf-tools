@@ -94,6 +94,12 @@ impl WaterFeature {
     Some(passes.weather.water.add_passes(graph, bindings, runtime, draw))
   }
 
+  /// Takes over the reflection of `last` with its history emptied, and the water counted as visible.
+  pub(crate) fn reuse_resources(&mut self, last: Self) {
+    self.reflection = last.reflection;
+    self.restart(ViewRestart::Cut);
+  }
+
   /// Prepares this frame's water: creates or drops the reflection's histories and computes the uniforms.
   pub(crate) fn prepare(&mut self, device: &wgpu::Device, options: &RenderViewOptions, frame: WaterFrame<'_>) {
     let settings: RenderWaterSettings = options.features.water;

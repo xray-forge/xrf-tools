@@ -73,9 +73,7 @@ impl StaticSurfaceBuilder {
     source: &Arc<dyn RenderAssetSource>,
     sampled: &mut BTreeSet<u32>,
   ) -> Option<(StaticSurface, StaticClass, StaticMaterialType)> {
-    if let Some(descriptor) = descriptor
-      && let XraySurfaceDraw::Water { .. } = descriptor.draw
-    {
+    if let Some(descriptor) = descriptor.filter(|it| Self::is_water(it)) {
       let color: Vec3 = Self::get_surface_color(surface.shader_id);
 
       return Some((
@@ -127,6 +125,11 @@ impl StaticSurfaceBuilder {
       plan.class,
       plan.material_type,
     ))
+  }
+
+  /// Returns whether a shader table entry is water, which `StaticWaterSurfaceBuilder` builds and `plan` leaves out.
+  pub(crate) fn is_water(descriptor: &XraySurfaceDescriptor) -> bool {
+    matches!(descriptor.draw, XraySurfaceDraw::Water { .. })
   }
 
   /// Returns the class, material type, alpha reference, flags and texture names of a shader table entry, before any

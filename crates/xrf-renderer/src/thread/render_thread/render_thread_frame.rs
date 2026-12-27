@@ -99,7 +99,8 @@ impl RenderThread {
     };
     let live: HashSet<RenderSceneId> = self.ingest_scenes(scene_frames, &mut encoder);
 
-    self.show_asked_scenes();
+    self.show_asked_scenes(now);
+    self.hold_idle_resources();
     self.retain_scenes(&live);
     self.prefetch_skipped_view_textures();
     self.keep_textures(now, &mut encoder);
@@ -350,11 +351,19 @@ impl RenderThread {
   ///
   /// A level is shown at once. A scene of models only, or a level recreated after a restart, is shown once it is
   /// complete, with the previous scene drawn until then, so swapping a model never leaves the viewport empty.
-  fn show_asked_scenes(&mut self) {
+  /// Between scenes the viewport keeps its view's resources for the next scene shown.
+  fn show_asked_scenes(&mut self, now: Instant) {
     xrf_profiler::scope!("show scenes");
 
     let Some(RunningGpu { gpu, surfaces, .. }) = &self.running else {
       return;
+    };
+    let create_view = || {
+      Box::new(SceneView::new(
+        &gpu.context.device,
+        &gpu.context.queue,
+        &gpu.view_layout,
+      ))
     };
 
     for viewport in self.viewports.values_mut() {
@@ -374,7 +383,7 @@ impl RenderThread {
       }
 
       let Some(asked) = asked else {
-        viewport.hide();
+        viewport.rest(create_view(), now);
 
         continue;
       };
@@ -397,12 +406,28 @@ impl RenderThread {
       }
 
       if is_shown {
-        viewport.show(
-          asked,
-          SceneView::new(&gpu.context.device, &gpu.context.queue, &gpu.view_layout),
-        );
+        viewport.show(asked, create_view());
       }
     }
+  }
+
+  /// Keeps the graph's idle resources while a level loads undrawn and no other view is drawn, so its first frame finds
+  /// those of the level before.
+  fn hold_idle_resources(&mut self) {
+    let Some(RunningGpu { runtime, .. }) = &mut self.running else {
+      return;
+    };
+    let is_awaited = |viewport: &RenderViewport| viewport.is_resting() || viewport.get_shown_scene().is_some();
+    let is_drawn = |viewport: &RenderViewport| {
+      viewport
+        .get_shown_scene()
+        .and_then(|scene| self.scenes.get(&scene))
+        .is_some_and(|scene| !scene.is_drawing_skipped())
+    };
+
+    runtime
+      .pool
+      .hold_idle(self.viewports.values().any(is_awaited) && !self.viewports.values().any(is_drawn));
   }
 
   /// Drops scenes that are not in `live`, which the world still holds, and that no viewport shows.
@@ -476,6 +501,10 @@ impl RenderThread {
 
     if is_short {
       runtime.pool.trim_idle(0);
+    }
+
+    for viewport in self.viewports.values_mut() {
+      viewport.sweep_resting(now, is_short);
     }
 
     self

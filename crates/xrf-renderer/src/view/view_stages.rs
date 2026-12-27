@@ -23,6 +23,12 @@ impl ViewStages {
     }
   }
 
+  /// Takes over the large GPU resources of `last`; a stage not listed holds none.
+  pub(crate) fn reuse_resources(&mut self, last: Self) {
+    self.lighting.reuse_resources(last.lighting);
+    self.effects.reuse_resources(last.effects);
+  }
+
   /// Iterates over every stage's units, to end their frame or restart them.
   pub(crate) fn list_mut(&mut self) -> impl Iterator<Item = &mut dyn ViewFeature> {
     let Self {

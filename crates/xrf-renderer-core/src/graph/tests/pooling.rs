@@ -217,6 +217,46 @@ fn keeps_idle_textures_within_their_bytes() {
   assert!(pool.get_texture(&key(64), 0).texture == first, "found again, not made");
 }
 
+// Between two levels no view is drawn, and the next one needs the same textures and buffers.
+#[test]
+fn ages_nothing_while_its_idle_entries_are_held() {
+  const PATIENCE: u64 = 2;
+  let Some((device, _)) = create_device() else {
+    return;
+  };
+  let key: TransientTextureKey = TransientTextureKey::new(
+    &GraphTextureDescriptor::new_2d("idle", 16, 16, wgpu::TextureFormat::Rgba8Unorm),
+    wgpu::TextureUsages::TEXTURE_BINDING,
+  );
+  let mut pool: TransientPool = TransientPool::new()
+    .with_max_idle_frames(PATIENCE)
+    .with_max_idle_bytes(0);
+
+  pool.begin_frame();
+  pool.reserve_textures(&device, key, 1);
+  pool.hold_idle(true);
+
+  for _ in 0..100 {
+    pool.begin_frame();
+  }
+
+  assert_eq!(pool.get_texture_count(), 1);
+
+  pool.hold_idle(false);
+
+  for _ in 0..=PATIENCE {
+    pool.begin_frame();
+  }
+
+  assert_eq!(pool.get_texture_count(), 0, "aged again from where it was");
+
+  pool.reserve_textures(&device, key, 1);
+  pool.hold_idle(true);
+  pool.trim_idle(0);
+
+  assert_eq!(pool.get_texture_count(), 0, "a GPU short of memory gets them back");
+}
+
 // Textures that go idle together are still freed one at a time.
 #[test]
 fn trims_idle_textures_only_as_far_as_asked() {

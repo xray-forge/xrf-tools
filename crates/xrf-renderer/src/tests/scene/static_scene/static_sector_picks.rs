@@ -6,8 +6,8 @@ use xrf_renderer_core::{ProxyAllocator, ProxyHandle, UploadContext};
 
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::scene::static_scene::draw::static_pick::StaticPick;
+use crate::scene::static_scene::item::sector::static_staged_sector::StaticStagedSector;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
-use crate::scene::static_scene::item::static_staged_sector::StaticStagedSector;
 use crate::scene::static_scene::static_depth_range::StaticDepthRange;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::scene::texture::texture_cache::TextureCache;
@@ -55,20 +55,21 @@ fn picks_each_sector_through_where_it_was_put() {
         },
         &[],
         handle,
-        &StaticStagedSector::stage(
+        StaticStagedSector::stage(
           &UploadContext::new(device),
           StaticSector::from(create_sector(sector)),
           &[],
         )
-        .unwrap(),
+        .unwrap()
+        .records,
       )
       .unwrap();
   }
 
   queue.submit([encoder.finish().0]);
 
-  // By what the sectors draw, though the sphere about it is over ten metres across: from the ground to the triangle five
-  // metres over it, across to the triangle's far edge, and from corner to corner aslant.
+  // By what the sectors draw, though the sphere about it is over ten metres across: from the ground to the triangle
+  // five metres over it, across to the triangle's far edge, and from corner to corner aslant.
   for (direction, nearest, farthest) in [
     (Vec3::Y, 0.0, 5.0),
     (Vec3::X, -1.0, 11.0),

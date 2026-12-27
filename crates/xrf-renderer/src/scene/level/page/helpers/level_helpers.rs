@@ -32,8 +32,8 @@ impl LevelHelpers {
   /// Segments in each great circle of a sphere.
   const CIRCLE_SEGMENTS: usize = 32;
 
-  /// Builds the wires and icons of `helpers`, numbered `version`.
-  pub(crate) fn new(helpers: RenderLevelHelpers, version: u64) -> Self {
+  /// Builds the wires and icons of `helpers`; the scene that takes them numbers them.
+  pub(crate) fn new(helpers: RenderLevelHelpers) -> Self {
     let mut segments: Vec<[Vec3; 2]> = Vec::new();
     let mut icons: Vec<LevelHelperIcon> = Vec::new();
     let mut built: Vec<(LevelHelperObject, Option<LevelHelperMotion>)> = helpers
@@ -93,7 +93,7 @@ impl LevelHelpers {
       .collect();
 
     Self {
-      version,
+      version: 0,
       moved: 0,
       objects,
       segments,

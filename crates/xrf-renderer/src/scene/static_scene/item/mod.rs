@@ -1,11 +1,9 @@
 pub(crate) mod model;
 pub(crate) mod object;
+pub(crate) mod sector;
 pub(crate) mod static_item_context;
 pub(crate) mod static_place;
 pub(crate) mod static_scene_writer;
-pub(crate) mod static_sector_proxy;
 pub(crate) mod static_sorted_place;
 pub(crate) mod static_sorted_run;
-pub(crate) mod static_staged_range;
-pub(crate) mod static_staged_sector;
 pub(crate) mod static_swaying_place;

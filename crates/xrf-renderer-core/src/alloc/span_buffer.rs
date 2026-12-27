@@ -266,9 +266,9 @@ impl SpanBuffer {
   /// Uploads the queued writes as contiguous runs, then submits the queued copies, which land after them.
   pub fn flush(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) {
     for lane in &mut self.lanes {
-      for (offset, bytes) in lane.writes.take_runs() {
-        queue.write_buffer(&lane.buffer, offset, &bytes);
-      }
+      lane
+        .writes
+        .take_runs(|offset, bytes| queue.write_buffer(&lane.buffer, offset, bytes));
     }
 
     if self.lanes.iter().all(|lane| lane.copies.is_empty()) {

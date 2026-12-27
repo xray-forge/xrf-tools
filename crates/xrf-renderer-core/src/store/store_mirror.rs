@@ -106,9 +106,9 @@ impl StoreMirror {
         .push(u64::from(dense) * self.stride, bytemuck::bytes_of(&record));
     }
 
-    for (offset, bytes) in self.writes.take_runs() {
-      queue.write_buffer(&self.buffer, offset, &bytes);
-    }
+    self
+      .writes
+      .take_runs(|offset, bytes| queue.write_buffer(&self.buffer, offset, bytes));
 
     self.count = count;
   }

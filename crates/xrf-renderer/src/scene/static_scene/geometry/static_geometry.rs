@@ -279,7 +279,7 @@ impl StaticGeometry {
       if let (Some(words), Some(indices)) = (&spans.words[layout.get_index()], &spans.indices) {
         let vertices: &mut SpanBuffer = &mut self.words[layout.get_index()];
 
-        match *source {
+        match source {
           StaticGeometrySource::Host {
             words: vertex_words,
             indices: index_words,
@@ -296,10 +296,10 @@ impl StaticGeometry {
             vertex_count,
             index_count,
           } => {
-            vertices.copy(words, base.vertex_start, buffer, vertex_offset, vertex_count);
+            vertices.copy(words, base.vertex_start, buffer, *vertex_offset, *vertex_count);
             self
               .indices
-              .copy(indices, base.index_start, buffer, index_offset, index_count);
+              .copy(indices, base.index_start, buffer, *index_offset, *index_count);
           }
         }
       }

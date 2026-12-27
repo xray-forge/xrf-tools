@@ -1,7 +1,10 @@
+use std::sync::Arc;
+
 use xrf_renderer_contract::{RenderLevelPart, RenderModelFailure, RenderSceneUpdate};
 
 use crate::feature::scene::ai_map::ai_map_level::AiMapLevel;
 use crate::scene::level::level_scene::LevelScene;
+use crate::scene::level::load::level_posted_sector::LevelPostedSector;
 use crate::scene::level::page::helpers::level_helpers::LevelHelpers;
 use crate::scene::level::particles::placed::particle_emitter_proxy::ParticleEmitterProxy;
 use crate::scene::level::particles::placed::particle_stop::ParticleStop;
@@ -35,9 +38,12 @@ impl LevelScene {
           self.staging.submit(
             &self.workers,
             context.textures.get_uploads(),
-            handle,
-            *sector,
-            &self.source,
+            LevelPostedSector {
+              handle,
+              sector: *sector,
+              source: Arc::clone(&self.source),
+              is_traced: self.trace.is_some(),
+            },
           );
         }
         RenderSceneUpdate::AddModel { handle, model } => {
@@ -87,12 +93,12 @@ impl LevelScene {
 
             self
               .grass
-              .replace(context.device, details, context.textures, context.source);
+              .replace(context.device, &self.workers, details, context.textures, context.source);
           }
           RenderLevelPart::Helpers(helpers) => {
-            xrf_profiler::scope!("add helpers");
-
-            self.helpers = LevelHelpers::new(helpers, self.helpers.version + 1);
+            self
+              .staged_helpers
+              .stage(&self.workers, "helpers", move || LevelHelpers::new(helpers));
           }
           RenderLevelPart::Particles(definitions) => {
             xrf_profiler::scope!("add particle definitions");
@@ -102,13 +108,11 @@ impl LevelScene {
               .add_definitions(context.device, context.textures, context.source, definitions);
           }
           RenderLevelPart::AiMap(map) => {
-            xrf_profiler::scope!("add AI map");
+            let device: wgpu::Device = context.device.clone();
 
-            self.ai_map = map.and_then(|map| AiMapLevel::new(context.device, &map));
-
-            if let Some(level) = &self.ai_map {
-              log::info!("Native viewport AI map {} nodes", level.get_node_count());
-            }
+            self.staged_ai_map.stage(&self.workers, "AI map", move || {
+              map.and_then(|map| AiMapLevel::new(&device, &map))
+            });
           }
         },
         RenderSceneUpdate::AddEmitter {
@@ -146,6 +150,26 @@ impl LevelScene {
           previous,
         } => self.statics.write_pose(handle, &current, &previous),
       }
+    }
+  }
+
+  /// Takes the posted parts the loader threads have built: the grass, the AI map and the helpers.
+  pub(super) fn take_staged_parts(&mut self) {
+    self.grass.take_staged();
+
+    if let Some(ai_map) = self.staged_ai_map.take() {
+      self.ai_map = ai_map;
+
+      if let Some(level) = &self.ai_map {
+        log::info!("Native viewport AI map {} nodes", level.get_node_count());
+      }
+    }
+
+    if let Some(helpers) = self.staged_helpers.take() {
+      let version: u64 = self.helpers.version + 1;
+
+      self.helpers = helpers;
+      self.helpers.version = version;
     }
   }
 }

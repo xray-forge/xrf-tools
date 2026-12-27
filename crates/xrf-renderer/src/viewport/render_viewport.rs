@@ -1,4 +1,4 @@
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use xrf_renderer_contract::{
   RenderEventSink, RenderOverlay, RenderRect, RenderSceneId, RenderSelection, RenderTextureFiltering, RenderViewFrame,
@@ -49,6 +49,8 @@ pub(crate) struct RenderViewport {
   ///
   /// A scene of models only keeps the previous one shown while it loads.
   shown: Option<ShownView>,
+  /// View kept between scenes for its GPU resources, while no scene is shown.
+  resting: Option<RestingView>,
   /// World's answer for this frame: the requested scene, the camera and the lighting.
   world: RenderViewFrame,
   /// Captures waiting for the next presented frames, taken one a frame in order, and those in flight.
@@ -78,10 +80,20 @@ pub(crate) struct RenderViewport {
 /// Scene shown by a viewport and the viewport's own view of it.
 struct ShownView {
   scene: RenderSceneId,
-  view: SceneView,
+  view: Box<SceneView>,
+}
+
+/// View that shows no scene and only keeps the resources of the last one that did, and when it began to.
+struct RestingView {
+  view: Box<SceneView>,
+  since: Instant,
 }
 
 impl RenderViewport {
+  /// Longest a view is kept for the next scene: longer than a level takes to load, so a viewport left without a scene
+  /// frees its memory.
+  const REST_MOST: Duration = Duration::from_secs(60);
+
   pub(crate) fn new(id: RenderViewportId, window: u64, sink: Box<dyn RenderEventSink>, now: Instant) -> Self {
     Self {
       id,
@@ -92,6 +104,7 @@ impl RenderViewport {
       selection: None,
       ui_overlay: ViewportUiOverlay::default(),
       shown: None,
+      resting: None,
       world: RenderViewFrame::default(),
       captures: Vec::new(),
       screenshots: Vec::new(),
@@ -200,11 +213,11 @@ impl RenderViewport {
 
   /// Returns the viewport's own view of the scene shown, whether or not it captures.
   pub(crate) fn get_shown_view(&self) -> Option<&SceneView> {
-    self.shown.as_ref().map(|shown| &shown.view)
+    self.shown.as_ref().map(|shown| &*shown.view)
   }
 
   pub(crate) fn get_shown_view_mut(&mut self) -> Option<&mut SceneView> {
-    self.shown.as_mut().map(|shown| &mut shown.view)
+    self.shown.as_mut().map(|shown| &mut *shown.view)
   }
 
   /// Returns the camera's GPU binding, once a frame created it.
@@ -271,17 +284,53 @@ impl RenderViewport {
     }
   }
 
-  /// Shows `scene` through `view`, with the overlays waiting for it.
-  pub(crate) fn show(&mut self, scene: RenderSceneId, view: SceneView) {
+  /// Shows `scene` through `view`, which takes over the resources of the view before it, with the overlays waiting for
+  /// the scene.
+  pub(crate) fn show(&mut self, scene: RenderSceneId, mut view: Box<SceneView>) {
     self.leave_shown(Some(scene));
+
+    let last: Option<Box<SceneView>> = self
+      .shown
+      .take()
+      .map(|shown| shown.view)
+      .or(self.resting.take().map(|resting| resting.view));
+
+    if let Some(last) = last {
+      view.reuse_resources(*last);
+    }
+
     self.shown = Some(ShownView { scene, view });
     self.overlays.show(scene);
   }
 
-  /// Stops showing any scene.
-  pub(crate) fn hide(&mut self) {
+  /// Stops showing any scene from `now` on, and keeps the resources of its view for the next one in `view`, a new view
+  /// that refers to nothing of the scene.
+  pub(crate) fn rest(&mut self, mut view: Box<SceneView>, now: Instant) {
+    self.leave_shown(None);
+
+    if let Some(shown) = self.shown.take() {
+      view.reuse_resources(*shown.view);
+      self.resting = Some(RestingView { view, since: now });
+    }
+  }
+
+  /// Returns whether it keeps a view for the next scene.
+  pub(crate) fn is_resting(&self) -> bool {
+    self.resting.is_some()
+  }
+
+  /// Frees the view kept for the next scene once it rested for `REST_MOST`, or at once when memory `is_short`.
+  pub(crate) fn sweep_resting(&mut self, now: Instant, is_short: bool) {
+    self
+      .resting
+      .take_if(|resting| is_short || now.duration_since(resting.since) >= Self::REST_MOST);
+  }
+
+  /// Stops showing any scene and frees every view, whose GPU is going.
+  pub(crate) fn release_views(&mut self) {
     self.leave_shown(None);
     self.shown = None;
+    self.resting = None;
   }
 
   /// Ends work tied to the view it showed: all picks reply with nothing and the sequence stops, as does a capture

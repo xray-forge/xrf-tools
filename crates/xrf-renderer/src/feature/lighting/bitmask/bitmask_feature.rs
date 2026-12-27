@@ -50,6 +50,13 @@ pub(crate) struct BitmaskFeature {
 }
 
 impl BitmaskFeature {
+  /// Takes over the textures of `last`'s histories, emptied.
+  pub(crate) fn reuse_resources(&mut self, last: Self) {
+    self.occlusion = last.occlusion;
+    self.light = last.light;
+    self.restart(ViewRestart::Motion);
+  }
+
   /// Prepares this frame's search for targets of `size`, half the frame's.
   ///
   /// The histories are kept only while it accumulates, and the light's only while it also gathers light. A

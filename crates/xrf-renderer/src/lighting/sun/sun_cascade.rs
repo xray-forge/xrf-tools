@@ -152,7 +152,8 @@ impl SunCascade {
   /// The width and resolution have to match, and three moves have limits:
   ///
   /// - the centre, on each axis across the light: `DRIFT`
-  /// - the end of the longest shadow, as the sun turns from the map's light: `TURN_TEXELS`, or the turn it was aimed for
+  /// - the end of the longest shadow, as the sun turns from the map's light: `TURN_TEXELS`, or the turn it was aimed
+  ///   for
   /// - each end of the level's span along the light: the `DEPTH_STEP` margin of `fit`, less the move from the turn
   ///
   /// The map is sampled with the matrix it was drawn with, so within these limits its depth holds every caster and

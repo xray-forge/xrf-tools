@@ -1,0 +1,20 @@
+use xrf_math::Aabb;
+use xrf_math::glam::Vec4;
+
+use crate::scene::static_scene::item::sector::static_sector_surface::StaticSectorSurface;
+use crate::scene::static_scene::item::static_scene_writer::StaticSceneWriter;
+use crate::scene::static_scene::item::static_swaying_place::StaticSwayingPlace;
+
+/// Records of a sector, built on a loader thread (`StaticSectorBuilder`), so adding it only moves them to their ranges.
+pub(crate) struct StaticSectorRecords {
+  /// Index of the sector in the level.
+  pub sector: u32,
+  /// Its records, whose surfaces are counted in `surfaces` from one; zero is none.
+  pub writer: StaticSceneWriter<'static>,
+  pub surfaces: Vec<StaticSectorSurface>,
+  pub swaying: Vec<StaticSwayingPlace>,
+  /// World box around all it draws, `None` where it draws nothing.
+  pub bounds: Option<Aabb>,
+  /// World sphere around all it draws.
+  pub sphere: Vec4,
+}

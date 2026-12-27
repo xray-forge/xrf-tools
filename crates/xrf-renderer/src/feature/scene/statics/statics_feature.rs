@@ -72,6 +72,11 @@ impl StaticsFeature {
     }
   }
 
+  /// Takes over the depth pyramid of `last`, which holds no depth to test against.
+  pub(crate) fn reuse_resources(&mut self, last: Self) {
+    self.pyramid = last.pyramid;
+  }
+
   /// Makes the depth pyramid for new targets of `width` by `height`. A pyramid of another size holds no depth to test
   /// this frame against.
   pub(crate) fn fit(&mut self, device: &wgpu::Device, (width, height): (u32, u32)) {

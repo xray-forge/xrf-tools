@@ -123,6 +123,18 @@ impl ResolveFeature {
   const CUT_DISTANCE: f32 = 10.0;
   const CUT_TURN_COSINE: f32 = 0.5;
 
+  /// Takes over the resolve of `last` with its history dropped, and the settings DLSS refused, so neither is made or
+  /// tried again.
+  pub(crate) fn reuse_resources(&mut self, last: Self) {
+    self.resolve = last.resolve;
+    self.refused = last.refused;
+    self.refused_rays = last.refused_rays;
+
+    if let Some(resolve) = &mut self.resolve {
+      resolve.reset();
+    }
+  }
+
   /// Returns the next frame's sample offset within a pixel, in drawn pixels with `y` down, for a viewport `ratio` times
   /// the drawn size.
   ///

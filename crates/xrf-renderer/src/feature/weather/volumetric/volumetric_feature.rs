@@ -34,6 +34,12 @@ impl VolumetricFeature {
   /// Fractional part of the golden ratio, 0.618..., as a 32-bit fraction: the step of the froxel jitter between frames.
   const GOLDEN_SHARE: u32 = 2_654_435_769;
 
+  /// Takes over the textures of `last`'s froxels, with their history emptied.
+  pub(crate) fn reuse_resources(&mut self, last: Self) {
+    self.froxels = last.froxels;
+    self.restart(ViewRestart::Motion);
+  }
+
   /// Prepares this frame's froxels, or drops them when the view does not draw them or is unlit or wireframe.
   pub(crate) fn prepare(&mut self, device: &wgpu::Device, options: &RenderViewOptions) {
     let settings = options.features.volumetric;

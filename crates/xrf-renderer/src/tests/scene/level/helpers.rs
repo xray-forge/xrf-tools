@@ -24,31 +24,28 @@ fn new_object(id: u32, kind: u32, at: Vec3, shapes: Vec<RenderHelperShape>) -> R
 }
 
 fn new_helpers() -> LevelHelpers {
-  LevelHelpers::new(
-    RenderLevelHelpers {
-      objects: vec![
-        new_object(
-          7,
-          10,
-          Vec3::new(10.0, 0.0, 0.0),
-          vec![RenderHelperShape::Sphere {
-            center: [0.0; 3],
-            radius: 2.0,
-          }],
-        ),
-        new_object(
-          3,
-          11,
-          Vec3::ZERO,
-          vec![RenderHelperShape::Box {
-            axes: [[2.0, 0.0, 0.0], [0.0, 2.0, 0.0], [0.0, 0.0, 2.0]],
-            center: [0.0; 3],
-          }],
-        ),
-      ],
-    },
-    1,
-  )
+  LevelHelpers::new(RenderLevelHelpers {
+    objects: vec![
+      new_object(
+        7,
+        10,
+        Vec3::new(10.0, 0.0, 0.0),
+        vec![RenderHelperShape::Sphere {
+          center: [0.0; 3],
+          radius: 2.0,
+        }],
+      ),
+      new_object(
+        3,
+        11,
+        Vec3::ZERO,
+        vec![RenderHelperShape::Box {
+          axes: [[2.0, 0.0, 0.0], [0.0, 2.0, 0.0], [0.0, 0.0, 2.0]],
+          center: [0.0; 3],
+        }],
+      ),
+    ],
+  })
 }
 
 fn no_boxes(_: u32) -> Option<StaticObjectBox> {
@@ -88,19 +85,16 @@ fn wires_a_sphere_as_three_great_circles_and_a_box_by_its_edges_where_each_stand
 
 #[test]
 fn wires_segments_where_their_object_stands_them() {
-  let helpers: LevelHelpers = LevelHelpers::new(
-    RenderLevelHelpers {
-      objects: vec![new_object(
-        1,
-        0,
-        Vec3::new(0.0, 5.0, 0.0),
-        vec![RenderHelperShape::Segments {
-          ends: vec![[[0.0; 3], [1.0, 0.0, 0.0]], [[0.0; 3], [0.0, 0.0, -2.0]]],
-        }],
-      )],
-    },
-    1,
-  );
+  let helpers: LevelHelpers = LevelHelpers::new(RenderLevelHelpers {
+    objects: vec![new_object(
+      1,
+      0,
+      Vec3::new(0.0, 5.0, 0.0),
+      vec![RenderHelperShape::Segments {
+        ends: vec![[[0.0; 3], [1.0, 0.0, 0.0]], [[0.0; 3], [0.0, 0.0, -2.0]]],
+      }],
+    )],
+  });
 
   assert_eq!(
     helpers.segments,
@@ -217,16 +211,13 @@ fn lights_the_sounding_objects_apart_still_fading() {
 // at half the lift.
 #[test]
 fn marks_each_standing_model_by_its_place_and_boxes_the_hovered_and_selected() {
-  let helpers: LevelHelpers = LevelHelpers::new(
-    RenderLevelHelpers {
-      objects: vec![
-        new_object(4, 2, Vec3::ZERO, vec![RenderHelperShape::Model { object: 40 }]),
-        new_object(5, 2, Vec3::ZERO, vec![RenderHelperShape::Model { object: 50 }]),
-        new_object(6, 2, Vec3::ZERO, vec![RenderHelperShape::Model { object: 60 }]),
-      ],
-    },
-    1,
-  );
+  let helpers: LevelHelpers = LevelHelpers::new(RenderLevelHelpers {
+    objects: vec![
+      new_object(4, 2, Vec3::ZERO, vec![RenderHelperShape::Model { object: 40 }]),
+      new_object(5, 2, Vec3::ZERO, vec![RenderHelperShape::Model { object: 50 }]),
+      new_object(6, 2, Vec3::ZERO, vec![RenderHelperShape::Model { object: 60 }]),
+    ],
+  });
   // The second model has a lower place than the first, and the third has none yet.
   let places = |object: u32| -> Option<u32> {
     match object {
@@ -283,57 +274,54 @@ fn marks_each_standing_model_by_its_place_and_boxes_the_hovered_and_selected() {
 // changes nothing. Only the moving part is rebuilt.
 #[test]
 fn stands_a_carried_helper_where_its_motion_has_its_object_drawn_apart() {
-  let mut helpers: LevelHelpers = LevelHelpers::new(
-    RenderLevelHelpers {
-      objects: vec![
-        RenderHelperObject {
-          motion: Some(String::from("fireball.anm")),
-          ..new_object(
-            7,
-            10,
-            Vec3::new(10.0, 0.0, 0.0),
-            vec![
-              RenderHelperShape::Sphere {
-                center: [0.0; 3],
-                radius: 2.0,
-              },
-              RenderHelperShape::Icon {
-                center: [0.0, 1.0, 0.0],
-                icon: RenderHelperIcon::Sound,
-              },
-            ],
-          )
-        },
-        // A second sound of the same object, as a campfire's: both follow the motion.
-        RenderHelperObject {
-          motion: Some(String::from("fireball.anm")),
-          ..new_object(
-            7,
-            10,
-            Vec3::new(10.0, 0.0, 0.0),
-            vec![RenderHelperShape::Sphere {
+  let mut helpers: LevelHelpers = LevelHelpers::new(RenderLevelHelpers {
+    objects: vec![
+      RenderHelperObject {
+        motion: Some(String::from("fireball.anm")),
+        ..new_object(
+          7,
+          10,
+          Vec3::new(10.0, 0.0, 0.0),
+          vec![
+            RenderHelperShape::Sphere {
               center: [0.0; 3],
               radius: 2.0,
-            }],
-          )
-        },
-        RenderHelperObject {
-          motion: Some(String::from("unposed.anm")),
-          ..new_object(8, 10, Vec3::new(-5.0, 0.0, 0.0), Vec::new())
-        },
-        new_object(
-          3,
+            },
+            RenderHelperShape::Icon {
+              center: [0.0, 1.0, 0.0],
+              icon: RenderHelperIcon::Sound,
+            },
+          ],
+        )
+      },
+      // A second sound of the same object, as a campfire's: both follow the motion.
+      RenderHelperObject {
+        motion: Some(String::from("fireball.anm")),
+        ..new_object(
+          7,
           10,
-          Vec3::ZERO,
+          Vec3::new(10.0, 0.0, 0.0),
           vec![RenderHelperShape::Sphere {
             center: [0.0; 3],
-            radius: 1.0,
+            radius: 2.0,
           }],
-        ),
-      ],
-    },
-    1,
-  );
+        )
+      },
+      RenderHelperObject {
+        motion: Some(String::from("unposed.anm")),
+        ..new_object(8, 10, Vec3::new(-5.0, 0.0, 0.0), Vec::new())
+      },
+      new_object(
+        3,
+        10,
+        Vec3::ZERO,
+        vec![RenderHelperShape::Sphere {
+          center: [0.0; 3],
+          radius: 1.0,
+        }],
+      ),
+    ],
+  });
   let pose = |at: Vec3| RenderMotionPose {
     transform: Mat4::from_translation(at),
     velocity: Vec3::ZERO,
@@ -402,31 +390,28 @@ fn stands_a_carried_helper_where_its_motion_has_its_object_drawn_apart() {
 // An icon is placed at its object and draws as its object's wires would, from its cell of the atlas.
 #[test]
 fn stands_each_icon_at_its_point_by_its_cell_drawn_as_its_object() {
-  let helpers: LevelHelpers = LevelHelpers::new(
-    RenderLevelHelpers {
-      objects: vec![
-        new_object(
-          8,
-          4,
-          Vec3::new(1.0, 2.0, 3.0),
-          vec![RenderHelperShape::Icon {
-            center: [0.0, 1.0, 0.0],
-            icon: RenderHelperIcon::Light,
-          }],
-        ),
-        new_object(
-          9,
-          5,
-          Vec3::ZERO,
-          vec![RenderHelperShape::Icon {
-            center: [0.0; 3],
-            icon: RenderHelperIcon::Sound,
-          }],
-        ),
-      ],
-    },
-    1,
-  );
+  let helpers: LevelHelpers = LevelHelpers::new(RenderLevelHelpers {
+    objects: vec![
+      new_object(
+        8,
+        4,
+        Vec3::new(1.0, 2.0, 3.0),
+        vec![RenderHelperShape::Icon {
+          center: [0.0, 1.0, 0.0],
+          icon: RenderHelperIcon::Light,
+        }],
+      ),
+      new_object(
+        9,
+        5,
+        Vec3::ZERO,
+        vec![RenderHelperShape::Icon {
+          center: [0.0; 3],
+          icon: RenderHelperIcon::Sound,
+        }],
+      ),
+    ],
+  });
   let icons: Vec<HelperIconInstance> = HelpersFeature::list_icons(
     &helpers,
     &RenderHelperOptions {

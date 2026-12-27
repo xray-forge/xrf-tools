@@ -223,7 +223,7 @@ impl StaticScene {
   }
 
   /// Returns the largest axis scale of a matrix, by which a moved sphere grows.
-  pub(super) fn get_scale(matrix: &Mat4) -> f32 {
+  pub(crate) fn get_scale(matrix: &Mat4) -> f32 {
     [matrix.x_axis, matrix.y_axis, matrix.z_axis]
       .iter()
       .map(|axis| axis.truncate().length())

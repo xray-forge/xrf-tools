@@ -10,8 +10,8 @@ use crate::frame::time_slicing::time_slice_queue::TimeSliceQueue;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::scene::level::level_scene::LevelScene;
 use crate::scene::level::load::level_staged_sector::LevelStagedSector;
+use crate::scene::static_scene::item::sector::static_staged_sector::StaticStagedSector;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
-use crate::scene::static_scene::item::static_staged_sector::StaticStagedSector;
 
 /// Job name of adding a sector. No timer measures it, so its cost stays at the seed.
 static SECTOR_PASSES: [&str; 1] = ["sector add"];
@@ -72,7 +72,7 @@ impl LevelScene {
           TimeSliceJob::new_waiting(
             &SECTOR_PASSES,
             Self::SECTOR_SEED,
-            staged.package.buffer.len() as f32,
+            staged.bytes as f32,
             Self::SECTOR_WAIT_MOST,
           )
         });
@@ -92,20 +92,34 @@ impl LevelScene {
     xrf_profiler::scope!("add sector");
 
     let started: Instant = Instant::now();
+    let StaticStagedSector {
+      records,
+      staging,
+      structures,
+      ..
+    } = sector;
+    let index: u32 = records.sector;
     let added: XrfResult = self
       .statics
-      .add_sector(context, self.source.get_surfaces(), handle, &sector);
+      .add_sector(context, self.source.get_surfaces(), handle, records);
 
     // The frame's encoder is submitted after the scene flushes the sector's copies.
-    sector.recall(context.encoder);
+    if let Some(staging) = staging {
+      staging.recall(context.encoder);
+    }
 
     self.sector_time = started.elapsed().as_secs_f32() * 1000.0;
 
-    if let Err(error) = added {
-      self.sector_failures.push(RenderSectorFailure {
+    match added {
+      Ok(()) => {
+        if let (Some(trace), Some(structures)) = (&mut self.trace, structures) {
+          trace.put_staged(index, structures);
+        }
+      }
+      Err(error) => self.sector_failures.push(RenderSectorFailure {
         handle,
         reason: error.to_string(),
-      });
+      }),
     }
   }
 }

@@ -5,10 +5,10 @@ use xrf_collections::{BTreeSet, HashMap, HashSet};
 use xrf_job::parallel::ThreadPool;
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_contract::{
-  AmbientGust, CameraFrustum, CameraView, RenderAssetSource, RenderGrassBender, RenderLevelSource, RenderLighting,
-  RenderLoadReport, RenderModelFailure, RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderSector,
-  RenderSectorFailure, RenderTextureGroup, RenderTextureReport, RenderViewOptions, RenderViewportId,
-  WeatherTextureKind,
+  AmbientGust, CameraFrustum, CameraView, LevelPart, LevelParts, RenderAssetSource, RenderGrassBender,
+  RenderLevelSource, RenderLighting, RenderLoadReport, RenderModelFailure, RenderSceneFeedback, RenderSceneFrame,
+  RenderSceneId, RenderSector, RenderSectorFailure, RenderTextureGroup, RenderTextureReport, RenderViewOptions,
+  RenderViewportId, WeatherTextureKind,
 };
 use xrf_renderer_core::ProxyHandle;
 use xrf_spawn::SpawnId;
@@ -27,13 +27,14 @@ use crate::scene::level::level_time::LevelTime;
 use crate::scene::level::lights::level_lights::LevelLights;
 use crate::scene::level::load::level_backlog::LevelBacklog;
 use crate::scene::level::load::level_load::LevelLoad;
+use crate::scene::level::load::level_part_staging::LevelPartStaging;
 use crate::scene::level::load::level_sector_staging::LevelSectorStaging;
 use crate::scene::level::page::helpers::level_helpers::LevelHelpers;
 use crate::scene::level::particles::level_particles::LevelParticles;
 use crate::scene::level::scene_asks::SceneAsks;
 use crate::scene::level::wetness::level_wetness::LevelWetness;
+use crate::scene::static_scene::item::sector::static_staged_sector::StaticStagedSector;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
-use crate::scene::static_scene::item::static_staged_sector::StaticStagedSector;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::scene::static_scene::trace::static_trace::StaticTrace;
 use crate::scene::texture::texture_cache::TextureCache;
@@ -54,6 +55,7 @@ pub(crate) struct LevelScene {
   pub grass: LevelGrass,
   /// AI map for the debug views; `None` until posted or on a level without one.
   pub ai_map: Option<AiMapLevel>,
+  staged_ai_map: LevelPartStaging<Option<AiMapLevel>>,
   pub statics: StaticScene,
   /// Acceleration structures of the static geometry, kept only while a view traces rays; about 150 MB on Zaton.
   pub trace: Option<StaticTrace>,
@@ -79,6 +81,7 @@ pub(crate) struct LevelScene {
   pub skeleton_segments: Arc<[(Vec3, Vec3)]>,
   /// Helper wires of the level objects, and the ascending ids of the sounding ones, which draw lit.
   pub helpers: LevelHelpers,
+  staged_helpers: LevelPartStaging<LevelHelpers>,
   pub sounding: Vec<u32>,
   /// Wind of the ambient effects, visible share of each campfire's idle light, and the zones that run slow.
   pub gust: AmbientGust,
@@ -123,6 +126,7 @@ impl LevelScene {
     Self {
       grass: LevelGrass::default(),
       ai_map: None,
+      staged_ai_map: LevelPartStaging::default(),
       lights: LevelLights::new(),
       light_shadows: LevelLightShadows::new(device, view_layout),
       particles: LevelParticles::new(device),
@@ -137,6 +141,7 @@ impl LevelScene {
       driver: None,
       skeleton_segments: Arc::from([]),
       helpers: LevelHelpers::default(),
+      staged_helpers: LevelPartStaging::default(),
       sounding: Vec::new(),
       gust: AmbientGust::default(),
       campfire_shares: HashMap::new(),
@@ -228,6 +233,7 @@ impl LevelScene {
     };
 
     self.apply(&mut context, updates);
+    self.take_staged_parts();
     self.add_sectors(&mut context, scheduler);
 
     // Refilled in place to avoid a new allocation each frame.
@@ -242,16 +248,15 @@ impl LevelScene {
     let staging: LevelBacklog = self.staging.get_backlog();
     let backlog: LevelBacklog = LevelBacklog {
       sectors: self.pending.iter().count() as u32 + staging.sectors,
-      bytes: self
-        .pending
-        .iter()
-        .map(|(_, staged, _)| staged.package.buffer.len() as u64)
-        .sum::<u64>()
-        + staging.bytes,
+      bytes: self.pending.iter().map(|(_, staged, _)| staged.bytes).sum::<u64>() + staging.bytes,
       structures: self
         .trace
         .as_ref()
         .map_or(0, |trace| trace.count_unbuilt(&self.statics)),
+      staged: LevelParts::NONE
+        .with_if(LevelPart::Grass, self.grass.is_staged())
+        .with_if(LevelPart::Helpers, self.staged_helpers.is_staged())
+        .with_if(LevelPart::AiMap, self.staged_ai_map.is_staged()),
     };
 
     let was_ready: bool = self.load.has_been_ready();

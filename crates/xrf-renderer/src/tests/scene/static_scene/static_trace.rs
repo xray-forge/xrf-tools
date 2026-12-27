@@ -20,8 +20,8 @@ use crate::feature::scene::grass::trace::trace_grass_uniform::TraceGrassUniform;
 use crate::feature::tracing::view_tlas::trace_parameters::TraceParameters;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::frame_upload::FrameUpload;
+use crate::scene::static_scene::item::sector::static_staged_sector::StaticStagedSector;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
-use crate::scene::static_scene::item::static_staged_sector::StaticStagedSector;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::scene::static_scene::trace::static_trace::StaticTrace;
 use crate::scene::texture::texture_cache::TextureCache;
@@ -160,6 +160,15 @@ fn traces_a_sector_through_its_records() {
   let handle: ProxyHandle<RenderSector> = sectors.allocate();
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
 
+  let mut staged: StaticStagedSector =
+    StaticStagedSector::stage(&UploadContext::new(device), StaticSector::from(create_sector(0)), &[]).unwrap();
+
+  staged.create_structures(device);
+
+  let StaticStagedSector {
+    records, structures, ..
+  } = staged;
+
   scene
     .add_sector(
       &mut StaticItemContext {
@@ -171,13 +180,14 @@ fn traces_a_sector_through_its_records() {
       },
       &[],
       handle,
-      &StaticStagedSector::stage(&UploadContext::new(device), StaticSector::from(create_sector(0)), &[]).unwrap(),
+      records,
     )
     .unwrap();
   scene.prepare_draws(device, queue, &mut encoder);
 
   let mut trace: StaticTrace = StaticTrace::new(device, queue);
 
+  trace.put_staged(0, structures.expect("its structures are created"));
   trace.update(
     FrameUpload {
       device,
@@ -232,7 +242,9 @@ fn keeps_a_sector_s_structure_when_the_arenas_grow() {
         },
         &[],
         sectors.allocate(),
-        &StaticStagedSector::stage(&UploadContext::new(device), StaticSector::from(package), &[]).unwrap(),
+        StaticStagedSector::stage(&UploadContext::new(device), StaticSector::from(package), &[])
+          .unwrap()
+          .records,
       )
       .unwrap();
     scene.prepare_draws(device, queue, &mut encoder);
@@ -293,7 +305,9 @@ fn builds_structures_a_budget_of_triangles_a_frame() {
         },
         &[],
         sectors.allocate(),
-        &StaticStagedSector::stage(&UploadContext::new(device), StaticSector::from(package), &[]).unwrap(),
+        StaticStagedSector::stage(&UploadContext::new(device), StaticSector::from(package), &[])
+          .unwrap()
+          .records,
       )
       .unwrap();
   }
@@ -634,7 +648,9 @@ fn traces_spawned_objects_where_they_stand() {
       },
       &[],
       sectors.allocate(),
-      &StaticStagedSector::stage(&UploadContext::new(device), StaticSector::from(create_sector(0)), &[]).unwrap(),
+      StaticStagedSector::stage(&UploadContext::new(device), StaticSector::from(create_sector(0)), &[])
+        .unwrap()
+        .records,
     )
     .unwrap();
   scene

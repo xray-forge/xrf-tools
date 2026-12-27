@@ -10,8 +10,8 @@ use crate::scene::static_scene::trace::static_trace_group::StaticTraceGroup;
 /// Sector in the scene: the ranges it holds, and the CPU data that resolves its picks.
 #[derive(Debug)]
 pub(crate) struct StaticSectorProxy {
-  /// World box around all it draws, `None` where it draws nothing. Tighter than a sphere, which is as high as the sector
-  /// is wide.
+  /// World box around all it draws, `None` where it draws nothing. Tighter than a sphere, which is as high as the
+  /// sector is wide.
   pub bounds: Option<Aabb>,
   /// Index in the level.
   pub sector: u32,

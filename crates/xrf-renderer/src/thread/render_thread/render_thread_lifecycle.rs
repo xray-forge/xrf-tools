@@ -150,12 +150,12 @@ impl RenderThread {
       .unwrap_or_else(PoisonError::into_inner)
       .restart_scenes();
 
-    // Captures are released before `hide`, which would report the viewport as showing another scene.
+    // Captures are released before the views, which would report the viewport as showing another scene.
     for viewport in self.viewports.values_mut() {
       viewport.forget_binding();
       viewport.get_ui_overlay_mut().release_gpu();
       viewport.release_captures();
-      viewport.hide();
+      viewport.release_views();
     }
   }
 

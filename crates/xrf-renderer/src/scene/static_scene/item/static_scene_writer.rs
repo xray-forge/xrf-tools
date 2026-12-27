@@ -143,6 +143,25 @@ impl<'a> StaticSceneWriter<'a> {
     }
   }
 
+  /// Replaces the surface numbers of a sector's records by their `rows` in the scene's surfaces.
+  pub(crate) fn relocate_surfaces(&mut self, rows: &[u32]) {
+    let traced = self
+      .trace_geometries
+      .iter_mut()
+      .chain(self.trace_groups.iter_mut().map(|group| &mut group.geometry))
+      .map(|geometry| &mut geometry.surface);
+
+    for surface in self
+      .slots
+      .iter_mut()
+      .map(|slot| &mut slot.surface)
+      .chain(self.impostors.iter_mut().map(|impostor| &mut impostor.surface))
+      .chain(traced)
+    {
+      *surface = rows[*surface as usize];
+    }
+  }
+
   /// Moves the records' references to the item's allocated ranges; the CPU's cluster slots stay relative.
   pub(crate) fn relocate(&mut self, spans: &StaticSpans) {
     let words: [u32; StaticLayout::COUNT] =

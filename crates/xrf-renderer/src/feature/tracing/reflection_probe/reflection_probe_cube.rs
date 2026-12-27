@@ -211,6 +211,11 @@ impl ReflectionProbeCube {
     }
   }
 
+  /// Takes over the faces' G-buffers of `last`; every face counts as not drawn yet.
+  pub(crate) fn reuse_resources(&mut self, last: Self) {
+    self.faces = last.faces;
+  }
+
   /// Returns whether the prefiltered cube's first mip holds the probe this frame.
   pub(crate) fn is_active(&self) -> bool {
     self.is_active

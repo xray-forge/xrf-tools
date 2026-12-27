@@ -19,6 +19,7 @@ use crate::feature::weather::sky::dome::sky_motion_parameters::SkyMotionParamete
 use crate::feature::weather::sky::irradiance::sky_irradiance::SkyIrradiance;
 use crate::feature::weather::sky::irradiance::sky_level_uniform::SkyLevelUniform;
 use crate::feature::weather::sky::prefilter::sky_prefilter::SkyPrefilter;
+use crate::feature::weather::sky::prefilter::sky_refill::SkyRefill;
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
 use crate::feature::weather::sky::sky_views::SkyViews;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
@@ -65,6 +66,14 @@ impl SkyFeature {
     -0.929_411_8 * 0.05 * 0.1,
     0.380_392_2 * 0.05 * 0.1,
   ];
+
+  /// Takes over the prefiltered cube of `last`, which counts as empty.
+  pub(crate) fn reuse_resources(&mut self, last: Self) {
+    self.prefilter = last.prefilter.map(|prefilter| SkyPrefilter {
+      refill: SkyRefill::default(),
+      ..prefilter
+    });
+  }
 
   /// Returns the drift of the cloud layers at `time`, wrapped to the textures' repeat, the first in `xy` and the second
   /// in `zw`.

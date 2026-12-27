@@ -15,6 +15,8 @@ pub struct TransientPool {
   textures: HashMap<TransientTextureKey, Vec<PooledTexture>>,
   buffers: HashMap<TransientBufferKey, Vec<PooledBuffer>>,
   frame: u64,
+  /// Whether frames age and free nothing (`hold_idle`).
+  is_held: bool,
   max_idle_frames: u64,
   max_idle_bytes: u64,
 }
@@ -36,6 +38,7 @@ impl TransientPool {
       textures: HashMap::new(),
       buffers: HashMap::new(),
       frame: 0,
+      is_held: false,
       max_idle_frames: Self::MAX_IDLE_FRAMES,
       max_idle_bytes: Self::MAX_IDLE_BYTES,
     }
@@ -61,8 +64,18 @@ impl TransientPool {
     self.buffers.values().map(Vec::len).sum()
   }
 
+  /// Keeps unused entries however many frames pass while `is_held`, for a while without a view whose next one needs
+  /// them again; only `trim_idle` frees them then.
+  pub fn hold_idle(&mut self, is_held: bool) {
+    self.is_held = is_held;
+  }
+
   /// Starts a frame, freeing the buffers unused for too long and the idle textures over the byte limit.
   pub(crate) fn begin_frame(&mut self) {
+    if self.is_held {
+      return;
+    }
+
     self.frame += 1;
 
     let (frame, patience) = (self.frame, self.max_idle_frames);
@@ -78,10 +91,11 @@ impl TransientPool {
 
   /// Frees idle textures, the longest unused first, until the rest take at most `max_bytes`.
   ///
-  /// Zero frees them all, for a GPU short of memory.
+  /// Zero frees them all, for a GPU short of memory. Every texture counts as idle while they are held, so call it
+  /// between frames.
   pub fn trim_idle(&mut self, max_bytes: u64) {
-    let (frame, patience) = (self.frame, self.max_idle_frames);
-    let is_idle = |entry: &PooledTexture| frame - entry.last_frame > patience;
+    let (frame, patience, is_held) = (self.frame, self.max_idle_frames, self.is_held);
+    let is_idle = |entry: &PooledTexture| is_held || frame - entry.last_frame > patience;
     let mut bytes: u64 = self
       .textures
       .values()

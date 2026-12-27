@@ -48,6 +48,13 @@ pub(crate) struct ReflectionFeature {
 }
 
 impl ReflectionFeature {
+  /// Takes over the textures of `last`'s history, emptied, and the ray count its request list was sized by.
+  pub(crate) fn reuse_resources(&mut self, last: Self) {
+    self.history = last.history;
+    self.demand = last.demand;
+    self.restart(ViewRestart::Motion);
+  }
+
   /// Prepares this frame's reflections for the frame as drawn, raw when the view's `resolve` chose DLSS ray
   /// reconstruction.
   ///

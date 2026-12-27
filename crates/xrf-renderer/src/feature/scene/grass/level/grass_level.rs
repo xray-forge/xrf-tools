@@ -1,16 +1,14 @@
-use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use xrf_collections::BTreeSet;
 use xrf_material::XraySurfaceDraw;
-use xrf_renderer_contract::{RenderAssetSource, RenderLevelDetails, read_pods};
+use xrf_renderer_contract::{RenderLevelDetails, read_pods};
 use xrf_renderer_core::BufferInit;
 use xrf_visual::{DetailsDescription, VisualSection};
 
 use crate::feature::scene::grass::grass_pass::GrassPass;
 use crate::feature::scene::grass::level::grass_model_record::GrassModelRecord;
-use crate::scene::texture::texture_cache::TextureCache;
-use crate::scene::texture::texture_role::TextureRole;
+use crate::feature::scene::grass::level::grass_textures::GrassTextures;
 
 /// Level's grass on the GPU, made once: the slot grid, the planted slots with their triangle bins, the dither, the
 /// models with their vertices, and the buffers each frame counts and draws them by.
@@ -46,12 +44,8 @@ pub(crate) struct GrassLevel {
 }
 
 impl GrassLevel {
-  pub(crate) fn new(
-    device: &wgpu::Device,
-    details: &RenderLevelDetails,
-    textures: &mut TextureCache,
-    source: &Arc<dyn RenderAssetSource>,
-  ) -> Self {
+  /// Creates the grass of `details`, whose models sample `textures`.
+  pub(crate) fn new(device: &wgpu::Device, details: &RenderLevelDetails, textures: GrassTextures) -> Self {
     let description: &DetailsDescription = &details.package.description;
     let buffer: &[u8] = &details.package.buffer;
     let storage = |label: &str, bytes: &[u8], usage: wgpu::BufferUsages| -> wgpu::Buffer {
@@ -77,13 +71,11 @@ impl GrassLevel {
     let mut uvs: Vec<f32> = Vec::new();
     let mut indices: Vec<u32> = Vec::new();
     let mut records: Vec<GrassModelRecord> = Vec::new();
-    let mut texture_slots: BTreeSet<u32> = BTreeSet::new();
 
-    for (index, model) in description.models.iter().enumerate() {
+    for (index, (model, texture)) in description.models.iter().zip(textures.models).enumerate() {
       let base: u32 = (positions.len() / 3) as u32;
       let first_index: u32 = indices.len() as u32;
       let model_indices: Vec<u16> = read_pods(buffer, &model.indices);
-      let texture: u32 = textures.request(&model.texture, TextureRole::CutOutBase, source, &mut texture_slots);
       let reference: u8 = match details.surfaces.get(index).map(|it| it.draw) {
         Some(XraySurfaceDraw::AlphaTested { reference }) => reference,
         _ => XraySurfaceDraw::DEFERRED_ALPHA_REFERENCE,
@@ -161,7 +153,7 @@ impl GrassLevel {
         .iter()
         .map(|model| model.max_scale * (model.radius + model.height))
         .fold(0.0, f32::max),
-      texture_slots,
+      texture_slots: textures.slots,
       positions: storage("grass positions", bytemuck::cast_slice(&positions), vertex),
       uvs: storage("grass coordinates", bytemuck::cast_slice(&uvs), vertex),
       indices: storage(

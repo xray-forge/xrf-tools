@@ -68,7 +68,7 @@ impl RenderViewport {
     let shown: Option<(&mut LevelScene, &mut SceneView)> = self
       .shown
       .as_mut()
-      .and_then(|shown| Some((scenes.get_mut(&shown.scene)?, &mut shown.view)));
+      .and_then(|shown| Some((scenes.get_mut(&shown.scene)?, &mut *shown.view)));
     let (reports, sector_time): (Option<ViewReports>, f32) = match shown {
       Some((scene, view)) => {
         let is_driving: bool = scene.get_driver() == Some(self.id);

@@ -10,6 +10,7 @@ use crate::scene::static_scene::trace::static_trace::trace_listing::TraceListing
 use crate::scene::static_scene::trace::static_trace::trace_pending_build::TracePendingBuild;
 use crate::scene::static_scene::trace::static_trace::trace_sector::TraceSector;
 use crate::scene::static_scene::trace::static_trace::trace_structure::TraceStructure;
+use crate::scene::static_scene::trace::static_trace::trace_structures::TraceStructures;
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
 use crate::scene::static_scene::trace::static_trace_instance::StaticTraceInstance;
 use crate::scene::static_scene::trace::static_trace_model::StaticTraceModel;
@@ -19,6 +20,8 @@ use crate::scene::static_scene::trace::static_trace_sector::StaticTraceSector;
 impl StaticTrace {
   /// Drops structures whose geometry left, and queues new ones for new or moved sectors and new models.
   pub(super) fn refresh(&mut self, device: &wgpu::Device, inputs: &TraceInputs<'_>) {
+    xrf_profiler::scope!("queue structures");
+
     let present: HashSet<u32> = inputs.sectors.iter().map(|sector| sector.sector).collect();
     let posted: HashSet<ProxyHandle<RenderModel>> = inputs.models.iter().map(|model| model.model).collect();
 
@@ -44,36 +47,28 @@ impl StaticTrace {
         continue;
       }
 
-      let baked: Option<TraceBlas> = (!sections.is_empty()).then(|| {
-        self.unbuilt.push_back(TraceStructure::Baked(sector));
+      let structures: TraceStructures = self
+        .staged
+        .remove(&sector)
+        .unwrap_or_else(|| TraceStructures::new(device, sections, groups));
 
-        Self::create_blas(device, sections)
-      });
-      let groups: Vec<TraceBlas> = groups
-        .iter()
-        .enumerate()
-        .map(|(index, group)| {
-          self.unbuilt.push_back(TraceStructure::Group(sector, index));
-
-          Self::create_blas(device, std::slice::from_ref(&group.geometry))
-        })
-        .collect();
-
+      self.unbuilt.extend(structures.list(sector));
       self.sectors.insert(
         sector,
         TraceSector {
-          baked,
-          groups,
+          structures,
           first_index,
         },
       );
     }
 
+    self.staged.clear();
+
     // A model's geometry never moves in its arena, and a model added again gets a new handle.
     for &StaticTraceModel { model, geometries } in &inputs.models {
       if !self.models.contains_key(&model) {
         self.unbuilt.push_back(TraceStructure::Model(model));
-        self.models.insert(model, Self::create_blas(device, geometries));
+        self.models.insert(model, TraceBlas::new(device, geometries));
       }
     }
   }
@@ -149,6 +144,8 @@ impl StaticTrace {
 
   /// Lists the instances of every built structure, and writes the instance table and records.
   pub(super) fn list_instances(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, inputs: &TraceInputs<'_>) {
+    xrf_profiler::scope!("list trace instances");
+
     let TraceListing {
       table,
       records,
@@ -203,32 +200,6 @@ impl StaticTrace {
       .collect();
 
     encoder.build_acceleration_structures(entries.iter(), std::iter::empty());
-  }
-
-  /// Creates an unbuilt structure for `geometries`.
-  fn create_blas(device: &wgpu::Device, geometries: &[StaticTraceGeometry]) -> TraceBlas {
-    TraceBlas {
-      triangles: geometries
-        .iter()
-        .map(|geometry| Self::count_triangles(&geometry.get_size()))
-        .sum(),
-      blas: device.create_blas(
-        &wgpu::CreateBlasDescriptor {
-          label: Some("static trace geometry"),
-          flags: wgpu::AccelerationStructureFlags::PREFER_FAST_TRACE,
-          update_mode: wgpu::AccelerationStructureUpdateMode::Build,
-        },
-        wgpu::BlasGeometrySizeDescriptors::Triangles {
-          descriptors: geometries.iter().map(StaticTraceGeometry::get_size).collect(),
-        },
-      ),
-      is_built: false,
-    }
-  }
-
-  /// Returns the triangles in a geometry of this size, the measure of its build cost.
-  fn count_triangles(size: &wgpu::BlasTriangleGeometrySizeDescriptor) -> u64 {
-    u64::from(size.index_count.unwrap_or(size.vertex_count) / 3)
   }
 
   /// Writes the instance table and the records, recreating a buffer that is too small.

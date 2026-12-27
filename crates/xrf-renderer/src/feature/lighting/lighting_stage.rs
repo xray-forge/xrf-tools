@@ -37,6 +37,11 @@ pub(crate) struct LightingStage {
 }
 
 impl LightingStage {
+  /// Takes over the histories' textures of `last`.
+  pub(crate) fn reuse_resources(&mut self, last: Self) {
+    self.bitmask.reuse_resources(last.bitmask);
+  }
+
   /// Prepares every unit for this frame from the view's decisions (`shared`).
   ///
   /// The occlusion and the bitmask search run at half the frame's size. The indirect light is traced where ray

@@ -202,7 +202,7 @@ fn waits_for_its_scene_and_ends_with_it() {
     return;
   };
   let layout: wgpu::BindGroupLayout = ViewBinding::create_layout(&context.device);
-  let create_view = || SceneView::new(&context.device, &context.queue, &layout);
+  let create_view = || Box::new(SceneView::new(&context.device, &context.queue, &layout));
   let (before, asked, after): (RenderSceneId, RenderSceneId, RenderSceneId) =
     (RenderSceneId(1), RenderSceneId(2), RenderSceneId(3));
   let mut viewport: RenderViewport = RenderViewport::new(RenderViewportId(1), 1, Box::new(Silent), Instant::now());

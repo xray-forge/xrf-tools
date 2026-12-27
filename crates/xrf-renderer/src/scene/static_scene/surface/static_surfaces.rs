@@ -1,16 +1,18 @@
 use std::sync::Arc;
 
 use xrf_collections::{BTreeSet, HashMap};
+use xrf_material::XraySurfaceDescriptor;
 use xrf_renderer_contract::RenderAssetSource;
 use xrf_visual::SectorSurface;
 
 use crate::scene::static_scene::geometry::growable_buffer::GrowableBuffer;
+use crate::scene::static_scene::item::sector::static_sector_surface::StaticSectorSurface;
+use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 use crate::scene::static_scene::item::static_scene_writer::StaticSceneWriter;
 use crate::scene::static_scene::surface::build::static_surface_ask::StaticSurfaceAsk;
 use crate::scene::static_scene::surface::build::static_surface_builder::StaticSurfaceBuilder;
 use crate::scene::static_scene::surface::static_surface::StaticSurface;
 use crate::scene::static_scene::surface::static_surface_key::StaticSurfaceKey;
-use crate::scene::static_scene::surface::static_surface_pass::StaticSurfacePass;
 use crate::scene::static_scene::surface::static_surface_use::StaticSurfaceUse;
 use crate::scene::texture::texture_cache::TextureCache;
 
@@ -94,16 +96,9 @@ impl StaticSurfaces {
         row.flags |= StaticSurface::IS_MODEL;
       }
 
-      let passes: u32 = StaticSurfacePass::mask_of(row.flags);
-      let is_still: bool = row.flags & StaticSurface::IS_STILL != 0;
+      let flags: u32 = row.flags;
 
-      StaticSurfaceUse {
-        surface: self.push(writer, row),
-        class,
-        material_type,
-        is_still,
-        passes,
-      }
+      StaticSurfaceUse::new(self.push(writer, row), class, material_type, flags)
     });
 
     self.rows.insert(key, resolved);
@@ -111,8 +106,38 @@ impl StaticSurfaces {
     resolved
   }
 
+  /// Returns the row of each of a sector's `surfaces` by its number in the sector, adding the new ones to `writer`;
+  /// zero for the number zero, which is no surface.
+  pub(crate) fn resolve_sector(
+    &mut self,
+    writer: &mut StaticSceneWriter<'_>,
+    surfaces: &[StaticSectorSurface],
+    descriptors: &[XraySurfaceDescriptor],
+    context: &mut StaticItemContext<'_>,
+  ) -> Vec<u32> {
+    let mut rows: Vec<u32> = vec![0];
+
+    rows.extend(surfaces.iter().map(|StaticSectorSurface { surface, is_impostor }| {
+      if *is_impostor {
+        return self.resolve_impostor(writer, surface, context.textures, context.source);
+      }
+
+      let ask: StaticSurfaceAsk<'_> = StaticSurfaceAsk {
+        key: StaticSurfaceKey::Level(surface.shader_id),
+        surface,
+        descriptor: descriptors.get(surface.shader_id as usize),
+      };
+
+      self
+        .resolve(writer, ask, context.textures, context.source)
+        .map_or(0, |it| it.surface)
+    }));
+
+    rows
+  }
+
   /// Returns the row of an impostor surface, adding it to `writer` the first time its shader table entry is requested.
-  pub(crate) fn resolve_impostor(
+  fn resolve_impostor(
     &mut self,
     writer: &mut StaticSceneWriter<'_>,
     surface: &SectorSurface,

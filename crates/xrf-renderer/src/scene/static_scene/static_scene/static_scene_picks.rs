@@ -8,7 +8,7 @@ use crate::scene::static_scene::draw::static_selection::StaticSelection;
 use crate::scene::static_scene::geometry::static_spans::StaticSpans;
 use crate::scene::static_scene::item::object::static_object_box::StaticObjectBox;
 use crate::scene::static_scene::item::object::static_object_proxy::StaticObjectProxy;
-use crate::scene::static_scene::item::static_sector_proxy::StaticSectorProxy;
+use crate::scene::static_scene::item::sector::static_sector_proxy::StaticSectorProxy;
 use crate::scene::static_scene::static_scene::StaticScene;
 
 impl StaticScene {

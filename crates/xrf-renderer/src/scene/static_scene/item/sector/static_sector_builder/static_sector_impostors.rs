@@ -1,21 +1,22 @@
+use xrf_collections::HashMap;
 use xrf_math::glam::Vec4;
 use xrf_renderer_contract::read_pods;
 use xrf_visual::SectorImpostors;
 
 use crate::scene::static_scene::geometry::static_impostor::StaticImpostor;
-use crate::scene::static_scene::item::static_item_context::StaticItemContext;
-use crate::scene::static_scene::item::static_scene_writer::StaticSceneWriter;
-use crate::scene::static_scene::static_scene::StaticScene;
+use crate::scene::static_scene::item::sector::static_sector_builder::StaticSectorBuilder;
 
-impl StaticScene {
-  /// Appends a sector's impostors in its order, each with its run's surface; one without a surface is never drawn.
-  pub(super) fn put_impostors(
-    &mut self,
-    writer: &mut StaticSceneWriter<'_>,
-    impostors: &SectorImpostors,
-    buffer: &[u8],
-    context: &mut StaticItemContext<'_>,
-  ) {
+/// Surface of an impostor, by its number in the sector, and its shader table entry.
+#[derive(Clone, Copy)]
+struct ImpostorDressing {
+  surface: u32,
+  shader: u16,
+}
+
+impl StaticSectorBuilder<'_> {
+  /// Appends the sector's impostors in its order, each with its run's surface; one without a surface is never drawn.
+  pub(super) fn put_impostors(&mut self, impostors: &SectorImpostors) {
+    let buffer: &[u8] = &self.sector.package.buffer;
     let spheres: Vec<Vec4> = read_pods(buffer, &impostors.spheres);
     let factors: Vec<f32> = read_pods(buffer, &impostors.factors);
     let corners: Vec<[f32; SectorImpostors::FLOATS_PER_CORNER]> = read_pods(buffer, &impostors.corners);
@@ -25,16 +26,18 @@ impl StaticScene {
       .min(factors.len())
       .min(corners.len() / StaticImpostor::CORNERS)
       .min(normals.len() / StaticImpostor::FACETS);
-    let mut dressed: Vec<Option<(u32, u16)>> = vec![None; count];
+    let mut dressed: Vec<Option<ImpostorDressing>> = vec![None; count];
+    let mut known: HashMap<u16, u32> = HashMap::new();
 
     for group in &impostors.groups {
-      let row: u32 = self
-        .surfaces
-        .resolve_impostor(writer, &group.surface, context.textures, context.source);
+      let shader: u16 = group.surface.shader_id;
+      let surface: u32 = *known
+        .entry(shader)
+        .or_insert_with(|| self.put_surface(&group.surface, true));
 
       for index in (group.start as usize..).take(group.count as usize) {
         if let Some(it) = dressed.get_mut(index) {
-          *it = Some((row, group.surface.shader_id));
+          *it = Some(ImpostorDressing { surface, shader });
         }
       }
     }
@@ -49,23 +52,27 @@ impl StaticScene {
       let mut facets: [Vec4; StaticImpostor::FACETS] = [Vec4::ZERO; StaticImpostor::FACETS];
 
       facets.copy_from_slice(&normals[index * StaticImpostor::FACETS..][..StaticImpostor::FACETS]);
-      writer.impostors.push(StaticImpostor {
+      self.writer.impostors.push(StaticImpostor {
         sphere,
         normals: facets,
         factor: factors[index],
-        surface: dressing.map_or(0, |it| it.0),
+        surface: dressing.map_or(0, |it| it.surface),
         _pad: [0; 2],
       });
 
       for corner in &corners[index * StaticImpostor::CORNERS..][..StaticImpostor::CORNERS] {
         // Position, atlas coordinate, then the hemisphere and sun terms.
-        writer
+        self
+          .writer
           .corners
           .push(Vec4::new(corner[0], corner[1], corner[2], corner[5]));
-        writer.corners.push(Vec4::new(corner[3], corner[4], corner[6], 0.0));
+        self
+          .writer
+          .corners
+          .push(Vec4::new(corner[3], corner[4], corner[6], 0.0));
       }
 
-      writer.impostor_shaders.push(dressing.map_or(0, |it| it.1));
+      self.writer.impostor_shaders.push(dressing.map_or(0, |it| it.shader));
     }
   }
 }

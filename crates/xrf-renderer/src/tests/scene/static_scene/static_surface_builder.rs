@@ -1,17 +1,29 @@
+use std::sync::Arc;
+
 use xrf_material::{
   XrayBumpMode, XrayMaterialBump, XrayMaterialBumpInput, XraySurfaceDeclaration, XraySurfaceDescriptor,
   XraySurfaceDetail, XraySurfaceDraw, XraySurfaceEmission, XraySurfaceFade, XraySurfaceTerrain,
   XraySurfaceTerrainLayer,
 };
+use xrf_renderer_contract::RenderAssetSource;
 use xrf_vfs::XrayResolution;
 use xrf_visual::SectorSurface;
 
 use crate::scene::static_scene::draw::static_class::StaticClass;
 use crate::scene::static_scene::draw::static_material_type::StaticMaterialType;
+use crate::scene::static_scene::item::static_scene_writer::StaticSceneWriter;
+use crate::scene::static_scene::surface::build::static_surface_ask::StaticSurfaceAsk;
 use crate::scene::static_scene::surface::build::static_surface_builder::StaticSurfaceBuilder;
 use crate::scene::static_scene::surface::build::static_surface_plan::StaticSurfacePlan;
 use crate::scene::static_scene::surface::static_surface::StaticSurface;
+use crate::scene::static_scene::surface::static_surface_key::StaticSurfaceKey;
+use crate::scene::static_scene::surface::static_surface_use::StaticSurfaceUse;
+use crate::scene::static_scene::surface::static_surfaces::StaticSurfaces;
+use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_role::TextureRole;
+use crate::tests::support::test_context::create_test_context;
+use crate::tests::support::test_source::EmptySource;
+use crate::tests::support::test_workers::create_workers;
 
 fn create_surface(texture: &str) -> SectorSurface {
   SectorSurface {
@@ -419,4 +431,50 @@ fn fades_a_distortion_models_colour_pass_unlit() {
       0
     ]
   );
+}
+
+// A sector's records are built from the plan on a loader thread, and the scene resolves the surface itself later. Were
+// they to differ, the surface would be drawn in one batch and lit as another's.
+#[test]
+fn plans_the_use_of_a_surface_as_the_scene_resolves_it() {
+  let Some(context) = create_test_context("to resolve surfaces on") else {
+    return;
+  };
+  let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
+  let mut textures: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
+  let mut surfaces: StaticSurfaces = StaticSurfaces::new(&context.device, &context.queue);
+  let mut writer: StaticSceneWriter<'_> = StaticSceneWriter::default();
+  let asked: SectorSurface = create_surface("glas\\glas_window");
+  let draws: [XraySurfaceDraw; 6] = [
+    XraySurfaceDraw::Opaque,
+    XraySurfaceDraw::AlphaTested { reference: 100 },
+    XraySurfaceDraw::Blended { reference: 0 },
+    XraySurfaceDraw::Added {
+      reference: 0,
+      is_weighted: true,
+    },
+    XraySurfaceDraw::Water { is_soft: true },
+    XraySurfaceDraw::Invisible,
+  ];
+
+  for (entry, draw) in draws.into_iter().enumerate() {
+    let descriptor: XraySurfaceDescriptor = create_descriptor("effects\\glass", "BmmD", draw);
+    let resolved: Option<StaticSurfaceUse> = surfaces.resolve(
+      &mut writer,
+      StaticSurfaceAsk {
+        key: StaticSurfaceKey::Level(entry as u16),
+        surface: &asked,
+        descriptor: Some(&descriptor),
+      },
+      &mut textures,
+      &source,
+    );
+    let row: u32 = resolved.map_or(0, |it| it.surface);
+
+    assert_eq!(
+      format!("{:?}", StaticSurfaceUse::plan(row, &asked, Some(&descriptor))),
+      format!("{resolved:?}"),
+      "{draw:?}"
+    );
+  }
 }
