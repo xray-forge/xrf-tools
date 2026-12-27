@@ -2,6 +2,7 @@ use xrf_engine_target::XrayEngine;
 
 use super::fixtures::{EnvironmentFixture, messages, vanilla_keyframe};
 use crate::definition::ambient::AmbientKey;
+use crate::definition::sun::LensFlareKey;
 use crate::section::finding::EnvironmentRule;
 
 fn clean_day() -> EnvironmentFixture {
@@ -90,6 +91,26 @@ fn requires_what_a_lens_flares_switches_turn_on() {
       "Sun [sun] is missing required field [gradient_shader]",
       "Sun [sun] is missing required field [gradient_texture]",
     ]
+  );
+}
+
+#[test]
+fn a_gradient_switch_with_a_capital_is_off_and_reported() {
+  let fixture: EnvironmentFixture = clean_day().with(
+    "environment\\suns.ltx",
+    "[sun]\nblend_down_time = 60\nblend_rise_time = 60\nflares = Off\ngradient = On\nsun = off\n",
+  );
+  let catalog = fixture.read(XrayEngine::Vanilla);
+
+  assert!(!catalog.suns[0].get_flag(LensFlareKey::Gradient, XrayEngine::Vanilla));
+  assert_eq!(
+    messages(&catalog, EnvironmentRule::Convention),
+    vec!["Sun [sun] has [gradient] = 'On', which the engine reads as false"]
+  );
+  assert_eq!(
+    messages(&catalog, EnvironmentRule::Engine),
+    Vec::<&str>::new(),
+    "a gradient that is off needs none of its keys"
   );
 }
 

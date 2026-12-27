@@ -116,6 +116,7 @@ impl<'a> EnvironmentSectionReader<'a> {
       EnvironmentValueKind::Integer => EnvironmentValue::Integer(self.parse_integer(place, value, is_read)),
       EnvironmentValueKind::Vector { .. } => EnvironmentValue::Vector(self.read_vector(section, key, value)),
       EnvironmentValueKind::Flag => EnvironmentValue::Flag(self.parse_flag(place, value, is_read)),
+      EnvironmentValueKind::LowerCaseFlag => EnvironmentValue::Flag(self.parse_lower_case_flag(place, value, is_read)),
       EnvironmentValueKind::Text => EnvironmentValue::Text(value.to_owned()),
       EnvironmentValueKind::List => EnvironmentValue::List(Self::split_list(value)),
     }
@@ -169,15 +170,31 @@ impl<'a> EnvironmentSectionReader<'a> {
   /// Parses a flag as `CInifile::r_bool` does, and reports an unknown word, which reads as false.
   fn parse_flag(&mut self, (section, name): (&str, &str), value: &str, is_read: bool) -> bool {
     if is_read && !Self::FLAG_WORDS.iter().any(|word| value.eq_ignore_ascii_case(word)) {
-      let message: String = format!(
-        "{} has [{name}] = '{value}', which the engine reads as false",
-        self.describe(section)
-      );
-
-      self.report(EnvironmentRule::Convention, section, Some(name), message);
+      self.report_false_flag(section, name, value);
     }
 
     read_engine_bool(value)
+  }
+
+  /// Parses a flag as [`Self::parse_flag`] does, but reads a true word with a capital as false, and reports it.
+  fn parse_lower_case_flag(&mut self, (section, name): (&str, &str), value: &str, is_read: bool) -> bool {
+    let flag: bool = self.parse_flag((section, name), value, is_read);
+    let has_capital: bool = value.bytes().any(|byte| byte.is_ascii_uppercase());
+
+    if is_read && flag && has_capital {
+      self.report_false_flag(section, name, value);
+    }
+
+    flag && !has_capital
+  }
+
+  fn report_false_flag(&mut self, section: &str, name: &str, value: &str) {
+    let message: String = format!(
+      "{} has [{name}] = '{value}', which the engine reads as false",
+      self.describe(section)
+    );
+
+    self.report(EnvironmentRule::Convention, section, Some(name), message);
   }
 
   /// Parses a vector as `sscanf` does, and reports missing, malformed or extra components.

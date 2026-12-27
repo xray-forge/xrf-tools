@@ -30,8 +30,8 @@ declare_environment_keys! {
     FlareRadius = "flare_radius": List, vanilla: Conditional(List), extended: Conditional(List);
     FlareOpacity = "flare_opacity": List, vanilla: Conditional(List), extended: Conditional(List);
     FlarePosition = "flare_position": List, vanilla: Conditional(List), extended: Conditional(List);
-    /// Whether the gradient is drawn; read as text, so only a lower-case true word turns it on.
-    Gradient = "gradient": Flag, vanilla: Required(Flag(false)), extended: Required(Flag(false));
+    /// Whether the gradient is drawn.
+    Gradient = "gradient": LowerCaseFlag, vanilla: Required(Flag(false)), extended: Required(Flag(false));
     GradientShader = "gradient_shader": Text, vanilla: Conditional(Text("")), extended: Conditional(Text(""));
     GradientTexture = "gradient_texture": Text, vanilla: Conditional(Text("")), extended: Conditional(Text(""));
     GradientRadius = "gradient_radius": Number, vanilla: Conditional(Number(0.0)), extended: Conditional(Number(0.0));

@@ -14,6 +14,8 @@ pub enum EnvironmentValueKind {
   Vector { least: u8, most: u8 },
   /// `r_bool`: true for `on`, `yes`, `true` or `1`, false for anything else.
   Flag,
+  /// `r_string` passed to `isBool`, which reads the same words as [`Self::Flag`] in lower case only.
+  LowerCaseFlag,
   /// `r_string`, kept as written.
   Text,
   /// A comma-separated list the engine walks with `_GetItem`.
