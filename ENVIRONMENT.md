@@ -207,11 +207,46 @@ Location of the Vulkan headers the DLSS bindings are generated against.
 - Read by: `xrf-dlss`.
 - Only in: builds with the `dlss` feature.
 
+### `NVAPI_SDK`
+
+Location of NVIDIA's NVAPI headers, which the Reflex bindings are checked against.
+
+- Takes: a path.
+- Default: `.sdks/nvapi`.
+- Read by: `xrf-reflex`.
+- Only in: Windows builds with `xrf-reflex`'s `sdk` feature.
+
 ### `LIBCLANG_PATH`
 
-Location of the libclang that `bindgen` uses to generate the DLSS bindings.
+Location of the libclang that `bindgen` uses to generate the DLSS and Steam Audio bindings.
 
 - Takes: a path.
 - Default: `.sdks/libclang` on Windows; the system's elsewhere.
-- Read by: `xrf-dlss`.
-- Only in: builds with the `dlss` feature.
+- Read by: `xrf-dlss`, `audionimbus-sys`.
+- Only in: builds with the `dlss` or `steam-audio` feature.
+
+### `STEAMAUDIO_LIB_DIR`
+
+Directory of the Steam Audio library to link.
+
+- Takes: a path.
+- Default: `.sdks/steam-audio`.
+- Read by: `xrf-audio`, `audionimbus-sys`.
+- Only in: builds with the `steam-audio` feature.
+
+### `SDL3_LIB_DIR`
+
+Directory of the SDL 3 library to link. Elsewhere pkg-config finds the system's.
+
+- Takes: a path.
+- Default: `.sdks/sdl3`.
+- Read by: `xrf-game-platform`.
+- Only in: Windows.
+
+### `JOLTC_LIB_DIR`
+
+Directory of the Jolt physics libraries to link.
+
+- Takes: a path.
+- Default: `.sdks/jolt`.
+- Read by: `oxijolt-sys`.

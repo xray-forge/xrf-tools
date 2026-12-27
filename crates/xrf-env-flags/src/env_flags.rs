@@ -176,19 +176,57 @@ impl EnvFlags {
   pub const DLSS_SDK: PathFlag = Self::sdk(
     "DLSS_SDK",
     "`.sdks/dlss`",
+    &["xrf-dlss"],
+    Some("builds with the `dlss` feature"),
     "Location of NVIDIA's DLSS SDK, for builds with the `dlss` feature.",
   );
 
   pub const VULKAN_SDK: PathFlag = Self::sdk(
     "VULKAN_SDK",
     "`.sdks/vulkan-headers`",
+    &["xrf-dlss"],
+    Some("builds with the `dlss` feature"),
     "Location of the Vulkan headers the DLSS bindings are generated against.",
+  );
+
+  pub const NVAPI_SDK: PathFlag = Self::sdk(
+    "NVAPI_SDK",
+    "`.sdks/nvapi`",
+    &["xrf-reflex"],
+    Some("Windows builds with `xrf-reflex`'s `sdk` feature"),
+    "Location of NVIDIA's NVAPI headers, which the Reflex bindings are checked against.",
   );
 
   pub const LIBCLANG_PATH: PathFlag = Self::sdk(
     "LIBCLANG_PATH",
     "`.sdks/libclang` on Windows; the system's elsewhere",
-    "Location of the libclang that `bindgen` uses to generate the DLSS bindings.",
+    &["xrf-dlss", "audionimbus-sys"],
+    Some("builds with the `dlss` or `steam-audio` feature"),
+    "Location of the libclang that `bindgen` uses to generate the DLSS and Steam Audio bindings.",
+  );
+
+  pub const STEAMAUDIO_LIB_DIR: PathFlag = Self::sdk(
+    "STEAMAUDIO_LIB_DIR",
+    "`.sdks/steam-audio`",
+    &["xrf-audio", "audionimbus-sys"],
+    Some("builds with the `steam-audio` feature"),
+    "Directory of the Steam Audio library to link.",
+  );
+
+  pub const SDL3_LIB_DIR: PathFlag = Self::sdk(
+    "SDL3_LIB_DIR",
+    "`.sdks/sdl3`",
+    &["xrf-game-platform"],
+    Some("Windows"),
+    "Directory of the SDL 3 library to link. Elsewhere pkg-config finds the system's.",
+  );
+
+  pub const JOLTC_LIB_DIR: PathFlag = Self::sdk(
+    "JOLTC_LIB_DIR",
+    "`.sdks/jolt`",
+    &["oxijolt-sys"],
+    None,
+    "Directory of the Jolt physics libraries to link.",
   );
 
   /// Every variable, in the order of `ENVIRONMENT.md`.
@@ -216,7 +254,11 @@ impl EnvFlags {
     *Self::PACKAGE_NAME.get_flag(),
     *Self::DLSS_SDK.get_flag(),
     *Self::VULKAN_SDK.get_flag(),
+    *Self::NVAPI_SDK.get_flag(),
     *Self::LIBCLANG_PATH.get_flag(),
+    *Self::STEAMAUDIO_LIB_DIR.get_flag(),
+    *Self::SDL3_LIB_DIR.get_flag(),
+    *Self::JOLTC_LIB_DIR.get_flag(),
   ];
 
   /// Returns the state of every variable a running binary reads, set or not, in the order of [`Self::ALL`].
@@ -277,14 +319,20 @@ impl EnvFlags {
   }
 
   /// Declares a build input that `.cargo/config.toml` points at the fetched SDKs; a value set in the environment wins.
-  const fn sdk(name: &'static str, default: &'static str, description: &'static str) -> PathFlag {
+  const fn sdk(
+    name: &'static str,
+    default: &'static str,
+    readers: &'static [&'static str],
+    condition: Option<&'static str>,
+    description: &'static str,
+  ) -> PathFlag {
     PathFlag::new(EnvFlag {
       name,
       kind: EnvFlagKind::Build,
       value: EnvFlagValue::Path,
       default,
-      readers: &["xrf-dlss"],
-      condition: Some("builds with the `dlss` feature"),
+      readers,
+      condition,
       description,
     })
   }
