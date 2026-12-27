@@ -92,7 +92,10 @@
         "name": "preset",
         "help": "Preset to use instead of the one in the settings file",
         "value_name": "PRESET",
-        "possible_values": [],
+        "possible_values": [
+          "high",
+          "ultra"
+        ],
         "default": null,
         "flag": false,
         "required": false,
@@ -301,7 +304,10 @@
             "name": "preset",
             "help": "Preset to use instead of the one in the settings file",
             "value_name": "PRESET",
-            "possible_values": [],
+            "possible_values": [
+              "high",
+              "ultra"
+            ],
             "default": null,
             "flag": false,
             "required": false,
@@ -475,7 +481,10 @@
             "name": "preset",
             "help": "Preset to use instead of the one in the settings file",
             "value_name": "PRESET",
-            "possible_values": [],
+            "possible_values": [
+              "high",
+              "ultra"
+            ],
             "default": null,
             "flag": false,
             "required": false,
@@ -666,7 +675,10 @@
             "name": "preset",
             "help": "Preset to use instead of the one in the settings file",
             "value_name": "PRESET",
-            "possible_values": [],
+            "possible_values": [
+              "high",
+              "ultra"
+            ],
             "default": null,
             "flag": false,
             "required": false,
@@ -1014,12 +1026,12 @@
         ]
       },
       {
-        "name": "export-definition-docs",
-        "about": "Writes the reference for definition files: a page and a commented template for each kind the game reads",
+        "name": "export-docs",
+        "about": "Writes the game's reference as Markdown: command line, console, settings, reads, script functions and definitions\n\nThe pages describe the build that writes them. Each kind of definition also gets a commented template to copy.",
         "arguments": [
           {
             "name": "directory",
-            "help": "Directory for the files, which replace any of the same names: `index.md`, a page for each kind, and a template for each kind in `templates`. Do not use a tree's `definitions`, where the game would read the templates as definitions",
+            "help": "Directory for the reference, whose index is `README.md`. An earlier export there is replaced, templates included, and its stale pages are removed. Do not use a tree's `definitions`, where the game would read the templates as definitions",
             "value_name": "DIRECTORY",
             "possible_values": [],
             "default": null,
@@ -1030,8 +1042,18 @@
         ],
         "options": [
           {
+            "name": "force",
+            "help": "Writes even if the directory holds Markdown pages no export wrote, replacing those of the same names and leaving the others. Without it, such a page stops the run before anything is written",
+            "value_name": null,
+            "possible_values": [],
+            "default": null,
+            "flag": true,
+            "required": false,
+            "availability": "release"
+          },
+          {
             "name": "help",
-            "help": "Print help",
+            "help": "Print help (see a summary with '-h')",
             "value_name": null,
             "possible_values": [],
             "default": null,

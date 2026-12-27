@@ -392,6 +392,13 @@ category = "Documentation"
 command = "cargo"
 args = ["run", "-p", "xrf-cli", "--", "docs", "generate", "--dest", "target/doc-commands"]
 
+[tasks.doc-game]
+description = "Generate the game's reference from its own description into target/doc-game."
+category = "Documentation"
+dependencies = ["fetch-sdks"]
+command = "cargo"
+args = ["run", "-p", "xrf-game", "--", "export-docs", "target/doc-game"]
+
 [tasks.generate-typescript-bindings]
 description = "Emit the Specta-generated frontend types and Tauri command bindings."
 category = "Code generation"

@@ -90,7 +90,7 @@ fn describes_each_verb_with_its_arguments_in_order_and_only_the_options_its_run_
       "validate-configs",
       "import-definitions",
       "export-shaders",
-      "export-definition-docs",
+      "export-docs",
       "help"
     ]
   );

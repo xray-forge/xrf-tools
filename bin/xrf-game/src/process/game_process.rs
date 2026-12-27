@@ -12,9 +12,9 @@ use xrf_renderer::EmbeddedShaders;
 
 use crate::crash::game_crash_handler::GameCrashHandler;
 use crate::crash::game_crash_reports::GameCrashReports;
-use crate::description::game_definition_docs::GameDefinitionDocs;
 use crate::description::game_describer::GameDescriber;
 use crate::directories::game_directories::GameDirectories;
+use crate::docs::game_docs::GameDocs;
 use crate::launch::game_launch_answer::GameLaunchAnswer;
 use crate::launch::game_launch_plan::GameLaunchPlan;
 use crate::launch::game_launch_run::GameLaunchRun;
@@ -87,7 +87,7 @@ impl GameProcess {
 
         writeln!(output, "Wrote {count} shaders to {}", directory.display())?;
       }
-      GameLaunchAnswer::ExportDefinitionDocs { directory } => GameDefinitionDocs::write(directory, output)?,
+      GameLaunchAnswer::ExportDocs { directory, is_forced } => GameDocs::write(directory, *is_forced, output)?,
     }
 
     Ok(())

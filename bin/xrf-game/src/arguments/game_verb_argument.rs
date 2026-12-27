@@ -1,7 +1,7 @@
 use clap::Subcommand;
 
 use crate::arguments::verb::game_console_arguments::GameConsoleArguments;
-use crate::arguments::verb::game_export_definition_docs_arguments::GameExportDefinitionDocsArguments;
+use crate::arguments::verb::game_export_docs_arguments::GameExportDocsArguments;
 use crate::arguments::verb::game_export_shaders_arguments::GameExportShadersArguments;
 use crate::arguments::verb::game_import_definitions_arguments::GameImportDefinitionsArguments;
 use crate::arguments::verb::game_load_arguments::GameLoadArguments;
@@ -48,8 +48,10 @@ pub enum GameVerbArgument {
   ImportDefinitions(GameImportDefinitionsArguments),
   /// Writes the shaders compiled into the game as `.wgsl` files and quits
   ExportShaders(GameExportShadersArguments),
-  /// Writes the reference for definition files: a page and a commented template for each kind the game reads
-  ExportDefinitionDocs(GameExportDefinitionDocsArguments),
+  /// Writes the game's reference as Markdown: command line, console, settings, reads, script functions and definitions
+  ///
+  /// The pages describe the build that writes them. Each kind of definition also gets a commented template to copy.
+  ExportDocs(GameExportDocsArguments),
   /// Prints this help or, with `--json`, a description of the game
   ///
   /// The description holds the command line and the console commands, with their arguments and answers as JSON Schema.

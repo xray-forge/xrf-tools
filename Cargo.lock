@@ -9428,6 +9428,7 @@ dependencies = [
  "xrf-spawn",
  "xrf-streaming",
  "xrf-testing",
+ "xrf-text",
  "xrf-world",
 ]
 

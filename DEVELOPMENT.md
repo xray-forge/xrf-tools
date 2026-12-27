@@ -129,6 +129,7 @@ Change the scope in `Makefile.toml`. CI follows, because its Rust jobs run these
 | ------------------------------ | --------------------------------------------------------------------------------------------- |
 | `doc`                          | Generates Rust documentation for workspace members, without dependencies.                     |
 | `doc-cli`                      | Generates the CLI command reference from the Clap definitions into `target/doc-commands`.     |
+| `doc-game`                     | Generates the game's reference from its own description into `target/doc-game`.                |
 | `generate-typescript-bindings` | Emits the generated TypeScript mirrors and Tauri command bindings.                            |
 | `format-typescript-bindings`   | Formats and lints the generated TypeScript bindings.                                          |
 | `generate-typescript`          | Regenerates and formats the TypeScript bindings. Use it after changing IPC types or commands. |

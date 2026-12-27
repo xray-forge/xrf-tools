@@ -31,7 +31,7 @@ The game takes a verb and its own arguments. With no verb it opens on its [menu]
 | `xrf-game validate-configs [--json]`         | A [check of the tree's configs](#checking-configs), with no game.                                               |
 | `xrf-game import-definitions <dir>`          | [Definition files](#definition-files) written from the tree's X-Ray configs. `--force` replaces existing files. |
 | `xrf-game export-shaders [directory]`        | The built-in shaders written as `.wgsl` files (default: `gamedata\shaders\xrf` under the tree).                 |
-| `xrf-game export-definition-docs <dir>`      | A page and a commented template for each kind of [definition file](#definition-files).                          |
+| `xrf-game export-docs <dir>`                 | The game's [reference](#reference) as Markdown pages.                                                           |
 | `xrf-game help [--json]`                     | The help, or with `--json` the game's description.                                                              |
 
 Options go after the verb. The window options go with the menu, `start`, `load` and `replay`.
@@ -66,6 +66,23 @@ A release run refuses development features:
 `xrf-game help --json` prints each verb with its arguments and options, and each console command with its arguments and
 answer as JSON Schema (`GameDescription` in [xrf-game-wire](../../crates/xrf-game-wire/README.md)). Documentation and
 tools are generated from it.
+
+### Reference
+
+`xrf-game export-docs <dir>` writes the reference of the build that runs it, and needs no tree. `cargo make doc-game`
+writes it to `target/doc-game`:
+
+- `README.md`: the index;
+- `command-line.md`: every verb with its arguments and options;
+- `console.md`: every console command with its arguments;
+- `settings.md`: every setting with its default and the values it takes;
+- `reads.md`: what a tool can read over the bridge;
+- `scripts.md`: the functions scripts and definitions call by name;
+- `definitions/`: how to write each kind of [definition file](#definition-files).
+
+It replaces an earlier export and removes its stale pages. A Markdown page there that no export wrote stops it before
+anything is written; `--force` writes beside such pages and replaces those of the same names. A template edited in place
+is replaced, so copy it out first.
 
 ### Exit codes
 
@@ -159,14 +176,13 @@ Definition files are every `.ltx` under the tree's `definitions` directory, writ
 nothing, unless `--force` is given. A tree without definitions has no items, armour or firing weapons, and its creatures
 neither move, attack nor take harm; the log warns of it at the start.
 
-`xrf-game export-definition-docs <dir>` writes the reference, and needs no tree:
+The [reference](#reference) describes them in `definitions/`:
 
 - `index.md`: how any definition is written, with every kind;
 - `<kind>.md`: every field of the kind, with its values, bounds, unit and default;
 - `templates/<kind>.ltx`: a definition to copy, with required fields empty and every other a comment at its default.
 
-It replaces files of the same names. Keep `<dir>` out of a tree's `definitions`, where the game would read the
-templates.
+Keep the reference out of a tree's `definitions`, where the game would read the templates.
 
 ## Controls
 

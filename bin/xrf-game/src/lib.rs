@@ -1,10 +1,11 @@
 //! Library of the game's binary, kept apart from `main` for testing: arguments and launch plan, the description,
-//! directories, crash reports, logging, the assembly of each run and the process around them.
+//! the reference, directories, crash reports, logging, the assembly of each run and the process around them.
 
 pub(crate) mod arguments;
 pub(crate) mod crash;
 pub(crate) mod description;
 pub(crate) mod directories;
+pub(crate) mod docs;
 pub(crate) mod launch;
 pub(crate) mod logging;
 pub(crate) mod process;
@@ -19,9 +20,9 @@ pub use crate::arguments::game_window_input_argument::GameWindowInputArgument;
 pub use crate::crash::game_crash_handler::GameCrashHandler;
 pub use crate::crash::game_crash_report::GameCrashReport;
 pub use crate::crash::game_crash_reports::GameCrashReports;
-pub use crate::description::game_definition_docs::GameDefinitionDocs;
 pub use crate::description::game_describer::GameDescriber;
 pub use crate::directories::game_directories::GameDirectories;
+pub use crate::docs::game_docs::GameDocs;
 pub use crate::launch::game_console_plan::GameConsolePlan;
 pub use crate::launch::game_launch_answer::GameLaunchAnswer;
 pub use crate::launch::game_launch_plan::GameLaunchPlan;

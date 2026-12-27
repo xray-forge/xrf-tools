@@ -1,4 +1,5 @@
 use clap::Args;
+use clap::builder::{PossibleValuesParser, TypedValueParser};
 use xrf_game_settings::GamePreset;
 
 use crate::arguments::game_development_arguments::GameDevelopmentArguments;
@@ -35,7 +36,12 @@ pub struct GameWindowArguments {
   #[arg(long, conflicts_with = "draw_hidden")]
   pub offscreen: bool,
   /// Preset to use instead of the one in the settings file.
-  #[arg(long)]
+  #[arg(
+    long,
+    value_parser = PossibleValuesParser::new(GamePreset::ALL.map(GamePreset::get_name))
+      .try_map(|name| name.parse::<GamePreset>()),
+    ignore_case = true
+  )]
   pub preset: Option<GamePreset>,
   /// Setting for this run only, as a dotted path and value (`view.shadows.resolution=4096`). May be repeated; the
   /// settings apply in order and are never saved.
