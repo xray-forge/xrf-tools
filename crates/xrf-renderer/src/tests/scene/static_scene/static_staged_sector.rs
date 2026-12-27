@@ -6,7 +6,7 @@ use crate::scene::static_scene::item::sector::static_sector_records::StaticSecto
 use crate::scene::static_scene::item::sector::static_staged_sector::StaticStagedSector;
 use crate::scene::static_scene::trace::static_trace_density::StaticTraceDensity;
 use crate::tests::scene::static_scene::sector_fixture::create_sector;
-use crate::tests::support::test_context::create_test_context;
+use crate::tests::support::test_context::{create_own_test_context, create_test_context};
 
 // Triangle density words are measured at staging for cut-out sections alone, as the scene measures them; both of the
 // fixture's sections use shader 0.
@@ -80,7 +80,7 @@ fn numbers_a_sectors_surfaces_until_the_scene_gives_them_rows() {
 
 #[test]
 fn refuses_to_stage_a_sector_on_a_lost_gpu() {
-  let Some(context) = create_test_context("to lose") else {
+  let Some(context) = create_own_test_context("to lose") else {
     return;
   };
 

@@ -37,7 +37,7 @@ use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::level_grass::LevelGrass;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::shader::shader_library::ShaderLibrary;
-use crate::tests::support::test_context::create_test_context;
+use crate::tests::support::test_context::{create_own_test_context, create_test_context};
 use crate::tests::support::test_source::EmptySource;
 use crate::tests::support::test_time::frame_at;
 use crate::tests::support::test_workers::create_workers;
@@ -618,7 +618,7 @@ fn a_replaced_grass_is_planted_again_and_drawn_without_a_validation_error() {
 
 #[test]
 fn draws_nothing_of_the_grass_on_a_lost_gpu() {
-  let Some(context) = create_test_context("to lose") else {
+  let Some(context) = create_own_test_context("to lose") else {
     return;
   };
   let mut frames: GrassFrames = GrassFrames::new(&context);

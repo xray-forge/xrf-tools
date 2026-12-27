@@ -1,25 +1,47 @@
+use std::sync::OnceLock;
+
 use xrf_renderer_contract::RenderBackend;
 use xrf_testing::GpuRequirement;
 
 use crate::context::gpu_context::GpuContext;
 use crate::tests::support::test_libraries::checkout_dxc;
 
-/// Creates a headless context on the first backend of the platform that starts, as the application does, with D3D12
-/// compiling through the checkout's DXC.
+/// Returns the headless context every test of the process shares, on the first backend of the platform that starts, as
+/// the application does, with D3D12 compiling through the checkout's DXC.
+///
+/// Starting a device takes several times longer than most tests, and starts wait on one another. wgpu keeps error
+/// scopes per thread, so tests running at once do not see each other's errors. A test that loses the device takes its
+/// own (`create_own_test_context`).
 ///
 /// Without an adapter it returns `None` after reporting that the test skipped `what`, or fails where the run requires a
 /// GPU.
 pub(crate) fn create_test_context(what: &str) -> Option<GpuContext> {
+  static SHARED: OnceLock<Result<GpuContext, String>> = OnceLock::new();
+
+  accept(SHARED.get_or_init(start).clone(), what)
+}
+
+/// Returns a context as `create_test_context` does, on a device no other test uses.
+pub(crate) fn create_own_test_context(what: &str) -> Option<GpuContext> {
+  accept(start(), what)
+}
+
+/// Starts a context, or returns every backend's reason when none starts.
+fn start() -> Result<GpuContext, String> {
   let mut findings: Vec<String> = Vec::new();
 
   for backend in RenderBackend::ALL.iter().copied() {
     match GpuContext::create_headless(backend, checkout_dxc().as_deref()) {
-      Ok(context) => return Some(context),
+      Ok(context) => return Ok(context),
       Err(error) => findings.push(format!("{}: {error}", backend.get_label())),
     }
   }
 
-  GpuRequirement::skip_without_device(format_args!("no GPU {what} ({})", findings.join("; ")));
+  Err(findings.join("; "))
+}
 
-  None
+fn accept(started: Result<GpuContext, String>, what: &str) -> Option<GpuContext> {
+  started
+    .inspect_err(|findings| GpuRequirement::skip_without_device(format_args!("no GPU {what} ({findings})")))
+    .ok()
 }
