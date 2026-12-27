@@ -4,6 +4,7 @@ use std::time::{Duration, Instant};
 use xrf_audio_scene::{AudioBus, AudioSceneEmitter, AudioSceneFrame};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{CameraJumps, RenderMotionPose, RenderSceneId, RenderViewportId};
+use xrf_spawn::SpawnId;
 use xrf_streaming::LoadWorkers;
 
 use crate::contract::sound::world_sound_kind::WorldSoundKind;
@@ -41,11 +42,11 @@ impl WorldSoundSink for KeepingSink {
 struct NoZones(LevelCampfires);
 
 impl ZoneStates for NoZones {
-  fn get_campfire(&mut self, id: u16) -> CampfireFrame {
+  fn get_campfire(&mut self, id: SpawnId) -> CampfireFrame {
     self.0.get_frame(id)
   }
 
-  fn is_idle_stopped(&self, _: u16) -> bool {
+  fn is_idle_stopped(&self, _: SpawnId) -> bool {
     false
   }
 

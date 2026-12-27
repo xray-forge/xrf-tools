@@ -11,7 +11,7 @@ use xrf_game_server::GameRead;
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_states::{LEVEL, player_id, record, state};
 use xrf_math::glam::{Mat3, Vec3};
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::draw::game_draw_overlays::GameDrawOverlays;
@@ -24,7 +24,7 @@ const ELSEWHERE: u8 = 3;
 
 fn create(objects: &mut ObjectRegistry, name: &str, class: ClsId, position: Vec3, level: u8) -> ObjectId {
   objects
-    .create(record(String::from(name), class, position, u16::MAX), Some(level))
+    .create(record(String::from(name), class, position, SpawnId::NONE), Some(level))
     .expect("an id")
 }
 

@@ -10,6 +10,7 @@ use crate::chunks::spawn_header_chunk::SpawnHeaderChunk;
 use crate::chunks::spawn_patrols_chunk::SpawnPatrolsChunk;
 use crate::constants::NET_ACTION_SPAWN;
 use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
+use crate::data::alife::spawn_id::SpawnId;
 use crate::data::graph::graph_header::GraphHeader;
 use crate::data::meta::alife_class::AlifeClass;
 use crate::level::level_spawn_object::LevelSpawnObject;
@@ -371,7 +372,7 @@ impl LevelSpawnObjects {
       game_type: u16::MAX,
       script_version,
       client_data: Vec::new(),
-      spawn_id: u16::MAX,
+      spawn_id: SpawnId::NONE,
     }
   }
 

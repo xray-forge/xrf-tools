@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use xrf_collections::HashMap;
+use xrf_spawn::SpawnId;
 
 use crate::level::effects::campfire::Campfire;
 use crate::level::effects::campfire_frame::CampfireFrame;
@@ -11,7 +12,7 @@ use crate::level::effects::campfire_state::CampfireState;
 /// A campfire takes the toggle's current state when first requested, and turns on every change, even while its
 /// particles and light are not drawn.
 pub(crate) struct LevelCampfires {
-  campfires: HashMap<u16, Campfire>,
+  campfires: HashMap<SpawnId, Campfire>,
   state: CampfireState,
   /// Engine's clock at this frame, which times every turn.
   now: Duration,
@@ -51,21 +52,21 @@ impl LevelCampfires {
   }
 
   /// Returns the campfire of a spawned object, created in the current state on first request.
-  pub(crate) fn get(&mut self, id: u16) -> &Campfire {
+  pub(crate) fn get(&mut self, id: SpawnId) -> &Campfire {
     let state: CampfireState = self.state;
 
     self.campfires.entry(id).or_insert_with(|| Campfire::new(state))
   }
 
   /// Returns the state of a campfire this frame.
-  pub(crate) fn get_frame(&mut self, id: u16) -> CampfireFrame {
+  pub(crate) fn get_frame(&mut self, id: SpawnId) -> CampfireFrame {
     let now: Duration = self.now;
 
     self.get(id).get_frame(now)
   }
 
   /// Returns the share of a campfire's idle light that shows this frame.
-  pub(crate) fn get_light_share(&mut self, id: u16) -> f32 {
+  pub(crate) fn get_light_share(&mut self, id: SpawnId) -> f32 {
     let now: Duration = self.now;
 
     self.get(id).get_light_share(now)

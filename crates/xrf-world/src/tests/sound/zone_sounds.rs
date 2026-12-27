@@ -6,6 +6,7 @@ use xrf_collections::{HashMap, HashSet};
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::RenderMotionPose;
+use xrf_spawn::SpawnId;
 
 use crate::contract::sound::world_sound_kind::WorldSoundKind;
 use crate::host::sound::level::world_zone_sound::WorldZoneSound;
@@ -21,16 +22,16 @@ use crate::tests::sound::{found, missing, seconds};
 #[derive(Default)]
 struct States {
   campfires: LevelCampfires,
-  stopped: HashSet<u16>,
+  stopped: HashSet<SpawnId>,
   poses: HashMap<String, RenderMotionPose>,
 }
 
 impl ZoneStates for States {
-  fn get_campfire(&mut self, id: u16) -> CampfireFrame {
+  fn get_campfire(&mut self, id: SpawnId) -> CampfireFrame {
     self.campfires.get_frame(id)
   }
 
-  fn is_idle_stopped(&self, id: u16) -> bool {
+  fn is_idle_stopped(&self, id: SpawnId) -> bool {
     self.stopped.contains(&id)
   }
 
@@ -48,7 +49,7 @@ fn pose(place: Vec3, velocity: Vec3) -> RenderMotionPose {
 
 fn anomaly() -> WorldZoneSound {
   WorldZoneSound {
-    id: 4,
+    id: SpawnId(4),
     object: Some(40),
     position: [0.0; 3],
     idle: Some(found("anomaly\\hum", 3)),
@@ -60,7 +61,7 @@ fn anomaly() -> WorldZoneSound {
 
 fn campfire() -> WorldZoneSound {
   WorldZoneSound {
-    id: 7,
+    id: SpawnId(7),
     object: Some(70),
     idle: Some(found("ambient\\fire", 3)),
     is_campfire: true,
@@ -117,7 +118,7 @@ fn falls_silent_while_its_zones_slow_mode_stops_its_idle() {
 
   let near: u64 = playing(&emitters, Duration::ZERO)[0].emitter.id;
 
-  states.stopped.insert(4);
+  states.stopped.insert(SpawnId(4));
   zones.update(&mut emitters, XrayEngine::Extended, &mut states, seconds(2));
   emitters.retire(seconds(2));
   assert!(playing(&emitters, seconds(2)).is_empty());
@@ -242,7 +243,7 @@ fn quiets_a_lit_campfire_its_slow_mode_stops() {
   zones.update(&mut emitters, XrayEngine::Extended, &mut states, Duration::ZERO);
   assert_eq!(sounds_of(&emitters, Duration::ZERO), ["ambient\\fire"]);
 
-  states.stopped.insert(7);
+  states.stopped.insert(SpawnId(7));
   zones.update(&mut emitters, XrayEngine::Extended, &mut states, seconds(1));
   emitters.retire(seconds(1));
   assert!(sounds_of(&emitters, seconds(1)).is_empty());

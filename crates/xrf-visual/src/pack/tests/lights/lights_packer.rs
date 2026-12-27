@@ -10,7 +10,7 @@ use xrf_ogf::fixtures::OgfSkeletonFixture;
 use xrf_spawn::{
   AlifeObject, AlifeObjectAbstract, AlifeObjectCustomZone, AlifeObjectDynamicVisual, AlifeObjectHangingLamp,
   AlifeObjectInherited, AlifeObjectItem, AlifeObjectItemArtefact, AlifeObjectMotion, AlifeObjectSkeleton,
-  AlifeObjectSpaceRestrictor, AlifeObjectTorridZone, ClsId, LastSpawnTime, Shape, SpawnPacketHeader,
+  AlifeObjectSpaceRestrictor, AlifeObjectTorridZone, ClsId, LastSpawnTime, Shape, SpawnId, SpawnPacketHeader,
 };
 
 use crate::data::lights::light_description::LightDescription;
@@ -105,7 +105,7 @@ fn object(name: &str, lamp: AlifeObjectHangingLamp) -> AlifeObject {
       game_type: 0,
       script_version: 12,
       client_data: Vec::new(),
-      spawn_id: 0,
+      spawn_id: SpawnId(0),
     },
     clsid: ClsId::SoHLamp,
     inherited: AlifeObjectInherited::CseAlifeObjectHangingLamp(Box::new(lamp)),
@@ -466,7 +466,7 @@ fn lights_a_zone_its_section_lights_over_it_by_its_animation_alone() {
   for section in ["campfire", "zone_quiet", "zone_unanimated"] {
     let mut zone: AlifeObject = object(section, lamp(FLAG_R2, 0));
 
-    zone.header.spawn_id = 7;
+    zone.header.spawn_id = SpawnId(7);
     zone.header.section = String::from(section);
     packer.add_zone(&zone, None);
   }
@@ -484,7 +484,7 @@ fn lights_a_zone_its_section_lights_over_it_by_its_animation_alone() {
   assert_eq!(fire.animator_scale, 1.0 / 255.0);
   // `idle_light_shadow` is on by default.
   assert!(fire.is_shadowed);
-  assert_eq!(fire.source, LightSource::Campfire { id: 7 });
+  assert_eq!(fire.source, LightSource::Campfire { id: SpawnId(7) });
 }
 
 fn torrid(shape: Shape, custom_data: &str) -> AlifeObjectTorridZone {
@@ -535,7 +535,7 @@ fn carries_a_torrid_zones_light_along_its_motion() {
   for section in ["fireball", "campfire"] {
     let mut zone: AlifeObject = object(section, lamp(FLAG_R2, 0));
 
-    zone.header.spawn_id = 7;
+    zone.header.spawn_id = SpawnId(7);
     zone.header.section = String::from(section);
     packer.add_zone(&zone, Some(&torrid));
   }
@@ -553,8 +553,8 @@ fn carries_a_torrid_zones_light_along_its_motion() {
     })
   );
 
-  assert_eq!(fireball.source.get_slow_mode_zone(), Some(7));
-  assert_eq!(campfire.source, LightSource::Campfire { id: 7 });
+  assert_eq!(fireball.source.get_slow_mode_zone(), Some(SpawnId(7)));
+  assert_eq!(campfire.source, LightSource::Campfire { id: SpawnId(7) });
 }
 
 #[test]
@@ -564,7 +564,7 @@ fn keeps_a_still_zones_light_on_in_slow_mode() {
   let mut packer: LightsPacker<'_> = LightsPacker::new(Some(&animations)).with_sections(&ltx);
   let mut zone: AlifeObject = object("fireball", lamp(FLAG_R2, 0));
 
-  zone.header.spawn_id = 9;
+  zone.header.spawn_id = SpawnId(9);
   zone.header.section = String::from("fireball");
   packer.add_zone(&zone, None);
 
@@ -573,7 +573,7 @@ fn keeps_a_still_zones_light_on_in_slow_mode() {
   assert_eq!(
     description.lights[0].source,
     LightSource::Zone {
-      id: 9,
+      id: SpawnId(9),
       motion: None,
       is_lit_in_slow_mode: true,
     }

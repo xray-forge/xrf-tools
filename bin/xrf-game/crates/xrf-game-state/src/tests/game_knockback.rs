@@ -9,7 +9,7 @@ use xrf_game_movement::{
 };
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectVisual};
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_states::{
@@ -74,7 +74,7 @@ fn monster_state(section: &str, distance: f32) -> (GameState, ObjectId) {
           String::from(section),
           ClsId::SmBoarW,
           PLAYER + Vec3::Z * distance,
-          u16::MAX,
+          SpawnId::NONE,
         )
       },
       level,

@@ -7,6 +7,7 @@ use xrf_collections::{HashMap, HashSet};
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::{RenderSceneFrame, RenderSceneId, RenderViewportId, RenderWorld};
+use xrf_spawn::SpawnId;
 use xrf_streaming::LoadWorkers;
 
 use crate::host::world_level_source::WorldLevelSource;
@@ -23,7 +24,7 @@ const WAIT: Duration = Duration::from_secs(5);
 
 fn zone() -> WorldZone {
   WorldZone {
-    id: 4,
+    id: SpawnId(4),
     transform: Mat4::IDENTITY,
     motion: None,
     center: Vec3::Y,
@@ -72,12 +73,12 @@ fn slows_a_zone_past_its_engines_fast_distance_outside_its_sphere() {
     let mut motions: LevelObjectMotions = LevelObjectMotions::new(&source, &workers);
 
     switch_until(&mut modes, &mut motions, outside(distance + 1.0), |modes| {
-      modes.is_slow(4)
+      modes.is_slow(SpawnId(4))
     });
-    assert!(modes.is_slow(4), "{engine:?} past {distance} m");
+    assert!(modes.is_slow(SpawnId(4)), "{engine:?} past {distance} m");
 
     modes.advance(outside(distance - 1.0), &mut motions);
-    assert!(!modes.is_slow(4), "{engine:?} within {distance} m");
+    assert!(!modes.is_slow(SpawnId(4)), "{engine:?} within {distance} m");
     assert!(modes.list_slow().is_empty());
   }
 }
@@ -91,9 +92,11 @@ fn stops_a_slow_zones_idle_on_the_extended_engine_alone() {
     let mut modes: ZoneFastModes = ZoneFastModes::start(&source, &workers);
     let mut motions: LevelObjectMotions = LevelObjectMotions::new(&source, &workers);
 
-    switch_until(&mut modes, &mut motions, outside(500.0), |modes| modes.is_slow(4));
-    assert!(modes.is_slow(4), "{engine:?}");
-    assert_eq!(modes.is_idle_stopped(4), is_stopped, "{engine:?}");
+    switch_until(&mut modes, &mut motions, outside(500.0), |modes| {
+      modes.is_slow(SpawnId(4))
+    });
+    assert!(modes.is_slow(SpawnId(4)), "{engine:?}");
+    assert_eq!(modes.is_idle_stopped(SpawnId(4)), is_stopped, "{engine:?}");
   }
 }
 
@@ -105,12 +108,14 @@ fn runs_every_zone_fast_until_its_zones_are_read() {
   let mut modes: ZoneFastModes = ZoneFastModes::start(&source, &workers);
   let mut motions: LevelObjectMotions = LevelObjectMotions::new(&source, &workers);
 
-  assert!(!modes.is_slow(4));
-  assert!(!modes.is_idle_stopped(4));
+  assert!(!modes.is_slow(SpawnId(4)));
+  assert!(!modes.is_idle_stopped(SpawnId(4)));
 
-  switch_until(&mut modes, &mut motions, outside(500.0), |modes| modes.is_slow(4));
-  assert!(modes.is_slow(4));
-  assert!(!modes.is_slow(5));
+  switch_until(&mut modes, &mut motions, outside(500.0), |modes| {
+    modes.is_slow(SpawnId(4))
+  });
+  assert!(modes.is_slow(SpawnId(4)));
+  assert!(!modes.is_slow(SpawnId(5)));
 }
 
 // `line.anm` puts the zone 3 m along x after a second, though it spawned 500 m away.
@@ -131,16 +136,16 @@ fn measures_a_moving_zone_where_its_motion_carries_it() {
   motions.prepare(Duration::from_secs(1));
   // The zone is slow a kilometre away, stays slow while its motion is read, and is fast once the motion brings it near.
   switch_until(&mut modes, &mut motions, Vec3::new(-1000.0, 1.0, 0.0), |modes| {
-    modes.is_slow(4)
+    modes.is_slow(SpawnId(4))
   });
-  assert!(modes.is_slow(4));
+  assert!(modes.is_slow(SpawnId(4)));
   switch_until(&mut modes, &mut motions, Vec3::new(3.0, 1.0, 0.0), |modes| {
-    !modes.is_slow(4)
+    !modes.is_slow(SpawnId(4))
   });
-  assert!(!modes.is_slow(4));
+  assert!(!modes.is_slow(SpawnId(4)));
 
   modes.advance(Vec3::new(503.0, 1.0, 0.0), &mut motions);
-  assert!(modes.is_slow(4));
+  assert!(modes.is_slow(SpawnId(4)));
 }
 
 // A viewport not yet drawn has its camera at the origin, a kilometre from the far zone and inside the near one.
@@ -149,7 +154,7 @@ fn names_the_slow_zones_in_the_scene_frame() {
   let mut world: World = World::new(create_workers());
   let viewport: RenderViewportId = RenderViewportId(1);
   let far: WorldZone = WorldZone {
-    id: 9,
+    id: SpawnId(9),
     transform: Mat4::from_translation(Vec3::new(1000.0, 0.0, 0.0)),
     ..zone()
   };
@@ -169,7 +174,7 @@ fn names_the_slow_zones_in_the_scene_frame() {
     .expect("the level shown");
 
   let started: Instant = Instant::now();
-  let mut slow: HashSet<u16> = HashSet::new();
+  let mut slow: HashSet<SpawnId> = HashSet::new();
 
   while slow.is_empty() && started.elapsed() < WAIT {
     let frames: HashMap<RenderSceneId, RenderSceneFrame> = world.advance_scenes(Instant::now(), HashMap::new());
@@ -178,7 +183,7 @@ fn names_the_slow_zones_in_the_scene_frame() {
     std::thread::sleep(Duration::from_millis(5));
   }
 
-  assert_eq!(slow, HashSet::from([9]));
+  assert_eq!(slow, HashSet::from([SpawnId(9)]));
 }
 
 // The zone's place and rotation move its sphere: `distance_to(XFORM().transform_tiny(s.P)) - s.R`.

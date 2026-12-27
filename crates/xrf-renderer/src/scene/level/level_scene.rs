@@ -11,6 +11,7 @@ use xrf_renderer_contract::{
   WeatherTextureKind,
 };
 use xrf_renderer_core::ProxyHandle;
+use xrf_spawn::SpawnId;
 use xrf_streaming::{LoadWorkers, StagingReservation};
 
 use crate::feature::lighting::lights::asks::light_asks::LightAsks;
@@ -81,8 +82,8 @@ pub(crate) struct LevelScene {
   pub sounding: Vec<u32>,
   /// Wind of the ambient effects, visible share of each campfire's idle light, and the zones that run slow.
   pub gust: AmbientGust,
-  pub campfire_shares: HashMap<u16, f32>,
-  pub slow_zones: HashSet<u16>,
+  pub campfire_shares: HashMap<SpawnId, f32>,
+  pub slow_zones: HashSet<SpawnId>,
   /// Whether the lights of artefacts only a detector reveals are lit.
   pub is_detector_hidden_lit: bool,
   /// Smoothed hemi of the driving camera, or `None` where it is not estimated.

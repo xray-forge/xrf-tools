@@ -11,7 +11,7 @@ use xrf_game_objects::{
 };
 use xrf_game_simulation::RingFormation;
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::body::creature_poser::CreaturePoser;
 use crate::fixtures::fixture_states::{LEVEL, record, squad_id, squad_members, squad_state, state};
@@ -26,12 +26,7 @@ fn spawn(objects: &mut ObjectRegistry, visual: &str, position: Vec3) -> ObjectId
     .create(
       ObjectRecord {
         direction: Vec3::ZERO,
-        ..record(
-          String::from("spawned"),
-          ClsId::AiStlS,
-          position,
-          ObjectRecord::NO_SPAWN_ID,
-        )
+        ..record(String::from("spawned"), ClsId::AiStlS, position, SpawnId::NONE)
       },
       Some(LEVEL),
     )

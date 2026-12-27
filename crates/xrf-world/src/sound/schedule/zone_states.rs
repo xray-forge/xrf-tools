@@ -1,14 +1,15 @@
 use xrf_renderer_contract::RenderMotionPose;
+use xrf_spawn::SpawnId;
 
 use crate::level::effects::campfire_frame::CampfireFrame;
 
 /// State of a level's zones this frame, which their sounds follow: campfire switching, slow mode and object motions.
 pub(crate) trait ZoneStates {
   /// Returns the state of the campfire spawned as object `id`, on the campfires' own clock.
-  fn get_campfire(&mut self, id: u16) -> CampfireFrame;
+  fn get_campfire(&mut self, id: SpawnId) -> CampfireFrame;
 
   /// Returns whether slow mode stops the idle of the zone spawned as object `id` (`o_switch_2_slow`).
-  fn is_idle_stopped(&self, id: u16) -> bool;
+  fn is_idle_stopped(&self, id: SpawnId) -> bool;
 
   /// Returns the pose of `motion` in engine space with its speed; `None` while it is read or if it cannot be, which
   /// leaves the zone at its spawn.

@@ -11,7 +11,7 @@ use xrf_game_objects::{ObjectCreature, ObjectId, ObjectVisual};
 use xrf_job::parallel::ThreadPool;
 use xrf_job::testing::create_test_pool;
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::fixtures::fixture_states::{LEVEL, record, walking_state};
 use crate::state::game_caches::GameCaches;
@@ -48,7 +48,7 @@ impl Scene {
   fn add(&mut self, name: &str, class: ClsId, position: Vec3, visual: &str) -> ObjectId {
     let objects = &mut self.game.world.objects;
     let id: ObjectId = objects
-      .create(record(String::from(name), class, position, 900), Some(LEVEL))
+      .create(record(String::from(name), class, position, SpawnId(900)), Some(LEVEL))
       .expect("the object created");
 
     objects.set_visual(id, ObjectVisual::of_name(visual).expect("a visual"));

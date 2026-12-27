@@ -5,7 +5,7 @@ use uuid::{Uuid, uuid};
 use xrf_game_graph::{GameGraph, GameGraphLevel, GamePatrols};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, SpawnPlacedObjects};
+use xrf_spawn::{ClsId, SpawnId, SpawnPlacedObjects};
 
 use crate::fixtures::fixture_states::{LEVEL, graph_named, record};
 use crate::spawn::game_spawn::GameSpawn;
@@ -38,12 +38,12 @@ pub const START: Vec3 = Vec3::new(3.0, 0.0, 4.0);
 /// It changes with what a new game reads from its configs and spawn, how the state is built from it, and the digested
 /// data. Older recordings then differ at their first digest: record the replays kept as checks again, then set the new
 /// digest here.
-pub const OPENED: &str = "0400ed39aa295233";
+pub const OPENED: &str = "46d924ddc58594ca";
 
 /// Value of each field in the opened game, which shows what moved when [`OPENED`] changes.
 pub const OPENED_FIELDS: &str = "
   tick e754364a
-  world.objects.records 20c6f9ad
+  world.objects.records 4ad320b0
   world.objects.creatures e754364a
   world.objects.ammo e754364a
   world.objects.items e754364a
@@ -115,7 +115,7 @@ pub fn spawn_start(guid: Uuid) -> GameSpawnStart {
     .create(
       ObjectRecord {
         section: String::from("actor"),
-        ..record(String::from("actor"), ClsId::SActor, START, 0)
+        ..record(String::from("actor"), ClsId::SActor, START, SpawnId(0))
       },
       Some(LEVEL),
     )

@@ -3,10 +3,10 @@
 use std::sync::Arc;
 
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions};
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectVisual};
+use xrf_game_objects::{ObjectId, ObjectRegistry, ObjectVisual};
 use xrf_game_simulation::SimulationCreature;
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::fixtures::fixture_states::{self, LEVEL, record, state, static_data_mut};
 use crate::state::game_state::GameState;
@@ -39,7 +39,7 @@ fn game() -> GameState {
 fn create(objects: &mut ObjectRegistry, section: &str, class: ClsId) -> ObjectId {
   objects
     .create(
-      record(String::from(section), class, Vec3::ZERO, ObjectRecord::NO_SPAWN_ID),
+      record(String::from(section), class, Vec3::ZERO, SpawnId::NONE),
       Some(LEVEL),
     )
     .expect("an id")

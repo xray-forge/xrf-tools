@@ -9,6 +9,7 @@ use xrf_renderer_contract::{
   CameraJump, CameraJumps, RenderMotionPose, RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderViewInput,
   RenderViewOptions, RenderViewSequenceCapture, RenderViewportId, RenderWorld,
 };
+use xrf_spawn::SpawnId;
 use xrf_streaming::LoadWorkers;
 
 use crate::contract::sound::world_music_command::WorldMusicCommand;
@@ -59,11 +60,11 @@ impl WorldSoundSink for KeepingSink {
 struct NoZones(LevelCampfires);
 
 impl ZoneStates for NoZones {
-  fn get_campfire(&mut self, id: u16) -> CampfireFrame {
+  fn get_campfire(&mut self, id: SpawnId) -> CampfireFrame {
     self.0.get_frame(id)
   }
 
-  fn is_idle_stopped(&self, _: u16) -> bool {
+  fn is_idle_stopped(&self, _: SpawnId) -> bool {
     false
   }
 

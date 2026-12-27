@@ -6,8 +6,8 @@ use xrf_error::XrfResult;
 use xrf_math::Vector3d;
 use xrf_spawn::{
   AlifeGraphPoint, AlifeObject, AlifeObjectInherited, ClsId, GraphHeader, LevelSpawnFile, LevelSpawnObject,
-  SpawnALifeSpawnsChunk, SpawnArtefactSpawnsChunk, SpawnFile, SpawnGraphsChunk, SpawnHeaderChunk, SpawnPacketHeader,
-  SpawnPatrolsChunk,
+  SpawnALifeSpawnsChunk, SpawnArtefactSpawnsChunk, SpawnFile, SpawnGraphsChunk, SpawnHeaderChunk, SpawnId,
+  SpawnPacketHeader, SpawnPatrolsChunk,
 };
 
 /// Creates an empty game spawn: no objects, levels, artefact points, patrols or graph vertices.
@@ -81,7 +81,7 @@ pub(crate) fn new_typed_level_object(id: u32, name: &str) -> XrfResult<LevelSpaw
         game_type: u16::MAX,
         script_version: 12,
         client_data: Vec::new(),
-        spawn_id: u16::MAX,
+        spawn_id: SpawnId::NONE,
       },
       clsid: ClsId::AiGraph,
       inherited: AlifeObjectInherited::CseAlifeGraphPoint(Box::new(AlifeGraphPoint {

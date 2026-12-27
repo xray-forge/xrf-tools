@@ -1,4 +1,5 @@
 use xrf_math::glam::{Mat4, Vec3};
+use xrf_spawn::SpawnId;
 
 /// Zone of a level that slows down far from the camera (`CCustomZone::shedule_Update`), in engine space.
 ///
@@ -7,7 +8,7 @@ use xrf_math::glam::{Mat4, Vec3};
 #[derive(Clone, Debug, PartialEq)]
 pub struct WorldZone {
   /// Spawn id, used by its idle light, particles and sounds.
-  pub id: u16,
+  pub id: SpawnId,
   /// Spawn transform (`XFORM()`).
   pub transform: Mat4,
   /// Object motion a torrid zone follows (`motion_name`), which replaces the whole spawn transform.

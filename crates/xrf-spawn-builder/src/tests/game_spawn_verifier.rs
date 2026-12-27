@@ -1,6 +1,6 @@
 use uuid::uuid;
 use xrf_error::XrfResult;
-use xrf_spawn::{AlifeObject, AlifeObjectInherited, SpawnFile};
+use xrf_spawn::{AlifeObject, AlifeObjectInherited, SpawnFile, SpawnId};
 
 use crate::tests::game_spawn::{build, levels};
 use crate::{GameSpawnDifference, GameSpawnVerifier};
@@ -37,7 +37,7 @@ fn takes_what_a_build_leaves_to_chance_for_the_same() -> XrfResult {
       spawn.patrols.patrols.reverse();
 
       for object in &mut spawn.alife_spawn.objects {
-        object.header.spawn_id = 7;
+        object.header.spawn_id = SpawnId(7);
         object.header.position.x += 0.0001;
         object.header.direction.y += std::f32::consts::TAU;
 

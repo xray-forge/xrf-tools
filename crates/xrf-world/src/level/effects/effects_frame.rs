@@ -1,5 +1,6 @@
 use xrf_collections::{HashMap, HashSet};
 use xrf_renderer_contract::{AmbientGust, RenderMotionPose};
+use xrf_spawn::SpawnId;
 
 use crate::level::ambient::started_effect::StartedEffect;
 
@@ -10,8 +11,8 @@ use crate::level::ambient::started_effect::StartedEffect;
 #[derive(Default)]
 pub(crate) struct EffectsFrame {
   pub gust: AmbientGust,
-  pub campfire_shares: HashMap<u16, f32>,
-  pub slow_zones: HashSet<u16>,
+  pub campfire_shares: HashMap<SpawnId, f32>,
+  pub slow_zones: HashSet<SpawnId>,
   pub motions: HashMap<String, RenderMotionPose>,
   /// Smoothed hemi at the camera; `None` when the level has no estimator.
   pub camera_hemi: Option<f32>,

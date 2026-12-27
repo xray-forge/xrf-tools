@@ -10,7 +10,7 @@ use xrf_game_server::fixtures::fixture_server::wait_line;
 use xrf_game_state::fixtures::fixture_states::{CommandCount, LEVEL, record, start_loop, state};
 use xrf_game_state::{GameCommand, GamePauseReason, GameState};
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::console::context::game_console_camera::GameConsoleCamera;
 use crate::console::game_console::GameConsole;
@@ -32,7 +32,12 @@ fn field() -> Field {
   let objects: &mut ObjectRegistry = &mut state.world.objects;
   let pda: ObjectId = objects
     .create(
-      record(String::from("pda"), ClsId::Artefact, Vec3::new(999.0, 0.0, 999.0), 900),
+      record(
+        String::from("pda"),
+        ClsId::Artefact,
+        Vec3::new(999.0, 0.0, 999.0),
+        SpawnId(900),
+      ),
       Some(LEVEL),
     )
     .expect("a slot");
@@ -42,7 +47,7 @@ fn field() -> Field {
         String::from("stalker_far"),
         ClsId::AiStlS,
         Vec3::new(0.0, 0.0, 5.0),
-        901,
+        SpawnId(901),
       ),
       Some(ELSEWHERE),
     )

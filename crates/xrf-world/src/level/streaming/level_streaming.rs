@@ -7,6 +7,7 @@ use xrf_renderer_contract::{
   RenderModelFailure, RenderSceneUpdate, RenderSector, RenderSectorFailure, RenderStreamingProgress,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
+use xrf_spawn::SpawnId;
 use xrf_streaming::LoadWorkers;
 use xrf_visual::LightsDescription;
 
@@ -41,7 +42,7 @@ pub(crate) struct LevelStreaming {
   helpers: LoaderOnce<RenderLevelHelpers>,
   ai_map: LoaderOnce<Option<RenderLevelAiMap>>,
   /// Campfire ids and object motion names that the lights follow.
-  light_campfires: Vec<u16>,
+  light_campfires: Vec<SpawnId>,
   light_motions: Vec<String>,
   sector_handles: ProxyAllocator<RenderSector>,
   posted: HashMap<ProxyHandle<RenderSector>, PostedSector>,
@@ -331,7 +332,7 @@ impl LevelStreaming {
   }
 
   /// Lists the ids of the campfires the level's lights follow.
-  pub(crate) fn list_light_campfires(&self) -> &[u16] {
+  pub(crate) fn list_light_campfires(&self) -> &[SpawnId] {
     &self.light_campfires
   }
 

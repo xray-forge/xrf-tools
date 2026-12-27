@@ -315,6 +315,7 @@ mod tests {
   use crate::data::alife::packet::alife_built_fields::AlifeBuiltFields;
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
   use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
+  use crate::data::alife::spawn_id::SpawnId;
   use crate::data::generic::last_spawn_time::LastSpawnTime;
   use crate::data::meta::alife_class::AlifeClass;
   use crate::data::meta::cls_id::ClsId;
@@ -407,7 +408,7 @@ mod tests {
         game_type: 1,
         script_version: 10,
         client_data: Vec::new(),
-        spawn_id: 2354,
+        spawn_id: SpawnId(2354),
       },
       clsid: ClsId::EStlk,
       inherited: AlifeObjectInherited::CseAlifeItemCustomOutfit(Box::new(AlifeObjectItemCustomOutfit {
@@ -477,7 +478,7 @@ mod tests {
         game_type: 1,
         script_version: 10,
         client_data: Vec::new(),
-        spawn_id: 2354,
+        spawn_id: SpawnId(2354),
       },
       clsid: ClsId::EStlk,
       inherited: AlifeObjectInherited::CseAlifeItemCustomOutfit(Box::new(AlifeObjectItemCustomOutfit {
@@ -535,7 +536,7 @@ mod tests {
         game_type: 1,
         script_version: 10,
         client_data: Vec::new(),
-        spawn_id: 2354,
+        spawn_id: SpawnId(2354),
       },
       clsid: ClsId::EStlk,
       inherited: AlifeObjectInherited::CseAlifeItemCustomOutfit(Box::new(AlifeObjectItemCustomOutfit {
@@ -599,7 +600,7 @@ mod tests {
         game_type: 1,
         script_version: 10,
         client_data: Vec::new(),
-        spawn_id: 2355,
+        spawn_id: SpawnId(2355),
       },
       clsid: ClsId::AiGraph,
       inherited: AlifeObjectInherited::CseAlifeGraphPoint(Box::new(AlifeGraphPoint {
@@ -937,7 +938,7 @@ mod tests {
 
     let base: &AlifeObjectAbstract = unbuilt.inherited.get_abstract().expect("an abstract object");
 
-    assert_eq!(unbuilt.header.spawn_id, u16::MAX);
+    assert_eq!(unbuilt.header.spawn_id, SpawnId::NONE);
     assert_eq!(
       (base.game_vertex_id, base.distance, base.level_vertex_id),
       (u16::MAX, 0.0, u32::MAX)

@@ -6,7 +6,7 @@ use xrf_math::Vector3d;
 use xrf_report::{CheckId, CheckReport};
 use xrf_spawn::{
   AlifeObject, AlifeObjectHumanAbstract, AlifeObjectInherited, AlifeStalker, ClsId, GraphCrossTable, GraphHeader,
-  GraphLevel, SpawnALifeSpawnsChunk, SpawnArtefactSpawnsChunk, SpawnFile, SpawnGraphsChunk, SpawnHeaderChunk,
+  GraphLevel, SpawnALifeSpawnsChunk, SpawnArtefactSpawnsChunk, SpawnFile, SpawnGraphsChunk, SpawnHeaderChunk, SpawnId,
   SpawnPacketHeader, SpawnPatrolsChunk,
 };
 use xrf_testing::GeneratedResources;
@@ -227,7 +227,7 @@ impl SpawnedNpc {
         game_type: 1,
         script_version: 10,
         client_data: Vec::new(),
-        spawn_id: u16::try_from(id).unwrap(),
+        spawn_id: SpawnId(u32::try_from(id).unwrap()),
       },
       clsid: ClsId::AiStlS,
       inherited,

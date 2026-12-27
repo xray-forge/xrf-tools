@@ -11,7 +11,7 @@ use xrf_game_objects::{
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_states::{LEVEL, record, state};
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::read::game_read::GameRead;
 use crate::read::inspect::game_inspect_object::GameInspectObject;
@@ -43,7 +43,7 @@ fn create_field() -> (GameState, Added) {
     String::from("zat_smart"),
     ClsId::AiStlS,
     Vec3::new(5_000.0, 0.0, 0.0),
-    900,
+    SpawnId(900),
   ));
   let squad: ObjectId = create(ObjectRecord {
     switching: ObjectSwitching::Group,
@@ -51,18 +51,23 @@ fn create_field() -> (GameState, Added) {
       String::from("zat_squad"),
       ClsId::AiStlS,
       Vec3::new(4_000.0, 0.0, 0.0),
-      901,
+      SpawnId(901),
     )
   });
   let member: ObjectId = create(record(
     String::from("zat_member"),
     ClsId::AiStlS,
     Vec3::new(30.0, 0.0, 0.0),
-    902,
+    SpawnId(902),
   ));
   let item: ObjectId = create(ObjectRecord {
     section: String::from("ammo_9x18_fmj"),
-    ..record(String::from("zat_ammo"), ClsId::AmmoS, Vec3::new(30.0, 0.0, 0.0), 903)
+    ..record(
+      String::from("zat_ammo"),
+      ClsId::AmmoS,
+      Vec3::new(30.0, 0.0, 0.0),
+      SpawnId(903),
+    )
   });
 
   assert!(objects.join_group(squad, member));
@@ -221,12 +226,7 @@ fn resolves_a_slot_to_the_object_standing_in_it_now_and_finds_none_by_an_id_let_
     .world
     .objects
     .create(
-      record(
-        String::from("zat_new"),
-        ClsId::AiStlS,
-        Vec3::ZERO,
-        ObjectRecord::NO_SPAWN_ID,
-      ),
+      record(String::from("zat_new"), ClsId::AiStlS, Vec3::ZERO, SpawnId::NONE),
       Some(LEVEL),
     )
     .expect("a free slot");

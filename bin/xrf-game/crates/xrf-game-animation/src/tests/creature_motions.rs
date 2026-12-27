@@ -5,7 +5,7 @@ use xrf_collections::BTreeMap;
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::gait::creature_gait::CreatureGait;
 use crate::gait::creature_gaits::CreatureGaits;
@@ -66,7 +66,7 @@ fn create(objects: &mut ObjectRegistry, section: &str, class: ClsId) -> ObjectId
         game_vertex: Some(0),
         level_vertex: Some(0),
         story_id: None,
-        spawn_id: ObjectRecord::NO_SPAWN_ID,
+        spawn_id: SpawnId::NONE,
         switching: ObjectSwitching::ByDistance,
       },
       Some(LEVEL),

@@ -5,7 +5,7 @@ use xrf_math::{Aabb, Affine3d, Vector3d};
 use xrf_spawn::{
   AlifeActor, AlifeAnomalousZone, AlifeGraphPoint, AlifeLevelChanger, AlifeObject, AlifeObjectAbstract,
   AlifeObjectAnomalyZone, AlifeObjectCustomZone, AlifeObjectInherited, AlifeObjectSpaceRestrictor, ClsId,
-  LastSpawnTime, LevelSpawnFile, LevelSpawnObject, Shape, SpawnPacketHeader,
+  LastSpawnTime, LevelSpawnFile, LevelSpawnObject, Shape, SpawnId, SpawnPacketHeader,
 };
 
 use crate::graph::spawn_graph_point::SpawnGraphPoint;
@@ -92,7 +92,7 @@ fn object(section: &str, name: &str, position: Vector3d, inherited: AlifeObjectI
       game_type: 1,
       script_version: 12,
       client_data: Vec::new(),
-      spawn_id: u16::MAX,
+      spawn_id: SpawnId::NONE,
     },
     clsid: ClsId::from_section(section)?,
     inherited,

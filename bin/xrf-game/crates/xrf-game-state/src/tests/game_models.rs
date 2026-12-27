@@ -7,7 +7,7 @@ use xrf_game_inventory::InventoryCommand;
 use xrf_game_loop::LoopModelRead;
 use xrf_game_objects::{ObjectBox, ObjectId, ObjectPlace, ObjectRecord};
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::fixtures::combat_fixtures::{add_shooter, arm, armed_state};
 use crate::fixtures::fixture_states::{LEVEL, player_control, player_id, record, world_command};
@@ -142,7 +142,7 @@ fn create(game: &mut GameState, section: &str, class: ClsId, position: Vec3) -> 
     .create(
       ObjectRecord {
         section: String::from(section),
-        ..record(String::from("held"), class, position, ObjectRecord::NO_SPAWN_ID)
+        ..record(String::from("held"), class, position, SpawnId::NONE)
       },
       Some(LEVEL),
     )

@@ -35,7 +35,7 @@ use xrf_renderer_contract::{
   RenderFrameReport, RenderGraphPass, RenderGraphPassKind, RenderGraphReport, RenderGraphTransient, RenderGroupCost,
   RenderMemoryReport, RenderMemorySection, RenderPassCost, RenderSceneId,
 };
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 use xrf_world::{
   WorldAmbientEffectReport, WorldAmbientReport, WorldMusicCommand, WorldSceneSound, WorldSoundAcousticsReport,
   WorldSoundChannelReport, WorldSoundKind, WorldSoundMusicReport, WorldSoundReport, WorldSoundVoiceReport,
@@ -932,14 +932,14 @@ fn answers_an_alife_read_with_as_many_rows_as_asked() {
   let objects: &mut ObjectRegistry = &mut crowded.world.objects;
 
   // More stalkers near the player than any read lists.
-  for index in 0..250_u16 {
+  for index in 0..250 {
     objects
       .create(
         record(
           format!("crowd_{index}"),
           ClsId::AiStlS,
           Vec3::new(1.0, 0.0, 0.0),
-          1_000 + index,
+          SpawnId(1_000 + index),
         ),
         Some(LEVEL),
       )

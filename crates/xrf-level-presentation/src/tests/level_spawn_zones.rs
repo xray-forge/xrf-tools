@@ -9,14 +9,14 @@ use xrf_math::glam::Vec3;
 use xrf_math::{Sphere, Vector3d};
 use xrf_spawn::{
   AlifeObject, AlifeObjectAbstract, AlifeObjectCustomZone, AlifeObjectInherited, AlifeObjectMotion,
-  AlifeObjectSpaceRestrictor, AlifeObjectTorridZone, ClsId, LastSpawnTime, Shape,
+  AlifeObjectSpaceRestrictor, AlifeObjectTorridZone, ClsId, LastSpawnTime, Shape, SpawnId,
 };
 use xrf_world::WorldZone;
 
 use crate::spawn::LevelSpawnZones;
 
 /// Turned a quarter about the vertical, with one sphere a metre along its own `+z`.
-fn new_torrid(spawn_id: u16, custom_data: &str) -> AlifeObject {
+fn new_torrid(spawn_id: SpawnId, custom_data: &str) -> AlifeObject {
   let mut object: AlifeObject = new_object(
     "torrid",
     "fireball_zone",
@@ -57,10 +57,10 @@ fn lists_the_kept_zones_that_slow_with_their_spheres() {
   let spawn: LevelSpawn = LevelSpawn {
     arrivals: Vec::new(),
     objects: vec![
-      new_torrid(4, ""),
-      new_torrid(5, "[fast_mode]\nalways_fast = true\n"),
+      new_torrid(SpawnId(4), ""),
+      new_torrid(SpawnId(5), "[fast_mode]\nalways_fast = true\n"),
       new_artefact("artefact", "af_medusa"),
-      new_torrid(6, ""),
+      new_torrid(SpawnId(6), ""),
     ],
     releases: HashMap::from([(3, LevelSpawnRelease::RemoveObjects)]),
   };
@@ -69,7 +69,7 @@ fn lists_the_kept_zones_that_slow_with_their_spheres() {
     panic!("expected the one kept zone that slows, got {zones:?}")
   };
 
-  assert_eq!(zone.id, 4);
+  assert_eq!(zone.id, SpawnId(4));
   assert_eq!(zone.motion.as_deref(), Some("camera_effects\\fireball.anm"));
   assert_eq!((zone.center, zone.radius), (Vec3::new(0.0, 0.0, 1.0), 3.0));
   assert!(

@@ -4,7 +4,7 @@ use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_ltx::{Ltx, LtxResolution};
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::loot::death_loot_config::DeathLootConfig;
 
@@ -81,7 +81,7 @@ pub(crate) fn create(objects: &mut ObjectRegistry, section: &str, class: ClsId, 
         game_vertex: Some(1),
         level_vertex: Some(2),
         story_id: None,
-        spawn_id: ObjectRecord::NO_SPAWN_ID,
+        spawn_id: SpawnId::NONE,
         switching: ObjectSwitching::ByDistance,
       },
       Some(0),

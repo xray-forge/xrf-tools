@@ -23,7 +23,7 @@ use xrf_game_state::{
   GameCommand, GameCommandKind, GameCommandSource, GameControl, GameControlCommand, GamePauseReason, GameRules,
   GameState, GameStateDigest, GameStateDigests, GameTimeCommand, GameWorldCommand,
 };
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 use xrf_testing::GeneratedResources;
 
 use crate::fixtures::fixture_saves::save_context;
@@ -1049,12 +1049,7 @@ fn boxed_game() -> BoxedGame {
   let mut create = |section: &str, class: ClsId| -> ObjectId {
     let made: ObjectRecord = ObjectRecord {
       section: String::from(section),
-      ..fixture_record(
-        String::from(section),
-        class,
-        standing.position,
-        ObjectRecord::NO_SPAWN_ID,
-      )
+      ..fixture_record(String::from(section), class, standing.position, SpawnId::NONE)
     };
 
     objects.create(made, standing.level).expect("an id")

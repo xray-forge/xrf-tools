@@ -13,7 +13,7 @@ use xrf_game_objects::{
 };
 use xrf_game_world::GameWorld;
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::fixtures::fixture_states::{
   ARRIVAL, ARRIVAL_NODE, LEVEL, NEXT_LEVEL, SPAWN_LEVEL, assert_near, holds_player, latest_frame, navigation_grid,
@@ -530,7 +530,7 @@ fn takes_the_left_level_offline_and_the_entered_one_online_in_the_step_that_ente
       .create(
         ObjectRecord {
           switching,
-          ..record(String::from(name), ClsId::AiStlS, position, 0)
+          ..record(String::from(name), ClsId::AiStlS, position, SpawnId(0))
         },
         Some(level),
       )
@@ -593,7 +593,7 @@ fn reads_the_objects_that_come_online_where_a_jump_arrives() {
   let mut place = |name: &str, position: Vec3, level: u8, visual: Option<&str>| {
     let class: ClsId = if name == "box" { ClsId::SInvBox } else { ClsId::AiStlS };
     let id: ObjectId = objects
-      .create(record(String::from(name), class, position, 0), Some(level))
+      .create(record(String::from(name), class, position, SpawnId(0)), Some(level))
       .expect("a free slot");
 
     if let Some(visual) = visual {

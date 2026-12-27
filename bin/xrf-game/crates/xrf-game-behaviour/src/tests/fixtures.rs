@@ -11,7 +11,7 @@ use xrf_game_sound::SoundRangeCache;
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
 use xrf_game_world::{Online, Store};
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::perception::creature_memory::CreatureMemory;
 use crate::perception::creature_perception_definition::CreaturePerceptionDefinition;
@@ -118,7 +118,7 @@ impl Scene {
           game_vertex: None,
           level_vertex: None,
           story_id: None,
-          spawn_id: index,
+          spawn_id: SpawnId(u32::from(index)),
           switching: ObjectSwitching::ByDistance,
         },
         None,

@@ -13,8 +13,8 @@ use xrf_level::{LevelAiHeader, LevelAiNode, LevelAiNodes, LevelAiVersion};
 use xrf_math::glam::Vec3;
 use xrf_math::{Aabb, Vector3d};
 use xrf_spawn::{
-  ClsId, GraphHeader, GraphLevel, GraphVertex, Patrol, PatrolLink, PatrolPoint, SpawnGraphsChunk, SpawnPatrolsChunk,
-  U32Bytes,
+  ClsId, GraphHeader, GraphLevel, GraphVertex, Patrol, PatrolLink, PatrolPoint, SpawnGraphsChunk, SpawnId,
+  SpawnPatrolsChunk, U32Bytes,
 };
 
 use crate::config::navigation_config::NavigationConfig;
@@ -354,7 +354,7 @@ pub(crate) fn create(objects: &mut ObjectRegistry, section: &str, class: ClsId, 
         game_vertex: Some(0),
         level_vertex: Some(0),
         story_id: None,
-        spawn_id: ObjectRecord::NO_SPAWN_ID,
+        spawn_id: SpawnId::NONE,
         switching: ObjectSwitching::ByDistance,
       },
       Some(level),
@@ -380,7 +380,7 @@ pub(crate) fn create_squad(objects: &mut ObjectRegistry, members: &[ObjectId]) -
         game_vertex: Some(0),
         level_vertex: Some(0),
         story_id: None,
-        spawn_id: ObjectRecord::NO_SPAWN_ID,
+        spawn_id: SpawnId::NONE,
         switching: ObjectSwitching::Group,
       },
       Some(LEVEL),

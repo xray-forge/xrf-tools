@@ -99,6 +99,7 @@ pub use crate::data::alife::placed::spawn_placed_object::SpawnPlacedObject;
 pub use crate::data::alife::placed::spawn_placed_objects::SpawnPlacedObjects;
 pub use crate::data::alife::placed::spawn_skipped_object::SpawnSkippedObject;
 pub use crate::data::alife::script_dialect::ScriptDialect;
+pub use crate::data::alife::spawn_id::SpawnId;
 pub use crate::data::artefact_spawn::artefact_spawn_point::ArtefactSpawnPoint;
 pub use crate::data::generic::last_spawn_time::LastSpawnTime;
 pub use crate::data::generic::offline_object_state::OfflineObjectState;

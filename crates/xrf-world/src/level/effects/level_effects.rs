@@ -10,6 +10,7 @@ use xrf_renderer_contract::{
   RenderParticleDefinitions, RenderParticleSource, RenderSceneUpdate, RenderViewOptions,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
+use xrf_spawn::SpawnId;
 use xrf_streaming::LoadWorkers;
 
 use crate::contract::weather::world_ambient_report::WorldAmbientReport;
@@ -220,7 +221,7 @@ impl LevelEffects {
       eye,
       ..
     }: LevelUpdateContext<'_>,
-    light_campfires: &[u16],
+    light_campfires: &[SpawnId],
     light_motions: &[String],
   ) -> EffectsFrame {
     let now: Duration = clocks.engine;
@@ -256,7 +257,7 @@ impl LevelEffects {
     self.zones.advance(eye, &mut self.motions);
 
     let placed: &[PlacedEmitter] = self.systems.as_ref().map_or(&[], |systems| &systems.placed);
-    let mut campfire_shares: HashMap<u16, f32> = HashMap::new();
+    let mut campfire_shares: HashMap<SpawnId, f32> = HashMap::new();
     let mut motions: HashMap<String, RenderMotionPose> = HashMap::new();
 
     for id in placed
@@ -439,11 +440,11 @@ impl LevelEffects {
 /// State of the campfires, zone modes and object motions after the last `advance`, which zone sounds follow as their
 /// particles do.
 impl ZoneStates for LevelEffects {
-  fn get_campfire(&mut self, id: u16) -> CampfireFrame {
+  fn get_campfire(&mut self, id: SpawnId) -> CampfireFrame {
     self.campfires.get_frame(id)
   }
 
-  fn is_idle_stopped(&self, id: u16) -> bool {
+  fn is_idle_stopped(&self, id: SpawnId) -> bool {
     self.zones.is_idle_stopped(id)
   }
 

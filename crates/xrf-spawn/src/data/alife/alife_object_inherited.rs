@@ -57,6 +57,7 @@ use crate::data::alife::packet::alife_built_fields::{AlifeBuiltDestination, Alif
 use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
+use crate::data::alife::spawn_id::SpawnId;
 use crate::data::generic::shape::Shape;
 use crate::data::meta::alife_class::AlifeClass;
 use crate::data::physics::physics_net_state::PhysicsNetState;
@@ -460,7 +461,7 @@ impl AlifeObjectInherited {
 
   /// Returns the fields xrAI fills in when it builds a game spawn: game and level vertices, distance to the game
   /// vertex, a level changer's destination and an anomalous zone's artefact spawn offset. `spawn_id` is passed through.
-  pub(crate) fn get_built_fields(&self, spawn_id: u16) -> AlifeBuiltFields {
+  pub(crate) fn get_built_fields(&self, spawn_id: SpawnId) -> AlifeBuiltFields {
     let base: Option<&AlifeObjectAbstract> = self.get_abstract();
 
     AlifeBuiltFields {

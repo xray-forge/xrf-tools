@@ -42,7 +42,7 @@ use xrf_math::glam::Vec3;
 use xrf_math::{Aabb, Vector3d};
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
 use xrf_spawn::{
-  ClsId, GraphEdge, GraphHeader, GraphLevel, GraphVertex, Patrol, PatrolLink, PatrolPoint, SpawnGraphsChunk,
+  ClsId, GraphEdge, GraphHeader, GraphLevel, GraphVertex, Patrol, PatrolLink, PatrolPoint, SpawnGraphsChunk, SpawnId,
   SpawnPatrolsChunk, U32Bytes,
 };
 
@@ -267,7 +267,7 @@ pub fn loaded_rifle(fire_mode: Option<i8>) -> GameWeaponModel {
 
 /// Creates the record of an object `name` of `class` in section `stalker` at `position`, facing `+z` on vertex 0 of
 /// both graphs and switched by distance.
-pub fn record(name: String, class: ClsId, position: Vec3, spawn_id: u16) -> ObjectRecord {
+pub fn record(name: String, class: ClsId, position: Vec3, spawn_id: SpawnId) -> ObjectRecord {
   ObjectRecord {
     section: String::from("stalker"),
     name,
@@ -313,7 +313,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
         format!("stalker_{index}"),
         ClsId::AiStlS,
         Vec3::new(0.0, 0.0, f32::from(index) * 20.0),
-        index,
+        SpawnId(u32::from(index)),
       ),
       Some(LEVEL),
     );
@@ -324,7 +324,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
       String::from("actor"),
       ClsId::SActor,
       Vec3::new(-500.0, 0.0, -500.0),
-      STALKERS,
+      SpawnId(u32::from(STALKERS)),
     ),
     Some(SPAWN_LEVEL),
   );
@@ -575,7 +575,7 @@ pub fn squad_state() -> GameState {
         String::from("squad"),
         ClsId::OnOffS,
         Vec3::new(0.0, 0.0, 20.0),
-        STALKERS + 1,
+        SpawnId(u32::from(STALKERS) + 1),
       )
     },
     Some(LEVEL),

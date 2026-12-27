@@ -140,6 +140,7 @@ mod tests {
   use crate::data::alife::alife_object_inherited::AlifeObjectInherited;
   use crate::data::alife::inherited::alife_graph_point::AlifeGraphPoint;
   use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
+  use crate::data::alife::spawn_id::SpawnId;
   use crate::data::meta::cls_id::ClsId;
   use crate::level::level_spawn_object::LevelSpawnObject;
 
@@ -162,7 +163,7 @@ mod tests {
         game_type: u16::MAX,
         script_version: 12,
         client_data: Vec::new(),
-        spawn_id: u16::MAX,
+        spawn_id: SpawnId::NONE,
       },
       clsid: ClsId::AiGraph,
       inherited: AlifeObjectInherited::CseAlifeGraphPoint(Box::new(AlifeGraphPoint {

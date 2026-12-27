@@ -10,7 +10,7 @@ use xrf_game_state::fixtures::fixture_states::{player_id, record, state, static_
 use xrf_game_state::{GameRules, GameState};
 use xrf_logging::{LogFilter, LogLevels};
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::console::game_console::GameConsole;
 use crate::fixtures::fixture_played::{GamePlayedAssembly, GamePlayedFixture};
@@ -93,7 +93,7 @@ pub(crate) fn create(game: &mut GameState, section: &str, class: ClsId, ahead: f
           String::from("holder"),
           class,
           standing.position + Vec3::Z * ahead,
-          ObjectRecord::NO_SPAWN_ID,
+          SpawnId::NONE,
         )
       },
       standing.level,

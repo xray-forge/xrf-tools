@@ -8,7 +8,7 @@ use xrf_game_objects::{
 };
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::creature::creature_body_definition::CreatureBodyDefinition;
 use crate::creature::creature_shape::CreatureShape;
@@ -70,7 +70,7 @@ impl Scene {
           game_vertex: Some(0),
           level_vertex: Some(0),
           story_id: None,
-          spawn_id: ObjectRecord::NO_SPAWN_ID,
+          spawn_id: SpawnId::NONE,
           switching: ObjectSwitching::ByDistance,
         },
         None,

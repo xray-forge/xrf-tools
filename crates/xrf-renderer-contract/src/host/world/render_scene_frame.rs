@@ -3,6 +3,7 @@ use std::time::{Duration, Instant};
 
 use xrf_collections::{HashMap, HashSet};
 use xrf_math::glam::Vec3;
+use xrf_spawn::SpawnId;
 use xrf_streaming::LoadWorkers;
 
 use crate::host::level::render_level_source::RenderLevelSource;
@@ -45,9 +46,9 @@ pub struct RenderSceneFrame {
   /// Wind of the ambient effects this frame, which moves the grass, the rain and the campfires.
   pub gust: AmbientGust,
   /// Visible share of each campfire's idle light this frame, by its spawn id.
-  pub campfire_shares: HashMap<u16, f32>,
+  pub campfire_shares: HashMap<SpawnId, f32>,
   /// Spawn ids of the zones in slow mode this frame (`o_switch_2_slow`); the idle lights of torrid ones are off.
-  pub slow_zones: HashSet<u16>,
+  pub slow_zones: HashSet<SpawnId>,
   /// Whether the lights of artefacts that a detector must reveal are on, as their models are drawn.
   pub is_detector_hidden_lit: bool,
   /// Pose of each object motion this frame, by motion name.

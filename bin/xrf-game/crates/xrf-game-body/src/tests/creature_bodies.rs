@@ -6,7 +6,7 @@ use std::time::Duration;
 use xrf_collections::BTreeMap;
 use xrf_game_loop::{LoopSystem, LoopTime};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectVisual};
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::body::creature_bodies::CreatureBodies;
 use crate::body::creature_bodies_context::CreatureBodiesContext;
@@ -49,7 +49,7 @@ impl Scene {
           game_vertex: Some(0),
           level_vertex: Some(0),
           story_id: None,
-          spawn_id: ObjectRecord::NO_SPAWN_ID,
+          spawn_id: SpawnId::NONE,
           switching: ObjectSwitching::ByDistance,
         },
         None,

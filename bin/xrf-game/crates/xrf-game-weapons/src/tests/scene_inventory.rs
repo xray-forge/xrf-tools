@@ -1,6 +1,6 @@
 use xrf_collections::HashMap;
 use xrf_game_objects::{ObjectAmmo, ObjectId, ObjectItem, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching};
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::inventory::holder_inventory::HolderInventory;
 
@@ -56,7 +56,7 @@ impl HolderInventory for SceneInventory {
         game_vertex: place.game_vertex,
         level_vertex: place.level_vertex,
         story_id: None,
-        spawn_id: ObjectRecord::NO_SPAWN_ID,
+        spawn_id: SpawnId::NONE,
         switching: ObjectSwitching::ByDistance,
       },
       place.level,

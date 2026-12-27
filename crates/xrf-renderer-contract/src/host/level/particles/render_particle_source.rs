@@ -1,3 +1,5 @@
+use xrf_spawn::SpawnId;
+
 /// Source of a placed particle system and the effects or groups it plays, by their names in `particles.xr`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RenderParticleSource {
@@ -6,14 +8,14 @@ pub enum RenderParticleSource {
   /// `idle_particles` of a zone, playing while the zone is enabled.
   Zone {
     /// Spawn id of the zone, by which its slow mode is switched.
-    id: u16,
+    id: SpawnId,
     idle: String,
   },
   /// Campfire (`CZoneCampfire`): `idle` plays while lit, `enabling` once as it is lit, and `disabled` once as it goes
   /// out.
   Campfire {
     /// Spawn id of the campfire, which its idle light, switching and slow mode use.
-    id: u16,
+    id: SpawnId,
     idle: String,
     disabled: String,
     enabling: String,
@@ -26,7 +28,7 @@ pub enum RenderParticleSource {
 
 impl RenderParticleSource {
   /// Returns the spawn id of the zone or campfire, whose slow mode can stop the idle effect.
-  pub fn get_zone(&self) -> Option<u16> {
+  pub fn get_zone(&self) -> Option<SpawnId> {
     match self {
       Self::Zone { id, .. } | Self::Campfire { id, .. } => Some(*id),
       Self::Static { .. } | Self::Artefact { .. } => None,

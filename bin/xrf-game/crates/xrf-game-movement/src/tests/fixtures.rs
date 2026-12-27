@@ -5,7 +5,7 @@ use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::camera::movement_camera::MovementCamera;
 use crate::character_body::CharacterBody;
@@ -200,7 +200,7 @@ pub(crate) fn objects() -> ObjectRegistry {
       game_vertex: None,
       level_vertex: None,
       story_id: None,
-      spawn_id: 0,
+      spawn_id: SpawnId(0),
       switching: ObjectSwitching::ByDistance,
     },
     None,

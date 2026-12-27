@@ -6,7 +6,7 @@ use xrf_game_death::{DeathLootConfig, DeathLootPlan};
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectTrader};
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, SpawnPlacedObjects};
+use xrf_spawn::{ClsId, SpawnId, SpawnPlacedObjects};
 
 use crate::fixtures::fixture_states::{self, LEVEL, record, state, static_data_mut};
 use crate::fixtures::text_config_source::TextConfigSource;
@@ -124,7 +124,7 @@ impl Body {
       .create(
         ObjectRecord {
           section: String::from(section),
-          ..record(String::from(section), class, Vec3::ZERO, ObjectRecord::NO_SPAWN_ID)
+          ..record(String::from(section), class, Vec3::ZERO, SpawnId::NONE)
         },
         Some(LEVEL),
       )

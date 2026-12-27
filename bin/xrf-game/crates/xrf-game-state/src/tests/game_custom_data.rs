@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_game_config::ConfigFile;
 use xrf_game_objects::ObjectRecord;
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::fixtures::fixture_states::{record, state};
 use crate::fixtures::text_config_source::TextConfigSource;
@@ -25,10 +25,10 @@ custom_data = misc\\missing.ltx
 ";
 
 /// Its custom data keeps its items.
-const KEEPING: u16 = 7;
+const KEEPING: SpawnId = SpawnId(7);
 
 /// Its custom data does not parse, because it names a section twice.
-const BROKEN: u16 = 8;
+const BROKEN: SpawnId = SpawnId(8);
 
 fn read() -> GameCustomData {
   let configs: TextConfigSource =
@@ -52,16 +52,11 @@ fn read() -> GameCustomData {
 fn created(section: &str) -> ObjectRecord {
   ObjectRecord {
     section: String::from(section),
-    ..record(
-      String::from(section),
-      ClsId::AiStlS,
-      Vec3::ZERO,
-      ObjectRecord::NO_SPAWN_ID,
-    )
+    ..record(String::from(section), ClsId::AiStlS, Vec3::ZERO, SpawnId::NONE)
   }
 }
 
-fn spawned(spawn_id: u16) -> ObjectRecord {
+fn spawned(spawn_id: SpawnId) -> ObjectRecord {
   record(String::from("spawned"), ClsId::AiStlS, Vec3::ZERO, spawn_id)
 }
 

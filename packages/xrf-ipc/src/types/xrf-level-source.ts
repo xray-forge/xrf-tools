@@ -11,6 +11,7 @@ import {
 } from "#/types/xrf-environment";
 import { LevelEnvModifier } from "#/types/xrf-level";
 import { Vector3d } from "#/types/xrf-math";
+import { SpawnId } from "#/types/xrf-spawn";
 import { XrayRoots } from "#/types/xrf-vfs";
 import { SectorOutline, VisualBounds } from "#/types/xrf-visual";
 
@@ -153,7 +154,7 @@ export type LevelSource =
 /** Spawned object data the viewer shows beyond position: ids and custom data. */
 export type LevelSpawnObjectDetails = {
   /** Id in the game's built spawn, unique there. */
-  spawnId: number;
+  spawnId: SpawnId;
   /** Game graph vertex; `None` without an abstract part. */
   gameVertexId: number | null;
   /** Level graph vertex on the AI map, if any. */

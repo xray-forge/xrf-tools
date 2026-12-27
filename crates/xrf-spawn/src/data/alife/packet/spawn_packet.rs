@@ -59,6 +59,7 @@ mod tests {
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
   use crate::data::alife::packet::spawn_packet::SpawnPacket;
   use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
+  use crate::data::alife::spawn_id::SpawnId;
   use crate::data::generic::shape::Shape;
 
   type Restrictor = SpawnPacket<AlifeObjectSpaceRestrictor>;
@@ -94,7 +95,7 @@ mod tests {
         game_type: u16::MAX,
         script_version: 12,
         client_data: Vec::new(),
-        spawn_id: u16::MAX,
+        spawn_id: SpawnId::NONE,
       },
       state: AlifeObjectSpaceRestrictor {
         base: AlifeObjectAbstract {

@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_spawn::{AlifeObject, AlifeObjectAbstract};
+use xrf_spawn::{AlifeObject, AlifeObjectAbstract, SpawnId};
 
 /// Spawned object data the viewer shows beyond position: ids and custom data.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -7,7 +7,7 @@ use xrf_spawn::{AlifeObject, AlifeObjectAbstract};
 #[serde(rename_all = "camelCase")]
 pub struct LevelSpawnObjectDetails {
   /// Id in the game's built spawn, unique there.
-  pub spawn_id: u16,
+  pub spawn_id: SpawnId,
   /// Game graph vertex; `None` without an abstract part.
   pub game_vertex_id: Option<u16>,
   /// Level graph vertex on the AI map, if any.

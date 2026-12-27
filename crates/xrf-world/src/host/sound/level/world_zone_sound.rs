@@ -1,3 +1,5 @@
+use xrf_spawn::SpawnId;
+
 use crate::contract::sound::world_sound_kind::WorldSoundKind;
 use crate::host::sound::world_sound::WorldSound;
 
@@ -5,7 +7,7 @@ use crate::host::sound::world_sound::WorldSound;
 #[derive(Clone, Debug, PartialEq)]
 pub struct WorldZoneSound {
   /// Spawn id, used to switch a campfire and to slow a zone down.
-  pub id: u16,
+  pub id: SpawnId,
   /// Helper id of the level object; `None` when the level's objects could not be listed.
   pub object: Option<u32>,
   pub position: [f32; 3],

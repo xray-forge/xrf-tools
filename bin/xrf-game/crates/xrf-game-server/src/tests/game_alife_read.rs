@@ -5,7 +5,7 @@ use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_states::{LEVEL, record, state};
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::read::alife::game_alife_lists::GameAlifeLists;
 use crate::read::alife::game_alife_near_squad::GameAlifeNearSquad;
@@ -27,7 +27,7 @@ fn stepped_field() -> LoopStepper<GameState> {
       String::from("zat_smart"),
       ClsId::AiStlS,
       Vec3::new(5_000.0, 0.0, 0.0),
-      900,
+      SpawnId(900),
     ),
   );
   let squad: ObjectId = create(
@@ -38,12 +38,15 @@ fn stepped_field() -> LoopStepper<GameState> {
         String::from("zat_squad"),
         ClsId::AiStlS,
         Vec3::new(4_000.0, 0.0, 0.0),
-        901,
+        SpawnId(901),
       )
     },
   );
 
-  for (name, x, spawn_id) in [("zat_member_a", 30.0, 902), ("zat_member_b", 50.0, 903)] {
+  for (name, x, spawn_id) in [
+    ("zat_member_a", 30.0, SpawnId(902)),
+    ("zat_member_b", 50.0, SpawnId(903)),
+  ] {
     let member: ObjectId = create(
       objects,
       record(String::from(name), ClsId::AiStlS, Vec3::new(x, 0.0, 0.0), spawn_id),

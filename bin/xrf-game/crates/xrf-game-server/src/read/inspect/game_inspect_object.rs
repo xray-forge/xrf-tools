@@ -7,6 +7,7 @@ use xrf_game_objects::{
   ObjectTrader, ObjectWeapon,
 };
 use xrf_math::glam::Vec3;
+use xrf_spawn::SpawnId;
 
 use crate::read::inspect::game_inspect_damage_model::GameInspectDamageModel;
 use crate::read::inspect::game_inspect_inventory::GameInspectInventory;
@@ -62,7 +63,7 @@ impl GameInspectObject {
 
   /// Describes the identity: summary, id slot and generation, story and spawn ids, switching and online state.
   pub fn describe_object(&self) -> Vec<String> {
-    let spawn: String = if self.record.spawn_id == ObjectRecord::NO_SPAWN_ID {
+    let spawn: String = if self.record.spawn_id == SpawnId::NONE {
       String::from("none, made during play")
     } else {
       self.record.spawn_id.to_string()

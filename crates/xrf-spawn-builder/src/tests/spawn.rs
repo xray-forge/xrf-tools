@@ -4,7 +4,7 @@ use xrf_error::XrfResult;
 use xrf_level::{LevelAiHeader, LevelAiNode, LevelAiNodes, LevelAiVersion};
 use xrf_math::{Aabb, AiNodePosition, Vector3d};
 use xrf_spawn::{
-  AlifeGraphPoint, GraphCrossTableCell, LevelSpawnFile, LevelSpawnObject, SpawnPacket, SpawnPacketHeader,
+  AlifeGraphPoint, GraphCrossTableCell, LevelSpawnFile, LevelSpawnObject, SpawnId, SpawnPacket, SpawnPacketHeader,
   SpawnSectionClasses,
 };
 
@@ -285,7 +285,7 @@ fn spawn_list(positions: &[Vector3d]) -> XrfResult<LevelSpawnFile> {
           game_type: u16::MAX,
           script_version: 12,
           client_data: Vec::new(),
-          spawn_id: u16::MAX,
+          spawn_id: SpawnId::NONE,
         },
         state: AlifeGraphPoint {
           connection_point_name: String::new(),

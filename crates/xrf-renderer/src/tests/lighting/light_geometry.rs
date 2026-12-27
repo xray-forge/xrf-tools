@@ -5,6 +5,7 @@ use xrf_light_anim::{LightAnimItem, LightAnimKey};
 use xrf_math::Vector3d;
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_contract::{RenderLightShafts, RenderLightsSettings, get_interpolated_color};
+use xrf_spawn::SpawnId;
 use xrf_visual::{
   LightAnimatorDescription, LightAnimatorKey, LightDescription, LightKind, LightMotion, LightSource, LightVolumetric,
 };
@@ -289,10 +290,10 @@ fn light_bulb_takes_its_sources_size() {
     }),
     0.15
   );
-  assert_eq!(of(LightSource::Campfire { id: 7 }), 0.25);
+  assert_eq!(of(LightSource::Campfire { id: SpawnId(7) }), 0.25);
   assert_eq!(
     of(LightSource::Zone {
-      id: 3,
+      id: SpawnId(3),
       motion: None,
       is_lit_in_slow_mode: true,
     }),
@@ -300,7 +301,7 @@ fn light_bulb_takes_its_sources_size() {
   );
   assert_eq!(
     of(LightSource::Zone {
-      id: 4,
+      id: SpawnId(4),
       motion: Some(LightMotion {
         name: String::from("fireball.anm"),
         height: 0.7,

@@ -43,6 +43,7 @@ use xrf_renderer_contract::{
   RenderViewInput, RenderViewOptions, RenderViewportId, RenderWorld, WeatherTextureKind,
 };
 use xrf_skeleton::fixtures::SkeletonMotionFixture;
+use xrf_spawn::SpawnId;
 use xrf_streaming::LoadWorkers;
 use xrf_visual::{
   AnimatedSkeleton, AnimationLibrary, LightsDescription, SectorPackage, VisualBounds, VisualDescription,
@@ -489,7 +490,7 @@ fn zone_place(id: u16) -> Mat4 {
 fn zones() -> Vec<WorldZone> {
   (0..ZONES)
     .map(|id| WorldZone {
-      id,
+      id: SpawnId(u32::from(id)),
       transform: zone_place(id),
       motion: zone_motion(id),
       center: Vec3::Y,
@@ -503,14 +504,14 @@ fn placements() -> Vec<RenderParticlePlacement> {
     .map(|id| RenderParticlePlacement {
       source: if id % 8 == 0 {
         RenderParticleSource::Campfire {
-          id,
+          id: SpawnId(u32::from(id)),
           idle: String::from("campfires\\idle"),
           disabled: String::from("campfires\\disabled"),
           enabling: String::from("campfires\\enabling"),
         }
       } else {
         RenderParticleSource::Zone {
-          id,
+          id: SpawnId(u32::from(id)),
           idle: format!("anomalies\\idle_{}", id % 8),
         }
       },
@@ -607,7 +608,7 @@ fn sounds() -> WorldLevelSounds {
       .collect(),
     zones: (0..ZONES)
       .map(|id| WorldZoneSound {
-        id,
+        id: SpawnId(u32::from(id)),
         object: Some(STATIC_SOUNDS + u32::from(id)),
         position: [f32::from(id % 16) * 8.0, 0.0, f32::from(id / 16) * -8.0],
         idle: Some(sound(32 + u32::from(id % 8))),

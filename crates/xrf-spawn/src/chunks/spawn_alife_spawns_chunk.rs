@@ -214,6 +214,7 @@ mod tests {
   use crate::data::alife::inherited::alife_object_item_custom_outfit::AlifeObjectItemCustomOutfit;
   use crate::data::alife::inherited::alife_object_space_restrictor::AlifeObjectSpaceRestrictor;
   use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
+  use crate::data::alife::spawn_id::SpawnId;
   use crate::data::meta::cls_id::ClsId;
 
   fn restrictor() -> AlifeObject {
@@ -235,7 +236,7 @@ mod tests {
         game_type: 1,
         script_version: 10,
         client_data: Vec::new(),
-        spawn_id: 2354,
+        spawn_id: SpawnId(2354),
       },
       clsid: ClsId::SpcRsS,
       inherited: AlifeObjectInherited::CseAlifeSpaceRestrictor(Box::new(AlifeObjectSpaceRestrictor {
@@ -377,7 +378,7 @@ mod tests {
             game_type: 1,
             script_version: 10,
             client_data: Vec::new(),
-            spawn_id: 2354,
+            spawn_id: SpawnId(2354),
           },
           clsid: ClsId::EStlk,
           inherited: AlifeObjectInherited::CseAlifeItemCustomOutfit(Box::new(AlifeObjectItemCustomOutfit {
@@ -421,7 +422,7 @@ mod tests {
             game_type: 1,
             script_version: 10,
             client_data: Vec::new(),
-            spawn_id: 2354,
+            spawn_id: SpawnId(2354),
           },
           clsid: ClsId::SpcRsS,
           inherited: AlifeObjectInherited::CseAlifeSpaceRestrictor(Box::new(AlifeObjectSpaceRestrictor {

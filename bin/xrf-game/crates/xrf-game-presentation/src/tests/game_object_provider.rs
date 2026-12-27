@@ -7,12 +7,12 @@ use std::time::{Duration, Instant};
 use xrf_game_contract::{MovementInputState, ViewState};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopSnapshots, LoopState, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementMode, WalkStance};
-use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectTeleports, ObjectVisual};
+use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRegistry, ObjectTeleports, ObjectVisual};
 use xrf_game_state::fixtures::fixture_states;
 use xrf_game_state::{GameFrame, GamePauseReason, GamePose, GameState};
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::{RenderSpawnCategory, RenderSpawnGroup};
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 use xrf_world::{
   WorldHostObject, WorldHostTransform, WorldObjectFrame, WorldObjectKey, WorldObjectMobility, WorldObjectProvider,
   WorldObjectRead,
@@ -367,7 +367,7 @@ fn frames_every_online_object_in_the_visual_it_wears_spawn_placed_or_made_in_pla
         String::from("wpn_ak74_made"),
         ClsId::WpAk74,
         Vec3::new(0.0, 0.0, 10.0),
-        ObjectRecord::NO_SPAWN_ID,
+        SpawnId::NONE,
       ),
       Some(fixture_states::LEVEL),
     )

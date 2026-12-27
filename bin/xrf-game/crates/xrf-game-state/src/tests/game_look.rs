@@ -13,7 +13,7 @@ use xrf_level::{LevelCformFace, LevelCformGeometry};
 use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::fixtures::fixture_states::{LEVEL, player_control, player_id, record, state_in, static_data_mut};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
@@ -57,7 +57,7 @@ fn create(game: &mut GameState, section: &str, class: ClsId, position: Vec3) -> 
       ObjectRecord {
         section: String::from(section),
         direction: Vec3::ZERO,
-        ..record(String::from("object"), class, position, ObjectRecord::NO_SPAWN_ID)
+        ..record(String::from("object"), class, position, SpawnId::NONE)
       },
       Some(LEVEL),
     )

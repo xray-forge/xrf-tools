@@ -1417,6 +1417,13 @@ export type SpawnHeaderChunk = {
   levelsCount: number;
 };
 
+/**
+ * Id of an object in its built spawn (`m_tSpawnID`), unique there. Not the id of the running object.
+ *
+ * Wider than the 16 bits a spawn packet stores, which only the packet's reader and writer convert.
+ */
+export type SpawnId = number;
+
 /** Header of every entity's spawn packet (`CSE_Abstract::Spawn_Write`), up to the size of the class's own fields. */
 export type SpawnPacketHeader = {
   /** Id of the running object (`ID`), mostly `0xffff` in a built spawn, so only the spawn id tells objects apart there. */
@@ -1441,8 +1448,8 @@ export type SpawnPacketHeader = {
   scriptVersion: number;
   /** Saved state of the client object (`CSE_Abstract::client_data`), kept as raw bytes. The field form cannot hold any. */
   clientData: Array<number>;
-  /** Id of the object in its built spawn (`m_tSpawnID`), unique there; `0xffff` before the build. */
-  spawnId: number;
+  /** Id in the built spawn, [`SpawnId::NONE`] before the build. */
+  spawnId: SpawnId;
 };
 
 /** Patrol paths of a spawn set (`CPatrolPathStorage::load`). */

@@ -3,14 +3,14 @@ use std::sync::Arc;
 use xrf_collections::HashMap;
 use xrf_game_animation::CreatureKind;
 use xrf_game_config::ConfigSource;
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
+use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_server::GameConfigs;
 use xrf_game_state::{GameArrivalObject, GamePose, SpawnIdIndex};
 use xrf_level_presentation::LevelSpawnCategory;
 use xrf_level_source::LevelSpawnRelease;
 use xrf_ltx::Ltx;
 use xrf_renderer_contract::RenderSpawnGroup;
-use xrf_spawn::{AlifeClass, AlifeObject, ClsId, SpawnPlacedObjects};
+use xrf_spawn::{AlifeClass, AlifeObject, ClsId, SpawnId, SpawnPlacedObjects};
 use xrf_world::{WorldObjectMobility, WorldObjectModel};
 
 use crate::visual::game_drawn_stand::GameDrawnStand;
@@ -66,7 +66,7 @@ impl GameObjectVisuals {
       log::warn!(
         "{} spawn objects carry spawn id {}, which marks an object created during play, and stand by their class alone",
         packets.count_unkeyed(),
-        ObjectRecord::NO_SPAWN_ID
+        SpawnId::NONE
       );
     }
 

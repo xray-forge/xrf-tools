@@ -3,6 +3,7 @@ use std::sync::Arc;
 use xrf_collections::HashSet;
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::{Mat4, Vec3};
+use xrf_spawn::SpawnId;
 use xrf_streaming::LoadWorkers;
 
 use crate::host::world_level_read::WorldLevelRead;
@@ -26,7 +27,7 @@ pub(crate) struct ZoneFastModes {
   pending: LoaderOnce<WorldLevelZones>,
   zones: WorldLevelZones,
   /// Spawn ids of the slow zones.
-  slow: HashSet<u16>,
+  slow: HashSet<SpawnId>,
 }
 
 impl ZoneFastModes {
@@ -87,18 +88,18 @@ impl ZoneFastModes {
   }
 
   /// Returns whether the zone of spawn id `id` is slow this frame.
-  pub(crate) fn is_slow(&self, id: u16) -> bool {
+  pub(crate) fn is_slow(&self, id: SpawnId) -> bool {
     self.slow.contains(&id)
   }
 
   /// Returns whether the zone of spawn id `id` has its idle particles and sound stopped, which only the extended
   /// engine does for a slow zone.
-  pub(crate) fn is_idle_stopped(&self, id: u16) -> bool {
+  pub(crate) fn is_idle_stopped(&self, id: SpawnId) -> bool {
     self.zones.engine == XrayEngine::Extended && self.is_slow(id)
   }
 
   /// Lists the slow zones of this frame by their spawn ids.
-  pub(crate) fn list_slow(&self) -> &HashSet<u16> {
+  pub(crate) fn list_slow(&self) -> &HashSet<SpawnId> {
     &self.slow
   }
 

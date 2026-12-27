@@ -1,6 +1,6 @@
 use xrf_game_objects::{ObjectRecord, ObjectSwitching};
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 
 /// Creates a stalker record at the origin, off the graphs.
 pub(crate) fn record() -> ObjectRecord {
@@ -13,7 +13,7 @@ pub(crate) fn record() -> ObjectRecord {
     game_vertex: None,
     level_vertex: None,
     story_id: None,
-    spawn_id: 0,
+    spawn_id: SpawnId(0),
     switching: ObjectSwitching::ByDistance,
   }
 }

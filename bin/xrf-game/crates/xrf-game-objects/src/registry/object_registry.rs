@@ -1,6 +1,6 @@
 use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_archive::Archived;
-use xrf_spawn::{AlifeClass, AlifeObjectInherited, ClsId, SpawnPlacedObject, SpawnPlacedObjects};
+use xrf_spawn::{AlifeClass, AlifeObjectInherited, ClsId, SpawnId, SpawnPlacedObject, SpawnPlacedObjects};
 
 use crate::id::id_map::IdMap;
 use crate::id::object_id::ObjectId;
@@ -113,7 +113,7 @@ impl ObjectRegistry {
   pub fn of_spawn(placed: &SpawnPlacedObjects) -> Self {
     let numbered: Vec<(ObjectId, &SpawnPlacedObject)> =
       (0..=u32::MAX).map(ObjectId::of_index).zip(&placed.objects).collect();
-    let ids: BTreeMap<u16, ObjectId> = numbered
+    let ids: BTreeMap<SpawnId, ObjectId> = numbered
       .iter()
       .map(|(id, object)| (object.object.header.spawn_id, *id))
       .collect();
@@ -129,7 +129,7 @@ impl ObjectRegistry {
       let parent_id: u16 = object.object.header.parent_id;
 
       if parent_id != u16::MAX
-        && let Some(parent) = ids.get(&parent_id)
+        && let Some(parent) = ids.get(&SpawnId(u32::from(parent_id)))
       {
         registry.set_parent(*id, Some(*parent));
       }
@@ -371,7 +371,7 @@ impl ObjectRegistry {
         game_vertex: place.game_vertex,
         level_vertex: place.level_vertex,
         story_id: None,
-        spawn_id: ObjectRecord::NO_SPAWN_ID,
+        spawn_id: SpawnId::NONE,
         switching: ObjectSwitching::of_class(AlifeClass::from_cls_id(class), ObjectSwitching::CREATED_FLAGS),
       },
       place.level,

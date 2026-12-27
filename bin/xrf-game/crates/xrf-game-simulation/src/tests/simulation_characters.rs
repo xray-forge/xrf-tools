@@ -9,7 +9,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTrader};
 use xrf_math::glam::Vec3;
 use xrf_random::RandomStream;
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::character::character_hooks::{CharacterChooser, CharacterHooks};
 use crate::character::character_pick::CharacterPick;
@@ -64,7 +64,7 @@ fn create_trader(objects: &mut ObjectRegistry, profile: &str, rank: Option<i32>)
         game_vertex: None,
         level_vertex: None,
         story_id: None,
-        spawn_id: ObjectRecord::NO_SPAWN_ID,
+        spawn_id: SpawnId::NONE,
         switching: ObjectSwitching::ByDistance,
       },
       None,

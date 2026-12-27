@@ -7,7 +7,7 @@ use xrf_game_loop::{LoopOutcome, LoopState};
 use xrf_game_movement::MovementCamera;
 use xrf_game_objects::{ObjectId, ObjectRecord};
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::fixtures::fixture_states::{
   SPAWN_LEVEL, geometry_of, navigation_grid, player_control, player_id, record, state, static_data_mut, world_command,
@@ -39,12 +39,7 @@ fn game_with_rifle_at(position: Vec3) -> (GameState, ObjectId) {
 
   let lying: ObjectRecord = ObjectRecord {
     section: String::from(RIFLE),
-    ..record(
-      String::from("rifle"),
-      ClsId::WpAk74,
-      position,
-      ObjectRecord::NO_SPAWN_ID,
-    )
+    ..record(String::from("rifle"), ClsId::WpAk74, position, SpawnId::NONE)
   };
   let item: ObjectId = game
     .world

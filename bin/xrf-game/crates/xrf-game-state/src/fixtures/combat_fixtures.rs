@@ -13,7 +13,7 @@ use xrf_game_objects::{
 };
 use xrf_game_weapons::{HandsMotion, HandsMotions, WeaponConfigs};
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_states::{
@@ -230,7 +230,7 @@ pub(crate) fn add_shooter_at(game: &mut GameState, aside: f32) -> ObjectId {
           String::from("shooter"),
           ClsId::AiStlS,
           Vec3::new(aside, -1.5, 4.0),
-          STALKERS + 1,
+          SpawnId(u32::from(STALKERS) + 1),
         )
       },
       Some(LEVEL),

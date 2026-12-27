@@ -9,7 +9,7 @@ use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectVisual};
 use xrf_game_sound::SoundRangeCache;
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 use xrf_visual::AnimatedSkeleton;
 
 use crate::fixtures::combat_fixtures::{ATTACK_TICKS, SHOT, add_shooter_at, arm, armed_state};
@@ -69,7 +69,7 @@ fn vest_game() -> (GameState, (ObjectId, ObjectId)) {
           String::from("vest"),
           ClsId::AiStlS,
           Vec3::new(10.0, 0.0, 0.0),
-          STALKERS + 2,
+          SpawnId(u32::from(STALKERS) + 2),
         )
       },
       Some(LEVEL),

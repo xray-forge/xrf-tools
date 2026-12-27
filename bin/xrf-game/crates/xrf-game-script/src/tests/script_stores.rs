@@ -4,7 +4,7 @@ use xrf_collections::BTreeMap;
 use xrf_game_archive::StateHasher;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::binder::script_binder::ScriptBinder;
 use crate::callback::callback_kind::CallbackKind;
@@ -124,7 +124,7 @@ fn record() -> ObjectRecord {
     game_vertex: None,
     level_vertex: None,
     story_id: None,
-    spawn_id: 0,
+    spawn_id: SpawnId(0),
     switching: ObjectSwitching::ByDistance,
   }
 }

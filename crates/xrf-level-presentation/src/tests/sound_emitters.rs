@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use xrf_renderer_contract::{RenderHelperObject, RenderHelperShape};
+use xrf_spawn::SpawnId;
 use xrf_world::{WorldSound, WorldSoundInfo, WorldStaticSound, WorldZoneSound};
 
 use crate::objects::{LEVEL_OBJECT_KINDS, LEVEL_SOUND_EMITTERS_HELPER_KIND};
@@ -20,7 +21,7 @@ fn found(reference: &str, min_distance: f32, max_distance: f32) -> WorldSound {
 
 fn zone(object: Option<u32>, idle: Option<WorldSound>, disabled: Option<WorldSound>) -> WorldZoneSound {
   WorldZoneSound {
-    id: 1,
+    id: SpawnId(1),
     object,
     position: [10.0, 1.0, 5.0],
     idle,

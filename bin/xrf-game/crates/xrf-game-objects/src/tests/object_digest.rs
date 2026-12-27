@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_collections::BTreeSet;
 use xrf_game_archive::StateHasher;
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 use xrf_weapon::WeaponAddonKind;
 
 use crate::id::id_map::IdMap;
@@ -83,7 +83,7 @@ fn moves_with_each_field_of_a_record() {
       DigestChange::new("game vertex", |record| record.game_vertex = None),
       DigestChange::new("level vertex", |record| record.level_vertex = Some(3)),
       DigestChange::new("story id", |record| record.story_id = Some(0)),
-      DigestChange::new("spawn id", |record| record.spawn_id = 1),
+      DigestChange::new("spawn id", |record| record.spawn_id = SpawnId(1)),
       DigestChange::new("switching", |record| record.switching = ObjectSwitching::AlwaysOnline),
     ],
   );

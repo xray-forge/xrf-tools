@@ -5,7 +5,7 @@ use xrf_game_death::BodyReleaseConfig;
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::fixtures::fixture_states::{LEVEL, player_id, record, state, static_data_mut};
 use crate::state::game_state::GameState;
@@ -35,7 +35,7 @@ fn dead(game: &mut GameState, ahead: f32) -> ObjectId {
         String::from("dead"),
         ClsId::AiStlS,
         standing + Vec3::Z * ahead,
-        ObjectRecord::NO_SPAWN_ID,
+        SpawnId::NONE,
       ),
       Some(LEVEL),
     )

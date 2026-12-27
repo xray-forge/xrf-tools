@@ -1,5 +1,5 @@
 use xrf_math::glam::Vec3;
-use xrf_spawn::{AlifeClass, ClsId, SpawnPlacedObjects};
+use xrf_spawn::{AlifeClass, ClsId, SpawnId, SpawnPlacedObjects};
 use xrf_weapon::WeaponAddonKind;
 
 use crate::id::object_id::ObjectId;
@@ -714,7 +714,7 @@ fn creates_an_object_in_play_named_by_its_slot_of_no_spawn_entry_where_it_is_put
       game_vertex: Some(4),
       level_vertex: Some(5),
       story_id: None,
-      spawn_id: ObjectRecord::NO_SPAWN_ID,
+      spawn_id: SpawnId::NONE,
       switching: ObjectSwitching::of_class(AlifeClass::from_cls_id(&ClsId::WpAk74), ObjectSwitching::CREATED_FLAGS),
     })
   );

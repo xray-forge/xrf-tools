@@ -1,6 +1,6 @@
 use xrf_game_archive::Archived;
 use xrf_math::glam::Vec3;
-use xrf_spawn::{AlifeObject, ClsId};
+use xrf_spawn::{AlifeObject, ClsId, SpawnId};
 
 use crate::id::object_id::ObjectId;
 use crate::record::object_switching::ObjectSwitching;
@@ -21,17 +21,15 @@ pub struct ObjectRecord {
   pub game_vertex: Option<u16>,
   pub level_vertex: Option<u32>,
   pub story_id: Option<u32>,
-  /// Id of the spawn entry (`CSE_Abstract::m_tSpawnID`), the key of X-Ray's spawn registry.
-  pub spawn_id: u16,
+  /// Id of the spawn entry (`CSE_Abstract::m_tSpawnID`), the key of X-Ray's spawn registry;
+  /// [`SpawnId::NONE`] for an object created during play.
+  pub spawn_id: SpawnId,
   /// Online and offline switching.
   #[archived(required)]
   pub switching: ObjectSwitching,
 }
 
 impl ObjectRecord {
-  /// Spawn id of objects created during play, which have no spawn entry.
-  pub const NO_SPAWN_ID: u16 = u16::MAX;
-
   /// Returns the name of an object created during play: the section and the slot, padded to four digits
   /// (`CALifeSimulatorBase::spawn_item`).
   pub fn name_created(section: &str, id: ObjectId) -> String {

@@ -3,7 +3,7 @@ use xrf_engine_target::XrayEngine;
 use xrf_game_graph::{GameGraph, GamePatrols};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectScheduleKind, ObjectSwitching};
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::character::character_hooks::CharacterHooks;
 use crate::character::simulation_characters::SimulationCharacters;
@@ -33,7 +33,7 @@ fn smart(name: &str, x: f32) -> ObjectRecord {
     game_vertex: Some(3),
     level_vertex: Some(9),
     story_id: None,
-    spawn_id: 0,
+    spawn_id: SpawnId(0),
     switching: ObjectSwitching::AlwaysOnline,
   }
 }

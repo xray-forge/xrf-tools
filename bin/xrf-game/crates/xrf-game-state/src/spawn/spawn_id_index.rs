@@ -1,17 +1,17 @@
 use xrf_collections::HashMap;
-use xrf_game_objects::ObjectRecord;
+use xrf_spawn::SpawnId;
 
-/// Values indexed by spawn id. [`ObjectRecord::NO_SPAWN_ID`], which objects created during play carry, is never a key.
+/// Values indexed by spawn id. [`SpawnId::NONE`], which objects created during play carry, is never a key.
 #[derive(Debug)]
 pub struct SpawnIdIndex<T> {
-  values: HashMap<u16, T>,
-  /// Number of values with [`ObjectRecord::NO_SPAWN_ID`].
+  values: HashMap<SpawnId, T>,
+  /// Number of values with [`SpawnId::NONE`].
   unkeyed: usize,
 }
 
 impl<T> SpawnIdIndex<T> {
   /// Indexes `values` by `spawn_id`; the last of duplicates wins.
-  pub fn new(values: impl IntoIterator<Item = T>, spawn_id: impl Fn(&T) -> u16) -> Self {
+  pub fn new(values: impl IntoIterator<Item = T>, spawn_id: impl Fn(&T) -> SpawnId) -> Self {
     let mut index: Self = Self {
       values: HashMap::new(),
       unkeyed: 0,
@@ -19,7 +19,7 @@ impl<T> SpawnIdIndex<T> {
 
     for value in values {
       match spawn_id(&value) {
-        ObjectRecord::NO_SPAWN_ID => index.unkeyed += 1,
+        SpawnId::NONE => index.unkeyed += 1,
         id => {
           index.values.insert(id, value);
         }
@@ -29,16 +29,16 @@ impl<T> SpawnIdIndex<T> {
     index
   }
 
-  /// Returns the value with `spawn_id`; `None` for [`ObjectRecord::NO_SPAWN_ID`] or an unknown id.
-  pub fn find(&self, spawn_id: u16) -> Option<&T> {
-    if spawn_id == ObjectRecord::NO_SPAWN_ID {
+  /// Returns the value with `spawn_id`; `None` for [`SpawnId::NONE`] or an unknown id.
+  pub fn find(&self, spawn_id: SpawnId) -> Option<&T> {
+    if spawn_id == SpawnId::NONE {
       return None;
     }
 
     self.values.get(&spawn_id)
   }
 
-  /// Returns the number of values left out for carrying [`ObjectRecord::NO_SPAWN_ID`].
+  /// Returns the number of values left out for carrying [`SpawnId::NONE`].
   pub fn count_unkeyed(&self) -> usize {
     self.unkeyed
   }

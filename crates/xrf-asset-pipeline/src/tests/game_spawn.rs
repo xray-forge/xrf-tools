@@ -7,7 +7,7 @@ use xrf_ltx::LtxStandardDialect;
 use xrf_math::{Aabb, Vector3d};
 use xrf_spawn::{
   AlifeActor, AlifeGraphPoint, AlifeObject, AlifeObjectInherited, AnySpawnFile, ClsId, LevelSpawnFile,
-  LevelSpawnObject, SpawnPacketHeader,
+  LevelSpawnObject, SpawnId, SpawnPacketHeader,
 };
 use xrf_spawn_builder::{GameSpawnGamedata, GameSpawnOptions, GameSpawnRequest};
 
@@ -127,7 +127,7 @@ fn entity(section: &str, position: Vector3d, inherited: AlifeObjectInherited) ->
       game_type: 1,
       script_version: 12,
       client_data: Vec::new(),
-      spawn_id: u16::MAX,
+      spawn_id: SpawnId::NONE,
     },
     clsid: ClsId::from_section(section)?,
     inherited,

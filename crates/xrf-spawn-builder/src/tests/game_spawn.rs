@@ -196,7 +196,7 @@ fn lays_the_levels_out_by_id_and_links_their_changers() -> XrfResult {
       .alife_spawn
       .objects
       .iter()
-      .map(|object| (object.header.name.as_str(), object.header.spawn_id))
+      .map(|object| (object.header.name.as_str(), object.header.spawn_id.0))
       .collect::<Vec<_>>(),
     [("actor", 0), ("b_zone", 1), ("b_to_a", 2), ("a_zone", 3), ("a_to_b", 4)]
   );

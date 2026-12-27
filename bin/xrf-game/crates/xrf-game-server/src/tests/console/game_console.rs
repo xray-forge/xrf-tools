@@ -8,7 +8,7 @@ use xrf_game_command::{CommandDeclaration, CommandNoArguments};
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_contract::Difficulty;
 use xrf_game_loop::{GameLoop, LoopCommandLog, LoopSession};
-use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord};
+use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectPlace};
 use xrf_game_state::fixtures::fixture_states::{
   CommandSources, NEXT_LEVEL, STALKERS, next_level, player_id, record, state, world_command,
 };
@@ -16,7 +16,7 @@ use xrf_game_state::{
   GameCommand, GameCommandKind, GameCommandSource, GamePauseReason, GameRules, GameState, GameTimeCommand,
   GameWorldCommand,
 };
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::console::commands::play::game_stop_command::GameStopCommand;
 use crate::console::game_server_effect::GameServerEffect;
@@ -355,12 +355,7 @@ fn takes_all_a_box_holds_for_the_player_unless_an_owner_is_named() {
     .world
     .objects
     .create(
-      record(
-        String::from("box"),
-        ClsId::SInvBox,
-        standing.position,
-        ObjectRecord::NO_SPAWN_ID,
-      ),
+      record(String::from("box"), ClsId::SInvBox, standing.position, SpawnId::NONE),
       standing.level,
     )
     .expect("an id");

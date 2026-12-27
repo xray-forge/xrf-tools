@@ -12,7 +12,7 @@ use xrf_game_objects::{
 };
 use xrf_game_world::{Online, RandomStreams, Store};
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::config::creature_visual_configs::CreatureVisualConfigs;
 use crate::config::health_configs::HealthConfigs;
@@ -126,7 +126,7 @@ impl Scene {
           game_vertex: Some(0),
           level_vertex: Some(0),
           story_id: None,
-          spawn_id: ObjectRecord::NO_SPAWN_ID,
+          spawn_id: SpawnId::NONE,
           switching: ObjectSwitching::ByDistance,
         },
         Some(0),

@@ -1,6 +1,6 @@
 use xrf_game_archive::{Archived, StateHasher};
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::record::object_record::ObjectRecord;
 use crate::record::object_switching::ObjectSwitching;
@@ -16,7 +16,7 @@ pub(crate) fn record() -> ObjectRecord {
     game_vertex: Some(1),
     level_vertex: Some(2),
     story_id: None,
-    spawn_id: 0,
+    spawn_id: SpawnId(0),
     switching: ObjectSwitching::ByDistance,
   }
 }

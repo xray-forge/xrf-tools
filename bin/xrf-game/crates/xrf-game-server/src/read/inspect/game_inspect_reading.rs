@@ -1,5 +1,6 @@
 use serde::Serialize;
 use xrf_game_objects::{ObjectRecord, ObjectScheduleKind, ObjectSwitching};
+use xrf_spawn::SpawnId;
 
 use crate::read::inspect::game_inspect_damage_model_reading::GameInspectDamageModelReading;
 use crate::read::inspect::game_inspect_inventory::GameInspectInventory;
@@ -28,7 +29,7 @@ pub struct GameInspectReading<'a> {
   /// Story id; null when none.
   pub(crate) story_id: Option<u32>,
   /// Spawn entry; null for an object created during play.
-  pub(crate) spawn_id: Option<u16>,
+  pub(crate) spawn_id: Option<SpawnId>,
   /// Online switching: `byDistance`, `alwaysOnline`, `alwaysOffline`, `group` or `never`.
   pub(crate) switching: &'static str,
   /// Tick the object came online at; null while offline.
@@ -102,7 +103,7 @@ impl<'a> GameInspectReading<'a> {
       section: &record.section,
       class: record.class.get_class_name(),
       story_id: record.story_id,
-      spawn_id: (record.spawn_id != ObjectRecord::NO_SPAWN_ID).then_some(record.spawn_id),
+      spawn_id: (record.spawn_id != SpawnId::NONE).then_some(record.spawn_id),
       switching: Self::name_switching(record.switching),
       online_since_tick: object.online_since,
       position_m: record.position.to_array(),

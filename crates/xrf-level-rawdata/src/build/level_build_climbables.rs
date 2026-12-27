@@ -5,7 +5,7 @@ use xrf_gamemtl::{GameMtlFile, GameMtlMaterial};
 use xrf_math::glam::{DVec3, Vec3};
 use xrf_math::{Affine3d, Vector3d};
 use xrf_spawn::{
-  AlifeObject, AlifeObjectAbstract, AlifeObjectClimable, AlifeObjectInherited, AlifeObjectShape, ClsId, Shape,
+  AlifeObject, AlifeObjectAbstract, AlifeObjectClimable, AlifeObjectInherited, AlifeObjectShape, ClsId, Shape, SpawnId,
   SpawnPacketHeader,
 };
 
@@ -123,7 +123,7 @@ impl LevelBuildClimbables {
         game_type: u16::MAX,
         script_version: 12,
         client_data: Vec::new(),
-        spawn_id: u16::MAX,
+        spawn_id: SpawnId::NONE,
       },
       clsid: ClsId::OClmbl,
       inherited: AlifeObjectInherited::CseAlifeObjectClimable(Box::new(AlifeObjectClimable {

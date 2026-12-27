@@ -1,7 +1,7 @@
 use std::sync::{Arc, LazyLock};
 
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::hooks::inventory_hooks::InventoryHooks;
 use crate::inventory::inventory::Inventory;
@@ -225,7 +225,7 @@ pub(crate) fn record(section: &str, class: ClsId) -> ObjectRecord {
     game_vertex: Some(0),
     level_vertex: Some(0),
     story_id: None,
-    spawn_id: ObjectRecord::NO_SPAWN_ID,
+    spawn_id: SpawnId::NONE,
     switching: ObjectSwitching::ByDistance,
   }
 }

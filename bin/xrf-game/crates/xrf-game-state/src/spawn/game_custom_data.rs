@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_collections::HashMap;
 use xrf_game_config::{ConfigFile, ConfigSource};
 use xrf_game_objects::ObjectRecord;
-use xrf_spawn::SpawnPlacedObjects;
+use xrf_spawn::{SpawnId, SpawnPlacedObjects};
 
 use crate::spawn::spawn_id_index::SpawnIdIndex;
 use crate::spawn::spawned_custom_data::SpawnedCustomData;
@@ -18,7 +18,7 @@ pub(crate) struct GameCustomData {
   /// Custom data text of spawn objects by spawn id.
   spawned: SpawnIdIndex<SpawnedCustomData>,
   /// Texts parsed so far by spawn id: the config, or the parse error.
-  parsed: HashMap<u16, Result<Arc<ConfigFile>, Arc<str>>>,
+  parsed: HashMap<SpawnId, Result<Arc<ConfigFile>, Arc<str>>>,
   /// Custom data file path by section.
   sections: HashMap<String, String>,
   /// Files by path, each read once: the config, or the read error.
@@ -101,7 +101,7 @@ impl GameCustomData {
   /// without custom data.
   ///
   /// The text is parsed on first use. An error is logged at debug level once and kept.
-  pub(crate) fn get_spawned(&mut self, spawn_id: u16) -> Option<Result<Arc<ConfigFile>, Arc<str>>> {
+  pub(crate) fn get_spawned(&mut self, spawn_id: SpawnId) -> Option<Result<Arc<ConfigFile>, Arc<str>>> {
     let spawned: &SpawnedCustomData = self.spawned.find(spawn_id)?;
     let parsed: &Result<Arc<ConfigFile>, Arc<str>> = self.parsed.entry(spawn_id).or_insert_with(|| {
       ConfigFile::parse(&spawned.name, &spawned.text)

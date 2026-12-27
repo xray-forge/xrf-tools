@@ -16,7 +16,7 @@ use xrf_job::testing::create_test_pool;
 use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
-use xrf_spawn::{ClsId, Patrol, PatrolLink, PatrolPoint, SpawnPatrolsChunk};
+use xrf_spawn::{ClsId, Patrol, PatrolLink, PatrolPoint, SpawnId, SpawnPatrolsChunk};
 use xrf_testing::SyntheticNoise;
 
 use crate::crowd_level::CrowdLevel;
@@ -205,7 +205,12 @@ impl CrowdScene {
     } else {
       objects
         .create(
-          record(format!("crowd_{index}"), ClsId::AiStlS, position, index + 1),
+          record(
+            format!("crowd_{index}"),
+            ClsId::AiStlS,
+            position,
+            SpawnId(u32::from(index) + 1),
+          ),
           Some(LEVEL),
         )
         .expect("a creature")

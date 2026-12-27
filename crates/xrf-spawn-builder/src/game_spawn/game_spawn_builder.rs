@@ -8,7 +8,7 @@ use xrf_hash::ContentGuid;
 use xrf_report::Report;
 use xrf_spawn::{
   AlifeBuiltFields, AlifeObject, ArtefactSpawnPoint, Patrol, SpawnALifeSpawnsChunk, SpawnArtefactSpawnsChunk,
-  SpawnFile, SpawnGraphsChunk, SpawnHeaderChunk, SpawnPatrolsChunk,
+  SpawnFile, SpawnGraphsChunk, SpawnHeaderChunk, SpawnId, SpawnPatrolsChunk,
 };
 
 use crate::entity::spawn_level_changer_links::SpawnLevelChangerLinks;
@@ -189,8 +189,7 @@ impl GameSpawnBuilder {
       for (mut object, points) in level.objects.into_iter().zip(level.artefacts) {
         let mut fields: AlifeBuiltFields = object.get_built_fields();
 
-        fields.spawn_id = u16::try_from(objects.len())
-          .map_err(|_| XrfError::invalid("The levels hold more objects than a spawn numbers"))?;
+        fields.spawn_id = SpawnId(u32::narrow(objects.len(), "A spawn id")?);
 
         if let Some(points) = points {
           fields.artefact_position_offset = Some(u32::narrow(artefacts.len(), "An artefact point offset")?);

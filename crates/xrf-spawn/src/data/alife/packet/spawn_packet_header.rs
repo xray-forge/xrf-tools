@@ -7,6 +7,7 @@ use xrf_text::UrlBase64;
 
 use crate::constants::NET_ACTION_SPAWN;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
+use crate::data::alife::spawn_id::SpawnId;
 
 /// Header of every entity's spawn packet (`CSE_Abstract::Spawn_Write`), up to the size of the class's own fields.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -35,8 +36,8 @@ pub struct SpawnPacketHeader {
   pub script_version: u16,
   /// Saved state of the client object (`CSE_Abstract::client_data`), kept as raw bytes. The field form cannot hold any.
   pub client_data: Vec<u8>,
-  /// Id of the object in its built spawn (`m_tSpawnID`), unique there; `0xffff` before the build.
-  pub spawn_id: u16,
+  /// Id in the built spawn, [`SpawnId::NONE`] before the build.
+  pub spawn_id: SpawnId,
 }
 
 impl SpawnPacketHeader {
@@ -179,7 +180,7 @@ impl ChunkFieldReadWrite for SpawnPacketHeader {
       game_type,
       script_version,
       client_data,
-      spawn_id: reader.read_u16()?,
+      spawn_id: SpawnId::of_packet(reader.read_u16()?),
     })
   }
 
@@ -205,7 +206,7 @@ impl ChunkFieldReadWrite for SpawnPacketHeader {
     writer.write_u16(self.script_version)?;
     writer.write_u16(u16::narrow(self.client_data.len(), "spawn packet client data")?)?;
     writer.write_bytes(&self.client_data)?;
-    writer.write_u16(self.spawn_id)
+    writer.write_u16(self.spawn_id.to_packet()?)
   }
 }
 
@@ -241,7 +242,7 @@ impl LtxImportExport for SpawnPacketHeader {
       game_type: section.read_field("game_type")?,
       script_version: section.read_field("script_version")?,
       client_data: UrlBase64::decode(&section.read_field::<String>("client_data")?)?,
-      spawn_id: section.read_field("spawn_id")?,
+      spawn_id: SpawnId::of_packet(section.read_field("spawn_id")?),
     })
   }
 
@@ -264,7 +265,7 @@ impl LtxImportExport for SpawnPacketHeader {
       .set("game_type", self.game_type)
       .set("script_version", self.script_version)
       .set("client_data", UrlBase64::encode(&self.client_data))
-      .set("spawn_id", self.spawn_id);
+      .set("spawn_id", self.spawn_id.to_packet()?);
 
     Ok(())
   }
@@ -278,6 +279,7 @@ mod tests {
   use xrf_math::Vector3d;
 
   use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
+  use crate::data::alife::spawn_id::SpawnId;
 
   fn new_header(version: u16) -> SpawnPacketHeader {
     SpawnPacketHeader {
@@ -297,7 +299,7 @@ mod tests {
       game_type: u16::MAX,
       script_version: 8,
       client_data: Vec::new(),
-      spawn_id: 3,
+      spawn_id: SpawnId(3),
     }
   }
 

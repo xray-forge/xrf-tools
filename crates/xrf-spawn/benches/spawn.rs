@@ -16,7 +16,7 @@ use xrf_spawn::{
   AlifeObject, AlifeObjectAbstract, AlifeObjectInherited, AlifeObjectSpaceRestrictor, ArtefactSpawnPoint, ClsId,
   GraphCrossTable, GraphCrossTableCell, GraphEdge, GraphHeader, GraphLevel, GraphLevelPoint, GraphVertex, Patrol,
   PatrolLink, PatrolPoint, SpawnALifeSpawnsChunk, SpawnArtefactSpawnsChunk, SpawnFile, SpawnGraphsChunk,
-  SpawnHeaderChunk, SpawnPacketHeader, SpawnPatrolsChunk, U32Bytes,
+  SpawnHeaderChunk, SpawnId, SpawnPacketHeader, SpawnPatrolsChunk, U32Bytes,
 };
 
 /// AI nodes of each level, one cross table cell per node.
@@ -139,7 +139,7 @@ fn object(index: u16) -> AlifeObject {
       game_type: 1,
       script_version: 12,
       client_data: Vec::new(),
-      spawn_id: index,
+      spawn_id: SpawnId(u32::from(index)),
     },
     clsid: ClsId::SpcRsS,
     inherited: AlifeObjectInherited::CseAlifeSpaceRestrictor(Box::new(AlifeObjectSpaceRestrictor {

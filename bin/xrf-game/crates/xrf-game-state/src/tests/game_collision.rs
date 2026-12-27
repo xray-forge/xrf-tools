@@ -4,7 +4,7 @@ use xrf_game_collision::fixtures::fixture_shells::FixtureShells;
 use xrf_game_contract::MovementAction;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectItem, ObjectVisual};
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::fixtures::fixture_falls::creature_shapes;
 use crate::fixtures::fixture_states::{LEVEL, player_id, press, record, static_data_mut, walking_state};
@@ -20,7 +20,7 @@ fn add(game: &mut GameState, name: &str, class: ClsId, position: Vec3, visual: O
   let id: ObjectId = game
     .world
     .objects
-    .create(record(String::from(name), class, position, 900), Some(LEVEL))
+    .create(record(String::from(name), class, position, SpawnId(900)), Some(LEVEL))
     .expect("the object created");
 
   if let Some(visual) = visual.and_then(ObjectVisual::of_name) {
@@ -117,7 +117,7 @@ fn stops_the_player_between_two_living_stalkers_closer_than_it_fits() {
         .world
         .objects
         .create(
-          record(String::from(name), ClsId::AiStlS, AHEAD.with_x(aside), 900),
+          record(String::from(name), ClsId::AiStlS, AHEAD.with_x(aside), SpawnId(900)),
           Some(LEVEL),
         )
         .expect("the stalker created");

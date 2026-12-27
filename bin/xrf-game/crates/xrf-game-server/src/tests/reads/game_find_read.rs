@@ -7,7 +7,7 @@ use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_states::{LEVEL, player_id, record, state};
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::fixtures::fixture_server::wait_line;
 use crate::read::find::game_find_read::GameFindRead;
@@ -35,7 +35,7 @@ fn field() -> Field {
           String::from("medusa_on_the_bridge"),
           ClsId::Artefact,
           Vec3::new(30.0, 0.0, 0.0),
-          900,
+          SpawnId(900),
         )
       },
       Some(LEVEL),
@@ -47,7 +47,7 @@ fn field() -> Field {
         String::from("stalker_far"),
         ClsId::AiStlS,
         Vec3::new(0.0, 0.0, 5.0),
-        901,
+        SpawnId(901),
       ),
       Some(ELSEWHERE),
     )
@@ -57,7 +57,12 @@ fn field() -> Field {
       ObjectRecord {
         section: String::from("zat_trader"),
         story_id: Some(4242),
-        ..record(String::from("trader"), ClsId::AiStlS, Vec3::new(9.0, 1.0, 9.0), 902)
+        ..record(
+          String::from("trader"),
+          ClsId::AiStlS,
+          Vec3::new(9.0, 1.0, 9.0),
+          SpawnId(902),
+        )
       },
       Some(ELSEWHERE),
     )

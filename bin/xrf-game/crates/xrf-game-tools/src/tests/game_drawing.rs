@@ -15,7 +15,7 @@ use xrf_game_state::fixtures::fixture_states::{LEVEL, record, state};
 use xrf_game_state::{GameFrame, GamePose, GameState};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderDebugView, RenderOverlay, RenderSelection, RenderSelectionTarget};
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::devtools::game_panel_outline::GamePanelOutline;
 use crate::draw::game_debug_view::GameDebugView;
@@ -292,7 +292,7 @@ fn draws_a_kind_once_read_sends_it_only_as_it_changes_and_clears_it_as_the_last_
     .world
     .objects
     .create(
-      record(String::from("smart"), ClsId::SmrtTrrn, smart, u16::MAX),
+      record(String::from("smart"), ClsId::SmrtTrrn, smart, SpawnId::NONE),
       Some(LEVEL),
     )
     .expect("an id");

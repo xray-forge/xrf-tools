@@ -7,7 +7,7 @@ use xrf_material::fixtures::FixtureTree;
 use xrf_math::Vector3d;
 use xrf_spawn::{
   AlifeObject, AlifeObjectAbstract, AlifeObjectDynamicVisual, AlifeObjectInherited, AlifeObjectItem,
-  AlifeObjectItemArtefact, ClsId, SpawnPacketHeader,
+  AlifeObjectItemArtefact, ClsId, SpawnId, SpawnPacketHeader,
 };
 use xrf_vfs::{XrayLookupScope, XrayMountId, XraySearch, XrayVfs};
 
@@ -117,7 +117,7 @@ pub fn new_object(name: &str, section: &str, clsid: ClsId, inherited: AlifeObjec
       game_type: 0,
       script_version: 12,
       client_data: Vec::new(),
-      spawn_id: 0,
+      spawn_id: SpawnId(0),
     },
     clsid,
     inherited,
