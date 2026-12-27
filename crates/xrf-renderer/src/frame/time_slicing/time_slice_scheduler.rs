@@ -16,13 +16,15 @@ use crate::frame::timing::span::frame_span::FrameSpan;
 /// share the budget: streaming as scenes take their updates, then draws once all views are prepared. Each round grants,
 /// in order:
 /// - all jobs due now, whatever they cost;
-/// - one job regardless of the budget: the nearest to its hard deadline when hard deadlines crowd, otherwise the
-///   longest overdue;
+/// - one job regardless of the budget: the nearest to its hard deadline when hard deadlines crowd or it would meet the
+///   next frame's due-now work, otherwise the longest overdue;
 /// - the remaining jobs by urgency, while they fit the budget.
 ///
-/// Hard deadlines crowd when more of them fall within the coming frames than one per frame could meet. An overdue job
-/// is taken over the budget once per frame, and one only just due waits when due-now work has already spent the budget.
-/// A divisible job gets as many parts as fit, and at least its minimum when taken regardless.
+/// Hard deadlines crowd when more of them fall within the coming frames than one per frame could meet. A draw larger
+/// than the budget fits no frame and waits until it must be drawn, so it is taken a frame early where the next one is
+/// expected to carry more due-now work than this one (`expect_next`). An overdue job is taken over the budget once per
+/// frame, and one only just due waits when due-now work has already spent the budget. A divisible job gets as many
+/// parts as fit, and at least its minimum when taken regardless.
 pub(crate) struct TimeSliceScheduler {
   /// Milliseconds of GPU time for this frame's deferrable work.
   budget: f32,
@@ -40,6 +42,8 @@ pub(crate) struct TimeSliceScheduler {
   /// Estimated milliseconds granted this frame to deferrable work, and to work that must draw.
   spent: f32,
   now_spent: f32,
+  /// Estimated milliseconds of the work announced to be due now on the next frame.
+  expected_next: f32,
 }
 
 impl TimeSliceScheduler {
@@ -54,6 +58,7 @@ impl TimeSliceScheduler {
       costs: TimeSliceCosts::default(),
       spent: 0.0,
       now_spent: 0.0,
+      expected_next: 0.0,
     }
   }
 
@@ -72,6 +77,7 @@ impl TimeSliceScheduler {
     self.is_forced = false;
     self.spent = 0.0;
     self.now_spent = 0.0;
+    self.expected_next = 0.0;
   }
 
   /// Returns the number of the current frame, which tags its GPU times.
@@ -109,6 +115,11 @@ impl TimeSliceScheduler {
       frame: self.frame,
       index: self.offers.len() - 1,
     }
+  }
+
+  /// Announces a `job` expected to be due now on the next frame, for `grant` to keep other large draws off it.
+  pub(crate) fn expect_next(&mut self, job: &TimeSliceJob) {
+    self.expected_next += self.costs.get_cost(job);
   }
 
   /// Withdraws everything `owner` offered this frame.
@@ -164,8 +175,8 @@ impl TimeSliceScheduler {
         }
       });
 
-    // A crowded hard deadline goes first, since an overdue job may be later still.
-    let forced: Option<usize> = self.find_crowded(&open).or(overdue);
+    // A hard deadline goes first, since an overdue job may be later still.
+    let forced: Option<usize> = self.find_deadline(&open).or(overdue);
 
     if let Some(index) = forced {
       let job: &TimeSliceJob = &self.offers[index].job;
@@ -244,8 +255,9 @@ impl TimeSliceScheduler {
   }
 
   /// Returns the offer nearest its hard deadline when deadlines crowd, meaning that more of them fall within some
-  /// number of frames than one per frame could meet.
-  fn find_crowded(&self, open: &[usize]) -> Option<usize> {
+  /// number of frames than one per frame could meet, or when it falls on a next frame expected to be the heavier.
+  fn find_deadline(&self, open: &[usize]) -> Option<usize> {
+    let is_next_heavier: bool = !self.is_forced && self.expected_next > self.now_spent;
     let mut deadlines: Vec<(u32, usize)> = open
       .iter()
       .filter(|index| !self.offers[**index].job.is_now())
@@ -254,11 +266,15 @@ impl TimeSliceScheduler {
 
     deadlines.sort_unstable();
 
-    deadlines
+    let is_crowded: bool = deadlines
       .iter()
       .zip(1_u32..)
-      .any(|((frames, _), count)| count > *frames)
-      .then(|| deadlines[0].1)
+      .any(|((frames, _), count)| count > *frames);
+
+    deadlines
+      .first()
+      .filter(|(frames, _)| is_crowded || is_next_heavier && *frames <= 1)
+      .map(|(_, index)| *index)
   }
 
   /// Returns how many of `parts`, at `cost` milliseconds each, fit the remaining budget.

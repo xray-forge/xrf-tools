@@ -231,6 +231,33 @@ fn starts_a_draw_early_only_where_hard_deadlines_crowd() {
   );
 }
 
+// A draw larger than any budget, on a frame that must draw 0.4 ms.
+#[test]
+fn takes_a_draw_a_frame_before_its_hard_deadline_where_that_frame_is_heavier() {
+  let granted = |expected: Option<f32>, deadline: Option<u32>| {
+    let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();
+
+    scheduler.begin(0.5, &[], &[]);
+    scheduler.offer(TimeSliceJob::new_now(&OTHER, 0.4, 1.0));
+
+    if let Some(expected) = expected {
+      scheduler.expect_next(&TimeSliceJob::new_now(&OTHER, expected, 1.0));
+    }
+
+    let ticket: TimeSliceTicket = scheduler.offer(waiting(1.0, 4).with_hard_deadline(deadline));
+
+    scheduler.grant();
+
+    scheduler.is_granted(ticket)
+  };
+
+  assert!(granted(Some(0.6), Some(1)));
+  assert!(!granted(Some(0.2), Some(1)), "the next frame is the lighter");
+  assert!(!granted(None, Some(1)), "nothing is expected to meet it");
+  assert!(!granted(Some(0.6), Some(2)), "no sooner than it need be");
+  assert!(!granted(Some(0.6), None), "one that may be late");
+}
+
 #[test]
 fn takes_a_crowded_hard_deadline_before_an_overdue_job() {
   let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();

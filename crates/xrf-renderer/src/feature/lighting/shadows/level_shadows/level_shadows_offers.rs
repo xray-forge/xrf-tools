@@ -291,9 +291,15 @@ impl LevelShadows {
     // The nearest is always drawn at once, so asking ahead would only draw it more often.
     let is_ahead: bool = index > 0;
     // A map about to stop holding is asked for while its draw may still wait.
-    let held_for: Option<u32> = cascade.follow_stray().filter(|_| is_ahead);
+    let stray: Option<u32> = cascade.follow_stray();
+    let held_for: Option<u32> = stray.filter(|_| is_ahead);
     let is_held: bool =
       cascade.drawn_static.is_some() && !is_changed && held_for.is_none() && current.is_held_by(&static_fit);
+
+    if !is_ahead && is_held {
+      Self::expect_redraw(index, stray, scheduler);
+    }
+
     // Trees kept only near the camera's view are drawn again before it turns or moves past them.
     let received_for: Option<u32> = cascade
       .received
@@ -350,6 +356,15 @@ impl LevelShadows {
         is_cached_while_waiting: state.is_cached_while_waiting(),
       },
     ))
+  }
+
+  /// Announces a cascade's redraw for the next frame once its map holds for one more (`stray`).
+  ///
+  /// The nearest announces its own, so a farther map that ends with it is drawn before it instead of beside it.
+  pub(crate) fn expect_redraw(index: usize, stray: Option<u32>, scheduler: &mut TimeSliceScheduler) {
+    if stray == Some(1) {
+      scheduler.expect_next(&Self::get_cascade_job(index, CascadeDraw::Static, true));
+    }
   }
 
   /// Offers the draw a cascade asks for (`request`), at once when `is_drawn_now` says so, else within its stagger and

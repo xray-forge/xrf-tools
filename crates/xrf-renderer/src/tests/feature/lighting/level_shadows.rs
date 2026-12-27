@@ -1483,87 +1483,107 @@ fn a_cascade_is_renewed_only_where_its_next_layer_comes_too_late() {
   }
 }
 
+/// How the nearest cascade is drawn while the farther ones are watched through a turn.
+#[derive(Clone, Copy, PartialEq)]
+enum NearestDraw {
+  EveryFrame,
+  OnceOver,
+  OnceOverAnnounced,
+}
+
+/// Cascades drawn on each frame of a turn of `pace` degrees a frame, the farther ones asked for ahead (`is_ahead`) or
+/// once they must be drawn.
+fn turn_cascades(
+  device: &wgpu::Device,
+  pace: f32,
+  is_ahead: bool,
+  nearest: NearestDraw,
+) -> Vec<[bool; RENDER_MAX_SHADOW_CASCADES]> {
+  const FRAMES: u32 = 240;
+  let layout: wgpu::BindGroupLayout = ViewBinding::create_layout(device);
+  let settings: RenderShadowSettings = RenderShadowSettings::default();
+  let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();
+  let mut cascades: [ShadowCascadeView; RENDER_MAX_SHADOW_CASCADES] =
+    std::array::from_fn(|index| ShadowCascadeView::new(device, &layout, index));
+
+  (0..FRAMES)
+    .map(|frame| {
+      let view: CameraView = camera(Vec3::ZERO, (frame as f32 * pace, 10.0), 67.5);
+      let mut rays: SunViewRays = SunViewRays::new(&view);
+
+      scheduler.begin(0.5, &[], &[]);
+      // A small job that is always late.
+      scheduler.offer_waited(TimeSliceJob::new_waiting(&["light shadows"], 0.01, 1.0, 8), 10);
+
+      for (index, cascade) in cascades.iter_mut().enumerate() {
+        cascade.cascade.fit(
+          &view,
+          &mut rays,
+          SunAim::at(HIGH_SUN.normalize()),
+          settings.get_cascade_width(index),
+          2048,
+          create_extent(1000.0),
+        );
+
+        let stray: Option<u32> = cascade.follow_stray();
+        let is_over: bool = cascade.drawn.is_none() || !cascade.cascade.is_held_by(&cascade.drawn_fit);
+        let held_for: Option<u32> = stray.filter(|_| is_ahead && index > 0);
+        let is_now: bool = match index {
+          0 => nearest == NearestDraw::EveryFrame || is_over,
+          _ => LevelShadows::is_drawn_now(index, cascade, true, false),
+        };
+
+        if index == 0 && !is_over && nearest == NearestDraw::OnceOverAnnounced {
+          LevelShadows::expect_redraw(index, stray, &mut scheduler);
+        }
+
+        if is_now || held_for.is_some() {
+          cascade.turn.offer(
+            &mut scheduler,
+            LevelShadows::get_cascade_job(index, CascadeDraw::Static, is_now).with_hard_deadline(held_for),
+          );
+        } else {
+          cascade.turn.rest();
+        }
+      }
+
+      scheduler.grant();
+
+      cascades.each_mut().map(|cascade| {
+        let is_drawn: bool = cascade.turn.take(&scheduler) > 0;
+
+        if is_drawn {
+          cascade.note_drawn(CascadeDraw::Static, cascade.cascade, 0, at(0.0), (false, false));
+        }
+
+        is_drawn
+      })
+    })
+    .collect()
+}
+
+/// Farther cascades drawn on a frame.
+fn count_farther(drawn: &[bool; RENDER_MAX_SHADOW_CASCADES]) -> usize {
+  drawn[1..].iter().filter(|is_drawn| **is_drawn).count()
+}
+
 // A turning camera strays the far cascades past their maps together. Asked for ahead, their redraws share a frame less
 // than half as often, at little extra cost.
 #[test]
 fn cascades_strayed_together_seldom_share_a_frame() {
-  const FRAMES: u32 = 240;
   let Some(context) = create_test_context("to hold the cascades") else {
     return;
   };
-  let device: &wgpu::Device = &context.device;
-  let layout: wgpu::BindGroupLayout = ViewBinding::create_layout(device);
-  let settings: RenderShadowSettings = RenderShadowSettings::default();
-
-  // Far cascades drawn on each frame of a turn of `pace` degrees a frame, asked for ahead or once they must.
-  let turn = |pace: f32, is_ahead: bool| -> Vec<u32> {
-    let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();
-    let mut cascades: Vec<ShadowCascadeView> = (0..RENDER_MAX_SHADOW_CASCADES)
-      .map(|index| ShadowCascadeView::new(device, &layout, index))
-      .collect();
-
-    (0..FRAMES)
-      .map(|frame| {
-        let view: CameraView = camera(Vec3::ZERO, (frame as f32 * pace, 10.0), 67.5);
-        let mut rays: SunViewRays = SunViewRays::new(&view);
-
-        scheduler.begin(0.5, &[], &[]);
-        // Other work during a turn: the nearest cascade at once, and a small job that is always late.
-        scheduler.offer(LevelShadows::get_cascade_job(0, CascadeDraw::Static, true));
-        scheduler.offer_waited(TimeSliceJob::new_waiting(&["light shadows"], 0.01, 1.0, 8), 10);
-
-        for (index, cascade) in cascades.iter_mut().enumerate() {
-          cascade.cascade.fit(
-            &view,
-            &mut rays,
-            SunAim::at(HIGH_SUN.normalize()),
-            settings.get_cascade_width(index),
-            2048,
-            create_extent(1000.0),
-          );
-
-          if index == 0 {
-            continue;
-          }
-
-          let held_for: Option<u32> = cascade.follow_stray().filter(|_| is_ahead);
-          let is_now: bool = LevelShadows::is_drawn_now(index, cascade, true, false);
-
-          if is_now || held_for.is_some() {
-            cascade.turn.offer(
-              &mut scheduler,
-              LevelShadows::get_cascade_job(index, CascadeDraw::Static, is_now).with_hard_deadline(held_for),
-            );
-          } else {
-            cascade.turn.rest();
-          }
-        }
-
-        scheduler.grant();
-
-        cascades
-          .iter_mut()
-          .map(|cascade| {
-            let is_drawn: bool = cascade.turn.take(&scheduler) > 0;
-
-            if is_drawn {
-              cascade.note_drawn(CascadeDraw::Static, cascade.cascade, 0, at(0.0), (false, false));
-            }
-
-            u32::from(is_drawn)
-          })
-          .sum()
-      })
-      .collect()
-  };
 
   for pace in [0.3, 0.7, 1.1, 1.6, 2.0] {
-    let ahead: Vec<u32> = turn(pace, true);
-    let late: Vec<u32> = turn(pace, false);
-    let count_shared = |drawn: &[u32]| drawn.iter().skip(1).filter(|drawn| **drawn > 1).count();
+    // The nearest drawn at once every frame stands for the other work of a turn.
+    let turn = |is_ahead: bool| turn_cascades(&context.device, pace, is_ahead, NearestDraw::EveryFrame);
+    let ahead: Vec<usize> = turn(true).iter().map(count_farther).collect();
+    let late: Vec<usize> = turn(false).iter().map(count_farther).collect();
+    let count_shared = |drawn: &[usize]| drawn.iter().skip(1).filter(|drawn| **drawn > 1).count();
 
     let (shared, late_shared): (usize, usize) = (count_shared(&ahead), count_shared(&late));
-    let (drawn, late_drawn): (u32, u32) = (ahead.iter().sum(), late.iter().sum());
+    let (drawn, late_drawn): (usize, usize) = (ahead.iter().sum(), late.iter().sum());
 
     assert!(
       shared * 2 < late_shared,
@@ -1572,6 +1592,39 @@ fn cascades_strayed_together_seldom_share_a_frame() {
     assert!(
       drawn * 10 <= late_drawn * 11,
       "{pace} degrees a frame: {drawn} draws, {late_drawn} once they must"
+    );
+  }
+}
+
+// Past 1.1 degrees a frame the redraws leave too few free frames to move one to.
+#[test]
+fn a_farther_cascade_seldom_redraws_beside_an_announced_nearest_one() {
+  let Some(context) = create_test_context("to hold the cascades") else {
+    return;
+  };
+  // Frames that drew the nearest and a farther one, and the farther ones drawn.
+  let count = |pace: f32, nearest: NearestDraw| -> (usize, usize) {
+    let turn: Vec<[bool; RENDER_MAX_SHADOW_CASCADES]> = turn_cascades(&context.device, pace, true, nearest);
+    let met: usize = turn
+      .iter()
+      .skip(1)
+      .filter(|drawn| drawn[0] && count_farther(drawn) > 0)
+      .count();
+
+    (met, turn.iter().map(count_farther).sum())
+  };
+
+  for (pace, is_free) in [(0.3, true), (0.7, true), (1.1, true), (1.6, false), (2.0, false)] {
+    let (met, drawn): (usize, usize) = count(pace, NearestDraw::OnceOver);
+    let (announced_met, announced_drawn): (usize, usize) = count(pace, NearestDraw::OnceOverAnnounced);
+
+    assert!(
+      announced_met <= met && (!is_free || announced_met <= 5),
+      "{pace} degrees a frame: {announced_met} frames drew both, {met} unannounced"
+    );
+    assert!(
+      announced_drawn * 20 <= drawn * 21,
+      "{pace} degrees a frame: {announced_drawn} draws, {drawn} unannounced"
     );
   }
 }
