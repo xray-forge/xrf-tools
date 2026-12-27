@@ -55,28 +55,23 @@ impl Room {
     }
   }
 
-  fn step(&mut self, tick: u64, hits: &[(u32, Option<&str>, f32)], asked: &[u32], fallen: Option<u32>) {
-    let hits: Vec<Hit> = hits
-      .iter()
-      .map(|(target, bone, power)| Hit {
-        target: ObjectId::of_index(*target),
-        owner: ObjectId::of_index(Scene::PLAYER),
-        weapon: None,
-        bone: bone.map(String::from),
-        kind: HitKind::FireWound,
-        power: *power,
-        armor_piercing: 0.0,
-        direction: Vec3::Z,
-        impulse: 0.0,
-      })
-      .collect();
+  fn hit(target: u32, bone: Option<&str>, power: f32) -> Hit {
+    Hit {
+      bone: bone.map(String::from),
+      kind: HitKind::FireWound,
+      direction: Vec3::Z,
+      ..Scene::hit(Scene::PLAYER, target, power)
+    }
+  }
+
+  fn step(&mut self, tick: u64, hits: &[Hit], asked: &[u32], fallen: Option<u32>) {
     let asked: Vec<ObjectId> = asked.iter().copied().map(ObjectId::of_index).collect();
 
     Staggers::step(
       &LoopTime { tick, step: STEP },
       StaggerContext {
         definitions: &self.definitions,
-        hits: &hits,
+        hits,
         asked: &asked,
         staggers: &mut self.staggers,
         objects: &self.scene.objects,
@@ -107,10 +102,10 @@ impl Room {
 fn staggers_once_hits_close_together_wore_it_down_by_a_motion_of_the_bone_struck() {
   let mut room: Room = Room::new();
 
-  room.step(0, &[(1, Some("bip01_spine"), 0.6)], &[], None);
+  room.step(0, &[Room::hit(1, Some("bip01_spine"), 0.6)], &[], None);
   assert_eq!((room.find_motion(1, 0), room.get_worn(1)), (None, Some(0.6)));
 
-  room.step(1, &[(1, Some("Bip01_Head"), 0.6)], &[], None);
+  room.step(1, &[Room::hit(1, Some("Bip01_Head"), 0.6)], &[], None);
   assert!(
     room
       .find_motion(1, 1)
@@ -120,7 +115,7 @@ fn staggers_once_hits_close_together_wore_it_down_by_a_motion_of_the_bone_struck
   );
   assert_eq!(room.get_worn(1), Some(0.0));
 
-  room.step(5, &[(1, Some("bip01_spine"), 0.6)], &[], None);
+  room.step(5, &[Room::hit(1, Some("bip01_spine"), 0.6)], &[], None);
   assert_eq!(room.get_worn(1), Some(0.0), "worn no further while it staggers");
   assert!(room.find_motion(1, 10).is_some() && room.find_motion(1, 11).is_none());
 }
@@ -130,7 +125,7 @@ fn staggers_once_hits_close_together_wore_it_down_by_a_motion_of_the_bone_struck
 fn takes_a_hit_on_no_bone_as_one_on_the_torso() {
   let mut room: Room = Room::new();
 
-  room.step(0, &[(1, None, 1.0)], &[], None);
+  room.step(0, &[Room::hit(1, None, 1.0)], &[], None);
 
   assert!(
     room
@@ -143,8 +138,8 @@ fn takes_a_hit_on_no_bone_as_one_on_the_torso() {
 fn gets_over_hits_far_apart() {
   let mut room: Room = Room::new();
 
-  room.step(0, &[(1, Some("bip01_spine"), 0.6)], &[], None);
-  room.step(10, &[(1, Some("bip01_spine"), 0.6)], &[], None);
+  room.step(0, &[Room::hit(1, Some("bip01_spine"), 0.6)], &[], None);
+  room.step(10, &[Room::hit(1, Some("bip01_spine"), 0.6)], &[], None);
 
   assert_eq!(room.find_motion(1, 10), None);
   assert!(room.get_worn(1).is_some_and(|worn| (worn - 0.7).abs() < 1e-5));
@@ -159,7 +154,10 @@ fn staggers_one_asked_and_neither_the_dead_the_fallen_nor_one_of_no_stagger() {
   room.scene.kill(2);
   room.step(
     0,
-    &[(rat, Some("bip01_head"), 9.0), (boar, Some("bip01_head"), 0.5)],
+    &[
+      Room::hit(rat, Some("bip01_head"), 9.0),
+      Room::hit(boar, Some("bip01_head"), 0.5),
+    ],
     &[1, 2, 3],
     Some(3),
   );

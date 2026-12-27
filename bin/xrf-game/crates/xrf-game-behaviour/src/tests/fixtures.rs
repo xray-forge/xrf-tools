@@ -141,32 +141,32 @@ impl Scene {
     }
   }
 
+  /// Returns a strike of `power` by `attacker` on `target`, on no bone.
+  pub(crate) fn hit(attacker: u32, target: u32, power: f32) -> Hit {
+    Hit {
+      target: ObjectId::of_index(target),
+      owner: ObjectId::of_index(attacker),
+      weapon: None,
+      bone: None,
+      kind: HitKind::Strike,
+      power,
+      armor_piercing: 0.0,
+      direction: Vec3::ZERO,
+      impulse: 0.0,
+    }
+  }
+
   /// Runs a perception step at `tick` with only `cues`.
   pub(crate) fn step_sounds(&mut self, tick: u64, cues: &[SoundCue]) {
     self.step_all(tick, &[], cues, &[]);
   }
 
-  /// Runs a perception step at `tick` with `hits`, each an attacker, a target and a power, and with `dead` reported
-  /// dead.
-  pub(crate) fn step(&mut self, tick: u64, hits: &[(u32, u32, f32)], dead: &[u32]) {
+  /// Runs a perception step at `tick` with `hits` and with `dead` reported dead.
+  pub(crate) fn step(&mut self, tick: u64, hits: &[Hit], dead: &[u32]) {
     self.step_all(tick, hits, &[], dead);
   }
 
-  fn step_all(&mut self, tick: u64, hits: &[(u32, u32, f32)], cues: &[SoundCue], dead: &[u32]) {
-    let hits: Vec<Hit> = hits
-      .iter()
-      .map(|(owner, target, power)| Hit {
-        target: ObjectId::of_index(*target),
-        owner: ObjectId::of_index(*owner),
-        weapon: None,
-        bone: None,
-        kind: HitKind::Strike,
-        power: *power,
-        armor_piercing: 0.0,
-        direction: Vec3::ZERO,
-        impulse: 0.0,
-      })
-      .collect();
+  fn step_all(&mut self, tick: u64, hits: &[Hit], cues: &[SoundCue], dead: &[u32]) {
     let dead: Vec<ObjectId> = dead.iter().copied().map(ObjectId::of_index).collect();
 
     Perception::step(
@@ -178,7 +178,7 @@ impl Scene {
         definitions: &self.definitions,
         objects: &self.objects,
         player: ObjectId::of_index(Self::PLAYER),
-        hits: &hits,
+        hits,
         cues: &cues.iter().collect::<Vec<&SoundCue>>(),
         sound_ranges: &mut self.sound_ranges,
         dead: &dead,

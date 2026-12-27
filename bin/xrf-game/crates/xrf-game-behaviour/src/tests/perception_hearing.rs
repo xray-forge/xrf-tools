@@ -167,7 +167,7 @@ fn sounds_of_every_kind_share_one_count_apart_from_the_hits() {
   .map(|kind| Scene::cue(3, kind, Scene::SOUND, 1.0))
   .into();
 
-  scene.step(1, &[(3, 2, 0.5), (4, 2, 0.5)], &[]);
+  scene.step(1, &[Scene::hit(3, 2, 0.5), Scene::hit(4, 2, 0.5)], &[]);
   scene.step_sounds(2, &heard);
 
   assert_eq!(

@@ -12,7 +12,7 @@ use crate::tests::fixtures::Scene;
 fn remembers_who_struck_when_where_and_how_hard() {
   let mut scene: Scene = Scene::new();
 
-  scene.step(7, &[(3, 1, 0.4)], &[]);
+  scene.step(7, &[Scene::hit(3, 1, 0.4)], &[]);
 
   assert_eq!(
     scene.memories.get(ObjectId::of_index(1)),
@@ -42,11 +42,11 @@ fn gives_no_row_to_the_player_the_dead_the_offline_or_one_remembering_or_noticin
   scene.step(
     1,
     &[
-      (4, Scene::PLAYER, 1.0),
-      (4, 2, 1.0),
-      (4, 3, 1.0),
-      (4, numb, 1.0),
-      (4, blind, 1.0),
+      Scene::hit(4, Scene::PLAYER, 1.0),
+      Scene::hit(4, 2, 1.0),
+      Scene::hit(4, 3, 1.0),
+      Scene::hit(4, numb, 1.0),
+      Scene::hit(4, blind, 1.0),
     ],
     &[],
   );
@@ -59,12 +59,16 @@ fn remembers_a_dead_striker_but_neither_itself_nor_what_is_no_creature() {
   let mut scene: Scene = Scene::new();
   let anomaly: ObjectId = Scene::create(&mut scene.objects, "stalker", Scene::SIZE);
 
-  scene.step(1, &[(1, 1, 1.0), (anomaly.get_index(), 1, 1.0)], &[]);
+  scene.step(
+    1,
+    &[Scene::hit(1, 1, 1.0), Scene::hit(anomaly.get_index(), 1, 1.0)],
+    &[],
+  );
 
   assert_eq!(scene.recall(1), None);
 
   scene.kill(2);
-  scene.step(2, &[(2, 1, 1.0)], &[]);
+  scene.step(2, &[Scene::hit(2, 1, 1.0)], &[]);
 
   assert_eq!(scene.recall(1), Some(vec![(2, 2, 1.0)]));
 }
@@ -73,11 +77,15 @@ fn remembers_a_dead_striker_but_neither_itself_nor_what_is_no_creature() {
 fn keeps_the_newest_of_a_subject_and_the_strongest_of_its_tick() {
   let mut scene: Scene = Scene::new();
 
-  scene.step(1, &[(2, 1, 0.3), (2, 1, 0.9), (2, 1, 0.5)], &[]);
+  scene.step(
+    1,
+    &[Scene::hit(2, 1, 0.3), Scene::hit(2, 1, 0.9), Scene::hit(2, 1, 0.5)],
+    &[],
+  );
 
   assert_eq!(scene.recall(1), Some(vec![(2, 1, 0.9)]), "the strongest of the tick");
 
-  scene.step(2, &[(2, 1, 0.1)], &[]);
+  scene.step(2, &[Scene::hit(2, 1, 0.1)], &[]);
 
   assert_eq!(scene.recall(1), Some(vec![(2, 2, 0.1)]), "the newest, though weaker");
 }
@@ -86,11 +94,11 @@ fn keeps_the_newest_of_a_subject_and_the_strongest_of_its_tick() {
 fn loses_the_oldest_to_a_new_subject_at_the_cap() {
   let mut scene: Scene = Scene::new();
 
-  scene.step(1, &[(2, 1, 0.2)], &[]);
-  scene.step(2, &[(3, 1, 0.3)], &[]);
+  scene.step(1, &[Scene::hit(2, 1, 0.2)], &[]);
+  scene.step(2, &[Scene::hit(3, 1, 0.3)], &[]);
   // Struck again, the first is no longer the oldest.
-  scene.step(3, &[(2, 1, 0.2)], &[]);
-  scene.step(4, &[(4, 1, 0.4)], &[]);
+  scene.step(3, &[Scene::hit(2, 1, 0.2)], &[]);
+  scene.step(4, &[Scene::hit(4, 1, 0.4)], &[]);
 
   assert_eq!(scene.recall(1), Some(vec![(2, 3, 0.2), (4, 4, 0.4)]));
 }
@@ -99,9 +107,9 @@ fn loses_the_oldest_to_a_new_subject_at_the_cap() {
 fn drops_the_row_of_a_creature_told_dead_unless_it_lives_again() {
   let mut scene: Scene = Scene::new();
 
-  scene.step(1, &[(3, 1, 0.5), (3, 2, 0.5)], &[]);
+  scene.step(1, &[Scene::hit(3, 1, 0.5), Scene::hit(3, 2, 0.5)], &[]);
   scene.kill(1);
-  scene.step(2, &[(3, 1, 0.5)], &[1, 2]);
+  scene.step(2, &[Scene::hit(3, 1, 0.5)], &[1, 2]);
 
   assert_eq!(scene.recall(1), None);
   assert_eq!(scene.recall(2), Some(vec![(3, 1, 0.5)]), "revived before the step");
