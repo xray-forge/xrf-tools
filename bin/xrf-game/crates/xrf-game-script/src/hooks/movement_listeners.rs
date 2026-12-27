@@ -3,10 +3,10 @@ use std::sync::Arc;
 use xrf_game_hooks::{Hook, HookKind, HookListing};
 use xrf_game_movement::MovementEvent;
 
-use crate::script::game_object_api::GameObjectApi;
+use crate::api::game_object_api::GameObjectApi;
 
 /// Movement listener, called with a jump or landing of the actor after the movement is applied.
-pub(crate) type MovementListener = dyn Fn(&mut GameObjectApi<'_>, &MovementEvent) + Send + Sync;
+pub type MovementListener = dyn Fn(&mut GameObjectApi<'_>, &MovementEvent) + Send + Sync;
 
 /// Listeners the engine calls by global name when the actor jumps (`CActor_on_jump`) or lands (`CActor_on_land`), in
 /// `Actor_Movement.cpp`.

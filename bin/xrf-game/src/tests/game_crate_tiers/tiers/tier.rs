@@ -52,9 +52,21 @@ pub(crate) const TIERS: &[Tier] = &[
     headless: true,
   },
   Tier {
-    name: "composition",
+    name: "script",
     names: &["foundation", "vocabulary", "system", "behaviour"],
-    rule: "The composition names foundation, vocabulary, system and behaviour crates, never the server, \
+    rule: "A script crate names foundation, vocabulary, system and behaviour crates, never another script crate or \
+           the state.",
+    fixes: &[
+      "taking the parts scripts reach from the state's step, as `ScriptContext`;",
+      "rows or messages in `xrf-game-contract`;",
+      "merging the two crates, if they always change together.",
+    ],
+    headless: true,
+  },
+  Tier {
+    name: "composition",
+    names: &["foundation", "vocabulary", "system", "behaviour", "script"],
+    rule: "The composition names foundation, vocabulary, system, behaviour and script crates, never the server, \
            presentation, tools or the root.",
     fixes: &[
       "moving what both read into a vocabulary or foundation crate;",
@@ -69,6 +81,7 @@ pub(crate) const TIERS: &[Tier] = &[
       "vocabulary",
       "system",
       "behaviour",
+      "script",
       "composition",
       "server",
     ],
@@ -87,6 +100,7 @@ pub(crate) const TIERS: &[Tier] = &[
       "vocabulary",
       "system",
       "behaviour",
+      "script",
       "composition",
       "server",
       "presentation",
@@ -105,6 +119,7 @@ pub(crate) const TIERS: &[Tier] = &[
       "vocabulary",
       "system",
       "behaviour",
+      "script",
       "composition",
       "server",
       "presentation",
@@ -124,6 +139,7 @@ pub(crate) const TIERS: &[Tier] = &[
       "vocabulary",
       "system",
       "behaviour",
+      "script",
       "composition",
       "server",
       "presentation",

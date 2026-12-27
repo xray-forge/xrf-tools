@@ -1,13 +1,13 @@
 use xrf_game_health::Health;
 use xrf_game_objects::{ObjectCreature, ObjectId};
 
-use crate::script::game_object_api::GameObjectApi;
+use crate::api::game_object_api::GameObjectApi;
 
 impl GameObjectApi<'_> {
   /// Returns the health of creature `id` (`game_object.health`); `None` without a creature row.
   pub fn get_health(&self, id: ObjectId) -> Option<f32> {
     self
-      .world
+      .context
       .objects
       .get_creatures()
       .get(id)
@@ -19,7 +19,7 @@ impl GameObjectApi<'_> {
   ///
   /// A creature set to zero health dies in the next health step, as the engine's update kills it.
   pub fn set_health(&mut self, id: ObjectId, health: f32) -> bool {
-    let Some(was): Option<ObjectCreature> = self.world.objects.get_creatures().get(id).copied() else {
+    let Some(was): Option<ObjectCreature> = self.context.objects.get_creatures().get(id).copied() else {
       return false;
     };
     let left: ObjectCreature = ObjectCreature {
@@ -27,14 +27,14 @@ impl GameObjectApi<'_> {
     };
 
     if was.is_alive() && !left.is_alive() {
-      self.world.stores.health.killed.insert(id, self.tick, self.tick);
+      self.context.killed.insert(id, self.context.tick, self.context.tick);
     }
 
-    self.world.objects.set_creature(id, left)
+    self.context.objects.set_creature(id, left)
   }
 
   /// Returns whether creature `id` has health left (`game_object:alive()`).
   pub fn is_alive(&self, id: ObjectId) -> bool {
-    self.world.objects.is_alive(id)
+    self.context.objects.is_alive(id)
   }
 }

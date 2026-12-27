@@ -12,6 +12,7 @@ use xrf_game_movement::{
 };
 use xrf_game_navigation::{PatrolCommandContext, PatrolRoutes};
 use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, TeleportCause};
+use xrf_game_script::ScriptCallbacks;
 use xrf_game_sound::{MaterialContact, MaterialContactKind};
 use xrf_game_weapons::WeaponHolder;
 use xrf_game_world::GameWorld;
@@ -24,7 +25,6 @@ use crate::phase::resolve_system::ResolveSystem;
 use crate::phase::simulate_system::SimulateSystem;
 use crate::phase::think_system::ThinkSystem;
 use crate::script::resolved_hooks::ResolvedHooks;
-use crate::script::script_callbacks::ScriptCallbacks;
 use crate::state::game_caches::GameCaches;
 use crate::state::game_command::GameCommand;
 use crate::state::game_error::GameError;

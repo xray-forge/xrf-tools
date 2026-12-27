@@ -4,12 +4,12 @@ use xrf_game_contract::Hit;
 use xrf_game_hooks::{Hook, HookKind, HookListing};
 use xrf_spawn::AlifeClass;
 
-use crate::script::game_object_api::GameObjectApi;
+use crate::api::game_object_api::GameObjectApi;
 
 /// Before-hit guard (`_G.<class>__BeforeHitCallback`), called before its target takes a hit.
 ///
 /// It may rewrite the hit in place, and refuses it by returning `false`, as the engine returns before `ApplyScriptHit`.
-pub(crate) type BeforeHitGuard = dyn Fn(&mut GameObjectApi<'_>, &mut Hit) -> bool + Send + Sync;
+pub type BeforeHitGuard = dyn Fn(&mut GameObjectApi<'_>, &mut Hit) -> bool + Send + Sync;
 
 /// Before-hit guards by the class of the creature hit, under the global names the engine calls: the actor's
 /// (`Actor.cpp:686`), a stalker's (`ai_stalker_fire.cpp:413`) and a monster's (`base_monster.cpp:474`).
@@ -17,7 +17,7 @@ pub(crate) type BeforeHitGuard = dyn Fn(&mut GameObjectApi<'_>, &mut Hit) -> boo
 /// Each lets every hit through until a script replaces it.
 #[derive(Clone, Debug)]
 pub(crate) struct BeforeHitGuards {
-  pub(crate) actor: Hook<BeforeHitGuard>,
+  actor: Hook<BeforeHitGuard>,
   stalker: Hook<BeforeHitGuard>,
   monster: Hook<BeforeHitGuard>,
 }

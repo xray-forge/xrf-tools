@@ -1,32 +1,30 @@
 use std::sync::Arc;
 
 use xrf_game_objects::ObjectId;
-use xrf_game_script::{CallbackKind, CallbackSet, NamedStore, ScriptBinder, ScriptValue};
 use xrf_game_world::{Persistent, Store};
 
-use crate::script::game_object_api::GameObjectApi;
-use crate::script::script_callbacks::ScriptCallback;
+use crate::api::game_object_api::GameObjectApi;
+use crate::binder::script_binder::ScriptBinder;
+use crate::callback::callback_kind::CallbackKind;
+use crate::callback::callback_set::CallbackSet;
+use crate::callback::script_callbacks::ScriptCallback;
+use crate::value::named_store::NamedStore;
+use crate::value::script_value::ScriptValue;
 
 impl GameObjectApi<'_> {
   /// Returns the value stored on object `id` as `name`, if any.
   pub fn get_value(&self, id: ObjectId, name: &str) -> Option<&ScriptValue> {
-    self
-      .world
-      .stores
-      .scripts
-      .values
-      .get(id)
-      .and_then(|values| values.get(name))
+    self.context.stores.values.get(id).and_then(|values| values.get(name))
   }
 
   /// Stores `value` on object `id` as `name`; `false` when the object does not exist.
   pub fn set_value(&mut self, id: ObjectId, name: &str, value: ScriptValue) -> bool {
-    if self.world.objects.get_records().get(id).is_none() {
+    if self.context.objects.get_records().get(id).is_none() {
       return false;
     }
 
-    let tick: u64 = self.tick;
-    let values: &mut Store<NamedStore, Persistent> = &mut self.world.stores.scripts.values;
+    let tick: u64 = self.context.tick;
+    let values: &mut Store<NamedStore, Persistent> = &mut self.context.stores.values;
 
     match values.get_mut(id, tick) {
       Some(mut store) => {
@@ -48,11 +46,11 @@ impl GameObjectApi<'_> {
   ///
   /// A rebound object keeps its binder's saved bytes.
   pub fn bind(&mut self, id: ObjectId, class: &str) -> bool {
-    if !self.hooks.binders.contains_key(class) || self.world.objects.get_records().get(id).is_none() {
+    if !self.context.hooks.binders.contains_key(class) || self.context.objects.get_records().get(id).is_none() {
       return false;
     }
 
-    let binders: &mut Store<ScriptBinder, Persistent> = &mut self.world.stores.scripts.binders;
+    let binders: &mut Store<ScriptBinder, Persistent> = &mut self.context.stores.binders;
     let saved: Vec<u8> = binders.remove(id).map(|binder| binder.saved).unwrap_or_default();
 
     binders.insert(
@@ -61,7 +59,7 @@ impl GameObjectApi<'_> {
         class: String::from(class),
         saved,
       },
-      self.tick,
+      self.context.tick,
     );
 
     true
@@ -69,7 +67,7 @@ impl GameObjectApi<'_> {
 
   /// Sets the bytes the binder of object `id` saves; `false` without a binder.
   pub fn set_binder_data(&mut self, id: ObjectId, saved: Vec<u8>) -> bool {
-    match self.world.stores.scripts.binders.get_mut(id, self.tick) {
+    match self.context.stores.binders.get_mut(id, self.context.tick) {
       Some(mut binder) => {
         binder.saved = saved;
 
@@ -82,12 +80,12 @@ impl GameObjectApi<'_> {
   /// Sets the callback of `kind` on object `id` (`game_object:set_callback`), or clears it for `None`; `false` when the
   /// object does not exist.
   pub fn set_callback(&mut self, id: ObjectId, kind: CallbackKind, callback: Option<Arc<ScriptCallback>>) -> bool {
-    if self.world.objects.get_records().get(id).is_none() {
+    if self.context.objects.get_records().get(id).is_none() {
       return false;
     }
 
-    let tick: u64 = self.tick;
-    let sets: &mut Store<CallbackSet, Persistent> = &mut self.world.stores.scripts.callbacks;
+    let tick: u64 = self.context.tick;
+    let sets: &mut Store<CallbackSet, Persistent> = &mut self.context.stores.callbacks;
     let mut set: CallbackSet = sets.get(id).copied().unwrap_or_default();
 
     if callback.is_some() {
@@ -102,7 +100,7 @@ impl GameObjectApi<'_> {
       sets.insert(id, set, tick);
     }
 
-    self.callbacks.set(id, kind, callback);
+    self.context.callbacks.set(id, kind, callback);
 
     true
   }

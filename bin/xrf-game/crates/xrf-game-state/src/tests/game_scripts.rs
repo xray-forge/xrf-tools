@@ -7,21 +7,17 @@ use xrf_game_contract::{Hit, MovementAction, MovementInputKind};
 use xrf_game_health::CreatureDeath;
 use xrf_game_movement::{MovementEvent, MovementInput};
 use xrf_game_objects::ObjectId;
-use xrf_game_script::{CallbackKind, ScriptBinder, ScriptValue};
+use xrf_game_script::{
+  BeforeHitGuard, BinderUpdate, CallbackKind, GameObjectApi, MovementListener, ScriptBinder, ScriptCallback,
+  ScriptEvent, ScriptFunction, ScriptModule, ScriptValue,
+};
 use xrf_game_world::{Persistent, Store};
 use xrf_math::glam::Vec3;
 
 use crate::fixtures::combat_fixtures::{add_shooter, arm, armed_state, attack};
 use crate::fixtures::fixture_states::{player_control, player_id, walking_state};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
-use crate::script::before_hit_guards::BeforeHitGuard;
-use crate::script::game_object_api::GameObjectApi;
-use crate::script::movement_listeners::MovementListener;
 use crate::script::resolved_hooks::ResolvedHooks;
-use crate::script::script_callbacks::{BinderUpdate, ScriptCallback};
-use crate::script::script_event::ScriptEvent;
-use crate::script::script_function::ScriptFunction;
-use crate::script::script_module::ScriptModule;
 use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_control::GameControl;
 use crate::state::game_event::GameEvent;

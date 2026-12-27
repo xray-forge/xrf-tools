@@ -10002,11 +10002,19 @@ dependencies = [
 name = "xrf-game-script"
 version = "0.1.0"
 dependencies = [
+ "log",
  "xrf-collections",
+ "xrf-error",
  "xrf-game-archive",
+ "xrf-game-contract",
+ "xrf-game-health",
+ "xrf-game-hooks",
+ "xrf-game-inventory",
+ "xrf-game-movement",
  "xrf-game-objects",
  "xrf-game-world",
  "xrf-math",
+ "xrf-random",
  "xrf-spawn",
 ]
 

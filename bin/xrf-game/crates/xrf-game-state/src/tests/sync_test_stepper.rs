@@ -5,13 +5,11 @@ use std::sync::Arc;
 
 use xrf_game_contract::MovementAction;
 use xrf_game_objects::{ObjectCreature, ObjectId};
-use xrf_game_script::CallbackKind;
+use xrf_game_script::{CallbackKind, GameObjectApi, ScriptEvent};
 
 use crate::fixtures::combat_fixtures::{add_shooter, arm, armed_state, attack};
 use crate::fixtures::fixture_states::{player_id, press, state, walking_state};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
-use crate::script::game_object_api::GameObjectApi;
-use crate::script::script_event::ScriptEvent;
 use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;

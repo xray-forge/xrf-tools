@@ -3,8 +3,8 @@ use std::sync::Arc;
 
 use xrf_collections::BTreeMap;
 
-use crate::script::script_callbacks::ScriptCallback;
-use crate::script::script_function::ScriptFunction;
+use crate::callback::script_callbacks::ScriptCallback;
+use crate::module::script_function::ScriptFunction;
 
 /// Definitions of the game's scripts: functions by global name, and global callbacks by name in the `callback` table.
 ///

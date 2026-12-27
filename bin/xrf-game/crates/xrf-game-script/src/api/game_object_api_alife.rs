@@ -2,7 +2,7 @@ use xrf_game_objects::{ObjectId, ObjectPlace};
 use xrf_math::glam::Vec3;
 use xrf_spawn::{AlifeClass, ClsId};
 
-use crate::script::game_object_api::GameObjectApi;
+use crate::api::game_object_api::GameObjectApi;
 
 impl GameObjectApi<'_> {
   /// Creates an item of `section` at `position` on the subject's level and graph vertices (`alife():create`).
@@ -10,9 +10,9 @@ impl GameObjectApi<'_> {
   /// The id and record exist at once; the item rows follow and the item comes online when the yield ends. Returns
   /// `None` for a section that makes no item, or when the registry is out of ids.
   pub fn create(&mut self, section: &str, position: Vec3) -> Option<ObjectId> {
-    let class: &ClsId = self.items.get_class(section)?;
-    let standing: Option<ObjectPlace> = self.world.objects.get_place(self.get_subject());
-    let id: ObjectId = self.world.objects.create_in_play(
+    let class: &ClsId = self.context.items.get_class(section)?;
+    let standing: Option<ObjectPlace> = self.context.objects.get_place(self.get_subject());
+    let id: ObjectId = self.context.objects.create_in_play(
       section,
       class,
       ObjectPlace {
@@ -31,13 +31,13 @@ impl GameObjectApi<'_> {
 
   /// Returns the position of object `id` (`game_object:position()`); `None` when it does not exist.
   pub fn get_position(&self, id: ObjectId) -> Option<Vec3> {
-    self.world.objects.get_records().get(id).map(|record| record.position)
+    self.context.objects.get_records().get(id).map(|record| record.position)
   }
 
   /// Returns the section of object `id` (`game_object:section()`); `None` when it does not exist.
   pub fn get_section(&self, id: ObjectId) -> Option<&str> {
     self
-      .world
+      .context
       .objects
       .get_records()
       .get(id)
@@ -47,7 +47,7 @@ impl GameObjectApi<'_> {
   /// Returns the server class of object `id`; `None` when it does not exist.
   pub(crate) fn get_class(&self, id: ObjectId) -> Option<AlifeClass> {
     self
-      .world
+      .context
       .objects
       .get_records()
       .get(id)

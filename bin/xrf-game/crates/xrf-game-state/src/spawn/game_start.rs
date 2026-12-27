@@ -17,12 +17,12 @@ use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryConfig, InventoryMut, InventoryStores, ItemDefinitions};
 use xrf_game_navigation::LocomotionSettings;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_script::ScriptModule;
 use xrf_game_simulation::{SimulationCharacters, SimulationConfig, SimulationStart, SimulationStartReport, SmartSpawn};
 use xrf_game_sound::MaterialSoundsConfig;
 use xrf_game_weapons::WeaponDefinitions;
 
 use crate::script::resolved_hooks::ResolvedHooks;
-use crate::script::script_module::ScriptModule;
 use crate::spawn::config::game_alife_config::GameAlifeConfig;
 use crate::spawn::config::game_player_config::GamePlayerConfig;
 use crate::spawn::config::game_start_configs::GameStartConfigs;

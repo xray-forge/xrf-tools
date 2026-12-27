@@ -1,7 +1,32 @@
 # xrf-game-script
 
-The script data kept for each object in the game world, like X-Ray's per-object script state. The crate holds data only,
-with no system and no script runtime. Game crates may depend on it alongside `xrf-game-objects` and `xrf-game-world`.
+The simulation's side of scripts: the API a script sees, the hooks it can define, and the script data kept for each
+object. No script runtime exists yet: Rust closures in a `ScriptModule` stand in for script functions.
+
+Screens will have a script side of their own, which this crate must not serve: everything here runs in the tick, and
+what it changes is saved and replayed.
+
+## Running scripts
+
+- **`ScriptContext`** is all of the game a script can reach: the registry, the random streams, the script data, requests
+  to creatures, the list of the killed, and the item definitions. The game state lends these for one yield, so the crate
+  never names the state or its stores.
+- **`GameObjectApi`** is built from a context and handed to each script function (`&mut GameObjectApi`). Its methods are
+  grouped by domain, `game_object_api_<domain>.rs`. A setter writes at once, so a script reads its own writes. A created
+  item exists at once and is filled and brought online when the yield ends (`close`).
+- **Runs** (`game_object_api_run.rs`) take the API by value and end its yield: `guard_hits`, `tell_movement`, `fire_all`
+  and `update_binders`. A script holds the API by reference, so it cannot start one.
+
+## Hooks
+
+`ScriptHooks::resolve` binds a module's functions to typed fields once at game start and refuses an unknown name, a
+wrong shape (`ScriptFunction`) or an unknown callback kind. It holds the before-hit guards, the actor's jump and landing
+listeners, the global callbacks and the binder classes. The systems' own hooks stay in their crates, and
+`ResolvedHooks` in [xrf-game-state](../xrf-game-state/README.md) joins both.
+
+`ScriptCallbacks` holds the functions scripts set on single objects. They are not saved, so a load clears them.
+
+## Saved data
 
 - **`ScriptStores`** holds, per object, its binder, its named values and the callback kinds set on it. Every row is
   saved. Rows survive the object going offline, as a server object keeps its script data, and end with the object.
@@ -11,8 +36,9 @@ with no system and no script runtime. Game crates may depend on it alongside `xr
   or a table ordered by key, so saves always read them in one order.
 - **`CallbackKind`** lists X-Ray's `GameObject::ECallbackType` in its order, including every optional kind the engine's
   build enables (58 in all), each found by its `callback` table name. A `CallbackSet` holds one bit per kind. A save
-  keeps only the kinds, not the callback functions, so a load clears the functions.
+  keeps only the kinds, not the callback functions.
 
 ## Checks
 
-Run `cargo test --locked -p xrf-game-script` from the repository root.
+Run `cargo test --locked -p xrf-game-script -p xrf-game-state` from the repository root. The state's
+`src/tests/game_scripts.rs` runs guards, listeners, callbacks and binders in a whole game.

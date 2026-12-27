@@ -1,5 +1,6 @@
 use xrf_game_objects::ObjectId;
-use xrf_game_script::CallbackKind;
+
+use crate::callback::callback_kind::CallbackKind;
 
 /// Event passed to a callback, with the arguments the engine passes after the object.
 #[derive(Clone, Debug, PartialEq)]

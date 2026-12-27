@@ -1,0 +1,26 @@
+use xrf_game_contract::CreatureRequests;
+use xrf_game_inventory::ItemDefinitions;
+use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_world::{Online, Persistent, RandomStreams, Store};
+
+use crate::callback::script_callbacks::ScriptCallbacks;
+use crate::hooks::script_hooks::ScriptHooks;
+use crate::store::script_stores::ScriptStores;
+
+/// Parts of the game lent to scripts for one yield. Scripts reach nothing else of the game.
+pub struct ScriptContext<'w> {
+  pub objects: &'w mut ObjectRegistry,
+  pub player: ObjectId,
+  pub random: &'w mut RandomStreams,
+  pub stores: &'w mut ScriptStores,
+  /// Requests to creatures, each taken by its system's next step.
+  pub requests: &'w mut Store<CreatureRequests, Online>,
+  /// Creatures taken to no health outside a hit, with the tick; the next health step reports their deaths.
+  pub killed: &'w mut Store<u64, Persistent>,
+  /// Functions scripts set on objects.
+  pub callbacks: &'w mut ScriptCallbacks,
+  pub hooks: &'w ScriptHooks,
+  /// Definitions of the objects scripts can create.
+  pub items: &'w ItemDefinitions,
+  pub tick: u64,
+}

@@ -1,81 +1,34 @@
-use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_collections::BTreeSet;
 use xrf_game_contract::Hit;
 use xrf_game_health::{CreatureDamage, CreatureDeath};
-use xrf_game_hooks::Hook;
-use xrf_game_objects::ObjectId;
-use xrf_game_script::ScriptBinder;
+use xrf_game_inventory::ItemDefinitions;
+use xrf_game_script::{GameObjectApi, ScriptCallbacks, ScriptContext, ScriptEvent, ScriptHooks, ScriptObjectEvent};
 use xrf_game_weapons::{WeaponEvent, WeaponEventKind};
-use xrf_game_world::{Persistent, Store};
-use xrf_spawn::AlifeClass;
+use xrf_game_world::GameWorld;
 
-use crate::script::before_hit_guards::{BeforeHitGuard, BeforeHitGuards};
-use crate::script::game_object_api::GameObjectApi;
-use crate::script::movement_listeners::MovementListeners;
-use crate::script::resolved_hooks::ResolvedHooks;
-use crate::script::script_callbacks::BinderUpdate;
-use crate::script::script_event::ScriptEvent;
 use crate::state::game_state::GameState;
+use crate::state::game_stores::GameStores;
 
 impl GameState {
   /// Opens the world to scripts at `tick` until the API is closed.
   pub(crate) fn open_scripts(&mut self, tick: u64) -> GameObjectApi<'_> {
-    GameObjectApi::new(
+    Self::open_world(
       &mut self.world,
       &self.static_data.items,
-      &self.hooks,
+      &self.hooks.scripts,
       &mut self.script_callbacks,
       tick,
     )
   }
 
-  /// Runs the before-hit guard of each hit's target class over `hits`, in order, and returns the hits kept, as the
-  /// guards left them.
-  ///
-  /// With every guard at its default the world never opens to scripts.
+  /// Returns `hits` as the before-hit guards of their targets' classes leave them, without those a guard refused.
   pub(crate) fn guard_hits(&mut self, hits: Vec<Hit>, tick: u64) -> Vec<Hit> {
-    if self.hooks.before_hit.is_default() {
-      return hits;
-    }
-
-    let mut api: GameObjectApi<'_> = self.open_scripts(tick);
-    let hooks: &ResolvedHooks = api.hooks;
-    let guards: &BeforeHitGuards = &hooks.before_hit;
-    let mut kept: Vec<Hit> = Vec::with_capacity(hits.len());
-
-    for mut hit in hits {
-      let guard: Option<&Hook<BeforeHitGuard>> = api
-        .get_class(hit.target)
-        .and_then(|class: AlifeClass| guards.find(class))
-        .filter(|guard| !guard.is_default());
-
-      if let Some(guard) = guard {
-        api.enter(hit.target);
-
-        if !guard.get()(&mut api, &mut hit) {
-          continue;
-        }
-      }
-
-      kept.push(hit);
-    }
-
-    api.close();
-
-    kept
+    self.open_scripts(tick).guard_hits(hits)
   }
 
-  /// Calls the movement listeners for each jump and landing of the actor this tick, in order (`CActor_on_jump`,
-  /// `CActor_on_land`).
-  ///
-  /// With every listener at its default the world never opens to scripts.
+  /// Tells the movement listeners of the actor's jumps and landings this tick.
   pub(crate) fn tell_movement(&mut self, tick: u64) {
-    if self.hooks.movement.is_default() {
-      return;
-    }
-
     let Self {
       world,
       static_data,
@@ -84,25 +37,9 @@ impl GameState {
       channels,
       ..
     } = self;
-    let mut api: GameObjectApi<'_> = GameObjectApi::new(world, &static_data.items, hooks, script_callbacks, tick);
-    let listeners: &MovementListeners = &api.hooks.movement;
 
-    for told in channels.movement_events.get() {
-      let is_actor: bool = matches!(
-        api.get_class(told.mover),
-        Some(AlifeClass::SeActor | AlifeClass::ClearSkySeActor)
-      );
-      let Some(listener) = listeners.find(&told.event).filter(|_| is_actor) else {
-        continue;
-      };
-
-      if !listener.is_default() {
-        api.enter(told.mover);
-        listener.get()(&mut api, &told.event);
-      }
-    }
-
-    api.close();
+    Self::open_world(world, &static_data.items, &hooks.scripts, script_callbacks, tick)
+      .tell_movement(channels.movement_events.get());
   }
 
   /// Fires the hit callback for each of the tick's damages, then the death callback for each of its deaths.
@@ -113,22 +50,21 @@ impl GameState {
 
     let damages: &[CreatureDamage] = self.channels.damages.get();
     let deaths: &[CreatureDeath] = self.channels.deaths.get();
-    let hits = damages.iter().map(|damage| {
-      (
-        damage.hit.target,
-        ScriptEvent::Hit {
-          amount: damage.hit.power,
-          who: damage.hit.owner,
-          bone: damage.hit.bone.clone(),
-        },
-      )
+    let hits = damages.iter().map(|damage| ScriptObjectEvent {
+      object: damage.hit.target,
+      event: ScriptEvent::Hit {
+        amount: damage.hit.power,
+        who: damage.hit.owner,
+        bone: damage.hit.bone.clone(),
+      },
     });
-    let killed = deaths
-      .iter()
-      .map(|death| (death.creature, ScriptEvent::Death { killer: death.killer }));
-    let events: Vec<(ObjectId, ScriptEvent)> = hits.chain(killed).collect();
+    let killed = deaths.iter().map(|death| ScriptObjectEvent {
+      object: death.creature,
+      event: ScriptEvent::Death { killer: death.killer },
+    });
+    let events: Vec<ScriptObjectEvent> = hits.chain(killed).collect();
 
-    self.fire_callbacks(events, tick);
+    self.open_scripts(tick).fire_all(&events);
   }
 
   /// Fires the weapon fired callback for each shot of the tick, with the rounds left after the step, and the weapon
@@ -139,7 +75,7 @@ impl GameState {
     }
 
     let events: &[WeaponEvent] = self.channels.weapon_events.get();
-    let mut fired: Vec<(ObjectId, ScriptEvent)> = Vec::new();
+    let mut fired: Vec<ScriptObjectEvent> = Vec::new();
 
     for event in events {
       let WeaponEventKind::Shot { is_misfired, .. } = event.kind else {
@@ -152,82 +88,61 @@ impl GameState {
         .get(event.weapon)
         .map_or(0, |weapon| weapon.rounds);
 
-      fired.push((
-        event.owner,
-        ScriptEvent::WeaponFired {
+      fired.push(ScriptObjectEvent {
+        object: event.owner,
+        event: ScriptEvent::WeaponFired {
           weapon: event.weapon,
           rounds,
         },
-      ));
+      });
 
       if is_misfired {
-        fired.push((event.owner, ScriptEvent::WeaponJammed { weapon: event.weapon }));
+        fired.push(ScriptObjectEvent {
+          object: event.owner,
+          event: ScriptEvent::WeaponJammed { weapon: event.weapon },
+        });
       }
     }
 
-    self.fire_callbacks(fired, tick);
+    self.open_scripts(tick).fire_all(&fired);
   }
 
-  /// Runs the binder update of every bound online object over the tick's `step`, in id order; an object whose class no
-  /// script defines is skipped.
+  /// Runs the binder update of every bound online object over the tick's `step`.
   pub(crate) fn step_script_update(&mut self, step: Duration, tick: u64) {
-    let binders: &Store<ScriptBinder, Persistent> = &self.world.stores.scripts.binders;
-
-    if binders.is_empty() {
-      return;
-    }
-
-    // Listed before the world opens, so an object bound by a binder updates from the next tick.
-    let updates: Vec<(ObjectId, Arc<BinderUpdate>)> = binders
-      .iter()
-      .filter(|(object, _)| self.world.objects.is_online(*object))
-      .filter_map(|(object, binder)| Some((object, Arc::clone(self.hooks.binders.get(&binder.class)?))))
-      .collect();
-    let mut api: GameObjectApi<'_> = self.open_scripts(tick);
-
-    for (object, update) in updates {
-      api.enter(object);
-      update(&mut api, object, step);
-    }
-
-    api.close();
-  }
-
-  /// Warns once of all binder classes that bound objects name and no script defines, as in a save from a game with
-  /// other scripts. Those objects keep their rows and are not updated.
-  pub(crate) fn warn_unknown_binders(&self) {
-    let unknown: BTreeSet<&str> = self
-      .world
-      .stores
-      .scripts
-      .binders
-      .iter()
-      .map(|(_, binder)| binder.class.as_str())
-      .filter(|class| !self.hooks.binders.contains_key(*class))
-      .collect();
-
-    if !unknown.is_empty() {
-      log::warn!("Objects bound to binder classes no script defines are not updated: {unknown:?}");
-    }
-  }
-
-  /// Fires each of `events` on its object, in order, in one yield.
-  fn fire_callbacks(&mut self, events: Vec<(ObjectId, ScriptEvent)>, tick: u64) {
-    if events.is_empty() {
-      return;
-    }
-
-    let mut api: GameObjectApi<'_> = self.open_scripts(tick);
-
-    for (object, event) in &events {
-      api.fire(*object, event);
-    }
-
-    api.close();
+    self.open_scripts(tick).update_binders(step);
   }
 
   /// Returns whether any callback is set, on an object or globally.
   fn has_script_callbacks(&self) -> bool {
-    !self.script_callbacks.is_empty() || self.hooks.has_callbacks()
+    !self.script_callbacks.is_empty() || self.hooks.scripts.has_callbacks()
+  }
+
+  /// Lends scripts their parts of `world` at `tick`, apart from the state's other fields.
+  fn open_world<'w>(
+    world: &'w mut GameWorld<GameStores>,
+    items: &'w ItemDefinitions,
+    hooks: &'w ScriptHooks,
+    callbacks: &'w mut ScriptCallbacks,
+    tick: u64,
+  ) -> GameObjectApi<'w> {
+    let GameWorld {
+      objects,
+      player,
+      random,
+      stores,
+    } = world;
+
+    GameObjectApi::new(ScriptContext {
+      objects,
+      player: *player,
+      random,
+      stores: &mut stores.scripts,
+      requests: &mut stores.requests,
+      killed: &mut stores.health.killed,
+      callbacks,
+      hooks,
+      items,
+      tick,
+    })
   }
 }

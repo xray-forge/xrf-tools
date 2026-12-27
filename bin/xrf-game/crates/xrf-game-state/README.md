@@ -69,7 +69,8 @@ update, perceive, publish. Systems pass results to each other only through the t
 - **Staggers** step after knockback. A fallen or staggering creature does not move, shoot or use.
 - **Memories** (`GameStores::memories`) belong to `xrf-game-behaviour`. Perceive passes it the tick's hits, sounds and
   deaths, after the script update and before publish clears the channels.
-- **Scripts** (`script/`) hold the resolved hooks, callbacks and the object API scripts see.
+- **Scripts** (`script/`): the state joins every hook in `ResolvedHooks` and lends
+  [xrf-game-script](../xrf-game-script/README.md) its parts of the world at each point that runs scripts.
 - **Time** (`time/`) is the game clock, advanced by ticks and set by `GameTimeCommand`.
 
 ## Models
@@ -119,8 +120,7 @@ state's tick at the game's rate.
 ## Visibility
 
 An item is `pub` and exported from the crate root when another crate's code or tests name it; otherwise it is
-`pub(crate)`. A type that only appears in a public item's signature is `pub` without the root export. Script-facing
-items (`ScriptModule`, `GameObjectApi`) are `pub` even though only this crate's tests call them.
+`pub(crate)`. A type that only appears in a public item's signature is `pub` without the root export.
 
 ## Dependencies
 

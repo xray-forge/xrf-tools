@@ -1,9 +1,10 @@
 use std::fmt::{self, Debug, Formatter};
 use std::sync::Arc;
 
-use crate::script::before_hit_guards::BeforeHitGuard;
-use crate::script::movement_listeners::MovementListener;
-use crate::script::script_callbacks::{BinderUpdate, ScriptCallback};
+use crate::binder::binder_update::BinderUpdate;
+use crate::callback::script_callbacks::ScriptCallback;
+use crate::hooks::before_hit_guards::BeforeHitGuard;
+use crate::hooks::movement_listeners::MovementListener;
 
 /// Function defined by a script module, by the shape the game calls it with; binding it to a hook checks the shape once
 /// at game start.

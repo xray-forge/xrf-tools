@@ -21,7 +21,7 @@ use xrf_game_objects::{
   ObjectAmmo, ObjectBox, ObjectCharacter, ObjectCreature, ObjectId, ObjectPlace, ObjectRegistry, ObjectSchedule,
   ObjectScheduleKind, ObjectTrader, ObjectVisual, TeleportCause,
 };
-use xrf_game_script::{CallbackKind, CallbackSet, NamedStore, ScriptBinder, ScriptValue};
+use xrf_game_script::{CallbackKind, CallbackSet, NamedStore, ScriptBinder, ScriptFunction, ScriptModule, ScriptValue};
 use xrf_game_sound::{
   MaterialContact, MaterialContactKind, MaterialSoundSet, MaterialSoundTable, MaterialSounds, MaterialSoundsConfig,
   MaterialSoundsContext,
@@ -38,6 +38,7 @@ use crate::fixtures::fixture_states::{
   LEVEL, PATROL, edit_inventory, follow_patrol, patrol_state, player_control, player_id, press, squad_id, squad_state,
   state, static_data_mut, walker_id,
 };
+use crate::script::resolved_hooks::ResolvedHooks;
 use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::digest::game_state_digests::GameStateDigests;
 use crate::state::game_command::GameCommand;
@@ -909,7 +910,13 @@ fn leaves_the_physics_world_and_the_hooks_out_of_the_digest() {
   );
   assert_eq!(
     changed(|game| {
-      game.hooks.before_hit.actor.replace(Arc::new(|_, _| false));
+      let mut module: ScriptModule = ScriptModule::default();
+
+      module.set_function(
+        "CActor__BeforeHitCallback",
+        ScriptFunction::BeforeHit(Arc::new(|_, _| false)),
+      );
+      game.hooks = ResolvedHooks::resolve(&module).expect("the script's hooks");
     }),
     base
   );

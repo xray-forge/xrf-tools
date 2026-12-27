@@ -1,15 +1,13 @@
 use std::sync::Arc;
 
-use xrf_game_inventory::ItemDefinitions;
 use xrf_game_objects::ObjectId;
-use xrf_game_script::CallbackKind;
-use xrf_game_world::GameWorld;
 use xrf_random::{RandomAddress, RandomStream};
 
-use crate::script::resolved_hooks::ResolvedHooks;
-use crate::script::script_callbacks::{ScriptCallback, ScriptCallbacks};
-use crate::script::script_event::ScriptEvent;
-use crate::state::game_stores::GameStores;
+use crate::api::script_context::ScriptContext;
+use crate::callback::callback_kind::CallbackKind;
+use crate::callback::script_callbacks::ScriptCallback;
+use crate::callback::script_event::ScriptEvent;
+use crate::hooks::script_hooks::ScriptHooks;
 
 /// World access of a running script (`game_object` and `alife()`). A setter writes at once, so the script reads its own
 /// writes.
@@ -18,11 +16,7 @@ use crate::state::game_stores::GameStores;
 /// spawns after the script returns (`Level_network_spawn.cpp`). Random draws use the stream of the object the script
 /// runs for.
 pub struct GameObjectApi<'w> {
-  pub(crate) world: &'w mut GameWorld<GameStores>,
-  pub(crate) items: &'w ItemDefinitions,
-  pub(crate) hooks: &'w ResolvedHooks,
-  pub(crate) callbacks: &'w mut ScriptCallbacks,
-  pub(crate) tick: u64,
+  pub(crate) context: ScriptContext<'w>,
   /// Object the script runs for.
   subject: ObjectId,
   random: Option<RandomStream>,
@@ -34,26 +28,11 @@ impl<'w> GameObjectApi<'w> {
   /// Random domain of script draws.
   const RANDOM_DOMAIN: u64 = RandomAddress::domain("scripts");
 
-  /// Opens `world` to scripts at `tick`.
-  ///
-  /// `items` defines the objects scripts can create; scripts bind binders through `hooks` and set callbacks through
-  /// `callbacks`.
-  pub(crate) fn new(
-    world: &'w mut GameWorld<GameStores>,
-    items: &'w ItemDefinitions,
-    hooks: &'w ResolvedHooks,
-    callbacks: &'w mut ScriptCallbacks,
-    tick: u64,
-  ) -> Self {
-    let subject: ObjectId = world.player;
-
+  /// Opens the game `context` lends to scripts, which run for the player until another object is entered.
+  pub fn new(context: ScriptContext<'w>) -> Self {
     Self {
-      world,
-      items,
-      hooks,
-      callbacks,
-      tick,
-      subject,
+      subject: context.player,
+      context,
       random: None,
       created: Vec::new(),
     }
@@ -70,7 +49,7 @@ impl<'w> GameObjectApi<'w> {
   }
 
   pub fn get_tick(&self) -> u64 {
-    self.tick
+    self.context.tick
   }
 
   /// Returns the next draw in [0, 1) of the subject's script stream (`math.random()`).
@@ -78,8 +57,8 @@ impl<'w> GameObjectApi<'w> {
   /// The stream is keyed by the subject, the tick and the subject's count of scripts run in it, so one object's scripts
   /// never shift another's draws.
   pub fn draw(&mut self) -> f64 {
-    let GameWorld { random, .. } = &mut *self.world;
-    let (subject, tick): (ObjectId, u64) = (self.subject, self.tick);
+    let ScriptContext { random, tick, .. } = &mut self.context;
+    let (subject, tick): (ObjectId, u64) = (self.subject, *tick);
 
     self
       .random
@@ -90,8 +69,8 @@ impl<'w> GameObjectApi<'w> {
   /// Fires `event` on `object`: first its own callback of the kind, then every global one in registration order.
   pub(crate) fn fire(&mut self, object: ObjectId, event: &ScriptEvent) {
     let kind: CallbackKind = event.get_kind();
-    let own: Option<Arc<ScriptCallback>> = self.callbacks.get(object, kind);
-    let hooks: &ResolvedHooks = self.hooks;
+    let own: Option<Arc<ScriptCallback>> = self.context.callbacks.get(object, kind);
+    let hooks: &ScriptHooks = self.context.hooks;
 
     self.enter(object);
 
@@ -104,19 +83,20 @@ impl<'w> GameObjectApi<'w> {
     }
   }
 
-  /// Ends the yield: every item created in it is filled by [`ItemDefinitions::fill_made`] and comes online.
-  pub(crate) fn close(self) {
+  /// Ends the yield: every item created in it is filled by [`xrf_game_inventory::ItemDefinitions::fill_made`] and comes
+  /// online.
+  pub fn close(self) {
     let Self {
-      world,
-      items,
+      context: ScriptContext {
+        objects, items, tick, ..
+      },
       created,
-      tick,
       ..
     } = self;
 
     for id in created {
-      if items.fill_made(&mut world.objects, id) {
-        world.objects.bring_online(id, tick);
+      if items.fill_made(objects, id) {
+        objects.bring_online(id, tick);
       }
     }
   }

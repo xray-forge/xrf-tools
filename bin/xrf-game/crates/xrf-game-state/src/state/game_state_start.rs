@@ -10,6 +10,7 @@ use xrf_game_config::{ConfigIssueLog, ConfigIssues};
 use xrf_game_movement::{CollisionMaterials, FlyMode, MovementConfig, MovementLadder, MovementModes};
 use xrf_game_navigation::{Crowd, NavigationConfig};
 use xrf_game_objects::ObjectRegistry;
+use xrf_game_script::ScriptCallbacks;
 use xrf_game_sound::{MaterialSoundTable, SoundRangeCache, SoundRangeSource};
 use xrf_game_weapons::WeaponConfigs;
 use xrf_game_world::{GameWorld, RandomStreams};
@@ -17,7 +18,6 @@ use xrf_gamemtl::GameMtlFile;
 use xrf_job::parallel::ThreadPool;
 
 use crate::phase::game_channels::GameChannels;
-use crate::script::script_callbacks::ScriptCallbacks;
 use crate::spawn::config::game_weapon_configs::GameWeaponConfigs;
 use crate::spawn::game_start::GameStart;
 use crate::state::game_caches::GameCaches;

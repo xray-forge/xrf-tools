@@ -1,10 +1,10 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_archive::{Archived, StateKeys, StateReadNote, StateWriter};
 use xrf_game_movement::Movement;
+use xrf_game_script::ScriptCallbacks;
 use xrf_game_world::GameWorld;
 
 use crate::phase::game_channels::GameChannels;
-use crate::script::script_callbacks::ScriptCallbacks;
 use crate::state::game_saved::GameSaved;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
@@ -150,7 +150,7 @@ impl GameState {
     self.channels = GameChannels::default();
     self.caches.fallen_poses_mut().clear();
     self.script_callbacks = ScriptCallbacks::default();
-    self.warn_unknown_binders();
+    self.hooks.scripts.warn_unknown_binders(&self.world.stores.scripts);
 
     // The state is already the save's, so an old walker missing from the physics world is only logged.
     if let Err(error) = Movement::release(&mut self.level.physics, &mut replaced.stores.character_bodies) {

@@ -29,6 +29,7 @@ use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopObserver, LoopSession, L
 use xrf_game_movement::{MovementCamera, MovementConfig, MovementInput, MovementMode, WalkMode, WalkStance};
 use xrf_game_navigation::{Crowd, NavigationConfig, NavigationGrid, PatrolCommand, PatrolRouteType};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTeleports};
+use xrf_game_script::ScriptCallbacks;
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
 use xrf_game_sound::{MaterialSoundsConfig, SoundRangeCache};
 use xrf_game_vitals::{MetabolismConfig, StaminaConfig};
@@ -49,7 +50,6 @@ use crate::fixtures::definition_fixtures::read_definitions;
 use crate::model::weapon::game_weapon_model::GameWeaponModel;
 use crate::phase::game_channels::GameChannels;
 use crate::script::resolved_hooks::ResolvedHooks;
-use crate::script::script_callbacks::ScriptCallbacks;
 use crate::spawn::game_custom_data::GameCustomData;
 use crate::spawn::game_start::GameStart;
 use crate::state::game_caches::GameCaches;

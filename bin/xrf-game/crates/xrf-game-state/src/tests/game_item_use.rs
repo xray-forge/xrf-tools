@@ -6,18 +6,14 @@ use xrf_game_health::{HealthConfigs, RankImmunity};
 use xrf_game_inventory::{InventoryCommand, InventoryRefusal};
 use xrf_game_loop::{LoopOutcome, LoopState};
 use xrf_game_objects::{ObjectCreature, ObjectId};
-use xrf_game_script::ScriptValue;
+use xrf_game_script::{BinderUpdate, GameObjectApi, ScriptFunction, ScriptModule, ScriptValue};
 use xrf_game_vitals::StaminaConfig;
 
 use crate::fixtures::combat_fixtures::STALKER_DEFINITIONS;
 use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_states::{edit_inventory, player_control, player_id, state, static_data_mut};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
-use crate::script::game_object_api::GameObjectApi;
 use crate::script::resolved_hooks::ResolvedHooks;
-use crate::script::script_callbacks::BinderUpdate;
-use crate::script::script_function::ScriptFunction;
-use crate::script::script_module::ScriptModule;
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
@@ -232,10 +228,8 @@ fn requests_a_script_makes_after_their_systems_stepped_are_made_next_tick() {
       ScriptFunction::Binder(
         Arc::new(move |api: &mut GameObjectApi<'_>, object: ObjectId, _: Duration| {
           if api.get_value(object, "asked").is_none() {
-            let tick: u64 = api.get_tick();
-
             api.set_value(object, "asked", ScriptValue::Bool(true));
-            *api.world.stores.requests.get_mut_or_default(object, tick) = ask(medkit);
+            assert!(api.request(object, |requests| *requests = ask(medkit)));
           }
         }) as Arc<BinderUpdate>,
       ),
