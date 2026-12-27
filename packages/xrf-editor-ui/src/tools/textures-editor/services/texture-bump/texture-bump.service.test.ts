@@ -84,7 +84,7 @@ describe("TextureBumpService", () => {
     expect(documentService.form?.bumpName).toBe("");
   });
 
-  it("touches the descriptor for a run that was stopped", async () => {
+  it("leaves the descriptor alone for a run that was stopped", async () => {
     // A cancelled run wrote neither half, so the descriptor must not name the pair.
     const { bumpService, documentService } = await mockService(mockOutcome({ outcome: "cancelled" }));
 

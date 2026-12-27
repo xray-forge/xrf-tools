@@ -84,9 +84,8 @@ describe("toLexicalLine", () => {
   });
 
   it("colours a double slash as a comment, which the parser does not agree with", () => {
-    // The parser cuts a value at `//` only when it is the line's first slash: it keeps `// c` in `a/b // c`, which this
-    // rule still colours as a comment.
-    expect(textOf(lex("cost = 1000 // in rubles"), ESyntaxToken.COMMENT)).toEqual(["// in rubles"]);
+    // The parser cuts a value at `//` only when it is the line's first slash, so it keeps `// c` here.
+    expect(textOf(lex("path = a/b // c"), ESyntaxToken.COMMENT)).toEqual(["// c"]);
   });
 
   it("does not read a key out of a comment line", () => {

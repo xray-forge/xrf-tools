@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "@jest/globals";
+import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { Optional } from "@xrf/types";
 
 import { EConfigsCommand } from "#/commands/configs";
@@ -22,6 +22,10 @@ describe("ipc metrics", () => {
     IPC_METRICS.reset();
   });
 
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it("counts a call under the command name without its plugin prefix", () => {
     IPC_METRICS.measure(EConfigsCommand.READ_DOCUMENT).recordAnswer(null, null);
 
@@ -29,15 +33,22 @@ describe("ipc metrics", () => {
   });
 
   it("keeps failures out of the success pool, so an instant refusal cannot flatter an average", () => {
+    const clock = jest.spyOn(performance, "now");
+
+    // Each call reads the clock as it starts and as it settles.
+    clock.mockReturnValueOnce(100).mockReturnValueOnce(140);
     IPC_METRICS.measure(EConfigsCommand.READ_DOCUMENT).recordAnswer(null, null);
+    clock.mockReturnValueOnce(200).mockReturnValueOnce(201);
     IPC_METRICS.measure(EConfigsCommand.READ_DOCUMENT).recordFailure();
+    clock.mockReturnValueOnce(300).mockReturnValueOnce(302);
     IPC_METRICS.measure(EConfigsCommand.READ_DOCUMENT).recordFailure();
 
     const entry: IIpcCommandMetrics = getEntryOf("configs|read_document");
 
     expect(entry.calls).toBe(1);
     expect(entry.failures).toBe(2);
-    expect(entry.duration).toBeLessThanOrEqual(entry.duration + entry.failureDuration);
+    expect(entry.duration).toBe(40);
+    expect(entry.failureDuration).toBe(3);
     expect(IPC_METRICS.read().calls).toBe(1);
     expect(IPC_METRICS.read().failures).toBe(2);
   });
