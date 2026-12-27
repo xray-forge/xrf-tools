@@ -1,0 +1,22 @@
+[package]
+name = "xrf-game-serialization-derive"
+version = "0.1.0"
+publish = false
+description = "XRF game: derives a state type's serialization, its digest, save writing and reading by name, from one declaration"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+proc-macro = true
+
+[package.metadata.xrf]
+tier = "foundation"
+
+[dependencies]
+proc-macro2 = { workspace = true }
+quote = { workspace = true }
+syn = { workspace = true }
+
+[lints]
+workspace = true

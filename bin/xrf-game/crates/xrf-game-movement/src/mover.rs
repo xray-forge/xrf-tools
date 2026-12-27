@@ -1,4 +1,4 @@
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 use xrf_math::glam::Vec3;
 
 use crate::character_body::CharacterBody;
@@ -11,7 +11,7 @@ use crate::movement_error::MovementError;
 ///
 /// The creature's record holds its place, and its controller's intent what it should do. A creature moved by keys keeps
 /// the rest in its [`CharacterBody`].
-#[derive(Clone, Debug, Default, PartialEq, Archived)]
+#[derive(Clone, Debug, Default, PartialEq, StateSerialize)]
 pub struct Mover {
   pub(crate) mode: MovementMode,
   /// Engine-space velocity in m/s of the last step.

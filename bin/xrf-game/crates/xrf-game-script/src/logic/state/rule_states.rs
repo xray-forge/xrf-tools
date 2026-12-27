@@ -1,6 +1,6 @@
 use xrf_collections::BTreeSet;
-use xrf_game_archive::{Archived, StateKeyChanges};
 use xrf_game_facts::FactId;
+use xrf_game_serialization::{StateKeyChanges, StateSerialize};
 
 use crate::logic::rule::rule_definitions::RuleDefinitions;
 use crate::logic::rule::rule_id::RuleId;
@@ -9,7 +9,7 @@ use crate::logic::wake::world_read::WorldRead;
 
 /// Rules a game has met, with those that run once and have, and those whose condition holds. Saves and digests keep
 /// them, so a load runs nothing again, and a rule added to the tree since the save counts as new.
-#[derive(Clone, Debug, Default, Eq, PartialEq, Archived)]
+#[derive(Clone, Debug, Default, Eq, PartialEq, StateSerialize)]
 pub struct RuleStates {
   /// One row a rule, sorted by rule.
   rows: Vec<RuleState>,

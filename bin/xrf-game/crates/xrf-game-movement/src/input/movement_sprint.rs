@@ -1,11 +1,11 @@
-use xrf_game_archive::Archived;
 use xrf_game_contract::MovementInputState;
+use xrf_game_serialization::StateSerialize;
 
 /// Sprint toggle of a body (`g_sprint_toggle on`), turned over by each press and off by the walk when it stops.
 ///
 /// It is kept outside the walking state, so a pose, a flight or a level entered keeps it, as X-Ray keeps
 /// `mstate_wishful`.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Archived)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, StateSerialize)]
 pub struct MovementSprint {
   /// Count of the controller's sprint presses at the last read.
   presses: u8,

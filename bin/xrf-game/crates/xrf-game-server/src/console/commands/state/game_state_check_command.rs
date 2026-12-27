@@ -3,9 +3,9 @@ use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
-use crate::read::archive::game_state_check_read::GameStateCheckRead;
+use crate::read::state_check::game_state_check_read::GameStateCheckRead;
 
-/// `state_check`: writes each archived part of the world as a save does and reads it back strictly, between ticks.
+/// `state_check`: writes each serialized part of the world as a save does and reads it back strictly, between ticks.
 /// Development runs only.
 pub(crate) struct GameStateCheckCommand;
 

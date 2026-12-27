@@ -1,9 +1,9 @@
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 use xrf_weapon::WeaponAddonKind;
 
 /// Weapon row (`CSE_ALifeItemWeapon`): the magazine, which holds one ammo type at a time, and the addons, kept offline
 /// too.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Archived)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, StateSerialize)]
 pub struct ObjectWeapon {
   /// Rounds in the magazine (`a_elapsed`).
   pub rounds: u16,

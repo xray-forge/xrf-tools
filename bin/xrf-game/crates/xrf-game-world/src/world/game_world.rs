@@ -1,5 +1,5 @@
-use xrf_game_archive::Archived;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_serialization::StateSerialize;
 
 use crate::random::random_streams::RandomStreams;
 
@@ -8,16 +8,16 @@ use crate::random::random_streams::RandomStreams;
 ///
 /// The game defines the stores `S`, grouped by domain, since their row types are in the crates that write them. A save
 /// keeps the world whole, and the digest covers it.
-#[derive(Clone, Debug, PartialEq, Archived)]
+#[derive(Clone, Debug, PartialEq, StateSerialize)]
 pub struct GameWorld<S = ()> {
-  #[archived(required)]
+  #[state(required)]
   pub objects: ObjectRegistry,
   /// Player's object, whose record the registry keeps for the whole game.
-  #[archived(required)]
+  #[state(required)]
   pub player: ObjectId,
-  #[archived(required)]
+  #[state(required)]
   pub random: RandomStreams,
   /// Per-object stores. One that a save lacks reads as its default.
-  #[archived(required)]
+  #[state(required)]
   pub stores: S,
 }

@@ -1,7 +1,7 @@
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 
 /// Progress of a body's fall, in seconds.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Archived)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, StateSerialize)]
 pub struct KnockdownFall {
   /// Time the body has hardly moved. It lies once this is long enough.
   pub calm: f32,

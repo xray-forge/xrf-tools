@@ -155,10 +155,10 @@ cargo test --locked -p xrf-game-state
 
 These tests pin the state's digest and saved form:
 
-| Test                              | Pins                              |
-| --------------------------------- | --------------------------------- |
-| `src/tests/game_state_digest.rs`  | A fixed flight's digest.          |
-| `src/tests/game_start.rs`         | A game started from text configs. |
-| `src/tests/game_walk_digest.rs`   | The walk repeating exactly.       |
-| `src/tests/game_state_archive.rs` | The parts a save records.         |
-| `src/tests/game_saved.rs`         | Saves loaded back in place.       |
+| Test                                | Pins                              |
+| ----------------------------------- | --------------------------------- |
+| `src/tests/game_state_digest.rs`    | A fixed flight's digest.          |
+| `src/tests/game_start.rs`           | A game started from text configs. |
+| `src/tests/game_walk_digest.rs`     | The walk repeating exactly.       |
+| `src/tests/game_state_serialize.rs` | The parts a save records.         |
+| `src/tests/game_saved.rs`           | Saves loaded back in place.       |

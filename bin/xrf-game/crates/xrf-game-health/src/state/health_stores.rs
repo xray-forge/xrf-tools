@@ -1,5 +1,5 @@
-use xrf_game_archive::Archived;
 use xrf_game_objects::ObjectLifecycle;
+use xrf_game_serialization::StateSerialize;
 use xrf_game_world::{Online, Persistent, Store};
 
 use crate::hit::last_hit::LastHit;
@@ -10,7 +10,7 @@ use crate::wound::creature_wounds::CreatureWounds;
 ///
 /// A creature set to no health outside a hit has its death reported in the next step, as X-Ray's
 /// `CEntityAlive::shedule_Update` does.
-#[derive(Clone, Debug, Default, PartialEq, Archived)]
+#[derive(Clone, Debug, Default, PartialEq, StateSerialize)]
 pub struct HealthStores {
   pub spared: Store<u64, Persistent>,
   pub wounds: Store<CreatureWounds, Online>,

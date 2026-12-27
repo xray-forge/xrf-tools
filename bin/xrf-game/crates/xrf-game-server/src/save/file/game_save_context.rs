@@ -2,8 +2,8 @@ use std::sync::Arc;
 
 use uuid::Uuid;
 use xrf_build_info::BuildInfo;
-use xrf_game_archive::StateKeys;
 use xrf_game_save::{SaveBuild, SaveKeySpace, SaveLevel, SaveOrigin};
+use xrf_game_serialization::StateKeys;
 use xrf_game_state::GameStaticData;
 
 /// Identity of the session in its saves: the build, the spawn and the key tables that name the game data. The tables

@@ -1,5 +1,5 @@
 use uuid::Uuid;
-use xrf_game_archive::{Archived, StateKeyChanges};
+use xrf_game_serialization::{StateKeyChanges, StateSerialize};
 
 use crate::origin::save_build::SaveBuild;
 use crate::origin::save_difference::SaveDifference;
@@ -10,7 +10,7 @@ use crate::origin::save_level::SaveLevel;
 ///
 /// A load compares it with the running game's to report differences, and checks the loaded digest only when there are
 /// none.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Archived)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, StateSerialize)]
 pub struct SaveOrigin {
   pub build: SaveBuild,
   /// Name of the starting spawn, under the tree's `spawns`.

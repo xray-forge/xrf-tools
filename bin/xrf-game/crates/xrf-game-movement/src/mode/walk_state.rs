@@ -1,6 +1,6 @@
 use xrf_error::XrfResult;
-use xrf_game_archive::{Archived, StateHandle};
 use xrf_game_contract::MovementLean;
+use xrf_game_serialization::{StateHandle, StateSerialize};
 use xrf_math::glam::Vec3;
 use xrf_physics::{CharacterControllerId, CharacterControllerState, GroundState};
 
@@ -10,7 +10,7 @@ use crate::mode::movement_footing::MovementFooting;
 use crate::mode::walk_stance::WalkStance;
 
 /// Walking state between steps.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Archived)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, StateSerialize)]
 pub struct WalkState {
   /// Physics character; `None` before walking and after it stops.
   ///

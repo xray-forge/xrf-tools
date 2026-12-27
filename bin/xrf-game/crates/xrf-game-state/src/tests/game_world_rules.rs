@@ -3,7 +3,6 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_game_archive::StateReadNote;
 use xrf_game_facts::{FactDefinitions, FactValue, FactValues};
 use xrf_game_health::LastHit;
 use xrf_game_loop::LoopStepper;
@@ -12,6 +11,7 @@ use xrf_game_script::{
   GameAction, GameObjectApi, LogicCause, LogicFiring, LogicSource, LogicStats, RuleDefinitions, RuleId,
   ScriptEventKind, SetHealthAction,
 };
+use xrf_game_serialization::StateReadNote;
 
 use crate::fixtures::combat_fixtures::{add_shooter, arm, armed_state, attack};
 use crate::fixtures::definition_fixtures::read_definitions;

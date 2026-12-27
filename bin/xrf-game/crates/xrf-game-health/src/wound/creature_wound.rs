@@ -1,9 +1,9 @@
-use xrf_game_archive::Archived;
 use xrf_game_contract::HitKind;
+use xrf_game_serialization::StateSerialize;
 
 /// Wound of a creature on one bone, X-Ray's `CWound`. It keeps a size for each hit kind that opened it. The creature
 /// bleeds by the sizes, which shrink with time.
-#[derive(Clone, Debug, PartialEq, Archived)]
+#[derive(Clone, Debug, PartialEq, StateSerialize)]
 pub struct CreatureWound {
   /// Name of the struck bone in X-Ray's form. `None` for a hit on no bone.
   pub bone: Option<String>,

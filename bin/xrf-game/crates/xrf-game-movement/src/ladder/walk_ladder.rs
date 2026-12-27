@@ -1,6 +1,6 @@
 use std::f32::consts::{FRAC_1_SQRT_2, PI};
 
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 use xrf_math::glam::Vec3;
 
 use crate::ladder::ladder_climb::LadderClimb;
@@ -9,10 +9,10 @@ use crate::ladder::movement_ladder::MovementLadder;
 
 /// Ladder the walking actor holds, by its index among the level's ladders, and the stage of climbing it
 /// (`CElevatorState`).
-#[derive(Clone, Copy, Debug, PartialEq, Archived)]
+#[derive(Clone, Copy, Debug, PartialEq, StateSerialize)]
 pub struct WalkLadder {
   pub index: usize,
-  #[archived(required)]
+  #[state(required)]
   pub climb: LadderClimb,
 }
 

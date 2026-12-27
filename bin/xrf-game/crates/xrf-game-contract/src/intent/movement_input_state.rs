@@ -1,11 +1,11 @@
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 
 use crate::intent::movement_action::MovementAction;
 use crate::intent::movement_input_kind::MovementInputKind;
 use crate::intent::movement_lean::MovementLean;
 
 /// Movement keys of a controller: the actions held, the presses of the sprint toggle and the toggled lean.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Archived)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, StateSerialize)]
 pub struct MovementInputState {
   held: [bool; MovementAction::ALL.len()],
   /// Presses of the sprint toggle, wrapping. The body counts those since its last read and keeps whether sprinting is

@@ -23,7 +23,6 @@ xrf-engine-target = { workspace = true }
 xrf-error = { workspace = true }
 xrf-game-alife = { workspace = true }
 xrf-game-animation = { workspace = true }
-xrf-game-archive = { workspace = true }
 xrf-game-attributes = { workspace = true }
 xrf-game-ballistics = { workspace = true }
 xrf-game-behaviour = { workspace = true }
@@ -45,6 +44,7 @@ xrf-game-movement = { workspace = true }
 xrf-game-navigation = { workspace = true }
 xrf-game-objects = { workspace = true }
 xrf-game-script = { workspace = true }
+xrf-game-serialization = { workspace = true }
 xrf-game-simulation = { workspace = true }
 xrf-game-sound = { workspace = true }
 xrf-game-vitals = { workspace = true }

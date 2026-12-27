@@ -1,9 +1,9 @@
 //! An idle tick stamps no store row and no registry table whose value it leaves unchanged.
 
 use xrf_collections::{BTreeMap, BTreeSet};
-use xrf_game_archive::{Archived, DigestWriter, StateHasher, StateKey, StateWriter};
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_serialization::{DigestWriter, StateHasher, StateKey, StateSerialize, StateWriter};
 
 use crate::fixtures::combat_fixtures::{add_shooter, arm, armed_walking_state};
 use crate::fixtures::fixture_states::{STEP, player_id};

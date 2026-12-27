@@ -1,17 +1,17 @@
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 use xrf_spawn::AlifeClass;
 
 /// Kind of an object updated offline, which decides when it needs updates (`need_update`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Archived)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, StateSerialize)]
 pub enum ObjectScheduleKind {
   /// Stalker or monster (`CSE_ALifeMonsterAbstract`): updated while offline, alive and directly controlled.
-  #[archived(tag = 0)]
+  #[state(tag = 0)]
   Creature,
   /// Smart terrain or Clear Sky faction (`CSE_ALifeSmartZone`): updated while offline and directly controlled.
-  #[archived(tag = 1)]
+  #[state(tag = 1)]
   SmartZone,
   /// Squad (`CSE_ALifeOnlineOfflineGroup`): updated while offline, in place of its members.
-  #[archived(tag = 2)]
+  #[state(tag = 2)]
   Group,
 }
 

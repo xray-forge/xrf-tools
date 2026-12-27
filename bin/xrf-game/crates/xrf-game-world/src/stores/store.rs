@@ -2,8 +2,8 @@ use std::iter;
 use std::marker::PhantomData;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_archive::{Archived, StateReader, StateWriter};
 use xrf_game_objects::{ObjectId, ObjectLifecycle};
+use xrf_game_serialization::{StateReader, StateSerialize, StateWriter};
 
 use crate::stores::offline_policy::OfflinePolicy;
 use crate::stores::row_mut::RowMut;
@@ -47,7 +47,7 @@ impl<T: PartialEq, L> PartialEq for Store<T, L> {
 
 impl<T: Eq, L> Eq for Store<T, L> {}
 
-impl<T: Archived, L> Archived for Store<T, L> {
+impl<T: StateSerialize, L> StateSerialize for Store<T, L> {
   /// Writes the number of rows, then each row in id order with its change tick.
   fn write<W: StateWriter>(&self, writer: &mut W) {
     // Slots and blocks are capacity, not content.

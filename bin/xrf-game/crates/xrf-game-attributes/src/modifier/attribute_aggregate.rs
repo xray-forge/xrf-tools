@@ -1,4 +1,4 @@
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 
 use crate::attribute::attribute_id::AttributeId;
 use crate::modifier::attribute_modifier::AttributeModifier;
@@ -6,9 +6,9 @@ use crate::modifier::modifier_operation::ModifierOperation;
 
 /// Sum of all modifiers on one attribute of a creature, like Unreal's `FAggregator`: the additions to its base, and the
 /// product of its factors.
-#[derive(Clone, Copy, Debug, PartialEq, Archived)]
+#[derive(Clone, Copy, Debug, PartialEq, StateSerialize)]
 pub struct AttributeAggregate {
-  #[archived(required)]
+  #[state(required)]
   pub attribute: AttributeId,
   pub add: f32,
   pub multiply: f32,

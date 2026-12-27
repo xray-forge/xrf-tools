@@ -1,14 +1,14 @@
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 use xrf_math::glam::Vec3;
 
 use crate::formation::formation_offset::FormationOffset;
 
 /// Formation of a squad's followers around their commander, a table of slot offsets in follower order, from X-Ray's
 /// `xr_patrol`.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Archived)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, StateSerialize)]
 pub enum FormationType {
   /// File behind the commander on alternating sides, each slot 1.2 m further back.
-  #[archived(tag = 0)]
+  #[state(tag = 0)]
   #[default]
   Back,
 }

@@ -3,9 +3,9 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_archive::{Archived, FieldDigests, StateReadNote};
 use xrf_game_loop::LoopRoundTrip;
 use xrf_game_save::{SaveFile, SaveStore};
+use xrf_game_serialization::{FieldDigests, StateReadNote, StateSerialize};
 use xrf_game_state::{GameSaved, GameState, GameStateDigest};
 
 use crate::save::file::game_save_codec::GameSaveCodec;

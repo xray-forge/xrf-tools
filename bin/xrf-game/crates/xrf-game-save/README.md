@@ -9,7 +9,7 @@ it with `GameState::write_saved` and reads it back by name.
 | Part      | Layout                                                                      |
 | --------- | --------------------------------------------------------------------------- |
 | Preamble  | 52 fixed bytes: the magic `XRFGS\r\n\x1a`, format, part lengths, two hashes |
-| Header    | A [`SaveHeader`], archived by name                                          |
+| Header    | A [`SaveHeader`], serialized by name                                        |
 | Thumbnail | A PNG, uncompressed, or nothing                                             |
 | Body      | The encoded state as one zstd frame with its size and checksum              |
 
@@ -19,7 +19,7 @@ it with `GameState::write_saved` and reads it back by name.
   the decompressed body. The body's buffer grows while it decompresses, so a false length causes no huge allocation.
 - The preamble's format number changes only with its own layout. The header and the body are read by name: a later build
   skips unknown fields, gives missing ones their defaults and reads renamed ones by
-  `#[archived(renamed_from = "old")]`. Raise a part's version in the header ([`SavePart`]) only when a field keeps its
+  `#[state(renamed_from = "old")]`. Raise a part's version in the header ([`SavePart`]) only when a field keeps its
   name but changes its meaning. A migration then converts it once, and the header lists the migrations applied.
 
 ## Origin and differences

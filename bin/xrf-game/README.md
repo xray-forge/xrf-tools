@@ -649,8 +649,8 @@ The game's crates live in `crates/`. Each declares its tier as `tier` under `[pa
 
 - [xrf-game-loop](crates/xrf-game-loop/README.md): the fixed-rate loop, pausing, recording, frames for presentation.
 - [xrf-game-objects](crates/xrf-game-objects/README.md): the object registry and ids.
-- [xrf-game-archive](crates/xrf-game-archive/README.md): the save and digest encoding of the state.
-- [xrf-game-archive-derive](crates/xrf-game-archive-derive/README.md): `#[derive(Archived)]` for saved state.
+- [xrf-game-serialization](crates/xrf-game-serialization/README.md): the save and digest encoding of the state.
+- [xrf-game-serialization-derive](crates/xrf-game-serialization-derive/README.md): derive for saved state.
 - [xrf-game-world](crates/xrf-game-world/README.md): the world state: per-object stores and random streams.
 - [xrf-game-config](crates/xrf-game-config/README.md): typed config reading with logged issues.
 - [xrf-game-definition](crates/xrf-game-definition/README.md): definitions, declared in Rust and read from LTX layers.

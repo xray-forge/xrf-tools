@@ -3,10 +3,10 @@ use std::time::Instant;
 
 use xrf_cache::{DerivedDataCache, DerivedDataKey};
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_archive::StateHasher;
 use xrf_game_collision::Obstacles;
 use xrf_game_graph::{GameGraph, GameGraphLevel};
 use xrf_game_navigation::{Crowd, NavigationGrid};
+use xrf_game_serialization::StateHasher;
 use xrf_game_state::{GameLadders, GameLevelMap, GameLevelState};
 use xrf_game_volumes::{SpawnVolumes, VolumeIndex};
 use xrf_gamemtl::GameMtlFile;

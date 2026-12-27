@@ -1,21 +1,21 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 
 /// Difficulty of the game (`ESingleGameDifficulty`), kept in saves and changeable during play.
 ///
 /// It selects the hit power of the player's shots, while everyone else's use the master's. It also selects the range
 /// that the counts of a dead stalker's drops are drawn from.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize, Archived)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize, StateSerialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum Difficulty {
-  #[archived(tag = 0)]
+  #[state(tag = 0)]
   Novice,
-  #[archived(tag = 1)]
+  #[state(tag = 1)]
   #[default]
   Stalker,
-  #[archived(tag = 2)]
+  #[state(tag = 2)]
   Veteran,
-  #[archived(tag = 3)]
+  #[state(tag = 3)]
   Master,
 }
 

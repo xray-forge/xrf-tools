@@ -2,9 +2,9 @@ use std::convert::Infallible;
 use std::sync::Arc;
 
 use xrf_error::XrfResult;
-use xrf_game_archive::Archived;
 use xrf_game_loop::{LoopOutcome, LoopSystem, LoopTime};
 use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectRegistry, ObjectVisual};
+use xrf_game_serialization::StateSerialize;
 use xrf_game_world::{Online, Store};
 
 use crate::body::creature_bodies_context::CreatureBodiesContext;
@@ -17,7 +17,7 @@ use crate::model::body_model_cache::BodyModelCache;
 /// A model is read through the cache when a creature first wears its visual. A creature without a visual, or whose
 /// visual's skeleton cannot be read, has no body and cannot be hit. The reason is kept and logged as a warning, and the
 /// creature is tried again when it next comes online. A change of visual gives an online creature a new body.
-#[derive(Clone, Debug, Default, PartialEq, Archived)]
+#[derive(Clone, Debug, Default, PartialEq, StateSerialize)]
 pub struct CreatureBodies {
   bodies: Store<CreatureBody, Online>,
   /// Reason why each online creature without a body has none.

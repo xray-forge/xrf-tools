@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 
 use crate::definition::effect_id::EffectId;
 
@@ -8,9 +8,9 @@ use crate::definition::effect_id::EffectId;
 ///
 /// The source is the stable key of what put it on, such as an item's section. `None` as the remaining real time lasts
 /// until the source takes the effect off.
-#[derive(Clone, Debug, Eq, PartialEq, Archived)]
+#[derive(Clone, Debug, Eq, PartialEq, StateSerialize)]
 pub struct ActiveEffect {
-  #[archived(required)]
+  #[state(required)]
   pub effect: EffectId,
   pub source: String,
   pub remaining: Option<Duration>,

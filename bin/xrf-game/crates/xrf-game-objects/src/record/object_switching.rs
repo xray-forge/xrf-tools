@@ -1,27 +1,27 @@
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 use xrf_spawn::{AlifeClass, AlifeObject};
 
 /// Online and offline switching of an object, as `CSE_ALifeObject::can_switch_online` and `can_switch_offline` decide
 /// it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Archived)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, StateSerialize)]
 pub enum ObjectSwitching {
   /// Online near the actor, offline far away: both flags set.
-  #[archived(tag = 0)]
+  #[state(tag = 0)]
   ByDistance,
   /// Always online: the offline flag is unset, or the class refuses offline (restrictors, breakables, climables, smart
   /// covers).
   ///
   /// Dead creatures and empty ammo boxes also stay online, by `ObjectRegistry::may_go_offline`.
-  #[archived(tag = 1)]
+  #[state(tag = 1)]
   AlwaysOnline,
   /// Always offline.
-  #[archived(tag = 2)]
+  #[state(tag = 2)]
   AlwaysOffline,
   /// Squad, switching with its members (`CSE_ALifeOnlineOfflineGroup`).
-  #[archived(tag = 3)]
+  #[state(tag = 3)]
   Group,
   /// Never switches, as a graph point.
-  #[archived(tag = 4)]
+  #[state(tag = 4)]
   Never,
 }
 

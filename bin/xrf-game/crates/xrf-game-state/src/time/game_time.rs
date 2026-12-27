@@ -1,9 +1,9 @@
 use std::time::Duration;
 
 use xrf_error::XrfResult;
-use xrf_game_archive::Archived;
 use xrf_game_loop::{LoopOutcome, LoopSystem, LoopTime};
 use xrf_game_objects::ObjectLifecycle;
+use xrf_game_serialization::StateSerialize;
 
 use crate::time::game_clock::GameClock;
 use crate::time::game_time_command::GameTimeCommand;
@@ -11,7 +11,7 @@ use crate::time::game_time_error::GameTimeError;
 
 /// Game time: whole game milliseconds since the start, as X-Ray keeps it, and the day clock. The loop itself counts
 /// only ticks.
-#[derive(Clone, Copy, Debug, PartialEq, Archived)]
+#[derive(Clone, Copy, Debug, PartialEq, StateSerialize)]
 pub struct GameTime {
   clock: GameClock,
   /// Game milliseconds since the start.
@@ -19,7 +19,7 @@ pub struct GameTime {
   /// Loop tick a command applied now belongs to: the one after the last stepped.
   tick: u64,
   /// Length of a loop tick at the last step; zero before the first.
-  #[archived(
+  #[state(
     transient = "the loop's tick length, alike for every state one loop steps and told again at its next \
                            step, so no part of the game"
   )]

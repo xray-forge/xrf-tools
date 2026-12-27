@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_collections::BTreeSet;
-use xrf_game_archive::StateHasher;
+use xrf_game_serialization::StateHasher;
 use xrf_math::glam::Vec3;
 use xrf_spawn::{ClsId, SpawnId};
 use xrf_weapon::WeaponAddonKind;

@@ -122,7 +122,6 @@ xrf-externs = { path = "crates/xrf-externs" }
 xrf-fs = { path = "crates/xrf-fs" }
 xrf-game-alife = { path = "bin/xrf-game/crates/xrf-game-alife" }
 xrf-game-animation = { path = "bin/xrf-game/crates/xrf-game-animation" }
-xrf-game-archive = { path = "bin/xrf-game/crates/xrf-game-archive" }
 xrf-game-attributes = { path = "bin/xrf-game/crates/xrf-game-attributes" }
 xrf-game-ballistics = { path = "bin/xrf-game/crates/xrf-game-ballistics" }
 xrf-game-behaviour = { path = "bin/xrf-game/crates/xrf-game-behaviour" }
@@ -130,10 +129,10 @@ xrf-game-body = { path = "bin/xrf-game/crates/xrf-game-body" }
 xrf-game-collision = { path = "bin/xrf-game/crates/xrf-game-collision" }
 xrf-game-command = { path = "bin/xrf-game/crates/xrf-game-command" }
 xrf-game-command-derive = { path = "bin/xrf-game/crates/xrf-game-command-derive" }
-xrf-game-death = { path = "bin/xrf-game/crates/xrf-game-death" }
 xrf-game-config = { path = "bin/xrf-game/crates/xrf-game-config" }
 xrf-game-console = { path = "bin/xrf-game/crates/xrf-game-console" }
 xrf-game-contract = { path = "bin/xrf-game/crates/xrf-game-contract" }
+xrf-game-death = { path = "bin/xrf-game/crates/xrf-game-death" }
 xrf-game-definition = { path = "bin/xrf-game/crates/xrf-game-definition" }
 xrf-game-definition-derive = { path = "bin/xrf-game/crates/xrf-game-definition-derive" }
 xrf-game-definition-import = { path = "bin/xrf-game/crates/xrf-game-definition-import" }
@@ -147,7 +146,6 @@ xrf-game-health = { path = "bin/xrf-game/crates/xrf-game-health" }
 xrf-game-hooks = { path = "bin/xrf-game/crates/xrf-game-hooks" }
 xrf-game-inventory = { path = "bin/xrf-game/crates/xrf-game-inventory" }
 xrf-game-loop = { path = "bin/xrf-game/crates/xrf-game-loop" }
-xrf-game-archive-derive = { path = "bin/xrf-game/crates/xrf-game-archive-derive" }
 xrf-game-movement = { path = "bin/xrf-game/crates/xrf-game-movement" }
 xrf-game-navigation = { path = "bin/xrf-game/crates/xrf-game-navigation" }
 xrf-game-objects = { path = "bin/xrf-game/crates/xrf-game-objects" }
@@ -156,6 +154,8 @@ xrf-game-platform = { path = "bin/xrf-game/crates/xrf-game-platform" }
 xrf-game-presentation = { path = "bin/xrf-game/crates/xrf-game-presentation" }
 xrf-game-save = { path = "bin/xrf-game/crates/xrf-game-save" }
 xrf-game-script = { path = "bin/xrf-game/crates/xrf-game-script" }
+xrf-game-serialization = { path = "bin/xrf-game/crates/xrf-game-serialization" }
+xrf-game-serialization-derive = { path = "bin/xrf-game/crates/xrf-game-serialization-derive" }
 xrf-game-server = { path = "bin/xrf-game/crates/xrf-game-server" }
 xrf-game-settings = { path = "bin/xrf-game/crates/xrf-game-settings" }
 xrf-game-simulation = { path = "bin/xrf-game/crates/xrf-game-simulation" }
@@ -172,11 +172,11 @@ xrf-gamedata = { path = "crates/xrf-gamedata" }
 xrf-gamemtl = { path = "crates/xrf-gamemtl" }
 xrf-geometry = { path = "crates/xrf-geometry" }
 xrf-hash = { path = "crates/xrf-hash" }
+xrf-icon-renderer = { path = "crates/xrf-icon-renderer" }
 xrf-ini = { path = "crates/xrf-ini" }
 xrf-ipc = { path = "crates/xrf-ipc" }
 xrf-ipc-derive = { path = "crates/xrf-ipc-derive" }
 xrf-ipc-typescript = { path = "crates/xrf-ipc-typescript" }
-xrf-icon-renderer = { path = "crates/xrf-icon-renderer" }
 xrf-item = { path = "crates/xrf-item" }
 xrf-job = { path = "crates/xrf-job" }
 xrf-level = { path = "crates/xrf-level" }

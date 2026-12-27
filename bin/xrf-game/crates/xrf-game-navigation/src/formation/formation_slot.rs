@@ -1,16 +1,16 @@
 use std::time::Duration;
 
-use xrf_game_archive::Archived;
 use xrf_game_objects::ObjectId;
+use xrf_game_serialization::StateSerialize;
 
 use crate::formation::formation_type::FormationType;
 use crate::goal::move_goal::MoveGoal;
 
 /// Place of a follower in its commander's formation, and the goal it is sent to.
-#[derive(Clone, Copy, Debug, PartialEq, Archived)]
+#[derive(Clone, Copy, Debug, PartialEq, StateSerialize)]
 pub struct FormationSlot {
   /// Creature it follows, the first member of its squad.
-  #[archived(required)]
+  #[state(required)]
   pub commander: ObjectId,
   /// Index of the slot's offset in the formation.
   pub index: u8,

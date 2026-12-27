@@ -1,8 +1,8 @@
 # xrf-game-world
 
-The game world: all the state that the game's steps read and write, reachable through one borrow. It has typed per-object
-stores and keyed random streams, and is archived whole for saves and the replay digest. Game
-crates may depend on it, as on `xrf-game-loop` and `xrf-game-objects`.
+The game world: all the state that the game's steps read and write, reachable through one borrow. It has typed
+per-object stores and keyed random streams, and is serialized whole for saves and the replay digest. Game crates may
+depend on it, as on `xrf-game-loop` and `xrf-game-objects`.
 
 ## The world
 
@@ -14,11 +14,12 @@ its context; nothing is looked up by type.
 ## Stores
 
 `Store<T, L>` holds one kind of per-object data. Rows are indexed by object slot, so a lookup is direct and a walk runs
-in id order, the same every run. A walk skips blocks of 64 slots without a row, so a store with few rows stays cheap on a
-map with many objects. Each row has its object's full id, so a stale id finds nothing, and the tick of its last change.
+in id order, the same every run. A walk skips blocks of 64 slots without a row, so a store with few rows stays cheap on
+a map with many objects. Each row has its object's full id, so a stale id finds nothing, and the tick of its last
+change.
 
-`L` is the store's `OfflinePolicy`: `Online` for state that only an online object has, and `Persistent` for state that an
-object keeps offline. The policy belongs to the store, not the row type, so one row type can be in stores of both.
+`L` is the store's `OfflinePolicy`: `Online` for state that only an online object has, and `Persistent` for state that
+an object keeps offline. The policy belongs to the store, not the row type, so one row type can be in stores of both.
 
 - `insert` stamps the row with the given tick. `get_mut` and `iter_mut` return rows as `RowMut`, which stamps a row
   only when its value is borrowed mutably. `get_mut_or_default` first inserts a default row for an object without one.
@@ -49,11 +50,11 @@ from 0, in the order that object asks, starting over each tick. One object's dra
 whatever order systems or objects run in. The ordinal is Philox's second key word (`xrf-random`), so ordinal 0 matches
 a key without one. The digest covers only the seed, since ordinals count within one tick.
 
-## The archive
+## Serialization
 
-`GameWorld` derives `Archived`, so a save and the digest hold its fields in declaration order: the registry, the player,
-the seed, then the stores. A store missing from a save reads as empty, which also covers stores a
-later build adds; the registry, player and seed are required. The game state writes the world beside the rest it saves.
+`GameWorld` derives `StateSerialize`, so a save and the digest hold its fields in declaration order: the registry, the
+player, the seed, then the stores. A store missing from a save reads as empty, which also covers stores a later build
+adds; the registry, player and seed are required. The game state writes the world beside the rest it saves.
 
 ## Checks
 

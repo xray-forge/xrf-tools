@@ -1,11 +1,11 @@
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 
 use crate::id::object_id::ObjectId;
 
 /// Change of an object's holder in play: taken, given, dropped, or gone with the object.
-#[derive(Clone, Debug, Eq, PartialEq, Archived)]
+#[derive(Clone, Debug, Eq, PartialEq, StateSerialize)]
 pub struct ObjectTransfer {
-  #[archived(required)]
+  #[state(required)]
   pub object: ObjectId,
   /// Section of the object, kept because one used up has no record left.
   pub section: String,

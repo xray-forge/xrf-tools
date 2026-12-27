@@ -1,20 +1,20 @@
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 
 /// Ground pace, which sets the loudness and frequency of steps.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Archived)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, StateSerialize)]
 pub enum WalkPace {
   /// Walking, with accelerate held.
-  #[archived(tag = 0)]
+  #[state(tag = 0)]
   Walk,
   /// Running, the default.
-  #[archived(tag = 1)]
+  #[state(tag = 1)]
   #[default]
   Run,
   /// Sprinting forward.
-  #[archived(tag = 2)]
+  #[state(tag = 2)]
   Sprint,
   /// Crouched, low or not.
-  #[archived(tag = 3)]
+  #[state(tag = 3)]
   Crouch,
 }
 

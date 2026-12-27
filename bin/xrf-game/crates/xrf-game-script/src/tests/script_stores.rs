@@ -1,8 +1,8 @@
 //! Digest, order and lifetime of the script stores' rows.
 
 use xrf_collections::BTreeMap;
-use xrf_game_archive::StateHasher;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
+use xrf_game_serialization::StateHasher;
 use xrf_math::glam::Vec3;
 use xrf_spawn::{ClsId, SpawnId};
 

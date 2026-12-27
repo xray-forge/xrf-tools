@@ -1,5 +1,5 @@
-use xrf_game_archive::Archived;
 use xrf_game_objects::{IdMap, ObjectId, ObjectRegistry, ObjectSchedule};
+use xrf_game_serialization::StateSerialize;
 
 use crate::schedule::alife_schedule_report::AlifeScheduleReport;
 
@@ -8,10 +8,10 @@ use crate::schedule::alife_schedule_report::AlifeScheduleReport;
 /// Each update walks the objects that need one ([`ObjectRegistry::needs_update`]) in id order over all levels. It takes
 /// up to `objects_per_update`, never one twice, and continues after the last one taken. X-Ray keeps a separate list on
 /// another thread; here the walk reads the registry on the loop thread.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Archived)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, StateSerialize)]
 pub struct AlifeSchedule {
   /// Id at which the next walk starts.
-  #[archived(required)]
+  #[state(required)]
   next: ObjectId,
 }
 

@@ -1,0 +1,25 @@
+[package]
+name = "xrf-game-serialization"
+version = "0.1.0"
+publish = false
+description = "XRF game: the state's serialization, one writing of each saved part serving its digest and its save, read back by name"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[package.metadata.xrf]
+tier = "foundation"
+
+[dependencies]
+uuid = { workspace = true }
+xrf-collections = { workspace = true }
+xrf-error = { workspace = true }
+xrf-game-serialization-derive = { workspace = true }
+xrf-math = { workspace = true }
+xrf-spawn = { workspace = true }
+
+[lints]
+workspace = true

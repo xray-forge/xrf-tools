@@ -1,9 +1,9 @@
 use std::fmt::{self, Display, Formatter};
 
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 
 /// Build that wrote a save, as recorded by `xrf-build-info`.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Archived)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, StateSerialize)]
 pub struct SaveBuild {
   /// Version of the game's crate.
   pub version: String,

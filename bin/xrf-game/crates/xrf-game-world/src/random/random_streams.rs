@@ -1,6 +1,6 @@
 use xrf_collections::BTreeMap;
-use xrf_game_archive::Archived;
 use xrf_game_objects::ObjectId;
+use xrf_game_serialization::StateSerialize;
 use xrf_random::RandomStream;
 
 use crate::random::random_key::RandomKey;
@@ -9,15 +9,15 @@ use crate::random::random_key::RandomKey;
 ///
 /// [`Self::next`] numbers an object's streams for one decision within a tick from 0, so its draws never shift another
 /// object's.
-#[derive(Clone, Debug, PartialEq, Eq, Archived)]
+#[derive(Clone, Debug, PartialEq, Eq, StateSerialize)]
 pub struct RandomStreams {
   /// Required, since a save read without it would draw from seed zero.
-  #[archived(required)]
+  #[state(required)]
   seed: u64,
   /// Tick of the counts in `ordinals`, which hold the next number for each domain and object.
-  #[archived(transient = "counted within one tick and started over at the next, so between ticks it steers no draw")]
+  #[state(transient = "counted within one tick and started over at the next, so between ticks it steers no draw")]
   tick: u64,
-  #[archived(transient = "counted within one tick, as `tick`")]
+  #[state(transient = "counted within one tick, as `tick`")]
   ordinals: BTreeMap<(u64, ObjectId), u64>,
 }
 

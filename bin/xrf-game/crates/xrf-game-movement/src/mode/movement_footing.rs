@@ -1,10 +1,10 @@
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 use xrf_math::glam::Vec3;
 
 use crate::mode::walk_pace::WalkPace;
 
 /// Ground and motion of the walking actor after a step.
-#[derive(Clone, Copy, Debug, PartialEq, Archived)]
+#[derive(Clone, Copy, Debug, PartialEq, StateSerialize)]
 pub struct MovementFooting {
   /// Feet in engine space, exactly as the physics left them, which a load restores.
   pub feet: Vec3,

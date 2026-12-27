@@ -1,9 +1,9 @@
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 use xrf_math::glam::{Quat, Vec3};
 use xrf_physics::RigidBodyState;
 
 /// Part of a fallen body between steps, with all the physics needs to continue the fall bit for bit.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Archived)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, StateSerialize)]
 pub(crate) struct FallenPart {
   pub(crate) position: Vec3,
   pub(crate) rotation: Quat,

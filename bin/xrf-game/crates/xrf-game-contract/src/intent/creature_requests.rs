@@ -1,5 +1,5 @@
-use xrf_game_archive::Archived;
 use xrf_game_objects::ObjectId;
+use xrf_game_serialization::StateSerialize;
 use xrf_math::glam::Vec3;
 
 use crate::intent::weapon_command::WeaponCommand;
@@ -7,7 +7,7 @@ use crate::intent::weapon_command::WeaponCommand;
 /// One-shot requests of a controller or a script to a creature's body.
 ///
 /// The system that handles a part takes all of it at its next step. A creature without requests has no row.
-#[derive(Clone, Debug, Default, PartialEq, Archived)]
+#[derive(Clone, Debug, Default, PartialEq, StateSerialize)]
 pub struct CreatureRequests {
   /// Presses of the use key, each acting on what the creature looks at after the press before it. The count stops at
   /// 255, and further presses are lost.

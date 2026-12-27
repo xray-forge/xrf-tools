@@ -1,8 +1,8 @@
 use serde::{Serialize, Serializer};
-use xrf_game_archive::StateKeySpace;
 use xrf_game_definition::DefinitionLoader;
 use xrf_game_expression::{ExpressionRole, ExpressionScope};
 use xrf_game_facts::FactDefinitions;
+use xrf_game_serialization::StateKeySpace;
 use xrf_text::EditDistance;
 
 use crate::event::script_event_kind::ScriptEventKind;

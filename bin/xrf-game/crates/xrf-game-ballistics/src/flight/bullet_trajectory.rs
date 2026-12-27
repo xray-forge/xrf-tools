@@ -1,4 +1,4 @@
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 use xrf_math::glam::Vec3;
 
 use crate::config::ballistics_config::BallisticsConfig;
@@ -7,7 +7,7 @@ use crate::config::ballistics_config::BallisticsConfig;
 ///
 /// Air resistance lowers the start velocity linearly. [`Self::FALL_EPSILON`] seconds before it reaches zero, the bullet
 /// starts to only fall with the velocity it has left. A bullet fired straight up or down falls by gravity alone.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Archived)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, StateSerialize)]
 pub struct BulletTrajectory {
   pub start_position: Vec3,
   /// Metres a second.

@@ -1,7 +1,7 @@
 use xrf_error::XrfResult;
-use xrf_game_archive::Archived;
 use xrf_game_contract::MovementHeading;
 use xrf_game_objects::TeleportCause;
+use xrf_game_serialization::StateSerialize;
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
 
@@ -18,7 +18,7 @@ use crate::movement_error::MovementError;
 /// Body of a creature moved by keys, which only the player is today, in a row beside its `Mover`.
 ///
 /// Holds the eye, the walking state with its physics character, the strides, the sprint toggle and a pending teleport.
-#[derive(Clone, Debug, Default, PartialEq, Archived)]
+#[derive(Clone, Debug, Default, PartialEq, StateSerialize)]
 pub struct CharacterBody {
   pub(crate) camera: MovementCamera,
   pub(crate) walk: WalkState,
@@ -26,7 +26,7 @@ pub struct CharacterBody {
   pub(crate) sprint: MovementSprint,
   /// Cause of a camera placement since the last step, which makes the next step move the walking actor there and
   /// teleport the creature's record.
-  #[archived(
+  #[state(
     transient = "set by a command or the movement step and taken by the same tick's movement step, which every \
                           body takes, so never pending between ticks where saves are written"
   )]

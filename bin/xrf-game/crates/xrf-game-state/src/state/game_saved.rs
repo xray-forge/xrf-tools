@@ -1,8 +1,8 @@
 use xrf_error::XrfResult;
-use xrf_game_archive::{
-  Archived, StateEncoder, StateKeyChanges, StateKeys, StateReadMode, StateReadNote, StateReader, StateResources,
-};
 use xrf_game_facts::FactId;
+use xrf_game_serialization::{
+  StateEncoder, StateKeyChanges, StateKeys, StateReadMode, StateReadNote, StateReader, StateResources, StateSerialize,
+};
 use xrf_game_world::GameWorld;
 
 use crate::state::game_progress::GameProgress;
@@ -17,15 +17,15 @@ use crate::state::level::game_saved_level::GameSavedLevel;
 /// They write the same as [`GameState::write_saved`](crate::state::game_state::GameState::write_saved), which a test
 /// pins, so [`GameStateDigest::of_saved`](crate::state::digest::game_state_digest::GameStateDigest::of_saved) equals
 /// the game's digest.
-#[derive(Clone, Debug, PartialEq, Archived)]
+#[derive(Clone, Debug, PartialEq, StateSerialize)]
 pub struct GameSaved {
-  #[archived(required)]
+  #[state(required)]
   pub world: GameWorld<GameStores>,
-  #[archived(required)]
+  #[state(required)]
   pub progress: GameProgress,
   /// Optional: a save made before rules existed gets the default ones, with a read note.
   pub rules: GameRules,
-  #[archived(required)]
+  #[state(required)]
   pub level: GameSavedLevel,
 }
 

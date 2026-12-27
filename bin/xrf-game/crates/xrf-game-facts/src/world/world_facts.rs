@@ -1,5 +1,5 @@
-use xrf_game_archive::Archived;
 use xrf_game_expression::ExpressionNames;
+use xrf_game_serialization::StateSerialize;
 
 use crate::definition::declared_fact::DeclaredFact;
 use crate::definition::fact_definitions::FactDefinitions;
@@ -14,7 +14,7 @@ use crate::world::stored_fact::StoredFact;
 /// set, not what already happened in it.
 ///
 /// Every value is one its fact takes, once a load has reconciled a save's.
-#[derive(Clone, Debug, Default, Eq, PartialEq, Archived)]
+#[derive(Clone, Debug, Default, Eq, PartialEq, StateSerialize)]
 pub struct WorldFacts {
   /// Sorted by fact, so a digest does not depend on the order of writes.
   stored: Vec<StoredFact>,

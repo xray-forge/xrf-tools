@@ -9440,11 +9440,11 @@ dependencies = [
  "log",
  "serde",
  "xrf-error",
- "xrf-game-archive",
  "xrf-game-config",
  "xrf-game-hooks",
  "xrf-game-loop",
  "xrf-game-objects",
+ "xrf-game-serialization",
  "xrf-math",
  "xrf-profiler",
  "xrf-spawn",
@@ -9457,34 +9457,13 @@ dependencies = [
  "serde",
  "xrf-collections",
  "xrf-error",
- "xrf-game-archive",
  "xrf-game-loop",
  "xrf-game-objects",
+ "xrf-game-serialization",
  "xrf-game-world",
  "xrf-math",
  "xrf-random",
  "xrf-spawn",
-]
-
-[[package]]
-name = "xrf-game-archive"
-version = "0.1.0"
-dependencies = [
- "uuid",
- "xrf-collections",
- "xrf-error",
- "xrf-game-archive-derive",
- "xrf-math",
- "xrf-spawn",
-]
-
-[[package]]
-name = "xrf-game-archive-derive"
-version = "0.1.0"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 3.0.10",
 ]
 
 [[package]]
@@ -9494,9 +9473,9 @@ dependencies = [
  "serde",
  "xrf-collections",
  "xrf-error",
- "xrf-game-archive",
  "xrf-game-definition",
  "xrf-game-objects",
+ "xrf-game-serialization",
 ]
 
 [[package]]
@@ -9507,11 +9486,11 @@ dependencies = [
  "serde",
  "xrf-collections",
  "xrf-error",
- "xrf-game-archive",
  "xrf-game-config",
  "xrf-game-contract",
  "xrf-game-loop",
  "xrf-game-objects",
+ "xrf-game-serialization",
  "xrf-game-world",
  "xrf-gamemtl",
  "xrf-level",
@@ -9528,12 +9507,12 @@ dependencies = [
  "serde",
  "xrf-collections",
  "xrf-error",
- "xrf-game-archive",
  "xrf-game-contract",
  "xrf-game-definition",
  "xrf-game-inventory",
  "xrf-game-loop",
  "xrf-game-objects",
+ "xrf-game-serialization",
  "xrf-game-sound",
  "xrf-game-world",
  "xrf-math",
@@ -9548,9 +9527,9 @@ dependencies = [
  "log",
  "xrf-collections",
  "xrf-error",
- "xrf-game-archive",
  "xrf-game-loop",
  "xrf-game-objects",
+ "xrf-game-serialization",
  "xrf-game-world",
  "xrf-job",
  "xrf-math",
@@ -9628,10 +9607,10 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "xrf-collections",
- "xrf-game-archive",
  "xrf-game-command",
  "xrf-game-definition",
  "xrf-game-objects",
+ "xrf-game-serialization",
  "xrf-math",
 ]
 
@@ -9642,11 +9621,11 @@ dependencies = [
  "log",
  "serde",
  "xrf-collections",
- "xrf-game-archive",
  "xrf-game-config",
  "xrf-game-contract",
  "xrf-game-hooks",
  "xrf-game-objects",
+ "xrf-game-serialization",
  "xrf-ltx",
  "xrf-math",
  "xrf-random",
@@ -9727,12 +9706,12 @@ dependencies = [
  "serde",
  "xrf-collections",
  "xrf-error",
- "xrf-game-archive",
  "xrf-game-attributes",
  "xrf-game-contract",
  "xrf-game-definition",
  "xrf-game-loop",
  "xrf-game-objects",
+ "xrf-game-serialization",
  "xrf-game-world",
 ]
 
@@ -9768,10 +9747,10 @@ dependencies = [
  "serde",
  "xrf-collections",
  "xrf-error",
- "xrf-game-archive",
  "xrf-game-definition",
  "xrf-game-expression",
  "xrf-game-objects",
+ "xrf-game-serialization",
  "xrf-random",
  "xrf-text",
 ]
@@ -9793,7 +9772,6 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "xrf-collections",
- "xrf-game-archive",
  "xrf-game-attributes",
  "xrf-game-config",
  "xrf-game-contract",
@@ -9801,6 +9779,7 @@ dependencies = [
  "xrf-game-hooks",
  "xrf-game-loop",
  "xrf-game-objects",
+ "xrf-game-serialization",
  "xrf-game-world",
  "xrf-math",
  "xrf-random",
@@ -9821,12 +9800,12 @@ dependencies = [
  "log",
  "serde",
  "xrf-collections",
- "xrf-game-archive",
  "xrf-game-config",
  "xrf-game-contract",
  "xrf-game-definition",
  "xrf-game-hooks",
  "xrf-game-objects",
+ "xrf-game-serialization",
  "xrf-game-world",
  "xrf-math",
  "xrf-random",
@@ -9875,11 +9854,11 @@ dependencies = [
  "serde",
  "xrf-collections",
  "xrf-error",
- "xrf-game-archive",
  "xrf-game-config",
  "xrf-game-contract",
  "xrf-game-loop",
  "xrf-game-objects",
+ "xrf-game-serialization",
  "xrf-game-world",
  "xrf-gamemtl",
  "xrf-level",
@@ -9898,12 +9877,12 @@ dependencies = [
  "uuid",
  "xrf-collections",
  "xrf-error",
- "xrf-game-archive",
  "xrf-game-contract",
  "xrf-game-definition",
  "xrf-game-graph",
  "xrf-game-loop",
  "xrf-game-objects",
+ "xrf-game-serialization",
  "xrf-game-world",
  "xrf-level",
  "xrf-math",
@@ -9918,7 +9897,7 @@ dependencies = [
  "libm",
  "xrf-collections",
  "xrf-error",
- "xrf-game-archive",
+ "xrf-game-serialization",
  "xrf-math",
  "xrf-spawn",
  "xrf-weapon",
@@ -10028,7 +10007,7 @@ dependencies = [
  "xrf-collections",
  "xrf-error",
  "xrf-fs",
- "xrf-game-archive",
+ "xrf-game-serialization",
  "xrf-testing",
  "zstd",
 ]
@@ -10041,7 +10020,6 @@ dependencies = [
  "serde",
  "xrf-collections",
  "xrf-error",
- "xrf-game-archive",
  "xrf-game-contract",
  "xrf-game-definition",
  "xrf-game-expression",
@@ -10051,12 +10029,34 @@ dependencies = [
  "xrf-game-inventory",
  "xrf-game-movement",
  "xrf-game-objects",
+ "xrf-game-serialization",
  "xrf-game-volumes",
  "xrf-game-world",
  "xrf-math",
  "xrf-random",
  "xrf-spawn",
  "xrf-text",
+]
+
+[[package]]
+name = "xrf-game-serialization"
+version = "0.1.0"
+dependencies = [
+ "uuid",
+ "xrf-collections",
+ "xrf-error",
+ "xrf-game-serialization-derive",
+ "xrf-math",
+ "xrf-spawn",
+]
+
+[[package]]
+name = "xrf-game-serialization-derive"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -10078,7 +10078,6 @@ dependencies = [
  "xrf-fs",
  "xrf-game-alife",
  "xrf-game-animation",
- "xrf-game-archive",
  "xrf-game-attributes",
  "xrf-game-behaviour",
  "xrf-game-body",
@@ -10101,6 +10100,7 @@ dependencies = [
  "xrf-game-objects",
  "xrf-game-save",
  "xrf-game-script",
+ "xrf-game-serialization",
  "xrf-game-sound",
  "xrf-game-state",
  "xrf-game-volumes",
@@ -10177,12 +10177,12 @@ dependencies = [
  "serde",
  "xrf-collections",
  "xrf-error",
- "xrf-game-archive",
  "xrf-game-config",
  "xrf-game-contract",
  "xrf-game-hooks",
  "xrf-game-loop",
  "xrf-game-objects",
+ "xrf-game-serialization",
  "xrf-game-world",
  "xrf-gamemtl",
  "xrf-job",
@@ -10204,7 +10204,6 @@ dependencies = [
  "xrf-error",
  "xrf-game-alife",
  "xrf-game-animation",
- "xrf-game-archive",
  "xrf-game-attributes",
  "xrf-game-ballistics",
  "xrf-game-behaviour",
@@ -10226,6 +10225,7 @@ dependencies = [
  "xrf-game-navigation",
  "xrf-game-objects",
  "xrf-game-script",
+ "xrf-game-serialization",
  "xrf-game-simulation",
  "xrf-game-sound",
  "xrf-game-state",
@@ -10314,11 +10314,11 @@ version = "0.1.0"
 dependencies = [
  "log",
  "serde",
- "xrf-game-archive",
  "xrf-game-attributes",
  "xrf-game-config",
  "xrf-game-contract",
  "xrf-game-objects",
+ "xrf-game-serialization",
  "xrf-game-world",
 ]
 
@@ -10328,8 +10328,8 @@ version = "0.1.0"
 dependencies = [
  "log",
  "xrf-collections",
- "xrf-game-archive",
  "xrf-game-objects",
+ "xrf-game-serialization",
  "xrf-math",
  "xrf-spawn",
 ]
@@ -10342,13 +10342,13 @@ dependencies = [
  "serde",
  "xrf-collections",
  "xrf-error",
- "xrf-game-archive",
  "xrf-game-config",
  "xrf-game-contract",
  "xrf-game-definition",
  "xrf-game-hooks",
  "xrf-game-loop",
  "xrf-game-objects",
+ "xrf-game-serialization",
  "xrf-game-world",
  "xrf-math",
  "xrf-random",
@@ -10373,8 +10373,8 @@ version = "0.1.0"
 dependencies = [
  "xrf-collections",
  "xrf-error",
- "xrf-game-archive",
  "xrf-game-objects",
+ "xrf-game-serialization",
  "xrf-math",
  "xrf-random",
  "xrf-spawn",

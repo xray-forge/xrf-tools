@@ -1,7 +1,6 @@
 use xrf_collections::OrderedMap;
 use xrf_game_alife::AlifeState;
 use xrf_game_animation::AnimationStores;
-use xrf_game_archive::Archived;
 use xrf_game_attributes::CreatureAttributes;
 use xrf_game_ballistics::{Blast, Bullet};
 use xrf_game_behaviour::{AttackOrder, CreatureMemory, Stagger};
@@ -16,6 +15,7 @@ use xrf_game_movement::{CharacterBody, Knockdown, MovementCamera, MovementMode, 
 use xrf_game_navigation::NavigationStores;
 use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectRegistry};
 use xrf_game_script::ScriptStores;
+use xrf_game_serialization::StateSerialize;
 use xrf_game_sound::LastStepSound;
 use xrf_game_vitals::Stamina;
 use xrf_game_volumes::VolumeOccupants;
@@ -23,7 +23,7 @@ use xrf_game_weapons::{WeaponHolder, WeaponStores};
 use xrf_game_world::{Online, Persistent, RowMut, Store};
 
 /// Per-object stores of the game beside the registry, grouped by domain.
-#[derive(Clone, Debug, Default, PartialEq, Archived)]
+#[derive(Clone, Debug, Default, PartialEq, StateSerialize)]
 pub struct GameStores {
   pub intents: Store<CreatureIntent, Online>,
   /// One-time requests to each creature from its controller or a script; only a creature with a request has a row. Each

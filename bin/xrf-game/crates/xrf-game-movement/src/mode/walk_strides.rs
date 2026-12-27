@@ -1,4 +1,4 @@
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 use xrf_math::glam::Vec3;
 
 use crate::event::movement_step::MovementStep;
@@ -9,7 +9,7 @@ use crate::mode::walk_pace::WalkPace;
 /// pace.
 ///
 /// X-Ray times steps by the leg animation (`CStepManager`), which the actor lacks here.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Archived)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, StateSerialize)]
 pub struct WalkStrides {
   /// Feet on the ground at the last tick; `None` in the air or flying.
   feet: Option<Vec3>,

@@ -1,12 +1,12 @@
 use std::f32::consts::FRAC_PI_2;
 
 use serde::{Deserialize, Serialize};
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 use xrf_math::glam::{EulerRot, Quat, Vec3};
 
 /// Heading in engine space as a yaw and a pitch in radians, without roll. Yaw turns from `+z` towards `+x`, and
 /// positive pitch lowers the view.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize, Archived)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize, StateSerialize)]
 #[serde(deny_unknown_fields)]
 pub struct MovementHeading {
   pub yaw: f32,

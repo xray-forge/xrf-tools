@@ -18,7 +18,6 @@ log = { workspace = true }
 serde = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
-xrf-game-archive = { workspace = true }
 xrf-game-contract = { workspace = true }
 xrf-game-definition = { workspace = true }
 xrf-game-expression = { workspace = true }
@@ -28,6 +27,7 @@ xrf-game-hooks = { workspace = true }
 xrf-game-inventory = { workspace = true }
 xrf-game-movement = { workspace = true }
 xrf-game-objects = { workspace = true }
+xrf-game-serialization = { workspace = true }
 xrf-game-volumes = { workspace = true }
 xrf-game-world = { workspace = true }
 xrf-math = { workspace = true }

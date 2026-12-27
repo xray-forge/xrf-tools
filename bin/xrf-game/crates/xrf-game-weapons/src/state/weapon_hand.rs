@@ -1,5 +1,5 @@
-use xrf_game_archive::Archived;
 use xrf_game_objects::ObjectId;
+use xrf_game_serialization::StateSerialize;
 
 use crate::state::weapon_motion_play::WeaponMotionPlay;
 use crate::state::weapon_reload_stage::WeaponReloadStage;
@@ -7,13 +7,13 @@ use crate::state::weapon_state::WeaponState;
 
 /// Firearm a holder has drawn and its current action, as X-Ray's `CWeaponMagazined` and `CWeaponShotgun` keep it
 /// between frames.
-#[derive(Clone, Debug, PartialEq, Archived)]
+#[derive(Clone, Debug, PartialEq, StateSerialize)]
 pub struct WeaponHand {
-  #[archived(required)]
+  #[state(required)]
   pub item: ObjectId,
   /// Section of the weapon, which names its config.
   pub section: String,
-  #[archived(required)]
+  #[state(required)]
   pub state: WeaponState,
   pub motion: Option<WeaponMotionPlay>,
   /// Whether a motion blocks every other action (`SetPending`).

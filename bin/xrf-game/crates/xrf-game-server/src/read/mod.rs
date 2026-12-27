@@ -1,5 +1,4 @@
 pub(crate) mod alife;
-pub(crate) mod archive;
 pub(crate) mod events;
 pub(crate) mod facts;
 pub(crate) mod falls;
@@ -18,4 +17,5 @@ pub(crate) mod movement;
 pub(crate) mod paths;
 pub(crate) mod patrol;
 pub(crate) mod rules;
+pub(crate) mod state_check;
 pub(crate) mod weapon;

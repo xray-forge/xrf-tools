@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_error::XrfResult;
-use xrf_game_archive::{Archived, StateReader, StateWriter};
+use xrf_game_serialization::{StateReader, StateSerialize, StateWriter};
 
 use crate::model::body_model::BodyModel;
 
@@ -21,7 +21,7 @@ impl PartialEq for CreatureBody {
   }
 }
 
-impl Archived for CreatureBody {
+impl StateSerialize for CreatureBody {
   /// Writes the visual only. A load finds the body model again through the resources by that name.
   fn write<W: StateWriter>(&self, writer: &mut W) {
     let Self { visual, model: _ } = self;

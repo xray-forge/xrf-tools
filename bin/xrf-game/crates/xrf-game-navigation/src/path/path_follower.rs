@@ -1,5 +1,5 @@
-use xrf_game_archive::Archived;
 use xrf_game_objects::ObjectPlace;
+use xrf_game_serialization::StateSerialize;
 use xrf_math::glam::Vec3;
 
 use crate::goal::move_goal::MoveGoal;
@@ -21,11 +21,11 @@ use crate::path::path_view::PathView;
 ///
 /// It holds the next turns, each walked to in a straight line. After them comes the goal or, on a longer way, the next
 /// leg, which is searched before the turns run out.
-#[derive(Clone, Debug, PartialEq, Archived)]
+#[derive(Clone, Debug, PartialEq, StateSerialize)]
 pub struct PathFollower {
-  #[archived(required)]
+  #[state(required)]
   pub goal: MoveGoal,
-  #[archived(required)]
+  #[state(required)]
   pub status: MoveStatus,
   /// Turns not yet reached, the nearest first, at most [`Self::MOST_TURNS`].
   pub turns: Vec<PathTurn>,

@@ -1,5 +1,5 @@
 use xrf_collections::{BTreeMap, BTreeSet};
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 use xrf_spawn::{AlifeClass, AlifeObjectInherited, ClsId, SpawnId, SpawnPlacedObject, SpawnPlacedObjects};
 
 use crate::id::id_map::IdMap;
@@ -38,11 +38,11 @@ use crate::teleport::teleport_kind::TeleportKind;
 ///
 /// The digest covers every table and index in id order, so an index out of sync shows. A save keeps the tables, and a
 /// load rebuilds the level index.
-#[derive(Clone, Debug, Default, PartialEq, Archived)]
-#[archived(rebuild = "rebuild")]
+#[derive(Clone, Debug, Default, PartialEq, StateSerialize)]
+#[state(rebuild = "rebuild")]
 pub struct ObjectRegistry {
   /// Record of every object; a save without records is refused.
-  #[archived(required)]
+  #[state(required)]
   records: IdMap<ObjectRecord>,
   creatures: IdMap<ObjectCreature>,
   ammo: IdMap<ObjectAmmo>,
@@ -73,11 +73,11 @@ pub struct ObjectRegistry {
   /// Saved rather than rebuilt from `parents`, whose id order would lose the insertion order and change the digest.
   children: IdMap<Vec<ObjectId>>,
   /// Objects on each level in id order, the index of `levels`.
-  #[archived(derived = "the index of `levels`, rebuilt from it after a load")]
+  #[state(derived = "the index of `levels`, rebuilt from it after a load")]
   on_level: BTreeMap<u8, BTreeSet<ObjectId>>,
   ids: ObjectIds,
   /// Changes to objects since the game state last took them.
-  #[archived(
+  #[state(
     transient = "taken and handed on within the step or command that wrote it, telling nothing the tables do not"
   )]
   lifecycle: ObjectLifecycle,

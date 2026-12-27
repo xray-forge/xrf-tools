@@ -1,13 +1,13 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 
 /// Side of a lean from cover, X-Ray's lookout (`mcLLookout`, `mcRLookout`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, Archived)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, StateSerialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum MovementLean {
-  #[archived(tag = 0)]
+  #[state(tag = 0)]
   Left,
-  #[archived(tag = 1)]
+  #[state(tag = 1)]
   Right,
 }
 

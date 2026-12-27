@@ -1,9 +1,9 @@
 use std::fmt::{self, Display, Formatter};
 
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 
 /// Level of a save: its name and a fingerprint of its files, which tells a rebuilt level apart.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Archived)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, StateSerialize)]
 pub struct SaveLevel {
   pub name: String,
   /// Hash of the level's files as the game read them; 0 when it was not computed.

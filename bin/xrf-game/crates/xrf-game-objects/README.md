@@ -89,10 +89,10 @@ names them: the section and the slot, padded to four digits.
 
 ## Saves and digest
 
-Records, tables and the registry are `Archived` ([xrf-game-archive](../xrf-game-archive/README.md)), derived or by
-hand. `IdMap` and `ObjectTable` write rows in id order, never their stamps, and refuse a save out of order, so the
-same rows always digest the same. Classes are written by config name. After reading, the registry rebuilds its level
-index and reserves every record's slot, so a save without an allocator never hands out a slot already in use.
+Records, tables and the registry are `StateSerialize` ([xrf-game-serialization](../xrf-game-serialization/README.md)),
+derived or by hand. `IdMap` and `ObjectTable` write rows in id order, never their stamps, and refuse a save out of
+order, so the same rows always digest the same. Classes are written by config name. After reading, the registry rebuilds
+its level index and reserves every record's slot, so a save without an allocator never hands out a slot already in use.
 
 ## New game
 

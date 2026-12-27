@@ -1,9 +1,9 @@
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 
 use crate::perception::stimulus::Stimulus;
 
 /// Memory of a creature: one stimulus for each subject and sense, the oldest first.
-#[derive(Clone, Debug, Default, PartialEq, Archived)]
+#[derive(Clone, Debug, Default, PartialEq, StateSerialize)]
 pub struct CreatureMemory {
   pub stimuli: Vec<Stimulus>,
 }

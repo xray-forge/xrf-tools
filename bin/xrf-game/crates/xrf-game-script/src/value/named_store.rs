@@ -1,12 +1,12 @@
 use xrf_collections::BTreeMap;
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 
 use crate::value::script_value::ScriptValue;
 
 /// Values mods keep on one object by name, as with `se_save_var` and per-object tables.
 ///
 /// They are ordered by name, so saves and digests always read them in the same order.
-#[derive(Clone, Debug, Default, PartialEq, Archived)]
+#[derive(Clone, Debug, Default, PartialEq, StateSerialize)]
 pub struct NamedStore {
   values: BTreeMap<String, ScriptValue>,
 }

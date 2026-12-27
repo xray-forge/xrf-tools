@@ -1,6 +1,6 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_archive::{StateKeyChanges, StateReadNote};
 use xrf_game_save::{SaveDifference, SaveHeader, SaveLevel, SaveOrigin};
+use xrf_game_serialization::{StateKeyChanges, StateReadNote};
 use xrf_game_state::{GameSaved, GameState, GameStateDigest};
 
 use crate::save::file::game_save_context::GameSaveContext;

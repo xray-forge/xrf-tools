@@ -1,5 +1,5 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_archive::{Archived, StateReader, StateWriter};
+use xrf_game_serialization::{StateReader, StateSerialize, StateWriter};
 
 use crate::id::id_entry::IdEntry;
 use crate::id::object_id::ObjectId;
@@ -33,7 +33,7 @@ impl<T: PartialEq> PartialEq for ObjectTable<T> {
 
 impl<T: Eq> Eq for ObjectTable<T> {}
 
-impl<T: Archived> Archived for ObjectTable<T> {
+impl<T: StateSerialize> StateSerialize for ObjectTable<T> {
   /// Writes the row count, then each row with its id in id order, without the stamp.
   fn write<W: StateWriter>(&self, writer: &mut W) {
     let Self { rows, stamp: _ } = self;

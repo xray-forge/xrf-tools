@@ -1,10 +1,10 @@
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 
 /// Quick slots of an owner, X-Ray's `g_quick_use_slots` (console `slot_0` to `slot_3`, saved with the actor).
 ///
 /// Each slot names an item section, and its key (`quick_use_1` to `quick_use_4`) uses one item of it. The slot keeps
 /// the section after its last item is used, and then shows a count of none.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Archived)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, StateSerialize)]
 pub struct QuickSlots {
   pub sections: [Option<String>; Self::COUNT],
 }

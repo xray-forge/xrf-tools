@@ -1,13 +1,13 @@
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 
 use crate::definition::fact_id::FactId;
 use crate::value::fact_value::FactValue;
 
 /// Fact the game has set, a row of `WorldFacts`.
-#[derive(Clone, Debug, Eq, PartialEq, Archived)]
+#[derive(Clone, Debug, Eq, PartialEq, StateSerialize)]
 pub(crate) struct StoredFact {
-  #[archived(required)]
+  #[state(required)]
   pub(crate) fact: FactId,
-  #[archived(required)]
+  #[state(required)]
   pub(crate) value: FactValue,
 }

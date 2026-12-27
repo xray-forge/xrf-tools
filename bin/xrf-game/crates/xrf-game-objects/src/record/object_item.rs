@@ -1,7 +1,7 @@
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 
 /// Inventory item row (`CSE_ALifeInventoryItem`).
-#[derive(Clone, Copy, Debug, PartialEq, Archived)]
+#[derive(Clone, Copy, Debug, PartialEq, StateSerialize)]
 pub struct ObjectItem {
   /// Wear from 0 (broken) to 1 (new), `m_fCondition`.
   pub condition: f32,

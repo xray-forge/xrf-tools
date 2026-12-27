@@ -1,5 +1,5 @@
-use xrf_game_archive::Archived;
 use xrf_game_objects::ObjectId;
+use xrf_game_serialization::StateSerialize;
 use xrf_math::glam::Vec3;
 
 use crate::perception::sense::Sense;
@@ -7,12 +7,12 @@ use crate::perception::sense::Sense;
 /// Fact a creature remembers, X-Ray's `CMemoryObject`: whom it met, by which sense, when and where.
 ///
 /// It holds no judgement of the subject, and a reader finds its age from the tick.
-#[derive(Clone, Copy, Debug, PartialEq, Archived)]
+#[derive(Clone, Copy, Debug, PartialEq, StateSerialize)]
 pub struct Stimulus {
   /// Creature met, which may have died or been released since.
-  #[archived(required)]
+  #[state(required)]
   pub subject: ObjectId,
-  #[archived(required)]
+  #[state(required)]
   pub sense: Sense,
   pub tick: u64,
   /// Position of the subject at that tick.

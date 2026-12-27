@@ -1,4 +1,4 @@
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 use xrf_physics::RigidBodyState;
 
 use crate::knockdown::state::fallen_part::FallenPart;
@@ -7,12 +7,12 @@ use crate::knockdown::state::knockdown_stage::KnockdownStage;
 /// Body of a creature off its feet: the parts of its ragdoll and its stage.
 ///
 /// The living lose the row once they stand or go offline. The dead keep it, offline too.
-#[derive(Clone, Debug, PartialEq, Archived)]
+#[derive(Clone, Debug, PartialEq, StateSerialize)]
 pub struct Knockdown {
   /// Parts in the order of the body's ragdoll.
-  #[archived(required)]
+  #[state(required)]
   pub(crate) parts: Vec<FallenPart>,
-  #[archived(required)]
+  #[state(required)]
   pub(crate) stage: KnockdownStage,
   /// Whether a blast threw the body again while it was down, which the living take once before they get up.
   pub(crate) is_rethrown: bool,

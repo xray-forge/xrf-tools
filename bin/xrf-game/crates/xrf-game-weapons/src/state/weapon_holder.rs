@@ -1,4 +1,4 @@
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 use xrf_math::glam::Vec3;
 
 use crate::state::weapon_dispersion::WeaponDispersion;
@@ -8,7 +8,7 @@ use crate::system::weapon_shooter::WeaponShooter;
 
 /// Creature that holds firearms: its drawn firearm, dispersion, view direction, recoil and movement. The player is one
 /// holder among others.
-#[derive(Clone, Debug, PartialEq, Archived)]
+#[derive(Clone, Debug, PartialEq, StateSerialize)]
 pub struct WeaponHolder {
   /// Drawn firearm. `None` for empty hands, for another item in hand, and between the hide of one weapon and the show
   /// of the next.

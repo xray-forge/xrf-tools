@@ -1,18 +1,18 @@
 use std::fmt::{self, Display, Formatter};
 
 use serde::{Deserialize, Serialize};
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 
 /// Place of a held item, X-Ray's `SInvItemPlace`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, Archived)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, StateSerialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum ItemPlace {
   /// Slot with this number, from 1.
-  #[archived(tag = 0)]
+  #[state(tag = 0)]
   Slot(u8),
-  #[archived(tag = 1)]
+  #[state(tag = 1)]
   Belt,
-  #[archived(tag = 2)]
+  #[state(tag = 2)]
   Ruck,
 }
 

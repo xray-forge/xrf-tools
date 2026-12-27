@@ -1,4 +1,4 @@
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 
 use crate::attribute::attribute_base::AttributeBase;
 use crate::attribute::attribute_id::AttributeId;
@@ -10,7 +10,7 @@ use crate::modifier::attribute_aggregate::AttributeAggregate;
 /// the summed modifiers of its effects.
 ///
 /// Both lists are sorted by attribute, so the digest does not depend on the order of writes.
-#[derive(Clone, Debug, Default, PartialEq, Archived)]
+#[derive(Clone, Debug, Default, PartialEq, StateSerialize)]
 pub struct CreatureAttributes {
   stored: Vec<StoredAttribute>,
   aggregates: Vec<AttributeAggregate>,

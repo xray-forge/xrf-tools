@@ -1,8 +1,8 @@
 use xrf_error::XrfResult;
-use xrf_game_archive::{Archived, StateHasher};
 use xrf_game_contract::{MoveInput, MovementCapabilities, MovementHeading, MovementInputState, StaminaExertion};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
+use xrf_game_serialization::{StateHasher, StateSerialize};
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
 use xrf_spawn::{ClsId, SpawnId};
@@ -37,9 +37,9 @@ pub(crate) enum TestCommand {
 }
 
 /// Player's mover and body, with its controller's input and its settings.
-#[derive(Clone, Debug, PartialEq, Archived)]
+#[derive(Clone, Debug, PartialEq, StateSerialize)]
 pub(crate) struct TestMover {
-  #[archived(transient = "the movement config, static data the game never saves or digests")]
+  #[state(transient = "the movement config, static data the game never saves or digests")]
   pub config: MovementConfig,
   pub mover: Mover,
   pub body: CharacterBody,
@@ -224,7 +224,7 @@ impl<T> DigestChange<T> {
 }
 
 /// Asserts that each change of `base` changes its digest.
-pub(crate) fn assert_each_change_digests_apart<T: Archived + Clone>(base: &T, changes: &[DigestChange<T>]) {
+pub(crate) fn assert_each_change_digests_apart<T: StateSerialize + Clone>(base: &T, changes: &[DigestChange<T>]) {
   let digest: u64 = StateHasher::hash_of(base);
 
   for DigestChange { name, change } in changes {

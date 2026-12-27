@@ -12,7 +12,6 @@ use xrf_engine_target::XrayEngine;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::AlifeSettings;
 use xrf_game_animation::{AnimationConfig, CreatureGait, CreatureGaits};
-use xrf_game_archive::StateReadNote;
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{BallisticsConfig, BlastConfigs, BulletMaterials};
 use xrf_game_body::BodyModelCache;
@@ -31,6 +30,7 @@ use xrf_game_movement::{MovementCamera, MovementConfig, MovementInput, MovementM
 use xrf_game_navigation::{Crowd, NavigationConfig, NavigationGrid, PatrolCommand, PatrolRouteType};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTeleports};
 use xrf_game_script::{LogicTimers, LogicTrace, RuleStates, ScriptCallbacks, WorldStateMachines};
+use xrf_game_serialization::StateReadNote;
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
 use xrf_game_sound::{MaterialSoundsConfig, SoundRangeCache};
 use xrf_game_vitals::{MetabolismConfig, StaminaConfig};

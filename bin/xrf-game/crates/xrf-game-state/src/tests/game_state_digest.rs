@@ -5,7 +5,6 @@ use std::time::Duration;
 use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_alife::{Alife, AlifeContext, AlifeEvent, AlifeHooks};
 use xrf_game_animation::{CreatureMotions, CreatureMotionsContext};
-use xrf_game_archive::StateKeyChanges;
 use xrf_game_attributes::{AttributeId, CreatureAttributes};
 use xrf_game_ballistics::{Ballistics, BallisticsContext, Blast};
 use xrf_game_behaviour::{AttackOrder, CreatureMemory, Sense, Stagger, Stimulus};
@@ -23,6 +22,7 @@ use xrf_game_objects::{
   ObjectScheduleKind, ObjectTrader, ObjectTransfer, ObjectVisual, TeleportCause,
 };
 use xrf_game_script::{CallbackKind, CallbackSet, NamedStore, ScriptBinder, ScriptFunction, ScriptModule, ScriptValue};
+use xrf_game_serialization::StateKeyChanges;
 use xrf_game_sound::{
   MaterialContact, MaterialContactKind, MaterialSoundSet, MaterialSoundTable, MaterialSounds, MaterialSoundsConfig,
   MaterialSoundsContext,

@@ -1,22 +1,22 @@
 use std::sync::Arc;
 
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 
 /// Motion cycle of a creature: idle, walk or run by its speed, a stagger under a hit, or its death motion. A death
 /// motion holds its last frame as the pose of the corpse.
-#[derive(Clone, Debug, PartialEq, Eq, Archived)]
+#[derive(Clone, Debug, PartialEq, Eq, StateSerialize)]
 pub enum CreatureCycle {
-  #[archived(tag = 0)]
+  #[state(tag = 0)]
   Idle,
-  #[archived(tag = 1)]
+  #[state(tag = 1)]
   Walk,
-  #[archived(tag = 2)]
+  #[state(tag = 2)]
   Run,
   /// Death motion by its name in the libraries of the creature's visual.
-  #[archived(tag = 3)]
+  #[state(tag = 3)]
   Death(Arc<str>),
   /// Stagger motion by its name.
-  #[archived(tag = 4)]
+  #[state(tag = 4)]
   Stagger(Arc<str>),
 }
 

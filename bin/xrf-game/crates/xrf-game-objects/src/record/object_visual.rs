@@ -1,12 +1,12 @@
 use std::sync::Arc;
 
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 
 /// Visual row (`CSE_Visual::visual_name`): the model an object is drawn with, and a creature's body is read from.
 ///
 /// The spawn or the section names it. A specific character picked for a stalker replaces it
 /// (`CSE_ALifeTraderAbstract::set_specific_character`).
-#[derive(Clone, Debug, Eq, PartialEq, Archived)]
+#[derive(Clone, Debug, Eq, PartialEq, StateSerialize)]
 pub struct ObjectVisual {
   /// Model name in the meshes directory, without its extension (`CSE_Visual::set_visual`); shared, so frames use it
   /// without copying.

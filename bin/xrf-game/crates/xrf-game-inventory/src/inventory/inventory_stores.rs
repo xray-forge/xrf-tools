@@ -1,5 +1,5 @@
-use xrf_game_archive::Archived;
 use xrf_game_objects::ObjectLifecycle;
+use xrf_game_serialization::StateSerialize;
 use xrf_game_world::{Online, Persistent, Store};
 
 use crate::item::item_entry::ItemEntry;
@@ -9,7 +9,7 @@ use crate::quick::quick_slots::QuickSlots;
 ///
 /// The registry's parent relation says who holds an item. An item it gives to an owner has no place until it is placed.
 /// Places last while their item is online, and an item that comes back online is placed again.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Archived)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, StateSerialize)]
 pub struct InventoryStores {
   pub places: Store<ItemEntry, Online>,
   /// Slot in hand of each owner. An owner with empty hands has no row.

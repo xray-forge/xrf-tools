@@ -17,10 +17,10 @@ tier = "vocabulary"
 serde = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
-xrf-game-archive = { workspace = true }
 xrf-game-definition = { workspace = true }
 xrf-game-expression = { workspace = true }
 xrf-game-objects = { workspace = true }
+xrf-game-serialization = { workspace = true }
 xrf-text = { workspace = true }
 
 [dev-dependencies]

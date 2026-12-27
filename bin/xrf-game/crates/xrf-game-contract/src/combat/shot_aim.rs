@@ -1,9 +1,9 @@
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 use xrf_math::glam::Vec3;
 
 /// Origin and direction of a shot in engine space, from the holder's fire point as `CWeapon::FireTrace` takes it
 /// (`g_fireParams`).
-#[derive(Clone, Copy, Debug, PartialEq, Archived)]
+#[derive(Clone, Copy, Debug, PartialEq, StateSerialize)]
 pub struct ShotAim {
   pub origin: Vec3,
   /// Unit vector.

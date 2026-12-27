@@ -1,11 +1,11 @@
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 
 use crate::logic::rule::rule_id::RuleId;
 
 /// What a game keeps of one rule.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Archived)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, StateSerialize)]
 pub(crate) struct RuleState {
-  #[archived(required)]
+  #[state(required)]
   pub(crate) rule: RuleId,
   /// Whether a rule that runs once has run.
   pub(crate) is_spent: bool,

@@ -1,8 +1,8 @@
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 use xrf_spawn::AlifeClass;
 
 /// Trader row of stalkers, traders and the actor (`CSE_ALifeTraderAbstract`).
-#[derive(Clone, Debug, Eq, PartialEq, Archived)]
+#[derive(Clone, Debug, Eq, PartialEq, StateSerialize)]
 pub struct ObjectTrader {
   /// Spawn profile (`character_profile`) the specific character is picked from.
   pub profile: String,

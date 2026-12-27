@@ -414,7 +414,7 @@ fn writes_every_value_the_game_read_from_its_configs_to_a_file() {
 }
 
 #[test]
-fn writes_each_archived_part_of_a_played_world_as_a_save_and_reads_it_back_the_same() {
+fn writes_each_serialized_part_of_a_played_world_as_a_save_and_reads_it_back_the_same() {
   let mut played: ServerConsole = ServerConsole::running(LoopSession::default());
   let answer: ConsoleAnswer = wait_line(&mut played.ask("state_check"));
 

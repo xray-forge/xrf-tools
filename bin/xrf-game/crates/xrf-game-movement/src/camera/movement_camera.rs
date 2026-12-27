@@ -1,11 +1,11 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_archive::Archived;
 use xrf_game_contract::MovementHeading;
 use xrf_game_loop::LoopBlend;
+use xrf_game_serialization::StateSerialize;
 use xrf_math::glam::{Quat, Vec3};
 
 /// Game camera position and rotation in engine space; unrotated it looks along `+z` with `+y` up, as in X-Ray.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Archived)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, StateSerialize)]
 #[serde(deny_unknown_fields)]
 pub struct MovementCamera {
   pub position: Vec3,

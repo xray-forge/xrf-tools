@@ -2,7 +2,7 @@ use std::cmp::Ordering;
 use std::fmt::{self, Display, Formatter};
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_archive::{Archived, StateReader, StateWriter};
+use xrf_game_serialization::{StateReader, StateSerialize, StateWriter};
 
 /// Object id, the key of every table: a registry slot and its generation.
 ///
@@ -86,7 +86,7 @@ impl PartialOrd for ObjectId {
   }
 }
 
-impl Archived for ObjectId {
+impl StateSerialize for ObjectId {
   /// Writes the raw number.
   fn write<W: StateWriter>(&self, writer: &mut W) {
     let Self(raw) = self;

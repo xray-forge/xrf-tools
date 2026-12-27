@@ -1,5 +1,5 @@
-use xrf_game_archive::Archived;
 use xrf_game_objects::ObjectId;
+use xrf_game_serialization::StateSerialize;
 
 use crate::occupancy::volume_event::VolumeEvent;
 use crate::occupancy::volume_event_kind::VolumeEventKind;
@@ -7,7 +7,7 @@ use crate::occupancy::volume_occupant::VolumeOccupant;
 
 /// Online creatures inside each volume of the played level, dead ones too, as of the last tick. Saved, so a load tells
 /// of nobody entering where they already stood.
-#[derive(Clone, Debug, Default, Eq, PartialEq, Archived)]
+#[derive(Clone, Debug, Default, Eq, PartialEq, StateSerialize)]
 pub struct VolumeOccupants {
   /// Sorted by creature, then volume.
   rows: Vec<VolumeOccupant>,

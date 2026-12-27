@@ -1,4 +1,4 @@
-use xrf_game_archive::{Archived, StateHasher};
+use xrf_game_serialization::{StateHasher, StateSerialize};
 use xrf_math::glam::Vec3;
 use xrf_spawn::{ClsId, GameVertexId, SpawnId};
 
@@ -34,7 +34,7 @@ impl<T> DigestChange<T> {
 }
 
 /// Asserts that each change of `base` changes its digest.
-pub(crate) fn assert_each_change_digests_apart<T: Archived + Clone>(base: &T, changes: &[DigestChange<T>]) {
+pub(crate) fn assert_each_change_digests_apart<T: StateSerialize + Clone>(base: &T, changes: &[DigestChange<T>]) {
   let digest: u64 = StateHasher::hash_of(base);
 
   for DigestChange { name, change } in changes {

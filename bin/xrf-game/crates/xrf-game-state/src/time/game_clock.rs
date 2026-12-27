@@ -1,11 +1,11 @@
 use std::time::Duration;
 
-use xrf_game_archive::Archived;
 use xrf_game_config::ConfigReader;
+use xrf_game_serialization::StateSerialize;
 
 /// Game day clock: start time of day and game seconds per simulated second, from `[alife]` `start_time` and
 /// `time_factor`.
-#[derive(Clone, Copy, Debug, PartialEq, Archived)]
+#[derive(Clone, Copy, Debug, PartialEq, StateSerialize)]
 pub struct GameClock {
   /// Seconds since midnight.
   pub(crate) start_time: f32,

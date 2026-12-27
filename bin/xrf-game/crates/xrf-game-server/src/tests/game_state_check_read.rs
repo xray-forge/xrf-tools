@@ -1,13 +1,13 @@
 use std::thread::JoinHandle;
 
-use xrf_game_archive::StateKeys;
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_effects::EffectDefinitions;
+use xrf_game_serialization::StateKeys;
 use xrf_game_state::fixtures::fixture_states::{patrol_state, squad_state, state, walking_state};
 use xrf_game_state::{GameSaved, GameState};
 
-use crate::read::archive::game_state_check_part::GameStateCheckPart;
-use crate::read::archive::game_state_check_read::GameStateCheckRead;
+use crate::read::state_check::game_state_check_part::GameStateCheckPart;
+use crate::read::state_check::game_state_check_read::GameStateCheckRead;
 
 #[test]
 fn reads_back_every_part_of_a_squad_a_patrol_and_a_walker_the_same() {

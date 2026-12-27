@@ -1,4 +1,4 @@
-use xrf_game_archive::{Archived, FieldDigests, StateWriter};
+use xrf_game_serialization::{FieldDigests, StateSerialize, StateWriter};
 
 use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_state::GameState;

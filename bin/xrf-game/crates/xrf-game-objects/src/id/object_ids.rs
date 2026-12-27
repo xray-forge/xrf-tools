@@ -1,5 +1,5 @@
 use xrf_collections::BTreeMap;
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 
 use crate::id::object_id::ObjectId;
 
@@ -7,7 +7,7 @@ use crate::id::object_id::ObjectId;
 ///
 /// Reuse raises the generation, and a slot past its last generation is retired. X-Ray's `CID_Generator` prefers unused
 /// ids instead, because its 16-bit ids have no generation, and still runs out.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Archived)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, StateSerialize)]
 pub(crate) struct ObjectIds {
   /// First never-used slot.
   next: u64,

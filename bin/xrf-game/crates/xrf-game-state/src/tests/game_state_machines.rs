@@ -2,9 +2,9 @@
 
 use std::time::Duration;
 
-use xrf_game_archive::{StateKeyChanges, StateReadNote};
 use xrf_game_loop::{LoopState, LoopStepper};
 use xrf_game_script::LogicSource;
+use xrf_game_serialization::{StateKeyChanges, StateReadNote};
 
 use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_states::{state, static_data_mut, world_command};

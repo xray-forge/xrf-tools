@@ -1,11 +1,11 @@
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 
 /// Turn that weapon recoil gives a creature's view, beyond its controller's heading, as `CActor::update_camera` turns
 /// the active camera with each shot.
 ///
 /// It is game state, so a kick changes the aim without presentation, which only smooths it between ticks. The angles
 /// are in radians: positive pitch lowers the view, and positive yaw turns it from `+z` toward `+x`.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Archived)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, StateSerialize)]
 pub struct ViewState {
   pub pitch: f32,
   pub yaw: f32,

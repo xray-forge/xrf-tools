@@ -1,7 +1,7 @@
 use serde::{Serialize, Serializer};
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_archive::{Archived, StateKey, StateReader, StateWriter};
 use xrf_game_definition::{DefinitionValue, DefinitionValueType};
+use xrf_game_serialization::{StateKey, StateReader, StateSerialize, StateWriter};
 
 use crate::attribute::attribute_registry::AttributeRegistry;
 
@@ -12,7 +12,7 @@ use crate::attribute::attribute_registry::AttributeRegistry;
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct AttributeId(u16);
 
-impl Archived for AttributeId {
+impl StateSerialize for AttributeId {
   /// Writes the registry name to a save, and the index to the digest.
   fn write<W: StateWriter>(&self, writer: &mut W) {
     match writer.is_digest() {

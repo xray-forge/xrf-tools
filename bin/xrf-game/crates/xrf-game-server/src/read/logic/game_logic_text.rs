@@ -1,7 +1,6 @@
 use std::time::Duration;
 
 use xrf_collections::BTreeSet;
-use xrf_game_archive::StateKeySpace;
 use xrf_game_definition::DefinitionReference;
 use xrf_game_expression::{ExpressionRole, ExpressionRoles};
 use xrf_game_facts::{FactDefinitions, FactKind};
@@ -9,6 +8,7 @@ use xrf_game_objects::ObjectId;
 use xrf_game_script::{
   ConditionReads, DeclaredTransition, LogicCause, RuleTrigger, TransitionTrigger, WorldChange, WorldRead,
 };
+use xrf_game_serialization::StateKeySpace;
 use xrf_game_state::GameState;
 
 /// Texts by which tools name what wakes a rule or a transition.

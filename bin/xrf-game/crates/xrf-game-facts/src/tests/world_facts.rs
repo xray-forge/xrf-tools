@@ -1,5 +1,5 @@
-use xrf_game_archive::{Archived, StateEncoder, StateKeys, StateReadMode, StateReader};
 use xrf_game_objects::ObjectId;
+use xrf_game_serialization::{StateEncoder, StateKeys, StateReadMode, StateReader, StateSerialize};
 
 use crate::definition::fact_definitions::FactDefinitions;
 use crate::definition::fact_id::FactId;

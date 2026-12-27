@@ -1,5 +1,5 @@
-use xrf_game_archive::Archived;
 use xrf_game_objects::{ObjectId, ObjectLifecycle};
+use xrf_game_serialization::StateSerialize;
 use xrf_game_world::{Online, Store};
 
 use crate::formation::formation_slot::FormationSlot;
@@ -15,7 +15,7 @@ use crate::planning::path_request::PathRequest;
 /// paths.
 ///
 /// Each source writes only its own rows, and the planner and steering write the paths, which a new follow drops.
-#[derive(Clone, Debug, Default, PartialEq, Archived)]
+#[derive(Clone, Debug, Default, PartialEq, StateSerialize)]
 pub struct NavigationStores {
   /// Place of each patrol follower on its patrol (`CPatrolPathManager`).
   pub routes: Store<PatrolRoute, Online>,

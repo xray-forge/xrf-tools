@@ -1,7 +1,7 @@
 use std::time::Duration;
 
-use xrf_game_archive::Archived;
 use xrf_game_objects::{ObjectLifecycle, ObjectRegistry};
+use xrf_game_serialization::StateSerialize;
 
 use crate::alife_status::AlifeStatus;
 use crate::schedule::alife_schedule::AlifeSchedule;
@@ -11,18 +11,18 @@ use crate::switch::alife_switch_report::AlifeSwitchReport;
 
 /// State of A-Life, owned and saved by the game world. In a new game it updates at the first step and starts the
 /// schedule at the first id.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Archived)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, StateSerialize)]
 pub struct AlifeState {
   /// Simulated time left before the next update; zero in a new game and on entering a level.
   pub until_update: Duration,
   pub schedule: AlifeSchedule,
   /// Result of the last update's sweep.
-  #[archived(
+  #[state(
     transient = "what the last update did, told to readers: no step reads it back, and the ticks it carries \
                            would part two states that agree on everything A-Life acts on"
   )]
   pub last_switch: AlifeSwitchReport,
-  #[archived(transient = "the last update's schedule, told to readers alone, as `last_switch`")]
+  #[state(transient = "the last update's schedule, told to readers alone, as `last_switch`")]
   pub last_schedule: AlifeScheduleReport,
 }
 

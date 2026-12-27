@@ -1,12 +1,12 @@
 use xrf_error::XrfResult;
-use xrf_game_archive::{Archived, StateKey, StateReader, StateWriter};
+use xrf_game_serialization::{StateKey, StateReader, StateSerialize, StateWriter};
 
 /// Id of a fact in the game's `FactDefinitions`. The index holds only within one game, so saves and digests use the
 /// name of the fact.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct FactId(StateKey);
 
-impl Archived for FactId {
+impl StateSerialize for FactId {
   fn write<W: StateWriter>(&self, writer: &mut W) {
     writer.write_key(Self::SPACE, self.0);
   }

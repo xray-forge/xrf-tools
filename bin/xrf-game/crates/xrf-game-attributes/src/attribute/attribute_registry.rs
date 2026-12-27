@@ -2,8 +2,8 @@ use std::borrow::Cow;
 use std::sync::LazyLock;
 
 use xrf_collections::HashMap;
-use xrf_game_archive::StateKeySpace;
 use xrf_game_definition::DefinitionChoiceValue;
+use xrf_game_serialization::StateKeySpace;
 
 use crate::attribute::attribute_definition::AttributeDefinition;
 use crate::attribute::attribute_id::AttributeId;

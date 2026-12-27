@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_archive::StateResources;
+use xrf_game_serialization::StateResources;
 use xrf_job::ReadAhead;
 use xrf_job::parallel::ThreadPool;
 

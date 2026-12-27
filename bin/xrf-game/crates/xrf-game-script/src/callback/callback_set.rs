@@ -1,11 +1,11 @@
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 
 use crate::callback::callback_kind::CallbackKind;
 
 /// Callback kinds a script set on one object (`set_callback` with a function), one bit each in `ECallbackType`'s order.
 ///
 /// The functions live outside the state, so a save keeps only their kinds.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Archived)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, StateSerialize)]
 pub struct CallbackSet {
   bits: u64,
 }

@@ -1,7 +1,7 @@
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 
 /// Time of a save, in the game and on the wall clock.
-#[derive(Clone, Debug, Default, PartialEq, Archived)]
+#[derive(Clone, Debug, Default, PartialEq, StateSerialize)]
 pub struct SaveMoment {
   /// Tick of the loop at the snapshot, which is taken between ticks.
   pub tick: u64,

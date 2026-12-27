@@ -1,14 +1,14 @@
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 use xrf_spawn::{AlifeClass, ClsId};
 
 use crate::motion::creature_cycle::CreatureCycle;
 
 /// Kind of an animated body. A stalker animates its legs, torso and head separately, and a monster its whole body.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Archived)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, StateSerialize)]
 pub enum CreatureKind {
-  #[archived(tag = 0)]
+  #[state(tag = 0)]
   Stalker,
-  #[archived(tag = 1)]
+  #[state(tag = 1)]
   Monster,
 }
 

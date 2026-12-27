@@ -1,12 +1,12 @@
 use std::sync::Arc;
 
-use xrf_game_archive::Archived;
 use xrf_game_loop::LoopTime;
+use xrf_game_serialization::StateSerialize;
 
 /// Hit power built up in a creature and its current stagger (`CCustomMonster::m_critical_wound_accumulator`).
 ///
 /// Only a creature with a stagger definition that was hit has a row.
-#[derive(Clone, Debug, Default, PartialEq, Archived)]
+#[derive(Clone, Debug, Default, PartialEq, StateSerialize)]
 pub struct Stagger {
   /// Power of the hits since the last stagger, less the recovery.
   pub(crate) worn: f32,

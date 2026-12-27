@@ -1,5 +1,5 @@
-use xrf_game_archive::Archived;
 use xrf_game_objects::{ObjectId, ObjectLifecycle};
+use xrf_game_serialization::StateSerialize;
 use xrf_game_world::{Online, Store};
 
 use crate::state::weapon_holder::WeaponHolder;
@@ -7,7 +7,7 @@ use crate::state::weapon_item::WeaponItem;
 
 /// State of the firearms in the game world: the clock of their motions, the holders, and the fire mode and jam of each
 /// online firearm that was drawn.
-#[derive(Clone, Debug, Default, PartialEq, Archived)]
+#[derive(Clone, Debug, Default, PartialEq, StateSerialize)]
 pub struct WeaponStores {
   /// Weapons clock in microseconds of loop time, on which motions start and end.
   pub now: u64,

@@ -1,6 +1,6 @@
-use xrf_game_archive::StateHasher;
 use xrf_game_contract::{Hit, HitKind};
 use xrf_game_objects::ObjectId;
+use xrf_game_serialization::StateHasher;
 use xrf_spawn::ClsId;
 
 use crate::hit::creature_damage::CreatureDamage;

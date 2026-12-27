@@ -1,12 +1,12 @@
-use xrf_game_archive::Archived;
 use xrf_game_objects::ObjectId;
+use xrf_game_serialization::StateSerialize;
 
 /// Creature inside a volume.
-#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Archived)]
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, StateSerialize)]
 pub struct VolumeOccupant {
-  #[archived(required)]
+  #[state(required)]
   pub creature: ObjectId,
   /// Object the volume belongs to.
-  #[archived(required)]
+  #[state(required)]
   pub volume: ObjectId,
 }

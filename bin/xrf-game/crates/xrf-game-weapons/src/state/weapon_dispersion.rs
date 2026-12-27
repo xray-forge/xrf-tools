@@ -1,11 +1,11 @@
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 
 /// Dispersion of a holder's shots: the eased value of the crosshair, and the holder's own share.
 ///
 /// The eased value moves linearly from where it stood when its target last changed, over the weapon's inertion in
 /// seconds for each radian of the change, as X-Ray's `CFireDispertionController`. A shot adds the holder's share to the
 /// weapon's dispersion without easing (`CWeapon::GetFireDispersion`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Archived)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, StateSerialize)]
 pub struct WeaponDispersion {
   /// Start and target of the easing, in radians.
   pub start: f32,

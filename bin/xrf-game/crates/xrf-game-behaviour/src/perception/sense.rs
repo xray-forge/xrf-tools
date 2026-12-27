@@ -1,16 +1,16 @@
 use std::mem;
 
-use xrf_game_archive::Archived;
 use xrf_game_contract::SoundKind;
+use xrf_game_serialization::StateSerialize;
 
 /// Sense a stimulus came by. Each kind of sound is separate, so a step never replaces a shot.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Archived)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, StateSerialize)]
 pub enum Sense {
   /// Hit by the subject (`CHitMemoryManager`).
-  #[archived(tag = 0)]
+  #[state(tag = 0)]
   Hit,
   /// Sound made by the subject (`CSoundMemoryManager`).
-  #[archived(tag = 1)]
+  #[state(tag = 1)]
   Sound(SoundKind),
 }
 

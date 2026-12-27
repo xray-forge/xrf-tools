@@ -1,15 +1,15 @@
-use xrf_game_archive::Archived;
 use xrf_game_objects::ObjectId;
+use xrf_game_serialization::StateSerialize;
 use xrf_random::RandomStream;
 
 use crate::config::camera_recoil::CameraRecoil;
 
 /// Camera recoil of a holder's view, as X-Ray's `CWeaponShotEffector` plays it. Each shot climbs and swings the view,
 /// and a returning recoil relaxes back. Each step turns the view by the change since the last.
-#[derive(Clone, Copy, Debug, PartialEq, Archived)]
+#[derive(Clone, Copy, Debug, PartialEq, StateSerialize)]
 pub struct WeaponRecoil {
   /// Firearm whose shots cause the recoil (`m_WeaponID`), and its recoil values.
-  #[archived(required)]
+  #[state(required)]
   pub weapon: ObjectId,
   pub config: CameraRecoil,
   /// Current climb and swing, in radians (`m_angle_vert`, `m_angle_horz`).

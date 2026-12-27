@@ -3,11 +3,11 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_game_archive::{StateKeyChanges, StateReadNote};
 use xrf_game_definition::{DefinitionPart, DefinitionReference, DefinitionValue};
 use xrf_game_facts::{FactDefinitions, FactValue, FactValues};
 use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper};
 use xrf_game_script::{GameAction, GameObjectApi, SetFactAction};
+use xrf_game_serialization::{StateKeyChanges, StateReadNote};
 
 use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_states::{state, static_data_mut, world_command};

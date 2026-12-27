@@ -1,5 +1,5 @@
-use xrf_game_archive::Archived;
 use xrf_game_objects::{ObjectId, ObjectLifecycle};
+use xrf_game_serialization::StateSerialize;
 
 use crate::release::corpse::Corpse;
 
@@ -7,7 +7,7 @@ use crate::release::corpse::Corpse;
 /// it.
 ///
 /// A released body is removed. Entering another level clears the list, as xrf-engine does.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Archived)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, StateSerialize)]
 pub struct Corpses {
   list: Vec<Corpse>,
 }

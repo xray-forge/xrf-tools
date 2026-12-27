@@ -1,4 +1,4 @@
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 
 use crate::stamina::worn_power_loss::WornPowerLoss;
 
@@ -6,7 +6,7 @@ use crate::stamina::worn_power_loss::WornPowerLoss;
 ///
 /// The extra weight of the outfit, backpack and belt artefacts (`get_additional_weight`) adds to the carry limit
 /// (`CActor::MaxCarryWeight`) and to the walk limit.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Archived)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, StateSerialize)]
 pub struct StaminaLoad {
   pub carried: f32,
   pub max_carry: f32,

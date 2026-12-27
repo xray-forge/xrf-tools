@@ -1,12 +1,12 @@
 use xrf_error::XrfResult;
-use xrf_game_archive::{Archived, StateKey, StateReader, StateWriter};
+use xrf_game_serialization::{StateKey, StateReader, StateSerialize, StateWriter};
 
 /// Id of a rule in the game's `RuleDefinitions`. The index holds only within one game, so saves and digests use the
 /// name of the rule.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct RuleId(StateKey);
 
-impl Archived for RuleId {
+impl StateSerialize for RuleId {
   fn write<W: StateWriter>(&self, writer: &mut W) {
     writer.write_key(Self::SPACE, self.0);
   }

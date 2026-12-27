@@ -1,12 +1,14 @@
 use std::time::Duration;
 
 use xrf_collections::BTreeSet;
-use xrf_game_archive::{Archived, StateEncoder, StateHandle, StateHasher, StateKeys, StateReadMode, StateReader};
 use xrf_game_contract::{
   MovementAction, MovementCapabilities, MovementHeading, MovementInputKind, MovementInputState, MovementLean,
 };
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_serialization::{
+  StateEncoder, StateHandle, StateHasher, StateKeys, StateReadMode, StateReader, StateSerialize,
+};
 use xrf_game_world::{Online, Store};
 use xrf_math::glam::{Quat, Vec3};
 use xrf_physics::{CharacterControllerId, CharacterControllerSettings, PhysicsWorld};

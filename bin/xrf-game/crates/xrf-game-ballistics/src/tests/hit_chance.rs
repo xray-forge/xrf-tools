@@ -1,8 +1,8 @@
 //! Checks whom a bullet may miss by its weapon's chance, and from what distance.
 
-use xrf_game_archive::{Archived, StateEncoder, StateKeys, StateReadMode, StateReadNote, StateReader};
 use xrf_game_contract::Shot;
 use xrf_game_objects::ObjectId;
+use xrf_game_serialization::{StateEncoder, StateKeys, StateReadMode, StateReadNote, StateReader, StateSerialize};
 use xrf_math::glam::Vec3;
 
 use crate::config::ballistics_config::BallisticsConfig;
@@ -146,11 +146,11 @@ fn a_certain_hit_draws_nothing() {
 
 #[test]
 fn a_save_keeps_a_bullets_chance_and_one_without_it_hits_for_certain() {
-  #[derive(Archived)]
+  #[derive(StateSerialize)]
   struct Older {
-    #[archived(required)]
+    #[state(required)]
     weapon: ObjectId,
-    #[archived(required)]
+    #[state(required)]
     owner: ObjectId,
   }
 

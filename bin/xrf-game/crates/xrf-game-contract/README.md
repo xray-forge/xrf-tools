@@ -20,17 +20,18 @@ These never belong here:
 `EffectKind` and `ItemKind` are markers for definition kinds that two systems refer to. The type their definitions read
 into stays in the system that reads it.
 
-Normal dependencies are limited to `xrf-game-objects` for ids, `xrf-game-archive` for the paths the `Archived` derive
-writes, `xrf-game-definition` for the kinds, `xrf-math` and `serde`. The crate never depends on `xrf-game-world`,
-`xrf-game-loop`, `xrf-game-config`, `xrf-game-hooks` or any system crate. Like `xrf-game-attributes`, it is a vocabulary
-crate, and no vocabulary crate depends on another.
+Normal dependencies are limited to `xrf-game-objects` for ids, `xrf-game-serialization` for the paths the
+`StateSerialize` derive writes, `xrf-game-definition` for the kinds, `xrf-math` and `serde`. The crate never depends on
+`xrf-game-world`, `xrf-game-loop`, `xrf-game-config`, `xrf-game-hooks` or any system crate. Like `xrf-game-attributes`,
+it is a vocabulary crate, and no vocabulary crate depends on another.
 
 ## Intent
 
 - `CreatureIntent` holds the continuous input of a creature's controller to its body: a `MoveInput`, the heading to face
-  and the aim of the firearm. Player input and AI controllers write it the same way, and the body's systems only read it.
-- `MoveInput` is either `Keys`, a `MovementInputState` that the body's own rules turn into motion, or the `Velocity` that
-  an AI computed.
+  and the aim of the firearm. Player input and AI controllers write it the same way, and the body's systems only read
+  it.
+- `MoveInput` is either `Keys`, a `MovementInputState` that the body's own rules turn into motion, or the `Velocity`
+  that an AI computed.
 - `CreatureRequests` holds one-shot requests: use-key presses, firearm commands, items to use and a launch off the
   ground, each list in the order given. The system that acts on a part consumes all of it at its next step. A creature
   with no requests has no row.
@@ -85,8 +86,9 @@ crate, and no vocabulary crate depends on another.
 
 ## Sound
 
-- `SoundCue` is a sound that an object makes. Creatures nearby hear it in the same tick, and presentation plays it. It names its kind, the sound path relative to `sounds\`, the object making it, its position in engine
-  space and its volume relative to the sound's own. Any system can emit cues without depending on the sound system.
+- `SoundCue` is a sound that an object makes. Creatures nearby hear it in the same tick, and presentation plays it. It
+  names its kind, the sound path relative to `sounds\`, the object making it, its position in engine space and its
+  volume relative to the sound's own. Any system can emit cues without depending on the sound system.
 - `SoundKind` is the kind of a sound, as the X-Ray `ESoundTypes`: a step, a collision, a firearm draw, holster, shot,
   empty click or reload, or an item use. The maker sets it, and each reader interprets it. Presentation routes and
   scales the cue by it.

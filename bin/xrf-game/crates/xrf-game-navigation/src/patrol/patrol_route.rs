@@ -1,12 +1,12 @@
 use std::sync::Arc;
 
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 
 use crate::goal::move_goal::MoveGoal;
 use crate::patrol::patrol_route_type::PatrolRouteType;
 
 /// Place of a creature on the patrol it follows (`CPatrolPathManager`).
-#[derive(Clone, Debug, PartialEq, Archived)]
+#[derive(Clone, Debug, PartialEq, StateSerialize)]
 pub struct PatrolRoute {
   /// Name of the spawn patrol.
   pub patrol: Arc<str>,
@@ -16,6 +16,6 @@ pub struct PatrolRoute {
   pub previous: Option<u32>,
   pub route_type: PatrolRouteType,
   /// Goal at the point walked to, at the speed the walk started at.
-  #[archived(required)]
+  #[state(required)]
   pub goal: MoveGoal,
 }

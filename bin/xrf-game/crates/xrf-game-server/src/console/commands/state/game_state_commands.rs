@@ -4,7 +4,7 @@ use crate::console::commands::state::game_export_configs_command::GameExportConf
 use crate::console::commands::state::game_state_check_command::GameStateCheckCommand;
 use crate::console::game_server_family::GameServerFamily;
 
-/// Console commands that check the archived state and export the config values.
+/// Console commands that check the serialized state and export the config values.
 pub(crate) struct GameStateCommands;
 
 impl GameStateCommands {

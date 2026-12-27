@@ -1,8 +1,8 @@
 use serde::{Serialize, Serializer};
 use xrf_collections::BTreeMap;
-use xrf_game_archive::StateKeySpace;
 use xrf_game_attributes::{AttributeBase, AttributeId, AttributeRegistry};
 use xrf_game_definition::DefinitionLoader;
+use xrf_game_serialization::StateKeySpace;
 
 use crate::definition::effect_definition::EffectDefinition;
 use crate::definition::effect_duration::EffectDuration;

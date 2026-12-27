@@ -1,17 +1,17 @@
 use std::time::Duration;
 
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 
 use crate::gait::creature_kind::CreatureKind;
 use crate::motion::creature_cycle::CreatureCycle;
 
 /// Cycle that a creature plays after a tick, with its start and rate. Presentation plays it, and a hit poses the
 /// skeleton by it.
-#[derive(Clone, Debug, PartialEq, Archived)]
+#[derive(Clone, Debug, PartialEq, StateSerialize)]
 pub struct CreatureMotion {
-  #[archived(required)]
+  #[state(required)]
   pub kind: CreatureKind,
-  #[archived(required)]
+  #[state(required)]
   pub cycle: CreatureCycle,
   /// Tick at which the cycle began. A new value plays it again from its start.
   pub started: u64,

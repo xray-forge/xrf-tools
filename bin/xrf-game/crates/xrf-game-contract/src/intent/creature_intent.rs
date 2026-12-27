@@ -1,4 +1,4 @@
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 
 use crate::combat::shot_aim::ShotAim;
 use crate::intent::move_input::MoveInput;
@@ -8,7 +8,7 @@ use crate::intent::movement_heading::MovementHeading;
 ///
 /// Player input and AI controllers write it the same way, and the body's systems only read it. One-shot input is in
 /// [`crate::CreatureRequests`].
-#[derive(Clone, Debug, Default, PartialEq, Archived)]
+#[derive(Clone, Debug, Default, PartialEq, StateSerialize)]
 pub struct CreatureIntent {
   /// Movement, by keys or as a velocity.
   pub input: MoveInput,

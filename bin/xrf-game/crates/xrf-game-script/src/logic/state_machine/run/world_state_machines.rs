@@ -1,6 +1,6 @@
 use xrf_collections::BTreeSet;
-use xrf_game_archive::{Archived, StateKeyChanges};
 use xrf_game_facts::FactId;
+use xrf_game_serialization::{StateKeyChanges, StateSerialize};
 
 use crate::logic::state_machine::declared::declared_state::DeclaredState;
 use crate::logic::state_machine::declared::declared_state_machine::DeclaredStateMachine;
@@ -12,7 +12,7 @@ use crate::logic::state_machine::run::state_machine_request::StateMachineRequest
 use crate::logic::wake::world_read::WorldRead;
 
 /// States of the state machines a game has started, finished ones too. Saves and digests keep them.
-#[derive(Clone, Debug, Default, Eq, PartialEq, Archived)]
+#[derive(Clone, Debug, Default, Eq, PartialEq, StateSerialize)]
 pub struct WorldStateMachines {
   /// One row a state machine, sorted by state machine.
   rows: Vec<StateMachineInstance>,

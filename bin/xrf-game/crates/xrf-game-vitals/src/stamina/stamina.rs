@@ -1,5 +1,5 @@
-use xrf_game_archive::Archived;
 use xrf_game_contract::{MovementCapabilities, StaminaActivity};
+use xrf_game_serialization::StateSerialize;
 
 use crate::stamina::stamina_config::StaminaConfig;
 use crate::stamina::stamina_load::StaminaLoad;
@@ -8,7 +8,7 @@ use crate::stamina::stamina_load::StaminaLoad;
 /// it.
 ///
 /// Each latch switches on below its threshold and off only above a higher one, so it never flickers at a boundary.
-#[derive(Clone, Copy, Debug, PartialEq, Archived)]
+#[derive(Clone, Copy, Debug, PartialEq, StateSerialize)]
 pub struct Stamina {
   value: f32,
   /// Whether the creature cannot sprint or jump (`m_bCantSprint`).

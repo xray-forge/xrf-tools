@@ -1,11 +1,11 @@
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 use xrf_math::glam::Vec3;
 
 use crate::navigation::navigation_grid::NavigationGrid;
 use crate::navigation::navigation_location::NavigationLocation;
 
 /// Place a goal source sends a creature to, and how it goes there (Unreal `FAIMoveRequest`).
-#[derive(Clone, Copy, Debug, PartialEq, Archived)]
+#[derive(Clone, Copy, Debug, PartialEq, StateSerialize)]
 pub struct MoveGoal {
   /// Engine-space position to reach, or the nearest to it on the goal's node.
   pub position: Vec3,

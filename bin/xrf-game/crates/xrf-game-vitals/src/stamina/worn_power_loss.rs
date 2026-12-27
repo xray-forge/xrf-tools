@@ -1,8 +1,8 @@
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 
 /// `power_loss` of the items in a creature's outfit, helmet and backpack slots, `None` for an empty slot. X-Ray's
 /// `CEntityCondition::HitPowerEffect` turns them into a factor on the cost of a walk or a jump.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Archived)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, StateSerialize)]
 pub struct WornPowerLoss {
   pub outfit: Option<f32>,
   pub helmet: Option<f32>,

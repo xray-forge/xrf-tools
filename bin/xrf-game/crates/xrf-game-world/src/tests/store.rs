@@ -1,5 +1,5 @@
-use xrf_game_archive::StateHasher;
 use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectRegistry};
+use xrf_game_serialization::StateHasher;
 
 use crate::stores::online::Online;
 use crate::stores::persistent::Persistent;

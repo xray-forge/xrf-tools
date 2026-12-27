@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 
 /// Rise of a body: its first and last tick and its motion.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Archived)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, StateSerialize)]
 pub struct KnockdownRise {
   pub since: u64,
   pub until: u64,

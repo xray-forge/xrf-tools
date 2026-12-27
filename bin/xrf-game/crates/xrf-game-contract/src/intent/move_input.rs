@@ -1,17 +1,17 @@
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 use xrf_math::glam::Vec3;
 
 use crate::intent::movement_input_kind::MovementInputKind;
 use crate::intent::movement_input_state::MovementInputState;
 
 /// Movement input to a body: keys for a player, or a velocity for an AI.
-#[derive(Clone, Copy, Debug, PartialEq, Archived)]
+#[derive(Clone, Copy, Debug, PartialEq, StateSerialize)]
 pub enum MoveInput {
   /// Movement keys held and toggles pressed, which the body's own rules turn into motion.
-  #[archived(tag = 0)]
+  #[state(tag = 0)]
   Keys(MovementInputState),
   /// Velocity along the ground in engine space, in metres a second.
-  #[archived(tag = 1)]
+  #[state(tag = 1)]
   Velocity(Vec3),
 }
 

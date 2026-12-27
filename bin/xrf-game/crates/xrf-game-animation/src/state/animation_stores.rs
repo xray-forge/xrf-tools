@@ -1,12 +1,12 @@
-use xrf_game_archive::Archived;
 use xrf_game_objects::ObjectLifecycle;
+use xrf_game_serialization::StateSerialize;
 use xrf_game_world::{Online, Persistent, Store};
 
 use crate::motion::creature_motion::CreatureMotion;
 
 /// Motions of the creatures in the game world: the motion of each online creature whose section walks, and the death
 /// motions of offline corpses. A corpse that comes back online holds its pose instead of falling again.
-#[derive(Clone, Debug, Default, PartialEq, Archived)]
+#[derive(Clone, Debug, Default, PartialEq, StateSerialize)]
 pub struct AnimationStores {
   pub motions: Store<CreatureMotion, Online>,
   pub corpses: Store<CreatureMotion, Persistent>,

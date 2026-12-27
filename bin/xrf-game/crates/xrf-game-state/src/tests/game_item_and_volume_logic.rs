@@ -3,13 +3,13 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_game_archive::StateReadNote;
 use xrf_game_expression::ExpressionRole;
 use xrf_game_inventory::InventoryCommand;
 use xrf_game_loop::LoopStepper;
 use xrf_game_movement::MovementCamera;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectTransfer};
 use xrf_game_script::{LogicFiring, LogicSource};
+use xrf_game_serialization::StateReadNote;
 use xrf_game_volumes::{LevelVolume, LevelVolumes, VolumeIndex, VolumeShape};
 use xrf_math::glam::Vec3;
 use xrf_spawn::{ClsId, SpawnId};

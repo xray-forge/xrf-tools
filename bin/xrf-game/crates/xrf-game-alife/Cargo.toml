@@ -17,11 +17,11 @@ tier = "system"
 log = { workspace = true }
 serde = { workspace = true }
 xrf-error = { workspace = true }
-xrf-game-archive = { workspace = true }
 xrf-game-config = { workspace = true }
 xrf-game-hooks = { workspace = true }
 xrf-game-loop = { workspace = true }
 xrf-game-objects = { workspace = true }
+xrf-game-serialization = { workspace = true }
 xrf-math = { workspace = true }
 xrf-profiler = { workspace = true }
 

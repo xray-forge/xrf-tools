@@ -1,16 +1,16 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 
 /// Behaviour of a patrol follower at a dead end, a point whose only link leads back (`EPatrolRouteType`). A point
 /// without links always ends the follow.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, Archived)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, StateSerialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum PatrolRouteType {
   /// Ends the follow there.
-  #[archived(tag = 0)]
+  #[state(tag = 0)]
   Stop,
   /// Walks back the way it came.
-  #[archived(tag = 1)]
+  #[state(tag = 1)]
   #[default]
   Continue,
 }

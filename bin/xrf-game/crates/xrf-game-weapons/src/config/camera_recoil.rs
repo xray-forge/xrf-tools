@@ -1,11 +1,11 @@
 use serde::Serialize;
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 
 use crate::definition::weapon_recoil_definition::WeaponRecoilDefinition;
 use crate::definition::weapon_zoom_recoil_definition::WeaponZoomRecoilDefinition;
 
 /// Camera recoil of a firearm, from the hip or while aiming, as X-Ray's `CameraRecoil`. Every angle is in radians.
-#[derive(Clone, Copy, Debug, PartialEq, Archived, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, StateSerialize, Serialize)]
 pub struct CameraRecoil {
   /// Speed the climb relaxes at while returning, in radians a second.
   pub relax_speed: f32,

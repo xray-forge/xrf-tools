@@ -1,7 +1,7 @@
 use serde::{Serialize, Serializer};
-use xrf_game_archive::{StateKeyChanges, StateKeySpace};
 use xrf_game_definition::{DefinitionKey, DefinitionLoader, DefinitionNames};
 use xrf_game_expression::{ExpressionFact, ExpressionNames};
+use xrf_game_serialization::{StateKeyChanges, StateKeySpace};
 use xrf_text::EditDistance;
 
 use crate::definition::declared_fact::DeclaredFact;

@@ -1,12 +1,12 @@
 use xrf_error::XrfResult;
-use xrf_game_archive::{Archived, StateKey, StateReader, StateWriter};
+use xrf_game_serialization::{StateKey, StateReader, StateSerialize, StateWriter};
 
 /// Id of a state machine in the game's `StateMachineDefinitions`. The index holds only within one game, so saves and
 /// digests use the name of the state machine.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub struct StateMachineId(StateKey);
 
-impl Archived for StateMachineId {
+impl StateSerialize for StateMachineId {
   fn write<W: StateWriter>(&self, writer: &mut W) {
     writer.write_key(Self::SPACE, self.0);
   }

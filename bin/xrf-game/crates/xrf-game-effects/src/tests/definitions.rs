@@ -1,7 +1,7 @@
 use std::time::Duration;
 
-use xrf_game_archive::StateKeySpace;
 use xrf_game_attributes::{AttributeId, AttributeModifier, ModifierOperation};
+use xrf_game_serialization::StateKeySpace;
 
 use crate::definition::effect_definition::EffectDefinition;
 use crate::definition::effect_definitions::EffectDefinitions;

@@ -1,11 +1,11 @@
-use xrf_game_archive::Archived;
 use xrf_game_contract::HitKind;
+use xrf_game_serialization::StateSerialize;
 
 use crate::wound::creature_wound::CreatureWound;
 
 /// Open wounds of a creature, one for each bone in the order they opened, as the wound list of X-Ray's
 /// `CEntityCondition`.
-#[derive(Clone, Debug, Default, PartialEq, Archived)]
+#[derive(Clone, Debug, Default, PartialEq, StateSerialize)]
 pub struct CreatureWounds {
   wounds: Vec<CreatureWound>,
 }

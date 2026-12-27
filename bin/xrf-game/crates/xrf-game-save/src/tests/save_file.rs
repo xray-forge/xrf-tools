@@ -1,4 +1,4 @@
-use xrf_game_archive::{Archived, StateEncoder, StateKeys, StateReadMode, StateReader};
+use xrf_game_serialization::{StateEncoder, StateKeys, StateReadMode, StateReader, StateSerialize};
 
 use crate::file::save_preamble::SavePreamble;
 use crate::tests::sample;
@@ -132,13 +132,13 @@ fn reads_a_body_at_every_level_it_measures() {
 
 #[test]
 fn reads_a_header_carrying_a_field_it_does_not_know() {
-  #[derive(Archived)]
+  #[derive(StateSerialize)]
   struct LaterHeader {
-    #[archived(required)]
+    #[state(required)]
     origin: crate::SaveOrigin,
-    #[archived(required)]
+    #[state(required)]
     moment: crate::SaveMoment,
-    #[archived(required)]
+    #[state(required)]
     digest: u64,
     difficulty: u32,
   }

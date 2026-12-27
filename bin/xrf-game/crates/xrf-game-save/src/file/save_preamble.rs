@@ -1,10 +1,10 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_archive::StateHasher;
+use xrf_game_serialization::StateHasher;
 
 /// Fixed front of a save file, little-endian.
 ///
 /// In order: the magic, the format, the lengths of the header, thumbnail and body, the body's raw length, a hash of the
-/// body, and a hash of everything before the body. Only the preamble has a fixed layout; the header is archived by
+/// body, and a hash of everything before the body. Only the preamble has a fixed layout; the header is written by
 /// name.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct SavePreamble {

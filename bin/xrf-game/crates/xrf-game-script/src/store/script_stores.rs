@@ -1,5 +1,5 @@
-use xrf_game_archive::Archived;
 use xrf_game_objects::ObjectLifecycle;
+use xrf_game_serialization::StateSerialize;
 use xrf_game_world::{Persistent, Store};
 
 use crate::binder::script_binder::ScriptBinder;
@@ -10,7 +10,7 @@ use crate::value::named_store::NamedStore;
 /// kinds.
 ///
 /// Rows are kept while an object is offline, as a server object keeps its script data, and end with the object.
-#[derive(Clone, Debug, Default, PartialEq, Archived)]
+#[derive(Clone, Debug, Default, PartialEq, StateSerialize)]
 pub struct ScriptStores {
   pub binders: Store<ScriptBinder, Persistent>,
   pub values: Store<NamedStore, Persistent>,

@@ -1,15 +1,15 @@
-use xrf_game_archive::Archived;
 use xrf_game_facts::WorldFacts;
 use xrf_game_objects::{ObjectId, ObjectTransfer};
 use xrf_game_script::{RuleStates, WorldStateMachines};
+use xrf_game_serialization::StateSerialize;
 
 use crate::time::game_time::GameTime;
 
 /// Game time, the facts of the world, what its rules did, the states of its state machines and the changes they have
 /// yet to hear of, kept across levels beside the game world.
-#[derive(Clone, Debug, PartialEq, Archived)]
+#[derive(Clone, Debug, PartialEq, StateSerialize)]
 pub struct GameProgress {
-  #[archived(required)]
+  #[state(required)]
   pub time: GameTime,
   /// Values of the facts the game has set.
   pub facts: WorldFacts,

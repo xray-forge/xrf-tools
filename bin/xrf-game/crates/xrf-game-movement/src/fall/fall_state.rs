@@ -1,8 +1,8 @@
-use xrf_game_archive::Archived;
+use xrf_game_serialization::StateSerialize;
 use xrf_math::glam::Vec3;
 
 /// Fall of a creature between steps, from its launch until it walks on.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Archived)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, StateSerialize)]
 pub(crate) struct FallState {
   /// Place on the AI map the creature left. It returns there when it falls out of the level or goes offline.
   pub(crate) left: Vec3,

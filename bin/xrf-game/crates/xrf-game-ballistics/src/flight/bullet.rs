@@ -1,6 +1,6 @@
-use xrf_game_archive::Archived;
 use xrf_game_contract::Shot;
 use xrf_game_objects::ObjectId;
+use xrf_game_serialization::StateSerialize;
 use xrf_math::glam::Vec3;
 
 use crate::config::ballistics_config::BallisticsConfig;
@@ -8,11 +8,11 @@ use crate::flight::bullet_density::BulletDensity;
 use crate::flight::bullet_trajectory::BulletTrajectory;
 
 /// Bullet in flight (`SBullet`).
-#[derive(Clone, Debug, PartialEq, Archived)]
+#[derive(Clone, Debug, PartialEq, StateSerialize)]
 pub struct Bullet {
-  #[archived(required)]
+  #[state(required)]
   pub weapon: ObjectId,
-  #[archived(required)]
+  #[state(required)]
   pub owner: ObjectId,
   /// The round's ammo section.
   pub ammo: String,
@@ -34,7 +34,7 @@ pub struct Bullet {
   pub impulse: f32,
   pub armor_piercing: f32,
   /// Chance from 0 to 1 to hit the player, reached after [`BallisticsConfig::hit_probability_distance`] of flight.
-  #[archived(default = "Bullet::certain_hit")]
+  #[state(default = "Bullet::certain_hit")]
   pub hit_probability: f32,
   /// Whether the bullet may still ricochet, once at most.
   pub is_ricochet_allowed: bool,

@@ -1,11 +1,11 @@
 use xrf_collections::HashMap;
-use xrf_game_archive::{Archived, StateKeySpace};
+use xrf_game_serialization::{StateKeySpace, StateSerialize};
 
 use crate::origin::save_key::SaveKey;
 
 /// Entries of one game data table at the time of a save, such as `effects`, so a load can find those that the game lost
 /// or changed.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Archived)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, StateSerialize)]
 pub struct SaveKeySpace {
   pub name: String,
   /// All entries, in index order.

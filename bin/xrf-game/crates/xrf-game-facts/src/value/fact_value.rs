@@ -1,22 +1,22 @@
 use std::fmt::{self, Display, Formatter};
 
 use serde::{Serialize, Serializer};
-use xrf_game_archive::Archived;
 use xrf_game_objects::ObjectId;
+use xrf_game_serialization::StateSerialize;
 
 use crate::value::fact_type::FactType;
 
 /// Value of a fact.
-#[derive(Clone, Debug, Eq, PartialEq, Archived)]
+#[derive(Clone, Debug, Eq, PartialEq, StateSerialize)]
 pub enum FactValue {
-  #[archived(tag = 0)]
+  #[state(tag = 0)]
   Boolean(bool),
-  #[archived(tag = 1)]
+  #[state(tag = 1)]
   Integer(i32),
   /// Name of a definition of the fact's kind.
-  #[archived(tag = 2)]
+  #[state(tag = 2)]
   Definition(Option<String>),
-  #[archived(tag = 3)]
+  #[state(tag = 3)]
   Entity(Option<ObjectId>),
 }
 
