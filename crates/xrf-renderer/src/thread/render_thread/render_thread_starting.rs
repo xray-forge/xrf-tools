@@ -36,12 +36,16 @@ impl RenderThread {
 
     let (commands, belt): (wgpu::CommandBuffer, StagingBelt) = encoder.finish();
 
+    self.pacer.note_ready();
+
+    let paced: Duration = self.pacer.wait_for_submit();
+
     starting.context.queue.submit([commands]);
     starting.belt = Some(belt);
 
     let is_presented: bool = windows.iter().any(|window| window.image.is_some());
     let waited: Duration = windows.iter().map(|window| window.acquire).sum();
-    let cpu: Duration = started.elapsed().saturating_sub(waited);
+    let cpu: Duration = started.elapsed().saturating_sub(waited + paced);
 
     self.present_windows(&starting.context.queue, windows, FramePhases::default(), cpu, None, &[]);
     self.report_starting(&mut starting);

@@ -132,6 +132,9 @@ impl RenderThread {
   /// Submits the frame's encoder, the graph's command buffers and the frame span's timestamps, then requests the
   /// timers.
   ///
+  /// Under a frame rate limit it submits at the frame's due time. The GPU then starts each frame an interval after the
+  /// last, and the time this frame took sets how early the next one starts.
+  ///
   /// `phases` receives the times counted from `recording`, without the windows' acquire waits (`waited`). Returns the
   /// graph's executed encode groups and the submission index.
   pub(super) fn submit_frame(
@@ -168,6 +171,9 @@ impl RenderThread {
     commands.extend(executed.commands);
     commands.extend(frame_span.end(device));
 
+    self.pacer.note_ready();
+
+    let paced: Duration = self.pacer.wait_for_submit();
     let submitting: Instant = Instant::now();
 
     let index: Option<wgpu::SubmissionIndex> = {
@@ -183,6 +189,7 @@ impl RenderThread {
     SubmittedFrame {
       groups: executed.groups,
       index,
+      paced,
     }
   }
 
@@ -264,11 +271,22 @@ impl RenderThread {
     }
   }
 
+  /// Holds the frame just submitted until its time to be shown under a frame rate limit; call it before the present.
+  ///
+  /// Under vsync the display already shows frames at even times, and a hold could miss one of them.
+  pub(super) fn hold_present(&self, running: &mut RunningGpu) {
+    let Some(at) = self.pacer.get_shown_at().filter(|_| !self.get_frame_rate().is_vsync) else {
+      return;
+    };
+
+    if running.present_timer.hold(&running.gpu.context.queue, at) {
+      running.frame_span.note_hold(at);
+    }
+  }
+
   /// Presents each window and records the frame's times in its viewports; an offscreen window is only counted.
   ///
-  /// `cpu` is the frame's render thread time without acquire waits, and `span` the latest GPU time read back. Under a
-  /// rate limit all windows present at the frame's due time, and the time this frame took sets how early the next one
-  /// starts.
+  /// `cpu` is the frame's render thread time without acquire waits, and `span` the latest GPU time read back.
   pub(super) fn present_windows(
     &mut self,
     queue: &wgpu::Queue,
@@ -278,9 +296,6 @@ impl RenderThread {
     span: Option<FrameSpan>,
     groups: &[ExecutedGroup],
   ) {
-    self.pacer.note_ready();
-    self.pacer.wait_for_present();
-
     for window in windows {
       // Only windows without an image are skipped; an offscreen one is counted although nothing is presented.
       if window.image.is_none() {

@@ -44,7 +44,8 @@ pub(crate) struct GameFrameReading<'a> {
   pub(crate) gpu_time_ms: Option<f32>,
   /// Reason `gpu_time_ms` is null: the GPU does not time frames here.
   pub(crate) gpu_time_absent: Option<&'static str>,
-  /// `phases`: render latency, from a frame's camera read to the GPU finishing it, without its present and scanout.
+  /// `phases`: render latency, from a frame's camera read to the GPU finishing it or its hold's end, without
+  /// its present and scanout.
   pub(crate) render_latency_ms: Option<f32>,
   /// Reason `render_latency_ms` is null: the GPU's clock cannot be placed on the CPU's here.
   pub(crate) render_latency_absent: Option<&'static str>,

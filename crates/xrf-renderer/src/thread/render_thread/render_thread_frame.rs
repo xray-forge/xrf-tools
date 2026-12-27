@@ -59,6 +59,7 @@ impl RenderThread {
     self.mark_reflex(ReflexMarker::InputSample);
     self.last_frame = now;
     self.pacer.begin(started, interval);
+    self.pacer.note_image_wait(now.duration_since(started));
 
     let (clock, clock_delta): (Instant, Duration) = self.tick_clock(now);
     let scene_frames: HashMap<RenderSceneId, RenderSceneFrame> = self.advance_world(clock, clock_delta);
@@ -237,6 +238,11 @@ impl RenderThread {
     let times: Vec<GraphTaggedTime> = running.runtime.timer.take_tagged();
     let spans: Vec<FrameSpan> = running.frame_span.take(&running.gpu.context.queue);
     let span: Option<FrameSpan> = spans.last().copied();
+
+    for span in &spans {
+      self.pacer.note_gpu_time(Duration::from_secs_f32(span.gpu / 1000.0));
+    }
+
     let budget: f32 = self.time_slice_budget.update(
       delta,
       span.map(|span| span.gpu),

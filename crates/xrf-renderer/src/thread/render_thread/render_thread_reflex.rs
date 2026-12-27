@@ -15,7 +15,7 @@ impl RenderThread {
       return;
     };
     let mode: Option<ReflexSleepMode> = match (pacing, self.settings.low_latency) {
-      (FramePacing::Present, _) | (_, RenderLowLatency::Off) => None,
+      (FramePacing::Standard, _) | (_, RenderLowLatency::Off) => None,
       (FramePacing::LowLatency, low_latency) => Some(ReflexSleepMode {
         is_low_latency: true,
         is_boost: low_latency == RenderLowLatency::Boost,

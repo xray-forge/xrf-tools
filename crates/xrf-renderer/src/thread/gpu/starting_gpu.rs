@@ -10,6 +10,7 @@ use xrf_streaming::LoadWorkers;
 
 use crate::context::gpu_context::GpuContext;
 use crate::frame::frame_encoder::FrameEncoder;
+use crate::frame::timing::pacing::present_timer::PresentTimer;
 use crate::frame::timing::pacing::reflex_pacer::ReflexPacer;
 use crate::frame::timing::span::frame_span_timer::FrameSpanTimer;
 use crate::pass::build::pipeline_source::PipelineSource;
@@ -134,6 +135,7 @@ impl StartingGpu {
       surfaces,
       is_level_cache_saved: false,
       reflex: ReflexPacer::default(),
+      present_timer: PresentTimer::default(),
       unpresented: UnpresentedLatency::default(),
     })
   }

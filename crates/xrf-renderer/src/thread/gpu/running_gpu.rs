@@ -3,6 +3,7 @@ use xrf_cache::DerivedDataCache;
 use xrf_renderer_core::GraphRuntime;
 
 use crate::frame::frame_encoder::FrameEncoder;
+use crate::frame::timing::pacing::present_timer::PresentTimer;
 use crate::frame::timing::pacing::reflex_pacer::ReflexPacer;
 use crate::frame::timing::span::frame_span_timer::FrameSpanTimer;
 use crate::thread::gpu::gpu_state::GpuState;
@@ -25,6 +26,8 @@ pub(crate) struct RunningGpu {
   pub surfaces: WindowSurfaces,
   /// Whether the driver pipelines were saved after a level first became ready.
   pub is_level_cache_saved: bool,
+  /// Hold that shows a rate-limited window's frames at even times.
+  pub present_timer: PresentTimer,
   /// Latency limit for drawn frames that present nothing.
   pub unpresented: UnpresentedLatency,
 }

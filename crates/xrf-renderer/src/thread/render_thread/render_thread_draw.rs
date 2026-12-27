@@ -306,7 +306,7 @@ impl RenderThread {
     if self.hosts.values().any(|host| host.is_low_latency()) {
       FramePacing::LowLatency
     } else {
-      FramePacing::Present
+      FramePacing::Standard
     }
   }
 
@@ -418,7 +418,7 @@ impl RenderThread {
       }
     };
     let acquired: Duration = windows.iter().map(|window| window.acquire).sum();
-    let SubmittedFrame { groups, index }: SubmittedFrame =
+    let SubmittedFrame { groups, index, paced }: SubmittedFrame =
       self.submit_frame(running, executed, encoder, recording, acquired, &mut phases);
     // Without a present no swapchain limits this frame.
     let is_unpresented: bool = !windows
@@ -436,7 +436,11 @@ impl RenderThread {
     running.reflex.mark(self.latency_frame, ReflexMarker::RenderSubmitEnd);
     self.end_view_frames(frames, copies);
 
-    let cpu: Duration = started.elapsed().saturating_sub(acquired + held);
+    let cpu: Duration = started.elapsed().saturating_sub(acquired + held + paced);
+
+    if !is_unpresented {
+      self.hold_present(running);
+    }
 
     running.reflex.mark(self.latency_frame, ReflexMarker::PresentStart);
     self.present_windows(&running.gpu.context.queue, windows, phases, cpu, span, &groups);

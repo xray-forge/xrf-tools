@@ -14,12 +14,14 @@ pub(crate) struct FrameSpanTimer {
   /// Resolved timestamps, two per slot at the slot's aligned offset.
   resolve: wgpu::Buffer,
   slots: Vec<GpuReadback>,
-  /// Slot of the frame being recorded, if one was free.
+  /// Slot of the current frame, if one was free.
   slot: Option<usize>,
   /// Tag of the frame in each slot.
   tags: Vec<u64>,
   /// Time the frame in each slot read its cameras.
   started: Vec<Instant>,
+  /// Time the frame in each slot is held until before it is shown, if it is.
+  shown_at: Vec<Option<Instant>>,
   /// Milliseconds per timestamp tick.
   period: f32,
   /// Latest calibration of the GPU clock to the CPU's, renewed after `GpuClockCalibration::KEPT`; `None` where the
@@ -59,6 +61,7 @@ impl FrameSpanTimer {
       slot: None,
       tags: vec![0; Self::SLOTS],
       started: vec![now; Self::SLOTS],
+      shown_at: vec![None; Self::SLOTS],
       period: queue.get_timestamp_period() / 1_000_000.0,
       calibration: None,
       calibrated: None,
@@ -83,13 +86,14 @@ impl FrameSpanTimer {
     self.slot = Some(slot);
     self.tags[slot] = tag;
     self.started[slot] = started;
+    self.shown_at[slot] = None;
   }
 
   /// Returns the commands that write the end timestamp and copy both out, or `None` when the start was not written.
   ///
   /// They must be submitted after all other commands of the frame.
   pub(crate) fn end(&mut self, device: &wgpu::Device) -> Option<wgpu::CommandBuffer> {
-    let (queries, slot) = (self.queries.as_ref()?, self.slot.take()?);
+    let (queries, slot) = (self.queries.as_ref()?, self.slot?);
     let mut encoder: wgpu::CommandEncoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
       label: Some("frame span"),
     });
@@ -102,6 +106,13 @@ impl FrameSpanTimer {
     self.slots[slot].mark_recorded();
 
     Some(encoder.finish())
+  }
+
+  /// Records that the frame just submitted is held until `at` before it is shown, which counts in its latency.
+  pub(crate) fn note_hold(&mut self, at: Instant) {
+    if let Some(slot) = self.slot {
+      self.shown_at[slot] = Some(at);
+    }
   }
 
   /// Requests the timestamps of the frame just submitted; call it after each submit.
@@ -126,7 +137,7 @@ impl FrameSpanTimer {
       self.calibrated = Some(Instant::now());
     }
 
-    for ((slot, tag), started) in self.slots.iter().zip(&self.tags).zip(&self.started) {
+    for (index, slot) in self.slots.iter().enumerate() {
       let Some(Ok((start, end))) = slot.take(|bytes| {
         let (stamps, _) = bytes.as_chunks::<8>();
 
@@ -136,13 +147,14 @@ impl FrameSpanTimer {
       };
 
       spans.push(FrameSpan {
-        tag: *tag,
+        tag: self.tags[index],
         // Some drivers return ticks that run backwards; those count as zero.
         gpu: end.saturating_sub(start) as f32 * period,
         render_latency: self
           .calibration
           .and_then(|calibration| calibration.get_instant(end))
-          .map(|done| done.saturating_duration_since(*started).as_secs_f32() * 1000.0),
+          .map(|done| self.shown_at[index].map_or(done, |shown_at| shown_at.max(done)))
+          .map(|ready| ready.saturating_duration_since(self.started[index]).as_secs_f32() * 1000.0),
       });
     }
 

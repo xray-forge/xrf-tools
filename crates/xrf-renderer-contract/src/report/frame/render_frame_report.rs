@@ -38,7 +38,8 @@ pub struct RenderFrameReport {
   pub gpu_time: Option<f32>,
   /// GPU time of each frame read back in the span, in order, in milliseconds; results arrive a few frames late.
   pub gpu_times: Vec<f32>,
-  /// Mean time from reading a frame's camera to the GPU finishing its last command, in milliseconds.
+  /// Mean time from reading a frame's camera to the GPU finishing its last command, in milliseconds, or to the end of
+  /// the hold that shows a rate-limited frame at an even time.
   ///
   /// It leaves out the present queue and the display's scanout. `None` when the device cannot time frames or match the
   /// GPU's clock to the CPU's, which only D3D12 can.
