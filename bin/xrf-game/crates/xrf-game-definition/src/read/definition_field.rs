@@ -1,9 +1,11 @@
+use xrf_ltx::LtxValue;
+
 use crate::read::definition_item::DefinitionItem;
 use crate::read::definition_reader::DefinitionReader;
 use crate::schema::definition_field_schema::DefinitionFieldSchema;
 use crate::schema::definition_presence::DefinitionPresence;
 use crate::schema::definition_shape::DefinitionShape;
-use crate::tree::definition_text::DefinitionText;
+use crate::source::definition_syntax::DefinitionSyntax;
 
 /// Type of a struct's field: an item, an `Option` of one that may be left out, or a `Vec` for a list.
 pub trait DefinitionField: Sized {
@@ -66,9 +68,9 @@ impl<T: DefinitionItem> DefinitionField for Vec<T> {
   }
 
   fn check_text(text: &str) -> Result<(), String> {
-    DefinitionText::split_items(text)
-      .into_iter()
-      .try_for_each(T::check_item)
+    DefinitionSyntax::split_texts(&LtxValue::Text(String::from(text)))?
+      .iter()
+      .try_for_each(|text| T::check_item(text))
   }
 
   fn read(reader: &mut DefinitionReader<'_>, field: &DefinitionFieldSchema) -> Option<Self> {

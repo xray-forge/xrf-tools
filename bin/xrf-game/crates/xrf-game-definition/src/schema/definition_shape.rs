@@ -6,7 +6,7 @@ use crate::schema::definition_value_type::DefinitionValueType;
 pub enum DefinitionShape {
   /// One value: `rate = 570`.
   Value(DefinitionValueType),
-  /// Values split by commas: `modes = single, automatic`.
+  /// Values split by commas: `modes = single, automatic`, or `modes = [single, automatic]`.
   List(DefinitionValueType),
   /// Fields under the field's name: `fire.rate = 570`. The schema is a function, since a part may hold itself in a
   /// list.
@@ -16,7 +16,7 @@ pub enum DefinitionShape {
 }
 
 impl DefinitionShape {
-  /// Returns whether commas split the field's text, so a record on one line holds it in square brackets.
+  /// Returns whether the field takes values split by commas, so it may stand in square brackets.
   pub(crate) fn is_split(&self) -> bool {
     matches!(self, Self::List(_) | Self::Value(DefinitionValueType::Vector))
   }

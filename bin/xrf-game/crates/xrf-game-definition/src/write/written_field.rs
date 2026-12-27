@@ -1,3 +1,6 @@
+use xrf_ltx::LtxValue;
+
+use crate::source::definition_syntax::DefinitionSyntax;
 use crate::tree::definition_entry::DefinitionEntry;
 
 /// Field of a definition being written.
@@ -25,6 +28,17 @@ impl WrittenField {
       .next()
       .is_some_and(DefinitionEntry::is_numbered)
       .then_some(record)
+  }
+
+  /// Returns the value as a record holds it, a list in its brackets, or `None` when the text does not split.
+  pub(crate) fn to_value(&self) -> Option<LtxValue> {
+    let text: LtxValue = LtxValue::Text(self.text.clone());
+
+    if self.is_split {
+      DefinitionSyntax::split_items(&text).ok().map(LtxValue::List)
+    } else {
+      Some(text)
+    }
   }
 
   /// Returns the field's whole path in the definition.

@@ -29,6 +29,7 @@ fn read(fields: &str) -> (Option<Light>, Vec<String>) {
 
 #[test]
 fn a_vector_reads_from_three_numbers_and_keeps_its_default() {
+  assert_eq!(read("color = [0.6, 0.5, 1.3]"), read("color = 0.6,0.5 , 1.3"));
   assert_eq!(
     read("color = 0.6,0.5 , 1.3"),
     (
@@ -46,6 +47,7 @@ fn a_vector_of_other_than_three_numbers_or_past_its_bounds_is_refused() {
   for (color, message) in [
     ("0.6, 0.5", "holds 2 numbers, and takes three split by commas"),
     ("1, 2, 3, 4", "holds 4 numbers, and takes three split by commas"),
+    ("[1, 2]", "holds 2 numbers, and takes three split by commas"),
     ("1, two, 3", "'two' is no number"),
     ("1, , 3", "'' is no number"),
     ("0.6, -0.5, 1", "is 0.6, -0.5, 1, and takes a number from 0"),

@@ -1,9 +1,13 @@
 use std::fmt::Display;
 
+use xrf_ltx::LtxValue;
+
 use crate::read::definition_type::DefinitionType;
 use crate::schema::definition_kind::DefinitionKind;
 use crate::schema::definition_presence::DefinitionPresence;
 use crate::schema::definition_schema::DefinitionSchema;
+use crate::schema::definition_shape::DefinitionShape;
+use crate::schema::definition_value_type::DefinitionValueType;
 use crate::write::written_definition::WrittenDefinition;
 use crate::write::written_field::WrittenField;
 
@@ -39,7 +43,8 @@ impl DefinitionWriter {
 
   /// Writes `value` as the field at `path` of the current part.
   ///
-  /// A field the schema lacks, or a value it refuses, is reported as an issue.
+  /// A text that would read as a list or a record is quoted. A field the schema lacks, or a value it refuses, is
+  /// reported as an issue.
   pub fn write(&mut self, path: &str, value: impl Display) {
     let mut field: WrittenField = WrittenField {
       part: self.part.clone(),
@@ -52,6 +57,10 @@ impl DefinitionWriter {
 
     match self.schema.find_field(&path) {
       Ok(schema) => {
+        if matches!(schema.shape, DefinitionShape::Value(DefinitionValueType::Text)) {
+          field.text = LtxValue::quote_text(&field.text).into_owned();
+        }
+
         if let Err(message) = schema.check_text(&field.text) {
           self.issues.push(format!("{path}: {message}"));
         }

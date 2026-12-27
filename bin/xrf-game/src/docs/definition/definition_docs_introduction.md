@@ -25,10 +25,11 @@ burn = 0.1
 - A header is the kind, then the definition's own name: lowercase letters, digits, `_` and `-`.
 - An item that protects or fires is two definitions of one name: its `item`, and its `armor` or `weapon`.
 - A dot goes one level deeper, in a header or in a field. `protection.burn` under `[armor.my_vest]` means the same.
-- A list of values stands on one line, split by commas. A list of records is numbered from 1 with no gap.
-- A record may stand on one line in braces, where a list, a position or a colour takes square brackets. The two lines
+- A list of values stands on one line, split by commas, with or without square brackets around it. A list of records is
+  numbered from 1 with no gap.
+- A record may stand on one line in braces, where a list, a position or a colour needs square brackets. The two lines
   `bullets.plates.1.bones = bip01_spine, bip01_spine1` and `bullets.plates.1.armor = 0.3` mean the same.
-- `;` and `//` start a comment. A text holding either stands in quotes.
+- `;` and `//` start a comment. A text holding either stands in quotes, and so does one starting with `[` or `{`.
 - A header starting with `!` changes a definition declared already: `![armor.my_vest]`. Without the mark, a second
   definition of one name is refused.
 

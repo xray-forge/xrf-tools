@@ -1,12 +1,13 @@
 use xrf_collections::BTreeMap;
-use xrf_ltx::LtxKeyOperation;
+use xrf_ltx::{LtxKeyOperation, LtxValue};
 
 use crate::issue::definition_issue::DefinitionIssue;
 use crate::issue::definition_issues::DefinitionIssues;
 use crate::source::definition_statement::DefinitionStatement;
+use crate::source::definition_syntax::DefinitionSyntax;
 use crate::tree::definition_entry::DefinitionEntry;
+use crate::tree::definition_entry_field::DefinitionEntryField;
 use crate::tree::definition_key::DefinitionKey;
-use crate::tree::definition_text::DefinitionText;
 
 /// Changes one layer makes to one definition, gathered from all its files before any applies, so their order never
 /// matters.
@@ -72,14 +73,11 @@ impl DefinitionPatch {
     let DefinitionStatement {
       path,
       operation,
-      text,
-      is_bracketed,
+      value,
       location,
     } = statement;
-    let held: String = entry.fields.get(path).map(|it| it.text.clone()).unwrap_or_default();
-    let mut items: Vec<&str> = DefinitionText::split_items(&held);
 
-    let text: String = match operation {
+    let value: LtxValue = match operation {
       LtxKeyOperation::Delete => {
         if !entry.unset(path) {
           issues.push(
@@ -90,42 +88,53 @@ impl DefinitionPatch {
 
         return;
       }
-      LtxKeyOperation::Set => text.clone(),
-      LtxKeyOperation::ListRemove => {
-        for removed in DefinitionText::split_items(text) {
-          if items.contains(&removed) {
-            items.retain(|item| *item != removed);
-          } else {
+      LtxKeyOperation::Set => value.clone(),
+      LtxKeyOperation::ListRemove | LtxKeyOperation::ListAppend => {
+        let held: Option<&DefinitionEntryField> = entry.fields.get(path);
+        let items: Vec<LtxValue> = match held.map(|field| DefinitionSyntax::split_items(&field.value)) {
+          Some(Ok(items)) => items,
+          // Reading the unchanged field reports why it does not split.
+          Some(Err(_)) => return,
+          None => Vec::new(),
+        };
+        let changed: Vec<LtxValue> = match DefinitionSyntax::split_items(value) {
+          Ok(changed) => changed,
+          Err(message) => {
+            issues.push(DefinitionIssue::of_field(location, key, path, message));
+
+            return;
+          }
+        };
+
+        if *operation == LtxKeyOperation::ListAppend {
+          LtxValue::List([items, changed].concat())
+        } else {
+          for missing in changed.iter().filter(|item| !items.contains(item)) {
             issues.push(
               DefinitionIssue::of_field(
                 location,
                 key,
                 path,
-                format!("does not hold '{removed}', so removing it changes nothing"),
+                format!("does not hold '{missing}', so removing it changes nothing"),
               )
               .into_warning(),
             );
           }
-        }
 
-        // Removing from a list that is not set leaves it unset, rather than set and empty.
-        if !entry.fields.contains_key(path) {
-          return;
-        }
+          // Removing from a list that is not set leaves it unset, rather than set and empty.
+          if held.is_none() {
+            return;
+          }
 
-        items.join(", ")
-      }
-      LtxKeyOperation::ListAppend => {
-        items.extend(DefinitionText::split_items(text));
-        items.join(", ")
+          LtxValue::List(items.into_iter().filter(|item| !changed.contains(item)).collect())
+        }
       }
     };
 
     entry.fields.insert(
       path.clone(),
-      DefinitionText {
-        text,
-        is_bracketed: *is_bracketed,
+      DefinitionEntryField {
+        value,
         location: location.clone(),
       },
     );

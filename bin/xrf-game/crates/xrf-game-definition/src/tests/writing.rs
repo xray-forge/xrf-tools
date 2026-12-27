@@ -18,6 +18,8 @@ impl DefinitionKind for LampKind {
 #[derive(Clone, Debug, Definition, PartialEq)]
 #[definition(kind = LampKind)]
 struct Lamp {
+  /// Its label.
+  label: Option<String>,
   /// How bright it is.
   #[field(default = 1.0, min = 0)]
   brightness: f32,
@@ -95,6 +97,7 @@ fn leaves_out_defaults_however_they_are_written_and_keeps_parts_there_only_by_a_
   assert_eq!(
     lamp,
     Lamp {
+      label: None,
       brightness: 1.0,
       bulbs: 1,
       lit: Vec::new(),
@@ -103,6 +106,26 @@ fn leaves_out_defaults_however_they_are_written_and_keeps_parts_there_only_by_a_
       charms: vec![shade(0.5), shade(2.0)],
     }
   );
+}
+
+#[test]
+fn quotes_a_text_that_would_read_as_a_list_or_a_record() {
+  for label in ["[old] lamp", "{rare}", "old [lamp]"] {
+    let mut writer: DefinitionWriter = DefinitionWriter::new::<Lamp>();
+
+    writer.write("label", label);
+
+    let mut loader: DefinitionLoader = DefinitionLoader::new(&[layer(&[(BASE, &write(&writer.finish()))])]);
+
+    assert_eq!(
+      loader
+        .read::<Lamp>()
+        .remove("hall")
+        .and_then(|lamp| lamp.label)
+        .as_deref(),
+      Some(label)
+    );
+  }
 }
 
 #[test]

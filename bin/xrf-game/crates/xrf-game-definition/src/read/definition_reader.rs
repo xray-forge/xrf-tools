@@ -1,4 +1,7 @@
+use std::borrow::Cow;
+
 use xrf_collections::{BTreeMap, BTreeSet};
+use xrf_ltx::LtxValue;
 
 use crate::issue::definition_issue::DefinitionIssue;
 use crate::issue::definition_issues::DefinitionIssues;
@@ -10,9 +13,10 @@ use crate::read::definition_value::DefinitionValue;
 use crate::schema::definition_field_schema::DefinitionFieldSchema;
 use crate::schema::definition_path_error::DefinitionPathError;
 use crate::schema::definition_presence::DefinitionPresence;
+use crate::source::definition_syntax::DefinitionSyntax;
 use crate::tree::definition_entry::DefinitionEntry;
+use crate::tree::definition_entry_field::DefinitionEntryField;
 use crate::tree::definition_key::DefinitionKey;
-use crate::tree::definition_text::DefinitionText;
 
 /// Reads the fields of one definition, or of a part of it, into Rust types.
 ///
@@ -82,13 +86,21 @@ impl<'a> DefinitionReader<'a> {
   pub(crate) fn read_value<T: DefinitionValue>(&mut self, field: &DefinitionFieldSchema) -> Option<T> {
     let path: String = self.join(field.name);
 
-    if let Some(DefinitionText { text, location, .. }) = self.entry.fields.get(&path) {
-      return self.parse(text, field, &path, location);
+    if let Some(DefinitionEntryField { value, location }) = self.entry.fields.get(&path) {
+      return match Self::get_text(value, field) {
+        Ok(text) => self.parse(&text, field, &path, location),
+        Err(message) => self.refuse(location, &path, message),
+      };
     }
 
     if let DefinitionPresence::Default(text) = field.presence {
       // Bounds are checked here too, so a default its own field refuses is reported.
       return self.parse(text, field, &path, &self.entry.location);
+    }
+
+    // Written as if it held fields of its own, which the check of the fields reports.
+    if self.entry.holds(&path) {
+      return None;
     }
 
     // A field missing from a part is reported at the part's first written line, otherwise at the definition's header.
@@ -98,38 +110,38 @@ impl<'a> DefinitionReader<'a> {
       self.entry.locate(&self.path).clone()
     };
 
-    self
-      .issues
-      .push(DefinitionIssue::of_field(&location, self.key, &path, "is missing"));
-
-    None
+    self.refuse(&location, &path, "is missing")
   }
 
   /// Reads `field` as values split by commas, empty when left out.
   pub(crate) fn read_values<T: DefinitionValue>(&mut self, field: &DefinitionFieldSchema) -> Option<Vec<T>> {
     let path: String = self.join(field.name);
-    let Some(DefinitionText { text, location, .. }) = self.entry.fields.get(&path) else {
+    let Some(DefinitionEntryField { value, location }) = self.entry.fields.get(&path) else {
       return Some(Vec::new());
     };
-    let items: Vec<Option<T>> = DefinitionText::split_items(text)
-      .into_iter()
-      .map(|item| {
-        if item.is_empty() {
-          self.issues.push(DefinitionIssue::of_field(
-            location,
-            self.key,
-            &path,
-            "has a comma with nothing beside it",
-          ));
 
-          return None;
-        }
+    match DefinitionSyntax::split_texts(value) {
+      Ok(texts) => {
+        let items: Vec<Option<T>> = texts
+          .iter()
+          .map(|text| self.parse(text, field, &path, location))
+          .collect();
 
-        self.parse(item, field, &path, location)
-      })
-      .collect();
+        items.into_iter().collect()
+      }
+      Err(message) => self.refuse(location, &path, message),
+    }
+  }
 
-    items.into_iter().collect()
+  /// Returns the one text of `value`: a position or a colour may write its numbers in square brackets.
+  fn get_text<'v>(value: &'v LtxValue, field: &DefinitionFieldSchema) -> Result<Cow<'v, str>, String> {
+    match value {
+      LtxValue::Text(text) => Ok(Cow::Borrowed(text)),
+      _ if field.shape.is_split() => Ok(Cow::Owned(DefinitionSyntax::split_texts(value)?.join(", "))),
+      _ => Err(String::from(
+        "holds one value, not a list; a text that starts with a bracket takes quotes",
+      )),
+    }
   }
 
   /// Reads the part at `path`.
@@ -168,42 +180,26 @@ impl<'a> DefinitionReader<'a> {
 
         Some(value)
       }
-      Err(message) => {
-        self
-          .issues
-          .push(DefinitionIssue::of_field(location, self.key, path, message));
-
-        None
-      }
+      Err(message) => self.refuse(location, path, message),
     }
   }
 
-  /// Reports each written field that `T` does not declare, or declares in another shape, once at its first line, and
-  /// each single value written as a list.
+  /// Reports why the field at `path` does not read, and returns the nothing it reads as.
+  fn refuse<T>(&mut self, location: &DefinitionLocation, path: &str, message: impl Into<String>) -> Option<T> {
+    self
+      .issues
+      .push(DefinitionIssue::of_field(location, self.key, path, message));
+
+    None
+  }
+
+  /// Reports each written field that `T` does not declare, or declares in another shape, once at its first line.
   fn check_fields<T: DefinitionPart>(&mut self) {
     let mut told: BTreeMap<String, DefinitionIssue> = BTreeMap::new();
 
-    for (
-      path,
-      DefinitionText {
-        is_bracketed, location, ..
-      },
-    ) in &self.entry.fields
-    {
-      let error: DefinitionPathError = match T::describe().find_field(path) {
-        // Read as text, the items of the brackets would silently become one value with commas.
-        Ok(field) if *is_bracketed && !field.shape.is_split() => {
-          self.issues.push(DefinitionIssue::of_field(
-            location,
-            self.key,
-            path,
-            "holds one value, which takes no square brackets",
-          ));
-
-          continue;
-        }
-        Ok(_) => continue,
-        Err(error) => error,
+    for (path, DefinitionEntryField { location, .. }) in &self.entry.fields {
+      let Err(error) = T::describe().find_field(path) else {
+        continue;
       };
       let issue: DefinitionIssue = DefinitionIssue::of_field(location, self.key, error.get_path(), error.describe());
       let issue: DefinitionIssue = match error {

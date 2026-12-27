@@ -9,9 +9,9 @@ use crate::issue::definition_location::DefinitionLocation;
 use crate::source::definition_file::DefinitionFile;
 use crate::source::definition_file_part::DefinitionFilePart;
 use crate::tree::definition_entry::DefinitionEntry;
+use crate::tree::definition_entry_field::DefinitionEntryField;
 use crate::tree::definition_key::DefinitionKey;
 use crate::tree::definition_patch::DefinitionPatch;
-use crate::tree::definition_text::DefinitionText;
 
 /// All definitions of a game with their layers merged, by kind and then by name.
 #[derive(Clone, Debug, Default)]
@@ -154,9 +154,8 @@ impl DefinitionTree {
         } else {
           entry.fields.insert(
             statement.path,
-            DefinitionText {
-              text: statement.text,
-              is_bracketed: statement.is_bracketed,
+            DefinitionEntryField {
+              value: statement.value,
               location: statement.location,
             },
           );

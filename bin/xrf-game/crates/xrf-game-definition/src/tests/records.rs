@@ -1,4 +1,4 @@
-//! Records written on one line: their reading, their patches, their refusals and their writing.
+//! Lists in brackets and records on one line: their reading, their patches, their refusals and their writing.
 
 use xrf_math::glam::Vec3;
 
@@ -76,6 +76,14 @@ const ONE_LINE: &str = "\
 2 = {label=weapons\\ak,members=[]} ; a comment
 ";
 
+const NESTED: &str = "\
+[camp.a]
+squads.1 = { label = \"one, two; three\", members = [novice, veteran], orders.1 = { what = chance(0.5, night), hours = 2 } }
+squads.1.place = [1, 2.5, -3]
+squads.2.label = weapons\\ak
+squads.2.members = []
+";
+
 #[test]
 fn a_record_on_one_line_reads_as_its_dotted_fields() {
   let dotted: (Option<Camp>, Vec<String>) = load(DOTTED, "");
@@ -85,6 +93,7 @@ fn a_record_on_one_line_reads_as_its_dotted_fields() {
   assert_eq!(squads[0].label, "one, two; three");
   assert_eq!(squads[0].orders[0].what, "chance(0.5, night)");
   assert_eq!(load(ONE_LINE, ""), dotted);
+  assert_eq!(load(NESTED, ""), dotted);
 }
 
 #[test]
@@ -105,6 +114,31 @@ fn a_patch_in_either_spelling_changes_only_the_fields_it_names() {
 }
 
 #[test]
+fn a_list_keeps_its_items_whole_in_either_spelling_and_under_a_patch() {
+  let read = |base: &str, patch: &str| {
+    let (camp, issues) = load(&format!("[camp.a]\nsquads.1.label = a\n{base}\n"), patch);
+
+    assert_eq!(issues, [""; 0], "{base} {patch}");
+
+    camp.expect("the camp").squads.remove(0).members
+  };
+
+  for base in [
+    "squads.1.members = \"one, two\", if(a, b)",
+    "squads.1.members = [\"one, two\", if(a, b)]",
+  ] {
+    assert_eq!(read(base, ""), ["one, two", "if(a, b)"]);
+    assert_eq!(
+      read(
+        base,
+        "![camp.a]\n<squads.1.members = \"one, two\"\n>squads.1.members = [\"c, d\", e]\n"
+      ),
+      ["if(a, b)", "c, d", "e"]
+    );
+  }
+}
+
+#[test]
 fn a_record_that_is_not_one_is_refused_by_its_line() {
   let tell = |line: &str| {
     let lines: Vec<String> = load(&format!("[camp.a]\n{line}\n"), "").1;
@@ -115,9 +149,9 @@ fn a_record_that_is_not_one_is_refused_by_its_line() {
   };
 
   for (line, expected) in [
-    ("squads.1 = {+info} 4, 2", "squads.1: is a condlist of X-Ray's configs"),
-    ("label = {=is_night !info} a", "label: is a condlist of X-Ray's configs"),
-    ("squads.1 = { label = a // b }", "squads.1: does not end with '}'"),
+    ("squads.1 = {+info} 4, 2", "squads.1: is a condition list"),
+    ("label = {=is_night !info} a", "label: is a condition list"),
+    ("squads.1 = { label = a // b }", "squads.1: lacks a '}'"),
     ("squads.1 = { }", "squads.1: holds no field"),
     (
       "squads.1 = { label = a, }",
@@ -128,18 +162,25 @@ fn a_record_that_is_not_one_is_refused_by_its_line() {
       "squads.1: holds 'c' with no '='",
     ),
     (
-      "squads.1 = { label = a, orders.1 = { what = b } }",
-      "squads.1: holds another brace",
-    ),
-    (
-      "squads.1 = { members = [[a, b], [c]] }",
-      "squads.1: holds 'members', which is not one list",
+      "squads.1 = { label = a, members = [[a, b], [c]] }",
+      "squads.1.members: holds '[a, b]' in its list, which takes plain values alone",
     ),
     (
       "squads.1 = { members = [a] b }",
-      "squads.1: holds 'members', which is not one list",
+      "squads.1: has 'b' where a comma belongs",
     ),
-    ("squads.1 = { members = [a, b }", "squads.1: lacks a ']'"),
+    (
+      "squads = [{ label = a }]",
+      "squads: is a list of records, each numbered",
+    ),
+    (
+      "label = [old] camp",
+      "label: has 'camp' after its closing bracket: a text that starts with a bracket or a brace takes quotes",
+    ),
+    (
+      "squads.1 = { members = [a, b }",
+      "squads.1: has a '}' that closes nothing",
+    ),
     ("squads.1 = { label = a) }", "squads.1: has a ')' that closes nothing"),
     ("squads.1 = { Label = a }", "squads.1: 'Label' is no name"),
     (
@@ -148,15 +189,12 @@ fn a_record_that_is_not_one_is_refused_by_its_line() {
     ),
     (
       "squads = { label = a }",
-      "squads: starts with a brace, which only a numbered record does",
+      "squads.label: is a record of a list, which is named by its number",
     ),
+    ("label = { a = b }", "label: holds one value, not fields of its own"),
     (
       "squads.1 = { label = [a, b] }",
-      "squads.1.label: holds one value, which takes no square brackets",
-    ),
-    (
-      "squads.1.members = [a, b]",
-      "squads.1.members: stands in square brackets",
+      "squads.1.label: holds one value, not a list; a text that starts with a bracket takes quotes",
     ),
   ] {
     let told: String = tell(line);
@@ -167,12 +205,25 @@ fn a_record_that_is_not_one_is_refused_by_its_line() {
     );
   }
 
-  assert_eq!(
-    load(ONE_LINE, "![camp.a]\n>squads = { label = b }\n").1,
-    [
-      "mod.ltx:2: failure: [camp.a] squads: adds or removes a whole record, which '>' does not do: write the record under its number"
-    ]
-  );
+  for (line, expected) in [
+    (
+      ">squads = { label = b }",
+      "squads: adds or removes a whole record, which '>' does not do: write the record under its number",
+    ),
+    (
+      ">squads.1.members = []",
+      "squads.1.members: names nothing to add or remove",
+    ),
+    (
+      ">squads.1.label = b",
+      "squads.1.label: holds one value, not a list; a text that starts with a bracket takes quotes",
+    ),
+  ] {
+    assert_eq!(
+      load(ONE_LINE, &format!("![camp.a]\n{line}\n")).1,
+      [format!("mod.ltx:2: failure: [camp.a] {expected}")]
+    );
+  }
 }
 
 #[test]

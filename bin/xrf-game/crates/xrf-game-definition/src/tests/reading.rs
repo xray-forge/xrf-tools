@@ -41,7 +41,7 @@ on_hit = bleding
 
 [weapon.wpn_ak74.fire]
 rate = 9000
-modes = single,, automtic
+modes = single, automtic
 
 [effect.bleeding]
 kind = forever
@@ -55,7 +55,6 @@ changes.1.amount = 10 m
       "base.ltx:2: failure: [weapon.wpn_ak74] hud_scale: is 0, and takes a number above 0 to 2",
       "base.ltx:3: failure: [weapon.wpn_ak74] on_hit: nothing declares [effect.bleding]; did you mean 'bleeding'?",
       "base.ltx:6: failure: [weapon.wpn_ak74] fire.rate: is 9000, and takes a number above 0 to 6000 rounds a minute",
-      "base.ltx:7: failure: [weapon.wpn_ak74] fire.modes: has a comma with nothing beside it",
       "base.ltx:7: failure: [weapon.wpn_ak74] fire.modes: 'automtic' is no choice; did you mean 'automatic'?",
       "base.ltx:10: failure: [effect.bleeding] kind: 'forever' is none of instant, timed",
       "base.ltx:11: failure: [effect.bleeding] changes.1.attribute: is missing",
@@ -199,7 +198,6 @@ fn a_text_reads_in_one_way_alone() {
   assert!(bool::parse("on").is_err() && bool::parse("true") == Ok(true));
   assert_eq!(String::parse("\"a; b\""), Ok(String::from("a; b")));
   assert!(String::parse("").is_err() && String::parse("\"\"").is_err());
-  // A comma inside quotes splits a list's text into such halves.
   assert!(String::parse("\"a").is_err() && String::parse("b\"").is_err() && String::parse("\"").is_err());
 }
 

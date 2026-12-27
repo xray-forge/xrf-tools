@@ -27,14 +27,14 @@ modes = single, automatic
 ```
 
 - Names are lowercase letters, digits, `_` and `-`.
-- A list of values is one line, separated by commas. A list of records is numbered from 1 with no gap.
-- A numbered record may be one line in braces. This only shortens its dotted fields: `1 = { amount = 2 }` is
-  `1.amount = 2`, in a patch too. A record inside it takes lines of its own: `1.steps.1 = { wait = 5 }`.
-- A position, a rotation or a colour is three numbers separated by commas: `position = 0.02, -0.01, 0.15`.
-- Inside braces, a list, a position or a colour stands in square brackets, and only there:
-  `1 = { bones = [head, neck], armor = 0.3 }`. A comma in brackets or quotes does not end a field.
-- A text may be quoted, so it can contain `;` or `//`; on one line, only the first quoted text can. A text in a list
-  cannot contain a comma, quoted or not.
+- A list of values is one line, separated by commas: `modes = single, automatic`, or `modes = [single, automatic]`. A
+  list of records is numbered from 1 with no gap.
+- A position, a rotation or a colour is three numbers, written as a list of values: `position = 0.02, -0.01, 0.15`.
+- A part or a numbered record may be one line in braces. This only shortens its dotted fields: `1 = { amount = 2 }` is
+  `1.amount = 2`, in a patch too. Records nest: `1 = { bones = [head, neck], steps.1 = { wait = 5 } }`.
+- Inside braces a list needs its square brackets. Commas in brackets, quotes or parentheses do not split.
+- A text takes quotes when it starts with `[` or `{`, when it contains `;` or `//`, or when it contains a comma inside a
+  list or braces. Only the first quoted text of a line can contain `;` or `//`.
 - A file is UTF-8, and a definition is written whole in one file. There is no `#include`, parent or deletion.
 
 ## Layers
@@ -119,8 +119,9 @@ and a commented template for each. Write the comments for the people who write d
 
 ## Writing
 
-`DefinitionWriter` writes one definition field by field, checked against the schema of its type. It leaves out a value
-equal to the default, unless an optional part or a list's record would otherwise disappear. An unknown field and a value
+`DefinitionWriter` writes one definition field by field, checked against the schema of its type. It quotes a text that
+would read as a list or a record. It leaves out a value equal to the default, unless an optional part or a list's record
+would otherwise disappear. An unknown field and a value
 of the wrong type or out of bounds become issues of the finished `WrittenDefinition`. The name is given last, so
 definitions that differ only in name are equal.
 

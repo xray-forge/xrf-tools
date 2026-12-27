@@ -51,16 +51,25 @@ impl DefinitionSchema {
         refuse("is a list of records, each numbered: write its fields under 1, 2, 3")
       }
       (DefinitionShape::Part(part), Some(rest)) => part().find_field(rest).map_err(|error| error.into_nested(name)),
-      (DefinitionShape::Records(record), Some(rest)) => match rest.split_once('.') {
-        Some((record_name, _)) if !DefinitionEntry::is_numbered(record_name) => Err(DefinitionPathError::Misshapen {
-          path: format!("{name}.{record_name}"),
-          reason: "is a record of a list, which is named by its number: write 1, 2, 3",
-        }),
-        Some((number, rest)) => record()
-          .find_field(rest)
-          .map_err(|error| error.into_nested(&format!("{name}.{number}"))),
-        None => refuse("is a list of records, each holding fields of its own, not a value"),
-      },
+      (DefinitionShape::Records(record), Some(rest)) => {
+        let (number, rest) = rest
+          .split_once('.')
+          .map_or((rest, None), |(number, rest)| (number, Some(rest)));
+
+        if !DefinitionEntry::is_numbered(number) {
+          return Err(DefinitionPathError::Misshapen {
+            path: format!("{name}.{number}"),
+            reason: "is a record of a list, which is named by its number: write 1, 2, 3",
+          });
+        }
+
+        match rest {
+          Some(rest) => record()
+            .find_field(rest)
+            .map_err(|error| error.into_nested(&format!("{name}.{number}"))),
+          None => refuse("is a list of records, each holding fields of its own, not a value"),
+        }
+      }
     }
   }
 }

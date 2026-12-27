@@ -1,9 +1,8 @@
 use std::fmt::Write;
 
 use xrf_collections::BTreeSet;
-use xrf_ltx::is_value_kept;
+use xrf_ltx::{LtxValue, LtxValueField, is_value_kept};
 
-use crate::source::definition_record::DefinitionRecord;
 use crate::write::written_field::WrittenField;
 use crate::write::written_part::WrittenPart;
 
@@ -74,26 +73,20 @@ impl WrittenDefinition {
       return None;
     }
 
-    let texts: Vec<String> = held
-      .iter()
-      .map(|(name, field)| {
-        if field.is_split {
-          format!("{name} = [{}]", field.text)
-        } else {
-          format!("{name} = {}", field.text)
-        }
-      })
-      .collect();
-    let record: String = format!("{{ {} }}", texts.join(", "));
-    let line: String = format!("{path} = {record}");
-    let is_kept: bool = is_value_kept(&record)
-      && DefinitionRecord::parse(&record).is_ok_and(|read| {
-        read
-          .fields
-          .iter()
-          .map(|field| (field.name, field.text))
-          .eq(held.iter().map(|(name, field)| (*name, field.text.as_str())))
-      });
+    let record: LtxValue = LtxValue::Record(
+      held
+        .into_iter()
+        .map(|(name, field)| {
+          Some(LtxValueField {
+            name: String::from(name),
+            value: field.to_value()?,
+          })
+        })
+        .collect::<Option<_>>()?,
+    );
+    let text: String = record.to_string();
+    let line: String = format!("{path} = {text}");
+    let is_kept: bool = is_value_kept(&text) && LtxValue::parse(&text).is_ok_and(|read| read == record);
 
     (is_kept && line.len() <= Self::WIDTH).then_some(line)
   }

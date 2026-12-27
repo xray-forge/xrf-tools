@@ -3,8 +3,8 @@ use xrf_collections::{BTreeMap, BTreeSet};
 use crate::issue::definition_issue::DefinitionIssue;
 use crate::issue::definition_issues::DefinitionIssues;
 use crate::issue::definition_location::DefinitionLocation;
+use crate::tree::definition_entry_field::DefinitionEntryField;
 use crate::tree::definition_key::DefinitionKey;
-use crate::tree::definition_text::DefinitionText;
 
 /// Definition with every layer merged, its fields by their whole paths.
 #[derive(Clone, Debug)]
@@ -13,18 +13,18 @@ pub(crate) struct DefinitionEntry {
   pub(crate) layer: usize,
   /// Location of the header that declares the definition.
   pub(crate) location: DefinitionLocation,
-  pub(crate) fields: BTreeMap<String, DefinitionText>,
+  pub(crate) fields: BTreeMap<String, DefinitionEntryField>,
 }
 
 impl DefinitionEntry {
   /// Returns the fields under `path`, each with the rest of its path: `rate` for `fire.rate` under `fire`.
-  pub(crate) fn list_under<'a>(&'a self, path: &str) -> impl Iterator<Item = (&'a str, &'a DefinitionText)> {
+  pub(crate) fn list_under<'a>(&'a self, path: &str) -> impl Iterator<Item = (&'a str, &'a DefinitionEntryField)> {
     let prefix: String = format!("{path}.");
 
     self
       .fields
       .range(prefix.clone()..)
-      .map_while(move |(path, text)| Some((path.strip_prefix(&prefix)?, text)))
+      .map_while(move |(path, field)| Some((path.strip_prefix(&prefix)?, field)))
   }
 
   /// Returns whether anything is written at `path` or under it.
@@ -46,8 +46,8 @@ impl DefinitionEntry {
       .fields
       .get(path)
       .into_iter()
-      .chain(self.list_under(path).map(|(_, text)| text))
-      .map(|text| &text.location)
+      .chain(self.list_under(path).map(|(_, field)| field))
+      .map(|field| &field.location)
       .min()
       .unwrap_or(&self.location)
   }
@@ -78,11 +78,11 @@ impl DefinitionEntry {
     for list in self.find_lists() {
       let mut names: BTreeMap<&str, &DefinitionLocation> = BTreeMap::new();
 
-      for (rest, text) in self.list_under(list) {
+      for (rest, field) in self.list_under(list) {
         names
           .entry(rest.split('.').next().unwrap_or_default())
-          .and_modify(|location| *location = (*location).min(&text.location))
-          .or_insert(&text.location);
+          .and_modify(|location| *location = (*location).min(&field.location))
+          .or_insert(&field.location);
       }
 
       let mut numbers: BTreeMap<u32, &DefinitionLocation> = BTreeMap::new();

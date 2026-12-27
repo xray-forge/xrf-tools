@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_error::XrfError;
-use xrf_ltx::{Ltx, LtxDocument, LtxItemKind, LtxKeyOperation, LtxSectionOperation};
+use xrf_ltx::{Ltx, LtxDocument, LtxItemKind, LtxKeyOperation, LtxSectionOperation, LtxValue};
 
 use crate::issue::definition_issue::DefinitionIssue;
 use crate::issue::definition_issues::DefinitionIssues;
@@ -9,6 +9,7 @@ use crate::issue::definition_location::DefinitionLocation;
 use crate::source::definition_file_part::DefinitionFilePart;
 use crate::source::definition_source::DefinitionSource;
 use crate::source::definition_statement::DefinitionStatement;
+use crate::source::definition_syntax::DefinitionSyntax;
 use crate::tree::definition_key::DefinitionKey;
 
 /// Definition file parsed by itself: its headers with their lines, every name checked for spelling.
@@ -191,22 +192,22 @@ impl DefinitionFile {
       ));
     }
 
-    let text: &str = match (operation, value.map(str::trim)) {
+    let value: LtxValue = match (operation, value.map(str::trim)) {
       (LtxKeyOperation::Set, None) => return Err(String::from("has no value: write 'name = value'")),
       (LtxKeyOperation::Delete, Some(_)) => {
         return Err(String::from("is unset and given a value at once: write one of the two"));
       }
-      (LtxKeyOperation::ListAppend | LtxKeyOperation::ListRemove, None | Some("")) => {
-        return Err(String::from("names nothing to add or remove"));
-      }
-      // Read as text, the brackets would silently become part of the first and the last item.
-      (_, Some(text)) if text.starts_with('[') => {
-        return Err(String::from(
-          "stands in square brackets, which a list has only in a record on one line; a text takes quotes",
-        ));
-      }
-      (_, text) => text.unwrap_or_default(),
+      (_, text) => DefinitionSyntax::parse(text.unwrap_or_default())?,
     };
+    let is_empty: bool = match &value {
+      LtxValue::Text(text) => text.is_empty(),
+      LtxValue::List(items) => items.is_empty(),
+      LtxValue::Record(_) => false,
+    };
+
+    if is_empty && matches!(operation, LtxKeyOperation::ListAppend | LtxKeyOperation::ListRemove) {
+      return Err(String::from("names nothing to add or remove"));
+    }
 
     Ok(DefinitionStatement {
       path: if part.path.is_empty() {
@@ -215,8 +216,7 @@ impl DefinitionFile {
         format!("{}.{name}", part.path)
       },
       operation,
-      text: String::from(text),
-      is_bracketed: false,
+      value,
       location,
     })
   }

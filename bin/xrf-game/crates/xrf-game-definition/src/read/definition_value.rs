@@ -91,9 +91,8 @@ impl DefinitionValue for String {
     DefinitionValueType::Text
   }
 
-  /// Removes one pair of quotes around the whole text, which keep a `;` or `//` from starting a comment.
-  ///
-  /// Any other quote is refused: in a list it is usually half of a text split at a comma.
+  /// Removes one pair of quotes around the whole text, which keep its commas, brackets and `;` from being syntax. Any
+  /// other quote is refused.
   fn parse(text: &str) -> Result<Self, String> {
     let text: &str = text
       .strip_prefix('"')
@@ -102,7 +101,7 @@ impl DefinitionValue for String {
 
     if text.contains('"') {
       return Err(Self::from(
-        "has a quote that is not one of a pair around the whole text; a text in a list holds no comma",
+        "has a quote that is not one of a pair around the whole text",
       ));
     }
 
