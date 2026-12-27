@@ -62,7 +62,7 @@ describe("LevelWeatherAmbientSection", () => {
       <LevelWeatherAmbientSection ambient={PLAYING} isPlayed={false} onPlay={() => {}} />
     );
 
-    expect(getByText("Switched off in the Particles menu.")).toBeInTheDocument();
+    expect(getByText("Switched off in View › Objects.")).toBeInTheDocument();
 
     rerender(<LevelWeatherAmbientSection ambient={null} isPlayed={true} onPlay={() => {}} />);
 

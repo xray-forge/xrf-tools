@@ -10,8 +10,9 @@ export const SPRITE_EQUIPMENT_EDITOR_HELP: IToolHelp = {
     "Use the grid and zoom controls to inspect the sheet. Select a cell to see the sections using it.",
     "Open `New sheet` to draw every item from its model. Compare the new sheet with the open one slot by slot, then " +
       "save it as a `.dds` or a `.png`.",
-    "Pick an item and open `Icon` to turn and light its model. Change as many items as needed, then select `Save " +
-      "items` to write them all into their configs at once.",
+    "Pick an item and open `Icon` to turn and light its model. Change as many items as needed, then select `Save` " +
+      "to write them all into their configs at once.",
+    "Drag a slot to move its item, or select one and use `Paste picture` to give it the clipboard's picture.",
     "After editing loose icons outside the application, use `Repack sprite` and confirm the displayed source and output.",
   ],
   nuances: [
@@ -33,8 +34,7 @@ export const SPRITE_EQUIPMENT_EDITOR_HELP: IToolHelp = {
     "Several sections can share one cell, so cell details may list more than one item.",
   ],
   limitations: [
-    "Single icons cannot be painted or replaced here, nor their configuration coordinates edited. Make those changes " +
-      "in the source files.",
+    "Icons cannot be painted here. Paint one in an image editor, then paste it over its slot.",
     "Archived configs and `DLTX` patches cannot be saved into, and a save writes nothing where a config changed since " +
       "it was read. Settings saved into a built game folder are lost with " +
       "the next build, so save them into the configs it is built from.",

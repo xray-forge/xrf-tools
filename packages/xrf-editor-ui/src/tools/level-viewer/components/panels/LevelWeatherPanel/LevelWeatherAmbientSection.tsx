@@ -57,7 +57,7 @@ export function LevelWeatherAmbientSection({
           label={
             isPlayed
               ? "None until the weather plays and the level's particles are read."
-              : "Switched off in the Particles menu."
+              : "Switched off in View › Objects."
           }
         />
       </EditorPanelSection>

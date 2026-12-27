@@ -99,7 +99,7 @@ export const STORAGE_GROUPS: ReadonlyArray<IStorageGroupDescriptor> = [
     matches: (key: string) => isInStorageNamespace(key, EStorageNamespace.PANELS),
   },
   {
-    description: "Theme, developer mode, catalog view, playback volume.",
+    description: "Theme, developer mode, catalog view, key bindings, renderer and level viewer settings.",
     id: EStorageGroup.PREFERENCES,
     isClearable: false,
     label: "Preferences",
