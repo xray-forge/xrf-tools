@@ -13,7 +13,7 @@ use xrf_shaders::ShaderLibraryFile;
 use xrf_skeleton::{SkeletonBoneShape, SkeletonBoneShapeKind, SkeletonJointKind, SkeletonJointLimit};
 use xrf_spawn::{
   AlifeObject, AlifeObjectAbstract, AlifeObjectBreakable, AlifeObjectDynamicVisual, AlifeObjectInherited, ClsId,
-  SpawnId, SpawnPacketHeader,
+  GameVertexId, SpawnId, SpawnPacketHeader,
 };
 
 use crate::build::level_build_breakable_export::LevelBuildBreakableExport;
@@ -474,7 +474,7 @@ impl LevelBuildBreakables {
       inherited: AlifeObjectInherited::CseAlifeObjectBreakable(Box::new(AlifeObjectBreakable {
         base: AlifeObjectDynamicVisual {
           base: AlifeObjectAbstract {
-            game_vertex_id: u16::MAX,
+            game_vertex_id: GameVertexId::NONE,
             distance: 0.0,
             direct_control: 1,
             level_vertex_id: u32::MAX,

@@ -1,7 +1,8 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::Vector3d;
 use xrf_spawn::{
-  AlifeBuiltDestination, AlifeBuiltFields, AlifeObject, AlifeObjectInherited, GraphVertex, SpawnGraphsChunk,
+  AlifeBuiltDestination, AlifeBuiltFields, AlifeObject, AlifeObjectInherited, GameVertexId, GraphVertex,
+  SpawnGraphsChunk,
 };
 
 use crate::entity::spawn_level_entities::SpawnLevelEntities;
@@ -75,9 +76,9 @@ impl SpawnLevelChangerLinks {
     graph: &'a SpawnGraphsChunk,
     level_id: u8,
     position: &Vector3d<f32>,
-  ) -> Option<(u16, &'a GraphVertex)> {
-    // The merge checked that vertex ids fit in 16 bits.
-    (0..=u16::MAX)
+  ) -> Option<(GameVertexId, &'a GraphVertex)> {
+    (0..)
+      .map(GameVertexId)
       .zip(&graph.vertices)
       .find(|(_, vertex)| vertex.level_id == level_id && vertex.level_point.similar(position, Self::SIMILAR))
   }

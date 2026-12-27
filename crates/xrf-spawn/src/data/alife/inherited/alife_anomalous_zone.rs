@@ -95,6 +95,7 @@ mod tests {
   use crate::data::generic::last_spawn_time::LastSpawnTime;
   use crate::data::generic::shape::Shape;
   use crate::data::generic::time::Time;
+  use crate::data::graph::game_vertex_id::GameVertexId;
 
   #[test]
   fn test_read_write() -> XrfResult {
@@ -103,7 +104,7 @@ mod tests {
         base: AlifeObjectCustomZone {
           base: AlifeObjectSpaceRestrictor {
             base: AlifeObjectAbstract {
-              game_vertex_id: 34565,
+              game_vertex_id: GameVertexId(34565),
               distance: 234.0,
               direct_control: 2346,
               level_vertex_id: 7357,
@@ -162,7 +163,7 @@ mod tests {
         base: AlifeObjectCustomZone {
           base: AlifeObjectSpaceRestrictor {
             base: AlifeObjectAbstract {
-              game_vertex_id: 25,
+              game_vertex_id: GameVertexId(25),
               distance: 234.0,
               direct_control: 4,
               level_vertex_id: 7357,
@@ -227,7 +228,7 @@ mod tests {
         base: AlifeObjectCustomZone {
           base: AlifeObjectSpaceRestrictor {
             base: AlifeObjectAbstract {
-              game_vertex_id: 3,
+              game_vertex_id: GameVertexId(3),
               distance: 25.0,
               direct_control: 2346,
               level_vertex_id: 7357,

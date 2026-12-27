@@ -79,12 +79,13 @@ mod tests {
   use crate::data::alife::inherited::alife_object_dynamic_visual::AlifeObjectDynamicVisual;
   use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
+  use crate::data::graph::game_vertex_id::GameVertexId;
 
   #[test]
   fn test_read_write() -> XrfResult {
     let original: AlifeObjectDynamicVisual = AlifeObjectDynamicVisual {
       base: AlifeObjectAbstract {
-        game_vertex_id: 1001,
+        game_vertex_id: GameVertexId(1001),
         distance: 65.25,
         direct_control: 412421,
         level_vertex_id: 66231,
@@ -109,7 +110,7 @@ mod tests {
 
     let first: AlifeObjectDynamicVisual = AlifeObjectDynamicVisual {
       base: AlifeObjectAbstract {
-        game_vertex_id: 41243,
+        game_vertex_id: GameVertexId(41243),
         distance: 24.5,
         direct_control: 523,
         level_vertex_id: 7243,
@@ -124,7 +125,7 @@ mod tests {
 
     let second: AlifeObjectDynamicVisual = AlifeObjectDynamicVisual {
       base: AlifeObjectAbstract {
-        game_vertex_id: 325,
+        game_vertex_id: GameVertexId(325),
         distance: 12.65,
         direct_control: 143,
         level_vertex_id: 36421,
@@ -160,7 +161,7 @@ mod tests {
   fn test_serialize_deserialize() -> XrfResult {
     let original: AlifeObjectDynamicVisual = AlifeObjectDynamicVisual {
       base: AlifeObjectAbstract {
-        game_vertex_id: 325,
+        game_vertex_id: GameVertexId(325),
         distance: 523.100,
         direct_control: 25313,
         level_vertex_id: 235,

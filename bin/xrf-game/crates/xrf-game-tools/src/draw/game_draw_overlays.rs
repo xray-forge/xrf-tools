@@ -1,11 +1,12 @@
 use std::f32::consts::TAU;
 
 use xrf_collections::BTreeMap;
-use xrf_game_graph::{GameGraph, GameVertexId};
+use xrf_game_graph::GameGraph;
 use xrf_game_movement::MovementLadder;
 use xrf_game_server::{GameCreatureFall, GameCreatureFallState, GameCreaturePath, GameCreaturePathState};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{EngineSpace, RenderOverlay, RenderOverlaySegment};
+use xrf_spawn::GameVertexId;
 
 use crate::draw::game_draw_colors::GameDrawColors;
 use crate::draw::game_drawn_path_color::GameDrawnPathColor;
@@ -396,9 +397,9 @@ impl GameDrawOverlays {
     let color: [f32; 3] = GameDrawColors::GRAPH;
     let on_level = |id: GameVertexId| graph.get_vertex(id).filter(|vertex| vertex.level == level);
     let ids = || {
-      (0..graph.len())
-        .filter_map(|index| u16::try_from(index).ok())
+      (0..)
         .map(GameVertexId)
+        .take(graph.len())
         .filter_map(|id| Some((id, on_level(id)?)))
     };
     let segments: Vec<RenderOverlaySegment> = ids()

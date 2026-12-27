@@ -4,8 +4,8 @@ use xrf_error::XrfResult;
 use xrf_level::{LevelAiHeader, LevelAiNode, LevelAiNodes, LevelAiVersion};
 use xrf_math::{Aabb, AiNodePosition, Vector3d};
 use xrf_spawn::{
-  AlifeGraphPoint, GraphCrossTableCell, LevelSpawnFile, LevelSpawnObject, SpawnId, SpawnPacket, SpawnPacketHeader,
-  SpawnSectionClasses,
+  AlifeGraphPoint, GameVertexId, GraphCrossTableCell, LevelSpawnFile, LevelSpawnObject, SpawnId, SpawnPacket,
+  SpawnPacketHeader, SpawnSectionClasses,
 };
 
 use crate::gamedata::spawn_level_files::SpawnLevelFiles;
@@ -56,11 +56,8 @@ fn map() -> XrfResult<SpawnAiMap> {
   SpawnAiMap::new(header, &LevelAiNodes::from_nodes(LevelAiVersion::CsCop, &nodes)?)
 }
 
-fn cell(game_vertex_id: u16, cells: u32) -> GraphCrossTableCell {
-  GraphCrossTableCell {
-    game_vertex_id,
-    distance: cells as f32,
-  }
+fn cell(game_vertex_id: u32, cells: u32) -> GraphCrossTableCell {
+  GraphCrossTableCell::new(GameVertexId(game_vertex_id), cells as f32).expect("a stored vertex id")
 }
 
 #[test]

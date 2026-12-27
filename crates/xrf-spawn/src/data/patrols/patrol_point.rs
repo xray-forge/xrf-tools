@@ -8,6 +8,8 @@ use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrit
 use xrf_math::Vector3d;
 use xrf_text::XrayEncoding;
 
+use crate::data::graph::game_vertex_id::GameVertexId;
+
 /// A point of a patrol path (`CPatrolPoint::load_raw`, `CPatrolPoint::load`).
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -17,7 +19,7 @@ pub struct PatrolPoint {
   pub position: Vector3d<f32>,
   pub flags: u32,
   pub level_vertex_id: u32,
-  pub game_vertex_id: u16,
+  pub game_vertex_id: GameVertexId,
 }
 
 impl PatrolPoint {
@@ -80,7 +82,7 @@ impl ChunkReadWrite for PatrolPoint {
       position: reader.read_xr()?,
       flags: reader.read_u32()?,
       level_vertex_id: reader.read_u32()?,
-      game_vertex_id: reader.read_u16()?,
+      game_vertex_id: GameVertexId::of_stored(reader.read_u16()?),
     };
 
     reader.ensure_read("Chunk data should be read for patrol point")?;
@@ -94,7 +96,7 @@ impl ChunkReadWrite for PatrolPoint {
     writer.write_xr(&self.position)?;
     writer.write_u32(self.flags)?;
     writer.write_u32(self.level_vertex_id)?;
-    writer.write_u16(self.game_vertex_id)?;
+    writer.write_u16(self.game_vertex_id.to_stored()?)?;
 
     Ok(())
   }
@@ -153,7 +155,7 @@ impl LtxImportExport for PatrolPoint {
       position: section.read_field("position")?,
       flags: section.read_field("flags")?,
       level_vertex_id: section.read_field("level_vertex_id")?,
-      game_vertex_id: section.read_field("game_vertex_id")?,
+      game_vertex_id: GameVertexId::of_stored(section.read_field("game_vertex_id")?),
     })
   }
 
@@ -172,7 +174,7 @@ impl LtxImportExport for PatrolPoint {
       .set("flags", self.flags)
       .set("position", self.position)
       .set("level_vertex_id", self.level_vertex_id)
-      .set("game_vertex_id", self.game_vertex_id);
+      .set("game_vertex_id", self.game_vertex_id.to_stored()?);
 
     Ok(())
   }
@@ -191,6 +193,7 @@ mod tests {
   use xrf_math::Vector3d;
   use xrf_testing::{FileSlice, GeneratedResources};
 
+  use crate::data::graph::game_vertex_id::GameVertexId;
   use crate::data::patrols::patrol_point::PatrolPoint;
 
   #[test]
@@ -204,28 +207,28 @@ mod tests {
         position: Vector3d::new(-39.898224, 24.269588, 324.09656),
         flags: 1,
         level_vertex_id: 866599,
-        game_vertex_id: 60,
+        game_vertex_id: GameVertexId(60),
       },
       PatrolPoint {
         name: String::from("wp01|a=probe_stand"),
         position: Vector3d::new(-32.18162, 24.257412, 315.80127),
         flags: 2,
         level_vertex_id: 882385,
-        game_vertex_id: 60,
+        game_vertex_id: GameVertexId(60),
       },
       PatrolPoint {
         name: String::from("wp01|a=probe_way"),
         position: Vector3d::new(-22.432571, 24.097664, 335.9503),
         flags: 8,
         level_vertex_id: 901200,
-        game_vertex_id: 237,
+        game_vertex_id: GameVertexId(237),
       },
       PatrolPoint {
         name: String::from("wp02|a=probe_stand"),
         position: Vector3d::new(-36.36119, 24.754417, 344.12573),
         flags: 4,
         level_vertex_id: 873987,
-        game_vertex_id: 237,
+        game_vertex_id: GameVertexId(237),
       },
     ];
 
@@ -258,7 +261,7 @@ mod tests {
       position: Vector3d::new(-22.432571, 24.097664, 335.9503),
       flags: 8,
       level_vertex_id: 901200,
-      game_vertex_id: 237,
+      game_vertex_id: GameVertexId(237),
     };
 
     original.write(&mut writer)?;
@@ -291,7 +294,7 @@ mod tests {
       position: Vector3d::new(3.5, -2.3, 6.0),
       flags: 73,
       level_vertex_id: 26543,
-      game_vertex_id: 364,
+      game_vertex_id: GameVertexId(364),
     };
 
     original.export("data", &mut ltx)?;
@@ -312,7 +315,7 @@ mod tests {
       position: Vector3d::new(5.5, -2.3, 6.0),
       flags: 53,
       level_vertex_id: 2351,
-      game_vertex_id: 321,
+      game_vertex_id: GameVertexId(321),
     };
 
     let mut file: File =

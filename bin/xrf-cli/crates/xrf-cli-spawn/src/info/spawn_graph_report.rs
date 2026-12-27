@@ -8,7 +8,7 @@ pub(crate) struct SpawnGraphReport {
   edges: u32,
   points: u32,
   version: u8,
-  vertices: u16,
+  vertices: u32,
 }
 
 impl SpawnGraphReport {

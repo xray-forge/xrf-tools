@@ -168,13 +168,14 @@ mod tests {
   use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
   use crate::data::generic::shape::Shape;
+  use crate::data::graph::game_vertex_id::GameVertexId;
 
   fn new_terrain() -> AlifeSmartTerrain {
     AlifeSmartTerrain {
       base: AlifeSmartZone {
         base: AlifeObjectSpaceRestrictor {
           base: AlifeObjectAbstract {
-            game_vertex_id: 1002,
+            game_vertex_id: GameVertexId(1002),
             distance: 65.25,
             direct_control: 31231,
             level_vertex_id: 3213,

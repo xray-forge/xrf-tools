@@ -5,8 +5,8 @@ use xrf_gamemtl::{GameMtlFile, GameMtlMaterial};
 use xrf_math::glam::{DVec3, Vec3};
 use xrf_math::{Affine3d, Vector3d};
 use xrf_spawn::{
-  AlifeObject, AlifeObjectAbstract, AlifeObjectClimable, AlifeObjectInherited, AlifeObjectShape, ClsId, Shape, SpawnId,
-  SpawnPacketHeader,
+  AlifeObject, AlifeObjectAbstract, AlifeObjectClimable, AlifeObjectInherited, AlifeObjectShape, ClsId, GameVertexId,
+  Shape, SpawnId, SpawnPacketHeader,
 };
 
 use crate::build::level_build_climbable_export::LevelBuildClimbableExport;
@@ -129,7 +129,7 @@ impl LevelBuildClimbables {
       inherited: AlifeObjectInherited::CseAlifeObjectClimable(Box::new(AlifeObjectClimable {
         base: AlifeObjectShape {
           base: AlifeObjectAbstract {
-            game_vertex_id: u16::MAX,
+            game_vertex_id: GameVertexId::NONE,
             distance: 0.0,
             direct_control: 1,
             level_vertex_id: u32::MAX,

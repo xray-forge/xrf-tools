@@ -1,11 +1,10 @@
 use uuid::Uuid;
 use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
-use xrf_spawn::{GraphEdge, GraphHeader, GraphLevel, GraphVertex, SpawnGraphsChunk, U32Bytes};
+use xrf_spawn::{GameVertexId, GraphEdge, GraphHeader, GraphLevel, GraphVertex, SpawnGraphsChunk, U32Bytes};
 
 use crate::GameGraphLevelDistance;
 use crate::graph::game_graph::GameGraph;
-use crate::id::game_vertex_id::GameVertexId;
 
 fn vertex(level: u8, x: f32, edges: u8) -> GraphVertex {
   GraphVertex {
@@ -21,9 +20,9 @@ fn vertex(level: u8, x: f32, edges: u8) -> GraphVertex {
   }
 }
 
-fn edge(to: u16, distance: f32) -> GraphEdge {
+fn edge(to: u32, distance: f32) -> GraphEdge {
   GraphEdge {
-    game_vertex_id: to,
+    game_vertex_id: GameVertexId(to),
     distance,
   }
 }
@@ -83,19 +82,19 @@ fn reads_vertices_edges_and_levels_from_the_spawns_graph() {
   assert_eq!(middle.level_point, Vec3::new(30.0, 1.0, 0.0));
   assert_eq!(middle.kind, [1, 2, 3, 4]);
 
-  let targets = |id: u16| {
+  let targets = |id: u32| {
     graph
       .get_edges(GameVertexId(id))
       .iter()
       .map(|edge| edge.to.0)
-      .collect::<Vec<u16>>()
+      .collect::<Vec<u32>>()
   };
 
   assert_eq!(targets(0), vec![1]);
   assert_eq!(targets(1), vec![0, 2]);
   assert_eq!(targets(2), vec![1]);
-  assert_eq!(targets(3), Vec::<u16>::new());
-  assert_eq!(targets(9), Vec::<u16>::new());
+  assert_eq!(targets(3), Vec::<u32>::new());
+  assert_eq!(targets(9), Vec::<u32>::new());
   assert_eq!(graph.get_edges(GameVertexId(1))[1].distance, 42.0);
 }
 

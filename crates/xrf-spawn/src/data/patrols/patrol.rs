@@ -221,6 +221,7 @@ mod tests {
   use xrf_math::Vector3d;
   use xrf_testing::{FileSlice, GeneratedResources};
 
+  use crate::data::graph::game_vertex_id::GameVertexId;
   use crate::data::patrols::patrol::Patrol;
   use crate::data::patrols::patrol_link::PatrolLink;
   use crate::data::patrols::patrol_point::PatrolPoint;
@@ -238,14 +239,14 @@ mod tests {
           position: Vector3d::new(7.5, -2.3, -100.0),
           flags: 33,
           level_vertex_id: 63463634,
-          game_vertex_id: 555,
+          game_vertex_id: GameVertexId(555),
         },
         PatrolPoint {
           name: String::from("patrol-point-2"),
           position: Vector3d::new(2.5, -5.3, 3.0),
           flags: 64,
           level_vertex_id: 5500,
-          game_vertex_id: 666,
+          game_vertex_id: GameVertexId(666),
         },
       ],
       links: vec![PatrolLink {
@@ -282,7 +283,7 @@ mod tests {
         position: Vector3d::new(0.0, 0.0, 0.0),
         flags: 0,
         level_vertex_id: 0,
-        game_vertex_id: 0,
+        game_vertex_id: GameVertexId(0),
       }],
       links: vec![PatrolLink {
         index: 0,
@@ -315,14 +316,14 @@ mod tests {
             position: Vector3d::new(10.5, -20.3, 10.0),
             flags: 33,
             level_vertex_id: 250,
-            game_vertex_id: 555,
+            game_vertex_id: GameVertexId(555),
           },
           PatrolPoint {
             name: String::from("patrol-point-2"),
             position: Vector3d::new(20.5, -50.3, 30.0),
             flags: 64,
             level_vertex_id: 5500,
-            game_vertex_id: 666,
+            game_vertex_id: GameVertexId(666),
           },
         ],
         links: vec![PatrolLink {
@@ -338,14 +339,14 @@ mod tests {
             position: Vector3d::new(70.5, -40.3, 30.0),
             flags: 1,
             level_vertex_id: 601,
-            game_vertex_id: 541,
+            game_vertex_id: GameVertexId(541),
           },
           PatrolPoint {
             name: String::from("patrol-point-2"),
             position: Vector3d::new(20.5, -50.3, 30.0),
             flags: 0,
             level_vertex_id: 600,
-            game_vertex_id: 542,
+            game_vertex_id: GameVertexId(542),
           },
         ],
         links: vec![PatrolLink {
@@ -384,7 +385,7 @@ mod tests {
         position: Vector3d::new(428.2036, 9.95521, -73.75238),
         flags: 1,
         level_vertex_id: 1393284,
-        game_vertex_id: 4553,
+        game_vertex_id: GameVertexId(4553),
       }],
       links: vec![],
     };
@@ -437,7 +438,7 @@ mod tests {
           position: Vector3d::new(index as f32, 0.0, 0.0),
           flags: index,
           level_vertex_id: index,
-          game_vertex_id: 1,
+          game_vertex_id: GameVertexId(1),
         })
         .collect(),
       links: vec![],
@@ -483,21 +484,21 @@ mod tests {
           position: Vector3d::new(7.5, -2.42, -4.0),
           flags: 53,
           level_vertex_id: 2533,
-          game_vertex_id: 512,
+          game_vertex_id: GameVertexId(512),
         },
         PatrolPoint {
           name: String::from("patrol-point-2-exp"),
           position: Vector3d::new(4.5, -5.3, 4.5),
           flags: 12,
           level_vertex_id: 23421,
-          game_vertex_id: 5233,
+          game_vertex_id: GameVertexId(5233),
         },
         PatrolPoint {
           name: String::from("patrol-point-1-exp"),
           position: Vector3d::new(3.5, -7.3, 1.5),
           flags: 6,
           level_vertex_id: 23421,
-          game_vertex_id: 5233,
+          game_vertex_id: GameVertexId(5233),
         },
       ],
       links: vec![PatrolLink {
@@ -547,14 +548,14 @@ mod tests {
           position: Vector3d::new(4.5, -5.42, -3.2),
           flags: 83,
           level_vertex_id: 4657,
-          game_vertex_id: 457,
+          game_vertex_id: GameVertexId(457),
         },
         PatrolPoint {
           name: String::from("patrol-point-2-serde"),
           position: Vector3d::new(6.21, -5.34, 3.23),
           flags: 53,
           level_vertex_id: 6345,
-          game_vertex_id: 15211,
+          game_vertex_id: GameVertexId(15211),
         },
       ],
       links: vec![PatrolLink {
@@ -589,7 +590,7 @@ mod tests {
         position: Vector3d::new(1.0, 2.0, 3.0),
         flags: 1,
         level_vertex_id: 12,
-        game_vertex_id: 24,
+        game_vertex_id: GameVertexId(24),
       }],
       links: vec![],
     };

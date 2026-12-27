@@ -117,13 +117,14 @@ mod tests {
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
   use crate::data::alife::packet::zeroed_update_fields::ZeroedUpdateFields;
   use crate::data::generic::shape::Shape;
+  use crate::data::graph::game_vertex_id::GameVertexId;
 
   fn new_terrain() -> AlifeClearSkySmartTerrain {
     AlifeClearSkySmartTerrain {
       base: AlifeSmartZone {
         base: AlifeObjectSpaceRestrictor {
           base: AlifeObjectAbstract {
-            game_vertex_id: 1002,
+            game_vertex_id: GameVertexId(1002),
             distance: 65.25,
             direct_control: 1,
             level_vertex_id: 3213,

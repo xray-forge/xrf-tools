@@ -12,6 +12,8 @@ use crate::data::alife::inherited::alife_object_dynamic_visual::AlifeObjectDynam
 use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
+#[cfg(any(test, feature = "mocks"))]
+use crate::data::graph::game_vertex_id::GameVertexId;
 use crate::data::physics::physics_net_state::PhysicsNetState;
 
 /// An item, `CSE_ALifeItem`: a dynamic visual and an inventory item. Packets up to spawn version 123 store no upgrades,
@@ -156,7 +158,7 @@ impl AlifeObjectItem {
     Self {
       base: AlifeObjectDynamicVisual {
         base: AlifeObjectAbstract {
-          game_vertex_id: 1002,
+          game_vertex_id: GameVertexId(1002),
           distance: 65.25,
           direct_control: 41262,
           level_vertex_id: 618923,

@@ -120,6 +120,7 @@ mod tests {
   use xrf_testing::{FileSlice, GeneratedResources};
 
   use crate::chunks::spawn_patrols_chunk::SpawnPatrolsChunk;
+  use crate::data::graph::game_vertex_id::GameVertexId;
   use crate::data::patrols::patrol::Patrol;
   use crate::data::patrols::patrol_link::PatrolLink;
   use crate::data::patrols::patrol_point::PatrolPoint;
@@ -138,14 +139,14 @@ mod tests {
               position: Vector3d::new(1.5, -2.3, 1.0),
               flags: 33,
               level_vertex_id: 250,
-              game_vertex_id: 555,
+              game_vertex_id: GameVertexId(555),
             },
             PatrolPoint {
               name: String::from("patrol-point-2"),
               position: Vector3d::new(2.5, -5.3, 3.0),
               flags: 64,
               level_vertex_id: 5500,
-              game_vertex_id: 666,
+              game_vertex_id: GameVertexId(666),
             },
           ],
           links: vec![PatrolLink {
@@ -161,14 +162,14 @@ mod tests {
               position: Vector3d::new(7.5, -4.3, 3.0),
               flags: 1,
               level_vertex_id: 601,
-              game_vertex_id: 541,
+              game_vertex_id: GameVertexId(541),
             },
             PatrolPoint {
               name: String::from("patrol-point-2"),
               position: Vector3d::new(4.5, -5.3, 3.0),
               flags: 0,
               level_vertex_id: 600,
-              game_vertex_id: 542,
+              game_vertex_id: GameVertexId(542),
             },
           ],
           links: vec![PatrolLink {

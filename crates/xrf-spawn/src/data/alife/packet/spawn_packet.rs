@@ -61,6 +61,7 @@ mod tests {
   use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
   use crate::data::alife::spawn_id::SpawnId;
   use crate::data::generic::shape::Shape;
+  use crate::data::graph::game_vertex_id::GameVertexId;
 
   type Restrictor = SpawnPacket<AlifeObjectSpaceRestrictor>;
 
@@ -99,7 +100,7 @@ mod tests {
       },
       state: AlifeObjectSpaceRestrictor {
         base: AlifeObjectAbstract {
-          game_vertex_id: u16::MAX,
+          game_vertex_id: GameVertexId::NONE,
           distance: 0.0,
           direct_control: 1,
           level_vertex_id: u32::MAX,

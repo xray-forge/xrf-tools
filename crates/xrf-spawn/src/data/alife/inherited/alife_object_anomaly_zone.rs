@@ -100,6 +100,7 @@ mod tests {
   use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
   use crate::data::generic::shape::Shape;
+  use crate::data::graph::game_vertex_id::GameVertexId;
 
   #[test]
   fn test_read_write() -> XrfResult {
@@ -107,7 +108,7 @@ mod tests {
       base: AlifeObjectCustomZone {
         base: AlifeObjectSpaceRestrictor {
           base: AlifeObjectAbstract {
-            game_vertex_id: 241,
+            game_vertex_id: GameVertexId(241),
             distance: 55.3,
             direct_control: 4,
             level_vertex_id: 87,
@@ -155,7 +156,7 @@ mod tests {
       base: AlifeObjectCustomZone {
         base: AlifeObjectSpaceRestrictor {
           base: AlifeObjectAbstract {
-            game_vertex_id: 4,
+            game_vertex_id: GameVertexId(4),
             distance: 250.3,
             direct_control: 40,
             level_vertex_id: 70,
@@ -209,7 +210,7 @@ mod tests {
       base: AlifeObjectCustomZone {
         base: AlifeObjectSpaceRestrictor {
           base: AlifeObjectAbstract {
-            game_vertex_id: 241,
+            game_vertex_id: GameVertexId(241),
             distance: 55.3,
             direct_control: 4,
             level_vertex_id: 87,

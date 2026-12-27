@@ -1,3 +1,4 @@
+pub(crate) mod game_vertex_id;
 pub(crate) mod graph_cross_table;
 pub(crate) mod graph_cross_table_cell;
 pub(crate) mod graph_edge;

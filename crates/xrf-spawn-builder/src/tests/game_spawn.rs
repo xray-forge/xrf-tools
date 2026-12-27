@@ -4,7 +4,7 @@ use xrf_level::{LevelGameFile, LevelGameWay, LevelGameWayLink, LevelGameWayPoint
 use xrf_ltx::Ltx;
 use xrf_math::Vector3d;
 use xrf_spawn::{
-  AlifeObject, AlifeObjectInherited, GraphCrossTableCell, GraphEdge, GraphHeader, GraphVertex, SpawnFile,
+  AlifeObject, AlifeObjectInherited, GameVertexId, GraphCrossTableCell, GraphEdge, GraphHeader, GraphVertex, SpawnFile,
   SpawnGraphsChunk, SpawnSectionClasses,
 };
 
@@ -212,14 +212,17 @@ fn lays_the_levels_out_by_id_and_links_their_changers() -> XrfResult {
       into_a.dest_level_vertex_id,
       into_a.dest_position
     ),
-    (2, 0, Vector3d::ZERO)
+    (GameVertexId(2), 0, Vector3d::ZERO)
   );
 
   let AlifeObjectInherited::SeLevelChanger(into_b) = &find(&spawn, "a_to_b").inherited else {
     panic!("a level changer");
   };
 
-  assert_eq!((into_b.dest_game_vertex_id, into_b.dest_level_vertex_id), (0, 0));
+  assert_eq!(
+    (into_b.dest_game_vertex_id, into_b.dest_level_vertex_id),
+    (GameVertexId(0), 0)
+  );
 
   // `b`'s zone keeps two points, so `a`'s begin at 2.
   let offsets: Vec<Option<u32>> = ["b_zone", "a_zone"]
@@ -231,7 +234,10 @@ fn lays_the_levels_out_by_id_and_links_their_changers() -> XrfResult {
   assert_eq!(spawn.artefact_spawn.nodes.len(), 3);
 
   // The actor stays where it stands, on `b`'s first vertex, the nearer.
-  assert_eq!(find(&spawn, "actor").get_built_fields().game_vertex_id, Some(0));
+  assert_eq!(
+    find(&spawn, "actor").get_built_fields().game_vertex_id,
+    Some(GameVertexId(0))
+  );
   assert_eq!(spawn.header.objects_count, 5);
   assert_eq!(spawn.header.levels_count, 2);
   assert_eq!(spawn.header.graph_guid, spawn.graphs.header.guid);
@@ -250,12 +256,15 @@ fn sorts_patrols_by_name_and_gives_a_point_with_no_node_a_vertex() -> XrfResult 
     ["a_walk", "b_walk"]
   );
   // A step from `a_end`, two from `a_start`.
-  assert_eq!(patrols[0].points[0].game_vertex_id, 3);
+  assert_eq!(patrols[0].points[0].game_vertex_id, GameVertexId(3));
 
   // Over the hole: no node, and the vertex of the nearest node's cell, `b_end`'s.
   let over_hole = &patrols[1].points[1];
 
-  assert_eq!((over_hole.level_vertex_id, over_hole.game_vertex_id), (u32::MAX, 1));
+  assert_eq!(
+    (over_hole.level_vertex_id, over_hole.game_vertex_id),
+    (u32::MAX, GameVertexId(1))
+  );
   assert_eq!(patrols[1].links.len(), 1);
 
   Ok(())
@@ -272,7 +281,7 @@ fn moves_the_actor_only_to_another_start_level() -> XrfResult {
   let moved: SpawnFile = build(&a, &b, Some("a"))?;
   let actor: &AlifeObject = find(&moved, "actor");
 
-  assert_eq!(actor.get_built_fields().game_vertex_id, Some(3));
+  assert_eq!(actor.get_built_fields().game_vertex_id, Some(GameVertexId(3)));
   assert_eq!(actor.get_built_fields().level_vertex_id, Some(3));
   assert_eq!(actor.header.position, Vector3d::new(3.0, 0.0, 0.0));
 
@@ -317,14 +326,20 @@ fn start_graph(edges: Vec<GraphEdge>) -> SpawnGraphsChunk {
 #[test]
 fn starts_the_actor_at_the_first_vertex_reached_else_the_nearest() {
   let reached: SpawnGraphsChunk = start_graph(vec![GraphEdge {
-    game_vertex_id: 1,
+    game_vertex_id: GameVertexId(1),
     distance: 10.0,
   }]);
 
-  assert_eq!(SpawnActorStart::find_vertex(&reached, 0, 1), Some(1));
+  assert_eq!(
+    SpawnActorStart::find_vertex(&reached, GameVertexId(0), 1),
+    Some(GameVertexId(1))
+  );
   // No edge leaves the actor's vertex: the level's vertex nearest it in the world.
-  assert_eq!(SpawnActorStart::find_vertex(&start_graph(Vec::new()), 0, 1), Some(2));
-  assert_eq!(SpawnActorStart::find_vertex(&reached, 0, 2), None);
+  assert_eq!(
+    SpawnActorStart::find_vertex(&start_graph(Vec::new()), GameVertexId(0), 1),
+    Some(GameVertexId(2))
+  );
+  assert_eq!(SpawnActorStart::find_vertex(&reached, GameVertexId(0), 2), None);
 }
 
 #[test]

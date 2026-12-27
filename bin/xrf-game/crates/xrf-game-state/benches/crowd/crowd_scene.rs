@@ -16,7 +16,7 @@ use xrf_job::testing::create_test_pool;
 use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
-use xrf_spawn::{ClsId, Patrol, PatrolLink, PatrolPoint, SpawnId, SpawnPatrolsChunk};
+use xrf_spawn::{ClsId, GameVertexId, Patrol, PatrolLink, PatrolPoint, SpawnId, SpawnPatrolsChunk};
 use xrf_testing::SyntheticNoise;
 
 use crate::crowd_level::CrowdLevel;
@@ -269,7 +269,7 @@ impl CrowdScene {
           flags: 0,
           // No vertex, so the point is looked up by its position.
           level_vertex_id: u32::MAX,
-          game_vertex_id: 0,
+          game_vertex_id: GameVertexId(0),
         })
         .collect(),
       links: (0..Self::POINTS)

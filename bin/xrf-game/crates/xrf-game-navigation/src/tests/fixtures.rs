@@ -13,8 +13,8 @@ use xrf_level::{LevelAiHeader, LevelAiNode, LevelAiNodes, LevelAiVersion};
 use xrf_math::glam::Vec3;
 use xrf_math::{Aabb, Vector3d};
 use xrf_spawn::{
-  ClsId, GraphHeader, GraphLevel, GraphVertex, Patrol, PatrolLink, PatrolPoint, SpawnGraphsChunk, SpawnId,
-  SpawnPatrolsChunk, U32Bytes,
+  ClsId, GameVertexId, GraphHeader, GraphLevel, GraphVertex, Patrol, PatrolLink, PatrolPoint, SpawnGraphsChunk,
+  SpawnId, SpawnPatrolsChunk, U32Bytes,
 };
 
 use crate::config::navigation_config::NavigationConfig;
@@ -100,7 +100,7 @@ pub(crate) fn graph() -> GameGraph {
 
 /// Creates patrol `name` of points at `positions` on game vertex `game_vertex`, linked by the `(from, to)` pairs of
 /// `links`, each weighing 1.
-fn patrol(name: &str, positions: &[Vec3], game_vertex: u16, links: &[(u32, u32)]) -> Patrol {
+fn patrol(name: &str, positions: &[Vec3], game_vertex: u32, links: &[(u32, u32)]) -> Patrol {
   Patrol {
     name: String::from(name),
     points: positions
@@ -111,7 +111,7 @@ fn patrol(name: &str, positions: &[Vec3], game_vertex: u16, links: &[(u32, u32)]
         position: Vector3d::new(position.x, position.y, position.z),
         flags: 0,
         level_vertex_id: ground_vertex(*position),
-        game_vertex_id: game_vertex,
+        game_vertex_id: GameVertexId(game_vertex),
       })
       .collect(),
     links: links
@@ -351,7 +351,7 @@ pub(crate) fn create(objects: &mut ObjectRegistry, section: &str, class: ClsId, 
         class,
         position,
         direction: Vec3::ZERO,
-        game_vertex: Some(0),
+        game_vertex: Some(GameVertexId(0)),
         level_vertex: Some(0),
         story_id: None,
         spawn_id: SpawnId::NONE,
@@ -377,7 +377,7 @@ pub(crate) fn create_squad(objects: &mut ObjectRegistry, members: &[ObjectId]) -
         class: ClsId::OnOffS,
         position: Vec3::ZERO,
         direction: Vec3::ZERO,
-        game_vertex: Some(0),
+        game_vertex: Some(GameVertexId(0)),
         level_vertex: Some(0),
         story_id: None,
         spawn_id: SpawnId::NONE,

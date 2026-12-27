@@ -97,13 +97,14 @@ mod tests {
   use crate::data::alife::inherited::alife_object_stationary_mgun::AlifeObjectStationaryMgun;
   use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
+  use crate::data::graph::game_vertex_id::GameVertexId;
   use crate::data::physics::raw_float::RawFloat;
 
   fn new_object() -> AlifeObjectStationaryMgun {
     AlifeObjectStationaryMgun {
       base: AlifeObjectDynamicVisual {
         base: AlifeObjectAbstract {
-          game_vertex_id: 621,
+          game_vertex_id: GameVertexId(621),
           distance: 0.0,
           direct_control: 1,
           level_vertex_id: 52235,

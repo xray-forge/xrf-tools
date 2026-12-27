@@ -7,8 +7,8 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_hash::ContentGuid;
 use xrf_report::Report;
 use xrf_spawn::{
-  AlifeBuiltFields, AlifeObject, ArtefactSpawnPoint, Patrol, SpawnALifeSpawnsChunk, SpawnArtefactSpawnsChunk,
-  SpawnFile, SpawnGraphsChunk, SpawnHeaderChunk, SpawnId, SpawnPatrolsChunk,
+  AlifeBuiltFields, AlifeObject, ArtefactSpawnPoint, GameVertexId, Patrol, SpawnALifeSpawnsChunk,
+  SpawnArtefactSpawnsChunk, SpawnFile, SpawnGraphsChunk, SpawnHeaderChunk, SpawnId, SpawnPatrolsChunk,
 };
 
 use crate::entity::spawn_level_changer_links::SpawnLevelChangerLinks;
@@ -60,13 +60,13 @@ impl GameSpawnBuilder {
     let mut patrols: Vec<Patrol> = Vec::new();
     let mut cuts: Vec<SpawnSeparatorCut> = Vec::new();
     let mut separators_took: Duration = Duration::ZERO;
-    let mut first: u16 = 0;
+    let mut first: u32 = 0;
 
     for (level, merge_level) in ordered.iter().zip(&merges) {
       // Every level keeps a graph point, so `first` is always a vertex of the merged graph.
       let vertices: SpawnLevelVertices = SpawnLevelVertices {
-        first,
-        first_node: merge.graph.vertices[usize::from(first)].level_vertex_id,
+        first: GameVertexId(first),
+        first_node: merge.graph.vertices[first as usize].level_vertex_id,
       };
 
       let level_entities: SpawnLevelEntities = SpawnLevelEntities::build(level, &vertices, &mut random)?;
@@ -80,7 +80,7 @@ impl GameSpawnBuilder {
         patrols.extend(SpawnPatrols::build(merge_level, game, &vertices));
       }
 
-      first = u16::narrow(usize::from(first) + merge_level.points.len(), "A game vertex id")?;
+      first += u32::narrow(merge_level.points.len(), "A level's game vertices")?;
     }
 
     Self::ensure_story_ids(&merges, &entities)?;
@@ -239,14 +239,14 @@ impl GameSpawnBuilder {
       return Ok(());
     };
 
-    if graph.vertices[usize::from(from)].level_id == level.id {
+    if graph.vertices[from.get_index()].level_id == level.id {
       return Ok(());
     }
 
     let Some(to) = SpawnActorStart::find_vertex(graph, from, level.id) else {
       return Err(XrfError::invalid(format!("The start level {start} has no game vertex")));
     };
-    let vertex = &graph.vertices[usize::from(to)];
+    let vertex = &graph.vertices[to.get_index()];
 
     fields.game_vertex_id = Some(to);
     fields.level_vertex_id = Some(vertex.level_vertex_id);

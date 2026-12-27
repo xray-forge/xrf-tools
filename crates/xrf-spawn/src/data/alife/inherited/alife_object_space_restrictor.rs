@@ -81,12 +81,13 @@ mod tests {
   use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
   use crate::data::generic::shape::Shape;
+  use crate::data::graph::game_vertex_id::GameVertexId;
 
   #[test]
   fn test_read_write() -> XrfResult {
     let original: AlifeObjectSpaceRestrictor = AlifeObjectSpaceRestrictor {
       base: AlifeObjectAbstract {
-        game_vertex_id: 1001,
+        game_vertex_id: GameVertexId(1001),
         distance: 65.25,
         direct_control: 412421,
         level_vertex_id: 66231,
@@ -123,7 +124,7 @@ mod tests {
 
     let first: AlifeObjectSpaceRestrictor = AlifeObjectSpaceRestrictor {
       base: AlifeObjectAbstract {
-        game_vertex_id: 2593,
+        game_vertex_id: GameVertexId(2593),
         distance: 34.7,
         direct_control: 235,
         level_vertex_id: 245423,
@@ -138,7 +139,7 @@ mod tests {
 
     let second: AlifeObjectSpaceRestrictor = AlifeObjectSpaceRestrictor {
       base: AlifeObjectAbstract {
-        game_vertex_id: 45724,
+        game_vertex_id: GameVertexId(45724),
         distance: 43.0,
         direct_control: 236623,
         level_vertex_id: 2364,
@@ -185,7 +186,7 @@ mod tests {
   fn test_serialize_deserialize() -> XrfResult {
     let original: AlifeObjectSpaceRestrictor = AlifeObjectSpaceRestrictor {
       base: AlifeObjectAbstract {
-        game_vertex_id: 4,
+        game_vertex_id: GameVertexId(4),
         distance: 2.7,
         direct_control: 10,
         level_vertex_id: 25,

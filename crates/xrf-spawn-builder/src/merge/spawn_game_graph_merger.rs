@@ -3,7 +3,7 @@ use xrf_chunk::{ChunkReadWrite, ChunkWriter, FormatWidth};
 use xrf_error::{XrfError, XrfResult};
 use xrf_hash::ContentGuid;
 use xrf_spawn::{
-  GraphCrossTable, GraphCrossTableCell, GraphEdge, GraphHeader, GraphLevel, GraphLevelPoint, GraphVertex,
+  GameVertexId, GraphCrossTable, GraphCrossTableCell, GraphEdge, GraphHeader, GraphLevel, GraphLevelPoint, GraphVertex,
   SpawnGraphsChunk,
 };
 
@@ -36,12 +36,12 @@ impl SpawnGameGraphMerger {
 
     Self::ensure_mergeable(&ordered)?;
 
-    let mut firsts: Vec<u32> = Vec::with_capacity(ordered.len());
-    let mut first: usize = 0;
+    let mut firsts: Vec<GameVertexId> = Vec::with_capacity(ordered.len());
+    let mut first: u32 = 0;
 
     for level in &ordered {
-      firsts.push(u32::narrow(first, "A game vertex id")?);
-      first += level.points.len();
+      firsts.push(GameVertexId(first));
+      first += u32::narrow(level.points.len(), "A level's game vertices")?;
     }
 
     let mut vertices: Vec<GraphVertex> = Vec::new();
@@ -72,13 +72,11 @@ impl SpawnGameGraphMerger {
         vertex_edges.push(
           edges
             .iter()
-            .map(|edge| {
-              Ok(GraphEdge {
-                game_vertex_id: u16::narrow(*first as usize + usize::from(edge.target), "A game vertex id")?,
-                distance: edge.distance,
-              })
+            .map(|edge| GraphEdge {
+              game_vertex_id: edge.target.offset_by(*first),
+              distance: edge.distance,
             })
-            .collect::<XrfResult<_>>()?,
+            .collect(),
         );
         points.extend(drawn);
       }
@@ -125,12 +123,7 @@ impl SpawnGameGraphMerger {
             cells: level
               .cells
               .iter()
-              .map(|cell| {
-                Ok(GraphCrossTableCell {
-                  game_vertex_id: u16::narrow(usize::from(cell.game_vertex_id) + *first as usize, "A game vertex id")?,
-                  distance: cell.distance,
-                })
-              })
+              .map(|cell| GraphCrossTableCell::new(cell.get_game_vertex_id().offset_by(*first), cell.distance))
               .collect::<XrfResult<_>>()?,
           })
         })
@@ -145,7 +138,7 @@ impl SpawnGameGraphMerger {
   }
 
   /// Refuses levels that share an id or a name, a level whose graph or cross table does not match its points or map,
-  /// and more vertices in total than vertex ids.
+  /// and more vertices in total than a spawn file counts.
   fn ensure_mergeable(ordered: &[&SpawnMergeLevel<'_>]) -> XrfResult {
     let invalid = |message: String| Err(XrfError::invalid(message));
 
@@ -174,7 +167,7 @@ impl SpawnGameGraphMerger {
 
     if vertices > usize::from(u16::MAX) {
       return invalid(format!(
-        "{vertices} game vertices are past the 65,535 a game graph counts"
+        "{vertices} game vertices are past the 65,535 a spawn file counts"
       ));
     }
 
@@ -189,7 +182,7 @@ impl SpawnGameGraphMerger {
     let mut regions: Vec<Vec<u32>> = vec![Vec::new(); level.points.len()];
 
     for (node, cell) in level.cells.iter().enumerate() {
-      if let Some(region) = regions.get_mut(cell.game_vertex_id as usize) {
+      if let Some(region) = regions.get_mut(cell.get_game_vertex_id().get_index()) {
         region.push(node as u32);
       }
     }
@@ -223,7 +216,7 @@ impl SpawnGameGraphMerger {
   /// Levels go in id order, and the points of a level by name.
   fn connect(
     levels: &[&SpawnMergeLevel<'_>],
-    firsts: &[u32],
+    firsts: &[GameVertexId],
     vertices: &[GraphVertex],
     edges: &mut [Vec<GraphEdge>],
   ) -> XrfResult<Vec<SpawnSkippedConnection>> {
@@ -261,21 +254,22 @@ impl SpawnGameGraphMerger {
           });
           continue;
         };
-        let target: usize = target_level
-          .points
-          .iter()
-          .position(|target| target.name == point.connection_point_name)
+        let (target, _) = (0..)
+          .map(GameVertexId)
+          .zip(target_level.points)
+          .find(|(_, target)| target.name == point.connection_point_name)
           .ok_or_else(|| {
             XrfError::invalid(format!(
               "Graph point {} of level {} connects to graph point {} of level {}, which that level lacks",
               point.name, level.name, point.connection_point_name, target_level.name
             ))
           })?;
-        let (from, to): (usize, usize) = (*first as usize + index, *target_first as usize + target);
+        let from: usize = first.get_index() + index;
+        let to: GameVertexId = target.offset_by(*target_first);
 
         edges[from].push(GraphEdge {
-          game_vertex_id: u16::narrow(to, "A game vertex id")?,
-          distance: vertices[from].game_point.distance(&vertices[to].game_point),
+          game_vertex_id: to,
+          distance: vertices[from].game_point.distance(&vertices[to.get_index()].game_point),
         });
       }
     }

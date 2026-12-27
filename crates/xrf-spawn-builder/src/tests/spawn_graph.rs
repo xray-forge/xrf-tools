@@ -14,8 +14,8 @@ fn build(map: &SpawnAiMap, points: &[SpawnGraphPoint]) -> XrfResult<SpawnLevelGa
   SpawnLevelGameGraph::build(map, points, &SpawnCrossTable::build(map, &nodes)?)
 }
 
-fn targets(edges: &[SpawnGameEdge]) -> Vec<u16> {
-  let mut targets: Vec<u16> = edges.iter().map(|edge| edge.target).collect();
+fn targets(edges: &[SpawnGameEdge]) -> Vec<u32> {
+  let mut targets: Vec<u32> = edges.iter().map(|edge| edge.target.0).collect();
 
   targets.sort_unstable();
   targets
@@ -50,7 +50,7 @@ fn weighs_a_walled_edge_by_the_path_around_the_wall() -> XrfResult {
   let graph: SpawnLevelGameGraph = build(&map, &points)?;
   let (there, back) = (graph.edges[0][0], graph.edges[1][0]);
 
-  assert_eq!((there.target, back.target), (1, 0));
+  assert_eq!((there.target.0, back.target.0), (1, 0));
 
   // Longer than the four metres straight through the wall, no longer than the twelve cells around it.
   for edge in [there, back] {

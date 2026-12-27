@@ -1,8 +1,7 @@
 use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
-use xrf_spawn::{Patrol, PatrolLink, PatrolPoint, SpawnPatrolsChunk};
+use xrf_spawn::{GameVertexId, Patrol, PatrolLink, PatrolPoint, SpawnPatrolsChunk};
 
-use crate::id::game_vertex_id::GameVertexId;
 use crate::patrol::game_patrol::GamePatrol;
 use crate::patrol::game_patrol_link::GamePatrolLink;
 use crate::patrol::game_patrols::GamePatrols;
@@ -13,7 +12,7 @@ fn point(name: &str, x: f32) -> PatrolPoint {
     position: Vector3d::new(x, 2.0, 3.0),
     flags: 0,
     level_vertex_id: 40,
-    game_vertex_id: 7,
+    game_vertex_id: GameVertexId(7),
   }
 }
 

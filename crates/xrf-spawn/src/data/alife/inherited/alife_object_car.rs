@@ -89,13 +89,14 @@ mod tests {
   use crate::data::alife::inherited::alife_object_skeleton::AlifeObjectSkeleton;
   use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
+  use crate::data::graph::game_vertex_id::GameVertexId;
 
   // Matches version 128 cars found in mod spawns.
   fn new_mock(health: f32) -> AlifeObjectCar {
     AlifeObjectCar {
       base: AlifeObjectDynamicVisual {
         base: AlifeObjectAbstract {
-          game_vertex_id: 6432,
+          game_vertex_id: GameVertexId(6432),
           distance: 243.53,
           direct_control: 25364,
           level_vertex_id: 3541,

@@ -1,6 +1,6 @@
 use serde::Serialize;
 use xrf_game_objects::{ObjectRecord, ObjectScheduleKind, ObjectSwitching};
-use xrf_spawn::SpawnId;
+use xrf_spawn::{GameVertexId, SpawnId};
 
 use crate::read::inspect::game_inspect_damage_model_reading::GameInspectDamageModelReading;
 use crate::read::inspect::game_inspect_inventory::GameInspectInventory;
@@ -41,7 +41,7 @@ pub struct GameInspectReading<'a> {
   /// Level by game graph id; null when unknown.
   pub(crate) level: Option<u8>,
   /// Game graph vertex; null when none.
-  pub(crate) game_vertex: Option<u16>,
+  pub(crate) game_vertex: Option<GameVertexId>,
   /// Level graph vertex; null when none.
   pub(crate) level_vertex: Option<u32>,
   /// Parent; null when none.

@@ -125,12 +125,13 @@ mod tests {
   use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
   use crate::data::generic::shape::Shape;
+  use crate::data::graph::game_vertex_id::GameVertexId;
 
   fn new_climable(game_material: &str) -> AlifeObjectClimable {
     AlifeObjectClimable {
       base: AlifeObjectShape {
         base: AlifeObjectAbstract {
-          game_vertex_id: 4223,
+          game_vertex_id: GameVertexId(4223),
           distance: 723.23,
           direct_control: 0,
           level_vertex_id: 0,

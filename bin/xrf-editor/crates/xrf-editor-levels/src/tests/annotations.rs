@@ -12,7 +12,7 @@ use xrf_level_source::{LevelMapArea, LevelSpawn, fixtures};
 use xrf_math::{Affine3d, Sphere, Vector3d};
 use xrf_spawn::{
   AlifeLevelChanger, AlifeObject, AlifeObjectAbstract, AlifeObjectInherited, AlifeObjectSpaceRestrictor, ClsId,
-  GraphLevel, Patrol, PatrolLink, PatrolPoint, Shape, SpawnLevelGraph, SpawnLevelGraphPoint,
+  GameVertexId, GraphLevel, Patrol, PatrolLink, PatrolPoint, Shape, SpawnLevelGraph, SpawnLevelGraphPoint,
 };
 use xrf_testing::GeneratedResources;
 use xrf_visual::VisualTransform;
@@ -72,7 +72,7 @@ fn new_graph() -> SpawnLevelGraph {
       new_level(2, "pripyat", Vector3d::new(0.0, 0.0, 500.0)),
     ],
     points: vec![SpawnLevelGraphPoint {
-      game_vertex_id: 321,
+      game_vertex_id: GameVertexId(321),
       level_point: Vector3d::new(5.0, 0.0, 6.0),
     }],
     patrols: vec![Patrol {
@@ -85,7 +85,7 @@ fn new_graph() -> SpawnLevelGraph {
           position: Vector3d::new(index as f32 * 10.0, 0.0, 0.0),
           flags: 0,
           level_vertex_id: 0,
-          game_vertex_id: 0,
+          game_vertex_id: GameVertexId(0),
         })
         .collect(),
       links: vec![PatrolLink {
@@ -210,7 +210,7 @@ fn turns_a_sphere_with_its_object_and_keeps_its_radius() {
 fn points_a_level_changer_toward_its_destination_across_the_world() {
   let changer: AlifeLevelChanger = AlifeLevelChanger {
     base: new_restrictor(vec![new_box()], 3),
-    dest_game_vertex_id: 0,
+    dest_game_vertex_id: GameVertexId(0),
     dest_level_vertex_id: 0,
     dest_position: Vector3d::new(0.0, 0.0, 0.0),
     dest_direction: Vector3d::new(0.0, 0.0, 0.0),

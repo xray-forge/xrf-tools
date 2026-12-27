@@ -180,7 +180,7 @@ impl ChunkFieldReadWrite for SpawnPacketHeader {
       game_type,
       script_version,
       client_data,
-      spawn_id: SpawnId::of_packet(reader.read_u16()?),
+      spawn_id: SpawnId::of_stored(reader.read_u16()?),
     })
   }
 
@@ -206,7 +206,7 @@ impl ChunkFieldReadWrite for SpawnPacketHeader {
     writer.write_u16(self.script_version)?;
     writer.write_u16(u16::narrow(self.client_data.len(), "spawn packet client data")?)?;
     writer.write_bytes(&self.client_data)?;
-    writer.write_u16(self.spawn_id.to_packet()?)
+    writer.write_u16(self.spawn_id.to_stored()?)
   }
 }
 
@@ -242,7 +242,7 @@ impl LtxImportExport for SpawnPacketHeader {
       game_type: section.read_field("game_type")?,
       script_version: section.read_field("script_version")?,
       client_data: UrlBase64::decode(&section.read_field::<String>("client_data")?)?,
-      spawn_id: SpawnId::of_packet(section.read_field("spawn_id")?),
+      spawn_id: SpawnId::of_stored(section.read_field("spawn_id")?),
     })
   }
 
@@ -265,7 +265,7 @@ impl LtxImportExport for SpawnPacketHeader {
       .set("game_type", self.game_type)
       .set("script_version", self.script_version)
       .set("client_data", UrlBase64::encode(&self.client_data))
-      .set("spawn_id", self.spawn_id.to_packet()?);
+      .set("spawn_id", self.spawn_id.to_stored()?);
 
     Ok(())
   }

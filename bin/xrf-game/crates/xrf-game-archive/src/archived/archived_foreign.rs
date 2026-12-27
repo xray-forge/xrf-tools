@@ -1,6 +1,6 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::glam::{Quat, Vec3};
-use xrf_spawn::{ClsId, SpawnId};
+use xrf_spawn::{ClsId, GameVertexId, SpawnId};
 
 use crate::archived::archived::Archived;
 use crate::archived::state_writer::StateWriter;
@@ -38,6 +38,17 @@ impl Archived for ClsId {
     let name: String = reader.read_str()?;
 
     Self::from_class_name(&name).ok_or_else(|| XrfError::serialization(format!("A save names class '{name}', unknown")))
+  }
+}
+
+impl Archived for GameVertexId {
+  /// Writes the number alone.
+  fn write<W: StateWriter>(&self, writer: &mut W) {
+    self.0.write(writer);
+  }
+
+  fn read(reader: &mut StateReader<'_>) -> XrfResult<Self> {
+    u32::read(reader).map(Self)
   }
 }
 

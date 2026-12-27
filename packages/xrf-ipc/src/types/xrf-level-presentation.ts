@@ -3,7 +3,7 @@
 import { LevelSpawnRelease } from "#/types/xrf-level-source";
 import { Vector3d } from "#/types/xrf-math";
 import { RenderHelperIcon } from "#/types/xrf-renderer-contract";
-import { ClsId } from "#/types/xrf-spawn";
+import { ClsId, GameVertexId } from "#/types/xrf-spawn";
 import { VisualTransform } from "#/types/xrf-visual";
 
 /** Change event name of the AI map part. */
@@ -339,7 +339,7 @@ export type LevelObjectId =
   /** Patrol point by index along its path. */
   | { source: "patrolPoint"; path: number; point: number }
   /** Game graph vertex on the level, by id. */
-  | { source: "graphPoint"; vertex: number }
+  | { source: "graphPoint"; vertex: GameVertexId }
   /** Companion file record by index. */
   | { source: "placement"; file: LevelPlacementFile; index: number }
   /** Static light by index in the bundle. */
@@ -430,7 +430,7 @@ export type LevelObjectPatrol = {
 export type LevelObjectPatrolPoint = {
   flags: number;
   levelVertex: number;
-  gameVertex: number;
+  gameVertex: GameVertexId;
 };
 
 /**

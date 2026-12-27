@@ -72,13 +72,14 @@ mod tests {
   use crate::data::alife::inherited::alife_object_trader_abstract::AlifeObjectTraderAbstract;
   use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
+  use crate::data::graph::game_vertex_id::GameVertexId;
 
   // Matches version 128 traders found in mod spawns: rank and reputation have the high bit set.
   fn new_mock() -> AlifeObjectTrader {
     AlifeObjectTrader {
       base: AlifeObjectDynamicVisual {
         base: AlifeObjectAbstract {
-          game_vertex_id: 253,
+          game_vertex_id: GameVertexId(253),
           distance: 25.53,
           direct_control: 236,
           level_vertex_id: 26,

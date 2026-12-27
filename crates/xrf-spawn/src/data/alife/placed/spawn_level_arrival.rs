@@ -36,6 +36,7 @@ mod tests {
   use crate::data::alife::inherited::alife_object_abstract::AlifeObjectAbstract;
   use crate::data::alife::inherited::alife_object_space_restrictor::AlifeObjectSpaceRestrictor;
   use crate::data::alife::placed::spawn_level_arrival::SpawnLevelArrival;
+  use crate::data::graph::game_vertex_id::GameVertexId;
 
   fn new_changer(dest_level_name: &str) -> AlifeLevelChanger {
     AlifeLevelChanger {
@@ -45,7 +46,7 @@ mod tests {
           direct_control: 0,
           distance: 0.0,
           flags: 0,
-          game_vertex_id: 0,
+          game_vertex_id: GameVertexId(0),
           level_vertex_id: 0,
           spawn_story_id: 0,
           story_id: 0,
@@ -54,7 +55,7 @@ mod tests {
         shape: Vec::new(),
       },
       dest_direction: Vector3d::new(0.0, 1.5, 0.0),
-      dest_game_vertex_id: 0,
+      dest_game_vertex_id: GameVertexId(0),
       dest_graph_point: String::new(),
       dest_level_name: String::from(dest_level_name),
       dest_level_vertex_id: 0,

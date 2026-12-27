@@ -124,13 +124,14 @@ mod tests {
   use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
   use crate::data::generic::shape::Shape;
+  use crate::data::graph::game_vertex_id::GameVertexId;
 
   #[test]
   fn test_read_write() -> XrfResult {
     let original: AlifeObjectCustomZone = AlifeObjectCustomZone {
       base: AlifeObjectSpaceRestrictor {
         base: AlifeObjectAbstract {
-          game_vertex_id: 42343,
+          game_vertex_id: GameVertexId(42343),
           distance: 255.4,
           direct_control: 3,
           level_vertex_id: 1003,
@@ -173,7 +174,7 @@ mod tests {
     let original: AlifeObjectCustomZone = AlifeObjectCustomZone {
       base: AlifeObjectSpaceRestrictor {
         base: AlifeObjectAbstract {
-          game_vertex_id: 14,
+          game_vertex_id: GameVertexId(14),
           distance: 25.4,
           direct_control: 5,
           level_vertex_id: 362,
@@ -222,7 +223,7 @@ mod tests {
     let original: AlifeObjectCustomZone = AlifeObjectCustomZone {
       base: AlifeObjectSpaceRestrictor {
         base: AlifeObjectAbstract {
-          game_vertex_id: 14,
+          game_vertex_id: GameVertexId(14),
           distance: 25.4,
           direct_control: 5,
           level_vertex_id: 55,
@@ -275,7 +276,7 @@ mod tests {
     let zone = |custom_data: &str| AlifeObjectCustomZone {
       base: AlifeObjectSpaceRestrictor {
         base: AlifeObjectAbstract {
-          game_vertex_id: 0,
+          game_vertex_id: GameVertexId(0),
           distance: 0.0,
           direct_control: 0,
           level_vertex_id: 0,

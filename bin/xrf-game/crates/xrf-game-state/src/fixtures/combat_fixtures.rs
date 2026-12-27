@@ -13,7 +13,7 @@ use xrf_game_objects::{
 };
 use xrf_game_weapons::{HandsMotion, HandsMotions, WeaponConfigs};
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, SpawnId};
+use xrf_spawn::{ClsId, GameVertexId, SpawnId};
 
 use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_states::{
@@ -178,7 +178,7 @@ fn arm_game(mut game: GameState) -> GameState {
       position: Vec3::ZERO,
       direction: Vec3::ZERO,
       level: Some(LEVEL),
-      game_vertex: Some(0),
+      game_vertex: Some(GameVertexId(0)),
       level_vertex: Some(0),
     },
     TeleportCause::Pose,

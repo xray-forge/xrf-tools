@@ -6,7 +6,7 @@ use xrf_game_contract::{Difficulty, Shot, SoundCue, SoundKind, ViewState, Weapon
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectItem, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectWeapon};
 use xrf_game_world::{Online, RandomStreams, Store};
-use xrf_spawn::{ClsId, SpawnId};
+use xrf_spawn::{ClsId, GameVertexId, SpawnId};
 
 use crate::config::weapon_configs::WeaponConfigs;
 use crate::event::weapon_event::WeaponEvent;
@@ -273,7 +273,7 @@ impl Scene {
           class,
           position: Default::default(),
           direction: Default::default(),
-          game_vertex: Some(0),
+          game_vertex: Some(GameVertexId(0)),
           level_vertex: Some(0),
           story_id: None,
           spawn_id: SpawnId::NONE,

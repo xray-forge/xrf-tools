@@ -1,6 +1,6 @@
 use xrf_game_archive::{Archived, StateHasher};
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, SpawnId};
+use xrf_spawn::{ClsId, GameVertexId, SpawnId};
 
 use crate::record::object_record::ObjectRecord;
 use crate::record::object_switching::ObjectSwitching;
@@ -13,7 +13,7 @@ pub(crate) fn record() -> ObjectRecord {
     class: ClsId::AiStlS,
     position: Vec3::ZERO,
     direction: Vec3::Z,
-    game_vertex: Some(1),
+    game_vertex: Some(GameVertexId(1)),
     level_vertex: Some(2),
     story_id: None,
     spawn_id: SpawnId(0),

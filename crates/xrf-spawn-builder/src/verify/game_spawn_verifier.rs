@@ -153,7 +153,7 @@ impl GameSpawnVerifier {
     let vertex: &GraphVertex = spawn
       .graphs
       .vertices
-      .get(usize::from(entity.inherited.get_abstract()?.game_vertex_id))?;
+      .get(entity.inherited.get_abstract()?.game_vertex_id.get_index())?;
 
     spawn
       .graphs
@@ -201,11 +201,7 @@ impl GameSpawnVerifier {
       .iter()
       .zip(&other.cells)
       .filter(|(cell, other)| {
-        // Copied out because a cell is packed.
-        let (vertex, other_vertex, distance, other_distance) =
-          (cell.game_vertex_id, other.game_vertex_id, cell.distance, other.distance);
-
-        vertex != other_vertex || !Self::is_one(distance, other_distance)
+        cell.get_game_vertex_id() != other.get_game_vertex_id() || !Self::is_one(cell.distance, other.distance)
       })
       .count();
 

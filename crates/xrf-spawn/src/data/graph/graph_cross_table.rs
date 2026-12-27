@@ -136,6 +136,7 @@ mod tests {
   use xrf_fs::File;
   use xrf_testing::{FileSlice, GeneratedResources};
 
+  use crate::data::graph::game_vertex_id::GameVertexId;
   use crate::data::graph::graph_cross_table::GraphCrossTable;
   use crate::data::graph::graph_cross_table_cell::GraphCrossTableCell;
 
@@ -147,10 +148,7 @@ mod tests {
       level_guid,
       game_guid,
       cells: (0..nodes_count)
-        .map(|node| GraphCrossTableCell {
-          game_vertex_id: (node % 7) as u16,
-          distance: node as f32 * 0.7,
-        })
+        .map(|node| GraphCrossTableCell::new(GameVertexId(node % 7), node as f32 * 0.7).expect("a stored vertex id"))
         .collect(),
     }
   }
@@ -284,7 +282,7 @@ mod tests {
   fn ensure_table_agrees_with_cells() -> XrfResult {
     let mut original: GraphCrossTable = table(Uuid::nil(), Uuid::nil(), 5, 300);
 
-    original.cells[1].game_vertex_id = 0x1234;
+    original.cells[1] = GraphCrossTableCell::new(GameVertexId(0x1234), 0.7)?;
     original.cells[3].distance = f32::from_bits(u32::MAX);
     original.cells[4].distance = -0.0;
 
@@ -300,7 +298,7 @@ mod tests {
     );
 
     let read: GraphCrossTable = GraphCrossTable::read(&mut ChunkReader::from_bytes(&table_writer.buffer)?)?;
-    let bits = |cell: &GraphCrossTableCell| (cell.game_vertex_id, cell.distance.to_bits());
+    let bits = |cell: &GraphCrossTableCell| (cell.get_game_vertex_id(), cell.distance.to_bits());
 
     assert_eq!(read.cells.len(), original.cells.len());
 

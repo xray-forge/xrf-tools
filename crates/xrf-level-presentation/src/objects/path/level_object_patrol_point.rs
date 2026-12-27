@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_spawn::PatrolPoint;
+use xrf_spawn::{GameVertexId, PatrolPoint};
 
 /// Patrol point spawn data: the flags logic schemes read, and its level and game graph vertices.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -8,7 +8,7 @@ use xrf_spawn::PatrolPoint;
 pub struct LevelObjectPatrolPoint {
   pub flags: u32,
   pub level_vertex: u32,
-  pub game_vertex: u16,
+  pub game_vertex: GameVertexId,
 }
 
 impl From<&PatrolPoint> for LevelObjectPatrolPoint {

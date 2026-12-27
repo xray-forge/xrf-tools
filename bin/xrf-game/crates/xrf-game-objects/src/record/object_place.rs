@@ -1,4 +1,5 @@
 use xrf_math::glam::Vec3;
+use xrf_spawn::GameVertexId;
 
 /// Object place in engine space: position, facing, graph level, and game and level vertices.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -8,7 +9,7 @@ pub struct ObjectPlace {
   pub direction: Vec3,
   /// Graph level id; `None` off the graph.
   pub level: Option<u8>,
-  pub game_vertex: Option<u16>,
+  pub game_vertex: Option<GameVertexId>,
   pub level_vertex: Option<u32>,
 }
 

@@ -152,12 +152,13 @@ mod tests {
   use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
   use crate::data::generic::shape::Shape;
+  use crate::data::graph::game_vertex_id::GameVertexId;
 
   fn new_smart_cover() -> AlifeObjectSmartCover {
     AlifeObjectSmartCover {
       base: AlifeObjectDynamic {
         base: AlifeObjectAbstract {
-          game_vertex_id: 1001,
+          game_vertex_id: GameVertexId(1001),
           distance: 65.25,
           direct_control: 412421,
           level_vertex_id: 66231,

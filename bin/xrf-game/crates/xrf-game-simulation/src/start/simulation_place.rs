@@ -1,5 +1,5 @@
-use xrf_game_graph::GameVertexId;
 use xrf_math::glam::Vec3;
+use xrf_spawn::GameVertexId;
 
 /// Place of a created object: level position, level node and game vertex, as `alife():create` takes them.
 #[derive(Clone, Copy, Debug, PartialEq)]

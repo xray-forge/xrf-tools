@@ -9,7 +9,7 @@ use xrf_level_presentation::{LevelObjectSources, LevelObjectsDescription};
 use xrf_level_source::{LevelSpawn, fixtures};
 use xrf_math::Vector3d;
 use xrf_renderer_contract::RenderLevelHelpers;
-use xrf_spawn::{Patrol, PatrolLink, PatrolPoint, SpawnLevelGraph, SpawnLevelGraphPoint};
+use xrf_spawn::{GameVertexId, Patrol, PatrolLink, PatrolPoint, SpawnLevelGraph, SpawnLevelGraphPoint};
 
 const OBJECTS: usize = 4096;
 const SECTIONS: usize = 128;
@@ -37,7 +37,7 @@ fn patrol(index: usize) -> Patrol {
         position: Vector3d::new(index as f32, 0.0, point as f32 * 4.0),
         flags: 0,
         level_vertex_id: point,
-        game_vertex_id: 0,
+        game_vertex_id: GameVertexId(0),
       })
       .collect(),
     links: (0..PATROL_POINTS)
@@ -54,7 +54,7 @@ fn graph() -> SpawnLevelGraph {
     levels: Vec::new(),
     points: (0..GRAPH_POINTS)
       .map(|vertex| SpawnLevelGraphPoint {
-        game_vertex_id: vertex,
+        game_vertex_id: GameVertexId(vertex.into()),
         level_point: Vector3d::new(f32::from(vertex), 0.0, 0.0),
       })
       .collect(),

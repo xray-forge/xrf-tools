@@ -1,7 +1,7 @@
 use std::cmp::Reverse;
 
 use xrf_collections::BinaryHeap;
-use xrf_spawn::{GraphEdge, SpawnGraphsChunk};
+use xrf_spawn::{GameVertexId, GraphEdge, SpawnGraphsChunk};
 
 /// Start position of the actor on another level, `CGameSpawnConstructor::process_actor`.
 ///
@@ -12,36 +12,36 @@ pub(crate) struct SpawnActorStart;
 
 impl SpawnActorStart {
   /// Finds the vertex on level `level_id` for an actor at vertex `from`; `None` when the level has no vertex.
-  pub(crate) fn find_vertex(graph: &SpawnGraphsChunk, from: u16, level_id: u8) -> Option<u16> {
+  pub(crate) fn find_vertex(graph: &SpawnGraphsChunk, from: GameVertexId, level_id: u8) -> Option<GameVertexId> {
     Self::search(graph, from, level_id).or_else(|| Self::find_nearest(graph, from, level_id))
   }
 
-  fn search(graph: &SpawnGraphsChunk, from: u16, level_id: u8) -> Option<u16> {
+  fn search(graph: &SpawnGraphsChunk, from: GameVertexId, level_id: u8) -> Option<GameVertexId> {
     let edges: Vec<&[GraphEdge]> = Self::get_edges(graph);
     let mut distances: Vec<Option<f32>> = vec![None; graph.vertices.len()];
     let mut closed: Vec<bool> = vec![false; graph.vertices.len()];
     // By distance, then the most recently opened first; a vertex reached by a shorter path is pushed again.
-    let mut open: BinaryHeap<(Reverse<u32>, u32, u16)> = BinaryHeap::new();
+    let mut open: BinaryHeap<(Reverse<u32>, u32, GameVertexId)> = BinaryHeap::new();
     let mut opened: u32 = 0;
 
-    distances[usize::from(from)] = Some(0.0);
+    distances[from.get_index()] = Some(0.0);
     open.push((Reverse(0.0f32.to_bits()), opened, from));
 
     while let Some((Reverse(bits), _, vertex)) = open.pop() {
       let distance: f32 = f32::from_bits(bits);
 
-      if closed[usize::from(vertex)] || distances[usize::from(vertex)] != Some(distance) {
+      if closed[vertex.get_index()] || distances[vertex.get_index()] != Some(distance) {
         continue;
       }
 
-      if graph.vertices[usize::from(vertex)].level_id == level_id {
+      if graph.vertices[vertex.get_index()].level_id == level_id {
         return Some(vertex);
       }
 
-      closed[usize::from(vertex)] = true;
+      closed[vertex.get_index()] = true;
 
-      for edge in edges[usize::from(vertex)] {
-        let target: usize = usize::from(edge.game_vertex_id);
+      for edge in edges[vertex.get_index()] {
+        let target: usize = edge.game_vertex_id.get_index();
         let reached: f32 = distance + edge.distance;
 
         if closed[target] || distances[target].is_some_and(|known| known <= reached) {
@@ -59,12 +59,11 @@ impl SpawnActorStart {
   }
 
   /// Finds the level's vertex whose game point is nearest to the actor's, the first of equals.
-  fn find_nearest(graph: &SpawnGraphsChunk, from: u16, level_id: u8) -> Option<u16> {
-    let origin = graph.vertices[usize::from(from)].game_point;
-    let mut best: Option<(u16, f32)> = None;
+  fn find_nearest(graph: &SpawnGraphsChunk, from: GameVertexId, level_id: u8) -> Option<GameVertexId> {
+    let origin = graph.vertices[from.get_index()].game_point;
+    let mut best: Option<(GameVertexId, f32)> = None;
 
-    // The merge checked that vertex ids fit in 16 bits.
-    for (index, vertex) in (0..=u16::MAX).zip(&graph.vertices) {
+    for (id, vertex) in (0..).map(GameVertexId).zip(&graph.vertices) {
       if vertex.level_id != level_id {
         continue;
       }
@@ -77,11 +76,11 @@ impl SpawnActorStart {
       let distance: f32 = dx * dx + dy * dy + dz * dz;
 
       if best.is_none_or(|(_, known)| distance < known) {
-        best = Some((index, distance));
+        best = Some((id, distance));
       }
     }
 
-    best.map(|(index, _)| index)
+    best.map(|(id, _)| id)
   }
 
   /// Returns the edges of each vertex as slices of the graph's edges.

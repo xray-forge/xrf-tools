@@ -10,7 +10,8 @@ use xrf_ogf::fixtures::OgfSkeletonFixture;
 use xrf_spawn::{
   AlifeObject, AlifeObjectAbstract, AlifeObjectCustomZone, AlifeObjectDynamicVisual, AlifeObjectHangingLamp,
   AlifeObjectInherited, AlifeObjectItem, AlifeObjectItemArtefact, AlifeObjectMotion, AlifeObjectSkeleton,
-  AlifeObjectSpaceRestrictor, AlifeObjectTorridZone, ClsId, LastSpawnTime, Shape, SpawnId, SpawnPacketHeader,
+  AlifeObjectSpaceRestrictor, AlifeObjectTorridZone, ClsId, GameVertexId, LastSpawnTime, Shape, SpawnId,
+  SpawnPacketHeader,
 };
 
 use crate::data::lights::light_description::LightDescription;
@@ -40,11 +41,11 @@ fn assert_close(actual: &Vector3d, expected: Vector3d) {
   );
 }
 
-fn lamp(flags: u16, game_vertex_id: u16) -> AlifeObjectHangingLamp {
+fn lamp(flags: u16, game_vertex_id: u32) -> AlifeObjectHangingLamp {
   AlifeObjectHangingLamp {
     base: AlifeObjectDynamicVisual {
       base: AlifeObjectAbstract {
-        game_vertex_id,
+        game_vertex_id: GameVertexId(game_vertex_id),
         distance: 0.0,
         direct_control: 1,
         level_vertex_id: 0,
@@ -492,7 +493,7 @@ fn torrid(shape: Shape, custom_data: &str) -> AlifeObjectTorridZone {
     base: AlifeObjectCustomZone {
       base: AlifeObjectSpaceRestrictor {
         base: AlifeObjectAbstract {
-          game_vertex_id: 0,
+          game_vertex_id: GameVertexId(0),
           distance: 0.0,
           direct_control: 0,
           level_vertex_id: 0,

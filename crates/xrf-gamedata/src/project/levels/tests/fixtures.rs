@@ -8,7 +8,7 @@ use xrf_collections::BTreeSet;
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelAiHeader, LevelCformHeader, LevelHeaderChunk, LevelShaderEntry, LevelShadersChunk};
 use xrf_math::{Aabb, Vector3d};
-use xrf_spawn::{GraphCrossTable, GraphCrossTableCell, GraphHeader, GraphLevel, SpawnGraphsChunk};
+use xrf_spawn::{GameVertexId, GraphCrossTable, GraphCrossTableCell, GraphHeader, GraphLevel, SpawnGraphsChunk};
 use xrf_testing::GeneratedResources;
 
 use crate::project::gamedata_check::GamedataCheck;
@@ -230,13 +230,7 @@ pub(crate) fn cross_table(level_guid: Uuid, game_guid: Uuid, nodes_count: u32) -
     vertices_count: 0,
     level_guid,
     game_guid,
-    cells: vec![
-      GraphCrossTableCell {
-        game_vertex_id: 0,
-        distance: 0.0,
-      };
-      nodes_count as usize
-    ],
+    cells: vec![GraphCrossTableCell::new(GameVertexId(0), 0.0).expect("a stored vertex id"); nodes_count as usize],
   }
 }
 

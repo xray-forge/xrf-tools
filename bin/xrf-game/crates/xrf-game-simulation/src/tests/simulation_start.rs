@@ -3,7 +3,7 @@ use xrf_engine_target::XrayEngine;
 use xrf_game_graph::{GameGraph, GamePatrols};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectScheduleKind, ObjectSwitching};
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, SpawnId};
+use xrf_spawn::{ClsId, GameVertexId, SpawnId};
 
 use crate::character::character_hooks::CharacterHooks;
 use crate::character::simulation_characters::SimulationCharacters;
@@ -30,7 +30,7 @@ fn smart(name: &str, x: f32) -> ObjectRecord {
     class: ClsId::SmrtTrrn,
     position: Vec3::new(x, 0.0, 0.0),
     direction: Vec3::Z,
-    game_vertex: Some(3),
+    game_vertex: Some(GameVertexId(3)),
     level_vertex: Some(9),
     story_id: None,
     spawn_id: SpawnId(0),
@@ -114,7 +114,7 @@ fn creates_each_start_squad_then_its_members_at_its_smart_and_assigns_it() {
   assert_eq!(squad.class, ClsId::OnOffS);
   assert_eq!(squad.switching, ObjectSwitching::Group);
   assert_eq!(squad.position, Vec3::new(50.0, 0.0, 0.0));
-  assert_eq!(squad.game_vertex, Some(3));
+  assert_eq!(squad.game_vertex, Some(GameVertexId(3)));
   assert_eq!(
     objects
       .get_groups()

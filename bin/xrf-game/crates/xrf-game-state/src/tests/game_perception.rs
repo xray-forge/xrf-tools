@@ -14,6 +14,7 @@ use xrf_game_sound::SoundRangeCache;
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
 use xrf_job::testing::create_test_pool;
 use xrf_math::glam::Vec3;
+use xrf_spawn::GameVertexId;
 
 use crate::fixtures::combat_fixtures::{SHOT, add_shooter, add_shooter_at, arm, armed_state};
 use crate::fixtures::fixture_states::{LEVEL, player_control, player_id};
@@ -43,7 +44,7 @@ fn facing_stalker(module: &ScriptModule) -> (SyncTestStepper, ObjectId) {
         position: Vec3::new(0.0, -1.0, 5.0),
         direction: Vec3::ZERO,
         level: Some(LEVEL),
-        game_vertex: Some(0),
+        game_vertex: Some(GameVertexId(0)),
         level_vertex: Some(0),
       },
       TeleportCause::Pose,

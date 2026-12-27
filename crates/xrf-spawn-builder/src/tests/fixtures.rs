@@ -4,7 +4,7 @@ use xrf_level::{LevelAiHeader, LevelAiNode, LevelAiNodes, LevelAiVersion};
 use xrf_math::{Aabb, Affine3d, Vector3d};
 use xrf_spawn::{
   AlifeActor, AlifeAnomalousZone, AlifeGraphPoint, AlifeLevelChanger, AlifeObject, AlifeObjectAbstract,
-  AlifeObjectAnomalyZone, AlifeObjectCustomZone, AlifeObjectInherited, AlifeObjectSpaceRestrictor, ClsId,
+  AlifeObjectAnomalyZone, AlifeObjectCustomZone, AlifeObjectInherited, AlifeObjectSpaceRestrictor, ClsId, GameVertexId,
   LastSpawnTime, LevelSpawnFile, LevelSpawnObject, Shape, SpawnId, SpawnPacketHeader,
 };
 
@@ -103,7 +103,7 @@ fn object(section: &str, name: &str, position: Vector3d, inherited: AlifeObjectI
 fn restrictor() -> AlifeObjectSpaceRestrictor {
   AlifeObjectSpaceRestrictor {
     base: AlifeObjectAbstract {
-      game_vertex_id: u16::MAX,
+      game_vertex_id: GameVertexId::NONE,
       distance: 0.0,
       direct_control: 1,
       level_vertex_id: u32::MAX,
@@ -154,7 +154,7 @@ pub(crate) fn changer_object(name: &str, x: f32, z: f32, level: &str, point: &st
     Vector3d::new(x, 0.0, z),
     AlifeObjectInherited::SeLevelChanger(Box::new(AlifeLevelChanger {
       base: restrictor(),
-      dest_game_vertex_id: u16::MAX,
+      dest_game_vertex_id: GameVertexId::NONE,
       dest_level_vertex_id: u32::MAX,
       dest_position: Vector3d::ZERO,
       dest_direction: Vector3d::ZERO,

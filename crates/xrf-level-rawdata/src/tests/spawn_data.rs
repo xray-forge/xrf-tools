@@ -4,7 +4,7 @@ use xrf_ini::{IniFile, IniFormat, IniSection};
 use xrf_math::{Sphere, Vector3d};
 use xrf_spawn::{
   AlifeObject, AlifeObjectAbstract, AlifeObjectBreakable, AlifeObjectDynamicVisual, AlifeObjectInherited,
-  AlifeObjectSpaceRestrictor, ClsId, Shape, SpawnId, SpawnPacket, SpawnPacketHeader,
+  AlifeObjectSpaceRestrictor, ClsId, GameVertexId, Shape, SpawnId, SpawnPacket, SpawnPacketHeader,
 };
 
 use crate::entities::level_spawn_data_fields::LevelSpawnDataFields;
@@ -34,7 +34,7 @@ pub(super) fn restrictor() -> SpawnPacket<AlifeObjectSpaceRestrictor> {
     },
     state: AlifeObjectSpaceRestrictor {
       base: AlifeObjectAbstract {
-        game_vertex_id: u16::MAX,
+        game_vertex_id: GameVertexId::NONE,
         distance: 0.0,
         direct_control: 1,
         level_vertex_id: u32::MAX,

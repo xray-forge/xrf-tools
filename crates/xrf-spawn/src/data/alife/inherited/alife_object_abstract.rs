@@ -4,12 +4,14 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 use xrf_text::UrlBase64;
 
+use crate::data::graph::game_vertex_id::GameVertexId;
+
 /// Fields every ALife object shares (`CSE_ALifeObject`).
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AlifeObjectAbstract {
-  pub game_vertex_id: u16,
+  pub game_vertex_id: GameVertexId,
   pub distance: f32,
   pub direct_control: u32,
   pub level_vertex_id: u32,
@@ -23,6 +25,11 @@ impl AlifeObjectAbstract {
   /// Story id of an object without one (`INVALID_STORY_ID`, `xrServerEntities/alife_space.h`).
   pub const INVALID_STORY_ID: u32 = u32::MAX;
 
+  /// Returns the object's game vertex, `None` for an object no spawn build has placed on the graph.
+  pub fn get_game_vertex_id(&self) -> Option<GameVertexId> {
+    (self.game_vertex_id != GameVertexId::NONE).then_some(self.game_vertex_id)
+  }
+
   /// Returns the object's story id, `None` for an object without one.
   pub fn get_story_id(&self) -> Option<u32> {
     (self.story_id != Self::INVALID_STORY_ID).then_some(self.story_id)
@@ -33,7 +40,7 @@ impl AlifeObjectAbstract {
 impl ChunkFieldReadWrite for AlifeObjectAbstract {
   fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
     Ok(Self {
-      game_vertex_id: reader.read_u16()?,
+      game_vertex_id: GameVertexId::of_stored(reader.read_u16()?),
       distance: reader.read_f32()?,
       direct_control: reader.read_u32()?,
       level_vertex_id: reader.read_u32()?,
@@ -45,7 +52,7 @@ impl ChunkFieldReadWrite for AlifeObjectAbstract {
   }
 
   fn write_fields<W: ChunkFieldWriter>(&self, writer: &mut W) -> XrfResult {
-    writer.write_u16(self.game_vertex_id)?;
+    writer.write_u16(self.game_vertex_id.to_stored()?)?;
     writer.write_f32(self.distance)?;
     writer.write_u32(self.direct_control)?;
     writer.write_u32(self.level_vertex_id)?;
@@ -68,7 +75,7 @@ impl LtxImportExport for AlifeObjectAbstract {
     })?;
 
     Ok(Self {
-      game_vertex_id: section.read_field("abstract.game_vertex_id")?,
+      game_vertex_id: GameVertexId::of_stored(section.read_field("abstract.game_vertex_id")?),
       distance: section.read_field("abstract.distance")?,
       direct_control: section.read_field("abstract.direct_control")?,
       level_vertex_id: section.read_field("abstract.level_vertex_id")?,
@@ -83,7 +90,7 @@ impl LtxImportExport for AlifeObjectAbstract {
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
     ltx
       .with_section(section_name)
-      .set("abstract.game_vertex_id", self.game_vertex_id)
+      .set("abstract.game_vertex_id", self.game_vertex_id.to_stored()?)
       .set("abstract.distance", self.distance)
       .set("abstract.direct_control", self.direct_control)
       .set("abstract.level_vertex_id", self.level_vertex_id)
@@ -108,6 +115,7 @@ mod tests {
   use xrf_testing::{FileSlice, GeneratedResources};
 
   use crate::data::alife::inherited::alife_object_abstract::AlifeObjectAbstract;
+  use crate::data::graph::game_vertex_id::GameVertexId;
 
   #[test]
   fn test_read_write() -> XrfResult {
@@ -115,7 +123,7 @@ mod tests {
     let filename: String = GeneratedResources::sample_name(file!(), "read_write.chunk");
 
     let original: AlifeObjectAbstract = AlifeObjectAbstract {
-      game_vertex_id: 1001,
+      game_vertex_id: GameVertexId(1001),
       distance: 65.25,
       direct_control: 412421,
       level_vertex_id: 66231,
@@ -145,9 +153,29 @@ mod tests {
   }
 
   #[test]
+  fn test_game_vertex_id() {
+    let mut object: AlifeObjectAbstract = AlifeObjectAbstract {
+      game_vertex_id: GameVertexId(0),
+      distance: 0.0,
+      direct_control: 0,
+      level_vertex_id: 0,
+      flags: 0,
+      custom_data: String::new(),
+      story_id: 0,
+      spawn_story_id: 0,
+    };
+
+    assert_eq!(object.get_game_vertex_id(), Some(GameVertexId(0)));
+
+    object.game_vertex_id = GameVertexId::NONE;
+
+    assert_eq!(object.get_game_vertex_id(), None);
+  }
+
+  #[test]
   fn test_story_id() {
     let mut object: AlifeObjectAbstract = AlifeObjectAbstract {
-      game_vertex_id: 0,
+      game_vertex_id: GameVertexId(0),
       distance: 0.0,
       direct_control: 0,
       level_vertex_id: 0,
@@ -170,7 +198,7 @@ mod tests {
     let mut ltx: Ltx = Ltx::new();
 
     let first: AlifeObjectAbstract = AlifeObjectAbstract {
-      game_vertex_id: 1001,
+      game_vertex_id: GameVertexId(1001),
       distance: 65.25,
       direct_control: 412421,
       level_vertex_id: 66231,
@@ -181,7 +209,7 @@ mod tests {
     };
 
     let second: AlifeObjectAbstract = AlifeObjectAbstract {
-      game_vertex_id: 1002,
+      game_vertex_id: GameVertexId(1002),
       distance: 23.376,
       direct_control: 421,
       level_vertex_id: 75486,
@@ -207,7 +235,7 @@ mod tests {
   #[test]
   fn test_import_rejects_non_utf8_custom_data() -> XrfResult {
     let original: AlifeObjectAbstract = AlifeObjectAbstract {
-      game_vertex_id: 1001,
+      game_vertex_id: GameVertexId(1001),
       distance: 65.25,
       direct_control: 412421,
       level_vertex_id: 66231,
@@ -232,7 +260,7 @@ mod tests {
   #[test]
   fn test_serialize_deserialize() -> XrfResult {
     let original: AlifeObjectAbstract = AlifeObjectAbstract {
-      game_vertex_id: 1005,
+      game_vertex_id: GameVertexId(1005),
       distance: 23.25,
       direct_control: 262342,
       level_vertex_id: 25341,

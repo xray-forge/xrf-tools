@@ -3,11 +3,13 @@ use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayR
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 
+use crate::data::graph::game_vertex_id::GameVertexId;
+
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GraphEdge {
-  pub game_vertex_id: u16,
+  pub game_vertex_id: GameVertexId,
   pub distance: f32,
 }
 
@@ -19,14 +21,14 @@ impl ChunkReadWrite for GraphEdge {
   /// Reads the edge from the chunk.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     Ok(Self {
-      game_vertex_id: reader.read_u16()?,
+      game_vertex_id: GameVertexId::of_stored(reader.read_u16()?),
       distance: reader.read_f32()?,
     })
   }
 
   /// Writes the graph edge into the chunk.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
-    writer.write_u16(self.game_vertex_id)?;
+    writer.write_u16(self.game_vertex_id.to_stored()?)?;
     writer.write_f32(self.distance)?;
 
     Ok(())
@@ -45,7 +47,7 @@ impl LtxImportExport for GraphEdge {
     })?;
 
     Ok(Self {
-      game_vertex_id: section.read_field("game_vertex_id")?,
+      game_vertex_id: GameVertexId::of_stored(section.read_field("game_vertex_id")?),
       distance: section.read_field("distance")?,
     })
   }
@@ -54,7 +56,7 @@ impl LtxImportExport for GraphEdge {
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
     ltx
       .with_section(section_name)
-      .set("game_vertex_id", self.game_vertex_id)
+      .set("game_vertex_id", self.game_vertex_id.to_stored()?)
       .set("distance", self.distance);
 
     Ok(())
@@ -73,6 +75,7 @@ mod tests {
   use xrf_ltx::{Ltx, LtxImportExport};
   use xrf_testing::{FileSlice, GeneratedResources};
 
+  use crate::data::graph::game_vertex_id::GameVertexId;
   use crate::data::graph::graph_edge::GraphEdge;
 
   #[test]
@@ -81,7 +84,7 @@ mod tests {
     let mut writer: ChunkWriter = ChunkWriter::new();
 
     let original: GraphEdge = GraphEdge {
-      game_vertex_id: 713,
+      game_vertex_id: GameVertexId(713),
       distance: 400.50,
     };
 
@@ -112,7 +115,7 @@ mod tests {
   #[test]
   fn test_import_export() -> XrfResult {
     let original: GraphEdge = GraphEdge {
-      game_vertex_id: 352,
+      game_vertex_id: GameVertexId(352),
       distance: 2554.50,
     };
 
@@ -135,7 +138,7 @@ mod tests {
   #[test]
   fn test_serialize_deserialize() -> XrfResult {
     let original: GraphEdge = GraphEdge {
-      game_vertex_id: 713,
+      game_vertex_id: GameVertexId(713),
       distance: 400.50,
     };
 

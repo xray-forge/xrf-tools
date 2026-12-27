@@ -9,6 +9,8 @@ use crate::data::alife::inherited::alife_object_abstract::AlifeObjectAbstract;
 use crate::data::alife::inherited::alife_object_dynamic::AlifeObjectDynamic;
 use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
+#[cfg(any(test, feature = "mocks"))]
+use crate::data::graph::game_vertex_id::GameVertexId;
 
 /// A squad's server object, `CSE_ALifeOnlineOfflineGroup`: the alife object, then a `u32` count of members and their
 /// object ids. The update packet is empty.
@@ -82,7 +84,7 @@ impl AlifeObjectOnlineOfflineGroup {
     Self {
       base: AlifeObjectDynamic {
         base: AlifeObjectAbstract {
-          game_vertex_id: 621,
+          game_vertex_id: GameVertexId(621),
           distance: 0.0,
           direct_control: 1,
           level_vertex_id: 52235,

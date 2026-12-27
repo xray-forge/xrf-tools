@@ -6,7 +6,7 @@ use xrf_renderer_contract::{RenderHelperIcon, RenderHelperShape, RenderLevelHelp
 use xrf_spawn::{
   AlifeGraphPoint, AlifeObject, AlifeObjectAbstract, AlifeObjectDynamicVisual, AlifeObjectHangingLamp,
   AlifeObjectInherited, AlifeObjectItem, AlifeObjectPhysic, AlifeObjectSkeleton, AlifeObjectSpaceRestrictor, ClsId,
-  Patrol, PatrolLink, PatrolPoint, PhysicsClosingState, Shape, SpawnLevelGraph, SpawnLevelGraphPoint,
+  GameVertexId, Patrol, PatrolLink, PatrolPoint, PhysicsClosingState, Shape, SpawnLevelGraph, SpawnLevelGraphPoint,
 };
 
 use crate::objects::{
@@ -124,11 +124,11 @@ fn new_graph() -> SpawnLevelGraph {
     levels: Vec::new(),
     points: vec![
       SpawnLevelGraphPoint {
-        game_vertex_id: 12,
+        game_vertex_id: GameVertexId(12),
         level_point: Vector3d::new(1.0, 2.0, 3.0),
       },
       SpawnLevelGraphPoint {
-        game_vertex_id: 13,
+        game_vertex_id: GameVertexId(13),
         level_point: Vector3d::new(4.0, 5.0, 6.0),
       },
     ],
@@ -140,7 +140,7 @@ fn new_graph() -> SpawnLevelGraph {
           position: Vector3d::new(index as f32, 0.0, 10.0),
           flags: index,
           level_vertex_id: 100 + index,
-          game_vertex_id: 7,
+          game_vertex_id: GameVertexId(7),
         })
         .collect(),
       links: vec![PatrolLink {
@@ -305,13 +305,17 @@ fn lists_each_patrol_path_followed_by_its_points_then_the_graph_points() {
         Some(path)
       ),
       (
-        LevelObjectId::GraphPoint { vertex: 12 },
+        LevelObjectId::GraphPoint {
+          vertex: GameVertexId(12),
+        },
         LevelObjectKind::GraphPoints,
         "vertex 12",
         None
       ),
       (
-        LevelObjectId::GraphPoint { vertex: 13 },
+        LevelObjectId::GraphPoint {
+          vertex: GameVertexId(13),
+        },
         LevelObjectKind::GraphPoints,
         "vertex 13",
         None

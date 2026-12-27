@@ -112,6 +112,7 @@ mod tests {
   use crate::data::alife::inherited::alife_object_skeleton::AlifeObjectSkeleton;
   use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
+  use crate::data::graph::game_vertex_id::GameVertexId;
   use crate::data::physics::physics_closing_state::PhysicsClosingState;
   use crate::data::physics::physics_net_state::PhysicsNetState;
   use crate::data::physics::raw_float::RawFloat;
@@ -120,7 +121,7 @@ mod tests {
     AlifeObjectPhysic {
       base: AlifeObjectDynamicVisual {
         base: AlifeObjectAbstract {
-          game_vertex_id: 35794,
+          game_vertex_id: GameVertexId(35794),
           distance: 25.23,
           direct_control: 1243,
           level_vertex_id: 34623,

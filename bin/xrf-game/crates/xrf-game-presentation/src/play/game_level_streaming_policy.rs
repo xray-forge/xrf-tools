@@ -1,8 +1,9 @@
 use std::sync::Arc;
 
-use xrf_game_graph::{GameGraph, GameGraphLevelDistance, GameVertexId};
+use xrf_game_graph::{GameGraph, GameGraphLevelDistance};
 use xrf_game_settings::GameStreamingSettings;
 use xrf_game_state::GameFrame;
+use xrf_spawn::GameVertexId;
 use xrf_streaming::StreamingPriority;
 use xrf_world::World;
 

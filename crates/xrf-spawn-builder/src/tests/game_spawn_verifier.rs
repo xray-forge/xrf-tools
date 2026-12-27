@@ -1,6 +1,6 @@
 use uuid::uuid;
 use xrf_error::XrfResult;
-use xrf_spawn::{AlifeObject, AlifeObjectInherited, SpawnFile, SpawnId};
+use xrf_spawn::{AlifeObject, AlifeObjectInherited, GameVertexId, SpawnFile, SpawnId};
 
 use crate::tests::game_spawn::{build, levels};
 use crate::{GameSpawnDifference, GameSpawnVerifier};
@@ -52,7 +52,7 @@ fn takes_what_a_build_leaves_to_chance_for_the_same() -> XrfResult {
 
       for point in spawn.patrols.patrols.iter_mut().flat_map(|patrol| &mut patrol.points) {
         if point.level_vertex_id == u32::MAX {
-          point.game_vertex_id = 0;
+          point.game_vertex_id = GameVertexId(0);
         }
       }
     })?,
@@ -78,8 +78,12 @@ fn lets_an_entity_stand_where_its_level_held_its_placement_otherwise() -> XrfRes
   entity.header.direction.y += 0.5;
 
   let name: String = entity.header.name.clone();
-  let vertex: u16 = entity.inherited.get_abstract().map_or(0, |it| it.game_vertex_id);
-  let level_id: u8 = spawn.graphs.vertices[usize::from(vertex)].level_id;
+  let vertex: GameVertexId = entity
+    .inherited
+    .get_abstract()
+    .expect("an entity on a game vertex")
+    .game_vertex_id;
+  let level_id: u8 = spawn.graphs.vertices[vertex.get_index()].level_id;
   let level: String = spawn
     .graphs
     .levels

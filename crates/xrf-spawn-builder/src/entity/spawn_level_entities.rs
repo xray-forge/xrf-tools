@@ -175,7 +175,9 @@ impl SpawnLevelEntities {
     let cell = level.cells[node as usize];
     let mut fields: AlifeBuiltFields = object.get_built_fields();
 
-    fields.game_vertex_id = fields.game_vertex_id.map(|_| vertices.first + cell.game_vertex_id);
+    fields.game_vertex_id = fields
+      .game_vertex_id
+      .map(|_| cell.get_game_vertex_id().offset_by(vertices.first));
     fields.distance = fields.distance.map(|_| cell.distance);
     fields.level_vertex_id = fields.level_vertex_id.map(|_| node);
     object.set_built_fields(&fields);

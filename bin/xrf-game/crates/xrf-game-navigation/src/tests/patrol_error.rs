@@ -1,6 +1,6 @@
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectSwitching};
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, SpawnId};
+use xrf_spawn::{ClsId, GameVertexId, SpawnId};
 
 use crate::patrol::patrol_command::PatrolCommand;
 use crate::patrol::patrol_error::PatrolError;
@@ -17,7 +17,7 @@ fn create_knife(world: &mut World) -> ObjectId {
         class: ClsId::WpKnife,
         position: Vec3::ZERO,
         direction: Vec3::ZERO,
-        game_vertex: Some(0),
+        game_vertex: Some(GameVertexId(0)),
         level_vertex: Some(0),
         story_id: None,
         spawn_id: SpawnId::NONE,

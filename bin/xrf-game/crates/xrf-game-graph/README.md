@@ -8,7 +8,7 @@ change during a game, so systems share one copy.
 The game graph is a few thousand vertices across all levels, joined by edges. Offline objects walk it, since only the
 actor's level has its detailed level graph loaded. `GameGraph::of_spawn` reads it from the spawn's graph chunk.
 
-- `GameVertexId` is X-Ray's 16-bit `_GRAPH_ID`, a vertex's index.
+- Vertices are named by `xrf-spawn`'s `GameVertexId` (X-Ray's `_GRAPH_ID`), a vertex's index.
 - `GameVertex` holds its position on its level (`level_point`) and in the combined game space (`game_point`), the level
   node under it, its terrain kind (four bytes matched against monster terrain masks), and its edges.
 - `GameEdge` is an edge's target vertex and length.

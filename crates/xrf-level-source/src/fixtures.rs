@@ -7,7 +7,7 @@ use xrf_material::fixtures::FixtureTree;
 use xrf_math::Vector3d;
 use xrf_spawn::{
   AlifeObject, AlifeObjectAbstract, AlifeObjectDynamicVisual, AlifeObjectInherited, AlifeObjectItem,
-  AlifeObjectItemArtefact, ClsId, SpawnId, SpawnPacketHeader,
+  AlifeObjectItemArtefact, ClsId, GameVertexId, SpawnId, SpawnPacketHeader,
 };
 use xrf_vfs::{XrayLookupScope, XrayMountId, XraySearch, XrayVfs};
 
@@ -60,7 +60,7 @@ pub fn new_catalog() -> EnvironmentCatalog {
 /// Creates an abstract part with `story_id` and no vertex.
 pub fn new_abstract(story_id: u32) -> AlifeObjectAbstract {
   AlifeObjectAbstract {
-    game_vertex_id: 0,
+    game_vertex_id: GameVertexId(0),
     distance: 0.0,
     direct_control: 1,
     level_vertex_id: 0,

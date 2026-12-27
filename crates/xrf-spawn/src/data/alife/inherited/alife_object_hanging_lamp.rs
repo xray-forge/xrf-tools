@@ -234,13 +234,14 @@ mod tests {
   use crate::data::alife::inherited::alife_object_skeleton::AlifeObjectSkeleton;
   use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
+  use crate::data::graph::game_vertex_id::GameVertexId;
 
   #[test]
   fn test_read_write() -> XrfResult {
     let original: AlifeObjectHangingLamp = AlifeObjectHangingLamp {
       base: AlifeObjectDynamicVisual {
         base: AlifeObjectAbstract {
-          game_vertex_id: 15,
+          game_vertex_id: GameVertexId(15),
           distance: 7634.124,
           direct_control: 253,
           level_vertex_id: 3456,
@@ -293,7 +294,7 @@ mod tests {
     let original: AlifeObjectHangingLamp = AlifeObjectHangingLamp {
       base: AlifeObjectDynamicVisual {
         base: AlifeObjectAbstract {
-          game_vertex_id: 1,
+          game_vertex_id: GameVertexId(1),
           distance: 52.124,
           direct_control: 354,
           level_vertex_id: 3456,
@@ -352,7 +353,7 @@ mod tests {
     let original: AlifeObjectHangingLamp = AlifeObjectHangingLamp {
       base: AlifeObjectDynamicVisual {
         base: AlifeObjectAbstract {
-          game_vertex_id: 16,
+          game_vertex_id: GameVertexId(16),
           distance: 263.124,
           direct_control: 25,
           level_vertex_id: 634,

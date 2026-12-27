@@ -317,6 +317,7 @@ mod tests {
   use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
   use crate::data::alife::spawn_id::SpawnId;
   use crate::data::generic::last_spawn_time::LastSpawnTime;
+  use crate::data::graph::game_vertex_id::GameVertexId;
   use crate::data::meta::alife_class::AlifeClass;
   use crate::data::meta::cls_id::ClsId;
   use crate::data::physics::physics_closing_state::PhysicsClosingState;
@@ -415,7 +416,7 @@ mod tests {
         base: AlifeObjectItem {
           base: AlifeObjectDynamicVisual {
             base: AlifeObjectAbstract {
-              game_vertex_id: 12434,
+              game_vertex_id: GameVertexId(12434),
               distance: 124.33,
               direct_control: 624345,
               level_vertex_id: 48528,
@@ -485,7 +486,7 @@ mod tests {
         base: AlifeObjectItem {
           base: AlifeObjectDynamicVisual {
             base: AlifeObjectAbstract {
-              game_vertex_id: 12,
+              game_vertex_id: GameVertexId(12),
               distance: 100.0,
               direct_control: 52,
               level_vertex_id: 364,
@@ -543,7 +544,7 @@ mod tests {
         base: AlifeObjectItem {
           base: AlifeObjectDynamicVisual {
             base: AlifeObjectAbstract {
-              game_vertex_id: 145,
+              game_vertex_id: GameVertexId(145),
               distance: 52.33,
               direct_control: 256,
               level_vertex_id: 3634,
@@ -941,7 +942,7 @@ mod tests {
     assert_eq!(unbuilt.header.spawn_id, SpawnId::NONE);
     assert_eq!(
       (base.game_vertex_id, base.distance, base.level_vertex_id),
-      (u16::MAX, 0.0, u32::MAX)
+      (GameVertexId::NONE, 0.0, u32::MAX)
     );
     assert_eq!(
       (

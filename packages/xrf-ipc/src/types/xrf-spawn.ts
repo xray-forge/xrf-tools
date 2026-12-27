@@ -149,7 +149,7 @@ export type AlifeGraphPoint = {
 
 export type AlifeLevelChanger = {
   base: AlifeObjectSpaceRestrictor;
-  destGameVertexId: number;
+  destGameVertexId: GameVertexId;
   destLevelVertexId: number;
   destPosition: Vector3d;
   destDirection: Vector3d;
@@ -189,7 +189,7 @@ export type AlifeObject = {
 
 /** Fields every ALife object shares (`CSE_ALifeObject`). */
 export type AlifeObjectAbstract = {
-  gameVertexId: number;
+  gameVertexId: GameVertexId;
   distance: number | null;
   directControl: number;
   levelVertexId: number;
@@ -701,9 +701,9 @@ export type AlifeObjectMonsterAbstract = {
   /** Whether the creature reached its smart terrain task, a C++ `bool` stored as one byte. */
   taskReached: number;
   /** Game vertex being walked to, `m_tNextGraphID`. */
-  updateNextGameVertexId: number;
+  updateNextGameVertexId: GameVertexId;
   /** Game vertex being walked from, `m_tPrevGraphID`. */
-  updatePreviousGameVertexId: number;
+  updatePreviousGameVertexId: GameVertexId;
   updateDistanceFromPoint: number | null;
   updateDistanceToPoint: number | null;
 };
@@ -1199,6 +1199,13 @@ export enum EClsId {
 export type ClsId = `${EClsId}`;
 
 /**
+ * Id of a game graph vertex, its index in the graph (`GameGraph::_GRAPH_ID`).
+ *
+ * Wider than the 16 bits a spawn file stores, which only the file's readers and writers convert.
+ */
+export type GameVertexId = number;
+
+/**
  * Cross table of one level, `CGameLevelCrossTable`: a header naming the level and the game graph it was built for,
  * then one cell per AI node in node order.
  */
@@ -1213,7 +1220,7 @@ export type GraphCrossTable = {
 };
 
 export type GraphEdge = {
-  gameVertexId: number;
+  gameVertexId: GameVertexId;
   distance: number | null;
 };
 
@@ -1306,7 +1313,7 @@ export type PatrolPoint = {
   position: Vector3d;
   flags: number;
   levelVertexId: number;
-  gameVertexId: number;
+  gameVertexId: GameVertexId;
 };
 
 /** Every `type` the `PhysicsClosingState` union is told apart by, so a switch or a comparison names one. */

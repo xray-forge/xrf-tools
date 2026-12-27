@@ -1,5 +1,5 @@
 use xrf_collections::BTreeMap;
-use xrf_game_graph::{GameGraph, GamePatrols, GameVertexId};
+use xrf_game_graph::{GameGraph, GamePatrols};
 use xrf_game_objects::{
   ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSchedule, ObjectScheduleKind, TeleportCause,
 };
@@ -225,7 +225,7 @@ impl SimulationStart<'_> {
     Some(SimulationPlace {
       position: record.position,
       level_vertex: record.level_vertex,
-      game_vertex: GameVertexId(record.game_vertex?),
+      game_vertex: record.game_vertex?,
     })
   }
 
@@ -251,7 +251,7 @@ impl SimulationStart<'_> {
       position: place.position,
       direction,
       level: self.find_level(place),
-      game_vertex: Some(place.game_vertex.0),
+      game_vertex: Some(place.game_vertex),
       level_vertex: place.level_vertex,
     }
   }

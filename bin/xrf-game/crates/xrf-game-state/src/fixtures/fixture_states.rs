@@ -42,8 +42,8 @@ use xrf_math::glam::Vec3;
 use xrf_math::{Aabb, Vector3d};
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
 use xrf_spawn::{
-  ClsId, GraphEdge, GraphHeader, GraphLevel, GraphVertex, Patrol, PatrolLink, PatrolPoint, SpawnGraphsChunk, SpawnId,
-  SpawnPatrolsChunk, U32Bytes,
+  ClsId, GameVertexId, GraphEdge, GraphHeader, GraphLevel, GraphVertex, Patrol, PatrolLink, PatrolPoint,
+  SpawnGraphsChunk, SpawnId, SpawnPatrolsChunk, U32Bytes,
 };
 
 use crate::fixtures::definition_fixtures::read_definitions;
@@ -274,7 +274,7 @@ pub fn record(name: String, class: ClsId, position: Vec3, spawn_id: SpawnId) -> 
     class,
     position,
     direction: Vec3::Z,
-    game_vertex: Some(0),
+    game_vertex: Some(GameVertexId(0)),
     level_vertex: Some(0),
     story_id: None,
     spawn_id,
@@ -440,7 +440,7 @@ pub fn patrol_state() -> GameState {
     flags: 0,
     // `u32::MAX`, so a point is looked up by its position on any grid.
     level_vertex_id: u32::MAX,
-    game_vertex_id: 0,
+    game_vertex_id: GameVertexId(0),
   };
   let patrols: GamePatrols = GamePatrols::of_spawn(&SpawnPatrolsChunk {
     patrols: vec![Patrol {
@@ -686,11 +686,11 @@ pub(crate) fn graph_named(level: &str, next_level: &str) -> GameGraph {
     ],
     edges: vec![
       GraphEdge {
-        game_vertex_id: 1,
+        game_vertex_id: GameVertexId(1),
         distance: 1000.0,
       },
       GraphEdge {
-        game_vertex_id: 0,
+        game_vertex_id: GameVertexId(0),
         distance: 1000.0,
       },
     ],

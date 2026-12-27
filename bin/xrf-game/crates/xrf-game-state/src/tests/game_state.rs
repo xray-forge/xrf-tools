@@ -13,7 +13,7 @@ use xrf_game_objects::{
 };
 use xrf_game_world::GameWorld;
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, SpawnId};
+use xrf_spawn::{ClsId, GameVertexId, SpawnId};
 
 use crate::fixtures::fixture_states::{
   ARRIVAL, ARRIVAL_NODE, LEVEL, NEXT_LEVEL, SPAWN_LEVEL, assert_near, holds_player, latest_frame, navigation_grid,
@@ -499,7 +499,7 @@ fn arrives_on_the_vertex_the_graph_finds_teleported_once_facing_ahead_and_counte
   // On the arrival vertex's level point, game and level vertices, with zero angles.
   assert_eq!(
     (place.level, place.game_vertex, place.level_vertex),
-    (Some(NEXT_LEVEL), Some(1), Some(ARRIVAL_NODE))
+    (Some(NEXT_LEVEL), Some(GameVertexId(1)), Some(ARRIVAL_NODE))
   );
   assert_eq!(place.direction, Vec3::ZERO);
   assert!(holds_player(objects, NEXT_LEVEL));

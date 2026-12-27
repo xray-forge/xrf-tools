@@ -8,7 +8,7 @@ use xrf_game_objects::{
 };
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
-use xrf_spawn::{ClsId, SpawnId};
+use xrf_spawn::{ClsId, GameVertexId, SpawnId};
 
 use crate::creature::creature_body_definition::CreatureBodyDefinition;
 use crate::creature::creature_shape::CreatureShape;
@@ -67,7 +67,7 @@ impl Scene {
           class,
           position,
           direction: Vec3::ZERO,
-          game_vertex: Some(0),
+          game_vertex: Some(GameVertexId(0)),
           level_vertex: Some(0),
           story_id: None,
           spawn_id: SpawnId::NONE,

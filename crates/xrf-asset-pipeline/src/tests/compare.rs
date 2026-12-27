@@ -8,7 +8,7 @@ use xrf_math::{Affine3d, Vector3d};
 use xrf_object_rawdata::{ObjectCompileSource, ObjectCompiler, ObjectDecompiler};
 use xrf_spawn::{
   AlifeObject, AlifeObjectAbstract, AlifeObjectBreakable, AlifeObjectDynamicVisual, AlifeObjectInherited, ClsId,
-  LevelSpawnFile, LevelSpawnObject, SpawnId, SpawnPacketHeader,
+  GameVertexId, LevelSpawnFile, LevelSpawnObject, SpawnId, SpawnPacketHeader,
 };
 
 use crate::compare::{GamedataCompareOptions, GamedataComparer, GamedataComparison, GamedataDifference};
@@ -99,7 +99,7 @@ fn breakable_spawn(position: Vector3d, direction: Vector3d) -> XrfResult<Vec<u8>
     inherited: AlifeObjectInherited::CseAlifeObjectBreakable(Box::new(AlifeObjectBreakable {
       base: AlifeObjectDynamicVisual {
         base: AlifeObjectAbstract {
-          game_vertex_id: u16::MAX,
+          game_vertex_id: GameVertexId::NONE,
           distance: 0.0,
           direct_control: 1,
           level_vertex_id: u32::MAX,

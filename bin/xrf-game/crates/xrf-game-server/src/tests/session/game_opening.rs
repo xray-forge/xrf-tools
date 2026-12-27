@@ -16,6 +16,7 @@ use xrf_game_state::{GameRules, GameState, GameStateDigests};
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::LevelCformFile;
 use xrf_math::glam::Vec3;
+use xrf_spawn::GameVertexId;
 use xrf_testing::GeneratedTree;
 
 use crate::host::game_file_system::GameFileSystem;
@@ -272,7 +273,7 @@ fn opens_the_actors_level_without_an_ai_map_with_the_player_standing_at_the_star
       position: START,
       direction: Vec3::Z,
       level: Some(LEVEL),
-      game_vertex: Some(0),
+      game_vertex: Some(GameVertexId(0)),
       level_vertex: None,
     })
   );

@@ -155,13 +155,14 @@ mod tests {
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
   use crate::data::alife::packet::zeroed_update_fields::ZeroedUpdateFields;
   use crate::data::generic::shape::Shape;
+  use crate::data::graph::game_vertex_id::GameVertexId;
 
   fn new_smart_cover(last_description: &str, loopholes: Vec<AlifeSmartCoverLoophole>) -> AlifeSmartCover {
     AlifeSmartCover {
       base: AlifeObjectSmartCover {
         base: AlifeObjectDynamic {
           base: AlifeObjectAbstract {
-            game_vertex_id: 6734,
+            game_vertex_id: GameVertexId(6734),
             distance: 38.287,
             direct_control: 234760,
             level_vertex_id: 29836,

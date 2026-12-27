@@ -3,13 +3,12 @@ use std::cmp::Reverse;
 use xrf_collections::BinaryHeap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::glam::Vec3;
-use xrf_spawn::{GraphEdge, GraphVertex, SpawnGraphsChunk};
+use xrf_spawn::{GameVertexId, GraphEdge, GraphVertex, SpawnGraphsChunk};
 
 use crate::graph::game_edge::GameEdge;
 use crate::graph::game_graph_level::GameGraphLevel;
 use crate::graph::game_graph_level_distance::GameGraphLevelDistance;
 use crate::graph::game_vertex::GameVertex;
-use crate::id::game_vertex_id::GameVertexId;
 
 /// Game graph (`CGameGraph`): a few thousand vertices over all levels, joined by edges that offline objects walk.
 ///
@@ -30,16 +29,9 @@ impl GameGraph {
   ///
   /// # Errors
   ///
-  /// Returns an error when a vertex's edges are outside the edge table, or when there are more vertices than 16-bit ids
-  /// or more edges than 32-bit indexes allow.
+  /// Returns an error when a vertex's edges are outside the edge table, or when there are more edges than 32-bit
+  /// indexes allow.
   pub fn of_spawn(graphs: &SpawnGraphsChunk) -> XrfResult<Self> {
-    if graphs.vertices.len() > usize::from(u16::MAX) {
-      return Err(XrfError::invalid(format!(
-        "The game graph holds {} vertices, past the sixteen-bit ids that name them",
-        graphs.vertices.len()
-      )));
-    }
-
     let mut vertices: Vec<GameVertex> = Vec::with_capacity(graphs.vertices.len());
     let mut edges: Vec<GameEdge> = Vec::with_capacity(graphs.edges.len());
 
@@ -51,7 +43,7 @@ impl GameGraph {
         .map_err(|_| XrfError::invalid(String::from("The game graph holds more edges than a u32 counts")))?;
 
       edges.extend(vertex_edges.iter().map(|edge| GameEdge {
-        to: GameVertexId(edge.game_vertex_id),
+        to: edge.game_vertex_id,
         distance: edge.distance,
       }));
       vertices.push(Self::create_vertex(vertex, first_edge));
@@ -211,14 +203,13 @@ impl GameGraph {
   ) -> Option<T> {
     let mut distances: Vec<f32> = vec![f32::INFINITY; self.vertices.len()];
     // Distances are never negative, so their bit patterns sort like the values.
-    let mut open: BinaryHeap<Reverse<(u32, u16)>> = BinaryHeap::new();
+    let mut open: BinaryHeap<Reverse<(u32, GameVertexId)>> = BinaryHeap::new();
 
     *distances.get_mut(from.get_index())? = 0.0;
-    open.push(Reverse((0.0_f32.to_bits(), from.0)));
+    open.push(Reverse((0.0_f32.to_bits(), from)));
 
-    while let Some(Reverse((bits, index))) = open.pop() {
+    while let Some(Reverse((bits, id))) = open.pop() {
       let distance: f32 = f32::from_bits(bits);
-      let id: GameVertexId = GameVertexId(index);
 
       if distance > range {
         return None;
@@ -239,7 +230,7 @@ impl GameGraph {
           && through < *known
         {
           *known = through;
-          open.push(Reverse((through.to_bits(), edge.to.0)));
+          open.push(Reverse((through.to_bits(), edge.to)));
         }
       }
     }
@@ -249,12 +240,10 @@ impl GameGraph {
 
   /// Iterates over the vertices on graph level `level` with their ids, in id order.
   fn list_on_level(&self, level: u8) -> impl Iterator<Item = (GameVertexId, &GameVertex)> {
-    self
-      .vertices
-      .iter()
-      .enumerate()
+    (0..)
+      .map(GameVertexId)
+      .zip(&self.vertices)
       .filter(move |(_, vertex)| vertex.level == level)
-      .filter_map(|(index, vertex)| Some((GameVertexId(u16::try_from(index).ok()?), vertex)))
   }
 
   fn create_vertex(vertex: &GraphVertex, first_edge: u32) -> GameVertex {

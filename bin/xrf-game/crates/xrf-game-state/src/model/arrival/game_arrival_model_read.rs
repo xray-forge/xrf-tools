@@ -1,9 +1,10 @@
 use std::sync::Arc;
 
-use xrf_game_graph::{GameGraph, GameVertexId};
+use xrf_game_graph::GameGraph;
 use xrf_game_loop::LoopModelRead;
 use xrf_game_objects::{ObjectRecord, ObjectRegistry};
 use xrf_math::glam::Vec3;
+use xrf_spawn::GameVertexId;
 
 use crate::model::arrival::game_arrival_model::GameArrivalModel;
 use crate::model::arrival::game_arrival_object::GameArrivalObject;

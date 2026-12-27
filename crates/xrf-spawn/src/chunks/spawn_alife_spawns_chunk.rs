@@ -215,6 +215,7 @@ mod tests {
   use crate::data::alife::inherited::alife_object_space_restrictor::AlifeObjectSpaceRestrictor;
   use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
   use crate::data::alife::spawn_id::SpawnId;
+  use crate::data::graph::game_vertex_id::GameVertexId;
   use crate::data::meta::cls_id::ClsId;
 
   fn restrictor() -> AlifeObject {
@@ -241,7 +242,7 @@ mod tests {
       clsid: ClsId::SpcRsS,
       inherited: AlifeObjectInherited::CseAlifeSpaceRestrictor(Box::new(AlifeObjectSpaceRestrictor {
         base: AlifeObjectAbstract {
-          game_vertex_id: 5473,
+          game_vertex_id: GameVertexId(5473),
           distance: 45.5,
           direct_control: 373574,
           level_vertex_id: 253,
@@ -385,7 +386,7 @@ mod tests {
             base: AlifeObjectItem {
               base: AlifeObjectDynamicVisual {
                 base: AlifeObjectAbstract {
-                  game_vertex_id: 43543,
+                  game_vertex_id: GameVertexId(43543),
                   distance: 523.33,
                   direct_control: 423,
                   level_vertex_id: 142,
@@ -427,7 +428,7 @@ mod tests {
           clsid: ClsId::SpcRsS,
           inherited: AlifeObjectInherited::CseAlifeSpaceRestrictor(Box::new(AlifeObjectSpaceRestrictor {
             base: AlifeObjectAbstract {
-              game_vertex_id: 5473,
+              game_vertex_id: GameVertexId(5473),
               distance: 45.5,
               direct_control: 373574,
               level_vertex_id: 253,

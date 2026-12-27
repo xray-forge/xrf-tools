@@ -8,13 +8,14 @@ use crate::data::alife::inherited::alife_object_space_restrictor::AlifeObjectSpa
 use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::generic::script_save_marker::ScriptSaveMarker;
+use crate::data::graph::game_vertex_id::GameVertexId;
 
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AlifeLevelChanger {
   pub base: AlifeObjectSpaceRestrictor,
-  pub dest_game_vertex_id: u16,
+  pub dest_game_vertex_id: GameVertexId,
   pub dest_level_vertex_id: u32,
   pub dest_position: Vector3d<f32>,
   pub dest_direction: Vector3d<f32>,
@@ -42,7 +43,7 @@ impl AlifePacketsReadWrite for AlifeLevelChanger {
     layout: SpawnLayout,
   ) -> XrfResult<Self> {
     let base: AlifeObjectSpaceRestrictor = AlifeObjectSpaceRestrictor::read(spawn, update, layout)?;
-    let dest_game_vertex_id: u16 = spawn.read_u16()?;
+    let dest_game_vertex_id: GameVertexId = GameVertexId::of_stored(spawn.read_u16()?);
     let dest_level_vertex_id: u32 = spawn.read_u32()?;
     // `STATE_Write` stores the position as three floats and the angles as one vector.
     let dest_position: Vector3d = Vector3d::new(spawn.read_f32()?, spawn.read_f32()?, spawn.read_f32()?);
@@ -80,7 +81,7 @@ impl AlifePacketsReadWrite for AlifeLevelChanger {
   ) -> XrfResult {
     self.base.write(spawn, update, layout)?;
 
-    spawn.write_u16(self.dest_game_vertex_id)?;
+    spawn.write_u16(self.dest_game_vertex_id.to_stored()?)?;
     spawn.write_u32(self.dest_level_vertex_id)?;
 
     // Three separate fields, as in `CSE_ALifeLevelChanger::STATE_Write`: same bytes as a vector, but not the same field
@@ -115,7 +116,7 @@ impl AlifePacketsReadWrite for AlifeLevelChanger {
 
     Ok(Self {
       base: AlifeObjectSpaceRestrictor::import(section_name, ltx, layout)?,
-      dest_game_vertex_id: section.read_field("level_changer.dest_game_vertex_id")?,
+      dest_game_vertex_id: GameVertexId::of_stored(section.read_field("level_changer.dest_game_vertex_id")?),
       dest_level_vertex_id: section.read_field("level_changer.dest_level_vertex_id")?,
       dest_position: section.read_field("level_changer.dest_position")?,
       dest_direction: section.read_field("level_changer.dest_direction")?,
@@ -133,7 +134,10 @@ impl AlifePacketsReadWrite for AlifeLevelChanger {
 
     ltx
       .with_section(section_name)
-      .set("level_changer.dest_game_vertex_id", self.dest_game_vertex_id)
+      .set(
+        "level_changer.dest_game_vertex_id",
+        self.dest_game_vertex_id.to_stored()?,
+      )
       .set("level_changer.dest_level_vertex_id", self.dest_level_vertex_id)
       .set("level_changer.dest_position", self.dest_position)
       .set("level_changer.dest_direction", self.dest_direction)
@@ -165,6 +169,7 @@ mod tests {
   use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
   use crate::data::generic::shape::Shape;
+  use crate::data::graph::game_vertex_id::GameVertexId;
 
   #[test]
   fn test_read_write() -> XrfResult {
@@ -173,7 +178,7 @@ mod tests {
     let original: AlifeLevelChanger = AlifeLevelChanger {
       base: AlifeObjectSpaceRestrictor {
         base: AlifeObjectAbstract {
-          game_vertex_id: 12451,
+          game_vertex_id: GameVertexId(12451),
           distance: 253.0,
           direct_control: 12,
           level_vertex_id: 331,
@@ -196,7 +201,7 @@ mod tests {
         ],
         restrictor_type: 3,
       },
-      dest_game_vertex_id: 312,
+      dest_game_vertex_id: GameVertexId(312),
       dest_level_vertex_id: 3312,
       dest_position: Vector3d::new(4.0, 3.0, 2.0),
       dest_direction: Vector3d::new(1.0, 2.0, 3.0),
@@ -224,7 +229,7 @@ mod tests {
     let original: AlifeLevelChanger = AlifeLevelChanger {
       base: AlifeObjectSpaceRestrictor {
         base: AlifeObjectAbstract {
-          game_vertex_id: 7,
+          game_vertex_id: GameVertexId(7),
           distance: 1.0,
           direct_control: 25,
           level_vertex_id: 14,
@@ -247,7 +252,7 @@ mod tests {
         ],
         restrictor_type: 3,
       },
-      dest_game_vertex_id: 312,
+      dest_game_vertex_id: GameVertexId(312),
       dest_level_vertex_id: 3312,
       dest_position: Vector3d::new(4.0, 3.0, 5.0),
       dest_direction: Vector3d::new(5.0, 2.0, 3.0),
@@ -277,7 +282,7 @@ mod tests {
     let original: AlifeLevelChanger = AlifeLevelChanger {
       base: AlifeObjectSpaceRestrictor {
         base: AlifeObjectAbstract {
-          game_vertex_id: 5,
+          game_vertex_id: GameVertexId(5),
           distance: 10.0,
           direct_control: 15,
           level_vertex_id: 35,
@@ -300,7 +305,7 @@ mod tests {
         ],
         restrictor_type: 3,
       },
-      dest_game_vertex_id: 312,
+      dest_game_vertex_id: GameVertexId(312),
       dest_level_vertex_id: 3312,
       dest_position: Vector3d::new(40.0, 30.0, 20.0),
       dest_direction: Vector3d::new(10.0, 20.0, 30.0),

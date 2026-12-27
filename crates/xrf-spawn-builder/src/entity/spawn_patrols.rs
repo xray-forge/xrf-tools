@@ -62,7 +62,11 @@ impl SpawnPatrols {
       .is_valid_position(&point.position)
       .then(|| level.map.find_node(&raised))
       .flatten();
-    let game_vertex_id = |node: u32| vertices.first + level.cells[node as usize].game_vertex_id;
+    let game_vertex_id = |node: u32| {
+      level.cells[node as usize]
+        .get_game_vertex_id()
+        .offset_by(vertices.first)
+    };
 
     match node {
       Some(node) => PatrolPoint {

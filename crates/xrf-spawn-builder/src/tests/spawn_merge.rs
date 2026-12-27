@@ -1,7 +1,7 @@
 use uuid::{Uuid, uuid};
 use xrf_error::XrfResult;
 use xrf_math::Vector3d;
-use xrf_spawn::{GraphCrossTableCell, GraphEdge};
+use xrf_spawn::{GameVertexId, GraphCrossTableCell, GraphEdge};
 
 use crate::graph::spawn_graph_point::SpawnGraphPoint;
 use crate::graph::spawn_level_game_graph::SpawnLevelGameGraph;
@@ -116,11 +116,11 @@ fn merges_the_levels_by_id_with_their_connections() -> XrfResult {
     edges(0),
     [
       GraphEdge {
-        game_vertex_id: 1,
+        game_vertex_id: GameVertexId(1),
         distance: 2.0,
       },
       GraphEdge {
-        game_vertex_id: 3,
+        game_vertex_id: GameVertexId(3),
         distance: 103.0,
       },
     ]
@@ -129,11 +129,11 @@ fn merges_the_levels_by_id_with_their_connections() -> XrfResult {
     edges(3),
     [
       GraphEdge {
-        game_vertex_id: 2,
+        game_vertex_id: GameVertexId(2),
         distance: 3.0,
       },
       GraphEdge {
-        game_vertex_id: 0,
+        game_vertex_id: GameVertexId(0),
         distance: 103.0,
       },
     ]
@@ -148,7 +148,12 @@ fn merges_the_levels_by_id_with_their_connections() -> XrfResult {
   );
 
   // `a`'s cross table names its vertices past `b`'s two; every node keeps a level point, ten or fewer a vertex.
-  assert!(graph.cross_tables[1].cells.iter().all(|cell| cell.game_vertex_id >= 2));
+  assert!(
+    graph.cross_tables[1]
+      .cells
+      .iter()
+      .all(|cell| cell.get_game_vertex_id() >= GameVertexId(2))
+  );
   assert_eq!(graph.points.len(), 7);
   graph.ensure_engine_layout()?;
 

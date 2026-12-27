@@ -1,7 +1,5 @@
 use xrf_math::glam::Vec3;
-use xrf_spawn::PatrolPoint;
-
-use crate::id::game_vertex_id::GameVertexId;
+use xrf_spawn::{GameVertexId, PatrolPoint};
 
 /// Point of a patrol: level position, level node and game vertex.
 #[derive(Clone, Debug, PartialEq)]
@@ -23,7 +21,7 @@ impl GamePatrolPoint {
       name: point.name.clone(),
       position: Vec3::new(point.position.x, point.position.y, point.position.z),
       level_vertex: (point.level_vertex_id != Self::NO_VERTEX).then_some(point.level_vertex_id),
-      game_vertex: GameVertexId(point.game_vertex_id),
+      game_vertex: point.game_vertex_id,
     }
   }
 }

@@ -19,6 +19,7 @@ use crate::data::alife::placed::spawn_level_objects::SpawnLevelObjects;
 use crate::data::alife::placed::spawn_placed_object::SpawnPlacedObject;
 use crate::data::alife::placed::spawn_placed_objects::SpawnPlacedObjects;
 use crate::data::alife::placed::spawn_skipped_object::SpawnSkippedObject;
+use crate::data::graph::game_vertex_id::GameVertexId;
 use crate::data::graph::level_view::graph_vertex_levels::GraphVertexLevels;
 use crate::data::graph::level_view::spawn_level_graph::SpawnLevelGraph;
 use crate::data::graph::level_view::spawn_level_graph_point::SpawnLevelGraphPoint;
@@ -245,12 +246,13 @@ impl SpawnFile {
     level: &str,
   ) -> XrfResult<SpawnLevelGraph> {
     let graph: GraphVertexLevels = Self::read_vertex_levels_from_chunks(chunks)?;
-    let is_on_level = |game_vertex_id: u16| {
+    let is_on_level = |game_vertex_id: GameVertexId| {
       graph
         .get_level(game_vertex_id)
         .is_some_and(|it| it.name.eq_ignore_ascii_case(level))
     };
-    let points: Vec<SpawnLevelGraphPoint> = (0..=u16::MAX)
+    let points: Vec<SpawnLevelGraphPoint> = (0..)
+      .map(GameVertexId)
       .zip(&graph.vertices)
       .filter(|(id, _)| is_on_level(*id))
       .map(|(game_vertex_id, vertex)| SpawnLevelGraphPoint {
@@ -381,6 +383,7 @@ mod tests {
   use crate::chunks::spawn_graphs_chunk::SpawnGraphsChunk;
   use crate::chunks::spawn_patrols_chunk::SpawnPatrolsChunk;
   use crate::data::alife::placed::spawn_placed_objects::SpawnPlacedObjects;
+  use crate::data::graph::game_vertex_id::GameVertexId;
   use crate::data::graph::graph_header::GraphHeader;
   use crate::data::graph::graph_level::GraphLevel;
   use crate::data::graph::graph_vertex::GraphVertex;
@@ -414,7 +417,7 @@ mod tests {
     }
   }
 
-  fn new_patrol(name: &str, game_vertex_id: u16) -> Patrol {
+  fn new_patrol(name: &str, game_vertex_id: GameVertexId) -> Patrol {
     Patrol {
       name: String::from(name),
       points: vec![PatrolPoint {
@@ -479,7 +482,10 @@ mod tests {
       cross_tables: vec![],
     };
     let patrols: SpawnPatrolsChunk = SpawnPatrolsChunk {
-      patrols: vec![new_patrol("zat_walk", 2), new_patrol("pri_walk", 1)],
+      patrols: vec![
+        new_patrol("zat_walk", GameVertexId(2)),
+        new_patrol("pri_walk", GameVertexId(1)),
+      ],
     };
     let mut graphs_writer: ChunkWriter = ChunkWriter::new();
     let mut patrols_writer: ChunkWriter = ChunkWriter::new();
@@ -498,11 +504,11 @@ mod tests {
       graph.points,
       vec![
         SpawnLevelGraphPoint {
-          game_vertex_id: 0,
+          game_vertex_id: GameVertexId(0),
           level_point: Vector3d::new(10.0, 1.0, -10.0),
         },
         SpawnLevelGraphPoint {
-          game_vertex_id: 2,
+          game_vertex_id: GameVertexId(2),
           level_point: Vector3d::new(30.0, 1.0, -30.0),
         },
       ]

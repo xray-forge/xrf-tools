@@ -8,6 +8,7 @@ use crate::data::alife::inherited::alife_object_creature::AlifeObjectCreature;
 use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
+use crate::data::graph::game_vertex_id::GameVertexId;
 
 /// A creature the alife simulation moves offline, `CSE_ALifeMonsterAbstract`: every monster and stalker.
 ///
@@ -27,9 +28,9 @@ pub struct AlifeObjectMonsterAbstract {
   /// Whether the creature reached its smart terrain task, a C++ `bool` stored as one byte.
   pub task_reached: u8,
   /// Game vertex being walked to, `m_tNextGraphID`.
-  pub update_next_game_vertex_id: u16,
+  pub update_next_game_vertex_id: GameVertexId,
   /// Game vertex being walked from, `m_tPrevGraphID`.
-  pub update_previous_game_vertex_id: u16,
+  pub update_previous_game_vertex_id: GameVertexId,
   pub update_distance_from_point: f32,
   pub update_distance_to_point: f32,
 }
@@ -67,8 +68,8 @@ impl AlifePacketsReadWrite for AlifeObjectMonsterAbstract {
   /// object's game vertex before that is read.
   fn set_spawned_update(&mut self, header: &SpawnPacketHeader) {
     self.base.set_spawned_update(header);
-    self.update_next_game_vertex_id = u16::MAX;
-    self.update_previous_game_vertex_id = u16::MAX;
+    self.update_next_game_vertex_id = GameVertexId::NONE;
+    self.update_previous_game_vertex_id = GameVertexId::NONE;
     self.update_distance_from_point = 0.0;
     self.update_distance_to_point = 0.0;
   }
@@ -85,8 +86,8 @@ impl AlifePacketsReadWrite for AlifeObjectMonsterAbstract {
       in_space_restrictors: spawn.read_w1251_string()?,
       smart_terrain_id: spawn.read_u16()?,
       task_reached: Self::read_task_reached(spawn)?,
-      update_next_game_vertex_id: update.read_u16()?,
-      update_previous_game_vertex_id: update.read_u16()?,
+      update_next_game_vertex_id: GameVertexId::of_stored(update.read_u16()?),
+      update_previous_game_vertex_id: GameVertexId::of_stored(update.read_u16()?),
       update_distance_from_point: update.read_f32()?,
       update_distance_to_point: update.read_f32()?,
     })
@@ -106,8 +107,8 @@ impl AlifePacketsReadWrite for AlifeObjectMonsterAbstract {
     spawn.write_u16(self.smart_terrain_id)?;
     self.write_task_reached(spawn)?;
 
-    update.write_u16(self.update_next_game_vertex_id)?;
-    update.write_u16(self.update_previous_game_vertex_id)?;
+    update.write_u16(self.update_next_game_vertex_id.to_stored()?)?;
+    update.write_u16(self.update_previous_game_vertex_id.to_stored()?)?;
     update.write_f32(self.update_distance_from_point)?;
     update.write_f32(self.update_distance_to_point)?;
 
@@ -130,8 +131,10 @@ impl AlifePacketsReadWrite for AlifeObjectMonsterAbstract {
       in_space_restrictors: section.read_field("monster.in_space_restrictors")?,
       smart_terrain_id: section.read_field("monster.smart_terrain_id")?,
       task_reached: section.read_field("monster.task_reached")?,
-      update_next_game_vertex_id: section.read_field("monster.update_next_game_vertex_id")?,
-      update_previous_game_vertex_id: section.read_field("monster.update_previous_game_vertex_id")?,
+      update_next_game_vertex_id: GameVertexId::of_stored(section.read_field("monster.update_next_game_vertex_id")?),
+      update_previous_game_vertex_id: GameVertexId::of_stored(
+        section.read_field("monster.update_previous_game_vertex_id")?,
+      ),
       update_distance_from_point: section.read_field("monster.update_distance_from_point")?,
       update_distance_to_point: section.read_field("monster.update_distance_to_point")?,
     })
@@ -147,10 +150,13 @@ impl AlifePacketsReadWrite for AlifeObjectMonsterAbstract {
       .set("monster.in_space_restrictors", &self.in_space_restrictors)
       .set("monster.smart_terrain_id", self.smart_terrain_id)
       .set("monster.task_reached", self.task_reached)
-      .set("monster.update_next_game_vertex_id", self.update_next_game_vertex_id)
+      .set(
+        "monster.update_next_game_vertex_id",
+        self.update_next_game_vertex_id.to_stored()?,
+      )
       .set(
         "monster.update_previous_game_vertex_id",
-        self.update_previous_game_vertex_id,
+        self.update_previous_game_vertex_id.to_stored()?,
       )
       .set("monster.update_distance_from_point", self.update_distance_from_point)
       .set("monster.update_distance_to_point", self.update_distance_to_point);
@@ -170,8 +176,8 @@ impl AlifeObjectMonsterAbstract {
       in_space_restrictors: String::new(),
       smart_terrain_id: u16::MAX,
       task_reached: 0,
-      update_next_game_vertex_id: u16::MAX,
-      update_previous_game_vertex_id: u16::MAX,
+      update_next_game_vertex_id: GameVertexId::NONE,
+      update_previous_game_vertex_id: GameVertexId::NONE,
       update_distance_from_point: 0.0,
       update_distance_to_point: 0.0,
     }
@@ -187,6 +193,7 @@ mod tests {
   use crate::data::alife::inherited::alife_object_monster_abstract::AlifeObjectMonsterAbstract;
   use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
+  use crate::data::graph::game_vertex_id::GameVertexId;
 
   fn new_object() -> AlifeObjectMonsterAbstract {
     let mut object: AlifeObjectMonsterAbstract = AlifeObjectMonsterAbstract::new_mock(Vector3d::new(1.0, 2.0, 3.0));
@@ -195,8 +202,8 @@ mod tests {
     object.in_space_restrictors = String::from("zat_sr_noweap");
     object.smart_terrain_id = 812;
     object.task_reached = 1;
-    object.update_next_game_vertex_id = 44;
-    object.update_previous_game_vertex_id = 43;
+    object.update_next_game_vertex_id = GameVertexId(44);
+    object.update_previous_game_vertex_id = GameVertexId(43);
     object.update_distance_from_point = 2.5;
     object.update_distance_to_point = 10.25;
 

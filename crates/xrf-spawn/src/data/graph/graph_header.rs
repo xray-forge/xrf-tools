@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 
@@ -9,7 +9,7 @@ use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrit
 #[serde(rename_all = "camelCase")]
 pub struct GraphHeader {
   pub version: u8,
-  pub vertices_count: u16,
+  pub vertices_count: u32,
   pub edges_count: u32,
   pub points_count: u32,
   pub guid: Uuid,
@@ -21,7 +21,7 @@ impl ChunkReadWrite for GraphHeader {
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     Ok(Self {
       version: reader.read_u8()?,
-      vertices_count: reader.read_u16()?,
+      vertices_count: reader.read_u16()?.into(),
       edges_count: reader.read_u32()?,
       points_count: reader.read_u32()?,
       guid: Uuid::from_u128(reader.read_u128()?),
@@ -32,7 +32,7 @@ impl ChunkReadWrite for GraphHeader {
   /// Writes the graph header into the chunk.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_u8(self.version)?;
-    writer.write_u16(self.vertices_count)?;
+    writer.write_u16(u16::narrow(self.vertices_count as usize, "Game graph vertices")?)?;
     writer.write_u32(self.edges_count)?;
     writer.write_u32(self.points_count)?;
     writer.write_u128(self.guid.as_u128())?;

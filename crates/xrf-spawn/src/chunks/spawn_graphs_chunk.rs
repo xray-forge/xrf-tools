@@ -66,7 +66,7 @@ impl SpawnGraphsChunk {
   /// Returns an error when a count or an offset exceeds its field, or when the vertices do not count exactly the edges
   /// and level points held.
   pub fn derive_layout(&mut self) -> XrfResult {
-    self.header.vertices_count = u16::narrow(self.vertices.len(), "Game graph vertices")?;
+    self.header.vertices_count = u32::narrow(self.vertices.len(), "Game graph vertices")?;
     self.header.edges_count = u32::narrow(self.edges.len(), "Game graph edges")?;
     self.header.points_count = u32::narrow(self.points.len(), "Game graph level points")?;
     self.header.levels_count = u8::narrow(self.levels.len(), "Game graph levels")?;
@@ -104,12 +104,12 @@ impl SpawnGraphsChunk {
   ///
   /// Returns an error naming the first mismatch.
   pub fn ensure_engine_layout(&self) -> XrfResult {
-    let vertices: u64 = self.vertices.len() as u64;
+    let vertices: usize = self.vertices.len();
     let [edge_table, point_table] = self.get_tables();
     let invalid = |message: String| Err(XrfError::invalid(message));
 
     for (index, edge) in self.edges.iter().enumerate() {
-      if u64::from(edge.game_vertex_id) >= vertices {
+      if edge.game_vertex_id.get_index() >= vertices {
         return invalid(format!(
           "Game graph edge {index} leads to vertex {} of {vertices}",
           edge.game_vertex_id
@@ -179,12 +179,13 @@ impl SpawnGraphsChunk {
       if let Some((node, cell)) = table.cells.iter().enumerate().find(|(_, cell)| {
         self
           .vertices
-          .get(cell.game_vertex_id as usize)
+          .get(cell.get_game_vertex_id().get_index())
           .is_none_or(|vertex| vertex.level_id != level.id)
       }) {
         return invalid(format!(
           "Node {node} of level {} belongs to game vertex {}, not one of the level's",
-          level.name, cell.game_vertex_id
+          level.name,
+          cell.get_game_vertex_id()
         ));
       }
     }
@@ -450,6 +451,7 @@ mod tests {
   use xrf_testing::{FileSlice, GeneratedResources};
 
   use crate::chunks::spawn_graphs_chunk::SpawnGraphsChunk;
+  use crate::data::graph::game_vertex_id::GameVertexId;
   use crate::data::graph::graph_cross_table::GraphCrossTable;
   use crate::data::graph::graph_cross_table_cell::GraphCrossTableCell;
   use crate::data::graph::graph_edge::GraphEdge;
@@ -559,19 +561,19 @@ mod tests {
       ],
       edges: vec![
         GraphEdge {
-          game_vertex_id: 713,
+          game_vertex_id: GameVertexId(713),
           distance: 21.50,
         },
         GraphEdge {
-          game_vertex_id: 714,
+          game_vertex_id: GameVertexId(714),
           distance: 8443.50,
         },
         GraphEdge {
-          game_vertex_id: 715,
+          game_vertex_id: GameVertexId(715),
           distance: 4.50,
         },
         GraphEdge {
-          game_vertex_id: 716,
+          game_vertex_id: GameVertexId(716),
           distance: 3.0,
         },
       ],
@@ -600,14 +602,8 @@ mod tests {
           level_guid: uuid!("78e55023-10b1-426f-9247-bb680e5fe0b7"),
           game_guid: uuid!("78e55023-10b1-426f-9247-bb680e5fe0b8"),
           cells: vec![
-            GraphCrossTableCell {
-              game_vertex_id: 0,
-              distance: 1.4,
-            },
-            GraphCrossTableCell {
-              game_vertex_id: 1,
-              distance: 0.0,
-            },
+            GraphCrossTableCell::new(GameVertexId(0), 1.4).expect("a stored vertex id"),
+            GraphCrossTableCell::new(GameVertexId(1), 0.0).expect("a stored vertex id"),
           ],
         },
         GraphCrossTable {
@@ -616,10 +612,7 @@ mod tests {
           vertices_count: 3000,
           level_guid: uuid!("78e55023-10b1-426f-9247-bb680e5fe0b7"),
           game_guid: uuid!("78e55023-10b1-426f-9247-bb680e5fe0b8"),
-          cells: vec![GraphCrossTableCell {
-            game_vertex_id: 1,
-            distance: 2.1,
-          }],
+          cells: vec![GraphCrossTableCell::new(GameVertexId(1), 2.1).expect("a stored vertex id")],
         },
       ],
     };
@@ -746,16 +739,13 @@ mod tests {
       level_vertex_id: 0,
       distance: 0.0,
     };
-    let table = |level_guid, vertices_count: u32, game_vertex_id: u16| GraphCrossTable {
+    let table = |level_guid, vertices_count: u32, game_vertex_id: GameVertexId| GraphCrossTable {
       version: 10,
       nodes_count: 1,
       vertices_count,
       level_guid,
       game_guid: guid,
-      cells: vec![GraphCrossTableCell {
-        game_vertex_id,
-        distance: 0.0,
-      }],
+      cells: vec![GraphCrossTableCell::new(game_vertex_id, 0.0).expect("a stored vertex id")],
     };
     let (far, near) = (
       uuid!("22222222-2222-2222-2222-222222222222"),
@@ -774,16 +764,16 @@ mod tests {
       vertices: vec![vertex(20, 1), vertex(20, 1), vertex(10, 0)],
       edges: vec![
         GraphEdge {
-          game_vertex_id: 1,
+          game_vertex_id: GameVertexId(1),
           distance: 5.0,
         },
         GraphEdge {
-          game_vertex_id: 0,
+          game_vertex_id: GameVertexId(0),
           distance: 5.0,
         },
       ],
       points: vec![point.clone(), point.clone(), point],
-      cross_tables: vec![table(near, 1, 2), table(far, 2, 1)],
+      cross_tables: vec![table(near, 1, GameVertexId(2)), table(far, 2, GameVertexId(1))],
     };
 
     graph.derive_layout().expect("the graph lays out");
@@ -831,7 +821,7 @@ mod tests {
     let edges = |graph: &SpawnGraphsChunk, index: usize| {
       graph
         .get_edges(&graph.vertices[index])
-        .map(|edges| edges.iter().map(|edge| edge.game_vertex_id).collect::<Vec<u16>>())
+        .map(|edges| edges.iter().map(|edge| edge.game_vertex_id.0).collect::<Vec<u32>>())
     };
 
     assert_eq!(edges(&graph, 0), Some(vec![1]));
@@ -869,7 +859,10 @@ mod tests {
 
   #[test]
   fn refuses_what_the_engine_would_misread() {
-    assert_refused(|graph| graph.edges[0].game_vertex_id = 3, "leads to vertex 3 of 3");
+    assert_refused(
+      |graph| graph.edges[0].game_vertex_id = GameVertexId(3),
+      "leads to vertex 3 of 3",
+    );
     assert_refused(
       |graph| graph.vertices[2].level_id = 30,
       "level 30, which the graph lacks",
@@ -899,7 +892,9 @@ mod tests {
       "The cross table of level near names level",
     );
     assert_refused(
-      |graph| graph.cross_tables[1].cells[0].game_vertex_id = 2,
+      |graph| {
+        graph.cross_tables[1].cells[0] = GraphCrossTableCell::new(GameVertexId(2), 0.0).expect("a stored vertex id");
+      },
       "belongs to game vertex 2",
     );
   }

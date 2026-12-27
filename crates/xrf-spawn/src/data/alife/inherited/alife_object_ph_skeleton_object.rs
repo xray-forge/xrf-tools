@@ -72,12 +72,13 @@ mod tests {
   use crate::data::alife::inherited::alife_object_skeleton::AlifeObjectSkeleton;
   use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
+  use crate::data::graph::game_vertex_id::GameVertexId;
 
   fn new_object() -> AlifeObjectPhSkeletonObject {
     AlifeObjectPhSkeletonObject {
       base: AlifeObjectDynamicVisual {
         base: AlifeObjectAbstract {
-          game_vertex_id: 621,
+          game_vertex_id: GameVertexId(621),
           distance: 0.0,
           direct_control: 1,
           level_vertex_id: 52235,

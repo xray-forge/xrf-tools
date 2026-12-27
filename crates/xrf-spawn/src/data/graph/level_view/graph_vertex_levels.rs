@@ -2,6 +2,7 @@ use xrf_chunk::{ChunkDataSource, ChunkReader};
 use xrf_error::XrfResult;
 
 use crate::data::alife::alife_object::AlifeObject;
+use crate::data::graph::game_vertex_id::GameVertexId;
 use crate::data::graph::graph_header::GraphHeader;
 use crate::data::graph::graph_level::GraphLevel;
 use crate::data::graph::graph_vertex::GraphVertex;
@@ -54,8 +55,8 @@ impl GraphVertexLevels {
   }
 
   /// Returns the level of a game vertex, or `None` when the graph lacks the vertex or its level.
-  pub(crate) fn get_level(&self, game_vertex_id: u16) -> Option<&GraphLevel> {
-    let id: u8 = self.vertices.get(usize::from(game_vertex_id))?.level_id;
+  pub(crate) fn get_level(&self, game_vertex_id: GameVertexId) -> Option<&GraphLevel> {
+    let id: u8 = self.vertices.get(game_vertex_id.get_index())?.level_id;
 
     self.levels.iter().find(|level| level.id == id)
   }
@@ -69,6 +70,7 @@ mod tests {
   use xrf_math::Vector3d;
 
   use crate::chunks::spawn_graphs_chunk::SpawnGraphsChunk;
+  use crate::data::graph::game_vertex_id::GameVertexId;
   use crate::data::graph::graph_header::GraphHeader;
   use crate::data::graph::graph_level::GraphLevel;
   use crate::data::graph::graph_vertex::GraphVertex;
@@ -126,10 +128,16 @@ mod tests {
     let levels: GraphVertexLevels = GraphVertexLevels::read(&mut reader)?;
 
     assert_eq!(levels.vertices, graphs.vertices);
-    assert_eq!(levels.get_level(0).map(|it| it.name.as_str()), Some("zaton"));
-    assert_eq!(levels.get_level(1).map(|it| it.name.as_str()), Some("pripyat"));
-    assert_eq!(levels.get_level(2), None);
-    assert_eq!(levels.get_level(3), None);
+    assert_eq!(
+      levels.get_level(GameVertexId(0)).map(|it| it.name.as_str()),
+      Some("zaton")
+    );
+    assert_eq!(
+      levels.get_level(GameVertexId(1)).map(|it| it.name.as_str()),
+      Some("pripyat")
+    );
+    assert_eq!(levels.get_level(GameVertexId(2)), None);
+    assert_eq!(levels.get_level(GameVertexId(3)), None);
 
     Ok(())
   }

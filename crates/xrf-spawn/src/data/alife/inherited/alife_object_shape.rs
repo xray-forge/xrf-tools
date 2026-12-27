@@ -67,6 +67,7 @@ mod tests {
   use crate::data::alife::inherited::alife_object_abstract::AlifeObjectAbstract;
   use crate::data::alife::inherited::alife_object_shape::AlifeObjectShape;
   use crate::data::generic::shape::Shape;
+  use crate::data::graph::game_vertex_id::GameVertexId;
 
   #[test]
   fn test_read_write() -> XrfResult {
@@ -75,7 +76,7 @@ mod tests {
 
     let original: AlifeObjectShape = AlifeObjectShape {
       base: AlifeObjectAbstract {
-        game_vertex_id: 623,
+        game_vertex_id: GameVertexId(623),
         distance: 253.55,
         direct_control: 312,
         level_vertex_id: 12534,

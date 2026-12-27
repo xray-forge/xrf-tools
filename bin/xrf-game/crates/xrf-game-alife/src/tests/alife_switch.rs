@@ -3,6 +3,7 @@ use std::sync::Arc;
 use xrf_game_hooks::EventBuffer;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectRegistry, ObjectSwitching, TeleportCause};
 use xrf_math::glam::Vec3;
+use xrf_spawn::GameVertexId;
 
 use crate::events::alife_event::AlifeEvent;
 use crate::hooks::alife_hooks::{AlifeHooks, AlifeSwitchGuard};
@@ -145,7 +146,7 @@ fn weighs_only_the_current_level_and_what_nothing_holds_which_goes_with_its_hold
       position: Vec3::X,
       direction: Vec3::ZERO,
       level: Some(OTHER_LEVEL),
-      game_vertex: Some(0),
+      game_vertex: Some(GameVertexId(0)),
       level_vertex: Some(0),
     },
     TeleportCause::Pose,

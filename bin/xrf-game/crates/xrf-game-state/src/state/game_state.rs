@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_error::XrfResult;
 use xrf_game_ballistics::{BulletHit, BulletTarget};
 use xrf_game_contract::{Hit, HitKind, MovementHeading, ViewState};
-use xrf_game_graph::{GameGraph, GameVertex, GameVertexId};
+use xrf_game_graph::{GameGraph, GameVertex};
 use xrf_game_inventory::InventoryMut;
 use xrf_game_loop::{LoopOutcome, LoopSpan, LoopState, LoopSystem, LoopTime};
 use xrf_game_movement::{
@@ -18,6 +18,7 @@ use xrf_game_weapons::WeaponHolder;
 use xrf_game_world::GameWorld;
 use xrf_job::parallel::ThreadPool;
 use xrf_math::glam::Vec3;
+use xrf_spawn::GameVertexId;
 
 use crate::phase::act_system::ActSystem;
 use crate::phase::game_channels::GameChannels;
@@ -117,9 +118,7 @@ impl GameState {
         position: feet,
         direction: standing.direction,
         level,
-        game_vertex: level
-          .and_then(|level| self.static_data.graph.find_nearest_on_level(level, feet))
-          .map(|vertex| vertex.0),
+        game_vertex: level.and_then(|level| self.static_data.graph.find_nearest_on_level(level, feet)),
         level_vertex: self
           .level
           .navigation_grid
@@ -136,7 +135,7 @@ impl GameState {
   pub(crate) fn find_departure(&self) -> Option<GameVertexId> {
     let place: ObjectPlace = self.world.objects.get_place(self.world.player)?;
 
-    place.game_vertex.map(GameVertexId).or_else(|| {
+    place.game_vertex.or_else(|| {
       self
         .static_data
         .graph
@@ -169,7 +168,7 @@ impl GameState {
       position: vertex.level_point,
       direction: Vec3::ZERO,
       level: Some(target),
-      game_vertex: Some(arrival.0),
+      game_vertex: Some(arrival),
       level_vertex: Some(vertex.level_vertex),
     };
 

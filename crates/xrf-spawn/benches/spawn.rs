@@ -14,8 +14,8 @@ use xrf_chunk::{ChunkReader, InMemoryChunkDataSource};
 use xrf_math::Vector3d;
 use xrf_spawn::{
   AlifeObject, AlifeObjectAbstract, AlifeObjectInherited, AlifeObjectSpaceRestrictor, ArtefactSpawnPoint, ClsId,
-  GraphCrossTable, GraphCrossTableCell, GraphEdge, GraphHeader, GraphLevel, GraphLevelPoint, GraphVertex, Patrol,
-  PatrolLink, PatrolPoint, SpawnALifeSpawnsChunk, SpawnArtefactSpawnsChunk, SpawnFile, SpawnGraphsChunk,
+  GameVertexId, GraphCrossTable, GraphCrossTableCell, GraphEdge, GraphHeader, GraphLevel, GraphLevelPoint, GraphVertex,
+  Patrol, PatrolLink, PatrolPoint, SpawnALifeSpawnsChunk, SpawnArtefactSpawnsChunk, SpawnFile, SpawnGraphsChunk,
   SpawnHeaderChunk, SpawnId, SpawnPacketHeader, SpawnPatrolsChunk, U32Bytes,
 };
 
@@ -85,7 +85,7 @@ fn graph() -> SpawnGraphsChunk {
         level_points_count: VERTEX_POINTS,
       });
       graph.edges.extend((1..=u32::from(VERTEX_EDGES)).map(|step| GraphEdge {
-        game_vertex_id: (first + (vertex + step) % vertices_per_level) as u16,
+        game_vertex_id: GameVertexId(first + (vertex + step) % vertices_per_level),
         distance: step as f32 * 12.5,
       }));
       graph
@@ -104,9 +104,12 @@ fn graph() -> SpawnGraphsChunk {
       level_guid: guid(u128::from(level) + 1),
       game_guid: guid(0),
       cells: (0..nodes)
-        .map(|node| GraphCrossTableCell {
-          game_vertex_id: (first + node / (nodes / vertices_per_level + 1)) as u16,
-          distance: (node % 97) as f32 * 0.7,
+        .map(|node| {
+          GraphCrossTableCell::new(
+            GameVertexId(first + node / (nodes / vertices_per_level + 1)),
+            (node % 97) as f32 * 0.7,
+          )
+          .expect("a stored vertex id")
         })
         .collect(),
     });
@@ -144,7 +147,7 @@ fn object(index: u16) -> AlifeObject {
     clsid: ClsId::SpcRsS,
     inherited: AlifeObjectInherited::CseAlifeSpaceRestrictor(Box::new(AlifeObjectSpaceRestrictor {
       base: AlifeObjectAbstract {
-        game_vertex_id: level * LEVEL_VERTICES + index % LEVEL_VERTICES,
+        game_vertex_id: GameVertexId(u32::from(level * LEVEL_VERTICES + index % LEVEL_VERTICES)),
         distance: 4.5,
         direct_control: 1,
         level_vertex_id: u32::from(index) * 7,
@@ -168,7 +171,7 @@ fn patrol(index: u32) -> Patrol {
         position: Vector3d::new(index as f32, 0.0, point as f32),
         flags: 0,
         level_vertex_id: index * PATROL_POINTS + point,
-        game_vertex_id: (index % u32::from(LEVEL_VERTICES)) as u16,
+        game_vertex_id: GameVertexId(index % u32::from(LEVEL_VERTICES)),
       })
       .collect(),
     links: (0..PATROL_POINTS)

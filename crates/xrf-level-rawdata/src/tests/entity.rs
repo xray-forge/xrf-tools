@@ -3,8 +3,8 @@ use xrf_editable_level::{EditableObjectPart, EditableShapeElement, EditableSpawn
 use xrf_error::XrfResult;
 use xrf_math::{Sphere, Vector3d};
 use xrf_spawn::{
-  AlifeGraphPoint, AlifeObject, AlifeObjectSpaceRestrictor, LevelSpawnFile, LevelSpawnObject, Shape, SpawnId,
-  SpawnPacket, SpawnPacketHeader,
+  AlifeGraphPoint, AlifeObject, AlifeObjectSpaceRestrictor, GameVertexId, LevelSpawnFile, LevelSpawnObject, Shape,
+  SpawnId, SpawnPacket, SpawnPacketHeader,
 };
 
 use crate::entities::level_entity_conversion::LevelEntityConversion;
@@ -87,7 +87,7 @@ fn built(packet: &SpawnPacket<AlifeObjectSpaceRestrictor>) -> XrfResult<AlifeObj
   let mut object: AlifeObject = listed(packet, 0)?.read_alife_object()?;
   let base = object.inherited.get_abstract_mut().expect("an abstract object");
 
-  base.game_vertex_id = 17;
+  base.game_vertex_id = GameVertexId(17);
   base.distance = 2.5;
   base.level_vertex_id = 99;
   object.header.spawn_id = SpawnId(5);

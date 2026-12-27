@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRegistry, TeleportCause};
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
+use xrf_spawn::{ClsId, GameVertexId};
 
 use crate::hooks::inventory_hooks::InventoryHooks;
 use crate::inventory::inventory::Inventory;
@@ -312,7 +312,7 @@ fn an_owner_with_an_eye_searches_only_within_reach() {
       position: Vec3::Z * distance,
       direction: Vec3::ZERO,
       level: Some(0),
-      game_vertex: Some(0),
+      game_vertex: Some(GameVertexId(0)),
       level_vertex: Some(0),
     };
 
@@ -616,7 +616,7 @@ fn take_all_is_refused_for_a_holder_out_of_reach_closed_or_gone() {
       position: Vec3::Z * (Inventory::SEARCH_REACH + 0.5),
       direction: Vec3::ZERO,
       level: Some(0),
-      game_vertex: Some(0),
+      game_vertex: Some(GameVertexId(0)),
       level_vertex: Some(0),
     },
     TeleportCause::Pose,

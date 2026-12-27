@@ -143,12 +143,13 @@ mod tests {
   use crate::data::alife::inherited::alife_object_inventory_box::AlifeObjectInventoryBox;
   use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
+  use crate::data::graph::game_vertex_id::GameVertexId;
 
   fn new_inventory_box(can_take: u8, is_closed: u8, tip: &str) -> AlifeObjectInventoryBox {
     AlifeObjectInventoryBox {
       base: AlifeObjectDynamicVisual {
         base: AlifeObjectAbstract {
-          game_vertex_id: 2463,
+          game_vertex_id: GameVertexId(2463),
           distance: 12.0,
           direct_control: 5634,
           level_vertex_id: 2533,

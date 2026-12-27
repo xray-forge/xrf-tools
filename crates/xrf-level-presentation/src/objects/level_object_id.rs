@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use xrf_spawn::GameVertexId;
 
 use crate::objects::LevelPlacementFile;
 
@@ -14,7 +15,7 @@ pub enum LevelObjectId {
   /// Patrol point by index along its path.
   PatrolPoint { path: u32, point: u32 },
   /// Game graph vertex on the level, by id.
-  GraphPoint { vertex: u16 },
+  GraphPoint { vertex: GameVertexId },
   /// Companion file record by index.
   Placement { file: LevelPlacementFile, index: u32 },
   /// Static light by index in the bundle.
