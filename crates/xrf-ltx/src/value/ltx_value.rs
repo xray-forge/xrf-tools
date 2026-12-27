@@ -1,0 +1,96 @@
+use std::borrow::Cow;
+use std::fmt::{Display, Formatter, Result as FormatResult};
+
+use xrf_error::XrfResult;
+
+use crate::value::{LtxValueField, LtxValueParser};
+
+/// Value of a field: a text, a list or a record, the last two nesting.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum LtxValue {
+  /// Text as written, with any quotes.
+  Text(String),
+  /// `[head, neck]`.
+  List(Vec<Self>),
+  /// `{ attribute = health, amount = 0.5 }`, its fields as written, so a name may repeat.
+  Record(Vec<LtxValueField>),
+}
+
+impl LtxValue {
+  /// Characters that start a list or a record.
+  const OPENINGS: [char; 2] = ['[', '{'];
+
+  /// Parses the whole text of a field.
+  ///
+  /// Only a text starting with `[` or `{` is a list or a record; any other is a text, commas and all. Inside either, a
+  /// text ends at a comma or a closing bracket that is not in quotes or parentheses.
+  ///
+  /// # Errors
+  ///
+  /// Returns a [`Syntax`](xrf_error::XrfError::Syntax) error at the character that does not parse, its message phrased
+  /// with the value as its subject.
+  pub fn parse(text: &str) -> XrfResult<Self> {
+    LtxValueParser::new(text).parse_value()
+  }
+
+  /// Returns the items of the value read as a list: those in its brackets, or those a text without brackets has
+  /// between commas.
+  ///
+  /// An empty text has no items, and a record is one item.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a text does not split, as [`Self::parse`] does for the same items in brackets.
+  pub fn to_items(&self) -> XrfResult<Vec<Self>> {
+    match self {
+      Self::Text(text) => LtxValueParser::new(text).parse_items(),
+      Self::List(items) => Ok(items.clone()),
+      Self::Record(_) => Ok(vec![self.clone()]),
+    }
+  }
+
+  /// Returns `text` as a field holds it: in quotes when it would otherwise start a list or a record.
+  ///
+  /// A text that already has a quote is returned as it is, since quotes cannot be nested.
+  pub fn quote_text(text: &str) -> Cow<'_, str> {
+    if text.trim_start().starts_with(Self::OPENINGS) && !text.contains('"') {
+      Cow::Owned(format!("\"{text}\""))
+    } else {
+      Cow::Borrowed(text)
+    }
+  }
+
+  /// Writes `items` separated by commas.
+  fn write_items(items: &[impl Display], formatter: &mut Formatter<'_>) -> FormatResult {
+    for (index, item) in items.iter().enumerate() {
+      if index > 0 {
+        formatter.write_str(", ")?;
+      }
+
+      item.fmt(formatter)?;
+    }
+
+    Ok(())
+  }
+}
+
+impl Display for LtxValue {
+  /// Writes the value on one line.
+  ///
+  /// Texts are written as given, so one with a comma or a bracket and no quotes does not parse back as itself.
+  fn fmt(&self, formatter: &mut Formatter<'_>) -> FormatResult {
+    match self {
+      Self::Text(text) => formatter.write_str(text),
+      Self::List(items) => {
+        formatter.write_str("[")?;
+        Self::write_items(items, formatter)?;
+        formatter.write_str("]")
+      }
+      Self::Record(fields) => {
+        formatter.write_str("{ ")?;
+        Self::write_items(fields, formatter)?;
+        formatter.write_str(" }")
+      }
+    }
+  }
+}

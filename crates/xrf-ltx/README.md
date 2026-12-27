@@ -80,6 +80,12 @@ them.
 - `read_engine_bool`, `read_engine_float`, `scan_engine_float` and `read_engine_floats` read a value as the engine's
   `CInifile` does, malformed text included.
 - `Condlist` parses the `{+info} value, otherwise` condition lists that logic fields are written in.
+- `LtxValue` parses lists and records that nest: `{ bones = [head, neck], armor = 0.3 }`.
+  - The engine has no such values, so a config keeps them as text. Only a reader that calls `LtxValue::parse` on a field
+    gets them, which leaves original gamedata reading as before.
+  - Commas in quotes, brackets or parentheses do not split. A text that itself starts with `[` or `{` takes quotes,
+    which `LtxValue::quote_text` adds.
+  - `to_items` reads a list with its brackets or without, and `Display` writes the value on one line.
 - `LtxImportExport` binds a typed record to a section:
   - It reads through `LtxRead` and `LtxSectionRead`; `read_field` and `read_optional_field` parse strictly.
   - It writes through `LtxWrite` and `LtxSectionWrite`, which `Ltx` implements.

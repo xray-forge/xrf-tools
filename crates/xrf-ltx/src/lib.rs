@@ -9,6 +9,7 @@ pub(crate) mod ltx;
 pub(crate) mod scheme;
 pub(crate) mod source;
 pub(crate) mod syntax;
+pub(crate) mod value;
 
 pub use crate::binding::{
   DirectoryImportExport, LtxImportExport, LtxRead, LtxRecord, LtxRecordReader, LtxRecordSection, LtxRecordWriter,
@@ -31,3 +32,4 @@ pub use crate::syntax::{
   LTX_SYMBOL_SCHEME, SYSTEM_LTX_FILENAME, SYSTEM_LTX_LOGICAL_PATH, fold_section_name, is_value_kept, read_engine_bool,
   read_engine_float, read_engine_floats, scan_engine_float,
 };
+pub use crate::value::{LtxValue, LtxValueField};
