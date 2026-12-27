@@ -21,12 +21,9 @@ impl GameRunImportDefinitions {
   /// Returns an error, with nothing written, when the tree does not mount, its configs do not resolve, a value is one
   /// the game does not take, or a file exists without `is_forced`; and when a file or the output cannot be written.
   pub(crate) fn run(tree: &GameTreeOptions, directory: &Path, is_forced: bool) -> XrfResult<GameExit> {
-    let import: DefinitionImport = DefinitionImport::read(
-      GameFileSystem::mount(&tree.read_root()?)?
-        .open_configs()?
-        .get_system()
-        .get_ltx(),
-    )?;
+    let files: GameFileSystem = GameFileSystem::mount(&tree.read_root()?)?;
+    let import: DefinitionImport =
+      DefinitionImport::read_tree(&files.search()?, files.open_configs()?.get_system().get_ltx())?;
 
     import.write(directory, is_forced)?;
 

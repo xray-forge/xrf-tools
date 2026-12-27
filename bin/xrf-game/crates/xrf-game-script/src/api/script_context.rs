@@ -1,4 +1,5 @@
 use xrf_game_contract::CreatureRequests;
+use xrf_game_facts::{FactDefinitions, WorldFacts};
 use xrf_game_inventory::ItemDefinitions;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_world::{Online, Persistent, RandomStreams, Store};
@@ -11,6 +12,8 @@ use crate::store::script_stores::ScriptStores;
 pub struct ScriptContext<'w> {
   pub objects: &'w mut ObjectRegistry,
   pub player: ObjectId,
+  pub facts: &'w mut WorldFacts,
+  pub fact_definitions: &'w FactDefinitions,
   pub random: &'w mut RandomStreams,
   pub stores: &'w mut ScriptStores,
   /// Requests to creatures, each taken by its system's next step.

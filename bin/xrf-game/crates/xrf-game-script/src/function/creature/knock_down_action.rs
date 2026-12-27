@@ -16,6 +16,8 @@ pub struct KnockDownAction {
 impl GameAction for KnockDownAction {
   const NAME: &'static str = "knock_down";
 
+  type Subject = ObjectId;
+
   fn run(&self, api: &mut GameObjectApi<'_>, subject: ObjectId) -> bool {
     api.request(subject, |requests| requests.knockdown = Some(self.velocity))
   }

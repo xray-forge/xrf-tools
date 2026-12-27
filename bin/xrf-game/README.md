@@ -145,6 +145,7 @@ Definition files are every `.ltx` under the tree's `definitions` directory, writ
 | Kind                                                         | Defines                                                       | Read by                                                     |
 | ------------------------------------------------------------ | ------------------------------------------------------------- | ----------------------------------------------------------- |
 | `effect`                                                     | An effect put on a creature                                   | [xrf-game-effects](crates/xrf-game-effects/README.md)       |
+| `fact`                                                       | A named value of the world, such as an info portion           | [xrf-game-facts](crates/xrf-game-facts/README.md)           |
 | `item`                                                       | An inventory item, except how it fires or protects            | [xrf-game-inventory](crates/xrf-game-inventory/README.md)   |
 | `creature`, `creature_health`, `hit_immunities`              | A creature, naming its other parts; its health and immunities | [xrf-game-health](crates/xrf-game-health/README.md)         |
 | `creature_body`                                              | A creature's body                                             | [xrf-game-collision](crates/xrf-game-collision/README.md)   |
@@ -233,7 +234,7 @@ the path alone shows the value, and a path with a value sets it. The bridge's `g
   `help <group>` its verbs, `help <setting>` its value and accepted values. An unknown name suggests the nearest ones.
 - A group is a noun with verbs (`time factor`, `saves delete`, `weather set`, `timings tick`). The noun alone either
   shows its state (`time`, `saves`, `alife`, `weather`, `music`, `inventory`, `weapon`) or lists its verbs (`settings`,
-  `patrol`, `timings`, `camera`, `log`, `view`). A word that is not a verb is the noun's value.
+  `facts`, `patrol`, `timings`, `camera`, `log`, `view`). A word that is not a verb is the noun's value.
 - A refused word close to a verb gets a suggestion: `time faktor 3` answers `did you mean 'time factor'?`. Close means
   at most two edits, or one for verbs of four letters or fewer; swapping two neighbouring letters counts as one edit.
 - Tab completes command and group names, then a group's verbs, setting names and argument words.
@@ -256,6 +257,8 @@ Common commands; `help` lists all of them:
 | `find <text> [count]`                        | Find objects by name, section, class, story id or id.                          |
 | `inspect <id>`                               | Open the inspector on an object.                                               |
 | `camera goto <id>`                           | Fly the [free camera](#free-camera) to an object.                              |
+| `facts list [text]`                          | List the facts this game has set, or those whose name contains a text.         |
+| `facts set <fact> [value]`                   | Set a fact of the world; without a value, a boolean becomes true.              |
 | `patrol list [count]`                        | List the level's patrols, nearest first.                                       |
 | `patrol walk <id> [patrol] [continue\|stop]` | Walk a creature or squad along a spawn patrol; without a patrol, stop it.      |
 | `launch <id> <up> [forward]`                 | Throw an online creature off its feet, in m/s up and the way it faces.         |
@@ -636,6 +639,7 @@ The game's crates live in `crates/`. Each declares its tier as `tier` under `[pa
 
 - [xrf-game-contract](crates/xrf-game-contract/README.md): messages between systems: intents, shots, hits, sound cues.
 - [xrf-game-attributes](crates/xrf-game-attributes/README.md): creature attributes with modifiers.
+- [xrf-game-facts](crates/xrf-game-facts/README.md): the world's facts, declared in definitions and changed in play.
 
 **System**
 

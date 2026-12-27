@@ -1,12 +1,15 @@
 use std::path::Path;
 
+use xrf_dialog::DialogPartners;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{StagedFile, WrittenFiles};
 use xrf_ltx::Ltx;
 use xrf_spawn::AlifeClass;
+use xrf_vfs::XraySearch;
 
 use crate::armor::armor_import::ArmorImport;
 use crate::creature::creature_import::CreatureImport;
+use crate::fact::info_portion_import::InfoPortionImport;
 use crate::import::definition_import_file::DefinitionImportFile;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
@@ -24,12 +27,22 @@ pub struct DefinitionImport {
 }
 
 impl DefinitionImport {
-  /// Reads the definitions of `system`, the resolved `system.ltx`. A kind without definitions gives no file.
+  /// Reads the definitions of the tree of `search`, whose resolved `system.ltx` is `system`. A kind without definitions
+  /// gives no file.
   ///
   /// # Errors
   ///
   /// Returns an error listing every value the game would refuse, or when a file's text cannot be formatted.
-  pub fn read(system: &Ltx) -> XrfResult<Self> {
+  pub fn read_tree(search: &XraySearch, system: &Ltx) -> XrfResult<Self> {
+    Self::read(system, &InfoPortionImport::read_listed(search, system))
+  }
+
+  /// Reads the definitions of `system` and of the info portions of `partners`, as [`Self::read_tree`] does.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error listing every value the game would refuse, or when a file's text cannot be formatted.
+  pub(crate) fn read(system: &Ltx, partners: &DialogPartners) -> XrfResult<Self> {
     let mut notes: Vec<DefinitionImportNote> = Vec::new();
     let items: ObjectSections<'_> = ObjectSections::read(system, AlifeClass::is_inventory_item, &mut notes);
     let mut texts: Vec<DefinitionText> = ItemImport::read_all(&items, &mut notes);
@@ -40,6 +53,7 @@ impl DefinitionImport {
 
     texts.extend([armor, ammo, firearms, huds]);
     texts.extend(CreatureImport::read_all(system, &mut notes));
+    texts.push(InfoPortionImport::read_all(partners, &mut notes));
 
     let issues: Vec<&str> = texts
       .iter()

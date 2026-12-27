@@ -3,7 +3,7 @@
 use xrf_collections::BTreeSet;
 use xrf_game_definition::DefinitionShape;
 
-use crate::function::game_function_declaration::GameFunctionDeclaration;
+use crate::function::declaration::game_function_declaration::GameFunctionDeclaration;
 use crate::function::game_functions::GameFunctions;
 
 #[test]

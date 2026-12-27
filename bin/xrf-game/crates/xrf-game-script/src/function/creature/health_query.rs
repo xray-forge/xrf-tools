@@ -11,6 +11,8 @@ pub struct HealthQuery {}
 impl GameValueQuery for HealthQuery {
   const NAME: &'static str = "health";
 
+  type Subject = ObjectId;
+
   type Value = f32;
 
   fn find(&self, api: &GameObjectApi<'_>, subject: ObjectId) -> Option<f32> {

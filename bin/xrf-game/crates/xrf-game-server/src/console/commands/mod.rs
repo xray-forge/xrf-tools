@@ -1,6 +1,7 @@
 //! Console commands of the server, one registrar per system.
 
 pub(crate) mod alife;
+pub(crate) mod facts;
 pub(crate) mod inventory;
 pub(crate) mod log;
 pub(crate) mod movement;

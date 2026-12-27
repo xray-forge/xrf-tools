@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+use xrf_dialog::DialogPartners;
 use xrf_ltx::Ltx;
 use xrf_testing::GeneratedTree;
 
@@ -13,7 +14,7 @@ fn replaces_a_file_already_there_only_when_forced() {
   )
   .expect("the tree is written");
   let system: Ltx = Ltx::read_from_str("[bread]\nclass = S_FOOD\nuse_sound = eat\n").expect("the config");
-  let import: DefinitionImport = DefinitionImport::read(&system).expect("imported");
+  let import: DefinitionImport = DefinitionImport::read(&system, &DialogPartners::default()).expect("imported");
   let read = || std::fs::read_to_string(root.join("items/consumables.ltx")).expect("the file");
 
   assert!(import.write(&root, false).is_err());
@@ -31,7 +32,9 @@ fn refuses_values_the_game_does_not_take_and_tells_each_of_every_file() {
     "[vest]\nclass = E_STLK\ninv_weight = -1\nhit_fraction_actor = 2\nfire_wound_param_1 = 0.4\nfire_wound_param_2 = 0\n",
   )
   .expect("the config");
-  let error: String = DefinitionImport::read(&system).expect_err("refused").to_string();
+  let error: String = DefinitionImport::read(&system, &DialogPartners::default())
+    .expect_err("refused")
+    .to_string();
 
   for expected in [
     "items/outfits.ltx: [item.vest] weight: is -1, and takes a number from 0",
@@ -45,7 +48,7 @@ fn refuses_values_the_game_does_not_take_and_tells_each_of_every_file() {
 #[test]
 fn keeps_the_quotes_of_a_text_that_would_read_as_a_comment() {
   let system: Ltx = Ltx::read_from_str("[bread]\nclass = S_FOOD\ndescription = \"one; two\"\n").expect("the config");
-  let import: DefinitionImport = DefinitionImport::read(&system).expect("the import");
+  let import: DefinitionImport = DefinitionImport::read(&system, &DialogPartners::default()).expect("the import");
 
   assert!(
     import.files[0].text.contains("description = \"one; two\""),

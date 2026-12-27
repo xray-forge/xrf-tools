@@ -43,6 +43,8 @@ pub enum GameWorldCommand<L = Box<GameLevelEntry>> {
   Give { owner: u64, section: String },
   /// Changes the game's difficulty from the next ticks on, as X-Ray's options menu does in play; saves keep it.
   SetDifficulty(Difficulty),
+  /// Sets the fact named `fact` to the value its text writes, `true` for a boolean without one.
+  SetFact { fact: String, value: Option<String> },
 }
 
 impl<L> GameWorldCommand<L> {
@@ -65,6 +67,10 @@ impl<L> GameWorldCommand<L> {
         section: section.clone(),
       },
       Self::SetDifficulty(difficulty) => GameWorldCommand::SetDifficulty(*difficulty),
+      Self::SetFact { fact, value } => GameWorldCommand::SetFact {
+        fact: fact.clone(),
+        value: value.clone(),
+      },
     }
   }
 
@@ -88,6 +94,7 @@ impl<L> GameWorldCommand<L> {
       Self::Blast(command) => GameWorldCommand::Blast(command),
       Self::Give { owner, section } => GameWorldCommand::Give { owner, section },
       Self::SetDifficulty(difficulty) => GameWorldCommand::SetDifficulty(difficulty),
+      Self::SetFact { fact, value } => GameWorldCommand::SetFact { fact, value },
     })
   }
 }

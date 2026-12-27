@@ -16,6 +16,8 @@ pub struct SetHealthAction {
 impl GameAction for SetHealthAction {
   const NAME: &'static str = "set_health";
 
+  type Subject = ObjectId;
+
   fn run(&self, api: &mut GameObjectApi<'_>, subject: ObjectId) -> bool {
     let Some(was): Option<ObjectCreature> = api.context.objects.get_creatures().get(subject).copied() else {
       return false;

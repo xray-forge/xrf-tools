@@ -2,24 +2,37 @@ use std::time::Duration;
 
 use xrf_game_contract::Hit;
 use xrf_game_health::{CreatureDamage, CreatureDeath};
-use xrf_game_inventory::ItemDefinitions;
-use xrf_game_script::{GameObjectApi, ScriptCallbacks, ScriptContext, ScriptEvent, ScriptHooks, ScriptObjectEvent};
+use xrf_game_movement::MoverEvent;
+use xrf_game_script::{GameObjectApi, ScriptContext, ScriptEvent, ScriptObjectEvent};
 use xrf_game_weapons::{WeaponEvent, WeaponEventKind};
 use xrf_game_world::GameWorld;
 
 use crate::state::game_state::GameState;
-use crate::state::game_stores::GameStores;
 
 impl GameState {
   /// Opens the world to scripts at `tick` until the API is closed.
   pub(crate) fn open_scripts(&mut self, tick: u64) -> GameObjectApi<'_> {
-    Self::open_world(
-      &mut self.world,
-      &self.static_data.items,
-      &self.hooks.scripts,
-      &mut self.script_callbacks,
+    let GameWorld {
+      objects,
+      player,
+      random,
+      stores,
+    } = &mut self.world;
+
+    GameObjectApi::new(ScriptContext {
+      objects,
+      player: *player,
+      facts: &mut self.progress.facts,
+      fact_definitions: &self.static_data.facts,
+      random,
+      stores: &mut stores.scripts,
+      requests: &mut stores.requests,
+      killed: &mut stores.health.killed,
+      callbacks: &mut self.script_callbacks,
+      hooks: &self.hooks.scripts,
+      items: &self.static_data.items,
       tick,
-    )
+    })
   }
 
   /// Returns `hits` as the before-hit guards of their targets' classes leave them, without those a guard refused.
@@ -29,17 +42,10 @@ impl GameState {
 
   /// Tells the movement listeners of the actor's jumps and landings this tick.
   pub(crate) fn tell_movement(&mut self, tick: u64) {
-    let Self {
-      world,
-      static_data,
-      hooks,
-      script_callbacks,
-      channels,
-      ..
-    } = self;
+    // Copied, as scripts take the state while they hear of them; most ticks have none.
+    let events: Vec<MoverEvent> = self.channels.movement_events.get().to_vec();
 
-    Self::open_world(world, &static_data.items, &hooks.scripts, script_callbacks, tick)
-      .tell_movement(channels.movement_events.get());
+    self.open_scripts(tick).tell_movement(&events);
   }
 
   /// Fires the hit callback for each of the tick's damages, then the death callback for each of its deaths.
@@ -115,34 +121,5 @@ impl GameState {
   /// Returns whether any callback is set, on an object or globally.
   fn has_script_callbacks(&self) -> bool {
     !self.script_callbacks.is_empty() || self.hooks.scripts.has_callbacks()
-  }
-
-  /// Lends scripts their parts of `world` at `tick`, apart from the state's other fields.
-  fn open_world<'w>(
-    world: &'w mut GameWorld<GameStores>,
-    items: &'w ItemDefinitions,
-    hooks: &'w ScriptHooks,
-    callbacks: &'w mut ScriptCallbacks,
-    tick: u64,
-  ) -> GameObjectApi<'w> {
-    let GameWorld {
-      objects,
-      player,
-      random,
-      stores,
-    } = world;
-
-    GameObjectApi::new(ScriptContext {
-      objects,
-      player: *player,
-      random,
-      stores: &mut stores.scripts,
-      requests: &mut stores.requests,
-      killed: &mut stores.health.killed,
-      callbacks,
-      hooks,
-      items,
-      tick,
-    })
   }
 }

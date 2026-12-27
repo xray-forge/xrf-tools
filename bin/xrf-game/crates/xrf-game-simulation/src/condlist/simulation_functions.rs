@@ -1,12 +1,11 @@
 use std::sync::Arc;
 
 use xrf_collections::BTreeMap;
+use xrf_game_facts::FactValues;
 use xrf_game_hooks::{HookKind, HookListing};
 
-use crate::condlist::simulation_info_portions::SimulationInfoPortions;
-
-/// Condition function of a condlist (`=name(a:b)`, `!name(a:b)`), which takes the info portions and its parameters.
-pub type SimulationCondition = dyn Fn(&SimulationInfoPortions, &[String]) -> bool + Send + Sync;
+/// Condition function of a condlist (`=name(a:b)`, `!name(a:b)`), which takes the facts and its parameters.
+pub type SimulationCondition = dyn Fn(FactValues<'_>, &[String]) -> bool + Send + Sync;
 
 /// Condition functions of condlists by name, X-Ray's `xr_conditions[name]`, which mod scripts add or replace before the
 /// game starts.

@@ -15,6 +15,7 @@ tier = "tools"
 
 [dependencies]
 xrf-collections = { workspace = true }
+xrf-dialog = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-game-behaviour = { workspace = true }
@@ -22,6 +23,7 @@ xrf-game-collision = { workspace = true }
 xrf-game-config = { workspace = true }
 xrf-game-definition = { workspace = true }
 xrf-game-effects = { workspace = true }
+xrf-game-facts = { workspace = true }
 xrf-game-health = { workspace = true }
 xrf-game-inventory = { workspace = true }
 xrf-game-navigation = { workspace = true }
@@ -30,6 +32,7 @@ xrf-game-weapons = { workspace = true }
 xrf-item = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-spawn = { workspace = true }
+xrf-vfs = { workspace = true }
 xrf-weapon = { workspace = true }
 
 [dev-dependencies]

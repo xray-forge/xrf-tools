@@ -8,8 +8,7 @@ use xrf_random::{RandomAddress, RandomStream};
 use xrf_spawn::{AlifeClass, ClsId};
 
 use crate::character::simulation_characters::SimulationCharacters;
-use crate::condlist::simulation_functions::SimulationFunctions;
-use crate::condlist::simulation_info_portions::SimulationInfoPortions;
+use crate::condlist::simulation_condlists::SimulationCondlists;
 use crate::config::simulation_config::SimulationConfig;
 use crate::squad::squad_description::SquadDescription;
 use crate::start::ring_formation::RingFormation;
@@ -25,7 +24,7 @@ pub struct SimulationStart<'a> {
   pub config: &'a SimulationConfig,
   pub graph: &'a GameGraph,
   pub patrols: &'a GamePatrols,
-  pub functions: &'a SimulationFunctions,
+  pub condlists: SimulationCondlists<'a>,
   pub characters: &'a SimulationCharacters<'a>,
   pub seed: u64,
 }
@@ -194,7 +193,7 @@ impl SimulationStart<'_> {
   fn pick_spawn_point<'a>(&self, squad: &'a SquadDescription, id: ObjectId) -> Option<&'a str> {
     let mut random: RandomStream = RandomStream::new(self.seed, Self::address(Self::SPAWN_POINT_DOMAIN, id));
 
-    SimulationInfoPortions::default().pick(&squad.spawn_point, self.functions, &mut random)
+    self.condlists.pick(&squad.spawn_point, &mut random)
   }
 
   /// Draws the members of squad `id`: each fixed member once, then `npc_in_squad` random ones, with repeated names more

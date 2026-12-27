@@ -2,7 +2,7 @@ use xrf_game_command::CommandAvailability;
 
 use crate::tests::fixtures::console;
 
-const DECLARED: [(&str, CommandAvailability); 80] = [
+const DECLARED: [(&str, CommandAvailability); 82] = [
   ("alife", CommandAvailability::Development),
   ("alife events", CommandAvailability::Development),
   ("alife status", CommandAvailability::Development),
@@ -14,6 +14,8 @@ const DECLARED: [(&str, CommandAvailability); 80] = [
   ("camera pose", CommandAvailability::Development),
   ("draw", CommandAvailability::Development),
   ("export_configs", CommandAvailability::Development),
+  ("facts list", CommandAvailability::Development),
+  ("facts set", CommandAvailability::Development),
   ("find", CommandAvailability::Development),
   ("help", CommandAvailability::Release),
   ("hooks", CommandAvailability::Development),

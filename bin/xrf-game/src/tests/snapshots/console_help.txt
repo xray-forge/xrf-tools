@@ -12,6 +12,9 @@ camera - lists its commands: free, goto, pose
   camera pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade] - places the actor at x y z, in metres in engine space, facing the target or as the view faces. A walking actor stops there. The move is a recorded command: it answers at the tick that takes it, or at once while paused, before the next step takes it. A replay refuses it. With free, places the free camera instead, at once, and the actor does not move. With fade, the view stays black until the place is drawn whole, for at most 1 s
 draw [kind] [on|off] - lists what the view can draw of A-Life and the level, with its colours. With a kind, starts or stops drawing it; switches by default
 export_configs <file> - writes every value the game read from the tree's configs and definitions to a text file, one on each line, sorted. Compare the files of two builds to see what a change to a reader affects
+facts - lists its commands: list, set
+  facts list [text] - lists the world's facts that this game has set, or, with a text, every fact whose name contains it: at most 50, by name
+  facts set <fact> [value] - sets a fact of the world, as X-Ray's give_info_portion does an info portion. Without a value a boolean becomes true. Saves keep it
 find <text> [count] - finds objects by id, or by part of their name, section, class or story id, ignoring case, on any level, online or offline. Lists those on the actor's level first, nearest first, then the rest by id: 50 by default and at most 200
 hooks - lists every registered hook point by name, with its kind (event, guard, modifier, condition, effect) and whether it was replaced
 hud [part] [on|off] - lists the parts of the HUD and whether each is shown. With a part, shows or hides it; with on or off alone, every part
@@ -134,6 +137,17 @@ switch: on, off
 
 > help export_configs
 export_configs <file> - writes every value the game read from the tree's configs and definitions to a text file, one on each line, sorted. Compare the files of two builds to see what a change to a reader affects
+
+> help facts
+facts - lists its commands: list, set
+  facts list [text] - lists the world's facts that this game has set, or, with a text, every fact whose name contains it: at most 50, by name
+  facts set <fact> [value] - sets a fact of the world, as X-Ray's give_info_portion does an info portion. Without a value a boolean becomes true. Saves keep it
+
+> help facts list
+facts list [text] - lists the world's facts that this game has set, or, with a text, every fact whose name contains it: at most 50, by name
+
+> help facts set
+facts set <fact> [value] - sets a fact of the world, as X-Ray's give_info_portion does an info portion. Without a value a boolean becomes true. Saves keep it
 
 > help find
 find <text> [count] - finds objects by id, or by part of their name, section, class or story id, ignoring case, on any level, online or offline. Lists those on the actor's level first, nearest first, then the rest by id: 50 by default and at most 200

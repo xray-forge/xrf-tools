@@ -1,5 +1,6 @@
 //! Loading of imported definitions as the game does it.
 
+use xrf_dialog::DialogPartners;
 use xrf_game_behaviour::{
   AttackReach, CreatureAttackDefinition, CreatureHearing, CreaturePerceptionDefinition, CreatureStaggerDefinition,
   MemoryCapacity, MonsterJump, MonsterStrike, SoundFactors, StaggerPart, StrikeHit,
@@ -66,7 +67,8 @@ fn read(files: Vec<DefinitionSource>, system: Option<&ConfigFile>) -> (GameDefin
 
 fn import(system: &str) -> (DefinitionImport, GameDefinitions, Vec<String>) {
   let config: ConfigFile = ConfigFile::parse("system.ltx", system).expect("the configs");
-  let import: DefinitionImport = DefinitionImport::read(config.get_ltx()).expect("imported");
+  let import: DefinitionImport =
+    DefinitionImport::read(config.get_ltx(), &DialogPartners::default()).expect("imported");
   let files: Vec<DefinitionSource> = import
     .files
     .iter()

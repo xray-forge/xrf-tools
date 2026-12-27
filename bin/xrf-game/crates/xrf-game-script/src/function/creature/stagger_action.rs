@@ -11,6 +11,8 @@ pub struct StaggerAction {}
 impl GameAction for StaggerAction {
   const NAME: &'static str = "stagger";
 
+  type Subject = ObjectId;
+
   fn run(&self, api: &mut GameObjectApi<'_>, subject: ObjectId) -> bool {
     api.request(subject, |requests| requests.stagger = true)
   }

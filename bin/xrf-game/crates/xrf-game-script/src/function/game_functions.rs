@@ -4,9 +4,10 @@ use crate::function::creature::knock_down_action::KnockDownAction;
 use crate::function::creature::launch_action::LaunchAction;
 use crate::function::creature::set_health_action::SetHealthAction;
 use crate::function::creature::stagger_action::StaggerAction;
-use crate::function::game_function_declaration::GameFunctionDeclaration;
+use crate::function::declaration::game_function_declaration::GameFunctionDeclaration;
 use crate::function::object::position_query::PositionQuery;
 use crate::function::object::section_query::SectionQuery;
+use crate::function::world::set_fact_action::SetFactAction;
 
 /// Native functions of the simulation's side.
 pub struct GameFunctions;
@@ -24,6 +25,7 @@ impl GameFunctions {
       GameFunctionDeclaration::of_value::<SectionQuery>(),
       GameFunctionDeclaration::of_action::<KnockDownAction>(),
       GameFunctionDeclaration::of_action::<LaunchAction>(),
+      GameFunctionDeclaration::of_action::<SetFactAction>(),
       GameFunctionDeclaration::of_action::<SetHealthAction>(),
       GameFunctionDeclaration::of_action::<StaggerAction>(),
     ];

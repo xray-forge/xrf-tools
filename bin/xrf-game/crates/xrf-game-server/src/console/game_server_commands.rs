@@ -1,6 +1,7 @@
 use xrf_game_console::ConsoleRegistry;
 
 use crate::console::commands::alife::game_alife_commands::GameAlifeCommands;
+use crate::console::commands::facts::game_fact_commands::GameFactCommands;
 use crate::console::commands::inventory::game_inventory_commands::GameInventoryCommands;
 use crate::console::commands::log::game_log_commands::GameLogCommands;
 use crate::console::commands::movement::game_movement_commands::GameMovementCommands;
@@ -24,6 +25,7 @@ impl GameServerCommands {
 
     GamePlayCommands::register(&mut registry);
     GameRulesCommands::register(&mut registry);
+    GameFactCommands::register(&mut registry);
     GameSaveCommands::register(&mut registry);
     GameTimeCommands::register(&mut registry);
     GamePaceCommands::register(&mut registry);

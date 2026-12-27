@@ -1,0 +1,40 @@
+# xrf-game-facts
+
+Facts of the world: named, typed values that conditions read and actions write, such as whether a stalker was robbed or
+how many artefacts were brought. X-Ray keeps them as info portions, flags the actor holds by a free string.
+
+A fact is declared in a definition file, so a misspelled name in another definition fails the load:
+
+```ini
+[fact.zat_b14_stalker_robbery]
+
+[fact.artefacts_brought]
+type = integer
+
+[fact.wanted_item]
+type = definition
+kind = item
+default = af_medusa
+```
+
+## Parts
+
+- **`FactDefinition`** (`[fact.<name>]`) gives a fact its type and the value it starts with. The types are:
+  - `boolean`, the default type: `true` or `false`, and `false` at first;
+  - `integer`: a whole number, and 0 at first;
+  - `definition`: the name of a definition of the fact's `kind`, or `none`;
+  - `entity`: the id of an object, or `none`. An id belongs to one game, so such a fact has no default.
+- **`FactDefinitions`** is the table of a game's facts by name and by `FactId`. It also knows the definitions a
+  `definition` fact may name, so a value is checked wherever it is read from text.
+- **`WorldFacts`** keeps the values one game has set, even one that equals the default. When a definition's default
+  changes, an old save takes the new one only for facts it never set. Saves name facts, and digests cover them.
+- **`FactValues`** reads the current values: the one set, or the default.
+
+A save made with other definitions may keep a value its fact no longer takes. `WorldFacts::settle` drops those after a
+load and names them.
+
+A stale entity id is not dropped when its object goes: it finds no object, and slots never give an id out twice.
+
+## Checks
+
+Run `cargo test --locked -p xrf-game-facts` from the repository root.

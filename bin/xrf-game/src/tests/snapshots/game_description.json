@@ -1410,6 +1410,55 @@
         "answer": null
       },
       {
+        "name": "facts list",
+        "about": "lists the world's facts that this game has set, or, with a text, every fact whose name contains it: at most 50, by name",
+        "availability": "development",
+        "usage": "[text]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "description": "Part of the names to list; without it, the facts this game has set",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "facts set",
+        "about": "sets a fact of the world, as X-Ray's give_info_portion does an info portion. Without a value a boolean becomes true. Saves keep it",
+        "availability": "development",
+        "usage": "<fact> [value]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "fact": {
+              "description": "Name of the fact, as `facts list` shows it",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "value": {
+              "description": "New value: true or false, a whole number, a definition's name, an object's id or none; true by default",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "fact"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "find",
         "about": "finds objects by id, or by part of their name, section, class or story id, ignoring case, on any level, online or offline. Lists those on the actor's level first, nearest first, then the rest by id: 50 by default and at most 200",
         "availability": "development",
@@ -3177,6 +3226,36 @@
           "result": {
             "type": "string"
           }
+        },
+        {
+          "name": "set_fact",
+          "kind": "action",
+          "subject": "none",
+          "about": "Sets a fact of the world, which saves keep. A value the fact does not take changes nothing.",
+          "parameters": [
+            {
+              "name": "fact",
+              "about": "Fact to set.",
+              "schema": {
+                "description": "name of a definition of kind fact",
+                "type": "string"
+              },
+              "unit": null,
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "value",
+              "about": "New value, as the fact's definition writes its default. A boolean without one becomes true.",
+              "schema": {
+                "type": "string"
+              },
+              "unit": null,
+              "default": null,
+              "required": false
+            }
+          ],
+          "result": null
         },
         {
           "name": "set_health",

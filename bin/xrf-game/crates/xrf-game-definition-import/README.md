@@ -3,8 +3,8 @@
 Writes the native game's definition files from a tree's X-Ray configs. The game reads only definitions, so a tree made
 for X-Ray is imported once, and the written files are edited from then on.
 
-`DefinitionImport::read` takes the resolved `system.ltx` and returns the files as text, with a note for everything it did
-not import. `DefinitionImport::write` writes them to a directory, and refuses to replace existing files unless forced.
+`DefinitionImport::read_tree` takes a search over the tree and its resolved `system.ltx`, and returns the files as text,
+with a note for everything it did not import. `DefinitionImport::write` writes them to a directory, and refuses to replace existing files unless forced.
 `xrf-game import-definitions` runs both.
 
 Each definition is written with the type the game reads it into, by the `DefinitionWriter` of
@@ -112,6 +112,14 @@ A dot in a section's name is written as an underscore, since a definition's name
 Noted and not written: a slot below 0 other than -1; `eat_max_power` and `apply_time_sec`, which the game does not
 model; a booster without a duration; the use of a section that can never be used or has no effect, such as a template
 that others inherit.
+
+## Info portions
+
+Every info portion of the XML files that `[info_portions]` lists gives a `[fact.<id>]` in `story/facts.ltx`: a boolean,
+false until something sets it. An info portion that a tree gives without declaring it gets no fact.
+
+Noted: an id that is no definition's name, left out; the info portions that giving one takes away (`<disable>`) and the
+dialogs it opens (`<dialog>`), which setting a fact does not do; a listed file that is missing or does not read.
 
 ## Checks
 

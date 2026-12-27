@@ -4,7 +4,7 @@ use serde_json::{Map, Value, json};
 use xrf_game_definition::{
   DefinitionBounds, DefinitionFieldSchema, DefinitionPresence, DefinitionSchema, DefinitionShape, DefinitionValueType,
 };
-use xrf_game_script::{GameFunctionDeclaration, GameFunctionKind, GameFunctions};
+use xrf_game_script::{GameFunctionDeclaration, GameFunctionKind, GameFunctionSubjectKind, GameFunctions};
 use xrf_game_wire::{
   GameScriptDescription, GameScriptFunctionDescription, GameScriptFunctionKind, GameScriptParameterDescription,
   GameScriptSideDescription, GameScriptSubject,
@@ -31,7 +31,10 @@ impl GameScriptDescriber {
         GameFunctionKind::Value(_) => GameScriptFunctionKind::Value,
         GameFunctionKind::Action => GameScriptFunctionKind::Action,
       },
-      subject: GameScriptSubject::Entity,
+      subject: match function.subject {
+        GameFunctionSubjectKind::None => GameScriptSubject::None,
+        GameFunctionSubjectKind::Entity => GameScriptSubject::Entity,
+      },
       about: String::from(function.parameters.help),
       parameters: function
         .parameters

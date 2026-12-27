@@ -16,6 +16,8 @@ pub struct LaunchAction {
 impl GameAction for LaunchAction {
   const NAME: &'static str = "launch";
 
+  type Subject = ObjectId;
+
   fn run(&self, api: &mut GameObjectApi<'_>, subject: ObjectId) -> bool {
     api.request(subject, |requests| requests.launch = Some(self.velocity))
   }

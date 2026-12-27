@@ -1,3 +1,4 @@
+use xrf_dialog::DialogPartners;
 use xrf_ltx::Ltx;
 
 use crate::import::definition_import::DefinitionImport;
@@ -62,8 +63,11 @@ strike_protection = 0
 
 #[test]
 fn writes_a_plate_for_each_armour_and_what_hits_wear() {
-  let import: DefinitionImport =
-    DefinitionImport::read(&Ltx::read_from_str(SYSTEM).expect("the config")).expect("imported");
+  let import: DefinitionImport = DefinitionImport::read(
+    &Ltx::read_from_str(SYSTEM).expect("the config"),
+    &DialogPartners::default(),
+  )
+  .expect("imported");
   let file: String = import
     .files
     .iter()

@@ -1,3 +1,4 @@
+use xrf_dialog::DialogPartners;
 use xrf_ltx::Ltx;
 
 use crate::import::definition_import::DefinitionImport;
@@ -90,8 +91,11 @@ class = O_PHYS_S
 
 #[test]
 fn writes_what_every_item_section_says_a_file_for_each_sort_of_class() {
-  let import: DefinitionImport =
-    DefinitionImport::read(&Ltx::read_from_str(SYSTEM).expect("the config")).expect("imported");
+  let import: DefinitionImport = DefinitionImport::read(
+    &Ltx::read_from_str(SYSTEM).expect("the config"),
+    &DialogPartners::default(),
+  )
+  .expect("imported");
   let files: Vec<(&str, usize, String)> = import
     .files
     .iter()

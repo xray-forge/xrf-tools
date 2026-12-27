@@ -1,0 +1,26 @@
+[package]
+name = "xrf-game-facts"
+version = "0.1.0"
+publish = false
+description = "XRF game: facts of the world, typed values declared in definitions and changed in play"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[package.metadata.xrf]
+tier = "vocabulary"
+
+[dependencies]
+serde = { workspace = true }
+xrf-collections = { workspace = true }
+xrf-error = { workspace = true }
+xrf-game-archive = { workspace = true }
+xrf-game-definition = { workspace = true }
+xrf-game-objects = { workspace = true }
+xrf-text = { workspace = true }
+
+[lints]
+workspace = true

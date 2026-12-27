@@ -22,6 +22,7 @@ use xrf_game_collision::{Obstacles, ShellCache};
 use xrf_game_contract::{MovementAction, MovementInputKind, MovementInputState, ViewState};
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
 use xrf_game_effects::EffectDefinitions;
+use xrf_game_facts::WorldFacts;
 use xrf_game_graph::{GameGraph, GamePatrols};
 use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryConfig, InventoryMut};
@@ -340,6 +341,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
     },
     progress: GameProgress {
       time: GameTime::new(GameClock::default()),
+      facts: WorldFacts::default(),
     },
     rules: GameRules::default(),
     static_data: Arc::new(GameStaticData {
@@ -360,6 +362,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
       perception: read_definitions(LISTENER_DEFINITIONS).creatures.perceptions,
       attributes: AttributeRegistry::default(),
       effects: EffectDefinitions::default(),
+      facts: Arc::default(),
       animation: AnimationConfig::default(),
       graph: Arc::default(),
       patrols: GamePatrols::default(),

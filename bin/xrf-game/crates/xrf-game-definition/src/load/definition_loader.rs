@@ -96,6 +96,26 @@ impl DefinitionLoader {
       .collect()
   }
 
+  /// Returns the names of the definitions of `kind`, sorted, including any that does not read.
+  pub fn list_names(&self, kind: &str) -> impl Iterator<Item = &str> {
+    self.tree.list_kind(kind).map(|(name, _)| name)
+  }
+
+  /// Adds a reference to `target` that the field at `path` of definition `name` writes as plain text, checked as a
+  /// [`DefinitionReference`](crate::DefinitionReference) is. An undeclared `name` is ignored.
+  pub fn push_reference<T: DefinitionType>(&mut self, name: &str, path: &str, target: DefinitionKey) {
+    let key: DefinitionKey = Self::create_key::<T>(name);
+
+    if let Some(entry) = self.tree.get(&key) {
+      self.references.push(DefinitionReferenceUse {
+        location: entry.locate(path).clone(),
+        target,
+        key,
+        path: String::from(path),
+      });
+    }
+  }
+
   /// Reports a failure of definition `name` that only the system reading it can find, such as two conflicting fields.
   ///
   /// The issue is at the line of the field at `path`, or at the definition's header when that field is not written. An

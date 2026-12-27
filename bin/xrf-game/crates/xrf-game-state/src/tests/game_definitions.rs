@@ -145,7 +145,7 @@ fn reads_every_field_the_template_of_each_kind_writes() {
     .filter(|document| document.path.starts_with("templates/"))
     .collect();
 
-  assert_eq!(templates.len(), 14);
+  assert_eq!(templates.len(), 15);
 
   for DefinitionDocument { path, text } in templates {
     let required: Vec<&str> = text

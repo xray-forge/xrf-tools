@@ -12,6 +12,8 @@ pub struct PositionQuery {}
 impl GameValueQuery for PositionQuery {
   const NAME: &'static str = "position";
 
+  type Subject = ObjectId;
+
   type Value = Vec3;
 
   fn find(&self, api: &GameObjectApi<'_>, subject: ObjectId) -> Option<Vec3> {

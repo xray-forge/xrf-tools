@@ -4,6 +4,7 @@ use xrf_game_attributes::AttributeRegistry;
 use xrf_game_config::{ConfigFile, SectionNames};
 use xrf_game_definition::{DefinitionKindSchema, DefinitionLoader};
 use xrf_game_effects::EffectDefinitions;
+use xrf_game_facts::FactDefinitions;
 use xrf_game_health::{ArmorDefinition, ArmorDefinitions};
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions};
 use xrf_game_weapons::{WeaponDefinition, WeaponDefinitions, WeaponKind};
@@ -20,6 +21,7 @@ pub struct GameDefinitions {
   pub weapons: Arc<WeaponDefinitions>,
   pub armors: Arc<ArmorDefinitions>,
   pub creatures: GameCreatures,
+  pub facts: Arc<FactDefinitions>,
 }
 
 impl GameDefinitions {
@@ -38,16 +40,21 @@ impl GameDefinitions {
       });
 
     let armors: ArmorDefinitions = ArmorDefinitions::read(loader, &sections);
+    let effects: EffectDefinitions = EffectDefinitions::read(loader, &AttributeRegistry::default());
+    let creatures: GameCreatures = GameCreatures::read(loader, &sections);
+    // Read last, as a fact may name a definition of any other kind.
+    let facts: FactDefinitions = FactDefinitions::read(loader);
 
     Self::check_weapons(loader, &items, &weapons);
     Self::check_armors(loader, &items, &armors);
 
     Self {
-      effects: EffectDefinitions::read(loader, &AttributeRegistry::default()),
+      effects,
       items: Arc::new(items),
       weapons: Arc::new(weapons),
       armors: Arc::new(armors),
-      creatures: GameCreatures::read(loader, &sections),
+      creatures,
+      facts: Arc::new(facts),
     }
   }
 

@@ -154,7 +154,7 @@ impl DefinitionFile {
     let path: &str = segments.next().unwrap_or_default();
 
     for segment in [kind, definition] {
-      Self::check_segment(segment)?;
+      DefinitionKey::check_name(segment)?;
     }
 
     if !path.is_empty() || name.ends_with('.') {
@@ -212,24 +212,6 @@ impl DefinitionFile {
 
   /// Checks every name of the dotted `path`.
   fn check_path(path: &str) -> Result<(), String> {
-    path.split('.').try_for_each(Self::check_segment)
-  }
-
-  /// Checks one name between dots. Only lowercase is allowed, so two names never differ by case alone.
-  fn check_segment(segment: &str) -> Result<(), String> {
-    if segment.is_empty() {
-      return Err(String::from("a name between dots is empty"));
-    }
-
-    if segment
-      .chars()
-      .all(|it| it.is_ascii_lowercase() || it.is_ascii_digit() || matches!(it, '_' | '-'))
-    {
-      Ok(())
-    } else {
-      Err(format!(
-        "'{segment}' is no name: write lowercase letters, digits, '_' and '-'"
-      ))
-    }
+    path.split('.').try_for_each(DefinitionKey::check_name)
   }
 }

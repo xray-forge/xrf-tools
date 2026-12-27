@@ -4,6 +4,8 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum GameScriptSubject {
+  /// Nothing: the function is about the world, and its parameters are all its arguments.
+  None,
   /// Object of the game, by its id.
   Entity,
 }

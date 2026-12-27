@@ -105,6 +105,8 @@ impl GameState {
   /// obstacles leave it; the next step adds the new obstacles. Channels start empty, and the view keeps its saved
   /// recoil.
   ///
+  /// A saved fact whose definition no longer takes its value starts at its default, with a warning.
+  ///
   /// Saved binders update by their classes, with a warning for a class no script defines. Callback functions set by
   /// scripts are cleared, because a save keeps only their kinds.
   ///
@@ -122,7 +124,7 @@ impl GameState {
 
     let GameSaved {
       mut world,
-      progress,
+      mut progress,
       rules,
       level: GameSavedLevel {
         graph_level: _,
@@ -142,6 +144,10 @@ impl GameState {
     }
 
     let mut replaced: GameWorld<GameStores> = std::mem::replace(&mut self.world, world);
+
+    for dropped in progress.facts.settle(&self.static_data.facts) {
+      log::warn!("The loaded save's {dropped}");
+    }
 
     self.level.obstacles.release(&mut self.level.physics);
     self.progress = progress;

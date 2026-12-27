@@ -1,3 +1,4 @@
+use xrf_dialog::DialogPartners;
 use xrf_ltx::Ltx;
 
 use crate::import::definition_import::DefinitionImport;
@@ -111,8 +112,11 @@ fn text(import: &DefinitionImport, path: &str) -> String {
 
 #[test]
 fn writes_what_firearms_and_rounds_say_away_from_the_games_defaults() {
-  let import: DefinitionImport =
-    DefinitionImport::read(&Ltx::read_from_str(SYSTEM).expect("the config")).expect("imported");
+  let import: DefinitionImport = DefinitionImport::read(
+    &Ltx::read_from_str(SYSTEM).expect("the config"),
+    &DialogPartners::default(),
+  )
+  .expect("imported");
   let firearms: String = text(&import, "weapons/firearms.ltx");
   let (rifle, broken) = firearms.split_once("\n[weapon.wpn_broken]").expect("both firearms");
 

@@ -12,13 +12,16 @@ use xrf_game_ballistics::{BallisticsConfig, BlastConfigs};
 use xrf_game_config::{ConfigFile, ConfigIssueLog, ConfigIssues, ConfigSource};
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
 use xrf_game_effects::EffectDefinitions;
+use xrf_game_facts::{FactDefinitions, FactValues, WorldFacts};
 use xrf_game_graph::{GameGraph, GamePatrols};
 use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryConfig, InventoryMut, InventoryStores, ItemDefinitions};
 use xrf_game_navigation::LocomotionSettings;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_script::ScriptModule;
-use xrf_game_simulation::{SimulationCharacters, SimulationConfig, SimulationStart, SimulationStartReport, SmartSpawn};
+use xrf_game_simulation::{
+  SimulationCharacters, SimulationCondlists, SimulationConfig, SimulationStart, SimulationStartReport, SmartSpawn,
+};
 use xrf_game_sound::MaterialSoundsConfig;
 use xrf_game_weapons::WeaponDefinitions;
 
@@ -69,6 +72,8 @@ pub struct GameStart {
   pub(crate) attributes: AttributeRegistry,
   /// Effects the tree defines.
   pub(crate) effects: EffectDefinitions,
+  /// Facts the tree defines.
+  pub(crate) facts: Arc<FactDefinitions>,
   /// Walking and running speeds of each walking creature section, by which its motions are chosen.
   pub(crate) gaits: CreatureGaits,
   /// Death motions of each walking creature section.
@@ -255,7 +260,11 @@ impl GameStart {
       config: &simulation,
       graph: &graph,
       patrols: &patrols,
-      functions: &hooks.functions,
+      condlists: SimulationCondlists {
+        // Every fact of a new game has its default.
+        facts: FactValues::new(&definitions.facts, &WorldFacts::default()),
+        functions: &hooks.functions,
+      },
       characters: &picker,
       seed,
     }
@@ -318,6 +327,7 @@ impl GameStart {
       health,
       attributes,
       effects,
+      facts: Arc::clone(&definitions.facts),
       gaits,
       death_motions,
       inventory,

@@ -11,6 +11,8 @@ pub struct SectionQuery {}
 impl GameValueQuery for SectionQuery {
   const NAME: &'static str = "section";
 
+  type Subject = ObjectId;
+
   type Value = String;
 
   fn find(&self, api: &GameObjectApi<'_>, subject: ObjectId) -> Option<String> {

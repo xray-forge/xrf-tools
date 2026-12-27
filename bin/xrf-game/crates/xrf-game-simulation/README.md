@@ -34,10 +34,11 @@ are skipped instead of stopping, and a smart's `respawn_radius` is used instead 
 
 ## Condlists
 
-`SimulationInfoPortions::pick` evaluates a condlist as `xr_logic.pick_section_from_condlist` does, returning the first
+`SimulationCondlists::pick` evaluates a condlist as `xr_logic.pick_section_from_condlist` does, returning the first
 branch whose conditions all hold.
 
-- Info portions are checked against the actor's, which are empty in a new game.
+- An info portion holds while the boolean fact of its name is true
+  ([xrf-game-facts](../xrf-game-facts/README.md)). One that no definition declares never holds.
 - Probabilities (`~50`) share one draw per pick, as X-Ray draws `math.random(100)` once.
 - Condition functions are `SimulationFunctions` entries named `xr_conditions.<name>`. None are implemented yet, so they
   return false where X-Ray would abort.

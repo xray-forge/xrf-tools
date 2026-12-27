@@ -32,6 +32,7 @@ use xrf_math::glam::Vec3;
 use xrf_physics::CharacterControllerSettings;
 use xrf_spawn::ClsId;
 
+use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_digests::assert_pinned;
 use crate::fixtures::fixture_falls::fallen_stepper;
 use crate::fixtures::fixture_states::{
@@ -84,7 +85,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Changes with the digested data and with how a step moves the state. Older recordings then differ at their first
 /// digest.
-const PINNED: &str = "5ec274e21540819c";
+const PINNED: &str = "2b247707be24a584";
 
 /// Shows which fields moved when [`PINNED`] changes.
 const PINNED_FIELDS: &str = "
@@ -138,6 +139,7 @@ const PINNED_FIELDS: &str = "
   progress.time.clock bc417627
   progress.time.elapsed 6ab6c301
   progress.time.tick 1d5ea25e
+  progress.facts.stored e754364a
   rules.difficulty 27d9dcee
   level.graph_level daef44ee
   level.entered ec8a6283
@@ -304,7 +306,7 @@ fn moves_with_each_part_of_the_state() {
             corpses: _,
           },
       },
-    progress: GameProgress { time: _ },
+    progress: GameProgress { time: _, facts: _ },
     rules: GameRules { difficulty: _ },
     static_data: _,
     caches: _,
@@ -358,6 +360,13 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
       start_time: 0.0,
       ..*game.progress.time.get_clock()
     });
+  });
+  moves(&["progress.facts.stored"], |game| {
+    static_data_mut(game).facts = read_definitions("[fact.test]\n").facts;
+    game.apply(world_command(GameWorldCommand::SetFact {
+      fact: String::from("test"),
+      value: None,
+    }));
   });
   moves(&["rules.difficulty"], |game| {
     game.apply(world_command(GameWorldCommand::SetDifficulty(Difficulty::Master)));

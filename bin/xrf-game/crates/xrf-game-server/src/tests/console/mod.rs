@@ -4,6 +4,7 @@ mod game_attack_commands;
 mod game_console;
 mod game_console_pace;
 mod game_declared_commands;
+mod game_fact_commands;
 mod game_inventory_commands;
 mod game_log_commands;
 mod game_patrol_commands;

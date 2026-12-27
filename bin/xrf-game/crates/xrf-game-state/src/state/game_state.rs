@@ -341,6 +341,16 @@ impl GameState {
 
         LoopOutcome::Taken
       }
+      GameWorldCommand::SetFact { fact, value } => {
+        match self
+          .progress
+          .facts
+          .set(&self.static_data.facts, &fact, value.as_deref())
+        {
+          Ok(()) => LoopOutcome::Taken,
+          Err(error) => LoopOutcome::Refused(GameError::Fact(error)),
+        }
+      }
     }
   }
 
@@ -538,7 +548,12 @@ impl LoopState for GameState {
           random: _,
           stores,
         },
-      progress: GameProgress { time },
+      progress:
+        GameProgress {
+          time,
+          // A fact may name an object that is gone, as ids are never given out again.
+          facts: _,
+        },
       // Game-wide, not keyed by objects.
       rules: _,
       // Read from the tree, not keyed by objects; the inventory below places items by its configs.

@@ -1,5 +1,6 @@
 use xrf_character::Characters;
 use xrf_engine_target::XrayEngine;
+use xrf_game_facts::{FactDefinitions, FactValues, WorldFacts};
 use xrf_game_graph::{GameGraph, GamePatrols};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectScheduleKind, ObjectSwitching};
 use xrf_math::glam::Vec3;
@@ -7,6 +8,7 @@ use xrf_spawn::{ClsId, GameVertexId, SpawnId};
 
 use crate::character::character_hooks::CharacterHooks;
 use crate::character::simulation_characters::SimulationCharacters;
+use crate::condlist::simulation_condlists::SimulationCondlists;
 use crate::condlist::simulation_functions::SimulationFunctions;
 use crate::config::simulation_config::SimulationConfig;
 use crate::smart::smart_spawn::SmartSpawn;
@@ -87,7 +89,10 @@ fn start(config: &SimulationConfig, seed: u64) -> Started {
     config,
     graph: &GameGraph::default(),
     patrols: &GamePatrols::default(),
-    functions: &SimulationFunctions::default(),
+    condlists: SimulationCondlists {
+      facts: FactValues::new(&FactDefinitions::default(), &WorldFacts::default()),
+      functions: &SimulationFunctions::default(),
+    },
     characters: &no_characters(&characters, &hooks),
     seed,
   }
@@ -255,7 +260,10 @@ fn makes_each_member_as_it_is_created_before_the_next_takes_an_id() {
     config: &config,
     graph: &GameGraph::default(),
     patrols: &GamePatrols::default(),
-    functions: &SimulationFunctions::default(),
+    condlists: SimulationCondlists {
+      facts: FactValues::new(&FactDefinitions::default(), &WorldFacts::default()),
+      functions: &SimulationFunctions::default(),
+    },
     characters: &no_characters(&characters, &hooks),
     seed: 0,
   }
@@ -287,7 +295,10 @@ fn reports_a_start_squad_whose_smart_the_spawn_lacks() {
     config: &config,
     graph: &GameGraph::default(),
     patrols: &GamePatrols::default(),
-    functions: &SimulationFunctions::default(),
+    condlists: SimulationCondlists {
+      facts: FactValues::new(&FactDefinitions::default(), &WorldFacts::default()),
+      functions: &SimulationFunctions::default(),
+    },
     characters: &no_characters(&characters, &hooks),
     seed: 0,
   }

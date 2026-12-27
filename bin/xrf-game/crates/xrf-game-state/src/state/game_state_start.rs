@@ -7,6 +7,7 @@ use xrf_game_ballistics::BulletMaterials;
 use xrf_game_body::{BodyModelCache, SkeletonSource};
 use xrf_game_collision::{Obstacles, ShellCache, ShellSource};
 use xrf_game_config::{ConfigIssueLog, ConfigIssues};
+use xrf_game_facts::WorldFacts;
 use xrf_game_movement::{CollisionMaterials, FlyMode, MovementConfig, MovementLadder, MovementModes};
 use xrf_game_navigation::{Crowd, NavigationConfig};
 use xrf_game_objects::ObjectRegistry;
@@ -97,6 +98,7 @@ impl GameState {
       },
       progress: GameProgress {
         time: GameTime::new(start.clock),
+        facts: WorldFacts::default(),
       },
       rules,
       static_data: Arc::new(GameStaticData {
@@ -123,6 +125,7 @@ impl GameState {
         perception: start.creatures.perceptions,
         attributes: start.attributes,
         effects: start.effects,
+        facts: start.facts,
         animation: AnimationConfig {
           gaits: Arc::new(start.gaits),
           deaths: Arc::new(start.death_motions),

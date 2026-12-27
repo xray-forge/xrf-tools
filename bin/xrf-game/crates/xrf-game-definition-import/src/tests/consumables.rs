@@ -1,9 +1,14 @@
+use xrf_dialog::DialogPartners;
 use xrf_ltx::Ltx;
 
 use crate::import::definition_import::DefinitionImport;
 
 fn import(system: &str) -> DefinitionImport {
-  DefinitionImport::read(&Ltx::read_from_str(system).expect("the config")).expect("imported")
+  DefinitionImport::read(
+    &Ltx::read_from_str(system).expect("the config"),
+    &DialogPartners::default(),
+  )
+  .expect("imported")
 }
 
 fn text(import: &DefinitionImport) -> String {

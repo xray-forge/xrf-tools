@@ -7,9 +7,9 @@ Everything here runs in the tick, and what it changes is saved and replayed. Not
 
 ## Running scripts
 
-- **`ScriptContext`** is all of the game a script can reach: the registry, the random streams, the script data, requests
-  to creatures, the list of the killed, and the item definitions. The game state lends these for one yield, so the crate
-  never names the state or its stores.
+- **`ScriptContext`** is all of the game a script can reach: the registry, the facts, the random streams, the script
+  data, requests to creatures, the list of the killed, and the item definitions. The game state lends these for one
+  yield, so the crate never names the state or its stores.
 - **`GameObjectApi`** is built from a context and handed to each script function (`&mut GameObjectApi`). Its methods are
   grouped by domain, `game_object_api_<domain>.rs`. A setter writes at once, so a script reads its own writes. A created
   item exists at once and is filled and brought online when the yield ends (`close`).
@@ -18,18 +18,18 @@ Everything here runs in the tick, and what it changes is saved and replayed. Not
 
 ## Functions
 
-Scripts and definitions call a native function by name on one object, its subject. A function is a struct of its
-parameters deriving `Definition`, so their types, bounds and help are declared once, as a definition's fields are. It
-implements one trait, which decides what it may do:
+Scripts and definitions call a native function by name. It is called on one object, its subject, or on none when it is
+about the world, as `set_fact` is. A function is a struct of its parameters deriving `Definition`, so their types,
+bounds and help are declared once, as a definition's fields are. It implements one trait, which decides what it may do:
 
 - **`GameCondition`** answers yes or no from a read-only API, and never draws.
-- **`GameValueQuery`** answers a value from a read-only API, or nothing when the object has none.
-- **`GameAction`** changes the game, and answers whether the object could take the change.
+- **`GameValueQuery`** answers a value from a read-only API, or nothing when the subject has none.
+- **`GameAction`** changes the game, and answers whether the subject could take the change.
 
 `GameFunctions::list` names them all, and the game's description lists them from it with `API_VERSION`. To add one,
-write its file under `src/function/`, implement a trait, and add it to the list. Native code calls the same struct
-(`SetHealthAction { health: 0.5 }.run(api, id)`), so no function has a second implementation. Bounds are checked where a
-call is read from text, not in a native call.
+write its file under `src/function/`, implement a trait with its `Subject`, and add it to the list. Native code calls
+the same struct (`SetHealthAction { health: 0.5 }.run(api, id)`), so no function has a second implementation. Bounds are
+checked where a call is read from text, not in a native call.
 
 ## Hooks
 

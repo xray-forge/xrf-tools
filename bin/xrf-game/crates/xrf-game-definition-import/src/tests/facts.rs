@@ -1,0 +1,51 @@
+use std::path::{Path, PathBuf};
+
+use xrf_ltx::Ltx;
+use xrf_testing::GeneratedTree;
+use xrf_vfs::{XrayMountMode, XrayRoots, XraySearch, XrayVfs, XrayVfsHost};
+
+use crate::import::definition_import::DefinitionImport;
+
+fn search(root: &Path) -> XraySearch {
+  XrayVfsHost::new(XrayVfs::new())
+    .search(&XrayRoots::one(root.to_path_buf(), XrayMountMode::Auto))
+    .expect("the tree")
+}
+
+#[test]
+fn writes_a_flag_for_each_listed_info_portion_and_notes_what_giving_it_does_besides() {
+  let root: PathBuf = GeneratedTree::fill(
+    "definition-import/facts",
+    &[
+      (
+        "configs/gameplay/info_zaton.xml",
+        "<game_information_portions>\n<info_portion id=\"zat_robbed\"></info_portion>\n<info_portion \
+         id=\"zat_paid\"><disable>zat_robbed</disable><dialog>zat_thanks</dialog></info_portion>\n<info_portion \
+         id=\"Zat Lost\"></info_portion>\n</game_information_portions>\n",
+      ),
+      (
+        "configs/gameplay/info_unlisted.xml",
+        "<game_information_portions><info_portion id=\"unlisted\"></info_portion></game_information_portions>",
+      ),
+    ],
+  )
+  .expect("the tree is written");
+  let system: Ltx = Ltx::read_from_str("[info_portions]\nfiles = info_zaton, info_absent\n").expect("the config");
+  let import: DefinitionImport = DefinitionImport::read_tree(&search(&root), &system).expect("imported");
+
+  assert_eq!(import.files.len(), 1);
+  assert_eq!(import.files[0].path, "story/facts.ltx");
+  assert_eq!(
+    import.files[0].text.replace("\r\n", "\n"),
+    "[fact.zat_robbed]\n\n[fact.zat_paid]\n"
+  );
+  assert_eq!(
+    import.notes.iter().map(ToString::to_string).collect::<Vec<String>>(),
+    [
+      "[configs\\gameplay\\info_absent.xml]: 'info_absent' is listed in system.ltx, but the tree holds no such file",
+      "[zat_paid] disable: giving it also takes away zat_robbed, and setting the fact does not",
+      "[zat_paid] dialog: giving it also opens zat_thanks, and setting the fact does not",
+      "[Zat Lost]: is left out: 'Zat Lost' is no name: write lowercase letters, digits, '_' and '-'",
+    ]
+  );
+}
