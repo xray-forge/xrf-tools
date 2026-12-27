@@ -1,5 +1,5 @@
 use xrf_math::glam::Vec4;
-use xrf_renderer_core::{GraphDeclaration, GraphTexture};
+use xrf_renderer_core::{FrameEncoder, GraphDeclaration, GraphTexture};
 
 use crate::feature::effects::rain::shadow::rain_shadow_shape::RainShadowShape;
 use crate::feature::effects::rain::shadow::rain_shadow_textures::RainShadowTextures;
@@ -13,7 +13,6 @@ use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 
 /// Cover over the rain around the camera, drawn straight down as both engines draw their rain shadow map. It stops the

@@ -2,9 +2,8 @@ use std::sync::Arc;
 
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderAssetSource, RenderSector, RenderSelectionTarget, StaticSector};
-use xrf_renderer_core::{ProxyAllocator, ProxyHandle, UploadContext};
+use xrf_renderer_core::{FrameEncoder, ProxyAllocator, ProxyHandle, UploadContext};
 
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::scene::static_scene::draw::static_pick::StaticPick;
 use crate::scene::static_scene::item::sector::static_staged_sector::StaticStagedSector;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
@@ -37,7 +36,7 @@ fn picks_each_sector_through_where_it_was_put() {
   let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
   let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
   let mut textures: TextureCache = TextureCache::new(device, queue, &create_workers());
-  let mut scene: StaticScene = StaticScene::new(device, queue);
+  let mut scene: StaticScene = StaticScene::new(device);
   let mut sectors: ProxyAllocator<RenderSector> = ProxyAllocator::new();
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
 
@@ -48,7 +47,6 @@ fn picks_each_sector_through_where_it_was_put() {
       .add_sector(
         &mut StaticItemContext {
           device,
-          queue,
           encoder: &mut encoder,
           textures: &mut textures,
           source: &source,

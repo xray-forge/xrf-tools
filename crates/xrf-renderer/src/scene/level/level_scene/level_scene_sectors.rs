@@ -1,12 +1,12 @@
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use xrf_error::XrfResult;
 use xrf_renderer_contract::{RenderSector, RenderSectorFailure};
 use xrf_renderer_core::ProxyHandle;
 use xrf_streaming::StagingReservation;
 
+use crate::frame::time_slicing::time_slice::TimeSlice;
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
-use crate::frame::time_slicing::time_slice_queue::TimeSliceQueue;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::scene::level::level_scene::LevelScene;
 use crate::scene::level::load::level_staged_sector::LevelStagedSector;
@@ -22,15 +22,17 @@ impl LevelScene {
   const SECTORS_OFFERED: usize = 8;
   const SECTOR_SEED: f32 = 1e-7;
   const SECTOR_WAIT_MOST: u32 = 4;
-  /// Render thread time a frame spends adding sectors while the level loads: half a frame at 60 frames a second.
-  const LOADING_SLICE: Duration = Duration::from_millis(8);
 
   /// Adds the waiting sectors.
   ///
-  /// A loading level adds them in order for `LOADING_SLICE`, at least one a frame. Otherwise `scheduler` grants the
-  /// first `SECTORS_OFFERED` by their bytes, and each waits at most `SECTOR_WAIT_MOST` frames. Failed sectors are kept
-  /// for the world's feedback.
-  pub(super) fn add_sectors(&mut self, context: &mut StaticItemContext<'_>, scheduler: &mut TimeSliceScheduler) {
+  /// A loading level adds them in order while `slice` lasts. Otherwise `scheduler` grants the first `SECTORS_OFFERED` by
+  /// their bytes, and each waits at most `SECTOR_WAIT_MOST` frames. Failed sectors are kept for the world's feedback.
+  pub(super) fn add_sectors(
+    &mut self,
+    context: &mut StaticItemContext<'_>,
+    slice: &TimeSlice,
+    scheduler: &mut TimeSliceScheduler,
+  ) {
     xrf_profiler::scope!("add sectors");
 
     for LevelStagedSector {
@@ -54,13 +56,9 @@ impl LevelScene {
     }
 
     if self.is_loading() {
-      let mut pending: TimeSliceQueue<(ProxyHandle<RenderSector>, StaticStagedSector, StagingReservation)> =
-        std::mem::replace(&mut self.pending, TimeSliceQueue::new());
-
-      pending.take_within(Self::LOADING_SLICE, |(handle, sector, _reservation)| {
+      while let Some((handle, sector, _reservation)) = self.pending.pop_within(slice) {
         self.add_sector(context, handle, sector);
-      });
-      self.pending = pending;
+      }
 
       return;
     }

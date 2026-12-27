@@ -1,9 +1,10 @@
-use crate::alloc::SpanWrites;
+use crate::alloc::{FrameEncoder, SpanWrites};
 use crate::store::proxy_store::ProxyStore;
 
 /// GPU buffer of a store's records, element for element.
 ///
 /// Each sync uploads the changed records as contiguous runs. A buffer the store outgrew is copied into a larger one.
+/// All of it is recorded in the frame's encoder, which must be submitted.
 pub struct StoreMirror {
   label: &'static str,
   stride: u64,
@@ -80,7 +81,7 @@ impl StoreMirror {
   pub fn sync<T, R: bytemuck::Pod>(
     &mut self,
     device: &wgpu::Device,
-    queue: &wgpu::Queue,
+    encoder: &mut FrameEncoder,
     store: &mut ProxyStore<T>,
     to_record: impl Fn(&T) -> R,
   ) {
@@ -95,7 +96,7 @@ impl StoreMirror {
     let count: u32 = store.len() as u32;
 
     if count > self.capacity {
-      self.grow(device, queue, count);
+      self.grow(device, encoder, count);
     }
 
     for dense in store.take_changed() {
@@ -108,20 +109,16 @@ impl StoreMirror {
 
     self
       .writes
-      .take_runs(|offset, bytes| queue.write_buffer(&self.buffer, offset, bytes));
+      .take_runs(|offset, bytes| encoder.write_buffer(&self.buffer, offset, bytes));
 
     self.count = count;
   }
 
-  fn grow(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, count: u32) {
+  fn grow(&mut self, device: &wgpu::Device, encoder: &mut FrameEncoder, count: u32) {
     let capacity: u32 = count.next_power_of_two().max(self.capacity * 2);
     let grown: wgpu::Buffer = Self::create_buffer(device, self.label, self.stride, self.usage, capacity);
-    let mut encoder: wgpu::CommandEncoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
-      label: Some(self.label),
-    });
 
     encoder.copy_buffer_to_buffer(&self.buffer, 0, &grown, 0, self.buffer.size());
-    queue.submit([encoder.finish()]);
     self.buffer = grown;
     self.capacity = capacity;
     self.generation += 1;

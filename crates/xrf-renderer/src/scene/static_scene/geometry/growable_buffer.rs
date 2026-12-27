@@ -1,4 +1,7 @@
-/// Storage buffer that grows by doubling as a scene loads, copying its content so offsets stay valid.
+use xrf_renderer_core::{BufferInit, FrameEncoder};
+
+/// Storage buffer that grows by doubling as a scene loads, copying its content so offsets stay valid. Its writes and
+/// copies are recorded in the frame's encoder.
 pub(crate) struct GrowableBuffer {
   label: &'static str,
   usage: wgpu::BufferUsages,
@@ -8,16 +11,27 @@ pub(crate) struct GrowableBuffer {
 
 impl GrowableBuffer {
   /// Initial size in bytes.
-  const INITIAL: u64 = 64 * 1024;
+  const INITIAL: usize = 64 * 1024;
 
-  pub(crate) fn new(device: &wgpu::Device, label: &'static str, usage: wgpu::BufferUsages) -> Self {
+  /// Creates a buffer that starts with `contents`.
+  pub(crate) fn new(device: &wgpu::Device, label: &'static str, usage: wgpu::BufferUsages, contents: &[u8]) -> Self {
     let usage: wgpu::BufferUsages = usage | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC;
+    let mut initial: Vec<u8> = contents.to_vec();
+
+    initial.resize(contents.len().max(Self::INITIAL), 0);
 
     Self {
-      buffer: Self::create(device, label, usage, Self::INITIAL),
+      buffer: BufferInit::create(
+        device,
+        &wgpu::util::BufferInitDescriptor {
+          label: Some(label),
+          contents: &initial,
+          usage,
+        },
+      ),
       label,
       usage,
-      length: 0,
+      length: contents.len() as u64,
     }
   }
 
@@ -26,22 +40,13 @@ impl GrowableBuffer {
   }
 
   /// Appends bytes, growing the buffer if needed, and returns their offset.
-  pub(crate) fn append(
-    &mut self,
-    device: &wgpu::Device,
-    queue: &wgpu::Queue,
-    encoder: &mut wgpu::CommandEncoder,
-    bytes: &[u8],
-  ) -> u64 {
+  pub(crate) fn append(&mut self, device: &wgpu::Device, encoder: &mut FrameEncoder, bytes: &[u8]) -> u64 {
     let start: u64 = self.length;
     let end: u64 = start + bytes.len() as u64;
 
     self.reserve(device, encoder, end);
 
-    if !bytes.is_empty() {
-      queue.write_buffer(&self.buffer, start, bytes);
-    }
-
+    encoder.write_buffer(&self.buffer, start, bytes);
     self.length = end;
 
     start
@@ -56,21 +61,17 @@ impl GrowableBuffer {
     let capacity: u64 = size
       .max(self.buffer.size() * 2)
       .next_multiple_of(wgpu::COPY_BUFFER_ALIGNMENT * 64);
-    let grown: wgpu::Buffer = Self::create(device, self.label, self.usage, capacity);
+    let grown: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
+      label: Some(self.label),
+      size: capacity,
+      usage: self.usage,
+      mapped_at_creation: false,
+    });
 
     if self.length > 0 {
       encoder.copy_buffer_to_buffer(&self.buffer, 0, &grown, 0, self.length.next_multiple_of(4));
     }
 
     self.buffer = grown;
-  }
-
-  fn create(device: &wgpu::Device, label: &'static str, usage: wgpu::BufferUsages, size: u64) -> wgpu::Buffer {
-    device.create_buffer(&wgpu::BufferDescriptor {
-      label: Some(label),
-      size,
-      usage,
-      mapped_at_creation: false,
-    })
   }
 }

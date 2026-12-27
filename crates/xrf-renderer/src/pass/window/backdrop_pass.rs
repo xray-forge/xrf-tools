@@ -1,7 +1,6 @@
 use xrf_error::XrfResult;
-use xrf_renderer_core::PipelineMap;
+use xrf_renderer_core::{FrameEncoder, PipelineMap};
 
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::window::backdrop_uniform::BackdropUniform;

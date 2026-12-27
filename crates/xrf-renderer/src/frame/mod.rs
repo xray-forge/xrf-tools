@@ -1,4 +1,3 @@
-pub(crate) mod frame_encoder;
 pub(crate) mod frame_upload;
 pub(crate) mod jitter_guard;
 pub(crate) mod readback;

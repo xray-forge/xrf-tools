@@ -1,7 +1,6 @@
-use std::time::{Duration, Instant};
-
 use xrf_collections::VecDeque;
 
+use crate::frame::time_slicing::time_slice::TimeSlice;
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
@@ -36,20 +35,9 @@ impl<T> TimeSliceQueue<T> {
     self.items.pop_front()
   }
 
-  /// Passes items to `take` until `slice` has elapsed, always at least one, and resets the wait.
-  ///
-  /// The call may exceed the slice by one item. It limits render thread time, for work the scheduler cannot weigh by
-  /// GPU time.
-  pub(crate) fn take_within(&mut self, slice: Duration, mut take: impl FnMut(T)) {
-    let started: Instant = Instant::now();
-
-    while let Some(item) = self.pop() {
-      take(item);
-
-      if started.elapsed() >= slice {
-        break;
-      }
-    }
+  /// Takes the next item while `slice` lasts, so the frame may exceed it by one item. Resets the wait.
+  pub(crate) fn pop_within(&mut self, slice: &TimeSlice) -> Option<T> {
+    if slice.is_over() { None } else { self.pop() }
   }
 
   /// Offers the first `most` items to `scheduler`, described by `describe`, and grants them in a round of their own.

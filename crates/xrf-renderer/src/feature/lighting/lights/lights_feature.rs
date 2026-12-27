@@ -1,6 +1,7 @@
 use xrf_renderer_contract::{
   CameraView, RenderAppliedReport, RenderLightShadowFilter, RenderLightsReport, RenderLightsSettings, RenderPoolUse,
 };
+use xrf_renderer_core::FrameEncoder;
 
 use crate::feature::lighting::lights::lights_pass::LightsPass;
 use crate::feature::lighting::lights::lights_uniform::LightsUniform;
@@ -8,7 +9,6 @@ use crate::feature::lighting::lights::records::light_record::LightRecord;
 use crate::feature::lighting::lights::records::volumetric_light_record::VolumetricLightRecord;
 use crate::feature::lighting::lights::records::volumetric_lights_uniform::VolumetricLightsUniform;
 use crate::feature::view::view_feature::ViewFeature;
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::readback::stats_readback::StatsReadback;
 
 mod lights_feature_passes;

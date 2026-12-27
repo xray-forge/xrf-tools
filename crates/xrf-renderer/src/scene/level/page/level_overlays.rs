@@ -1,8 +1,7 @@
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::RenderOverlay;
-use xrf_renderer_core::BufferInit;
+use xrf_renderer_core::{BufferInit, FrameEncoder};
 
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::scene::level::page::skeleton_style::SkeletonStyle;
 
 /// GPU instances of a viewport's overlays: line segments, points and the sun's disc, uploaded once per set, and the

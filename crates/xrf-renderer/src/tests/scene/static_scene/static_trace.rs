@@ -6,7 +6,7 @@ use xrf_renderer_contract::{
   RenderAssetSource, RenderModel, RenderObject, RenderSector, StaticLayout, StaticMeshCluster, StaticModel,
   StaticModelMobility, StaticModelPart, StaticModelPlace, StaticModelSkin, StaticObjectTransform, StaticSector,
 };
-use xrf_renderer_core::{PassParameters, ProxyAllocator, ProxyHandle, UploadContext};
+use xrf_renderer_core::{FrameEncoder, PassParameters, ProxyAllocator, ProxyHandle, UploadContext};
 use xrf_testing::TestSkip;
 use xrf_visual::SectorSurface;
 
@@ -18,7 +18,6 @@ use crate::feature::lighting::shadows::shadow_uniform::ShadowUniform;
 use crate::feature::scene::drawable::drawable_trace_instance::DrawableTraceInstance;
 use crate::feature::scene::grass::trace::trace_grass_uniform::TraceGrassUniform;
 use crate::feature::tracing::view_tlas::trace_parameters::TraceParameters;
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::frame_upload::FrameUpload;
 use crate::scene::static_scene::item::sector::static_staged_sector::StaticStagedSector;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
@@ -155,7 +154,7 @@ fn traces_a_sector_through_its_records() {
   let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
   let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
   let mut textures: TextureCache = TextureCache::new(device, queue, &create_workers());
-  let mut scene: StaticScene = StaticScene::new(device, queue);
+  let mut scene: StaticScene = StaticScene::new(device);
   let mut sectors: ProxyAllocator<RenderSector> = ProxyAllocator::new();
   let handle: ProxyHandle<RenderSector> = sectors.allocate();
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
@@ -173,7 +172,6 @@ fn traces_a_sector_through_its_records() {
     .add_sector(
       &mut StaticItemContext {
         device,
-        queue,
         encoder: &mut encoder,
         textures: &mut textures,
         source: &source,
@@ -183,7 +181,7 @@ fn traces_a_sector_through_its_records() {
       records,
     )
     .unwrap();
-  scene.prepare_draws(device, queue, &mut encoder);
+  scene.prepare_draws(device, &mut encoder);
 
   let mut trace: StaticTrace = StaticTrace::new(device, queue);
 
@@ -225,7 +223,7 @@ fn keeps_a_sector_s_structure_when_the_arenas_grow() {
   let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
   let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
   let mut textures: TextureCache = TextureCache::new(device, queue, &create_workers());
-  let mut scene: StaticScene = StaticScene::new(device, queue);
+  let mut scene: StaticScene = StaticScene::new(device);
   let mut sectors: ProxyAllocator<RenderSector> = ProxyAllocator::new();
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
   let mut trace: StaticTrace = StaticTrace::new(device, queue);
@@ -235,7 +233,6 @@ fn keeps_a_sector_s_structure_when_the_arenas_grow() {
       .add_sector(
         &mut StaticItemContext {
           device,
-          queue,
           encoder: &mut encoder,
           textures: &mut textures,
           source: &source,
@@ -247,7 +244,7 @@ fn keeps_a_sector_s_structure_when_the_arenas_grow() {
           .records,
       )
       .unwrap();
-    scene.prepare_draws(device, queue, &mut encoder);
+    scene.prepare_draws(device, &mut encoder);
     trace.update(
       FrameUpload {
         device,
@@ -288,7 +285,7 @@ fn builds_structures_a_budget_of_triangles_a_frame() {
   let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
   let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
   let mut textures: TextureCache = TextureCache::new(device, queue, &create_workers());
-  let mut scene: StaticScene = StaticScene::new(device, queue);
+  let mut scene: StaticScene = StaticScene::new(device);
   let mut sectors: ProxyAllocator<RenderSector> = ProxyAllocator::new();
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
   let mut trace: StaticTrace = StaticTrace::new(device, queue);
@@ -298,7 +295,6 @@ fn builds_structures_a_budget_of_triangles_a_frame() {
       .add_sector(
         &mut StaticItemContext {
           device,
-          queue,
           encoder: &mut encoder,
           textures: &mut textures,
           source: &source,
@@ -312,7 +308,7 @@ fn builds_structures_a_budget_of_triangles_a_frame() {
       .unwrap();
   }
 
-  scene.prepare_draws(device, queue, &mut encoder);
+  scene.prepare_draws(device, &mut encoder);
 
   let mut frames: Vec<(u64, usize)> = Vec::new();
 
@@ -342,10 +338,10 @@ fn traces_nothing_in_an_empty_scene() {
     return;
   };
   let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
-  let mut scene: StaticScene = StaticScene::new(device, queue);
+  let mut scene: StaticScene = StaticScene::new(device);
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
 
-  scene.prepare_draws(device, queue, &mut encoder);
+  scene.prepare_draws(device, &mut encoder);
 
   let mut trace: StaticTrace = StaticTrace::new(device, queue);
 
@@ -629,7 +625,7 @@ fn traces_spawned_objects_where_they_stand() {
   let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
   let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
   let mut textures: TextureCache = TextureCache::new(device, queue, &create_workers());
-  let mut scene: StaticScene = StaticScene::new(device, queue);
+  let mut scene: StaticScene = StaticScene::new(device);
   let mut sectors: ProxyAllocator<RenderSector> = ProxyAllocator::new();
   let mut models: ProxyAllocator<RenderModel> = ProxyAllocator::new();
   let mut objects: ProxyAllocator<RenderObject> = ProxyAllocator::new();
@@ -641,7 +637,6 @@ fn traces_spawned_objects_where_they_stand() {
     .add_sector(
       &mut StaticItemContext {
         device,
-        queue,
         encoder: &mut encoder,
         textures: &mut textures,
         source: &source,
@@ -657,7 +652,6 @@ fn traces_spawned_objects_where_they_stand() {
     .add_model(
       &mut StaticItemContext {
         device,
-        queue,
         encoder: &mut encoder,
         textures: &mut textures,
         source: &source,
@@ -676,10 +670,10 @@ fn traces_spawned_objects_where_they_stand() {
       mobility: StaticModelMobility::Static,
     };
 
-    scene.add_object(device, queue, *handle, model, &place).unwrap();
+    scene.add_object(device, &mut encoder, *handle, model, &place).unwrap();
   }
 
-  scene.prepare_draws(device, queue, &mut encoder);
+  scene.prepare_draws(device, &mut encoder);
 
   let mut trace: StaticTrace = StaticTrace::new(device, queue);
 
@@ -711,7 +705,7 @@ fn traces_spawned_objects_where_they_stand() {
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
 
   scene.remove_object(standing[0]);
-  scene.prepare_draws(device, queue, &mut encoder);
+  scene.prepare_draws(device, &mut encoder);
   trace.update(
     FrameUpload {
       device,
@@ -779,7 +773,7 @@ fn traces_a_movable_object_through_a_view_s_own_top_level_where_it_stands_now() 
   let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
   let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
   let mut textures: TextureCache = TextureCache::new(device, queue, &create_workers());
-  let mut scene: StaticScene = StaticScene::new(device, queue);
+  let mut scene: StaticScene = StaticScene::new(device);
   let mut models: ProxyAllocator<RenderModel> = ProxyAllocator::new();
   let mut objects: ProxyAllocator<RenderObject> = ProxyAllocator::new();
   let model: ProxyHandle<RenderModel> = models.allocate();
@@ -791,7 +785,6 @@ fn traces_a_movable_object_through_a_view_s_own_top_level_where_it_stands_now() 
     .add_model(
       &mut StaticItemContext {
         device,
-        queue,
         encoder: &mut encoder,
         textures: &mut textures,
         source: &source,
@@ -813,10 +806,10 @@ fn traces_a_movable_object_through_a_view_s_own_top_level_where_it_stands_now() 
       mobility,
     };
 
-    scene.add_object(device, queue, handle, model, &place).unwrap();
+    scene.add_object(device, &mut encoder, handle, model, &place).unwrap();
   }
 
-  scene.prepare_draws(device, queue, &mut encoder);
+  scene.prepare_draws(device, &mut encoder);
 
   let mut trace: StaticTrace = StaticTrace::new(device, queue);
 
@@ -873,7 +866,7 @@ fn traces_a_movable_object_through_a_view_s_own_top_level_where_it_stands_now() 
     transform: Mat4::from_translation(Vec3::new(50.0, 3.0, 0.0)),
     is_teleport: false,
   }]);
-  scene.prepare_draws(device, queue, &mut encoder);
+  scene.prepare_draws(device, &mut encoder);
   trace.update(
     FrameUpload {
       device,
@@ -917,7 +910,7 @@ fn builds_a_models_structure_ahead_of_its_objects() {
   let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
   let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
   let mut textures: TextureCache = TextureCache::new(device, queue, &create_workers());
-  let mut scene: StaticScene = StaticScene::new(device, queue);
+  let mut scene: StaticScene = StaticScene::new(device);
   let mut models: ProxyAllocator<RenderModel> = ProxyAllocator::new();
   let mut objects: ProxyAllocator<RenderObject> = ProxyAllocator::new();
   let model: ProxyHandle<RenderModel> = models.allocate();
@@ -928,7 +921,6 @@ fn builds_a_models_structure_ahead_of_its_objects() {
     .add_model(
       &mut StaticItemContext {
         device,
-        queue,
         encoder: &mut encoder,
         textures: &mut textures,
         source: &source,
@@ -937,7 +929,7 @@ fn builds_a_models_structure_ahead_of_its_objects() {
       &create_model(),
     )
     .unwrap();
-  scene.prepare_draws(device, queue, &mut encoder);
+  scene.prepare_draws(device, &mut encoder);
   trace.update(
     FrameUpload {
       device,
@@ -959,9 +951,9 @@ fn builds_a_models_structure_ahead_of_its_objects() {
   };
 
   scene
-    .add_object(device, queue, objects.allocate(), model, &place)
+    .add_object(device, &mut encoder, objects.allocate(), model, &place)
     .unwrap();
-  scene.prepare_draws(device, queue, &mut encoder);
+  scene.prepare_draws(device, &mut encoder);
   trace.update(
     FrameUpload {
       device,
@@ -985,7 +977,7 @@ fn lists_no_instances_anew_for_what_no_ray_meets() {
   let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
   let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
   let mut textures: TextureCache = TextureCache::new(device, queue, &create_workers());
-  let mut scene: StaticScene = StaticScene::new(device, queue);
+  let mut scene: StaticScene = StaticScene::new(device);
   let mut models: ProxyAllocator<RenderModel> = ProxyAllocator::new();
   let mut objects: ProxyAllocator<RenderObject> = ProxyAllocator::new();
   let (rigid, skinned): (ProxyHandle<RenderModel>, ProxyHandle<RenderModel>) = (models.allocate(), models.allocate());
@@ -1006,7 +998,7 @@ fn lists_no_instances_anew_for_what_no_ray_meets() {
     ..create_model()
   };
   let mut list = |scene: &mut StaticScene, encoder: &mut FrameEncoder| -> u64 {
-    scene.prepare_draws(device, queue, encoder);
+    scene.prepare_draws(device, encoder);
     trace.update(FrameUpload { device, queue, encoder }, scene, |_| u64::MAX);
 
     trace.get_version()
@@ -1016,7 +1008,6 @@ fn lists_no_instances_anew_for_what_no_ray_meets() {
     .add_model(
       &mut StaticItemContext {
         device,
-        queue,
         encoder: &mut encoder,
         textures: &mut textures,
         source: &source,
@@ -1033,7 +1024,6 @@ fn lists_no_instances_anew_for_what_no_ray_meets() {
     .add_model(
       &mut StaticItemContext {
         device,
-        queue,
         encoder: &mut encoder,
         textures: &mut textures,
         source: &source,
@@ -1045,7 +1035,7 @@ fn lists_no_instances_anew_for_what_no_ray_meets() {
   scene
     .add_object(
       device,
-      queue,
+      &mut encoder,
       creature_object,
       skinned,
       &place(StaticModelMobility::Movable),
@@ -1054,7 +1044,7 @@ fn lists_no_instances_anew_for_what_no_ray_meets() {
   scene
     .add_object(
       device,
-      queue,
+      &mut encoder,
       objects.allocate(),
       rigid,
       &place(StaticModelMobility::FirstPerson),
@@ -1073,7 +1063,7 @@ fn lists_no_instances_anew_for_what_no_ray_meets() {
   scene
     .add_object(
       device,
-      queue,
+      &mut encoder,
       objects.allocate(),
       rigid,
       &place(StaticModelMobility::Static),

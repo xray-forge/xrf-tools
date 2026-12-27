@@ -47,9 +47,7 @@ impl StaticScene {
         .resolve_sector(&mut writer, &surfaces, descriptors, context);
 
       writer.relocate_surfaces(&rows);
-      self
-        .surfaces
-        .put(context.device, context.queue, context.encoder, &writer);
+      self.surfaces.put(context.device, context.encoder, &writer);
     }
 
     self.cull.check_capacities(context.device, &writer.capacities)?;
@@ -57,7 +55,7 @@ impl StaticScene {
     let spans: StaticSpans = {
       xrf_profiler::scope!("write geometry");
 
-      let spans: StaticSpans = self.geometry.allocate(context.device, context.queue, &writer)?;
+      let spans: StaticSpans = self.geometry.allocate(context.device, context.encoder, &writer)?;
 
       writer.relocate(&spans);
       self.geometry.write(&spans, &writer);

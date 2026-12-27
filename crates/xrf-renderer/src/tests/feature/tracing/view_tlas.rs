@@ -1,5 +1,6 @@
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::StaticLayout;
+use xrf_renderer_core::FrameEncoder;
 use xrf_testing::TestSkip;
 
 use crate::context::gpu_requirements::can_trace;
@@ -7,7 +8,6 @@ use crate::feature::scene::drawable::drawable_trace_instance::DrawableTraceInsta
 use crate::feature::tracing::view_tlas::view_tlas_contents::ViewTlasContents;
 use crate::feature::tracing::view_tlas::view_tlas_feature::ViewTlasFeature;
 use crate::feature::view::view_feature::ViewFeature;
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::frame_upload::FrameUpload;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::scene::static_scene::trace::static_trace::StaticTrace;
@@ -65,7 +65,7 @@ fn builds_anew_only_for_what_moves_or_a_change_of_the_scenes_trace() {
   }
 
   let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
-  let scene: StaticScene = StaticScene::new(device, queue);
+  let scene: StaticScene = StaticScene::new(device);
   let mut trace: StaticTrace = StaticTrace::new(device, queue);
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
   let mut view: ViewTlasFeature = ViewTlasFeature::default();

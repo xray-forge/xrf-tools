@@ -1,7 +1,8 @@
-//! GPU allocators: span buffers for persistent data, buffers created with their contents, reused staging buffers for
-//! loader threads, and an upload ring for one frame's data.
+//! GPU allocators: span buffers for persistent data, buffers created with their contents, the frame's encoder with its
+//! reused staging, reused staging buffers for loader threads, and an upload ring for one frame's data.
 
 mod buffer_init;
+mod frame_encoder;
 mod span;
 mod span_allocator;
 mod span_buffer;
@@ -19,6 +20,7 @@ mod upload_slice;
 mod tests;
 
 pub use buffer_init::BufferInit;
+pub use frame_encoder::FrameEncoder;
 pub use span::Span;
 pub use span_allocator::SpanAllocator;
 pub use span_buffer::SpanBuffer;

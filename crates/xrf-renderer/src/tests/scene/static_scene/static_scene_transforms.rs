@@ -8,10 +8,9 @@ use xrf_renderer_contract::{
   RenderAssetSource, RenderModel, RenderObject, StaticLayout, StaticMeshCluster, StaticModel, StaticModelMobility,
   StaticModelPart, StaticModelPlace, StaticObjectHemisphere, StaticObjectLighting, StaticObjectTransform,
 };
-use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
+use xrf_renderer_core::{FrameEncoder, ProxyAllocator, ProxyHandle};
 use xrf_visual::SectorSurface;
 
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::scene::static_scene::draw::slot::static_row::StaticRow;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 use crate::scene::static_scene::item::static_place::StaticPlace;
@@ -65,7 +64,7 @@ pub(crate) struct Scene {
 pub(crate) fn stand(device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut FrameEncoder) -> Scene {
   let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
   let mut textures: TextureCache = TextureCache::new(device, queue, &create_workers());
-  let mut scene: StaticScene = StaticScene::new(device, queue);
+  let mut scene: StaticScene = StaticScene::new(device);
   let (mut models, mut objects): (ProxyAllocator<RenderModel>, ProxyAllocator<RenderObject>) =
     (ProxyAllocator::new(), ProxyAllocator::new());
   let model: ProxyHandle<RenderModel> = models.allocate();
@@ -75,7 +74,6 @@ pub(crate) fn stand(device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut Fr
     .add_model(
       &mut StaticItemContext {
         device,
-        queue,
         encoder,
         textures: &mut textures,
         source: &source,
@@ -97,7 +95,7 @@ pub(crate) fn stand(device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut Fr
       mobility,
     };
 
-    scene.add_object(device, queue, handle, model, &place).unwrap();
+    scene.add_object(device, encoder, handle, model, &place).unwrap();
   }
 
   Scene {
@@ -129,7 +127,7 @@ fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, buffer: &wgpu::Buffer, 
 fn read_movable(device: &wgpu::Device, queue: &wgpu::Queue, scene: &mut StaticScene) -> (StaticPlace, [Vec4; 3]) {
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
 
-  scene.prepare_draws(device, queue, &mut encoder);
+  scene.prepare_draws(device, &mut encoder);
   queue.submit([encoder.finish().0]);
 
   let place: u32 = scene.list_movable().next().unwrap().1.place.get_offset();

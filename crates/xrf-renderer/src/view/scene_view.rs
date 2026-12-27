@@ -4,7 +4,7 @@ use std::time::Instant;
 use xrf_renderer_contract::{
   RenderAssetSource, RenderLevelWeather, RenderLighting, RenderRect, RenderViewOptions, WeatherTextureKind,
 };
-use xrf_renderer_core::{GraphDeclaration, GraphTexture};
+use xrf_renderer_core::{FrameEncoder, GraphDeclaration, GraphTexture};
 
 use crate::feature::effects::rain::shadow::rain_shadow_maps::RainShadowMaps;
 use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDecisions;
@@ -16,7 +16,6 @@ use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_frame::ViewFrame;
 use crate::feature::view::view_prepare::ViewPrepare;
 use crate::feature::weather::wet::wet_targets::WetTargets;
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::readback::pick_pass::PickPass;
 use crate::frame::static_scene_handles::StaticSceneHandles;
 use crate::frame::targets::screen_tiles::ScreenTiles;

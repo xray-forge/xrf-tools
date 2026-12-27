@@ -1,7 +1,7 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::glam::{Mat4, UVec4, Vec4};
 use xrf_renderer_contract::{RenderModel, RenderObject, StaticModelMobility, StaticModelPlace};
-use xrf_renderer_core::{ProxyHandle, Span};
+use xrf_renderer_core::{FrameEncoder, ProxyHandle, Span};
 
 use crate::scene::static_scene::draw::slot::static_row::StaticRow;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
@@ -22,7 +22,7 @@ impl StaticScene {
   pub(crate) fn add_object(
     &mut self,
     device: &wgpu::Device,
-    queue: &wgpu::Queue,
+    encoder: &mut FrameEncoder,
     handle: ProxyHandle<RenderObject>,
     model: ProxyHandle<RenderModel>,
     place: &StaticModelPlace,
@@ -51,9 +51,9 @@ impl StaticScene {
 
     self.cull.check_capacities(device, &capacities)?;
 
-    let span: Span = self.geometry.places.allocate(device, queue, 1)?;
+    let span: Span = self.geometry.places.allocate(device, encoder, 1)?;
     let skeleton: Option<u32> = model_skin.map(|skin| skin.bones);
-    let bones: Option<StaticObjectBones> = match self.put_bones(device, queue, place, skeleton) {
+    let bones: Option<StaticObjectBones> = match self.put_bones(device, encoder, place, skeleton) {
       Ok(bones) => bones,
       Err(error) => {
         self.geometry.places.free(span);
@@ -151,7 +151,7 @@ impl StaticScene {
   fn put_bones(
     &mut self,
     device: &wgpu::Device,
-    queue: &wgpu::Queue,
+    encoder: &mut FrameEncoder,
     place: &StaticModelPlace,
     bones: Option<u32>,
   ) -> XrfResult<Option<StaticObjectBones>> {
@@ -166,7 +166,10 @@ impl StaticScene {
       return Ok(None);
     }
 
-    let rows: Span = self.geometry.bones.allocate(device, queue, written.len() as u32 * 3)?;
+    let rows: Span = self
+      .geometry
+      .bones
+      .allocate(device, encoder, written.len() as u32 * 3)?;
 
     self.geometry.bones.write(&rows, 0, bytemuck::cast_slice(&written));
 

@@ -132,3 +132,31 @@ fn a_region_grown_for_a_request_holds_it() {
     assert!(allocator.allocate(count).is_some(), "{count} elements");
   }
 }
+
+// The last span finds exactly the room reserved for it, which its size bin must not be rounded past.
+#[test]
+fn a_reserved_region_holds_its_count_in_spans_of_any_sizes_and_order() {
+  for sizes in [
+    vec![2_156_312],
+    vec![1, 65_537, 1_000_003],
+    vec![1_000_003, 65_537, 1],
+    vec![17; 1000],
+    vec![5, 5, 5, 5],
+    vec![1],
+  ] {
+    let mut allocator: SpanAllocator = SpanAllocator::new(1);
+
+    assert!(allocator.allocate(1).is_some());
+
+    let count: u32 = sizes.iter().sum();
+    let capacity: u32 = allocator.get_reserved_capacity(count);
+
+    allocator.grow(capacity);
+
+    assert!(capacity <= 1 + count + count / 8);
+
+    for size in &sizes {
+      assert!(allocator.allocate(*size).is_some(), "{size} of {sizes:?}");
+    }
+  }
+}

@@ -1,5 +1,5 @@
 use xrf_math::glam::{Vec2, Vec4};
-use xrf_renderer_core::{GraphDeclaration, GraphTexture, UniformBinding};
+use xrf_renderer_core::{FrameEncoder, GraphDeclaration, GraphTexture, UniformBinding};
 
 use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
 use crate::feature::lighting::shadows::top_down::top_down_map::TopDownMap;
@@ -20,7 +20,6 @@ use crate::feature::weather::wet::puddles::puddle_sites_uniform::PuddleSitesUnif
 use crate::feature::weather::wet::puddles::surface_window::SurfaceWindow;
 use crate::feature::weather::wet::wet_feature::WetFeature;
 use crate::feature::weather::wet::wet_uniform::WetUniform;
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::pass::level_passes::LevelPasses;
 

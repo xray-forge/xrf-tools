@@ -1,7 +1,7 @@
 use std::ops::Range;
 
 use xrf_math::glam::Vec4;
-use xrf_renderer_core::{FrameGraph, GraphBindings, GraphBuffer, GraphDeclaration, StorageArrayMut};
+use xrf_renderer_core::{FrameEncoder, FrameGraph, GraphBindings, GraphBuffer, GraphDeclaration, StorageArrayMut};
 
 use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
 use crate::feature::scene::statics::cull::shadow_cull_dispatch::ShadowCullDispatch;
@@ -12,7 +12,6 @@ use crate::feature::scene::statics::cull::shadow_cull_uniform::SHADOW_CULL_VIEWS
 use crate::feature::scene::statics::cull::static_cull_pass::StaticCullPass;
 use crate::feature::scene::statics::cull::static_cull_uniform::StaticCullUniform;
 use crate::feature::view::view_feature::ViewFeature;
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::static_scene_handles::StaticSceneHandles;
 use crate::scene::static_scene::draw::static_cull_scratch::StaticCullScratch;
 

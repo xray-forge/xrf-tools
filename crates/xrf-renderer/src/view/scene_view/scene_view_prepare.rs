@@ -4,6 +4,7 @@ use xrf_math::glam::{Mat4, Vec4};
 use xrf_renderer_contract::{
   CameraFrustum, RenderLightLevel, RenderRect, RenderViewOptions, RenderWaterMode, RenderWaterSettings,
 };
+use xrf_renderer_core::FrameEncoder;
 
 use crate::feature::effects::flares::sun_sprite::SunSprite;
 use crate::feature::effects::rain::rain_uniform::RainUniform;
@@ -27,7 +28,6 @@ use crate::feature::weather::water::water_frame::WaterFrame;
 use crate::feature::weather::wet::puddles::level_surface::LevelSurface;
 use crate::feature::weather::wet::puddles::surface_window::SurfaceWindow;
 use crate::feature::weather::wet::wet_clock::WetClock;
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::targets::screen_tiles::ScreenTiles;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::frame_lighting::lighting_frame::LightingFrame;

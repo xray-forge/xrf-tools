@@ -7,6 +7,7 @@ use xrf_renderer_contract::{
   CameraFrustum, CameraJumps, CameraView, RenderDebugView, RenderLevelWeather, RenderLighting, RenderRect, RenderScale,
   RenderSceneId, RenderViewFrame, RenderViewOptions,
 };
+use xrf_renderer_core::FrameEncoder;
 
 use super::RenderThread;
 use crate::capture::capture_job::CaptureJob;
@@ -15,7 +16,6 @@ use crate::capture::object::object_capture_look::ObjectCaptureLook;
 use crate::capture::object::object_shot::ObjectShot;
 use crate::capture::sequence::sequence_job::SequenceJob;
 use crate::feature::view::view_prepare::ViewPrepare;
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_owner::TimeSliceOwner;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::timing::frame_phases::FramePhases;
@@ -101,6 +101,7 @@ impl RenderThread {
 
     let drawn: Vec<DrawnView> = self.list_drawn_views(windows);
 
+    gpu.textures.rebind(&gpu.context.device, !drawn.is_empty());
     self.begin_scenes(&drawn);
 
     let prepared: Vec<PreparedView> = self.prepare_views(gpu, &drawn, encoder, phases);

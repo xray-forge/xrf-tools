@@ -7,6 +7,8 @@ use xrf_renderer_contract::LevelPart;
 pub(crate) enum LevelLoadBlocker {
   /// Unfinished part the load waits for (`LevelPart::LOADED`).
   Part(LevelPart),
+  /// Posted updates the scene has not applied.
+  Updates(u32),
   /// Posted sectors the scene has not added.
   Sectors(u32),
   /// Skeletons still being read; their objects stand in the bind pose meanwhile.
@@ -22,7 +24,11 @@ impl LevelLoadBlocker {
   pub(crate) fn count(&self) -> u32 {
     match self {
       Self::Part(_) => 1,
-      Self::Sectors(count) | Self::Skeletons(count) | Self::Structures(count) | Self::Textures(count) => *count,
+      Self::Updates(count)
+      | Self::Sectors(count)
+      | Self::Skeletons(count)
+      | Self::Structures(count)
+      | Self::Textures(count) => *count,
     }
   }
 
@@ -39,6 +45,7 @@ impl fmt::Display for LevelLoadBlocker {
   fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
     match self {
       Self::Part(part) => formatter.write_str(part.get_name()),
+      Self::Updates(count) => write!(formatter, "{count} updates to apply"),
       Self::Sectors(count) => write!(formatter, "{count} sectors to take in"),
       Self::Skeletons(count) => write!(formatter, "{count} skeletons being read"),
       Self::Structures(count) => write!(formatter, "{count} acceleration structures to build"),

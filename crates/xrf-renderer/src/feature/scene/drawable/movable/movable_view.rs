@@ -1,4 +1,5 @@
 use xrf_renderer_contract::{CameraFrustum, CameraView, RENDER_MAX_SHADOW_CASCADES, RenderShadowSettings};
+use xrf_renderer_core::FrameEncoder;
 
 use crate::feature::lighting::shadows::level_shadows::LevelShadows;
 use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
@@ -10,7 +11,6 @@ use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::scene::statics::cull::static_cull_uniform::StaticCullUniform;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::scene::static_scene::static_scene::StaticScene;
 
 /// View's casting of movable objects into the sun cascades. Each cascade has a slot at the start of the view's shadow

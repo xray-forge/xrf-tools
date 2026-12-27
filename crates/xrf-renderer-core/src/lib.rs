@@ -18,8 +18,8 @@ pub use wgpu;
 pub use xrf_renderer_derive::{IncludedParameters, PassParameters, ShaderPermutation, ShaderStruct};
 
 pub use crate::alloc::{
-  BufferInit, Span, SpanAllocator, SpanBuffer, SpanLane, SpanWrites, StagingBuffer, UploadContext, UploadRing,
-  UploadSlice,
+  BufferInit, FrameEncoder, Span, SpanAllocator, SpanBuffer, SpanLane, SpanWrites, StagingBuffer, UploadContext,
+  UploadRing, UploadSlice,
 };
 pub use crate::device::{
   GpuAdapters, GpuErrorScopes, GpuInstanceFlags, GpuInstances, RayQueryDevice, RayQueryDeviceDescriptor, RenderGpu,

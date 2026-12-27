@@ -2,12 +2,13 @@ use wgpu::util::DeviceExt;
 use xrf_collections::BTreeSet;
 use xrf_math::glam::{Mat4, Vec2, Vec3, Vec4};
 use xrf_renderer_contract::{CameraView, RenderRect};
-use xrf_renderer_core::{BufferInit, FrameGraph, GraphBindings, GraphCompileOptions, GraphRuntime, StorageValue};
+use xrf_renderer_core::{
+  BufferInit, FrameEncoder, FrameGraph, GraphBindings, GraphCompileOptions, GraphRuntime, StorageValue,
+};
 
 use crate::feature::effects::display_blend::display_blend_parameters::DisplayBlendParameters;
 use crate::feature::effects::display_blend::display_blend_pass::DisplayBlendPass;
 use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::targets::screen_tiles::ScreenTiles;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;

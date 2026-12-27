@@ -7,8 +7,8 @@ use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_contract::{
   AmbientGust, CameraFrustum, CameraView, LevelPart, LevelParts, RenderAssetSource, RenderGrassBender,
   RenderLevelSource, RenderLighting, RenderLoadReport, RenderModelFailure, RenderSceneFeedback, RenderSceneFrame,
-  RenderSceneId, RenderSector, RenderSectorFailure, RenderTextureGroup, RenderTextureReport, RenderViewOptions,
-  RenderViewportId, WeatherTextureKind,
+  RenderSceneId, RenderSceneUpdate, RenderSector, RenderSectorFailure, RenderTextureGroup, RenderTextureReport,
+  RenderViewOptions, RenderViewportId, WeatherTextureKind,
 };
 use xrf_renderer_core::ProxyHandle;
 use xrf_spawn::SpawnId;
@@ -18,6 +18,7 @@ use crate::feature::lighting::lights::asks::light_asks::LightAsks;
 use crate::feature::lighting::shadows::atlas::level_light_shadows::LevelLightShadows;
 use crate::feature::scene::ai_map::ai_map_level::AiMapLevel;
 use crate::frame::frame_upload::FrameUpload;
+use crate::frame::time_slicing::time_slice::TimeSlice;
 use crate::frame::time_slicing::time_slice_queue::TimeSliceQueue;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
@@ -100,6 +101,8 @@ pub(crate) struct LevelScene {
   /// Sectors and spawned models that failed since the last feedback to the world.
   sector_failures: Vec<RenderSectorFailure>,
   model_failures: Vec<RenderModelFailure>,
+  /// Posted updates waiting for their turn, in the order posted.
+  updates: TimeSliceQueue<RenderSceneUpdate>,
   /// Posted sectors being staged on loader threads, and the staged ones in the order they finished.
   staging: LevelSectorStaging,
   pending: TimeSliceQueue<(ProxyHandle<RenderSector>, StaticStagedSector, StagingReservation)>,
@@ -110,10 +113,13 @@ pub(crate) struct LevelScene {
 }
 
 impl LevelScene {
+  /// Render thread time a frame spends on posted updates and sectors while the level loads: half a frame at 60 frames a
+  /// second.
+  const LOADING_SLICE: Duration = Duration::from_millis(8);
+
   /// Creates the scene of `source` on its first frame, with its clock started at `opened` (`RenderSceneFrame::opened`).
   pub(crate) fn new(
     device: &wgpu::Device,
-    queue: &wgpu::Queue,
     view_layout: &wgpu::BindGroupLayout,
     source: Arc<dyn RenderLevelSource>,
     workers: LoadWorkers,
@@ -121,7 +127,7 @@ impl LevelScene {
   ) -> Self {
     // Taken first, so the load time includes making the scene.
     let made: Instant = Instant::now();
-    let statics: StaticScene = StaticScene::new(device, queue);
+    let statics: StaticScene = StaticScene::new(device);
 
     Self {
       grass: LevelGrass::default(),
@@ -153,6 +159,7 @@ impl LevelScene {
       engine_time: Duration::ZERO,
       sector_failures: Vec::new(),
       model_failures: Vec::new(),
+      updates: TimeSliceQueue::new(),
       staging: LevelSectorStaging::new(),
       pending: TimeSliceQueue::new(),
       trace_turn: TimeSliceTurn::default(),
@@ -169,7 +176,7 @@ impl LevelScene {
   /// `drop_trace`).
   pub(crate) fn advance(
     &mut self,
-    FrameUpload { device, queue, encoder }: FrameUpload<'_>,
+    FrameUpload { device, encoder, .. }: FrameUpload<'_>,
     textures: &mut TextureCache,
     weather_textures: &mut WeatherTextureCache,
     scheduler: &mut TimeSliceScheduler,
@@ -226,15 +233,17 @@ impl LevelScene {
 
     let mut context: StaticItemContext<'_> = StaticItemContext {
       device,
-      queue,
       encoder: &mut *encoder,
       textures: &mut *textures,
       source: &assets,
     };
 
-    self.apply(&mut context, updates);
+    let slice: TimeSlice = TimeSlice::start(Self::LOADING_SLICE);
+
+    self.post(&mut context, updates);
+    self.apply_updates(&mut context, &slice);
     self.take_staged_parts();
-    self.add_sectors(&mut context, scheduler);
+    self.add_sectors(&mut context, &slice, scheduler);
 
     // Refilled in place to avoid a new allocation each frame.
     let mut slots: Vec<u32> = std::mem::take(&mut self.texture_slots);
@@ -247,6 +256,7 @@ impl LevelScene {
 
     let staging: LevelBacklog = self.staging.get_backlog();
     let backlog: LevelBacklog = LevelBacklog {
+      updates: self.updates.iter().count() as u32,
       sectors: self.pending.iter().count() as u32 + staging.sectors,
       bytes: self.pending.iter().map(|(_, staged, _)| staged.bytes).sum::<u64>() + staging.bytes,
       structures: self
@@ -285,7 +295,7 @@ impl LevelScene {
 
     xrf_profiler::scope!("prepare draws");
 
-    self.statics.prepare_draws(device, queue, encoder);
+    self.statics.prepare_draws(device, encoder);
   }
 
   /// Returns the viewport whose camera drives the simulation, or `None` while no viewport shows the scene.
@@ -403,8 +413,8 @@ impl LevelScene {
   /// Returns whether the scene loads at the loading pace: while it opens for a driving viewport, or while its host
   /// covers the picture.
   ///
-  /// Sectors then get the render thread's loading slice, and the frame gets `TimeSliceBudget::LOADING`. A level opening
-  /// without a driving viewport loads at the pace of play.
+  /// Posted updates and sectors then share the render thread's loading slice, and the frame gets
+  /// `TimeSliceBudget::LOADING`. A level opening without a driving viewport loads at the pace of play.
   pub(crate) fn is_loading(&self) -> bool {
     self.is_covered || (self.is_opening() && self.driver.is_some())
   }

@@ -185,13 +185,14 @@ impl LevelLoad {
       .collect()
   }
 
-  /// Returns the blockers other than textures: unfinished parts (`LevelPart::LOADED`), sectors not added, skeletons
-  /// being read and acceleration structures not built.
+  /// Returns the blockers other than textures: unfinished parts (`LevelPart::LOADED`), updates and sectors not
+  /// taken in, skeletons being read and acceleration structures not built.
   ///
   /// Before the level was ever ready, any other posted part still being built blocks it too, so its first frames lack
   /// nothing posted by then.
   fn list_blockers_besides_textures(&self) -> impl Iterator<Item = LevelLoadBlocker> + '_ {
-    let counted: [LevelLoadBlocker; 3] = [
+    let counted: [LevelLoadBlocker; 4] = [
+      LevelLoadBlocker::Updates(self.backlog.updates),
       LevelLoadBlocker::Sectors(self.backlog.sectors),
       LevelLoadBlocker::Skeletons(self.progress.skeletons),
       LevelLoadBlocker::Structures(self.backlog.structures),

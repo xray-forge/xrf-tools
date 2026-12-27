@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use crate::frame::time_slicing::time_slice::TimeSlice;
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_queue::TimeSliceQueue;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
@@ -34,25 +35,24 @@ fn takes_what_fits_and_keeps_the_rest_in_order() {
 }
 
 #[test]
-fn takes_within_a_slice_at_least_the_first_and_keeps_the_rest_in_order() {
+fn takes_in_order_while_a_slice_lasts_and_keeps_the_rest_in_order() {
   let mut queue: TimeSliceQueue<u32> = TimeSliceQueue::new();
-  let mut taken: Vec<u32> = Vec::new();
 
   for item in [1, 2, 3] {
     queue.push(item);
   }
 
-  // Each costs more than the slice, so a frame takes one alone.
-  queue.take_within(Duration::from_millis(1), |item| {
-    std::thread::sleep(Duration::from_millis(2));
-    taken.push(item);
-  });
+  let short: TimeSlice = TimeSlice::start(Duration::from_millis(50));
 
-  assert_eq!(taken, [1]);
-  assert_eq!(queue.iter().copied().collect::<Vec<u32>>(), [2, 3]);
+  assert_eq!(queue.pop_within(&short), Some(1));
 
-  queue.take_within(Duration::from_secs(10), |item| taken.push(item));
+  std::thread::sleep(Duration::from_millis(60));
 
-  assert_eq!(taken, [1, 2, 3], "all that fit are taken");
-  assert_eq!(queue.iter().count(), 0);
+  assert_eq!(queue.pop_within(&short), None, "the slice is over");
+
+  let long: TimeSlice = TimeSlice::start(Duration::from_secs(10));
+
+  assert_eq!(queue.pop_within(&long), Some(2));
+  assert_eq!(queue.pop_within(&long), Some(3));
+  assert_eq!(queue.pop_within(&long), None);
 }

@@ -1,14 +1,13 @@
 use xrf_error::XrfResult;
 use xrf_renderer_core::{
-  FrameGraph, GraphBindings, GraphBuffer, GraphBufferAccess, GraphColorAttachment, GraphDepthAttachment, GraphTexture,
-  GraphTextureAccess,
+  FrameEncoder, FrameGraph, GraphBindings, GraphBuffer, GraphBufferAccess, GraphColorAttachment, GraphDepthAttachment,
+  GraphTexture, GraphTextureAccess,
 };
 
 use crate::feature::page::pick_glass::PickGlass;
 use crate::feature::scene::statics::draw::static_draw_bindings::StaticDrawBindings;
 use crate::feature::scene::statics::draw::static_draws::StaticDraws;
 use crate::feature::view::view_feature::ViewFeature;
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::readback::pick_pass::PickPass;
 use crate::frame::readback::pick_target::PickTarget;
 use crate::pass::view::camera_uniform::CameraUniform;

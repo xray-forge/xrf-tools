@@ -72,7 +72,10 @@ pub(crate) struct TextureCache {
   /// Start of the sequences' clock, like the engine's continual clock.
   started: Instant,
   capacity: u32,
+  /// Whether a slot changed since the array was bound.
   is_dirty: bool,
+  /// Whether one was freed, so the array's binding still holds its texture.
+  is_freed: bool,
   /// Sweeps so far, which order the released slots.
   sweeps: u64,
   environments: EnvironmentSlots,
@@ -143,6 +146,7 @@ impl TextureCache {
       started: Instant::now(),
       capacity,
       is_dirty: false,
+      is_freed: false,
       sweeps: 0,
       environments: EnvironmentSlots::default(),
       asker: workers.clone(),
@@ -421,6 +425,7 @@ impl TextureCache {
     *slot = TextureSlot::new_free(missing, Arc::clone(&slot.generation));
     self.free.push(index);
     self.is_dirty = true;
+    self.is_freed = true;
   }
 
   /// Returns the largest levels the engine drops at `texture_lod` (`get_texture_load_lod`): none at 0 and 1, one at 2

@@ -1,3 +1,4 @@
+pub(crate) mod time_slice;
 pub(crate) mod time_slice_budget;
 pub(crate) mod time_slice_costs;
 pub(crate) mod time_slice_grant;

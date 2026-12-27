@@ -1,7 +1,7 @@
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_math::{Vector3d, glam};
 use xrf_renderer_contract::{CameraView, RenderReflectionProbeResolution, RenderShadowSettings};
-use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
+use xrf_renderer_core::{FrameEncoder, ProxyAllocator, ProxyHandle};
 use xrf_visual::{LightDescription, LightKind, LightSource};
 
 use crate::feature::lighting::shadows::atlas::level_light_shadows::LevelLightShadows;
@@ -14,7 +14,6 @@ use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::tracing::reflection_probe::reflection_probe_cube::ReflectionProbeCube;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::lighting::lamp::light_basis::LightBasis;
 use crate::pass::view::view_binding::ViewBinding;
@@ -86,8 +85,8 @@ fn draws_a_map_the_full_frame_refused_at_once_the_next() {
   let Some(context) = create_test_context("to hold a top-down map") else {
     return;
   };
-  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
-  let statics: StaticScene = StaticScene::new(device, queue);
+  let device: &wgpu::Device = &context.device;
+  let statics: StaticScene = StaticScene::new(device);
   let settings: RenderShadowSettings = RenderShadowSettings::default();
   let mut culls: ShadowCulls = ShadowCulls::new(device);
   let shape: TopDownShape = TopDownShape::RAIN_SHADOW_MAP;
@@ -141,9 +140,9 @@ fn draws_a_cut_frame_within_the_slots_its_faces_last() {
   let Some(context) = create_test_context("to hold a cut frame's caches") else {
     return;
   };
-  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let device: &wgpu::Device = &context.device;
   let layout: wgpu::BindGroupLayout = ViewBinding::create_layout(device);
-  let statics: StaticScene = StaticScene::new(device, queue);
+  let statics: StaticScene = StaticScene::new(device);
   let settings: RenderShadowSettings = RenderShadowSettings::default();
   let mut culls: ShadowCulls = ShadowCulls::new(device);
   let probe: RenderReflectionProbeResolution = RenderReflectionProbeResolution::R256;
@@ -266,9 +265,9 @@ fn lights_unlit_lights_in_view_at_once_without_a_cut() {
   let Some(context) = create_test_context("to hold the lights' faces") else {
     return;
   };
-  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let device: &wgpu::Device = &context.device;
   let layout: wgpu::BindGroupLayout = ViewBinding::create_layout(device);
-  let statics: StaticScene = StaticScene::new(device, queue);
+  let statics: StaticScene = StaticScene::new(device);
   let settings: RenderShadowSettings = RenderShadowSettings::default();
   let mut culls: ShadowCulls = ShadowCulls::new(device);
   let mut shadows: LevelLightShadows = LevelLightShadows::new(device, &layout);

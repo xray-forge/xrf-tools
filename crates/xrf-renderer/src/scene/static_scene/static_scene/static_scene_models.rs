@@ -155,11 +155,9 @@ impl StaticScene {
       writer.skins.extend_from_slice(&skin.links);
     }
 
-    self
-      .surfaces
-      .put(context.device, context.queue, context.encoder, &writer);
+    self.surfaces.put(context.device, context.encoder, &writer);
 
-    let spans: StaticSpans = self.geometry.allocate(context.device, context.queue, &writer)?;
+    let spans: StaticSpans = self.geometry.allocate(context.device, context.encoder, &writer)?;
     let first_slot: u32 = StaticSpans::get_offset(spans.slots.as_ref());
     let first_cluster: u32 = StaticSpans::get_offset(spans.clusters.as_ref());
 

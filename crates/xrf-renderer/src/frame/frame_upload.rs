@@ -1,4 +1,4 @@
-use crate::frame::frame_encoder::FrameEncoder;
+use xrf_renderer_core::FrameEncoder;
 
 /// Device, queue and frame encoder used for a frame's uploads and copies.
 pub(crate) struct FrameUpload<'a> {

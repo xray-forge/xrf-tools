@@ -7,7 +7,8 @@ use xrf_renderer_contract::{
   StaticLayout, StaticMeshCluster, StaticModel, StaticModelMobility, StaticModelPart, StaticModelPlace,
 };
 use xrf_renderer_core::{
-  FrameGraph, GraphBindings, GraphCompileOptions, GraphDeclaration, GraphRuntime, ProxyAllocator, ProxyHandle,
+  FrameEncoder, FrameGraph, GraphBindings, GraphCompileOptions, GraphDeclaration, GraphRuntime, ProxyAllocator,
+  ProxyHandle,
 };
 use xrf_testing::TestSkip;
 use xrf_visual::SectorSurface;
@@ -20,7 +21,6 @@ use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
 use crate::feature::scene::statics::cull::shadow_cull_handles::ShadowCullHandles;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::scene::statics::statics_feature::StaticsFeature;
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::static_scene_handles::StaticSceneHandles;
 use crate::pass::level_passes::LevelPasses;
 use crate::pass::view::camera_uniform::CameraUniform;
@@ -97,7 +97,7 @@ fn cast_from(gpu: &mut GpuState, shaders: &ShaderLibrary, height: f32) -> f32 {
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
 
   statics.fit(device, size);
-  scene.prepare_draws(device, queue, &mut encoder);
+  scene.prepare_draws(device, &mut encoder);
   statics.prepare(device, &scene, &RenderViewOptions::default(), &view, size);
   binding.write(
     &mut encoder,
@@ -186,7 +186,7 @@ fn stand_movable(gpu: &mut GpuState, height: f32) -> StaticScene {
   let GpuState { context, textures, .. } = gpu;
   let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
-  let mut scene: StaticScene = StaticScene::new(device, queue);
+  let mut scene: StaticScene = StaticScene::new(device);
   let model: ProxyHandle<RenderModel> = ProxyAllocator::new().allocate();
   let object: ProxyHandle<RenderObject> = ProxyAllocator::new().allocate();
 
@@ -194,7 +194,6 @@ fn stand_movable(gpu: &mut GpuState, height: f32) -> StaticScene {
     .add_model(
       &mut StaticItemContext {
         device,
-        queue,
         encoder: &mut encoder,
         textures,
         source: &source,
@@ -206,7 +205,7 @@ fn stand_movable(gpu: &mut GpuState, height: f32) -> StaticScene {
   scene
     .add_object(
       device,
-      queue,
+      &mut encoder,
       object,
       model,
       &StaticModelPlace {

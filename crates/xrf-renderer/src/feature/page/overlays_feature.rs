@@ -1,8 +1,8 @@
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderOverlay, RenderOverlaySegment, RenderSelection, RenderSelectionTarget};
+use xrf_renderer_core::FrameEncoder;
 
 use crate::feature::view::view_feature::ViewFeature;
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::scene::level::level_scene::LevelScene;
 use crate::scene::level::page::level_overlays::LevelOverlays;
 use crate::scene::static_scene::draw::static_selection::StaticSelection;

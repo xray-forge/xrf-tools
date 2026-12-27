@@ -1,4 +1,5 @@
-use crate::frame::frame_encoder::FrameEncoder;
+use xrf_renderer_core::FrameEncoder;
+
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::timing::frame_phases::FramePhases;
 use crate::shader::shader_library::ShaderLibrary;

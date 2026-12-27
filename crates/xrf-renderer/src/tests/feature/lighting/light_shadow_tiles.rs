@@ -6,7 +6,7 @@ use xrf_engine_target::XrayEngine;
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_math::{Vector3d, glam};
 use xrf_renderer_contract::{CameraView, RenderAssetSource, RenderLightsSettings, RenderShadowSettings};
-use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
+use xrf_renderer_core::{FrameEncoder, ProxyAllocator, ProxyHandle};
 use xrf_visual::{LightDescription, LightKind, LightSource, LightsDescription};
 
 use crate::feature::lighting::lights::asks::light_asks::LightAsks;
@@ -20,7 +20,6 @@ use crate::feature::lighting::shadows::shadow_sway::ShadowSway;
 use crate::feature::scene::drawable::casters::light_casters::LightCasters;
 use crate::feature::scene::grass::cards::grass_shadow_casters::GrassShadowCasters;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::lighting::lamp::light_basis::LightBasis;
 use crate::pass::view::view_binding::ViewBinding;
@@ -61,9 +60,9 @@ fn grows_a_light_given_smaller_squares_back_once_room_is_made() {
   let Some(context) = create_test_context("to hold the lights' shadow atlas") else {
     return;
   };
-  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let device: &wgpu::Device = &context.device;
   let mut shadows: LevelLightShadows = LevelLightShadows::new(device, &ViewBinding::create_layout(device));
-  let statics: StaticScene = StaticScene::new(device, queue);
+  let statics: StaticScene = StaticScene::new(device);
   let sway: ShadowSway<'_> = ShadowSway {
     amplitude: 0.0,
     reach: 0.0,
@@ -123,9 +122,9 @@ fn gives_back_every_square_through_frames_of_lights_coming_and_going() {
   let Some(context) = create_test_context("to hold the lights' shadow atlas") else {
     return;
   };
-  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let device: &wgpu::Device = &context.device;
   let mut shadows: LevelLightShadows = LevelLightShadows::new(device, &ViewBinding::create_layout(device));
-  let statics: StaticScene = StaticScene::new(device, queue);
+  let statics: StaticScene = StaticScene::new(device);
   // Shadow culls of the recording view; each granted face takes a slot.
   let mut culls: ShadowCulls = ShadowCulls::new(device);
   let settings: RenderShadowSettings = RenderShadowSettings::default();
@@ -239,9 +238,9 @@ fn a_light_takes_its_translucent_casters_once_every_face_holds_them() {
   let Some(context) = create_test_context("to hold the lights' shadow atlas") else {
     return;
   };
-  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let device: &wgpu::Device = &context.device;
   let mut shadows: LevelLightShadows = LevelLightShadows::new(device, &ViewBinding::create_layout(device));
-  let statics: StaticScene = StaticScene::new(device, queue);
+  let statics: StaticScene = StaticScene::new(device);
   let mut culls: ShadowCulls = ShadowCulls::new(device);
   let settings: RenderShadowSettings = RenderShadowSettings::default();
   let camera: CameraView = CameraView::new(Vec3::ZERO, glam::Mat4::IDENTITY, 60.0, 1.0, 0.1, 1000.0);
@@ -336,7 +335,7 @@ fn lets_every_face_go_once_the_levels_lights_are_read_again() {
   let mut textures: TextureCache = TextureCache::new(device, queue, &create_workers());
   let mut shadows: LevelLightShadows = LevelLightShadows::new(device, &ViewBinding::create_layout(device));
   let mut lights: LevelLights = LevelLights::new();
-  let statics: StaticScene = StaticScene::new(device, queue);
+  let statics: StaticScene = StaticScene::new(device);
   let mut read = |lights: &mut LevelLights| {
     lights.add_lights(
       LightsDescription {
@@ -426,8 +425,8 @@ fn draws_an_unlit_lights_faces_in_view_at_once() {
   let Some(context) = create_test_context("to hold the lights' shadow atlas") else {
     return;
   };
-  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
-  let statics: StaticScene = StaticScene::new(device, queue);
+  let device: &wgpu::Device = &context.device;
+  let statics: StaticScene = StaticScene::new(device);
   let mut culls: ShadowCulls = ShadowCulls::new(device);
   let settings: RenderShadowSettings = RenderShadowSettings::default();
   let camera: CameraView = CameraView::new(
@@ -504,9 +503,9 @@ fn holds_the_atlases_its_scene_may_need_before_any_light_asks() {
   let Some(context) = create_test_context("to hold the lights' shadow atlas") else {
     return;
   };
-  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let device: &wgpu::Device = &context.device;
   let mut shadows: LevelLightShadows = LevelLightShadows::new(device, &ViewBinding::create_layout(device));
-  let statics: StaticScene = StaticScene::new(device, queue);
+  let statics: StaticScene = StaticScene::new(device);
   let mut culls: ShadowCulls = ShadowCulls::new(device);
   let settings: RenderShadowSettings = RenderShadowSettings::default();
   let camera: CameraView = CameraView::new(Vec3::ZERO, glam::Mat4::IDENTITY, 60.0, 1.0, 0.1, 1000.0);

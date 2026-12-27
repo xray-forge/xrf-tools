@@ -1,5 +1,6 @@
 use xrf_math::glam::{Vec2, Vec3, Vec4};
 use xrf_renderer_contract::{CameraFrustum, CameraView, RenderRect, RenderReflectionProbeResolution};
+use xrf_renderer_core::FrameEncoder;
 
 use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
 use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
@@ -9,7 +10,6 @@ use crate::feature::tracing::reflection_probe::reflection_probe_cube::{
   BAND_PASSES, CubeOffer, DRAW_PASSES, FaceDrawn, FaceDue, FaceRedraw, FaceRelight, LIGHT_PASSES, ReflectionProbeCube,
 };
 use crate::feature::tracing::reflection_probe::reflection_probe_faces::ReflectionProbeFaces;
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;

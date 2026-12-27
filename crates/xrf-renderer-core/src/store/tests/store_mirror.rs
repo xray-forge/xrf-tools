@@ -1,3 +1,4 @@
+use crate::alloc::FrameEncoder;
 use crate::store::{ProxyHandle, ProxyStore, StoreMirror};
 use crate::tests::test_device::create_device;
 
@@ -21,6 +22,14 @@ fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, mirror: &StoreMirror, c
   words
 }
 
+/// Mirrors the store's values times ten in a frame of its own.
+fn sync(device: &wgpu::Device, queue: &wgpu::Queue, mirror: &mut StoreMirror, store: &mut ProxyStore<u32>) {
+  let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+
+  mirror.sync(device, &mut encoder, store, |value| *value * 10);
+  queue.submit([encoder.finish().0]);
+}
+
 #[test]
 fn mirrors_a_store_through_adds_changes_removes_and_growth() {
   let Some((device, queue)) = create_device() else {
@@ -31,7 +40,7 @@ fn mirrors_a_store_through_adds_changes_removes_and_growth() {
   // More records than the mirror's initial capacity, so it grows.
   let handles: Vec<ProxyHandle<u32>> = (0..100).map(|value| store.add(value)).collect();
 
-  mirror.sync(&device, &queue, &mut store, |value| *value * 10);
+  sync(&device, &queue, &mut mirror, &mut store);
 
   assert_eq!(mirror.get_generation(), 1);
   assert_eq!(mirror.get_count(), 100);
@@ -39,7 +48,7 @@ fn mirrors_a_store_through_adds_changes_removes_and_growth() {
 
   *store.get_mut(handles[5]).unwrap() = 7;
   store.remove(handles[0]);
-  mirror.sync(&device, &queue, &mut store, |value| *value * 10);
+  sync(&device, &queue, &mut mirror, &mut store);
 
   let records: Vec<u32> = read_back(&device, &queue, &mirror, 99);
 

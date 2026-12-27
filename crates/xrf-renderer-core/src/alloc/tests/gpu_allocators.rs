@@ -1,4 +1,6 @@
-use crate::alloc::{Span, SpanBuffer, SpanLane, UploadRing, UploadSlice};
+use wgpu::util::StagingBelt;
+
+use crate::alloc::{FrameEncoder, Span, SpanBuffer, SpanLane, UploadRing, UploadSlice};
 use crate::tests::test_device::create_device;
 
 pub(super) fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, buffer: &wgpu::Buffer) -> Vec<u8> {
@@ -18,25 +20,41 @@ pub(super) fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, buffer: &wgp
   readback.slice(..).get_mapped_range().unwrap().to_vec()
 }
 
+pub(super) fn create_encoder(device: &wgpu::Device) -> FrameEncoder {
+  FrameEncoder::new(device, FrameEncoder::create_belt(device))
+}
+
+/// Submits a frame's encoder and returns the next frame's.
+fn submit(device: &wgpu::Device, queue: &wgpu::Queue, encoder: FrameEncoder) -> FrameEncoder {
+  let (commands, belt): (wgpu::CommandBuffer, StagingBelt) = encoder.finish();
+
+  queue.submit([commands]);
+
+  FrameEncoder::new(device, belt)
+}
+
 #[test]
 fn grows_a_span_buffer_keeping_what_it_held() {
   let Some((device, queue)) = create_device() else {
     return;
   };
+  let mut encoder: FrameEncoder = create_encoder(&device);
   let mut buffer: SpanBuffer = SpanBuffer::new(&device, "test", 4, wgpu::BufferUsages::STORAGE, 4);
-  let held: Span = buffer.allocate(&device, &queue, 4).unwrap();
+  let held: Span = buffer.allocate(&device, &mut encoder, 4).unwrap();
 
   buffer.write(&held, 0, bytemuck::cast_slice(&[1u32, 2, 3, 4]));
-  buffer.flush(&device, &queue);
+  buffer.flush(&mut encoder);
+  encoder = submit(&device, &queue, encoder);
 
-  let added: Span = buffer.allocate(&device, &queue, 4).unwrap();
+  let added: Span = buffer.allocate(&device, &mut encoder, 4).unwrap();
 
   assert_eq!(buffer.get_generation(), 1);
   assert_eq!(buffer.get_capacity(), 12);
 
   buffer.write(&added, 0, bytemuck::cast_slice(&[5u32, 6, 7, 8]));
   buffer.write(&held, 3, bytemuck::cast_slice(&[40u32]));
-  buffer.flush(&device, &queue);
+  buffer.flush(&mut encoder);
+  submit(&device, &queue, encoder);
 
   let words: Vec<u32> = bytemuck::cast_slice(&read_back(&device, &queue, buffer.get_buffer())).to_vec();
 
@@ -44,12 +62,37 @@ fn grows_a_span_buffer_keeping_what_it_held() {
 }
 
 #[test]
+fn keeps_what_a_frame_wrote_before_a_span_buffer_grew_in_it() {
+  let Some((device, queue)) = create_device() else {
+    return;
+  };
+  let mut encoder: FrameEncoder = create_encoder(&device);
+  let mut buffer: SpanBuffer = SpanBuffer::new(&device, "test", 4, wgpu::BufferUsages::STORAGE, 4);
+  let held: Span = buffer.allocate(&device, &mut encoder, 4).unwrap();
+
+  buffer.write(&held, 0, bytemuck::cast_slice(&[1u32, 2, 3, 4]));
+  buffer.flush(&mut encoder);
+
+  let added: Span = buffer.allocate(&device, &mut encoder, 4).unwrap();
+
+  buffer.write(&added, 0, bytemuck::cast_slice(&[5u32, 6, 7, 8]));
+  buffer.flush(&mut encoder);
+  submit(&device, &queue, encoder);
+
+  let words: Vec<u32> = bytemuck::cast_slice(&read_back(&device, &queue, buffer.get_buffer())).to_vec();
+
+  assert_eq!(buffer.get_generation(), 1);
+  assert_eq!(words[..8], [1, 2, 3, 4, 5, 6, 7, 8]);
+}
+
+#[test]
 fn copies_a_staging_buffer_into_a_span_after_its_writes() {
   let Some((device, queue)) = create_device() else {
     return;
   };
+  let mut encoder: FrameEncoder = create_encoder(&device);
   let mut buffer: SpanBuffer = SpanBuffer::new(&device, "test", 4, wgpu::BufferUsages::STORAGE, 4);
-  let held: Span = buffer.allocate(&device, &queue, 4).unwrap();
+  let held: Span = buffer.allocate(&device, &mut encoder, 4).unwrap();
   let staging: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
     label: Some("staging"),
     size: 16,
@@ -66,10 +109,11 @@ fn copies_a_staging_buffer_into_a_span_after_its_writes() {
   buffer.write(&held, 0, bytemuck::cast_slice(&[1u32, 2, 3, 4]));
   buffer.copy(&held, 1, &staging, 4, 2);
 
-  let added: Span = buffer.allocate(&device, &queue, 4).unwrap();
+  let added: Span = buffer.allocate(&device, &mut encoder, 4).unwrap();
 
   buffer.copy(&added, 0, &staging, 0, 4);
-  buffer.flush(&device, &queue);
+  buffer.flush(&mut encoder);
+  submit(&device, &queue, encoder);
 
   let words: Vec<u32> = bytemuck::cast_slice(&read_back(&device, &queue, buffer.get_buffer())).to_vec();
 
@@ -81,25 +125,33 @@ fn reserves_a_span_buffer_once_for_what_is_coming() {
   let Some((device, queue)) = create_device() else {
     return;
   };
+  let mut encoder: FrameEncoder = create_encoder(&device);
   let mut buffer: SpanBuffer = SpanBuffer::new(&device, "test", 4, wgpu::BufferUsages::STORAGE, 4);
-  let held: Span = buffer.allocate(&device, &queue, 3).unwrap();
+  let held: Span = buffer.allocate(&device, &mut encoder, 3).unwrap();
 
   buffer.write(&held, 0, bytemuck::cast_slice(&[1u32, 2, 3]));
-  buffer.flush(&device, &queue);
-  buffer.reserve(&device, &queue, 20).unwrap();
+  buffer.flush(&mut encoder);
+  encoder = submit(&device, &queue, encoder);
+  buffer.reserve(&device, &mut encoder, 20).unwrap();
 
-  assert_eq!(buffer.get_capacity(), 24, "a region of the 20 coming beside the first");
+  assert_eq!(
+    buffer.get_capacity(),
+    26,
+    "a region of the 20 coming, and what a bin rounds up, beside the first"
+  );
   assert_eq!(buffer.get_generation(), 1);
 
   for _ in 0..4 {
-    buffer.allocate(&device, &queue, 5).unwrap();
+    buffer.allocate(&device, &mut encoder, 5).unwrap();
   }
 
   assert_eq!(buffer.get_generation(), 1, "nothing grew it again");
 
-  buffer.reserve(&device, &queue, 1).unwrap();
+  buffer.reserve(&device, &mut encoder, 1).unwrap();
 
   assert_eq!(buffer.get_generation(), 1, "room enough is left alone");
+
+  submit(&device, &queue, encoder);
 
   let words: Vec<u32> = bytemuck::cast_slice(&read_back(&device, &queue, buffer.get_buffer())).to_vec();
 
@@ -111,21 +163,23 @@ fn keeps_a_span_buffers_lanes_parallel_through_growth_and_clears() {
   let Some((device, queue)) = create_device() else {
     return;
   };
+  let mut encoder: FrameEncoder = create_encoder(&device);
   let mut buffer: SpanBuffer = SpanBuffer::with_lanes(
     &device,
     &[SpanLane::new("words", 4), SpanLane::new("pairs", 8)],
     wgpu::BufferUsages::STORAGE,
     2,
   );
-  let first: Span = buffer.allocate(&device, &queue, 2).unwrap();
+  let first: Span = buffer.allocate(&device, &mut encoder, 2).unwrap();
 
   buffer.write_lane(&first, 0, 0, bytemuck::cast_slice(&[1u32, 2]));
   buffer.write_lane(&first, 1, 0, bytemuck::cast_slice(&[10u32, 11, 20, 21]));
 
-  let second: Span = buffer.allocate(&device, &queue, 2).unwrap();
+  let second: Span = buffer.allocate(&device, &mut encoder, 2).unwrap();
 
   buffer.write_lane(&second, 1, 1, bytemuck::cast_slice(&[40u32, 41]));
-  buffer.flush(&device, &queue);
+  buffer.flush(&mut encoder);
+  encoder = submit(&device, &queue, encoder);
 
   let words: Vec<u32> = bytemuck::cast_slice(&read_back(&device, &queue, buffer.get_lane(0))).to_vec();
   let pairs: Vec<u32> = bytemuck::cast_slice(&read_back(&device, &queue, buffer.get_lane(1))).to_vec();
@@ -138,7 +192,8 @@ fn keeps_a_span_buffers_lanes_parallel_through_growth_and_clears() {
 
   buffer.clear(&first);
   buffer.free(first);
-  buffer.flush(&device, &queue);
+  buffer.flush(&mut encoder);
+  submit(&device, &queue, encoder);
 
   let pairs: Vec<u32> = bytemuck::cast_slice(&read_back(&device, &queue, buffer.get_lane(1))).to_vec();
 

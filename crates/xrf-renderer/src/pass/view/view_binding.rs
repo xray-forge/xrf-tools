@@ -1,4 +1,5 @@
-use crate::frame::frame_encoder::FrameEncoder;
+use xrf_renderer_core::FrameEncoder;
+
 use crate::pass::view::camera_uniform::CameraUniform;
 
 /// Camera of one viewport on the GPU: its uniform buffer and bind group.

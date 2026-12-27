@@ -2,7 +2,9 @@ use std::ops::Range;
 
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_particles::ParticleEffectInstance;
-use xrf_renderer_core::{GraphColorAttachment, GraphDeclaration, GraphDepthAttachment, StorageArray, StorageValue};
+use xrf_renderer_core::{
+  FrameEncoder, GraphColorAttachment, GraphDeclaration, GraphDepthAttachment, StorageArray, StorageValue,
+};
 
 use crate::feature::effects::over_scene::add_over_scene;
 use crate::feature::effects::particles::particle_batch::ParticleBatch;
@@ -10,7 +12,6 @@ use crate::feature::effects::particles::particle_parameters::ParticleParameters;
 use crate::feature::effects::particles::particle_pass::ParticlePass;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::targets::screen_tiles::ScreenTiles;
 use crate::scene::level::particles::particle_blend::ParticleBlend;
 use crate::scene::level::particles::particle_sprite::ParticleSprite;

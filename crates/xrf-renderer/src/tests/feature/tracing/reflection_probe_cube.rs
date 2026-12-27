@@ -1,6 +1,7 @@
 use xrf_math::glam;
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_contract::{CameraView, RenderReflectionProbeResolution, RenderShadowSettings};
+use xrf_renderer_core::FrameEncoder;
 
 use crate::context::gpu_context::GpuContext;
 use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
@@ -10,7 +11,6 @@ use crate::feature::tracing::reflection_probe::reflection_probe_band::Reflection
 use crate::feature::tracing::reflection_probe::reflection_probe_cube::ReflectionProbeCube;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::static_scene::static_scene::StaticScene;
@@ -32,7 +32,7 @@ impl<'a> ProbedScene<'a> {
 
     Self {
       device,
-      statics: StaticScene::new(device, &context.queue),
+      statics: StaticScene::new(device),
       culls: ShadowCulls::new(device),
       cube: ReflectionProbeCube::new(device, &ViewBinding::create_layout(device)),
     }

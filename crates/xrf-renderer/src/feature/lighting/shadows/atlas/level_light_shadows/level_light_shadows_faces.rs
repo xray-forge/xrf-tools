@@ -1,6 +1,7 @@
 use xrf_collections::HashSet;
 use xrf_math::glam::Vec4;
 use xrf_renderer_contract::RenderRect;
+use xrf_renderer_core::FrameEncoder;
 
 use crate::feature::lighting::shadows::atlas::level_light_shadows::{
   FACE_BUDGET, FACE_PASSES, FACE_SEED, FaceCandidate, FaceDraw, FaceDrawn, FaceDue, FaceKey, FaceSet, LevelLightShadows,
@@ -12,7 +13,6 @@ use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
 use crate::feature::scene::drawable::drawable_kinds::DrawableKinds;
 use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::pass::view::camera_uniform::CameraUniform;

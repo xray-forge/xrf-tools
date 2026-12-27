@@ -3,8 +3,8 @@ use xrf_renderer_contract::{
   CameraView, RenderColorSpace, RenderLightLevel, RenderLighting, RenderRect, RenderViewOptions,
 };
 use xrf_renderer_core::{
-  BufferInit, FrameGraph, GraphBindings, GraphColorAttachment, GraphCompileOptions, GraphDepthAttachment, GraphRuntime,
-  GraphTexture, GraphTextureDescriptor, StorageArray, StorageValue,
+  BufferInit, FrameEncoder, FrameGraph, GraphBindings, GraphColorAttachment, GraphCompileOptions, GraphDepthAttachment,
+  GraphRuntime, GraphTexture, GraphTextureDescriptor, StorageArray, StorageValue,
 };
 
 use crate::feature::effects::display_blend::display_blend_parameters::DisplayBlendParameters;
@@ -14,7 +14,6 @@ use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDec
 use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
 use crate::feature::lighting::shadows::cascades::sun_shadow_map_parameters::SunShadowMapParameters;
 use crate::feature::lighting::shadows::shadow_uniform::ShadowUniform;
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::lighting::unit::light_units::LightUnits;
 use crate::pass::frame_lighting::lighting_frame::LightingFrame;

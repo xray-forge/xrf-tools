@@ -1,7 +1,6 @@
 mod copied_rows;
 mod frame_capture;
 mod frame_clock;
-mod frame_encoder;
 mod frame_pacer;
 mod frame_statistics;
 mod gpu_clock_calibration;

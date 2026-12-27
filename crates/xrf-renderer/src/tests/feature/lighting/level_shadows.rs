@@ -1,6 +1,7 @@
 use xrf_math::glam;
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer_contract::{CameraFrustum, CameraView, RENDER_MAX_SHADOW_CASCADES, RenderShadowSettings};
+use xrf_renderer_core::FrameEncoder;
 
 use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
 use crate::feature::lighting::shadows::cascades::cascade_split_state::CascadeSplitState;
@@ -21,7 +22,6 @@ use crate::feature::scene::drawable::movable::movable_shadow_casters::MovableSha
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::scene::statics::statics_feature::StaticsFeature;
 use crate::feature::view::view_feature::ViewFeature;
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
@@ -1093,9 +1093,9 @@ fn fly(casters: &[DynamicCasters], abandoned: Option<usize>) -> Vec<Flown> {
   let Some(context) = create_test_context("to hold the cascades") else {
     return flown;
   };
-  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let device: &wgpu::Device = &context.device;
   let layout: wgpu::BindGroupLayout = ViewBinding::create_layout(device);
-  let statics: StaticScene = StaticScene::new(device, queue);
+  let statics: StaticScene = StaticScene::new(device);
   let settings: RenderShadowSettings = RenderShadowSettings::default();
   let mut culls: ShadowCulls = ShadowCulls::new(device);
   let mut shadows: LevelShadows = LevelShadows::default();

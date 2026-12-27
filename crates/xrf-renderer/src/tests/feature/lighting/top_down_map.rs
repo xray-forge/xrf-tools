@@ -1,13 +1,13 @@
 use xrf_math::glam;
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_contract::{CameraView, RenderShadowSettings};
+use xrf_renderer_core::FrameEncoder;
 
 use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
 use crate::feature::lighting::shadows::shadow_sway::ShadowSway;
 use crate::feature::lighting::shadows::top_down::top_down_map::TopDownMap;
 use crate::feature::lighting::shadows::top_down::top_down_shape::TopDownShape;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::static_scene::static_scene::StaticScene;
@@ -54,8 +54,8 @@ fn draws_a_map_whole_at_once_after_a_cut() {
   let Some(context) = create_test_context("to hold a top-down map") else {
     return;
   };
-  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
-  let statics: StaticScene = StaticScene::new(device, queue);
+  let device: &wgpu::Device = &context.device;
+  let statics: StaticScene = StaticScene::new(device);
   let settings: RenderShadowSettings = RenderShadowSettings::default();
   let mut culls: ShadowCulls = ShadowCulls::new(device);
 

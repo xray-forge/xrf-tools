@@ -3,9 +3,8 @@ use xrf_renderer_contract::{
   CameraFrustum, RenderModel, RenderObject, RenderPoolUse, RenderSector, RenderStaticReport, StaticLayout,
   StaticModelMobility,
 };
-use xrf_renderer_core::{ProxyHandle, ProxyStore};
+use xrf_renderer_core::{FrameEncoder, ProxyHandle, ProxyStore};
 
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::scene::static_scene::draw::static_cull_scratch::StaticCullScratch;
 use crate::scene::static_scene::draw::static_sight::StaticSight;
 use crate::scene::static_scene::draw::static_sight_sphere::StaticSightSphere;
@@ -68,10 +67,10 @@ impl StaticScene {
   /// Sphere of a change without a position.
   const NOWHERE: Vec4 = Vec4::new(0.0, 0.0, 0.0, -1.0);
 
-  pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue) -> Self {
+  pub(crate) fn new(device: &wgpu::Device) -> Self {
     Self {
-      geometry: StaticGeometry::new(device, queue),
-      surfaces: StaticSurfaces::new(device, queue),
+      geometry: StaticGeometry::new(device),
+      surfaces: StaticSurfaces::new(device),
       cull: StaticCullScratch::new(device),
       sectors: ProxyStore::new(),
       models: ProxyStore::new(),
@@ -239,9 +238,9 @@ impl StaticScene {
   }
 
   /// Uploads the changes since the last frame and prepares the culls' buffers.
-  pub(crate) fn prepare_draws(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut FrameEncoder) {
+  pub(crate) fn prepare_draws(&mut self, device: &wgpu::Device, encoder: &mut FrameEncoder) {
     self.settle_previous_transforms();
-    self.geometry.flush(device, queue);
+    self.geometry.flush(device, encoder);
     self.cull.prepare(encoder);
   }
 

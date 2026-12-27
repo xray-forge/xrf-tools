@@ -1,8 +1,7 @@
 use xrf_math::glam;
 use xrf_renderer_contract::{CameraFrame, CameraJumps, RenderRect};
-use xrf_renderer_core::PipelineCache;
+use xrf_renderer_core::{FrameEncoder, PipelineCache};
 
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::camera_uniform::CameraUniform;
 use crate::pass::view::view_binding::ViewBinding;

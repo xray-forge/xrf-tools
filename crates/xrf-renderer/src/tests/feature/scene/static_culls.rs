@@ -7,7 +7,7 @@ use xrf_renderer_contract::{
   StaticModelMobility, StaticModelPart, StaticModelPlace,
 };
 use xrf_renderer_core::{
-  FrameGraph, GraphBindings, GraphCompileOptions, GraphDeclaration, GraphRuntime, ProxyAllocator,
+  FrameEncoder, FrameGraph, GraphBindings, GraphCompileOptions, GraphDeclaration, GraphRuntime, ProxyAllocator,
 };
 use xrf_visual::SectorSurface;
 
@@ -19,7 +19,6 @@ use crate::feature::scene::statics::cull::static_cull_uniform::StaticCullUniform
 use crate::feature::scene::statics::statics_feature::StaticsFeature;
 use crate::feature::view::record::lighting_handles::LightingHandles;
 use crate::feature::view::record::view_record::ViewRecord;
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::static_scene_handles::StaticSceneHandles;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::frame::targets::view_target_uses::ViewTargetUses;
@@ -129,7 +128,7 @@ fn draw_views(
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
 
   // Once a frame before any view culls, as `LevelScene::advance` does.
-  scene.prepare_draws(device, queue, &mut encoder);
+  scene.prepare_draws(device, &mut encoder);
 
   let scene: &StaticScene = scene;
 
@@ -256,7 +255,7 @@ fn cull_shadows(
   let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&gpu.context.device, &gpu.context.queue);
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
 
-  scene.prepare_draws(device, queue, &mut encoder);
+  scene.prepare_draws(device, &mut encoder);
 
   let scene: &StaticScene = scene;
   let mut culls: ShadowCulls = ShadowCulls::new(device);
@@ -356,7 +355,7 @@ fn a_cull_of_every_cascade_keeps_for_each_cut_what_its_own_cull_keeps() {
   let mut gpu: GpuState = build_test_gpu(context, &shaders).unwrap();
   let scope: wgpu::ErrorScopeGuard = gpu.context.device.push_error_scope(wgpu::ErrorFilter::Validation);
   let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
-  let mut scene: StaticScene = StaticScene::new(&gpu.context.device, &gpu.context.queue);
+  let mut scene: StaticScene = StaticScene::new(&gpu.context.device);
   let mut models = ProxyAllocator::new();
   let mut objects = ProxyAllocator::new();
   let model = models.allocate();
@@ -370,7 +369,6 @@ fn a_cull_of_every_cascade_keeps_for_each_cut_what_its_own_cull_keeps() {
       .add_model(
         &mut StaticItemContext {
           device,
-          queue,
           encoder: &mut encoder,
           textures,
           source: &source,
@@ -396,7 +394,7 @@ fn a_cull_of_every_cascade_keeps_for_each_cut_what_its_own_cull_keeps() {
       };
 
       scene
-        .add_object(device, queue, objects.allocate(), model, &place)
+        .add_object(device, &mut encoder, objects.allocate(), model, &place)
         .unwrap();
     }
 
@@ -450,7 +448,7 @@ fn a_kept_shadow_leaves_the_movable_rows_to_the_movable_cull() {
   let mut gpu: GpuState = build_test_gpu(context, &shaders).unwrap();
   let scope: wgpu::ErrorScopeGuard = gpu.context.device.push_error_scope(wgpu::ErrorFilter::Validation);
   let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
-  let mut scene: StaticScene = StaticScene::new(&gpu.context.device, &gpu.context.queue);
+  let mut scene: StaticScene = StaticScene::new(&gpu.context.device);
   let mut models = ProxyAllocator::new();
   let mut objects = ProxyAllocator::new();
   let model = models.allocate();
@@ -464,7 +462,6 @@ fn a_kept_shadow_leaves_the_movable_rows_to_the_movable_cull() {
       .add_model(
         &mut StaticItemContext {
           device,
-          queue,
           encoder: &mut encoder,
           textures,
           source: &source,
@@ -489,7 +486,7 @@ fn a_kept_shadow_leaves_the_movable_rows_to_the_movable_cull() {
       };
 
       scene
-        .add_object(device, queue, objects.allocate(), model, &place)
+        .add_object(device, &mut encoder, objects.allocate(), model, &place)
         .unwrap();
     }
 
@@ -535,7 +532,7 @@ fn draws_a_first_person_object_whole_and_casts_no_shadow() {
   let mut gpu: GpuState = build_test_gpu(context, &shaders).unwrap();
   let scope: wgpu::ErrorScopeGuard = gpu.context.device.push_error_scope(wgpu::ErrorFilter::Validation);
   let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
-  let mut scene: StaticScene = StaticScene::new(&gpu.context.device, &gpu.context.queue);
+  let mut scene: StaticScene = StaticScene::new(&gpu.context.device);
   let mut models = ProxyAllocator::new();
   let mut objects = ProxyAllocator::new();
   let model = models.allocate();
@@ -549,7 +546,6 @@ fn draws_a_first_person_object_whole_and_casts_no_shadow() {
       .add_model(
         &mut StaticItemContext {
           device,
-          queue,
           encoder: &mut encoder,
           textures,
           source: &source,
@@ -568,9 +564,9 @@ fn draws_a_first_person_object_whole_and_casts_no_shadow() {
     };
 
     scene
-      .add_object(device, queue, objects.allocate(), model, &place)
+      .add_object(device, &mut encoder, objects.allocate(), model, &place)
       .unwrap();
-    scene.prepare_draws(device, queue, &mut encoder);
+    scene.prepare_draws(device, &mut encoder);
     queue.submit([encoder.finish().0]);
   }
 
@@ -598,7 +594,7 @@ fn a_second_view_of_a_shared_scene_counts_its_own_cull_alone() {
   let mut gpu: GpuState = build_test_gpu(context, &shaders).unwrap();
   let scope: wgpu::ErrorScopeGuard = gpu.context.device.push_error_scope(wgpu::ErrorFilter::Validation);
   let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
-  let mut scene: StaticScene = StaticScene::new(&gpu.context.device, &gpu.context.queue);
+  let mut scene: StaticScene = StaticScene::new(&gpu.context.device);
   let mut models = ProxyAllocator::new();
   let mut objects = ProxyAllocator::new();
   let model = models.allocate();
@@ -612,7 +608,6 @@ fn a_second_view_of_a_shared_scene_counts_its_own_cull_alone() {
       .add_model(
         &mut StaticItemContext {
           device,
-          queue,
           encoder: &mut encoder,
           textures,
           source: &source,
@@ -633,11 +628,11 @@ fn a_second_view_of_a_shared_scene_counts_its_own_cull_alone() {
       };
 
       scene
-        .add_object(device, queue, objects.allocate(), model, &place)
+        .add_object(device, &mut encoder, objects.allocate(), model, &place)
         .unwrap();
     }
 
-    scene.prepare_draws(device, queue, &mut encoder);
+    scene.prepare_draws(device, &mut encoder);
     queue.submit([encoder.finish().0]);
   }
 

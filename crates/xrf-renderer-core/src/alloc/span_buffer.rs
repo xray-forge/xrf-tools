@@ -1,5 +1,6 @@
 use xrf_error::{XrfError, XrfResult};
 
+use crate::alloc::frame_encoder::FrameEncoder;
 use crate::alloc::span::Span;
 use crate::alloc::span_allocator::SpanAllocator;
 use crate::alloc::span_copy::SpanCopy;
@@ -11,7 +12,8 @@ use crate::alloc::span_writes::SpanWrites;
 /// The lanes are parallel arrays sharing one allocator, so a range addresses the same elements of each. Growing copies
 /// each lane into a larger buffer, and a held range keeps its offset.
 ///
-/// Writes wait for [`Self::flush`], which uploads them as contiguous runs, then submits the queued copies.
+/// Writes wait for [`Self::flush`], which uploads them as contiguous runs, then copies. All of it is recorded in the
+/// frame's encoder, which must be submitted, so growing keeps what the frame recorded before it.
 pub struct SpanBuffer {
   usage: wgpu::BufferUsages,
   lanes: Vec<LaneBuffer>,
@@ -111,20 +113,19 @@ impl SpanBuffer {
 
   /// Allocates `count` elements, growing the buffers when no region has room.
   ///
-  /// Growing submits its copies at once. Writes still queued go to the grown buffers at the next `flush`, after the
-  /// copies.
+  /// Writes still queued go to the grown buffers at the next `flush`.
   ///
   /// # Errors
   ///
   /// Returns an error when a lane would grow past the device's `max_buffer_size`.
-  pub fn allocate(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, count: u32) -> XrfResult<Span> {
-    if let Some(span) = self.allocator.allocate(count) {
+  pub fn allocate(&mut self, device: &wgpu::Device, encoder: &mut FrameEncoder, count: u32) -> XrfResult<Span> {
+    if let Some(span) = self.try_allocate(count) {
       return Ok(span);
     }
 
-    self.grow_to(device, queue, self.allocator.get_grown_capacity(count))?;
+    self.grow_to(device, encoder, self.allocator.get_grown_capacity(count))?;
 
-    self.allocator.allocate(count).ok_or_else(|| {
+    self.try_allocate(count).ok_or_else(|| {
       XrfError::internal(format!(
         "Span buffer '{}' has no room for {count} after growing",
         self.lanes[0].lane.label
@@ -132,25 +133,30 @@ impl SpanBuffer {
     })
   }
 
-  /// Grows the buffers once by `count` elements when fewer are free, instead of repeated doublings as the elements
+  /// Allocates `count` elements from the room the buffers have, or returns `None` when no region has enough.
+  pub fn try_allocate(&mut self, count: u32) -> Option<Span> {
+    self.allocator.allocate(count)
+  }
+
+  /// Grows the buffers once for `count` elements when fewer are free, instead of repeated doublings as the elements
   /// arrive.
   ///
-  /// A span never straddles two regions, so the new region holds all `count` on its own, and room free in the others
-  /// stays for later spans.
+  /// A span never straddles two regions, so the new region holds all `count` on its own, in spans of any sizes, and
+  /// room free in the others stays for later spans.
   ///
   /// # Errors
   ///
   /// Returns an error when a lane would grow past the device's `max_buffer_size`.
-  pub fn reserve(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, count: u32) -> XrfResult<()> {
+  pub fn reserve(&mut self, device: &wgpu::Device, encoder: &mut FrameEncoder, count: u32) -> XrfResult<()> {
     if self.allocator.get_free() < count {
-      self.grow_to(device, queue, self.allocator.get_capacity().saturating_add(count))?;
+      self.grow_to(device, encoder, self.allocator.get_reserved_capacity(count))?;
     }
 
     Ok(())
   }
 
-  /// Grows every lane to `capacity` elements, submitting the copies of the old contents at once.
-  fn grow_to(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, capacity: u32) -> XrfResult<()> {
+  /// Grows every lane to `capacity` elements, copying the old contents.
+  fn grow_to(&mut self, device: &wgpu::Device, encoder: &mut FrameEncoder, capacity: u32) -> XrfResult<()> {
     for lane in &self.lanes {
       let bytes: u64 = u64::from(capacity) * lane.lane.stride;
 
@@ -163,10 +169,6 @@ impl SpanBuffer {
       }
     }
 
-    let mut encoder: wgpu::CommandEncoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
-      label: Some(self.lanes[0].lane.label),
-    });
-
     for lane in &mut self.lanes {
       let grown: wgpu::Buffer = create_buffer(device, &lane.lane, self.usage, capacity);
 
@@ -174,7 +176,6 @@ impl SpanBuffer {
       lane.buffer = grown;
     }
 
-    queue.submit([encoder.finish()]);
     self.allocator.grow(capacity);
     self.generation += 1;
 
@@ -223,7 +224,7 @@ impl SpanBuffer {
   /// Queues a copy of `count` elements from byte `source_offset` of `source` into the first lane, starting at the
   /// span's element `first`.
   ///
-  /// The next `flush` submits it after the writes. A buffer staged by a loader thread lands this way without a copy on
+  /// The next `flush` records it after the writes. A buffer staged by a loader thread lands this way without a copy on
   /// the calling thread.
   ///
   /// # Panics
@@ -263,35 +264,24 @@ impl SpanBuffer {
     }
   }
 
-  /// Uploads the queued writes as contiguous runs, then submits the queued copies, which land after them.
-  pub fn flush(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) {
-    for lane in &mut self.lanes {
-      lane
-        .writes
-        .take_runs(|offset, bytes| queue.write_buffer(&lane.buffer, offset, bytes));
-    }
+  /// Uploads the queued writes as contiguous runs, then records the queued copies, which land after them.
+  pub fn flush(&mut self, encoder: &mut FrameEncoder) {
+    for LaneBuffer {
+      buffer, writes, copies, ..
+    } in &mut self.lanes
+    {
+      writes.take_runs(|offset, bytes| encoder.write_buffer(buffer, offset, bytes));
 
-    if self.lanes.iter().all(|lane| lane.copies.is_empty()) {
-      return;
-    }
-
-    let mut encoder: wgpu::CommandEncoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
-      label: Some(self.lanes[0].lane.label),
-    });
-
-    for lane in &mut self.lanes {
-      for copy in lane.copies.drain(..) {
+      for copy in copies.drain(..) {
         encoder.copy_buffer_to_buffer(
           &copy.source,
           copy.source_offset,
-          &lane.buffer,
+          buffer,
           copy.destination_offset,
           copy.size,
         );
       }
     }
-
-    queue.submit([encoder.finish()]);
   }
 }
 

@@ -6,12 +6,11 @@ use xrf_collections::{HashMap, HashSet};
 use xrf_error::XrfResult;
 use xrf_reflex::ReflexMarker;
 use xrf_renderer_contract::{RenderFrameRate, RenderRect, RenderViewportId};
-use xrf_renderer_core::{ExecutedGraph, GraphReport, PipelineCache};
+use xrf_renderer_core::{ExecutedGraph, FrameEncoder, GraphReport, PipelineCache};
 
 use super::RenderThread;
 use crate::capture::record::record_shot::RecordShot;
 use crate::context::gpu_context::GpuContext;
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::frame_upload::FrameUpload;
 #[cfg(debug_assertions)]
 use crate::frame::jitter_guard::JitterGuard;

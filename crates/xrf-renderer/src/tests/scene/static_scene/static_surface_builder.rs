@@ -442,7 +442,7 @@ fn plans_the_use_of_a_surface_as_the_scene_resolves_it() {
   };
   let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
   let mut textures: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
-  let mut surfaces: StaticSurfaces = StaticSurfaces::new(&context.device, &context.queue);
+  let mut surfaces: StaticSurfaces = StaticSurfaces::new(&context.device);
   let mut writer: StaticSceneWriter<'_> = StaticSceneWriter::default();
   let asked: SectorSurface = create_surface("glas\\glas_window");
   let draws: [XraySurfaceDraw; 6] = [

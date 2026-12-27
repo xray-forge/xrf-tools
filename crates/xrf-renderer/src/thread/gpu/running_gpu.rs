@@ -1,8 +1,7 @@
 use wgpu::util::StagingBelt;
 use xrf_cache::DerivedDataCache;
-use xrf_renderer_core::GraphRuntime;
+use xrf_renderer_core::{FrameEncoder, GraphRuntime};
 
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::timing::pacing::present_timer::PresentTimer;
 use crate::frame::timing::pacing::reflex_pacer::ReflexPacer;
 use crate::frame::timing::span::frame_span_timer::FrameSpanTimer;

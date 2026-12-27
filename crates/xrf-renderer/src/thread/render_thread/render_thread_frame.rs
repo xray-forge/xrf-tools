@@ -7,12 +7,11 @@ use xrf_renderer_contract::{
   RenderAssetSource, RenderFrameRate, RenderLoadReport, RenderMemoryReport, RenderSceneFeedback, RenderSceneFrame,
   RenderSceneId, RenderViewFrame, RenderViewInput, RenderViewSequenceCapture, RenderViewportId, RenderWorld,
 };
-use xrf_renderer_core::{GraphOwner, GraphPassTime, GraphTaggedTime};
+use xrf_renderer_core::{FrameEncoder, GraphOwner, GraphPassTime, GraphTaggedTime};
 use xrf_streaming::LoadWorkers;
 
 use super::{POOL_SWEEP, RenderThread};
 use crate::context::gpu_memory_budget::GpuMemoryBudget;
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::frame_upload::FrameUpload;
 use crate::frame::readback::gpu_memory::GpuMemory;
 use crate::frame::timing::pacing::frame_pacing::FramePacing;
@@ -305,7 +304,6 @@ impl RenderThread {
 
         LevelScene::new(
           &gpu.context.device,
-          &gpu.context.queue,
           &gpu.view_layout,
           Arc::clone(&frame.source),
           frame.workers.clone(),
@@ -444,7 +442,7 @@ impl RenderThread {
     self.reopening.retain(live);
   }
 
-  /// Updates the textures: sweeps the streaming pools when due, records staged uploads and bindings, advances animated
+  /// Updates the textures: sweeps the streaming pools when due, records staged uploads, advances animated
   /// sequences to the frame's time, and updates the weather's textures.
   fn keep_textures(&mut self, now: Instant, encoder: &mut FrameEncoder) {
     self.sweep_pools(now);
@@ -455,9 +453,9 @@ impl RenderThread {
     };
 
     {
-      xrf_profiler::scope!("texture binds");
+      xrf_profiler::scope!("take textures");
 
-      gpu.textures.update(&gpu.context.device, encoder);
+      gpu.textures.take_loads(encoder);
     }
 
     // todo: play the sequences by each scene's level clock, so a host's pause holds them as it holds the rest. All

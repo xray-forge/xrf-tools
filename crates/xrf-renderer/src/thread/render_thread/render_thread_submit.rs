@@ -3,12 +3,11 @@ use std::time::{Duration, Instant};
 use wgpu::util::StagingBelt;
 use xrf_error::XrfError;
 use xrf_renderer_contract::RenderViewportId;
-use xrf_renderer_core::{ExecutedGraph, ExecutedGroup};
+use xrf_renderer_core::{ExecutedGraph, ExecutedGroup, FrameEncoder};
 
 use super::RenderThread;
 use crate::capture::sequence::sequence_shot::SequenceShot;
 use crate::context::gpu_context::GpuContext;
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::readback::frame_capture::FrameCapture;
 use crate::frame::timing::frame_phases::FramePhases;
 use crate::frame::timing::span::frame_span::FrameSpan;

@@ -6,22 +6,28 @@ use crate::scene::texture::texture_cache::texture_load::TextureLoad;
 use crate::scene::texture::texture_cache::texture_slot::TextureSlot;
 
 impl TextureCache {
-  /// Records the copies of newly staged textures on `encoder`, and rebinds the array if a slot changed. `encoder` must
-  /// be submitted before any draw that samples them.
-  pub(crate) fn update(&mut self, device: &wgpu::Device, encoder: &mut wgpu::CommandEncoder) {
-    self.take_loads(encoder);
+  /// Binds the array again if a slot changed since, for the draws of this frame.
+  ///
+  /// It costs a loading level milliseconds, so a frame that does not sample the array (`is_sampled`) leaves it, unless
+  /// the old binding would keep a freed texture in memory.
+  pub(crate) fn rebind(&mut self, device: &wgpu::Device, is_sampled: bool) {
+    if !self.is_dirty || !(is_sampled || self.is_freed) {
+      return;
+    }
 
-    if self.is_dirty {
-      self.is_dirty = false;
+    xrf_profiler::scope!("bind textures");
 
-      for binding in &mut self.bindings {
-        binding.rebind(device, &self.layout, &self.slots);
-      }
+    self.is_dirty = false;
+    self.is_freed = false;
+
+    for binding in &mut self.bindings {
+      binding.rebind(device, &self.layout, &self.slots);
     }
   }
 
-  /// Takes the finished loads, dropping those whose slot was requested again since.
-  fn take_loads(&mut self, encoder: &mut wgpu::CommandEncoder) {
+  /// Takes the finished loads, dropping those whose slot was requested again since, and records their copies on
+  /// `encoder`, which must be submitted before any draw that samples them.
+  pub(crate) fn take_loads(&mut self, encoder: &mut wgpu::CommandEncoder) {
     while let Ok(TextureLoad {
       slot,
       generation,

@@ -39,6 +39,7 @@ fn waits_for_its_sectors_skeletons_and_structures_saying_what_holds_it() {
     ..all_read()
   };
   let backlog = |sectors: u32, structures: u32| LevelBacklog {
+    updates: 0,
     sectors,
     bytes: u64::from(sectors) * 500,
     structures,
@@ -57,6 +58,18 @@ fn waits_for_its_sectors_skeletons_and_structures_saying_what_holds_it() {
 
   load.advance(posing(1), backlog(0, 0), &[], &textures);
   assert!(!load.has_been_ready(), "a skeleton still read");
+
+  load.advance(
+    posing(0),
+    LevelBacklog {
+      updates: 5,
+      ..backlog(0, 0)
+    },
+    &[],
+    &textures,
+  );
+  assert_eq!(load.describe_pending(&[], &textures), "5 updates to apply");
+  assert!(!load.has_been_ready(), "an update still to apply");
 
   load.advance(posing(0), backlog(0, 0), &[], &textures);
   assert!(load.has_been_ready());

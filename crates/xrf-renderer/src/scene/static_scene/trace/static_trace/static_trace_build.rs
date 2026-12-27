@@ -1,8 +1,7 @@
 use xrf_collections::{HashMap, HashSet};
 use xrf_renderer_contract::{RenderModel, StaticLayout};
-use xrf_renderer_core::ProxyHandle;
+use xrf_renderer_core::{FrameEncoder, ProxyHandle};
 
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::scene::static_scene::trace::static_trace::StaticTrace;
 use crate::scene::static_scene::trace::static_trace::trace_blas::TraceBlas;
 use crate::scene::static_scene::trace::static_trace::trace_inputs::TraceInputs;
@@ -143,7 +142,7 @@ impl StaticTrace {
   }
 
   /// Lists the instances of every built structure, and writes the instance table and records.
-  pub(super) fn list_instances(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, inputs: &TraceInputs<'_>) {
+  pub(super) fn list_instances(&mut self, device: &wgpu::Device, encoder: &mut FrameEncoder, inputs: &TraceInputs<'_>) {
     xrf_profiler::scope!("list trace instances");
 
     let TraceListing {
@@ -156,7 +155,7 @@ impl StaticTrace {
       Self::find(&self.sectors, &self.models, structure).is_some_and(|blas| blas.is_built)
     });
 
-    self.write_tables(device, queue, &table, &records);
+    self.write_tables(device, encoder, &table, &records);
     self.listed_instances = instances;
     self.movable_instances = movable_instances;
     self.swaying = swaying;
@@ -206,7 +205,7 @@ impl StaticTrace {
   fn write_tables(
     &mut self,
     device: &wgpu::Device,
-    queue: &wgpu::Queue,
+    encoder: &mut FrameEncoder,
     table: &[StaticTraceInstance],
     records: &[StaticTraceRecord],
   ) {
@@ -226,12 +225,7 @@ impl StaticTrace {
       );
     }
 
-    if !table.is_empty() {
-      queue.write_buffer(&self.instances, 0, bytemuck::cast_slice(table));
-    }
-
-    if !records.is_empty() {
-      queue.write_buffer(&self.records, 0, bytemuck::cast_slice(records));
-    }
+    encoder.write_buffer(&self.instances, 0, bytemuck::cast_slice(table));
+    encoder.write_buffer(&self.records, 0, bytemuck::cast_slice(records));
   }
 }

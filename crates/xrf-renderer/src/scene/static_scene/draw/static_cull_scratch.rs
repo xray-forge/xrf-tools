@@ -1,6 +1,6 @@
 use xrf_error::{XrfError, XrfResult};
+use xrf_renderer_core::FrameEncoder;
 
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
 use crate::scene::static_scene::draw::static_region::StaticRegion;
 use crate::scene::static_scene::geometry::static_geometry::StaticGeometry;

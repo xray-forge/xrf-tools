@@ -1,7 +1,7 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::glam::Vec4;
 use xrf_renderer_contract::{RenderPoolUse, RenderStaticReport, StaticLayout};
-use xrf_renderer_core::{ProxyHandle, ProxyStore, Span, SpanBuffer, SpanLane, StoreMirror};
+use xrf_renderer_core::{FrameEncoder, ProxyHandle, ProxyStore, Span, SpanBuffer, SpanLane, StoreMirror};
 use xrf_visual::{SectorSize, VisualClusters};
 
 use crate::context::gpu_requirements::can_trace;
@@ -63,7 +63,7 @@ impl StaticGeometry {
   /// Vectors in an impostor's corners, two a corner.
   pub(crate) const CORNER_VECTORS: usize = StaticImpostor::CORNERS * 2;
 
-  pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue) -> Self {
+  pub(crate) fn new(device: &wgpu::Device) -> Self {
     let storage: wgpu::BufferUsages = wgpu::BufferUsages::STORAGE;
     let words: u64 = u64::from(StaticLayout::STRIDE) * 4;
     let is_traced: bool = can_trace(device);
@@ -80,7 +80,7 @@ impl StaticGeometry {
       1 << 10,
     );
     let origin: Span = places
-      .allocate(device, queue, 1)
+      .try_allocate(1)
       .expect("A fresh span buffer holds its first element");
 
     assert_eq!(origin.get_offset(), 0, "The origin place is the first");
@@ -169,14 +169,14 @@ impl StaticGeometry {
   }
 
   /// Uploads what was added, changed and removed since the last frame.
-  pub(crate) fn flush(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) {
+  pub(crate) fn flush(&mut self, device: &wgpu::Device, encoder: &mut FrameEncoder) {
     xrf_profiler::scope!("flush geometry");
 
     for buffer in self.list_spans_mut() {
-      buffer.flush(device, queue);
+      buffer.flush(encoder);
     }
 
-    self.rows.sync(device, queue, &mut self.row_records, |row| *row);
+    self.rows.sync(device, encoder, &mut self.row_records, |row| *row);
   }
 
   /// Adds a row, a place with a progressive band, to the rows the cull walks.
@@ -195,17 +195,22 @@ impl StaticGeometry {
   /// # Errors
   ///
   /// Returns an error when an arena would outgrow the device's limit, or the size does not fit one.
-  pub(crate) fn reserve(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, size: &SectorSize) -> XrfResult<()> {
+  pub(crate) fn reserve(
+    &mut self,
+    device: &wgpu::Device,
+    encoder: &mut FrameEncoder,
+    size: &SectorSize,
+  ) -> XrfResult<()> {
     let vertices: [(StaticLayout, u64); 2] = [
       (StaticLayout::Baked, size.baked_vertices),
       (StaticLayout::Tree, size.instance_vertices),
     ];
 
     for (layout, count) in vertices {
-      self.words[layout.get_index()].reserve(device, queue, Self::fit_count(count)?)?;
+      self.words[layout.get_index()].reserve(device, encoder, Self::fit_count(count)?)?;
     }
 
-    self.indices.reserve(device, queue, Self::fit_count(size.indices)?)?;
+    self.indices.reserve(device, encoder, Self::fit_count(size.indices)?)?;
 
     Ok(())
   }
@@ -225,7 +230,7 @@ impl StaticGeometry {
   pub(crate) fn allocate(
     &mut self,
     device: &wgpu::Device,
-    queue: &wgpu::Queue,
+    encoder: &mut FrameEncoder,
     writer: &StaticSceneWriter<'_>,
   ) -> XrfResult<StaticSpans> {
     let mut spans: StaticSpans = StaticSpans::default();
@@ -242,7 +247,7 @@ impl StaticGeometry {
 
     for (layout, count) in writer.vertex_counts.iter().enumerate() {
       if result.is_ok() {
-        result = Self::allocate_span(&mut self.words[layout], device, queue, *count as usize)
+        result = Self::allocate_span(&mut self.words[layout], device, encoder, *count as usize)
           .map(|span| spans.words[layout] = span);
       }
     }
@@ -259,7 +264,7 @@ impl StaticGeometry {
 
     for ((buffer, held), count) in buffers.into_iter().zip(counts) {
       if result.is_ok() {
-        result = Self::allocate_span(buffer, device, queue, count).map(|span| *held = span);
+        result = Self::allocate_span(buffer, device, encoder, count).map(|span| *held = span);
       }
     }
 
@@ -402,14 +407,14 @@ impl StaticGeometry {
   fn allocate_span(
     buffer: &mut SpanBuffer,
     device: &wgpu::Device,
-    queue: &wgpu::Queue,
+    encoder: &mut FrameEncoder,
     count: usize,
   ) -> XrfResult<Option<Span>> {
     if count == 0 {
       return Ok(None);
     }
 
-    buffer.allocate(device, queue, count as u32).map(Some)
+    buffer.allocate(device, encoder, count as u32).map(Some)
   }
   /// Reports a span buffer's elements in use and its capacity.
   fn report_use(buffer: &SpanBuffer) -> RenderPoolUse {

@@ -73,6 +73,13 @@ impl SpanAllocator {
       .max(self.capacity.saturating_add(count.max(1).saturating_mul(2)))
   }
 
+  /// Returns the capacity to grow to so the new region holds `count` elements in spans of any sizes and order.
+  ///
+  /// The last of the spans finds only the room left for it, and its size is rounded up to its bin by at most an eighth.
+  pub fn get_reserved_capacity(&self, count: u32) -> u32 {
+    self.capacity.saturating_add(count).saturating_add(count / 8)
+  }
+
   /// Extends the allocator to `capacity` elements, adding the new ones as a region.
   ///
   /// # Panics

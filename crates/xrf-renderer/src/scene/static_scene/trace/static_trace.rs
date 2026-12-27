@@ -278,7 +278,7 @@ impl StaticTrace {
     }
 
     if is_changed || !chosen.is_empty() {
-      self.list_instances(upload.device, upload.queue, &inputs);
+      self.list_instances(upload.device, upload.encoder, &inputs);
     }
 
     built

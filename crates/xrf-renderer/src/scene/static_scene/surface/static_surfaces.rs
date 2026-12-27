@@ -3,6 +3,7 @@ use std::sync::Arc;
 use xrf_collections::{BTreeSet, HashMap};
 use xrf_material::XraySurfaceDescriptor;
 use xrf_renderer_contract::RenderAssetSource;
+use xrf_renderer_core::FrameEncoder;
 use xrf_visual::SectorSurface;
 
 use crate::scene::static_scene::geometry::growable_buffer::GrowableBuffer;
@@ -35,41 +36,29 @@ pub(crate) struct StaticSurfaces {
 }
 
 impl StaticSurfaces {
-  pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue) -> Self {
-    let mut surfaces: Self = Self {
-      buffer: GrowableBuffer::new(device, "static surfaces", wgpu::BufferUsages::STORAGE),
+  pub(crate) fn new(device: &wgpu::Device) -> Self {
+    Self {
+      // No surface uses row zero, so a slot left at zero still reads a valid row.
+      buffer: GrowableBuffer::new(
+        device,
+        "static surfaces",
+        wgpu::BufferUsages::STORAGE,
+        bytemuck::bytes_of(&StaticSurface::default()),
+      ),
       texture_slots: BTreeSet::new(),
       environment_slots: BTreeSet::new(),
       distortion_slots: BTreeSet::new(),
       rows: HashMap::new(),
       impostor_rows: HashMap::new(),
       count: 1,
-    };
-    let mut encoder: wgpu::CommandEncoder = device.create_command_encoder(&Default::default());
-
-    // No surface uses row zero, so a slot left at zero still reads a valid row.
-    surfaces.buffer.append(
-      device,
-      queue,
-      &mut encoder,
-      bytemuck::bytes_of(&StaticSurface::default()),
-    );
-    queue.submit([encoder.finish()]);
-
-    surfaces
+    }
   }
 
   /// Appends the new surfaces of a writer to the shared buffer.
-  pub(crate) fn put(
-    &mut self,
-    device: &wgpu::Device,
-    queue: &wgpu::Queue,
-    encoder: &mut wgpu::CommandEncoder,
-    writer: &StaticSceneWriter<'_>,
-  ) {
+  pub(crate) fn put(&mut self, device: &wgpu::Device, encoder: &mut FrameEncoder, writer: &StaticSceneWriter<'_>) {
     self
       .buffer
-      .append(device, queue, encoder, bytemuck::cast_slice(&writer.surfaces));
+      .append(device, encoder, bytemuck::cast_slice(&writer.surfaces));
   }
 
   /// Returns the row, class, material type and surface passes of `ask`'s surface, adding its row to `writer` on the

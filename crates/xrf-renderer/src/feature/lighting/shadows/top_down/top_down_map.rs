@@ -2,8 +2,8 @@ use xrf_math::glam;
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer_contract::{CameraView, RenderRect, StaticLayout};
 use xrf_renderer_core::{
-  GraphBuffer, GraphBufferAccess, GraphDeclaration, GraphDepthAttachment, GraphTexture, GraphTextureDescriptor,
-  UniformBinding,
+  FrameEncoder, GraphBuffer, GraphBufferAccess, GraphDeclaration, GraphDepthAttachment, GraphTexture,
+  GraphTextureDescriptor, UniformBinding,
 };
 
 use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
@@ -20,7 +20,6 @@ use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::weather::water::draw::water_depth_parameters::WaterDepthParameters;
 use crate::feature::weather::water::draw::water_groups::WaterGroups;
 use crate::feature::weather::water::water_uniform::WaterUniform;
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::static_scene_handles::StaticSceneHandles;
 use crate::frame::targets::texture_copy::add_texture_copy;
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;

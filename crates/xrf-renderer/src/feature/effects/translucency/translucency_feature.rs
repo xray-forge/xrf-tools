@@ -3,8 +3,8 @@ mod translucency_feature_glass;
 use xrf_math::glam::Mat4;
 use xrf_renderer_contract::{CameraFrustum, CameraView, StaticLayout};
 use xrf_renderer_core::{
-  FrameGraph, GraphBuffer, GraphColorAttachment, GraphDeclaration, GraphDepthAttachment, RasterPassBuilder,
-  StorageArray,
+  FrameEncoder, FrameGraph, GraphBuffer, GraphColorAttachment, GraphDeclaration, GraphDepthAttachment,
+  RasterPassBuilder, StorageArray,
 };
 
 use crate::feature::effects::over_scene::add_over_scene;
@@ -17,7 +17,6 @@ use crate::feature::scene::statics::draw::static_layout_bindings::StaticLayoutBi
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_prepare::ViewPrepare;
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
-use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::jitter_guard::JitterGuard;
 use crate::frame::targets::screen_tiles::ScreenTiles;
 use crate::pass::level_passes::LevelPasses;
