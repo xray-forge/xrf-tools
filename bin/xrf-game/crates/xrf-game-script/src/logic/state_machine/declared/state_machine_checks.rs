@@ -1,5 +1,6 @@
 use xrf_collections::BTreeSet;
 use xrf_game_definition::DefinitionLoader;
+use xrf_game_expression::Condition;
 use xrf_text::EditDistance;
 
 use crate::logic::condition::condition_reads::ConditionReads;
@@ -61,14 +62,8 @@ impl<'m> StateMachineChecks<'m> {
         failures.push((path.clone(), problem));
       }
 
-      if self.is_never_evaluated_again(transition) {
-        failures.push((
-          path,
-          String::from(
-            "is evaluated only once, as its 'if' reads nothing that tells of a change: write 'when.event' or \
-             'when.every', or add the same transition without an 'if' after it",
-          ),
-        ));
+      if let Some(problem) = self.find_wait_problem(transition) {
+        failures.push((path, problem));
       }
     }
 
@@ -214,20 +209,35 @@ impl<'m> StateMachineChecks<'m> {
       .filter(move |transition| transition.from.as_ref() == Some(&state.name))
   }
 
-  /// Returns whether `transition` is evaluated once and nothing is taken in its place when it does not hold, so the
-  /// state machine could be stuck in its state. A branch that ends with an unconditional transition is not.
-  fn is_never_evaluated_again(&self, transition: &DeclaredTransition) -> bool {
-    let Some(condition) = &transition.condition else {
-      return false;
-    };
+  /// Returns the reason `transition` would not be evaluated again as what its condition reads changes, if it would not.
+  /// One followed by the same transition without a condition is evaluated once by design.
+  fn find_wait_problem(&self, transition: &DeclaredTransition) -> Option<String> {
+    const REMEDY: &str =
+      "write 'when.changed', 'when.event' or 'when.every', or add the same transition without an 'if' after it";
 
-    transition.trigger.hears_changes()
-      && ConditionReads::of(condition).is_empty()
-      && !self
-        .state_machine
-        .transitions
-        .iter()
-        .any(|other| other.from == transition.from && other.trigger == transition.trigger && other.condition.is_none())
+    let condition: &Condition = transition.condition.as_ref()?;
+    let is_branch: bool = self
+      .state_machine
+      .transitions
+      .iter()
+      .any(|other| other.from == transition.from && other.trigger == transition.trigger && other.condition.is_none());
+
+    if is_branch || !transition.trigger.hears_changes() {
+      return None;
+    }
+
+    let reads: ConditionReads = ConditionReads::of(condition);
+
+    if let Some(untracked) = reads.describe_untracked() {
+      return Some(format!(
+        "may miss what it waits for, as nothing tells when {untracked} changes: {REMEDY}"
+      ));
+    }
+
+    reads
+      .tracked
+      .is_empty()
+      .then(|| format!("is evaluated only once, as its 'if' reads nothing that changes: {REMEDY}"))
   }
 
   /// Returns the reason the state machine has no state `name`, if it has none.

@@ -391,6 +391,83 @@ do.1 = { action = set_fact, fact = told }
 }
 
 #[test]
+fn runs_when_a_creature_dies_or_lives_again_long_after_the_facts_were_set() {
+  let mut game: GameState = with(
+    armed_state(),
+    "\
+[fact.boss]
+type = entity
+
+[fact.doomed]
+
+[fact.healed]
+
+[fact.hunted]
+
+[rule.a_kills]
+if = doomed
+do.1 = { action = set_health, entity = boss, health = 0 }
+
+[rule.b_heals]
+if = healed
+do.1 = { action = set_health, entity = boss, health = 1 }
+
+[rule.c_is_dead]
+if = hunted and not is_alive(boss)
+do.1 = { action = set_health, entity = actor, health = 1 }
+
+[rule.d_is_back]
+if = healed and is_alive(boss)
+do.1 = { action = set_health, entity = actor, health = 1 }
+",
+  );
+  let boss: ObjectId = add_shooter(&mut game);
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, game);
+
+  stepper
+    .step([set("boss", &boss.to_string()), set("hunted", "true")])
+    .expect("a step");
+  stepper.step([]).expect("a step");
+  stepper.step([set("doomed", "true")]).expect("a step");
+  stepper.step([]).expect("a step");
+  stepper.step([set("healed", "true")]).expect("a step");
+  stepper.step([]).expect("a step");
+
+  assert_eq!(
+    list_fired(stepper.get_state()),
+    ["2 a_kills", "3 c_is_dead", "4 b_heals", "4 d_is_back", "5 d_is_back"]
+  );
+}
+
+#[test]
+fn runs_at_each_change_of_the_facts_it_names_and_reads_the_rest_as_guards() {
+  let game: GameState = with(
+    armed_state(),
+    "\
+[fact.brought]
+type = integer
+
+[fact.closed]
+
+[rule.counts]
+when.changed = brought
+if = not closed and health(actor) > 0.5
+do.1 = { action = set_health, entity = actor, health = 1 }
+",
+  );
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, game);
+
+  stepper.step([]).expect("a step");
+  stepper.step([set("brought", "1")]).expect("a step");
+  stepper.step([set("brought", "2")]).expect("a step");
+  stepper.step([set("closed", "true")]).expect("a step");
+  stepper.step([set("brought", "3")]).expect("a step");
+  stepper.step([set("closed", "false")]).expect("a step");
+
+  assert_eq!(list_fired(stepper.get_state()), ["1 counts", "2 counts"]);
+}
+
+#[test]
 fn evaluates_only_the_rules_that_a_change_wakes_however_many_wait() {
   let declare = |number: u32| {
     format!(

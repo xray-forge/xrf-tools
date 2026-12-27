@@ -104,6 +104,7 @@ impl GameState {
         world_rules: RuleStates::default(),
         state_machines: WorldStateMachines::default(),
         transfers: Vec::new(),
+        life_changes: Vec::new(),
       },
       rules,
       static_data: Arc::new(GameStaticData {
@@ -170,7 +171,7 @@ impl GameState {
       pool: Some(Arc::clone(pool)),
     };
 
-    state.world.objects.forget_transfers();
+    state.world.objects.forget_life_changes_and_transfers();
 
     // Movement starts at the level's camera, so the actor is moved to its spawn place before the first frame, which
     // must not show a teleport.

@@ -40,7 +40,7 @@ impl GameConditionText {
     format!(
       "did not hold at tick {}, {}{}: {}",
       failed.tick,
-      GameLogicText::describe_cause(failed.cause, state),
+      GameLogicText::describe_cause(&failed.cause, state),
       GameLogicText::describe_roles(&failed.roles, state),
       Self::describe_terms(&failed.terms).join(", ")
     )

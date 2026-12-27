@@ -58,10 +58,15 @@ if = item_count(subject, medkit) > 0
 do.1 = { action = set_fact, fact = medic_died }
 ```
 
-- **What wakes it.** Without `when`, a change of anything its `if` reads that tells of its changes, and once when the
-  game first has the rule. Those are facts, the state of a state machine (`in_state`), how many of an item something
-  holds (`item_count`) and who is inside a volume (`in_volume`). A function says so by `get_read`; the others, such as
-  `is_alive`, wake nothing. Else `when.event`, or `when.every`, in seconds of play, first after that time.
+- **What wakes it.** Without `when`, a change of anything its `if` reads, and once when the game first has the rule.
+  Else one of:
+  - `when.changed`, facts whose every change runs it while its `if` holds; the rest of the `if` only guards;
+  - `when.event`;
+  - `when.every`, in seconds of play, first after that time.
+- **What tells of its changes** is a `WorldRead`: a fact, the state of a state machine (`in_state`), who holds how many
+  of an item (`item_count`), who is inside a volume (`in_volume`) and which creatures are alive (`is_alive`). Each
+  function says by `get_read` whether its answer is one of them, never changes (`section`), or changes without telling
+  (`health`). A rule or a transition that waits by an `if` with the last kind is refused, as it could miss its moment.
 - **Its events** are those script callbacks hear (`src/event/`), each once:
 
   | Event                             | Happens when                                 | Also names |
@@ -104,8 +109,9 @@ states.done.final = true
 ```
 
 - **What wakes a transition.** Without `when`, entering its state, then a change of what its `if` reads, as for a rule.
-  Else `when.event`, `when.after` or `when.every`, both timed from entering the state. A state machine that waits costs
-  nothing: transitions are found by what changed, and times wait in one sorted set (`StateMachineTimers`).
+  Else `when.changed` or `when.event`, or `when.after` or `when.every`, both timed from entering the state. A state
+  machine that waits costs nothing: transitions are found by what changed, and times wait in one sorted set
+  (`StateMachineTimers`).
 - **Which is taken.** The first woken that holds, those of the state before the shared `transitions`, which leave every
   state but final ones and the one each leads to. A state machine takes at most one a tick, so none loops within a
   tick. The transition's `do` runs first, then the new state's `enter`.

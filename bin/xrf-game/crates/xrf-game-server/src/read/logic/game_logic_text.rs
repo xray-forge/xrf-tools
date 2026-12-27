@@ -1,10 +1,14 @@
 use std::time::Duration;
 
+use xrf_collections::BTreeSet;
 use xrf_game_archive::StateKeySpace;
+use xrf_game_definition::DefinitionReference;
 use xrf_game_expression::{ExpressionRole, ExpressionRoles};
-use xrf_game_facts::FactDefinitions;
+use xrf_game_facts::{FactDefinitions, FactKind};
 use xrf_game_objects::ObjectId;
-use xrf_game_script::{ConditionReads, DeclaredTransition, LogicCause, RuleTrigger, TransitionTrigger};
+use xrf_game_script::{
+  ConditionReads, DeclaredTransition, LogicCause, RuleTrigger, TransitionTrigger, WorldChange, WorldRead,
+};
 use xrf_game_state::GameState;
 
 /// Texts by which tools name what wakes a rule or a transition.
@@ -15,6 +19,7 @@ impl GameLogicText {
   pub(crate) fn describe_trigger(trigger: &RuleTrigger, facts: &FactDefinitions) -> String {
     match trigger {
       RuleTrigger::Reads(reads) => Self::describe_reads(reads, facts),
+      RuleTrigger::Changed(named) => Self::describe_changed(named),
       RuleTrigger::Interval(interval) => Self::describe_interval(*interval),
       RuleTrigger::Event(event) => format!("at each {}", event.get_name()),
     }
@@ -23,38 +28,46 @@ impl GameLogicText {
   /// Describes what `transition` waits for: `at once`, `after 5 s`, `at each death`. `None` for a change of what its
   /// condition reads, which the condition itself names.
   pub(crate) fn describe_wait(transition: &DeclaredTransition) -> Option<String> {
-    match transition.trigger {
+    match &transition.trigger {
       TransitionTrigger::Condition => transition
         .condition
         .as_ref()
-        .is_none_or(|condition| ConditionReads::of(condition).is_empty())
+        .is_none_or(|condition| ConditionReads::of(condition).tracked.is_empty())
         .then(|| String::from("at once")),
-      TransitionTrigger::After(time) => Some(format!("after {} s", Self::round_seconds(time))),
-      TransitionTrigger::Interval(time) => Some(Self::describe_interval(time)),
+      TransitionTrigger::Changed(named) => Some(Self::describe_changed(named)),
+      TransitionTrigger::After(time) => Some(format!("after {} s", Self::round_seconds(*time))),
+      TransitionTrigger::Interval(time) => Some(Self::describe_interval(*time)),
       TransitionTrigger::Event(event) => Some(format!("at each {}", event.get_name())),
     }
   }
 
   /// Describes `cause` of a firing in `state`: `robbed changed`.
-  pub(crate) fn describe_cause(cause: LogicCause, state: &GameState) -> String {
+  pub(crate) fn describe_cause(cause: &LogicCause, state: &GameState) -> String {
     match cause {
       LogicCause::Start => String::from("new to the game"),
       LogicCause::Request => String::from("asked for"),
       LogicCause::Entered => String::from("at once"),
-      LogicCause::Fact(fact) => match state.static_data.facts.get(fact) {
-        Some(declared) => format!("{} changed", declared.name),
-        None => String::from("a fact changed"),
-      },
-      LogicCause::StateMachine(state_machine) => match state.static_data.state_machines.get(state_machine) {
-        Some(declared) => format!("{} entered a state", declared.name),
-        None => String::from("a state machine entered a state"),
-      },
-      LogicCause::Items(holder) => format!("the items of {} changed", Self::describe_object(holder, state)),
-      LogicCause::Volume(volume) => {
-        format!("somebody entered or exited {}", Self::describe_object(volume, state))
-      }
+      LogicCause::Changed(change) => Self::describe_change(change, state),
       LogicCause::After | LogicCause::Interval => String::from("its time came"),
       LogicCause::Event(event) => String::from(event.get_name()),
+    }
+  }
+
+  /// Describes `change`: `robbed changed`, `7327 zat_guide died or came to life`.
+  fn describe_change(change: &WorldChange, state: &GameState) -> String {
+    let object: String = change
+      .object
+      .map_or_else(|| String::from("somebody"), |id| Self::describe_object(id, state));
+
+    match &change.read {
+      WorldRead::Fact(fact) => match state.static_data.facts.find_key(*fact) {
+        Some(name) => format!("{name} changed"),
+        None => String::from("a fact changed"),
+      },
+      WorldRead::StateMachine(name) => format!("{name} entered a state"),
+      WorldRead::Items(item) => format!("the {item} items of {object} changed"),
+      WorldRead::Volume(_) => format!("somebody entered or exited {object}"),
+      WorldRead::Life => format!("{object} died or came to life"),
     }
   }
 
@@ -81,18 +94,26 @@ impl GameLogicText {
   }
 
   /// Describes a change of `reads`: `when opened or robbed changes`.
-  fn describe_reads(reads: &ConditionReads, facts: &FactDefinitions) -> String {
+  fn describe_reads(reads: &BTreeSet<WorldRead>, facts: &FactDefinitions) -> String {
     let names: Vec<String> = reads
-      .facts
       .iter()
-      .filter_map(|fact| facts.find_key(*fact))
-      .map(String::from)
-      .chain(reads.state_machines.iter().cloned())
-      .chain(reads.items.iter().map(|item| format!("who holds {item}")))
-      .chain(reads.volumes.iter().map(|volume| format!("who is in {volume}")))
+      .filter_map(|read| match read {
+        WorldRead::Fact(fact) => facts.find_key(*fact).map(String::from),
+        WorldRead::StateMachine(name) => Some(name.to_string()),
+        WorldRead::Items(item) => Some(format!("who holds {item}")),
+        WorldRead::Volume(volume) => Some(format!("who is in {volume}")),
+        WorldRead::Life => Some(String::from("who is alive")),
+      })
       .collect();
 
     format!("when {} changes", names.join(" or "))
+  }
+
+  /// Describes a wait for the facts `named` alone: `at each change of brought`.
+  fn describe_changed(named: &[DefinitionReference<FactKind>]) -> String {
+    let names: Vec<&str> = named.iter().map(DefinitionReference::get_name).collect();
+
+    format!("at each change of {}", names.join(" or "))
   }
 
   fn describe_interval(interval: Duration) -> String {

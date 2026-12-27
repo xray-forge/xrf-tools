@@ -1,17 +1,21 @@
 use std::time::Duration;
 
 use serde::Serialize;
+use xrf_game_definition::DefinitionReference;
 use xrf_game_expression::ExpressionRole;
+use xrf_game_facts::FactKind;
 
 use crate::event::script_event_kind::ScriptEventKind;
 use crate::logic::state_machine::written::transition_when::TransitionWhen;
 
 /// What a transition of a state machine waits for.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum TransitionTrigger {
   /// Nothing but its condition: it is evaluated as the state is entered and as what the condition reads changes.
   Condition,
+  /// A change of one of these facts.
+  Changed(Vec<DefinitionReference<FactKind>>),
   /// This much time in the state, then its condition as for [`Self::Condition`].
   After(Duration),
   /// Each end of this much time in the state.
@@ -31,39 +35,40 @@ impl TransitionTrigger {
       Duration::try_from_secs_f32(seconds).map_err(|error| format!("cannot wait for {seconds} seconds: {error}"))
     };
 
-    match when {
-      None => Ok(Self::Condition),
-      Some(TransitionWhen {
-        event: Some(event),
-        after: None,
-        every: None,
-      }) => Ok(Self::Event(event)),
-      Some(TransitionWhen {
-        event: None,
-        after: Some(seconds),
-        every: None,
-      }) => count(seconds).map(Self::After),
-      Some(TransitionWhen {
-        event: None,
-        after: None,
-        every: Some(seconds),
-      }) => count(seconds).map(Self::Interval),
-      Some(_) => Err(String::from(
-        "waits for more than one thing: write 'event', 'after' or 'every'",
+    let Some(TransitionWhen {
+      changed,
+      event,
+      after,
+      every,
+    }) = when
+    else {
+      return Ok(Self::Condition);
+    };
+
+    match (changed.is_empty(), event, after, every) {
+      (false, None, None, None) => Ok(Self::Changed(changed)),
+      (true, Some(event), None, None) => Ok(Self::Event(event)),
+      (true, None, Some(seconds), None) => count(seconds).map(Self::After),
+      (true, None, None, Some(seconds)) => count(seconds).map(Self::Interval),
+      (true, None, None, None) => Err(String::from(
+        "names nothing to wait for: write 'changed', 'event', 'after' or 'every'",
+      )),
+      _ => Err(String::from(
+        "waits for more than one thing: write 'changed', 'event', 'after' or 'every'",
       )),
     }
   }
 
   /// Returns the roles of the entities a transition is evaluated for.
-  pub(crate) fn get_roles(self) -> &'static [ExpressionRole] {
+  pub(crate) fn get_roles(&self) -> &'static [ExpressionRole] {
     match self {
       Self::Event(event) => event.get_roles(),
-      Self::Condition | Self::After(_) | Self::Interval(_) => &[],
+      Self::Condition | Self::Changed(_) | Self::After(_) | Self::Interval(_) => &[],
     }
   }
 
   /// Returns whether a change of what its condition reads wakes it.
-  pub(crate) fn hears_changes(self) -> bool {
+  pub(crate) fn hears_changes(&self) -> bool {
     matches!(self, Self::Condition | Self::After(_))
   }
 }

@@ -2,6 +2,7 @@ use xrf_game_expression::{ConditionReport, ExpressionRoles};
 use xrf_random::RandomAddress;
 
 use crate::api::game_object_api::GameObjectApi;
+use crate::logic::logic_event::LogicEvent;
 use crate::logic::logic_tick::LogicTick;
 use crate::logic::rule::declared_rule::DeclaredRule;
 use crate::logic::rule::rule_definitions::RuleDefinitions;
@@ -15,7 +16,6 @@ use crate::logic::trace::logic_firing::LogicFiring;
 use crate::logic::trace::logic_id::LogicId;
 use crate::logic::trace::logic_source::LogicSource;
 use crate::logic::trace::logic_trace::LogicTrace;
-use crate::logic::wake::logic_woken::LogicWoken;
 
 /// Step of the rules: they run one by one, in name order and for one rule in the order its events were told.
 pub(crate) struct RuleStep<'s> {
@@ -37,10 +37,10 @@ impl RuleStep<'_> {
   /// Returns the rules `tick` wakes, in the order they run.
   pub(crate) fn wake(&mut self, tick: &LogicTick) -> Vec<WokenRule> {
     let mut woken: Vec<WokenRule> = Vec::new();
-    let mut add = |rules: &[RuleId], cause: LogicCause, roles: ExpressionRoles| {
+    let mut add = |rules: &[RuleId], cause: &LogicCause, roles: ExpressionRoles| {
       woken.extend(rules.iter().map(|rule| WokenRule {
         rule: *rule,
-        cause,
+        cause: cause.clone(),
         roles,
       }));
     };
@@ -53,15 +53,23 @@ impl RuleStep<'_> {
         .get(*rule)
         .is_some_and(|rule| matches!(rule.trigger, RuleTrigger::Reads(_)))
     });
-    add(&met, LogicCause::Start, ExpressionRoles::default());
+    add(&met, &LogicCause::Start, ExpressionRoles::default());
 
-    for LogicWoken { wake, cause, roles } in &tick.woken {
-      add(self.rules.list_by(wake), *cause, *roles);
+    for change in &tick.changes {
+      add(
+        self.rules.list_by_read(&change.read),
+        &LogicCause::Changed(change.clone()),
+        ExpressionRoles::default(),
+      );
+    }
+
+    for LogicEvent { kind, roles } in &tick.events {
+      add(self.rules.list_by_event(*kind), &LogicCause::Event(*kind), *roles);
     }
 
     for rule in self.rules.list_intervals() {
       if self.is_due(*rule, tick) {
-        add(&[*rule], LogicCause::Interval, ExpressionRoles::default());
+        add(&[*rule], &LogicCause::Interval, ExpressionRoles::default());
       }
     }
 
@@ -76,7 +84,7 @@ impl RuleStep<'_> {
   pub(crate) fn run(&mut self, api: &mut GameObjectApi<'_>, woken: Vec<WokenRule>, trace: &mut LogicTrace) {
     for woken in woken {
       trace.wake(LogicId::Rule(woken.rule));
-      self.evaluate(api, &woken, trace);
+      self.evaluate(api, woken, trace);
     }
   }
 
@@ -95,8 +103,8 @@ impl RuleStep<'_> {
   }
 
   /// Runs the actions of `woken` when its condition holds now.
-  fn evaluate(&mut self, api: &mut GameObjectApi<'_>, woken: &WokenRule, trace: &mut LogicTrace) {
-    let WokenRule { rule: id, cause, roles } = *woken;
+  fn evaluate(&mut self, api: &mut GameObjectApi<'_>, woken: WokenRule, trace: &mut LogicTrace) {
+    let WokenRule { rule: id, cause, roles } = woken;
     let Some(rule) = self.rules.get(id) else {
       return;
     };

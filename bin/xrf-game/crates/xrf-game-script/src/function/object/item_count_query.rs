@@ -5,6 +5,7 @@ use xrf_game_objects::ObjectId;
 use crate::api::game_query_context::GameQueryContext;
 use crate::function::expression::game_function_read::GameFunctionRead;
 use crate::function::game_value_query::GameValueQuery;
+use crate::logic::wake::world_read::WorldRead;
 
 /// Number of items of one definition that an object holds. An ammo box counts as one, whatever its rounds.
 #[derive(Clone, Debug, Definition)]
@@ -20,8 +21,8 @@ impl GameValueQuery for ItemCountQuery {
 
   type Value = u32;
 
-  fn get_read(&self) -> Option<GameFunctionRead> {
-    Some(GameFunctionRead::Items(self.item.get_name().to_ascii_lowercase()))
+  fn get_read(&self) -> GameFunctionRead {
+    GameFunctionRead::Tracked(WorldRead::of_items(self.item.get_name()))
   }
 
   fn find(&self, context: &GameQueryContext<'_>, subject: ObjectId) -> Option<u32> {

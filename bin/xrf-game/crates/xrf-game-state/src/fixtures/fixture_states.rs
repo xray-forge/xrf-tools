@@ -346,6 +346,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
       world_rules: RuleStates::default(),
       state_machines: WorldStateMachines::default(),
       transfers: Vec::new(),
+      life_changes: Vec::new(),
     },
     rules: GameRules::default(),
     static_data: Arc::new(GameStaticData {

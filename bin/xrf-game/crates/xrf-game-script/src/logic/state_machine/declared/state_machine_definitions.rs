@@ -24,7 +24,7 @@ use crate::logic::state_machine::declared::transition_trigger::TransitionTrigger
 use crate::logic::state_machine::written::state_machine_definition::StateMachineDefinition;
 use crate::logic::state_machine::written::transition_definition::TransitionDefinition;
 use crate::logic::wake::logic_index::LogicIndex;
-use crate::logic::wake::logic_wake::LogicWake;
+use crate::logic::wake::world_read::WorldRead;
 
 /// State machines of a game, in name order, with the transitions that each trigger wakes. They are read once at its
 /// start and never saved or digested; `WorldStateMachines` keeps the state of each.
@@ -61,7 +61,7 @@ impl StateMachineDefinitions {
       }
     }
 
-    declared.index();
+    declared.index(facts);
 
     for state_machine in &declared.state_machines {
       for problem in
@@ -180,14 +180,19 @@ impl StateMachineDefinitions {
       .collect()
   }
 
-  /// Returns the transitions that `wake` wakes, those of state machines in another state too.
-  pub(crate) fn list_by(&self, wake: &LogicWake) -> &[TransitionId] {
-    self.waiting.list(wake)
+  /// Returns the transitions that a change of `read` wakes, those of state machines in another state too.
+  pub(crate) fn list_by_read(&self, read: &WorldRead) -> &[TransitionId] {
+    self.waiting.list_by_read(read)
+  }
+
+  /// Returns the transitions that an event of kind `event` wakes, those of state machines in another state too.
+  pub(crate) fn list_by_event(&self, event: ScriptEventKind) -> &[TransitionId] {
+    self.waiting.list_by_event(event)
   }
 
   /// Returns whether a transition waits for events of kind `event`.
   pub fn waits_for(&self, event: ScriptEventKind) -> bool {
-    !self.list_by(&LogicWake::Event(event)).is_empty()
+    !self.list_by_event(event).is_empty()
   }
 
   /// Returns every transition of `state_machine` with its number, in the order they are evaluated.
@@ -291,8 +296,8 @@ impl StateMachineDefinitions {
     })
   }
 
-  /// Numbers the transitions, and lists them by what wakes them.
-  fn index(&mut self) {
+  /// Numbers the transitions, and lists them by what wakes them, some of it changes of `facts`.
+  fn index(&mut self, facts: &FactDefinitions) {
     let mut numbers: Vec<Range<u32>> = Vec::with_capacity(self.state_machines.len());
     let mut waiting: LogicIndex<TransitionId> = LogicIndex::default();
     let mut next: u32 = 0;
@@ -305,14 +310,24 @@ impl StateMachineDefinitions {
 
         next += 1;
 
-        if let TransitionTrigger::Event(event) = transition.trigger {
-          waiting.add_event(event, number);
-        }
-
-        if let Some(condition) = &transition.condition
-          && transition.trigger.hears_changes()
-        {
-          waiting.add_reads(&ConditionReads::of(condition), |name| self.find(name), number);
+        match &transition.trigger {
+          TransitionTrigger::Condition | TransitionTrigger::After(_) => {
+            for read in transition
+              .condition
+              .iter()
+              .flat_map(|it| ConditionReads::of(it).tracked)
+            {
+              waiting.add_read(read, number);
+            }
+          }
+          TransitionTrigger::Changed(named) => {
+            for read in WorldRead::list_facts(named, facts) {
+              waiting.add_read(read, number);
+            }
+          }
+          TransitionTrigger::Event(event) => waiting.add_event(*event, number),
+          // The clock of its state wakes it.
+          TransitionTrigger::Interval(_) => {}
         }
       }
 

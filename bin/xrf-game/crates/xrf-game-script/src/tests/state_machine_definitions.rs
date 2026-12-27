@@ -8,7 +8,7 @@ use crate::logic::rule::rule_definition::RuleDefinition;
 use crate::logic::rule::rule_definitions::RuleDefinitions;
 use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
 use crate::logic::state_machine::written::state_machine_definition::StateMachineDefinition;
-use crate::logic::wake::logic_wake::LogicWake;
+use crate::logic::wake::world_read::WorldRead;
 
 /// Reads the state machines and rules of `text` beside the facts `met` and `opened`, and returns the state machines
 /// with a line for each issue.
@@ -71,7 +71,6 @@ states.angry.final = true
 
   assert!(issues.is_empty(), "{issues:?}");
 
-  let door = state_machines.find("jup.door").expect("the door");
   let list = |numbers: &[_]| -> Vec<String> {
     numbers
       .iter()
@@ -88,16 +87,16 @@ states.angry.final = true
   };
 
   assert_eq!(
-    list(state_machines.list_by(&LogicWake::StateMachine(door))),
+    list(state_machines.list_by_read(&WorldRead::of_state_machine("jup.door"))),
     ["jup.guard Some(\"calm\") -> angry"]
   );
   assert_eq!(
-    list(state_machines.list_by(&LogicWake::Event(ScriptEventKind::Death))),
+    list(state_machines.list_by_event(ScriptEventKind::Death)),
     ["jup.door None -> shut"]
   );
   // A level's names may be written in any case.
   assert_eq!(
-    list(state_machines.list_by(&LogicWake::Volume(String::from("jup_yard")))),
+    list(state_machines.list_by_read(&WorldRead::of_volume("jup_yard"))),
     ["jup.guard Some(\"calm\") -> angry"]
   );
 }
@@ -110,12 +109,16 @@ fn refuses_what_would_never_run_as_written() {
       "the state machine has no state 'opem'; did you mean 'open'?",
     ),
     (
-      "states.shut.transitions.1 = { if = is_alive(actor), to = open }",
-      "is evaluated only once, as its 'if' reads nothing that tells of a change",
+      "states.shut.transitions.1 = { if = chance(0.5), to = open }",
+      "is evaluated only once, as its 'if' reads nothing that changes",
+    ),
+    (
+      "states.shut.transitions.1 = { if = met and health(actor) < 0.5, to = open }",
+      "may miss what it waits for, as nothing tells when 'health' changes",
     ),
     (
       "states.shut.transitions.1 = { when = { after = 1, every = 2 }, to = open }",
-      "waits for more than one thing: write 'event', 'after' or 'every'",
+      "waits for more than one thing: write 'changed', 'event', 'after' or 'every'",
     ),
     (
       "states.shut.transitions.1 = { if = met and is_alive(subject), to = open }",

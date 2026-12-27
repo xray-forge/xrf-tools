@@ -86,7 +86,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Changes with the digested data and with how a step moves the state. Older recordings then differ at their first
 /// digest.
-const PINNED: &str = "daa19aa7bdfa0a59";
+const PINNED: &str = "faa858fa8b011446";
 
 /// Shows which fields moved when [`PINNED`] changes.
 const PINNED_FIELDS: &str = "
@@ -148,6 +148,7 @@ const PINNED_FIELDS: &str = "
   progress.state_machines.changed e754364a
   progress.state_machines.requests e754364a
   progress.transfers e754364a
+  progress.life_changes e754364a
   rules.difficulty 27d9dcee
   level.graph_level daef44ee
   level.entered ec8a6283
@@ -322,6 +323,7 @@ fn moves_with_each_part_of_the_state() {
         world_rules: _,
         state_machines: _,
         transfers: _,
+        life_changes: _,
       },
     rules: GameRules { difficulty: _ },
     static_data: _,
@@ -797,6 +799,9 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
       from: None,
       to: Some(walker_id()),
     });
+  });
+  moves(&["progress.life_changes"], |game| {
+    game.progress.life_changes.push(walker_id());
   });
   moves(&["progress.time.tick"], |game| {
     game

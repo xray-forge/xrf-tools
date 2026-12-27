@@ -39,7 +39,7 @@ impl GameLogicTraceRead {
     let head: String = format!(
       "Tick {}: {name}{moved}, {}{}",
       firing.tick,
-      GameLogicText::describe_cause(firing.cause, state),
+      GameLogicText::describe_cause(&firing.cause, state),
       GameLogicText::describe_roles(&firing.roles, state)
     );
     let terms = firing

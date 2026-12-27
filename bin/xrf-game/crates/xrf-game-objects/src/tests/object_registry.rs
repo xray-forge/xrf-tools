@@ -763,4 +763,11 @@ fn tells_of_each_change_of_holder_in_order_until_taken() {
     ]
   );
   assert!(registry.take_lifecycle().get_transfers().is_empty());
+
+  // What a released object holds leaves it too, however deep.
+  assert!(registry.transfer(id(1), Some(id(0)), 2));
+  registry.take_lifecycle();
+  registry.release(id(0));
+
+  assert_eq!(registry.take_lifecycle().get_transfers(), [transfer(1, Some(0), None)]);
 }

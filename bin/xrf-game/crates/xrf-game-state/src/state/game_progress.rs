@@ -1,6 +1,6 @@
 use xrf_game_archive::Archived;
 use xrf_game_facts::WorldFacts;
-use xrf_game_objects::ObjectTransfer;
+use xrf_game_objects::{ObjectId, ObjectTransfer};
 use xrf_game_script::{RuleStates, WorldStateMachines};
 
 use crate::time::game_time::GameTime;
@@ -20,4 +20,6 @@ pub struct GameProgress {
   /// Objects that changed holder since the world's logic last ran, in the order they did. Saved, as what waits for them
   /// is still to wake.
   pub transfers: Vec<ObjectTransfer>,
+  /// Creatures that died, came to life or left the game alive since the world's logic last ran, saved as well.
+  pub life_changes: Vec<ObjectId>,
 }

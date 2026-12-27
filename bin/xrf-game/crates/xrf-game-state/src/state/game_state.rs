@@ -581,6 +581,7 @@ impl LoopState for GameState {
           world_rules: _,
           state_machines: _,
           transfers,
+          life_changes,
         },
       // Game-wide, not keyed by objects.
       rules: _,
@@ -643,6 +644,7 @@ impl LoopState for GameState {
     .place_online(objects, &lifecycle);
     script_callbacks.forget(&lifecycle);
     transfers.extend_from_slice(lifecycle.get_transfers());
+    life_changes.extend_from_slice(lifecycle.get_life_changes());
     time.apply_deferred(&lifecycle);
   }
 

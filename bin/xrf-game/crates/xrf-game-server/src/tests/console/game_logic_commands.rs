@@ -32,6 +32,15 @@ do.1 = { action = set_fact, fact = robbed }
 when.every = 86400
 if = robbed
 do.1 = { action = set_fact, fact = robbed }
+
+[rule.searching]
+when.changed = guide
+if = health(guide) < 0.5
+do.1 = { action = set_fact, fact = robbed }
+
+[rule.widowed]
+if = robbed and not is_alive(guide)
+do.1 = { action = set_fact, fact = robbed }
 ",
   );
   let mut game: GameState = state();
@@ -47,7 +56,7 @@ do.1 = { action = set_fact, fact = robbed }
     answer("logic trace").lines,
     ["No such rule or state machine has fired lately"]
   );
-  assert_eq!(answer("logic rules unknown").lines, ["None of the 3 declared rules"]);
+  assert_eq!(answer("logic rules unknown").lines, ["None of the 5 declared rules"]);
   assert_eq!(answer("facts set robbed").lines, ["Fact 'robbed' is true"]);
 
   let trace: Vec<String> = answer("logic trace guide").lines;
@@ -72,6 +81,8 @@ do.1 = { action = set_fact, fact = robbed }
       ),
       String::from("mourning     at each death"),
       String::from("night        every 86400 s, if robbed"),
+      String::from("searching    at each change of guide, if health(guide) < 0.5"),
+      String::from("widowed      when guide or robbed or who is alive changes, if robbed and not is_alive(guide)"),
     ]
   );
 }

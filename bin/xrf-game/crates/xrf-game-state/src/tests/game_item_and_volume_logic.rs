@@ -14,6 +14,7 @@ use xrf_game_volumes::{LevelVolume, LevelVolumes, VolumeIndex, VolumeShape};
 use xrf_math::glam::Vec3;
 use xrf_spawn::{ClsId, SpawnId};
 
+use crate::fixtures::combat_fixtures::add_shooter;
 use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_states::{
   SPAWN_LEVEL, player_control, player_id, record, state, static_data_mut, world_command,
@@ -242,4 +243,72 @@ fn a_load_keeps_who_is_inside_and_a_transfer_no_step_has_seen() {
 
   // Not entered anew, and found inside at once by the state that asks.
   assert_eq!(fired, ["item_added", "carrying", "placed"]);
+}
+
+#[test]
+fn wakes_what_counts_the_items_of_a_holder_that_leaves_the_game() {
+  let (mut game, scanner) = open();
+  let GameDefinitions {
+    facts, state_machines, ..
+  } = read_definitions(
+    "\
+[item.scanner]
+class = II_ATTCH
+weight = 1
+cost = 1
+
+[fact.holder]
+type = entity
+
+[state_machine.quest]
+initial = waiting
+autostart = true
+states.waiting.transitions.1 = { when.changed = holder, if = is_alive(holder), to = carried }
+states.carried.transitions.1 = { if = not item_count(holder, scanner) > 0, to = lost }
+states.lost.final = true
+",
+  );
+  let data = static_data_mut(&mut game);
+
+  data.facts = facts;
+  data.state_machines = state_machines;
+
+  let holder: ObjectId = add_shooter(&mut game);
+
+  assert!(game.world.objects.transfer(scanner, Some(holder), 0));
+
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, game);
+
+  step(&mut stepper, 2);
+  stepper
+    .step([world_command(GameWorldCommand::SetFact {
+      fact: String::from("holder"),
+      value: Some(holder.to_string()),
+    })])
+    .expect("a step");
+  step(&mut stepper, 3);
+  assert_eq!(find_state(&stepper), "carried");
+
+  let tick: u64 = stepper.get_time().tick;
+
+  stepper
+    .restore(tick, |game| {
+      assert!(game.release(holder));
+
+      Ok(())
+    })
+    .expect("a holder to release");
+  step(&mut stepper, 2);
+  assert_eq!(find_state(&stepper), "lost");
+}
+
+/// Returns the state of the quest.
+fn find_state(stepper: &LoopStepper<GameState>) -> String {
+  let state_machines = &stepper.get_state().progress.state_machines;
+
+  state_machines
+    .iter()
+    .map(|row| row.state.clone())
+    .next()
+    .expect("a quest that runs")
 }

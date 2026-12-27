@@ -86,6 +86,8 @@ pub use crate::logic::trace::logic_source::LogicSource;
 pub use crate::logic::trace::logic_stats::LogicStats;
 pub use crate::logic::trace::logic_trace::LogicTrace;
 pub use crate::logic::trace::logic_trace_entry::LogicTraceEntry;
+pub use crate::logic::wake::world_change::WorldChange;
+pub use crate::logic::wake::world_read::WorldRead;
 pub use crate::module::script_function::ScriptFunction;
 pub use crate::module::script_module::ScriptModule;
 pub use crate::store::script_stores::ScriptStores;

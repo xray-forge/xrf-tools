@@ -4,7 +4,7 @@ use std::time::Duration;
 use xrf_game_contract::Hit;
 use xrf_game_facts::FactValues;
 use xrf_game_movement::MoverEvent;
-use xrf_game_objects::ObjectTransfer;
+use xrf_game_objects::{ObjectId, ObjectTransfer};
 use xrf_game_script::{
   GameObjectApi, GameQueryContext, LogicChanges, LogicEvent, LogicStep, LogicTrace, RuleDefinitions, RuleStates,
   ScriptContext, ScriptObjectEvent, StateMachineTimers, StateMachineValues,
@@ -95,6 +95,7 @@ impl GameState {
   pub(crate) fn step_logic(&mut self, step: Duration, tick: u64) {
     let rules: Arc<RuleDefinitions> = Arc::clone(&self.static_data.world_rules);
     let transfers: Vec<ObjectTransfer> = std::mem::take(&mut self.progress.transfers);
+    let life_changes: Vec<ObjectId> = std::mem::take(&mut self.progress.life_changes);
     let volume_events: Vec<VolumeEvent> = self.channels.volume_events.get().to_vec();
     let emitted: Vec<LogicEvent> = std::mem::take(&mut self.emitted_events);
 
@@ -133,6 +134,7 @@ impl GameState {
       trace: &mut trace,
       changes: LogicChanges {
         transfers: &transfers,
+        life_changes: &life_changes,
         volume_events: &volume_events,
         events: &events,
       },

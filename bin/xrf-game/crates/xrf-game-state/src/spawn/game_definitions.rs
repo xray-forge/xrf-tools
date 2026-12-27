@@ -12,7 +12,7 @@ use xrf_game_health::{ArmorDefinition, ArmorDefinitions, CreatureHealthDefinitio
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions};
 use xrf_game_navigation::CreatureLocomotionDefinition;
 use xrf_game_script::{
-  ConditionReads, RuleDefinition, RuleDefinitions, StateMachineDefinition, StateMachineDefinitions,
+  ConditionReads, RuleDefinition, RuleDefinitions, StateMachineDefinition, StateMachineDefinitions, WorldRead,
 };
 use xrf_game_weapons::{AmmoDefinition, WeaponDefinition, WeaponDefinitions, WeaponHudDefinition, WeaponKind};
 use xrf_spawn::ClsId;
@@ -93,9 +93,14 @@ impl GameDefinitions {
 
     rules
       .chain(transitions)
-      .filter_map(|(name, condition)| Some((name, ConditionReads::of(condition?).volumes)))
-      .flat_map(|(name, volumes)| volumes.into_iter().map(move |volume| (name.clone(), volume)))
-      .filter(|(_, volume)| !known.contains(volume))
+      .filter_map(|(name, condition)| Some((name, ConditionReads::of(condition?).tracked)))
+      .flat_map(|(name, reads)| {
+        reads.into_iter().filter_map(move |read| match read {
+          WorldRead::Volume(volume) => Some((name.clone(), volume)),
+          _ => None,
+        })
+      })
+      .filter(|(_, volume)| !known.contains(volume.as_ref()))
       .map(
         |(name, volume)| match EditDistance::find_closest(&volume, known.iter().map(String::as_str)) {
           Some(closest) => {

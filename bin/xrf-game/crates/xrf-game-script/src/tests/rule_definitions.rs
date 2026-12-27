@@ -8,6 +8,7 @@ use crate::logic::rule::rule_definition::RuleDefinition;
 use crate::logic::rule::rule_definitions::RuleDefinitions;
 use crate::logic::rule::rule_trigger::RuleTrigger;
 use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
+use crate::logic::wake::world_read::WorldRead;
 
 const FACTS: &str = "\
 [fact.brought]
@@ -74,7 +75,7 @@ fn wakes_by_the_facts_a_condition_reads_unless_it_says_when() {
   assert_eq!(issues, Vec::<String>::new());
   assert!(matches!(
     rules.iter().next().map(|(_, rule)| &rule.trigger),
-    Some(RuleTrigger::Reads(reads)) if reads.facts.len() == 2
+    Some(RuleTrigger::Reads(reads)) if reads.len() == 3 && reads.contains(&WorldRead::Life)
   ));
 
   let (rules, issues) = read(&format!("when = {{ every = 0.5 }}\nif = robbed\n{action}"));
@@ -90,7 +91,7 @@ fn wakes_by_a_fact_an_entity_is_compared_with() {
   assert_eq!(issues, Vec::<String>::new());
   assert!(matches!(
     rules.iter().next().map(|(_, rule)| &rule.trigger),
-    Some(RuleTrigger::Reads(reads)) if reads.facts.len() == 1
+    Some(RuleTrigger::Reads(reads)) if reads.len() == 1
   ));
 }
 
@@ -100,12 +101,29 @@ fn refuses_a_rule_that_never_runs_or_never_does_anything() {
 
   for (fields, issue) in [
     (
-      format!("if = is_alive(actor)\n{action}"),
-      "never runs, as its 'if' reads nothing that tells of a change: write 'when.event' or 'when.every'",
+      format!("if = chance(0.5)\n{action}"),
+      "never runs, as its 'if' reads nothing that changes: write 'when.changed', 'when.event' or 'when.every'",
+    ),
+    (
+      format!("if = robbed and health(actor) < 0.5\n{action}"),
+      "waits for a change of what its 'if' reads, and nothing tells when 'health' changes: write 'when.changed' with \
+       the facts to wait for, 'when.event' or 'when.every'",
     ),
     (
       format!("when = {{ every = 1, event = death }}\n{action}"),
-      "waits for two things: write 'when.event' or 'when.every'",
+      "waits for more than one thing: write 'changed', 'event' or 'every'",
+    ),
+    (
+      format!("when.changed = []\nif = robbed\n{action}"),
+      "names nothing to wait for: write 'changed', 'event' or 'every'",
+    ),
+    (
+      format!("when = {{ changed = robbed, event = death }}\n{action}"),
+      "waits for more than one thing: write 'changed', 'event' or 'every'",
+    ),
+    (
+      format!("when.changed = robbed\nif = is_alive(subject)\n{action}"),
+      "names 'subject', which only what waits for an event has",
     ),
     (
       String::from("if = robbed"),

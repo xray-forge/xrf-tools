@@ -1,3 +1,6 @@
+use std::any::Any;
+use std::sync::Arc;
+
 use xrf_game_expression::ExpressionValue;
 use xrf_game_objects::ObjectId;
 
@@ -12,14 +15,21 @@ type Answer = dyn Fn(&GameQueryContext<'_>, Option<ObjectId>) -> Option<Expressi
 
 /// Condition or value query with the parameters of one call.
 pub(crate) struct GameFunctionCall {
+  /// Name of the function.
+  name: &'static str,
+  /// The function's struct, which holds the parameters.
+  function: Arc<dyn Any + Send + Sync>,
   answer: Box<Answer>,
-  /// What it reads that tells of its changes.
-  read: Option<GameFunctionRead>,
+  read: GameFunctionRead,
 }
 
 impl GameFunctionCall {
   pub(crate) fn of_condition<F: GameCondition>(function: F) -> Self {
+    let function: Arc<F> = Arc::new(function);
+
     Self {
+      name: F::NAME,
+      function: Arc::clone(&function) as Arc<dyn Any + Send + Sync>,
       read: function.get_read(),
       answer: Box::new(move |context, entity| {
         let subject: F::Subject = F::Subject::from_entity(entity)?;
@@ -30,7 +40,11 @@ impl GameFunctionCall {
   }
 
   pub(crate) fn of_value<F: GameValueQuery>(function: F) -> Self {
+    let function: Arc<F> = Arc::new(function);
+
     Self {
+      name: F::NAME,
+      function: Arc::clone(&function) as Arc<dyn Any + Send + Sync>,
       read: function.get_read(),
       answer: Box::new(move |context, entity| {
         let subject: F::Subject = F::Subject::from_entity(entity)?;
@@ -40,9 +54,18 @@ impl GameFunctionCall {
     }
   }
 
-  /// Returns what it reads that tells of its changes, if anything does.
-  pub(crate) fn get_read(&self) -> Option<&GameFunctionRead> {
-    self.read.as_ref()
+  pub(crate) fn get_name(&self) -> &'static str {
+    self.name
+  }
+
+  /// Returns the function with its parameters, or `None` when it is no `F`.
+  pub(crate) fn get_function<F: Any>(&self) -> Option<&F> {
+    self.function.downcast_ref()
+  }
+
+  /// Returns what its answer depends on.
+  pub(crate) fn get_read(&self) -> &GameFunctionRead {
+    &self.read
   }
 
   /// Returns the answer for `entity`, or `None` when there is none.

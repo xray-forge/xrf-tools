@@ -59,8 +59,8 @@ impl GameStateMachineReading {
           due_in_s: row
             .in_state_s
             .filter(|_| is_waiting)
-            .and_then(|time| Self::find_due(transition.trigger, time)),
-          failing: match (&transition.condition, transition.trigger) {
+            .and_then(|time| Self::find_due(&transition.trigger, time)),
+          failing: match (&transition.condition, &transition.trigger) {
             (Some(condition), trigger) if is_waiting && !matches!(trigger, TransitionTrigger::Event(_)) => {
               GameConditionText::list(stepper, condition)
             }
@@ -151,13 +151,13 @@ impl GameStateMachineReading {
   }
 
   /// Returns the seconds until `trigger` is next evaluated by the clock after `in_state` seconds in the state.
-  fn find_due(trigger: TransitionTrigger, in_state: f64) -> Option<f64> {
+  fn find_due(trigger: &TransitionTrigger, in_state: f64) -> Option<f64> {
     let left = |time: Duration| time.as_secs_f64() - in_state;
 
     match trigger {
-      TransitionTrigger::After(time) => Some(left(time)).filter(|left| *left > 0.0),
-      TransitionTrigger::Interval(time) => Some(left(time).rem_euclid(time.as_secs_f64())),
-      TransitionTrigger::Condition | TransitionTrigger::Event(_) => None,
+      TransitionTrigger::After(time) => Some(left(*time)).filter(|left| *left > 0.0),
+      TransitionTrigger::Interval(time) => Some(left(*time).rem_euclid(time.as_secs_f64())),
+      TransitionTrigger::Condition | TransitionTrigger::Changed(_) | TransitionTrigger::Event(_) => None,
     }
   }
 }

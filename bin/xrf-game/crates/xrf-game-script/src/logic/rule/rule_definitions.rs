@@ -13,7 +13,7 @@ use crate::logic::rule::rule_id::RuleId;
 use crate::logic::rule::rule_trigger::RuleTrigger;
 use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
 use crate::logic::wake::logic_index::LogicIndex;
-use crate::logic::wake::logic_wake::LogicWake;
+use crate::logic::wake::world_read::WorldRead;
 
 /// Rules of a game, in name order, with those each trigger wakes. They are read once at its start and never saved or
 /// digested; `RuleStates` keeps what the game knows of them.
@@ -56,7 +56,7 @@ impl RuleDefinitions {
       }
     }
 
-    declared.index(state_machines);
+    declared.index(facts);
 
     declared
   }
@@ -100,12 +100,17 @@ impl RuleDefinitions {
 
   /// Returns whether a rule waits for events of kind `event`.
   pub fn waits_for(&self, event: ScriptEventKind) -> bool {
-    !self.list_by(&LogicWake::Event(event)).is_empty()
+    !self.list_by_event(event).is_empty()
   }
 
-  /// Returns the rules that `wake` wakes.
-  pub(crate) fn list_by(&self, wake: &LogicWake) -> &[RuleId] {
-    self.waiting.list(wake)
+  /// Returns the rules that a change of `read` wakes.
+  pub(crate) fn list_by_read(&self, read: &WorldRead) -> &[RuleId] {
+    self.waiting.list_by_read(read)
+  }
+
+  /// Returns the rules that an event of kind `event` wakes.
+  pub(crate) fn list_by_event(&self, event: ScriptEventKind) -> &[RuleId] {
+    self.waiting.list_by_event(event)
   }
 
   /// Returns the rules that time wakes.
@@ -113,14 +118,23 @@ impl RuleDefinitions {
     &self.intervals
   }
 
-  /// Lists the rules by what wakes them, some of it the states of `state_machines`.
-  fn index(&mut self, state_machines: &StateMachineDefinitions) {
+  /// Lists the rules by what wakes them, some of it changes of `facts`.
+  fn index(&mut self, facts: &FactDefinitions) {
     let mut waiting: LogicIndex<RuleId> = LogicIndex::default();
     let mut intervals: Vec<RuleId> = Vec::new();
 
     for (id, rule) in self.iter() {
       match &rule.trigger {
-        RuleTrigger::Reads(reads) => waiting.add_reads(reads, |name| state_machines.find(name), id),
+        RuleTrigger::Reads(reads) => {
+          for read in reads {
+            waiting.add_read(read.clone(), id);
+          }
+        }
+        RuleTrigger::Changed(named) => {
+          for read in WorldRead::list_facts(named, facts) {
+            waiting.add_read(read, id);
+          }
+        }
         RuleTrigger::Interval(_) => intervals.push(id),
         RuleTrigger::Event(event) => waiting.add_event(*event, id),
       }

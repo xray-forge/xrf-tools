@@ -33,7 +33,7 @@ impl GameRuleReading {
         .map(|action| String::from(action.get_text()))
         .collect(),
       failing: match (&rule.condition, &rule.trigger) {
-        (Some(condition), RuleTrigger::Reads(_) | RuleTrigger::Interval(_)) => {
+        (Some(condition), RuleTrigger::Reads(_) | RuleTrigger::Changed(_) | RuleTrigger::Interval(_)) => {
           GameConditionText::list(stepper, condition)
         }
         _ => Vec::new(),

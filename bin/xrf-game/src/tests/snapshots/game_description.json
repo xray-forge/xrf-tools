@@ -8616,7 +8616,7 @@
           "name": "health",
           "kind": "value",
           "subject": "entity",
-          "about": "Health of a creature, up to 1 for full health.",
+          "about": "Health of a creature, up to 1 for full health. Nothing tells when it changes, so what reads it needs a `when`.",
           "parameters": [],
           "result": {
             "schema": {
@@ -12869,6 +12869,21 @@
           "about": "What a rule waits for: one of these.",
           "fields": [
             {
+              "name": "changed",
+              "about": "Facts, each change of which runs the rule while its `if` holds: `changed = brought`. What the `if` reads beside them does not run it, so it may ask for what nothing tells to have changed, such as health.",
+              "shape": "list",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "fact",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
               "name": "event",
               "about": "Event the rule runs at, once for each. Its `if` and its actions may name the event's `subject`, and who caused it where the event says.",
               "shape": "value",
@@ -13631,6 +13646,21 @@
           "about": "What a transition waits for: one of these.",
           "fields": [
             {
+              "name": "changed",
+              "about": "Facts, at each change of which it is evaluated: `changed = brought`. What its `if` reads beside them does not wake it, so it may ask for what nothing tells to have changed, such as health.",
+              "shape": "list",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "fact",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
               "name": "event",
               "about": "Event it is evaluated at. Its `if` and its actions may name the event's `subject`, and who caused it where the event says.",
               "shape": "value",
@@ -13706,7 +13736,7 @@
             },
             {
               "name": "every",
-              "about": "Time between evaluations, in real seconds of play from entering the state. It is for a condition that reads no fact, such as how many items the actor holds.",
+              "about": "Time between evaluations, in real seconds of play from entering the state. It is for a condition on what nothing tells to have changed, such as health.",
               "shape": "value",
               "value": {
                 "schema": {

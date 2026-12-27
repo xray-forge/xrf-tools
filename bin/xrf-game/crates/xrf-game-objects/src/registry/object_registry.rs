@@ -197,10 +197,15 @@ impl ObjectRegistry {
     self.creatures.get(id).is_some_and(ObjectCreature::is_alive)
   }
 
-  /// Sets `id`'s creature row; `false` when it does not exist.
+  /// Sets `id`'s creature row; `false` when it does not exist. The lifecycle tells when the
+  /// creature dies or comes to life.
   pub fn set_creature(&mut self, id: ObjectId, creature: ObjectCreature) -> bool {
     if !self.records.contains(id) {
       return false;
+    }
+
+    if creature.is_alive() != self.is_alive(id) {
+      self.lifecycle.add_life_change(id);
     }
 
     self.creatures.insert(id, creature);
@@ -400,7 +405,8 @@ impl ObjectRegistry {
   /// none for an unknown object.
   ///
   /// Each leaves its holder and squad, the members of a released squad leave it, and all their rows are removed. The
-  /// slots are reused at the next generation.
+  /// lifecycle tells the holder each item leaves, and the creatures released alive. The slots are reused at the next
+  /// generation.
   pub fn release(&mut self, id: ObjectId) -> ObjectRelease {
     if !self.records.contains(id) {
       return ObjectRelease::default();
@@ -413,7 +419,15 @@ impl ObjectRegistry {
 
     while let Some(id) = pending.pop() {
       if let Some(children) = self.children.remove(id) {
+        for child in &children {
+          self.tell_transfer(*child, Some(id), None);
+        }
+
         pending.extend(children);
+      }
+
+      if self.is_alive(id) {
+        self.lifecycle.add_life_change(id);
       }
 
       self.leave_group(id);
@@ -523,10 +537,10 @@ impl ObjectRegistry {
     std::mem::take(&mut self.lifecycle)
   }
 
-  /// Forgets the changes of holders since the last take. A new game is made with its items held, which is no
-  /// transfer in play.
-  pub fn forget_transfers(&mut self) {
-    self.lifecycle.forget_transfers();
+  /// Forgets the changes of holders and lives since the last take. A new game is made with its items held and its
+  /// creatures alive, which is no change in play.
+  pub fn forget_life_changes_and_transfers(&mut self) {
+    self.lifecycle.forget_life_changes_and_transfers();
   }
 
   /// Returns the online table.
@@ -571,15 +585,8 @@ impl ObjectRegistry {
 
     let previous: Option<ObjectId> = self.parents.remove(id);
 
-    if previous != parent
-      && let Some(record) = self.records.get(id)
-    {
-      self.lifecycle.add_transfer(ObjectTransfer {
-        object: id,
-        section: record.section.clone(),
-        from: previous,
-        to: parent,
-      });
+    if previous != parent {
+      self.tell_transfer(id, previous, parent);
     }
 
     if let Some(previous) = previous
@@ -890,6 +897,18 @@ impl ObjectRegistry {
     teleports.remove(id);
     cuts.remove(id);
     ids.release(id);
+  }
+
+  /// Tells the lifecycle that `id` went from the holder `from` to `to`.
+  fn tell_transfer(&mut self, id: ObjectId, from: Option<ObjectId>, to: Option<ObjectId>) {
+    if let Some(record) = self.records.get(id) {
+      self.lifecycle.add_transfer(ObjectTransfer {
+        object: id,
+        section: record.section.clone(),
+        from,
+        to,
+      });
+    }
   }
 
   /// Puts `id` on `level`, or on none, updating the level index.

@@ -14,11 +14,9 @@ pub trait GameCondition: DefinitionPart + Send + Sync + 'static {
 
   type Subject: GameFunctionSubject;
 
-  /// Returns what it reads that tells of its changes, which wake what waits for a condition on it; `None` when nothing
-  /// does, so such a condition must be evaluated at a time or an event.
-  fn get_read(&self) -> Option<GameFunctionRead> {
-    None
-  }
+  /// Returns what the answer depends on, beside the subject. A part of the world that tells of its changes lets a rule
+  /// wait for a condition on it.
+  fn get_read(&self) -> GameFunctionRead;
 
   /// Returns whether the condition holds for `subject`; false when the object lacks what is asked about.
   fn holds(&self, context: &GameQueryContext<'_>, subject: Self::Subject) -> bool;
