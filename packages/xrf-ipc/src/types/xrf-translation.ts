@@ -123,7 +123,10 @@ export type TranslationParseStats = {
   filesUpdated: number;
   /** JSON sources the merge did not change. */
   filesUnchanged: number;
-  /** Files not imported, because they are unreadable, are not string tables, or hold no entries. */
+  /**
+   * Files not imported, because they are unreadable, are not string tables, hold no entries, or their existing source
+   * cannot be read.
+   */
   filesSkipped: number;
   /** Entries read from the XML, before merging. */
   entriesRead: number;

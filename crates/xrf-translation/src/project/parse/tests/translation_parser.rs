@@ -269,6 +269,34 @@ fn an_unreadable_table_costs_its_own_strings_and_not_the_import() -> XrfResult {
 }
 
 #[test]
+fn an_unreadable_source_is_left_alone_and_the_next_table_is_imported() -> XrfResult {
+  let root: &str = "parse_run/unmergeable";
+  let output_directory: PathBuf = output(root)?;
+  let broken: PathBuf = output_directory.join("st_a_broken.json");
+
+  GeneratedResources::write(&format!("{root}/eng/st_a_broken.xml"), table("st_medkit", "Medkit"))?;
+  GeneratedResources::write(&format!("{root}/eng/st_b_good.xml"), table("st_bread", "Bread"))?;
+  xrf_fs::create_dir_all(&output_directory)?;
+  xrf_fs::write(&broken, "{ \"st_medkit\": ")?;
+
+  let result: TranslationParseResult =
+    TranslationParser::parse(&options(root, TranslationLanguage::English, output_directory.clone()))?;
+
+  assert_eq!(result.stats.files_read, 1);
+  assert_eq!(result.stats.files_skipped, 1);
+  assert_eq!(read(&broken), "{ \"st_medkit\": ");
+  assert!(output_directory.join("st_b_good.json").is_file());
+  assert!(
+    result
+      .get_findings()
+      .iter()
+      .any(|finding| finding.rule_id().as_str() == "translations.unmergeable")
+  );
+
+  Ok(())
+}
+
+#[test]
 fn xml_that_is_not_a_string_table_is_skipped_rather_than_written_empty() -> XrfResult {
   // The vanilla engine keeps the marker file `openxray.xml` in language directories; it is not a table.
   let root: &str = "parse_run/not_a_table";

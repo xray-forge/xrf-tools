@@ -31,12 +31,13 @@ impl TranslationParser {
   /// Job phase of an import.
   pub const PHASE: &str = "parse";
 
-  /// Imports one language's string tables into JSON sources; a table that cannot be read becomes a finding.
+  /// Imports one language's string tables into JSON sources. A table or an existing source that cannot be read becomes a
+  /// finding, and the import goes on with the next table.
   ///
   /// # Errors
   ///
-  /// Returns an error when the roots cannot be mounted, the scope holds no table or directories of other languages, an
-  /// existing source cannot be read, or a target cannot be written.
+  /// Returns an error when the roots cannot be mounted, the scope holds no table or directories of other languages, or
+  /// a target cannot be written.
   pub fn parse(options: &TranslationParseOptions) -> XrfResult<TranslationParseResult> {
     Self::parse_in(&options.roots.to_search_plan()?.open()?, options)
   }
@@ -162,11 +163,18 @@ impl TranslationParser {
       return Ok(());
     }
 
+    let relative: HostRelativePath = Self::target_path(scope, logical_path)?;
+    let target: PathBuf = destination.resolve_file(&relative)?;
+    let Some(existing) = Self::read_existing(&target, result) else {
+      result.stats.files_skipped += 1;
+
+      return Ok(());
+    };
+
     result.stats.files_read += 1;
     result.stats.entries_read += entries.len() as u32;
 
     let entries: Vec<TranslationTableEntry> = Self::deduplicate(entries, logical_path, result);
-    let relative: HostRelativePath = Self::target_path(scope, logical_path)?;
 
     // Imported anyway, because a build writes the table flat, where the game finds it.
     if relative.as_path().components().count() > 1 {
@@ -176,8 +184,6 @@ impl TranslationParser {
         "The game never loads this table: it opens every table by name in the language directory",
       );
     }
-    let target: PathBuf = destination.resolve_file(&relative)?;
-    let existing: TranslationJson = Self::read_existing(&target, result)?;
 
     let TranslationMergeResult { json: merged, outcome } =
       TranslationMerger::merge(existing, &entries, language, options.is_overwrite);
@@ -246,10 +252,11 @@ impl TranslationParser {
     Ok(relative.parent().unwrap_or_default().join(&file))
   }
 
-  /// Reads the existing source, or returns an empty document when there is none.
-  fn read_existing(target: &Path, result: &mut TranslationParseResult) -> XrfResult<TranslationJson> {
+  /// Reads the existing source, or returns an empty document when there is none. Records a finding and returns `None`
+  /// for a source that cannot be read, which writing the table would replace.
+  fn read_existing(target: &Path, result: &mut TranslationParseResult) -> Option<TranslationJson> {
     if !target.exists() {
-      return Ok(TranslationJson::default());
+      return Some(TranslationJson::default());
     }
 
     match xrf_fs::read(target).map_err(XrfError::from).and_then(|data| {
@@ -257,7 +264,7 @@ impl TranslationParser {
 
       TranslationJsonReader::parse(&subject, &data)
     }) {
-      Ok(existing) => Ok(existing),
+      Ok(existing) => Some(existing),
       Err(error) => {
         result.record_path_finding(
           "translations.unmergeable",
@@ -265,7 +272,7 @@ impl TranslationParser {
           format!("Could not read the existing source, so nothing was merged into it: {error}"),
         );
 
-        Err(error)
+        None
       }
     }
   }

@@ -13,7 +13,8 @@ pub struct TranslationParseStats {
   pub files_updated: u32,
   /// JSON sources the merge did not change.
   pub files_unchanged: u32,
-  /// Files not imported, because they are unreadable, are not string tables, or hold no entries.
+  /// Files not imported, because they are unreadable, are not string tables, hold no entries, or their existing source
+  /// cannot be read.
   pub files_skipped: u32,
   /// Entries read from the XML, before merging.
   pub entries_read: u32,
