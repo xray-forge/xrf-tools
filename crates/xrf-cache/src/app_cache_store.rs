@@ -38,7 +38,7 @@ impl AppCacheStore {
     let bytes: Vec<u8> = xrf_fs::read(&path).ok()?;
     let last_used: Option<SystemTime> = xrf_fs::metadata(&path).and_then(|metadata| metadata.modified()).ok();
 
-    log::info!(
+    log::debug!(
       "Read the {} cache's '{entry}' ({} bytes), last used {}",
       self.name,
       bytes.len(),
