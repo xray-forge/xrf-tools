@@ -127,6 +127,48 @@ fn draws_every_face_again_from_where_the_camera_cut_to() {
   }
 }
 
+// A cube at rest relights a face in even bands, one every frame, and each face again after the same number of frames.
+#[test]
+fn relights_the_faces_of_a_cube_at_rest_in_turn_a_band_every_frame() {
+  let Some(context) = create_test_context("to hold the reflection probe's faces") else {
+    return;
+  };
+  let mut scene: ProbedScene<'_> = ProbedScene::new(&context);
+
+  scene.frame(Vec3::ZERO);
+
+  let waited: usize = (0..100)
+    .take_while(|_| {
+      scene.frame(Vec3::ZERO);
+
+      scene.cube.count_lit() == 0
+    })
+    .count();
+  let mut parts: [u32; 6] = [0; 6];
+
+  assert_eq!(waited, 29, "each face keeps its light for thirty frames");
+
+  // The band the wait ended on, then the rest of a turn of all six faces.
+  for frame in 0..30 {
+    if frame > 0 {
+      scene.frame(Vec3::ZERO);
+    }
+
+    assert_eq!(scene.cube.count_lit(), 1, "frame {frame} lights one band");
+
+    let lit: [Option<ReflectionProbeBand>; 6] = scene.cube.list_lit();
+    let face: usize = lit.iter().position(Option::is_some).expect("a lit face");
+    let band: ReflectionProbeBand = lit[face].expect("its band");
+
+    assert!((3..=4).contains(&band.parts), "frame {frame} lights {band:?}");
+    assert_eq!(band.first, parts[face], "bands follow each other");
+
+    parts[face] += band.parts;
+  }
+
+  assert_eq!(parts, [ReflectionProbeBand::PARTS; 6]);
+}
+
 #[test]
 fn limits_a_band_only_where_the_device_cannot_time_it() {
   let passes: wgpu::Features = wgpu::Features::TIMESTAMP_QUERY;
@@ -164,8 +206,8 @@ fn draws_a_face_over_as_many_frames_as_its_bands_need() {
   assert_eq!(scene.count_drawn_from(there), 1);
 }
 
-// A cube at rest lights a face every few frames. After a lighting cut it lights all six on that frame from its kept
-// geometry, though the camera moved since, then each in turn again.
+// A cube at rest lights nothing until its faces are due. After a lighting cut it lights all six on that frame from its
+// kept geometry, though the camera moved since, then none again.
 #[test]
 fn lights_every_face_again_the_frame_the_lighting_cut() {
   let Some(context) = create_test_context("to hold the reflection probe's faces") else {

@@ -54,19 +54,20 @@ fn lit_texel(texel: vec2<i32>, layer: i32, direction: vec3<f32>, scale: f32) -> 
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn cs_resolve(@builtin(global_invocation_id) id: vec3<u32>) {
-  let size: u32 = u32(settings.face.y);
-
-  if (any(id.xy >= vec2<u32>(size))) {
+fn cs_resolve(@builtin(global_invocation_id) invocation: vec3<u32>) {
+  if (any(invocation.xy >= settings.region.zw)) {
     return;
   }
+
+  let id: vec2<u32> = settings.region.xy + invocation.xy;
+  let size: u32 = u32(settings.face.y);
 
   let face: u32 = u32(settings.face.x);
   let drawn: u32 = u32(settings.face.z);
   let layer: i32 = i32(settings.face.w);
   let scale: f32 = picture_exposure(lighting, exposure);
-  let direction: vec3<f32> = cube_face_direction(face, (vec2<f32>(id.xy) + 0.5) / f32(size));
-  let first: vec2<i32> = vec2<i32>(id.xy * BOX);
+  let direction: vec3<f32> = cube_face_direction(face, (vec2<f32>(id) + 0.5) / f32(size));
+  let first: vec2<i32> = vec2<i32>(id * BOX);
   var sum: vec3<f32> = vec3<f32>(0.0);
   // Keep the nearest distance of the box, so a thin trunk over the sky keeps its own.
   var nearest: f32 = 0.0;
@@ -81,5 +82,5 @@ fn cs_resolve(@builtin(global_invocation_id) id: vec3<u32>) {
     }
   }
 
-  textureStore(faces, vec2<i32>(id.xy), i32(face), vec4<f32>(sum / f32(BOX * BOX), nearest));
+  textureStore(faces, vec2<i32>(id), i32(face), vec4<f32>(sum / f32(BOX * BOX), nearest));
 }

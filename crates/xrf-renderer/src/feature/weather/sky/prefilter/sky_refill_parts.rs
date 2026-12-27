@@ -16,12 +16,15 @@ pub(crate) struct SkyRefillParts {
 impl SkyRefillParts {
   /// Parts of a refill while the reflection probe fills the first mip.
   ///
-  /// The parts have about the same number of texels, as each mip has a quarter of the texels of the one before. The
-  /// first six fill one face each of the second mip, the next one four faces of the third mip, and the last one its
-  /// other two faces with every later mip. So each mip is whole before the next is blurred from it.
-  pub(crate) const PARTS: u32 = SkyPrefilter::FACES + 2;
+  /// The parts take about the same time. The first six fill one face each of the second mip, the next one four faces of
+  /// the third mip, as many texels, and the one after it the other two with the fourth mip. The last one fills every
+  /// later mip, whose cost is their passes rather than their few texels. So each mip is whole before the next is
+  /// blurred from it.
+  pub(crate) const PARTS: u32 = SkyPrefilter::FACES + 3;
   /// Faces of the third mip filled by the first part after the second mip.
   const THIRD_FIRST_FACES: u32 = 4;
+  /// Part that completes the third mip and fills the fourth.
+  const FOURTH_PART: u32 = SkyPrefilter::FACES + 1;
 
   /// Returns the faces of mip `level` that the parts fill.
   ///
@@ -33,12 +36,14 @@ impl SkyRefillParts {
 
     let first: u32 = self.first;
     let last: u32 = (first + self.count).min(Self::PARTS);
+    // The part that fills every face of the mip at once, for the mips past the third.
+    let whole_part: u32 = if level == 3 { Self::FOURTH_PART } else { Self::PARTS - 1 };
 
     match level {
       0 => 0..0,
       1 => first.min(SkyPrefilter::FACES)..last.min(SkyPrefilter::FACES),
       2 => Self::get_third_faces(first)..Self::get_third_faces(last),
-      _ if first < Self::PARTS && last == Self::PARTS => 0..SkyPrefilter::FACES,
+      _ if (first..last).contains(&whole_part) => 0..SkyPrefilter::FACES,
       _ => 0..0,
     }
   }

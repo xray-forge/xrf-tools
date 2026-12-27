@@ -3,7 +3,7 @@ use std::ops::Range;
 use crate::feature::weather::sky::prefilter::sky_refill_parts::SkyRefillParts;
 
 const LEVELS: usize = 9;
-const GRANTS: [&[u32]; 5] = [&[8], &[1; 8], &[3, 2, 3], &[5, 1, 1, 1], &[6, 1, 1]];
+const GRANTS: [&[u32]; 5] = [&[9], &[1; 9], &[3, 2, 4], &[5, 1, 1, 2], &[6, 1, 1, 1]];
 
 /// Asserts that a mip past the second blurs only a complete mip before it, as a frame fills its mips in order.
 fn fill(grants: &[u32], is_cut: bool) -> Vec<[u32; 6]> {
@@ -46,7 +46,7 @@ fn fills_every_face_of_every_mip_past_the_probe_once_from_a_whole_mip_before_it(
 }
 
 #[test]
-fn fills_as_many_texels_every_part_of_a_refill() {
+fn fills_no_part_with_more_than_a_face_of_the_second_mip() {
   let texels: Vec<u32> = (0..SkyRefillParts::PARTS)
     .map(|first| {
       (1..LEVELS)
@@ -65,8 +65,14 @@ fn fills_as_many_texels_every_part_of_a_refill() {
     })
     .collect();
 
-  // Texels of a second-mip face; the last part's smallest mips round to within a few.
-  assert!(texels.iter().all(|it| it.abs_diff(128 * 128) <= 6), "{texels:?}");
+  let (last, before): (&u32, &[u32]) = texels.split_last().expect("a refill has parts");
+
+  assert!(
+    before.iter().all(|it| (14_000..=128 * 128).contains(it)),
+    "about a second-mip face each: {texels:?}"
+  );
+  // Its passes cost more than its texels, so it shares its frame with no larger mip.
+  assert!(*last < 128 * 128 / 4, "the smallest mips alone: {texels:?}");
 }
 
 #[test]

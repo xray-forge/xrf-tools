@@ -45,12 +45,12 @@ impl ReflectionProbePass {
     }
   }
 
-  /// Resolves one face, `size` texels a side, through the face's camera.
+  /// Resolves the region of one face that its settings name, through the face's camera.
   pub(crate) fn record(
     &self,
     context: &mut ComputeContext<'_>,
     view: &ViewBinding,
-    size: u32,
+    [_, _, width, height]: [u32; 4],
     parameters: &ReflectionProbeParameters<'_>,
   ) {
     context.bind(parameters);
@@ -59,7 +59,7 @@ impl ReflectionProbePass {
 
     pass.set_bind_group(0, &view.bind_group, &[]);
     pass.set_pipeline(&self.pipeline);
-    pass.dispatch_workgroups(size.div_ceil(Self::WORKGROUP), size.div_ceil(Self::WORKGROUP), 1);
+    pass.dispatch_workgroups(width.div_ceil(Self::WORKGROUP), height.div_ceil(Self::WORKGROUP), 1);
   }
 
   fn create_pipeline(

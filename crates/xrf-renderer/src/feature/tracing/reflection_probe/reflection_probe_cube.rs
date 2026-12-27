@@ -47,6 +47,8 @@ pub(crate) struct ReflectionProbeCube {
   drawn: [Option<FaceDrawn>; 6],
   /// Face being redrawn band by band into the spare.
   redraw: Option<FaceRedraw>,
+  /// Face being relit band by band in place.
+  relight: Option<FaceRelight>,
   /// Frames prepared since creation.
   frame: u32,
   /// Most parts of a face a band draws, by `get_band_parts_most`.
@@ -101,15 +103,25 @@ struct FaceRedraw {
   turn: TimeSliceTurn,
 }
 
-/// Face this frame lights, with its slot of the view's shadow culls when it is drawn whole first.
+/// Face being relit band by band: its index, the sun's direction every band is lit by, and the bands lit, of
+/// `ReflectionProbeCube::REFRESH_SPACING`.
+#[derive(Clone, Copy)]
+struct FaceRelight {
+  face: u32,
+  to_sun: Vec3,
+  step: u32,
+}
+
+/// Face this frame lights, and the band of it, with its slot of the view's shadow culls when it is drawn whole first.
 #[derive(Clone, Copy)]
 struct FaceDue {
   face: u32,
+  band: ReflectionProbeBand,
   slot: Option<u32>,
 }
 
 /// Work a frame offers: faces to light together, each drawn whole first from `redrawn_at` or, when that is `None`, kept
-/// as it was drawn; or the next band of the redrawn face.
+/// as it was drawn; or the next band of the redrawn face, or of the relit one.
 #[derive(Clone, Copy)]
 enum CubeOffer {
   Faces {
@@ -118,6 +130,21 @@ enum CubeOffer {
     redrawn_at: Option<Vec3>,
   },
   Band,
+  Relight(TimeSliceTicket),
+}
+
+impl FaceRelight {
+  /// Returns the band to light next.
+  fn get_band(self) -> ReflectionProbeBand {
+    ReflectionProbeBand::of_step(self.step, ReflectionProbeCube::REFRESH_SPACING)
+  }
+
+  /// Returns the relight after its next band is lit, `None` once every band is.
+  fn advance(self) -> Option<Self> {
+    let step: u32 = self.step + 1;
+
+    (step < ReflectionProbeCube::REFRESH_SPACING).then_some(Self { step, ..self })
+  }
 }
 
 impl ReflectionProbeCube {
@@ -134,8 +161,8 @@ impl ReflectionProbeCube {
   const MOVED: f32 = 1.0;
   const SUN_TURNED: f32 = 0.9994;
   const REFRESH_FRAMES: u32 = 30;
-  /// Frames between two relit faces, which spreads the six over `REFRESH_FRAMES`. On consecutive frames they overrun a
-  /// GPU-bound frame's budget long enough to slow its presents for a dozen more.
+  /// Frames a face is relit over, a band each, which spreads the six evenly over `REFRESH_FRAMES`. A face relit in one
+  /// frame made that frame the slowest of every few.
   const REFRESH_SPACING: u32 = Self::REFRESH_FRAMES / 6;
   /// Fewest of a face's `ReflectionProbeBand::PARTS` that a band past its wait draws (a quarter of the face), and the
   /// most frames a band waits.
@@ -176,6 +203,7 @@ impl ReflectionProbeCube {
       is_active: false,
       drawn: [None; 6],
       redraw: None,
+      relight: None,
       frame: 0,
       offer: None,
       is_cut: false,
@@ -206,6 +234,18 @@ impl ReflectionProbeCube {
     self.due.len()
   }
 
+  /// Lists the band this frame lights of each face.
+  #[cfg(test)]
+  pub(crate) fn list_lit(&self) -> [Option<ReflectionProbeBand>; 6] {
+    std::array::from_fn(|face| {
+      self
+        .due
+        .iter()
+        .find(|due| due.face as usize == face)
+        .map(|due| due.band)
+    })
+  }
+
   /// Returns the texels a side a face is drawn at for a cube `size` texels a side.
   pub(crate) fn get_drawn_size(size: u32) -> u32 {
     (size * Self::DRAWN_OVER).min(Self::DRAWN_MOST).max(size)
@@ -223,6 +263,7 @@ impl ReflectionProbeCube {
     self.is_active = false;
     self.drawn = [None; 6];
     self.redraw = None;
+    self.relight = None;
     self.faces = None;
   }
 
@@ -245,6 +286,8 @@ impl ReflectionProbeCube {
 impl ViewFeature for ReflectionProbeCube {
   /// Discards the frame's draws: its faces draw again, and a band by band redraw starts over.
   fn abandon_frame(&mut self) {
+    self.relight = None;
+
     for FaceDue { face, .. } in self.due.drain(..) {
       self.drawn[face as usize] = None;
     }

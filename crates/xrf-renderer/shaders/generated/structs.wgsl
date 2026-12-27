@@ -450,6 +450,7 @@ struct WaterRaysFrame {
 struct ReflectionProbe {
   to_sun: vec4<f32>,
   face: vec4<f32>,
+  region: vec4<u32>,
 }
 
 struct SunTrace {

@@ -1,3 +1,4 @@
+use xrf_math::glam::{UVec4, Vec4};
 use xrf_renderer_contract::StaticLayout;
 use xrf_renderer_core::{
   GraphBuffer, GraphBufferAccess, GraphColorAttachment, GraphDeclaration, GraphDepthAttachment, GraphTexture,
@@ -26,7 +27,7 @@ use crate::pass::view::view_binding::ViewBinding;
 
 impl ReflectionProbeCube {
   /// Declares this frame's band of the redrawn face, into the spare G-buffer; then, for each face it lights, its draw
-  /// when it is drawn whole, and its resolve into `faces`, the prefiltered cube's first mip.
+  /// when it is drawn whole, and the resolve of its band into `faces`, the prefiltered cube's first mip.
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration {
@@ -64,17 +65,14 @@ impl ReflectionProbeCube {
       );
     }
 
-    for FaceDue { face, slot } in &self.due {
-      let view: &ViewBinding = &self.face_views[*face as usize];
-      let layer: u32 = kept.get_face_layer(*face);
-
-      if let Some(slot) = slot {
+    for due in &self.due {
+      if let Some(slot) = due.slot {
         self.add_draw_passes(
           GraphDeclaration::new(graph, bindings, runtime),
           record,
-          (view, *slot),
+          (&self.face_views[due.face as usize], slot),
           DRAW_PASSES[0],
-          (None, layer),
+          (None, kept.get_face_layer(due.face)),
           targets,
         );
       }
@@ -83,26 +81,38 @@ impl ReflectionProbeCube {
         GraphDeclaration::new(graph, bindings, runtime),
         record,
         sky,
-        (view, *face, layer),
+        *due,
         (targets, faces),
       );
     }
   }
 
-  /// Declares the resolve of `face`, held in `layer` of the G-buffer `targets` and seen by `view`, into `faces`.
+  /// Declares the resolve of the band `due` of a face, from the G-buffer `targets` into `faces`.
   fn add_resolve_pass<'a>(
     &'a self,
     GraphDeclaration { graph, runtime, .. }: GraphDeclaration<'_, 'a>,
     ViewRecord { passes, lit, .. }: ViewRecord<'a>,
     sky: &SkyParameters<'a>,
-    (view, face, layer): (&'a ViewBinding, u32, u32),
+    FaceDue { face, band, .. }: FaceDue,
     (targets, faces): ([GraphTexture; 4], GraphTexture),
   ) {
     let size: u32 = self.size;
-    let drawn: u32 = self.faces.as_ref().map_or(0, |kept| kept.drawn);
+    let Some(kept) = &self.faces else {
+      return;
+    };
+    let view: &ViewBinding = &self.face_views[face as usize];
     let [albedo, normal, material, depth]: [GraphTexture; 4] = targets;
-    let settings: UniformBinding<ReflectionProbeUniform> =
-      runtime.push_uniform(&ReflectionProbeUniform::new(self.to_sun, (face, layer), (size, drawn)));
+    let region: [u32; 4] = band.get_region(size);
+    let settings: UniformBinding<ReflectionProbeUniform> = runtime.push_uniform(&ReflectionProbeUniform {
+      to_sun: self.to_sun.extend(0.0),
+      face: Vec4::new(
+        face as f32,
+        size as f32,
+        kept.drawn as f32,
+        kept.get_face_layer(face) as f32,
+      ),
+      region: UVec4::from(region),
+    });
     let parameters: ReflectionProbeParameters<'_> = ReflectionProbeParameters {
       depth_target: depth,
       albedo_target: albedo,
@@ -128,7 +138,10 @@ impl ReflectionProbeCube {
       .add_compute_pass(ReflectionProbePass::RESOLVE_PASS)
       .parameters(&parameters)
       .record(move |context| {
-        passes.tracing.reflection_probe.record(context, view, size, &parameters);
+        passes
+          .tracing
+          .reflection_probe
+          .record(context, view, region, &parameters);
       });
   }
 
