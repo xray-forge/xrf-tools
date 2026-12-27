@@ -37,11 +37,14 @@ launch <creature> <up> [forward] - throws an online creature off its feet at the
 load [name] - loads a save by name, or the last one written, as X-Ray's load_last_save. A running game on the save's level is replaced in place; otherwise the game starts from its spawn
 log - lists its commands: level
   log level [target] [error|warn|info|debug|trace|off|default] - shows or sets the log level, which starts from RUST_LOG. A level alone applies to every target; with a target prefix, only to that target. The level default restores the startup rule. It controls what the log file and the drawer receive, while the drawer's own filter (Control and L) only hides records
-logic - lists its commands: enter_state, rules, state_machine, state_machines, trace
+logic - lists its commands: emit_event, enter_state, rule, rules, state_machine, state_machines, stats, trace
+  logic emit_event <event> [subject] [other] - wakes the rules and state machines that wait for an event as if it had happened. Nothing else changes: nobody dies of a death emitted, and no script hears it
   logic enter_state <state_machine> [state] - puts a state machine in a state on the next tick, whatever state it is in, and runs the actions of entering it. Starts one that has not started. Saves keep it
+  logic rule <name> - shows a rule: what wakes it, the parts of its condition that do not hold now, its actions, how often it was triggered and fired, and why the latest event did not fire it
   logic rules [text] - lists the world's rules by name, at most 50: what wakes each, its condition, whether it runs once and has, and its latest firing
   logic state_machine <name> - shows a state machine: the state it is in, its states and transitions, and what each transition out of that state, marked >, still waits for
   logic state_machines [text] - lists the world's state machines, such as quests, at most 50: the state each is in and for how long, those running first
+  logic stats [text] - shows how often the world's rules and the transitions of its state machines were triggered, evaluated and fired since the game's start or load: all together, then the 20 evaluated most
   logic trace [text] - shows the latest 20 firings of the world's rules and the states its state machines entered, newest first: what woke each, what its condition read, and whether each action was done
 menu [on|off] - opens the menu over the game and pauses it, or closes the menu; switches by default, as Escape does. Without a game, the menu is always open
 music - shows the current music track and its position, or the wait for the next one, and whether it was picked or came from the schedule
@@ -239,15 +242,25 @@ log level [target] [error|warn|info|debug|trace|off|default] - shows or sets the
 level: error, warn, info, debug, trace, off, default
 
 > help logic
-logic - lists its commands: enter_state, rules, state_machine, state_machines, trace
+logic - lists its commands: emit_event, enter_state, rule, rules, state_machine, state_machines, stats, trace
+  logic emit_event <event> [subject] [other] - wakes the rules and state machines that wait for an event as if it had happened. Nothing else changes: nobody dies of a death emitted, and no script hears it
   logic enter_state <state_machine> [state] - puts a state machine in a state on the next tick, whatever state it is in, and runs the actions of entering it. Starts one that has not started. Saves keep it
+  logic rule <name> - shows a rule: what wakes it, the parts of its condition that do not hold now, its actions, how often it was triggered and fired, and why the latest event did not fire it
   logic rules [text] - lists the world's rules by name, at most 50: what wakes each, its condition, whether it runs once and has, and its latest firing
   logic state_machine <name> - shows a state machine: the state it is in, its states and transitions, and what each transition out of that state, marked >, still waits for
   logic state_machines [text] - lists the world's state machines, such as quests, at most 50: the state each is in and for how long, those running first
+  logic stats [text] - shows how often the world's rules and the transitions of its state machines were triggered, evaluated and fired since the game's start or load: all together, then the 20 evaluated most
   logic trace [text] - shows the latest 20 firings of the world's rules and the states its state machines entered, newest first: what woke each, what its condition read, and whether each action was done
+
+> help logic emit_event
+logic emit_event <event> [subject] [other] - wakes the rules and state machines that wait for an event as if it had happened. Nothing else changes: nobody dies of a death emitted, and no script hears it
+event: hit, death, weapon_fired, weapon_jammed, item_added, item_removed, volume_entered, volume_exited
 
 > help logic enter_state
 logic enter_state <state_machine> [state] - puts a state machine in a state on the next tick, whatever state it is in, and runs the actions of entering it. Starts one that has not started. Saves keep it
+
+> help logic rule
+logic rule <name> - shows a rule: what wakes it, the parts of its condition that do not hold now, its actions, how often it was triggered and fired, and why the latest event did not fire it
 
 > help logic rules
 logic rules [text] - lists the world's rules by name, at most 50: what wakes each, its condition, whether it runs once and has, and its latest firing
@@ -257,6 +270,9 @@ logic state_machine <name> - shows a state machine: the state it is in, its stat
 
 > help logic state_machines
 logic state_machines [text] - lists the world's state machines, such as quests, at most 50: the state each is in and for how long, those running first
+
+> help logic stats
+logic stats [text] - shows how often the world's rules and the transitions of its state machines were triggered, evaluated and fired since the game's start or load: all together, then the 20 evaluated most
 
 > help logic trace
 logic trace [text] - shows the latest 20 firings of the world's rules and the states its state machines entered, newest first: what woke each, what its condition read, and whether each action was done

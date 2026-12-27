@@ -1,6 +1,6 @@
 use crate::function::world::in_state_condition::InStateCondition;
 
-/// What a function reads of the game that tells of its changes, so what waits for a condition on it is judged again
+/// What a function reads of the game that tells of its changes, so what waits for a condition on it is evaluated again
 /// only then.
 #[derive(Clone, Debug)]
 pub enum GameFunctionRead {

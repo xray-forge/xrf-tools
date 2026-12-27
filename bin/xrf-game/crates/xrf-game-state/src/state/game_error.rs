@@ -9,6 +9,7 @@ use xrf_game_script::StateMachineError;
 use crate::state::game_attack_error::GameAttackError;
 use crate::state::game_blast_error::GameBlastError;
 use crate::state::game_control_error::GameControlError;
+use crate::state::game_emit_event_error::GameEmitEventError;
 use crate::state::game_launch_error::GameLaunchError;
 use crate::state::game_spawn_error::GameSpawnError;
 use crate::state::level::game_level_error::GameLevelError;
@@ -29,6 +30,7 @@ pub enum GameError {
   Blast(GameBlastError),
   Fact(FactError),
   StateMachine(StateMachineError),
+  EmitEvent(GameEmitEventError),
 }
 
 impl fmt::Display for GameError {
@@ -46,6 +48,7 @@ impl fmt::Display for GameError {
       Self::Spawn(error) => error.fmt(formatter),
       Self::Fact(error) => error.fmt(formatter),
       Self::StateMachine(error) => error.fmt(formatter),
+      Self::EmitEvent(error) => error.fmt(formatter),
     }
   }
 }

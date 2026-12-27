@@ -111,7 +111,7 @@ fn refuses_what_would_never_run_as_written() {
     ),
     (
       "states.shut.transitions.1 = { if = is_alive(actor), to = open }",
-      "is judged only once, as its 'if' reads nothing that tells of a change",
+      "is evaluated only once, as its 'if' reads nothing that tells of a change",
     ),
     (
       "states.shut.transitions.1 = { when = { after = 1, every = 2 }, to = open }",

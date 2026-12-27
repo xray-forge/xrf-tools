@@ -1,14 +1,14 @@
 use std::time::Duration;
 
 use serde::Serialize;
-use xrf_game_expression::{Condition, ExpressionContext, ExpressionRoles};
+use xrf_game_expression::Condition;
 use xrf_game_loop::LoopStepper;
 use xrf_game_script::{
-  DeclaredStateMachine, DeclaredTransition, GameActionCall, StateMachineId, StateMachineInstance, TransitionTrigger,
+  DeclaredStateMachine, GameActionCall, LogicId, StateMachineId, StateMachineInstance, TransitionTrigger,
 };
 use xrf_game_state::GameState;
-use xrf_random::RandomAddress;
 
+use crate::read::logic::game_condition_text::GameConditionText;
 use crate::read::logic::game_logic_text::GameLogicText;
 use crate::read::logic::state_machine::game_state_machine_list_row::GameStateMachineListRow;
 use crate::read::logic::state_machine::game_state_reading::GameStateReading;
@@ -26,7 +26,7 @@ pub struct GameStateMachineReading {
   pub is_autostart: bool,
   /// States, by name.
   pub states: Vec<GameStateReading>,
-  /// Transitions, those of each state in the order they are judged, then those out of every state.
+  /// Transitions, those of each state in the order they are evaluated, then those out of every state.
   pub transitions: Vec<GameTransitionReading>,
   /// State machines whose state it asks for.
   pub reads: Vec<String>,
@@ -35,18 +35,18 @@ pub struct GameStateMachineReading {
 }
 
 impl GameStateMachineReading {
-  /// Random domain of the draws of a `chance` a tool shows. The game draws its own when it judges the transition.
-  const RANDOM_DOMAIN: u64 = RandomAddress::domain("logic.reading");
-
   /// Reads the state machine `id`, which `declared` declares.
   pub(crate) fn read(stepper: &LoopStepper<GameState>, id: StateMachineId, declared: &DeclaredStateMachine) -> Self {
     let row: GameStateMachineListRow = Self::read_row(stepper, id, declared);
     let list_texts =
       |actions: &[GameActionCall]| actions.iter().map(|action| String::from(action.get_text())).collect();
-    let transitions: Vec<GameTransitionReading> = declared
-      .transitions
-      .iter()
-      .map(|transition| {
+    let state: &GameState = stepper.get_state();
+    let entered: Option<u64> = state.progress.state_machines.get(id).map(|instance| instance.entered);
+    let transitions: Vec<GameTransitionReading> = state
+      .static_data
+      .state_machines
+      .iter_transitions(id)
+      .map(|(number, transition)| {
         let is_waiting: bool = !row.is_finished && row.state.as_deref().is_some_and(|state| transition.leaves(state));
 
         GameTransitionReading {
@@ -60,11 +60,18 @@ impl GameStateMachineReading {
             .in_state_s
             .filter(|_| is_waiting)
             .and_then(|time| Self::find_due(transition.trigger, time)),
-          failing: if is_waiting {
-            Self::list_failing(stepper, transition)
-          } else {
-            Vec::new()
+          failing: match (&transition.condition, transition.trigger) {
+            (Some(condition), trigger) if is_waiting && !matches!(trigger, TransitionTrigger::Event(_)) => {
+              GameConditionText::list(stepper, condition)
+            }
+            _ => Vec::new(),
           },
+          failed: state
+            .logic_trace
+            .get(LogicId::Transition(number))
+            .and_then(|entry| entry.failed.as_ref())
+            .filter(|failed| is_waiting && entered.is_some_and(|entered| failed.tick >= entered))
+            .map(|failed| GameConditionText::describe(failed, state)),
         }
       })
       .collect();
@@ -143,7 +150,7 @@ impl GameStateMachineReading {
     lines
   }
 
-  /// Returns the seconds until `trigger` is next judged by the clock after `in_state` seconds in the state.
+  /// Returns the seconds until `trigger` is next evaluated by the clock after `in_state` seconds in the state.
   fn find_due(trigger: TransitionTrigger, in_state: f64) -> Option<f64> {
     let left = |time: Duration| time.as_secs_f64() - in_state;
 
@@ -152,40 +159,5 @@ impl GameStateMachineReading {
       TransitionTrigger::Interval(time) => Some(left(time).rem_euclid(time.as_secs_f64())),
       TransitionTrigger::Condition | TransitionTrigger::Event(_) => None,
     }
-  }
-
-  /// Returns the terms of the condition of `transition` that do not hold now while it does not: `robbed reads false`.
-  fn list_failing(stepper: &LoopStepper<GameState>, transition: &DeclaredTransition) -> Vec<String> {
-    let Some(condition) = &transition.condition else {
-      return Vec::new();
-    };
-
-    if matches!(transition.trigger, TransitionTrigger::Event(_)) {
-      return Vec::new();
-    }
-
-    let state: &GameState = stepper.get_state();
-    let report = condition.report(&ExpressionContext {
-      values: &state.get_query_context(),
-      roles: ExpressionRoles::default(),
-      seed: state.world.random.get_seed(),
-      address: RandomAddress {
-        domain: Self::RANDOM_DOMAIN,
-        entity: 0,
-        step: stepper.get_time().tick,
-        ordinal: 0,
-      },
-    });
-
-    if report.holds {
-      return Vec::new();
-    }
-
-    report
-      .terms
-      .into_iter()
-      .filter(|term| !term.holds)
-      .map(|term| format!("{} reads {}", term.text, term.value))
-      .collect()
   }
 }

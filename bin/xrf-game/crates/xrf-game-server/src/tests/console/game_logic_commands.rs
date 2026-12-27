@@ -183,3 +183,99 @@ fn names_everyone_an_event_concerns() {
   );
   assert_eq!(GameLogicText::describe_roles(&ExpressionRoles::default(), &game), "");
 }
+
+#[test]
+fn emits_an_event_for_the_logic_alone_and_shows_why_it_moved_nothing() {
+  let GameDefinitions {
+    facts,
+    rules,
+    state_machines,
+    ..
+  } = read_definitions(
+    "\
+[fact.mourned]
+
+[rule.mourning]
+when.event = death
+if = subject == actor and killer != none
+do.1 = { action = set_fact, fact = mourned }
+
+[state_machine.quest]
+initial = open
+autostart = true
+states.open.transitions.1 = { when.event = death, if = killer == actor, to = done }
+states.done.final = true
+",
+  );
+  let mut game: GameState = state();
+  let player: u64 = game.world.player.get_raw();
+  let data = static_data_mut(&mut game);
+
+  data.facts = facts;
+  data.world_rules = rules;
+  data.state_machines = state_machines;
+
+  let mut console: ServerConsole = ServerConsole::over(game);
+  let mut answer = |line: &str| -> Vec<String> { wait_line(&mut console.ask(line)).lines };
+
+  assert_eq!(
+    answer("logic emit_event hit"),
+    ["Not taken: no rule or state machine waits for 'hit'"]
+  );
+  assert_eq!(
+    answer("logic emit_event weapon_fired 7 3"),
+    ["Not taken: an event 'weapon_fired' concerns nobody but its subject"]
+  );
+  assert_eq!(
+    answer("logic emit_event death 90000"),
+    ["Not taken: object 90000 is not in the game"]
+  );
+  assert_eq!(
+    answer("logic emit_event death 7"),
+    ["Event 'death' is emitted for object 7"]
+  );
+
+  let rule: Vec<String> = answer("logic rule mourning");
+
+  assert_eq!(
+    rule[..3],
+    [
+      "mourning: at each death, if subject == actor and killer != none",
+      "  do action = set_fact, fact = mourned",
+      "  triggered 1, evaluated 1, fired 0 since the start or load",
+    ]
+  );
+  assert!(rule[3].starts_with("  did not hold at tick "), "{rule:?}");
+  assert!(
+    rule[3].ends_with(&format!(
+      ", death of 7 stalker_7: subject == actor reads 7 and {player}, killer != none reads none"
+    )),
+    "{rule:?}"
+  );
+
+  let quest: Vec<String> = answer("logic state_machine quest");
+
+  assert!(
+    quest
+      .last()
+      .is_some_and(|line| line.contains("done, at each death, if killer == actor; did not hold at tick")),
+    "{quest:?}"
+  );
+  assert_eq!(
+    answer(&format!("logic emit_event death {player} 7")),
+    [format!("Event 'death' is emitted for object {player}")]
+  );
+  assert_eq!(answer("facts list mourned"), ["mourned  true, by default false"]);
+  assert_eq!(
+    answer("logic stats"),
+    [
+      "Since the start or load: triggered 4, evaluated 4, fired 1",
+      "mourning            triggered 2, evaluated 2, fired 1",
+      "quest open -> done  triggered 2, evaluated 2, fired 0",
+    ]
+  );
+  assert_eq!(
+    answer("logic rule morning"),
+    ["no definition declares a rule 'morning'; did you mean 'mourning'?"]
+  );
+}

@@ -1,15 +1,19 @@
-use xrf_collections::VecDeque;
+use xrf_collections::{HashMap, VecDeque};
 
-use crate::logic::rule::rule_id::RuleId;
+use crate::logic::trace::failed_condition::FailedCondition;
 use crate::logic::trace::logic_firing::LogicFiring;
-use crate::logic::trace::logic_source::LogicSource;
+use crate::logic::trace::logic_id::LogicId;
+use crate::logic::trace::logic_stats::LogicStats;
+use crate::logic::trace::logic_trace_entry::LogicTraceEntry;
 
-/// Latest runs of a game's rules and state machines, for tools alone: it is neither saved nor digested, and nothing in
-/// play reads it.
+/// What a game's rules and state machines did since its start or load, for tools alone: it is neither saved nor
+/// digested, and nothing in play reads it.
 #[derive(Clone, Debug, Default)]
 pub struct LogicTrace {
-  /// Oldest first, at most [`Self::CAPACITY`].
+  /// Latest runs, oldest first, at most [`Self::CAPACITY`].
   firings: VecDeque<LogicFiring>,
+  /// Those that were woken.
+  entries: HashMap<LogicId, LogicTraceEntry>,
 }
 
 impl LogicTrace {
@@ -20,12 +24,46 @@ impl LogicTrace {
     self.firings.iter().rev()
   }
 
-  /// Returns the latest firing of `rule`, if it is still kept.
-  pub fn find_last(&self, rule: RuleId) -> Option<&LogicFiring> {
-    self.iter().find(|firing| firing.source == LogicSource::Rule(rule))
+  /// Returns what became of `id`, or `None` for one that nothing has woken.
+  pub fn get(&self, id: LogicId) -> Option<&LogicTraceEntry> {
+    self.entries.get(&id)
   }
 
-  /// Adds `firing`, dropping the oldest when full.
+  /// Returns every rule and transition that was woken, with what became of it, in no order.
+  pub fn iter_entries(&self) -> impl Iterator<Item = (LogicId, &LogicTraceEntry)> {
+    self.entries.iter().map(|(id, entry)| (*id, entry))
+  }
+
+  /// Returns the counts of every rule and transition together.
+  pub fn get_stats(&self) -> LogicStats {
+    self.entries.values().map(|entry| entry.stats).sum()
+  }
+
+  /// Counts that `id` was woken.
+  pub(crate) fn wake(&mut self, id: LogicId) {
+    self.entries.entry(id).or_default().stats.triggered += 1;
+  }
+
+  /// Keeps that `id` was evaluated and its condition did not hold, with `failed` if its terms were reported.
+  pub(crate) fn fail(&mut self, id: LogicId, failed: FailedCondition) {
+    let entry: &mut LogicTraceEntry = self.entries.entry(id).or_default();
+
+    entry.stats.evaluated += 1;
+    entry.failed = (!failed.terms.is_empty()).then_some(failed);
+  }
+
+  /// Keeps that `id` was evaluated and ran as `firing` tells.
+  pub(crate) fn fire(&mut self, id: LogicId, firing: LogicFiring) {
+    let entry: &mut LogicTraceEntry = self.entries.entry(id).or_default();
+
+    entry.stats.evaluated += 1;
+    entry.stats.fired += 1;
+    entry.last_fired = Some(firing.tick);
+    entry.failed = None;
+    self.push(firing);
+  }
+
+  /// Adds `firing`, dropping the oldest when full. Alone for a state entered on request, which nothing evaluates.
   pub(crate) fn push(&mut self, firing: LogicFiring) {
     if self.firings.len() == Self::CAPACITY {
       self.firings.pop_front();

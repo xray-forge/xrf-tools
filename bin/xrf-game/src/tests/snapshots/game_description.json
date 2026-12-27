@@ -2088,6 +2088,49 @@
         "answer": null
       },
       {
+        "name": "logic emit_event",
+        "about": "wakes the rules and state machines that wait for an event as if it had happened. Nothing else changes: nobody dies of a death emitted, and no script hears it",
+        "availability": "development",
+        "usage": "<event> [subject] [other]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "event": {
+              "description": "Event, as `when.event` names it",
+              "enum": [
+                "hit",
+                "death",
+                "weapon_fired",
+                "weapon_jammed",
+                "item_added",
+                "item_removed",
+                "volume_entered",
+                "volume_exited"
+              ],
+              "type": "string"
+            },
+            "other": {
+              "description": "Id of the killer, attacker, item or volume that the event also names; nobody by default",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "subject": {
+              "description": "Id of its subject, as `find` shows it; the player by default",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "event"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "logic enter_state",
         "about": "puts a state machine in a state on the next tick, whatever state it is in, and runs the actions of entering it. Starts one that has not started. Saves keep it",
         "availability": "development",
@@ -2110,6 +2153,29 @@
           },
           "required": [
             "state_machine"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "logic rule",
+        "about": "shows a rule: what wakes it, the parts of its condition that do not hold now, its actions, how often it was triggered and fired, and why the latest event did not fire it",
+        "availability": "development",
+        "usage": "<name>",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "description": "Name of the rule, as `logic rules` lists it",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "name"
           ],
           "type": "object"
         },
@@ -2169,6 +2235,26 @@
           "properties": {
             "text": {
               "description": "Part of the names of the state machines; every one without it",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "logic stats",
+        "about": "shows how often the world's rules and the transitions of its state machines were triggered, evaluated and fired since the game's start or load: all together, then the 20 evaluated most",
+        "availability": "development",
+        "usage": "[text]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "description": "Part of the names of the rules and state machines; every one without it",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -13488,7 +13574,7 @@
           "fields": [
             {
               "name": "when",
-              "about": "What it waits for. Without it, the transition is judged as the state is entered, and then each time a fact or the state of a state machine that its `if` reads changes.",
+              "about": "What it waits for. Without it, the transition is evaluated as the state is entered, and then each time a fact or the state of a state machine that its `if` reads changes.",
               "shape": "part",
               "part": "states.name.transitions.1.when",
               "optional": true,
@@ -13546,7 +13632,7 @@
           "fields": [
             {
               "name": "event",
-              "about": "Event it is judged at. Its `if` and its actions may name the event's `subject`, and who caused it where the event says.",
+              "about": "Event it is evaluated at. Its `if` and its actions may name the event's `subject`, and who caused it where the event says.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -13620,7 +13706,7 @@
             },
             {
               "name": "every",
-              "about": "Time between judgements, in real seconds of play from entering the state. It is for a condition that reads no fact, such as how many items the actor holds.",
+              "about": "Time between evaluations, in real seconds of play from entering the state. It is for a condition that reads no fact, such as how many items the actor holds.",
               "shape": "value",
               "value": {
                 "schema": {

@@ -164,6 +164,7 @@ impl GameState {
       hooks: start.hooks,
       script_callbacks: ScriptCallbacks::default(),
       state_machine_timers: StateMachineTimers::default(),
+      emitted_events: Vec::new(),
       logic_trace: LogicTrace::default(),
       channels: GameChannels::default(),
       pool: Some(Arc::clone(pool)),

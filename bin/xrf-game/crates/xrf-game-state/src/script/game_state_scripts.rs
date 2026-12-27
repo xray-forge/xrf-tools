@@ -6,8 +6,8 @@ use xrf_game_facts::FactValues;
 use xrf_game_movement::MoverEvent;
 use xrf_game_objects::ObjectTransfer;
 use xrf_game_script::{
-  GameObjectApi, GameQueryContext, LogicChanges, LogicStep, LogicTrace, RuleDefinitions, RuleStates, ScriptContext,
-  ScriptObjectEvent, StateMachineTimers, StateMachineValues,
+  GameObjectApi, GameQueryContext, LogicChanges, LogicEvent, LogicStep, LogicTrace, RuleDefinitions, RuleStates,
+  ScriptContext, ScriptObjectEvent, StateMachineTimers, StateMachineValues,
 };
 use xrf_game_volumes::VolumeEvent;
 use xrf_game_world::GameWorld;
@@ -96,22 +96,30 @@ impl GameState {
     let rules: Arc<RuleDefinitions> = Arc::clone(&self.static_data.world_rules);
     let transfers: Vec<ObjectTransfer> = std::mem::take(&mut self.progress.transfers);
     let volume_events: Vec<VolumeEvent> = self.channels.volume_events.get().to_vec();
+    let emitted: Vec<LogicEvent> = std::mem::take(&mut self.emitted_events);
 
     let has_callbacks: bool = self.has_script_callbacks();
     let has_waiting: bool = rules.has_events() || self.static_data.state_machines.has_events();
-    let mut events: Vec<ScriptObjectEvent> = if has_callbacks || has_waiting {
+    let told: Vec<ScriptObjectEvent> = if has_callbacks || has_waiting {
       Self::list_item_and_volume_events(&transfers, &volume_events).collect()
     } else {
       Vec::new()
     };
 
     if has_callbacks {
-      self.open_scripts(tick).fire_all(&events);
+      self.open_scripts(tick).fire_all(&told);
     }
 
-    if has_waiting {
-      events.splice(..0, self.channels.list_script_events());
-    }
+    let events: Vec<LogicEvent> = if has_waiting {
+      let earlier = self.channels.list_script_events().map(|told| LogicEvent::from(&told));
+
+      earlier
+        .chain(told.iter().map(LogicEvent::from))
+        .chain(emitted)
+        .collect()
+    } else {
+      Vec::new()
+    };
 
     // Taken out while the logic runs, as its actions are lent the rest of the game.
     let mut states: RuleStates = std::mem::take(&mut self.progress.world_rules);

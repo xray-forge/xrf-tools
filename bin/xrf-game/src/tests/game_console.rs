@@ -70,10 +70,13 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "log",
       "log level",
       "logic",
+      "logic emit_event",
       "logic enter_state",
+      "logic rule",
       "logic rules",
       "logic state_machine",
       "logic state_machines",
+      "logic stats",
       "logic trace",
       "menu",
       "music",
@@ -161,11 +164,12 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
   }
 
   // draw's 8 kinds by 2, hud's 3 parts by 2, view debug's 32, panel's 9 by 2, screenshot's 2, 5 switches' 2 each,
-  // bind's 34 actions, travel's and preload's 2 levels each, rules difficulty's 4, and the 46 verbs of the alife,
-  // camera, facts, inventory, log, logic, music, patrol, saves, settings, time, timings, weapon and weather groups.
+  // bind's 34 actions, travel's and preload's 2 levels each, rules difficulty's 4, logic emit_event's 8, and the 48
+  // verbs of the alife, camera, facts, inventory, log, logic, music, patrol, saves, settings, time, timings, weapon and
+  // weather groups.
   assert_eq!(
     lines.len(),
-    16 + 6 + 32 + 18 + 2 + 5 * 2 + 34 + 2 * 2 + 4 + 46,
+    16 + 6 + 32 + 18 + 2 + 5 * 2 + 34 + 2 * 2 + 4 + 8 + 48,
     "{lines:?}"
   );
   // `timings frame` needs a second of frames.
@@ -179,13 +183,14 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
     let answer: ConsoleAnswer = wait_line(&mut reply);
 
     // A verb runs as offered, or requests an argument that no list completes (a save's name, a cycle, a track, a
-    // creature). The music needs a level's sounds, which the tests do not read, and the player has nothing in hand to
-    // drop.
+    // creature). The music needs a level's sounds, which the tests do not read, the player has nothing in hand to
+    // drop, and no rule waits for some events.
     let asked: String = format!("{} needs its ", line.trim());
 
     assert!(
       !answer.is_failed
         || answer.lines[0].starts_with(&asked)
+        || answer.lines[0].starts_with("Not taken: no rule or state machine waits for")
         || [
           GameConsoleMusic::NO_LEVEL,
           GameConsoleMusic::NOT_READ,

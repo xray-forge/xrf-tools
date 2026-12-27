@@ -278,7 +278,13 @@ Common commands; `help` lists all of them:
 | `facts list [text]`                          | List the facts this game has set, or those whose name contains a text.         |
 | `facts set <fact> [value]`                   | Set a fact of the world; without a value, a boolean becomes true.              |
 | `logic rules [text]`                         | List the world's rules: what wakes each, and whether it has run.               |
-| `logic trace [text]`                         | Show the latest firings of the world's rules, with what each read and did.     |
+| `logic trace [text]`                         | Show the latest runs of rules and state machines, with what each read and did. |
+| `logic rule <name>`                          | Show one rule: what keeps it from running, and how often it fired.             |
+| `logic state_machines [text]`                | List the state machines, such as quests, and the state each is in.             |
+| `logic state_machine <name>`                 | Show one state machine: its states, and what each transition still waits for.  |
+| `logic enter_state <name> [state]`           | Put a state machine in a state on the next tick; its initial one by default.   |
+| `logic emit_event <event> [subject] [other]` | Wake what waits for an event, as if it had happened.                           |
+| `logic stats [text]`                         | Show how often rules and state machines were triggered, evaluated and fired.   |
 | `facts test <condition>`                     | Show whether a condition holds, with the value of each part of it.             |
 | `patrol list [count]`                        | List the level's patrols, nearest first.                                       |
 | `patrol walk <id> [patrol] [continue\|stop]` | Walk a creature or squad along a spawn patrol; without a patrol, stop it.      |

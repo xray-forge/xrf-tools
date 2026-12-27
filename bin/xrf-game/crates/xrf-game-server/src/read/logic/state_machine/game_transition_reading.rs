@@ -15,11 +15,13 @@ pub struct GameTransitionReading {
   pub actions: Vec<String>,
   /// Whether the state machine is in a state it leaves.
   pub is_waiting: bool,
-  /// Time until it is judged by the clock; `None` unless it is waiting for one.
+  /// Time until it is evaluated by the clock; `None` unless it is waiting for one.
   pub due_in_s: Option<f64>,
   /// Terms of its condition that do not hold now, each with the value it reads; empty unless it is waiting, and for one
   /// that waits for an event, whose entities are not known before it.
   pub failing: Vec<String>,
+  /// Why it was not taken at the latest event since the state was entered; `None` unless it waits for one.
+  pub failed: Option<String>,
 }
 
 impl GameTransitionReading {
@@ -48,10 +50,15 @@ impl GameTransitionReading {
     texts.join(", ")
   }
 
-  /// Returns what it still lacks, each on its own: `due in 3.0 s`, `robbed reads false`. Empty when nothing tells.
+  /// Returns what it still lacks, each on its own: `due in 3.0 s`, `robbed reads false`. For one that waits for
+  /// an event, why the latest did not take it. Empty when nothing tells.
   pub fn list_missing(&self) -> Vec<String> {
     let due: Option<String> = self.due_in_s.map(|time| format!("due in {time:.1} s"));
 
-    due.into_iter().chain(self.failing.iter().cloned()).collect()
+    due
+      .into_iter()
+      .chain(self.failing.iter().cloned())
+      .chain(self.failed.clone())
+      .collect()
   }
 }

@@ -14,9 +14,9 @@ use crate::logic::trace::logic_trace::LogicTrace;
 /// Step of the world's logic: wakes the rules and the transitions of state machines whose trigger the tick brought,
 /// then runs the rules and after them the state machines.
 ///
-/// What is woken is fixed before any of it runs. Each is judged on what those before it left, so of two rules guarded
-/// by one fact, which each clears, one runs. A fact set or a state entered wakes others on the next tick, so no chain
-/// runs within a tick.
+/// What is woken is fixed before any of it runs. Each is evaluated on what those before it left, so of two rules
+/// guarded by one fact, which each clears, one runs. A fact set or a state entered wakes others on the next tick, so no
+/// chain runs within a tick.
 pub struct LogicStep<'s> {
   pub rules: &'s RuleDefinitions,
   pub states: &'s mut RuleStates,

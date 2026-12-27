@@ -3,7 +3,7 @@ use xrf_game_archive::{Archived, StateKey, StateReader, StateWriter};
 
 /// Id of a rule in the game's `RuleDefinitions`. The index holds only within one game, so saves and digests use the
 /// name of the rule.
-#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
+#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct RuleId(StateKey);
 
 impl Archived for RuleId {

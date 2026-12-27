@@ -343,6 +343,7 @@ fn moves_with_each_part_of_the_state() {
     hooks: _,
     script_callbacks: _,
     state_machine_timers: _,
+    emitted_events: _,
     logic_trace: _,
     pool: _,
   } = state();

@@ -3,7 +3,9 @@ use xrf_game_archive::StateKeySpace;
 use xrf_game_definition::DefinitionLoader;
 use xrf_game_expression::{ExpressionRole, ExpressionScope};
 use xrf_game_facts::FactDefinitions;
+use xrf_text::EditDistance;
 
+use crate::event::script_event_kind::ScriptEventKind;
 use crate::function::expression::game_expression_functions::GameExpressionFunctions;
 use crate::logic::rule::declared_rule::DeclaredRule;
 use crate::logic::rule::rule_definition::RuleDefinition;
@@ -73,6 +75,16 @@ impl RuleDefinitions {
       .map(|(rule, index)| (RuleId::new(index, &rule.name), rule))
   }
 
+  /// Returns the id of the rule `name`.
+  pub fn find(&self, name: &str) -> Option<RuleId> {
+    self.find_index(name).map(|index| RuleId::new(index, name))
+  }
+
+  /// Returns the declared name closest to the misspelt `name`, if any is close.
+  pub fn find_closest(&self, name: &str) -> Option<&str> {
+    EditDistance::find_closest(name, self.rules.iter().map(|rule| rule.name.as_str()))
+  }
+
   pub fn len(&self) -> usize {
     self.rules.len()
   }
@@ -84,6 +96,11 @@ impl RuleDefinitions {
   /// Returns whether a rule waits for an event, so that a tick without one need not list them.
   pub fn has_events(&self) -> bool {
     self.waiting.has_events()
+  }
+
+  /// Returns whether a rule waits for events of kind `event`.
+  pub fn waits_for(&self, event: ScriptEventKind) -> bool {
+    !self.list_by(&LogicWake::Event(event)).is_empty()
   }
 
   /// Returns the rules that `wake` wakes.

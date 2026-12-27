@@ -9,8 +9,8 @@ use xrf_game_health::LastHit;
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::ObjectId;
 use xrf_game_script::{
-  GameAction, GameObjectApi, LogicCause, LogicFiring, LogicSource, RuleDefinitions, RuleId, ScriptEventKind,
-  SetHealthAction,
+  GameAction, GameObjectApi, LogicCause, LogicFiring, LogicSource, LogicStats, RuleDefinitions, RuleId,
+  ScriptEventKind, SetHealthAction,
 };
 
 use crate::fixtures::combat_fixtures::{add_shooter, arm, armed_state, attack};
@@ -144,7 +144,7 @@ do.1 = { action = set_fact, fact = opened }
 }
 
 #[test]
-fn judges_a_new_rule_once_and_runs_by_time_and_once_in_a_game() {
+fn evaluates_a_new_rule_once_and_runs_by_time_and_once_in_a_game() {
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(
     TICK,
     with(
@@ -267,7 +267,7 @@ do.1 = { action = set_fact, fact = murdered }
 
 /// The load comes between a fact's change by a rule and the tick it wakes the next, and the tree has a new rule.
 #[test]
-fn a_load_goes_on_as_the_game_did_and_judges_only_a_rule_new_to_the_save() {
+fn a_load_goes_on_as_the_game_did_and_evaluates_only_a_rule_new_to_the_save() {
   const RULES: &str = "\
 [fact.opened]
 
@@ -387,5 +387,39 @@ do.1 = { action = set_fact, fact = told }
       .map(|creature| creature.health),
     Some(0.5),
     "the killer's"
+  );
+}
+
+#[test]
+fn evaluates_only_the_rules_that_a_change_wakes_however_many_wait() {
+  let declare = |number: u32| {
+    format!(
+      "\
+[fact.robbed_{number}]
+
+[rule.told_{number}]
+if = robbed_{number}
+do.1 = {{ action = set_fact, fact = robbed_{number} }}
+"
+    )
+  };
+  let mut stepper: LoopStepper<GameState> =
+    LoopStepper::new(TICK, with(state(), &(0..100).map(declare).collect::<String>()));
+
+  // Each rule is evaluated once as the game first has it.
+  stepper.step([]).expect("a step");
+  stepper.step([set("robbed_7", "true")]).expect("a step");
+
+  for _ in 0..10 {
+    stepper.step([]).expect("a step");
+  }
+
+  assert_eq!(
+    stepper.get_state().logic_trace.get_stats(),
+    LogicStats {
+      triggered: 101,
+      evaluated: 101,
+      fired: 1,
+    }
   );
 }

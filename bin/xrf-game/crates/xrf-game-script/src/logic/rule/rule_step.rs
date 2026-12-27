@@ -1,4 +1,4 @@
-use xrf_game_expression::ExpressionRoles;
+use xrf_game_expression::{ConditionReport, ExpressionRoles};
 use xrf_random::RandomAddress;
 
 use crate::api::game_object_api::GameObjectApi;
@@ -8,9 +8,11 @@ use crate::logic::rule::rule_definitions::RuleDefinitions;
 use crate::logic::rule::rule_id::RuleId;
 use crate::logic::rule::rule_trigger::RuleTrigger;
 use crate::logic::state::rule_states::RuleStates;
+use crate::logic::trace::failed_condition::FailedCondition;
 use crate::logic::trace::logic_action_outcome::LogicActionOutcome;
 use crate::logic::trace::logic_cause::LogicCause;
 use crate::logic::trace::logic_firing::LogicFiring;
+use crate::logic::trace::logic_id::LogicId;
 use crate::logic::trace::logic_source::LogicSource;
 use crate::logic::trace::logic_trace::LogicTrace;
 use crate::logic::wake::logic_woken::LogicWoken;
@@ -21,7 +23,7 @@ pub(crate) struct RuleStep<'s> {
   pub(crate) states: &'s mut RuleStates,
 }
 
-/// Rule woken by the tick, before its condition is judged.
+/// Rule woken by the tick, before its condition is evaluated.
 pub(crate) struct WokenRule {
   rule: RuleId,
   cause: LogicCause,
@@ -70,12 +72,11 @@ impl RuleStep<'_> {
     woken
   }
 
-  /// Runs the rules of `woken` whose condition holds, and tells `trace` of each.
+  /// Runs the rules of `woken` whose condition holds, and tells `trace` what became of each.
   pub(crate) fn run(&mut self, api: &mut GameObjectApi<'_>, woken: Vec<WokenRule>, trace: &mut LogicTrace) {
     for woken in woken {
-      if let Some(firing) = self.judge(api, &woken) {
-        trace.push(firing);
-      }
+      trace.wake(LogicId::Rule(woken.rule));
+      self.evaluate(api, &woken, trace);
     }
   }
 
@@ -94,20 +95,37 @@ impl RuleStep<'_> {
   }
 
   /// Runs the actions of `woken` when its condition holds now.
-  fn judge(&mut self, api: &mut GameObjectApi<'_>, woken: &WokenRule) -> Option<LogicFiring> {
+  fn evaluate(&mut self, api: &mut GameObjectApi<'_>, woken: &WokenRule, trace: &mut LogicTrace) {
     let WokenRule { rule: id, cause, roles } = *woken;
-    let rule: &DeclaredRule = self.rules.get(id)?;
+    let Some(rule) = self.rules.get(id) else {
+      return;
+    };
 
     if rule.is_once && self.states.is_spent(id) {
-      return None;
+      return;
     }
 
-    let terms = api.judge(
+    let tick: u64 = api.get_tick();
+    let ConditionReport { holds, terms } = api.evaluate(
       rule.condition.as_ref(),
       &roles,
       Self::RANDOM_DOMAIN,
       u64::from(id.get_number()),
-    )?;
+    );
+
+    if !holds {
+      trace.fail(
+        LogicId::Rule(id),
+        FailedCondition {
+          tick,
+          cause,
+          roles,
+          terms,
+        },
+      );
+
+      return;
+    }
 
     if rule.is_once {
       self.states.spend(id);
@@ -115,13 +133,16 @@ impl RuleStep<'_> {
 
     let actions: Vec<LogicActionOutcome> = api.run_actions(&rule.actions, &roles);
 
-    Some(LogicFiring {
-      tick: api.get_tick(),
-      source: LogicSource::Rule(id),
-      cause,
-      roles,
-      terms,
-      actions,
-    })
+    trace.fire(
+      LogicId::Rule(id),
+      LogicFiring {
+        tick,
+        source: LogicSource::Rule(id),
+        cause,
+        roles,
+        terms,
+        actions,
+      },
+    );
   }
 }

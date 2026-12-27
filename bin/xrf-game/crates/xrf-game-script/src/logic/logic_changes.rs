@@ -1,7 +1,7 @@
 use xrf_game_objects::ObjectTransfer;
 use xrf_game_volumes::VolumeEvent;
 
-use crate::event::script_object_event::ScriptObjectEvent;
+use crate::logic::logic_event::LogicEvent;
 
 /// What changed in the game for the world's logic, beside the facts and states it reads itself.
 #[derive(Clone, Copy, Debug, Default)]
@@ -12,5 +12,5 @@ pub struct LogicChanges<'t> {
   pub volume_events: &'t [VolumeEvent],
   /// Events of the tick that rules and transitions wait for by name, in the order told. Those of the two above are
   /// among them.
-  pub events: &'t [ScriptObjectEvent],
+  pub events: &'t [LogicEvent],
 }

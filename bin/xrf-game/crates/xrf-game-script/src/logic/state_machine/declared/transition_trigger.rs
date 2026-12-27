@@ -10,13 +10,13 @@ use crate::logic::state_machine::written::transition_when::TransitionWhen;
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum TransitionTrigger {
-  /// Nothing but its condition: it is judged as the state is entered and as what the condition reads changes.
+  /// Nothing but its condition: it is evaluated as the state is entered and as what the condition reads changes.
   Condition,
   /// This much time in the state, then its condition as for [`Self::Condition`].
   After(Duration),
   /// Each end of this much time in the state.
   Interval(Duration),
-  /// An event, whose entities the transition is judged for.
+  /// An event, whose entities the transition is evaluated for.
   Event(ScriptEventKind),
 }
 
@@ -54,7 +54,7 @@ impl TransitionTrigger {
     }
   }
 
-  /// Returns the roles of the entities a transition is judged for.
+  /// Returns the roles of the entities a transition is evaluated for.
   pub(crate) fn get_roles(self) -> &'static [ExpressionRole] {
     match self {
       Self::Event(event) => event.get_roles(),

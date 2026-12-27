@@ -5,7 +5,7 @@ use crate::function::expression::game_function_call::GameFunctionCall;
 use crate::function::expression::game_function_read::GameFunctionRead;
 use crate::function::world::in_state_condition::InStateCondition;
 
-/// What a condition reads that tells of its changes, so the condition is judged again only then.
+/// What a condition reads that tells of its changes, so the condition is evaluated again only then.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct ConditionReads {
   /// Numbers of facts.

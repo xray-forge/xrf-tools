@@ -1,24 +1,25 @@
-use xrf_game_expression::ExpressionRoles;
+use xrf_game_expression::{ConditionReport, ExpressionRoles};
 use xrf_random::RandomAddress;
 
 use crate::api::game_object_api::GameObjectApi;
 use crate::logic::logic_tick::LogicTick;
-use crate::logic::state_machine::declared::declared_state::DeclaredState;
-use crate::logic::state_machine::declared::declared_transition::DeclaredTransition;
-use crate::logic::state_machine::declared::state_machine_definitions::{StateMachineDefinitions, TransitionNumber};
+use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
 use crate::logic::state_machine::declared::state_machine_id::StateMachineId;
+use crate::logic::state_machine::declared::transition_id::TransitionId;
 use crate::logic::state_machine::declared::transition_trigger::TransitionTrigger;
 use crate::logic::state_machine::run::state_machine_instance::StateMachineInstance;
 use crate::logic::state_machine::run::state_machine_request::StateMachineRequest;
 use crate::logic::state_machine::run::state_machine_timers::StateMachineTimers;
+use crate::logic::trace::failed_condition::FailedCondition;
 use crate::logic::trace::logic_action_outcome::LogicActionOutcome;
 use crate::logic::trace::logic_cause::LogicCause;
 use crate::logic::trace::logic_firing::LogicFiring;
+use crate::logic::trace::logic_id::LogicId;
 use crate::logic::trace::logic_source::LogicSource;
 use crate::logic::trace::logic_trace::LogicTrace;
 use crate::logic::wake::logic_woken::LogicWoken;
 
-/// Step of the state machines, which judges the transitions the tick woke. Nothing else of a state machine is looked
+/// Step of the state machines, which evaluates the transitions the tick woke. Nothing else of a state machine is looked
 /// at.
 ///
 /// A state machine takes at most one transition a tick, the first of those woken whose condition holds, so state
@@ -35,9 +36,9 @@ pub(crate) struct StateMachineWakes {
   transitions: Vec<WokenTransition>,
 }
 
-/// Transition woken by the tick, before its condition is judged. Its state machine may be in another state.
+/// Transition woken by the tick, before its condition is evaluated. Its state machine may be in another state.
 struct WokenTransition {
-  number: TransitionNumber,
+  number: TransitionId,
   cause: LogicCause,
   roles: ExpressionRoles,
 }
@@ -53,7 +54,7 @@ impl StateMachineStep<'_> {
     }
 
     let mut transitions: Vec<WokenTransition> = Vec::new();
-    let mut add = |numbers: &[TransitionNumber], cause: LogicCause, roles: ExpressionRoles| {
+    let mut add = |numbers: &[TransitionId], cause: LogicCause, roles: ExpressionRoles| {
       transitions.extend(numbers.iter().map(|number| WokenTransition {
         number: *number,
         cause,
@@ -62,7 +63,7 @@ impl StateMachineStep<'_> {
     };
 
     for state_machine in &tick.state_machines {
-      let entered: Vec<TransitionNumber> = self.list_current(api, *state_machine, |trigger, _| {
+      let entered: Vec<TransitionId> = self.list_current(api, *state_machine, |trigger, _| {
         trigger == TransitionTrigger::Condition
       });
 
@@ -71,7 +72,7 @@ impl StateMachineStep<'_> {
     }
 
     for state_machine in self.timers.take_due(tick.number) {
-      let due: Vec<TransitionNumber> = self.list_current(api, state_machine, |trigger, row| tick.is_due(trigger, row));
+      let due: Vec<TransitionId> = self.list_current(api, state_machine, |trigger, row| tick.is_due(trigger, row));
 
       add(&due, LogicCause::Interval, ExpressionRoles::default());
       self.schedule(api, state_machine, tick);
@@ -81,7 +82,7 @@ impl StateMachineStep<'_> {
       add(self.definitions.list_by(wake), *cause, *roles);
     }
 
-    // Numbers follow the names of the state machines and then the order their transitions are judged in.
+    // Numbers follow the names of the state machines and then the order their transitions are evaluated in.
     transitions.sort_by_key(|woken| woken.number);
     transitions.dedup_by(|next, kept| next.number == kept.number && next.roles.subject.is_none());
 
@@ -91,7 +92,8 @@ impl StateMachineStep<'_> {
     }
   }
 
-  /// Enters the states asked for, then takes the transitions of `wakes` that hold, and tells `trace` of each.
+  /// Enters the states asked for, then takes the transitions of `wakes` that hold, and tells `trace` what became of
+  /// each.
   pub(crate) fn run(
     &self,
     api: &mut GameObjectApi<'_>,
@@ -122,59 +124,81 @@ impl StateMachineStep<'_> {
     }
 
     for woken in wakes.transitions {
-      if let Some(firing) = self.judge(api, tick, &woken) {
-        trace.push(firing);
-      }
+      trace.wake(LogicId::Transition(woken.number));
+      self.evaluate(api, tick, &woken, trace);
     }
   }
 
   /// Takes the transition of `woken` when its state machine is in the state it leaves and its condition holds now.
-  fn judge(&self, api: &mut GameObjectApi<'_>, tick: &LogicTick, woken: &WokenTransition) -> Option<LogicFiring> {
+  fn evaluate(&self, api: &mut GameObjectApi<'_>, tick: &LogicTick, woken: &WokenTransition, trace: &mut LogicTrace) {
     let WokenTransition { number, cause, roles } = *woken;
-    let (state_machine, transition): (StateMachineId, &DeclaredTransition) =
-      self.definitions.find_transition(number)?;
-    let (row, state): (&StateMachineInstance, &DeclaredState) = api
+    let Some((state_machine, transition)) = self.definitions.find_transition(number) else {
+      return;
+    };
+    let Some((row, state)) = api
       .context
       .state_machines
-      .find_declared(self.definitions, state_machine)?;
+      .find_declared(self.definitions, state_machine)
+    else {
+      return;
+    };
 
     // A state machine that moved this tick was woken in a state it has left.
     if row.entered == tick.number || state.is_final || !transition.leaves(&state.name) {
-      return None;
+      return;
     }
 
     if let TransitionTrigger::After(time) = transition.trigger
       && tick.number.saturating_sub(row.entered) < tick.count_ticks(time)
     {
-      return None;
+      return;
     }
 
     let from: Option<String> = Some(state.name.clone());
-    let terms = api.judge(
+    let cause: LogicCause = match (cause, transition.trigger) {
+      (LogicCause::Interval, TransitionTrigger::After(_)) => LogicCause::After,
+      (cause, _) => cause,
+    };
+    let ConditionReport { holds, terms } = api.evaluate(
       transition.condition.as_ref(),
       &roles,
       Self::RANDOM_DOMAIN,
       u64::from(number.0),
-    )?;
+    );
+
+    if !holds {
+      trace.fail(
+        LogicId::Transition(number),
+        FailedCondition {
+          tick: tick.number,
+          cause,
+          roles,
+          terms,
+        },
+      );
+
+      return;
+    }
+
     let mut actions: Vec<LogicActionOutcome> = api.run_actions(&transition.actions, &roles);
 
     actions.extend(self.enter(api, state_machine, &transition.to));
 
-    Some(LogicFiring {
-      tick: tick.number,
-      source: LogicSource::StateMachine {
-        state_machine,
-        from,
-        to: transition.to.clone(),
+    trace.fire(
+      LogicId::Transition(number),
+      LogicFiring {
+        tick: tick.number,
+        source: LogicSource::StateMachine {
+          state_machine,
+          from,
+          to: transition.to.clone(),
+        },
+        cause,
+        roles,
+        terms,
+        actions,
       },
-      cause: match (cause, transition.trigger) {
-        (LogicCause::Interval, TransitionTrigger::After(_)) => LogicCause::After,
-        (cause, _) => cause,
-      },
-      roles,
-      terms,
-      actions,
-    })
+    );
   }
 
   /// Puts `state_machine` in `state` and runs the actions of entering it.
@@ -243,7 +267,7 @@ impl StateMachineStep<'_> {
     api: &GameObjectApi<'_>,
     state_machine: StateMachineId,
     is_woken: impl Fn(TransitionTrigger, &StateMachineInstance) -> bool,
-  ) -> Vec<TransitionNumber> {
+  ) -> Vec<TransitionId> {
     let Some((row, state)) = api
       .context
       .state_machines

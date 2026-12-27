@@ -403,6 +403,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
     hooks: ResolvedHooks::default(),
     script_callbacks: ScriptCallbacks::default(),
     state_machine_timers: StateMachineTimers::default(),
+    emitted_events: Vec::new(),
     logic_trace: LogicTrace::default(),
     pool: None,
   };

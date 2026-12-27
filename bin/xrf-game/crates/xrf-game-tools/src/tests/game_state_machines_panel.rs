@@ -27,6 +27,7 @@ fn shows_a_long_condition_whole_in_rows_that_never_widen_the_panel() {
       is_waiting: true,
       due_in_s: Some(4.0),
       failing: vec![String::from("in_state(quest.first_scanner, read) reads false")],
+      failed: None,
     }],
     reads: Vec::new(),
     starts: Vec::new(),

@@ -202,7 +202,7 @@ states.lit.transitions.1 = { if = not dark, to = off }
 }
 
 #[test]
-fn judges_a_time_that_passed_again_when_its_condition_changes_and_an_interval_from_entering() {
+fn evaluates_a_time_that_passed_again_when_its_condition_changes_and_an_interval_from_entering() {
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(
     TICK,
     open(

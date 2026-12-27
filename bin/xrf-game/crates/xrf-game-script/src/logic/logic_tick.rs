@@ -3,8 +3,8 @@ use std::time::Duration;
 use xrf_game_facts::FactId;
 
 use crate::api::game_object_api::GameObjectApi;
-use crate::event::script_event_kind::ScriptEventKind;
 use crate::logic::logic_changes::LogicChanges;
+use crate::logic::logic_event::LogicEvent;
 use crate::logic::state_machine::declared::state_machine_id::StateMachineId;
 use crate::logic::state_machine::declared::transition_trigger::TransitionTrigger;
 use crate::logic::state_machine::run::state_machine_instance::StateMachineInstance;
@@ -48,14 +48,10 @@ impl LogicTick {
         LogicCause::Volume(told.volume),
       ))
     });
-    let events = changes.events.iter().map(|told| {
-      let kind: ScriptEventKind = told.event.get_kind();
-
-      LogicWoken {
-        wake: LogicWake::Event(kind),
-        cause: LogicCause::Event(kind),
-        roles: told.get_roles(),
-      }
+    let events = changes.events.iter().map(|LogicEvent { kind, roles }| LogicWoken {
+      wake: LogicWake::Event(*kind),
+      cause: LogicCause::Event(*kind),
+      roles: *roles,
     });
 
     Self {

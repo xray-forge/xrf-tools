@@ -1,11 +1,11 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use xrf_game_definition::DefinitionChoice;
 use xrf_game_expression::ExpressionRole;
 
 use crate::callback::callback_kind::CallbackKind;
 
 /// Kind of an event the game tells, which rules name in `when.event` and scripts set a callback for.
-#[derive(Clone, Copy, Debug, DefinitionChoice, Eq, Ord, PartialEq, PartialOrd, Serialize)]
+#[derive(Clone, Copy, Debug, DefinitionChoice, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ScriptEventKind {
   /// A creature was hit, by each bullet of a shot, whatever the harm and even when dead. It is the subject, and
@@ -52,6 +52,15 @@ impl ScriptEventKind {
       Self::ItemAdded | Self::ItemRemoved => &[ExpressionRole::Subject, ExpressionRole::Item],
       Self::VolumeEntered | Self::VolumeExited => &[ExpressionRole::Subject, ExpressionRole::Volume],
     }
+  }
+
+  /// Returns the role of who or what its events concern beside their subject, if anyone.
+  pub fn get_other_role(self) -> Option<ExpressionRole> {
+    self
+      .get_roles()
+      .iter()
+      .copied()
+      .find(|role| *role != ExpressionRole::Subject)
   }
 
   /// Returns the kind of the callbacks that hear it.

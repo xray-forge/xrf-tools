@@ -12,7 +12,7 @@ use xrf_game_movement::{
 };
 use xrf_game_navigation::{PatrolCommandContext, PatrolRoutes};
 use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, TeleportCause};
-use xrf_game_script::{LogicTrace, ScriptCallbacks, StateMachineTimers};
+use xrf_game_script::{LogicEvent, LogicTrace, ScriptCallbacks, StateMachineTimers};
 use xrf_game_sound::{MaterialContact, MaterialContactKind};
 use xrf_game_weapons::WeaponHolder;
 use xrf_game_world::GameWorld;
@@ -71,6 +71,8 @@ pub struct GameState {
   pub hooks: ResolvedHooks,
   /// Functions scripts set on objects; the world's script stores save only their kinds.
   pub(crate) script_callbacks: ScriptCallbacks,
+  /// Events emitted by commands for the logic of the tick that takes them.
+  pub(crate) emitted_events: Vec<LogicEvent>,
   /// Ticks at which state machines that wait for a time are looked at, which follow from their states.
   pub(crate) state_machine_timers: StateMachineTimers,
   /// What the world's rules and state machines did lately, for tools; nothing in play reads it.
@@ -365,6 +367,10 @@ impl GameState {
           Err(error) => LoopOutcome::Refused(GameError::StateMachine(error)),
         }
       }
+      GameWorldCommand::EmitEvent(command) => match self.emit_event(command) {
+        Ok(()) => LoopOutcome::Taken,
+        Err(error) => LoopOutcome::Refused(GameError::EmitEvent(error)),
+      },
     }
   }
 
@@ -603,6 +609,8 @@ impl LoopState for GameState {
       // Functions resolved at the start, not keyed by objects.
       hooks: _,
       script_callbacks,
+      // Emitted and heard within a tick.
+      emitted_events: _,
       // By state machine, not keyed by objects.
       state_machine_timers: _,
       // What rules and state machines did, with the ids as they were.

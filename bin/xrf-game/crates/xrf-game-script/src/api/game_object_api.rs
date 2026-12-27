@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_game_expression::{Condition, ConditionTermReport, ExpressionContext, ExpressionRoles};
+use xrf_game_expression::{Condition, ConditionReport, ExpressionContext, ExpressionRoles};
 use xrf_game_facts::FactValues;
 use xrf_game_objects::ObjectId;
 use xrf_random::{RandomAddress, RandomStream};
@@ -100,17 +100,23 @@ impl<'w> GameObjectApi<'w> {
     }
   }
 
-  /// Returns the terms of `condition` for the entities of `roles` while it holds, none without a condition, or `None`
-  /// when it does not hold. Its `chance` draws in `domain` by `ordinal`, the number of what is judged.
-  pub(crate) fn judge(
+  /// Evaluates `condition` for the entities of `roles`; without one it holds. Its `chance` draws in `domain` by
+  /// `ordinal`, the number of what is evaluated.
+  ///
+  /// The terms are left out of a condition that fails for no event: most do, a term writes texts, and a tool can
+  /// evaluate such a condition again.
+  pub(crate) fn evaluate(
     &self,
     condition: Option<&Condition>,
     roles: &ExpressionRoles,
     domain: u64,
     ordinal: u64,
-  ) -> Option<Vec<ConditionTermReport>> {
+  ) -> ConditionReport {
     let Some(condition) = condition else {
-      return Some(Vec::new());
+      return ConditionReport {
+        holds: true,
+        terms: Vec::new(),
+      };
     };
     let values: GameQueryContext<'_> = self.get_query_context();
     let context: ExpressionContext<'_> = ExpressionContext {
@@ -125,8 +131,14 @@ impl<'w> GameObjectApi<'w> {
       },
     };
 
-    // Reported apart, as most conditions judged do not hold and a report writes texts.
-    condition.holds(&context).then(|| condition.report(&context).terms)
+    if roles.subject.is_none() && !condition.holds(&context) {
+      return ConditionReport {
+        holds: false,
+        terms: Vec::new(),
+      };
+    }
+
+    condition.report(&context)
   }
 
   /// Runs `actions` in order for the entities of `roles`, and returns what became of each.

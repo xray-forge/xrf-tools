@@ -5,6 +5,7 @@ use xrf_game_navigation::PatrolCommand;
 
 use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_blast_command::GameBlastCommand;
+use crate::state::game_emit_event_command::GameEmitEventCommand;
 use crate::state::game_knockdown_command::GameKnockdownCommand;
 use crate::state::game_launch_command::GameLaunchCommand;
 use crate::state::game_spawn_command::GameSpawnCommand;
@@ -51,6 +52,8 @@ pub enum GameWorldCommand<L = Box<GameLevelEntry>> {
     state_machine: String,
     state: Option<String>,
   },
+  /// Emits an event for the world's rules and state machines alone, as if it had happened.
+  EmitEvent(GameEmitEventCommand),
 }
 
 impl<L> GameWorldCommand<L> {
@@ -81,6 +84,7 @@ impl<L> GameWorldCommand<L> {
         state_machine: state_machine.clone(),
         state: state.clone(),
       },
+      Self::EmitEvent(command) => GameWorldCommand::EmitEvent(*command),
     }
   }
 
@@ -106,6 +110,7 @@ impl<L> GameWorldCommand<L> {
       Self::SetDifficulty(difficulty) => GameWorldCommand::SetDifficulty(difficulty),
       Self::SetFact { fact, value } => GameWorldCommand::SetFact { fact, value },
       Self::EnterState { state_machine, state } => GameWorldCommand::EnterState { state_machine, state },
+      Self::EmitEvent(command) => GameWorldCommand::EmitEvent(command),
     })
   }
 }

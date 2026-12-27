@@ -7,8 +7,8 @@ use crate::logic::state_machine::written::transition_when::TransitionWhen;
 /// A transition to another state.
 #[derive(Debug, Definition)]
 pub struct TransitionDefinition {
-  /// What it waits for. Without it, the transition is judged as the state is entered, and then each time a fact or the
-  /// state of a state machine that its `if` reads changes.
+  /// What it waits for. Without it, the transition is evaluated as the state is entered, and then each time a fact or
+  /// the state of a state machine that its `if` reads changes.
   pub when: Option<TransitionWhen>,
   /// Condition that must hold for the transition to be taken.
   pub r#if: Option<Condition>,

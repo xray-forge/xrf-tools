@@ -30,7 +30,7 @@ impl DeclaredStateMachine {
       .map(|index| &self.states[index])
   }
 
-  /// Returns the transitions out of `state`, in the order they are judged; none out of a final one.
+  /// Returns the transitions out of `state`, in the order they are evaluated; none out of a final one.
   pub fn list_transitions(&self, state: &DeclaredState) -> impl Iterator<Item = &DeclaredTransition> {
     self
       .transitions

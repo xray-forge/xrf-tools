@@ -8,6 +8,7 @@ use xrf_game_expression::{Condition, ExpressionRole, ExpressionScope};
 use xrf_game_facts::FactDefinitions;
 use xrf_text::EditDistance;
 
+use crate::event::script_event_kind::ScriptEventKind;
 use crate::function::action::game_action_call::GameActionCall;
 use crate::function::expression::game_expression_functions::GameExpressionFunctions;
 use crate::function::world::in_state_condition::InStateCondition;
@@ -18,15 +19,12 @@ use crate::logic::state_machine::declared::declared_state_machine::DeclaredState
 use crate::logic::state_machine::declared::declared_transition::DeclaredTransition;
 use crate::logic::state_machine::declared::state_machine_checks::StateMachineChecks;
 use crate::logic::state_machine::declared::state_machine_id::StateMachineId;
+use crate::logic::state_machine::declared::transition_id::TransitionId;
 use crate::logic::state_machine::declared::transition_trigger::TransitionTrigger;
 use crate::logic::state_machine::written::state_machine_definition::StateMachineDefinition;
 use crate::logic::state_machine::written::transition_definition::TransitionDefinition;
 use crate::logic::wake::logic_index::LogicIndex;
 use crate::logic::wake::logic_wake::LogicWake;
-
-/// Place of a transition among those of every state machine, in the order they are judged.
-#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
-pub(crate) struct TransitionNumber(pub(crate) u32);
 
 /// State machines of a game, in name order, with the transitions that each trigger wakes. They are read once at its
 /// start and never saved or digested; `WorldStateMachines` keeps the state of each.
@@ -36,15 +34,15 @@ pub struct StateMachineDefinitions {
   state_machines: Vec<DeclaredStateMachine>,
   /// Numbers of each state machine's transitions.
   numbers: Vec<Range<u32>>,
-  waiting: LogicIndex<TransitionNumber>,
+  waiting: LogicIndex<TransitionId>,
 }
 
 impl StateMachineDefinitions {
   /// Reads every state machine of `loader`, whose conditions and actions name `facts` and the native functions. Read
   /// them after the facts.
   ///
-  /// It is a failure for one to name a state that is not there, or to have a transition that would never be judged. A
-  /// state nothing leads to, or nothing leaves without being final, is a warning.
+  /// It is a failure for one to name a state that is not there, or to have a transition that would never be evaluated.
+  /// A state nothing leads to, or nothing leaves without being final, is a warning.
   pub fn read(loader: &mut DefinitionLoader, facts: &FactDefinitions) -> Self {
     let functions: GameExpressionFunctions<'_> = GameExpressionFunctions::new(facts.get_definition_names());
     let scope: ExpressionScope<'_> = ExpressionScope {
@@ -183,12 +181,30 @@ impl StateMachineDefinitions {
   }
 
   /// Returns the transitions that `wake` wakes, those of state machines in another state too.
-  pub(crate) fn list_by(&self, wake: &LogicWake) -> &[TransitionNumber] {
+  pub(crate) fn list_by(&self, wake: &LogicWake) -> &[TransitionId] {
     self.waiting.list(wake)
   }
 
+  /// Returns whether a transition waits for events of kind `event`.
+  pub fn waits_for(&self, event: ScriptEventKind) -> bool {
+    !self.list_by(&LogicWake::Event(event)).is_empty()
+  }
+
+  /// Returns every transition of `state_machine` with its number, in the order they are evaluated.
+  pub fn iter_transitions(
+    &self,
+    state_machine: StateMachineId,
+  ) -> impl Iterator<Item = (TransitionId, &DeclaredTransition)> {
+    self
+      .get(state_machine)
+      .zip(self.numbers.get(state_machine.get_index()))
+      .into_iter()
+      .flat_map(|(state_machine, numbers)| numbers.clone().zip(&state_machine.transitions))
+      .map(|(number, transition)| (TransitionId(number), transition))
+  }
+
   /// Returns the state machine of the transition `number`, and the transition.
-  pub(crate) fn find_transition(&self, number: TransitionNumber) -> Option<(StateMachineId, &DeclaredTransition)> {
+  pub fn find_transition(&self, number: TransitionId) -> Option<(StateMachineId, &DeclaredTransition)> {
     let index: usize = self.numbers.partition_point(|numbers| numbers.end <= number.0);
     let state_machine: &DeclaredStateMachine = self.state_machines.get(index)?;
     let place: usize = usize::try_from(number.0.checked_sub(self.numbers.get(index)?.start)?).ok()?;
@@ -199,19 +215,15 @@ impl StateMachineDefinitions {
     ))
   }
 
-  /// Returns the transitions of `state_machine` out of `state` with their numbers, in the order they are judged.
+  /// Returns the transitions of `state_machine` out of `state` with their numbers, in the order they are evaluated.
   pub(crate) fn list_transitions<'d>(
     &'d self,
     state_machine: StateMachineId,
     state: &'d DeclaredState,
-  ) -> impl Iterator<Item = (TransitionNumber, &'d DeclaredTransition)> {
+  ) -> impl Iterator<Item = (TransitionId, &'d DeclaredTransition)> {
     self
-      .get(state_machine)
-      .zip(self.numbers.get(state_machine.get_index()))
-      .into_iter()
-      .flat_map(|(state_machine, numbers)| state_machine.transitions.iter().zip(numbers.clone()))
-      .filter(|(transition, _)| !state.is_final && transition.leaves(&state.name))
-      .map(|(transition, number)| (TransitionNumber(number), transition))
+      .iter_transitions(state_machine)
+      .filter(|(_, transition)| !state.is_final && transition.leaves(&state.name))
   }
 
   /// Creates the state machine `name` from its `definition`, or reports to `loader` why a transition waits for nothing
@@ -282,14 +294,14 @@ impl StateMachineDefinitions {
   /// Numbers the transitions, and lists them by what wakes them.
   fn index(&mut self) {
     let mut numbers: Vec<Range<u32>> = Vec::with_capacity(self.state_machines.len());
-    let mut waiting: LogicIndex<TransitionNumber> = LogicIndex::default();
+    let mut waiting: LogicIndex<TransitionId> = LogicIndex::default();
     let mut next: u32 = 0;
 
     for state_machine in &self.state_machines {
       let first: u32 = next;
 
       for transition in &state_machine.transitions {
-        let number: TransitionNumber = TransitionNumber(next);
+        let number: TransitionId = TransitionId(next);
 
         next += 1;
 

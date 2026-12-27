@@ -78,12 +78,15 @@ do.1 = { action = set_fact, fact = medic_died }
   table, as in `if = subject == guide and killer == actor`. A rule that names a role its event does not have is refused
   (`ScriptEventKind::get_roles`).
 - **`LogicStep`** runs once a tick. It fixes what the tick woke first, then runs the rules one by one in name order,
-  each judged on what those before it left, and after them the state machines. Two rules that wait for one fact, and
+  each evaluated on what those before it left, and after them the state machines. Two rules that wait for one fact, and
   each clear it, therefore give one reward.
 - **A fact a rule sets** wakes rules on the next tick, never in the same one.
 - **`RuleStates`** is saved: the rules the game has met, and those with `once` that have run. A load runs nothing again.
-- **`LogicTrace`** keeps the latest firings of rules and state machines for tools, outside saves and digests: what woke
-  each, each term of its condition, and whether each action was done.
+- **`LogicTrace`** keeps for tools, outside saves and digests, the latest runs of rules and state machines: what woke
+  each, each term of its condition, and whether each action was done. For each rule and transition it also counts how
+  often it was triggered, evaluated and fired (`LogicStats`), and keeps why the latest event did not fire it.
+- **`LogicEvent`** is an event as the logic hears it: its kind and whom it concerns. A command may emit one
+  (`logic emit_event`) that callbacks never hear.
 
 ## State machines
 
@@ -111,10 +114,10 @@ states.done.final = true
   left alone, a finished one starts again.
 - **`WorldStateMachines`** is saved: the state of each by name, and the tick it was entered. A load that no longer finds
   the state drops the row and says so.
-- **Refused at load:** a state that is not there, a transition out of a final state, one that would be judged only once
-  with nothing to fall back on, states that pass to each other without waiting, and an entity its event does not have. A
-  state nothing leads to, one nothing leaves that is not final, a transition another is always taken before, and a state
-  machine nothing starts are warnings.
+- **Refused at load:** a state that is not there, a transition out of a final state, one that would be evaluated only
+  once with nothing to fall back on, states that pass to each other without waiting, and an entity its event does not
+  have. A state nothing leads to, one nothing leaves that is not final, a transition another is always taken before, and
+  a state machine nothing starts are warnings.
 
 ## Hooks
 

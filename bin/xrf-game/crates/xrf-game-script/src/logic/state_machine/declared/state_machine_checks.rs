@@ -21,7 +21,7 @@ impl<'m> StateMachineChecks<'m> {
   }
 
   /// Reports what is wrong with the state machine to `loader`: states that are not there, transitions that would never
-  /// be judged, states that pass to each other for ever, and entities nobody plays. Returns whether nothing is.
+  /// be evaluated, states that pass to each other for ever, and entities nobody plays. Returns whether nothing is.
   pub(crate) fn check(&self, loader: &mut DefinitionLoader) -> bool {
     let name: &str = &self.state_machine.name;
     let mut failures: Vec<(String, String)> = Vec::new();
@@ -61,12 +61,12 @@ impl<'m> StateMachineChecks<'m> {
         failures.push((path.clone(), problem));
       }
 
-      if self.is_never_judged_again(transition) {
+      if self.is_never_evaluated_again(transition) {
         failures.push((
           path,
           String::from(
-            "is judged only once, as its 'if' reads nothing that tells of a change: write 'when.event' or 'when.every', or \
-             add the same transition without an 'if' after it",
+            "is evaluated only once, as its 'if' reads nothing that tells of a change: write 'when.event' or \
+             'when.every', or add the same transition without an 'if' after it",
           ),
         ));
       }
@@ -214,9 +214,9 @@ impl<'m> StateMachineChecks<'m> {
       .filter(move |transition| transition.from.as_ref() == Some(&state.name))
   }
 
-  /// Returns whether `transition` is judged once and nothing is taken in its place when it does not hold, so the state
-  /// machine could be stuck in its state. A branch that ends with an unconditional transition is not.
-  fn is_never_judged_again(&self, transition: &DeclaredTransition) -> bool {
+  /// Returns whether `transition` is evaluated once and nothing is taken in its place when it does not hold, so the
+  /// state machine could be stuck in its state. A branch that ends with an unconditional transition is not.
+  fn is_never_evaluated_again(&self, transition: &DeclaredTransition) -> bool {
     let Some(condition) = &transition.condition else {
       return false;
     };
