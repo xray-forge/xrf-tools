@@ -5,6 +5,7 @@ use clap::{Arg, Command, CommandFactory};
 use xrf_game_command::{CommandAvailability, CommandSignature};
 use xrf_game_console::ConsoleCommandInfo;
 use xrf_game_presentation::GameConsole;
+use xrf_game_state::GameDefinitions;
 use xrf_game_wire::{
   GameAvailability, GameConsoleCommandDescription, GameConsoleDescription, GameDescription, GameLaunchDescription,
   GameLaunchOptionDescription, GameLaunchVerbDescription, GameReadDescription,
@@ -12,36 +13,40 @@ use xrf_game_wire::{
 use xrf_logging::{LogFilter, LogLevels};
 
 use crate::arguments::game_arguments::GameArguments;
+use crate::description::game_definition_describer::GameDefinitionDescriber;
 use crate::description::game_script_describer::GameScriptDescriber;
+use crate::description::game_settings_describer::GameSettingsDescriber;
 use crate::launch::windowed::game_development_option::GameDevelopmentOption;
 use crate::run::game_run::GameRun;
 
 /// Describes the interfaces of this build (`GameDescription`): the command line from its parser, the console from every
-/// command registered, the reads from the list the control endpoint answers by, and the script API from its functions'
-/// declarations.
+/// command registered, the reads from the list the control endpoint answers by, and the settings, the script API and
+/// the definitions from their declarations.
 ///
 /// It needs no game, window or data. `xrf-game help` prints the description, and the control endpoint answers the
 /// bridge's `describe` with it.
 pub struct GameDescriber;
 
 impl GameDescriber {
-  /// Describes this build's command line, console, reads and script API. The console's `log level` gets log levels that
-  /// are installed nowhere, which no description reads.
+  /// Describes this build. The console's `log level` gets log levels that are installed nowhere, which no description
+  /// reads.
   pub fn describe() -> GameDescription {
     Self::describe_assembled(&GameRun::create_console(Arc::new(LogLevels::new(
       LogFilter::from_environment(),
     ))))
   }
 
-  /// Describes this build's command line, reads and script API, with the assembled `console`
-  /// (`GameRun::create_console`).
+  /// Describes this build, with the assembled `console` (`GameRun::create_console`).
   pub(crate) fn describe_assembled(console: &GameConsole) -> GameDescription {
-    GameDescription::new(
-      Self::describe_launch(),
-      Self::describe_console(console),
-      GameRun::list_reads().iter().map(Self::describe_read).collect(),
-      GameScriptDescriber::describe(),
-    )
+    GameDescription {
+      format_version: GameDescription::FORMAT_VERSION,
+      launch: Self::describe_launch(),
+      console: Self::describe_console(console),
+      settings: GameSettingsDescriber::describe(),
+      reads: GameRun::list_reads().iter().map(Self::describe_read).collect(),
+      script: GameScriptDescriber::describe(),
+      definitions: GameDefinitionDescriber::describe(&GameDefinitions::list_kinds()),
+    }
   }
 
   /// Writes the `help` verb's answer to `output`: the description as indented JSON when `is_json`, else the same text

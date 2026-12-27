@@ -1,0 +1,285 @@
+//! Pages and templates written for kinds of definition: for two shaped like the game's, and for the game's own.
+
+use xrf_fs::GeneratedFile;
+use xrf_game_definition::{
+  Definition, DefinitionChoice, DefinitionIssue, DefinitionKind, DefinitionLayer, DefinitionLoader,
+  DefinitionReference, DefinitionSource,
+};
+use xrf_game_state::GameDefinitions;
+use xrf_game_wire::{GameDefinitionKindDescription, GameFieldShape};
+
+use crate::description::game_definition_describer::GameDefinitionDescriber;
+use crate::docs::definition::game_definition_docs::GameDefinitionDocs;
+
+struct WeaponKind;
+
+impl DefinitionKind for WeaponKind {
+  const NAME: &'static str = "weapon";
+}
+
+struct EffectKind;
+
+impl DefinitionKind for EffectKind {
+  const NAME: &'static str = "effect";
+}
+
+/// A firearm.
+#[derive(Definition)]
+#[definition(kind = WeaponKind)]
+#[expect(dead_code, reason = "only its declaration is read")]
+struct Weapon {
+  /// How it fires.
+  fire: WeaponFire,
+  /// How steady it is; without one it never sways.
+  sway: Option<WeaponSway>,
+  /// Its size in the hands.
+  #[field(default = 1.0, above = 0, max = 2)]
+  hud_scale: f32,
+  /// The effect of its hits.
+  on_hit: Option<DefinitionReference<EffectKind>>,
+}
+
+/// How a firearm fires.
+#[derive(Definition)]
+#[expect(dead_code, reason = "only its declaration is read")]
+struct WeaponFire {
+  /// How fast it fires.
+  #[field(above = 0, max = 6000, unit = "rounds a minute")]
+  rate: f32,
+  /// The modes it switches between, in order.
+  modes: Vec<FireMode>,
+}
+
+/// How a firearm sways.
+#[derive(Definition)]
+#[expect(dead_code, reason = "only its declaration is read")]
+struct WeaponSway {
+  /// How far.
+  #[field(min = 0, max = 0.1)]
+  amplitude: f32,
+}
+
+/// Rounds fired by one trigger pull.
+#[derive(DefinitionChoice)]
+enum FireMode {
+  /// One.
+  Single,
+  /// As many as it is held for.
+  Automatic,
+}
+
+/// An effect.
+#[derive(Definition)]
+#[definition(kind = EffectKind)]
+#[expect(dead_code, reason = "only its declaration is read")]
+struct Effect {
+  /// What it changes at once.
+  first: Option<EffectChange>,
+  /// What it changes later, in order.
+  changes: Vec<EffectChange>,
+}
+
+/// One change of an effect.
+#[derive(Definition)]
+#[expect(dead_code, reason = "only its declaration is read")]
+struct EffectChange {
+  /// The attribute changed.
+  attribute: String,
+  /// Where it is felt.
+  #[field(min = -1, max = 1)]
+  place: Option<xrf_math::glam::Vec3>,
+}
+
+fn describe() -> Vec<GameDefinitionKindDescription> {
+  let mut loader: DefinitionLoader = DefinitionLoader::new(&[]);
+
+  loader.read::<Weapon>();
+  loader.read::<Effect>();
+
+  GameDefinitionDescriber::describe(&loader.list_kinds())
+}
+
+fn write(path: &str) -> String {
+  GameDefinitionDocs::list(&describe())
+    .into_iter()
+    .find(|file| file.path == path)
+    .map(|GeneratedFile { text, .. }| text)
+    .expect("a file")
+}
+
+#[test]
+fn describes_a_part_two_fields_hold_once_with_both_its_paths() {
+  let kinds: Vec<GameDefinitionKindDescription> = describe();
+  let effect: &GameDefinitionKindDescription = &kinds[0];
+
+  assert_eq!(effect.name, "effect");
+  assert_eq!(
+    effect
+      .parts
+      .iter()
+      .map(|part| part.paths.as_slice())
+      .collect::<Vec<_>>(),
+    [
+      vec![String::new()],
+      vec![String::from("first"), String::from("changes")]
+    ]
+  );
+  assert_eq!(
+    effect.parts[0].fields[1].shape,
+    GameFieldShape::Records {
+      part: String::from("first"),
+    }
+  );
+}
+
+#[test]
+fn a_page_of_a_shared_part_names_every_path_that_holds_it() {
+  let page: String = write("definitions/effect.md");
+
+  for line in [
+    "| `first` | [fields](#first) | none | What it changes at once. |",
+    "| `changes` | [records](#first) | none | What it changes later, in order. |",
+    "The same fields are written under `first` and `changes`.",
+    "| `place` | three numbers split by commas, each from -1 to 1 | none | Where it is felt. |",
+  ] {
+    assert!(page.lines().any(|written| written == line), "{line}\n{page}");
+  }
+}
+
+#[test]
+fn the_index_links_every_kind_read_to_its_page_and_template() {
+  let index: String = write("definitions/index.md");
+
+  for row in [
+    "| [effect](effect.md) | An effect. | [templates/effect.ltx](templates/effect.ltx) |\n",
+    "| [weapon](weapon.md) | A firearm. | [templates/weapon.ltx](templates/weapon.ltx) |\n",
+  ] {
+    assert!(index.contains(row), "{index}");
+  }
+}
+
+#[test]
+fn a_page_says_of_each_field_what_it_takes_and_what_leaving_it_out_means() {
+  let page: String = write("definitions/weapon.md");
+
+  for line in [
+    "| `fire` | [fields](#fire) | **required** | How it fires. |",
+    "| `sway` | [fields](#sway) | none | How steady it is; without one it never sways. |",
+    "| `hud_scale` | number above 0 to 2 | `1.0` | Its size in the hands. |",
+    "| `on_hit` | name of [effect](effect.md) | none | The effect of its hits. |",
+    "[weapon.<name>.fire]",
+    "| `rate` | number above 0 to 6000, in rounds a minute | **required** | How fast it fires. |",
+    "| `modes` | list of: a word below | none | The modes it switches between, in order. |",
+    "- `automatic`: As many as it is held for.",
+  ] {
+    assert!(page.lines().any(|written| written == line), "{line}\n{page}");
+  }
+}
+
+#[test]
+fn a_template_leaves_empty_what_is_required_and_comments_the_rest_at_its_default() {
+  assert_eq!(
+    write("definitions/templates/weapon.ltx"),
+    "\
+; A firearm.
+
+[weapon.my_weapon]
+
+; --- fire: How it fires.
+
+; How fast it fires.
+; Takes number above 0 to 6000, in rounds a minute. Required.
+fire.rate =
+
+; The modes it switches between, in order.
+; Takes one word; several are split by commas.
+; Words: single, automatic.
+; fire.modes =
+
+; --- sway: How steady it is; without one it never sways.
+
+; How far.
+; Takes number from 0 to 0.1. Required where sway is written.
+; sway.amplitude =
+
+; Its size in the hands.
+; Takes number above 0 to 2.
+; hud_scale = 1.0
+
+; The effect of its hits.
+; Takes name of effect.
+; on_hit =
+"
+  );
+}
+
+/// Allows only issues of empty fields, whose lines it returns, and the header's warning of a definition that does
+/// nothing yet.
+fn read_left_empty(path: &str, text: &str) -> Vec<String> {
+  let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
+    files: vec![DefinitionSource {
+      path: String::from(path),
+      bytes: text.as_bytes().to_vec(),
+    }],
+  }]);
+
+  GameDefinitions::read(&mut loader, None);
+
+  loader
+    .finish()
+    .iter()
+    .filter(|issue| {
+      !text.lines().enumerate().any(|(index, line)| {
+        line.starts_with('[')
+          && line.matches('.').count() == 1
+          && issue.to_string().starts_with(&format!("{path}:{}: warning", index + 1))
+      })
+    })
+    .map(|issue: &DefinitionIssue| {
+      let line: Option<&str> = text
+        .lines()
+        .enumerate()
+        .find(|(index, _)| issue.to_string().starts_with(&format!("{path}:{}: failure", index + 1)))
+        .map(|(_, line)| line);
+
+      line
+        .filter(|line| line.ends_with(" ="))
+        .map(String::from)
+        .unwrap_or_else(|| panic!("{issue}"))
+    })
+    .collect()
+}
+
+/// Templates must not name a field the game no longer reads.
+#[test]
+fn reads_every_field_the_template_of_each_kind_writes() {
+  let files: Vec<GeneratedFile> =
+    GameDefinitionDocs::list(&GameDefinitionDescriber::describe(&GameDefinitions::list_kinds()));
+  let templates: Vec<&GeneratedFile> = files
+    .iter()
+    .filter(|file| file.path.starts_with("definitions/templates/"))
+    .collect();
+
+  assert_eq!(templates.len(), 15);
+
+  for GeneratedFile { path, text } in templates {
+    let required: Vec<&str> = text
+      .lines()
+      .filter(|line| !line.starts_with(';') && line.ends_with(" ="))
+      .collect();
+    let offered: String = text
+      .lines()
+      .map(|line| {
+        let field: &str = line.trim_start_matches("; ");
+
+        match field.split_once(" =") {
+          Some((name, _)) if !name.contains(' ') => format!("{field}\n"),
+          _ => format!("{line}\n"),
+        }
+      })
+      .collect();
+
+    assert_eq!(read_left_empty(path, text), required, "{path}");
+    read_left_empty(path, &offered);
+  }
+}

@@ -4,7 +4,6 @@ use serde_json::json;
 use xrf_error::XrfError;
 use xrf_fs::GeneratedFile;
 use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
-use xrf_game_settings::GameSettings;
 use xrf_game_state::GameDefinitions;
 use xrf_game_wire::GameDescription;
 use xrf_testing::GeneratedTree;
@@ -92,8 +91,8 @@ fn names_every_verb_option_command_setting_read_and_function_on_pages_the_index_
     names("console.md", &format!("\n## `{}`\n", command.name));
   }
 
-  for entry in GameSettings::default().get_entries() {
-    names("settings.md", &format!("| `{}` |", entry.path));
+  for setting in &description.settings.settings {
+    names("settings.md", &format!("| `{}` |", setting.name));
   }
 
   for read in &description.reads {
@@ -142,6 +141,10 @@ fn writes_the_values_of_a_schema_in_words() {
     ),
     (json!({ "type": "number", "exclusiveMinimum": 0.5 }), "number above 0.5"),
     (json!({ "type": "number", "maximum": 2.0 }), "number up to 2"),
+    (
+      json!({ "anyOf": [{ "type": "number" }, { "type": "string", "enum": ["none"] }] }),
+      "number, or `none`",
+    ),
     (
       json!({ "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 }),
       "3 values, each a number",

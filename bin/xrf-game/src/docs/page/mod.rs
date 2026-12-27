@@ -1,4 +1,4 @@
-//! Pages of the reference, each written from one part of the game's description or from the settings' schema.
+//! Pages of the reference, each written from one section of the game's description.
 
 pub(crate) mod game_console_page;
 pub(crate) mod game_launch_page;

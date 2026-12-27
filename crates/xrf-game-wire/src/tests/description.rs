@@ -1,24 +1,32 @@
 use serde_json::{Value, json};
+use xrf_collections::BTreeMap;
 
+use crate::description::console::game_console_command_description::GameConsoleCommandDescription;
+use crate::description::console::game_console_description::GameConsoleDescription;
+use crate::description::definition::game_definition_kind_description::GameDefinitionKindDescription;
+use crate::description::definition::game_definition_part_description::GameDefinitionPartDescription;
+use crate::description::field::game_field_description::GameFieldDescription;
+use crate::description::field::game_field_shape::GameFieldShape;
+use crate::description::field::game_value_description::GameValueDescription;
+use crate::description::field::game_word_description::GameWordDescription;
 use crate::description::game_availability::GameAvailability;
-use crate::description::game_console_command_description::GameConsoleCommandDescription;
-use crate::description::game_console_description::GameConsoleDescription;
 use crate::description::game_description::GameDescription;
 use crate::description::game_description_digest::GameDescriptionDigest;
-use crate::description::game_launch_description::GameLaunchDescription;
-use crate::description::game_launch_option_description::GameLaunchOptionDescription;
-use crate::description::game_launch_verb_description::GameLaunchVerbDescription;
 use crate::description::game_read_description::GameReadDescription;
-use crate::description::game_script_description::GameScriptDescription;
-use crate::description::game_script_function_description::GameScriptFunctionDescription;
-use crate::description::game_script_function_kind::GameScriptFunctionKind;
-use crate::description::game_script_parameter_description::GameScriptParameterDescription;
-use crate::description::game_script_side_description::GameScriptSideDescription;
-use crate::description::game_script_subject::GameScriptSubject;
+use crate::description::launch::game_launch_description::GameLaunchDescription;
+use crate::description::launch::game_launch_option_description::GameLaunchOptionDescription;
+use crate::description::launch::game_launch_verb_description::GameLaunchVerbDescription;
+use crate::description::script::game_script_description::GameScriptDescription;
+use crate::description::script::game_script_function_description::GameScriptFunctionDescription;
+use crate::description::script::game_script_function_kind::GameScriptFunctionKind;
+use crate::description::script::game_script_side_description::GameScriptSideDescription;
+use crate::description::script::game_script_subject::GameScriptSubject;
+use crate::description::setting::game_setting_description::GameSettingDescription;
+use crate::description::setting::game_settings_description::GameSettingsDescription;
 
 fn describe() -> GameDescription {
-  GameDescription::new(
-    GameLaunchDescription {
+  GameDescription {
+    launch: GameLaunchDescription {
       options: vec![GameLaunchOptionDescription {
         name: String::from("window-input"),
         help: String::from("Whether window input plays"),
@@ -54,7 +62,7 @@ fn describe() -> GameDescription {
         }],
       }],
     },
-    GameConsoleDescription {
+    console: GameConsoleDescription {
       commands: vec![GameConsoleCommandDescription {
         name: String::from("step"),
         about: String::from("runs the game a number of ticks"),
@@ -65,7 +73,20 @@ fn describe() -> GameDescription {
         answer: None,
       }],
     },
-    vec![GameReadDescription {
+    settings: GameSettingsDescription {
+      presets: vec![String::from("low"), String::from("high")],
+      default_preset: String::from("high"),
+      settings: vec![GameSettingDescription {
+        name: String::from("view.distance"),
+        schema: json!({ "type": "number", "minimum": 1.0 }),
+        unset: None,
+        defaults: BTreeMap::from([
+          (String::from("low"), String::from("100")),
+          (String::from("high"), String::from("300")),
+        ]),
+      }],
+    },
+    reads: vec![GameReadDescription {
       name: String::from("alife"),
       about: String::from("A-Life's state"),
       input: json!({
@@ -74,7 +95,7 @@ fn describe() -> GameDescription {
         "additionalProperties": false
       }),
     }],
-    GameScriptDescription {
+    script: GameScriptDescription {
       api_version: String::from("0.1.0"),
       simulation: GameScriptSideDescription {
         functions: vec![GameScriptFunctionDescription {
@@ -82,11 +103,17 @@ fn describe() -> GameDescription {
           kind: GameScriptFunctionKind::Action,
           subject: GameScriptSubject::Entity,
           about: String::from("Sets the health"),
-          parameters: vec![GameScriptParameterDescription {
+          parameters: vec![GameFieldDescription {
             name: String::from("health"),
             about: String::from("New health"),
-            schema: json!({ "type": "number" }),
-            unit: None,
+            shape: GameFieldShape::Value {
+              value: GameValueDescription {
+                schema: json!({ "type": "number" }),
+                unit: None,
+                reference: None,
+                words: Vec::new(),
+              },
+            },
             default: None,
             is_required: true,
           }],
@@ -94,7 +121,50 @@ fn describe() -> GameDescription {
         }],
       },
     },
-  )
+    definitions: vec![GameDefinitionKindDescription {
+      name: String::from("weapon"),
+      parts: vec![
+        GameDefinitionPartDescription {
+          paths: vec![String::new()],
+          is_record: false,
+          about: String::from("A firearm"),
+          fields: vec![GameFieldDescription {
+            name: String::from("fire"),
+            about: String::from("How it fires"),
+            shape: GameFieldShape::Part {
+              part: String::from("fire"),
+              is_optional: false,
+            },
+            default: None,
+            is_required: false,
+          }],
+        },
+        GameDefinitionPartDescription {
+          paths: vec![String::from("fire")],
+          is_record: false,
+          about: String::from("Fire of a firearm"),
+          fields: vec![GameFieldDescription {
+            name: String::from("modes"),
+            about: String::from("Its modes"),
+            shape: GameFieldShape::List {
+              value: GameValueDescription {
+                schema: json!({ "type": "string", "enum": ["single"] }),
+                unit: None,
+                reference: None,
+                words: vec![GameWordDescription {
+                  name: String::from("single"),
+                  about: String::from("One round"),
+                }],
+              },
+            },
+            default: Some(String::from("single")),
+            is_required: false,
+          }],
+        },
+      ],
+    }],
+    ..GameDescription::default()
+  }
 }
 
 #[test]
@@ -144,14 +214,60 @@ fn writes_each_section_as_plain_json_in_its_format_version() {
           "parameters": [{
             "name": "health",
             "about": "New health",
-            "schema": { "type": "number" },
-            "unit": null,
+            "shape": "value",
+            "value": { "schema": { "type": "number" }, "unit": null, "reference": null, "words": [] },
             "default": null,
             "required": true,
           }],
           "result": null,
         }],
       },
+    })
+  );
+  assert_eq!(
+    written["settings"],
+    json!({
+      "presets": ["low", "high"],
+      "default_preset": "high",
+      "settings": [{
+        "name": "view.distance",
+        "schema": { "type": "number", "minimum": 1.0 },
+        "unset": null,
+        "defaults": { "low": "100", "high": "300" },
+      }],
+    })
+  );
+  assert_eq!(
+    written["definitions"][0]["parts"][0]["fields"][0],
+    json!({
+      "name": "fire",
+      "about": "How it fires",
+      "shape": "part",
+      "part": "fire",
+      "optional": false,
+      "default": null,
+      "required": false,
+    })
+  );
+  assert_eq!(
+    written["definitions"][0]["parts"][1],
+    json!({
+      "paths": ["fire"],
+      "record": false,
+      "about": "Fire of a firearm",
+      "fields": [{
+        "name": "modes",
+        "about": "Its modes",
+        "shape": "list",
+        "value": {
+          "schema": { "type": "string", "enum": ["single"] },
+          "unit": null,
+          "reference": null,
+          "words": [{ "name": "single", "about": "One round" }],
+        },
+        "default": "single",
+        "required": false,
+      }],
     })
   );
   assert_eq!(
@@ -185,7 +301,7 @@ fn digests_the_canonical_json_to_one_stable_number_a_change_moves() {
   assert_ne!(digest, GameDescriptionDigest::of(&changed));
   assert_eq!(
     digest.to_string(),
-    "1b0da323ecdef771",
+    "7e98aea2d44aea06",
     "pinned: a change of the hash or of the canonical form moves every bridge's digest"
   );
 }

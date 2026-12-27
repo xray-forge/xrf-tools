@@ -5,7 +5,7 @@ use log::{Level, Record};
 use serde_json::{Value, json};
 use xrf_game_wire::{
   GameConsoleCommandDescription, GameConsoleDescription, GameDescription, GameLaunchDescription,
-  GameLaunchVerbDescription, GameScriptDescription,
+  GameLaunchVerbDescription,
 };
 use xrf_logging::{LogLayout, LogTimestamp};
 
@@ -212,13 +212,13 @@ pub(crate) fn read_pinned_description() -> GameDescription {
 
 /// Creates a description with `commands`, the `start` verb's arguments and the pinned description's reads.
 pub(crate) fn describe(commands: Vec<GameConsoleCommandDescription>) -> GameDescription {
-  GameDescription::new(
-    GameLaunchDescription {
+  GameDescription {
+    launch: GameLaunchDescription {
       options: Vec::new(),
       verbs: vec![describe_start()],
     },
-    GameConsoleDescription { commands },
-    read_pinned_description().reads,
-    GameScriptDescription::default(),
-  )
+    console: GameConsoleDescription { commands },
+    reads: read_pinned_description().reads,
+    ..GameDescription::default()
+  }
 }

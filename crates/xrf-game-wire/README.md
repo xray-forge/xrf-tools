@@ -228,12 +228,23 @@ Documentation, script annotations and agent tools are generated from it. It has 
 - **`console`** (`GameConsoleDescription`): every command a console line can run, including `help`, by full name. Each
   has `about`, `availability` (`release` or `development`), `usage`, `input` (its arguments as JSON Schema),
   `exposure` (the exposed call such as `pose`, or null), and `answer` (the typed answer's JSON Schema, or null).
+- **`settings`** (`GameSettingsDescription`): the `presets`, lowest first, the `default_preset`, and every setting in
+  declared order. Each has `name` (its dotted path), `schema` (JSON Schema), `unset` (the meaning of `none`, or null)
+  and `defaults` (the value in each preset, as the settings file writes it).
 - **`reads`** (`GameReadDescription`): every read of the running game in the game's order, each with `name`, `about`
   and `input` (its arguments as JSON Schema). Every run answers them. Reads sharing an argument name give it the same
   kind and bounds, so a bridge can merge them into one tool.
 - **`script`** (`GameScriptDescription`): the native script API, with its `api_version` and a section for each side of
   the game, `simulation` alone today. A side's `functions` are in name order, each with `name`, `kind` (`condition`,
-  `value` or `action`), `subject` (`entity`), `about`, ordered `parameters` and `result`. Nothing a mod adds is listed.
+  `value` or `action`), `subject` (`none` or `entity`), `about`, `parameters` in call order, each a field, and `result`,
+  a value or null. Nothing a mod adds is listed.
+- **`definitions`** (`GameDefinitionKindDescription`): every kind of definition file by name. Its `parts` are the
+  definition itself, then each part of it once, with the `paths` that hold it, so a part may hold itself. Each lists its
+  `fields`.
+
+A field (`GameFieldDescription`) has `name`, `about`, `default`, `required` and a `shape` (`GameFieldShape`): a `value`
+or a `list` of values, each with its `schema`, `unit`, `reference` (the kind of definition it names) and `words`; or a
+`part` or `records`, which name the part they hold by its first path.
 
 The order is stable, and the description contains no path, time or machine detail. `GameDescriptionDigest::of` hashes
 its canonical JSON (compact, sorted keys) with 64-bit FNV-1a, written as 16 hexadecimal digits.

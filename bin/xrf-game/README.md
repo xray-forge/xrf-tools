@@ -63,9 +63,9 @@ A release run refuses development features:
 - a development console command, from a line, a key or the bridge, answers `'<command>' is a development command`;
 - `help` lists every command and marks the development ones `(development)`.
 
-`xrf-game help --json` prints each verb with its arguments and options, and each console command with its arguments and
-answer as JSON Schema (`GameDescription` in [xrf-game-wire](../../crates/xrf-game-wire/README.md)). Documentation and
-tools are generated from it.
+`xrf-game help --json` prints a description of the build: its verbs, console commands, settings, reads, script functions
+and kinds of definition, with what each takes as JSON Schema (`GameDescription` in
+[xrf-game-wire](../../crates/xrf-game-wire/README.md)). The [reference](#reference) and tools are generated from it.
 
 ### Reference
 

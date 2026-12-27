@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::description::game_script_side_description::GameScriptSideDescription;
+use crate::description::script::game_script_side_description::GameScriptSideDescription;
 
 /// Native API of the game's scripts, without anything a mod adds.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

@@ -8,10 +8,7 @@ use std::time::Duration;
 
 use log::{Level, Record};
 use xrf_game_mcp::{GameBridge, GameFailure, GameLogs};
-use xrf_game_wire::{
-  GameConsoleDescription, GameDescription, GameDescriptionDigest, GameEvent, GameLaunch, GameLaunchDescription,
-  GameRequestKind, GameScriptDescription,
-};
+use xrf_game_wire::{GameDescription, GameDescriptionDigest, GameEvent, GameLaunch, GameRequestKind};
 use xrf_logging::{LogLayout, LogPanic, LogTimestamp};
 
 const DIES: &str = "dies";
@@ -99,15 +96,7 @@ fn play_stand_in(arguments: &[String]) {
 }
 
 fn describe_nothing() -> GameDescription {
-  GameDescription::new(
-    GameLaunchDescription {
-      options: Vec::new(),
-      verbs: Vec::new(),
-    },
-    GameConsoleDescription { commands: Vec::new() },
-    Vec::new(),
-    GameScriptDescription::default(),
-  )
+  GameDescription::default()
 }
 
 fn write_log(logs: &Path, process: u32) {

@@ -1,7 +1,9 @@
 use clap::Parser;
+use serde_json::json;
+use xrf_game_settings::GameSettings;
 use xrf_game_wire::{
   GameAvailability, GameConsoleCommandDescription, GameDescription, GameDescriptionDigest, GameLaunchOptionDescription,
-  GameLaunchVerbDescription,
+  GameLaunchVerbDescription, GameSettingDescription, GameSettingsDescription,
 };
 use xrf_testing::SnapshotFile;
 
@@ -57,6 +59,55 @@ fn describes_every_command_a_console_line_runs_and_each_launch_option_alike_each
     GameDescriptionDigest::of(&description),
     "a build describes itself alike every time"
   );
+}
+
+#[test]
+fn describes_every_setting_with_its_schema_and_its_default_in_each_preset() {
+  let settings: GameSettingsDescription = GameDescriber::describe().settings;
+  let find = |name: &str| -> &GameSettingDescription {
+    settings
+      .settings
+      .iter()
+      .find(|setting| setting.name == name)
+      .unwrap_or_else(|| panic!("{name} is described"))
+  };
+
+  assert_eq!(settings.presets, ["high", "ultra"]);
+  assert_eq!(settings.default_preset, "high");
+  assert_eq!(
+    settings
+      .settings
+      .iter()
+      .map(|setting| setting.name.as_str())
+      .collect::<Vec<&str>>(),
+    GameSettings::default()
+      .get_entries()
+      .iter()
+      .map(|entry| entry.path.as_str())
+      .collect::<Vec<&str>>(),
+    "every setting the console lists, in its order"
+  );
+  assert!(
+    settings
+      .settings
+      .iter()
+      .all(|setting| setting.defaults.len() == settings.presets.len()),
+    "a default in each preset"
+  );
+  assert_eq!(
+    find("input.sensitivity").schema,
+    json!({ "type": "number", "minimum": 0.00001, "maximum": 0.1 }),
+    "the bounds as declared, not widened from `f32`"
+  );
+  assert_eq!(
+    find("window.mode").schema,
+    json!({ "type": "string", "enum": ["windowed", "fullscreen"] })
+  );
+  assert_eq!(
+    find("render.frame_rate.background_limit").unset.as_deref(),
+    Some("the foreground limit")
+  );
+  assert_eq!(find("view.shadows.sway_rates").defaults["ultra"], "60, 60, 30, 30");
 }
 
 #[test]

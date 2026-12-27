@@ -28,18 +28,10 @@ Every request taken and every answer sent is logged under `xrf_game_wire::GameLa
 use std::task::Waker;
 
 use xrf_game_endpoint::{GameEndpoint, GameEndpointMessage};
-use xrf_game_wire::{
-  GameConsoleDescription, GameDescribeResult, GameDescription, GameLaunchDescription, GameResponse,
-  GameScriptDescription,
-};
+use xrf_game_wire::{GameDescribeResult, GameDescription, GameResponse};
 
 let described: GameDescribeResult = GameDescribeResult {
-  description: GameDescription::new(
-    GameLaunchDescription { options: Vec::new(), verbs: Vec::new() },
-    GameConsoleDescription { commands: Vec::new() },
-    Vec::new(),
-    GameScriptDescription::default(),
-  ),
+  description: GameDescription::default(),
   is_development: false,
 };
 let mut endpoint: GameEndpoint = GameEndpoint::start(described, Waker::noop().clone())?;

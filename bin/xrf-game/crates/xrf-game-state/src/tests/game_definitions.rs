@@ -1,7 +1,5 @@
 use xrf_game_config::{ConfigFile, ConfigIssue};
-use xrf_game_definition::{
-  DefinitionDocument, DefinitionDocumentation, DefinitionIssue, DefinitionLayer, DefinitionLoader, DefinitionSource,
-};
+use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
 
 use crate::fixtures::combat_fixtures::{RIFLE_DEFINITIONS, RIFLE_HUD};
 use crate::spawn::game_definitions::GameDefinitions;
@@ -97,74 +95,4 @@ fn fails_a_creature_naming_a_health_nothing_declares() {
   assert!(definitions.creatures.healths.is_empty());
   assert_eq!(issues.len(), 1, "{issues:?}");
   assert!(issues[0].starts_with("creatures.ltx:2: "), "{issues:?}");
-}
-
-/// Allows only issues of empty fields, whose lines it returns, and the header's warning of a definition that does
-/// nothing yet.
-fn read_left_empty(path: &str, text: &str) -> Vec<String> {
-  let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
-    files: vec![DefinitionSource {
-      path: String::from(path),
-      bytes: text.as_bytes().to_vec(),
-    }],
-  }]);
-
-  GameDefinitions::read(&mut loader, None);
-
-  loader
-    .finish()
-    .iter()
-    .filter(|issue| {
-      !text.lines().enumerate().any(|(index, line)| {
-        line.starts_with('[')
-          && line.matches('.').count() == 1
-          && issue.to_string().starts_with(&format!("{path}:{}: warning", index + 1))
-      })
-    })
-    .map(|issue: &DefinitionIssue| {
-      let line: Option<&str> = text
-        .lines()
-        .enumerate()
-        .find(|(index, _)| issue.to_string().starts_with(&format!("{path}:{}: failure", index + 1)))
-        .map(|(_, line)| line);
-
-      line
-        .filter(|line| line.ends_with(" ="))
-        .map(String::from)
-        .unwrap_or_else(|| panic!("{issue}"))
-    })
-    .collect()
-}
-
-/// Templates must not name a field the game no longer reads.
-#[test]
-fn reads_every_field_the_template_of_each_kind_writes() {
-  let documents: Vec<DefinitionDocument> = DefinitionDocumentation::write("", &GameDefinitions::list_kinds());
-  let templates: Vec<&DefinitionDocument> = documents
-    .iter()
-    .filter(|document| document.path.starts_with("templates/"))
-    .collect();
-
-  assert_eq!(templates.len(), 15);
-
-  for DefinitionDocument { path, text } in templates {
-    let required: Vec<&str> = text
-      .lines()
-      .filter(|line| !line.starts_with(';') && line.ends_with(" ="))
-      .collect();
-    let offered: String = text
-      .lines()
-      .map(|line| {
-        let field: &str = line.trim_start_matches("; ");
-
-        match field.split_once(" =") {
-          Some((name, _)) if !name.contains(' ') => format!("{field}\n"),
-          _ => format!("{line}\n"),
-        }
-      })
-      .collect();
-
-    assert_eq!(read_left_empty(path, text), required, "{path}");
-    read_left_empty(path, &offered);
-  }
 }

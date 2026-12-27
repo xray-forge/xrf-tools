@@ -1,9 +1,8 @@
 use std::fmt::Write;
 
-use serde_json::Value;
 use xrf_game_wire::{
-  GameAvailability, GameScriptDescription, GameScriptFunctionDescription, GameScriptFunctionKind,
-  GameScriptParameterDescription, GameScriptSubject,
+  GameAvailability, GameFieldDescription, GameFieldShape, GameScriptDescription, GameScriptFunctionDescription,
+  GameScriptFunctionKind, GameScriptSubject, GameValueDescription,
 };
 
 use crate::docs::game_docs_schema::GameDocsSchema;
@@ -58,25 +57,24 @@ impl GameScriptPage {
       );
     }
 
-    for GameScriptParameterDescription {
+    for GameFieldDescription {
       name,
       about,
-      schema,
-      unit,
+      shape,
       default,
       is_required,
     } in parameters
     {
-      let mut takes: String = Self::describe_value(schema);
-
-      if let Some(unit) = unit {
-        takes = format!("{takes}, in {unit}");
-      }
+      let takes: String = shape.get_value().map(Self::describe_value).unwrap_or_default();
+      let several: &str = match shape {
+        GameFieldShape::List { .. } => "list of: ",
+        _ => "",
+      };
 
       // Writing to a `String` never fails.
       let _ = writeln!(
         text,
-        "| `{name}` | {} | {} | {takes} | {} |",
+        "| `{name}` | {} | {} | {several}{takes} | {} |",
         GameDocsText::format_required(*is_required),
         default.as_ref().map(|value| format!("`{value}`")).unwrap_or_default(),
         GameDocsText::format_cell(about, &[])
@@ -85,13 +83,16 @@ impl GameScriptPage {
 
     text
   }
+  /// Describes the values that `value` takes, with a link to the kind it names.
+  fn describe_value(value: &GameValueDescription) -> String {
+    let text: String = match &value.reference {
+      Some(kind) => format!("name of [{kind}](definitions/{kind}.md)"),
+      None => GameDocsSchema::describe(&value.schema),
+    };
 
-  /// Describes the values of `schema`, whose own description says more of a text than its type does, such as the kind
-  /// of definition it names.
-  fn describe_value(schema: &Value) -> String {
-    match schema.get("description").and_then(Value::as_str) {
-      Some(description) => String::from(description),
-      None => GameDocsSchema::describe(schema),
+    match &value.unit {
+      Some(unit) => format!("{text}, in {unit}"),
+      None => text,
     }
   }
 }

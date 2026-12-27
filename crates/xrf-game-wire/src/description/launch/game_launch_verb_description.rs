@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::description::game_launch_option_description::GameLaunchOptionDescription;
+use crate::description::launch::game_launch_option_description::GameLaunchOptionDescription;
 
 /// Verb of the game's command line (`start`, `verify`), the word after the program's name.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

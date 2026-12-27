@@ -1,12 +1,13 @@
 use serde::{Deserialize, Serialize};
 
-use crate::description::game_console_description::GameConsoleDescription;
-use crate::description::game_launch_description::GameLaunchDescription;
+use crate::description::console::game_console_description::GameConsoleDescription;
+use crate::description::definition::game_definition_kind_description::GameDefinitionKindDescription;
 use crate::description::game_read_description::GameReadDescription;
-use crate::description::game_script_description::GameScriptDescription;
+use crate::description::launch::game_launch_description::GameLaunchDescription;
+use crate::description::script::game_script_description::GameScriptDescription;
+use crate::description::setting::game_settings_description::GameSettingsDescription;
 
-/// Machine-readable description of a game build's interfaces: its command line (`launch`), its console's commands
-/// (`console`), its reads (`reads`) and its scripts' API (`script`), with arguments and answers as JSON Schema.
+/// Machine-readable description of a game build's interfaces, with arguments, values and answers as JSON Schema.
 /// Documentation, script annotations and agent tools are generated from it.
 ///
 /// The game builds the description and prints it for `xrf-game help --json`; this crate defines only the format, plain
@@ -21,30 +22,32 @@ pub struct GameDescription {
   pub launch: GameLaunchDescription,
   /// Commands of the console.
   pub console: GameConsoleDescription,
+  /// Settings, with their presets.
+  pub settings: GameSettingsDescription,
   /// Reads of the running game, in the game's order.
   pub reads: Vec<GameReadDescription>,
   /// Native API of scripts.
   pub script: GameScriptDescription,
+  /// Kinds of definition the game reads, by name.
+  pub definitions: Vec<GameDefinitionKindDescription>,
 }
 
 impl GameDescription {
   /// Version of the format this crate writes, raised by a change that a reader of the previous version would misread.
   pub const FORMAT_VERSION: u32 = 3;
+}
 
-  /// Creates the description of a build from its command line, console, reads and script API, in this crate's format
-  /// version.
-  pub fn new(
-    launch: GameLaunchDescription,
-    console: GameConsoleDescription,
-    reads: Vec<GameReadDescription>,
-    script: GameScriptDescription,
-  ) -> Self {
+/// Describes a game with no interfaces, in this crate's format version.
+impl Default for GameDescription {
+  fn default() -> Self {
     Self {
       format_version: Self::FORMAT_VERSION,
-      launch,
-      console,
-      reads,
-      script,
+      launch: GameLaunchDescription::default(),
+      console: GameConsoleDescription::default(),
+      settings: GameSettingsDescription::default(),
+      reads: Vec::new(),
+      script: GameScriptDescription::default(),
+      definitions: Vec::new(),
     }
   }
 }

@@ -4,7 +4,7 @@ use xrf_game_wire::{GameDescription, GameDescriptionDigest};
 /// Game's description with its digest, which tells whether a driven game must be asked for its own description.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameDescribed {
-  /// Command line, console commands and reads the game offers.
+  /// Interfaces the game offers, of which the bridge lists the command line, the console commands and the reads.
   pub description: GameDescription,
   /// Digest of the description, as the game reports it.
   pub digest: GameDescriptionDigest,

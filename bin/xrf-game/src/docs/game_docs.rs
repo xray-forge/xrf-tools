@@ -6,7 +6,7 @@ use xrf_fs::{GeneratedFile, GeneratedFiles, GeneratedFilesWrite, format_path};
 use xrf_game_wire::GameDescription;
 
 use crate::description::game_describer::GameDescriber;
-use crate::docs::game_definition_docs::GameDefinitionDocs;
+use crate::docs::definition::game_definition_docs::GameDefinitionDocs;
 use crate::docs::page::game_console_page::GameConsolePage;
 use crate::docs::page::game_launch_page::GameLaunchPage;
 use crate::docs::page::game_reads_page::GameReadsPage;
@@ -16,8 +16,8 @@ use crate::docs::page::game_settings_page::GameSettingsPage;
 /// Writer of the game's whole reference as Markdown (`export-docs`): the command line, the console, the settings, the
 /// reads, the script functions and the definitions.
 ///
-/// Every page comes from what the game itself reads by, most of them from its description (`GameDescriber`), so the
-/// reference holds for the build that wrote it.
+/// Every page is written from the game's description alone (`GameDescriber`), so the reference holds for the build that
+/// wrote it.
 pub struct GameDocs;
 
 impl GameDocs {
@@ -71,12 +71,12 @@ pages.
       Self::create_page("README.md", Self::INDEX),
       Self::create_page("command-line.md", &GameLaunchPage::write(&description.launch)),
       Self::create_page("console.md", &GameConsolePage::write(&description.console)),
-      Self::create_page("settings.md", &GameSettingsPage::write()),
+      Self::create_page("settings.md", &GameSettingsPage::write(&description.settings)),
       Self::create_page("reads.md", &GameReadsPage::write(&description.reads)),
       Self::create_page("scripts.md", &GameScriptPage::write(&description.script)),
     ];
 
-    files.extend(GameDefinitionDocs::list());
+    files.extend(GameDefinitionDocs::list(&description.definitions));
 
     files
   }

@@ -2,11 +2,8 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
-use crate::description::game_console_description::GameConsoleDescription;
 use crate::description::game_description::GameDescription;
 use crate::description::game_description_digest::GameDescriptionDigest;
-use crate::description::game_launch_description::GameLaunchDescription;
-use crate::description::game_script_description::GameScriptDescription;
 use crate::game_attach::GameAttach;
 use crate::line::arguments::game_capture_mode::GameCaptureMode;
 use crate::line::arguments::game_input::GameInput;
@@ -661,15 +658,7 @@ fn writes_a_ready_event_and_an_attach_file_with_the_digest_as_its_digits_and_the
 
 #[test]
 fn asks_for_the_description_and_carries_it_back_as_written_with_the_runs_level_beside_it() {
-  let description: GameDescription = GameDescription::new(
-    GameLaunchDescription {
-      options: Vec::new(),
-      verbs: Vec::new(),
-    },
-    GameConsoleDescription { commands: Vec::new() },
-    Vec::new(),
-    GameScriptDescription::default(),
-  );
+  let description: GameDescription = GameDescription::default();
   let described: GameDescribeResult = GameDescribeResult {
     description: description.clone(),
     is_development: false,

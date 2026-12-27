@@ -1,6 +1,5 @@
 #![doc = include_str!("../README.md")]
 
-pub(crate) mod documentation;
 pub(crate) mod issue;
 pub(crate) mod load;
 pub(crate) mod read;
@@ -17,8 +16,6 @@ extern crate self as xrf_game_definition;
 
 pub use xrf_game_definition_derive::{Definition, DefinitionChoice};
 
-pub use crate::documentation::definition_document::DefinitionDocument;
-pub use crate::documentation::definition_documentation::DefinitionDocumentation;
 pub use crate::issue::definition_issue::DefinitionIssue;
 pub use crate::issue::definition_issues::DefinitionIssues;
 pub use crate::issue::definition_location::DefinitionLocation;

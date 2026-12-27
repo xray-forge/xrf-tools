@@ -1,0 +1,18 @@
+use serde::{Deserialize, Serialize};
+
+use crate::description::field::game_field_description::GameFieldDescription;
+
+/// Fields of a definition, or of a part of one that a field holds.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GameDefinitionPartDescription {
+  /// Path of each field that holds the part (`fire`), with 1 for the number of a record. The first names the part. The
+  /// definition itself has one empty path.
+  pub paths: Vec<String>,
+  /// Whether the first path is a list, each record of which is this part.
+  #[serde(rename = "record")]
+  pub is_record: bool,
+  /// Meaning of the definition or the part.
+  pub about: String,
+  /// Fields, in the order the game declares them.
+  pub fields: Vec<GameFieldDescription>,
+}

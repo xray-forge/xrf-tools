@@ -1,6 +1,6 @@
 use std::fmt::Write;
 
-use serde_json::{Map, Value};
+use serde_json::Value;
 
 use crate::docs::game_docs_text::GameDocsText;
 
@@ -48,11 +48,15 @@ impl GameDocsSchema {
     text
   }
 
-  /// Describes in words the values that `schema` takes: its choices, or its type with its bounds.
+  /// Describes in words the values that `schema` takes: its alternatives, its choices, or its type with its bounds.
   pub(crate) fn describe(schema: &Value) -> String {
-    let Some(schema) = schema.as_object() else {
-      return String::from("any value");
-    };
+    if let Some(alternatives) = schema.get("anyOf").and_then(Value::as_array) {
+      return alternatives
+        .iter()
+        .map(Self::describe)
+        .collect::<Vec<String>>()
+        .join(", or ");
+    }
 
     if let Some(choices) = schema.get("enum").and_then(Value::as_array) {
       return GameDocsText::format_words(choices.iter().filter_map(Value::as_str));
@@ -70,7 +74,7 @@ impl GameDocsSchema {
   }
 
   /// Describes the number of values and the values of the list `schema`.
-  fn describe_list(schema: &Map<String, Value>) -> String {
+  fn describe_list(schema: &Value) -> String {
     let count = |key: &str| -> Option<u64> { schema.get(key).and_then(Value::as_u64) };
     let length: String = match (count("minItems"), count("maxItems")) {
       (Some(least), Some(most)) if least == most => format!("{least} values"),
@@ -85,8 +89,8 @@ impl GameDocsSchema {
     }
   }
 
-  /// Describes the bounds of the number `schema`, after its type.
-  fn describe_bounds(schema: &Map<String, Value>) -> String {
+  /// Describes the bounds of the number `schema`, to follow its type: ` from 0 to 1`, or nothing without bounds.
+  pub(crate) fn describe_bounds(schema: &Value) -> String {
     let bound = |key: &str| -> Option<f64> {
       schema
         .get(key)

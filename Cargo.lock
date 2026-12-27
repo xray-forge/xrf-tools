@@ -9425,6 +9425,7 @@ dependencies = [
  "xrf-renderer-contract",
  "xrf-renderer-host",
  "xrf-report",
+ "xrf-setting-schema",
  "xrf-spawn",
  "xrf-streaming",
  "xrf-testing",
@@ -10323,6 +10324,7 @@ dependencies = [
  "serde",
  "serde_json",
  "xrf-bench",
+ "xrf-collections",
  "xrf-hash",
 ]
 

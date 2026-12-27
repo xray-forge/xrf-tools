@@ -9,8 +9,8 @@ use std::time::{Duration, Instant};
 
 use serde_json::json;
 use xrf_game_wire::{
-  GameAttach, GameCaptureMode, GameConsoleDescription, GameDescribeResult, GameDescription, GameErrorCode,
-  GameLaunchDescription, GameLine, GameRequest, GameRequestKind, GameResponse, GameScriptDescription,
+  GameAttach, GameCaptureMode, GameDescribeResult, GameDescription, GameErrorCode, GameLine, GameRequest,
+  GameRequestKind, GameResponse,
 };
 use xrf_testing::GeneratedResources;
 
@@ -111,15 +111,7 @@ fn answers_the_refusal_of_an_unreadable_line_to_its_driver() {
   let mut endpoint: GameEndpoint = GameEndpoint::listen(
     &directory,
     GameDescribeResult {
-      description: GameDescription::new(
-        GameLaunchDescription {
-          options: Vec::new(),
-          verbs: Vec::new(),
-        },
-        GameConsoleDescription { commands: Vec::new() },
-        Vec::new(),
-        GameScriptDescription::default(),
-      ),
+      description: GameDescription::default(),
       is_development: false,
     },
     Waker::noop().clone(),
