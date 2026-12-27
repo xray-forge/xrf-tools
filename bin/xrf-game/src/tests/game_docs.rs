@@ -25,7 +25,7 @@ fn writes_an_index_with_an_example_that_loads_and_the_files_it_links() {
   };
   let index: String = read(Path::new("index.md"));
 
-  for kind in GameDefinitions::list_kinds() {
+  for kind in GameDefinitions::list_kinds().list() {
     for path in [format!("{}.md", kind.name), format!("templates/{}.ltx", kind.name)] {
       assert!(index.contains(&format!("]({path})")), "{path}");
       assert!(!read(Path::new(&path)).is_empty(), "{path}");
@@ -37,12 +37,15 @@ fn writes_an_index_with_an_example_that_loads_and_the_files_it_links() {
     .nth(1)
     .and_then(|rest| rest.split("```").next())
     .expect("an example");
-  let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
-    files: vec![DefinitionSource {
-      path: String::from("my_vest.ltx"),
-      bytes: example.as_bytes().to_vec(),
+  let mut loader: DefinitionLoader = DefinitionLoader::new(
+    GameDefinitions::list_kinds(),
+    &[DefinitionLayer {
+      files: vec![DefinitionSource {
+        path: String::from("my_vest.ltx"),
+        bytes: example.as_bytes().to_vec(),
+      }],
     }],
-  }]);
+  );
 
   GameDefinitions::read(&mut loader, None);
 

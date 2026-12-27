@@ -3,6 +3,7 @@ use xrf_game_facts::FactValues;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::function::expression::game_function_call::GameFunctionCall;
+use crate::logic::state_machine::run::state_machine_values::StateMachineValues;
 
 /// Parts of the game that conditions and value queries read. It is built from a shared game, so none of them can change
 /// it or draw.
@@ -11,6 +12,7 @@ pub struct GameQueryContext<'a> {
   pub objects: &'a ObjectRegistry,
   pub player: ObjectId,
   pub facts: FactValues<'a>,
+  pub state_machines: StateMachineValues<'a>,
 }
 
 impl ExpressionValues for GameQueryContext<'_> {

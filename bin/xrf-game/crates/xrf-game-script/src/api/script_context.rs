@@ -6,6 +6,8 @@ use xrf_game_world::{Online, Persistent, RandomStreams, Store};
 
 use crate::callback::script_callbacks::ScriptCallbacks;
 use crate::hooks::script_hooks::ScriptHooks;
+use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
+use crate::logic::state_machine::run::world_state_machines::WorldStateMachines;
 use crate::store::script_stores::ScriptStores;
 
 /// Parts of the game lent to scripts for one yield. Scripts reach nothing else of the game.
@@ -14,6 +16,8 @@ pub struct ScriptContext<'w> {
   pub player: ObjectId,
   pub facts: &'w mut WorldFacts,
   pub fact_definitions: &'w FactDefinitions,
+  pub state_machines: &'w mut WorldStateMachines,
+  pub state_machine_definitions: &'w StateMachineDefinitions,
   pub random: &'w mut RandomStreams,
   pub stores: &'w mut ScriptStores,
   /// Requests to creatures, each taken by its system's next step.

@@ -27,7 +27,8 @@ impl GameDefinitionFiles {
   /// Returns an error when a file cannot be read.
   pub(crate) fn read(files: &GameFileSystem, system: Option<&ConfigFile>) -> XrfResult<Self> {
     let started: Instant = Instant::now();
-    let mut loader: DefinitionLoader = DefinitionLoader::new(&[files.read_definitions()?]);
+    let mut loader: DefinitionLoader =
+      DefinitionLoader::new(GameDefinitions::list_kinds(), &[files.read_definitions()?]);
     let definitions: GameDefinitions = GameDefinitions::read(&mut loader, system);
 
     Ok(Self {

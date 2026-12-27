@@ -8,7 +8,9 @@ use crate::function::declaration::game_function_declaration::GameFunctionDeclara
 use crate::function::object::item_count_query::ItemCountQuery;
 use crate::function::object::position_query::PositionQuery;
 use crate::function::object::section_query::SectionQuery;
+use crate::function::world::in_state_condition::InStateCondition;
 use crate::function::world::set_fact_action::SetFactAction;
+use crate::function::world::start_state_machine_action::StartStateMachineAction;
 
 /// Native functions of the simulation's side.
 pub struct GameFunctions;
@@ -20,6 +22,7 @@ impl GameFunctions {
   /// Returns every native function, in name order.
   pub fn list() -> Vec<GameFunctionDeclaration> {
     let mut functions: Vec<GameFunctionDeclaration> = vec![
+      GameFunctionDeclaration::of_condition::<InStateCondition>(),
       GameFunctionDeclaration::of_condition::<IsAliveCondition>(),
       GameFunctionDeclaration::of_value::<HealthQuery>(),
       GameFunctionDeclaration::of_value::<ItemCountQuery>(),
@@ -30,6 +33,7 @@ impl GameFunctions {
       GameFunctionDeclaration::of_action::<SetFactAction>(),
       GameFunctionDeclaration::of_action::<SetHealthAction>(),
       GameFunctionDeclaration::of_action::<StaggerAction>(),
+      GameFunctionDeclaration::of_action::<StartStateMachineAction>(),
     ];
 
     functions.sort_by_key(|function| function.name);

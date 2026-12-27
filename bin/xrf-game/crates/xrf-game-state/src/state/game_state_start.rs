@@ -11,7 +11,7 @@ use xrf_game_facts::WorldFacts;
 use xrf_game_movement::{CollisionMaterials, FlyMode, MovementConfig, MovementLadder, MovementModes};
 use xrf_game_navigation::{Crowd, NavigationConfig};
 use xrf_game_objects::ObjectRegistry;
-use xrf_game_script::{RuleStates, RuleTrace, ScriptCallbacks};
+use xrf_game_script::{LogicTrace, RuleStates, ScriptCallbacks, StateMachineTimers, WorldStateMachines};
 use xrf_game_sound::{MaterialSoundTable, SoundRangeCache, SoundRangeSource};
 use xrf_game_weapons::WeaponConfigs;
 use xrf_game_world::{GameWorld, RandomStreams};
@@ -100,6 +100,7 @@ impl GameState {
         time: GameTime::new(start.clock),
         facts: WorldFacts::default(),
         world_rules: RuleStates::default(),
+        state_machines: WorldStateMachines::default(),
       },
       rules,
       static_data: Arc::new(GameStaticData {
@@ -128,6 +129,7 @@ impl GameState {
         effects: start.effects,
         facts: start.facts,
         world_rules: start.world_rules,
+        state_machines: start.state_machines,
         animation: AnimationConfig {
           gaits: Arc::new(start.gaits),
           deaths: Arc::new(start.death_motions),
@@ -157,7 +159,8 @@ impl GameState {
       },
       hooks: start.hooks,
       script_callbacks: ScriptCallbacks::default(),
-      rule_trace: RuleTrace::default(),
+      state_machine_timers: StateMachineTimers::default(),
+      logic_trace: LogicTrace::default(),
       channels: GameChannels::default(),
       pool: Some(Arc::clone(pool)),
     };

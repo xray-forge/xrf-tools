@@ -26,7 +26,10 @@ modes = single, automatic
 2.amount = -0.2
 ```
 
-- Names are lowercase letters, digits, `_` and `-`.
+- Names are lowercase letters, digits, `_`, `-` and dots, which make a namespace: `[state_machine.jup_b32.scanner_1]`
+  is the state machine `jup_b32.scanner_1`. A header's name ends at the first segment that is one of its kind's own
+  parts, so `[weapon.wpn_ak74.fire]` is still the part `fire`.
+- A part that is a map has a name of the author's in place of a number: `states.scanning.final = true`.
 - A list of values is one line, separated by commas: `modes = single, automatic`, or `modes = [single, automatic]`. A
   list of records is numbered from 1 with no gap.
 - A position, a rotation or a colour is three numbers, written as a list of values: `position = 0.02, -0.01, 0.15`.
@@ -57,7 +60,9 @@ replaces a whole record, which the braces alone do not. The order of files and l
 ## Kinds
 
 ```rust
-use xrf_game_definition::{Definition, DefinitionKind, DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_definition::{
+  Definition, DefinitionKind, DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource,
+};
 
 struct WeaponKind;
 
@@ -83,7 +88,7 @@ let layer = DefinitionLayer {
     bytes: b"[weapon.wpn_ak74]\nrate = 570\n".to_vec(),
   }],
 };
-let mut loader = DefinitionLoader::new(&[layer]);
+let mut loader = DefinitionLoader::new(DefinitionKinds::default().with::<Weapon>(), &[layer]);
 let weapons = loader.read::<Weapon>();
 
 assert!(loader.finish().is_empty());
@@ -95,12 +100,14 @@ A field is an `f32`, `u8`, `u16`, `u32`, `bool`, `String`, a `Vec3`, an enum der
 `DefinitionReference` to another definition, or a struct deriving `Definition`. A type with its own text form implements
 `DefinitionValue`. A `Condition` or an `ExpressionEntity`
 ([xrf-game-expression](../xrf-game-expression/README.md)) names facts and functions, so its kind is read with
-`DefinitionLoader::read_in`, which is given what they may name. `Option` makes a field optional and `Vec` makes it a
-list. The
+`DefinitionLoader::read_in`, which is given what they may name. `Option` makes a field optional, `Vec` makes it a list
+and a `BTreeMap<String, T>` of parts makes it a map. The
 [derive's README](../xrf-game-definition-derive/README.md) lists the attributes.
 
 A part may have further fields that the word of one of its own picks (`DefinitionVariants`), as an action has its
 parameters. The derive makes none: such a part implements `DefinitionPart` itself.
+
+The loader is given every kind it will read (`DefinitionKinds`), as the parts of a kind tell where a name ends.
 
 A reference uses the marker of its kind (`WeaponKind`), so a system can refer to another system's definitions without
 their struct.
@@ -120,7 +127,7 @@ While a file does not parse, the loader does not report missing names, since tha
 ## Documentation
 
 A kind's struct is its documentation: every field's doc comment, type, default, bounds and unit. The derive refuses a
-field with no doc comment. The game describes the kinds a loader read (`DefinitionLoader::list_kinds`) and writes a page
+field with no doc comment. The game describes the kinds it reads (`DefinitionKinds::list`) and writes a page
 and a commented template for each. Write the comments for the people who write definitions.
 
 ## Writing

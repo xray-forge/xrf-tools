@@ -1,8 +1,11 @@
 use xrf_game_config::{ConfigFile, ConfigIssues, SectionNames, Severity};
-use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_definition::{DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
 
 use crate::config::weapon_configs::WeaponConfigs;
+use crate::definition::ammo_definition::AmmoDefinition;
+use crate::definition::weapon_definition::WeaponDefinition;
 use crate::definition::weapon_definitions::WeaponDefinitions;
+use crate::definition::weapon_hud_definition::WeaponHudDefinition;
 use crate::hud::hands_motion::HandsMotion;
 use crate::hud::hands_motions::HandsMotions;
 
@@ -237,12 +240,18 @@ pub(crate) fn configs() -> WeaponConfigs {
 /// Reads `definitions` for the sections of `system`, and returns the weapons and the text of each failure. The items
 /// they name are not read here, which only gives warnings.
 pub(crate) fn read_definitions(system: &ConfigFile, definitions: &str) -> (WeaponDefinitions, Vec<String>) {
-  let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
-    files: vec![DefinitionSource {
-      path: String::from("weapons.ltx"),
-      bytes: definitions.as_bytes().to_vec(),
+  let mut loader: DefinitionLoader = DefinitionLoader::new(
+    DefinitionKinds::default()
+      .with::<WeaponDefinition>()
+      .with::<AmmoDefinition>()
+      .with::<WeaponHudDefinition>(),
+    &[DefinitionLayer {
+      files: vec![DefinitionSource {
+        path: String::from("weapons.ltx"),
+        bytes: definitions.as_bytes().to_vec(),
+      }],
     }],
-  }]);
+  );
   let weapons: WeaponDefinitions = WeaponDefinitions::read(&mut loader, &SectionNames::of_system(Some(system)));
 
   let failures: Vec<String> = loader

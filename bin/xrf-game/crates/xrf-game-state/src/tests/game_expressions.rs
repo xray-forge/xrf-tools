@@ -2,11 +2,12 @@
 
 use std::sync::Arc;
 
-use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_definition::{DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_game_expression::{
   Condition, ConditionReport, ExpressionContext, ExpressionError, ExpressionRole, ExpressionRoles, ExpressionScope,
 };
-use xrf_game_facts::FactDefinitions;
+use xrf_game_facts::{FactDefinition, FactDefinitions};
+use xrf_game_inventory::ItemDefinition;
 use xrf_game_objects::ObjectId;
 use xrf_game_script::{GameAction, GameExpressionFunctions, GameObjectApi, SetHealthAction};
 use xrf_random::RandomAddress;
@@ -19,12 +20,17 @@ use crate::state::game_state::GameState;
 fn game() -> (GameState, ObjectId) {
   let mut game: GameState = armed_state();
   let stalker: ObjectId = add_shooter(&mut game);
-  let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
-    files: vec![DefinitionSource {
-      path: String::from("definitions.ltx"),
-      bytes: b"[item.wpn_ak74]\n[item.medkit]\n[fact.guide]\ntype = entity\n".to_vec(),
+  let mut loader: DefinitionLoader = DefinitionLoader::new(
+    DefinitionKinds::default()
+      .with::<ItemDefinition>()
+      .with::<FactDefinition>(),
+    &[DefinitionLayer {
+      files: vec![DefinitionSource {
+        path: String::from("definitions.ltx"),
+        bytes: b"[item.wpn_ak74]\n[item.medkit]\n[fact.guide]\ntype = entity\n".to_vec(),
+      }],
     }],
-  }]);
+  );
 
   arm(&mut game, (stalker, 30));
   static_data_mut(&mut game).facts = Arc::new(FactDefinitions::read(&mut loader));

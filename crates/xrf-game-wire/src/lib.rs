@@ -14,6 +14,7 @@ pub use crate::description::definition::game_definition_kind_description::GameDe
 pub use crate::description::definition::game_definition_part_description::GameDefinitionPartDescription;
 pub use crate::description::definition::game_definition_variant_description::GameDefinitionVariantDescription;
 pub use crate::description::definition::game_definition_variants_description::GameDefinitionVariantsDescription;
+pub use crate::description::definition::game_part_container::GamePartContainer;
 pub use crate::description::field::game_field_description::GameFieldDescription;
 pub use crate::description::field::game_field_shape::GameFieldShape;
 pub use crate::description::field::game_value_description::GameValueDescription;

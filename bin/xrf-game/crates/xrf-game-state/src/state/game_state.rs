@@ -12,7 +12,7 @@ use xrf_game_movement::{
 };
 use xrf_game_navigation::{PatrolCommandContext, PatrolRoutes};
 use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, TeleportCause};
-use xrf_game_script::{RuleTrace, ScriptCallbacks};
+use xrf_game_script::{LogicTrace, ScriptCallbacks, StateMachineTimers};
 use xrf_game_sound::{MaterialContact, MaterialContactKind};
 use xrf_game_weapons::WeaponHolder;
 use xrf_game_world::GameWorld;
@@ -71,8 +71,10 @@ pub struct GameState {
   pub hooks: ResolvedHooks,
   /// Functions scripts set on objects; the world's script stores save only their kinds.
   pub(crate) script_callbacks: ScriptCallbacks,
-  /// Latest firings of the world's rules, for tools; nothing in play reads it.
-  pub rule_trace: RuleTrace,
+  /// Ticks at which state machines that wait for a time are looked at, which follow from their states.
+  pub(crate) state_machine_timers: StateMachineTimers,
+  /// What the world's rules and state machines did lately, for tools; nothing in play reads it.
+  pub logic_trace: LogicTrace,
   /// Threads that step falls in parallel; `None` steps them on the loop's thread, with the same result.
   pub(crate) pool: Option<Arc<ThreadPool>>,
 }
@@ -353,6 +355,16 @@ impl GameState {
           Err(error) => LoopOutcome::Refused(GameError::Fact(error)),
         }
       }
+      GameWorldCommand::EnterState { state_machine, state } => {
+        match self
+          .progress
+          .state_machines
+          .request(&self.static_data.state_machines, &state_machine, state.as_deref())
+        {
+          Ok(()) => LoopOutcome::Taken,
+          Err(error) => LoopOutcome::Refused(GameError::StateMachine(error)),
+        }
+      }
     }
   }
 
@@ -560,6 +572,7 @@ impl LoopState for GameState {
           facts: _,
           // Game-wide, not keyed by objects.
           world_rules: _,
+          state_machines: _,
         },
       // Game-wide, not keyed by objects.
       rules: _,
@@ -586,8 +599,10 @@ impl LoopState for GameState {
       // Functions resolved at the start, not keyed by objects.
       hooks: _,
       script_callbacks,
-      // What rules did, with the ids as they were.
-      rule_trace: _,
+      // By state machine, not keyed by objects.
+      state_machine_timers: _,
+      // What rules and state machines did, with the ids as they were.
+      logic_trace: _,
       // The run's threads.
       pool: _,
     } = self;

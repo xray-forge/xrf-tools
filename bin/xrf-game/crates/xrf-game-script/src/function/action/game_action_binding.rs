@@ -12,7 +12,14 @@ pub(crate) type BoundAction = dyn Fn(&mut GameObjectApi<'_>, Option<ObjectId>) -
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct GameActionBinding {
   /// Reads the action's parameters at the reader's part; `None` when they do not read, which the reader reports.
-  pub(crate) read: fn(&mut DefinitionReader<'_>) -> Option<Box<BoundAction>>,
+  pub(crate) read: fn(&mut DefinitionReader<'_>) -> Option<ReadAction>,
+}
+
+/// Action read from a definition.
+pub(crate) struct ReadAction {
+  pub(crate) run: Box<BoundAction>,
+  /// Name of the state machine it starts, if it starts one.
+  pub(crate) started: Option<String>,
 }
 
 impl GameActionBinding {
@@ -20,7 +27,7 @@ impl GameActionBinding {
     Self { read: Self::read::<F> }
   }
 
-  fn read<F: GameAction>(reader: &mut DefinitionReader<'_>) -> Option<Box<BoundAction>> {
+  fn read<F: GameAction>(reader: &mut DefinitionReader<'_>) -> Option<ReadAction> {
     let action: F = F::read(reader)?;
 
     if let Some(problem) = reader.get_scope().and_then(|scope| action.find_problem(scope)) {
@@ -29,8 +36,9 @@ impl GameActionBinding {
       return None;
     }
 
-    Some(Box::new(move |api, entity| {
-      F::Subject::from_entity(entity).is_some_and(|subject| action.run(api, subject))
-    }))
+    Some(ReadAction {
+      started: action.get_started().map(String::from),
+      run: Box::new(move |api, entity| F::Subject::from_entity(entity).is_some_and(|subject| action.run(api, subject))),
+    })
   }
 }

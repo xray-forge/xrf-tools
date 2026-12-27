@@ -30,7 +30,7 @@ impl GameDefinitionDescriber {
         .iter()
         .map(|part| GameDefinitionPartDescription {
           paths: part.paths.clone(),
-          is_record: part.is_record,
+          container: part.container,
           about: String::from(part.schema.help),
           fields: describe_fields(&part.schema.fields),
           variants: part

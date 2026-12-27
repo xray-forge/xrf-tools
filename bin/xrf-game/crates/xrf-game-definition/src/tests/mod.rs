@@ -2,6 +2,8 @@ mod arguments;
 mod files;
 mod fixtures;
 mod layers;
+mod maps;
+mod names;
 mod reading;
 mod records;
 mod schema;

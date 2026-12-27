@@ -5,7 +5,7 @@ use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 use crate::console::commands::logic::game_logic_commands::GameLogicCommands;
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
-use crate::read::logic::game_rule_list_read::GameRuleListRead;
+use crate::read::logic::rule::game_rule_list_read::GameRuleListRead;
 
 /// Arguments of `logic rules`.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]

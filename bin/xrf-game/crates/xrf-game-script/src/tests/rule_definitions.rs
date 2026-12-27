@@ -1,11 +1,13 @@
 //! Rules read from definitions: what each trigger wakes and what is refused.
 
-use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
-use xrf_game_facts::FactDefinitions;
+use xrf_game_definition::{DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_facts::{FactDefinition, FactDefinitions};
 use xrf_text::ValueRows;
 
+use crate::logic::rule::rule_definition::RuleDefinition;
 use crate::logic::rule::rule_definitions::RuleDefinitions;
 use crate::logic::rule::rule_trigger::RuleTrigger;
+use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
 
 const FACTS: &str = "\
 [fact.brought]
@@ -31,9 +33,14 @@ fn read_patched(fields: &str, patch: &str) -> (RuleDefinitions, Vec<String>) {
         bytes: text.into_bytes(),
       }],
     });
-  let mut loader: DefinitionLoader = DefinitionLoader::new(&layers);
+  let mut loader: DefinitionLoader = DefinitionLoader::new(
+    DefinitionKinds::default()
+      .with::<FactDefinition>()
+      .with::<RuleDefinition>(),
+    &layers,
+  );
   let facts: FactDefinitions = FactDefinitions::read(&mut loader);
-  let rules: RuleDefinitions = RuleDefinitions::read(&mut loader, &facts);
+  let rules: RuleDefinitions = RuleDefinitions::read(&mut loader, &facts, &StateMachineDefinitions::default());
   let issues: Vec<String> = loader
     .finish()
     .iter()
@@ -67,7 +74,7 @@ fn wakes_by_the_facts_a_condition_reads_unless_it_says_when() {
   assert_eq!(issues, Vec::<String>::new());
   assert!(matches!(
     rules.iter().next().map(|(_, rule)| &rule.trigger),
-    Some(RuleTrigger::Facts(facts)) if facts.len() == 2
+    Some(RuleTrigger::Reads(reads)) if reads.facts.len() == 2
   ));
 
   let (rules, issues) = read(&format!("when = {{ every = 0.5 }}\nif = robbed\n{action}"));
@@ -83,7 +90,7 @@ fn wakes_by_a_fact_an_entity_is_compared_with() {
   assert_eq!(issues, Vec::<String>::new());
   assert!(matches!(
     rules.iter().next().map(|(_, rule)| &rule.trigger),
-    Some(RuleTrigger::Facts(facts)) if facts.len() == 1
+    Some(RuleTrigger::Reads(reads)) if reads.facts.len() == 1
   ));
 }
 
@@ -94,7 +101,7 @@ fn refuses_a_rule_that_never_runs_or_never_does_anything() {
   for (fields, issue) in [
     (
       format!("if = is_alive(actor)\n{action}"),
-      "never runs, as its 'if' reads no fact: write 'when.event' or 'when.every'",
+      "never runs, as its 'if' reads no fact and no state machine: write 'when.event' or 'when.every'",
     ),
     (
       format!("when = {{ every = 1, event = death }}\n{action}"),
@@ -106,15 +113,15 @@ fn refuses_a_rule_that_never_runs_or_never_does_anything() {
     ),
     (
       format!("when.every = 1\nif = is_alive(subject)\n{action}"),
-      "names 'subject', which only a rule that waits for 'hit' or 'death' or 'weapon_fired' or 'weapon_jammed' has",
+      "names 'subject', which only what waits for 'hit' or 'death' or 'weapon_fired' or 'weapon_jammed' has",
     ),
     (
       format!("when.event = hit\nif = killer == actor\n{action}"),
-      "names 'killer', which only a rule that waits for 'death' has",
+      "names 'killer', which only what waits for 'death' has",
     ),
     (
       String::from("when.event = death\ndo.1 = { action = stagger, entity = attacker }"),
-      "names 'attacker', which only a rule that waits for 'hit' has",
+      "names 'attacker', which only what waits for 'hit' has",
     ),
   ] {
     assert_eq!(refuse(&fields), issue);
@@ -189,7 +196,7 @@ fn exports_a_rule_by_its_texts_and_names_no_fact_by_its_number() {
 
   assert_eq!(
     export("if = robbed"),
-    [r#"["test"].condition = "robbed""#, r#"["test"].trigger = facts"#]
+    [r#"["test"].condition = "robbed""#, r#"["test"].trigger = reads"#]
   );
   assert_eq!(
     export("when.every = 0.7"),

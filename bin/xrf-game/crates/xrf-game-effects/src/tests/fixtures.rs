@@ -1,12 +1,13 @@
 use std::time::Duration;
 
 use xrf_game_attributes::{AttributeRegistry, AttributeValues, CreatureAttributeChange, CreatureAttributes};
-use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_definition::{DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::ObjectId;
 use xrf_game_world::{Online, Store};
 
 use crate::active::active_effects::ActiveEffects;
+use crate::definition::effect_definition::EffectDefinition;
 use crate::definition::effect_definitions::EffectDefinitions;
 use crate::definition::effect_id::EffectId;
 use crate::system::effect_application::EffectApplication;
@@ -71,12 +72,15 @@ stacking.policy = extend_duration
 
 /// Reads the effects of `text`, a definition file, and returns them with each issue as a line.
 pub(crate) fn read(text: &str) -> (EffectDefinitions, Vec<String>) {
-  let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
-    files: vec![DefinitionSource {
-      path: String::from("effects.ltx"),
-      bytes: text.as_bytes().to_vec(),
+  let mut loader: DefinitionLoader = DefinitionLoader::new(
+    DefinitionKinds::default().with::<EffectDefinition>(),
+    &[DefinitionLayer {
+      files: vec![DefinitionSource {
+        path: String::from("effects.ltx"),
+        bytes: text.as_bytes().to_vec(),
+      }],
     }],
-  }]);
+  );
   let definitions: EffectDefinitions = EffectDefinitions::read(&mut loader, &AttributeRegistry::default());
 
   (definitions, loader.finish().iter().map(ToString::to_string).collect())

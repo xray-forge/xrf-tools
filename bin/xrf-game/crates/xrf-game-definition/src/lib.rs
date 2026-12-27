@@ -19,6 +19,7 @@ pub use xrf_game_definition_derive::{Definition, DefinitionChoice};
 pub use crate::issue::definition_issue::DefinitionIssue;
 pub use crate::issue::definition_issues::DefinitionIssues;
 pub use crate::issue::definition_location::DefinitionLocation;
+pub use crate::load::definition_kinds::DefinitionKinds;
 pub use crate::load::definition_loader::DefinitionLoader;
 pub use crate::load::definition_names::DefinitionNames;
 pub use crate::read::definition_argument_issue::DefinitionArgumentIssue;

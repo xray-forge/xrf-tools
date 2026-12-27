@@ -32,6 +32,7 @@ mod game_state;
 mod game_state_archive;
 mod game_state_digest;
 mod game_state_inventory;
+mod game_state_machines;
 mod game_state_spawn;
 mod game_stores;
 mod game_time;

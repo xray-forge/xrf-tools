@@ -45,6 +45,12 @@ pub enum GameWorldCommand<L = Box<GameLevelEntry>> {
   SetDifficulty(Difficulty),
   /// Sets the fact named `fact` to the value its text writes, `true` for a boolean without one.
   SetFact { fact: String, value: Option<String> },
+  /// Makes the state machine named `state_machine` enter `state` on the next tick, whatever state it is in; its initial
+  /// one without one.
+  EnterState {
+    state_machine: String,
+    state: Option<String>,
+  },
 }
 
 impl<L> GameWorldCommand<L> {
@@ -71,6 +77,10 @@ impl<L> GameWorldCommand<L> {
         fact: fact.clone(),
         value: value.clone(),
       },
+      Self::EnterState { state_machine, state } => GameWorldCommand::EnterState {
+        state_machine: state_machine.clone(),
+        state: state.clone(),
+      },
     }
   }
 
@@ -95,6 +105,7 @@ impl<L> GameWorldCommand<L> {
       Self::Give { owner, section } => GameWorldCommand::Give { owner, section },
       Self::SetDifficulty(difficulty) => GameWorldCommand::SetDifficulty(difficulty),
       Self::SetFact { fact, value } => GameWorldCommand::SetFact { fact, value },
+      Self::EnterState { state_machine, state } => GameWorldCommand::EnterState { state_machine, state },
     })
   }
 }

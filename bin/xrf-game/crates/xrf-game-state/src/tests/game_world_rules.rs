@@ -9,7 +9,8 @@ use xrf_game_health::LastHit;
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::ObjectId;
 use xrf_game_script::{
-  GameAction, GameObjectApi, RuleCause, RuleDefinitions, RuleFiring, ScriptEventKind, SetHealthAction,
+  GameAction, GameObjectApi, LogicCause, LogicFiring, LogicSource, RuleDefinitions, RuleId, ScriptEventKind,
+  SetHealthAction,
 };
 
 use crate::fixtures::combat_fixtures::{add_shooter, arm, armed_state, attack};
@@ -53,13 +54,21 @@ fn get(game: &GameState, name: &str) -> FactValue {
     .expect("a declared fact")
 }
 
+/// Returns the rule of `firing`; these games have no state machine.
+fn get_rule(firing: &LogicFiring) -> RuleId {
+  match firing.source {
+    LogicSource::Rule(rule) => rule,
+    LogicSource::StateMachine { .. } => panic!("a state machine in a game without one"),
+  }
+}
+
 /// Returns the rules that fired, oldest first, each with its tick.
 fn list_fired(game: &GameState) -> Vec<String> {
   let rules: &RuleDefinitions = &game.static_data.world_rules;
   let mut fired: Vec<String> = game
-    .rule_trace
+    .logic_trace
     .iter()
-    .map(|firing| format!("{} {}", firing.tick, rules.get(firing.rule).expect("a rule").name))
+    .map(|firing| format!("{} {}", firing.tick, rules.get(get_rule(firing)).expect("a rule").name))
     .collect();
 
   fired.reverse();
@@ -196,13 +205,21 @@ do.2 = { action = set_health, entity = victim, health = 0.5 }
   stepper.step([]).expect("a step");
   stepper.step([]).expect("a step");
 
-  let fired: Vec<&RuleFiring> = stepper.get_state().rule_trace.iter().collect();
+  let fired: Vec<&LogicFiring> = stepper.get_state().logic_trace.iter().collect();
 
   assert_eq!(fired.len(), 1);
-  assert_eq!(fired[0].cause, RuleCause::Event(ScriptEventKind::Death));
+  assert_eq!(fired[0].cause, LogicCause::Event(ScriptEventKind::Death));
   assert_eq!(fired[0].roles.subject, Some(victim));
   assert_eq!(fired[0].terms[0].text, "is_alive(subject)");
-  assert_eq!(fired[0].taken, [true, false], "no fact names a victim");
+  assert_eq!(
+    fired[0]
+      .actions
+      .iter()
+      .map(|action| action.is_done)
+      .collect::<Vec<bool>>(),
+    [true, false],
+    "no fact names a victim"
+  );
 }
 
 #[test]
@@ -341,10 +358,10 @@ do.1 = { action = set_fact, fact = told }
 
   let game: &GameState = stepper.get_state();
   let mut fired: Vec<(&str, Option<ObjectId>)> = game
-    .rule_trace
+    .logic_trace
     .iter()
     .map(|firing| {
-      let rule = game.static_data.world_rules.get(firing.rule).expect("a rule");
+      let rule = game.static_data.world_rules.get(get_rule(firing)).expect("a rule");
 
       (rule.name.as_str(), firing.roles.subject)
     })

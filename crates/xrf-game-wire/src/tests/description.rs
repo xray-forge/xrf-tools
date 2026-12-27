@@ -7,6 +7,7 @@ use crate::description::definition::game_definition_kind_description::GameDefini
 use crate::description::definition::game_definition_part_description::GameDefinitionPartDescription;
 use crate::description::definition::game_definition_variant_description::GameDefinitionVariantDescription;
 use crate::description::definition::game_definition_variants_description::GameDefinitionVariantsDescription;
+use crate::description::definition::game_part_container::GamePartContainer;
 use crate::description::field::game_field_description::GameFieldDescription;
 use crate::description::field::game_field_shape::GameFieldShape;
 use crate::description::field::game_value_description::GameValueDescription;
@@ -130,7 +131,7 @@ fn describe() -> GameDescription {
       parts: vec![
         GameDefinitionPartDescription {
           paths: vec![String::new()],
-          is_record: false,
+          container: GamePartContainer::Single,
           about: String::from("A firearm"),
           fields: vec![GameFieldDescription {
             name: String::from("fire"),
@@ -146,7 +147,7 @@ fn describe() -> GameDescription {
         },
         GameDefinitionPartDescription {
           paths: vec![String::from("fire")],
-          is_record: false,
+          container: GamePartContainer::Single,
           about: String::from("Fire of a firearm"),
           fields: vec![GameFieldDescription {
             name: String::from("modes"),
@@ -267,7 +268,7 @@ fn writes_each_section_as_plain_json_in_its_format_version() {
     written["definitions"][0]["parts"][1],
     json!({
       "paths": ["fire"],
-      "record": false,
+      "container": "single",
       "about": "Fire of a firearm",
       "fields": [{
         "name": "modes",
@@ -319,7 +320,7 @@ fn digests_the_canonical_json_to_one_stable_number_a_change_moves() {
   assert_ne!(digest, GameDescriptionDigest::of(&changed));
   assert_eq!(
     digest.to_string(),
-    "6d69d0e945c6ec37",
+    "a431cd8d6047167f",
     "pinned: a change of the hash or of the canonical form moves every bridge's digest"
   );
 }

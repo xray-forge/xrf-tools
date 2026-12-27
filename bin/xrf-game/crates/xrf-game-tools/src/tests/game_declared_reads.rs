@@ -7,6 +7,7 @@ use xrf_game_presentation::GameFrameTimes;
 use xrf_game_server::fixtures::fixture_server::read_back;
 use xrf_game_server::{
   GameAlifeEventsReading, GameAlifeHistory, GameAlifeRead, GameCreatureFallsRead, GameCreaturePathsRead, GameFindRead,
+  GameStateMachineListRead,
 };
 use xrf_game_settings::{GameLoadedSettings, GameSettingsStore};
 
@@ -87,7 +88,18 @@ fn lists_each_read_once_and_runs_every_one_it_lists() {
   assert_eq!(
     names,
     [
-      "status", "alife", "events", "find", "object", "paths", "falls", "frame", "weather", "sound"
+      "status",
+      "alife",
+      "events",
+      "find",
+      "object",
+      "paths",
+      "falls",
+      "state_machines",
+      "state_machine",
+      "frame",
+      "weather",
+      "sound"
     ]
   );
 
@@ -107,7 +119,7 @@ fn refuses_an_unknown_read_and_another_reads_argument_naming_what_there_is() {
     (
       "dreams",
       json!({}),
-      "'dreams' is no read: one of status, alife, events, find, object, paths, falls, frame, weather, sound",
+      "'dreams' is no read: one of status, alife, events, find, object, paths, falls, state_machines, state_machine, frame, weather, sound",
     ),
     (
       "alife",
@@ -188,6 +200,8 @@ fn refuses_a_value_past_its_bound_and_takes_one_at_it() {
     ("alife", json!({ "rows": 200 })),
     ("paths", json!({ "rows": 200 })),
     ("falls", json!({ "rows": 200 })),
+    ("state_machines", json!({ "text": "jup", "rows": 200 })),
+    ("state_machine", json!({ "name": "jup.door" })),
     ("find", json!({ "text": "ы".repeat(200), "rows": 200 })),
     ("find", json!({ "text": "a name of words" })),
   ] {
@@ -255,6 +269,7 @@ fn states_the_kept_history_and_each_default_as_they_are() {
     ("events", "rows", GameAlifeEventsReading::ROWS),
     ("paths", "rows", GameCreaturePathsRead::PANEL.rows),
     ("falls", "rows", GameCreatureFallsRead::PANEL.rows),
+    ("state_machines", "rows", GameStateMachineListRead::ROWS),
     ("find", "rows", GameFindRead::ROWS),
     ("sound", "voices", GameAudioPanel::VOICES),
   ] {

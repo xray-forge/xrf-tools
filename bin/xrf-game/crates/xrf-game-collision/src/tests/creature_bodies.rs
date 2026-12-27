@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use xrf_game_definition::{DefinitionIssues, DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_definition::{DefinitionIssues, DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_math::glam::{Quat, Vec3};
 use xrf_physics::ObstaclePart;
 
@@ -11,12 +11,15 @@ use crate::creature::creature_body_definition::CreatureBodyDefinition;
 use crate::creature::creature_shape::CreatureShape;
 
 fn read(definitions: &str) -> (CreatureBodies, DefinitionIssues) {
-  let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
-    files: vec![DefinitionSource {
-      path: String::from("bodies.ltx"),
-      bytes: definitions.as_bytes().to_vec(),
+  let mut loader: DefinitionLoader = DefinitionLoader::new(
+    DefinitionKinds::default().with::<CreatureBodyDefinition>(),
+    &[DefinitionLayer {
+      files: vec![DefinitionSource {
+        path: String::from("bodies.ltx"),
+        bytes: definitions.as_bytes().to_vec(),
+      }],
     }],
-  }]);
+  );
   let bodies: CreatureBodies = CreatureBodies::read(&mut loader);
 
   (bodies, loader.finish())

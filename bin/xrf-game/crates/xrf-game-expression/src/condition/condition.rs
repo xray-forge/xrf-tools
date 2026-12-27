@@ -11,6 +11,7 @@ use crate::operand::expression_role::ExpressionRole;
 use crate::syntax::condition_parser::ConditionParser;
 use crate::syntax::expression_error::ExpressionError;
 use crate::syntax::expression_lexer::ExpressionLexer;
+use crate::values::expression_call::ExpressionCall;
 use crate::values::expression_context::ExpressionContext;
 
 /// Condition read from its text, with every name in it known.
@@ -71,6 +72,14 @@ impl Condition {
         _ => None,
       })
       .collect()
+  }
+
+  /// Returns the functions it calls, each bound to its arguments.
+  pub fn list_calls(&self) -> impl Iterator<Item = &ExpressionCall> {
+    self.terms.iter().filter_map(|term| match term.test.get_operand() {
+      Some(ConditionOperand::Call { call, .. }) => Some(call),
+      _ => None,
+    })
   }
 
   /// Returns whether the condition holds.

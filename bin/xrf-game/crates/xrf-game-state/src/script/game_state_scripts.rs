@@ -5,7 +5,8 @@ use xrf_game_contract::Hit;
 use xrf_game_facts::FactValues;
 use xrf_game_movement::MoverEvent;
 use xrf_game_script::{
-  GameObjectApi, GameQueryContext, LogicStep, RuleDefinitions, RuleStates, RuleTrace, ScriptContext, ScriptObjectEvent,
+  GameObjectApi, GameQueryContext, LogicStep, LogicTrace, RuleDefinitions, RuleStates, ScriptContext,
+  ScriptObjectEvent, StateMachineTimers, StateMachineValues,
 };
 use xrf_game_world::GameWorld;
 
@@ -18,6 +19,7 @@ impl GameState {
       objects: &self.world.objects,
       player: self.world.player,
       facts: FactValues::new(&self.static_data.facts, &self.progress.facts),
+      state_machines: StateMachineValues::new(&self.static_data.state_machines, &self.progress.state_machines),
     }
   }
 
@@ -35,6 +37,8 @@ impl GameState {
       player: *player,
       facts: &mut self.progress.facts,
       fact_definitions: &self.static_data.facts,
+      state_machines: &mut self.progress.state_machines,
+      state_machine_definitions: &self.static_data.state_machines,
       random,
       stores: &mut stores.scripts,
       requests: &mut stores.requests,
@@ -82,21 +86,23 @@ impl GameState {
     self.open_scripts(tick).update_binders(step);
   }
 
-  /// Runs the world's rules on the tick's events, the facts changed since they last ran and the time.
+  /// Runs the world's rules and state machines on the tick's events, what changed since they last ran and the time.
   pub(crate) fn step_logic(&mut self, step: Duration, tick: u64) {
     let rules: Arc<RuleDefinitions> = Arc::clone(&self.static_data.world_rules);
-    let events: Vec<ScriptObjectEvent> = if rules.has_events() {
+    let events: Vec<ScriptObjectEvent> = if rules.has_events() || self.static_data.state_machines.has_events() {
       self.channels.list_script_events().collect()
     } else {
       Vec::new()
     };
-    // Taken out while the rules run, as the actions they run are lent the rest of the game.
+    // Taken out while the logic runs, as its actions are lent the rest of the game.
     let mut states: RuleStates = std::mem::take(&mut self.progress.world_rules);
-    let mut trace: RuleTrace = std::mem::take(&mut self.rule_trace);
+    let mut timers: StateMachineTimers = std::mem::take(&mut self.state_machine_timers);
+    let mut trace: LogicTrace = std::mem::take(&mut self.logic_trace);
 
     LogicStep {
       rules: &rules,
       states: &mut states,
+      timers: &mut timers,
       trace: &mut trace,
       events: &events,
       step,
@@ -104,7 +110,8 @@ impl GameState {
     .run(self.open_scripts(tick));
 
     self.progress.world_rules = states;
-    self.rule_trace = trace;
+    self.state_machine_timers = timers;
+    self.logic_trace = trace;
   }
 
   /// Returns whether any callback is set, on an object or globally.

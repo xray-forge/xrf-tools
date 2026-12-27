@@ -1,13 +1,16 @@
+use xrf_collections::BTreeMap;
 use xrf_ltx::LtxValue;
 
 use crate::read::definition_item::DefinitionItem;
+use crate::read::definition_part::DefinitionPart;
 use crate::read::definition_reader::DefinitionReader;
 use crate::schema::definition_field_schema::DefinitionFieldSchema;
 use crate::schema::definition_presence::DefinitionPresence;
 use crate::schema::definition_shape::DefinitionShape;
 use crate::source::definition_syntax::DefinitionSyntax;
 
-/// Type of a struct's field: an item, an `Option` of one that may be left out, or a `Vec` for a list.
+/// Type of a struct's field: an item, an `Option` of one that may be left out, a `Vec` for a list, or a `BTreeMap` for
+/// parts by their names.
 pub trait DefinitionField: Sized {
   const PRESENCE: DefinitionPresence;
 
@@ -75,5 +78,21 @@ impl<T: DefinitionItem> DefinitionField for Vec<T> {
 
   fn read(reader: &mut DefinitionReader<'_>, field: &DefinitionFieldSchema) -> Option<Self> {
     T::read_list(reader, field)
+  }
+}
+
+impl<T: DefinitionPart> DefinitionField for BTreeMap<String, T> {
+  const PRESENCE: DefinitionPresence = DefinitionPresence::Optional;
+
+  fn describe() -> DefinitionShape {
+    DefinitionShape::Map(T::describe)
+  }
+
+  fn check_text(_text: &str) -> Result<(), String> {
+    Err(String::from("holds parts, each under a name of its own, not a value"))
+  }
+
+  fn read(reader: &mut DefinitionReader<'_>, field: &DefinitionFieldSchema) -> Option<Self> {
+    reader.read_named_parts(field)
   }
 }

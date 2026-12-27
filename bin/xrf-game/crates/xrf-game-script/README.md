@@ -58,19 +58,49 @@ if = item_count(subject, medkit) > 0
 do.1 = { action = set_fact, fact = medic_died }
 ```
 
-- **What wakes it.** Without `when`, a change of any fact its `if` reads, and once when the game first has the rule.
+- **What wakes it.** Without `when`, a change of any fact or state machine its `if` reads, and once when the game first has the rule.
   Else `when.event`, or `when.every`, in seconds of play, first after that time.
 - **Its events** are those script callbacks hear (`src/event/`): `hit`, `death`, `weapon_fired` and `weapon_jammed`.
   Callbacks run right after the weapons and the health of the tick, rules later in it. A rule runs once for each event.
 - **Whom an event concerns.** Its `if` and its actions name them by role: `subject` in every event, `killer` in
   `death`, `attacker` in `hit`, as in `if = subject == guide and killer == actor`. A rule that names a role its event
   does not have is refused (`ScriptEventKind::get_roles`).
-- **`LogicStep`** runs once a tick. It fixes the woken rules first, then runs them one by one in name order, each judged
-  on what those before it left. Two rules that wait for one fact, and each clear it, therefore give one reward.
+- **`LogicStep`** runs once a tick. It fixes what the tick woke first, then runs the rules one by one in name order, each
+  judged on what those before it left, and after them the state machines. Two rules that wait for one fact, and each clear it, therefore give one reward.
 - **A fact a rule sets** wakes rules on the next tick, never in the same one.
 - **`RuleStates`** is saved: the rules the game has met, and those with `once` that have run. A load runs nothing again.
-- **`RuleTrace`** keeps the latest firings for tools, outside saves and digests: what woke the rule, each term of its
-  condition, and whether each action was done.
+- **`LogicTrace`** keeps the latest firings of rules and state machines for tools, outside saves and digests: what woke
+  each, each term of its condition, and whether each action was done.
+
+## State machines
+
+A `state_machine` definition is something of the world that is in one state at a time, such as a quest or a door.
+
+```ltx
+[state_machine.jup_b32]
+initial = offered
+autostart = true
+states.offered.transitions.1 = { if = jup_b32_scanners_taken, to = scanning }
+states.scanning.enter.1 = { action = start_state_machine, state_machine = jup_b32.scanner_1 }
+states.scanning.transitions.1 = { if = in_state(jup_b32.scanner_1, ready), to = done }
+states.done.final = true
+```
+
+- **What wakes a transition.** Without `when`, entering its state, then a change of any fact or state machine its `if`
+  reads. Else `when.event`, `when.after` or `when.every`, both timed from entering the state. A state machine that waits
+  costs nothing: transitions are found by what changed, and times wait in one sorted set (`StateMachineTimers`).
+- **Which is taken.** The first woken that holds, those of the state before the shared `transitions`, which leave every
+  state but final ones and the one each leads to. A state machine takes at most one a tick, so none loops within a
+  tick. The transition's `do` runs first, then the new state's `enter`.
+- **What reads a state** (`in_state`) wakes on the next tick, as for a fact.
+- **Starting.** With the game (`autostart`), or by the action `start_state_machine`, on the next tick. One that runs is
+  left alone, a finished one starts again.
+- **`WorldStateMachines`** is saved: the state of each by name, and the tick it was entered. A load that no longer finds
+  the state drops the row and says so.
+- **Refused at load:** a state that is not there, a transition out of a final state, one that would be judged only once
+  with nothing to fall back on, states that pass to each other without waiting, and an entity its event does not have. A
+  state nothing leads to, one nothing leaves that is not final, a transition another is always taken before, and a state
+  machine nothing starts are warnings.
 
 ## Hooks
 

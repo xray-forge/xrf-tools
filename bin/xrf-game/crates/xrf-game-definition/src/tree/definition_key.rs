@@ -2,7 +2,8 @@ use std::fmt::{self, Display, Formatter};
 
 use xrf_text::EditDistance;
 
-/// Kind and name that identify a definition, written `weapon.wpn_ak74`.
+/// Kind and name that identify a definition, written `weapon.wpn_ak74`. Dots in a name group definitions, as in
+/// `fact.jup_b32.is_robbed`, and mean nothing else.
 #[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct DefinitionKey {
   pub kind: String,

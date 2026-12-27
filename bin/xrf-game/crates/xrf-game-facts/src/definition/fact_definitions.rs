@@ -152,11 +152,9 @@ impl FactDefinitions {
       (FactType::Definition, None) => Some(String::from(
         "is missing: a fact that names definitions says of which kind",
       )),
-      (FactType::Definition, Some(kind)) => loader
-        .list_kinds()
-        .iter()
-        .all(|known| known.name != kind)
-        .then(|| format!("'{kind}' is no kind of definition")),
+      (FactType::Definition, Some(kind)) => {
+        (!loader.get_kinds().contains(kind)).then(|| format!("'{kind}' is no kind of definition"))
+      }
       (_, Some(_)) => Some(String::from("counts only for the type 'definition'")),
       (_, None) => None,
     }

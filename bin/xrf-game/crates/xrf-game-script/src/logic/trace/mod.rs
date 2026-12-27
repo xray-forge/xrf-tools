@@ -1,5 +1,7 @@
-//! What rules did lately, for tools.
+//! What rules and state machines did lately, for tools.
 
-pub(crate) mod rule_cause;
-pub(crate) mod rule_firing;
-pub(crate) mod rule_trace;
+pub(crate) mod logic_action_outcome;
+pub(crate) mod logic_cause;
+pub(crate) mod logic_firing;
+pub(crate) mod logic_source;
+pub(crate) mod logic_trace;

@@ -60,7 +60,8 @@ fn lists_opens_and_shuts_the_developer_panels_whether_a_game_runs_or_not() {
       "panel audio shut - Audio",
       "panel items shut - Items",
       "panel paths shut - Creature paths",
-      "panel falls shut - Creature falls"
+      "panel falls shut - Creature falls",
+      "panel state_machines shut - State machines"
     ]
   );
   assert_eq!(played.run("panel graphics").lines, vec!["panel graphics open"]);
@@ -75,7 +76,9 @@ fn lists_opens_and_shuts_the_developer_panels_whether_a_game_runs_or_not() {
   assert_eq!(played.run("panel graphics off").lines, vec!["panel graphics shut"]);
   assert_eq!(
     played.run("panel frame"),
-    ConsoleAnswer::fail("'frame' is no name: one of graphics, alife, weather, inspector, audio, items, paths, falls")
+    ConsoleAnswer::fail(
+      "'frame' is no name: one of graphics, alife, weather, inspector, audio, items, paths, falls, state_machines"
+    )
   );
   assert!(played.run("panel graphics maybe").is_failed);
   assert!(!panels(&played.assembly).is_open(DevtoolsPanelKind::Graphics));
@@ -98,7 +101,8 @@ fn lists_opens_and_shuts_the_developer_panels_whether_a_game_runs_or_not() {
       "panel audio shut - Audio",
       "panel items shut - Items",
       "panel paths shut - Creature paths",
-      "panel falls shut - Creature falls"
+      "panel falls shut - Creature falls",
+      "panel state_machines shut - State machines"
     ]
   );
 }

@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use xrf_game_expression::{Condition, ConditionTermReport, ExpressionContext, ExpressionRoles};
 use xrf_game_facts::FactValues;
 use xrf_game_objects::ObjectId;
 use xrf_random::{RandomAddress, RandomStream};
@@ -9,7 +10,10 @@ use crate::api::script_context::ScriptContext;
 use crate::callback::callback_kind::CallbackKind;
 use crate::callback::script_callbacks::ScriptCallback;
 use crate::event::script_event::ScriptEvent;
+use crate::function::action::game_action_call::GameActionCall;
 use crate::hooks::script_hooks::ScriptHooks;
+use crate::logic::state_machine::run::state_machine_values::StateMachineValues;
+use crate::logic::trace::logic_action_outcome::LogicActionOutcome;
 
 /// World access of a running script (`game_object` and `alife()`). A setter writes at once, so the script reads its own
 /// writes.
@@ -56,6 +60,7 @@ impl<'w> GameObjectApi<'w> {
       objects: self.context.objects,
       player: self.context.player,
       facts: FactValues::new(self.context.fact_definitions, self.context.facts),
+      state_machines: StateMachineValues::new(self.context.state_machine_definitions, self.context.state_machines),
     }
   }
 
@@ -92,6 +97,48 @@ impl<'w> GameObjectApi<'w> {
     for callback in hooks.callbacks.get(&kind).into_iter().flatten() {
       callback(self, object, event);
     }
+  }
+
+  /// Returns the terms of `condition` for the entities of `roles` while it holds, none without a condition, or `None`
+  /// when it does not hold. Its `chance` draws in `domain` by `ordinal`, the number of what is judged.
+  pub(crate) fn judge(
+    &self,
+    condition: Option<&Condition>,
+    roles: &ExpressionRoles,
+    domain: u64,
+    ordinal: u64,
+  ) -> Option<Vec<ConditionTermReport>> {
+    let Some(condition) = condition else {
+      return Some(Vec::new());
+    };
+    let values: GameQueryContext<'_> = self.get_query_context();
+    let context: ExpressionContext<'_> = ExpressionContext {
+      values: &values,
+      roles: *roles,
+      seed: self.context.random.get_seed(),
+      address: RandomAddress {
+        domain,
+        entity: roles.subject.map_or(0, ObjectId::get_raw),
+        step: self.context.tick,
+        ordinal,
+      },
+    };
+
+    // Reported apart, as most conditions judged do not hold and a report writes texts.
+    condition.holds(&context).then(|| condition.report(&context).terms)
+  }
+
+  /// Runs `actions` in order for the entities of `roles`, and returns what became of each.
+  pub(crate) fn run_actions(&mut self, actions: &[GameActionCall], roles: &ExpressionRoles) -> Vec<LogicActionOutcome> {
+    self.enter(roles.subject.unwrap_or(self.context.player));
+
+    actions
+      .iter()
+      .map(|action| LogicActionOutcome {
+        text: String::from(action.get_text()),
+        is_done: action.run(self, roles),
+      })
+      .collect()
   }
 
   /// Ends the yield: every item created in it is filled by [`xrf_game_inventory::ItemDefinitions::fill_made`] and comes

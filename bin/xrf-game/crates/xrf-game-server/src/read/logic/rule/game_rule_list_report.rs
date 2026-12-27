@@ -1,4 +1,4 @@
-use crate::read::logic::game_rule_list_row::GameRuleListRow;
+use crate::read::logic::rule::game_rule_list_row::GameRuleListRow;
 
 /// Rules asked for, by name, with the number not listed.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

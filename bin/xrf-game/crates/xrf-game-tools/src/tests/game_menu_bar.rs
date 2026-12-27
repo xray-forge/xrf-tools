@@ -119,9 +119,10 @@ fn lists_every_panel_marking_the_open_and_asking_to_toggle_each() {
       "panel audio on",
       "panel items on",
       "panel paths on",
-      "panel falls on"
+      "panel falls on",
+      "panel state_machines on"
     ],
-    "the weather, inspector, audio, items, paths and falls panels listed through their kinds alone"
+    "the weather, inspector, audio, items, paths, falls and state machines panels listed through their kinds alone"
   );
 }
 

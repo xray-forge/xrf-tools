@@ -19,4 +19,5 @@ pub(crate) mod game_panel_sources;
 pub(crate) mod game_panels;
 pub(crate) mod game_path_list;
 pub(crate) mod game_readout_lines;
+pub(crate) mod game_state_machines_panel;
 pub(crate) mod game_weather_panel;

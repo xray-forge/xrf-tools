@@ -1,5 +1,6 @@
 //! Reading of values, parts and lists, and the issues of those that do not read.
 
+use crate::load::definition_kinds::DefinitionKinds;
 use crate::load::definition_loader::DefinitionLoader;
 use crate::tests::fixtures::{BASE, Effect, EffectChange, FireMode, Loaded, RIFLE, Weapon, layer, load, load_mod};
 
@@ -203,7 +204,8 @@ fn a_text_reads_in_one_way_alone() {
 
 #[test]
 fn a_system_s_own_failure_stands_at_the_field_it_blames() {
-  let mut loader: DefinitionLoader = DefinitionLoader::new(&[layer(&[(BASE, RIFLE)])]);
+  let mut loader: DefinitionLoader =
+    DefinitionLoader::new(DefinitionKinds::default().with::<Weapon>(), &[layer(&[(BASE, RIFLE)])]);
 
   loader.push_failure::<Weapon>("wpn_ak74", "fire.modes", "two modes are one too many");
   loader.push_failure::<Weapon>("wpn_ak74", "fire", "shoots");

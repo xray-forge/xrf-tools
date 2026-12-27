@@ -4,6 +4,7 @@ use xrf_game_facts::FactError;
 use xrf_game_inventory::InventoryRefusal;
 use xrf_game_movement::MovementError;
 use xrf_game_navigation::PatrolError;
+use xrf_game_script::StateMachineError;
 
 use crate::state::game_attack_error::GameAttackError;
 use crate::state::game_blast_error::GameBlastError;
@@ -27,6 +28,7 @@ pub enum GameError {
   Launch(GameLaunchError),
   Blast(GameBlastError),
   Fact(FactError),
+  StateMachine(StateMachineError),
 }
 
 impl fmt::Display for GameError {
@@ -43,6 +45,7 @@ impl fmt::Display for GameError {
       Self::Level(error) => error.fmt(formatter),
       Self::Spawn(error) => error.fmt(formatter),
       Self::Fact(error) => error.fmt(formatter),
+      Self::StateMachine(error) => error.fmt(formatter),
     }
   }
 }

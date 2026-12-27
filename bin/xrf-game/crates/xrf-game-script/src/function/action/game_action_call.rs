@@ -1,6 +1,7 @@
 use std::fmt::{self, Debug, Formatter};
 use std::sync::LazyLock;
 
+use serde::{Serialize, Serializer};
 use xrf_game_definition::{
   DefinitionFieldSchema, DefinitionItem, DefinitionPart, DefinitionReader, DefinitionSchema, DefinitionShape,
   DefinitionVariant, DefinitionVariants,
@@ -9,7 +10,7 @@ use xrf_game_expression::{ExpressionEntity, ExpressionRole, ExpressionRoles};
 use xrf_game_objects::ObjectId;
 
 use crate::api::game_object_api::GameObjectApi;
-use crate::function::action::game_action_binding::BoundAction;
+use crate::function::action::game_action_binding::{BoundAction, ReadAction};
 use crate::function::action::game_action_name::GameActionName;
 use crate::function::declaration::game_function_declaration::GameFunctionDeclaration;
 use crate::function::declaration::game_function_subject_kind::GameFunctionSubjectKind;
@@ -23,12 +24,19 @@ pub struct GameActionCall {
   text: String,
   entity: Option<ExpressionEntity>,
   run: Box<BoundAction>,
+  /// Name of the state machine it starts.
+  started: Option<String>,
 }
 
 impl GameActionCall {
   /// Returns the fields as written, by name.
   pub fn get_text(&self) -> &str {
     &self.text
+  }
+
+  /// Returns the name of the state machine it starts, if it starts one.
+  pub fn get_started(&self) -> Option<&str> {
+    self.started.as_deref()
   }
 
   /// Returns the role of the entity it is asked of, if it names one by its role.
@@ -109,12 +117,15 @@ impl DefinitionPart for GameActionCall {
       GameFunctionSubjectKind::Entity => reader.read(&Self::describe_entity()).map(Some),
     };
     // Read before a missing entity ends the record, so each issue is reported.
-    let run: Option<Box<BoundAction>> = action.and_then(|binding| (binding.read)(reader));
+    let read: Option<ReadAction> = action.and_then(|binding| (binding.read)(reader));
+
+    let ReadAction { run, started } = read?;
 
     Some(Self {
       text: reader.list_written().join(", "),
       entity: entity?,
-      run: run?,
+      run,
+      started,
     })
   }
 }
@@ -134,6 +145,13 @@ impl DefinitionItem for GameActionCall {
 
   fn read_list(reader: &mut DefinitionReader<'_>, field: &DefinitionFieldSchema) -> Option<Vec<Self>> {
     reader.read_parts(field)
+  }
+}
+
+impl Serialize for GameActionCall {
+  /// Writes the text, from which it was read.
+  fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+    serializer.serialize_str(&self.text)
   }
 }
 

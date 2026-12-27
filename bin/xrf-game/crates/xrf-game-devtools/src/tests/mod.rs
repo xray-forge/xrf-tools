@@ -19,6 +19,7 @@ mod devtools_panel_row;
 mod devtools_panel_width;
 mod devtools_panels;
 mod devtools_readout;
+mod devtools_state_machines_panel;
 mod devtools_table;
 mod devtools_weather_panel;
 mod fixtures;

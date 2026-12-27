@@ -2,7 +2,7 @@ use std::fmt::{Display, Write};
 
 use xrf_game_wire::{
   GameDefinitionKindDescription, GameDefinitionPartDescription, GameDefinitionVariantsDescription,
-  GameFieldDescription, GameFieldShape, GameValueDescription, GameWordDescription,
+  GameFieldDescription, GameFieldShape, GamePartContainer, GameValueDescription, GameWordDescription,
 };
 use xrf_text::Markdown;
 
@@ -48,11 +48,16 @@ impl<'a> GameDefinitionPage<'a> {
       self.push_line(format_args!("```ltx\n[{kind}.<name>.{path}]\n```\n"));
     }
 
-    if part.is_record {
-      self.push_line(
+    match part.container {
+      GamePartContainer::Single => {}
+      GamePartContainer::List => self.push_line(
         "A list of records: each field follows its record's number, as in `1.` and `2.`, or a record stands on one \
          line, `1 = { ... }`.\n",
-      );
+      ),
+      GamePartContainer::Map => self.push_line(
+        "Parts under names of your own: each field follows its part's name, as in `closed.` and `opened.`, or a part \
+         stands on one line, `closed = { ... }`.\n",
+      ),
     }
 
     match part.paths.len() {
@@ -127,6 +132,7 @@ impl<'a> GameDefinitionPage<'a> {
       GameFieldShape::List { value } => format!("list of: {}", Self::describe_value(value)),
       GameFieldShape::Part { part, .. } => format!("[fields](#{})", Self::create_anchor(part)),
       GameFieldShape::Records { part } => format!("[records](#{})", Self::create_anchor(part)),
+      GameFieldShape::Map { part } => format!("[named parts](#{})", Self::create_anchor(part)),
     }
   }
 

@@ -6,6 +6,7 @@ use xrf_ltx::{Ltx, LtxDocument, LtxItemKind, LtxKeyOperation, LtxSectionOperatio
 use crate::issue::definition_issue::DefinitionIssue;
 use crate::issue::definition_issues::DefinitionIssues;
 use crate::issue::definition_location::DefinitionLocation;
+use crate::load::definition_kinds::DefinitionKinds;
 use crate::source::definition_file_part::DefinitionFilePart;
 use crate::source::definition_source::DefinitionSource;
 use crate::source::definition_statement::DefinitionStatement;
@@ -22,10 +23,15 @@ impl DefinitionFile {
   /// Byte order mark that some editors put at the start of a UTF-8 file.
   const BYTE_ORDER_MARK: &'static [u8] = b"\xEF\xBB\xBF";
 
-  /// Parses `source`, or returns `None` when anything in it does not parse, adding each failure to `issues`.
+  /// Parses `source`, whose headers name definitions of `kinds`, or returns `None` when anything in it does not parse,
+  /// adding each failure to `issues`.
   ///
   /// A file is taken whole or not at all, so the fields under a broken header are not reported as missing.
-  pub(crate) fn parse(source: &DefinitionSource, issues: &mut DefinitionIssues) -> Option<Self> {
+  pub(crate) fn parse(
+    source: &DefinitionSource,
+    kinds: &DefinitionKinds,
+    issues: &mut DefinitionIssues,
+  ) -> Option<Self> {
     let file: Arc<str> = Arc::from(source.path.as_str());
     let locate = |line: u32| DefinitionLocation {
       file: Arc::clone(&file),
@@ -59,7 +65,7 @@ impl DefinitionFile {
           parents,
           ..
         } => {
-          let header = Self::read_header(name, *operation, parents);
+          let header = Self::read_header(name, *operation, parents, kinds);
 
           is_skipping = header.is_err();
 
@@ -128,6 +134,7 @@ impl DefinitionFile {
     name: &str,
     operation: LtxSectionOperation,
     parents: &[Box<str>],
+    kinds: &DefinitionKinds,
   ) -> Result<(DefinitionKey, String), String> {
     match operation {
       LtxSectionOperation::Declare | LtxSectionOperation::Override => {}
@@ -149,22 +156,14 @@ impl DefinitionFile {
       ));
     }
 
-    let mut segments = name.splitn(3, '.');
+    DefinitionKey::check_path(name)?;
 
-    let (Some(kind), Some(definition)) = (segments.next(), segments.next()) else {
+    let Some((kind, rest)) = name.split_once('.') else {
       return Err(String::from(
         "a header names a kind and a definition, split by a dot: [weapon.wpn_ak74]",
       ));
     };
-    let path: &str = segments.next().unwrap_or_default();
-
-    for segment in [kind, definition] {
-      DefinitionKey::check_name(segment)?;
-    }
-
-    if !path.is_empty() || name.ends_with('.') {
-      DefinitionKey::check_path(path)?;
-    }
+    let (definition, path) = kinds.split_name(kind, rest);
 
     Ok((
       DefinitionKey {

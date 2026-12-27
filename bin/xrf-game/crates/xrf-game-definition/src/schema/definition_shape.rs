@@ -13,6 +13,8 @@ pub enum DefinitionShape {
   Part(fn() -> &'static DefinitionSchema),
   /// List of parts numbered from 1: `changes.1.amount = 0.5`, or `changes.1 = { amount = 0.5 }`.
   Records(fn() -> &'static DefinitionSchema),
+  /// Parts under names of their own: `states.closed.final = true`, or `states.closed = { final = true }`.
+  Map(fn() -> &'static DefinitionSchema),
 }
 
 impl DefinitionShape {
@@ -21,12 +23,12 @@ impl DefinitionShape {
     matches!(self, Self::List(_) | Self::Value(DefinitionValueType::Vector))
   }
 
-  /// Returns whether `left` and `right` read into the same value; always false for parts and records.
+  /// Returns whether `left` and `right` read into the same value; always false for parts.
   pub(crate) fn is_same(&self, left: &str, right: &str) -> bool {
     match self {
       Self::Value(value) => value.is_same(left, right),
       Self::List(_) => left == right,
-      Self::Part(_) | Self::Records(_) => false,
+      Self::Part(_) | Self::Records(_) | Self::Map(_) => false,
     }
   }
 }

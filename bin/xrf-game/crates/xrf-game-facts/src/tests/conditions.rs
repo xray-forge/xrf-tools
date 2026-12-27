@@ -1,4 +1,6 @@
-use xrf_game_definition::{Definition, DefinitionKind, DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_definition::{
+  Definition, DefinitionKind, DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource,
+};
 use xrf_game_expression::{Condition, ExpressionContext, ExpressionError, ExpressionRoles, ExpressionScope};
 use xrf_random::RandomAddress;
 
@@ -58,12 +60,15 @@ struct Rule {
 #[test]
 fn reads_a_condition_written_unquoted_as_a_definitions_field() {
   let text: &str = "open and not (robbed or brought >= 3) and chance(1)";
-  let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
-    files: vec![DefinitionSource {
-      path: String::from("rules.ltx"),
-      bytes: format!("[rule.reward]\ncondition = {text} ; a comment\n").into_bytes(),
+  let mut loader: DefinitionLoader = DefinitionLoader::new(
+    DefinitionKinds::default().with::<Rule>(),
+    &[DefinitionLayer {
+      files: vec![DefinitionSource {
+        path: String::from("rules.ltx"),
+        bytes: format!("[rule.reward]\ncondition = {text} ; a comment\n").into_bytes(),
+      }],
     }],
-  }]);
+  );
   let read: Vec<String> = loader.read::<Rule>().into_values().map(|rule| rule.condition).collect();
 
   assert_eq!(read, [text]);

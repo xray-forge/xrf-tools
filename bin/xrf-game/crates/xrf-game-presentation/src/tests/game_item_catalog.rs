@@ -68,12 +68,15 @@ cost = 0
 ";
 
 fn catalog_of(definitions: &str, system: &str, strings: &TranslationTable) -> GameItemCatalog {
-  let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
-    files: vec![DefinitionSource {
-      path: String::from("items.ltx"),
-      bytes: definitions.as_bytes().to_vec(),
+  let mut loader: DefinitionLoader = DefinitionLoader::new(
+    GameDefinitions::list_kinds(),
+    &[DefinitionLayer {
+      files: vec![DefinitionSource {
+        path: String::from("items.ltx"),
+        bytes: definitions.as_bytes().to_vec(),
+      }],
     }],
-  }]);
+  );
   let definitions: GameDefinitions = GameDefinitions::read(&mut loader, None);
 
   assert_eq!(loader.finish().count_failures(), 0);

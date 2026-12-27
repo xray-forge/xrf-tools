@@ -1,0 +1,377 @@
+use std::ops::Range;
+
+use serde::{Serialize, Serializer};
+use xrf_collections::{BTreeMap, BTreeSet};
+use xrf_game_archive::StateKeySpace;
+use xrf_game_definition::DefinitionLoader;
+use xrf_game_expression::{Condition, ExpressionRole, ExpressionScope};
+use xrf_game_facts::{FactDefinitions, FactId};
+use xrf_text::EditDistance;
+
+use crate::event::script_event_kind::ScriptEventKind;
+use crate::function::action::game_action_call::GameActionCall;
+use crate::function::expression::game_expression_functions::GameExpressionFunctions;
+use crate::function::world::in_state_condition::InStateCondition;
+use crate::logic::condition::condition_reads::ConditionReads;
+use crate::logic::rule::rule_definitions::RuleDefinitions;
+use crate::logic::state_machine::declared::declared_state::DeclaredState;
+use crate::logic::state_machine::declared::declared_state_machine::DeclaredStateMachine;
+use crate::logic::state_machine::declared::declared_transition::DeclaredTransition;
+use crate::logic::state_machine::declared::state_machine_checks::StateMachineChecks;
+use crate::logic::state_machine::declared::state_machine_id::StateMachineId;
+use crate::logic::state_machine::declared::transition_trigger::TransitionTrigger;
+use crate::logic::state_machine::written::state_machine_definition::StateMachineDefinition;
+use crate::logic::state_machine::written::transition_definition::TransitionDefinition;
+
+/// Place of a transition among those of every state machine, in the order they are judged.
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
+pub(crate) struct TransitionNumber(pub(crate) u32);
+
+/// State machines of a game, in name order, with the transitions that each trigger wakes. They are read once at its
+/// start and never saved or digested; `WorldStateMachines` keeps the state of each.
+#[derive(Debug, Default)]
+pub struct StateMachineDefinitions {
+  /// State machines sorted by name. The index of one is its id.
+  state_machines: Vec<DeclaredStateMachine>,
+  /// Numbers of each state machine's transitions.
+  numbers: Vec<Range<u32>>,
+  by_fact: BTreeMap<u32, Vec<TransitionNumber>>,
+  by_state_machine: BTreeMap<StateMachineId, Vec<TransitionNumber>>,
+  by_event: BTreeMap<ScriptEventKind, Vec<TransitionNumber>>,
+}
+
+impl StateMachineDefinitions {
+  /// Reads every state machine of `loader`, whose conditions and actions name `facts` and the native functions. Read
+  /// them after the facts.
+  ///
+  /// It is a failure for one to name a state that is not there, or to have a transition that would never be judged. A
+  /// state nothing leads to, or nothing leaves without being final, is a warning.
+  pub fn read(loader: &mut DefinitionLoader, facts: &FactDefinitions) -> Self {
+    let functions: GameExpressionFunctions<'_> = GameExpressionFunctions::new(facts.get_definition_names());
+    let scope: ExpressionScope<'_> = ExpressionScope {
+      facts,
+      functions: Some(&functions),
+      // Each transition is then held to the roles of the event it waits for.
+      roles: &ExpressionRole::LIST,
+    };
+    let mut declared: Self = Self::default();
+
+    for (name, definition) in loader.read_in::<StateMachineDefinition>(scope) {
+      if let Some(state_machine) = Self::declare(loader, name, definition)
+        && StateMachineChecks::new(&state_machine).check(loader)
+      {
+        declared.state_machines.push(state_machine);
+      }
+    }
+
+    declared.index();
+
+    for state_machine in &declared.state_machines {
+      for problem in
+        declared.list_read_problems(state_machine.transitions.iter().filter_map(|it| it.condition.as_ref()))
+      {
+        loader.push_definition_failure::<StateMachineDefinition>(&state_machine.name, problem);
+      }
+    }
+
+    declared
+  }
+
+  /// Warns of each state machine that nothing starts: not the game's start, an action of `rules`, nor a state machine
+  /// that one of them starts. Skipped after a failure, as what was refused may be what starts it.
+  pub fn check_started(&self, loader: &mut DefinitionLoader, rules: &RuleDefinitions) {
+    if loader.has_failures() {
+      return;
+    }
+
+    let mut started: BTreeSet<&str> = BTreeSet::new();
+    let mut open: Vec<&str> = self
+      .state_machines
+      .iter()
+      .filter(|state_machine| state_machine.is_autostart)
+      .map(|state_machine| state_machine.name.as_str())
+      .chain(
+        rules
+          .iter()
+          .flat_map(|(_, rule)| &rule.actions)
+          .filter_map(GameActionCall::get_started),
+      )
+      .collect();
+
+    // Followed from what starts by itself, so state machines that only start each other are found.
+    while let Some(name) = open.pop() {
+      if started.insert(name)
+        && let Some(state_machine) = self.find(name).and_then(|id| self.get(id))
+      {
+        open.extend(state_machine.list_started());
+      }
+    }
+
+    for state_machine in &self.state_machines {
+      if !started.contains(state_machine.name.as_str()) {
+        loader.push_warning::<StateMachineDefinition>(
+          &state_machine.name,
+          "never starts: write 'autostart = true', or start it by the action 'start_state_machine'",
+        );
+      }
+    }
+  }
+
+  /// Returns the state machine `state_machine`, or `None` for an id of other definitions.
+  pub fn get(&self, state_machine: StateMachineId) -> Option<&DeclaredStateMachine> {
+    self.state_machines.get(state_machine.get_index())
+  }
+
+  /// Returns the id of the state machine `name`.
+  pub fn find(&self, name: &str) -> Option<StateMachineId> {
+    self.find_index(name).map(|index| StateMachineId::new(index, name))
+  }
+
+  /// Returns the declared name closest to the misspelt `name`, if any is close.
+  pub fn find_closest(&self, name: &str) -> Option<&str> {
+    EditDistance::find_closest(
+      name,
+      self
+        .state_machines
+        .iter()
+        .map(|state_machine| state_machine.name.as_str()),
+    )
+  }
+
+  /// Returns every state machine by its id, in name order.
+  pub fn iter(&self) -> impl Iterator<Item = (StateMachineId, &DeclaredStateMachine)> {
+    self
+      .state_machines
+      .iter()
+      .zip(0..)
+      .map(|(state_machine, index)| (StateMachineId::new(index, &state_machine.name), state_machine))
+  }
+
+  pub fn len(&self) -> usize {
+    self.state_machines.len()
+  }
+
+  pub fn is_empty(&self) -> bool {
+    self.state_machines.is_empty()
+  }
+
+  /// Returns whether a transition waits for an event, so that a tick without one need not list them.
+  pub fn has_events(&self) -> bool {
+    !self.by_event.is_empty()
+  }
+
+  /// Returns the reasons that `conditions` ask for states which the state machines they name do not have.
+  pub(crate) fn list_read_problems<'c>(&self, conditions: impl Iterator<Item = &'c Condition>) -> Vec<String> {
+    conditions
+      .flat_map(ConditionReads::list_states)
+      .filter_map(|InStateCondition { state_machine, state }| {
+        // A state machine that is not declared, or not read, is reported by itself.
+        let state_machine: &DeclaredStateMachine = self.get(self.find(state_machine.get_name())?)?;
+
+        state_machine.find_state(state).is_none().then(|| {
+          let name: &str = &state_machine.name;
+          let states = state_machine.states.iter().map(|state| state.name.as_str());
+
+          match EditDistance::find_closest(state, states) {
+            Some(closest) => {
+              format!("asks for the state '{state}', which '{name}' does not have; did you mean '{closest}'?")
+            }
+            None => format!("asks for the state '{state}', which '{name}' does not have"),
+          }
+        })
+      })
+      .collect()
+  }
+
+  /// Returns the transitions that a change of `fact` wakes.
+  pub(crate) fn list_by_fact(&self, fact: FactId) -> &[TransitionNumber] {
+    self.by_fact.get(&fact.get_number()).map_or(&[], Vec::as_slice)
+  }
+
+  /// Returns the transitions that a new state of `state_machine` wakes, those of state machines that read it.
+  pub(crate) fn list_by_state_machine(&self, state_machine: StateMachineId) -> &[TransitionNumber] {
+    self.by_state_machine.get(&state_machine).map_or(&[], Vec::as_slice)
+  }
+
+  /// Returns the transitions that `event` wakes.
+  pub(crate) fn list_by_event(&self, event: ScriptEventKind) -> &[TransitionNumber] {
+    self.by_event.get(&event).map_or(&[], Vec::as_slice)
+  }
+
+  /// Returns the state machine of the transition `number`, and the transition.
+  pub(crate) fn find_transition(&self, number: TransitionNumber) -> Option<(StateMachineId, &DeclaredTransition)> {
+    let index: usize = self.numbers.partition_point(|numbers| numbers.end <= number.0);
+    let state_machine: &DeclaredStateMachine = self.state_machines.get(index)?;
+    let place: usize = usize::try_from(number.0.checked_sub(self.numbers.get(index)?.start)?).ok()?;
+
+    Some((
+      StateMachineId::new(u32::try_from(index).ok()?, &state_machine.name),
+      state_machine.transitions.get(place)?,
+    ))
+  }
+
+  /// Returns the transitions of `state_machine` out of `state` with their numbers, in the order they are judged.
+  pub(crate) fn list_transitions<'d>(
+    &'d self,
+    state_machine: StateMachineId,
+    state: &'d DeclaredState,
+  ) -> impl Iterator<Item = (TransitionNumber, &'d DeclaredTransition)> {
+    self
+      .get(state_machine)
+      .zip(self.numbers.get(state_machine.get_index()))
+      .into_iter()
+      .flat_map(|(state_machine, numbers)| state_machine.transitions.iter().zip(numbers.clone()))
+      .filter(|(transition, _)| !state.is_final && transition.leaves(&state.name))
+      .map(|(transition, number)| (TransitionNumber(number), transition))
+  }
+
+  /// Creates the state machine `name` from its `definition`, or reports to `loader` why a transition waits for nothing
+  /// sound.
+  fn declare(
+    loader: &mut DefinitionLoader,
+    name: String,
+    definition: StateMachineDefinition,
+  ) -> Option<DeclaredStateMachine> {
+    let StateMachineDefinition {
+      initial,
+      autostart: is_autostart,
+      states: written,
+      transitions: shared,
+    } = definition;
+    let mut states: Vec<DeclaredState> = Vec::with_capacity(written.len());
+    let mut transitions: Vec<Option<DeclaredTransition>> = Vec::new();
+    let mut declare = |from: Option<&str>, written: Vec<TransitionDefinition>| {
+      for (transition, number) in written.into_iter().zip(1..) {
+        let TransitionDefinition {
+          when,
+          r#if: condition,
+          to,
+          r#do: actions,
+        } = transition;
+
+        transitions.push(match TransitionTrigger::read(when) {
+          Ok(trigger) => Some(DeclaredTransition {
+            from: from.map(String::from),
+            to,
+            trigger,
+            condition,
+            actions,
+          }),
+          Err(problem) => {
+            let part: String = from.map(|state| format!("states.{state}.")).unwrap_or_default();
+
+            loader.push_failure::<StateMachineDefinition>(&name, &format!("{part}transitions.{number}.when"), problem);
+
+            None
+          }
+        });
+      }
+    };
+
+    for (state, definition) in written {
+      declare(Some(&state), definition.transitions);
+      states.push(DeclaredState {
+        name: state,
+        enter: definition.enter,
+        is_final: definition.r#final,
+      });
+    }
+
+    declare(None, shared);
+
+    let transitions: Vec<DeclaredTransition> = transitions.into_iter().collect::<Option<_>>()?;
+
+    Some(DeclaredStateMachine {
+      name,
+      initial,
+      is_autostart,
+      states,
+      transitions,
+    })
+  }
+
+  /// Numbers the transitions, and lists them by what wakes them.
+  fn index(&mut self) {
+    let mut numbers: Vec<Range<u32>> = Vec::with_capacity(self.state_machines.len());
+    let mut by_fact: BTreeMap<u32, Vec<TransitionNumber>> = BTreeMap::new();
+    let mut by_state_machine: BTreeMap<StateMachineId, Vec<TransitionNumber>> = BTreeMap::new();
+    let mut by_event: BTreeMap<ScriptEventKind, Vec<TransitionNumber>> = BTreeMap::new();
+    let mut next: u32 = 0;
+
+    for state_machine in &self.state_machines {
+      let first: u32 = next;
+
+      for transition in &state_machine.transitions {
+        let number: TransitionNumber = TransitionNumber(next);
+
+        next += 1;
+
+        if let TransitionTrigger::Event(event) = transition.trigger {
+          by_event.entry(event).or_default().push(number);
+        }
+
+        if let Some(condition) = &transition.condition
+          && transition.trigger.hears_changes()
+        {
+          let ConditionReads { facts, state_machines } = ConditionReads::of(condition);
+
+          for fact in facts {
+            by_fact.entry(fact).or_default().push(number);
+          }
+
+          for state_machine in state_machines
+            .iter()
+            .filter_map(|state_machine| self.find(state_machine))
+          {
+            by_state_machine.entry(state_machine).or_default().push(number);
+          }
+        }
+      }
+
+      numbers.push(first..next);
+    }
+
+    self.numbers = numbers;
+    self.by_fact = by_fact;
+    self.by_state_machine = by_state_machine;
+    self.by_event = by_event;
+  }
+}
+
+impl Serialize for StateMachineDefinitions {
+  /// Writes each state machine under its name.
+  fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+    serializer.collect_map(
+      self
+        .state_machines
+        .iter()
+        .map(|state_machine| (&state_machine.name, state_machine)),
+    )
+  }
+}
+
+impl StateKeySpace for StateMachineDefinitions {
+  fn get_space(&self) -> &'static str {
+    StateMachineId::SPACE
+  }
+
+  fn find_key(&self, index: u32) -> Option<&str> {
+    self
+      .state_machines
+      .get(usize::try_from(index).ok()?)
+      .map(|state_machine| state_machine.name.as_str())
+  }
+
+  fn find_index(&self, key: &str) -> Option<u32> {
+    self
+      .state_machines
+      .binary_search_by(|state_machine| state_machine.name.as_str().cmp(key))
+      .ok()
+      .and_then(|index| u32::try_from(index).ok())
+  }
+
+  fn get_count(&self) -> u32 {
+    // Ids are `u32`, so a table never holds more entries.
+    u32::try_from(self.len()).unwrap_or(u32::MAX)
+  }
+}

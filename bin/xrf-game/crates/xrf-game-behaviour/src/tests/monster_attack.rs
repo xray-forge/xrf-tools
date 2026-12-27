@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use xrf_collections::BTreeMap;
 use xrf_game_contract::{Hit, HitKind, MovementHeading};
-use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_definition::{DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectPlace};
 use xrf_math::glam::Vec3;
@@ -37,16 +37,19 @@ fn strike(is_running: bool, impulse: f32, direction: Vec3) -> MonsterStrike {
 
 #[test]
 fn fails_an_attack_whose_bounds_leave_nothing_between_them_and_warns_of_one_that_strikes_nothing() {
-  let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
-    files: vec![DefinitionSource {
-      path: String::from("attacks.ltx"),
-      bytes: b"[creature_attack.dog.strikes]\n1.hit.power = 0.2\n1.hit.impulse = 100\n1.hit.direction = 0, 0, 2\n\
+  let mut loader: DefinitionLoader = DefinitionLoader::new(
+    DefinitionKinds::default().with::<CreatureAttackDefinition>(),
+    &[DefinitionLayer {
+      files: vec![DefinitionSource {
+        path: String::from("attacks.ltx"),
+        bytes: b"[creature_attack.dog.strikes]\n1.hit.power = 0.2\n1.hit.impulse = 100\n1.hit.direction = 0, 0, 2\n\
         1.reach.distance = 1.5\n1.reach.min_yaw = 0.7\n1.reach.max_yaw = 0.5\n\
         [creature_attack.dog.jump]\nmin_distance = 7\nmax_distance = 6\nmax_angle = 0.6\nstrike_distance = 1.7\n\
         hit.power = 0.4\nhit.impulse = 150\nhit.direction = 1, 0, 0\n[creature_attack.sheep]\n"
-        .to_vec(),
+          .to_vec(),
+      }],
     }],
-  }]);
+  );
   let attacks: BTreeMap<String, Arc<CreatureAttackDefinition>> = CreatureAttackDefinition::read_all(&mut loader);
   let issues: Vec<String> = loader.finish().iter().map(ToString::to_string).collect();
 

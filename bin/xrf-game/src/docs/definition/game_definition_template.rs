@@ -72,6 +72,15 @@ impl<'a> GameDefinitionTemplate<'a> {
 
           self.write_part(part, &record_path, Some(&record_path));
         }
+        GameFieldShape::Map { part } => {
+          let named_path: String = format!("{path}.my_name");
+
+          self.push_comment(&format!(
+            "--- {path}: {} Each stands under a name of your own, as {named_path}.",
+            field.about
+          ));
+          self.write_part(part, &named_path, Some(&named_path));
+        }
       }
     }
 
@@ -136,7 +145,7 @@ impl<'a> GameDefinitionTemplate<'a> {
             self.write_needed(part, &path);
           }
         }
-        GameFieldShape::Records { .. } => {}
+        GameFieldShape::Records { .. } | GameFieldShape::Map { .. } => {}
       }
     }
   }

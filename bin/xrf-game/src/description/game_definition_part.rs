@@ -1,14 +1,15 @@
 use std::ptr;
 
 use xrf_game_definition::{DefinitionSchema, DefinitionShape};
+use xrf_game_wire::GamePartContainer;
 
 /// Part of a kind of definition, which the description lists once even when several fields hold it.
 pub(crate) struct GameDefinitionPart {
   pub(crate) schema: &'static DefinitionSchema,
   /// Paths of the fields holding the part, the first naming it; one empty path for the definition itself.
   pub(crate) paths: Vec<String>,
-  /// Whether the first path is a list, whose records are the part.
-  pub(crate) is_record: bool,
+  /// How the field of the first path holds it.
+  pub(crate) container: GamePartContainer,
 }
 
 impl GameDefinitionPart {
@@ -16,7 +17,7 @@ impl GameDefinitionPart {
   pub(crate) fn list(schema: &'static DefinitionSchema) -> Vec<Self> {
     let mut parts: Vec<Self> = Vec::new();
 
-    Self::collect(schema, String::new(), false, &mut parts);
+    Self::collect(schema, String::new(), GamePartContainer::Single, &mut parts);
 
     parts
   }
@@ -31,23 +32,24 @@ impl GameDefinitionPart {
       .unwrap_or_default()
   }
 
-  fn collect(schema: &'static DefinitionSchema, path: String, is_record: bool, parts: &mut Vec<Self>) {
+  fn collect(schema: &'static DefinitionSchema, path: String, container: GamePartContainer, parts: &mut Vec<Self>) {
     if let Some(part) = parts.iter_mut().find(|part| ptr::eq(part.schema, schema)) {
       part.paths.push(path);
 
       return;
     }
 
-    let prefix: String = match (path.is_empty(), is_record) {
-      (true, _) => String::new(),
-      (false, false) => format!("{path}."),
-      (false, true) => format!("{path}.1."),
+    let prefix: String = match container {
+      GamePartContainer::Single if path.is_empty() => String::new(),
+      GamePartContainer::Single => format!("{path}."),
+      GamePartContainer::List => format!("{path}.1."),
+      GamePartContainer::Map => format!("{path}.name."),
     };
 
     parts.push(Self {
       schema,
       paths: vec![path],
-      is_record,
+      container,
     });
 
     for field in &schema.fields {
@@ -55,8 +57,9 @@ impl GameDefinitionPart {
 
       match field.shape {
         DefinitionShape::Value(_) | DefinitionShape::List(_) => {}
-        DefinitionShape::Part(part) => Self::collect(part(), path, false, parts),
-        DefinitionShape::Records(record) => Self::collect(record(), path, true, parts),
+        DefinitionShape::Part(part) => Self::collect(part(), path, GamePartContainer::Single, parts),
+        DefinitionShape::Records(record) => Self::collect(record(), path, GamePartContainer::List, parts),
+        DefinitionShape::Map(part) => Self::collect(part(), path, GamePartContainer::Map, parts),
       }
     }
   }

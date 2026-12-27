@@ -2,7 +2,7 @@
 
 use xrf_fs::GeneratedFile;
 use xrf_game_definition::{
-  Definition, DefinitionChoice, DefinitionIssue, DefinitionKind, DefinitionLayer, DefinitionLoader,
+  Definition, DefinitionChoice, DefinitionIssue, DefinitionKind, DefinitionKinds, DefinitionLayer, DefinitionLoader,
   DefinitionReference, DefinitionSource,
 };
 use xrf_game_state::GameDefinitions;
@@ -91,12 +91,9 @@ struct EffectChange {
 }
 
 fn describe() -> Vec<GameDefinitionKindDescription> {
-  let mut loader: DefinitionLoader = DefinitionLoader::new(&[]);
+  let kinds: DefinitionKinds = DefinitionKinds::default().with::<Weapon>().with::<Effect>();
 
-  loader.read::<Weapon>();
-  loader.read::<Effect>();
-
-  GameDefinitionDescriber::describe(&loader.list_kinds())
+  GameDefinitionDescriber::describe(&kinds.list())
 }
 
 fn write(path: &str) -> String {
@@ -216,12 +213,15 @@ fire.rate =
 /// Allows only issues of empty fields, whose lines it returns, and those of a definition as a whole that does nothing
 /// yet, at its header.
 fn read_left_empty(path: &str, text: &str) -> Vec<String> {
-  let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
-    files: vec![DefinitionSource {
-      path: String::from(path),
-      bytes: text.as_bytes().to_vec(),
+  let mut loader: DefinitionLoader = DefinitionLoader::new(
+    GameDefinitions::list_kinds(),
+    &[DefinitionLayer {
+      files: vec![DefinitionSource {
+        path: String::from(path),
+        bytes: text.as_bytes().to_vec(),
+      }],
     }],
-  }]);
+  );
 
   GameDefinitions::read(&mut loader, None);
 
@@ -258,14 +258,15 @@ fn read_left_empty(path: &str, text: &str) -> Vec<String> {
 /// Templates must not name a field the game no longer reads.
 #[test]
 fn reads_every_field_the_template_of_each_kind_writes() {
-  let files: Vec<GeneratedFile> =
-    GameDefinitionDocs::list(&GameDefinitionDescriber::describe(&GameDefinitions::list_kinds()));
+  let files: Vec<GeneratedFile> = GameDefinitionDocs::list(&GameDefinitionDescriber::describe(
+    &GameDefinitions::list_kinds().list(),
+  ));
   let templates: Vec<&GeneratedFile> = files
     .iter()
     .filter(|file| file.path.starts_with("definitions/templates/"))
     .collect();
 
-  assert_eq!(templates.len(), 16);
+  assert_eq!(templates.len(), 17);
 
   for GeneratedFile { path, text } in templates {
     let required: Vec<&str> = text

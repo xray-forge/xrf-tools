@@ -6,14 +6,13 @@ use xrf_text::EditDistance;
 
 use crate::issue::definition_issue::DefinitionIssue;
 use crate::issue::definition_issues::DefinitionIssues;
+use crate::load::definition_kinds::DefinitionKinds;
 use crate::load::definition_names::DefinitionNames;
-use crate::read::definition_part::DefinitionPart;
 use crate::read::definition_reader::DefinitionReader;
 use crate::read::definition_reference_use::DefinitionReferenceUse;
 use crate::read::definition_type::DefinitionType;
 use crate::schema::definition_kind::DefinitionKind;
 use crate::schema::definition_kind_schema::DefinitionKindSchema;
-use crate::schema::definition_schema::DefinitionSchema;
 use crate::source::definition_file::DefinitionFile;
 use crate::source::definition_layer::DefinitionLayer;
 use crate::tree::definition_key::DefinitionKey;
@@ -28,15 +27,14 @@ pub struct DefinitionLoader {
   tree: DefinitionTree,
   issues: DefinitionIssues,
   references: Vec<DefinitionReferenceUse>,
-  /// Schema of each kind read so far, by the kind's name.
-  kinds: BTreeMap<&'static str, &'static DefinitionSchema>,
+  kinds: DefinitionKinds,
   /// Whether every file parsed. When one did not, a missing definition may be in it, so it is not reported.
   is_complete: bool,
 }
 
 impl DefinitionLoader {
-  /// Parses the files of `layers` and merges them in order, starting with the base game's.
-  pub fn new(layers: &[DefinitionLayer]) -> Self {
+  /// Parses the files of `layers`, definitions of `kinds`, and merges them in order, starting with the base game's.
+  pub fn new(kinds: DefinitionKinds, layers: &[DefinitionLayer]) -> Self {
     let mut issues: DefinitionIssues = DefinitionIssues::default();
     let files: Vec<Vec<DefinitionFile>> = layers
       .iter()
@@ -44,7 +42,7 @@ impl DefinitionLoader {
         layer
           .files
           .iter()
-          .filter_map(|source| DefinitionFile::parse(source, &mut issues))
+          .filter_map(|source| DefinitionFile::parse(source, &kinds, &mut issues))
           .collect()
       })
       .collect();
@@ -54,7 +52,7 @@ impl DefinitionLoader {
       tree: DefinitionTree::merge(files, is_complete, &mut issues),
       issues,
       references: Vec::new(),
-      kinds: BTreeMap::new(),
+      kinds,
       is_complete,
     }
   }
@@ -74,7 +72,7 @@ impl DefinitionLoader {
     let kind: &'static str = <T::Kind as DefinitionKind>::NAME;
     let mut definitions: BTreeMap<String, T> = BTreeMap::new();
 
-    self.kinds.insert(kind, <T as DefinitionPart>::describe());
+    debug_assert!(self.kinds.contains(kind), "the loader is not given the kind '{kind}'");
 
     for (name, entry) in self.tree.list_kind(kind) {
       let key: DefinitionKey = DefinitionKey {
@@ -102,13 +100,9 @@ impl DefinitionLoader {
       .collect()
   }
 
-  /// Returns every kind read so far, by name.
-  pub fn list_kinds(&self) -> Vec<DefinitionKindSchema> {
-    self
-      .kinds
-      .iter()
-      .map(|(name, schema)| DefinitionKindSchema { name, schema })
-      .collect()
+  /// Returns the kinds it reads.
+  pub fn get_kinds(&self) -> &DefinitionKinds {
+    &self.kinds
   }
 
   /// Returns the names of every definition, including any that does not read.
@@ -183,9 +177,16 @@ impl DefinitionLoader {
     }
   }
 
+  /// Returns whether a failure was found so far. A check of what is unused is then skipped, since the user may be among
+  /// the definitions refused.
+  pub fn has_failures(&self) -> bool {
+    self.issues.count_failures() > 0
+  }
+
   /// Runs the checks that need every kind read, and returns all issues sorted by file and line.
   ///
-  /// A reference to an undeclared definition is a failure. A kind nothing read is a warning.
+  /// A reference to an undeclared definition is a failure. An unknown kind is a warning, and so is a name that ends in
+  /// what is likely a misspelt part of a definition.
   pub fn finish(mut self) -> DefinitionIssues {
     if self.is_complete {
       for DefinitionReferenceUse {
@@ -206,8 +207,8 @@ impl DefinitionLoader {
       }
     }
 
-    for kind in self.tree.list_kinds().filter(|kind| !self.kinds.contains_key(kind)) {
-      let advice: String = EditDistance::find_closest(kind, self.kinds.keys().copied())
+    for kind in self.tree.list_kinds().filter(|kind| !self.kinds.contains(kind)) {
+      let advice: String = EditDistance::find_closest(kind, self.kinds.list_names())
         .map(|closest| format!("; did you mean '{closest}'?"))
         .unwrap_or_default();
 
@@ -228,8 +229,39 @@ impl DefinitionLoader {
       }
     }
 
+    self.check_nested_names();
     self.issues.sort();
     self.issues
+  }
+
+  /// Warns about each definition named as a field of another would be, or nearly: `weapon.wpn_ak74.fier`.
+  fn check_nested_names(&mut self) {
+    for DefinitionKindSchema { name: kind, schema } in self.kinds.list() {
+      for (name, entry) in self.tree.list_kind(kind) {
+        let Some((parent, last)) = name.rsplit_once('.') else {
+          continue;
+        };
+        let fields = schema.fields.iter().map(|field| field.name);
+        let Some(closest) = EditDistance::find_closest(last, fields) else {
+          continue;
+        };
+        let key: DefinitionKey = DefinitionKey {
+          kind: String::from(kind),
+          name: String::from(name),
+        };
+
+        if self.tree.list_kind(kind).any(|(name, _)| name == parent) {
+          self.issues.push(
+            DefinitionIssue::of_definition(
+              &entry.location,
+              &key,
+              format!("is a definition of its own beside [{kind}.{parent}]; did you mean its field '{closest}'?"),
+            )
+            .into_warning(),
+          );
+        }
+      }
+    }
   }
 
   /// Returns the key of `T`'s definition `name`.

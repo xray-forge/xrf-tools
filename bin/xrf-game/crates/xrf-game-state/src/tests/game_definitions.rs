@@ -5,7 +5,7 @@ use crate::fixtures::combat_fixtures::{RIFLE_DEFINITIONS, RIFLE_HUD};
 use crate::spawn::game_definitions::GameDefinitions;
 
 fn read(files: Vec<DefinitionSource>, system: Option<&ConfigFile>) -> (GameDefinitions, Vec<String>) {
-  let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer { files }]);
+  let mut loader: DefinitionLoader = DefinitionLoader::new(GameDefinitions::list_kinds(), &[DefinitionLayer { files }]);
   let definitions: GameDefinitions = GameDefinitions::read(&mut loader, system);
 
   (definitions, loader.finish().iter().map(ToString::to_string).collect())

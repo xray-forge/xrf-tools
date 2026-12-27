@@ -1,0 +1,68 @@
+use std::time::Duration;
+
+use xrf_game_facts::FactId;
+
+use crate::api::game_object_api::GameObjectApi;
+use crate::event::script_object_event::ScriptObjectEvent;
+use crate::logic::state_machine::declared::state_machine_id::StateMachineId;
+use crate::logic::state_machine::declared::transition_trigger::TransitionTrigger;
+use crate::logic::state_machine::run::state_machine_instance::StateMachineInstance;
+
+/// What a tick brings the world's logic, fixed before any of it runs.
+pub(crate) struct LogicTick<'t> {
+  pub(crate) number: u64,
+  /// Simulated time of a tick.
+  step: Duration,
+  /// Facts that changed since the last tick.
+  pub(crate) facts: Vec<FactId>,
+  /// State machines that entered a state in the last tick.
+  pub(crate) state_machines: Vec<StateMachineId>,
+  /// Events of the tick, in the order told.
+  pub(crate) events: &'t [ScriptObjectEvent],
+}
+
+impl<'t> LogicTick<'t> {
+  /// Takes what changed in the game `api` lends.
+  pub(crate) fn take(api: &mut GameObjectApi<'_>, events: &'t [ScriptObjectEvent], step: Duration) -> Self {
+    Self {
+      number: api.get_tick(),
+      step,
+      facts: api.context.facts.take_changed(),
+      state_machines: api.context.state_machines.take_changed(),
+      events,
+    }
+  }
+
+  /// Returns the ticks of `time`, at least one.
+  pub(crate) fn count_ticks(&self, time: Duration) -> u64 {
+    let step: u128 = self.step.as_nanos().max(1);
+    // Rounded, as the seconds of a definition are an `f32`, often just below what is written.
+    let ticks: u128 = ((time.as_nanos() + step / 2) / step).max(1);
+
+    u64::try_from(ticks).unwrap_or(u64::MAX)
+  }
+
+  /// Returns whether a time that `trigger` waits for in the state of `row` ends at this tick.
+  pub(crate) fn is_due(&self, trigger: TransitionTrigger, row: &StateMachineInstance) -> bool {
+    self.find_next(trigger, row, self.number.saturating_sub(1)) == Some(self.number)
+  }
+
+  /// Returns the first tick after `after` at which a time that `trigger` waits for in the state of `row` ends.
+  pub(crate) fn find_next(&self, trigger: TransitionTrigger, row: &StateMachineInstance, after: u64) -> Option<u64> {
+    match trigger {
+      TransitionTrigger::After(time) => row
+        .entered
+        .checked_add(self.count_ticks(time))
+        .filter(|next| *next > after),
+      TransitionTrigger::Interval(time) => {
+        let ticks: u64 = self.count_ticks(time);
+        let passed: u64 = after.saturating_sub(row.entered) / ticks;
+
+        ticks
+          .checked_mul(passed + 1)
+          .and_then(|ticks| row.entered.checked_add(ticks))
+      }
+      TransitionTrigger::Condition | TransitionTrigger::Event(_) => None,
+    }
+  }
+}

@@ -24,6 +24,11 @@ pub enum GameFieldShape {
     /// First path of the part among the kind's parts.
     part: String,
   },
+  /// Parts under names of their own: `states.closed.final = true`.
+  Map {
+    /// First path of the part among the kind's parts.
+    part: String,
+  },
 }
 
 impl GameFieldShape {
@@ -31,7 +36,7 @@ impl GameFieldShape {
   pub fn get_value(&self) -> Option<&GameValueDescription> {
     match self {
       Self::Value { value } | Self::List { value } => Some(value),
-      Self::Part { .. } | Self::Records { .. } => None,
+      Self::Part { .. } | Self::Records { .. } | Self::Map { .. } => None,
     }
   }
 }

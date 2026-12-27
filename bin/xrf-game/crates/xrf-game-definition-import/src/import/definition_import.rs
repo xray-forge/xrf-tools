@@ -91,15 +91,18 @@ impl DefinitionImport {
   ///
   /// The writer checks each value by its field alone. This also finds what only the system reading a kind refuses.
   fn load(files: &[DefinitionImportFile], system: &ConfigFile) -> DefinitionIssues {
-    let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
-      files: files
-        .iter()
-        .map(|file| DefinitionSource {
-          path: file.path.clone(),
-          bytes: file.text.clone().into_bytes(),
-        })
-        .collect(),
-    }]);
+    let mut loader: DefinitionLoader = DefinitionLoader::new(
+      GameDefinitions::list_kinds(),
+      &[DefinitionLayer {
+        files: files
+          .iter()
+          .map(|file| DefinitionSource {
+            path: file.path.clone(),
+            bytes: file.text.clone().into_bytes(),
+          })
+          .collect(),
+      }],
+    );
 
     GameDefinitions::read(&mut loader, Some(system));
     loader.finish()

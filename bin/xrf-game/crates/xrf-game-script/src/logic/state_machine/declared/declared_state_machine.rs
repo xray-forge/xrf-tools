@@ -1,0 +1,61 @@
+use serde::Serialize;
+use xrf_collections::BTreeSet;
+
+use crate::function::action::game_action_call::GameActionCall;
+use crate::logic::condition::condition_reads::ConditionReads;
+use crate::logic::state_machine::declared::declared_state::DeclaredState;
+use crate::logic::state_machine::declared::declared_transition::DeclaredTransition;
+
+/// State machine of a game.
+#[derive(Debug, Serialize)]
+pub struct DeclaredStateMachine {
+  pub name: String,
+  /// State it starts in, one of `states`.
+  pub initial: String,
+  /// Whether it starts with the game.
+  pub is_autostart: bool,
+  /// States, by name.
+  pub states: Vec<DeclaredState>,
+  /// Transitions, those of each state in the order written, then those out of every state.
+  pub transitions: Vec<DeclaredTransition>,
+}
+
+impl DeclaredStateMachine {
+  /// Returns the state `name`.
+  pub fn find_state(&self, name: &str) -> Option<&DeclaredState> {
+    self
+      .states
+      .binary_search_by(|state| state.name.as_str().cmp(name))
+      .ok()
+      .map(|index| &self.states[index])
+  }
+
+  /// Returns the transitions out of `state`, in the order they are judged; none out of a final one.
+  pub fn list_transitions(&self, state: &DeclaredState) -> impl Iterator<Item = &DeclaredTransition> {
+    self
+      .transitions
+      .iter()
+      .filter(|transition| !state.is_final && transition.leaves(&state.name))
+  }
+
+  /// Returns the names of the state machines whose state its conditions ask for, sorted.
+  pub fn list_read(&self) -> BTreeSet<&str> {
+    self
+      .transitions
+      .iter()
+      .filter_map(|transition| transition.condition.as_ref())
+      .flat_map(ConditionReads::list_states)
+      .map(|state| state.state_machine.get_name())
+      .collect()
+  }
+
+  /// Returns the names of the state machines its actions start.
+  pub fn list_started(&self) -> impl Iterator<Item = &str> {
+    self
+      .states
+      .iter()
+      .flat_map(|state| &state.enter)
+      .chain(self.transitions.iter().flat_map(|transition| &transition.actions))
+      .filter_map(GameActionCall::get_started)
+  }
+}

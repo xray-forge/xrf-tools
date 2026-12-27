@@ -4,6 +4,7 @@ use xrf_math::glam::Vec3;
 
 use crate::Definition;
 use crate::issue::definition_issues::DefinitionIssues;
+use crate::load::definition_kinds::DefinitionKinds;
 use crate::load::definition_loader::DefinitionLoader;
 use crate::schema::definition_kind::DefinitionKind;
 use crate::tests::fixtures::{BASE, MOD, layer};
@@ -51,7 +52,10 @@ struct CampOrder {
 
 /// Loads the camp `a` from a base layer and a mod's, with every issue as a line.
 fn load(base: &str, patch: &str) -> (Option<Camp>, Vec<String>) {
-  let mut loader: DefinitionLoader = DefinitionLoader::new(&[layer(&[(BASE, base)]), layer(&[(MOD, patch)])]);
+  let mut loader: DefinitionLoader = DefinitionLoader::new(
+    DefinitionKinds::default().with::<Camp>(),
+    &[layer(&[(BASE, base)]), layer(&[(MOD, patch)])],
+  );
   let camp: Option<Camp> = loader.read().remove("a");
   let issues: DefinitionIssues = loader.finish();
 

@@ -3,6 +3,7 @@
 use xrf_collections::BTreeMap;
 
 use crate::issue::definition_issues::DefinitionIssues;
+use crate::load::definition_kinds::DefinitionKinds;
 use crate::load::definition_loader::DefinitionLoader;
 use crate::read::definition_reference::DefinitionReference;
 use crate::schema::definition_kind::DefinitionKind;
@@ -150,7 +151,8 @@ pub(crate) fn layer(files: &[(&str, &str)]) -> DefinitionLayer {
 
 /// Loads both kinds from `layers`.
 pub(crate) fn load_layers(layers: &[DefinitionLayer]) -> Loaded {
-  let mut loader: DefinitionLoader = DefinitionLoader::new(layers);
+  let mut loader: DefinitionLoader =
+    DefinitionLoader::new(DefinitionKinds::default().with::<Weapon>().with::<Effect>(), layers);
 
   Loaded {
     weapons: loader.read(),

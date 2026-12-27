@@ -85,7 +85,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Changes with the digested data and with how a step moves the state. Older recordings then differ at their first
 /// digest.
-const PINNED: &str = "2669a32f1b632ca6";
+const PINNED: &str = "336a7e613a76e558";
 
 /// Shows which fields moved when [`PINNED`] changes.
 const PINNED_FIELDS: &str = "
@@ -142,6 +142,9 @@ const PINNED_FIELDS: &str = "
   progress.facts.stored e754364a
   progress.facts.changed e754364a
   progress.world_rules.rows e754364a
+  progress.state_machines.rows e754364a
+  progress.state_machines.changed e754364a
+  progress.state_machines.requests e754364a
   rules.difficulty 27d9dcee
   level.graph_level daef44ee
   level.entered ec8a6283
@@ -312,6 +315,7 @@ fn moves_with_each_part_of_the_state() {
       time: _,
       facts: _,
       world_rules: _,
+      state_machines: _,
     },
     rules: GameRules { difficulty: _ },
     static_data: _,
@@ -331,7 +335,8 @@ fn moves_with_each_part_of_the_state() {
     channels: _,
     hooks: _,
     script_callbacks: _,
-    rule_trace: _,
+    state_machine_timers: _,
+    logic_trace: _,
     pool: _,
   } = state();
   let GameClock {
@@ -380,6 +385,24 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
       read_definitions("[fact.test]\n[rule.test]\nif = test\ndo.1 = { action = set_fact, fact = test }\n").rules;
     game.step_logic(Duration::from_millis(10), 0);
   });
+  moves(&["progress.state_machines.requests"], |game| {
+    static_data_mut(game).state_machines =
+      read_definitions("[state_machine.test]\ninitial = open\nautostart = true\nstates.open = { final = true }\n")
+        .state_machines;
+    game.apply(world_command(GameWorldCommand::EnterState {
+      state_machine: String::from("test"),
+      state: None,
+    }));
+  });
+  moves(
+    &["progress.state_machines.changed", "progress.state_machines.rows"],
+    |game| {
+      static_data_mut(game).state_machines =
+        read_definitions("[state_machine.test]\ninitial = open\nautostart = true\nstates.open = { final = true }\n")
+          .state_machines;
+      game.step_logic(Duration::from_millis(10), 0);
+    },
+  );
   moves(&["rules.difficulty"], |game| {
     game.apply(world_command(GameWorldCommand::SetDifficulty(Difficulty::Master)));
   });

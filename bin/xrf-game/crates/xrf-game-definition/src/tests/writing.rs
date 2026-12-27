@@ -1,6 +1,7 @@
 use xrf_math::glam::Vec3;
 
 use crate::issue::definition_issues::DefinitionIssues;
+use crate::load::definition_kinds::DefinitionKinds;
 use crate::load::definition_loader::DefinitionLoader;
 use crate::schema::definition_kind::DefinitionKind;
 use crate::tests::fixtures::{BASE, layer};
@@ -80,7 +81,8 @@ fn leaves_out_defaults_however_they_are_written_and_keeps_parts_there_only_by_a_
 
   let written: WrittenDefinition = writer.finish();
   let text: String = write(&written);
-  let mut loader: DefinitionLoader = DefinitionLoader::new(&[layer(&[(BASE, &text)])]);
+  let mut loader: DefinitionLoader =
+    DefinitionLoader::new(DefinitionKinds::default().with::<Lamp>(), &[layer(&[(BASE, &text)])]);
   let shade = |width: f32| LampShade {
     color: Vec3::ONE,
     width,
@@ -115,7 +117,10 @@ fn quotes_a_text_that_would_read_as_a_list_or_a_record() {
 
     writer.write("label", label);
 
-    let mut loader: DefinitionLoader = DefinitionLoader::new(&[layer(&[(BASE, &write(&writer.finish()))])]);
+    let mut loader: DefinitionLoader = DefinitionLoader::new(
+      DefinitionKinds::default().with::<Lamp>(),
+      &[layer(&[(BASE, &write(&writer.finish()))])],
+    );
 
     assert_eq!(
       loader

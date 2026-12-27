@@ -5,9 +5,9 @@ use xrf_game_script::RuleDefinitions;
 use xrf_game_state::GameState;
 
 use crate::read::game_read::GameRead;
-use crate::read::logic::game_rule_list_report::GameRuleListReport;
-use crate::read::logic::game_rule_list_row::GameRuleListRow;
-use crate::read::logic::game_rule_text::GameRuleText;
+use crate::read::logic::game_logic_text::GameLogicText;
+use crate::read::logic::rule::game_rule_list_report::GameRuleListReport;
+use crate::read::logic::rule::game_rule_list_row::GameRuleListRow;
 
 /// Read of `logic rules`: the rules whose names contain `text`, or every rule without it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -33,11 +33,11 @@ impl GameRead for GameRuleListRead {
       .take(Self::MAX_ROWS)
       .map(|(id, rule)| GameRuleListRow {
         name: rule.name.clone(),
-        trigger: GameRuleText::describe_trigger(&rule.trigger, &state.static_data.facts),
+        trigger: GameLogicText::describe_trigger(&rule.trigger, &state.static_data.facts),
         condition: rule.condition.as_ref().map(Condition::get_text).map(String::from),
         is_once: rule.is_once,
         is_spent: state.progress.world_rules.is_spent(id),
-        last_tick: state.rule_trace.find_last(id).map(|firing| firing.tick),
+        last_tick: state.logic_trace.find_last(id).map(|firing| firing.tick),
       })
       .collect();
 

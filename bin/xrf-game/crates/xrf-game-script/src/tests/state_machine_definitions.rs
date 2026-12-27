@@ -1,0 +1,203 @@
+//! State machines read from definitions: what is refused, what is warned of and what each trigger wakes.
+
+use xrf_game_definition::{DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_facts::{FactDefinition, FactDefinitions};
+
+use crate::event::script_event_kind::ScriptEventKind;
+use crate::logic::rule::rule_definition::RuleDefinition;
+use crate::logic::rule::rule_definitions::RuleDefinitions;
+use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
+use crate::logic::state_machine::written::state_machine_definition::StateMachineDefinition;
+
+/// Reads the state machines and rules of `text` beside the facts `met` and `opened`, and returns the state machines
+/// with a line for each issue.
+fn read(text: &str) -> (StateMachineDefinitions, Vec<String>) {
+  let layers: [DefinitionLayer; 1] = [DefinitionLayer {
+    files: vec![DefinitionSource {
+      path: String::from("story.ltx"),
+      bytes: format!("[fact.met]\n[fact.opened]\n{text}").into_bytes(),
+    }],
+  }];
+  let mut loader: DefinitionLoader = DefinitionLoader::new(
+    DefinitionKinds::default()
+      .with::<FactDefinition>()
+      .with::<StateMachineDefinition>()
+      .with::<RuleDefinition>(),
+    &layers,
+  );
+  let facts: FactDefinitions = FactDefinitions::read(&mut loader);
+  let state_machines: StateMachineDefinitions = StateMachineDefinitions::read(&mut loader, &facts);
+  let rules: RuleDefinitions = RuleDefinitions::read(&mut loader, &facts, &state_machines);
+
+  state_machines.check_started(&mut loader, &rules);
+
+  let issues: Vec<String> = loader.finish().iter().map(|issue| issue.describe()).collect();
+
+  (state_machines, issues)
+}
+
+/// Returns the only issue of a door with `fields`, without its place.
+fn read_issue(fields: &str) -> String {
+  let (_, mut issues) = read(&format!(
+    "[state_machine.door]\nautostart = true\ninitial = shut\nstates.open.final = true\n{fields}\n"
+  ));
+
+  assert_eq!(issues.len(), 1, "{issues:?}");
+
+  issues.remove(0)
+}
+
+#[test]
+fn reads_a_state_machine_with_nested_names_and_wakes_its_transitions_by_what_they_read() {
+  let (state_machines, issues) = read(
+    "\
+[state_machine.jup.door]
+initial = shut
+autostart = true
+transitions.1 = { when.event = death, if = subject == actor, to = shut }
+states.shut.transitions.1 = { if = opened, to = open }
+states.shut.transitions.2 = { when.after = 5, to = open }
+states.open.final = true
+
+[state_machine.jup.guard]
+initial = calm
+autostart = true
+states.calm.transitions.1 = { if = in_state(jup.door, open), to = angry }
+states.angry.final = true
+",
+  );
+
+  assert!(issues.is_empty(), "{issues:?}");
+
+  let door = state_machines.find("jup.door").expect("the door");
+  let list = |numbers: &[_]| -> Vec<String> {
+    numbers
+      .iter()
+      .filter_map(|number| state_machines.find_transition(*number))
+      .map(|(id, transition)| {
+        format!(
+          "{} {:?} -> {}",
+          state_machines.get(id).expect("a state machine").name,
+          transition.from.as_deref(),
+          transition.to
+        )
+      })
+      .collect()
+  };
+
+  assert_eq!(
+    list(state_machines.list_by_state_machine(door)),
+    ["jup.guard Some(\"calm\") -> angry"]
+  );
+  assert_eq!(
+    list(state_machines.list_by_event(ScriptEventKind::Death)),
+    ["jup.door None -> shut"]
+  );
+}
+
+#[test]
+fn refuses_what_would_never_run_as_written() {
+  for (fields, issue) in [
+    (
+      "states.shut.transitions.1 = { if = met, to = opem }",
+      "the state machine has no state 'opem'; did you mean 'open'?",
+    ),
+    (
+      "states.shut.transitions.1 = { if = is_alive(actor), to = open }",
+      "is judged only once, as its 'if' reads no fact and no state machine",
+    ),
+    (
+      "states.shut.transitions.1 = { when = { after = 1, every = 2 }, to = open }",
+      "waits for more than one thing: write 'event', 'after' or 'every'",
+    ),
+    (
+      "states.shut.transitions.1 = { if = met and is_alive(subject), to = open }",
+      "names 'subject', which only what waits for",
+    ),
+    (
+      "states.shut.transitions.1 = { if = met, to = open }\nstates.open.transitions.1 = { if = met, to = shut }",
+      "leaves a final state, which nothing does",
+    ),
+    (
+      "states.shut.transitions.1 = { if = met, to = open }\nstates.shut.transitions.2.to = ajar\n\
+       states.ajar.transitions.1.to = shut",
+      "goes round for ever, a state each tick, as nothing waits in 'ajar', 'shut'",
+    ),
+  ] {
+    let found: String = read_issue(fields);
+
+    assert!(found.contains(issue), "{fields}: {found}");
+  }
+}
+
+#[test]
+fn warns_of_a_state_nothing_reaches_or_leaves_and_of_a_state_machine_nothing_starts() {
+  assert!(
+    read_issue(
+      "states.shut.transitions.1 = { if = met, to = open }\nstates.lost.transitions.1 = { if = met, to = open }"
+    )
+    .contains("has a state 'lost' that nothing leads to")
+  );
+  assert!(
+    read_issue(
+      "states.shut.transitions.1 = { if = met, to = stuck }\nstates.shut.transitions.2 = { if = opened, to = open }\n\
+       states.stuck.enter.1 = { action = set_fact, fact = met }"
+    )
+    .contains("never leaves its state 'stuck'")
+  );
+  assert!(
+    read_issue("states.shut.transitions.1.to = open\nstates.shut.transitions.2 = { if = met, to = open }")
+      .contains("never takes 'states.shut.transitions.2'")
+  );
+
+  let door = "initial = shut\nstates.shut.final = true\n";
+  let (_, issues) = read(&format!(
+    "[state_machine.left]\n{door}[state_machine.started]\n{door}[rule.starts]\nif = met\ndo.1 = {{ action = \
+     start_state_machine, state_machine = started }}\n"
+  ));
+
+  assert_eq!(issues.len(), 1, "{issues:?}");
+  assert!(
+    issues[0].contains("state_machine.left") && issues[0].contains("never starts"),
+    "{issues:?}"
+  );
+
+  let (_, issues) = read(
+    "[state_machine.again]\ninitial = done\nstates.done.final = true\nstates.done.enter.1 = { action = \
+     start_state_machine, state_machine = again }\n",
+  );
+
+  assert_eq!(issues.len(), 1, "one that only starts itself: {issues:?}");
+
+  let (_, issues) = read(&format!(
+    "[state_machine.started]\n{door}[rule.starts]\nif = lost\ndo.1 = {{ action = start_state_machine, state_machine = \
+     started }}\n"
+  ));
+
+  assert_eq!(issues.len(), 1, "only the refused rule, which starts it: {issues:?}");
+}
+
+#[test]
+fn accepts_a_branch_by_a_chance_and_refuses_a_state_another_state_machine_does_not_have() {
+  let (_, issues) = read(
+    "\
+[state_machine.coin]
+initial = thrown
+autostart = true
+states.thrown.transitions.1 = { if = chance(0.5), to = heads }
+states.thrown.transitions.2 = { to = tails }
+states.heads.final = true
+states.tails.final = true
+
+[rule.won]
+if = in_state(coin, head)
+do.1 = { action = set_fact, fact = met }
+",
+  );
+
+  assert_eq!(issues.len(), 1, "{issues:?}");
+  assert!(
+    issues[0].contains("asks for the state 'head', which 'coin' does not have; did you mean 'heads'?"),
+    "{issues:?}"
+  );
+}

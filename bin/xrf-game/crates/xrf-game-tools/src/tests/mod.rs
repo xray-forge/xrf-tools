@@ -26,6 +26,7 @@ mod game_panel_sources;
 mod game_readout_lines;
 mod game_screenshot;
 mod game_screenshot_command;
+mod game_state_machines_panel;
 mod game_tick_times;
 mod game_timings_commands;
 mod game_tools_commands;

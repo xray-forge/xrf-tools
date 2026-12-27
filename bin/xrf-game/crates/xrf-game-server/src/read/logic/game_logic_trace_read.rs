@@ -1,0 +1,83 @@
+use xrf_game_console::ConsoleAnswer;
+use xrf_game_loop::LoopStepper;
+use xrf_game_script::{LogicFiring, LogicSource};
+use xrf_game_state::GameState;
+
+use crate::read::game_read::GameRead;
+use crate::read::logic::game_logic_text::GameLogicText;
+
+/// Read of `logic trace`: the latest firings of the rules and state machines whose names contain `text`, or of every
+/// one without it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct GameLogicTraceRead {
+  pub(crate) text: Option<String>,
+}
+
+impl GameLogicTraceRead {
+  /// Maximum number of firings.
+  pub(crate) const MAX_FIRINGS: usize = 20;
+
+  /// Returns the name of the rule or state machine `source`.
+  fn find_name<'s>(state: &'s GameState, source: &LogicSource) -> Option<&'s str> {
+    match source {
+      LogicSource::Rule(rule) => Some(&state.static_data.world_rules.get(*rule)?.name),
+      LogicSource::StateMachine { state_machine, .. } => {
+        Some(&state.static_data.state_machines.get(*state_machine)?.name)
+      }
+    }
+  }
+
+  /// Describes `firing` of `name`: what woke it, then a line for each term of its condition and each action.
+  fn describe_firing(state: &GameState, name: &str, firing: &LogicFiring) -> Vec<String> {
+    let moved: String = match &firing.source {
+      LogicSource::Rule(_) => String::new(),
+      LogicSource::StateMachine { from: None, to, .. } => format!(" starts in {to}"),
+      LogicSource::StateMachine {
+        from: Some(from), to, ..
+      } => format!(" {from} -> {to}"),
+    };
+    let head: String = format!(
+      "Tick {}: {name}{moved}, {}{}",
+      firing.tick,
+      GameLogicText::describe_cause(firing.cause, state),
+      GameLogicText::describe_roles(&firing.roles)
+    );
+    let terms = firing
+      .terms
+      .iter()
+      .map(|term| format!("  if {}: {}, reads {}", term.text, term.holds, term.value));
+    let actions = firing.actions.iter().map(|action| {
+      let outcome: &str = if action.is_done { "done" } else { "not taken" };
+
+      format!("  do {}: {outcome}", action.text)
+    });
+
+    [head].into_iter().chain(terms).chain(actions).collect()
+  }
+}
+
+impl GameRead for GameLogicTraceRead {
+  type Report = Vec<String>;
+
+  fn read(self, stepper: &LoopStepper<GameState>) -> Vec<String> {
+    let state: &GameState = stepper.get_state();
+    let text: &str = self.text.as_deref().unwrap_or_default();
+
+    state
+      .logic_trace
+      .iter()
+      .filter_map(|firing| Some((Self::find_name(state, &firing.source)?, firing)))
+      .filter(|(name, _)| name.contains(text))
+      .take(Self::MAX_FIRINGS)
+      .flat_map(|(name, firing)| Self::describe_firing(state, name, firing))
+      .collect()
+  }
+
+  fn describe(report: Vec<String>) -> ConsoleAnswer {
+    ConsoleAnswer::succeed(if report.is_empty() {
+      vec![String::from("No such rule or state machine has fired lately")]
+    } else {
+      report
+    })
+  }
+}

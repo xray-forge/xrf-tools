@@ -2088,6 +2088,35 @@
         "answer": null
       },
       {
+        "name": "logic enter_state",
+        "about": "puts a state machine in a state on the next tick, whatever state it is in, and runs the actions of entering it. Starts one that has not started. Saves keep it",
+        "availability": "development",
+        "usage": "<state_machine> [state]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "state": {
+              "description": "State to enter; its initial one by default",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "state_machine": {
+              "description": "Name of the state machine, as `logic state_machines` lists it",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "state_machine"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "logic rules",
         "about": "lists the world's rules by name, at most 50: what wakes each, its condition, whether it runs once and has, and its latest firing",
         "availability": "development",
@@ -2108,15 +2137,58 @@
         "answer": null
       },
       {
-        "name": "logic trace",
-        "about": "shows the latest 20 firings of the world's rules, newest first: what woke the rule, what its condition read, and whether each action was done",
+        "name": "logic state_machine",
+        "about": "shows a state machine: the state it is in, its states and transitions, and what each transition out of that state, marked >, still waits for",
+        "availability": "development",
+        "usage": "<name>",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "description": "Name of the state machine, as `logic state_machines` lists it",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "logic state_machines",
+        "about": "lists the world's state machines, such as quests, at most 50: the state each is in and for how long, those running first",
         "availability": "development",
         "usage": "[text]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "text": {
-              "description": "Part of the names of the rules; every rule without it",
+              "description": "Part of the names of the state machines; every one without it",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "logic trace",
+        "about": "shows the latest 20 firings of the world's rules and the states its state machines entered, newest first: what woke each, what its condition read, and whether each action was done",
+        "availability": "development",
+        "usage": "[text]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "description": "Part of the names of the rules and state machines; every one without it",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -2225,7 +2297,8 @@
                 "audio",
                 "items",
                 "paths",
-                "falls"
+                "falls",
+                "state_machines"
               ],
               "type": "string"
             },
@@ -8350,6 +8423,46 @@
       }
     },
     {
+      "name": "state_machines",
+      "about": "state machines of the world, such as quests: the state each is in and for how long, those running first",
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "rows": {
+            "description": "Most state machines to list, 50 by default",
+            "maximum": 200,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "text": {
+            "description": "Part of the names of the state machines; every one without it",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "state_machine",
+      "about": "graph of one state machine, by its name from `state_machines`: its states, its transitions and what each waits for, where it stands, and the state machines it reads and starts",
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "Name of the state machine, as `state_machines` lists it",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      }
+    },
+    {
       "name": "frame",
       "about": "frame times and the frame report by `sections`; the fields of other sections are `null`",
       "input": {
@@ -8427,6 +8540,45 @@
             "reference": null,
             "words": []
           }
+        },
+        {
+          "name": "in_state",
+          "kind": "condition",
+          "subject": "none",
+          "about": "Whether a state machine is in a state. False for a state machine that has not started. A finished state machine stays in its final state.",
+          "parameters": [
+            {
+              "name": "state_machine",
+              "about": "State machine it asks about.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "state_machine",
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "state",
+              "about": "State of that state machine.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            }
+          ],
+          "result": null
         },
         {
           "name": "is_alive",
@@ -8633,6 +8785,30 @@
           "about": "Makes an online creature stagger, as enough hits do. A creature that hits never stagger ignores it.",
           "parameters": [],
           "result": null
+        },
+        {
+          "name": "start_state_machine",
+          "kind": "action",
+          "subject": "none",
+          "about": "Starts a state machine in its initial state on the next tick. A state machine that runs already is left as it is, and a finished one starts again.",
+          "parameters": [
+            {
+              "name": "state_machine",
+              "about": "State machine to start.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "state_machine",
+                "words": []
+              },
+              "default": null,
+              "required": true
+            }
+          ],
+          "result": null
         }
       ]
     }
@@ -8645,7 +8821,7 @@
           "paths": [
             ""
           ],
-          "record": false,
+          "container": "single",
           "about": "Effect of a round on a shot, as X-Ray's `CCartridge`. Each factor multiplies the weapon's own value.",
           "fields": [
             {
@@ -8834,7 +9010,7 @@
           "paths": [
             ""
           ],
-          "record": false,
+          "container": "single",
           "about": "Protection of an outfit or helmet for its wearer. A lower condition weakens all of it. xray16: `CCustomOutfit` and `CHelmet`.",
           "fields": [
             {
@@ -8871,7 +9047,7 @@
           "paths": [
             "bullets"
           ],
-          "record": false,
+          "container": "single",
           "about": "Armour against bullets, by the plate over the bone struck.",
           "fields": [
             {
@@ -8947,7 +9123,7 @@
           "paths": [
             "bullets.plates"
           ],
-          "record": true,
+          "container": "list",
           "about": "Bones covered by armour of one strength.",
           "fields": [
             {
@@ -8988,7 +9164,7 @@
           "paths": [
             "bullets.piercing_bands"
           ],
-          "record": false,
+          "container": "single",
           "about": "Three bands of piercing that weigh a bullet, in place of a single limit at the armour. Both numbers also change what a bullet past the armour keeps.",
           "fields": [
             {
@@ -9030,7 +9206,7 @@
           "paths": [
             "protection"
           ],
-          "record": false,
+          "container": "single",
           "about": "Power that armour takes off each kind of hit except bullets, at full condition. It counts in full against wounds, strikes and explosions, and a tenth of it against any other kind.",
           "fields": [
             {
@@ -9160,7 +9336,7 @@
           "paths": [
             "wear"
           ],
-          "record": false,
+          "container": "single",
           "about": "Condition that armour loses to a hit of power 1, by the kind of the hit.",
           "fields": [
             {
@@ -9319,7 +9495,7 @@
           "paths": [
             ""
           ],
-          "record": false,
+          "container": "single",
           "about": "Creature definition; each part is a definition that several creatures can share.",
           "fields": [
             {
@@ -9439,7 +9615,7 @@
           "paths": [
             ""
           ],
-          "record": false,
+          "container": "single",
           "about": "Attacks that creatures of a sort make with their bodies.",
           "fields": [
             {
@@ -9466,7 +9642,7 @@
           "paths": [
             "strikes"
           ],
-          "record": true,
+          "container": "list",
           "about": "One strike of a monster, as in X-Ray's `SAAParam`.",
           "fields": [
             {
@@ -9510,7 +9686,7 @@
             "strikes.1.hit",
             "jump.hit"
           ],
-          "record": false,
+          "container": "single",
           "about": "Hit of a monster's body on its target.",
           "fields": [
             {
@@ -9572,7 +9748,7 @@
           "paths": [
             "strikes.1.reach"
           ],
-          "record": false,
+          "container": "single",
           "about": "Space where a strike hits its target, by distance and by the angles from the monster's facing, as in X-Ray's `SAAParam::foh`.",
           "fields": [
             {
@@ -9658,7 +9834,7 @@
           "paths": [
             "jump"
           ],
-          "record": false,
+          "container": "single",
           "about": "Leap of a monster at its target, and its strike in the air, as in X-Ray's `CControlJump`.",
           "fields": [
             {
@@ -9794,7 +9970,7 @@
           "paths": [
             ""
           ],
-          "record": false,
+          "container": "single",
           "about": "Body that creatures of a sort stand and are thrown in: an upright capsule and its mass, from the first `ph_box` of X-Ray's `CPHSimpleCharacter`.",
           "fields": [
             {
@@ -9905,7 +10081,7 @@
           "paths": [
             ""
           ],
-          "record": false,
+          "container": "single",
           "about": "Way a sort of creature takes hits, bleeds and heals.",
           "fields": [
             {
@@ -9942,7 +10118,7 @@
           "paths": [
             "condition"
           ],
-          "record": false,
+          "container": "single",
           "about": "Effect of hits, wounds and time on a creature's health. xray16: `CEntityCondition` and its `SConditionChangeV`.",
           "fields": [
             {
@@ -10156,7 +10332,7 @@
           "paths": [
             "condition.hunger"
           ],
-          "record": false,
+          "container": "single",
           "about": "Effect of hunger on a creature's health. xray16: `CActorCondition::UpdateSatiety`.",
           "fields": [
             {
@@ -10198,7 +10374,7 @@
           "paths": [
             "condition.limp"
           ],
-          "record": false,
+          "container": "single",
           "about": "Limits of health or stamina at which a creature limps and cannot run. The higher end limit keeps the limp from flickering at the start limit.",
           "fields": [
             {
@@ -10240,7 +10416,7 @@
           "paths": [
             "hit_scales"
           ],
-          "record": false,
+          "container": "single",
           "about": "Effect of hits on each bone of a creature. xray16: `CDamageManager`.",
           "fields": [
             {
@@ -10267,7 +10443,7 @@
           "paths": [
             "hit_scales.default"
           ],
-          "record": false,
+          "container": "single",
           "about": "Effect of a hit on a bone. xray16: the parameters `CDamageManager` gives a `CBoneInstance`.",
           "fields": [
             {
@@ -10309,7 +10485,7 @@
           "paths": [
             "hit_scales.zones"
           ],
-          "record": true,
+          "container": "list",
           "about": "Bones on which hits have the same effect.",
           "fields": [
             {
@@ -10366,7 +10542,7 @@
           "paths": [
             "skin"
           ],
-          "record": false,
+          "container": "single",
           "about": "Hide of a creature against bullets. xray16: the protections of `CBaseMonster`.",
           "fields": [
             {
@@ -10413,7 +10589,7 @@
           "paths": [
             ""
           ],
-          "record": false,
+          "container": "single",
           "about": "Speeds at which creatures of a sort move and turn.",
           "fields": [
             {
@@ -10492,7 +10668,7 @@
           "paths": [
             ""
           ],
-          "record": false,
+          "container": "single",
           "about": "Senses and memory of creatures of a sort.",
           "fields": [
             {
@@ -10520,7 +10696,7 @@
           "paths": [
             "memory"
           ],
-          "record": false,
+          "container": "single",
           "about": "Limits of a creature's memory for each sense. The oldest memory is forgotten first.",
           "fields": [
             {
@@ -10562,7 +10738,7 @@
           "paths": [
             "hearing"
           ],
-          "record": false,
+          "container": "single",
           "about": "Hearing of a creature, as in X-Ray's `CSoundMemoryManager` for a stalker and `CBaseMonster::feel_sound_new` for a monster.",
           "fields": [
             {
@@ -10628,7 +10804,7 @@
           "paths": [
             "hearing.factors"
           ],
-          "record": false,
+          "container": "single",
           "about": "Factors on the strength of a sound for a creature, by the source of the sound.",
           "fields": [
             {
@@ -10707,7 +10883,7 @@
           "paths": [
             ""
           ],
-          "record": false,
+          "container": "single",
           "about": "Staggering of creatures of a sort after enough hits, as critical wounds do in X-Ray's `CCustomMonster`.",
           "fields": [
             {
@@ -10757,7 +10933,7 @@
           "paths": [
             "parts"
           ],
-          "record": true,
+          "container": "list",
           "about": "Part of a creature's body with its own stagger motions.",
           "fields": [
             {
@@ -10802,7 +10978,7 @@
           "paths": [
             ""
           ],
-          "record": false,
+          "container": "single",
           "about": "Effect on a creature, such as the healing of a medkit, the satiety of food or the protection of a drug. Saves and scripts name it by the name of its definition.",
           "fields": [
             {
@@ -10872,7 +11048,7 @@
           "paths": [
             "changes"
           ],
-          "record": true,
+          "container": "list",
           "about": "Change that an effect makes once, when it is put on.",
           "fields": [
             {
@@ -11030,7 +11206,7 @@
           "paths": [
             "modifiers"
           ],
-          "record": true,
+          "container": "list",
           "about": "Change to an attribute that holds for as long as its effect lasts.",
           "fields": [
             {
@@ -11216,7 +11392,7 @@
           "paths": [
             "stacking"
           ],
-          "record": false,
+          "container": "single",
           "about": "Rule for putting an effect on a creature that already has one of the same group. Only one effect of a group stays on.",
           "fields": [
             {
@@ -11300,7 +11476,7 @@
           "paths": [
             ""
           ],
-          "record": false,
+          "container": "single",
           "about": "Fact of the world: a named value that conditions read and actions write, kept by saves. One without fields is a flag that starts false.",
           "fields": [
             {
@@ -11383,7 +11559,7 @@
           "paths": [
             ""
           ],
-          "record": false,
+          "container": "single",
           "about": "Factors on the power of a hit, by the kind of the hit: 1 takes it whole, 0 not at all. xray16: `CHitImmunity`.",
           "fields": [
             {
@@ -11542,7 +11718,7 @@
           "paths": [
             ""
           ],
-          "record": false,
+          "container": "single",
           "about": "Inventory item: its weight, price, place, effect on its wearer, use and picture. The weapon definition says how a weapon fires, and the armour definition what an outfit or helmet protects from.",
           "fields": [
             {
@@ -12169,7 +12345,7 @@
           "paths": [
             "gear"
           ],
-          "record": false,
+          "container": "single",
           "about": "Effect of an item on its owner while worn or on the belt, and the room an outfit leaves.",
           "fields": [
             {
@@ -12272,7 +12448,7 @@
           "paths": [
             "usage"
           ],
-          "record": false,
+          "container": "single",
           "about": "Use of an item: its number of uses, the effects of each, and whether a spent item is removed. The uses left are the item's condition times its number of uses.",
           "fields": [
             {
@@ -12357,7 +12533,7 @@
           "paths": [
             "picture"
           ],
-          "record": false,
+          "container": "single",
           "about": "Picture of an item in the inventory, and the cells it takes. Its own texture comes first, then an image the tree renders from its model, then its place on the sheet.",
           "fields": [
             {
@@ -12474,7 +12650,7 @@
           "paths": [
             "picture.sheet"
           ],
-          "record": false,
+          "container": "single",
           "about": "Place of an item's picture on the inventory sheet, in cells from the top left corner.",
           "fields": [
             {
@@ -12521,12 +12697,12 @@
           "paths": [
             ""
           ],
-          "record": false,
+          "container": "single",
           "about": "A rule of the world: when something happens and its condition holds, it runs its actions.",
           "fields": [
             {
               "name": "when",
-              "about": "What it waits for. Without it, the rule runs when a fact its `if` reads changes, and once when the game first has the rule.",
+              "about": "What it waits for. Without it, the rule runs when a fact or the state of a state machine that its `if` reads changes, and once when the game first has the rule.",
               "shape": "part",
               "part": "when",
               "optional": true,
@@ -12579,7 +12755,7 @@
           "paths": [
             "when"
           ],
-          "record": false,
+          "container": "single",
           "about": "What a rule waits for: one of these.",
           "fields": [
             {
@@ -12643,7 +12819,7 @@
           "paths": [
             "do"
           ],
-          "record": true,
+          "container": "list",
           "about": "An action, with its parameters as the fields beside its name.",
           "fields": [
             {
@@ -12657,7 +12833,8 @@
                     "launch",
                     "set_fact",
                     "set_health",
-                    "stagger"
+                    "stagger",
+                    "start_state_machine"
                   ],
                   "type": "string"
                 },
@@ -12683,6 +12860,10 @@
                   {
                     "name": "stagger",
                     "about": "Makes an online creature stagger, as enough hits do. A creature that hits never stagger ignores it."
+                  },
+                  {
+                    "name": "start_state_machine",
+                    "about": "Starts a state machine in its initial state on the next tick. A state machine that runs already is left as it is, and a finished one starts again."
                   }
                 ]
               },
@@ -12868,9 +13049,529 @@
                     "required": true
                   }
                 ]
+              },
+              {
+                "name": "start_state_machine",
+                "fields": [
+                  {
+                    "name": "state_machine",
+                    "about": "State machine to start.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "state_machine",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
               }
             ]
           }
+        }
+      ]
+    },
+    {
+      "name": "state_machine",
+      "parts": [
+        {
+          "paths": [
+            ""
+          ],
+          "container": "single",
+          "about": "A state machine: something of the world that is in one state at a time, such as a quest or a door. Saves keep the state.",
+          "fields": [
+            {
+              "name": "initial",
+              "about": "State it starts in.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "autostart",
+              "about": "Whether it starts with the game, or as soon as a save made without it is loaded. Any other starts by the action `start_state_machine`.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
+              "required": false
+            },
+            {
+              "name": "states",
+              "about": "Its states.",
+              "shape": "map",
+              "part": "states",
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "transitions",
+              "about": "Transitions out of every state that is not final, but for the state each leads to. Those of the state itself go first.",
+              "shape": "records",
+              "part": "states.name.transitions",
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "states"
+          ],
+          "container": "map",
+          "about": "A state of a state machine.",
+          "fields": [
+            {
+              "name": "enter",
+              "about": "Actions run each time the state is entered, in order. They name no `subject`, as any transition may lead here.",
+              "shape": "records",
+              "part": "states.name.enter",
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "final",
+              "about": "Whether the state machine is finished here. Nothing leaves a final state, and only then can the state machine start again.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
+              "required": false
+            },
+            {
+              "name": "transitions",
+              "about": "Transitions out of the state. Of several that could be taken at once, the first is.",
+              "shape": "records",
+              "part": "states.name.transitions",
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "states.name.enter",
+            "states.name.transitions.1.do"
+          ],
+          "container": "list",
+          "about": "An action, with its parameters as the fields beside its name.",
+          "fields": [
+            {
+              "name": "action",
+              "about": "What it does.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "enum": [
+                    "knock_down",
+                    "launch",
+                    "set_fact",
+                    "set_health",
+                    "stagger",
+                    "start_state_machine"
+                  ],
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": [
+                  {
+                    "name": "knock_down",
+                    "about": "Knocks an online creature down: it falls limp, thrown with a velocity."
+                  },
+                  {
+                    "name": "launch",
+                    "about": "Launches an online creature off the ground, as a jump or a blast does."
+                  },
+                  {
+                    "name": "set_fact",
+                    "about": "Sets a fact of the world, which saves keep. A value the fact does not take changes nothing."
+                  },
+                  {
+                    "name": "set_health",
+                    "about": "Sets the health of a creature at once. A creature left with none dies in the next health step."
+                  },
+                  {
+                    "name": "stagger",
+                    "about": "Makes an online creature stagger, as enough hits do. A creature that hits never stagger ignores it."
+                  },
+                  {
+                    "name": "start_state_machine",
+                    "about": "Starts a state machine in its initial state on the next tick. A state machine that runs already is left as it is, and a finished one starts again."
+                  }
+                ]
+              },
+              "default": null,
+              "required": true
+            }
+          ],
+          "variants": {
+            "field": "action",
+            "variants": [
+              {
+                "name": "knock_down",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "velocity",
+                    "about": "Change of its velocity, in world axes.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "items": {
+                          "type": "number"
+                        },
+                        "maxItems": 3,
+                        "minItems": 3,
+                        "type": "array"
+                      },
+                      "unit": "metres a second",
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "launch",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "velocity",
+                    "about": "Change of its velocity, in world axes.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "items": {
+                          "type": "number"
+                        },
+                        "maxItems": 3,
+                        "minItems": 3,
+                        "type": "array"
+                      },
+                      "unit": "metres a second",
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "set_fact",
+                "fields": [
+                  {
+                    "name": "fact",
+                    "about": "Fact to set.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "fact",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "value",
+                    "about": "New value, as the fact's definition writes its default. A boolean without one becomes true.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": false
+                  }
+                ]
+              },
+              {
+                "name": "set_health",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "health",
+                    "about": "New health, 1 being full.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "maximum": 1.0,
+                        "minimum": 0.0,
+                        "type": "number"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "stagger",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "start_state_machine",
+                "fields": [
+                  {
+                    "name": "state_machine",
+                    "about": "State machine to start.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "state_machine",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "paths": [
+            "states.name.transitions",
+            "transitions"
+          ],
+          "container": "list",
+          "about": "A transition to another state.",
+          "fields": [
+            {
+              "name": "when",
+              "about": "What it waits for. Without it, the transition is judged as the state is entered, and then each time a fact or the state of a state machine that its `if` reads changes.",
+              "shape": "part",
+              "part": "states.name.transitions.1.when",
+              "optional": true,
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "if",
+              "about": "Condition that must hold for the transition to be taken.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "format": "condition",
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "to",
+              "about": "State it leads to, which may be the same one, entered anew.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "do",
+              "about": "Actions it runs as it is taken, in order, before those of the state it leads to.",
+              "shape": "records",
+              "part": "states.name.enter",
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "states.name.transitions.1.when"
+          ],
+          "container": "single",
+          "about": "What a transition waits for: one of these.",
+          "fields": [
+            {
+              "name": "event",
+              "about": "Event it is judged at. Its `if` and its actions may name the event's `subject`, and who caused it where the event says.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "enum": [
+                    "hit",
+                    "death",
+                    "weapon_fired",
+                    "weapon_jammed"
+                  ],
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": [
+                  {
+                    "name": "hit",
+                    "about": "A creature was hit, by each bullet of a shot, whatever the harm and even when dead. It is the subject, and `attacker` who struck it: itself in a fall."
+                  },
+                  {
+                    "name": "death",
+                    "about": "A creature died. It is the subject, and `killer` who hit it last since it came online, also when it then bled out or a rule killed it: itself after a fall, nobody when never hit."
+                  },
+                  {
+                    "name": "weapon_fired",
+                    "about": "A creature fired a round. It is the subject."
+                  },
+                  {
+                    "name": "weapon_jammed",
+                    "about": "A creature's weapon jammed. The creature is the subject."
+                  }
+                ]
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "after",
+              "about": "Time in the state after which it may be taken, in real seconds of play. If its `if` does not hold then, a later change of what that reads takes it.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "seconds",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "every",
+              "about": "Time between judgements, in real seconds of play from entering the state. It is for a condition that reads no fact, such as how many items the actor holds.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "seconds",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
         }
       ]
     },
@@ -12881,7 +13582,7 @@
           "paths": [
             ""
           ],
-          "record": false,
+          "container": "single",
           "about": "Firearm: its loading, firing, wear, addons, first-person look and sounds.",
           "fields": [
             {
@@ -13095,7 +13796,7 @@
           "paths": [
             "fire"
           ],
-          "record": false,
+          "container": "single",
           "about": "Fire rate and fire modes of a weapon.",
           "fields": [
             {
@@ -13187,7 +13888,7 @@
           "paths": [
             "reload"
           ],
-          "record": false,
+          "container": "single",
           "about": "Reloading of a weapon.",
           "fields": [
             {
@@ -13257,7 +13958,7 @@
           "paths": [
             "bullet"
           ],
-          "record": false,
+          "container": "single",
           "about": "Flight and hit values of a weapon's bullets, before the factors of the round.",
           "fields": [
             {
@@ -13412,7 +14113,7 @@
           "paths": [
             "dispersion"
           ],
-          "record": false,
+          "container": "single",
           "about": "Dispersion of a weapon's shots.",
           "fields": [
             {
@@ -13479,7 +14180,7 @@
           "paths": [
             "dispersion.holder"
           ],
-          "record": false,
+          "container": "single",
           "about": "Factors of a firearm on its holder's own dispersion. xray16: `CWeapon::m_pdm`.",
           "fields": [
             {
@@ -13579,7 +14280,7 @@
           "paths": [
             "recoil"
           ],
-          "record": false,
+          "container": "single",
           "about": "View recoil of a weapon's shots.",
           "fields": [
             {
@@ -13713,7 +14414,7 @@
           "paths": [
             "zoom_recoil"
           ],
-          "record": false,
+          "container": "single",
           "about": "View recoil while aiming. A value left out is the same as from the hip.",
           "fields": [
             {
@@ -13832,7 +14533,7 @@
           "paths": [
             "misfire"
           ],
-          "record": false,
+          "container": "single",
           "about": "Jamming of a firearm as it wears. The chance is none above the start condition, the end probability below the end condition, and linear between them. xray16: `CWeapon::GetConditionMisfireProbability`.",
           "fields": [
             {
@@ -13908,7 +14609,7 @@
           "paths": [
             "wear"
           ],
-          "record": false,
+          "container": "single",
           "about": "Condition lost by shots, before the factor of the round. A new weapon has a condition of 1.",
           "fields": [
             {
@@ -13952,7 +14653,7 @@
           "paths": [
             "addons"
           ],
-          "record": false,
+          "container": "single",
           "about": "Addons of a weapon.",
           "fields": [
             {
@@ -14006,7 +14707,7 @@
             "addons.silencer",
             "addons.grenade_launcher"
           ],
-          "record": false,
+          "container": "single",
           "about": "Slot of a weapon for one kind of addon. It takes fitting items, has an addon built in, or takes none.",
           "fields": [
             {
@@ -14039,7 +14740,7 @@
           "paths": [
             "addons.scope.fits"
           ],
-          "record": true,
+          "container": "list",
           "about": "Addon item that fits a weapon.",
           "fields": [
             {
@@ -14094,7 +14795,7 @@
           "paths": [
             "aim"
           ],
-          "record": false,
+          "container": "single",
           "about": "Aiming of a weapon down its sights.",
           "fields": [
             {
@@ -14135,7 +14836,7 @@
           "paths": [
             "muzzle"
           ],
-          "record": false,
+          "container": "single",
           "about": "Effects of a shot at the muzzle of a weapon in the player's hands.",
           "fields": [
             {
@@ -14184,7 +14885,7 @@
           "paths": [
             "muzzle.light"
           ],
-          "record": false,
+          "container": "single",
           "about": "Flash of a shot. Its colour and range vary at random, and it fades out over `time`. xray16: `CShootingObject::LoadLights`.",
           "fields": [
             {
@@ -14279,7 +14980,7 @@
           "paths": [
             "sounds"
           ],
-          "record": false,
+          "container": "single",
           "about": "Sounds of a weapon. All layers of a list play at once. An event without layers is silent.",
           "fields": [
             {
@@ -14442,7 +15143,7 @@
             "sounds.player.reload_empty",
             "sounds.player.reload_jammed"
           ],
-          "record": true,
+          "container": "list",
           "about": "Sound that plays together with the other layers of a weapon's event.",
           "fields": [
             {
@@ -14483,7 +15184,7 @@
           "paths": [
             "sounds.player"
           ],
-          "record": false,
+          "container": "single",
           "about": "Sounds of a weapon in the player's own hands. Each replaces the sound that everyone else's weapon makes.",
           "fields": [
             {
@@ -14578,7 +15279,7 @@
           "paths": [
             ""
           ],
-          "record": false,
+          "container": "single",
           "about": "First-person look of a weapon in the player's hands. Weapons with the same model share one.",
           "fields": [
             {
@@ -14645,7 +15346,7 @@
           "paths": [
             "placement"
           ],
-          "record": false,
+          "container": "single",
           "about": "Placement of the hands and the weapon in a widescreen view, at rest and while aiming. xray16: `hud_item_measures::load`.",
           "fields": [
             {
@@ -14708,7 +15409,7 @@
             "placement.hands",
             "placement.item"
           ],
-          "record": false,
+          "container": "single",
           "about": "Position and rotation of a part of a weapon's hud.",
           "fields": [
             {
@@ -14759,7 +15460,7 @@
             "placement.rest_offset",
             "placement.aim_offset"
           ],
-          "record": false,
+          "container": "single",
           "about": "Offset of the hands from their placement.",
           "fields": [
             {
@@ -14809,7 +15510,7 @@
           "paths": [
             "fire_point"
           ],
-          "record": false,
+          "container": "single",
           "about": "Point of the first-person model that the flame, smoke and flash of a shot come from. xray16: `hud_item_measures::load`.",
           "fields": [
             {
@@ -14854,7 +15555,7 @@
           "paths": [
             "motions"
           ],
-          "record": false,
+          "container": "single",
           "about": "Motions of the hands and a weapon. Each is played where the weapon has that action.",
           "fields": [
             {
@@ -15273,7 +15974,7 @@
             "motions.close",
             "motions.close_empty"
           ],
-          "record": false,
+          "container": "single",
           "about": "Motion the hands and the weapon play together.",
           "fields": [
             {

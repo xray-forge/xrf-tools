@@ -1,7 +1,7 @@
 //! Item definitions, their defaults and the issues reported at their lines.
 
 use xrf_game_config::{ConfigFile, ConfigIssue, SectionNames};
-use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_definition::{DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_spawn::ClsId;
 
 use crate::item::item_category::ItemCategory;
@@ -14,12 +14,15 @@ use crate::item::item_usage::ItemUsage;
 use crate::item::item_uses::ItemUses;
 
 fn read(system: &ConfigFile, definitions: &str) -> (ItemDefinitions, Vec<String>) {
-  let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
-    files: vec![DefinitionSource {
-      path: String::from("items.ltx"),
-      bytes: definitions.as_bytes().to_vec(),
+  let mut loader: DefinitionLoader = DefinitionLoader::new(
+    DefinitionKinds::default().with::<ItemDefinition>(),
+    &[DefinitionLayer {
+      files: vec![DefinitionSource {
+        path: String::from("items.ltx"),
+        bytes: definitions.as_bytes().to_vec(),
+      }],
     }],
-  }]);
+  );
   let items: ItemDefinitions = ItemDefinitions::read(&mut loader, &SectionNames::of_system(Some(system)));
 
   (items, loader.finish().iter().map(ToString::to_string).collect())

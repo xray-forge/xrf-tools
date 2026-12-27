@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use xrf_collections::BTreeMap;
 use xrf_game_contract::{Hit, HitKind};
-use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_definition::{DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::ObjectId;
 use xrf_game_world::{Online, RandomStreams, Store};
@@ -27,12 +27,15 @@ const DEFINITIONS: &str = "\
 [creature_stagger.boar.parts]\n1.bones = bip01_head\n1.motion = critical_hit_head_0\n";
 
 fn read(text: &str) -> (BTreeMap<String, Arc<CreatureStaggerDefinition>>, Vec<String>) {
-  let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
-    files: vec![DefinitionSource {
-      path: String::from("staggers.ltx"),
-      bytes: text.as_bytes().to_vec(),
+  let mut loader: DefinitionLoader = DefinitionLoader::new(
+    DefinitionKinds::default().with::<CreatureStaggerDefinition>(),
+    &[DefinitionLayer {
+      files: vec![DefinitionSource {
+        path: String::from("staggers.ltx"),
+        bytes: text.as_bytes().to_vec(),
+      }],
     }],
-  }]);
+  );
   let staggers: BTreeMap<String, Arc<CreatureStaggerDefinition>> = CreatureStaggerDefinition::read_all(&mut loader);
 
   (staggers, loader.finish().iter().map(ToString::to_string).collect())

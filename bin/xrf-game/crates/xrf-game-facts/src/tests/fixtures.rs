@@ -1,7 +1,10 @@
 //! Facts of every type, loaded from text beside a kind that they name.
 
-use xrf_game_definition::{Definition, DefinitionKind, DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_definition::{
+  Definition, DefinitionKind, DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource,
+};
 
+use crate::definition::fact_definition::FactDefinition;
 use crate::definition::fact_definitions::FactDefinitions;
 
 /// Two items and a fact of each type.
@@ -36,12 +39,15 @@ pub(crate) struct Item {}
 
 /// Loads the facts of `text`, with each issue as a line.
 pub(crate) fn load(text: &str) -> (FactDefinitions, Vec<String>) {
-  let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
-    files: vec![DefinitionSource {
-      path: String::from("facts.ltx"),
-      bytes: text.as_bytes().to_vec(),
+  let mut loader: DefinitionLoader = DefinitionLoader::new(
+    DefinitionKinds::default().with::<Item>().with::<FactDefinition>(),
+    &[DefinitionLayer {
+      files: vec![DefinitionSource {
+        path: String::from("facts.ltx"),
+        bytes: text.as_bytes().to_vec(),
+      }],
     }],
-  }]);
+  );
 
   loader.read::<Item>();
 

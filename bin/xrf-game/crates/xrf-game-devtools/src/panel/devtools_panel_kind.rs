@@ -21,11 +21,14 @@ pub enum DevtoolsPanelKind {
   Paths,
   /// Creatures knocked down, dead or staggering: the state and speed of each, and the event it waits for.
   Falls,
+  /// State machines of the world, such as quests: the state of each, and one drawn as a graph.
+  #[serde(rename = "state_machines")]
+  StateMachines,
 }
 
 impl DevtoolsPanelKind {
   /// Every panel, in listing and initial placement order.
-  pub const ALL: [Self; 8] = [
+  pub const ALL: [Self; 9] = [
     Self::Graphics,
     Self::Alife,
     Self::Weather,
@@ -34,6 +37,7 @@ impl DevtoolsPanelKind {
     Self::Items,
     Self::Paths,
     Self::Falls,
+    Self::StateMachines,
   ];
 
   /// Returns the console name.
@@ -47,6 +51,7 @@ impl DevtoolsPanelKind {
       Self::Items => "items",
       Self::Paths => "paths",
       Self::Falls => "falls",
+      Self::StateMachines => "state_machines",
     }
   }
 
@@ -61,6 +66,7 @@ impl DevtoolsPanelKind {
       Self::Items => "Items",
       Self::Paths => "Creature paths",
       Self::Falls => "Creature falls",
+      Self::StateMachines => "State machines",
     }
   }
 }

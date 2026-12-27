@@ -23,6 +23,17 @@ impl DefinitionSchema {
     self.fields.iter().any(DefinitionFieldSchema::is_required)
   }
 
+  /// Returns whether the field `name` holds parts, which may stand under headers of their own.
+  pub(crate) fn has_part(&self, name: &str) -> bool {
+    self.fields.iter().any(|field| {
+      field.name == name
+        && matches!(
+          field.shape,
+          DefinitionShape::Part(_) | DefinitionShape::Records(_) | DefinitionShape::Map(_)
+        )
+    })
+  }
+
   /// Returns the field at `path`, which must be a value or a list of values. `find_text` returns the text written at a
   /// path, by which the variant of a part is known.
   ///
@@ -53,6 +64,7 @@ impl DefinitionSchema {
       (DefinitionShape::Records(_), None) => {
         refuse("is a list of records, each numbered: write its fields under 1, 2, 3")
       }
+      (DefinitionShape::Map(_), None) => refuse("holds parts, each under a name of its own, not a value"),
       (DefinitionShape::Part(part), Some(rest)) => part()
         .find_field(rest, &|path| find_text(&format!("{name}.{path}")))
         .map_err(|error| error.into_nested(name)),
@@ -73,6 +85,28 @@ impl DefinitionSchema {
             .find_field(rest, &|path| find_text(&format!("{name}.{number}.{path}")))
             .map_err(|error| error.into_nested(&format!("{name}.{number}"))),
           None => refuse("is a list of records, each holding fields of its own, not a value"),
+        }
+      }
+      (DefinitionShape::Map(part), Some(rest)) => {
+        let (key, rest) = rest
+          .split_once('.')
+          .map_or((rest, None), |(key, rest)| (key, Some(rest)));
+        let refuse = |reason: &'static str| {
+          Err(DefinitionPathError::Misshapen {
+            path: format!("{name}.{key}"),
+            reason,
+          })
+        };
+
+        if DefinitionEntry::is_numbered(key) {
+          return refuse("is a part under a name of its own, which is no number");
+        }
+
+        match rest {
+          Some(rest) => part()
+            .find_field(rest, &|path| find_text(&format!("{name}.{key}.{path}")))
+            .map_err(|error| error.into_nested(&format!("{name}.{key}"))),
+          None => refuse("holds fields of its own, not a value"),
         }
       }
     }
@@ -118,7 +152,7 @@ impl DefinitionSchema {
 impl DefinitionSchema {
   /// Returns the parts around the field at `path` that exist only through their written fields, the outermost first.
   ///
-  /// These are the parts that may be left out, and the records of lists.
+  /// These are the parts that may be left out, the records of lists and the parts of maps.
   pub(crate) fn list_optional_parts(&self, path: &str) -> Vec<String> {
     let mut parts: Vec<String> = Vec::new();
     let mut names = path.split('.');
@@ -145,15 +179,15 @@ impl DefinitionSchema {
 
           schema = part();
         }
-        DefinitionShape::Records(record) => {
-          let Some(number) = names.next() else {
+        DefinitionShape::Records(part) | DefinitionShape::Map(part) => {
+          let Some(key) = names.next() else {
             break;
           };
 
           walked.push('.');
-          walked.push_str(number);
+          walked.push_str(key);
           parts.push(walked.clone());
-          schema = record();
+          schema = part();
         }
       }
     }

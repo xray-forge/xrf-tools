@@ -29,6 +29,9 @@ impl GameFieldDescriber {
         DefinitionShape::Records(record) => GameFieldShape::Records {
           part: GameDefinitionPart::find_name(parts, record()),
         },
+        DefinitionShape::Map(part) => GameFieldShape::Map {
+          part: GameDefinitionPart::find_name(parts, part()),
+        },
       },
       default: match field.presence {
         DefinitionPresence::Default(text) => Some(String::from(text)),

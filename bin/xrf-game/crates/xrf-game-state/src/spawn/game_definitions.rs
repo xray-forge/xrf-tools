@@ -1,16 +1,20 @@
 use std::sync::Arc;
 
 use xrf_game_attributes::AttributeRegistry;
+use xrf_game_behaviour::{CreatureAttackDefinition, CreaturePerceptionDefinition, CreatureStaggerDefinition};
+use xrf_game_collision::CreatureBodyDefinition;
 use xrf_game_config::{ConfigFile, SectionNames};
-use xrf_game_definition::{DefinitionKindSchema, DefinitionLoader};
-use xrf_game_effects::EffectDefinitions;
-use xrf_game_facts::FactDefinitions;
-use xrf_game_health::{ArmorDefinition, ArmorDefinitions};
+use xrf_game_definition::{DefinitionKinds, DefinitionLoader};
+use xrf_game_effects::{EffectDefinition, EffectDefinitions};
+use xrf_game_facts::{FactDefinition, FactDefinitions};
+use xrf_game_health::{ArmorDefinition, ArmorDefinitions, CreatureHealthDefinition, HitImmunities};
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions};
-use xrf_game_script::RuleDefinitions;
-use xrf_game_weapons::{WeaponDefinition, WeaponDefinitions, WeaponKind};
+use xrf_game_navigation::CreatureLocomotionDefinition;
+use xrf_game_script::{RuleDefinition, RuleDefinitions, StateMachineDefinition, StateMachineDefinitions};
+use xrf_game_weapons::{AmmoDefinition, WeaponDefinition, WeaponDefinitions, WeaponHudDefinition, WeaponKind};
 use xrf_spawn::ClsId;
 
+use crate::spawn::creature_definition::CreatureDefinition;
 use crate::spawn::game_creatures::GameCreatures;
 
 /// Definitions of a tree, one field per kind.
@@ -23,11 +27,12 @@ pub struct GameDefinitions {
   pub armors: Arc<ArmorDefinitions>,
   pub creatures: GameCreatures,
   pub facts: Arc<FactDefinitions>,
+  pub state_machines: Arc<StateMachineDefinitions>,
   pub rules: Arc<RuleDefinitions>,
 }
 
 impl GameDefinitions {
-  /// Reads every kind the game knows from `loader`, which keeps the issues.
+  /// Reads every kind the game knows from `loader`, made for [`Self::list_kinds`], which keeps the issues.
   ///
   /// `system` is the tree's resolved `system.ltx`, which names the sections objects are made from; `None` when it does
   /// not resolve.
@@ -46,11 +51,13 @@ impl GameDefinitions {
     let creatures: GameCreatures = GameCreatures::read(loader, &sections);
     // Read after those, as a fact may name a definition of any of them.
     let facts: FactDefinitions = FactDefinitions::read(loader);
-    // Read last, as a rule names facts and what they may name.
-    let rules: RuleDefinitions = RuleDefinitions::read(loader, &facts);
+    // Read last, as both name facts and what they may name, and a rule asks for states of state machines.
+    let state_machines: StateMachineDefinitions = StateMachineDefinitions::read(loader, &facts);
+    let rules: RuleDefinitions = RuleDefinitions::read(loader, &facts, &state_machines);
 
     Self::check_weapons(loader, &items, &weapons);
     Self::check_armors(loader, &items, &armors);
+    state_machines.check_started(loader, &rules);
 
     Self {
       effects,
@@ -59,16 +66,31 @@ impl GameDefinitions {
       armors: Arc::new(armors),
       creatures,
       facts: Arc::new(facts),
+      state_machines: Arc::new(state_machines),
       rules: Arc::new(rules),
     }
   }
 
-  /// Lists every kind [`Self::read`] reads, by name, with its fields.
-  pub fn list_kinds() -> Vec<DefinitionKindSchema> {
-    let mut loader: DefinitionLoader = DefinitionLoader::new(&[]);
-
-    Self::read(&mut loader, None);
-    loader.list_kinds()
+  /// Lists every kind [`Self::read`] reads, for its loader and for the docs.
+  pub fn list_kinds() -> DefinitionKinds {
+    DefinitionKinds::default()
+      .with::<ItemDefinition>()
+      .with::<WeaponDefinition>()
+      .with::<AmmoDefinition>()
+      .with::<WeaponHudDefinition>()
+      .with::<ArmorDefinition>()
+      .with::<EffectDefinition>()
+      .with::<CreatureDefinition>()
+      .with::<CreatureHealthDefinition>()
+      .with::<HitImmunities>()
+      .with::<CreatureBodyDefinition>()
+      .with::<CreaturePerceptionDefinition>()
+      .with::<CreatureStaggerDefinition>()
+      .with::<CreatureAttackDefinition>()
+      .with::<CreatureLocomotionDefinition>()
+      .with::<FactDefinition>()
+      .with::<StateMachineDefinition>()
+      .with::<RuleDefinition>()
   }
 
   /// Warns of a firearm without a weapon definition, and of a weapon definition without an item.

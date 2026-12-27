@@ -13,6 +13,7 @@ use crate::devtools::game_panel_context::GamePanelContext;
 use crate::devtools::game_panel_outline::GamePanelOutline;
 use crate::devtools::game_panel_source::GamePanelSource;
 use crate::devtools::game_path_list::GamePathList;
+use crate::devtools::game_state_machines_panel::GameStateMachinesPanel;
 use crate::devtools::game_weather_panel::GameWeatherPanel;
 
 /// Sources of every developer panel, one per kind.
@@ -32,6 +33,7 @@ impl Default for GamePanelSources {
       Box::new(GameItemsPanel::default()),
       Box::new(GameCreaturesPanel::<GamePathList>::default()),
       Box::new(GameCreaturesPanel::<GameFallList>::default()),
+      Box::new(GameStateMachinesPanel::default()),
     ])
   }
 }

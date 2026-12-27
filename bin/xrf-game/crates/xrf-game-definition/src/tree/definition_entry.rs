@@ -40,6 +40,15 @@ impl DefinitionEntry {
       .collect()
   }
 
+  /// Returns the names of the parts in the map at `path`, in order.
+  pub(crate) fn list_names(&self, path: &str) -> BTreeSet<&str> {
+    self
+      .list_under(path)
+      .filter_map(|(rest, _)| rest.split('.').next())
+      .filter(|name| !Self::is_numbered(name))
+      .collect()
+  }
+
   /// Returns the line to report for an issue with `path`: the first field written at or under it, else the header.
   pub(crate) fn locate(&self, path: &str) -> &DefinitionLocation {
     self

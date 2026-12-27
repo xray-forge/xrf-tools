@@ -1,14 +1,17 @@
 use std::sync::Arc;
 
 use xrf_game_config::{ConfigFile, ConfigIssues, SectionNames};
-use xrf_game_definition::{DefinitionIssues, DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_definition::{DefinitionIssues, DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
 
 use crate::config::creature_visual_config::CreatureVisualConfig;
 use crate::config::health_configs::HealthConfigs;
 use crate::config::rank_immunity::RankImmunity;
+use crate::definition::armor_definition::ArmorDefinition;
 use crate::definition::armor_definitions::ArmorDefinitions;
+use crate::definition::creature_health_definition::CreatureHealthDefinition;
 use crate::definition::creature_health_definitions::CreatureHealthDefinitions;
 use crate::definition::defined_creatures::DefinedCreatures;
+use crate::definition::hit_immunities::HitImmunities;
 
 /// Rank factors, visual immunities, bone armour and object sections.
 pub(crate) const SYSTEM: &str = "
@@ -175,12 +178,18 @@ pub(crate) fn read_healths(definitions: &str) -> (CreatureHealthDefinitions, Def
 }
 
 fn load(definitions: &str) -> DefinitionLoader {
-  DefinitionLoader::new(&[DefinitionLayer {
-    files: vec![DefinitionSource {
-      path: String::from("definitions.ltx"),
-      bytes: definitions.as_bytes().to_vec(),
+  DefinitionLoader::new(
+    DefinitionKinds::default()
+      .with::<ArmorDefinition>()
+      .with::<CreatureHealthDefinition>()
+      .with::<HitImmunities>(),
+    &[DefinitionLayer {
+      files: vec![DefinitionSource {
+        path: String::from("definitions.ltx"),
+        bytes: definitions.as_bytes().to_vec(),
+      }],
     }],
-  }])
+  )
 }
 
 /// Reads a visual's config from `user_data`, and returns it with the issues.

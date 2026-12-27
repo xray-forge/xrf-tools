@@ -23,7 +23,8 @@ fn names_each_panel_as_the_console_opens_it() {
       DevtoolsPanelKind::Audio,
       DevtoolsPanelKind::Items,
       DevtoolsPanelKind::Paths,
-      DevtoolsPanelKind::Falls
+      DevtoolsPanelKind::Falls,
+      DevtoolsPanelKind::StateMachines
     ]
   );
   assert_eq!(DevtoolsPanelKind::Items.get_name(), "items");
@@ -42,6 +43,8 @@ fn names_each_panel_as_the_console_opens_it() {
   assert_eq!(DevtoolsPanelKind::Paths.get_title(), "Creature paths");
   assert_eq!(DevtoolsPanelKind::Falls.get_name(), "falls");
   assert_eq!(DevtoolsPanelKind::Falls.get_title(), "Creature falls");
+  assert_eq!(DevtoolsPanelKind::StateMachines.get_name(), "state_machines");
+  assert_eq!(DevtoolsPanelKind::StateMachines.get_title(), "State machines");
 }
 
 /// Builds twice, since egui lays out new windows unseen at first.

@@ -18,7 +18,7 @@ use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryConfig, InventoryMut, InventoryStores, ItemDefinitions};
 use xrf_game_navigation::LocomotionSettings;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
-use xrf_game_script::{RuleDefinitions, ScriptModule};
+use xrf_game_script::{RuleDefinitions, ScriptModule, StateMachineDefinitions};
 use xrf_game_simulation::{
   SimulationCharacters, SimulationConfig, SimulationConfigParts, SimulationStart, SimulationStartReport, SmartSpawn,
 };
@@ -76,6 +76,8 @@ pub struct GameStart {
   pub(crate) facts: Arc<FactDefinitions>,
   /// Rules of the world's logic that the tree defines.
   pub(crate) world_rules: Arc<RuleDefinitions>,
+  /// State machines of the world's logic that the tree defines.
+  pub(crate) state_machines: Arc<StateMachineDefinitions>,
   /// Walking and running speeds of each walking creature section, by which its motions are chosen.
   pub(crate) gaits: CreatureGaits,
   /// Death motions of each walking creature section.
@@ -328,6 +330,7 @@ impl GameStart {
       effects,
       facts: Arc::clone(&definitions.facts),
       world_rules: Arc::clone(&definitions.rules),
+      state_machines: Arc::clone(&definitions.state_machines),
       gaits,
       death_motions,
       inventory,

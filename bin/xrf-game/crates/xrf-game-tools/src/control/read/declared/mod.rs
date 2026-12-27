@@ -8,5 +8,7 @@ pub(crate) mod game_control_frame_read;
 pub(crate) mod game_control_object_read;
 pub(crate) mod game_control_paths_read;
 pub(crate) mod game_control_sound_read;
+pub(crate) mod game_control_state_machine_read;
+pub(crate) mod game_control_state_machines_read;
 pub(crate) mod game_control_status_read;
 pub(crate) mod game_control_weather_read;

@@ -17,6 +17,11 @@ pub trait GameAction: DefinitionPart + Send + Sync + 'static {
     None
   }
 
+  /// Returns the name of the state machine it starts, for checks and graphs; `None` for an action that starts none.
+  fn get_started(&self) -> Option<&str> {
+    None
+  }
+
   /// Changes `subject`; `false` when it cannot take the change, which then changes nothing.
   fn run(&self, api: &mut GameObjectApi<'_>, subject: Self::Subject) -> bool;
 }

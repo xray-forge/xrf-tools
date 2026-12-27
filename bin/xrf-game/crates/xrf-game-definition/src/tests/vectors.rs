@@ -4,6 +4,7 @@ use xrf_math::glam::Vec3;
 
 use crate::Definition;
 use crate::issue::definition_issues::DefinitionIssues;
+use crate::load::definition_kinds::DefinitionKinds;
 use crate::load::definition_loader::DefinitionLoader;
 use crate::tests::fixtures::{BASE, EffectKind, layer};
 
@@ -20,7 +21,10 @@ struct Light {
 }
 
 fn read(fields: &str) -> (Option<Light>, Vec<String>) {
-  let mut loader: DefinitionLoader = DefinitionLoader::new(&[layer(&[(BASE, &format!("[effect.lamp]\n{fields}\n"))])]);
+  let mut loader: DefinitionLoader = DefinitionLoader::new(
+    DefinitionKinds::default().with::<Light>(),
+    &[layer(&[(BASE, &format!("[effect.lamp]\n{fields}\n"))])],
+  );
   let light: Option<Light> = loader.read::<Light>().remove("lamp");
   let issues: DefinitionIssues = loader.finish();
 

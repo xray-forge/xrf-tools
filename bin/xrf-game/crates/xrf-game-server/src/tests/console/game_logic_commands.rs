@@ -6,7 +6,7 @@ use xrf_game_state::fixtures::fixture_states::{state, static_data_mut};
 use xrf_game_state::{GameDefinitions, GameState};
 
 use crate::fixtures::fixture_server::wait_line;
-use crate::read::logic::game_rule_text::GameRuleText;
+use crate::read::logic::game_logic_text::GameLogicText;
 use crate::tests::fixtures::ServerConsole;
 
 #[test]
@@ -43,7 +43,10 @@ do.1 = { action = set_fact, fact = robbed }
   let mut console: ServerConsole = ServerConsole::over(game);
   let mut answer = |line: &str| -> ConsoleAnswer { wait_line(&mut console.ask(line)) };
 
-  assert_eq!(answer("logic trace").lines, ["No such rule has fired lately"]);
+  assert_eq!(
+    answer("logic trace").lines,
+    ["No such rule or state machine has fired lately"]
+  );
   assert_eq!(answer("logic rules unknown").lines, ["None of the 3 declared rules"]);
   assert_eq!(answer("facts set robbed").lines, ["Fact 'robbed' is true"]);
 
@@ -74,6 +77,96 @@ do.1 = { action = set_fact, fact = robbed }
 }
 
 #[test]
+fn shows_where_a_state_machine_stands_and_what_it_waits_for_and_moves_it() {
+  let GameDefinitions {
+    facts, state_machines, ..
+  } = read_definitions(
+    "\
+[fact.met]
+
+[state_machine.quest]
+initial = offered
+autostart = true
+transitions.1 = { when.event = death, if = subject == actor, to = failed }
+states.offered.enter.1 = { action = set_fact, fact = met, value = false }
+states.offered.transitions.1 = { if = met, to = quest_done }
+states.quest_done.final = true
+states.quest_done.enter.1 = { action = start_state_machine, state_machine = quest.spare }
+states.failed.final = true
+
+[state_machine.quest.spare]
+initial = idle
+states.idle.final = true
+",
+  );
+  let mut game: GameState = state();
+  let data = static_data_mut(&mut game);
+
+  data.facts = facts;
+  data.state_machines = state_machines;
+
+  let mut console: ServerConsole = ServerConsole::over(game);
+  let mut answer = |line: &str| -> ConsoleAnswer { wait_line(&mut console.ask(line)) };
+
+  assert_eq!(
+    answer("logic state_machines unknown").lines,
+    ["None of the 2 declared state machines"]
+  );
+  assert_eq!(
+    answer("logic enter_state quest").lines,
+    ["State machine 'quest' enters its initial state"]
+  );
+
+  let list: Vec<String> = answer("logic state_machines").lines;
+
+  assert!(list[0].starts_with("quest        in offered for "), "{list:?}");
+  assert_eq!(list[1], "quest.spare  not started");
+
+  assert_eq!(
+    answer("logic state_machine quest").lines[1..],
+    [
+      "starts quest.spare",
+      "state failed (final)",
+      "state offered (initial)",
+      "    do action = set_fact, fact = met, value = false",
+      "state quest_done (final)",
+      "    do action = start_state_machine, state_machine = quest.spare",
+      "> offered -> quest_done, if met; met reads false",
+      "> any state -> failed, at each death, if subject == actor",
+    ]
+  );
+  assert_eq!(answer("facts set met").lines, ["Fact 'met' is true"]);
+  assert!(
+    answer("logic state_machines quest")
+      .lines
+      .contains(&String::from("quest        finished in quest_done"))
+  );
+
+  // The state machine it starts fires after it, on the next tick.
+  let trace: Vec<String> = answer("logic trace quest").lines;
+  let head: usize = trace
+    .iter()
+    .position(|line| line.ends_with(": quest offered -> quest_done, met changed"))
+    .expect("the transition taken");
+
+  assert_eq!(
+    trace[head + 1..head + 3],
+    [
+      "  if met: true, reads true",
+      "  do action = start_state_machine, state_machine = quest.spare: done",
+    ]
+  );
+  assert_eq!(
+    answer("logic state_machine qest").lines,
+    ["no definition declares a state machine 'qest'; did you mean 'quest'?"]
+  );
+  assert_eq!(
+    answer("logic enter_state quest gone").lines,
+    ["Not taken: state machine 'quest' has no state 'gone', only failed, offered, quest_done"]
+  );
+}
+
+#[test]
 fn names_everyone_an_event_concerns() {
   let death: ExpressionRoles = ExpressionRoles {
     subject: Some(ObjectId::of_index(7)),
@@ -81,6 +174,6 @@ fn names_everyone_an_event_concerns() {
     ..ExpressionRoles::default()
   };
 
-  assert_eq!(GameRuleText::describe_roles(&death), " of 7, killer 3");
-  assert_eq!(GameRuleText::describe_roles(&ExpressionRoles::default()), "");
+  assert_eq!(GameLogicText::describe_roles(&death), " of 7, killer 3");
+  assert_eq!(GameLogicText::describe_roles(&ExpressionRoles::default()), "");
 }
