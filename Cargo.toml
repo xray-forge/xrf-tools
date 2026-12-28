@@ -59,6 +59,7 @@ uuid = "1.26.1"
 walkdir = "2.5.0"
 wgpu = { version = "31.0.0", default-features = false, features = ["std", "dx12", "vulkan", "metal", "wgsl", "counters"] }
 windows = "0.62.2"
+xray-archive = { path = "crates/xray-archive" }
 xray-particles = { path = "crates/xray-particles" }
 xray-sound = { path = "crates/xray-sound" }
 xrf-animation-envelope = { path = "crates/xrf-animation-envelope" }

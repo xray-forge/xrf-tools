@@ -10,8 +10,8 @@ log = { workspace = true }
 serde = { workspace = true }
 specta = { workspace = true, optional = true }
 walkdir = { workspace = true }
+xray-archive = { workspace = true }
 xrf-bytes = { workspace = true }
-xrf-chunk = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
@@ -20,8 +20,6 @@ xrf-hash = { workspace = true }
 xrf-ipc = { workspace = true, optional = true }
 xrf-job = { workspace = true }
 xrf-lz4 = { workspace = true }
-xrf-lzhuf = { workspace = true }
-xrf-lzo = { workspace = true }
 xrf-text = { workspace = true }
 
 [features]

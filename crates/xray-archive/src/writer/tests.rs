@@ -1,10 +1,11 @@
 use std::path::PathBuf;
 
+use xrf_fs::File;
+use xrf_hash::Crc32;
 use xrf_testing::GeneratedResources;
 
-use crate::archive_project::ArchiveProject;
-use crate::payload::ArchiveCompressor;
-use crate::volume::{ArchiveEntryCoding, ArchiveFileDescriptor, DbPayload, DbPayloadLocation, DbVolumeWriter};
+use crate::db_volume::DbVolume;
+use crate::writer::{ArchiveCompressor, DbPayload, DbPayloadLocation, DbVolumeWriter};
 
 const HEADER: &str = "[header]\r\nauto_load = true\r\nentry_point = gamedata\r\n";
 
@@ -18,7 +19,7 @@ fn payload_of<'p>(stored: &'p [u8], contents: &[u8]) -> DbPayload<'p> {
   DbPayload {
     stored,
     size_real: contents.len() as u32,
-    crc: ArchiveFileDescriptor::crc_of(contents),
+    crc: Crc32::of(contents),
   }
 }
 
@@ -46,20 +47,66 @@ fn a_written_volume_reads_back_through_the_reader() {
 
   assert_eq!(xrf_fs::metadata(&path).expect("the volume is there").len(), size);
 
-  let project: ArchiveProject = ArchiveProject::new(&path).expect("the volume opens");
-  let system: &ArchiveFileDescriptor = project.find_file("configs\\system.ltx").expect("listed");
+  let volume: DbVolume = DbVolume::read_from_path(&path).expect("the volume reads");
+  let file: File = File::open(&path).expect("the volume opens");
+  let read: Vec<(&str, bool, Vec<u8>)> = volume
+    .entries
+    .iter()
+    .map(|entry| {
+      (
+        &*entry.name,
+        entry.is_compressed(),
+        entry.read_bytes(&file).expect("entry reads"),
+      )
+    })
+    .collect();
 
-  assert_eq!(system.coding, ArchiveEntryCoding::Lzo);
-  assert_eq!(project.count_directories(), 1);
+  assert_eq!(volume.entry_point.as_deref(), Some("gamedata"));
+  assert_eq!(
+    read,
+    [
+      ("configs\\", false, Vec::new()),
+      ("configs\\system.ltx", true, text.clone()),
+      ("configs\\copy.ltx", true, text),
+      ("textures\\a.dds", false, b"texels".to_vec()),
+    ]
+  );
+}
 
-  for name in ["configs\\system.ltx", "configs\\copy.ltx"] {
-    assert_eq!(project.read_file_bytes(name).expect("entry reads"), text, "{name}");
+#[test]
+fn a_payload_unlike_its_row_is_refused() {
+  let path: PathBuf = create_path("damaged");
+  let text: Vec<u8> = b"section = value\r\n".repeat(64);
+  let coded: Vec<u8> = ArchiveCompressor::new().compress(&text);
+  let mut writer: DbVolumeWriter = DbVolumeWriter::create(&path, Some(HEADER)).expect("volume created");
+  let whole: DbPayload<'_> = payload_of(&coded, &text);
+
+  for (name, payload) in [
+    (
+      "crc.ltx",
+      DbPayload {
+        crc: whole.crc ^ 1,
+        ..whole
+      },
+    ),
+    (
+      "size.ltx",
+      DbPayload {
+        size_real: whole.size_real + 1,
+        ..whole
+      },
+    ),
+  ] {
+    writer.write_entry(name, &payload).expect("entry written");
   }
 
-  assert_eq!(
-    project.read_file_bytes("textures\\a.dds").expect("entry reads"),
-    b"texels"
-  );
+  writer.finish().expect("volume finished");
+
+  let file: File = File::open(&path).expect("the volume opens");
+
+  for entry in DbVolume::read_from_path(&path).expect("the volume reads").entries {
+    assert!(entry.read_bytes(&file).is_err(), "{}", entry.name);
+  }
 }
 
 #[test]

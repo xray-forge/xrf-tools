@@ -1,4 +1,4 @@
-use xrf_archive::{DbPayloadLocation, DbVolumeWriter};
+use xray_archive::{DbPayloadLocation, DbVolumeWriter};
 use xrf_error::XrfResult;
 
 use crate::pack::volume::ArchiveSetVolume;

@@ -1,4 +1,4 @@
-use crate::volume::name_table::ArchiveNameTable;
+use crate::name_table::ArchiveNameTable;
 
 /// Entry point, when the volume has metadata, and name table read from a `.db` volume's chunks.
 pub(crate) struct ArchiveHeader {

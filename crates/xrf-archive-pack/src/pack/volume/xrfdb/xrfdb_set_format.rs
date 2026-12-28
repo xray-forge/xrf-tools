@@ -1,6 +1,7 @@
 use std::path::Path;
 
-use xrf_archive::{ArchiveMetadata, XrfdbEncoder, XrfdbVolumeWriter};
+use xray_archive::ArchiveMetadata;
+use xrf_archive::{XrfdbEncoder, XrfdbVolumeWriter};
 use xrf_error::{XrfError, XrfResult};
 
 use crate::pack::config::{ArchivePackHeader, ArchivePackMode, ArchiveVolumeSettings};

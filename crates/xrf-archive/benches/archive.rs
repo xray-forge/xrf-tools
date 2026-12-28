@@ -10,10 +10,8 @@
 use std::hint::black_box;
 use std::path::{Path, PathBuf};
 
-use xrf_archive::{
-  ArchiveCompressor, ArchiveFileDescriptor, ArchiveOpenVolumes, ArchiveProject, ArchiveSharedPayload, DbPayload,
-  DbPayloadLocation, DbVolumeWriter,
-};
+use xray_archive::{ArchiveCompressor, DbPayload, DbPayloadLocation, DbVolumeWriter};
+use xrf_archive::{ArchiveFileDescriptor, ArchiveOpenVolumes, ArchiveProject, ArchiveSharedPayload};
 use xrf_bench::{BenchmarkId, Criterion, bench_main};
 use xrf_testing::GeneratedResources;
 

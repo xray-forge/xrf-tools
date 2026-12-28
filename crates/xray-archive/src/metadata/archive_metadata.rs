@@ -1,9 +1,12 @@
-use crate::volume::{ArchiveDataRoot, ArchiveDescriptor, ArchiveHeaderItem};
+use crate::metadata::ArchiveHeaderItem;
 
 /// Reads the `[header]` text of a volume's metadata chunk by the rules of `CInifile::Load`.
 pub struct ArchiveMetadata;
 
 impl ArchiveMetadata {
+  /// Directory under `$fs_root$` where a volume without metadata registers its entries.
+  pub const GAMEDATA_DIRECTORY: &'static str = "gamedata";
+
   /// Name of the metadata section, compared ignoring case.
   const SECTION: &str = "header";
 
@@ -59,19 +62,14 @@ impl ArchiveMetadata {
       .map(|item| item.value)
   }
 
-  /// Returns `entry_point` without its leading `$alias$\`.
-  pub(crate) fn find_root_path(entry_point: &str) -> String {
-    Self::strip_root_alias(entry_point).to_owned()
-  }
-
   /// Returns the prefix the engine puts before a volume's entry names under `$fs_root$`, given its entry point or
-  /// `None` without metadata (`CLocatorAPI::ProcessArchive`). An `.xrfdb` volume records this prefix itself.
+  /// `None` without metadata (`CLocatorAPI::ProcessArchive`).
   pub fn resolve_mount_prefix(entry_point: Option<&str>) -> String {
     match entry_point {
-      Some(entry_point) if !entry_point.eq_ignore_ascii_case(ArchiveDescriptor::GAMEDATA_DIRECTORY) => {
+      Some(entry_point) if !entry_point.eq_ignore_ascii_case(Self::GAMEDATA_DIRECTORY) => {
         Self::strip_root_alias(entry_point).replace('/', "\\")
       }
-      _ => format!("{}\\", ArchiveDescriptor::GAMEDATA_DIRECTORY),
+      _ => format!("{}\\", Self::GAMEDATA_DIRECTORY),
     }
   }
 
@@ -107,33 +105,11 @@ impl ArchiveMetadata {
       .collect()
   }
 
-  /// Returns whether the engine can mount `entry_point`: the `gamedata` literal in any case, or `$alias$\` followed by
-  /// single-separated directories ending in a separator.
-  ///
-  /// Other values crash `CLocatorAPI::LoadArchive` or register paths no lookup reaches.
-  pub fn is_mountable_entry_point(entry_point: &str) -> bool {
-    if entry_point.eq_ignore_ascii_case(ArchiveDescriptor::GAMEDATA_DIRECTORY) {
-      return true;
-    }
-
-    if !entry_point.starts_with('$') {
-      return false;
-    }
-
-    let Some((_, path)) = entry_point.split_once('\\') else {
-      return false;
-    };
-
-    let path: String = path.replace('/', "\\");
-
-    path.is_empty() || (path.ends_with('\\') && ArchiveDataRoot::is_spelled(&path))
-  }
-
   /// Removes the alias of an entry point starting with `$`: everything up to its first `\`, or all of it when there is
   /// none. Any other value is kept.
   ///
   /// `LoadArchive` accepts any alias and mounts the rest under `$fs_root$`.
-  fn strip_root_alias(entry_point: &str) -> &str {
+  pub fn strip_root_alias(entry_point: &str) -> &str {
     if !entry_point.starts_with('$') {
       return entry_point;
     }
@@ -145,10 +121,11 @@ impl ArchiveMetadata {
 #[cfg(test)]
 mod tests {
   use super::ArchiveMetadata;
-  use crate::volume::ArchiveHeaderItem;
+  use crate::metadata::ArchiveHeaderItem;
 
   fn root_of(text: &str) -> Option<String> {
-    ArchiveMetadata::find_entry_point(text).map(|entry_point| ArchiveMetadata::find_root_path(&entry_point))
+    ArchiveMetadata::find_entry_point(text)
+      .map(|entry_point| ArchiveMetadata::strip_root_alias(&entry_point).to_owned())
   }
 
   #[test]
@@ -279,40 +256,6 @@ mod tests {
       ("gamedata", "gamedata"),
     ] {
       assert_eq!(ArchiveMetadata::strip_root_alias(entry_point), root, "'{entry_point}'");
-    }
-  }
-
-  #[test]
-  fn an_entry_point_is_mountable_as_gamedata_or_an_alias_with_a_path() {
-    for entry_point in [
-      "gamedata",
-      "GameData",
-      "$fs_root$\\gamedata\\",
-      "$$\\meshes\\",
-      "$fs_root$\\levels/",
-      "$fs_root$\\",
-    ] {
-      assert!(
-        ArchiveMetadata::is_mountable_entry_point(entry_point),
-        "'{entry_point}'"
-      );
-    }
-
-    for entry_point in [
-      "mydata\\",
-      "$game_data$",
-      "\"$fs_root$\\gamedata\\\"",
-      "",
-      "$fs_root$\\gamedata",
-      "$$\\meshes",
-      "$fs_root$\\gamedata\\\\",
-      "$fs_root$\\\\gamedata\\",
-      "$fs_root$\\gamedata\\\\configs\\",
-    ] {
-      assert!(
-        !ArchiveMetadata::is_mountable_entry_point(entry_point),
-        "'{entry_point}'"
-      );
     }
   }
 }

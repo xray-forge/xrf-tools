@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use xrf_archive::{ArchiveCompressor, DbVolumeWriter};
+use xray_archive::{ArchiveCompressor, DbVolumeWriter};
 use xrf_error::{XrfError, XrfResult};
 
 use crate::pack::config::{ArchivePackHeader, ArchivePackMode, ArchiveVolumeSettings};
@@ -73,7 +73,7 @@ impl ArchiveSetFormat for DbSetFormat {
 
 #[cfg(test)]
 mod tests {
-  use xrf_archive::DbVolumeWriter;
+  use xray_archive::DbVolumeWriter;
 
   use super::DbSetFormat;
   use crate::pack::config::{ArchivePackHeader, ArchiveVolumeSettings};

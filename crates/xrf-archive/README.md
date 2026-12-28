@@ -1,10 +1,11 @@
 # xrf-archive
 
-Opens X-Ray archive volumes, lists their entries, reads or copies their unpacked contents, and writes single volumes.
+Opens archive volumes, lists their entries, reads or copies their unpacked contents, and writes `.xrfdb` volumes.
 A **volume** is one file, such as `configs.db0` or `patch.xdb`. A **volume set** is a group of volumes merged into one
 name table through `ArchiveProject`.
 
-Volumes come in two formats, both read through the same calls:
+Volumes come in two formats, both read through the same calls. The engine's own is read, unpacked and written by
+[xray-archive](../xray-archive/README.md), whose rows this crate turns into its own entries:
 
 | Format  | Extensions      | Read by                              | Payloads                                 |
 | ------- | --------------- | ------------------------------------ | ---------------------------------------- |
@@ -96,10 +97,6 @@ An `ArchiveDescriptor` has two paths for its volume:
   literal and for a volume without metadata. The engine joins prefix and name as they are, so an entry point of
   `$fs_root$\gamedata` registers `configs\system.ltx` at `gamedataconfigs\system.ltx`.
 
-`ArchiveMetadata::read_header` reads the metadata as the engine's INI loader does: it drops `;` and `//` comments and
-all whitespace outside quotes, and ignores the case of section names. A metadata chunk without an `entry_point` fails
-the open.
-
 ## Read bytes or text
 
 `read_file_bytes(name)` returns the whole unpacked payload without a size limit, so the caller decides what is safe to
@@ -165,45 +162,6 @@ fn main() -> xrf_error::XrfResult {
 - `write_verified` writes at the file's current position, which must be zero, and a failed copy can leave a partly
   written target.
 
-## Write a `.db` volume
-
-`DbVolumeWriter` writes the optional `[header]` text as chunk 666, then the payloads, then the descriptor table. The
-table is LZHUF-compressed when that is smaller, but only in a volume with a header, because `CLocatorAPI::LoadArchive`
-treats a compressed table without one as enciphered.
-
-```rust,no_run
-use xrf_archive::{ArchiveCompressor, ArchiveFileDescriptor, DbPayload, DbPayloadLocation, DbVolumeWriter};
-
-fn main() -> xrf_error::XrfResult {
-  let contents: &[u8] = b"[section]\r\nvalue = 1\r\n";
-  let stored: Vec<u8> = ArchiveCompressor::new().compress(contents);
-  let mut writer: DbVolumeWriter =
-    DbVolumeWriter::create("game/db/configs.db0", Some("[header]\r\nentry_point = gamedata\r\n"))?;
-
-  writer.write_directory(r"configs\")?;
-
-  let location: DbPayloadLocation = writer.write_entry(
-    r"configs\system.ltx",
-    &DbPayload {
-      stored: &stored,
-      size_real: contents.len() as u32,
-      crc: ArchiveFileDescriptor::crc_of(contents),
-    },
-  )?;
-
-  writer.write_alias(r"configs\copy.ltx", &location)?;
-
-  println!("{} bytes", writer.finish()?);
-
-  Ok(())
-}
-```
-
-- The caller decides which entries to compress. A reader tells LZO from raw by the sizes alone, so a compressed payload
-  must be smaller than its contents.
-- Offsets and sizes are 32-bit, so a payload that would end past 4 GiB of volume is refused.
-- The engine does not mount a volume dropped before `finish`.
-
 ## Write an `.xrfdb` volume
 
 Encoding is separate from writing, so several threads can encode entries while one writes them, in any order.
@@ -230,17 +188,14 @@ fn main() -> xrf_error::XrfResult {
 - `encode` stores LZ4 blocks when they take at most 0.875 of the contents' size, and raw bytes otherwise.
   `XrfdbPayload::new_raw` stores raw without trying, and `XrfdbEncoder::encode_parallel` compresses blocks on the Rayon
   pool, with the same lock rule as `read_bytes_parallel`.
-- Get the mount prefix from an entry point with `ArchiveMetadata::resolve_mount_prefix`.
+- Get the mount prefix from an entry point with `xray-archive`'s `ArchiveMetadata::resolve_mount_prefix`.
 - A volume dropped before `finish` is refused when read.
-
-For both formats:
-
-- The writers do not track names. The caller detects repeated names and shares equal contents through `write_alias`.
+- The writer does not track names. The caller detects repeated names and shares equal contents through `write_alias`.
 - To split a set by size, call `get_closed_size_with(name, payload)` before each write: it returns an upper bound on the
   volume size if finished right after that entry. `measure_rows` returns the bound for rows every volume repeats.
-- `ArchiveCompressor` and `XrfdbEncoder` keep their working tables between entries, so create one per worker.
-- Other crates compress payloads and compute their CRC32 (`ArchiveFileDescriptor::crc_of`) through this crate, not
-  through [xrf-lzo](../xrf-lzo/README.md) or [xrf-lz4](../xrf-lz4/README.md) directly.
+- `XrfdbEncoder` keeps its working tables between entries, so create one per worker.
+- Other crates encode the payloads of an `.xrfdb` volume through this crate, not through
+  [xrf-lz4](../xrf-lz4/README.md) directly.
 
 ## The `.xrfdb` layout
 
@@ -283,8 +238,7 @@ rows, which run to its end:
 
 ## Validation and errors
 
-- Opening a `.db` volume checks chunk bounds, descriptor row sizes, and that each entry name fits the engine's 520-byte
-  buffer with its terminator.
+- Opening a `.db` volume makes the checks of [xray-archive](../xray-archive/README.md).
 - Opening an `.xrfdb` volume checks its file list's CRC32, and every offset, size and block against the file's length
   and each other.
 - Reads and copies check that the stored bytes lie inside the volume, and that a payload decompresses to its recorded

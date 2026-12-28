@@ -5,6 +5,6 @@ pub struct DbPayload<'p> {
   pub stored: &'p [u8],
   /// Unpacked size in bytes.
   pub size_real: u32,
-  /// CRC32 of the unpacked bytes ([`crate::ArchiveFileDescriptor::crc_of`]).
+  /// CRC32 of the unpacked bytes.
   pub crc: u32,
 }

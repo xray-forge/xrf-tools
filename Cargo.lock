@@ -8230,6 +8230,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
+name = "xray-archive"
+version = "0.1.0"
+dependencies = [
+ "xrf-bytes",
+ "xrf-chunk",
+ "xrf-error",
+ "xrf-fs",
+ "xrf-hash",
+ "xrf-lzhuf",
+ "xrf-lzo",
+ "xrf-testing",
+ "xrf-text",
+]
+
+[[package]]
 name = "xray-particles"
 version = "0.1.0"
 dependencies = [
@@ -8295,9 +8310,9 @@ dependencies = [
  "serde",
  "specta",
  "walkdir",
+ "xray-archive",
  "xrf-bench",
  "xrf-bytes",
- "xrf-chunk",
  "xrf-collections",
  "xrf-error",
  "xrf-extension",
@@ -8306,8 +8321,6 @@ dependencies = [
  "xrf-ipc",
  "xrf-job",
  "xrf-lz4",
- "xrf-lzhuf",
- "xrf-lzo",
  "xrf-testing",
  "xrf-text",
 ]
@@ -8321,6 +8334,7 @@ dependencies = [
  "serde_json",
  "specta",
  "walkdir",
+ "xray-archive",
  "xrf-archive",
  "xrf-bench",
  "xrf-collections",

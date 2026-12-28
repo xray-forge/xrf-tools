@@ -16,7 +16,7 @@ assert_eq!(target, source);
 ```
 
 - The caller stores the uncompressed size and any checksum; the stream holds neither. An archive keeps both in the
-  entry descriptor ([xrf-archive](../xrf-archive/README.md)).
+  entry descriptor ([xray-archive](../xray-archive/README.md)).
 - Keep one `LzoEncoder` per worker and reuse it. It holds about 260 KB of tables. Each stream is independent of earlier
   ones.
 - `compress` panics on a source of 4 GiB or more. Data with no repeats compresses to a stream longer than the source.

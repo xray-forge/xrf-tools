@@ -6,10 +6,10 @@ use xrf_fs::format_path;
 use xrf_lzhuf::LzhufDecoder;
 use xrf_text::XrayEncoding;
 
-use crate::volume::ArchiveFileDescriptor;
-use crate::volume::archive_constants::{DESCRIPTOR_ROW_FIELDS_SIZE, MAXIMUM_ENTRY_NAME_SIZE};
-use crate::volume::name_table::archive_header_cipher::ArchiveHeaderCipher;
-use crate::volume::name_table::archive_name_table_coding::ArchiveNameTableCoding;
+use crate::archive_constants::{DESCRIPTOR_ROW_FIELDS_SIZE, MAXIMUM_ENTRY_NAME_SIZE};
+use crate::db_volume_entry::DbVolumeEntry;
+use crate::name_table::archive_header_cipher::ArchiveHeaderCipher;
+use crate::name_table::archive_name_table_coding::ArchiveNameTableCoding;
 
 /// Name table of a volume as stored, with its coding.
 pub(crate) struct ArchiveNameTable {
@@ -41,7 +41,7 @@ impl ArchiveNameTable {
   ///
   /// Returns an invalid error when the table does not decompress, a row is malformed, or no key opens an enciphered
   /// table, which names the volume at `path`.
-  pub(crate) fn read_entries(&self, path: &Path) -> XrfResult<Vec<ArchiveFileDescriptor>> {
+  pub(crate) fn read_entries(&self, path: &Path) -> XrfResult<Vec<DbVolumeEntry>> {
     match self.coding {
       ArchiveNameTableCoding::Plain => Self::read_rows(&self.stored),
       ArchiveNameTableCoding::Compressed => Self::read_rows(&LzhufDecoder::decompress(&self.stored)?),
@@ -49,7 +49,7 @@ impl ArchiveNameTable {
     }
   }
 
-  fn read_enciphered(&self, path: &Path) -> XrfResult<Vec<ArchiveFileDescriptor>> {
+  fn read_enciphered(&self, path: &Path) -> XrfResult<Vec<DbVolumeEntry>> {
     let mut first_error: Option<XrfError> = None;
 
     for cipher in ArchiveHeaderCipher::ALL {
@@ -71,9 +71,9 @@ impl ArchiveNameTable {
   }
 
   /// Reads the rows of a plain table.
-  fn read_rows(table: &[u8]) -> XrfResult<Vec<ArchiveFileDescriptor>> {
+  fn read_rows(table: &[u8]) -> XrfResult<Vec<DbVolumeEntry>> {
     let mut rest: &[u8] = table;
-    let mut entries: Vec<ArchiveFileDescriptor> = Vec::new();
+    let mut entries: Vec<DbVolumeEntry> = Vec::new();
 
     // Read until nothing is left, as `CLocatorAPI::LoadArchive` does, so trailing bytes are a cut-off row and an error.
     while !rest.is_empty() {
@@ -106,19 +106,13 @@ impl ArchiveNameTable {
       let offset: u32 = u32::from_le_bytes(Self::take(&mut rest)?);
       let name: Arc<str> = Arc::from(XrayEncoding::WINDOWS_1251.decode_field_borrowed(name_bytes)?.as_ref());
 
-      // In range: a table comes from one chunk, whose size is a `u32`.
-      let row: u32 = entries.len() as u32;
-
-      entries.push(
-        ArchiveFileDescriptor::new(
-          crc,
-          name,
-          u64::from(offset),
-          u64::from(size_compressed),
-          u64::from(size_real),
-        )
-        .at_row(row),
-      );
+      entries.push(DbVolumeEntry {
+        name,
+        offset: u64::from(offset),
+        size_compressed: u64::from(size_compressed),
+        size_real: u64::from(size_real),
+        crc,
+      });
     }
 
     Ok(entries)

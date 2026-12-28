@@ -9,8 +9,9 @@ Packs, unpacks and patches X-Ray archive volumes: the engine's `.db` and these t
 | `XrayWorldExtractor` | Extracts the winning assets of a mounted search |
 | `ArchivePatcher`     | Compares two trees and writes patch volumes     |
 
-[xrf-archive](../xrf-archive/README.md) reads and writes single volumes of either format, and
-[xrf-vfs](../xrf-vfs/README.md) resolves engine paths across loose files and archives.
+[xrf-archive](../xrf-archive/README.md) reads volumes of either format and writes `.xrfdb` ones,
+[xray-archive](../xray-archive/README.md) writes `.db` ones, and [xrf-vfs](../xrf-vfs/README.md) resolves engine paths
+across loose files and archives.
 
 ## Pack and unpack
 
@@ -141,7 +142,7 @@ println!("carried {} entries", published.get_carried_count());
 **Header.** Volumes get a mountable `[header]` by default (`auto_load = true`, `entry_point = $fs_root$\gamedata\`).
 Keep it unless you need another: the engine treats a headerless `.db` as an encrypted Shadow of Chernobyl archive.
 Packing refuses a header the engine cannot load. It needs `auto_load` and an `entry_point` that is `gamedata` or an
-alias followed by a path ending in a separator (`ArchiveMetadata::is_mountable_entry_point`).
+alias followed by a path ending in a separator.
 
 An `.xrfdb` volume stores only the mount prefix taken from `entry_point`.
 `ArchiveVolumeSettings::list_unstored_header_keys` lists the header keys it drops.

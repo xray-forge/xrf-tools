@@ -4,8 +4,8 @@ Compresses and decompresses X-Ray LZHUF payloads: the LZSS plus adaptive Huffman
 `_compressLZ` and `_decompressLZ`.
 
 X-Ray marks a chunk ID with bit 31 when its payload is coded this way. The engine can code any chunk written through
-`IWriter::w_chunk`; archive file descriptors are the most visible case: [xrf-archive](../xrf-archive/README.md) decodes
-a volume's descriptor chunk with this crate, and `xrf-archive-pack` encodes it.
+`IWriter::w_chunk`; archive file descriptors are the most visible case: [xray-archive](../xray-archive/README.md)
+codes a volume's descriptor chunk with this crate.
 
 ## Compress and read back
 
@@ -55,7 +55,7 @@ larger than the stream could yield. Both decoders reject a stream that ends befo
 sequence decodes, since every walk of the adaptive tree ends at a value.
 
 A successful decode only proves the output was produced; there is no checksum. Archive entries carry a CRC of their
-unpacked payload, which `xrf-archive` checks.
+unpacked payload, which `xray-archive` checks.
 
 ## Compatibility
 

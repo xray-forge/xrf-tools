@@ -44,7 +44,8 @@ README is also its crate's rustdoc page.
 
 | Crate                                            | Purpose                                                                         |
 | ------------------------------------------------ | ------------------------------------------------------------------------------- |
-| [xrf-archive](xrf-archive/README.md)             | Read and write `.db`, `.xdb` and `.xrfdb` volumes: entries and payloads         |
+| [xrf-archive](xrf-archive/README.md)             | Open sets of `.db`, `.xdb` and `.xrfdb` volumes, and write `.xrfdb` ones        |
+| [xray-archive](xray-archive/README.md)           | Read, unpack and write the engine's `.db` and `.xdb` volumes                    |
 | [xrf-archive-pack](xrf-archive-pack/README.md)   | Pack, extract, and patch archive volumes or extract mounted assets              |
 | [xrf-archive-stats](xrf-archive-stats/README.md) | Break an archive subject down by extension, directory, size, volume, and origin |
 | [xrf-extension](xrf-extension/README.md)         | Split file extensions and name the ones X-Ray game data ships                   |

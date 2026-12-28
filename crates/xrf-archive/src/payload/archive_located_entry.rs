@@ -1,14 +1,14 @@
 use std::cmp::min;
 use std::io::Write;
 
+use xray_archive::DbVolumeEntry;
+use xrf_bytes::DeclaredCount;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{File, format_path, read_exact_at};
 use xrf_hash::Crc32Hasher;
 use xrf_job::parallel::current_thread_index;
 use xrf_job::parallel::prelude::*;
-use xrf_lzo::LzoDecoder;
 
-use crate::archive_buffer::new_archive_buffer;
 use crate::payload::archive_block_piece::ArchiveBlockPiece;
 use crate::volume::{ArchiveBlockTable, ArchiveDescriptor, ArchiveEntryCoding, ArchiveFileDescriptor};
 
@@ -47,7 +47,8 @@ impl ArchiveLocatedEntry<'_> {
 
     self.ensure_known()?;
 
-    let mut contents: Vec<u8> = self.new_buffer(self.descriptor.size_real, "an unpacked archive entry")?;
+    let mut contents: Vec<u8> =
+      DeclaredCount::new(self.descriptor.size_real, "an unpacked archive entry").allocate_zeroed()?;
 
     self.read_range(0, &mut contents)?;
 
@@ -70,7 +71,8 @@ impl ArchiveLocatedEntry<'_> {
       return self.read_bytes();
     }
 
-    let mut contents: Vec<u8> = self.new_buffer(self.descriptor.size_real, "an unpacked archive entry")?;
+    let mut contents: Vec<u8> =
+      DeclaredCount::new(self.descriptor.size_real, "an unpacked archive entry").allocate_zeroed()?;
 
     ArchiveBlockPiece::split(self.blocks, self.descriptor, 0, &mut contents)?
       .into_par_iter()
@@ -153,7 +155,8 @@ impl ArchiveLocatedEntry<'_> {
       } else {
         Self::COPY_BUFFER_SIZE
       };
-      let mut buffer: Vec<u8> = self.new_buffer(min(step as u64, size), "a part of an archive entry")?;
+      let mut buffer: Vec<u8> =
+        DeclaredCount::new(min(step as u64, size), "a part of an archive entry").allocate_zeroed()?;
       let mut position: u64 = 0;
       let mut hasher: Crc32Hasher = Crc32Hasher::new();
 
@@ -189,27 +192,9 @@ impl ArchiveLocatedEntry<'_> {
 
   /// Reads and decompresses an LZO payload, checking its recorded size and CRC32.
   fn read_lzo(&self) -> XrfResult<Vec<u8>> {
-    let descriptor: &ArchiveFileDescriptor = self.descriptor;
-    let mut stored: Vec<u8> = self.new_buffer(descriptor.size_compressed, "an archived entry")?;
-
-    read_exact_at(self.file, &mut stored, descriptor.offset)?;
-
-    let mut contents: Vec<u8> = self.new_buffer(descriptor.size_real, "a decompressed archive entry")?;
-    let written: usize =
-      LzoDecoder::decompress_into(&stored, &mut contents).map_err(|error| self.describe_failure(error))?;
-
-    if written != contents.len() {
-      return Err(XrfError::invalid(format!(
-        "'{}' from '{}' decompressed to {written} bytes, and its descriptor records {}.",
-        descriptor.name,
-        format_path(&self.volume.path),
-        descriptor.size_real
-      )));
-    }
-
-    self.ensure_crc(ArchiveFileDescriptor::crc_of(&contents))?;
-
-    Ok(contents)
+    DbVolumeEntry::from(self.descriptor)
+      .read_bytes(self.file)
+      .map_err(|error| self.describe_failure(error))
   }
 
   fn ensure_crc(&self, crc: u32) -> XrfResult {
@@ -249,12 +234,5 @@ impl ArchiveLocatedEntry<'_> {
       self.descriptor.name,
       format_path(&self.volume.path)
     ))
-  }
-
-  fn new_buffer(&self, size: u64, what: &str) -> XrfResult<Vec<u8>> {
-    let size: usize = usize::try_from(size)
-      .map_err(|_| XrfError::invalid(format!("cannot hold the {size} bytes of '{}'", self.descriptor.name)))?;
-
-    new_archive_buffer(size, what)
   }
 }

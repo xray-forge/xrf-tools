@@ -14,6 +14,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 specta = { workspace = true, optional = true }
 walkdir = { workspace = true }
+xray-archive = { workspace = true }
 xrf-archive = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
@@ -26,8 +27,8 @@ xrf-units = { workspace = true }
 xrf-vfs = { workspace = true }
 
 [dev-dependencies]
-xrf-job = { workspace = true, features = ["testing"] }
 xrf-bench = { workspace = true }
+xrf-job = { workspace = true, features = ["testing"] }
 xrf-testing = { workspace = true }
 
 [[bench]]

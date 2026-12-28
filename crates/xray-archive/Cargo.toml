@@ -1,0 +1,22 @@
+[package]
+name = "xray-archive"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+xrf-bytes = { workspace = true }
+xrf-chunk = { workspace = true }
+xrf-error = { workspace = true }
+xrf-fs = { workspace = true }
+xrf-hash = { workspace = true }
+xrf-lzhuf = { workspace = true }
+xrf-lzo = { workspace = true }
+xrf-text = { workspace = true }
+
+[dev-dependencies]
+xrf-testing = { workspace = true }
+
+[lints]
+workspace = true

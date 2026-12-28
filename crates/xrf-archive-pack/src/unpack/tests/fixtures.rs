@@ -4,9 +4,10 @@ use std::io::Write;
 use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 
+use xray_archive::ArchiveCompressor;
 use xrf_archive::{
-  ArchiveBlockTable, ArchiveCompressor, ArchiveDescriptor, ArchiveFileDescriptor, ArchiveProject,
-  ArchiveVolumeContents, ArchiveVolumeFormat,
+  ArchiveBlockTable, ArchiveDescriptor, ArchiveFileDescriptor, ArchiveProject, ArchiveVolumeContents,
+  ArchiveVolumeFormat,
 };
 use xrf_error::XrfResult;
 use xrf_job::ExecutionRequest;

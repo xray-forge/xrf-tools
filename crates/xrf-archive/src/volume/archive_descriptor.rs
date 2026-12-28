@@ -2,6 +2,7 @@ use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
+use xray_archive::ArchiveMetadata;
 
 use crate::volume::{ArchiveEntryNaming, ArchiveVolumeFormat};
 
@@ -22,7 +23,7 @@ pub struct ArchiveDescriptor {
   /// prefix of an `.xrfdb` one.
   pub output_root_path: PathBuf,
   /// Prefix the engine puts before every entry name under `$fs_root$`, with backslashes
-  /// (`ArchiveMetadata::resolve_mount_prefix`).
+  /// ([`ArchiveMetadata::resolve_mount_prefix`]).
   ///
   /// It is the entry point without its alias, or `gamedata\` for the `gamedata` literal and volumes without metadata.
   /// Unlike `output_root_path`, it tells a volume without metadata from an entry point of `$fs_root$\`.
@@ -39,7 +40,7 @@ pub struct ArchiveDescriptor {
 
 impl ArchiveDescriptor {
   /// Default gamedata directory under `$fs_root$`, where volumes without metadata register entries.
-  pub const GAMEDATA_DIRECTORY: &'static str = "gamedata";
+  pub const GAMEDATA_DIRECTORY: &'static str = ArchiveMetadata::GAMEDATA_DIRECTORY;
 
   /// Alias prefixing entry names registered outside [`Self::GAMEDATA_DIRECTORY`].
   pub const FS_ROOT_ALIAS: &'static str = "$fs_root$";

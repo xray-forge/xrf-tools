@@ -367,7 +367,7 @@ mod tests {
   use std::path::{Path, PathBuf};
   use std::sync::Arc;
 
-  use xrf_chunk::XrayWrite;
+  use xray_archive::{DbPayload, DbVolumeWriter};
   use xrf_testing::GeneratedResources;
 
   use super::ArchiveProject;
@@ -378,29 +378,23 @@ mod tests {
   #[test]
   fn a_name_one_volume_records_twice_keeps_the_later_row_and_shadows_the_earlier() {
     // `CLocatorAPI::Register` overwrites a name it already holds within one volume too, so the earlier row is shadowed.
-    let mut descriptors: Vec<u8> = Vec::new();
-
-    for crc in [1u32, 2] {
-      let name: &[u8] = b"configs\\system.ltx";
-
-      descriptors.write_u16(16 + name.len() as u16).expect("header size");
-      descriptors.write_u32(0).expect("size real");
-      descriptors.write_u32(0).expect("size compressed");
-      descriptors.write_u32(crc).expect("crc");
-      descriptors.extend_from_slice(name);
-      descriptors.write_u32(0).expect("offset");
-    }
-
-    let mut bytes: Vec<u8> = Vec::new();
-
-    bytes.write_u32(1).expect("chunk id");
-    bytes.write_u32(descriptors.len() as u32).expect("chunk size");
-    bytes.extend_from_slice(&descriptors);
-
     let root: PathBuf = GeneratedResources::create_dir("archive_project/repeated_name").expect("scratch root");
     let path: PathBuf = root.join("configs.db0");
+    let mut writer: DbVolumeWriter = DbVolumeWriter::create(&path, None).expect("volume created");
 
-    xrf_fs::write(&path, bytes).expect("volume written");
+    for crc in [1u32, 2] {
+      let payload: DbPayload<'_> = DbPayload {
+        stored: &[],
+        size_real: 0,
+        crc,
+      };
+
+      writer
+        .write_entry("configs\\system.ltx", &payload)
+        .expect("entry written");
+    }
+
+    writer.finish().expect("volume finished");
 
     let project: ArchiveProject = ArchiveProject::new(&path).expect("the volume opens");
 
@@ -478,29 +472,16 @@ mod tests {
     );
   }
 
-  fn write_stored_volume(path: &Path, name: &str, payload: &[u8]) {
-    let mut bytes: Vec<u8> = Vec::new();
+  fn write_stored_volume(path: &Path, name: &str, contents: &[u8]) {
+    let mut writer: DbVolumeWriter = DbVolumeWriter::create(path, None).expect("volume created");
+    let payload: DbPayload<'_> = DbPayload {
+      stored: contents,
+      size_real: contents.len() as u32,
+      crc: ArchiveFileDescriptor::crc_of(contents),
+    };
 
-    bytes.write_u32(0).expect("data chunk id");
-    bytes.write_u32(payload.len() as u32).expect("data chunk size");
-    bytes.extend_from_slice(payload);
-
-    let mut descriptors: Vec<u8> = Vec::new();
-
-    descriptors.write_u16(16 + name.len() as u16).expect("header size");
-    descriptors.write_u32(payload.len() as u32).expect("size real");
-    descriptors.write_u32(payload.len() as u32).expect("size compressed");
-    descriptors
-      .write_u32(ArchiveFileDescriptor::crc_of(payload))
-      .expect("crc");
-    descriptors.extend_from_slice(name.as_bytes());
-    descriptors.write_u32(8).expect("offset");
-
-    bytes.write_u32(1).expect("table chunk id");
-    bytes.write_u32(descriptors.len() as u32).expect("table chunk size");
-    bytes.extend_from_slice(&descriptors);
-
-    xrf_fs::write(path, bytes).expect("volume written");
+    writer.write_entry(name, &payload).expect("entry written");
+    writer.finish().expect("volume finished");
   }
 
   #[test]

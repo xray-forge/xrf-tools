@@ -17,17 +17,6 @@ pub enum ArchiveEntryCoding {
   Unknown(#[serde(skip)] u8),
 }
 
-impl ArchiveEntryCoding {
-  /// Returns the coding of a `.db` entry, which records none: different sizes mean LZO, and equal sizes raw.
-  pub(crate) fn of_db_sizes(size_compressed: u64, size_real: u64) -> Self {
-    if size_compressed == size_real {
-      Self::Raw
-    } else {
-      Self::Lzo
-    }
-  }
-}
-
 impl Display for ArchiveEntryCoding {
   fn fmt(&self, formatter: &mut Formatter<'_>) -> FormatResult {
     match self {

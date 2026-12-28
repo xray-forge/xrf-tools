@@ -8,7 +8,7 @@
 use std::hint::black_box;
 use std::path::{Path, PathBuf};
 
-use xrf_archive::{ArchiveFileDescriptor, DbPayload, DbVolumeWriter};
+use xrf_archive::{XrfdbPayload, XrfdbVolumeWriter};
 use xrf_bench::{Criterion, bench_main};
 use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayArchiveSource, XrayAsset, XrayLookupScope, XraySearch, XrayVfs};
@@ -43,19 +43,14 @@ fn loose_name(index: usize) -> String {
 
 /// Writes a volume of stored entries numbered `first..first + count`, mounted at gamedata.
 fn write_volume(path: &Path, first: usize, count: usize) {
-  let mut writer: DbVolumeWriter =
-    DbVolumeWriter::create(path, Some("[header]\r\nauto_load = true\r\nentry_point = gamedata\r\n"))
-      .expect("a volume can be created");
+  let mut writer: XrfdbVolumeWriter = XrfdbVolumeWriter::create(path, "gamedata\\").expect("a volume can be created");
 
   for index in first..first + count {
     let contents: Vec<u8> = (0..PAYLOAD_SIZE).map(|byte| ((byte + index) % 251) as u8).collect();
-    let payload: DbPayload<'_> = DbPayload {
-      stored: &contents,
-      size_real: PAYLOAD_SIZE as u32,
-      crc: ArchiveFileDescriptor::crc_of(&contents),
-    };
 
-    writer.write_entry(&archived_name(index), &payload).expect("an entry");
+    writer
+      .write_entry(&archived_name(index), &XrfdbPayload::new_raw(contents))
+      .expect("an entry");
   }
 
   writer.finish().expect("a volume can be finished");
@@ -71,13 +66,13 @@ fn create_installation() -> (PathBuf, PathBuf) {
 
   for volume in 0..VOLUME_COUNT {
     write_volume(
-      &database.join(format!("textures.db{volume}")),
+      &database.join(format!("textures.xrfdb{volume}")),
       volume * ENTRY_COUNT,
       ENTRY_COUNT,
     );
   }
 
-  write_volume(&database.join("patches.db0"), ENTRY_COUNT / 2, PATCHED_COUNT);
+  write_volume(&database.join("patches.xrfdb0"), ENTRY_COUNT / 2, PATCHED_COUNT);
 
   for index in 0..LOOSE_COUNT {
     let path: PathBuf = gamedata.join(loose_name(index).replace('\\', "/"));

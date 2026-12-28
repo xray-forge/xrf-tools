@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
-use xrf_archive::{ArchiveHeaderItem, ArchiveMetadata};
+use xray_archive::{ArchiveHeaderItem, ArchiveMetadata};
+use xrf_archive::{ArchiveDataRoot, ArchiveDescriptor};
 use xrf_error::{XrfError, XrfResult};
 
 use crate::pack::config::ArchivePackHeaderEntry;
@@ -95,7 +96,7 @@ impl ArchivePackHeader {
   ///
   /// Returns an invalid error for an entry the engine reads back differently ([`Self::require_read_as_written`]), a key
   /// named twice, a missing `auto_load` or `entry_point`, and an `entry_point` the engine cannot mount
-  /// ([`ArchiveMetadata::is_mountable_entry_point`]).
+  /// ([`Self::is_mountable_entry_point`]).
   pub(crate) fn require_loadable(&self) -> XrfResult {
     for entry in &self.0 {
       Self::require_read_as_written(entry)?;
@@ -118,7 +119,7 @@ impl ArchivePackHeader {
       return Ok(());
     };
 
-    if !ArchiveMetadata::is_mountable_entry_point(entry_point) {
+    if !Self::is_mountable_entry_point(entry_point) {
       return Err(XrfError::invalid(format!(
         "Archive header entry point '{entry_point}' is neither 'gamedata' nor an alias followed by a path ending in \
          a separator, such as '$fs_root$\\gamedata\\'. 'CLocatorAPI::LoadArchive' asserts on the leading '$' and \
@@ -128,6 +129,28 @@ impl ArchivePackHeader {
     }
 
     Ok(())
+  }
+
+  /// Returns whether the engine can mount `entry_point`: the `gamedata` literal in any case, or `$alias$\` followed by
+  /// single-separated directories ending in a separator.
+  ///
+  /// Other values crash `CLocatorAPI::LoadArchive` or register paths no lookup reaches.
+  fn is_mountable_entry_point(entry_point: &str) -> bool {
+    if entry_point.eq_ignore_ascii_case(ArchiveDescriptor::GAMEDATA_DIRECTORY) {
+      return true;
+    }
+
+    if !entry_point.starts_with('$') {
+      return false;
+    }
+
+    let Some((_, path)) = entry_point.split_once('\\') else {
+      return false;
+    };
+
+    let path: String = path.replace('/', "\\");
+
+    path.is_empty() || (path.ends_with('\\') && ArchiveDataRoot::is_spelled(&path))
   }
 
   /// Refuses an entry whose line the engine reads back as another key or value.
@@ -209,5 +232,44 @@ impl Default for ArchivePackHeader {
       ArchivePackHeaderEntry::new(Self::KEY_AUTO_LOAD, "true"),
       ArchivePackHeaderEntry::new(Self::KEY_ENTRY_POINT, Self::DEFAULT_ENTRY_POINT),
     ])
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::ArchivePackHeader;
+
+  #[test]
+  fn an_entry_point_is_mountable_as_gamedata_or_an_alias_with_a_path() {
+    for entry_point in [
+      "gamedata",
+      "GameData",
+      "$fs_root$\\gamedata\\",
+      "$$\\meshes\\",
+      "$fs_root$\\levels/",
+      "$fs_root$\\",
+    ] {
+      assert!(
+        ArchivePackHeader::is_mountable_entry_point(entry_point),
+        "'{entry_point}'"
+      );
+    }
+
+    for entry_point in [
+      "mydata\\",
+      "$game_data$",
+      "\"$fs_root$\\gamedata\\\"",
+      "",
+      "$fs_root$\\gamedata",
+      "$$\\meshes",
+      "$fs_root$\\gamedata\\\\",
+      "$fs_root$\\\\gamedata\\",
+      "$fs_root$\\gamedata\\\\configs\\",
+    ] {
+      assert!(
+        !ArchivePackHeader::is_mountable_entry_point(entry_point),
+        "'{entry_point}'"
+      );
+    }
   }
 }

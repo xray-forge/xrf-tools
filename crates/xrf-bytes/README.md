@@ -29,7 +29,8 @@ front of a slice. It panics on a slice shorter than the number, so check a file'
 
 - `DeclaredCount` checks a count read from a file against the bytes left to hold its records. Reserving memory for a
   hostile count aborts the process instead of failing the parse. Understate the minimum record size: overstating it
-  rejects valid input.
+  rejects valid input. `allocate_zeroed` returns a buffer to read that many bytes into, or an error when it cannot be
+  allocated.
 - `u8::narrow`, `u16::narrow` and `u32::narrow(value, what)`, from the `FormatWidth` trait, narrow a length on write. A
   bare `as` would silently truncate it.
 

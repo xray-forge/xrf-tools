@@ -1,4 +1,4 @@
-//! The engine's volume format, written by [`xrf_archive::DbVolumeWriter`] with entries LZO-compressed as xrCompress
+//! The engine's volume format, written by [`xray_archive::DbVolumeWriter`] with entries LZO-compressed as xrCompress
 //! decides.
 
 mod db_entry;

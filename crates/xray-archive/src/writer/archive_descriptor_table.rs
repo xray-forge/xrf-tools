@@ -6,10 +6,8 @@ use xrf_chunk::{CHUNK_HEADER_SIZE, CHUNK_ID_COMPRESSED_MASK};
 use xrf_error::XrfResult;
 use xrf_lzhuf::LzhufEncoder;
 
-use crate::volume::archive_constants::{
-  CHUNK_ID_FILE_DESCRIPTORS, DESCRIPTOR_ROW_FIELDS_SIZE, DESCRIPTOR_ROW_SIZE_FIELD_SIZE,
-};
-use crate::volume::writer::{DbPayloadLocation, DescriptorName};
+use crate::archive_constants::{CHUNK_ID_FILE_DESCRIPTORS, DESCRIPTOR_ROW_FIELDS_SIZE, DESCRIPTOR_ROW_SIZE_FIELD_SIZE};
+use crate::writer::{DbPayloadLocation, DescriptorName};
 
 /// Descriptor rows of a volume, written as chunk 1.
 #[derive(Default)]

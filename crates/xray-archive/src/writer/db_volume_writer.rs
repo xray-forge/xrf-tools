@@ -7,9 +7,9 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_fs::File;
 use xrf_text::XrayEncoding;
 
-use crate::volume::ArchiveFileDescriptor;
-use crate::volume::archive_constants::{CHUNK_ID_DATA, CHUNK_ID_METADATA};
-use crate::volume::writer::{ArchiveDescriptorTable, DbPayload, DbPayloadLocation, DescriptorName};
+use crate::archive_constants::{CHUNK_ID_DATA, CHUNK_ID_METADATA};
+use crate::db_volume_entry::DbVolumeEntry;
+use crate::writer::{ArchiveDescriptorTable, DbPayload, DbPayloadLocation, DescriptorName};
 
 /// Writes one `.db` volume: the header chunk, the payloads as they come, then the descriptor table.
 ///
@@ -104,7 +104,7 @@ impl DbVolumeWriter {
   ///
   /// Returns an invalid error when the name is a file's or not one the engine reads.
   pub fn write_directory(&mut self, name: &str) -> XrfResult {
-    if !ArchiveFileDescriptor::is_directory_name(name) {
+    if !DbVolumeEntry::is_directory_name(name) {
       return Err(XrfError::invalid(format!(
         "archive directory '{name}' is not closed by a separator"
       )));
@@ -202,7 +202,7 @@ impl DbVolumeWriter {
   }
 
   fn ensure_file_name(name: &str) -> XrfResult {
-    if ArchiveFileDescriptor::is_directory_name(name) {
+    if DbVolumeEntry::is_directory_name(name) {
       return Err(XrfError::invalid(format!(
         "archive file '{name}' is named as a directory"
       )));

@@ -45,6 +45,22 @@ impl<'a> DeclaredCount<'a> {
   pub fn reserve<T>(self, budget: u64, min_record_size: u64) -> XrfResult<Vec<T>> {
     self.ensure_fits(budget, min_record_size)?;
 
+    self.reserve_exact()
+  }
+
+  /// Returns a zeroed buffer of as many bytes as the count, allocated fallibly.
+  ///
+  /// It checks no budget. Use it to read or unpack bytes in one call, when nothing else limits their count.
+  pub fn allocate_zeroed(self) -> XrfResult<Vec<u8>> {
+    let mut buffer: Vec<u8> = self.reserve_exact()?;
+
+    // In range: the reservation above refuses a count over the platform's limit.
+    buffer.resize(self.count as usize, 0);
+
+    Ok(buffer)
+  }
+
+  fn reserve_exact<T>(self) -> XrfResult<Vec<T>> {
     let capacity: usize = usize::try_from(self.count).map_err(|_| {
       XrfError::invalid(format!(
         "{} declares {} entries, over the platform limit",
@@ -69,6 +85,14 @@ mod tests {
   use xrf_error::XrfResult;
 
   use super::DeclaredCount;
+
+  #[test]
+  fn allocates_a_zeroed_buffer_of_the_count() -> XrfResult {
+    assert_eq!(DeclaredCount::new(4, "test bytes").allocate_zeroed()?, [0, 0, 0, 0]);
+    assert!(DeclaredCount::new(u64::MAX, "test bytes").allocate_zeroed().is_err());
+
+    Ok(())
+  }
 
   #[test]
   fn accepts_count_that_fits_the_budget() -> XrfResult {

@@ -1,4 +1,5 @@
-use xrf_archive::{ArchiveCompressor, ArchiveFileDescriptor, DbPayload};
+use xray_archive::{ArchiveCompressor, DbPayload};
+use xrf_archive::ArchiveFileDescriptor;
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::{XrayExtension, XrayExtensionOf};
 

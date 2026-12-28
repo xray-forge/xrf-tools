@@ -2,6 +2,7 @@ use std::borrow::Cow;
 use std::sync::Arc;
 
 use serde::Serialize;
+use xray_archive::DbVolumeEntry;
 use xrf_hash::Crc32;
 
 use crate::volume::{ArchiveEntryCoding, ArchiveEntryNaming, ArchivePrecedence};
@@ -44,21 +45,16 @@ pub struct ArchiveFileDescriptor {
 }
 
 impl ArchiveFileDescriptor {
-  /// Creates a descriptor from the fields of a `.db` row. Different sizes mean LZO, and equal sizes raw.
+  /// Creates a descriptor from the fields of a `.db` row, whose sizes tell its coding
+  /// ([`DbVolumeEntry::is_compressed`]).
   pub fn new(crc: u32, name: Arc<str>, offset: u64, size_compressed: u64, size_real: u64) -> Self {
-    Self {
-      authored_name: Arc::clone(&name),
-      coding: ArchiveEntryCoding::of_db_sizes(size_compressed, size_real),
-      crc,
-      first_block: 0,
-      is_directory: Self::is_directory_name(&name),
+    Self::from(DbVolumeEntry {
       name,
       offset,
       size_compressed,
       size_real,
-      row: 0,
-      volume: 0,
-    }
+      crc,
+    })
   }
 
   /// Returns the entry with the coding and first block of an `.xrfdb` row.
@@ -114,6 +110,41 @@ impl ArchiveFileDescriptor {
   /// Returns the CRC32 of unpacked contents, as [`Self::crc`] records it in both formats.
   pub fn crc_of(contents: &[u8]) -> u32 {
     Crc32::of(contents)
+  }
+}
+
+impl From<DbVolumeEntry> for ArchiveFileDescriptor {
+  fn from(entry: DbVolumeEntry) -> Self {
+    Self {
+      authored_name: Arc::clone(&entry.name),
+      coding: if entry.is_compressed() {
+        ArchiveEntryCoding::Lzo
+      } else {
+        ArchiveEntryCoding::Raw
+      },
+      crc: entry.crc,
+      first_block: 0,
+      is_directory: Self::is_directory_name(&entry.name),
+      name: entry.name,
+      offset: entry.offset,
+      size_compressed: entry.size_compressed,
+      size_real: entry.size_real,
+      row: 0,
+      volume: 0,
+    }
+  }
+}
+
+impl From<&ArchiveFileDescriptor> for DbVolumeEntry {
+  /// Returns the row an entry of a `.db` volume was read from.
+  fn from(descriptor: &ArchiveFileDescriptor) -> Self {
+    Self {
+      name: Arc::clone(&descriptor.authored_name),
+      offset: descriptor.offset,
+      size_compressed: descriptor.size_compressed,
+      size_real: descriptor.size_real,
+      crc: descriptor.crc,
+    }
   }
 }
 

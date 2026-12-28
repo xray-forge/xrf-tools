@@ -2,11 +2,11 @@ use std::fmt::Display;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use xrf_bytes::DeclaredCount;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{File, format_path, read_exact_at};
 use xrf_lz4::Lz4Decoder;
 
-use crate::archive_buffer::new_archive_buffer;
 use crate::volume::{ArchiveBlockTable, ArchiveEntryCoding, ArchiveFileDescriptor, ArchiveListing};
 use crate::xrfdb::payload::XrfdbPayloadLocation;
 use crate::xrfdb::table::XrfdbTableCursor;
@@ -154,7 +154,6 @@ impl<'a> XrfdbVolumeReader<'a> {
     while !cursor.is_empty() {
       let location: XrfdbPayloadLocation = cursor.read_location().map_err(|error| self.new_table_error(&error))?;
       let name: Arc<str> = Arc::from(cursor.read_name().map_err(|error| self.new_table_error(&error))?);
-      // In range: the list is under 4 GiB, and a row takes more than one byte.
       let entry: ArchiveFileDescriptor = ArchiveFileDescriptor::new(
         location.crc,
         name,
@@ -162,8 +161,7 @@ impl<'a> XrfdbVolumeReader<'a> {
         location.size_compressed,
         location.size_real,
       )
-      .coded_as(location.get_coding(), location.first_block)
-      .at_row(entries.len() as u32);
+      .coded_as(location.get_coding(), location.first_block);
 
       self.ensure_placed(header, &entry, blocks)?;
 
@@ -221,10 +219,7 @@ impl<'a> XrfdbVolumeReader<'a> {
   }
 
   fn new_buffer(size: u64) -> XrfResult<Vec<u8>> {
-    new_archive_buffer(
-      usize::try_from(size).map_err(|_| XrfError::invalid(format!("cannot hold {size} bytes of an archive")))?,
-      "an archive file list",
-    )
+    DeclaredCount::new(size, "an archive file list").allocate_zeroed()
   }
 
   fn new_table_error(&self, error: &XrfError) -> XrfError {
