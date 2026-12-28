@@ -120,11 +120,11 @@ category = "Verification"
 dependencies = ["check-format", "lint", "test", "test-derive", "test-doc", "verify-ui"]
 
 [tasks.test-game]
-description = "Run the tests of the native game's crates (bin/xrf-game), its MCP bridge (bin/xrf-game-mcp) and their wire (crates/xrf-game-wire), their READMEs' examples included."
+description = "Run the tests of the native game's crates (bin/xrf-game), its MCP bridge (bin/xrf-game-mcp) and their wire (crates/xrf-game-wire), but for their documentation examples, which test-doc runs."
 category = "Verification"
 dependencies = ["fetch-sdks"]
 command = "cargo"
-args = ["test", "--locked", "-p", "xrf-game", "-p", "xrf-game-*"]
+args = ["test", "--locked", "--tests", "-p", "xrf-game", "-p", "xrf-game-*"]
 
 [tasks.lint-game]
 description = "Run Clippy on the native game's crates and their tests. Warnings fail the task."

@@ -140,7 +140,8 @@ llvm-symbolizer --relative-address --obj=xrf-game.exe <offset>
 | `verify-ui`       | Installs locked TypeScript dependencies, then typechecks, tests, and lints every workspace member.  |
 | `verify`          | Runs the CI-gated suite: format check, lint, workspace tests, derive diagnostics, doc examples, UI. |
 
-To check one application while you work on it, use its own tasks. They do not replace `verify` before a push.
+To check one application while you work on it, use its own tasks. They leave out the documentation examples, which
+`test-doc` runs, and do not replace `verify` before a push.
 
 | Task           | What it does                                                                               |
 | -------------- | ------------------------------------------------------------------------------------------ |
