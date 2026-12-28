@@ -56,6 +56,21 @@ fn collect_sources(directory: &Path, sources: &mut Vec<PathBuf>) {
   }
 }
 
+/// Returns whether `line` derives serde's `Serialize`, and not a trait whose name only ends in it.
+fn derives_serialize(line: &str) -> bool {
+  line.contains("derive(")
+    && line
+      .split(|character: char| !character.is_alphanumeric() && character != '_')
+      .any(|name| name == "Serialize")
+}
+
+#[test]
+fn derives_of_other_traits_are_no_serde_ones() {
+  assert!(derives_serialize("#[derive(Clone, Serialize)]"));
+  assert!(derives_serialize("#[derive(serde::Serialize)]"));
+  assert!(!derives_serialize("#[derive(Clone, StateSerialize)]"));
+}
+
 #[test]
 fn every_serialized_duration_is_a_millisecond_count() {
   let workspace: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -82,7 +97,7 @@ fn every_serialized_duration_is_a_millisecond_count() {
     let mut is_serialized: bool = false;
 
     for (index, line) in lines.iter().enumerate() {
-      if line.contains("derive(") && line.contains("Serialize") {
+      if derives_serialize(line) {
         is_serialized = true;
       } else if line.starts_with('}') {
         is_serialized = false;
