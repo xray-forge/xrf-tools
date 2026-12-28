@@ -22,31 +22,28 @@ impl CrashMonitor {
     (arguments.next()? == flag).then(|| arguments.next().map(PathBuf::from))?
   }
 
-  /// Serves the program that started this process on `socket` until it ends or has its dump, giving its crashes to
-  /// `handler`.
+  /// Serves the program that started this process on `socket` until that program's process is gone, giving its crashes
+  /// to `handler`.
   ///
   /// # Errors
   ///
-  /// Returns an error when the socket cannot be opened or fails.
-  pub fn run(socket: &Path, handler: impl CrashMonitorHandler + 'static) -> XrfResult<()> {
+  /// Returns an error when the socket cannot be opened or fails. A call of the handler that takes over ten seconds ends
+  /// the process instead, so the program does not wait for ever.
+  pub fn run(socket: &Path, handler: Arc<impl CrashMonitorHandler + 'static>) -> XrfResult<()> {
     let mut server: Server = Server::with_name(SocketName::Path(socket))
       .map_err(|error| XrfError::internal(format!("the socket '{}' cannot be opened: {error}", socket.display())))?;
-    let is_finished: Arc<AtomicBool> = Arc::default();
-    let is_ended: Arc<AtomicBool> = Arc::clone(&is_finished);
+    let is_ended: Arc<AtomicBool> = Arc::default();
+    let ended: Arc<AtomicBool> = Arc::clone(&is_ended);
 
     // The program writes nothing here, so the input ends when the program does, connected or not.
     thread::spawn(move || {
       let _ = io::copy(&mut io::stdin().lock(), &mut io::sink());
 
-      is_ended.store(true, Ordering::Relaxed);
+      ended.store(true, Ordering::Relaxed);
     });
 
     server
-      .run(
-        Box::new(CrashMonitorServer::new(handler, Arc::clone(&is_finished))),
-        &is_finished,
-        None,
-      )
+      .run(Box::new(CrashMonitorServer::new(handler)), &is_ended, None)
       .map_err(|error| XrfError::internal(format!("the crash monitor stopped: {error}")))
   }
 }

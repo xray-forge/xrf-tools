@@ -5,17 +5,19 @@ use crate::deliberate_crash::DeliberateCrash;
 pub(super) enum CrashEnd {
   /// Exit with nothing asked of the monitor.
   Exit,
-  /// Exit after a dump it asked for.
+  /// Exit after a dump it asked for and a message.
   Dump,
-  /// Exit after asking for a dump that cannot be written.
+  /// Exit after asking for a dump that cannot be written, and a message.
   FailedDump,
+  /// Exit after the monitor hung on a message and ended.
+  HangingMonitor,
   Crash(DeliberateCrash),
 }
 
 impl CrashEnd {
   /// Finds the end that `text` names in its debug format.
   pub(super) fn find(text: &str) -> Self {
-    [Self::Exit, Self::Dump, Self::FailedDump]
+    [Self::Exit, Self::Dump, Self::FailedDump, Self::HangingMonitor]
       .into_iter()
       .chain(DeliberateCrash::ALL.map(Self::Crash))
       .find(|end| format!("{end:?}") == text)

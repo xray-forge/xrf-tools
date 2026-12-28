@@ -33,6 +33,7 @@ assert!(process.find_executable().is_ok_and(|executable| executable.is_some()));
 | ------------------- | -------------------------------------------------- | ----------------------------- | ----------------- |
 | `read_memory`       | Every figure; the private set from Windows 10 1809 | Footprint and resident memory | Unsupported       |
 | `find_executable`   | Yes                                                | Yes                           | Yes               |
+| `withhold_streams`  | Yes                                                | Nothing to do                 | Nothing to do     |
 | `terminate_current` | Yes                                                | Yes                           | Yes               |
 | `hold`              | Nothing to do                                      | Keeps App Nap off             | Nothing to do     |
 | `load_linked`       | Loads the file                                     | Checks the symbol             | Checks the symbol |

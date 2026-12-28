@@ -1,6 +1,5 @@
 use std::io;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use minidumper::{Error, LoopAction, MinidumpBinary, ServerHandler};
@@ -10,32 +9,30 @@ use xrf_fs::File;
 use crate::crash_cause::CrashCause;
 use crate::crash_message::CrashMessage;
 use crate::crash_monitor_handler::CrashMonitorHandler;
+use crate::crash_monitor_watchdog::CrashMonitorWatchdog;
 
 /// Messages of the client, read into what the handler takes.
 pub(crate) struct CrashMonitorServer<H> {
-  handler: H,
-  /// Set once a dump was asked for, which ends the monitor after the answer. An abort follows a panic's dump and is no
-  /// second crash.
-  is_finished: Arc<AtomicBool>,
+  handler: Arc<H>,
+  watchdog: CrashMonitorWatchdog,
   received: Mutex<Received>,
 }
 
 #[derive(Default)]
 struct Received {
-  /// Parts of a context that has not ended.
-  context: Vec<u8>,
-  /// File the program asked its dump to be written to; `None` for a native crash.
-  requested: Option<PathBuf>,
+  /// Parts of a message that has not ended.
+  parts: Vec<u8>,
   /// File the dump is being written to.
   written: Option<PathBuf>,
+  /// Cause of the native crash being dumped; `None` for a dump the program asked for.
   cause: Option<CrashCause>,
 }
 
 impl<H: CrashMonitorHandler> CrashMonitorServer<H> {
-  pub(crate) fn new(handler: H, is_finished: Arc<AtomicBool>) -> Self {
+  pub(crate) fn new(handler: Arc<H>) -> Self {
     Self {
       handler,
-      is_finished,
+      watchdog: CrashMonitorWatchdog::start(),
       received: Mutex::default(),
     }
   }
@@ -43,38 +40,57 @@ impl<H: CrashMonitorHandler> CrashMonitorServer<H> {
   fn lock(&self) -> MutexGuard<'_, Received> {
     self.received.lock().unwrap_or_else(PoisonError::into_inner)
   }
-}
 
-impl<H: CrashMonitorHandler> ServerHandler for CrashMonitorServer<H> {
-  fn create_minidump_file(&self) -> io::Result<(File, PathBuf)> {
-    self.is_finished.store(true, Ordering::Relaxed);
-
-    let requested: Option<PathBuf> = self.lock().requested.clone();
-    let path: PathBuf = match requested {
-      Some(path) => path,
-      None => self.handler.place_dump().map_err(io::Error::other)?,
-    };
+  /// Creates the dump's file, with its directory, where the handler places it.
+  fn create_dump(&self) -> XrfResult<(File, PathBuf)> {
+    let path: PathBuf = self.handler.place_dump()?;
 
     if let Some(directory) = path.parent() {
       xrf_fs::create_dir_all(directory)?;
     }
 
-    let file: File = File::create(&path)?;
+    Ok((File::create(&path)?, path))
+  }
 
-    self.lock().written = Some(path.clone());
+  /// Gives the handler the end of the dump, and the native crash it is of, if any.
+  fn finish_dump(&self, dump: XrfResult<PathBuf>) {
+    let cause: Option<CrashCause> = self.lock().cause.take();
 
-    Ok((file, path))
+    self.handler.take_dump(dump);
+
+    if let Some(cause) = cause {
+      self.handler.report_crash(cause);
+    }
+
+    self.watchdog.leave();
+  }
+}
+
+impl<H: CrashMonitorHandler> ServerHandler for CrashMonitorServer<H> {
+  fn create_minidump_file(&self) -> io::Result<(File, PathBuf)> {
+    self.watchdog.enter();
+
+    match self.create_dump() {
+      Ok((file, path)) => {
+        self.lock().written = Some(path.clone());
+
+        Ok((file, path))
+      }
+      // The server tells nothing more of a dump without a file.
+      Err(error) => {
+        let failed: io::Error = io::Error::other(error.to_string());
+
+        self.finish_dump(Err(error));
+
+        Err(failed)
+      }
+    }
   }
 
   fn on_minidump_created(&self, result: Result<MinidumpBinary, Error>) -> LoopAction {
-    let mut received: MutexGuard<'_, Received> = self.lock();
-    let written: Option<PathBuf> = received.written.take();
-    let is_requested: bool = received.requested.take().is_some();
-    let cause: Option<CrashCause> = received.cause.take();
+    let written: Option<PathBuf> = self.lock().written.take();
 
-    drop(received);
-
-    let dump: XrfResult<PathBuf> = match result {
+    self.finish_dump(match result {
       Ok(dump) => Ok(dump.path),
       Err(error) => {
         // Half a dump opens in no debugger.
@@ -84,11 +100,7 @@ impl<H: CrashMonitorHandler> ServerHandler for CrashMonitorServer<H> {
 
         Err(XrfError::internal(format!("the dump cannot be written: {error}")))
       }
-    };
-
-    if !is_requested {
-      self.handler.report_crash(cause, dump);
-    }
+    });
 
     LoopAction::Continue
   }
@@ -97,14 +109,15 @@ impl<H: CrashMonitorHandler> ServerHandler for CrashMonitorServer<H> {
     let mut received: MutexGuard<'_, Received> = self.lock();
 
     match kind {
-      CrashMessage::CONTEXT_PART => received.context.extend(buffer),
-      CrashMessage::CONTEXT_END => {
-        let context: Vec<u8> = std::mem::take(&mut received.context);
+      CrashMessage::PART => received.parts.extend(buffer),
+      CrashMessage::END => {
+        let message: Vec<u8> = std::mem::take(&mut received.parts);
 
         drop(received);
-        self.handler.take_context(context);
+        self.watchdog.enter();
+        self.handler.take_message(message);
+        self.watchdog.leave();
       }
-      CrashMessage::DUMP_FILE => received.requested = String::from_utf8(buffer).ok().map(PathBuf::from),
       CrashMessage::CAUSE => received.cause = CrashCause::from_bytes(&buffer),
       _ => {}
     }

@@ -579,11 +579,12 @@ user's local data directory (`com.xrf.game`). The editor shares `appdata/`.
 
 A run that ends in a panic, or a game's run that ends in an error or a native crash, saves a crash report: `report.txt`
 (the error, everything the `about` panel shows as it last stood, and a panic's backtrace) plus copies of the log and
-`settings.ltx`. A panic or a native crash adds `crash.dmp`, a minidump with every thread's stack. An attended run also
-shows an error dialog with the report's directory, except after a native crash.
+`settings.ltx`. A panic or a native crash adds `crash.dmp`, a minidump with every thread's stack. After an attended run
+ends this way, an error dialog names the report's directory.
 
-A game's run starts a second `xrf-game` process, its crash monitor, which writes the dump and ends with the run. The
-development command `crash <kind>` crashes the game on purpose to check this.
+A game's run starts a second `xrf-game` process, its crash monitor. It saves the report and dump, shows the dialog once
+the run is gone, and then ends. A run whose monitor does not answer saves the report and shows the dialog itself,
+without a dump. The development command `crash <kind>` crashes the game on purpose to check this.
 
 The backtrace of a packaged game holds addresses instead of function names. To read them, see
 [Crashes of a packaged game](../../DEVELOPMENT.md#crashes-of-a-packaged-game).

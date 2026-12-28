@@ -17,7 +17,6 @@ use xrf_renderer::EmbeddedShaders;
 use crate::crash::game_crash_cause::GameCrashCause;
 use crate::crash::game_crash_handler::GameCrashHandler;
 use crate::crash::game_crash_monitor::GameCrashMonitor;
-use crate::crash::game_crash_reports::GameCrashReports;
 use crate::crash::game_crash_watch::GameCrashWatch;
 use crate::description::game_describer::GameDescriber;
 use crate::directories::game_directories::GameDirectories;
@@ -121,8 +120,9 @@ impl GameProcess {
     let crash: Arc<GameCrashHandler> = GameCrashHandler {
       is_attended: run.is_attended(),
       run: Arc::clone(&context),
-      reports: directories.get_crashes_directory().map(GameCrashReports::new),
-      watch: run.is_game().then(|| GameCrashWatch::start(&context)),
+      watch: run
+        .is_game()
+        .then(|| GameCrashWatch::start(&context, run.is_attended())),
     }
     .install();
 
@@ -139,6 +139,7 @@ impl GameProcess {
           ProcessStart::get_uptime(),
           exit.reason
         );
+        crash.finish();
 
         ExitCode::from(exit.code)
       }
@@ -151,13 +152,13 @@ impl GameProcess {
         eprintln!("xrf-game: {error}");
 
         if run.is_game() {
-          crash.handle(GameCrashCause::Error(error.to_string()));
+          crash.stop(GameCrashCause::Error(error.to_string()));
         }
 
         ExitCode::FAILURE
       }
       Err(payload) => {
-        crash.handle(GameCrashCause::Panic);
+        crash.stop(GameCrashCause::Panic);
 
         panic::resume_unwind(payload)
       }

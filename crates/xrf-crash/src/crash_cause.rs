@@ -9,7 +9,8 @@ pub struct CrashCause {
 }
 
 impl CrashCause {
-  pub(crate) const fn new(code: u32) -> Self {
+  /// Creates the cause of the system's `code`.
+  pub const fn new(code: u32) -> Self {
     Self { code }
   }
 

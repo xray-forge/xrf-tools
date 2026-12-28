@@ -7,6 +7,7 @@ mod crash_message;
 mod crash_monitor;
 mod crash_monitor_handler;
 mod crash_monitor_server;
+mod crash_monitor_watchdog;
 mod deliberate_crash;
 #[cfg(test)]
 mod tests;

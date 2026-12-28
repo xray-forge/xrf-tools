@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 
 use xrf_logging::LogTimestamp;
 
+use crate::crash::game_crash_context::GameCrashContext;
 use crate::crash::game_crash_report::GameCrashReport;
 
 /// Crash report store that keeps the newest [`Self::KEPT_REPORTS`].
@@ -40,14 +41,34 @@ impl GameCrashReports {
     self.directory.join(format!("{}.{process}", time.format_file_stamp()))
   }
 
-  /// Writes `report` with copies of its log and of `settings_file` into its crash's directory, after pruning the
-  /// oldest reports, and returns that directory. A copy that fails is logged and left out.
+  /// Saves `report` where its run keeps its reports, and returns the crash's directory. A report that cannot be saved
+  /// is logged.
+  pub fn save(report: &GameCrashReport) -> Option<PathBuf> {
+    let reports: Self = Self::new(report.context.reports.clone()?);
+
+    match reports.write(report) {
+      Ok(directory) => {
+        log::info!("Crash report saved in '{}'", directory.display());
+        Some(directory)
+      }
+      Err(error) => {
+        log::error!("The crash report cannot be saved: {error}");
+        None
+      }
+    }
+  }
+
+  /// Writes `report` with copies of its run's log and settings into its crash's directory, after pruning the oldest
+  /// reports, and returns that directory. A copy that fails is logged and left out.
   ///
   /// # Errors
   ///
   /// Returns the filesystem error when the directory or report cannot be written.
-  pub fn write(&self, report: &GameCrashReport, settings_file: Option<&Path>) -> io::Result<PathBuf> {
-    let directory: PathBuf = self.get_crash_directory(report.time, report.process);
+  pub fn write(&self, report: &GameCrashReport) -> io::Result<PathBuf> {
+    let context: &GameCrashContext = &report.context;
+    let directory: PathBuf = self.get_crash_directory(report.time, context.process);
+    // Looked for now, since a run that started without settings may have saved some.
+    let settings_file: Option<&Path> = context.settings_file.as_deref().filter(|file| file.is_file());
 
     xrf_fs::create_dir_all(&self.directory)?;
     self.prune();
@@ -55,7 +76,7 @@ impl GameCrashReports {
     xrf_fs::write(directory.join(Self::REPORT_FILE), report.to_string())?;
 
     let copies = [
-      (report.log_file.as_deref(), Self::LOG_FILE),
+      (context.log_file.as_deref(), Self::LOG_FILE),
       (settings_file, Self::SETTINGS_FILE),
     ];
 

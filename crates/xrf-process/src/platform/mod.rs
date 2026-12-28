@@ -11,6 +11,8 @@ mod process_image;
 mod unix_exit;
 #[cfg(unix)]
 mod unix_library;
+#[cfg(unix)]
+mod unix_streams;
 #[cfg(not(target_os = "macos"))]
 mod unthrottled_activity;
 #[cfg(windows)]
@@ -21,6 +23,8 @@ mod windows_exit;
 mod windows_library;
 #[cfg(windows)]
 mod windows_process;
+#[cfg(windows)]
+mod windows_streams;
 
 #[cfg(target_os = "linux")]
 pub(crate) use linux_process::PlatformProcess;
@@ -33,6 +37,8 @@ pub(crate) use process_image::ProcessImage;
 pub(crate) use unix_exit::PlatformExit;
 #[cfg(unix)]
 pub(crate) use unix_library::PlatformLibrary;
+#[cfg(unix)]
+pub(crate) use unix_streams::PlatformStreams;
 #[cfg(not(target_os = "macos"))]
 pub(crate) use unthrottled_activity::PlatformActivity;
 #[cfg(windows)]
@@ -41,3 +47,5 @@ pub(crate) use windows_exit::PlatformExit;
 pub(crate) use windows_library::PlatformLibrary;
 #[cfg(windows)]
 pub(crate) use windows_process::PlatformProcess;
+#[cfg(windows)]
+pub(crate) use windows_streams::PlatformStreams;

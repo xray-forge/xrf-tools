@@ -8956,6 +8956,7 @@ dependencies = [
  "serde",
  "xrf-error",
  "xrf-fs",
+ "xrf-process",
 ]
 
 [[package]]

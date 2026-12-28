@@ -12,6 +12,7 @@ minidumper = "0.11.0"
 serde = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
+xrf-process = { workspace = true }
 
 [lints]
 workspace = true

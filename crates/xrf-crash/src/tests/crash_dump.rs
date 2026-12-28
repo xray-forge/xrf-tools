@@ -17,11 +17,8 @@ fn is_dump(file: &Path) -> bool {
   xrf_fs::read(file).is_ok_and(|bytes| bytes.starts_with(b"MDMP") && bytes.len() > 4_096)
 }
 
-fn list_native(directory: &Path) -> Vec<&'static str> {
-  ["cause", "native"]
-    .into_iter()
-    .filter(|name| directory.join(name).exists())
-    .collect()
+fn read_message(directory: &Path) -> String {
+  xrf_fs::read_to_string(directory.join("message")).expect("the last message")
 }
 
 fn read_cause(name: &str, crash: DeliberateCrash) -> String {
@@ -29,11 +26,8 @@ fn read_cause(name: &str, crash: DeliberateCrash) -> String {
 
   CrashChild::run(&directory, CrashEnd::Crash(crash));
 
-  assert!(is_dump(&directory.join("native").join("crash.dmp")));
-  assert_eq!(
-    xrf_fs::read(directory.join("context")).expect("the context"),
-    vec![b'x'; CrashChild::CONTEXT_SIZE]
-  );
+  assert!(is_dump(&CrashChild::get_dump(&directory)));
+  assert_eq!(read_message(&directory), "x".repeat(CrashChild::MESSAGE_SIZE));
 
   let cause: String = xrf_fs::read_to_string(directory.join("cause")).expect("the cause");
 
@@ -79,8 +73,9 @@ fn dumps_a_program_that_asks_and_reports_no_native_crash_even_when_it_then_abort
 
     CrashChild::run(&directory, end);
 
-    assert!(is_dump(&CrashChild::get_asked_dump(&directory)), "{name}");
-    assert_eq!(list_native(&directory), [] as [&str; 0], "{name}");
+    assert!(is_dump(&CrashChild::get_dump(&directory)), "{name}");
+    assert!(!directory.join("cause").exists(), "{name}");
+    assert_eq!(read_message(&directory), name);
 
     let _ = xrf_fs::remove_dir_all(&directory);
   }
@@ -88,13 +83,23 @@ fn dumps_a_program_that_asks_and_reports_no_native_crash_even_when_it_then_abort
 
 #[test]
 fn ends_the_monitor_with_a_program_that_exits_well_or_gets_no_dump() {
-  for (name, end) in [("exit", CrashEnd::Exit), ("failed", CrashEnd::FailedDump)] {
+  for (name, end, is_failed) in [("exit", CrashEnd::Exit, false), ("failed", CrashEnd::FailedDump, true)] {
     let directory: PathBuf = directory(name);
 
     CrashChild::run(&directory, end);
 
-    assert_eq!(list_native(&directory), [] as [&str; 0], "{name}");
+    assert!(!directory.join("cause").exists(), "{name}");
+    assert_eq!(directory.join("no-dump").exists(), is_failed, "{name}");
 
     let _ = xrf_fs::remove_dir_all(&directory);
   }
+}
+
+#[test]
+fn lets_a_program_go_when_its_monitor_hangs() {
+  let directory: PathBuf = directory("hanging");
+
+  CrashChild::run(&directory, CrashEnd::HangingMonitor);
+
+  let _ = xrf_fs::remove_dir_all(&directory);
 }

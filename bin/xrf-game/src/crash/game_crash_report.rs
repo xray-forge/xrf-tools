@@ -1,25 +1,22 @@
 use std::fmt;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use xrf_logging::LogTimestamp;
 
 use crate::crash::game_crash_cause::GameCrashCause;
+use crate::crash::game_crash_context::GameCrashContext;
 
-/// Reason and place a run ended: its cause, the first panic logged (thread, place, message and backtrace) and the run's
-/// context. It formats in full for the report's file and shortened for the dialog.
+/// Crash report of a run. It formats in full for the report's file and shortened for the dialog.
 #[derive(Clone, Debug)]
 pub struct GameCrashReport {
   pub cause: GameCrashCause,
   /// First panic of the process as logged, from any thread, even one the run went on after.
   pub panic: Option<String>,
-  /// Report of the run's context: its build, machine, launch, game, settings and files.
-  pub run: String,
-  /// Process id, also part of the run's log name.
-  pub process: u32,
-  /// Time the run ended.
+  pub context: GameCrashContext,
+  /// Time of the run's dump, or of the report without one.
   pub time: LogTimestamp,
-  /// The run's log file; `None` when the run logged to the console alone.
-  pub log_file: Option<PathBuf>,
+  /// Reason a dump that was asked for is missing.
+  pub dump_error: Option<String>,
 }
 
 impl GameCrashReport {
@@ -30,7 +27,7 @@ impl GameCrashReport {
   pub const PANIC_LINES: usize = 16;
 
   /// Formats the dialog's text: the reason, the panic cut to [`Self::PANIC_LINES`], and the place of the full report,
-  /// which is `directory`, or the log when no report was written.
+  /// which is `directory`, or else the run's log.
   pub fn format_summary(&self, directory: Option<&Path>) -> String {
     let mut text: String = self.cause.to_string();
 
@@ -45,13 +42,16 @@ impl GameCrashReport {
       }
     }
 
-    match (directory, &self.log_file) {
+    match (directory, &self.context.log_file) {
       (Some(directory), _) => text.push_str(&format!(
         "\n\nThe crash report, with a copy of the log, is in:\n{}",
         directory.display()
       )),
-      (None, Some(file)) => text.push_str(&format!("\n\nThe log holds the full report:\n{}", file.display())),
-      (None, None) => text.push_str("\n\nNo log file was written."),
+      (None, Some(file)) => text.push_str(&format!(
+        "\n\nNo crash report could be saved. The log of the run is:\n{}",
+        file.display()
+      )),
+      (None, None) => text.push_str("\n\nNo crash report and no log file could be saved."),
     }
 
     text
@@ -65,7 +65,12 @@ impl fmt::Display for GameCrashReport {
     writeln!(formatter)?;
     writeln!(formatter, "Time: {}", self.time)?;
     writeln!(formatter, "{}", self.cause)?;
-    write!(formatter, "\n{}", self.run)?;
+
+    if let Some(error) = &self.dump_error {
+      writeln!(formatter, "No dump was saved: {error}")?;
+    }
+
+    write!(formatter, "\n{}", self.context.run)?;
 
     if let Some(panic) = &self.panic {
       write!(formatter, "\n{panic}\n")?;

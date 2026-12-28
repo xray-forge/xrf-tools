@@ -1,6 +1,7 @@
 use std::panic;
 use std::path::{Path, PathBuf};
 use std::process::{self, Child, Command, Stdio};
+use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -24,8 +25,11 @@ impl CrashChild {
   /// Time the monitor has to end after the program, far more than it takes.
   const MONITOR_LIMIT: Duration = Duration::from_secs(20);
 
-  /// Longer than one message holds.
-  pub(super) const CONTEXT_SIZE: usize = 10_000;
+  /// Longer than one part holds.
+  pub(super) const MESSAGE_SIZE: usize = 10_000;
+
+  /// Message that the monitor's handler never returns from.
+  const HANGING: &'static [u8] = b"hang";
 
   /// Runs the program in `directory` until it ends by `end`, and its monitor until it ends too.
   pub(super) fn run(directory: &Path, end: CrashEnd) {
@@ -70,9 +74,9 @@ impl CrashChild {
     std::env::var_os(Self::DIRECTORY).map(PathBuf::from)
   }
 
-  /// Returns the file the program asks its own dump to be written to.
-  pub(super) fn get_asked_dump(directory: &Path) -> PathBuf {
-    directory.join("asked").join("crash.dmp")
+  /// Returns the file of the program's dump.
+  pub(super) fn get_dump(directory: &Path) -> PathBuf {
+    directory.join("dumps").join("crash.dmp")
   }
 }
 
@@ -81,19 +85,26 @@ struct Files {
 }
 
 impl CrashMonitorHandler for Files {
-  fn take_context(&self, context: Vec<u8>) {
-    xrf_fs::write(self.directory.join("context"), context).expect("the context is written");
+  fn take_message(&self, message: Vec<u8>) {
+    if message == CrashChild::HANGING {
+      thread::sleep(CrashChild::MONITOR_LIMIT);
+    }
+
+    xrf_fs::write(self.directory.join("message"), message).expect("the message is written");
   }
 
   fn place_dump(&self) -> XrfResult<PathBuf> {
-    Ok(self.directory.join("native").join("crash.dmp"))
+    Ok(CrashChild::get_dump(&self.directory))
   }
 
-  fn report_crash(&self, cause: Option<CrashCause>, dump: XrfResult<PathBuf>) {
-    let cause: String = cause.map(|cause| cause.to_string()).unwrap_or_default();
+  fn take_dump(&self, dump: XrfResult<PathBuf>) {
+    if dump.is_err() {
+      xrf_fs::write(self.directory.join("no-dump"), "").expect("the failure is written");
+    }
+  }
 
-    dump.expect("the dump is written");
-    xrf_fs::write(self.directory.join("cause"), cause).expect("the cause is written");
+  fn report_crash(&self, cause: CrashCause) {
+    xrf_fs::write(self.directory.join("cause"), cause.to_string()).expect("the cause is written");
   }
 }
 
@@ -106,7 +117,7 @@ fn runs_the_monitor() {
   // The test harness takes the socket for the name of one more test, which it does not find.
   let socket: PathBuf = std::env::args_os().next_back().expect("the socket").into();
 
-  CrashMonitor::run(&socket, Files { directory }).expect("the monitor runs");
+  CrashMonitor::run(&socket, Arc::new(Files { directory })).expect("the monitor runs");
 }
 
 #[test]
@@ -117,28 +128,37 @@ fn runs_the_program() {
   };
   let client: CrashClient =
     CrashClient::start(CrashChild::NAME, CrashChild::command("runs_the_monitor")).expect("the monitor answers");
-  let asked: PathBuf = CrashChild::get_asked_dump(&directory);
   let end: String = std::env::var(CrashChild::END).expect("the way to end");
 
-  client.send_context(b"replaced").expect("the first context is sent");
+  client.send_message(b"first").expect("the first message is sent");
   client
-    .send_context(&vec![b'x'; CrashChild::CONTEXT_SIZE])
-    .expect("the context is sent");
+    .send_message(&vec![b'x'; CrashChild::MESSAGE_SIZE])
+    .expect("the long message is sent");
 
   match CrashEnd::find(&end) {
     CrashEnd::Exit => {}
     CrashEnd::Dump => {
-      client.request_dump(&asked).expect("the dump is written");
-      client.request_dump(&asked).expect_err("a process gets one dump");
+      client.request_dump().expect("the monitor dumps the program");
+      client.request_dump().expect_err("a process gets one dump");
+      client.send_message(b"asked").expect("the monitor still listens");
     }
     CrashEnd::FailedDump => {
-      xrf_fs::write(directory.join("asked"), "a file in the directory's place").expect("the file is written");
-      client.request_dump(&asked).expect_err("the dump has no place");
+      xrf_fs::write(directory.join("dumps"), "a file in the directory's place").expect("the file is written");
+      client.request_dump().expect("the monitor answers");
+      client.send_message(b"failed").expect("the monitor still listens");
+    }
+    CrashEnd::HangingMonitor => {
+      client
+        .send_message(CrashChild::HANGING)
+        .expect_err("the stuck monitor ends");
+      // A monitor that was ended leaves its socket.
+      let _ = xrf_fs::remove_file(CrashClient::get_socket(CrashChild::NAME, process::id()));
     }
     // As in a release build, which aborts once the hooks have run.
     CrashEnd::Crash(DeliberateCrash::Panic) => {
       panic::set_hook(Box::new(move |_| {
-        client.request_dump(&asked).expect("the dump is written");
+        client.request_dump().expect("the monitor dumps the program");
+        client.send_message(b"panic").expect("the monitor still listens");
         process::abort();
       }));
       DeliberateCrash::Panic.crash()

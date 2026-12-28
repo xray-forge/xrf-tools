@@ -1,7 +1,7 @@
 use std::io;
 use std::path::PathBuf;
 
-use crate::platform::{PlatformExit, PlatformProcess, ProcessImage};
+use crate::platform::{PlatformExit, PlatformProcess, PlatformStreams, ProcessImage};
 use crate::process_memory::ProcessMemory;
 
 /// Process of this machine, named by its id.
@@ -48,6 +48,14 @@ impl Process {
   /// A code address less this one is the same in every run of a build, so symbols of that build name it.
   pub fn get_current_load_address() -> usize {
     ProcessImage::get_load_address()
+  }
+
+  /// Keeps the calling process's standard streams from the processes it starts later.
+  ///
+  /// A process started on Windows holds them even when it is given streams of its own, so a reader of a pipe would wait
+  /// for that process too. A later start that asks to inherit a stream still gets it.
+  pub fn withhold_streams() {
+    PlatformStreams::withhold();
   }
 
   /// Ends the calling process at once with exit `code`, running no destructor and no exit handler.

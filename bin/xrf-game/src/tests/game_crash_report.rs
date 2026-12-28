@@ -2,19 +2,27 @@
 
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::thread::{self, JoinHandle};
 use std::time::{Duration, UNIX_EPOCH};
 
-use xrf_crash::CrashMonitorHandler;
+use xrf_crash::{CrashCause, CrashMonitorHandler};
 use xrf_error::XrfError;
-use xrf_game_presentation::GameRunContext;
 use xrf_game_presentation::fixtures::fixture_run::create_run_info;
+use xrf_game_presentation::{GameRunContext, GameRunInfo};
 use xrf_logging::LogTimestamp;
 
 use crate::crash::game_crash_cause::GameCrashCause;
 use crate::crash::game_crash_context::GameCrashContext;
+use crate::crash::game_crash_event::GameCrashEvent;
+use crate::crash::game_crash_handler::GameCrashHandler;
+use crate::crash::game_crash_message::GameCrashMessage;
 use crate::crash::game_crash_monitor::GameCrashMonitor;
 use crate::crash::game_crash_report::GameCrashReport;
 use crate::crash::game_crash_reports::GameCrashReports;
+use crate::crash::game_crash_watch::GameCrashWatch;
+use crate::crash::game_first_panic::GameFirstPanic;
 use crate::tests::fixtures::temporary_directory;
 
 fn panic_of(lines: usize) -> String {
@@ -27,15 +35,23 @@ fn panic_of(lines: usize) -> String {
   text
 }
 
+fn context(log_file: Option<PathBuf>) -> GameCrashContext {
+  GameCrashContext {
+    process: 4242,
+    log_file,
+    settings_file: None,
+    ..GameCrashContext::of_run(&GameRunContext::new(create_run_info()), true)
+  }
+}
+
 fn report(cause: GameCrashCause, panic: Option<String>, log_file: Option<PathBuf>) -> GameCrashReport {
   GameCrashReport {
     cause,
     panic,
-    run: GameRunContext::new(create_run_info()).create_report().to_string(),
-    process: 4242,
+    context: context(log_file),
     // 2026-12-07T19:23:25.250Z.
     time: LogTimestamp::of_system_time(UNIX_EPOCH + Duration::from_millis(1_796_671_405_250)),
-    log_file,
+    dump_error: None,
   }
 }
 
@@ -72,7 +88,7 @@ fn points_at_the_log_where_no_report_was_saved_and_says_when_no_log_was_written(
     format!(
       "The game stopped: the game's loop faulted at tick 266\n\n\
        Panicked on thread 'main' at src\\run\\game_play.rs:12:9: lost the level\n  1: frame 1\n  2: frame 2\n\n\
-       The log holds the full report:\n{}",
+       No crash report could be saved. The log of the run is:\n{}",
       log.display()
     )
   );
@@ -83,7 +99,7 @@ fn points_at_the_log_where_no_report_was_saved_and_says_when_no_log_was_written(
       None
     )
     .format_summary(None),
-    "The game stopped: the tree holds no spawns\\all.spawn\n\nNo log file was written."
+    "The game stopped: the tree holds no spawns\\all.spawn\n\nNo crash report and no log file could be saved."
   );
 }
 
@@ -117,11 +133,12 @@ fn saves_a_report_in_a_directory_of_its_own_with_its_logs_and_settings_copies() 
   xrf_fs::write(&log, "the run's log").expect("the log is written");
   xrf_fs::write(&settings, "[window]").expect("the settings are written");
 
+  let mut crash: GameCrashReport = report(GameCrashCause::Panic, Some(panic_of(2)), Some(log));
+
+  crash.context.settings_file = Some(settings);
+
   let saved: PathBuf = GameCrashReports::new(directory.join("crashes"))
-    .write(
-      &report(GameCrashCause::Panic, Some(panic_of(2)), Some(log)),
-      Some(&settings),
-    )
+    .write(&crash)
     .expect("the report is saved");
 
   assert_eq!(saved, directory.join("crashes").join("2026-12-07T19-23-25Z.4242"));
@@ -153,12 +170,10 @@ fn keeps_the_newest_reports_and_leaves_other_directories_alone() {
   xrf_fs::create_dir_all(&foreign).expect("a directory without a report is made");
 
   for process in 0..GameCrashReports::KEPT_REPORTS as u32 + 2 {
-    let crash: GameCrashReport = GameCrashReport {
-      process: 1000 + process,
-      ..report(GameCrashCause::Panic, None, None)
-    };
+    let mut crash: GameCrashReport = report(GameCrashCause::Panic, None, None);
 
-    reports.write(&crash, None).expect("the report is saved");
+    crash.context.process = 1000 + process;
+    reports.write(&crash).expect("the report is saved");
   }
 
   let mut names: Vec<String> = xrf_fs::read_dir(&directory)
@@ -174,41 +189,216 @@ fn keeps_the_newest_reports_and_leaves_other_directories_alone() {
   assert_eq!(names[1], "2026-12-07T19-23-25Z.1002", "the two oldest go");
 }
 
+/// Monitor's half of a run that keeps its files in a directory of its own.
+struct Watch {
+  monitor: GameCrashMonitor,
+  context: GameCrashContext,
+}
+
+impl Watch {
+  fn start(name: &str) -> Self {
+    let directory: PathBuf = temporary_directory(name);
+    let log: PathBuf = directory.join("run.log");
+
+    xrf_fs::create_dir_all(&directory).expect("the test directory is made");
+    xrf_fs::write(&log, "the run's log").expect("the log is written");
+
+    let watch: Self = Self {
+      monitor: GameCrashMonitor::default(),
+      context: GameCrashContext {
+        reports: Some(directory.join("crashes")),
+        ..context(Some(log))
+      },
+    };
+
+    watch.tell(GameCrashEvent::Running);
+
+    watch
+  }
+
+  fn tell(&self, event: GameCrashEvent) {
+    let message: GameCrashMessage = GameCrashMessage {
+      context: self.context.clone(),
+      event,
+    };
+
+    self
+      .monitor
+      .take_message(serde_json::to_vec(&message).expect("the message is written"));
+  }
+
+  /// Panics as a run does: tells the panic, then has the dump written. Returns the crash's directory.
+  fn panic(&self) -> PathBuf {
+    self.tell(GameCrashEvent::Panicked(panic_of(3)));
+
+    let file: PathBuf = self.monitor.place_dump().expect("the dump has a place");
+    let directory: &Path = file.parent().expect("the crash's directory");
+
+    assert_eq!(
+      file.file_name().and_then(OsStr::to_str),
+      Some(GameCrashReports::DUMP_FILE)
+    );
+    xrf_fs::create_dir_all(directory).expect("the crash's directory is made");
+    xrf_fs::write(&file, "a dump").expect("the dump is written");
+    self.monitor.take_dump(Ok(file.clone()));
+
+    directory.to_path_buf()
+  }
+
+  fn count_reports(&self) -> usize {
+    xrf_fs::read_dir(self.context.reports.as_ref().expect("the store")).map_or(0, Iterator::count)
+  }
+}
+
+fn read_report(directory: &Path) -> String {
+  xrf_fs::read_to_string(directory.join(GameCrashReports::REPORT_FILE)).expect("the report is read")
+}
+
+fn cause() -> CrashCause {
+  CrashCause::new(1)
+}
+
 #[test]
 fn reports_a_native_crash_from_what_the_run_last_told_its_monitor() {
-  let directory: PathBuf = temporary_directory("crash-monitor");
-  let log: PathBuf = directory.join("run.log");
-  let monitor: GameCrashMonitor = GameCrashMonitor::default();
+  let watch: Watch = Watch::start("crash-monitor-native");
+  let file: PathBuf = watch.monitor.place_dump().expect("the dump has a place");
+  let saved: &Path = file.parent().expect("the crash's directory");
 
-  xrf_fs::create_dir_all(&directory).expect("the test directory is made");
-  xrf_fs::write(&log, "the run's log").expect("the log is written");
-  monitor.place_dump().expect_err("nothing is known of the run yet");
+  watch.monitor.take_dump(Err(XrfError::internal("the disk is full")));
+  watch.monitor.report_crash(cause());
 
-  let context: GameCrashContext = GameCrashContext {
-    log_file: Some(log),
-    reports: Some(directory.join("crashes")),
-    ..GameCrashContext::of_run(&GameRunContext::new(create_run_info()))
-  };
+  let text: String = read_report(saved);
 
-  monitor.take_context(serde_json::to_vec(&context).expect("the context is written"));
-
-  let dump: PathBuf = monitor.place_dump().expect("the dump has a place");
-  let saved: &Path = dump.parent().expect("the crash's directory");
-
-  monitor.report_crash(None, Err(XrfError::internal("the disk is full")));
-
-  let text: String = xrf_fs::read_to_string(saved.join(GameCrashReports::REPORT_FILE)).expect("the report is read");
-
-  assert_eq!(
-    dump.file_name().and_then(OsStr::to_str),
-    Some(GameCrashReports::DUMP_FILE)
-  );
   assert!(
-    text.contains(
-      "\nThe game stopped on a native crash: cause not known; no dump was saved: Internal error: the disk is full.\n\n\
-       Build\n  Version: 0.1.0"
-    ),
+    text.contains(&format!(
+      "\nThe game stopped on a native crash: {}.\nNo dump was saved: Internal error: the disk is full\n\nBuild\n",
+      cause()
+    )),
     "{text}"
   );
   assert!(saved.join(GameCrashReports::LOG_FILE).is_file());
+
+  let dialog: String = watch.monitor.finish().expect("an attended run's player is told");
+
+  assert!(dialog.starts_with("The game stopped on a native crash: "));
+  assert!(dialog.ends_with(&saved.display().to_string()), "{dialog}");
+}
+
+#[test]
+fn reports_a_panic_beside_the_dump_taken_at_it_and_no_crash_after_it() {
+  let mut watch: Watch = Watch::start("crash-monitor-panic");
+
+  watch.context.is_attended = false;
+
+  let saved: PathBuf = watch.panic();
+
+  watch.tell(GameCrashEvent::Stopped(GameCrashCause::Panic));
+  watch.monitor.place_dump().expect_err("the run has its report");
+  watch
+    .monitor
+    .take_dump(Err(XrfError::internal("the run has its report")));
+  watch.monitor.report_crash(cause());
+
+  let text: String = read_report(&saved);
+
+  assert!(text.contains("\nThe game stopped on a panic.\n\nBuild"), "{text}");
+  assert!(text.ends_with("frame 2\n"));
+  assert_eq!(watch.monitor.finish(), None, "nobody watches the run");
+  assert!(saved.join(GameCrashReports::DUMP_FILE).is_file());
+  assert_eq!(watch.count_reports(), 1);
+}
+
+#[test]
+fn reports_a_run_that_vanished_after_its_panic() {
+  let watch: Watch = Watch::start("crash-monitor-vanished");
+  let saved: PathBuf = watch.panic();
+  let dialog: String = watch.monitor.finish().expect("the player is told");
+
+  assert!(dialog.starts_with("The game panicked and then ended without telling why.\n\nPanicked on thread 'main'"));
+  assert!(read_report(&saved).ends_with("frame 2\n"));
+  assert!(saved.join(GameCrashReports::DUMP_FILE).is_file());
+}
+
+#[test]
+fn keeps_nothing_of_a_run_that_survived_its_panic_and_ended_well() {
+  let watch: Watch = Watch::start("crash-monitor-survived");
+  let saved: PathBuf = watch.panic();
+
+  watch.tell(GameCrashEvent::Ended);
+
+  assert_eq!(watch.monitor.finish(), None);
+  assert!(!saved.exists());
+}
+
+#[test]
+fn reports_nothing_of_a_run_without_a_panic_that_was_ended_from_outside() {
+  let watch: Watch = Watch::start("crash-monitor-killed");
+
+  assert_eq!(watch.monitor.finish(), None);
+  assert_eq!(watch.count_reports(), 0);
+
+  let silent: GameCrashMonitor = GameCrashMonitor::default();
+
+  silent.place_dump().expect_err("nothing is known of the run");
+  silent.report_crash(cause());
+
+  assert_eq!(silent.finish(), None);
+}
+
+#[test]
+fn reports_its_end_itself_when_no_monitor_answers() {
+  let directory: PathBuf = temporary_directory("crash-unwatched");
+  let mut info: GameRunInfo = create_run_info();
+
+  info.paths.crashes = Some(directory.clone());
+
+  let run: Arc<GameRunContext> = Arc::new(GameRunContext::new(info));
+  let handler: GameCrashHandler = GameCrashHandler {
+    is_attended: false,
+    // The test's own executable refuses the monitor's flag, so none answers.
+    watch: Some(GameCrashWatch::start(&run, false)),
+    run,
+  };
+
+  handler.stop(GameCrashCause::Error(String::from("the tree is missing")));
+
+  let saved: PathBuf = xrf_fs::read_dir(&directory)
+    .expect("the store is read")
+    .filter_map(Result::ok)
+    .map(|entry| entry.path())
+    .next()
+    .expect("a report");
+
+  assert!(read_report(&saved).contains("\nThe game stopped: the tree is missing\n"));
+}
+
+#[test]
+fn holds_a_second_panic_until_the_first_is_reported() {
+  let first: Arc<GameFirstPanic> = Arc::new(GameFirstPanic::new());
+  let is_reported: Arc<AtomicBool> = Arc::default();
+
+  assert!(first.claim());
+
+  let second: JoinHandle<bool> = thread::spawn({
+    let first: Arc<GameFirstPanic> = Arc::clone(&first);
+    let is_reported: Arc<AtomicBool> = Arc::clone(&is_reported);
+
+    move || {
+      assert!(!first.claim());
+      first.wait(Duration::from_secs(20));
+
+      is_reported.load(Ordering::Acquire)
+    }
+  });
+
+  thread::sleep(Duration::from_millis(50));
+  is_reported.store(true, Ordering::Release);
+  first.finish();
+
+  assert!(second.join().expect("the second thread ends"));
+
+  let stuck: GameFirstPanic = GameFirstPanic::new();
+
+  stuck.wait(Duration::from_millis(1));
+  assert_eq!(stuck.get(), None);
 }
