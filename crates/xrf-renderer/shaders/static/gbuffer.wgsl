@@ -68,10 +68,10 @@ struct GBufferVarying {
   // Whether a tree's leaves are lit as foliage, the wetness, which strengthens their bump's tilt, and whether these are
   // leaves at all, whatever wind moves them.
   @location(13) @interpolate(flat) flora: vec3<f32>,
-  // How many metres one repeat of the base coordinate spans across the triangle, which a parallax surface's relief is
-  // held to `RELIEF_DEEPEST` by; nought where it is not measured. One value a triangle, yet not flat: the flat values
-  // leave one component free, which D3D12 packs `static/triangle_ids`' primitive index into, and taken here, its
-  // stages no longer link.
+  // How many metres one repeat of the base coordinate spans across the triangle: it measures a relief's depth for its
+  // motion and holds a parallax surface's to `RELIEF_DEEPEST`. Nought where it is not measured. One value a triangle,
+  // yet not flat: the flat values leave one component free, which D3D12 packs `static/triangle_ids`' primitive index
+  // into, and taken here, its stages no longer link.
   @location(14) repeat_extent: f32,
 };
 
@@ -82,7 +82,7 @@ struct GBufferOutput {
   @location(1) normal: vec2<f32>,
   // Hemisphere, sun, material slice, then the flags (`encode_gbuffer_flags`).
   @location(2) material: vec4<f32>,
-  // Screen motion of the point since the last frame, as `camera_motion` measures it.
+  // Screen motion since the last frame of the point shown, a relief's included, as `camera_motion` measures it.
   @location(3) motion: vec2<f32>,
   // Depth of the surface below its relief's top where the parallax occlusion marches it, then 1 minus the shallowest
   // water whose reflection clears the relief (`ViewTargets::RELIEF`).
@@ -153,7 +153,7 @@ fn vs_baked(@builtin(vertex_index) vertex_index: u32, @builtin(instance_index) i
   let pulled: PulledVertex = pull(vertex_index, instance_index);
   var out: GBufferVarying = baked_vertex(pulled, vertex_index);
 
-  if (HAS_PARALLAX && !IS_SHADOW_DRAW) {
+  if ((HAS_PARALLAX || IS_TERRAIN_DRAW) && !IS_SHADOW_DRAW) {
     out.repeat_extent = baked_repeat_extent(pull_triangle(vertex_index, instance_index), pulled.place.transform);
   }
 
@@ -415,12 +415,13 @@ struct Footprint {
   // Base coordinate before any parallax, from which the parallax view measures the shift.
   origin: vec2<f32>,
   // Results of the parallax occlusion on a steep surface: how far low ground darkens, the share of sun that reaches the
-  // point, its depth below the relief's top, the shallowest water whose reflection clears the relief, and whether it
-  // marched. Without a march they are 0, 1, 0, 1 and false.
+  // point, its depth below the relief's top, the shallowest water whose reflection clears the relief, the metres the
+  // point lies below the drawn surface, and whether it marched. Without a march they are 0, 1, 0, 1, 0 and false.
   cavity: f32,
   relief: f32,
   sink: f32,
   clearance: f32,
+  displacement: f32,
   is_relief: bool,
   dx: vec2<f32>,
   dy: vec2<f32>,
@@ -433,7 +434,7 @@ fn take_footprint(in: GBufferVarying) -> Footprint {
   let uv: vec2<f32> = in.uv * surfaces[in.surface].tiling;
   let scale: f32 = texture_footprint_scale();
 
-  return Footprint(uv, uv, 0.0, 1.0, 0.0, 1.0, false, dpdx(uv) * scale, dpdy(uv) * scale, in.lightmap_uv,
+  return Footprint(uv, uv, 0.0, 1.0, 0.0, 1.0, 0.0, false, dpdx(uv) * scale, dpdy(uv) * scale, in.lightmap_uv,
     dpdx(in.lightmap_uv), dpdy(in.lightmap_uv));
 }
 
@@ -573,6 +574,7 @@ fn surface_relief(in: GBufferVarying, at: Footprint, position: vec3<f32>, plane:
   out.cavity = min(hollow * camera.parallax_mix.y * fade, RELIEF_CAVITY_MOST);
   out.sink = hit.z;
   out.clearance = relief_clearance(slot, hit.xy, lod, 1.0, rays.reach, 3u);
+  out.displacement = (hit.z - plane) * deepest * fade * in.repeat_extent;
   out.is_relief = true;
 
   if (rays.is_lit) {
@@ -714,18 +716,18 @@ struct TerrainTexel {
   // clears the relief (`relief_clearance`), 1 without a march.
   sink: f32,
   clearance: f32,
+  // Metres the blended layers' points lie below the drawn surface, 0 without a march.
+  displacement: f32,
 };
 
 // Parallax occlusion of a terrain and of a steep surface, in order:
 // - fewest steps of a march, looking straight down;
-// - bias added to the eye's rise over the surface, which bounds the reach of a grazing look;
 // - halvings that settle a refined march;
 // - darkening of the lowest ground, darkening of a pore the smoothing filled by a whole relief's depth, and the most the
 //   two darken together;
 // - steps of a shadow ray towards the sun, and its sharpness where it passes under the relief;
 // - height band within which a terrain's layers share a texel when they blend by height.
 const RELIEF_STEPS_LEAST: f32 = 3.0;
-const RELIEF_GRAZING: f32 = 0.41;
 const RELIEF_REFINES: u32 = 3u;
 const RELIEF_CAVITY: f32 = 0.125;
 const RELIEF_PORE_CAVITY: f32 = 2.0;
@@ -859,17 +861,35 @@ fn relief_rays(in: GBufferVarying, position: vec3<f32>, depth: f32) -> ReliefRay
   let tangent: vec3<f32> = normalize(in.tangent);
   let binormal: vec3<f32> = normalize(in.binormal);
   let normal: vec3<f32> = normalize(in.normal);
-  let to_eye: vec3<f32> = -camera_view_ray(position);
-  let eye: vec3<f32> = normalize(vec3<f32>(dot(tangent, to_eye), dot(binormal, to_eye), dot(normal, to_eye)));
+  let eye: vec3<f32> = relief_eye(tangent, binormal, normal, -camera_view_ray(position));
   let sun: vec3<f32> = camera.parallax_light.xyz;
   let light: vec3<f32> = vec3<f32>(dot(tangent, sun), dot(binormal, sun), dot(normal, sun));
 
   return ReliefRays(
-    -eye.xy / (abs(eye.z) + RELIEF_GRAZING) * depth,
+    relief_slope(eye) * depth,
     mix(camera.parallax.x, RELIEF_STEPS_LEAST, saturate(abs(eye.z))),
     light.xy / (light.z + RELIEF_GRAZING) * depth,
     light.z > 0.0 && camera.parallax_light.w > 0.0,
   );
+}
+
+// Returns the offset in the world from where the drawn surface shows a relief's point now to where it showed it in the
+// last frame. The point lies `displacement` metres below the surface.
+fn relief_moved(in: GBufferVarying, displacement: f32) -> vec3<f32> {
+  if (displacement == 0.0) {
+    return vec3<f32>(0.0);
+  }
+
+  let view: mat3x3<f32> = mat3x3<f32>(camera.view[0].xyz, camera.view[1].xyz, camera.view[2].xyz);
+  let view_before: mat3x3<f32> = mat3x3<f32>(camera.view_previous[0].xyz, camera.view_previous[1].xyz,
+    camera.view_previous[2].xyz);
+  let position: vec3<f32> = (camera.view * vec4<f32>(in.world, 1.0)).xyz;
+  let position_before: vec3<f32> = (camera.view_previous * vec4<f32>(in.world + in.moved, 1.0)).xyz;
+  // The last frame's look turned into this frame's view, the space of the surface's axes.
+  let ray_before: vec3<f32> = view * (transpose(view_before) * camera_view_ray(position_before));
+
+  return transpose(view) * relief_slide(normalize(in.tangent), normalize(in.binormal), normalize(in.normal),
+    -camera_view_ray(position), -ray_before, displacement);
 }
 
 // Returns a relief's depth at a coordinate, 0 at its top, from the height in `channel`. It is scaled by `weight`, so a
@@ -1009,7 +1029,7 @@ fn terrain_texel(
 ) -> TerrainTexel {
   let mask: vec4<f32> = sample_slot(surface.terrain.mask, at.uv, at.dx, at.dy);
   let weights: vec4<f32> = mask / max(dot(mask, vec4<f32>(1.0)), 1e-4);
-  var out: TerrainTexel = TerrainTexel(vec3<f32>(0.0), vec3<f32>(0.0), 0.0, 0.0, 1.0, 0.0, 1.0);
+  var out: TerrainTexel = TerrainTexel(vec3<f32>(0.0), vec3<f32>(0.0), 0.0, 0.0, 1.0, 0.0, 1.0, 0.0);
   let position: vec3<f32> = (camera.view * vec4<f32>(in.world, 1.0)).xyz;
   let range: f32 = camera.parallax.y;
   let is_marched: bool = has_surfaces_bit(SURFACES_PARALLAX_OCCLUSION) && -position.z < range;
@@ -1043,10 +1063,12 @@ fn terrain_texel(
   rays.reach = hex_along(nearest, rays.reach);
   rays.to_sun = hex_along(nearest, rays.to_sun);
 
-  // Each layer's hit in that copy and its height there, or the unmarched coordinate and a half. The dominant layer's
-  // values are kept separately, so no array is indexed by a layer known only per pixel.
+  // Each layer's hit in that copy, its height there and its depth below the drawn surface as a share of the relief's,
+  // or the unmarched coordinate, a half and 0. The dominant layer's values are kept separately, so no array is indexed
+  // by a layer known only per pixel.
   var coords: array<vec2<f32>, 4> = array<vec2<f32>, 4>(start, start, start, start);
   var heights: vec4<f32> = vec4<f32>(0.5);
+  var displacements: vec4<f32> = vec4<f32>(0.0);
   var lods: vec4<f32> = vec4<f32>(0.0);
   var dominant: u32 = 0u;
   var dominant_coord: vec2<f32> = start;
@@ -1072,6 +1094,7 @@ fn terrain_texel(
 
       coords[layer] = hit.xy;
       heights[layer] = textureSampleLevel(textures[slot], texture_sampler, hit.xy, lod).r;
+      displacements[layer] = hit.z - TERRAIN_PLANE * weight;
       lods[layer] = lod;
 
       if (layer == dominant) {
@@ -1117,6 +1140,7 @@ fn terrain_texel(
     out.gloss += read.picture.bump.w * weight;
     out.cavity += (1.0 - height * height) * weight;
     out.sink += (1.0 - height) * weight;
+    out.displacement += displacements[layer] * weight;
     terrain_moved += moved * weight;
   }
 
@@ -1128,6 +1152,8 @@ fn terrain_texel(
   out.bump.z *= 0.5;
   out.cavity = select(0.0, out.cavity * RELIEF_CAVITY * camera.parallax_mix.y * fade, is_marched);
   out.sink = select(0.0, out.sink, is_marched);
+  // The relief's depth is in the detail's coordinate, which repeats `detail_scale` times in the base's.
+  out.displacement *= camera.parallax.z * fade * in.repeat_extent / max(surface.detail_scale, 1e-6);
 
   if (is_marched) {
     out.clearance = relief_clearance(surface.terrain.heights[dominant], dominant_coord, dominant_lod,
@@ -1164,6 +1190,7 @@ fn shade(in: GBufferVarying, base: vec4<f32>, at: Footprint) -> GBufferOutput {
   var relief: f32 = at.relief;
   var sink: f32 = at.sink;
   var clearance: f32 = at.clearance;
+  var displacement: f32 = at.displacement;
 
   diffuse *= 1.0 - at.cavity;
 
@@ -1175,6 +1202,7 @@ fn shade(in: GBufferVarying, base: vec4<f32>, at: Footprint) -> GBufferOutput {
     relief = terrain.relief;
     sink = terrain.sink;
     clearance = terrain.clearance;
+    displacement = terrain.displacement;
     normal = normalize(mix(normal, normalize(in.tangent * terrain.bump.x + in.binormal * terrain.bump.y +
       in.normal * terrain.bump.z), weight));
     gloss = mix(DEFAULT_GLOSS, terrain.gloss, weight);
@@ -1256,7 +1284,15 @@ fn shade(in: GBufferVarying, base: vec4<f32>, at: Footprint) -> GBufferOutput {
   out.material = vec4<f32>(hemi, sun, surface.slice,
     encode_gbuffer_flags(is_selected(in.entry), is_emissive, is_flora, is_terrain, is_relief,
       HAS_FOLIAGE && in.flora.z > 0.5, is_moved(in.moved)));
-  out.motion = camera_motion(in.world, in.world + in.moved);
+
+  // The place that showed this point in the last frame. A relief slides over its drawn surface as the eye moves.
+  var before: vec3<f32> = in.world + in.moved;
+
+  if (HAS_PARALLAX || IS_TERRAIN_DRAW) {
+    before += relief_moved(in, displacement);
+  }
+
+  out.motion = camera_motion(in.world, before);
   // Clearance is stored as 1 minus itself, so a target cleared to 0 means no relief.
   out.relief = vec2<f32>(sink, 1.0 - clearance);
 
