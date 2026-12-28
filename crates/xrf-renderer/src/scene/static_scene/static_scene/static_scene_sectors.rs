@@ -23,16 +23,14 @@ impl StaticScene {
     &mut self,
     context: &mut StaticItemContext<'_>,
     descriptors: &[XraySurfaceDescriptor],
-    mut records: StaticSectorRecords,
+    records: StaticSectorRecords,
   ) -> XrfResult<StaticPlacedSector> {
     let surface_rows: Vec<u32> = {
       xrf_profiler::scope!("put surfaces");
 
-      let rows: Vec<u32> = self
-        .surfaces
-        .resolve_sector(&mut records.writer, &records.surfaces, descriptors, context);
+      let rows: Vec<u32> = self.surfaces.resolve_sector(&records.surfaces, descriptors, context);
 
-      self.surfaces.put(context.device, context.encoder, &records.writer);
+      self.surfaces.put(context.device, context.encoder);
 
       rows
     };

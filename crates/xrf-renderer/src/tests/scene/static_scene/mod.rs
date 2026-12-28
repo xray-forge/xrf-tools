@@ -9,6 +9,7 @@ mod static_sector_picks;
 mod static_staged_records;
 mod static_staged_sector;
 mod static_surface_builder;
+mod static_surfaces;
 mod static_trace;
 mod static_trace_density;
 mod static_trace_instance;

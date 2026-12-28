@@ -39,17 +39,14 @@ impl GrowableBuffer {
     &self.buffer
   }
 
-  /// Appends bytes, growing the buffer if needed, and returns their offset.
-  pub(crate) fn append(&mut self, device: &wgpu::Device, encoder: &mut FrameEncoder, bytes: &[u8]) -> u64 {
-    let start: u64 = self.length;
-    let end: u64 = start + bytes.len() as u64;
+  /// Writes bytes at `offset`, growing the buffer if they end past it.
+  pub(crate) fn write(&mut self, device: &wgpu::Device, encoder: &mut FrameEncoder, offset: u64, bytes: &[u8]) {
+    let end: u64 = offset + bytes.len() as u64;
 
     self.reserve(device, encoder, end);
 
-    encoder.write_buffer(&self.buffer, start, bytes);
-    self.length = end;
-
-    start
+    encoder.write_buffer(&self.buffer, offset, bytes);
+    self.length = self.length.max(end);
   }
 
   /// Grows the buffer to at least `size` bytes, keeping its content; does nothing if it is large enough.

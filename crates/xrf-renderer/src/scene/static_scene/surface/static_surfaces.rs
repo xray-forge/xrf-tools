@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_collections::{BTreeSet, HashMap};
+use xrf_collections::HashMap;
 use xrf_material::XraySurfaceDescriptor;
 use xrf_renderer_contract::RenderAssetSource;
 use xrf_renderer_core::FrameEncoder;
@@ -9,29 +9,34 @@ use xrf_visual::SectorSurface;
 use crate::scene::static_scene::geometry::growable_buffer::GrowableBuffer;
 use crate::scene::static_scene::item::sector::static_sector_surface::StaticSectorSurface;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
-use crate::scene::static_scene::item::static_scene_writer::StaticSceneWriter;
 use crate::scene::static_scene::surface::build::static_surface_ask::StaticSurfaceAsk;
 use crate::scene::static_scene::surface::build::static_surface_builder::StaticSurfaceBuilder;
+use crate::scene::static_scene::surface::static_model_surface::StaticModelSurface;
+use crate::scene::static_scene::surface::static_model_surface_key::StaticModelSurfaceKey;
 use crate::scene::static_scene::surface::static_surface::StaticSurface;
-use crate::scene::static_scene::surface::static_surface_key::StaticSurfaceKey;
+use crate::scene::static_scene::surface::static_surface_row::StaticSurfaceRow;
+use crate::scene::static_scene::surface::static_surface_slots::StaticSurfaceSlots;
 use crate::scene::static_scene::surface::static_surface_use::StaticSurfaceUse;
 use crate::scene::texture::texture_cache::TextureCache;
 
 /// Surfaces shared by every item of a static scene, one row each in one buffer, with the texture and environment slots
 /// they sample.
+///
+/// The level's surfaces stay as long as the scene; a model's are dropped with the last model that uses them.
 pub(crate) struct StaticSurfaces {
   pub buffer: GrowableBuffer,
-  /// Every texture slot the surfaces sample, in ascending order.
-  pub texture_slots: BTreeSet<u32>,
-  /// Every environment slot the environment-mapped surfaces sample.
-  pub environment_slots: BTreeSet<u32>,
-  /// Texture slots of the surfaces that draw into the distortion target.
-  pub distortion_slots: BTreeSet<u32>,
-  /// Row, class and material type of each requested surface; `None` for one that is never drawn.
-  rows: HashMap<StaticSurfaceKey, Option<StaticSurfaceUse>>,
+  /// Slots of the level's surfaces, impostors included.
+  level_slots: StaticSurfaceSlots,
+  /// Use of each requested surface of the level, by its shader table entry; `None` for one that is never drawn.
+  level_uses: HashMap<u16, Option<StaticSurfaceUse>>,
   /// Row of each impostor surface, by its shader table entry.
   impostor_rows: HashMap<u16, u32>,
-  /// Rows made so far, both in the buffer and still held by a writer.
+  model_surfaces: HashMap<StaticModelSurfaceKey, StaticModelSurface>,
+  /// Rows of dropped surfaces, taken before new ones.
+  free_rows: Vec<u32>,
+  /// Rows not yet written to the buffer, in the order they were taken.
+  unwritten: Vec<StaticSurfaceRow>,
+  /// Rows made so far, free ones included.
   count: u32,
 }
 
@@ -45,61 +50,135 @@ impl StaticSurfaces {
         wgpu::BufferUsages::STORAGE,
         bytemuck::bytes_of(&StaticSurface::default()),
       ),
-      texture_slots: BTreeSet::new(),
-      environment_slots: BTreeSet::new(),
-      distortion_slots: BTreeSet::new(),
-      rows: HashMap::new(),
+      level_slots: StaticSurfaceSlots::default(),
+      level_uses: HashMap::new(),
       impostor_rows: HashMap::new(),
+      model_surfaces: HashMap::new(),
+      free_rows: Vec::new(),
+      unwritten: Vec::new(),
       count: 1,
     }
   }
 
-  /// Appends the new surfaces of a writer to the shared buffer.
-  pub(crate) fn put(&mut self, device: &wgpu::Device, encoder: &mut FrameEncoder, writer: &StaticSceneWriter<'_>) {
-    self
-      .buffer
-      .append(device, encoder, bytemuck::cast_slice(&writer.surfaces));
+  /// Writes the surfaces resolved since the last call to the shared buffer.
+  pub(crate) fn put(&mut self, device: &wgpu::Device, encoder: &mut FrameEncoder) {
+    for run in self.unwritten.chunk_by(|first, second| first.row + 1 == second.row) {
+      let surfaces: Vec<StaticSurface> = run.iter().map(|it| it.surface).collect();
+      let offset: u64 = u64::from(run[0].row) * size_of::<StaticSurface>() as u64;
+
+      self
+        .buffer
+        .write(device, encoder, offset, bytemuck::cast_slice(&surfaces));
+    }
+
+    self.unwritten.clear();
   }
 
-  /// Returns the row, class, material type and surface passes of `ask`'s surface, adding its row to `writer` on the
-  /// first request; `None` for a surface that is never drawn.
-  pub(crate) fn resolve(
+  /// Returns every texture slot the surfaces sample, repeats included.
+  pub(crate) fn list_texture_slots(&self) -> impl Iterator<Item = u32> + '_ {
+    self.list_slots().flat_map(|slots| slots.textures.iter().copied())
+  }
+
+  /// Returns every environment slot the environment-mapped surfaces sample, repeats included.
+  pub(crate) fn list_environment_slots(&self) -> impl Iterator<Item = u32> + '_ {
+    self.list_slots().flat_map(|slots| slots.environments.iter().copied())
+  }
+
+  /// Returns whether any distorting surface's map, in sight or not, has blue or is not loaded
+  /// (`TextureCache::is_blue_free`).
+  pub(crate) fn is_distortion_blurring(&self, textures: &TextureCache) -> bool {
+    self
+      .list_slots()
+      .flat_map(|slots| &slots.distortions)
+      .any(|slot| !textures.is_blue_free(*slot))
+  }
+
+  /// Returns how a surface of the level is drawn, adding its row on the first request; `None` for a surface that is
+  /// never drawn.
+  pub(crate) fn resolve_level(
     &mut self,
-    writer: &mut StaticSceneWriter<'_>,
-    StaticSurfaceAsk {
-      key,
-      surface,
-      descriptor,
-    }: StaticSurfaceAsk<'_>,
+    ask: StaticSurfaceAsk<'_>,
     textures: &mut TextureCache,
     source: &Arc<dyn RenderAssetSource>,
   ) -> Option<StaticSurfaceUse> {
-    if let Some(known) = self.rows.get(&key) {
+    let entry: u16 = ask.surface.shader_id;
+
+    if let Some(known) = self.level_uses.get(&entry) {
       return *known;
     }
 
-    let is_model: bool = matches!(key, StaticSurfaceKey::Model { .. });
-    let built = StaticSurfaceBuilder::build(surface, descriptor, textures, source, &mut self.texture_slots);
-    let resolved: Option<StaticSurfaceUse> = built.map(|(mut row, class, material_type)| {
-      if is_model {
-        row.flags |= StaticSurface::IS_MODEL;
-      }
+    let built = StaticSurfaceBuilder::build(
+      ask.surface,
+      ask.descriptor,
+      textures,
+      source,
+      &mut self.level_slots.textures,
+    );
+    let usage: Option<StaticSurfaceUse> = built.map(|(surface, class, material_type)| {
+      self.level_slots.note(&surface);
 
-      let flags: u32 = row.flags;
-
-      StaticSurfaceUse::new(self.push(writer, row), class, material_type, flags)
+      StaticSurfaceUse::new(self.push(surface), class, material_type, surface.flags)
     });
 
-    self.rows.insert(key, resolved);
+    self.level_uses.insert(entry, usage);
 
-    resolved
+    usage
   }
 
-  /// Returns the row of each of a sector's `surfaces` by its number in the sector, adding the new ones to `writer`;
-  /// zero for the number zero, which is no surface.
+  /// Returns how a surface of a model part is drawn, adding its row on the first request; `None` for a surface that is
+  /// never drawn.
+  ///
+  /// The part holds the surface until `release_model`.
+  pub(crate) fn resolve_model(
+    &mut self,
+    ask: StaticSurfaceAsk<'_>,
+    textures: &mut TextureCache,
+    source: &Arc<dyn RenderAssetSource>,
+  ) -> Option<StaticSurfaceUse> {
+    let key: StaticModelSurfaceKey = StaticModelSurfaceKey::of(ask.surface);
+
+    if let Some(known) = self.model_surfaces.get_mut(&key) {
+      known.parts += 1;
+
+      return known.usage;
+    }
+
+    let mut slots: StaticSurfaceSlots = StaticSurfaceSlots::default();
+    let built = StaticSurfaceBuilder::build(ask.surface, ask.descriptor, textures, source, &mut slots.textures);
+    let usage: Option<StaticSurfaceUse> = built.map(|(mut surface, class, material_type)| {
+      surface.flags |= StaticSurface::IS_MODEL;
+      slots.note(&surface);
+
+      StaticSurfaceUse::new(self.push(surface), class, material_type, surface.flags)
+    });
+
+    self
+      .model_surfaces
+      .insert(key, StaticModelSurface { usage, slots, parts: 1 });
+
+    usage
+  }
+
+  /// Lets go of the surfaces of a removed model's parts, and drops each that no other part uses with its row and slots.
+  pub(crate) fn release_model(&mut self, surfaces: &[StaticModelSurfaceKey]) {
+    for key in surfaces {
+      let Some(held) = self.model_surfaces.get_mut(key) else {
+        continue;
+      };
+
+      held.parts -= 1;
+
+      if held.parts == 0 {
+        self.free_rows.extend(held.usage.map(|usage| usage.surface));
+        self.model_surfaces.remove(key);
+      }
+    }
+  }
+
+  /// Returns the row of each of a sector's `surfaces` by its number in the sector, adding the new ones; zero for the
+  /// number zero, which is no surface.
   pub(crate) fn resolve_sector(
     &mut self,
-    writer: &mut StaticSceneWriter<'_>,
     surfaces: &[StaticSectorSurface],
     descriptors: &[XraySurfaceDescriptor],
     context: &mut StaticItemContext<'_>,
@@ -108,27 +187,25 @@ impl StaticSurfaces {
 
     rows.extend(surfaces.iter().map(|StaticSectorSurface { surface, is_impostor }| {
       if *is_impostor {
-        return self.resolve_impostor(writer, surface, context.textures, context.source);
+        return self.resolve_impostor(surface, context.textures, context.source);
       }
 
       let ask: StaticSurfaceAsk<'_> = StaticSurfaceAsk {
-        key: StaticSurfaceKey::Level(surface.shader_id),
         surface,
         descriptor: descriptors.get(surface.shader_id as usize),
       };
 
       self
-        .resolve(writer, ask, context.textures, context.source)
+        .resolve_level(ask, context.textures, context.source)
         .map_or(0, |it| it.surface)
     }));
 
     rows
   }
 
-  /// Returns the row of an impostor surface, adding it to `writer` the first time its shader table entry is requested.
+  /// Returns the row of an impostor surface, adding it the first time its shader table entry is requested.
   fn resolve_impostor(
     &mut self,
-    writer: &mut StaticSceneWriter<'_>,
     surface: &SectorSurface,
     textures: &mut TextureCache,
     source: &Arc<dyn RenderAssetSource>,
@@ -137,35 +214,30 @@ impl StaticSurfaces {
       return *row;
     }
 
-    let built: StaticSurface = StaticSurfaceBuilder::build_impostor(surface, textures, source, &mut self.texture_slots);
-    let row: u32 = self.push(writer, built);
+    let built: StaticSurface =
+      StaticSurfaceBuilder::build_impostor(surface, textures, source, &mut self.level_slots.textures);
+    let row: u32 = self.push(built);
 
     self.impostor_rows.insert(surface.shader_id, row);
 
     row
   }
 
-  /// Returns whether any distorting surface's map, in sight or not, has blue or is not loaded
-  /// (`TextureCache::is_blue_free`).
-  pub(crate) fn is_distortion_blurring(&self, textures: &TextureCache) -> bool {
-    self.distortion_slots.iter().any(|slot| !textures.is_blue_free(*slot))
+  /// Returns the slots of the level's surfaces, then of each model surface.
+  fn list_slots(&self) -> impl Iterator<Item = &StaticSurfaceSlots> {
+    std::iter::once(&self.level_slots).chain(self.model_surfaces.values().map(|held| &held.slots))
   }
 
-  /// Appends a row to `writer`, records its environment and distortion slots, and returns its index.
-  fn push(&mut self, writer: &mut StaticSceneWriter<'_>, surface: StaticSurface) -> u32 {
-    let environment: u32 = surface.textures[StaticSurface::ENVIRONMENT];
+  /// Takes a row for `surface`, written with the next `put`, and returns it.
+  fn push(&mut self, surface: StaticSurface) -> u32 {
+    let row: u32 = self.free_rows.pop().unwrap_or_else(|| {
+      self.count += 1;
 
-    if environment != 0 {
-      self.environment_slots.insert(environment);
-    }
+      self.count - 1
+    });
 
-    if surface.flags & StaticSurface::IS_DISTORTING != 0 {
-      self.distortion_slots.insert(surface.distortion);
-    }
+    self.unwritten.push(StaticSurfaceRow { row, surface });
 
-    writer.surfaces.push(surface);
-    self.count += 1;
-
-    self.count - 1
+    row
   }
 }

@@ -20,7 +20,6 @@ use crate::scene::static_scene::geometry::static_record_run::StaticRecordRun;
 use crate::scene::static_scene::geometry::static_spans::StaticSpans;
 use crate::scene::static_scene::item::static_place::StaticPlace;
 use crate::scene::static_scene::item::static_sorted_run::StaticSortedRun;
-use crate::scene::static_scene::surface::static_surface::StaticSurface;
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
 use crate::scene::static_scene::trace::static_trace_group::StaticTraceGroup;
 
@@ -41,8 +40,6 @@ pub(crate) struct StaticSceneWriter<'a> {
   pub slots: Vec<StaticSlot>,
   pub places: Vec<StaticPlace>,
   pub rows: Vec<StaticRow>,
-  /// Surfaces first requested by this item; other items share them once added.
-  pub surfaces: Vec<StaticSurface>,
   pub impostors: Vec<StaticImpostor>,
   /// Corners of each impostor.
   pub corners: Vec<[StaticImpostorCorner; StaticImpostor::CORNERS]>,

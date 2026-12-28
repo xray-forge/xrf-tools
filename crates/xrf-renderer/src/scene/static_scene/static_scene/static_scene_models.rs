@@ -21,7 +21,7 @@ use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 use crate::scene::static_scene::item::static_scene_writer::StaticSceneWriter;
 use crate::scene::static_scene::static_scene::{MODEL_ROW_CLUSTERS, StaticScene};
 use crate::scene::static_scene::surface::build::static_surface_ask::StaticSurfaceAsk;
-use crate::scene::static_scene::surface::static_surface_key::StaticSurfaceKey;
+use crate::scene::static_scene::surface::static_model_surface_key::StaticModelSurfaceKey;
 use crate::scene::static_scene::surface::static_surface_use::StaticSurfaceUse;
 use crate::scene::static_scene::trace::static_trace_density::StaticTraceDensity;
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
@@ -33,7 +33,7 @@ impl StaticScene {
   /// # Errors
   ///
   /// Returns an error when the handle is taken or a buffer would outgrow the device's limit; the model is then not
-  /// added, but its surfaces and texture slots stay.
+  /// added.
   pub(crate) fn add_model(
     &mut self,
     context: &mut StaticItemContext<'_>,
@@ -61,20 +61,14 @@ impl StaticScene {
     let mut sight: StaticSight = StaticSight::default();
 
     for part in &model.parts {
-      let key: StaticSurfaceKey = StaticSurfaceKey::Model {
-        shader: part.surface.shader_name.clone(),
-        texture: part.surface.texture_name.clone(),
-      };
       let Some(StaticSurfaceUse {
         surface,
         class,
         material_type,
         passes,
         ..
-      }) = self.surfaces.resolve(
-        &mut writer,
+      }) = self.surfaces.resolve_model(
         StaticSurfaceAsk {
-          key,
           surface: &part.surface,
           descriptor: part.descriptor.as_ref(),
         },
@@ -155,9 +149,17 @@ impl StaticScene {
       writer.skins.extend_from_slice(bytemuck::cast_slice(&skin.links));
     }
 
-    self.surfaces.put(context.device, context.encoder, &writer);
+    self.surfaces.put(context.device, context.encoder);
 
-    let spans: StaticSpans = self.geometry.allocate(context.device, context.encoder, &writer)?;
+    let surfaces: Vec<StaticModelSurfaceKey> = model
+      .parts
+      .iter()
+      .map(|part| StaticModelSurfaceKey::of(&part.surface))
+      .collect();
+    let spans: StaticSpans = self
+      .geometry
+      .allocate(context.device, context.encoder, &writer)
+      .inspect_err(|_| self.surfaces.release_model(&surfaces))?;
     let first_slot: u32 = StaticSpans::get_offset(spans.slots.as_ref());
     let first_cluster: u32 = StaticSpans::get_offset(spans.clusters.as_ref());
 
@@ -195,13 +197,15 @@ impl StaticScene {
         }),
         trace_geometries: writer.trace_geometries,
         spans,
+        surfaces,
       },
     );
 
     Ok(())
   }
 
-  /// Removes a model with every object that uses it and frees its ranges. Returns false if it is already gone.
+  /// Removes a model with every object that uses it, and frees its ranges and the surfaces it alone uses. Returns false
+  /// if it is already gone.
   pub(crate) fn remove_model(&mut self, handle: ProxyHandle<RenderModel>) -> bool {
     if !self.models.contains(handle) {
       return false;
@@ -215,6 +219,7 @@ impl StaticScene {
 
     if let Some(model) = self.models.remove(handle) {
       self.geometry.release(model.spans);
+      self.surfaces.release_model(&model.surfaces);
     }
 
     true

@@ -11,12 +11,10 @@ use xrf_visual::SectorSurface;
 
 use crate::scene::static_scene::draw::static_class::StaticClass;
 use crate::scene::static_scene::draw::static_material_type::StaticMaterialType;
-use crate::scene::static_scene::item::static_scene_writer::StaticSceneWriter;
 use crate::scene::static_scene::surface::build::static_surface_ask::StaticSurfaceAsk;
 use crate::scene::static_scene::surface::build::static_surface_builder::StaticSurfaceBuilder;
 use crate::scene::static_scene::surface::build::static_surface_plan::StaticSurfacePlan;
 use crate::scene::static_scene::surface::static_surface::StaticSurface;
-use crate::scene::static_scene::surface::static_surface_key::StaticSurfaceKey;
 use crate::scene::static_scene::surface::static_surface_use::StaticSurfaceUse;
 use crate::scene::static_scene::surface::static_surfaces::StaticSurfaces;
 use crate::scene::texture::texture_cache::TextureCache;
@@ -443,8 +441,6 @@ fn plans_the_use_of_a_surface_as_the_scene_resolves_it() {
   let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
   let mut textures: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
   let mut surfaces: StaticSurfaces = StaticSurfaces::new(&context.device);
-  let mut writer: StaticSceneWriter<'_> = StaticSceneWriter::default();
-  let asked: SectorSurface = create_surface("glas\\glas_window");
   let draws: [XraySurfaceDraw; 6] = [
     XraySurfaceDraw::Opaque,
     XraySurfaceDraw::AlphaTested { reference: 100 },
@@ -458,11 +454,13 @@ fn plans_the_use_of_a_surface_as_the_scene_resolves_it() {
   ];
 
   for (entry, draw) in draws.into_iter().enumerate() {
+    let asked: SectorSurface = SectorSurface {
+      shader_id: entry as u16,
+      ..create_surface("glas\\glas_window")
+    };
     let descriptor: XraySurfaceDescriptor = create_descriptor("effects\\glass", "BmmD", draw);
-    let resolved: Option<StaticSurfaceUse> = surfaces.resolve(
-      &mut writer,
+    let resolved: Option<StaticSurfaceUse> = surfaces.resolve_level(
       StaticSurfaceAsk {
-        key: StaticSurfaceKey::Level(entry as u16),
         surface: &asked,
         descriptor: Some(&descriptor),
       },

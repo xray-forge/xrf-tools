@@ -130,6 +130,7 @@ fn stands_objects_as_a_model_and_takes_them_out_again() {
     "its objects went with it"
   );
   assert_eq!(scene.get_pools().clusters.used, 0, "its clusters were given back");
+  assert_eq!(scene.surfaces.list_texture_slots().count(), 0, "its textures too");
   assert_eq!(scene.get_pools().places.used, 1, "only the origin place is held");
   assert!(
     scene

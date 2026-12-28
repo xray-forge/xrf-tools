@@ -7,12 +7,15 @@ use crate::scene::static_scene::geometry::static_cluster_run::StaticClusterRun;
 use crate::scene::static_scene::geometry::static_spans::StaticSpans;
 use crate::scene::static_scene::item::model::static_model_skin::StaticModelSkin;
 use crate::scene::static_scene::item::model::static_model_slot::StaticModelSlot;
+use crate::scene::static_scene::surface::static_model_surface_key::StaticModelSurfaceKey;
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
 
 /// Spawned model in the scene, shared by every object that uses it: its ranges and what each object needs from it.
 #[derive(Debug)]
 pub(crate) struct StaticModelProxy {
   pub spans: StaticSpans,
+  /// Surface of each part, held until the model is removed.
+  pub surfaces: Vec<StaticModelSurfaceKey>,
   /// Slots of the model; an object has one row in each.
   pub slots: Vec<StaticModelSlot>,
   /// Runs of clusters of its translucent parts, in part order.

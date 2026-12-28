@@ -229,8 +229,8 @@ impl LevelScene {
     }
 
     // Only the cubes this scene samples are kept loaded; those of other scenes are bound as placeholders.
-    for slot in &self.statics.surfaces.environment_slots {
-      if let Some(reference) = textures.get_environments().get(*slot) {
+    for slot in self.statics.surfaces.list_environment_slots() {
+      if let Some(reference) = textures.get_environments().get(slot) {
         weather_textures.request(reference, WeatherTextureKind::Cube, &assets);
       }
     }
@@ -454,7 +454,7 @@ impl LevelScene {
 
   /// Reports every texture the surfaces sample, then each one only the grass samples.
   pub(crate) fn describe_textures(&self, textures: &TextureCache) -> Vec<RenderTextureReport> {
-    let surfaces: BTreeSet<u32> = self.statics.surfaces.texture_slots.iter().copied().collect();
+    let surfaces: BTreeSet<u32> = self.statics.surfaces.list_texture_slots().collect();
     let grass: BTreeSet<u32> = self
       .grass
       .list_texture_slots()
@@ -482,9 +482,9 @@ impl LevelScene {
     self.load.get_resident_bytes()
   }
 
-  /// Returns every environment slot the scene samples, so unused cubes can be freed.
+  /// Returns every environment slot the scene samples, repeats included, so unused cubes can be freed.
   pub(crate) fn list_environment_slots(&self) -> impl Iterator<Item = u32> + '_ {
-    self.statics.surfaces.environment_slots.iter().copied()
+    self.statics.surfaces.list_environment_slots()
   }
 
   /// Returns the texture slot of every part that samples one, repeats included, so unused slots can be freed.
@@ -492,9 +492,7 @@ impl LevelScene {
     self
       .statics
       .surfaces
-      .texture_slots
-      .iter()
-      .copied()
+      .list_texture_slots()
       .chain(self.grass.list_texture_slots())
       .chain(self.lights.list_texture_slots())
       .chain(self.particles.list_texture_slots())
