@@ -33,6 +33,7 @@ use crate::feature::weather::sky::sky_parameters::SkyParameters;
 use crate::feature::weather::sky::sky_views::SkyViews;
 use crate::feature::weather::water::water_inputs::WaterInputs;
 use crate::feature::weather::wet::puddles::level_surface::LevelSurface;
+use crate::feature::weather::wet::puddles::level_surface_inputs::LevelSurfaceInputs;
 use crate::feature::weather::wet::puddles::level_surface_textures::LevelSurfaceTextures;
 use crate::feature::weather::wet::wet_targets::WetTargets;
 use crate::feature::weather::wet::wet_uniform::WetUniform;
@@ -297,8 +298,11 @@ impl SceneView {
         .filter(|_| self.features.wet.is_puddled()),
       GraphDeclaration::new(graph, bindings, runtime),
       record,
-      wet,
-      self.features.water.get_uniform(),
+      LevelSurfaceInputs {
+        cover: covers,
+        wet,
+        water: self.features.water.get_uniform(),
+      },
     );
 
     if frame.is_scene_recorder {

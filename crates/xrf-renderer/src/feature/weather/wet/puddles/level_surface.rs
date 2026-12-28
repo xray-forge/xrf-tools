@@ -1,6 +1,7 @@
 use xrf_math::glam::{Vec2, Vec4};
 use xrf_renderer_core::{FrameEncoder, GraphDeclaration, GraphTexture, UniformBinding};
 
+use crate::feature::effects::rain::shadow::rain_shadow_textures::RainShadowTextures;
 use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
 use crate::feature::lighting::shadows::top_down::top_down_map::TopDownMap;
 use crate::feature::lighting::shadows::top_down::top_down_shape::TopDownShape;
@@ -10,6 +11,7 @@ use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;
 use crate::feature::weather::water::water_uniform::WaterUniform;
 use crate::feature::weather::wet::puddles::grass_puddles_uniform::GrassPuddlesUniform;
+use crate::feature::weather::wet::puddles::level_surface_inputs::LevelSurfaceInputs;
 use crate::feature::weather::wet::puddles::level_surface_textures::LevelSurfaceTextures;
 use crate::feature::weather::wet::puddles::lowest_heights_parameters::LowestHeightsParameters;
 use crate::feature::weather::wet::puddles::puddle_fires::PuddleFires;
@@ -18,6 +20,8 @@ use crate::feature::weather::wet::puddles::puddle_keep_parameters::PuddleKeepPar
 use crate::feature::weather::wet::puddles::puddle_sites_parameters::PuddleSitesParameters;
 use crate::feature::weather::wet::puddles::puddle_sites_uniform::PuddleSitesUniform;
 use crate::feature::weather::wet::puddles::surface_window::SurfaceWindow;
+use crate::feature::weather::wet::slanted_rain::slanted_rain_map::SlantedRainMap;
+use crate::feature::weather::wet::slanted_rain::slanted_rain_parameters::SlantedRainParameters;
 use crate::feature::weather::wet::wet_feature::WetFeature;
 use crate::feature::weather::wet::wet_uniform::WetUniform;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
@@ -28,6 +32,8 @@ use crate::pass::level_passes::LevelPasses;
 /// It holds a top-down map without trees and the water over the same square. Each time a map is drawn, the lowest
 /// heights and one puddle site a cell are placed from them, where a puddle fits whole and clear of the level's fires.
 /// Each frame then decides the puddle of each site, which the wetting draws.
+///
+/// It also holds how much slanted rain reaches it under the rain shadow map (`SlantedRainMap`).
 pub(crate) struct LevelSurface {
   pub map: TopDownMap,
   pub water: TopDownMap,
@@ -35,6 +41,7 @@ pub(crate) struct LevelSurface {
   sites: wgpu::TextureView,
   pub puddles: wgpu::TextureView,
   fires: PuddleFires,
+  slanted_rain: SlantedRainMap,
 }
 
 impl LevelSurface {
@@ -74,6 +81,7 @@ impl LevelSurface {
       sites: create("puddle sites", cells, Self::SITES_FORMAT),
       puddles: create("puddles", cells, Self::SITES_FORMAT),
       fires: PuddleFires::new(),
+      slanted_rain: SlantedRainMap::new(device),
     }
   }
 
@@ -157,9 +165,7 @@ impl LevelSurface {
   }
 
   /// Adds the passes of a `surface` for the puddled wetting and returns its textures, or dry stand-ins without a
-  /// surface or without the `wet` uniform.
-  ///
-  /// `water` lifts the waves of the level's water.
+  /// surface or without the wet surfaces' settings.
   pub(crate) fn add_surface_passes<'a>(
     surface: Option<&'a Self>,
     GraphDeclaration {
@@ -168,8 +174,7 @@ impl LevelSurface {
       runtime,
     }: GraphDeclaration<'_, 'a>,
     record: ViewRecord<'a>,
-    wet: Option<UniformBinding<WetUniform>>,
-    water: &WaterUniform,
+    LevelSurfaceInputs { cover, wet, water }: LevelSurfaceInputs<'_>,
   ) -> LevelSurfaceTextures {
     let passes: LevelPasses<'a> = record.passes;
 
@@ -181,18 +186,25 @@ impl LevelSurface {
       };
       let water: UniformBinding<WaterUniform> = runtime.push_uniform(water);
 
-      return surface.add_passes(GraphDeclaration::new(graph, bindings, runtime), record, water, keep);
+      return surface.add_passes(
+        GraphDeclaration::new(graph, bindings, runtime),
+        record,
+        cover,
+        water,
+        keep,
+      );
     }
 
     LevelSurfaceTextures {
       lowest: record.handles.nothing,
       puddles: record.handles.nothing,
+      slanted_rain: record.handles.nothing,
       water: bindings.import_view(&mut *graph, "level water none", &passes.stand_ins.depth),
     }
   }
 
-  /// Adds the due top-down maps, the placing of the sites after either map or the fires changed, and this frame's
-  /// puddles. Returns the textures that the wet passes read.
+  /// Adds the due top-down maps, the placing of the sites after either map or the fires changed, this frame's puddles
+  /// and the slanted rain under `cover`. Returns the textures that the wet passes read.
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration {
@@ -201,6 +213,7 @@ impl LevelSurface {
       runtime,
     }: GraphDeclaration<'_, 'a>,
     record: ViewRecord<'a>,
+    cover: Option<RainShadowTextures>,
     water: UniformBinding<WaterUniform>,
     keep: PuddleKeepInputs<'a>,
   ) -> LevelSurfaceTextures {
@@ -240,8 +253,51 @@ impl LevelSurface {
     LevelSurfaceTextures {
       lowest,
       puddles,
+      slanted_rain: self.add_slanted_rain(
+        GraphDeclaration::new(graph, bindings, runtime),
+        record,
+        cover,
+        (lowest, keep.wet),
+      ),
       water: water_depth,
     }
+  }
+
+  /// Finds the slanted rain on the `lowest` heights again where they or `cover` are drawn this frame, and returns its
+  /// map, or the empty stand-in without a cover or before the surface's first draw, when no ground is known.
+  fn add_slanted_rain<'a>(
+    &'a self,
+    GraphDeclaration {
+      graph,
+      bindings,
+      runtime,
+    }: GraphDeclaration<'_, 'a>,
+    record: ViewRecord<'a>,
+    cover: Option<RainShadowTextures>,
+    (lowest, wet): (GraphTexture, UniformBinding<WetUniform>),
+  ) -> GraphTexture {
+    let Some(cover) = cover.filter(|_| self.map.is_drawn()) else {
+      return record.handles.nothing;
+    };
+    let slanted_rain: GraphTexture = self
+      .slanted_rain
+      .import(GraphDeclaration::new(graph, bindings, runtime));
+
+    if cover.is_due || self.map.is_due() {
+      SlantedRainMap::add_pass(
+        GraphDeclaration::new(graph, bindings, runtime),
+        record,
+        SlantedRainParameters {
+          cover: cover.depth,
+          cover_pyramid: cover.pyramid,
+          surface_lowest: lowest,
+          wet,
+          slanted_rain,
+        },
+      );
+    }
+
+    slanted_rain
   }
 
   /// Draws the surface map where due, and places the lowest heights and the sites from it and the water.

@@ -26,6 +26,10 @@ const COVER_CREEP_UP: vec2<f32> = vec2<f32>(0.5, 0.8);
 const COVER_SLANT: f32 = 0.27;
 const COVER_SLANT_FROM: f32 = 6.0;
 const SLANT_TAPS: u32 = 24u;
+// Metres between the three heights over the ground that the slanted rain's map holds shares for (`slanted_mapped`), and
+// the metres past the lowest and the highest of them within which a point still takes theirs.
+const SLANT_RISE: f32 = 3.0;
+const SLANT_RISE_WITHIN: f32 = 1.5;
 // Most cells of the map and its pyramid that a slanted path is followed through (`is_path_open`).
 const PATH_CELLS: u32 = 96u;
 // Taps that count the open sky about a covered point, on a golden-angle spiral over the creep's disc.
@@ -157,10 +161,12 @@ fn step_up(direction: vec2<f32>) -> vec2<f32> {
 // cover's edge, dry `creep` under it, and wet throughout under a cover narrower than twice `creep`.
 //
 // The pyramid first tells whether everything or nothing about the point is covered, so only points near a cover's edge
-// count taps. `noise`, from 0 to 1, turns them.
+// count taps. `noise`, from 0 to 1, turns them. `slanted_rain` holds the slanted rain's shares near the
+// ground (`slanted_mapped`).
 fn cover_reached(
   map: texture_depth_2d,
   pyramid: texture_2d<f32>,
+  slanted_rain: texture_2d<f32>,
   window: vec4<f32>,
   shape: vec2<f32>,
   surface: vec3<f32>,
@@ -180,7 +186,7 @@ fn cover_reached(
     return own;
   }
 
-  let slanted: f32 = slanted_reached(map, pyramid, window, shape, point);
+  let slanted: f32 = slanted_mapped(map, pyramid, slanted_rain, window, shape, point);
 
   if (slanted >= 1.0 || spread <= texel) {
     return max(own, slanted);
@@ -246,6 +252,46 @@ fn cover_heights(
 
   // Reversed: the highest thing has the largest depth.
   return window.w - (1.0 - vec2<f32>(lowest, highest)) * shape.y;
+}
+
+// Returns the share of slanted rain that reaches a point of the map (`slanted_reached`), read from `slanted_rain` where
+// the point is not far over the ground.
+//
+// Over the map's square, `slanted_rain` holds the ground's height, then the shares there and one and two `SLANT_RISE`
+// over it (`feature/weather/wet/slanted_rain/slanted_rain_map.rs`). They are blended by the point's height and over the
+// four texels about it. A point past their heights at any of these, as under a bridge or in a crown, has its share
+// searched for instead. A frame without the level's surface binds a single texel, which holds nothing.
+fn slanted_mapped(
+  map: texture_depth_2d,
+  pyramid: texture_2d<f32>,
+  slanted_rain: texture_2d<f32>,
+  window: vec4<f32>,
+  shape: vec2<f32>,
+  point: vec3<f32>,
+) -> f32 {
+  let last: vec2<i32> = vec2<i32>(textureDimensions(slanted_rain)) - 1;
+  let at: vec2<f32> = ((point.xz - window.xy) / (window.z * 2.0) + 0.5) * vec2<f32>(last + 1) - 0.5;
+  let first: vec2<f32> = floor(at);
+  let weight: vec2<f32> = at - first;
+  var rises: vec4<f32>;
+  var shares: vec4<f32>;
+
+  for (var corner: u32 = 0u; corner < 4u; corner++) {
+    let texel: vec2<i32> = vec2<i32>(first) + vec2<i32>(i32(corner & 1u), i32(corner >> 1u));
+    let mapped: vec4<f32> = textureLoad(slanted_rain, clamp(texel, vec2<i32>(0), last), 0);
+    let rise: f32 = (point.y - mapped.x) / SLANT_RISE;
+
+    rises[corner] = rise;
+    shares[corner] = mix(mix(mapped.y, mapped.z, saturate(rise)), mapped.w, saturate(rise - 1.0));
+  }
+
+  let within: f32 = SLANT_RISE_WITHIN / SLANT_RISE;
+
+  if (last.x == 0 || any(rises < vec4<f32>(-within)) || any(rises > vec4<f32>(2.0 + within))) {
+    return slanted_reached(map, pyramid, window, shape, point);
+  }
+
+  return mix(mix(shares.x, shares.y, weight.x), mix(shares.z, shares.w, weight.x), weight.y);
 }
 
 // Returns the share of slanted rain that reaches a point under a high cover, from 0 to 1.

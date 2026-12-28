@@ -37,6 +37,7 @@ use crate::feature::weather::water::refractive::refractive_water_scroll::Refract
 use crate::feature::weather::water::water_uniform::WaterUniform;
 use crate::feature::weather::wet::puddles::puddle_sites_pass::PuddleSitesPass;
 use crate::feature::weather::wet::puddles::puddle_sites_uniform::PuddleSitesUniform;
+use crate::feature::weather::wet::slanted_rain::slanted_rain_pass::SlantedRainPass;
 use crate::feature::weather::wet::wet_uniform::WetUniform;
 use crate::frame::targets::depth_pyramid::DepthPyramid;
 use crate::frame::targets::view_targets::ViewTargets;
@@ -785,7 +786,7 @@ fn the_compute_entries_run_the_workgroups_rust_dispatches() {
   let library: ShaderLibrary = ShaderLibrary::default();
   let line = |size: u32| [size, 1, 1];
   let square = |size: u32| [size, size, 1];
-  let entries: [(&str, &[&str], [u32; 3]); 21] = [
+  let entries: [(&str, &[&str], [u32; 3]); 22] = [
     (
       "frame/pyramid",
       &["cs_reduce_cover", "cs_reduce_cover_level"],
@@ -853,6 +854,11 @@ fn the_compute_entries_run_the_workgroups_rust_dispatches() {
       "frame/puddle_sites",
       &["cs_surface_lowest", "cs_surface_sites", "cs_puddle_keep"],
       square(PuddleSitesPass::WORKGROUP),
+    ),
+    (
+      "frame/slanted_rain",
+      &["cs_slanted_rain"],
+      square(SlantedRainPass::WORKGROUP),
     ),
     (
       "frame/sky_irradiance",

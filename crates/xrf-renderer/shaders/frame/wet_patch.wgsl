@@ -49,8 +49,8 @@ fn wet_limit() -> f32 {
 fn rain_reached(world: vec3<f32>, world_normal: vec3<f32>, pixel: vec2<f32>) -> f32 {
   let noise: f32 = gradient_noise(pixel + wet.cover_state.w);
 
-  return cover_reached(cover, cover_pyramid, wet.cover, wet.cover_state.xy, world, world_normal, wet.cover_state.z,
-    noise);
+  return cover_reached(cover, cover_pyramid, slanted_rain, wet.cover, wet.cover_state.xy, world, world_normal,
+    wet.cover_state.z, noise);
 }
 
 // `GetNVNMap`: samples the splashes' volume at a position and time, wrapped and blended between slices, as a normal

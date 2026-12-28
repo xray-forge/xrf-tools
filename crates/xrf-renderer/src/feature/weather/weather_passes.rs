@@ -13,6 +13,7 @@ use crate::feature::weather::volumetric::volumetric_lights::volumetric_light_pas
 use crate::feature::weather::water::draw::water_pass::WaterPass;
 use crate::feature::weather::wet::draw::wet_pass::WetPass;
 use crate::feature::weather::wet::puddles::puddle_sites_pass::PuddleSitesPass;
+use crate::feature::weather::wet::slanted_rain::slanted_rain_pass::SlantedRainPass;
 use crate::pass::build::pass_build::PassBuild;
 use crate::pass::build::pipeline_source::PipelineSource;
 #[cfg(test)]
@@ -34,6 +35,7 @@ pub(crate) struct WeatherPasses {
   pub water: WaterPass,
   pub wet: WetPass,
   pub puddle_sites: PuddleSitesPass,
+  pub slanted_rain: SlantedRainPass,
 }
 
 impl WeatherPasses {
@@ -67,6 +69,7 @@ impl WeatherPasses {
       let water = threads.spawn(move || WaterPass::new(queue, source, [view, scene, texture], nothing));
       let wet = threads.spawn(move || WetPass::new(source, view));
       let puddle_sites = threads.spawn(move || PuddleSitesPass::new(source));
+      let slanted_rain = threads.spawn(move || SlantedRainPass::new(source));
 
       Ok(Self {
         sky_haze: PassBuild::join(sky_haze)?,
@@ -82,6 +85,7 @@ impl WeatherPasses {
         water: PassBuild::join(water)?,
         wet: PassBuild::join(wet)?,
         puddle_sites: PassBuild::join(puddle_sites)?,
+        slanted_rain: PassBuild::join(slanted_rain)?,
       })
     })
   }
@@ -102,6 +106,7 @@ impl WeatherPasses {
     self.water.refresh(source);
     self.wet.refresh(source);
     self.puddle_sites.refresh(source);
+    self.slanted_rain.refresh(source);
   }
 
   /// Declares the generated WGSL of the passes: the shared uniform structs and the bindings of each module, those of
@@ -146,6 +151,7 @@ impl WeatherPasses {
     use crate::feature::weather::wet::puddles::puddle_keep_parameters::PuddleKeepParameters;
     use crate::feature::weather::wet::puddles::puddle_sites_parameters::PuddleSitesParameters;
     use crate::feature::weather::wet::puddles::puddle_sites_uniform::PuddleSitesUniform;
+    use crate::feature::weather::wet::slanted_rain::slanted_rain_parameters::SlantedRainParameters;
     use crate::feature::weather::wet::wet_uniform::WetUniform;
 
     modules
@@ -181,6 +187,7 @@ impl WeatherPasses {
       .add::<LowestHeightsParameters>("generated/frame/puddle_sites")?
       .add::<PuddleSitesParameters>("generated/frame/puddle_sites")?
       .add::<PuddleKeepParameters<'_>>("generated/frame/puddle_sites")?
+      .add::<SlantedRainParameters>("generated/frame/slanted_rain")?
       .add::<SkyIrradianceParameters<'_>>("generated/frame/sky_irradiance")?
       .add::<SkyPrefilterParameters<'_>>("generated/frame/sky_prefilter")?
       .add::<SkyDebandCubeParameters<'_>>("generated/frame/sky_deband_cube")?

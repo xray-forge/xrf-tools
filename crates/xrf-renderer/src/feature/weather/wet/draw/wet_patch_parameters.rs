@@ -4,9 +4,9 @@ use crate::feature::weather::wet::wet_uniform::WetUniform;
 
 /// Inputs of the wet patches.
 ///
-/// The G-buffer's depth, albedo, normals, material marks and relief, the rain shadow map with its pyramid, the level
-/// surface's lowest heights, puddles and water, the splash volume and the flow, the ripples, noise and normals of the
-/// puddles, the refractive drops' rings, and the settings.
+/// The G-buffer's depth, albedo, normals, material marks and relief, the rain shadow map with its pyramid, the slanted
+/// rain on the ground, the level surface's lowest heights, puddles and water, the splash volume and the flow, the
+/// ripples, noise and normals of the puddles, the refractive drops' rings, and the settings.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 1)]
 pub(crate) struct WetPatchParameters<'a> {
@@ -24,6 +24,8 @@ pub(crate) struct WetPatchParameters<'a> {
   pub cover: GraphTexture,
   #[texture(d2, unfilterable)]
   pub cover_pyramid: GraphTexture,
+  #[texture(d2, unfilterable)]
+  pub slanted_rain: GraphTexture,
   #[texture(d2, unfilterable)]
   pub surface_lowest: GraphTexture,
   #[texture(d2, unfilterable)]

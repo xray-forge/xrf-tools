@@ -128,6 +128,7 @@ impl RainShadowMap {
     RainShadowTextures {
       depth,
       pyramid: bindings.import_view(&mut *graph, "rain shadow map pyramid", &self.pyramid.view),
+      is_due: self.map.is_due(),
     }
   }
 }

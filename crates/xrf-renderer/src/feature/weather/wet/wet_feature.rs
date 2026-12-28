@@ -225,6 +225,7 @@ impl WetFeature {
       relief_target: handles.relief,
       cover: covers.depth,
       cover_pyramid: covers.pyramid,
+      slanted_rain: surface.slanted_rain,
       surface_lowest: surface.lowest,
       puddles: surface.puddles,
       surface_water: surface.water,

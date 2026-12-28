@@ -1,5 +1,6 @@
 pub(crate) mod draw;
 pub(crate) mod puddles;
+pub(crate) mod slanted_rain;
 pub(crate) mod wet_clock;
 pub(crate) mod wet_drift;
 pub(crate) mod wet_feature;

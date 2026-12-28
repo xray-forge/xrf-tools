@@ -155,6 +155,11 @@ impl TopDownMap {
     self.is_due
   }
 
+  /// Returns whether it holds a draw, this frame's included.
+  pub(crate) fn is_drawn(&self) -> bool {
+    self.drawn.is_some()
+  }
+
   /// Returns its centre in `x` and `z`, its half width, and the height it is seen from.
   ///
   /// Before the first draw that height is far below everything, so nothing is covered.

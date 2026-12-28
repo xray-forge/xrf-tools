@@ -17,7 +17,9 @@ pub(crate) struct RainShadowMaps {
 impl RainShadowMaps {
   /// Returns the maps the shadows phase drew for the rain.
   pub(crate) fn of(shadowed: &ShadowsRecorded) -> Self {
-    let LevelSurfaceTextures { lowest, puddles, water } = shadowed.surface;
+    let LevelSurfaceTextures {
+      lowest, puddles, water, ..
+    } = shadowed.surface;
 
     Self {
       cover: shadowed.covers,

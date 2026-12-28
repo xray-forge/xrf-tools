@@ -1,5 +1,6 @@
 pub(crate) mod grass_puddles_uniform;
 pub(crate) mod level_surface;
+pub(crate) mod level_surface_inputs;
 pub(crate) mod level_surface_textures;
 pub(crate) mod lowest_heights_parameters;
 pub(crate) mod puddle_fires;
