@@ -5,7 +5,7 @@ publish = false
 edition.workspace = true
 rust-version.workspace = true
 
-# The error box of a program without a console, and stopping a program before its `main`.
+# The error box, and stopping a program before its `main`.
 [target.'cfg(windows)'.dependencies]
 windows = { workspace = true, features = ["Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
 

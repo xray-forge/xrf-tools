@@ -27,45 +27,23 @@ impl CpuCheck {
     Some(ExitCode::FAILURE)
   }
 
-  /// Reports as [`Self::report_to_console`] does and, on Windows, also shows an error box for programs without a
-  /// console. `program` is the box's title, in ASCII.
+  /// Shows an error box and ends the process when the processor is not supported. `program` is the box's title, in
+  /// ASCII. [`crate::check_before_main`] has it called before the static initialisers of linked C++ libraries, which may
+  /// hold code this processor lacks.
   ///
-  /// This crate is itself built for a newer processor, so even copying a string may compile to instructions this one
-  /// lacks. The box is therefore called here with text that needs no conversion, not through a shared helper.
-  #[inline(never)]
-  pub fn report_to_dialog(program: &CStr) -> Option<ExitCode> {
-    let failure: ExitCode = Self::report_to_console(program.to_str().unwrap_or_default())?;
-
-    #[cfg(windows)]
-    Self::show_dialog(program);
-
-    Some(failure)
-  }
-
-  /// Shows the error box and ends the process when the processor is not supported. [`crate::check_before_main`] has it
-  /// called before the static initialisers of linked C++ libraries, which may hold code this processor lacks.
-  ///
-  /// The C runtime and `std` are not ready that early, so it only makes system calls.
+  /// The C runtime and `std` are not ready that early, so it only makes system calls. This crate is itself built for a
+  /// newer processor, so even copying a string may compile to instructions this one lacks. The box is therefore called
+  /// here with text that needs no conversion, not through a shared helper.
   #[cfg(windows)]
   #[inline(never)]
   pub fn stop_before_main(program: &CStr) {
     use windows::Win32::System::Threading::{GetCurrentProcess, TerminateProcess};
+    use windows::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxA};
+    use windows::core::PCSTR;
 
     if Self::is_supported() {
       return;
     }
-
-    Self::show_dialog(program);
-
-    #[expect(unsafe_code, reason = "Win32's process calls have no safe binding")]
-    // SAFETY: the handle names this process, whose `main` has not started, so no work is lost.
-    drop(unsafe { TerminateProcess(GetCurrentProcess(), 1) });
-  }
-
-  #[cfg(windows)]
-  fn show_dialog(program: &CStr) {
-    use windows::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxA};
-    use windows::core::PCSTR;
 
     #[expect(unsafe_code, reason = "Win32's message box has no safe binding")]
     // SAFETY: both strings are terminated and outlive the call, and it names no owner window.
@@ -77,6 +55,10 @@ impl CpuCheck {
         MB_OK | MB_ICONERROR,
       )
     };
+
+    #[expect(unsafe_code, reason = "Win32's process calls have no safe binding")]
+    // SAFETY: the handle names this process, whose `main` has not started, so no work is lost.
+    drop(unsafe { TerminateProcess(GetCurrentProcess(), 1) });
   }
 
   /// Queries `cpuid` directly, because `is_x86_feature_detected!` always returns true for features the build enables.

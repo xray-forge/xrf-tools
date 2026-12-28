@@ -2,7 +2,8 @@
 /// links, which run before `main`. `$program` is the title of the error box, a C string in ASCII.
 ///
 /// The C runtime calls the functions listed in the `.CRT$XC*` sections in the order of the sections' names, and Visual
-/// C++ lists static initialisers in `.CRT$XCU`. On other systems it expands to nothing.
+/// C++ lists static initialisers in `.CRT$XCU`. On other systems it expands to nothing, so `main` still checks with
+/// [`CpuCheck::report_to_console`](crate::CpuCheck::report_to_console).
 #[macro_export]
 macro_rules! check_before_main {
   ($program:expr) => {
