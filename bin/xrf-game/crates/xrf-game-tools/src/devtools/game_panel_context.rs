@@ -6,7 +6,7 @@ use xrf_game_objects::ObjectId;
 use xrf_game_overlay::OverlayViewClick;
 use xrf_game_presentation::{
   GameFrameTimes, GameItemCatalog, GameItemIcons, GameLayerContext, GameMainTimes, GameMemoryView, GamePickView,
-  GameRunning, GameSoundServer, GameSoundView, GameWeather, GameWeatherView,
+  GameRunContext, GameRunning, GameSoundServer, GameSoundView, GameWeather, GameWeatherView,
 };
 use xrf_game_server::{GameAlifeHistory, GameSimulation};
 use xrf_game_settings::GameSettingsStore;
@@ -21,6 +21,8 @@ use crate::memory::game_process_memory::GameProcessMemory;
 /// No source may wait longer than for a short lock or the audio's answer. State outside panels, such as the view target
 /// or drawings, is read from the layer context.
 pub(crate) struct GamePanelContext<'a> {
+  /// Context of the run.
+  pub(crate) run: &'a GameRunContext,
   /// Run settings.
   pub(crate) settings: &'a GameSettingsStore,
   /// Frame time ring, extended by the render thread under its lock.
@@ -73,6 +75,7 @@ impl<'a> GamePanelContext<'a> {
     let simulation: Option<&'a GameSimulation> = context.server.get_simulation();
 
     Self {
+      run: &context.run,
       settings: &context.settings,
       frame_times: context.view.get_frame_times(),
       weather_view: context.view,

@@ -1,3 +1,4 @@
+pub(crate) mod about;
 pub(crate) mod alife;
 pub(crate) mod audio;
 pub(crate) mod creatures;

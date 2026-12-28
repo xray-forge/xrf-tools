@@ -2,7 +2,7 @@
 
 use std::cell::{Ref, RefMut};
 use std::sync::mpsc::{self, Receiver, Sender};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
 use serde_json::Value;
@@ -21,9 +21,10 @@ use xrf_game_presentation::fixtures::fixture_played::{GamePlayedAssembly, GamePl
 pub(crate) use xrf_game_presentation::fixtures::fixture_presentation::{
   StubView, micros, names, screenshot_frame, silent_audio, temporary_directory,
 };
+use xrf_game_presentation::fixtures::fixture_run::create_run_info;
 use xrf_game_presentation::{
-  GameConsole, GameFrameTimes, GameLevelStreamingState, GameOverlayContent, GameScreenshotAnswer, GameScreenshotKind,
-  GameScreenshotPlace, GameSoundRead, GameStreamedLevel, GameViewTarget,
+  GameConsole, GameFrameTimes, GameLevelStreamingState, GameOverlayContent, GameRunContext, GameScreenshotAnswer,
+  GameScreenshotKind, GameScreenshotPlace, GameSoundRead, GameStreamedLevel, GameViewTarget,
 };
 use xrf_game_server::GameFlowStage;
 pub(crate) use xrf_game_server::fixtures::fixture_server::{WAIT, wait_line};
@@ -56,6 +57,9 @@ use crate::screenshot::game_screenshot_job::GameScreenshotJob;
 /// Empty set of drawn kinds, for contexts that draw nothing.
 pub(crate) static NOTHING_DRAWN: BTreeSet<GameDrawKind> = BTreeSet::new();
 
+/// Context of a run before it plays, for panel contexts.
+pub(crate) static RUN: LazyLock<GameRunContext> = LazyLock::new(|| GameRunContext::new(create_run_info()));
+
 /// Creates a panel context over `settings` and `frame_times` with stub views and no game, for a test to override
 /// fields.
 pub(crate) fn create_lent<'a>(
@@ -63,6 +67,7 @@ pub(crate) fn create_lent<'a>(
   frame_times: &'a Mutex<GameFrameTimes>,
 ) -> GamePanelContext<'a> {
   GamePanelContext {
+    run: &RUN,
     settings,
     frame_times,
     weather_view: &StubView,

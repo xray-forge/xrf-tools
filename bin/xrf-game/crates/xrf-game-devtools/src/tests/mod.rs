@@ -1,3 +1,4 @@
+mod devtools_about_panel;
 mod devtools_alife_panel;
 mod devtools_answer_age;
 mod devtools_audio_panel;

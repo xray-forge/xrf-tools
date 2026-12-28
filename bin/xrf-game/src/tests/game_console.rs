@@ -164,13 +164,13 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
     }
   }
 
-  // draw's 8 kinds by 2, hud's 3 parts by 2, view debug's 32, panel's 9 by 2, screenshot's 2, 5 switches' 2 each,
+  // draw's 8 kinds by 2, hud's 3 parts by 2, view debug's 32, panel's 10 by 2, screenshot's 2, 5 switches' 2 each,
   // bind's 34 actions, travel's and preload's 2 levels each, rules difficulty's 4, and the 50
   // verbs of the alife, camera, facts, inventory, log, logic, music, patrol, saves, settings, time, timings, weapon and
   // weather groups.
   assert_eq!(
     lines.len(),
-    16 + 6 + 32 + 18 + 2 + 5 * 2 + 34 + 2 * 2 + 4 + 50,
+    16 + 6 + 32 + 20 + 2 + 5 * 2 + 34 + 2 * 2 + 4 + 50,
     "{lines:?}"
   );
   // `timings frame` needs a second of frames.

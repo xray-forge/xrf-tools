@@ -24,7 +24,8 @@ fn names_each_panel_as_the_console_opens_it() {
       DevtoolsPanelKind::Items,
       DevtoolsPanelKind::Paths,
       DevtoolsPanelKind::Falls,
-      DevtoolsPanelKind::StateMachines
+      DevtoolsPanelKind::StateMachines,
+      DevtoolsPanelKind::About
     ]
   );
   assert_eq!(DevtoolsPanelKind::Items.get_name(), "items");
@@ -45,6 +46,8 @@ fn names_each_panel_as_the_console_opens_it() {
   assert_eq!(DevtoolsPanelKind::Falls.get_title(), "Creature falls");
   assert_eq!(DevtoolsPanelKind::StateMachines.get_name(), "state_machines");
   assert_eq!(DevtoolsPanelKind::StateMachines.get_title(), "State machines");
+  assert_eq!(DevtoolsPanelKind::About.get_name(), "about");
+  assert_eq!(DevtoolsPanelKind::About.get_title(), "About");
 }
 
 /// Builds twice, since egui lays out new windows unseen at first.
@@ -253,8 +256,8 @@ fn lays_one_to_four_panels_in_a_row_from_the_right_edge_covering_none() {
 
 #[test]
 fn holds_one_to_four_tall_panels_to_the_rooms_height_wide_or_narrow() {
-  // The panel area between the readouts, in a wide window and a narrow one.
-  let narrow: egui::Rect = egui::Rect::from_min_max(egui::pos2(0.0, 260.0), egui::pos2(900.0, 820.0));
+  // The panel area between the readouts, in a wide window and one just wide enough for every panel at egui's narrowest.
+  let narrow: egui::Rect = egui::Rect::from_min_max(egui::pos2(0.0, 260.0), egui::pos2(1000.0, 820.0));
 
   for free in [FREE, narrow] {
     for count in 1..=DevtoolsPanelKind::ALL.len() {

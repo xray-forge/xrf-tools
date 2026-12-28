@@ -1,4 +1,5 @@
 pub(crate) mod commands;
+pub(crate) mod game_about_panel;
 pub(crate) mod game_alife_panel;
 pub(crate) mod game_audio_panel;
 pub(crate) mod game_creature_list;

@@ -80,6 +80,7 @@ with clickable rows). The game takes a panel's requests with `take_asked` and ap
 | `DevtoolsAudioPanel`     | Audio settings, level sound, voices, music track, ambient channels, mixer and acoustics.    |
 | `DevtoolsItemsPanel`     | Every item by category with its picture, name and brief, a filter, and Give with a count.   |
 | `DevtoolsCreaturesPanel` | `paths` or `falls`: a summary and the creatures nearest the player.                         |
+| `DevtoolsAboutPanel`     | What the running instance is, as titled rows, and a button that copies them all.            |
 
 ### Settings rows
 
