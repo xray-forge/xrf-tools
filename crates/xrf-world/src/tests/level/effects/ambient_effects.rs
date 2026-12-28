@@ -2,13 +2,14 @@
 
 use std::time::Duration;
 
+use xray_particles::{
+  ParticleEffect, ParticleEffectSprite, ParticlesEffectsChunk, ParticlesFile, ParticlesGroupsChunk,
+  ParticlesHeaderChunk,
+};
 use xrf_collections::HashMap;
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_particles::{
-  ParticleEffect, ParticleEffectSprite, ParticleEngineProfile, ParticleInstance, ParticleLibrary, ParticleObject,
-  ParticleUpdateContext, ParticlesEffectsChunk, ParticlesFile, ParticlesGroupsChunk, ParticlesHeaderChunk,
-};
+use xrf_particles::{ParticleEngineProfile, ParticleInstance, ParticleLibrary, ParticleObject, ParticleUpdateContext};
 use xrf_renderer_contract::{RenderEmitter, RenderSceneUpdate};
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 

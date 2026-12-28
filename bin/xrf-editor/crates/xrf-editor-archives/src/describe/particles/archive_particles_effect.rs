@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_particles::{ParticleActionType, ParticleEffect};
+use xray_particles::{ParticleActionType, ParticleEffect};
 use xrf_vfs::XrayAssetType;
 
 use crate::describe::description::ArchiveReference;

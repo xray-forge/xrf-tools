@@ -1,30 +1,36 @@
-//! Cost of stepping particle effects for one frame.
+//! Cost of indexing a particle library and of stepping its effects for one frame.
 //!
 //! The busy effect keeps about 3,000 particles alive under gravity, random acceleration, turbulence, damping and fades
 //! of colour and size, like a fire or smoke column. Its turbulence steps 0.08 of a noise cell, the median of a game's
 //! effects. The scene is 200 lighter emitters of 150 live particles each.
 //!
+//! The library indexed holds as many effects as a modded `particles.xr`.
+//!
 //! Every effect runs to its steady state before it is measured, so a frame steps a full pool.
 
 use std::hint::black_box;
 
-use xrf_bench::{Criterion, Throughput, bench_main};
-use xrf_engine_target::XrayEngine;
-use xrf_math::Vector3d;
-use xrf_math::glam::{Mat4, Vec3};
-use xrf_particles::{
+use xray_particles::{
   ParticleAction, ParticleActionDamping, ParticleActionGravity, ParticleActionKillOld, ParticleActionMove,
   ParticleActionRandomAcceleration, ParticleActionSource, ParticleActionTargetColor, ParticleActionTargetSize,
   ParticleActionTurbulence, ParticleActionType, ParticleDomain, ParticleDomainBasis, ParticleDomainPoints,
-  ParticleEffect, ParticleEffectSprite, ParticleEngineProfile, ParticleLibrary, ParticleObject, ParticleUpdateContext,
-  ParticlesEffectsChunk, ParticlesFile, ParticlesGroupsChunk, ParticlesHeaderChunk,
+  ParticleEffect, ParticleEffectSprite, ParticlesEffectsChunk, ParticlesFile, ParticlesGroupsChunk,
+  ParticlesHeaderChunk,
 };
+use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
+use xrf_engine_target::XrayEngine;
+use xrf_math::Vector3d;
+use xrf_math::glam::{Mat4, Vec3};
+use xrf_particles::{ParticleEngineProfile, ParticleLibrary, ParticleObject, ParticleUpdateContext};
 
 /// Milliseconds of a frame at 30 frames a second, about one engine step.
 const FRAME: u64 = 33;
 
 /// Emitters of the scene.
 const SCENE: usize = 200;
+
+/// Effects of the library indexed.
+const EFFECTS: usize = 1_600;
 
 const BUSY: &str = "benches\\busy";
 const LIGHT: &str = "benches\\light";
@@ -142,17 +148,20 @@ fn effect(name: &str, max_particles: u32, actions: Vec<ParticleAction>) -> Parti
   }
 }
 
-fn library() -> ParticleLibrary {
-  ParticleLibrary::from(ParticlesFile {
+/// Returns a library file of `effects`, without groups.
+fn file(effects: Vec<ParticleEffect>) -> ParticlesFile {
+  ParticlesFile {
     header: ParticlesHeaderChunk { version: 1 },
-    effects: ParticlesEffectsChunk {
-      effects: vec![
-        effect(BUSY, 4_000, actions(3_000.0, 1.0)),
-        effect(LIGHT, 300, actions(150.0, 1.0)),
-      ],
-    },
+    effects: ParticlesEffectsChunk { effects },
     groups: ParticlesGroupsChunk { groups: Vec::new() },
-  })
+  }
+}
+
+fn library() -> ParticleLibrary {
+  ParticleLibrary::from(file(vec![
+    effect(BUSY, 4_000, actions(3_000.0, 1.0)),
+    effect(LIGHT, 300, actions(150.0, 1.0)),
+  ]))
 }
 
 /// Returns a playing emitter of `name` at `position`, run for two seconds so its pool is full.
@@ -183,6 +192,33 @@ fn live(object: &ParticleObject) -> usize {
     .get_effects()
     .map(|effect| effect.get_pool().len())
     .sum()
+}
+
+fn bench_library(criterion: &mut Criterion) {
+  let create_file = || {
+    file(
+      (0..EFFECTS)
+        .map(|index| effect(&format!("benches\\effect_{index:04}"), 300, actions(150.0, 1.0)))
+        .collect(),
+    )
+  };
+  let mut group = criterion.benchmark_group("library");
+
+  group.throughput(Throughput::Elements(EFFECTS as u64));
+  // The file is built outside the measurement, since the library takes it by value.
+  group.bench_function("index", |bencher| {
+    bencher.iter_batched(
+      create_file,
+      |file| {
+        let library: ParticleLibrary = ParticleLibrary::from(file);
+
+        assert_eq!(library.get_effect_count(), EFFECTS, "every effect indexed");
+        black_box(library)
+      },
+      BatchSize::LargeInput,
+    );
+  });
+  group.finish();
 }
 
 fn bench_simulation(criterion: &mut Criterion) {
@@ -246,4 +282,4 @@ fn bench_simulation(criterion: &mut Criterion) {
   group.finish();
 }
 
-bench_main!(bench_simulation);
+bench_main!(bench_library, bench_simulation);

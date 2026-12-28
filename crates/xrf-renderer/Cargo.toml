@@ -17,6 +17,7 @@ notify = { workspace = true }
 pollster = { workspace = true }
 serde = { workspace = true }
 wgpu = { workspace = true }
+xray-particles = { workspace = true }
 xrf-cache = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-dds = { workspace = true }

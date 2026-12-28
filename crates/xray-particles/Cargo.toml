@@ -1,0 +1,33 @@
+[package]
+name = "xray-particles"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+log = { workspace = true }
+serde = { workspace = true }
+xrf-bytes = { workspace = true }
+xrf-chunk = { workspace = true }
+xrf-enum-derive = { workspace = true }
+xrf-error = { workspace = true }
+xrf-fs = { workspace = true }
+xrf-ltx = { workspace = true }
+xrf-math = { workspace = true }
+xrf-text = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+xrf-bench = { workspace = true }
+xrf-fs = { workspace = true, features = ["staging-faults"] }
+xrf-math = { workspace = true, features = ["fixtures"] }
+xrf-testing = { workspace = true }
+
+# Reading and writing a library with the entries of a modded `particles.xr`.
+[[bench]]
+name = "file"
+harness = false
+
+[lints]
+workspace = true

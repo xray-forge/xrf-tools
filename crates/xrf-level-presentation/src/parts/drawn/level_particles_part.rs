@@ -1,6 +1,7 @@
 use std::sync::Arc;
 use std::time::Instant;
 
+use xray_particles::ParticlesFile;
 use xrf_collections::{BTreeSet, HashMap};
 use xrf_error::{XrfError, XrfResult};
 use xrf_level::{LevelPsStaticFile, LevelPsStaticPlacement};
@@ -10,7 +11,7 @@ use xrf_level_source::{
 use xrf_ltx::{Ltx, Section};
 use xrf_material::{XraySurfaceDescriptor, XraySurfaceResolver, XrayTextureScope};
 use xrf_math::Vector3d;
-use xrf_particles::{ParticleLibrary, ParticlesFile};
+use xrf_particles::ParticleLibrary;
 use xrf_renderer_contract::{RenderParticlePlacement, RenderParticleSource};
 use xrf_session::{SessionPart, SessionPartId, SessionSnapshot};
 use xrf_spawn::{AlifeObject, AlifeObjectInherited, AlifeObjectItemArtefact, AlifeObjectMotion, ClsId};

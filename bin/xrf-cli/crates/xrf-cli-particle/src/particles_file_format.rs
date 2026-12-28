@@ -1,8 +1,8 @@
 use std::path::Path;
 
+use xray_particles::ParticlesFile;
 use xrf_cli_core::packed_file::PackedFileFormat;
 use xrf_error::XrfResult;
-use xrf_particles::ParticlesFile;
 
 /// Particle library format of the shared packed-file commands.
 pub(crate) struct ParticlesFileFormat;

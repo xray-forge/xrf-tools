@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_particles::{ParticleActionType, ParticleGroupChild};
+use xray_particles::{ParticleActionType, ParticleGroupChild};
 
 /// One way an effect or group matched a query; names are spelled as in the library.
 #[derive(Debug, PartialEq, Serialize)]

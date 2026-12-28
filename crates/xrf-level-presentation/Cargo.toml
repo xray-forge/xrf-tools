@@ -12,6 +12,8 @@ path = "src/lib.rs"
 log = { workspace = true }
 serde = { workspace = true }
 specta = { workspace = true, optional = true }
+xray-particles = { workspace = true }
+xray-sound = { workspace = true }
 xrf-anm = { workspace = true }
 xrf-audio = { workspace = true }
 xrf-chunk = { workspace = true }
@@ -34,7 +36,6 @@ xrf-particles = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 xrf-renderer-host = { workspace = true }
 xrf-session = { workspace = true }
-xray-sound = { workspace = true }
 xrf-spawn = { workspace = true }
 xrf-streaming = { workspace = true }
 xrf-units = { workspace = true }

@@ -1,7 +1,7 @@
 use std::time::{Duration, Instant};
 
+use xray_particles::ParticlesFile;
 use xrf_error::XrfResult;
-use xrf_particles::ParticlesFile;
 use xrf_report::Finding;
 
 use crate::project::gamedata_asset_sweep::GamedataAssetSweep;

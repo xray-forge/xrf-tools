@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_particles::{ParticleEffect, ParticleGroup};
+use xray_particles::{ParticleEffect, ParticleGroup};
 
 /// Report of `particle inspect`: the whole effect or group of the name, or both when they share it.
 #[derive(Debug, Serialize)]

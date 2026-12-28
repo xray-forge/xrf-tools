@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_particles::{ParticleActionType, ParticleEffect, ParticleGroup};
+use xray_particles::{ParticleActionType, ParticleEffect, ParticleGroup};
 
 /// Summary of one effect or group of a library.
 #[derive(Debug, Serialize)]

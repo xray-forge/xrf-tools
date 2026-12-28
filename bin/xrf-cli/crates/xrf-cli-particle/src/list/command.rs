@@ -1,7 +1,7 @@
 use clap::{Arg, ArgMatches, Command, value_parser};
+use xray_particles::ParticlesFile;
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_output::OutputOptions;
-use xrf_particles::ParticlesFile;
 
 use super::particle_list_entry::ParticleListEntry;
 use super::report::ParticleListReport;

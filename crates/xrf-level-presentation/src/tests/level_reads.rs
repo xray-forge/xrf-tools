@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use xray_particles::{ParticlesEffectsChunk, ParticlesFile, ParticlesGroupsChunk, ParticlesHeaderChunk};
 use xrf_audio::{AudioEngineParts, AudioEngineSettings, AudioEvent, AudioServer};
 use xrf_collections::{HashMap, HashSet};
 use xrf_engine_target::{XrayEngine, XrayEngineResolution};
@@ -14,7 +15,6 @@ use xrf_level_source::{
   LevelSurfacesPart, LevelTexturesPart, SelectedLevel,
 };
 use xrf_ltx::{Ltx, LtxStandardDialect};
-use xrf_particles::{ParticlesEffectsChunk, ParticlesFile, ParticlesGroupsChunk, ParticlesHeaderChunk};
 use xrf_session::{SessionId, SessionPartId, SessionParts, SessionSnapshot};
 use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayInputRecord, XrayMountMode, XrayRoots, XrayVfs, XrayVfsHost};

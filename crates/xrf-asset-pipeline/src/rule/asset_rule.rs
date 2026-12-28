@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
+use xray_particles::ParticlesFile;
 use xrf_extension::XrayExtensionOf;
-use xrf_particles::ParticlesFile;
 use xrf_vfs::XrayLogicalPath;
 
 use crate::form::{ModelForm, ParticlesForm, SourceForm, SpawnForm};

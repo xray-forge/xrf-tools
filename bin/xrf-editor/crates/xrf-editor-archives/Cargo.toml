@@ -16,6 +16,8 @@ specta = { workspace = true, optional = true }
 tauri = { workspace = true }
 tauri-specta = { workspace = true, optional = true }
 uuid = { workspace = true, features = ["serde", "v4"] }
+xray-particles = { workspace = true }
+xray-sound = { workspace = true }
 xrf-animation-envelope = { workspace = true }
 xrf-anm = { workspace = true }
 xrf-archive = { workspace = true }
@@ -37,11 +39,9 @@ xrf-level = { workspace = true }
 xrf-light-anim = { workspace = true }
 xrf-math = { workspace = true }
 xrf-omf = { workspace = true }
-xrf-particles = { workspace = true }
 xrf-ppe = { workspace = true }
 xrf-shaders = { workspace = true }
 xrf-skeleton = { workspace = true }
-xray-sound = { workspace = true }
 xrf-spawn = { workspace = true }
 xrf-texture = { workspace = true }
 xrf-thm = { workspace = true }

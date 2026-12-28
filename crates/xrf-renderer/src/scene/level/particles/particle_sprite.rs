@@ -1,8 +1,9 @@
 use std::f32::consts::FRAC_PI_2;
 
+use xray_particles::ParticleEffectFlags;
 use xrf_math::EPS_S;
 use xrf_math::glam::{Mat4, Vec2, Vec3, Vec4};
-use xrf_particles::{Particle, ParticleEffectFlags, ParticleEffectInstance};
+use xrf_particles::{Particle, ParticleEffectInstance};
 use xrf_renderer_contract::{CameraView, EngineSpace};
 
 use crate::pass::view::first_person_lens::FirstPersonLens;

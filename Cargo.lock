@@ -8230,6 +8230,25 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
+name = "xray-particles"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "serde",
+ "serde_json",
+ "xrf-bench",
+ "xrf-bytes",
+ "xrf-chunk",
+ "xrf-enum-derive",
+ "xrf-error",
+ "xrf-fs",
+ "xrf-ltx",
+ "xrf-math",
+ "xrf-testing",
+ "xrf-text",
+]
+
+[[package]]
 name = "xray-sound"
 version = "0.1.0"
 dependencies = [
@@ -8337,6 +8356,7 @@ dependencies = [
  "serde_json",
  "specta",
  "uuid",
+ "xray-particles",
  "xrf-chunk",
  "xrf-collections",
  "xrf-dds",
@@ -8356,7 +8376,6 @@ dependencies = [
  "xrf-math",
  "xrf-object-rawdata",
  "xrf-ogf",
- "xrf-particles",
  "xrf-profiler",
  "xrf-shaders",
  "xrf-spawn",
@@ -8809,11 +8828,11 @@ dependencies = [
  "clap",
  "serde",
  "serde_json",
+ "xray-particles",
  "xrf-cli-core",
  "xrf-error",
  "xrf-fs",
  "xrf-output",
- "xrf-particles",
  "xrf-testing",
 ]
 
@@ -9087,6 +9106,7 @@ dependencies = [
  "tauri",
  "tauri-specta",
  "uuid",
+ "xray-particles",
  "xray-sound",
  "xrf-animation-envelope",
  "xrf-anm",
@@ -9109,7 +9129,6 @@ dependencies = [
  "xrf-light-anim",
  "xrf-math",
  "xrf-omf",
- "xrf-particles",
  "xrf-ppe",
  "xrf-shaders",
  "xrf-skeleton",
@@ -9327,7 +9346,6 @@ dependencies = [
  "xrf-object-rawdata",
  "xrf-object-visual",
  "xrf-ogf",
- "xrf-particles",
  "xrf-process",
  "xrf-profiler",
  "xrf-renderer",
@@ -10720,6 +10738,7 @@ dependencies = [
  "serde_json",
  "specta",
  "uuid",
+ "xray-particles",
  "xray-sound",
  "xrf-animation-envelope",
  "xrf-anm",
@@ -10747,7 +10766,6 @@ dependencies = [
  "xrf-ogf",
  "xrf-omf",
  "xrf-output",
- "xrf-particles",
  "xrf-ppe",
  "xrf-profiler",
  "xrf-report",
@@ -10989,6 +11007,7 @@ dependencies = [
  "log",
  "serde",
  "specta",
+ "xray-particles",
  "xray-sound",
  "xrf-anm",
  "xrf-audio",
@@ -11356,20 +11375,12 @@ name = "xrf-particles"
 version = "0.1.0"
 dependencies = [
  "log",
- "serde",
- "serde_json",
+ "xray-particles",
  "xrf-bench",
- "xrf-bytes",
- "xrf-chunk",
  "xrf-collections",
  "xrf-engine-target",
- "xrf-enum-derive",
  "xrf-error",
- "xrf-fs",
- "xrf-ltx",
  "xrf-math",
- "xrf-testing",
- "xrf-text",
 ]
 
 [[package]]
@@ -11461,6 +11472,7 @@ dependencies = [
  "serde_json",
  "wgpu",
  "windows",
+ "xray-particles",
  "xrf-bench",
  "xrf-cache",
  "xrf-collections",
@@ -11927,6 +11939,7 @@ dependencies = [
  "log",
  "serde",
  "specta",
+ "xray-particles",
  "xrf-animation-envelope",
  "xrf-anm",
  "xrf-audio-scene",

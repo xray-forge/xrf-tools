@@ -1,8 +1,8 @@
 use clap::ArgMatches;
+use xray_particles::ParticlesFile;
 use xrf_cli_core::arguments::InputArgument;
 use xrf_cli_core::command::CommandInput;
 use xrf_error::XrfResult;
-use xrf_particles::ParticlesFile;
 
 /// Input of the commands that read one particle library, `particles.xr`.
 pub(crate) struct ParticlesFileInput;

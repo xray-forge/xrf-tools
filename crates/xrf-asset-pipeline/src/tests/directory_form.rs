@@ -2,9 +2,9 @@
 
 use std::path::Path;
 
+use xray_particles::{ParticleGroup, ParticlesEffectsChunk, ParticlesFile, ParticlesGroupsChunk, ParticlesHeaderChunk};
 use xrf_error::XrfResult;
 use xrf_math::Vector3d;
-use xrf_particles::{ParticleGroup, ParticlesEffectsChunk, ParticlesFile, ParticlesGroupsChunk, ParticlesHeaderChunk};
 use xrf_spawn::{LevelSpawnFile, LevelSpawnObject};
 use xrf_testing::TestSkip;
 

@@ -10,8 +10,9 @@ path = "src/lib.rs"
 
 [dependencies]
 serde = { workspace = true }
-specta = { workspace = true, optional = true }
 serde_json = { workspace = true }
+specta = { workspace = true, optional = true }
+xray-particles = { workspace = true }
 xrf-chunk = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-dds = { workspace = true }
@@ -31,7 +32,6 @@ xrf-ltx-project = { workspace = true }
 xrf-math = { workspace = true }
 xrf-object-rawdata = { workspace = true }
 xrf-ogf = { workspace = true }
-xrf-particles = { workspace = true }
 xrf-profiler = { workspace = true }
 xrf-shaders = { workspace = true }
 xrf-spawn = { workspace = true }

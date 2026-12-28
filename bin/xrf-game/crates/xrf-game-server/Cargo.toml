@@ -24,6 +24,7 @@ log = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 uuid = { workspace = true, features = ["serde"] }
+xray-sound = { workspace = true }
 xrf-build-info = { workspace = true }
 xrf-cache = { workspace = true }
 xrf-character = { workspace = true }
@@ -78,7 +79,6 @@ xrf-profiler = { workspace = true }
 xrf-random = { workspace = true }
 xrf-report = { workspace = true }
 xrf-session = { workspace = true }
-xray-sound = { workspace = true }
 xrf-spawn = { workspace = true }
 xrf-streaming = { workspace = true }
 xrf-testing = { workspace = true, optional = true }

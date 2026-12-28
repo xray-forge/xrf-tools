@@ -1,7 +1,7 @@
+use xray_particles::ParticlesFile;
 use xrf_error::XrfResult;
 use xrf_fs::UnpackedDirectory;
 use xrf_ltx::DirectoryImportExport;
-use xrf_particles::ParticlesFile;
 use xrf_vfs::XrayLogicalPath;
 
 use crate::form::source_form::SourceForm;

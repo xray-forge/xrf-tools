@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_particles::ParticleActionType;
+use xray_particles::ParticleActionType;
 
 use crate::find::particle_find_match::ParticleFindMatch;
 

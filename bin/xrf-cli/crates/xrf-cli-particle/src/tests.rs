@@ -1,11 +1,11 @@
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
+use xray_particles::ParticlesFile;
 use xrf_cli_core::command::command_testing::{run_command, run_command_for_result};
 use xrf_cli_core::command::{CommandResult, GenericCommand};
 use xrf_cli_core::packed_file::{PackCommand, UnpackCommand, VerifyCommand};
 use xrf_error::XrfResult;
-use xrf_particles::ParticlesFile;
 use xrf_testing::GeneratedResources;
 
 use crate::fixtures::create_library;

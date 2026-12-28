@@ -30,7 +30,8 @@ README is also its crate's rustdoc page.
 | [xrf-object-rawdata](xrf-object-rawdata/README.md)         | Decompile OGFs, `.dm` and level visuals into SDK `.object` files and back      |
 | [xrf-ogf](xrf-ogf/README.md)                               | Read OGF visuals and patch them in place                                       |
 | [xrf-omf](xrf-omf/README.md)                               | Read and write `.omf` motion libraries                                         |
-| [xrf-particles](xrf-particles/README.md)                   | Read and write `particles.xr` effects, groups, and the actions that drive them |
+| [xrf-particles](xrf-particles/README.md)                   | Simulate particle effects and groups as the engine does                        |
+| [xray-particles](xray-particles/README.md)                 | Read, write and edit `particles.xr` effects, groups, and their actions         |
 | [xrf-ppe](xrf-ppe/README.md)                               | Read, write and evaluate animated post-process effects (`.ppe`)                |
 | [xrf-skeleton](xrf-skeleton/README.md)                     | Skeleton motions and bone physics two formats share                            |
 | [xrf-sound](xrf-sound/README.md)                           | Read and rewrite Ogg/Vorbis headers and comments, decode Ogg/Vorbis and WAV    |

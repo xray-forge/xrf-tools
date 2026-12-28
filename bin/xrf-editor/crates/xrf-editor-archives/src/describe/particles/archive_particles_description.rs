@@ -1,7 +1,7 @@
 use serde::Serialize;
+use xray_particles::ParticlesFile;
 use xrf_collections::HashSet;
 use xrf_error::XrfResult;
-use xrf_particles::ParticlesFile;
 
 use crate::describe::particles::archive_particles_effect::ArchiveParticlesEffect;
 use crate::describe::particles::archive_particles_group::ArchiveParticlesGroup;

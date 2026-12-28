@@ -1,17 +1,17 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use xray_particles::{
+  ParticleAction, ParticleActionSource, ParticleActionType, ParticleDomain, ParticleDomainBasis, ParticleDomainPoints,
+  ParticleEffect, ParticlesEffectsChunk, ParticlesFile, ParticlesGroupsChunk, ParticlesHeaderChunk,
+};
 use xrf_collections::HashMap;
 use xrf_job::parallel::ThreadPool;
 use xrf_job::testing::create_test_pool;
 use xrf_material::{XraySurfaceDeclaration, XraySurfaceDescriptor};
 use xrf_math::Vector3d;
 use xrf_math::glam::{Mat4, Vec3, camera};
-use xrf_particles::{
-  ParticleAction, ParticleActionSource, ParticleActionType, ParticleDomain, ParticleDomainBasis, ParticleDomainPoints,
-  ParticleEffect, ParticleEngineProfile, ParticleLibrary, ParticlesEffectsChunk, ParticlesFile, ParticlesGroupsChunk,
-  ParticlesHeaderChunk,
-};
+use xrf_particles::{ParticleEngineProfile, ParticleLibrary};
 use xrf_renderer_contract::{
   CameraView, EngineSpace, PlacedEffect, RenderAssetSource, RenderEmitter, RenderParticleDefinitions, RenderViewOptions,
 };

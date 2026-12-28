@@ -1,13 +1,13 @@
 use clap::{Arg, ArgMatches, Command, value_parser};
+use xray_particles::{
+  ParticleActionType, ParticleEffect, ParticleEffectFlags, ParticleGroup, ParticleGroupChild, ParticleGroupEffectFlags,
+  ParticlesFile,
+};
 use xrf_cli_core::arguments::InputArgument;
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_error::XrfError;
 use xrf_fs::format_path;
 use xrf_output::OutputOptions;
-use xrf_particles::{
-  ParticleActionType, ParticleEffect, ParticleEffectFlags, ParticleGroup, ParticleGroupChild, ParticleGroupEffectFlags,
-  ParticlesFile,
-};
 
 use super::report::ParticleInspectReport;
 use crate::particle_names::ParticleNames;

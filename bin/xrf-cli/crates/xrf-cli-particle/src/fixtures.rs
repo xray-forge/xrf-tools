@@ -3,10 +3,10 @@
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
+use xray_particles::ParticlesFile;
 use xrf_cli_core::command::command_testing::run_command_for_result;
 use xrf_cli_core::command::{CommandResult, GenericCommand};
 use xrf_error::XrfResult;
-use xrf_particles::ParticlesFile;
 use xrf_testing::GeneratedResources;
 
 const HEADER: &str = r"[header]

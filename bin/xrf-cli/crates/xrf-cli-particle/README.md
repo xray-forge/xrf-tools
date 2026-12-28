@@ -14,7 +14,7 @@ The `particle` commands of `xrf-cli`, for particle libraries (`particles.xr`).
 Names are compared as the engine compares them: in any case and with either slash. A texture is compared without its
 extension.
 
-`xrf-particles` reads and writes libraries. This crate owns the arguments, the reports and the name comparison.
+`xray-particles` reads and writes libraries. This crate owns the arguments, the reports and the name comparison.
 
 ## Checks
 

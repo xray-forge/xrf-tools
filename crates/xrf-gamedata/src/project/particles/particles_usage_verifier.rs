@@ -2,11 +2,11 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Instant;
 
+use xray_particles::ParticlesFile;
 use xrf_collections::HashSet;
 use xrf_error::XrfResult;
 use xrf_gamemtl::GameMtlFile;
 use xrf_ltx::Ltx;
-use xrf_particles::ParticlesFile;
 use xrf_spawn::SpawnFile;
 
 use crate::project::gamedata_check::GamedataCheck;

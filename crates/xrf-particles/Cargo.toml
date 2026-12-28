@@ -5,36 +5,18 @@ publish = false
 edition.workspace = true
 rust-version.workspace = true
 
-[lib]
-path = "src/lib.rs"
-
 [dependencies]
 log = { workspace = true }
-serde = { workspace = true }
-xrf-bytes = { workspace = true }
-xrf-chunk = { workspace = true }
+xray-particles = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-engine-target = { workspace = true }
-xrf-enum-derive = { workspace = true }
-xrf-error = { workspace = true }
-xrf-fs = { workspace = true }
-xrf-ltx = { workspace = true }
 xrf-math = { workspace = true }
-xrf-text = { workspace = true }
 
 [dev-dependencies]
-serde_json = { workspace = true }
 xrf-bench = { workspace = true }
-xrf-fs = { workspace = true, features = ["staging-faults"] }
-xrf-math = { workspace = true, features = ["fixtures"] }
-xrf-testing = { workspace = true }
+xrf-error = { workspace = true }
 
-# Reading, writing and indexing a library with the entries of a modded `particles.xr`.
-[[bench]]
-name = "file"
-harness = false
-
-# Stepping a busy effect and a scene of 200 emitters a frame, each at its steady state.
+# Indexing a library, and stepping a busy effect and a scene of 200 emitters a frame, each at its steady state.
 [[bench]]
 name = "simulation"
 harness = false

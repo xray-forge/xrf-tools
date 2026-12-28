@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_particles::ParticlesFile;
+use xray_particles::ParticlesFile;
 
 /// Report of `particle info`.
 #[derive(Debug, Serialize)]
