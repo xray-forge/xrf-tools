@@ -204,8 +204,7 @@ pub(crate) fn describe_start() -> GameLaunchVerbDescription {
 
 /// Reads the description the game's tests pin, as `xrf-game help --json` prints it.
 pub(crate) fn read_pinned_description() -> GameDescription {
-  let path: PathBuf =
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../xrf-game/src/tests/snapshots/game_description.json");
+  let path: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packages/xrf-docs/descriptions/game.json");
 
   serde_json::from_slice(&xrf_fs::read(path).expect("the game's pinned description")).expect("a description")
 }

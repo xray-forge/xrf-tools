@@ -24,7 +24,7 @@ use crate::docs::DocsGroup;
 pub(crate) struct CommandRegistry;
 
 impl CommandRegistry {
-  /// Returns every CLI domain with its operations, in help order, for dispatch and `docs generate`.
+  /// Returns every CLI domain with its operations, in help order, for dispatch and `docs describe`.
   pub(crate) fn list_all() -> Vec<CommandGroup> {
     vec![
       ArchiveGroup::declare(),

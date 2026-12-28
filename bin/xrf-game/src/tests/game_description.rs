@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use clap::Parser;
 use serde_json::json;
 use xrf_game_settings::GameSettings;
@@ -157,7 +159,6 @@ fn describes_each_verb_with_its_arguments_in_order_and_only_the_options_its_run_
       "validate-configs",
       "import-xray-definitions",
       "export-shaders",
-      "export-docs",
       "help"
     ]
   );
@@ -336,7 +337,7 @@ fn reads_help_as_a_verb_answered_in_place_of_a_game() {
 }
 
 #[test]
-fn writes_the_description_help_json_prints_as_its_pinned_file() {
+fn the_documentation_site_has_the_description_help_json_prints() {
   let mut written: Vec<u8> = Vec::new();
 
   GameDescriber::write_help(&mut written, true).expect("the description writes");
@@ -348,7 +349,7 @@ fn writes_the_description_help_json_prints_as_its_pinned_file() {
     GameDescriber::describe()
   );
   SnapshotFile::new(
-    concat!(env!("CARGO_MANIFEST_DIR"), "/src/tests/snapshots/game_description.json"),
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packages/xrf-docs/descriptions/game.json"),
     text,
   )
   .keep();

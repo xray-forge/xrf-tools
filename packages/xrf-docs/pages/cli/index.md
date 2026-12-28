@@ -31,7 +31,7 @@ The [exit code](#exit-codes) tells whether the check passed.
 Many groups also have a `verify` command for their own kind of file, such as [`ltx verify`](/cli/ltx/verify) for
 configs.
 
-<!-- @include: ../../generated/cli/command-groups.md -->
+<!-- @reference -->
 
 ## Automation
 

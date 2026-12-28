@@ -8,8 +8,8 @@ A command parses its arguments, calls a crate, prints the outcome and deposits a
 `--report`. The binary holds no format or asset rule. Commands build on `xrf-cli-core`, and each domain is
 its own crate, `xrf-cli-<domain>`, which `CommandRegistry` registers.
 
-Help leaves out one internal group, `docs`, which stays in the binary: `docs generate` writes the documentation site's
-CLI reference, and `cargo make generate-docs` runs it.
+Help leaves out one internal group, `docs`, which stays in the binary: `docs describe` writes every command as JSON, from
+which the documentation site makes its CLI reference, and `cargo make generate-docs` runs it.
 
 ## GPU
 
@@ -42,4 +42,4 @@ A failing run still writes its JSON report, except on a usage error.
 ## Checks
 
 Run `cargo make check-cli` from the repository root for every CLI crate's tests and Clippy. `cargo make generate-docs`
-regenerates the command reference of the documentation site; a test fails while it is out of date.
+regenerates the description of the commands for the documentation site; a test fails while it is out of date.

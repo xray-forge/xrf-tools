@@ -163,17 +163,6 @@ name prefix (`with_family`, as a compile owns every `lmap#` page). Names compare
 - `remove_stale` removes, after a forced run, the files of an earlier larger output that this run no longer wrote.
 - `new_replace_refusal` gives the same refusal for outputs that span several directories.
 
-### Generated pages
-
-`GeneratedFiles::new(header, files)` is an output generated as a whole, such as a command reference. Its pages start
-with `header`, by which a later run knows its own.
-
-- `write` replaces the files and removes the pages the command no longer generates, with a directory that leaves empty.
-  Unless forced, it refuses a directory with pages the command did not generate, before changing anything.
-- A directory inside the output that has directories of its own is another output, and is left alone.
-- `list_drift` names the missing, outdated and unexpected pages, for a check that a committed output is current.
-- A file without the header, such as a template people copy, is always replaced and never removed.
-
 ## Checks
 
 Run `cargo test --locked -p xrf-fs` from the repository root.

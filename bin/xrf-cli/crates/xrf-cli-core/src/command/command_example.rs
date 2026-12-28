@@ -1,4 +1,7 @@
+use serde::Serialize;
+
 /// Command line shown in a command's help and reference.
+#[derive(Debug, Serialize)]
 pub struct CommandExample {
   /// What the line does, as an instruction without a final period.
   pub about: &'static str,

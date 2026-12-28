@@ -1,42 +1,25 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-
-import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
+import { describe, expect, it } from "@jest/globals";
 
 import { createSidebar } from "#/areas/reference-sidebar";
 
 describe("createSidebar", () => {
-  let root: string;
-
-  beforeEach(() => {
-    root = mkdtempSync(join(tmpdir(), "reference-sidebar-"));
-
-    for (const file of [
-      "cli/level/index.md",
-      "cli/level/verify.md",
-      "cli/level/build-all.md",
-      "cli/level/build.md",
-      "cli/archive/index.md",
-      "cli/shared-options.md",
-      "game/settings/index.md",
-      "game/settings/window.md",
-      "game/settings/audio.md",
-      "game/settings/view/index.md",
-      "game/settings/view/shadows.md",
-    ]) {
-      mkdirSync(join(root, file, ".."), { recursive: true });
-      writeFileSync(join(root, file), "");
-    }
-  });
-
-  afterEach(() => {
-    rmSync(root, { recursive: true });
-  });
+  const pages: Array<string> = [
+    "cli/level/index",
+    "cli/level/verify",
+    "cli/level/build-all",
+    "cli/level/build",
+    "cli/archive/index",
+    "cli/shared-options",
+    "game/settings/index",
+    "game/settings/window",
+    "game/settings/audio",
+    "game/settings/view/index",
+    "game/settings/view/shadows",
+  ];
 
   it("groups the pages by directory and links the group to its first page", () => {
     expect(
-      createSidebar([{ text: "Commands", generated: { directory: "cli", omit: ["shared-options"] } }], root)
+      createSidebar([{ text: "Commands", reference: { directory: "cli", omit: ["shared-options"] } }], pages)
     ).toEqual([
       {
         text: "Commands",
@@ -65,10 +48,10 @@ describe("createSidebar", () => {
         [
           {
             text: "Reference",
-            items: [{ text: "Settings", items: [overview], generated: { directory: "game/settings" } }],
+            items: [{ text: "Settings", items: [overview], reference: { directory: "game/settings" } }],
           },
         ],
-        root
+        pages
       )
     ).toEqual([
       {

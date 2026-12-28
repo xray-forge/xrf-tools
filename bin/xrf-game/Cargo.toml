@@ -75,7 +75,6 @@ xrf-renderer-contract = { workspace = true }
 xrf-report = { workspace = true }
 xrf-setting-schema = { workspace = true }
 xrf-streaming = { workspace = true }
-xrf-text = { workspace = true }
 
 [dev-dependencies]
 egui = { workspace = true }
@@ -95,6 +94,7 @@ xrf-game-ui = { workspace = true }
 xrf-logging = { workspace = true, features = ["fixtures"] }
 xrf-math = { workspace = true }
 xrf-testing = { workspace = true }
+xrf-text = { workspace = true }
 xrf-world = { workspace = true }
 
 [lints]

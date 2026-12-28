@@ -401,23 +401,24 @@ command = "cargo"
 args = ["doc", "--workspace", "--no-deps"]
 
 [tasks.generate-docs]
-description = "Regenerate the documentation site's reference of the CLI and the game. A test of each fails when it is out of date."
+description = "Regenerate the descriptions of the CLI and the game, from which the documentation site writes its reference. A test of each fails when it is out of date."
 category = "Documentation"
 dependencies = ["generate-docs-cli", "generate-docs-game"]
 
 [tasks.generate-docs-cli]
-description = "Regenerate the documentation site's pages of the CLI from the clap definitions."
+description = "Regenerate the documentation site's description of the CLI's commands from their clap definitions."
 category = "Documentation"
 dependencies = ["fetch-sdks"]
 command = "cargo"
-args = ["run", "-p", "xrf-cli", "--", "docs", "generate", "--dest", "packages/xrf-docs/generated/cli"]
+args = ["run", "-p", "xrf-cli", "--", "docs", "describe", "--dest", "packages/xrf-docs/descriptions/cli.json"]
 
 [tasks.generate-docs-game]
-description = "Regenerate the documentation site's pages of the game from its own description."
+description = "Regenerate the documentation site's description of the game from the game itself."
 category = "Documentation"
 dependencies = ["fetch-sdks"]
-command = "cargo"
-args = ["run", "-p", "xrf-game", "--", "export-docs", "packages/xrf-docs/generated/game"]
+script_runner = "@shell"
+# Builds first, so that a failed build leaves the file as it is.
+script = "cargo build -p xrf-game && cargo run -q -p xrf-game -- help --json > packages/xrf-docs/descriptions/game.json"
 
 [tasks.dev-docs]
 description = "Run the documentation site's dev server. Search works only in the built site."

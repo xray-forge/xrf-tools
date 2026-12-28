@@ -1,4 +1,4 @@
 target/
 node_modules/
 pnpm-lock.yaml
-packages/xrf-docs/generated/
+packages/xrf-docs/descriptions/

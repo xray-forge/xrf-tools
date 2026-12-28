@@ -31,7 +31,6 @@ The game takes a verb and its own arguments. With no verb it opens on its [menu]
 | `xrf-game validate-configs [--json]`         | A [check of the tree's configs](#checking-configs), with no game.                                               |
 | `xrf-game import-xray-definitions <dir>`     | [Definition files](#definition-files) written from the tree's X-Ray configs. `--force` replaces existing files. |
 | `xrf-game export-shaders [directory]`        | The built-in shaders written as `.wgsl` files (default: `gamedata\shaders\xrf` under the tree).                 |
-| `xrf-game export-docs <dir>`                 | The game's [reference](#reference) for the documentation site.                                                  |
 | `xrf-game help [--json]`                     | The help, or with `--json` the game's description.                                                              |
 
 Options go after the verb. The window options go with the menu, `start`, `load` and `replay`.
@@ -71,11 +70,8 @@ and kinds of definition, with what each takes as JSON Schema (`GameDescription` 
 
 The documentation site has a page for every verb, group of console commands, group of settings and kind of
 [definition file](#definition-files), and one each for the bridge's reads and the script functions.
-`cargo make generate-docs` writes them to `packages/xrf-docs/generated/game` with `xrf-game export-docs <dir>`, which
-needs no tree. A test fails when they are out of date.
-
-An export replaces an earlier one and removes its stale pages. A Markdown page there that no export wrote stops it
-before anything is written; `--force` writes beside such pages and replaces those of the same names.
+The site writes them from the description in `packages/xrf-docs/descriptions/game.json`, which
+`cargo make generate-docs` regenerates with `xrf-game help --json`. A test fails when it is out of date.
 
 ### Exit codes
 

@@ -1,4 +1,4 @@
-//! Description of the game's own interfaces, for `xrf-game help --json` and the pages of `xrf-game export-docs`.
+//! Description of the game's own interfaces, for `xrf-game help --json` and the documentation site.
 
 pub(crate) mod game_definition_describer;
 pub(crate) mod game_definition_part;

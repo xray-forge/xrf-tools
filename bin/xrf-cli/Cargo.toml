@@ -13,6 +13,7 @@ xrf-build-info = { workspace = true }
 [dependencies]
 clap = { workspace = true }
 serde = { workspace = true }
+serde_json = { workspace = true }
 xrf-build-info = { workspace = true }
 xrf-cli-archive = { workspace = true }
 xrf-cli-core = { workspace = true }
@@ -41,7 +42,6 @@ xrf-fs = { workspace = true }
 xrf-job = { workspace = true }
 xrf-output = { workspace = true }
 xrf-profiler = { workspace = true }
-xrf-text = { workspace = true }
 
 [dev-dependencies]
 xrf-cli-core = { workspace = true, features = ["testing"] }

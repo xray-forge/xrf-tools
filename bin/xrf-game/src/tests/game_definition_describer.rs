@@ -1,0 +1,171 @@
+//! Descriptions of kinds of definition, and what the documentation site writes from them, held against the loader.
+
+use std::path::Path;
+
+use xrf_error::XrfResult;
+use xrf_game_definition::{
+  Definition, DefinitionKind, DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource,
+};
+use xrf_game_state::GameDefinitions;
+use xrf_game_wire::{GameDefinitionKindDescription, GameDefinitionPartDescription, GameFieldShape};
+use xrf_text::LineEndings;
+
+use crate::description::game_definition_describer::GameDefinitionDescriber;
+
+struct EffectKind;
+
+impl DefinitionKind for EffectKind {
+  const NAME: &'static str = "effect";
+}
+
+/// An effect.
+#[derive(Definition)]
+#[definition(kind = EffectKind)]
+#[expect(dead_code, reason = "only its declaration is read")]
+struct Effect {
+  /// What it changes at once.
+  first: Option<EffectChange>,
+  /// What it changes later, in order.
+  changes: Vec<EffectChange>,
+}
+
+/// One change of an effect.
+#[derive(Definition)]
+#[expect(dead_code, reason = "only its declaration is read")]
+struct EffectChange {
+  /// The attribute changed.
+  attribute: String,
+  /// Where it is felt.
+  #[field(min = -1, max = 1)]
+  place: Option<xrf_math::glam::Vec3>,
+}
+
+#[test]
+fn describes_a_part_two_fields_hold_once_with_both_its_paths() {
+  let kinds: Vec<GameDefinitionKindDescription> =
+    GameDefinitionDescriber::describe(&DefinitionKinds::default().with::<Effect>().list());
+  let effect: &GameDefinitionKindDescription = &kinds[0];
+
+  assert_eq!(effect.name, "effect");
+  assert_eq!(
+    effect
+      .parts
+      .iter()
+      .map(|part| part.paths.as_slice())
+      .collect::<Vec<_>>(),
+    [
+      vec![String::new()],
+      vec![String::from("first"), String::from("changes")]
+    ]
+  );
+  assert_eq!(
+    effect.parts[0].fields[1].shape,
+    GameFieldShape::Records {
+      part: String::from("first"),
+    }
+  );
+}
+
+/// Loads one definition file as the game does and returns its issues.
+fn load(path: &str, text: &str) -> Vec<String> {
+  let mut loader: DefinitionLoader = DefinitionLoader::new(
+    GameDefinitions::list_kinds(),
+    &[DefinitionLayer {
+      files: vec![DefinitionSource {
+        path: String::from(path),
+        bytes: text.as_bytes().to_vec(),
+      }],
+    }],
+  );
+
+  GameDefinitions::read(&mut loader, None);
+
+  loader.finish().iter().map(ToString::to_string).collect()
+}
+
+/// Lists a line for each value of a part and of the parts in it, at its default or empty, as the site's template does.
+fn list_lines(
+  kind: &GameDefinitionKindDescription,
+  part: &GameDefinitionPartDescription,
+  owner: &str,
+  held: &[&str],
+) -> Vec<String> {
+  let variants = part
+    .variants
+    .iter()
+    .flat_map(|variants| variants.variants.iter().flat_map(|variant| &variant.fields));
+
+  part
+    .fields
+    .iter()
+    .chain(variants)
+    .flat_map(|field| {
+      let path: String = format!("{owner}{}", field.name);
+      let value: String = format!(" = {}", field.default.as_deref().unwrap_or_default());
+
+      let (name, path): (&str, String) = match &field.shape {
+        GameFieldShape::Value { .. } | GameFieldShape::List { .. } => return vec![format!("{path}{value}")],
+        GameFieldShape::NamedValues { .. } => return vec![format!("{path}.my_name{value}")],
+        GameFieldShape::Part { part, .. } => (part, path),
+        GameFieldShape::Records { part } => (part, format!("{path}.1")),
+        GameFieldShape::Map { part } => (part, format!("{path}.my_name")),
+      };
+
+      // A part may hold itself.
+      if held.contains(&name) {
+        return Vec::new();
+      }
+
+      let part: &GameDefinitionPartDescription = kind
+        .parts
+        .iter()
+        .find(|part| part.paths[0] == name)
+        .unwrap_or_else(|| panic!("{} describes {name}", kind.name));
+
+      list_lines(kind, part, &format!("{path}."), &[held, &[name]].concat())
+    })
+    .collect()
+}
+
+#[test]
+fn the_loader_reads_every_path_the_description_names() {
+  let kinds: Vec<GameDefinitionKindDescription> =
+    GameDefinitionDescriber::describe(&GameDefinitions::list_kinds().list());
+
+  assert!(!kinds.is_empty());
+
+  for kind in &kinds {
+    let name: &str = &kind.name;
+    let lines: Vec<String> = list_lines(kind, &kind.parts[0], "", &[]);
+    let unread: Vec<String> = load(name, &format!("[{name}.my_{name}]\n{}\n", lines.join("\n")))
+      .into_iter()
+      .filter(|issue| issue.contains("nothing reads it"))
+      .collect();
+
+    assert!(!lines.is_empty(), "{name}");
+    assert_eq!(unread, Vec::<String>::new(), "{name}");
+  }
+
+  // The words that this test looks for are the loader's.
+  assert!(
+    load("fact", "[fact.my_fact]\nnot_a_field = 1\n")
+      .iter()
+      .any(|issue| issue.contains("nothing reads it"))
+  );
+}
+
+#[test]
+fn the_guide_to_definitions_has_an_example_that_loads() -> XrfResult {
+  let guide: String = LineEndings::normalize(&xrf_fs::read_to_string(
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packages/xrf-docs/pages/game/definitions/index.md"),
+  )?);
+  let example: &str = guide
+    .split("```ltx\n")
+    .nth(1)
+    .and_then(|rest| rest.split("```").next())
+    .expect("an example");
+
+  assert_eq!(load("my_vest.ltx", example), Vec::<String>::new());
+
+  Ok(())
+}

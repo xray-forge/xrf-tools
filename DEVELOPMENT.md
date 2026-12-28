@@ -162,9 +162,9 @@ Change the scope in `Makefile.toml`. CI follows, because its Rust jobs run these
 | Task                           | What it does                                                                                  |
 | ------------------------------ | --------------------------------------------------------------------------------------------- |
 | `doc`                          | Generates Rust documentation for workspace members, without dependencies.                     |
-| `generate-docs`                | Regenerates the documentation site's reference of the CLI and the game.                       |
-| `generate-docs-cli`            | Regenerates the pages of the CLI's commands from their Clap definitions.                      |
-| `generate-docs-game`           | Regenerates the pages of the game from its own description.                                   |
+| `generate-docs`                | Regenerates the descriptions that the documentation site's reference is written from.         |
+| `generate-docs-cli`            | Regenerates the description of the CLI's commands from their Clap definitions.                |
+| `generate-docs-game`           | Regenerates the description of the game with `xrf-game help --json`.                          |
 | `dev-docs`                     | Runs the documentation site's dev server. Search works only in the built site.                |
 | `build-docs`                   | Builds the documentation site and its search index. A broken link fails the task.             |
 | `serve-docs`                   | Builds the documentation site and serves it as it is deployed.                                |
@@ -174,8 +174,15 @@ Change the scope in `Makefile.toml`. CI follows, because its Rust jobs run these
 | `export-helper-icons`          | Exports the Material icons that the renderer's helper icon manifest names.                    |
 | `generate-helper-icons`        | Exports the helper icons and rasterizes them into the renderer's bundled atlas.               |
 
-The documentation site is `packages/xrf-docs`, and its pages are the Markdown files in `pages/`. The `Deploy docs`
-workflow publishes it from `main`. It runs only when someone starts it.
+The documentation site is `packages/xrf-docs`. The `Deploy docs` workflow publishes it from `main`. It runs only when
+someone starts it.
+
+- `pages/` holds the pages written by hand, as Markdown.
+- `descriptions/` holds what the CLI and the game say of themselves, as JSON. `src/reference/` writes the reference from
+  it while the site builds.
+- To add text of your own to a page of the reference, create the file of its address in `pages/` and put
+  `<!-- @reference -->` where the generated part goes, its title included. The build fails when the mark is missing.
+- Restart `dev-docs` after `generate-docs` or a new page there: it reads both as it starts.
 
 ### Maintenance
 

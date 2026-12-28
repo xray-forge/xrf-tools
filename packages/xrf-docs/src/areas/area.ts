@@ -13,19 +13,19 @@ export interface IArea {
 }
 
 /**
- * Link of a sidebar, or a group of links that may also list generated pages.
+ * Link of a sidebar, or a group of links that may also list pages of the reference.
  */
 export interface ISidebarItem extends DefaultTheme.SidebarItem {
   items?: Array<ISidebarItem>;
-  /** Generated pages to list after `items`. */
-  generated?: IGeneratedPages;
+  /** Pages of the reference to list after `items`. */
+  reference?: IReferencePages;
 }
 
 /**
- * Generated pages that a sidebar lists by their file names.
+ * Pages of the reference that a sidebar lists by the last word of their addresses.
  */
-export interface IGeneratedPages {
-  /** Directory of the pages under `generated/`, which is also their address. */
+export interface IReferencePages {
+  /** Address that the pages start with, without a slash at either end. */
   directory: string;
   /** Pages directly in it to leave out, such as one that the sidebar links under a title. */
   omit?: Array<string>;

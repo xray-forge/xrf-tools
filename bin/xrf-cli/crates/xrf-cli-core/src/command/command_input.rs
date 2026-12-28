@@ -8,7 +8,7 @@ use crate::arguments::{InputArgument, XrayRootsArguments};
 /// Selectors, modes and second inputs are named flags the command declares itself.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CommandInput {
-  /// No path, as for `docs generate`.
+  /// No path, as for `docs describe`.
   None,
   /// One required path with its help, read back with [`InputArgument::of`].
   Path(String),

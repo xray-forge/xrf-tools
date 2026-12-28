@@ -11,9 +11,9 @@ impl DocsGroup {
     CommandGroup {
       slug: "docs",
       label: "Docs",
-      about: "Write the reference of every command as Markdown",
+      about: "Describe the CLI for its documentation",
       category: None,
-      commands: vec![docs::generate::GenerateCommand::new_box()],
+      commands: vec![docs::describe::DescribeCommand::new_box()],
     }
   }
 }

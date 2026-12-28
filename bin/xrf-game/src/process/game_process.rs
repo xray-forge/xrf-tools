@@ -20,7 +20,6 @@ use crate::crash::game_crash_monitor::GameCrashMonitor;
 use crate::crash::game_crash_watch::GameCrashWatch;
 use crate::description::game_describer::GameDescriber;
 use crate::directories::game_directories::GameDirectories;
-use crate::docs::game_docs::GameDocs;
 use crate::launch::game_launch_answer::GameLaunchAnswer;
 use crate::launch::game_launch_plan::GameLaunchPlan;
 use crate::launch::game_launch_run::GameLaunchRun;
@@ -101,7 +100,6 @@ impl GameProcess {
 
         writeln!(output, "Wrote {count} shaders to {}", directory.display())?;
       }
-      GameLaunchAnswer::ExportDocs { directory, is_forced } => GameDocs::write(directory, *is_forced, output)?,
     }
 
     Ok(())

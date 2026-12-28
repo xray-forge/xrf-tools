@@ -110,7 +110,6 @@ fn refuses_by_its_verb_each_option_the_run_does_not_serve() {
     vec!["verify", "a.jsonl", "--paused"],
     vec!["verify", "a.jsonl", "--mode", "walk"],
     vec!["export-shaders", "--record", "b.jsonl"],
-    vec!["export-docs", "out", "--root", "r"],
     vec!["help", "--root", "r"],
   ] {
     assert!(
@@ -129,7 +128,6 @@ fn refuses_beside_a_verb_with_no_window_each_option_of_a_window_a_bridge_or_the_
     vec!["verify", "a.jsonl"],
     vec!["validate-configs"],
     vec!["export-shaders"],
-    vec!["export-docs", "out"],
   ] {
     for words in [
       vec!["--mcp"],
@@ -341,13 +339,6 @@ fn answers_the_help_verb_checks_configs_and_exports_shaders_and_docs_as_verbs_of
     GameLaunchPlan::Answer(GameLaunchAnswer::ExportShaders {
       directory: Some(PathBuf::from("out")),
       tree: tree(None),
-    })
-  );
-  assert_eq!(
-    plan(&["xrf-game", "export-docs", "out"]),
-    GameLaunchPlan::Answer(GameLaunchAnswer::ExportDocs {
-      directory: PathBuf::from("out"),
-      is_forced: false,
     })
   );
 }

@@ -17,11 +17,4 @@ pub enum GameLaunchAnswer {
     /// Tree written under when no directory is named.
     tree: GameTreeOptions,
   },
-  /// Reference of the game's interfaces, written as files (`export-docs`).
-  ExportDocs {
-    /// Directory written to.
-    directory: PathBuf,
-    /// Whether pages no export wrote may be there.
-    is_forced: bool,
-  },
 }

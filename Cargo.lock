@@ -9180,6 +9180,7 @@ dependencies = [
  "clap",
  "embed-resource",
  "serde",
+ "serde_json",
  "xrf-build-info",
  "xrf-cli-archive",
  "xrf-cli-core",
@@ -9209,7 +9210,6 @@ dependencies = [
  "xrf-output",
  "xrf-profiler",
  "xrf-testing",
- "xrf-text",
 ]
 
 [[package]]

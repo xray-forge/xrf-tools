@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::time::Duration;
 
 use serde::de::DeserializeOwned;
@@ -12,6 +12,7 @@ use crate::bridge::game_bridge::GameBridge;
 use crate::bridge::game_failure::GameFailure;
 use crate::bridge::log::game_logs::GameLogs;
 use crate::server::mcp_tools::McpTools;
+use crate::tests::fixtures::read_pinned_description;
 
 fn verify_line(arguments: &Value) -> Vec<String> {
   let (launch, _): (GameLaunch, Duration) = McpTools::read_verify(arguments).expect("the arguments read");
@@ -59,11 +60,7 @@ fn refuses_a_value_past_its_bound_before_any_process_starts_and_leaves_contradic
 
 #[test]
 fn writes_each_verb_option_and_enumerated_value_the_games_pinned_description_takes() {
-  let pinned: GameDescription = serde_json::from_slice(
-    &xrf_fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("../xrf-game/src/tests/snapshots/game_description.json"))
-      .expect("the game's pinned description"),
-  )
-  .expect("a description");
+  let pinned: GameDescription = read_pinned_description();
   // Sets every field of each verb once, with each enumerated value in a separate start.
   let mut launches: Vec<GameLaunch> = vec![
     GameLaunch {

@@ -32,11 +32,6 @@ assert_eq!(names, ["item1", "item2", "item10"]);
   for a name of four letters or fewer, else two.
 - `EditDistance::measure` counts the edits, two swapped neighbours as one.
 
-## Markdown
-
-`Markdown` escapes plain text for a generated page: `escape_prose` its angle brackets outside code spans, `escape_cell`
-the delimiters and line breaks of a table cell, `escape_prose_cell` both.
-
 ## Value rows
 
 `ValueRows::list` writes a value as sorted rows, one for each number, text or flag inside it by its path
