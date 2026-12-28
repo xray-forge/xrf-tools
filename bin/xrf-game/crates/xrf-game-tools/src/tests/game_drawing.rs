@@ -33,6 +33,7 @@ enum Sent {
   Draw(Vec<RenderOverlay>),
   Volumes(bool),
   DebugView(RenderDebugView),
+  LoseGpu,
 }
 
 #[derive(Default)]
@@ -61,6 +62,10 @@ impl GameDrawView for KeptView {
 
   fn show_debug_view(&self, view: RenderDebugView, _: &GameSettings) {
     self.sent.borrow_mut().push(Sent::DebugView(view));
+  }
+
+  fn lose_gpu(&self) {
+    self.sent.borrow_mut().push(Sent::LoseGpu);
   }
 }
 
@@ -112,6 +117,7 @@ fn lend(settings: &GameSettings) -> GameDrawContext<'_> {
   GameDrawContext {
     kinds: &NOTHING_DRAWN,
     debug_view: GameDebugView::Final,
+    gpu_losses: 0,
     outline: None,
     game_loop: None,
     latest: None,
@@ -141,7 +147,7 @@ fn get_overlays(sent: Vec<Sent>) -> Vec<Vec<RenderOverlay>> {
     .into_iter()
     .filter_map(|sent| match sent {
       Sent::Draw(overlays) => Some(overlays),
-      Sent::Select(_) | Sent::Volumes(_) | Sent::DebugView(_) => None,
+      Sent::Select(_) | Sent::Volumes(_) | Sent::DebugView(_) | Sent::LoseGpu => None,
     })
     .collect()
 }
@@ -406,4 +412,23 @@ fn shows_a_debug_view_through_the_view_once_as_it_is_chosen_and_the_normal_pictu
 
   drawing.update(&view, &lend_view(GameDebugView::Final));
   assert_eq!(view.take(), [Sent::DebugView(RenderDebugView::Final)]);
+}
+
+#[test]
+fn loses_the_gpu_once_for_each_time_it_is_asked() {
+  let settings: GameSettings = GameSettings::default();
+  let view: KeptView = KeptView::default();
+  let mut drawing: GameDrawing = GameDrawing::default();
+
+  for (gpu_losses, sent) in [(0, 0), (1, 1), (1, 0), (2, 1)] {
+    drawing.update(
+      &view,
+      &GameDrawContext {
+        gpu_losses,
+        ..lend(&settings)
+      },
+    );
+
+    assert_eq!(view.take(), vec![Sent::LoseGpu; sent]);
+  }
 }

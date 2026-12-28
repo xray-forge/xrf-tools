@@ -23,6 +23,8 @@ pub(crate) struct GamePresentationStatusView {
   pub(crate) hud_hidden: BTreeSet<GameHudPart>,
   /// Debug view shown instead of the normal picture, or the normal picture itself.
   pub(crate) debug_view: GameDebugView,
+  /// Times the GPU was to be lost on purpose.
+  pub(crate) gpu_losses: u32,
 }
 
 impl GamePresentationStatusView {
@@ -39,6 +41,7 @@ impl GamePresentationStatusView {
       drawn: panels.get_drawn().clone(),
       hud_hidden: context.flow.get_hud_visibility().get_hidden(),
       debug_view: panels.get_debug_view(),
+      gpu_losses: panels.count_gpu_losses(),
     }
   }
 }

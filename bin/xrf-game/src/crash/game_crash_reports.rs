@@ -6,21 +6,24 @@ use xrf_logging::LogTimestamp;
 use crate::crash::game_crash_context::GameCrashContext;
 use crate::crash::game_crash_report::GameCrashReport;
 
-/// Crash report store that keeps the newest [`Self::KEPT_REPORTS`] crashes, and as many freezes.
+/// Crash report store that keeps the newest [`Self::KEPT_REPORTS`] crashes, and as many freezes and lost GPUs.
 ///
 /// Each crash has a directory named `<UTC time>.<process>`, such as `2026-12-07T19-23-25Z.28012`, with the report and
 /// copies of the run's log and settings, so a crash outlives the pruning of logs. A panic, a native crash or a freeze
-/// adds the run's dump. A freeze's directory has [`Self::FREEZE_EXTENSION`].
+/// adds the run's dump. The directory of a freeze or a lost GPU has an extension of its own.
 pub struct GameCrashReports {
   directory: PathBuf,
 }
 
 impl GameCrashReports {
-  /// Number of reports of a kind kept, including the new one. Freezes thus never push out a crash.
+  /// Number of reports of a kind kept, including the new one. Other kinds thus never push out a crash.
   pub const KEPT_REPORTS: usize = 10;
 
   /// Extension of a freeze's directory.
   pub const FREEZE_EXTENSION: &'static str = "freeze";
+
+  /// Extension of a lost GPU's directory.
+  pub const GPU_EXTENSION: &'static str = "gpu";
 
   /// Report file name within a crash's directory.
   pub const REPORT_FILE: &'static str = "report.txt";
@@ -48,11 +51,17 @@ impl GameCrashReports {
   pub fn get_report_directory(&self, report: &GameCrashReport) -> PathBuf {
     let directory: PathBuf = self.get_crash_directory(report.time, report.context.process);
 
-    if report.is_freeze() {
-      directory.with_added_extension(Self::FREEZE_EXTENSION)
-    } else {
-      directory
-    }
+    let extensions: [Option<String>; 2] = [
+      report.get_number().map(|number| number.to_string()),
+      report.get_extension().map(String::from),
+    ];
+
+    extensions
+      .into_iter()
+      .flatten()
+      .fold(directory, |directory, extension| {
+        directory.with_added_extension(extension)
+      })
   }
 
   /// Saves `report` where its run keeps its reports, and returns the crash's directory. A report that cannot be saved
@@ -88,7 +97,7 @@ impl GameCrashReports {
     xrf_fs::create_dir_all(&self.directory)?;
 
     if !directory.join(Self::REPORT_FILE).is_file() {
-      self.prune(&directory, report.is_freeze());
+      self.prune(&directory, report.get_extension());
     }
 
     xrf_fs::create_dir_all(&directory)?;
@@ -110,9 +119,17 @@ impl GameCrashReports {
     Ok(directory)
   }
 
-  /// Removes the oldest reports of freezes, or of crashes, so that at most [`Self::KEPT_REPORTS`] remain with the new
-  /// one at `created`. Only directories that hold a report or a dump count, so nothing else here is touched.
-  fn prune(&self, created: &Path, is_freeze: bool) {
+  /// Returns the extension of the report's directory at `path` that tells its kind. A crash's ends with its process id.
+  fn find_kind(path: &Path) -> Option<&'static str> {
+    [Self::FREEZE_EXTENSION, Self::GPU_EXTENSION]
+      .into_iter()
+      .find(|kind| path.extension().is_some_and(|extension| extension == *kind))
+  }
+
+  /// Removes the oldest reports of the kind whose directories have `extension`, so that at most
+  /// [`Self::KEPT_REPORTS`] remain with the new one at `created`. Only directories that hold a report or a dump count,
+  /// so nothing else here is touched.
+  fn prune(&self, created: &Path, extension: Option<&str>) {
     let Ok(entries) = xrf_fs::read_dir(&self.directory) else {
       return;
     };
@@ -126,12 +143,7 @@ impl GameCrashReports {
           .iter()
           .any(|file| path.join(file).is_file())
       })
-      .filter(|path| {
-        path
-          .extension()
-          .is_some_and(|extension| extension == Self::FREEZE_EXTENSION)
-          == is_freeze
-      })
+      .filter(|path| Self::find_kind(path) == extension)
       .collect();
 
     // Names start with their UTC second, so they sort oldest first.

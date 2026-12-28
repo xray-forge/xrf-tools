@@ -59,7 +59,7 @@ Commands:
 - `wait_handled(wait)` waits until every earlier command is handled; `stop(wait)` detaches every viewport and waits
   until the GPU is released.
 - `with_derived_data_cache` sets the `DerivedDataCache`. `with_device_sink` tells a sink the device drawn on each time
-  it changes.
+  it changes. It hears a lost device with its reason too.
 - A scene stages its sectors and loads its textures through its level's workers (`RenderSceneFrame::workers`). These
   loads run at the level's priority, and a released level drops what it queued.
 - Released scenes and textures stay in streaming pools sized from the GPU. They are evicted oldest first once a pool

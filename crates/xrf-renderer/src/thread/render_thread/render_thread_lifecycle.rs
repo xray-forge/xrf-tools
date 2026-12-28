@@ -63,7 +63,11 @@ impl RenderThread {
 
     if let Some(RunningGpu { gpu, runtime, .. }) = &mut self.running {
       runtime.forget_frames();
-      let _ = gpu.context.device.poll(wgpu::PollType::Poll);
+
+      // On Vulkan wgpu panics when it polls a lost device.
+      if !gpu.context.is_lost() {
+        let _ = gpu.context.device.poll(wgpu::PollType::Poll);
+      }
     }
   }
 
@@ -94,8 +98,13 @@ impl RenderThread {
     true
   }
 
-  /// Releases the running or starting GPU with everything on its device; a starting one waits for its pass thread.
+  /// Releases the running or starting GPU with everything on its device; a starting one waits for its pass thread. A
+  /// lost one is told of first.
   fn let_gpu_go(&mut self) {
+    if let Some(context) = self.get_context() {
+      self.device.tell_loss(context, self.memory);
+    }
+
     if let Some(running) = self.running.take() {
       running.release();
     }
@@ -137,6 +146,7 @@ impl RenderThread {
 
     // The peak belongs to the released GPU's allocator, so the next GPU starts its own.
     self.peak_allocated = None;
+    self.memory = None;
 
     // The scenes went with the GPU. The world streams them again from the start, and the viewports wait until they are
     // complete.
@@ -169,9 +179,9 @@ impl RenderThread {
   ///
   /// The device is created at once, and the passes are built on their own thread.
   fn start_gpu(&mut self) {
-    if self.get_context().is_some_and(GpuContext::is_lost) {
-      log::warn!("Restarting the renderer after its GPU was lost");
+    if let Some(reason) = self.get_context().and_then(GpuContext::describe_loss) {
       self.release_gpu();
+      self.hold_restart(reason);
     }
 
     if self.starting.as_ref().is_some_and(StartingGpu::is_built) {
@@ -204,6 +214,23 @@ impl RenderThread {
     }
   }
 
+  /// Holds back the restart after a loss for `reason` that soon follows another, as a standing failure.
+  fn hold_restart(&mut self, reason: String) {
+    let Some(pause) = self.loss_backoff.lose(Instant::now()) else {
+      log::warn!("Restarting the renderer after its GPU was lost");
+
+      return;
+    };
+
+    log::warn!("Restarting the renderer in {pause:?}, as its GPU was lost again");
+
+    for viewport in self.viewports.values_mut() {
+      viewport.get_page_mut().tell_failure(&reason);
+    }
+
+    self.failure = Some(RetryBackoff::waiting(reason, pause));
+  }
+
   /// Takes the built passes and runs the GPU; on failure it releases the start and its UI overlay textures and retries
   /// after a backoff.
   fn finish_start(&mut self) {
@@ -215,6 +242,7 @@ impl RenderThread {
       Ok(running) => {
         self.running = Some(running);
         self.failure = None;
+        self.device.tell_start(Ok(()));
         self.tell_recovery();
       }
       Err(error) => {
@@ -266,6 +294,7 @@ impl RenderThread {
 
     if is_new {
       log::error!("Renderer cannot start: {message}");
+      self.device.tell_start(Err(&message));
     }
 
     for viewport in self.viewports.values_mut() {

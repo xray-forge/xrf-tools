@@ -209,6 +209,7 @@ pub use crate::report::applied::render_applied_lighting::RenderAppliedLighting;
 pub use crate::report::applied::render_applied_reflections::RenderAppliedReflections;
 pub use crate::report::applied::render_applied_report::RenderAppliedReport;
 pub use crate::report::applied::render_applied_shadows::RenderAppliedShadows;
+pub use crate::report::device::render_device_loss::RenderDeviceLoss;
 pub use crate::report::device::render_device_report::RenderDeviceReport;
 pub use crate::report::frame::render_frame_phases::RenderFramePhases;
 pub use crate::report::frame::render_frame_report::RenderFrameReport;

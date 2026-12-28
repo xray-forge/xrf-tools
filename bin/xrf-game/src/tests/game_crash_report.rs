@@ -25,6 +25,7 @@ use crate::crash::game_crash_watch::GameCrashWatch;
 use crate::crash::game_first_panic::GameFirstPanic;
 use crate::crash::game_freeze::GameFreeze;
 use crate::crash::game_frozen_thread::GameFrozenThread;
+use crate::crash::game_gpu_loss::GameGpuLoss;
 use crate::tests::fixtures::temporary_directory;
 
 fn panic_of(lines: usize) -> String {
@@ -192,7 +193,25 @@ fn keeps_the_newest_reports_and_leaves_other_directories_alone() {
     )
   };
 
+  let lost_gpu = |number: usize| {
+    report(
+      GameCrashCause::GpuLost(GameGpuLoss {
+        number,
+        reason: String::from("Device is lost"),
+        gpu: String::from("a GPU"),
+        memory: None,
+        end: None,
+      }),
+      None,
+      None,
+    )
+  };
+
   reports.write(&freeze()).expect("the freeze is saved");
+
+  for number in 1..=GameCrashReports::KEPT_REPORTS + 1 {
+    reports.write(&lost_gpu(number)).expect("the lost GPU is saved");
+  }
 
   // The last report is written again, which takes no other's place.
   let mut again: GameCrashReport = report(GameCrashCause::Panic, None, None);
@@ -208,6 +227,13 @@ fn keeps_the_newest_reports_and_leaves_other_directories_alone() {
 
   names.sort();
 
+  let (lost, names): (Vec<String>, Vec<String>) = names.into_iter().partition(|name| {
+    Path::new(name)
+      .extension()
+      .is_some_and(|extension| extension == GameCrashReports::GPU_EXTENSION)
+  });
+
+  assert_eq!(lost.len(), GameCrashReports::KEPT_REPORTS, "{lost:?}");
   assert_eq!(names.len(), GameCrashReports::KEPT_REPORTS + 2, "{names:?}");
   assert_eq!(names[0], "0000-placed-by-hand");
   assert_eq!(
@@ -217,7 +243,7 @@ fn keeps_the_newest_reports_and_leaves_other_directories_alone() {
   assert_eq!(
     names.last().map(String::as_str),
     Some("2026-12-07T19-23-25Z.4242.freeze"),
-    "a freeze takes no crash's place"
+    "a freeze and a lost GPU take no crash's place"
   );
 }
 

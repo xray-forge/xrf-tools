@@ -2357,6 +2357,19 @@
         "answer": null
       },
       {
+        "name": "lose_gpu",
+        "about": "drops the GPU on purpose, as a driver reset does, to check the report of a lost GPU. The renderer starts again and streams the level anew",
+        "availability": "development",
+        "usage": "",
+        "input": {
+          "additionalProperties": false,
+          "properties": {},
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "menu",
         "about": "opens the menu over the game and pauses it, or closes the menu; switches by default, as Escape does. Without a game, the menu is always open",
         "availability": "release",

@@ -537,6 +537,7 @@ fn stand_everything() -> GamePresentationStatus {
     drawn: BTreeSet::from([GameDrawKind::Squads]),
     hud_hidden: BTreeSet::from([GameHudPart::Weapon]),
     debug_view: GameDebugView::AiLinks,
+    gpu_losses: 0,
   };
   presentation.tools = GamePresentationStatusTools {
     is_on: true,

@@ -4,8 +4,7 @@
 )]
 
 use std::path::Path;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, OnceLock};
 
 use xrf_dlss::{Dlss, DlssInstance, DlssTask};
 use xrf_error::{XrfError, XrfResult};
@@ -14,6 +13,7 @@ use xrf_renderer_core::{GpuAdapters, GpuInstanceFlags, GpuInstances, RenderGpu};
 
 use crate::context::gpu_instance_use::GpuInstanceUse;
 use crate::context::gpu_libraries::GpuLibraries;
+use crate::context::gpu_removal::GpuRemoval;
 use crate::context::gpu_requirements::{
   OPTIONAL_FEATURES, REQUIRED_FEATURES, REQUIRED_STORAGE_TEXTURES_PER_STAGE, can_trace, can_write_in_place,
   get_missing_features, get_ray_query_features, get_required_limits, has_required_limits,
@@ -41,7 +41,8 @@ pub(crate) struct GpuContext {
   /// DLSS, where the build and the GPU support it (an RTX GPU on Vulkan or D3D12). It starts in the background, and the
   /// first frame that needs it waits for it.
   pub dlss: Arc<DlssTask>,
-  lost: Arc<AtomicBool>,
+  /// Reason the device was lost, once it is.
+  lost: Arc<OnceLock<String>>,
 }
 
 impl GpuContext {
@@ -133,7 +134,29 @@ impl GpuContext {
 
   /// Returns whether the device was lost; nothing it created can draw again.
   pub(crate) fn is_lost(&self) -> bool {
-    self.lost.load(Ordering::Acquire)
+    self.lost.get().is_some()
+  }
+
+  /// Returns whether the device works, by the driver's word too: wgpu notices a removal only at the next submission.
+  pub(crate) fn is_working(&self) -> bool {
+    !self.is_lost() && GpuRemoval::describe(&self.device).is_none()
+  }
+
+  /// Loses the device on purpose. Direct3D 12 removes it as after a hang, and any other API has it destroyed.
+  pub(crate) fn lose(&self) {
+    if !GpuRemoval::remove(&self.device) {
+      self.device.destroy();
+    }
+  }
+
+  /// Describes why the device was lost, as wgpu and the driver tell it, or returns `None` while it works.
+  pub(crate) fn describe_loss(&self) -> Option<String> {
+    let reason: &str = self.lost.get()?;
+
+    Some(match GpuRemoval::describe(&self.device) {
+      Some(removal) => format!("{reason}, {removal}"),
+      None => String::from(reason),
+    })
   }
 
   /// Returns a backend's hardware GPUs that have the required features, its automatic choice first.
@@ -310,12 +333,16 @@ impl GpuContext {
       )
       .map_err(|error| XrfError::internal(format!("Failed to start the GPU '{}': {error}", info.name)))?;
 
-    let lost: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
-    let lost_flag: Arc<AtomicBool> = Arc::clone(&lost);
+    let lost: Arc<OnceLock<String>> = Arc::default();
+    let told: Arc<OnceLock<String>> = Arc::clone(&lost);
 
     device.set_device_lost_callback(move |reason, message| {
       log::error!("GPU device lost ({reason:?}): {message}");
-      lost_flag.store(true, Ordering::Release);
+
+      let _ = told.set(match reason {
+        wgpu::DeviceLostReason::Destroyed => String::from("the device was destroyed"),
+        wgpu::DeviceLostReason::Unknown => message,
+      });
     });
     device.on_uncaptured_error(Arc::new(|error: wgpu::Error| {
       log::error!("GPU error: {error}");

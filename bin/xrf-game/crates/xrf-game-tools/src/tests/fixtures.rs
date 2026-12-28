@@ -130,6 +130,7 @@ pub(crate) fn presentation_status(game: Option<GamePresentationStatusGame>) -> G
       drawn: BTreeSet::new(),
       hud_hidden: BTreeSet::new(),
       debug_view: GameDebugView::Final,
+      gpu_losses: 0,
     },
     tools: GamePresentationStatusTools::default(),
     is_window_input: true,

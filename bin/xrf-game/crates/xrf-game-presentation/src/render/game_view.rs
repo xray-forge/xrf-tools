@@ -15,10 +15,10 @@ use xrf_icon_renderer::IconRenderer;
 use xrf_level_presentation::LevelObjectKind;
 use xrf_renderer::{RenderCommand, RenderQueue, RenderWait};
 use xrf_renderer_contract::{
-  RenderCaptureCopy, RenderDebugView, RenderDeviceReport, RenderFrameReport, RenderHelperOptions, RenderLoadReport,
-  RenderMemoryDetail, RenderMemoryReport, RenderOverlay, RenderPick, RenderRect, RenderSceneId, RenderScreenshot,
-  RenderSelection, RenderSettleReport, RenderViewOptions, RenderViewportId, RenderViewportLayout, RenderWindowHost,
-  RenderWorld,
+  RenderCaptureCopy, RenderDebugView, RenderDeviceReport, RenderDeviceSink, RenderFrameReport, RenderHelperOptions,
+  RenderLoadReport, RenderMemoryDetail, RenderMemoryReport, RenderOverlay, RenderPick, RenderRect, RenderSceneId,
+  RenderScreenshot, RenderSelection, RenderSettleReport, RenderViewOptions, RenderViewportId, RenderViewportLayout,
+  RenderWindowHost, RenderWorld,
 };
 use xrf_renderer_host::{RENDERER_CACHE_CLIENT, RendererLibraries};
 use xrf_streaming::{LoadWorkers, StreamingPriority};
@@ -92,14 +92,21 @@ impl GameView {
   /// Longest wait for each step of stopping the render thread.
   const STOP_WAIT: Duration = Duration::from_secs(5);
 
-  /// Starts the renderer and the world on `workers` with `settings`; the renderer stores its caches in `cache`.
-  pub fn start(workers: LoadWorkers, settings: &GameSettings, cache: Option<&AppCache>) -> Self {
+  /// Starts the renderer and the world on `workers` with `settings`; the renderer stores its caches in `cache`, and
+  /// tells `device_sink` of its GPU.
+  pub fn start(
+    workers: LoadWorkers,
+    settings: &GameSettings,
+    cache: Option<&AppCache>,
+    device_sink: Arc<dyn RenderDeviceSink>,
+  ) -> Self {
     let world: Arc<Mutex<World>> = Arc::new(Mutex::new(World::new(workers.clone())));
     let mut queue: RenderQueue = RenderQueue::new(
       workers,
       Arc::new(RendererLibraries::new(InstallLayout::locate_executable())),
       Arc::clone(&world) as Arc<Mutex<dyn RenderWorld>>,
-    );
+    )
+    .with_device_sink(device_sink);
 
     if let Some(cache) = cache {
       queue = queue.with_derived_data_cache(cache.open_derived_data(RENDERER_CACHE_CLIENT));
@@ -522,6 +529,10 @@ impl GameDrawView for GameView {
   fn show_debug_view(&self, view: RenderDebugView, settings: &GameSettings) {
     *self.debug_view.lock().unwrap_or_else(PoisonError::into_inner) = view;
     self.send_options(settings);
+  }
+
+  fn lose_gpu(&self) {
+    self.queue.send(RenderCommand::LoseGpu);
   }
 }
 

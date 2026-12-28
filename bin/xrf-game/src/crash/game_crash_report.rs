@@ -5,6 +5,7 @@ use xrf_logging::LogTimestamp;
 
 use crate::crash::game_crash_cause::GameCrashCause;
 use crate::crash::game_crash_context::GameCrashContext;
+use crate::crash::game_crash_reports::GameCrashReports;
 
 /// Crash report of a run. It formats in full for the report's file and shortened for the dialog.
 #[derive(Clone, Debug)]
@@ -26,9 +27,23 @@ impl GameCrashReport {
   /// Lines of the panic shown in the dialog: its message and the start of its backtrace. The report holds all of them.
   pub const PANIC_LINES: usize = 16;
 
-  /// Returns whether the run froze, rather than ended.
-  pub fn is_freeze(&self) -> bool {
-    matches!(self.cause, GameCrashCause::Frozen(_))
+  /// Returns the number that tells the report's directory from others of its second, if its kind needs one.
+  pub(crate) fn get_number(&self) -> Option<usize> {
+    match &self.cause {
+      GameCrashCause::GpuLost(loss) => Some(loss.number),
+      _ => None,
+    }
+  }
+
+  /// Returns the extension of the report's directory, which tells its kind; `None` for the run's end.
+  pub(crate) fn get_extension(&self) -> Option<&'static str> {
+    match self.cause {
+      GameCrashCause::Frozen(_) => Some(GameCrashReports::FREEZE_EXTENSION),
+      GameCrashCause::GpuLost(_) => Some(GameCrashReports::GPU_EXTENSION),
+      GameCrashCause::Error(_) | GameCrashCause::Native(_) | GameCrashCause::Panic | GameCrashCause::Unexplained => {
+        None
+      }
+    }
   }
 
   /// Formats the dialog's text: the reason, the panic cut to [`Self::PANIC_LINES`], and the place of the full report,

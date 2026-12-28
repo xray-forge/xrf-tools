@@ -251,8 +251,14 @@ fn pick(queue: &RenderQueue) -> Option<RenderLevelHit> {
 
 /// Creates a queue drawing `world` on `workers` in an offscreen window, whose viewport is not laid out yet.
 pub(super) fn attach_viewport(world: impl RenderWorld + 'static, workers: LoadWorkers) -> RenderQueue {
-  let queue: RenderQueue = RenderQueue::new(workers, Arc::new(CheckoutLibraries), Arc::new(Mutex::new(world)));
+  attach_queue(RenderQueue::new(
+    workers,
+    Arc::new(CheckoutLibraries),
+    Arc::new(Mutex::new(world)),
+  ))
+}
 
+fn attach_queue(queue: RenderQueue) -> RenderQueue {
   queue.send(RenderCommand::Settings {
     settings: RenderSettings {
       frame_rate: RenderFrameRate {
@@ -273,15 +279,25 @@ pub(super) fn attach_viewport(world: impl RenderWorld + 'static, workers: LoadWo
 
 /// Creates a queue drawing the world's viewport whole, with its helper shown, cut to its other side once `is_cut`.
 pub(super) fn open_viewport(is_cut: Arc<AtomicBool>) -> RenderQueue {
+  open_viewport_with(is_cut, |queue| queue)
+}
+
+/// Does as [`open_viewport`], with the queue as `prepare` makes it before its first command.
+pub(super) fn open_viewport_with(
+  is_cut: Arc<AtomicBool>,
+  prepare: impl FnOnce(RenderQueue) -> RenderQueue,
+) -> RenderQueue {
   let workers: LoadWorkers = create_workers();
-  let queue: RenderQueue = attach_viewport(
-    SectorWorld {
-      opened: None,
-      is_cut,
-      workers: workers.clone(),
-    },
+  let world: SectorWorld = SectorWorld {
+    opened: None,
+    is_cut,
+    workers: workers.clone(),
+  };
+  let queue: RenderQueue = attach_queue(prepare(RenderQueue::new(
     workers,
-  );
+    Arc::new(CheckoutLibraries),
+    Arc::new(Mutex::new(world)),
+  )));
 
   queue.send(RenderCommand::Options {
     id: VIEWPORT,

@@ -18,4 +18,7 @@ pub trait GameDrawView {
 
   /// Shows the debug view `view` in place of the normal picture from the next frame, with `settings` for the rest.
   fn show_debug_view(&self, view: RenderDebugView, settings: &GameSettings);
+
+  /// Drops the renderer's GPU on purpose, after which it starts again.
+  fn lose_gpu(&self);
 }

@@ -49,6 +49,7 @@ logic - lists its commands: emit_event, enter_state, events, rule, rules, state_
   logic state_machines [text] - lists the world's state machines, such as quests, at most 50: the state each is in and for how long, those running first. One that runs for a subject has a line for each
   logic stats [text] - shows how often the world's rules and the transitions of its state machines were triggered, evaluated and fired since the game's start or load: all together, then the 20 evaluated most
   logic trace [text] - shows the latest 20 firings of the world's rules and the states its state machines entered, newest first: what woke each, what its condition read, and whether each action was done
+lose_gpu - drops the GPU on purpose, as a driver reset does, to check the report of a lost GPU. The renderer starts again and streams the level anew
 menu [on|off] - opens the menu over the game and pauses it, or closes the menu; switches by default, as Escape does. Without a game, the menu is always open
 music - shows the current music track and its position, or the wait for the next one, and whether it was picked or came from the schedule
   music list - lists the level's music tracks
@@ -289,6 +290,9 @@ logic stats [text] - shows how often the world's rules and the transitions of it
 
 > help logic trace
 logic trace [text] - shows the latest 20 firings of the world's rules and the states its state machines entered, newest first: what woke each, what its condition read, and whether each action was done
+
+> help lose_gpu
+lose_gpu - drops the GPU on purpose, as a driver reset does, to check the report of a lost GPU. The renderer starts again and streams the level anew
 
 > help menu
 menu [on|off] - opens the menu over the game and pauses it, or closes the menu; switches by default, as Escape does. Without a game, the menu is always open

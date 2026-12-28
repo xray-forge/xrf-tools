@@ -37,10 +37,9 @@ impl RenderThread {
       RenderCommand::Handled { reply } => {
         let _ = reply.send(());
       }
-      #[cfg(test)]
       RenderCommand::LoseGpu => {
         if let Some(context) = self.get_context() {
-          context.device.destroy();
+          context.lose();
         }
       }
       RenderCommand::Stop { reply } => {

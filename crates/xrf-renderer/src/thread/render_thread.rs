@@ -12,6 +12,7 @@ use xrf_renderer_contract::{
 use xrf_renderer_core::GraphReport;
 use xrf_streaming::LoadWorkers;
 
+use crate::context::gpu_memory_budget::GpuMemoryBudget;
 #[cfg(debug_assertions)]
 use crate::frame::jitter_guard::JitterGuard;
 use crate::frame::time_slicing::time_slice_budget::TimeSliceBudget;
@@ -27,6 +28,7 @@ use crate::thread::frame_failure_log::FrameFailureLog;
 use crate::thread::frame_threads::FrameThreads;
 use crate::thread::gpu::running_gpu::RunningGpu;
 use crate::thread::gpu::starting_gpu::StartingGpu;
+use crate::thread::loss_backoff::LossBackoff;
 use crate::thread::queue::render_command::RenderCommand;
 use crate::thread::queue::render_device_state::RenderDeviceState;
 use crate::thread::queue::render_hosts::RenderHosts;
@@ -95,12 +97,15 @@ pub(crate) struct RenderThread {
   jitter_guard: JitterGuard,
   /// Highest GPU allocation seen in any memory report since the GPU started.
   peak_allocated: Option<u64>,
+  /// Memory of the GPU at the last pool sweep while it worked, for the report of its loss. A lost one tells nothing.
+  memory: Option<GpuMemoryBudget>,
   /// Scheduler of the work that views and scenes draw only every few frames, within a budget set by the frames'
   /// headroom.
   time_slicer: TimeSliceScheduler,
   time_slice_budget: TimeSliceBudget,
   /// Last GPU start failure and its retry time.
   failure: Option<RetryBackoff>,
+  loss_backoff: LossBackoff,
   /// Last failure of each window by its key, with its retry time.
   window_failures: HashMap<u64, RetryBackoff>,
   /// Windows that viewports are drawn into, by key.
@@ -178,9 +183,11 @@ impl RenderThread {
       #[cfg(debug_assertions)]
       jitter_guard: JitterGuard::default(),
       peak_allocated: None,
+      memory: None,
       time_slicer: TimeSliceScheduler::new(),
       time_slice_budget: TimeSliceBudget::default(),
       failure: None,
+      loss_backoff: LossBackoff::default(),
       window_failures: HashMap::new(),
       hosts: HashMap::new(),
       viewports: BTreeMap::new(),

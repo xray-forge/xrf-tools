@@ -496,6 +496,11 @@ impl RenderThread {
     self.pools_swept = now;
 
     let memory: Option<GpuMemoryBudget> = GpuMemoryBudget::read(&gpu.context.adapter);
+
+    if gpu.context.is_working() {
+      self.memory = memory;
+    }
+
     let budget: Option<u64> = memory.as_ref().map(|memory| memory.budget);
     let is_short: bool = memory.is_some_and(|memory| memory.used > memory.budget);
 
@@ -606,7 +611,8 @@ impl RenderThread {
       return;
     };
 
-    {
+    // On Vulkan wgpu panics when it polls a lost device.
+    if !gpu.context.is_lost() {
       xrf_profiler::scope!("poll device");
 
       let _ = gpu.context.device.poll(wgpu::PollType::Poll);

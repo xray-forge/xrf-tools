@@ -1,9 +1,10 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use xrf_dlss::Dlss;
-use xrf_renderer_contract::{RenderDeviceReport, RenderDeviceSink};
+use xrf_renderer_contract::{RenderDeviceLoss, RenderDeviceReport, RenderDeviceSink};
 
 use crate::context::gpu_context::GpuContext;
+use crate::context::gpu_memory_budget::GpuMemoryBudget;
 
 /// Device in use by a queue's render threads, kept across threads, with a sink that is told of changes.
 #[derive(Default)]
@@ -49,6 +50,26 @@ impl RenderDeviceState {
     // The lock is released first, so a sink that reads the device back sees the new one.
     if let Some(sink) = &self.sink {
       sink.send(next.as_ref());
+    }
+  }
+
+  /// Tells the sink why the device in use was lost, if `context` was, with its last known `memory`.
+  pub(crate) fn tell_loss(&self, context: &GpuContext, memory: Option<GpuMemoryBudget>) {
+    let (Some(sink), Some(device), Some(reason)) = (&self.sink, self.get(), context.describe_loss()) else {
+      return;
+    };
+    sink.lose(&RenderDeviceLoss {
+      device,
+      reason,
+      used: memory.map(|memory| memory.used),
+      budget: memory.map(|memory| memory.budget),
+    });
+  }
+
+  /// Tells the sink the `outcome` of a start.
+  pub(crate) fn tell_start(&self, outcome: Result<(), &str>) {
+    if let Some(sink) = &self.sink {
+      sink.start(outcome);
     }
   }
 

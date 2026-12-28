@@ -24,6 +24,14 @@ impl RetryBackoff {
     }
   }
 
+  /// Creates the backoff of a failure for `reason` whose first wait is `wait`.
+  pub(crate) fn waiting(reason: String, wait: Duration) -> Self {
+    Self {
+      wait,
+      ..Self::new(reason)
+    }
+  }
+
   /// Records another failure, doubling the wait for the same reason and resetting it for a new one; returns whether the
   /// reason is new.
   pub(crate) fn fail(&mut self, reason: String) -> bool {

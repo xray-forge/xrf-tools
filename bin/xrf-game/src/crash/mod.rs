@@ -16,3 +16,6 @@ pub(crate) mod game_freeze;
 pub(crate) mod game_freeze_detector;
 pub(crate) mod game_freeze_end;
 pub(crate) mod game_frozen_thread;
+pub(crate) mod game_gpu_loss;
+pub(crate) mod game_gpu_loss_end;
+pub(crate) mod game_gpu_watch;

@@ -3,6 +3,7 @@ mod fixtures;
 mod frame_task;
 mod kept_pipelines;
 mod late_pipelines;
+mod loss_backoff;
 mod lost_gpu;
 mod render_queue;
 mod retry_backoff;

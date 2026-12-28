@@ -22,7 +22,6 @@ impl UnpresentedLatency {
     {
       xrf_profiler::scope!("unpresented latency");
 
-      // A lost device returns at once.
       let _ = device.poll(wgpu::PollType::Wait {
         submission_index: Some(previous),
         timeout: None,

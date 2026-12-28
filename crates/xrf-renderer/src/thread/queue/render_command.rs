@@ -195,8 +195,7 @@ pub enum RenderCommand {
   Handled {
     reply: Sender<()>,
   },
-  /// Simulates the loss of the GPU, as after a driver reset.
-  #[cfg(test)]
+  /// Loses the GPU's device on purpose, to check that the renderer starts again as after a driver reset.
   LoseGpu,
   /// Detaches all viewports and stops the thread at once, replying when the GPU is released.
   ///

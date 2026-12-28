@@ -11,7 +11,7 @@ pub(crate) struct GameRunState {
   pub(crate) flow: Option<GameFlowStage>,
   /// Running game; `None` while none runs.
   pub(crate) game: Option<GameRunGame>,
-  /// GPU that draws the view; `None` before one is started.
+  /// GPU that draws the view, or that did until it was lost; `None` before one is started.
   pub(crate) device: Option<RenderDeviceReport>,
   /// Settings; `None` before play began.
   pub(crate) settings: Option<GameRunSettings>,

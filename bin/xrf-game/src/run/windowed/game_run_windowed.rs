@@ -23,6 +23,7 @@ use xrf_logging::LogTail;
 use xrf_process::{Process, ProcessActivity};
 use xrf_streaming::LoadWorkers;
 
+use crate::crash::game_gpu_watch::GameGpuWatch;
 use crate::description::game_describer::GameDescriber;
 use crate::directories::game_directories::GameDirectories;
 use crate::launch::windowed::game_launch_endpoint::GameLaunchEndpoint;
@@ -125,6 +126,7 @@ impl<'a> GameRunWindowed<'a> {
       cache.as_ref(),
       workers,
       &waker,
+      Arc::new(GameGpuWatch::new(Arc::clone(&self.context))),
     )?;
     let _activity: Option<ProcessActivity> = self.keep_drawing(&app);
 

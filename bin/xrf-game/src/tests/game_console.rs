@@ -81,6 +81,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "logic state_machines",
       "logic stats",
       "logic trace",
+      "lose_gpu",
       "menu",
       "music",
       "music list",

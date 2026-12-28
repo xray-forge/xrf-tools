@@ -1,4 +1,5 @@
 use std::io::ErrorKind;
+use std::sync::Arc;
 
 use xrf_cache::AppCache;
 use xrf_error::{XrfError, XrfResult};
@@ -8,6 +9,7 @@ use xrf_game_platform::{
 };
 use xrf_game_presentation::GameView;
 use xrf_game_settings::{GameSettings, GameWindowMode};
+use xrf_renderer_contract::RenderDeviceSink;
 use xrf_streaming::LoadWorkers;
 
 /// Platform, window and renderer of a windowed run, started on the main thread as SDL requires.
@@ -26,8 +28,8 @@ impl GameApp {
   const TITLE: &'static str = "XRF";
 
   /// Opens the window on `display` with `settings` and starts the renderer on the run's load `workers`, with its
-  /// derived data in `cache`, if any. The platform takes `waker`, so threads that hold it, such as the renderer's, end
-  /// the main thread's event wait.
+  /// derived data in `cache`, if any, and `device_sink` told of its GPU. The platform takes `waker`, so threads that
+  /// hold it, such as the renderer's, end the main thread's event wait.
   ///
   /// # Errors
   ///
@@ -38,6 +40,7 @@ impl GameApp {
     cache: Option<&AppCache>,
     workers: LoadWorkers,
     waker: &PlatformWaker,
+    device_sink: Arc<dyn RenderDeviceSink>,
   ) -> XrfResult<Self> {
     let mut platform: Platform = Platform::start(display).map_err(Self::create_platform_error)?;
 
@@ -57,7 +60,7 @@ impl GameApp {
       })
       .map_err(Self::create_platform_error)?;
     let host: PlatformWindowHost = window.create_host().map_err(Self::create_platform_error)?;
-    let view: GameView = GameView::start(workers, settings, cache);
+    let view: GameView = GameView::start(workers, settings, cache, device_sink);
 
     view.attach(host.get_host(), &window, settings, waker.to_waker());
 

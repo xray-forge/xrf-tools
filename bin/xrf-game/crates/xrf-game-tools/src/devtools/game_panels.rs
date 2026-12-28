@@ -7,8 +7,8 @@ use crate::draw::game_draw_kind::GameDrawKind;
 
 /// Developer presentation state: open panels, inspected object, tools mode, drawn kinds and debug view.
 ///
-/// The commands `panel`, `inspect`, `tools`, `draw` and `view debug` set it. Nothing is saved, so a forgotten drawing
-/// or debug view never reaches the next run.
+/// The commands `panel`, `inspect`, `tools`, `draw`, `view debug` and `lose_gpu` set it. Nothing is saved, so a
+/// forgotten drawing or debug view never reaches the next run.
 #[derive(Debug, Default)]
 pub(crate) struct GamePanels {
   open: BTreeSet<DevtoolsPanelKind>,
@@ -21,6 +21,8 @@ pub(crate) struct GamePanels {
   drawn: BTreeSet<GameDrawKind>,
   /// Debug view, normal at start.
   debug_view: GameDebugView,
+  /// Times the GPU was to be lost on purpose.
+  gpu_losses: u32,
 }
 
 impl GamePanels {
@@ -46,6 +48,16 @@ impl GamePanels {
   /// Shows `view`.
   pub(crate) fn set_debug_view(&mut self, view: GameDebugView) {
     self.debug_view = view;
+  }
+
+  /// Has the view lose its GPU at the next build.
+  pub(crate) fn lose_gpu(&mut self) {
+    self.gpu_losses = self.gpu_losses.wrapping_add(1);
+  }
+
+  /// Returns the times the GPU was to be lost.
+  pub(crate) fn count_gpu_losses(&self) -> u32 {
+    self.gpu_losses
   }
 
   /// Describes the tools' changes to the view, for notes beside measurements: `Drawing: squads, switch` and

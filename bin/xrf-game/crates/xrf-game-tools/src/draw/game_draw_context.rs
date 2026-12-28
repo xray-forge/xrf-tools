@@ -16,6 +16,8 @@ pub(crate) struct GameDrawContext<'a> {
   pub(crate) kinds: &'a BTreeSet<GameDrawKind>,
   /// Debug view.
   pub(crate) debug_view: GameDebugView,
+  /// Times the GPU was to be lost.
+  pub(crate) gpu_losses: u32,
   /// Object an open panel outlines, if any.
   pub(crate) outline: Option<GamePanelOutline>,
   /// Running game loop; `None` without a game.

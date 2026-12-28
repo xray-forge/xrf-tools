@@ -572,7 +572,7 @@ user's local data directory (`com.xrf.game`). The editor shares `appdata/`.
 | `saves/`                        | [Saves](#saves) and their backups.                                                            |
 | `logs/`                         | `xrf-game.<UTC start>.<process>.log`, shared with the editor.                                 |
 | `screenshots/`, `captures/`     | Screenshots and bridge captures.                                                              |
-| `crashes/<UTC time>.<process>/` | Reports of crashes and, ending with `.freeze`, of freezes. The newest 10 of each are kept.    |
+| `crashes/<UTC time>.<process>/` | Reports of crashes, and of freezes (`.freeze`) and lost GPUs (`.gpu`). 10 of each are kept.   |
 | `cache/game/`                   | Data derived from the tree, such as levels' collision, and the renderer's. Pruned once a day. |
 
 `--no-cache` or the `cache.is_enabled` setting turns the caches off.
@@ -590,6 +590,12 @@ A game that freezes gets a report and a dump too, at most three a run. It is fro
 thread has worked on one turn for 30 s, not counting time in which the whole process stood still. The report names the
 stuck threads, and later tells how the freeze ended. The game is never ended for it, and no dialog shows. The
 development command `freeze <seconds>` stops the main thread on purpose to check this.
+
+A game whose GPU is lost, as after a hang or a driver update, starts its renderer again and goes on. It saves a report
+without a dump, at most three a run: the reason that the graphics API gives, the GPU with its driver, the GPU memory in
+use shortly before, and when the renderer could draw again or why it cannot. A GPU lost again within about a minute has
+the renderer wait before it starts, 2 s at first and up to 64 s. The development command `lose_gpu` drops the GPU on purpose
+to check this.
 
 The backtrace of a packaged game holds addresses instead of function names. To read them, see
 [Crashes of a packaged game](../../DEVELOPMENT.md#crashes-of-a-packaged-game).

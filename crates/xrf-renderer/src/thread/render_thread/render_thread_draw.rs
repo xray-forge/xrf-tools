@@ -428,6 +428,8 @@ impl RenderThread {
       .iter()
       .any(|window| matches!(window.image, Some(WindowImage::Swapchain(_))));
     let held: Duration = match index.filter(|_| is_unpresented) {
+      // On Vulkan wgpu panics when it polls a lost device.
+      Some(_) if running.gpu.context.is_lost() => Duration::ZERO,
       Some(index) => running.unpresented.hold(&running.gpu.context.device, index),
       None => {
         running.unpresented.release();

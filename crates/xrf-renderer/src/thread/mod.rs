@@ -3,6 +3,7 @@ pub(crate) mod frame_failure_log;
 pub(crate) mod frame_task;
 pub(crate) mod frame_threads;
 pub(crate) mod gpu;
+pub(crate) mod loss_backoff;
 pub(crate) mod queue;
 pub(crate) mod record;
 pub(crate) mod render_thread;

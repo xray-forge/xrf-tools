@@ -186,6 +186,7 @@ impl GameOverlayTools for GameToolsOverlay {
       &GameDrawContext {
         kinds: &status.view.drawn,
         debug_view: status.view.debug_view,
+        gpu_losses: status.view.gpu_losses,
         outline: self.sources.find_outline(),
         game_loop: panel_context.game_loop,
         latest: status.get_latest(),

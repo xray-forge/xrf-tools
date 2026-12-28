@@ -263,7 +263,11 @@ impl<'a> GameLayerContext<'a> {
     self.run.update(|state| {
       state.flow = Some(self.server.get_stage());
       state.game = game;
-      state.device = device;
+
+      // The last one stays while the renderer starts again, when a crash is likely and its report needs the GPU.
+      if device.is_some() {
+        state.device = device;
+      }
     });
   }
 

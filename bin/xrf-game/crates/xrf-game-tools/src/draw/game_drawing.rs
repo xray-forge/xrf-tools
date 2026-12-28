@@ -40,6 +40,8 @@ pub(crate) struct GameDrawing {
   is_volumes_shown: bool,
   /// Debug view last sent.
   debug_view_shown: GameDebugView,
+  /// Times the view was last told to lose its GPU.
+  gpu_losses: u32,
 }
 
 impl Default for GameDrawing {
@@ -54,6 +56,7 @@ impl Default for GameDrawing {
       graph: None,
       is_volumes_shown: false,
       debug_view_shown: GameDebugView::Final,
+      gpu_losses: 0,
     }
   }
 }
@@ -76,6 +79,11 @@ impl GameDrawing {
     if context.debug_view != self.debug_view_shown {
       view.show_debug_view(context.debug_view.get_render(), context.settings);
       self.debug_view_shown = context.debug_view;
+    }
+
+    if context.gpu_losses != self.gpu_losses {
+      view.lose_gpu();
+      self.gpu_losses = context.gpu_losses;
     }
 
     self.read_kinds(context);

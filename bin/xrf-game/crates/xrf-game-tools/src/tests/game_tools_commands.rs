@@ -201,6 +201,15 @@ fn lists_and_shows_the_debug_views_whether_a_game_runs_or_not_refusing_a_view_no
 }
 
 #[test]
+fn has_the_view_lose_its_gpu_at_each_line() {
+  let mut played: Played = Played::new(GameSettings::default(), Vec::new());
+
+  assert_eq!(panels(&played.assembly).count_gpu_losses(), 0);
+  assert!(!played.run("lose_gpu").is_failed);
+  assert_eq!(panels(&played.assembly).count_gpu_losses(), 1);
+}
+
+#[test]
 fn lists_and_switches_the_drawings_whether_a_game_runs_or_not_refusing_a_kind_not_listed() {
   let mut played: Played = Played::new(GameSettings::default(), Vec::new());
   let listed: Vec<String> = played.run("draw").lines;
