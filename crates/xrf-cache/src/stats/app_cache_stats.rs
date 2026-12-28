@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 /// What one client's store read and wrote since its caches were opened.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct AppCacheStats {
@@ -11,6 +13,8 @@ pub struct AppCacheStats {
   pub failed_reads: u64,
   /// Bytes of the entries read, refused ones included.
   pub read_bytes: u64,
+  /// Time spent deriving what the store could not give, summed over threads.
+  pub derive_time: Duration,
   pub writes: u64,
   /// Writes that kept nothing.
   pub failed_writes: u64,

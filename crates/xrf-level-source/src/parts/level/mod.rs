@@ -1,3 +1,4 @@
+mod derived_tracer;
 mod level_collision;
 mod level_collision_form;
 mod level_collision_form_part;

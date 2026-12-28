@@ -289,29 +289,12 @@ impl LevelReport {
     );
   }
 
-  /// Logs that the collision tracer's ray hierarchy was restored or built over the collision form.
-  pub(crate) fn collision(source: &LevelSource, triangles: usize, is_restored: bool, started: Instant) {
+  /// Logs that the collision tracer is ready, restored or built.
+  pub(crate) fn collision(source: &LevelSource, triangles: usize, started: Instant) {
     log::info!(
-      "{} the collision tracer of {} in {}: {triangles} triangles",
-      if is_restored { "Restored" } else { "Built" },
+      "The collision tracer of {} is ready in {}: {triangles} triangles",
       source.get_label(),
       xrf_units::format_duration(started.elapsed())
-    );
-  }
-
-  /// Logs that the cache holds no tracer of the collision form, so it is built.
-  pub(crate) fn collision_cache_miss(source: &LevelSource) {
-    log::info!(
-      "The collision form of {} is built, as the level's cache keeps no tracer of its form",
-      source.get_label()
-    );
-  }
-
-  /// Logs that the cached tracer of the collision form is rejected, so it is built again and replaced.
-  pub(crate) fn collision_cache_rejected(source: &LevelSource, error: &impl Display) {
-    log::warn!(
-      "The collision form of {} is built again, as its kept tracer is refused: {error}",
-      source.get_label()
     );
   }
 

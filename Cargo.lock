@@ -8179,6 +8179,7 @@ dependencies = [
  "serde",
  "specta",
  "xrf-collections",
+ "xrf-error",
  "xrf-fs",
  "xrf-hash",
  "xrf-ipc",

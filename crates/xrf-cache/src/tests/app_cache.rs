@@ -239,6 +239,7 @@ fn counts_each_clients_reads_and_writes_over_every_store_opened_for_it() {
       misses: 1,
       failed_reads: 1,
       read_bytes: 10,
+      derive_time: Duration::ZERO,
       writes: 1,
       failed_writes: 1,
       written_bytes: 10,

@@ -969,6 +969,8 @@ impl DerivedDataCache for MemoryCache {
     self.refused.lock().unwrap().push(key);
   }
 
+  fn note_derived(&self, _key: DerivedDataKey, _elapsed: Duration) {}
+
   fn put(&self, key: DerivedDataKey, bytes: &[u8]) {
     self.entries.lock().unwrap().insert(key, bytes.to_vec());
   }

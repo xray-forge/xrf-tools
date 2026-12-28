@@ -22,7 +22,10 @@ use crate::scene::texture::texture_cache::texture_slot::TextureSlot;
 use crate::scene::texture::texture_cache::texture_slot_index::TextureSlotIndex;
 use crate::scene::texture::texture_role::TextureRole;
 
+mod derived_diffuse;
+mod derived_heights;
 mod ready_texture;
+mod rebuilt_diffuse;
 mod texture_binding;
 mod texture_cache_binding;
 mod texture_cache_loads;

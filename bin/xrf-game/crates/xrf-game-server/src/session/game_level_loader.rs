@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::Instant;
 
-use xrf_cache::{DerivedDataCache, DerivedDataKey};
+use xrf_cache::DerivedData;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_collision::Obstacles;
 use xrf_game_graph::{GraphLevel, WorldGraph};
@@ -9,7 +9,6 @@ use xrf_game_navigation::{Crowd, NavigationGrid};
 use xrf_game_serialization::StateHasher;
 use xrf_game_state::{GameLadders, GameLevelMap, GameLevelState};
 use xrf_game_volumes::{SpawnVolumes, VolumeIndex};
-use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelAiFile, LevelAiNodes};
 use xrf_level_source::{LevelCollisionForm, LevelCollisionFormPart, SelectedLevel};
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
@@ -18,6 +17,7 @@ use xrf_session::{SessionPartId, SessionSnapshot};
 use crate::host::game_file_system::GameFileSystem;
 use crate::host::game_host::GameHost;
 use crate::level::game_level::GameLevel;
+use crate::session::derived_physics::DerivedPhysics;
 
 /// Reader of a level's simulated part: its physics world, navigation grid, ladders and volumes. Cheap to clone, so each
 /// reading thread takes its own.
@@ -32,9 +32,6 @@ pub(crate) struct GameLevelLoader {
 impl GameLevelLoader {
   /// Name of the cache of built collision, for the physics world and the drawn level's tracer.
   pub(crate) const COLLISION_STORE: &'static str = "level-collision";
-
-  /// Cache bucket of the physics worlds, keyed by the fingerprint of the collision form and materials.
-  const PHYSICS_BUCKET: &'static str = "physics";
 
   /// Level parts the physics read depends on.
   const PHYSICS_DEPENDENCIES: &'static [SessionPartId] = &[SessionPartId::of::<LevelCollisionFormPart>()];
@@ -128,14 +125,8 @@ impl GameLevelLoader {
   /// Returns an error when the level's collision does not build.
   pub(crate) fn build_world(host: &GameHost, form: &LevelCollisionForm, level_name: &str) -> XrfResult<PhysicsWorld> {
     let started: Instant = Instant::now();
-    let level: PhysicsLevel = match host.get_derived_data() {
-      Some(cache) => Self::read_cached_level(cache.as_ref(), form, host.get_materials(), level_name)?,
-      None => {
-        log::info!("Physics: '{level_name}' is built, as this run keeps no collision cache");
-
-        Self::build_level(form, host.get_materials(), level_name)?
-      }
-    };
+    let level: PhysicsLevel =
+      DerivedPhysics::new(level_name, form, host.get_materials()).read(host.get_derived_data().map(Arc::as_ref))?;
     let world: PhysicsWorld = PhysicsWorld::with_level(&level)?;
 
     log::info!(
@@ -146,58 +137,6 @@ impl GameLevelLoader {
     );
 
     Ok(world)
-  }
-
-  /// Returns the level of `form` and `materials` from `cache`, or builds and caches it. A cached level that does not
-  /// restore, because it is damaged or from another engine build, logs a warning and is replaced.
-  #[expect(unsafe_code, reason = "a cached level is restored through the engine's unsafe call")]
-  fn read_cached_level(
-    cache: &dyn DerivedDataCache,
-    form: &LevelCollisionForm,
-    materials: &GameMtlFile,
-    level_name: &str,
-  ) -> XrfResult<PhysicsLevel> {
-    let fingerprint: [u8; 16] = PhysicsLevel::fingerprint(&form.key, materials);
-    let key: DerivedDataKey = DerivedDataKey::new(Self::PHYSICS_BUCKET, fingerprint);
-
-    match cache.get(key) {
-      // SAFETY: the cache reads only the game's own cache directory, which holds what this function wrote; the header's
-      // checksum and build id refuse bytes damaged or saved by another engine build, and a file crafted there needs
-      // the right to change the game's own files already.
-      Some(bytes) => match unsafe { PhysicsLevel::restore_state(&bytes, &fingerprint) } {
-        Ok(level) => return Ok(level),
-        Err(error) => {
-          cache.refuse(key);
-          log::warn!("Physics: '{level_name}' is built again, as its cached collision is rejected: {error}");
-        }
-      },
-      None => log::info!("Physics: '{level_name}' is built, as no collision is cached for its form and materials"),
-    }
-
-    let level: PhysicsLevel = Self::build_level(form, materials, level_name)?;
-
-    match level.save_state(&fingerprint) {
-      Ok(bytes) => cache.put(key, &bytes),
-      Err(error) => {
-        log::warn!("Physics: '{level_name}''s collision was not cached, so the next load builds it again: {error}");
-      }
-    }
-
-    Ok(level)
-  }
-
-  /// Builds the level of `form` with `materials`.
-  fn build_level(form: &LevelCollisionForm, materials: &GameMtlFile, level_name: &str) -> XrfResult<PhysicsLevel> {
-    let started: Instant = Instant::now();
-    let level: PhysicsLevel = PhysicsLevel::of_cform(&form.geometry, materials)?;
-
-    log::info!(
-      "Physics: '{level_name}' built from {} faces in {:.1?}",
-      form.geometry.get_faces().len(),
-      started.elapsed()
-    );
-
-    Ok(level)
   }
 
   /// Reads the AI map of `level_name`: its navigation grid, and the level's identity, the hash of the map's bytes. A

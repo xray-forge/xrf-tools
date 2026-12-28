@@ -1,4 +1,5 @@
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
 
 use crate::stats::app_cache_stats::AppCacheStats;
 
@@ -13,6 +14,8 @@ pub(crate) struct AppCacheCounters {
   misses: AtomicU64,
   failed_reads: AtomicU64,
   read_bytes: AtomicU64,
+  /// Microseconds spent deriving.
+  derive_time: AtomicU64,
   writes: AtomicU64,
   failed_writes: AtomicU64,
   written_bytes: AtomicU64,
@@ -36,6 +39,10 @@ impl AppCacheCounters {
     Self::add(&self.failed_reads, 1);
   }
 
+  pub(crate) fn count_derived(&self, elapsed: Duration) {
+    Self::add(&self.derive_time, elapsed.as_micros() as u64);
+  }
+
   pub(crate) fn count_write(&self, bytes: usize) {
     Self::add(&self.writes, 1);
     Self::add(&self.written_bytes, bytes as u64);
@@ -55,6 +62,7 @@ impl AppCacheCounters {
       misses: self.misses.load(Ordering::Relaxed),
       failed_reads: self.failed_reads.load(Ordering::Relaxed),
       read_bytes: self.read_bytes.load(Ordering::Relaxed),
+      derive_time: Duration::from_micros(self.derive_time.load(Ordering::Relaxed)),
       writes: self.writes.load(Ordering::Relaxed),
       failed_writes: self.failed_writes.load(Ordering::Relaxed),
       written_bytes: self.written_bytes.load(Ordering::Relaxed),

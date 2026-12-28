@@ -22,7 +22,7 @@ The renderer takes what it draws in memory and never opens a file. It knows its 
 | `RenderWindowHost`  | A window to draw into: its surface target, if any, client size, and whether it is hidden   |
 | `RenderEventSink`   | A receiver of one viewport's `RenderViewportEvent`s; in the editor, its page's channel     |
 | `RenderWorld`       | What moves and plays, run on the render thread before each frame (`xrf-world`'s `World`)   |
-| `DerivedDataCache`  | A store kept between runs: the driver's compiled pipelines and the terrain heights         |
+| `DerivedDataCache`  | A store kept between runs: the driver's pipelines, terrain heights and rebuilt diffuses    |
 | `LibraryLocator`    | Paths of the native libraries the application ships: DXC, the DLSS runtimes                |
 | `LoadWorkers`       | The application's pool and load queue ([xrf-streaming](../xrf-streaming/README.md))        |
 

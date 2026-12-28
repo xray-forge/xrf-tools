@@ -86,7 +86,7 @@ impl AppCacheStore {
 
     self.counters.count_write(bytes.len());
 
-    log::info!("Wrote the {} cache's '{entry}' ({} bytes)", self.name, bytes.len());
+    log::debug!("Wrote the {} cache's '{entry}' ({} bytes)", self.name, bytes.len());
 
     Ok(())
   }
@@ -127,6 +127,10 @@ impl DerivedDataCache for AppCacheStore {
       self.name,
       key.format_entry()
     );
+  }
+
+  fn note_derived(&self, _key: DerivedDataKey, elapsed: Duration) {
+    self.counters.count_derived(elapsed);
   }
 
   fn put(&self, key: DerivedDataKey, bytes: &[u8]) {

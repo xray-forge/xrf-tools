@@ -1,3 +1,4 @@
+pub(crate) mod derived_icon;
 pub(crate) mod game_draw_view;
 pub(crate) mod game_frame_phases_reading;
 pub(crate) mod game_frame_times;

@@ -1,4 +1,5 @@
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use xrf_cache::{DerivedDataCache, DerivedDataKey};
 
@@ -22,6 +23,8 @@ impl DerivedDataCache for SavedData {
   }
 
   fn refuse(&self, _key: DerivedDataKey) {}
+
+  fn note_derived(&self, _key: DerivedDataKey, _elapsed: Duration) {}
 
   fn put(&self, _key: DerivedDataKey, bytes: &[u8]) {
     *self.data.lock().unwrap() = Some(bytes.to_vec());

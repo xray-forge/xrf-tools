@@ -22,9 +22,9 @@ until the rest fit the size limit. It returns an `AppCacheEviction` with what wa
 exported to the editor's page as a generated constant.
 
 `AppCache::get_stats()` returns what each client's store read and wrote since it was opened, as an `AppCacheStats`:
-hits, refused entries, misses, writes, failures and bytes. Clones of an `AppCache` share these counts; another
-`AppCache` over the same root has its own. `measure()` returns an `AppCacheUsage`: the entries and bytes each client
-holds on disk and the time of the last prune. It lists every entry, so call it off the threads that draw.
+hits, refused entries, misses, writes, failures, bytes and the time spent deriving. Clones of an `AppCache` share these
+counts; another `AppCache` over the same root has its own. `measure()` returns an `AppCacheUsage`: the entries and bytes
+each client holds on disk and the time of the last prune. It lists every entry, so call it off the threads that draw.
 
 ## Client cache
 
@@ -34,9 +34,13 @@ read once it is an hour old, so prunes need no shared index.
 
 ## Derived data
 
-Systems that derive data from game files read and write it through the `DerivedDataCache` trait (`get` and `put`). A
-host gives each such system `AppCache::open_derived_data(client)`, which is the client's `AppCacheStore` behind the
-trait. A host that gives no cache makes every run derive the data again.
+A type of data derived from game files implements `DerivedData`: its key, and how to restore, derive and save its value.
+`read(cache)` then returns the value: restored from the cache, or else derived, timed and kept for the next run. Bytes
+that do not restore are refused, logged and replaced. Without a cache every read derives.
+
+A host gives each system that derives data `AppCache::open_derived_data(client)`, which is the client's `AppCacheStore`
+behind the `DerivedDataCache` trait. Data that does not fit one read, such as the graphics driver's pipelines, which are
+read at the start and saved later, uses that trait's `get` and `put` itself.
 
 A `DerivedDataKey` is a bucket name, such as `tracer`, plus a 128-bit digest of every input, including the revision of
 the deriving code. Any changed input gives a new key, so stale data is never read.
@@ -44,9 +48,8 @@ the deriving code. Any changed input gives a new key, so stale data is never rea
 - `DerivedDataKey::of(bucket, inputs)` hashes the inputs; `new(bucket, digest)` takes an existing digest.
 - The entry file is `<bucket>-<digest>.bin`.
 - A failed write is logged and only costs a later run deriving the data again.
-- A key does not prove what it names: the client validates cached bytes as any other read, and calls `refuse` for bytes
-  it cannot use, so they count apart from the hits. Refusals at every start mean that a key misses an
-  input.
+- A key does not prove what it names, so `restore` validates the bytes as any other read. Refused entries count apart
+  from the hits; refusals at every start mean that a key misses an input.
 
 ## Checks
 

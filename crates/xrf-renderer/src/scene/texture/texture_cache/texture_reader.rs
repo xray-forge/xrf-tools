@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_cache::{DerivedDataCache, DerivedDataKey};
+use xrf_cache::{DerivedData, DerivedDataCache};
 use xrf_error::XrfResult;
 use xrf_renderer_contract::RenderAssetSource;
 
@@ -11,6 +11,9 @@ use crate::scene::texture::sequence::decoded_sequence::DecodedSequence;
 use crate::scene::texture::sequence::texture_sequence::TextureSequence;
 use crate::scene::texture::sequence::texture_sequence_frame::TextureSequenceFrame;
 use crate::scene::texture::texture_cache::TextureCache;
+use crate::scene::texture::texture_cache::derived_diffuse::DerivedDiffuse;
+use crate::scene::texture::texture_cache::derived_heights::DerivedHeights;
+use crate::scene::texture::texture_cache::rebuilt_diffuse::RebuiltDiffuse;
 use crate::scene::texture::texture_role::TextureRole;
 
 /// Reader of a slot's texture on a loader thread, by its reference and role.
@@ -74,65 +77,35 @@ impl TextureReader {
       return Ok(None);
     };
     let dropped: u32 = self.get_dropped_levels(&self.reference);
-    let Some(derived_data) = &self.derived_data else {
-      return DecodedTexture::from_bump_heights(&bump, dropped).map(Some);
-    };
-    let key: DerivedDataKey = DecodedTexture::get_cached_height_key(&bump, dropped);
 
-    if let Some(bytes) = derived_data.get(key) {
-      if let Some(cached) = DecodedTexture::from_cached_height(&bytes) {
-        return Ok(Some(cached));
-      }
-
-      derived_data.refuse(key);
+    DerivedHeights {
+      reference: &self.reference,
+      bump: &bump,
+      dropped,
     }
-
-    let derived: DecodedTexture = DecodedTexture::from_bump_heights(&bump, dropped)?;
-
-    derived_data.put(key, &derived.to_cached_height());
-
-    Ok(Some(derived))
+    .read(self.derived_data.as_deref())
+    .map(Some)
   }
 
   /// Reads a diffuse rebuilt for its alpha (`DecodedTexture::rebuild_diffuse`), through the cache, or as shipped when
   /// the rebuild changes nothing.
-  ///
-  /// An empty cache entry marks a file to use as shipped. A cached file that does not read is rebuilt.
   fn read_rebuilt(&self, alpha: DiffuseAlpha) -> XrfResult<Option<DecodedTexture>> {
     let Some(bytes) = self.source.read_texture(&self.reference)? else {
       return Ok(None);
     };
     let dropped: u32 = self.get_dropped_levels(&self.reference);
-    let as_shipped = || DecodedTexture::from_dds(&bytes).map(|texture| Some(texture.without_levels(dropped)));
-    let Some(derived_data) = &self.derived_data else {
-      return match DecodedTexture::rebuild_diffuse(&bytes, dropped, alpha)? {
-        Some(rebuilt) => DecodedTexture::from_dds(&rebuilt).map(Some),
-        None => as_shipped(),
-      };
-    };
-    let key: DerivedDataKey = DecodedTexture::get_cached_diffuse_key(&bytes, dropped, alpha);
-
-    match derived_data.get(key) {
-      Some(cached) if cached.is_empty() => return as_shipped(),
-      Some(cached) => {
-        if let Ok(kept) = DecodedTexture::from_dds(&cached) {
-          return Ok(Some(kept));
-        }
-
-        derived_data.refuse(key);
-      }
-      None => {}
+    let rebuilt: RebuiltDiffuse = DerivedDiffuse {
+      reference: &self.reference,
+      shipped: &bytes,
+      dropped,
+      alpha,
     }
+    .read(self.derived_data.as_deref())?;
 
-    let Some(rebuilt) = DecodedTexture::rebuild_diffuse(&bytes, dropped, alpha)? else {
-      derived_data.put(key, &[]);
-
-      return as_shipped();
-    };
-
-    derived_data.put(key, &rebuilt);
-
-    DecodedTexture::from_dds(&rebuilt).map(Some)
+    match rebuilt.texture {
+      Some(texture) => Ok(Some(texture)),
+      None => DecodedTexture::from_dds(&bytes).map(|texture| Some(texture.without_levels(dropped))),
+    }
   }
 
   /// Reads a sequence's frames as `CTexture::Load` does, each by its own name and its own dropped levels. A frame that

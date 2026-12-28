@@ -1,14 +1,16 @@
 use std::sync::{Arc, Mutex, PoisonError};
 
 use image::RgbaImage;
-use xrf_cache::{DerivedDataCache, DerivedDataKey};
+use xrf_cache::{DerivedData, DerivedDataCache};
 use xrf_collections::BTreeMap;
 use xrf_error::XrfResult;
 use xrf_game_overlay::OverlayImage;
 use xrf_hash::ContentKey;
-use xrf_icon_renderer::{IconFingerprint, IconModel, IconPicture, IconRenderer, IconSettings};
+use xrf_icon_renderer::{IconModel, IconRenderer, IconSettings};
 use xrf_item::ItemCells;
 use xrf_renderer::EmbeddedShaders;
+
+use crate::render::derived_icon::DerivedIcon;
 
 /// Draws models as inventory icons with the game's own renderer, and caches each picture on disk.
 ///
@@ -22,9 +24,6 @@ pub(crate) struct GameIconDrawer {
 impl GameIconDrawer {
   /// Name of the cache.
   pub(crate) const STORE: &'static str = "item-icons";
-
-  /// Bucket of the cache, which holds PNG pictures by fingerprint (`IconFingerprint`).
-  const BUCKET: &'static str = "icon";
 
   pub(crate) fn new(renderer: IconRenderer, store: Option<Arc<dyn DerivedDataCache>>) -> Self {
     Self {
@@ -59,30 +58,23 @@ impl GameIconDrawer {
     cells: ItemCells,
     shaders: [u8; 16],
   ) -> XrfResult<OverlayImage> {
-    let Some(store) = &self.store else {
-      return self.render(model, settings, cells).map(Self::to_image);
-    };
-    let key: DerivedDataKey = DerivedDataKey::new(Self::BUCKET, IconFingerprint::of(model, settings, cells, shaders)?);
-
-    if let Some(bytes) = store.get(key) {
-      match IconPicture::decode_png(&bytes) {
-        Ok(icon) => return Ok(Self::to_image(icon)),
-        // An entry that does not decode is drawn again and replaced.
-        Err(_) => store.refuse(key),
-      }
+    DerivedIcon {
+      drawer: self,
+      model,
+      settings,
+      cells,
+      shaders,
     }
-
-    let icon: RgbaImage = self.render(model, settings, cells)?;
-
-    match IconPicture::encode_png(&icon) {
-      Ok(bytes) => store.put(key, &bytes),
-      Err(error) => log::warn!("An item's picture was not kept, so the next run draws it again: {error}"),
-    }
-
-    Ok(Self::to_image(icon))
+    .read(self.store.as_deref())
+    .map(Self::to_image)
   }
 
-  fn render(&self, model: &IconModel, settings: &IconSettings, cells: ItemCells) -> XrfResult<RgbaImage> {
+  /// Draws the icon of `model` over `cells` now.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when nothing of the model shows or the renderer cannot draw.
+  pub(super) fn render(&self, model: &IconModel, settings: &IconSettings, cells: ItemCells) -> XrfResult<RgbaImage> {
     self
       .renderer
       .lock()

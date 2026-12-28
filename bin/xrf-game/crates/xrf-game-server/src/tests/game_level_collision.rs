@@ -3,8 +3,8 @@
 use std::path::PathBuf;
 
 use xrf_cache::{AppCache, AppCacheStats};
-use xrf_collections::BTreeMap;
 use xrf_chunk::ChunkWriter;
+use xrf_collections::BTreeMap;
 use xrf_game_state::fixtures::fixture_states::floor_geometry;
 use xrf_gamemtl::GameMtlFile;
 use xrf_hash::ContentKey;
@@ -102,5 +102,8 @@ fn keeps_a_levels_collision_restores_what_is_kept_and_builds_over_what_is_refuse
   let stats: BTreeMap<String, AppCacheStats> = cache.get_stats();
   let counted: &AppCacheStats = &stats[GameLevelLoader::COLLISION_STORE];
 
-  assert_eq!((counted.hits, counted.refused, counted.misses, counted.writes), (2, 1, 1, 2));
+  assert_eq!(
+    (counted.hits, counted.refused, counted.misses, counted.writes),
+    (2, 1, 1, 2)
+  );
 }
