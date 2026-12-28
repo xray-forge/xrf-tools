@@ -31,6 +31,13 @@ pub struct RenderLightsSettings {
   pub falloff: RenderLightFalloff,
 }
 
+impl RenderLightsSettings {
+  /// Returns whether the lights are drawn and cast shadows.
+  pub fn is_shadowing(&self) -> bool {
+    self.is_enabled && self.is_shadowed
+  }
+}
+
 impl Default for RenderLightsSettings {
   /// Returns the engine's lights: every spawned one with its shafts, and none of the level file's.
   fn default() -> Self {

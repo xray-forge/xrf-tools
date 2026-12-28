@@ -1,61 +1,64 @@
+use xrf_streaming::LoadWorkers;
+
+use crate::feature::lighting::shadows::atlas::light_shadow_map::LightShadowMap;
+use crate::feature::lighting::shadows::atlas::light_shadow_needs::LightShadowNeeds;
+
 /// Depth atlases of the local lights' faces; a face has the same square in every one.
 ///
-/// The static and translucent atlases are created once the scene holds casters for them, even with no light in reach.
+/// The static and translucent atlases are held once the scene holds casters for them, even with no light in reach.
 /// Creating one when a light comes into reach would cost that frame over a millisecond.
 pub(crate) struct LightShadowMaps {
-  pub atlas: wgpu::TextureView,
+  size: u32,
+  pub atlas: LightShadowMap,
   /// Still casters of the faces something sways in, which their draws start from.
-  pub statics: Option<wgpu::TextureView>,
+  pub statics: LightShadowMap,
   /// Drawable kinds' casters, kept apart because they take only a share of the light and an atlas holds depth alone.
-  pub translucents: Option<wgpu::TextureView>,
+  pub translucents: LightShadowMap,
 }
 
 impl LightShadowMaps {
-  /// Creates the atlas the lights read, `size` texels a side, and no other.
-  pub(crate) fn new(device: &wgpu::Device, size: u32) -> Self {
+  /// Returns the atlases, `size` texels a side, none of them made yet.
+  pub(crate) fn new(size: u32) -> Self {
     Self {
-      atlas: Self::create_atlas(device, "light shadow atlas", size),
-      statics: None,
-      translucents: None,
+      size,
+      atlas: LightShadowMap::new("light shadow atlas"),
+      statics: LightShadowMap::new("light shadow static atlas"),
+      translucents: LightShadowMap::new("light shadow translucent atlas"),
     }
   }
 
   /// Creates the empty texel bound in place of a missing atlas.
   pub(crate) fn create_none(device: &wgpu::Device) -> wgpu::TextureView {
-    Self::create_atlas(device, "light shadow atlas none", 1)
+    LightShadowMap::create(device, "light shadow atlas none", 1)
   }
 
-  /// Creates the static atlas when anything in the scene sways and the translucent one when it has a drawable kind to
-  /// cast, each once.
-  pub(crate) fn reserve(&mut self, device: &wgpu::Device, is_swaying: bool, is_casting: bool) {
-    let size: u32 = self.atlas.texture().width();
+  /// Makes the atlases a scene with these `needs` will hold ahead on `workers`, each once.
+  pub(crate) fn stage(&mut self, device: &wgpu::Device, workers: &LoadWorkers, needs: LightShadowNeeds) {
+    self.atlas.stage(device, workers, self.size);
 
-    if is_swaying && self.statics.is_none() {
-      self.statics = Some(Self::create_atlas(device, "light shadow static atlas", size));
+    if needs.is_swaying {
+      self.statics.stage(device, workers, self.size);
     }
 
-    if is_casting && self.translucents.is_none() {
-      self.translucents = Some(Self::create_atlas(device, "light shadow translucent atlas", size));
+    if needs.is_casting {
+      self.translucents.stage(device, workers, self.size);
     }
   }
 
-  fn create_atlas(device: &wgpu::Device, label: &'static str, size: u32) -> wgpu::TextureView {
-    device
-      .create_texture(&wgpu::TextureDescriptor {
-        label: Some(label),
-        size: wgpu::Extent3d {
-          width: size,
-          height: size,
-          depth_or_array_layers: 1,
-        },
-        mip_level_count: 1,
-        sample_count: 1,
-        dimension: wgpu::TextureDimension::D2,
-        format: wgpu::TextureFormat::Depth32Float,
-        usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
-        view_formats: &[],
-        texture_binding_view_dimension: None,
-      })
-      .create_view(&Default::default())
+  /// Holds the atlas the lights read, the static one when anything in the scene sways and the translucent one when it
+  /// has a drawable kind to cast. One held stays, and one made ahead without need is dropped.
+  pub(crate) fn hold(&mut self, device: &wgpu::Device, needs: LightShadowNeeds) {
+    self.atlas.hold(device, self.size);
+
+    for (map, is_needed) in [
+      (&mut self.statics, needs.is_swaying),
+      (&mut self.translucents, needs.is_casting),
+    ] {
+      if is_needed {
+        map.hold(device, self.size);
+      } else {
+        map.unstage();
+      }
+    }
   }
 }

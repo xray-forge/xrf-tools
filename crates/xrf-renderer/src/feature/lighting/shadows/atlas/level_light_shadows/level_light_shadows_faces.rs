@@ -116,7 +116,7 @@ impl LevelLightShadows {
       };
       // With swaying casters in reach, the still casters are kept in a static tile, so the grass alone does not redraw
       // them all.
-      let is_split: bool = self.is_swaying && (entry.swaying > 0.0 || entry.casting_lean > 0.0);
+      let is_split: bool = self.needs.is_swaying && (entry.swaying > 0.0 || entry.casting_lean > 0.0);
       let casting: DrawableKinds = entry.casting;
       let set: Option<&mut LightShadowSet> = match key.set {
         FaceSet::Shown => entry.shown.as_mut(),

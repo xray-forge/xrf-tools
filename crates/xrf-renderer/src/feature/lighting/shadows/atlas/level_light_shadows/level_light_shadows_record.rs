@@ -32,12 +32,12 @@ impl LevelLightShadows {
     }: ViewRecord<'a>,
     kinds: &[DrawableKindRef<'a>],
   ) {
-    let (Some(maps), false) = (&self.maps, self.due.is_empty()) else {
+    let (Some(atlas), false) = (self.maps.atlas.get(), self.due.is_empty()) else {
       return;
     };
 
     let scene: &StaticSceneHandles = &statics;
-    let atlas: GraphTexture = bindings.import_view(&mut *graph, "light shadow atlas", &maps.atlas);
+    let atlas: GraphTexture = bindings.import_view(&mut *graph, "light shadow atlas", atlas);
     // todo: cast the movable objects into the faces. The shadow cull leaves them out, since a face is kept until its
     // casters change, so a lamp's shadow misses them.
     let args: GraphBuffer = culled.args;
@@ -52,7 +52,7 @@ impl LevelLightShadows {
       .collect();
     // Still casters go into the stale static tiles before any tile is restored from them.
     let restore: Option<ShadowTileRestoreParameters> =
-      maps.statics.as_ref().map(|statics| ShadowTileRestoreParameters {
+      self.maps.statics.get().map(|statics| ShadowTileRestoreParameters {
         static_atlas: bindings.import_view(&mut *graph, "light shadow static atlas", statics),
       });
     let statics: Vec<FaceSlot> = slots
@@ -127,7 +127,7 @@ impl LevelLightShadows {
       }
     });
 
-    if let Some(translucents) = &maps.translucents {
+    if let Some(translucents) = self.maps.translucents.get() {
       let translucents: GraphTexture =
         bindings.import_view(&mut *graph, "light shadow translucent atlas", translucents);
 

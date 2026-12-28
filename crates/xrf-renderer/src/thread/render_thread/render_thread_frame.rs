@@ -5,7 +5,8 @@ use xrf_collections::{HashMap, HashSet};
 use xrf_reflex::ReflexMarker;
 use xrf_renderer_contract::{
   RenderAssetSource, RenderFrameRate, RenderLoadReport, RenderMemoryReport, RenderSceneFeedback, RenderSceneFrame,
-  RenderSceneId, RenderViewFrame, RenderViewInput, RenderViewSequenceCapture, RenderViewportId, RenderWorld,
+  RenderSceneId, RenderViewFrame, RenderViewInput, RenderViewOptions, RenderViewSequenceCapture, RenderViewportId,
+  RenderWorld,
 };
 use xrf_renderer_core::{FrameEncoder, GraphOwner, GraphPassTime, GraphTaggedTime};
 use xrf_streaming::{LoadPriority, LoadWorkers};
@@ -275,7 +276,7 @@ impl RenderThread {
   ///
   /// A scene keeps its acceleration structures while a viewport traces it (`RenderViewOptions::is_scene_traced`). A
   /// scene kept loaded without a viewport keeps them while any viewport traces, so it is ready when shown; a released
-  /// one drops them.
+  /// one drops them. A scene that a viewport will light with shadowed lamps makes their atlases as it opens.
   fn ingest_scenes(
     &mut self,
     mut scene_frames: HashMap<RenderSceneId, RenderSceneFrame>,
@@ -284,17 +285,17 @@ impl RenderThread {
     xrf_profiler::scope!("ingest scenes");
 
     let live: HashSet<RenderSceneId> = scene_frames.keys().copied().collect();
-    let shown: HashSet<RenderSceneId> = self
-      .viewports
-      .values()
-      .filter_map(|viewport| viewport.get_world().scene)
-      .collect();
-    let traced: HashSet<RenderSceneId> = self
-      .viewports
-      .values()
-      .filter(|viewport| viewport.get_options().is_scene_traced())
-      .filter_map(|viewport| viewport.get_world().scene)
-      .collect();
+    let list_scenes = |is_asked: fn(&RenderViewOptions) -> bool| -> HashSet<RenderSceneId> {
+      self
+        .viewports
+        .values()
+        .filter(|viewport| is_asked(viewport.get_options()))
+        .filter_map(|viewport| viewport.get_world().scene)
+        .collect()
+    };
+    let shown: HashSet<RenderSceneId> = list_scenes(|_| true);
+    let traced: HashSet<RenderSceneId> = list_scenes(RenderViewOptions::is_scene_traced);
+    let shadowed: HashSet<RenderSceneId> = list_scenes(|options| options.features.lights.is_shadowing());
     let Some(RunningGpu { gpu, .. }) = &mut self.running else {
       return live;
     };
@@ -328,6 +329,10 @@ impl RenderThread {
           frame,
         );
       });
+
+      if shadowed.contains(&id) {
+        scene.stage_light_shadows(&gpu.context.device);
+      }
 
       // Created when a view starts tracing and dropped when none does.
       if traced.contains(&id) || (is_kept && !traced.is_empty()) {

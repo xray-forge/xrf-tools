@@ -5,6 +5,7 @@ mod foliage_light;
 mod indirect_light;
 mod level_shadows;
 mod light_shadow_fade;
+mod light_shadow_maps;
 mod light_shadow_tiles;
 mod light_tile_list;
 mod shadow_tile_allocator;

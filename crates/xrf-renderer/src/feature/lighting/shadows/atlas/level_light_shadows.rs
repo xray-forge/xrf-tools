@@ -1,12 +1,14 @@
 use xrf_collections::HashMap;
 use xrf_renderer_contract::{RenderPoolUse, StaticLayout};
 use xrf_renderer_core::ProxyHandle;
+use xrf_streaming::LoadWorkers;
 use xrf_visual::LightDescription;
 
 use crate::feature::lighting::shadows::atlas::light_face_rank::LightFaceRank;
 use crate::feature::lighting::shadows::atlas::light_shadow_atlas::LightShadowAtlas;
 use crate::feature::lighting::shadows::atlas::light_shadow_entry::LightShadowEntry;
 use crate::feature::lighting::shadows::atlas::light_shadow_maps::LightShadowMaps;
+use crate::feature::lighting::shadows::atlas::light_shadow_needs::LightShadowNeeds;
 use crate::feature::lighting::shadows::atlas::light_shadow_set::LightShadowSet;
 use crate::feature::lighting::shadows::atlas::shadow_tile::ShadowTile;
 use crate::feature::lighting::shadows::atlas::shadow_tile_allocator::ShadowTileAllocator;
@@ -130,16 +132,14 @@ const DEFAULT_NEAR: f32 = 0.1;
 /// The faces stand in the world, so every view of the scene shares them.
 pub(crate) struct LevelLightShadows {
   /// Atlases, held while a view casts the lights' shadows, and the texel bound in place of a missing one.
-  maps: Option<LightShadowMaps>,
+  maps: LightShadowMaps,
   none: wgpu::TextureView,
   /// Filtered comparison sampler of the atlas, lit where the stored reversed depth is no nearer.
   sampler: wgpu::Sampler,
   /// Whether a view casts the lights' shadows this frame.
   is_cast: bool,
-  /// Whether a casting view has any drawable kind to cast.
-  is_casting: bool,
-  /// Whether anything sways in the scene this frame: trees, or the casters of a drawable kind.
-  is_swaying: bool,
+  /// What the casting views' casters need of the atlases this frame.
+  needs: LightShadowNeeds,
   allocator: ShadowTileAllocator,
   entries: HashMap<ProxyHandle<LightDescription>, LightShadowEntry>,
   /// Generation of the level's lights the entries' handles belong to (`LevelLights::get_generation`).
@@ -165,7 +165,7 @@ impl LevelLightShadows {
 
   pub(crate) fn new(device: &wgpu::Device, view_layout: &wgpu::BindGroupLayout) -> Self {
     Self {
-      maps: None,
+      maps: LightShadowMaps::new(Self::ATLAS_SIZE),
       none: LightShadowMaps::create_none(device),
       sampler: device.create_sampler(&wgpu::SamplerDescriptor {
         label: Some("light shadow atlas"),
@@ -175,8 +175,7 @@ impl LevelLightShadows {
         ..Default::default()
       }),
       is_cast: false,
-      is_casting: false,
-      is_swaying: false,
+      needs: LightShadowNeeds::default(),
       allocator: ShadowTileAllocator::new(Self::ATLAS_SIZE, LIGHT_SHADOW_MIN_SIZE),
       entries: HashMap::new(),
       lights: 0,
@@ -203,14 +202,15 @@ impl LevelLightShadows {
   /// Returns the atlases the lights sample with their comparison sampler; an empty texel stands in for a missing atlas.
   pub(crate) fn get_atlas(&self) -> LightShadowAtlas<'_> {
     LightShadowAtlas {
-      view: self.maps.as_ref().map_or(&self.none, |maps| &maps.atlas),
-      translucents: self
-        .maps
-        .as_ref()
-        .and_then(|maps| maps.translucents.as_ref())
-        .unwrap_or(&self.none),
+      view: self.maps.atlas.get().unwrap_or(&self.none),
+      translucents: self.maps.translucents.get().unwrap_or(&self.none),
       sampler: &self.sampler,
     }
+  }
+
+  /// Makes the atlases a level with these `needs` will hold ahead on `workers`, for a level no view draws yet.
+  pub(crate) fn stage_maps(&mut self, device: &wgpu::Device, workers: &LoadWorkers, needs: LightShadowNeeds) {
+    self.maps.stage(device, workers, needs);
   }
 
   /// Registers a view casting the lights' shadows this frame, which keeps the atlases its scene may need.
@@ -219,8 +219,8 @@ impl LevelLightShadows {
   /// light later comes into their reach.
   pub(crate) fn cast(&mut self, sway: &ShadowSway<'_>, casters: &[LightCasters]) {
     self.is_cast = true;
-    self.is_casting |= !casters.is_empty();
-    self.is_swaying |=
+    self.needs.is_casting |= !casters.is_empty();
+    self.needs.is_swaying |=
       sway.amplitude > 0.0 && (!sway.places.is_empty() || casters.iter().any(|casters| casters.lean > 0.0));
   }
 
@@ -241,8 +241,7 @@ impl LevelLightShadows {
     self.frame += 1;
     self.candidates.clear();
     self.queue.clear();
-    self.is_swaying = false;
-    self.is_casting = false;
+    self.needs = LightShadowNeeds::default();
     self.is_cast = false;
   }
 
@@ -306,11 +305,9 @@ impl LevelLightShadows {
   /// does.
   fn hold_maps(&mut self, device: &wgpu::Device) {
     if self.is_cast {
-      self
-        .maps
-        .get_or_insert_with(|| LightShadowMaps::new(device, Self::ATLAS_SIZE))
-        .reserve(device, self.is_swaying, self.is_casting);
-    } else if self.maps.take().is_some() {
+      self.maps.hold(device, self.needs);
+    } else if self.maps.atlas.is_made() {
+      self.maps = LightShadowMaps::new(Self::ATLAS_SIZE);
       self.entries.clear();
       self.allocator = ShadowTileAllocator::new(Self::ATLAS_SIZE, LIGHT_SHADOW_MIN_SIZE);
     }

@@ -16,6 +16,7 @@ use xrf_streaming::{LoadWorkers, StagingReservation};
 
 use crate::feature::lighting::lights::asks::light_asks::LightAsks;
 use crate::feature::lighting::shadows::atlas::level_light_shadows::LevelLightShadows;
+use crate::feature::lighting::shadows::atlas::light_shadow_needs::LightShadowNeeds;
 use crate::feature::scene::ai_map::ai_map_level::AiMapLevel;
 use crate::frame::frame_upload::FrameUpload;
 use crate::frame::time_slicing::time_slice::TimeSlice;
@@ -394,6 +395,23 @@ impl LevelScene {
   /// Reports the loading progress of the level, scene `id`.
   pub(crate) fn describe_load(&self, id: RenderSceneId, textures: &TextureCache) -> RenderLoadReport {
     self.load.describe(id, &self.texture_slots, textures)
+  }
+
+  /// Makes the light shadow atlases of a level opening under its host's cover ahead on its loader threads, so its first
+  /// drawn frame finds them.
+  pub(crate) fn stage_light_shadows(&mut self, device: &wgpu::Device) {
+    if !self.is_drawing_skipped() {
+      return;
+    }
+
+    self.light_shadows.stage_maps(
+      device,
+      &self.workers,
+      LightShadowNeeds {
+        is_swaying: !self.statics.list_swaying().is_empty(),
+        is_casting: self.grass.is_staged() || self.grass.get_level().is_some(),
+      },
+    );
   }
 
   /// Returns whether everything the level opens with is resident.

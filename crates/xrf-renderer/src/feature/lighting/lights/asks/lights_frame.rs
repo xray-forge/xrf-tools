@@ -39,6 +39,6 @@ pub(crate) struct LightsFrame {
 impl LightsFrame {
   /// Returns whether the view casts the lights' shadows.
   pub(crate) fn is_shadowing(&self) -> bool {
-    self.settings.is_enabled && self.settings.is_shadowed
+    self.settings.is_shadowing()
   }
 }
