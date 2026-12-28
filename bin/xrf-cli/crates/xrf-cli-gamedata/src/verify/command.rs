@@ -1,8 +1,9 @@
 use std::path::PathBuf;
 
+use clap::builder::{PossibleValuesParser, TypedValueParser};
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use xrf_cli_core::arguments::{EngineTargetArgument, InputArgument, JobsArgument, LtxDialectArgument};
-use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
+use xrf_cli_core::command::{CommandContext, CommandExample, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::report::ReportVerdict;
 use xrf_cli_core::terminal::CliJob;
 use xrf_fs::format_path;
@@ -29,6 +30,19 @@ impl GenericCommand for VerifyCommand {
     CommandInput::path("Path to the assembled gamedata root")
   }
 
+  fn list_examples(&self) -> &'static [CommandExample] {
+    &[
+      CommandExample {
+        about: "Check a whole gamedata directory",
+        line: "xrf-cli gamedata verify ./gamedata",
+      },
+      CommandExample {
+        about: "Check it with half of the processor's threads and save a report",
+        line: "xrf-cli gamedata verify ./gamedata --jobs 50% --report ./report.json",
+      },
+    ]
+  }
+
   fn declare(&self, command: Command) -> Command {
     let command: Command = command
       .about("Verify an assembled gamedata tree")
@@ -47,7 +61,10 @@ impl GenericCommand for VerifyCommand {
           .long("checks")
           .action(ArgAction::Append)
           .value_delimiter(',')
-          .value_parser(value_parser!(GamedataVerificationType)),
+          .value_parser(
+            PossibleValuesParser::new(GamedataVerificationType::ALL.map(|check| check.to_string()))
+              .try_map(|name| name.parse::<GamedataVerificationType>()),
+          ),
       )
       .arg(
         Arg::new("strict")

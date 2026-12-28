@@ -10,7 +10,7 @@ impl GameMtlGroup {
       slug: "gamemtl",
       label: "Game materials",
       about: "Inspect the library of game materials",
-      category: CommandCategory::Assets,
+      category: Some(CommandCategory::Assets),
       commands: vec![crate::info::InfoCommand::new_box()],
     }
   }

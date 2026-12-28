@@ -10,7 +10,7 @@ impl SpriteGroup {
       slug: "sprite",
       label: "Sprite",
       about: "Pack, unpack and check icon sheets",
-      category: CommandCategory::Assets,
+      category: Some(CommandCategory::Assets),
       commands: vec![
         crate::pack_description::PackDescriptionCommand::new_box(),
         crate::pack_equipment::PackEquipmentCommand::new_box(),

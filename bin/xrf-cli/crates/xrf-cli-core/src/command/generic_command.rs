@@ -1,6 +1,6 @@
 use clap::{ArgMatches, Command};
 
-use crate::command::{CommandContext, CommandInput, CommandResult};
+use crate::command::{CommandContext, CommandExample, CommandInput, CommandResult};
 
 /// Operation of the CLI.
 pub trait GenericCommand: Sync {
@@ -23,9 +23,21 @@ pub trait GenericCommand: Sync {
   /// Declares the command's about text and named arguments on `command`, which already has its name and input.
   fn declare(&self, command: Command) -> Command;
 
+  /// Returns the command lines its help and reference show; none by default.
+  fn list_examples(&self) -> &'static [CommandExample] {
+    &[]
+  }
+
   /// Builds the clap command, named after the operation.
   fn init(&self) -> Command {
-    self.declare(self.input().declare(Command::new(self.operation())))
+    let command: Command = self.declare(self.input().declare(Command::new(self.operation())));
+    let examples: &[CommandExample] = self.list_examples();
+
+    if examples.is_empty() {
+      command
+    } else {
+      command.after_help(CommandExample::format_help(examples))
+    }
   }
 
   /// Runs the command.

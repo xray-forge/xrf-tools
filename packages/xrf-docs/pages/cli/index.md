@@ -28,16 +28,17 @@ xrf-cli gamedata verify ./gamedata
 
 The [exit code](#exit-codes) tells whether the check passed.
 
-Many groups also have a `verify` command for their own kind of file, such as `ltx verify` for configs.
+Many groups also have a `verify` command for their own kind of file, such as [`ltx verify`](/cli/ltx/verify) for
+configs.
 
 <!-- @include: ../../generated/cli/command-groups.md -->
 
 ## Automation
 
-Two options write a report of the run as JSON:
+Two of the [options every command takes](/cli/shared-options) write a report of the run as JSON:
 
-- `--json` writes it to standard output and moves other messages to standard error;
-- `--report <PATH>` writes it to a file.
+- [`--json`](/cli/shared-options#json) writes it to standard output and moves other messages to standard error;
+- [`--report <PATH>`](/cli/shared-options#report) writes it to a file.
 
 ### Exit codes
 

@@ -10,7 +10,7 @@ impl DialogGroup {
       slug: "dialog",
       label: "Dialog",
       about: "List, search and inspect dialogs",
-      category: CommandCategory::Configs,
+      category: Some(CommandCategory::Configs),
       commands: vec![
         crate::find::FindCommand::new_box(),
         crate::info::InfoCommand::new_box(),

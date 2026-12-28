@@ -13,7 +13,7 @@ impl SpawnGroup {
       slug: "spawn",
       label: "Spawn",
       about: "Inspect, check, unpack, pack and build spawn files, which place objects on levels",
-      category: CommandCategory::Levels,
+      category: Some(CommandCategory::Levels),
       commands: vec![
         crate::build::BuildCommand::new_box(),
         crate::info::InfoCommand::new_box(),

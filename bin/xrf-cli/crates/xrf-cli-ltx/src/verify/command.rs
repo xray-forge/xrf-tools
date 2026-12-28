@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use clap::{ArgMatches, Command};
 use xrf_cli_core::arguments::{InputArgument, LtxDialectArgument};
-use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
+use xrf_cli_core::command::{CommandContext, CommandExample, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::report::ReportVerdict;
 use xrf_cli_core::terminal::CliJob;
 use xrf_fs::format_path;
@@ -24,6 +24,19 @@ impl GenericCommand for VerifyCommand {
 
   fn input(&self) -> CommandInput {
     LtxInstallation::input()
+  }
+
+  fn list_examples(&self) -> &'static [CommandExample] {
+    &[
+      CommandExample {
+        about: "Check the configs of a gamedata directory",
+        line: "xrf-cli ltx verify ./gamedata/configs",
+      },
+      CommandExample {
+        about: "Check an installed game with its DLTX patches",
+        line: "xrf-cli ltx verify C:/Games/Anomaly --dltx",
+      },
+    ]
   }
 
   fn declare(&self, command: Command) -> Command {

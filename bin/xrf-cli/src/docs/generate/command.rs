@@ -5,8 +5,7 @@ use xrf_cli_core::command::{CommandContext, CommandError, CommandInput, CommandR
 use xrf_fs::{GeneratedFiles, GeneratedFilesWrite, format_path};
 use xrf_output::OutputOptions;
 
-use super::group_reference::GroupReference;
-use super::markdown_renderer::{GENERATED_HEADER, ReferenceMarkdownRenderer};
+use super::page::ReferencePages;
 use super::report::DocsGenerateReport;
 use crate::command_registry::CommandRegistry;
 
@@ -60,12 +59,7 @@ impl GenericCommand for GenerateCommand {
 
     let output: OutputOptions = context.get_output().clone();
 
-    let groups: Vec<GroupReference> = CommandRegistry::list_all()
-      .iter()
-      .map(GroupReference::from_group)
-      .collect();
-
-    let pages: GeneratedFiles = GeneratedFiles::new(GENERATED_HEADER, ReferenceMarkdownRenderer::render_pages(&groups));
+    let pages: GeneratedFiles = ReferencePages::generate(&CommandRegistry::list_all());
 
     if matches.get_flag("check") {
       Self::check_pages(context, output_directory, &pages, &output)
@@ -76,7 +70,7 @@ impl GenericCommand for GenerateCommand {
 }
 
 impl GenerateCommand {
-  /// Writes the generated pages and removes the stale ones left by a renamed group.
+  /// Writes the generated pages and removes the stale ones, such as those of a renamed command.
   fn write_pages(
     context: &mut CommandContext,
     directory: &Path,
@@ -153,7 +147,7 @@ mod tests {
   use xrf_cli_core::command::{CommandResult, GenericCommand};
   use xrf_testing::GeneratedResources;
 
-  use super::{GENERATED_HEADER, GenerateCommand};
+  use super::{GenerateCommand, ReferencePages};
 
   fn parse_matches(extra: &[&str]) -> ArgMatches {
     let mut arguments = vec!["generate", "--dest", "docs"];
@@ -200,8 +194,8 @@ mod tests {
       "foreign",
       &[
         ("notes.md", String::from("# Notes\n")),
-        ("renamed.md", format!("{GENERATED_HEADER}\n\n# Renamed commands\n")),
-        ("README.md", String::from("# Hand-written index\n")),
+        ("level/renamed.md", format!("{}\n\n# Renamed\n", ReferencePages::HEADER)),
+        ("shared-options.md", String::from("# Hand-written\n")),
       ],
     )?;
 
@@ -209,11 +203,11 @@ mod tests {
       .expect_err("a page it did not generate is there")
       .to_string();
 
-    assert!(error.contains("(README.md, notes.md)"), "{error}");
-    assert!(directory.join("renamed.md").is_file());
+    assert!(error.contains("(notes.md, shared-options.md)"), "{error}");
+    assert!(directory.join("level/renamed.md").is_file());
     assert_eq!(
-      xrf_fs::read_to_string(directory.join("README.md"))?,
-      "# Hand-written index\n"
+      xrf_fs::read_to_string(directory.join("shared-options.md"))?,
+      "# Hand-written\n"
     );
 
     Ok(())
@@ -225,14 +219,14 @@ mod tests {
       "forced",
       &[
         ("notes.md", String::from("# Notes\n")),
-        ("README.md", String::from("# Hand-written index\n")),
+        ("shared-options.md", String::from("# Hand-written\n")),
       ],
     )?;
 
     generate(&directory, &["--force"])?;
 
     assert_eq!(xrf_fs::read_to_string(directory.join("notes.md"))?, "# Notes\n");
-    assert!(xrf_fs::read_to_string(directory.join("README.md"))?.starts_with(GENERATED_HEADER));
+    assert!(xrf_fs::read_to_string(directory.join("shared-options.md"))?.starts_with(ReferencePages::HEADER));
 
     Ok(())
   }

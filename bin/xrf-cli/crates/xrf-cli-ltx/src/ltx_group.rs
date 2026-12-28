@@ -10,7 +10,7 @@ impl LtxGroup {
       slug: "ltx",
       label: "LTX",
       about: "List, search, inspect, format and check LTX configs",
-      category: CommandCategory::Configs,
+      category: Some(CommandCategory::Configs),
       commands: vec![
         crate::find::FindCommand::new_box(),
         crate::format::FormatCommand::new_box(),

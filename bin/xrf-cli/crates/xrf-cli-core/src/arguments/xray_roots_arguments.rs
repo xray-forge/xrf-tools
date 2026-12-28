@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+use clap::builder::PossibleValue;
 use clap::{Arg, ArgMatches, Command, value_parser};
 use xrf_error::XrfResult;
 use xrf_vfs::{XrayMountMode, XrayRoots};
@@ -14,12 +15,6 @@ pub struct XrayRootsArguments;
 impl XrayRootsArguments {
   const SOURCE: &'static str = "source";
   const PREFIX: &'static str = "prefix";
-
-  /// Help of `--source`, which describes each mount mode.
-  const SOURCE_HELP: &'static str = "How to read the path. auto reads an installation if the path declares one, or \
-                                     else a directory. directory ignores the declaration. volumes mounts every \
-                                     archive volume beneath the path. installation requires a declaration. \
-                                     containing-installation searches the parent directories for one";
 
   /// Declares the roots, `--source` and `--prefix` on `command`.
   ///
@@ -40,11 +35,23 @@ impl XrayRootsArguments {
   pub fn declare_source(command: Command, default: XrayMountMode) -> Command {
     command.arg(
       Arg::new(Self::SOURCE)
-        .help(Self::SOURCE_HELP)
+        .help("How to read the path")
         .long(Self::SOURCE)
         .default_value(default.as_str())
-        .value_parser(XrayMountMode::NAMES),
+        .value_parser(
+          XrayMountMode::ALL.map(|mode| PossibleValue::new(mode.as_str()).help(Self::get_source_help(mode))),
+        ),
     )
+  }
+
+  fn get_source_help(mode: XrayMountMode) -> &'static str {
+    match mode {
+      XrayMountMode::Auto => "An installation if the path declares one, or else a directory",
+      XrayMountMode::Directory => "A directory, even if the path declares an installation",
+      XrayMountMode::Volumes => "Every archive volume beneath the path",
+      XrayMountMode::Installation => "An installation, which the path must declare",
+      XrayMountMode::ContainingInstallation => "The nearest installation at or above the path",
+    }
   }
 
   /// Returns the roots to read, in layering order.

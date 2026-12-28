@@ -8,7 +8,7 @@ use xrf_output::OutputOptions;
 use xrf_units::format_duration;
 
 use crate::arguments::InputArgument;
-use crate::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
+use crate::command::{CommandContext, CommandExample, CommandInput, CommandResult, GenericCommand};
 use crate::packed_file::{PackedFileArguments, PackedFileDestination, PackedFileFormat};
 use crate::reports::FileConversionReport;
 
@@ -28,6 +28,10 @@ impl<F: PackedFileFormat> GenericCommand for PackCommand<F> {
 
   fn input(&self) -> CommandInput {
     CommandInput::path(format!("Unpacked {} directory", F::NOUN))
+  }
+
+  fn list_examples(&self) -> &'static [CommandExample] {
+    F::PACK_EXAMPLES
   }
 
   fn declare(&self, command: Command) -> Command {

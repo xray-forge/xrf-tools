@@ -22,7 +22,7 @@ pub enum XrayEngineChoice {
 
 impl XrayEngineChoice {
   /// Every choice, in declaration order.
-  const ALL: &'static [Self] = &[Self::Auto, Self::Vanilla, Self::Extended];
+  pub const ALL: &'static [Self] = &[Self::Auto, Self::Vanilla, Self::Extended];
 
   /// Returns the choice's name on a command line and in a request.
   pub const fn as_str(self) -> &'static str {

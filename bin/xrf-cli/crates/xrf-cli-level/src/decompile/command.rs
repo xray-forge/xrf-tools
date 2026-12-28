@@ -1,9 +1,10 @@
 use std::path::PathBuf;
 
+use clap::builder::PossibleValue;
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use xray_level_rawdata::{LevelDecompileReport, LevelDecompileRequest, LevelSceneDecompiler, LevelSurfaces};
 use xrf_cli_core::arguments::{InputArgument, JobsArgument, LinkPolicyArgument};
-use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
+use xrf_cli_core::command::{CommandContext, CommandExample, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::terminal::CliJob;
 use xrf_output::OutputOptions;
 
@@ -20,6 +21,13 @@ impl GenericCommand for DecompileCommand {
     CommandInput::path(
       "Path to the level's directory, with level, build.lights, level.game, level.ps_static and the rest",
     )
+  }
+
+  fn list_examples(&self) -> &'static [CommandExample] {
+    &[CommandExample {
+      about: "Decompile a level into a Level Editor scene",
+      line: "xrf-cli level decompile ./gamedata/levels/zaton --dest ./rawdata/levels/zaton.level",
+    }]
   }
 
   fn declare(&self, command: Command) -> Command {
@@ -64,13 +72,15 @@ impl GenericCommand for DecompileCommand {
       )
       .arg(
         Arg::new("surfaces")
-          .help(
-            "Materials and compiler shaders of the geometry's surfaces. infer takes each game material from the \
-              collision face beneath and picks a compiler shader that fits what the level shows. defaults gives every \
-              surface the editor's own",
-          )
+          .help("Materials and compiler shaders of the geometry's surfaces")
           .long("surfaces")
-          .value_parser(["infer", "defaults"])
+          .value_parser([
+            PossibleValue::new("infer").help(
+              "Takes each game material from the collision face beneath, and picks a compiler shader that fits what \
+                the level shows",
+            ),
+            PossibleValue::new("defaults").help("Gives every surface the editor's own"),
+          ])
           .default_value("infer"),
       )
       .arg(

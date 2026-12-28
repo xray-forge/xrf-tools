@@ -10,7 +10,7 @@ impl OmfGroup {
       slug: "omf",
       label: "OMF",
       about: "Inspect, copy, filter, rename and repack OMF model animations",
-      category: CommandCategory::Assets,
+      category: Some(CommandCategory::Assets),
       commands: vec![
         crate::duplicate_motion::DuplicateMotionCommand::new_box(),
         crate::filter_motions::FilterMotionsCommand::new_box(),

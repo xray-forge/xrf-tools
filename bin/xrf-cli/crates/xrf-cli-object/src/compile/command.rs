@@ -1,9 +1,10 @@
 use std::path::PathBuf;
 
+use clap::builder::PossibleValue;
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use xray_object_rawdata::{ObjectCompileReport, ObjectCompileRequest, ObjectCompiler, TangentMethod};
 use xrf_cli_core::arguments::InputArgument;
-use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
+use xrf_cli_core::command::{CommandContext, CommandExample, CommandInput, CommandResult, GenericCommand};
 use xrf_output::OutputOptions;
 
 /// Compiles an SDK editable object into the OGF the engine loads, as the Actor Editor's export does, or into a detail
@@ -18,6 +19,13 @@ impl GenericCommand for CompileCommand {
 
   fn input(&self) -> CommandInput {
     CommandInput::path("Path to the .object to compile")
+  }
+
+  fn list_examples(&self) -> &'static [CommandExample] {
+    &[CommandExample {
+      about: "Compile an SDK object into a model",
+      line: "xrf-cli object compile ./rawdata/objects/barrel.object --dest ./meshes/barrel.ogf",
+    }]
   }
 
   fn declare(&self, command: Command) -> Command {
@@ -46,13 +54,16 @@ impl GenericCommand for CompileCommand {
       )
       .arg(
         Arg::new("tangents")
-          .help(
-            "Tangent method of a skeleton. auto follows the provenance sidecar of a decompiled object (MikkTSpace for \
-              a model exported from Blender), or else uses the Actor Editor's method. actor-editor and mikktspace \
-              force one. A static visual stores no tangents",
-          )
+          .help("Tangent method of a skeleton. A static visual stores no tangents")
           .long("tangents")
-          .value_parser([Self::AUTO, Self::ACTOR_EDITOR, Self::MIKKTSPACE])
+          .value_parser([
+            PossibleValue::new(Self::AUTO).help(
+              "The method named in a decompiled object's provenance sidecar (MikkTSpace for a model exported from \
+                Blender), or else the Actor Editor's",
+            ),
+            PossibleValue::new(Self::ACTOR_EDITOR).help("The Actor Editor's method"),
+            PossibleValue::new(Self::MIKKTSPACE).help("MikkTSpace"),
+          ])
           .default_value(Self::AUTO),
       )
   }

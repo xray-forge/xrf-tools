@@ -10,7 +10,7 @@ impl GamedataGroup {
       slug: "gamedata",
       label: "Gamedata",
       about: "List, check, compare, decompile and compile the unpacked files of a game",
-      category: CommandCategory::Archives,
+      category: Some(CommandCategory::Archives),
       commands: vec![
         crate::compare::CompareCommand::new_box(),
         crate::compile::CompileCommand::new_box(),

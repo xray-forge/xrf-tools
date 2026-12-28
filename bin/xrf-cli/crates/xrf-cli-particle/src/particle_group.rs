@@ -13,7 +13,7 @@ impl ParticleGroup {
       slug: "particle",
       label: "Particle",
       about: "List, search, inspect, check, unpack and pack particle effects",
-      category: CommandCategory::Assets,
+      category: Some(CommandCategory::Assets),
       commands: vec![
         crate::find::FindCommand::new_box(),
         crate::info::InfoCommand::new_box(),

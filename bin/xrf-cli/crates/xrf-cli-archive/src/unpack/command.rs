@@ -4,7 +4,7 @@ use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use xrf_archive::ArchiveProject;
 use xrf_archive_pack::{ArchiveExtractOptions, ArchiveUnpackResult, ArchiveUnpacker};
 use xrf_cli_core::arguments::{InputArgument, JobsArgument, LinkPolicyArgument};
-use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
+use xrf_cli_core::command::{CommandContext, CommandExample, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::terminal::CliJob;
 use xrf_fs::format_path;
 use xrf_output::OutputOptions;
@@ -21,6 +21,19 @@ impl GenericCommand for UnpackCommand {
 
   fn input(&self) -> CommandInput {
     CommandInput::path("Path to an archive volume or a directory containing volumes")
+  }
+
+  fn list_examples(&self) -> &'static [CommandExample] {
+    &[
+      CommandExample {
+        about: "Unpack every volume of a directory",
+        line: "xrf-cli archive unpack ./db --dest ./unpacked",
+      },
+      CommandExample {
+        about: "Check what one volume would unpack",
+        line: "xrf-cli archive unpack ./db/configs.db --dest ./unpacked --dry-run",
+      },
+    ]
   }
 
   fn declare(&self, command: Command) -> Command {

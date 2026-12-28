@@ -18,9 +18,9 @@ impl IconPictureArguments {
   const MOST_DENSITY: u32 = 400;
 
   const LOOKS: &'static [ArgumentChoice<IconPreset>] = &[
-    ArgumentChoice::new("neutral", IconPreset::Neutral),
-    ArgumentChoice::new("warm", IconPreset::Warm),
-    ArgumentChoice::new("dark-metal", IconPreset::DarkMetal),
+    ArgumentChoice::explained("neutral", IconPreset::Neutral, "Keeps the texture's own colours"),
+    ArgumentChoice::explained("warm", IconPreset::Warm, "Adds an orange edge"),
+    ArgumentChoice::explained("dark-metal", IconPreset::DarkMetal, "Suits blackened guns"),
   ];
 
   /// Declares the flags, with `density` as the shown default, or without one when it depends on the tree.
@@ -29,10 +29,7 @@ impl IconPictureArguments {
       .arg(Self::create_density(density))
       .arg(
         Arg::new(Self::LOOK)
-          .help(
-            "Lighting of the icon. neutral keeps the texture's own colours, warm adds an orange edge, dark-metal \
-              suits blackened guns",
-          )
+          .help("Lighting of the icon")
           .long(Self::LOOK)
           .default_value("neutral")
           .value_parser(ArgumentChoice::parser(Self::LOOKS)),

@@ -43,7 +43,7 @@ describe("the brand mark", () => {
   it("is the editor's", () => {
     const file: string = "brand/xrf-mark-disc.svg";
 
-    expect(readFileSync(join(__dirname, "../../pages/public", file), "utf8")).toBe(
+    expect(readFileSync(join(__dirname, "../../public", file), "utf8")).toBe(
       readFileSync(join(__dirname, "../../../xrf-editor-ui/public", file), "utf8")
     );
   });

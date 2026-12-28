@@ -5,12 +5,18 @@ pub enum CommandCategory {
   Configs,
   Assets,
   Levels,
-  Support,
+  Diagnostics,
 }
 
 impl CommandCategory {
   /// Every category, in the order they are listed.
-  pub const ALL: [Self; 5] = [Self::Archives, Self::Configs, Self::Assets, Self::Levels, Self::Support];
+  pub const ALL: [Self; 5] = [
+    Self::Archives,
+    Self::Configs,
+    Self::Assets,
+    Self::Levels,
+    Self::Diagnostics,
+  ];
 
   /// Returns the heading above the category's groups.
   pub fn get_title(self) -> &'static str {
@@ -19,7 +25,7 @@ impl CommandCategory {
       Self::Configs => "Configs, dialogs and translations",
       Self::Assets => "Models, textures and icons",
       Self::Levels => "Levels",
-      Self::Support => "Diagnostics and documentation",
+      Self::Diagnostics => "Diagnostics",
     }
   }
 }

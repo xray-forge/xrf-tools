@@ -1,15 +1,15 @@
 # xrf-cli
 
 The XRF command line: one binary over the workspace crates, with commands grouped by domain (`archive`, `crash`, `dds`,
-`dialog`, `docs`, `externs`, `gamedata`, `gamemtl`, `icon`, `level`, `ltx`, `object`, `ogf`, `omf`, `particle`,
+`dialog`, `externs`, `gamedata`, `gamemtl`, `icon`, `level`, `ltx`, `object`, `ogf`, `omf`, `particle`,
 `spawn`, `sprite`, `thm`, `translation`).
 
 A command parses its arguments, calls a crate, prints the outcome and deposits a typed result for `--json` or
-`--report`. The binary holds no format or asset rule. Commands build on `xrf-cli-core`, and each domain but `docs` is
+`--report`. The binary holds no format or asset rule. Commands build on `xrf-cli-core`, and each domain is
 its own crate, `xrf-cli-<domain>`, which `CommandRegistry` registers.
 
-`docs generate` writes the Markdown reference of every command into a directory. With `--check` it writes nothing and
-fails when the pages there are out of date.
+Help leaves out one internal group, `docs`, which stays in the binary: `docs generate` writes the documentation site's
+CLI reference, and `cargo make generate-docs` runs it.
 
 ## GPU
 
@@ -41,5 +41,5 @@ A failing run still writes its JSON report, except on a usage error.
 
 ## Checks
 
-Run `cargo make check-cli` from the repository root for every CLI crate's tests and Clippy. `cargo make doc-cli` writes
-the generated command reference to `target/doc-commands`.
+Run `cargo make check-cli` from the repository root for every CLI crate's tests and Clippy. `cargo make generate-docs`
+regenerates the command reference of the documentation site; a test fails while it is out of date.

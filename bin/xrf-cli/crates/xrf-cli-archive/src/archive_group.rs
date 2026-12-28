@@ -10,7 +10,7 @@ impl ArchiveGroup {
       slug: "archive",
       label: "Archive",
       about: "List, search, check, extract, unpack and pack game archives",
-      category: CommandCategory::Archives,
+      category: Some(CommandCategory::Archives),
       commands: vec![
         crate::extract::ExtractCommand::new_box(),
         crate::find::FindCommand::new_box(),

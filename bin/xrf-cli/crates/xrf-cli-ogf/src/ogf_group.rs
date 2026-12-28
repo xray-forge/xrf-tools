@@ -10,7 +10,7 @@ impl OgfGroup {
       slug: "ogf",
       label: "OGF",
       about: "Inspect, check, repair and patch OGF models",
-      category: CommandCategory::Assets,
+      category: Some(CommandCategory::Assets),
       commands: vec![
         crate::fix::FixCommand::new_box(),
         crate::info::InfoCommand::new_box(),

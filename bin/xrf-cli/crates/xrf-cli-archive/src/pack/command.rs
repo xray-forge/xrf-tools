@@ -7,7 +7,7 @@ use xrf_archive_pack::{
   ArchiveVolumeExtension, ArchiveVolumeSettings,
 };
 use xrf_cli_core::arguments::InputArgument;
-use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
+use xrf_cli_core::command::{CommandContext, CommandExample, CommandInput, CommandResult, GenericCommand};
 use xrf_error::XrfError;
 use xrf_fs::format_path;
 use xrf_output::OutputOptions;
@@ -35,6 +35,19 @@ impl GenericCommand for PackCommand {
 
   fn input(&self) -> CommandInput {
     CommandInput::path("Directory to pack, normally a gamedata root")
+  }
+
+  fn list_examples(&self) -> &'static [CommandExample] {
+    &[
+      CommandExample {
+        about: "Pack a gamedata directory",
+        line: "xrf-cli archive pack ./gamedata --dest ./db --name gamedata",
+      },
+      CommandExample {
+        about: "Pack only the configs and spawns",
+        line: "xrf-cli archive pack ./gamedata --dest ./db --name configs --include-directory configs --include-directory spawns",
+      },
+    ]
   }
 
   fn declare(&self, command: Command) -> Command {

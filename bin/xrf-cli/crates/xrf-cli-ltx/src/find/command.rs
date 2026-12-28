@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use clap::{Arg, ArgGroup, ArgMatches, Command, value_parser};
 use xrf_cli_core::arguments::{InputArgument, LtxDialectArgument};
-use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
+use xrf_cli_core::command::{CommandContext, CommandExample, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::terminal::ShellArgument;
 use xrf_collections::HashSet;
 use xrf_error::XrfError;
@@ -33,6 +33,19 @@ impl GenericCommand for FindCommand {
 
   fn input(&self) -> CommandInput {
     LtxInstallation::input()
+  }
+
+  fn list_examples(&self) -> &'static [CommandExample] {
+    &[
+      CommandExample {
+        about: "Find where a section is declared",
+        line: "xrf-cli ltx find ./gamedata/configs --section wpn_ak74",
+      },
+      CommandExample {
+        about: "Find the fields with a value",
+        line: "xrf-cli ltx find ./gamedata/configs --field ammo_class --value ammo_5.45x39_fmj",
+      },
+    ]
   }
 
   fn declare(&self, command: Command) -> Command {

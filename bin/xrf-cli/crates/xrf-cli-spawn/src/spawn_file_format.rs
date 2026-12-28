@@ -1,6 +1,7 @@
 use std::path::Path;
 
 use xray_spawn::{AnySpawnFile, LevelSpawnExport};
+use xrf_cli_core::command::CommandExample;
 use xrf_cli_core::packed_file::PackedFileFormat;
 use xrf_error::XrfResult;
 use xrf_output::OutputOptions;
@@ -14,6 +15,14 @@ impl PackedFileFormat for SpawnFileFormat {
   const NOUN: &'static str = "spawn file";
   const FILE_NAME: &'static str = "*.spawn";
   const READ_CHECK: &'static str = "spawn.read";
+  const PACK_EXAMPLES: &'static [CommandExample] = &[CommandExample {
+    about: "Pack a game spawn unpacked before",
+    line: "xrf-cli spawn pack ./all_spawn --dest ./gamedata/spawns/all.spawn --force",
+  }];
+  const UNPACK_EXAMPLES: &'static [CommandExample] = &[CommandExample {
+    about: "Unpack a game spawn to edit it",
+    line: "xrf-cli spawn unpack ./gamedata/spawns/all.spawn --dest ./all_spawn",
+  }];
 
   type File = AnySpawnFile;
   /// Number of objects written typed and verbatim, with the reasons, for a level's spawn list; `None` for a game spawn.

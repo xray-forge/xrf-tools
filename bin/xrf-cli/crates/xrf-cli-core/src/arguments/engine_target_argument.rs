@@ -1,4 +1,5 @@
-use clap::{Arg, ArgMatches, Command, value_parser};
+use clap::builder::{PossibleValue, PossibleValuesParser, TypedValueParser};
+use clap::{Arg, ArgMatches, Command};
 use xrf_engine_target::XrayEngineChoice;
 
 use crate::arguments::OptionalArgument;
@@ -13,16 +14,28 @@ impl EngineTargetArgument {
   pub fn declare(command: Command) -> Command {
     command.arg(
       Arg::new(Self::NAME)
-        .help(
-          "Engine whose rules configs are read by: vanilla for the stock Call of Pripyat engine, extended for the \
-            extended engine and its trees, auto to detect it from the tree",
-        )
+        .help("Engine to read the configs as")
         .long(Self::NAME)
         .required(false)
         .value_name("ENGINE")
         .default_value(XrayEngineChoice::default().as_str())
-        .value_parser(value_parser!(XrayEngineChoice)),
+        .value_parser(
+          PossibleValuesParser::new(
+            XrayEngineChoice::ALL
+              .iter()
+              .map(|choice| PossibleValue::new(choice.as_str()).help(Self::get_choice_help(*choice))),
+          )
+          .try_map(|name| name.parse::<XrayEngineChoice>()),
+        ),
     )
+  }
+
+  fn get_choice_help(choice: XrayEngineChoice) -> &'static str {
+    match choice {
+      XrayEngineChoice::Auto => "The engine detected from the tree",
+      XrayEngineChoice::Vanilla => "The stock Call of Pripyat engine",
+      XrayEngineChoice::Extended => "The extended engine and its trees",
+    }
   }
 
   /// Returns the engine to read configs as, or the default for a command without the flag.

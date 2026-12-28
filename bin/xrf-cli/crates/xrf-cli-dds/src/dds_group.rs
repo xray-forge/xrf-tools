@@ -10,7 +10,7 @@ impl DdsGroup {
       slug: "dds",
       label: "DDS",
       about: "Inspect, convert and crop DDS textures, and create bump maps",
-      category: CommandCategory::Assets,
+      category: Some(CommandCategory::Assets),
       commands: vec![
         crate::convert::ConvertCommand::new_box(),
         crate::crop::CropCommand::new_box(),

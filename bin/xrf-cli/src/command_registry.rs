@@ -53,7 +53,7 @@ impl CommandRegistry {
 #[cfg(test)]
 mod tests {
   use clap::{Arg, Command};
-  use xrf_cli_core::arguments::InputArgument;
+  use xrf_cli_core::arguments::{InputArgument, ReportingArguments};
   use xrf_cli_core::command::CommandInput;
   use xrf_collections::HashSet;
 
@@ -85,6 +85,34 @@ mod tests {
             .all(|argument| argument.get_long() != Some("path") && argument.get_short() != Some('p')),
           "'{name}' still names an input with -p/--path"
         );
+      }
+    }
+  }
+
+  #[test]
+  fn every_example_runs_its_own_command() {
+    for group in CommandRegistry::list_all() {
+      for command in &group.commands {
+        for example in command.list_examples() {
+          let words: Vec<&str> = example.line.split_whitespace().collect();
+
+          assert!(
+            words.starts_with(&["xrf-cli", group.slug, command.operation()]),
+            "'{}' is an example of '{} {}'",
+            example.line,
+            group.slug,
+            command.operation()
+          );
+          assert!(
+            !example.line.contains(['"', '\'']),
+            "'{}' quotes an argument",
+            example.line
+          );
+
+          if let Err(error) = ReportingArguments::declare(command.init()).try_get_matches_from(&words[2..]) {
+            panic!("'{}' does not parse: {error}", example.line);
+          }
+        }
       }
     }
   }

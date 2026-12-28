@@ -1,5 +1,6 @@
 use std::fs;
 use std::io::ErrorKind;
+use std::iter;
 use std::path::{Path, PathBuf};
 
 use xrf_collections::BTreeSet;
@@ -74,7 +75,14 @@ impl GeneratedFiles {
     }
 
     for path in &report.removed {
-      fs::remove_file(directory.join(path))?;
+      let path: PathBuf = directory.join(path);
+
+      fs::remove_file(&path)?;
+
+      // Removes a directory with its last page. One that still holds a file refuses, and stays.
+      if let Some(parent) = path.parent().filter(|parent| *parent != directory) {
+        let _ = fs::remove_dir(parent);
+      }
     }
 
     for file in &self.files {
@@ -113,9 +121,10 @@ impl GeneratedFiles {
   }
 
   /// Lists the files on disk that could be pages, by path: those with a page's extension in a directory that a
-  /// generated file goes to. Other directories are never read, as the output may be inside a large tree.
+  /// generated file goes to, and an earlier run's pages in its former directories. Other directories are never read, as
+  /// the output may be inside a large tree.
   fn list_pages(&self, directory: &Path) -> XrfResult<Vec<String>> {
-    let folders: BTreeSet<&str> = self
+    let current: BTreeSet<&str> = self
       .files
       .iter()
       .map(|file| file.path.rfind('/').map_or("", |end| &file.path[..=end]))
@@ -126,26 +135,58 @@ impl GeneratedFiles {
       .filter(|file| file.text.starts_with(self.header))
       .filter_map(|file| Self::get_extension(Path::new(&file.path)))
       .collect();
-    let found: Vec<PathBuf> = folders
-      .into_iter()
-      .fold(WrittenFiles::new(directory), WrittenFiles::with_family)
-      .find_existing()?;
+    let former: Vec<String> = Self::list_former_directories(directory, &current)?;
+    let found: Vec<PathBuf> = Self::list_entries(directory, current.into_iter())?;
+    let left: Vec<PathBuf> = Self::list_entries(directory, former.iter().map(String::as_str))?;
+    let is_page = |path: &&PathBuf| Self::get_extension(path).is_some_and(|extension| extensions.contains(&extension));
     let mut pages: Vec<String> = found
       .iter()
-      .filter(|path| Self::get_extension(path).is_some_and(|extension| extensions.contains(&extension)))
+      .filter(is_page)
+      .chain(left.iter().filter(is_page).filter(|path| self.is_generated(path)))
       .filter(|path| path.is_file())
-      .map(|path| {
-        path
-          .strip_prefix(directory)
-          .unwrap_or(path)
-          .to_string_lossy()
-          .replace('\\', "/")
-      })
+      .map(|path| Self::format_below(directory, path))
       .collect();
 
     pages.sort();
 
     Ok(pages)
+  }
+
+  /// Lists the directories an earlier run may have written pages to: those directly inside the `current` ones that hold
+  /// no directory themselves. One that does is an output of its own, such as a copy of another version.
+  fn list_former_directories(directory: &Path, current: &BTreeSet<&str>) -> XrfResult<Vec<String>> {
+    let mut former: Vec<String> = Vec::new();
+
+    for path in Self::list_entries(directory, current.iter().copied())? {
+      let name: String = format!("{}/", Self::format_below(directory, &path));
+
+      if path.is_dir()
+        && !current.iter().any(|known| Self::is_same(known, &name))
+        && !Self::list_entries(directory, iter::once(name.as_str()))?
+          .iter()
+          .any(|entry| entry.is_dir())
+      {
+        former.push(name);
+      }
+    }
+
+    Ok(former)
+  }
+
+  /// Lists the files and directories directly inside each of `names`, which end in `/` below `directory`.
+  fn list_entries<'a>(directory: &Path, names: impl Iterator<Item = &'a str>) -> XrfResult<Vec<PathBuf>> {
+    names
+      .fold(WrittenFiles::new(directory), WrittenFiles::with_family)
+      .find_existing()
+  }
+
+  /// Formats `path` relative to `directory`, separated by `/`.
+  fn format_below(directory: &Path, path: &Path) -> String {
+    path
+      .strip_prefix(directory)
+      .unwrap_or(path)
+      .to_string_lossy()
+      .replace('\\', "/")
   }
 
   /// Returns whether the file at `path` is a page the command generated. One that does not read as text is not.
@@ -183,7 +224,7 @@ mod tests {
     format!("{HEADER}\n\n# {title}\n")
   }
 
-  /// An index, a page in a folder and a template, which has no header.
+  /// An index, a page in a directory and a template, which has no header.
   fn generate() -> GeneratedFiles {
     GeneratedFiles::new(
       HEADER,
@@ -217,19 +258,30 @@ mod tests {
         ("kinds/notes.txt", "Notes"),
         ("kinds/templates/my_vest.ltx", "[item.my_vest]\n"),
         ("kinds/templates/item.ltx", "[item.edited]\n"),
-        ("elsewhere/notes.md", "# Never read\n"),
+        ("elsewhere/notes.md", "# By hand\n"),
+        ("former/item.md", &page("Former")),
+        ("mixed/item.md", &page("Former")),
+        ("mixed/notes.txt", "Notes"),
+        ("version/README.md", &page("Other version")),
+        ("version/kinds/item.md", &page("Other version")),
       ],
     )?;
 
     assert_eq!(
       generate().write(&directory, false)?,
       GeneratedFilesWrite {
-        removed: vec![String::from("kinds/renamed.md")],
+        removed: ["former/item.md", "kinds/renamed.md", "mixed/item.md"]
+          .map(String::from)
+          .to_vec(),
         kept: Vec::new(),
       }
     );
     assert_eq!(generate().write(&directory, false)?, GeneratedFilesWrite::default());
     assert!(!directory.join("kinds/renamed.md").exists());
+    assert!(!directory.join("former").exists());
+    assert_eq!(read(&directory, "mixed/notes.txt")?, "Notes");
+    assert_eq!(read(&directory, "elsewhere/notes.md")?, "# By hand\n");
+    assert_eq!(read(&directory, "version/README.md")?, page("Other version"));
     assert_eq!(read(&directory, "README.md")?, page("Index"));
     assert_eq!(read(&directory, "kinds/templates/item.ltx")?, "[item.my_item]\n");
     assert_eq!(read(&directory, "kinds/templates/my_vest.ltx")?, "[item.my_vest]\n");
@@ -277,6 +329,7 @@ mod tests {
         ("README.md", &page("Index").replace('\n', "\r\n")),
         ("kinds/item.md", &page("Old item")),
         ("kinds/notes.md", "# Notes\n"),
+        ("former/item.md", &page("Former")),
       ],
     )?;
 
@@ -285,6 +338,7 @@ mod tests {
       [
         GeneratedFileDrift::Outdated(String::from("kinds/item.md")),
         GeneratedFileDrift::Missing(String::from("kinds/templates/item.ltx")),
+        GeneratedFileDrift::Unexpected(String::from("former/item.md")),
         GeneratedFileDrift::Unexpected(String::from("kinds/notes.md")),
       ]
     );

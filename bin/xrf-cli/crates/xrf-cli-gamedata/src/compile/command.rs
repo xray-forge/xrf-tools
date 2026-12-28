@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+use clap::builder::PossibleValue;
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use xrf_asset_pipeline::{
   AssetRule, GamedataCompileOptions, GamedataCompileResult, GamedataCompiler, GamedataProfile, GamedataTargets,
@@ -24,7 +25,7 @@ impl GenericCommand for CompileCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Path to the rawdata, as written by gamedata decompile")
+    CommandInput::path("Path to the rawdata, as written by `gamedata decompile`")
   }
 
   fn declare(&self, command: Command) -> Command {
@@ -45,13 +46,15 @@ impl GenericCommand for CompileCommand {
         .arg(
           Arg::new("profile")
             .help(
-              "Quality of the levels' light. release lights them as their scenes ask and builds everything. dev uses \
-                a quick estimate and skips what is up to date since the last dev compile. A gamedata compiled with \
-                one refuses the other",
+              "Quality of the levels' light, and what is built again. A gamedata compiled with one profile refuses the \
+                other",
             )
             .long("profile")
             .default_value(GamedataProfile::default().as_str())
-            .value_parser(GamedataProfile::ALL.map(GamedataProfile::as_str).to_vec()),
+            .value_parser(
+              GamedataProfile::ALL
+                .map(|profile| PossibleValue::new(profile.as_str()).help(Self::get_profile_help(profile))),
+            ),
         )
         .arg(
           Arg::new("kinds")
@@ -177,5 +180,16 @@ impl GenericCommand for CompileCommand {
     context.set_result(|| &result)?;
 
     FindingsPrinter::conclude(result.count_findings())
+  }
+}
+
+impl CompileCommand {
+  fn get_profile_help(profile: GamedataProfile) -> &'static str {
+    match profile {
+      GamedataProfile::Release => "Lights levels as their scenes ask, and builds everything",
+      GamedataProfile::Dev => {
+        "Lights levels with a quick estimate, and skips what is up to date since the last dev compile"
+      }
+    }
   }
 }

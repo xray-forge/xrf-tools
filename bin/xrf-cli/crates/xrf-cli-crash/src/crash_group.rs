@@ -10,7 +10,7 @@ impl CrashGroup {
       slug: "crash",
       label: "Crash",
       about: "Print the calls that led to a crash, from its report",
-      category: CommandCategory::Support,
+      category: Some(CommandCategory::Diagnostics),
       commands: vec![crate::info::InfoCommand::new_box()],
     }
   }

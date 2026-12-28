@@ -10,7 +10,7 @@ impl ExternsGroup {
       slug: "externs",
       label: "Externs",
       about: "Export the script functions that TypeScript code declares for a game",
-      category: CommandCategory::Configs,
+      category: Some(CommandCategory::Configs),
       commands: vec![crate::export::ExportCommand::new_box()],
     }
   }

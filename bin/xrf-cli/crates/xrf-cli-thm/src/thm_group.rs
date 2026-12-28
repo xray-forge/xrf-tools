@@ -10,7 +10,7 @@ impl ThmGroup {
       slug: "thm",
       label: "THM",
       about: "Inspect, write and edit THM texture descriptors",
-      category: CommandCategory::Assets,
+      category: Some(CommandCategory::Assets),
       commands: vec![
         crate::bump_alignment::BumpAlignmentCommand::new_box(),
         crate::info::InfoCommand::new_box(),

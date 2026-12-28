@@ -4,6 +4,8 @@ use serde::Serialize;
 use xrf_error::XrfResult;
 use xrf_output::OutputOptions;
 
+use crate::command::CommandExample;
+
 /// Packed game file that the tools unpack into a directory of text files and pack back, such as a particle library or a
 /// spawn file.
 ///
@@ -18,6 +20,12 @@ pub trait PackedFileFormat: Send + Sync + 'static {
 
   /// Id of the `verify` check, and of the rule an unreadable file breaks.
   const READ_CHECK: &'static str;
+
+  /// Examples of `pack`; none by default.
+  const PACK_EXAMPLES: &'static [CommandExample] = &[];
+
+  /// Examples of `unpack`; none by default.
+  const UNPACK_EXAMPLES: &'static [CommandExample] = &[];
 
   /// Parsed file, held between reading and writing.
   type File;

@@ -10,7 +10,7 @@ impl TranslationGroup {
       slug: "translation",
       label: "Translation",
       about: "Create, convert, build, format and check translations",
-      category: CommandCategory::Configs,
+      category: Some(CommandCategory::Configs),
       commands: vec![
         crate::build::BuildCommand::new_box(),
         crate::format::FormatCommand::new_box(),

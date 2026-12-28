@@ -1,9 +1,10 @@
 use std::path::{Path, PathBuf};
 
+use clap::builder::PossibleValue;
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use xrf_cli_core::arguments::{InputArgument, JobsArgument};
 use xrf_cli_core::bundled_library::BundledLibrary;
-use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
+use xrf_cli_core::command::{CommandContext, CommandExample, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::terminal::CliJob;
 use xrf_collections::BTreeSet;
 use xrf_error::XrfResult;
@@ -24,29 +25,38 @@ impl GenericCommand for CompileCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Path to the level directory, <levels>/<level>, written by level build")
+    CommandInput::path("Path to the level directory, <levels>/<level>, written by `level build`")
+  }
+
+  fn list_examples(&self) -> &'static [CommandExample] {
+    &[
+      CommandExample {
+        about: "Compile a built level",
+        line: "xrf-cli level compile ./gamedata/levels/zaton",
+      },
+      CommandExample {
+        about: "Compile it again with a quick estimate of the light",
+        line: "xrf-cli level compile ./gamedata/levels/zaton --quality draft --force",
+      },
+    ]
   }
 
   fn declare(&self, command: Command) -> Command {
     let command: Command = command
       .about(
-        "Compile a level directory written by level build into the files the game loads. The steps run in this order. \
-          geometry writes level, level.geom, level.geomx and level.cform as xrLC does, and build.cform and \
-          build.lights for the later steps. light bakes the light of the vertices, lightmaps and terrain in the same \
-          pass, so it needs geometry. Without light the level gets flat neutral light. details lights build.details \
-          into level.details, as xrDO_Light does. ai compiles build.aimap into level.ai, as xrAI -f does, and checks \
-          its graph. The compile first checks that every input of the chosen steps exists, with a .thm for every \
-          texture that build.prj names",
+        "Compile a level directory written by `level build` into the files the game loads. The compile first checks that \
+          every input of the chosen steps exists, with a .thm for every texture that build.prj names",
       )
       .arg(
         Arg::new("steps")
           .help(
-            "Steps to run, comma-separated. They always run in the order geometry, light, details, ai, and light \
-              needs geometry. Every step by default",
+            "Steps to run, comma-separated. They always run in the order they are listed in. Every step by default",
           )
           .long("steps")
           .value_delimiter(',')
-          .value_parser(LevelCompileStep::ALL.map(LevelCompileStep::get_name).to_vec()),
+          .value_parser(
+            LevelCompileStep::ALL.map(|step| PossibleValue::new(step.get_name()).help(Self::get_step_help(step))),
+          ),
       )
       .arg(
         Arg::new("gamedata")
@@ -82,37 +92,31 @@ impl GenericCommand for CompileCommand {
       )
       .arg(
         Arg::new("backend")
-          .help(
-            "Ray tracing backend of the light, details and ai steps. auto uses the GPU if it supports ray tracing, or \
-              else the CPU. gpu requires the GPU: Metal on macOS, elsewhere D3D12 if bin/dxcompiler.dll is beside the \
-              CLI, or else Vulkan. cpu gives the reference result",
-          )
+          .help("Ray tracing backend of the light, details and ai steps")
           .long("backend")
           .default_value(RayBackend::default().get_name())
-          .value_parser(RayBackend::ALL.map(RayBackend::get_name).to_vec()),
+          .value_parser(
+            RayBackend::ALL.map(|backend| PossibleValue::new(backend.get_name()).help(Self::get_backend_help(backend))),
+          ),
       )
       .arg(
         Arg::new("ai-covers")
-          .help(
-            "Covers computed by the ai step. full traces them against build.cform, as xrAI -f does. none sets every \
-              cover to 0, as xrAI -draft does, and needs no build.cform, so the map can be walked before the geometry \
-              is compiled",
-          )
+          .help("Covers computed by the ai step")
           .long("ai-covers")
           .default_value(AiMapCovers::default().get_name())
-          .value_parser(AiMapCovers::ALL.map(AiMapCovers::get_name).to_vec()),
+          .value_parser(
+            AiMapCovers::ALL.map(|covers| PossibleValue::new(covers.get_name()).help(Self::get_covers_help(covers))),
+          ),
       )
       .arg(
         Arg::new("quality")
-          .help(
-            "Quality of the light step. scene uses the sky, sun, lightmap density and samples of build.prj. draft is \
-              a quick estimate that keeps the sky of build.prj, regenerates the sun at quality 1 (also in \
-              build.lights), lights lightmaps at 3 texels a metre with one sample each, and lights each multi-use \
-              object, such as a tree, from one sample",
-          )
+          .help("Quality of the light step")
           .long("quality")
           .default_value(LightQuality::default().get_name())
-          .value_parser(LightQuality::ALL.map(LightQuality::get_name).to_vec()),
+          .value_parser(
+            LightQuality::ALL
+              .map(|quality| PossibleValue::new(quality.get_name()).help(Self::get_quality_help(quality))),
+          ),
       );
 
     JobsArgument::declare(command)
@@ -168,6 +172,53 @@ impl CompileCommand {
     match level.parent().and_then(Path::parent) {
       Some(gamedata) if !gamedata.as_os_str().is_empty() => gamedata.to_path_buf(),
       _ => level.join("..").join(".."),
+    }
+  }
+
+  fn get_step_help(step: LevelCompileStep) -> &'static str {
+    match step {
+      LevelCompileStep::Geometry => {
+        "Writes `level`, level.geom, level.geomx and level.cform as xrLC does, and build.cform and build.lights for the \
+          later steps"
+      }
+      LevelCompileStep::Light => {
+        "Bakes the light of the vertices, lightmaps and terrain in the same pass as geometry, which it needs. Without \
+          it the level gets flat neutral light"
+      }
+      LevelCompileStep::Details => "Lights build.details into level.details, as xrDO_Light does",
+      LevelCompileStep::Ai => "Compiles build.aimap into level.ai, as xrAI -f does, and checks its graph",
+    }
+  }
+
+  fn get_backend_help(backend: RayBackend) -> &'static str {
+    match backend {
+      RayBackend::Cpu => "The CPU, which gives the reference result",
+      RayBackend::Gpu => {
+        "The GPU, which must trace rays: Metal on macOS, elsewhere D3D12 if bin/dxcompiler.dll is beside the CLI, or \
+          else Vulkan"
+      }
+      RayBackend::Auto => "The GPU if it supports ray tracing, or else the CPU",
+    }
+  }
+
+  fn get_covers_help(covers: AiMapCovers) -> &'static str {
+    match covers {
+      AiMapCovers::None => {
+        "Sets every cover to 0, as xrAI -draft does. Needs no build.cform, so the map can be walked before the geometry \
+          is compiled"
+      }
+      AiMapCovers::Full => "Traces the covers against build.cform, as xrAI -f does",
+    }
+  }
+
+  fn get_quality_help(quality: LightQuality) -> &'static str {
+    match quality {
+      LightQuality::Scene => "Uses the sky, sun, lightmap density and samples of build.prj",
+      LightQuality::Draft => {
+        "A quick estimate. Keeps the sky of build.prj, regenerates the sun at quality 1 (also in build.lights), lights \
+          lightmaps at 3 texels a metre with one sample each, and lights each multi-use object, such as a tree, from \
+          one sample"
+      }
     }
   }
 

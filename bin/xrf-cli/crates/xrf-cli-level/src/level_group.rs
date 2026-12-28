@@ -10,7 +10,7 @@ impl LevelGroup {
       slug: "level",
       label: "Level",
       about: "Inspect, check, decompile, build and compile levels",
-      category: CommandCategory::Levels,
+      category: Some(CommandCategory::Levels),
       commands: vec![
         crate::albedo::AlbedoCommand::new_box(),
         crate::build::BuildCommand::new_box(),

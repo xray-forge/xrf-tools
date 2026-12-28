@@ -10,7 +10,7 @@ impl IconGroup {
       slug: "icon",
       label: "Icon",
       about: "Render inventory icons from models",
-      category: CommandCategory::Assets,
+      category: Some(CommandCategory::Assets),
       commands: vec![
         crate::render::RenderCommand::new_box(),
         crate::render_items::RenderItemsCommand::new_box(),

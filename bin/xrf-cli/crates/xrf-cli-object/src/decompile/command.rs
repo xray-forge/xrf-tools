@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use xray_object_rawdata::{ObjectDecompileReport, ObjectDecompileRequest, ObjectDecompiler};
 use xrf_cli_core::arguments::InputArgument;
-use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
+use xrf_cli_core::command::{CommandContext, CommandExample, CommandInput, CommandResult, GenericCommand};
 use xrf_output::OutputOptions;
 
 /// Decompiles an OGF into the SDK editable object it was exported from, with a provenance sidecar beside it.
@@ -17,6 +17,13 @@ impl GenericCommand for DecompileCommand {
 
   fn input(&self) -> CommandInput {
     CommandInput::path("Path to the OGF or .dm to decompile")
+  }
+
+  fn list_examples(&self) -> &'static [CommandExample] {
+    &[CommandExample {
+      about: "Decompile a model for the SDK",
+      line: "xrf-cli object decompile ./meshes/barrel.ogf --dest ./rawdata/objects/barrel.object",
+    }]
   }
 
   fn declare(&self, command: Command) -> Command {

@@ -10,7 +10,7 @@ impl ObjectGroup {
       slug: "object",
       label: "Object",
       about: "Compile, decompile and check editable SDK objects",
-      category: CommandCategory::Assets,
+      category: Some(CommandCategory::Assets),
       commands: vec![
         crate::compile::CompileCommand::new_box(),
         crate::decompile::DecompileCommand::new_box(),
