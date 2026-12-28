@@ -57,6 +57,11 @@ impl CameraFeature {
     }
   }
 
+  /// Returns whether effects are on this frame; one that is on may still draw nothing.
+  pub(crate) fn is_drawn(&self) -> bool {
+    self.frame.is_some()
+  }
+
   /// Adds the effects over the resolved image of `chain` and returns the result, or `None` when nothing is drawn.
   ///
   /// Distance and motion are read from the drawn `depth` and `handles.motion`.

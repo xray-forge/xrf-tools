@@ -1,5 +1,5 @@
 // FidelityFX Super Resolution 1's robust contrast-adaptive sharpening (`ffx_fsr1.h`, MIT, `FsrRcasF`). RCAS expects
-// display-encoded texels, or the reversible tonemap `c / (1 + max(c))` of linear light.
+// display-encoded texels, or the reversible tonemap of linear light.
 
 // Largest negative lobe, which keeps the sharpened pixel from ringing past its neighbours: `FSR_RCAS_LIMIT`.
 const RCAS_LIMIT: f32 = 0.25 - 1.0 / 16.0;
@@ -36,4 +36,33 @@ fn rcas_sharpen_held(
   let room: f32 = (1.0 + max(brightest.r, max(brightest.g, brightest.b))) * 0.5;
 
   return clamp(rcas_sharpen(b, d, e, f, h, sharpness), vec3<f32>(0.0), vec3<f32>(room));
+}
+
+// The reversible tonemap `c / (1 + max(c))`, which brings linear light into `0..1`.
+fn reversible_tonemap(color: vec3<f32>) -> vec3<f32> {
+  return color / (1.0 + max(color.r, max(color.g, color.b)));
+}
+
+// Undoes `reversible_tonemap`: `c / (1 - max(c))`.
+fn reversible_tonemap_undone(color: vec3<f32>) -> vec3<f32> {
+  return color / max(1.0 - max(color.r, max(color.g, color.b)), 1e-4);
+}
+
+// Sharpens a frame's texel `e` by its four neighbours, as the frame stores them: linear light goes through the
+// reversible tonemap and back, and display-encoded values are sharpened as they are.
+fn rcas_sharpen_stored(
+  b: vec3<f32>,
+  d: vec3<f32>,
+  e: vec3<f32>,
+  f: vec3<f32>,
+  h: vec3<f32>,
+  sharpness: f32,
+  is_linear: bool
+) -> vec3<f32> {
+  if (!is_linear) {
+    return rcas_sharpen(b, d, e, f, h, sharpness);
+  }
+
+  return reversible_tonemap_undone(rcas_sharpen_held(reversible_tonemap(b), reversible_tonemap(d),
+    reversible_tonemap(e), reversible_tonemap(f), reversible_tonemap(h), sharpness));
 }

@@ -20,6 +20,7 @@ use crate::feature::image::resolve::temporal::temporal_frame::TemporalFrame;
 use crate::feature::image::resolve::temporal::temporal_pass::TemporalPass;
 use crate::feature::image::resolve::temporal::temporal_resolve::TemporalResolve;
 use crate::feature::image::resolve::temporal::temporal_uniform::TemporalUniform;
+use crate::feature::image::resolve::upscale::sharpening_place::SharpeningPlace;
 use crate::feature::image::resolve::upscale::upscale_uniform::UpscaleUniform;
 use crate::feature::view::view_prepare::ViewPrepare;
 use crate::frame::targets::frame_texture::FrameTexture;
@@ -105,10 +106,15 @@ impl ResolveFeature {
     self.rescale = Self::get_rescale(source, viewport);
     // Sharpened when upscaled, or when a temporal resolve gathers frames at the viewport's size, since its filtering
     // softens motion like an upscale. FSR's debug views are never sharpened, so they show exact values.
-    self.is_sharpened =
+    let is_sharpened: bool =
       upscaling.sharpening > 0.0 && (render.0 < viewport.0 || self.resolve.is_some()) && self.fsr_view.is_none();
 
-    self.shown_size = (render != viewport || self.rescale.is_some() || self.is_sharpened).then_some(viewport);
+    self.sharpening = if is_sharpened {
+      SharpeningPlace::Pass
+    } else {
+      SharpeningPlace::None
+    };
+    self.shown_size = (render != viewport || self.rescale.is_some() || is_sharpened).then_some(viewport);
     self.is_upscaled = Self::is_upscale_written(self.rescale, self.is_ray_reconstructed(), render, viewport);
 
     self.upscale = UpscaleUniform {

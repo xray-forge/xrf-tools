@@ -22,19 +22,22 @@ const L: u32 = 9u;
 const N: u32 = 10u;
 const O: u32 = 11u;
 
-// Returns a texel of the frame, clamped to its edges. Linear light goes through the reversible tonemap
-// `c / (1 + max(c))` to the range both stages expect.
-fn load_clamped(at: vec2<f32>, size: vec2<f32>) -> vec3<f32> {
-  let color: vec3<f32> = textureLoad(source, vec2<i32>(clamp(at, vec2<f32>(0.0), size - 1.0)), 0).rgb;
-
-  return select(color, color / (1.0 + max(color.r, max(color.g, color.b))), upscale.linear > 0.5);
+// Returns a texel of the frame as it is stored, clamped to its edges.
+fn load_stored(at: vec2<f32>, size: vec2<f32>) -> vec3<f32> {
+  return textureLoad(source, vec2<i32>(clamp(at, vec2<f32>(0.0), size - 1.0)), 0).rgb;
 }
 
-// Undoes the reversible tonemap of a linear frame's result: `c / (1 - max(c))`.
-fn stored(color: vec3<f32>) -> vec4<f32> {
-  let undone: vec3<f32> = color / max(1.0 - max(color.r, max(color.g, color.b)), 1e-4);
+// Returns a texel of the frame, clamped to its edges, in the range EASU and the downscale expect: linear light goes
+// through the reversible tonemap.
+fn load_clamped(at: vec2<f32>, size: vec2<f32>) -> vec3<f32> {
+  let color: vec3<f32> = load_stored(at, size);
 
-  return vec4<f32>(select(color, undone, upscale.linear > 0.5), 1.0);
+  return select(color, reversible_tonemap(color), upscale.linear > 0.5);
+}
+
+// Undoes the reversible tonemap of a linear frame's result.
+fn stored(color: vec3<f32>) -> vec4<f32> {
+  return vec4<f32>(select(color, reversible_tonemap_undone(color), upscale.linear > 0.5), 1.0);
 }
 
 // Returns twice the luma, in two multiply-adds.
@@ -135,22 +138,19 @@ fn fs_easu(in: FullscreenVarying) -> @location(0) vec4<f32> {
   return stored(min(most, max(least, color / weight)));
 }
 
-// `FsrRcasF`: sharpens each pixel by a lobe over its four neighbours (`rcas_sharpen`).
+// `FsrRcasF`: sharpens each pixel by a lobe over its four neighbours, as `frame/present.wgsl` does where nothing is
+// drawn over the image.
 @fragment
 fn fs_rcas(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let size: vec2<f32> = vec2<f32>(textureDimensions(source));
   let at: vec2<f32> = floor(in.clip.xy);
-  let b: vec3<f32> = load_clamped(at + vec2<f32>(0.0, -1.0), size);
-  let d: vec3<f32> = load_clamped(at + vec2<f32>(-1.0, 0.0), size);
-  let e: vec3<f32> = load_clamped(at, size);
-  let f: vec3<f32> = load_clamped(at + vec2<f32>(1.0, 0.0), size);
-  let h: vec3<f32> = load_clamped(at + vec2<f32>(0.0, 1.0), size);
+  let b: vec3<f32> = load_stored(at + vec2<f32>(0.0, -1.0), size);
+  let d: vec3<f32> = load_stored(at + vec2<f32>(-1.0, 0.0), size);
+  let e: vec3<f32> = load_stored(at, size);
+  let f: vec3<f32> = load_stored(at + vec2<f32>(1.0, 0.0), size);
+  let h: vec3<f32> = load_stored(at + vec2<f32>(0.0, 1.0), size);
 
-  if (upscale.linear > 0.5) {
-    return stored(rcas_sharpen_held(b, d, e, f, h, upscale.sharpness));
-  }
-
-  return stored(rcas_sharpen(b, d, e, f, h, upscale.sharpness));
+  return vec4<f32>(rcas_sharpen_stored(b, d, e, f, h, upscale.sharpness, upscale.linear > 0.5), 1.0);
 }
 
 // Downscales by a box filter: each texel is weighted by the area the output pixel's footprint covers. The frame is at

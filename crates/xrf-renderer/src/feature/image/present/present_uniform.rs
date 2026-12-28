@@ -41,6 +41,8 @@ pub(crate) struct PresentUniform {
   /// Display of the scene (`DisplayMode`, numbered as in `common/display_transform`), then linear lighting's contrast
   /// and saturation, and the transform's lift (`DisplayMode::get_lift`).
   pub display: Vec4,
+  /// RCAS's sharpness of the shown image, zero for none; the rest is unused.
+  pub sharpening: Vec4,
   /// Inputs of the debug views: the distance in metres within which grass cards cast sun shadows, marked by the
   /// cascades view, or zero; the rest is unused.
   pub inspect: Vec4,
@@ -83,6 +85,7 @@ impl PresentUniform {
       is_reflected: u32::from(frame.reflection_ratio.is_some()),
       reflection_ratio: frame.reflection_ratio.unwrap_or(1) as f32,
       display: Vec4::ZERO,
+      sharpening: Vec4::ZERO,
       inspect: Vec4::ZERO,
       grain: Vec4::ZERO,
     }
@@ -91,6 +94,14 @@ impl PresentUniform {
   /// Returns the uniform with the scene shown by `display` (`DisplayMode::get_display`).
   pub(crate) fn with_display(self, display: Vec4) -> Self {
     Self { display, ..self }
+  }
+
+  /// Returns the uniform with the shown image sharpened by RCAS at `sharpness`, or as it is for zero.
+  pub(crate) fn with_sharpness(self, sharpness: f32) -> Self {
+    Self {
+      sharpening: Vec4::new(sharpness, 0.0, 0.0, 0.0),
+      ..self
+    }
   }
 
   /// Returns the uniform with the cascades view marking the `reach` in metres of the grass cards' sun shadows, if they

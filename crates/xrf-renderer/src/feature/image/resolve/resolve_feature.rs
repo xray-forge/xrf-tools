@@ -10,6 +10,7 @@ use xrf_renderer_contract::{
 use crate::feature::image::exposure::adaptation::pre_exposure::PreExposure;
 use crate::feature::image::resolve::resolve::Resolve;
 use crate::feature::image::resolve::temporal_jitter::TemporalJitter;
+use crate::feature::image::resolve::upscale::sharpening_place::SharpeningPlace;
 use crate::feature::image::resolve::upscale::upscale_stage::UpscaleStage;
 use crate::feature::image::resolve::upscale::upscale_uniform::UpscaleUniform;
 use crate::feature::view::view_feature::ViewFeature;
@@ -46,9 +47,9 @@ pub(crate) struct ResolveFeature {
   is_upscaled: bool,
   /// Stage that rescales the frame to the viewport's size, if the sizes differ.
   rescale: Option<UpscaleStage>,
-  /// Whether the shown frame is sharpened: drawn smaller than the viewport or resolved temporally, with a sharpness
-  /// set.
-  is_sharpened: bool,
+  /// Place where the shown frame is sharpened: somewhere when it is drawn smaller than the viewport or resolved
+  /// temporally, with a sharpness set.
+  sharpening: SharpeningPlace,
   upscale: UpscaleUniform,
   /// Last frame's view and unjittered view projection, from which motion is measured.
   motion_previous: Option<(Mat4, Mat4)>,
@@ -94,7 +95,7 @@ impl Default for ResolveFeature {
       shown_size: None,
       is_upscaled: false,
       rescale: None,
-      is_sharpened: false,
+      sharpening: SharpeningPlace::None,
       upscale: UpscaleUniform::default(),
       motion_previous: None,
       view_projection_previous: None,
@@ -282,6 +283,23 @@ impl ResolveFeature {
   /// Returns whether the shown frame is a separate one at the viewport's size.
   pub(crate) fn is_rescaled(&self) -> bool {
     self.shown_size.is_some()
+  }
+
+  /// Leaves this frame's sharpening to the present pass, when nothing is drawn over the resolved image.
+  ///
+  /// Call it once every unit knows what it draws.
+  pub(crate) fn sharpen_in_present(&mut self) {
+    if self.sharpening == SharpeningPlace::Pass {
+      self.sharpening = SharpeningPlace::Present;
+    }
+  }
+
+  /// Returns RCAS's sharpness for the present pass, or zero when it does not sharpen.
+  pub(crate) fn get_present_sharpness(&self) -> f32 {
+    match self.sharpening {
+      SharpeningPlace::Present => self.upscale.sharpness,
+      SharpeningPlace::None | SharpeningPlace::Pass => 0.0,
+    }
   }
 
   /// Returns whether a frame of `render` texels writes the rescaled frame for a `viewport`: when it is rescaled

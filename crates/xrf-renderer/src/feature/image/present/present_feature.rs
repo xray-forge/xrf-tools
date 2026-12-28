@@ -65,6 +65,7 @@ impl PresentFeature {
       present
     }
     .with_display(inputs.display)
+    .with_sharpness(inputs.sharpness)
     .with_marks(inputs.marks)
     .with_grass_reach(inputs.grass_reach)
     .with_grain(&options.features.camera, inputs.grain_frame);

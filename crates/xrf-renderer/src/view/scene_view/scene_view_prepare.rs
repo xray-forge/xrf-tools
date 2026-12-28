@@ -444,6 +444,7 @@ impl SceneView {
     let features: &SceneFeatures = &self.features;
     let inputs: PresentInputs = PresentInputs {
       is_upscaled: features.resolve.is_rescaled(),
+      sharpness: features.resolve.get_present_sharpness(),
       is_occluded: self.stages.lighting.is_occluded(),
       is_indirect: self.stages.lighting.is_indirect(),
       reflection_ratio: features.reflections.get_trace().map(ReflectionTrace::get_ratio),

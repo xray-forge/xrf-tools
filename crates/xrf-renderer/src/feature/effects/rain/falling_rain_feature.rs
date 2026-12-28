@@ -173,6 +173,11 @@ impl FallingRainFeature {
     self.uniform.is_refractive != 0 && self.draw.is_some_and(|counts| counts.splash_indices > 0)
   }
 
+  /// Returns whether refractive drops fall this frame. Their streaks are drawn over the resolved image.
+  pub(crate) fn is_refractive(&self) -> bool {
+    self.uniform.is_refractive != 0 && self.draw.is_some()
+  }
+
   /// Updates the rain shadow map's window after the map has moved.
   pub(crate) fn follow_cover(&mut self, windows: TopDownWindows) {
     let RainShadowShape { texels, reach } = windows.cover_shape;

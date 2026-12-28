@@ -89,6 +89,7 @@ struct Present {
   is_reflected: u32,
   reflection_ratio: f32,
   display: vec4<f32>,
+  sharpening: vec4<f32>,
   inspect: vec4<f32>,
   grain: vec4<f32>,
 }

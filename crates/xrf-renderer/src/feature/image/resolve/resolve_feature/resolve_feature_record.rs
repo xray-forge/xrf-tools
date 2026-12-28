@@ -16,6 +16,7 @@ use crate::feature::image::resolve::resolve::Resolve;
 use crate::feature::image::resolve::resolve_feature::ResolveFeature;
 use crate::feature::image::resolve::temporal::temporal_parameters::TemporalParameters;
 use crate::feature::image::resolve::temporal::temporal_resolve::TemporalResolve;
+use crate::feature::image::resolve::upscale::sharpening_place::SharpeningPlace;
 use crate::feature::image::resolve::upscale::upscale_parameters::UpscaleParameters;
 use crate::feature::image::resolve::upscale::upscale_pass::UpscalePass;
 use crate::feature::image::resolve::upscale::upscale_stage::UpscaleStage;
@@ -177,7 +178,8 @@ impl ResolveFeature {
     })
   }
 
-  /// Adds the resolve of the finished `frame`, then its upscale if needed and its sharpening at the viewport's size.
+  /// Adds the resolve of the finished `frame`, then its upscale if needed and its sharpening at the viewport's size,
+  /// unless the present pass sharpens.
   ///
   /// `opaque` is the frame before the blended surfaces, or the scene when none was kept; ray reconstruction reads
   /// `guides`. Returns the frame at the drawn size and the shown image.
@@ -207,7 +209,7 @@ impl ResolveFeature {
       })
     };
     let upscaled: Option<GraphTexture> = shown_texture("upscaled", self.is_upscaled);
-    let sharpened: Option<GraphTexture> = shown_texture("sharpened", self.is_sharpened);
+    let sharpened: Option<GraphTexture> = shown_texture("sharpened", self.sharpening == SharpeningPlace::Pass);
     let upscale: UniformBinding<UpscaleUniform> = runtime.push_uniform(&self.upscale);
     let resolved: Option<GraphTexture> = match &self.resolve {
       Some(Resolve::Fsr { targets, uniform }) => {
@@ -319,7 +321,7 @@ impl ResolveFeature {
     };
 
     // The sharpening reads this frame's upscaled or resolved image, otherwise the frame at the viewport's size.
-    if let (true, Some(sharpened)) = (self.is_sharpened, sharpened) {
+    if let Some(sharpened) = sharpened {
       let parameters: UpscaleParameters = UpscaleParameters {
         source: shown.unwrap_or(frame),
         upscale,

@@ -5,6 +5,7 @@
 #import "common/occlusion"
 #import "common/octahedral"
 #import "common/present"
+#import "common/rcas"
 #import "common/reflection_end"
 #import "common/debug_colours"
 #import "common/luminance"
@@ -403,6 +404,34 @@ fn drawn_texel(pixel: vec2<f32>) -> vec2<i32> {
   return to_drawn_texel(pixel, camera.viewport.xy, present.size);
 }
 
+// Returns the finished frame at a viewport pixel, clamped to its edges: the upscaled image, or the scene when there is
+// none.
+fn finished_texel(pixel: vec2<f32>) -> vec3<f32> {
+  let at: vec2<f32> = clamp(pixel, vec2<f32>(0.0), present.size - 1.0);
+
+  if (present.is_upscaled != 0u) {
+    return textureLoad(upscaled, vec2<i32>(at), 0).rgb;
+  }
+
+  return textureLoad(scene, drawn_texel(at), 0).rgb;
+}
+
+// Returns the finished frame at a pixel, sharpened by RCAS where no pass did (`Present::sharpening`).
+fn shown_image(pixel: vec2<f32>) -> vec3<f32> {
+  let e: vec3<f32> = finished_texel(pixel);
+
+  if (present.sharpening.x <= 0.0) {
+    return e;
+  }
+
+  let b: vec3<f32> = finished_texel(pixel + vec2<f32>(0.0, -1.0));
+  let d: vec3<f32> = finished_texel(pixel + vec2<f32>(-1.0, 0.0));
+  let f: vec3<f32> = finished_texel(pixel + vec2<f32>(1.0, 0.0));
+  let h: vec3<f32> = finished_texel(pixel + vec2<f32>(0.0, 1.0));
+
+  return rcas_sharpen_stored(b, d, e, f, h, present.sharpening.x, u32(present.display.x) != DISPLAY_AS_IS);
+}
+
 // Adds `combine_2`'s bloom to a colour at a pixel, as `combine_bloom` does. Its blur by the distortion's `z` is applied
 // before the resolve (`frame/distort.wgsl`).
 fn engine_bloomed(color: vec3<f32>, pixel: vec2<f32>) -> vec3<f32> {
@@ -427,10 +456,7 @@ fn presented(in: FullscreenVarying) -> vec4<f32> {
 
   // FSR's debug views are shown as FSR drew them.
   if (present.view >= VIEW_FSR_FIRST) {
-    let drawn: vec3<f32> = select(textureLoad(scene, texel, 0).rgb, textureLoad(upscaled, vec2<i32>(pixel), 0).rgb,
-      present.is_upscaled != 0u);
-
-    return vec4<f32>(drawn, 1.0);
+    return vec4<f32>(finished_texel(pixel), 1.0);
   }
 
   if (present.view != 0u) {
@@ -438,9 +464,7 @@ fn presented(in: FullscreenVarying) -> vec4<f32> {
   }
 
   // `combine_2`'s `USE_DISTORT`, both move and blur, is applied before the resolve (`frame/distort.wgsl`).
-  let drawn: vec3<f32> = select(textureLoad(scene, texel, 0).rgb, textureLoad(upscaled, vec2<i32>(pixel), 0).rgb,
-    present.is_upscaled != 0u);
-
+  let drawn: vec3<f32> = shown_image(pixel);
   let display: vec4<f32> = present.display;
   // Under linear lighting the engine's bloom is linear light and joins the scene before the display transform;
   // otherwise it joins the displayed frame after, as in `combine_2`.

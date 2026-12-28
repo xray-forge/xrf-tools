@@ -7,6 +7,8 @@ use crate::frame::targets::screen_tiles::ScreenTiles;
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct PresentInputs {
   pub is_upscaled: bool,
+  /// RCAS's sharpness of the shown image, or zero when it is not sharpened by the present pass.
+  pub sharpness: f32,
   pub is_occluded: bool,
   pub is_indirect: bool,
   /// Drawn pixels per side of a traced reflection pixel, while reflections are traced.

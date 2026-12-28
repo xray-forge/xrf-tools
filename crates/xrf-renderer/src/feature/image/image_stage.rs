@@ -29,6 +29,11 @@ impl ImageStage {
     self.antialiasing.get_mode()
   }
 
+  /// Returns whether the camera effects may be drawn over the resolved image this frame.
+  pub(crate) fn is_drawn_over_resolved(&self) -> bool {
+    self.camera.is_drawn()
+  }
+
   /// Adds the antialiasing of the view's scene and returns the smoothed frame, or the scene when none is active.
   pub(crate) fn add_antialiasing<'a>(
     &self,

@@ -33,7 +33,11 @@ fn sharpen(cases: &[RcasCase]) -> Option<Vec<Vec4>> {
   )
 }
 
-// Undoes the reversible tonemap, as the upscale pass's `stored` does.
+// The reversible tonemap, and its undoing, as `common/rcas` do them.
+fn tonemapped(light: f32) -> f32 {
+  light / (1.0 + light)
+}
+
 fn undone(shown: f32) -> f32 {
   shown / (1.0 - shown).max(1e-4)
 }
@@ -122,4 +126,41 @@ fn rcas_leaves_a_flat_area_and_crisps_an_edge() {
   }
 
   assert!(answered[2].x > 0.3 && answered[2].y == answered[2].x, "{}", answered[2]);
+}
+
+// The upscale and the present pass sharpen a frame as it is stored, so linear light far above one stays finite and
+// display values skip the tonemap.
+#[test]
+fn rcas_sharpens_a_stored_frame_through_its_own_range() {
+  let sharpness: f32 = RenderUpscalingSettings::default().get_sharpness();
+  let lights: [(f32, f32); 3] = [(0.2, 0.5), (0.05, 40.0), (900.0, 0.01)];
+  let probes: Vec<(Vec4, Vec4)> = lights
+    .iter()
+    .flat_map(|&(ring, e)| [(ring, e, 1.0), (tonemapped(ring), tonemapped(e), 0.0)])
+    .map(|(ring, e, linear)| (Vec4::new(ring, e, sharpness, linear), Vec4::ZERO))
+    .collect();
+  let Some(answered) = run_wgsl_probe(
+    "common/rcas",
+    "vec4<f32>(
+      rcas_sharpen_stored(vec3<f32>(probe.first.x), vec3<f32>(probe.first.x), vec3<f32>(probe.first.y),
+        vec3<f32>(probe.first.x), vec3<f32>(probe.first.x), probe.first.z, probe.first.w > 0.5).x,
+      rcas_sharpen(vec3<f32>(probe.first.x), vec3<f32>(probe.first.x), vec3<f32>(probe.first.y),
+        vec3<f32>(probe.first.x), vec3<f32>(probe.first.x), probe.first.z).x,
+      0.0, 0.0)",
+    &probes,
+  ) else {
+    return;
+  };
+
+  for (&[light, display], &(ring, e)) in answered.as_chunks::<2>().0.iter().zip(&lights) {
+    let room: f32 = f32::midpoint(1.0, tonemapped(ring.max(e)));
+    let expected: f32 = undone(display.y.clamp(0.0, room));
+
+    assert_eq!(display.x, display.y, "{e} among {ring} in display values");
+    assert!(
+      (light.x - expected).abs() <= expected * 1e-3 + 1e-4,
+      "{e} among {ring}: {} against {expected}",
+      light.x
+    );
+  }
 }

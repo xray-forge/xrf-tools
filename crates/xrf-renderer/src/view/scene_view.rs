@@ -281,6 +281,12 @@ impl SceneView {
       .display_blend
       .prepare(options.is_scene_linear(), self.get_blended_tiles(options));
     self.features.bloom.keep_for_distortion(is_blurring);
+
+    // Camera effects and refractive streaks are drawn over the sharpened image, and are not sharpened themselves.
+    if !self.stages.image.is_drawn_over_resolved() && !self.features.rain.is_refractive() {
+      self.features.resolve.sharpen_in_present();
+    }
+
     self.prepare_present(options, output, self.shared.resolve.noise_frame, distortion);
   }
 
