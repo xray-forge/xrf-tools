@@ -196,12 +196,7 @@ pub(crate) fn screenshot_job(kind: GameScreenshotKind, place: GameScreenshotPlac
 
 /// 14:03:22 on 30 November 2026.
 pub(crate) const SCREENSHOT_TIME: GameScreenshotTime = GameScreenshotTime {
-  year: 2026,
-  month: 11,
-  day: 30,
-  hour: 14,
-  minute: 3,
-  second: 22,
+  local: jiff::civil::datetime(2026, 11, 30, 14, 3, 22, 0),
 };
 
 /// Screenshot job with the channels a test drives it by.

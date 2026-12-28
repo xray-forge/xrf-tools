@@ -19,6 +19,8 @@ fixtures = ["xrf-game-presentation/fixtures"]
 
 [dependencies]
 egui = { workspace = true }
+# The machine's time zone, read from the system's database; Windows keeps none, so there it is bundled.
+jiff = { workspace = true, features = ["tz-system", "tzdb-bundle-platform", "tzdb-zoneinfo"] }
 log = { workspace = true }
 png = { workspace = true }
 serde = { workspace = true }
@@ -59,7 +61,6 @@ xrf-world = { workspace = true }
 windows = { workspace = true, features = [
   "Win32_Foundation",
   "Win32_System_ProcessStatus",
-  "Win32_System_SystemInformation",
   "Win32_System_Threading",
 ] }
 
