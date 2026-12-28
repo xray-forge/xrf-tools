@@ -36,9 +36,9 @@ The check runs on the very processor it refuses, but is compiled for the newer o
 standard library and plain system calls with fixed text: a string conversion in a helper crate can compile to AVX and
 stop the program before the box shows.
 
-A check in `main` is too late when a linked C++ library runs AVX code in its static initialisers. A program that links
-one, as the game does, also has this line in its `main.rs`. On Windows it shows the box and ends the process before the
-initialisers run; elsewhere it does nothing:
+A check in `main` is too late when a linked C++ library runs AVX code in its static initialisers, as one of the game's
+does. The programs that show the box, the game and the editor, therefore also have this line in their `main.rs`. On
+Windows it shows the box and ends the process before the initialisers run; elsewhere it does nothing:
 
 ```rust
 xrf_cpu_check::check_before_main!(c"XRF");
