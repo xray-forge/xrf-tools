@@ -1,6 +1,6 @@
 import { useInjection } from "@wirestate/react";
 import { EMPTY_ARRAY } from "@xrf/collections";
-import { formatCount, formatDegrees } from "@xrf/format";
+import { formatDegrees } from "@xrf/format";
 import { LevelSunDescription } from "@xrf/ipc/types/xrf-level-source";
 import { ERenderVolumetricMode } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Nullable, Optional } from "@xrf/types";
@@ -29,7 +29,6 @@ import { LEVEL_MANUAL_WEATHER_SUN_KEYS } from "@/core/level/lib/weather/level-ma
 import {
   ILevelSunShaftsOptions,
   LEVEL_SUN_SHAFTS_MINIMUM_LIMITS,
-  LEVEL_SUN_SHAFTS_STEPS_LIMITS,
 } from "@/core/level/lib/weather/level-sun-shafts-options";
 import { LevelLoadService } from "@/core/level/services/level-load";
 import { LevelViewService } from "@/core/level/services/level-view";
@@ -50,9 +49,7 @@ export function LevelSunAction({
   const weatherPlaybackService: LevelWeatherPlaybackService = useInjection(LevelWeatherPlaybackService);
   const manual: ILevelManualWeather = weatherService.shown;
   const { settings, features } = useLevelRenderFeatures();
-  // Froxel volumetrics replace the engine's sun shaft march, so its step count has no effect.
-  const isMarched: boolean =
-    toLevelModeFeature("volumetric", settings, features).mode !== ERenderVolumetricMode.FROXELS;
+  const isVolumetric: boolean = toLevelModeFeature("volumetric", settings, features).mode !== ERenderVolumetricMode.OFF;
   // Sun the open level was compiled with, or null when the level names none.
   const sun: Nullable<LevelSunDescription> = loadService.level.value?.selected.value.sun ?? null;
   // `suns.ltx` section of the sun or moon in the sky, or null when neither shows.
@@ -167,29 +164,17 @@ export function LevelSunAction({
           />
 
           <EditorPopoverSliderRow
-            label={"Steps"}
-            hint={"Game setting: r2_sunshafts_quality steps 20, 20 and 40 (vanilla), 15, 25 and 30 (extended)"}
-            value={sunShafts.steps}
-            isDisabled={!isMarched}
-            {...LEVEL_SUN_SHAFTS_STEPS_LIMITS}
-            format={formatCount}
-            onChange={(steps: number) => weatherService.setSunShafts({ ...sunShafts, steps })}
-          />
-
-          {isMarched ? null : (
-            <EditorPopoverNote>
-              The froxel volumetrics draw the shafts; their steps apply with light shafts.
-            </EditorPopoverNote>
-          )}
-
-          <EditorPopoverSliderRow
             label={"Minimum"}
             hint={"Game setting: r2_sunshafts_min"}
             value={sunShafts.minimum}
             {...LEVEL_SUN_SHAFTS_MINIMUM_LIMITS}
             format={(value: number) => value.toFixed(2)}
-            onChange={(minimum: number) => weatherService.setSunShafts({ ...sunShafts, minimum })}
+            onChange={(minimum: number) => weatherService.setSunShafts({ minimum })}
           />
+
+          {isVolumetric ? null : (
+            <EditorPopoverNote>The froxel volume draws the shafts, and it is off.</EditorPopoverNote>
+          )}
         </EditorPopoverGroupSection>
       </EditorPopoverContent>
     </EditorPopoverAction>

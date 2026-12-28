@@ -1,6 +1,6 @@
 use crate::frame::targets::view_targets::ViewTargets;
 
-/// Scene and depth of a view's previous frame, the scene as it was before the sun shafts.
+/// Scene and depth of a view's previous frame, the scene as it was before the volumetric light.
 ///
 /// They are swapped with the view's current targets each frame, so nothing is copied.
 pub(crate) struct PreviousFrame {

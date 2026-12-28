@@ -1,7 +1,7 @@
 use xrf_math::glam::Vec4;
-use xrf_renderer_contract::RenderViewOptions;
+use xrf_renderer_contract::{RenderLightLevel, RenderViewOptions};
 use xrf_renderer_core::{
-  GraphColorAttachment, GraphDeclaration, GraphDepthAttachment, GraphTexture, GraphTextureDescriptor, StorageArray,
+  FrameGraph, GraphColorAttachment, GraphDeclaration, GraphTexture, GraphTextureDescriptor, StorageArray, StorageValue,
   UniformBinding,
 };
 
@@ -10,24 +10,27 @@ use crate::feature::lighting::shadows::atlas::light_shadow_atlas::LightShadowAtl
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;
+use crate::feature::weather::volumetric::composite::volumetric_composite_draw::VolumetricCompositeDraw;
+use crate::feature::weather::volumetric::composite::volumetric_composite_parameters::VolumetricCompositeParameters;
 use crate::feature::weather::volumetric::froxels::froxel_inject_parameters::FroxelInjectParameters;
 use crate::feature::weather::volumetric::froxels::froxel_integrate_parameters::FroxelIntegrateParameters;
 use crate::feature::weather::volumetric::froxels::froxel_uniform::FroxelUniform;
 use crate::feature::weather::volumetric::froxels::froxel_volume::FroxelVolume;
 use crate::feature::weather::volumetric::froxels::froxels::Froxels;
-use crate::feature::weather::volumetric::volumetric_lights::volumetric_light_parameters::VolumetricLightParameters;
-use crate::feature::weather::volumetric::volumetric_lights::volumetric_light_pass::VolumetricLightPass;
-use crate::feature::weather::volumetric::volumetric_shafts::VolumetricShafts;
+use crate::frame::targets::texture_copy::add_texture_copy;
 use crate::frame::targets::view_targets::ViewTargets;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
-/// Volumetric lighting of a view: the froxels, which replace the shafts of the sun and the lights, or the shafts of the
-/// shadowed lights (`accum_volumetric`). The composite of the sun's shafts adds either.
+/// Volumetric lighting of a view: the froxels that the sun and the shadowed lights scatter in, and the composite that
+/// adds them over the scene and its high part.
 #[derive(Default)]
 pub(crate) struct VolumetricFeature {
   /// Settings of this frame's froxels, while they are drawn.
   uniform: Option<FroxelUniform>,
   froxels: Option<FroxelVolume>,
+  /// Whether the composite adds display values, as the engine does, and not light (`VolumetricCompositeDraw::Over`).
+  ///
+  /// This holds at the authored levels of linear lighting, where the froxels gather display values (`froxel_inject`).
+  is_display_added: bool,
 }
 
 impl VolumetricFeature {
@@ -50,6 +53,8 @@ impl VolumetricFeature {
 
       return;
     }
+
+    self.is_display_added = options.is_light_linear() && options.features.light_level == RenderLightLevel::Authored;
 
     let volume: &mut FroxelVolume = self.froxels.get_or_insert_with(|| FroxelVolume::new(device));
 
@@ -78,13 +83,10 @@ impl VolumetricFeature {
     });
   }
 
-  /// Returns whether the froxels are drawn this frame, in place of the shafts of the sun and the lights.
-  pub(crate) fn is_froxeled(&self) -> bool {
-    self.uniform.is_some() && self.froxels.is_some()
-  }
-
-  /// Adds the shafts of the shadowed lights (`accum_volumetric`) or the froxels, and returns them for the composite of
-  /// the sun's shafts.
+  /// Adds the froxels and their composite, and returns the target the frame draws into after them.
+  ///
+  /// The returned target is the last frame's scene when the view keeps one, so this frame's scene stays unchanged for
+  /// the next frame.
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration {
@@ -95,102 +97,15 @@ impl VolumetricFeature {
     record: ViewRecord<'a>,
     lights: &'a LightsFeature,
     atlas: LightShadowAtlas<'a>,
-  ) -> VolumetricShafts {
-    let volumetric_lights: Option<GraphTexture> =
-      self.add_volumetric_light_passes(GraphDeclaration::new(graph, bindings, runtime), record, lights, atlas);
-    let froxels: Option<Froxels> =
-      self.add_froxel_passes(GraphDeclaration::new(graph, bindings, runtime), record, lights, atlas);
-
-    VolumetricShafts {
-      volumetric_lights,
-      is_froxeled: self.is_froxeled(),
-      froxels,
+  ) -> GraphTexture {
+    match self.add_froxel_passes(GraphDeclaration::new(graph, bindings, runtime), record, lights, atlas) {
+      Some(froxels) => self.add_composite_pass(graph, record, froxels),
+      None => Self::add_carry_over(graph, record),
     }
   }
 
-  /// Adds the shafts of the shadowed lights at half the frame's size and returns their target, or none when the froxels
-  /// are drawn or no light has shafts.
-  fn add_volumetric_light_passes<'a>(
-    &self,
-    GraphDeclaration {
-      graph,
-      bindings,
-      runtime,
-    }: GraphDeclaration<'_, 'a>,
-    ViewRecord {
-      passes,
-      view,
-      textures,
-      handles,
-      lit,
-      ..
-    }: ViewRecord<'a>,
-    lights: &'a LightsFeature,
-    atlas: LightShadowAtlas<'a>,
-  ) -> Option<GraphTexture> {
-    let lighting: UniformBinding<LightingUniform> = lit.lighting;
-    if self.is_froxeled() || !lights.has_volumes() {
-      return None;
-    }
-
-    let (width, height) = (handles.size.0.div_ceil(2), handles.size.1.div_ceil(2));
-    let target: GraphTexture = graph.create_texture(GraphTextureDescriptor::new_2d(
-      "volumetric lights",
-      width,
-      height,
-      VolumetricLightPass::FORMAT,
-    ));
-    let depth: GraphTexture = graph.create_texture(GraphTextureDescriptor::new_2d(
-      "volumetric lights depth",
-      width,
-      height,
-      ViewTargets::DEPTH,
-    ));
-    let parameters: VolumetricLightParameters<'_> = VolumetricLightParameters {
-      volumetric_lights: StorageArray::new(bindings.import_buffer(
-        &mut *graph,
-        "volumetric lights",
-        &lights.volume_buffer,
-      )),
-      records: StorageArray::new(bindings.import_buffer(&mut *graph, "light records", &lights.record_buffer)),
-      shadow_atlas: bindings.import_view(&mut *graph, "light shadow atlas", atlas.view),
-      shadow_sampler: atlas.sampler,
-      volumes: runtime.push_uniform(lights.get_volumes_uniform()),
-      depth_target: handles.depth,
-      lighting,
-    };
-    let slices: &'a [u32] = lights.get_volume_slices();
-
-    graph
-      .add_raster_pass("volumetric lights depth")
-      .parameters(&parameters)
-      .depth(GraphDepthAttachment::new(depth, wgpu::LoadOp::Clear(0.0)))
-      .record(move |context| {
-        passes
-          .weather
-          .volumetric_lights
-          .record_depth(context, view, &parameters, textures);
-      });
-    graph
-      .add_raster_pass("volumetric lights")
-      .parameters(&parameters)
-      .color(GraphColorAttachment::new(
-        target,
-        wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
-      ))
-      .depth(GraphDepthAttachment::new_read_only(depth))
-      .record(move |context| {
-        passes
-          .weather
-          .volumetric_lights
-          .record(context, view, &parameters, textures, slices);
-      });
-
-    Some(target)
-  }
-
-  /// Adds the fill and the integration of the froxels, and returns them for the composite of the sun's shafts, or none
-  /// when they are not drawn.
+  /// Adds the fill and the integration of the froxels, and returns them for the composite, or none when they are not
+  /// drawn.
   fn add_froxel_passes<'a>(
     &'a self,
     GraphDeclaration {
@@ -243,6 +158,90 @@ impl VolumetricFeature {
       uniform: froxels,
       integrated,
     })
+  }
+
+  /// Adds the composite of `froxels` and returns the target it draws into.
+  ///
+  /// At the authored levels it reads the scene and writes every pixel into the last frame's target, or into a new one.
+  /// At other levels it blends into the frame, copied first into the last frame's target when there is one.
+  fn add_composite_pass<'a>(
+    &self,
+    graph: &mut FrameGraph<'a>,
+    record: ViewRecord<'a>,
+    froxels: Froxels,
+  ) -> GraphTexture {
+    let ViewRecord {
+      passes,
+      view,
+      handles,
+      lit,
+      ..
+    } = record;
+    let parameters: VolumetricCompositeParameters<'a> = VolumetricCompositeParameters {
+      depth_target: handles.depth,
+      lighting: lit.lighting,
+      exposure: StorageValue::new(lit.exposure),
+      scene_before: if self.is_display_added {
+        handles.scene
+      } else {
+        handles.nothing
+      },
+      froxels: froxels.uniform,
+      froxel_integrated: froxels.integrated,
+      froxel_sampler: passes.weather.froxels.get_sampler(),
+    };
+    let (draw, load): (VolumetricCompositeDraw, wgpu::LoadOp<wgpu::Color>) = if self.is_display_added {
+      (
+        VolumetricCompositeDraw::Over,
+        wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
+      )
+    } else {
+      (VolumetricCompositeDraw::Added, wgpu::LoadOp::Load)
+    };
+    let scene: GraphTexture = if self.is_display_added {
+      handles.previous.map_or_else(
+        || {
+          let (width, height) = handles.size;
+
+          graph.create_texture(GraphTextureDescriptor::new_2d(
+            "scene",
+            width,
+            height,
+            ViewTargets::SCENE,
+          ))
+        },
+        |previous| previous.scene,
+      )
+    } else {
+      Self::add_carry_over(graph, record)
+    };
+
+    graph
+      .add_raster_pass("volumetric composite")
+      .parameters(&parameters)
+      .color(GraphColorAttachment::new(scene, load))
+      .color(GraphColorAttachment::new(handles.high, wgpu::LoadOp::Load))
+      .record(move |context| {
+        passes
+          .weather
+          .volumetric_composite
+          .record(context, view, &parameters, draw);
+      });
+
+    scene
+  }
+
+  /// Copies the frame's scene into the last frame's target, when the view keeps one, and returns the target that the
+  /// frame draws into next.
+  fn add_carry_over(graph: &mut FrameGraph<'_>, record: ViewRecord<'_>) -> GraphTexture {
+    let scene: GraphTexture = record.handles.scene;
+    let Some(previous) = record.handles.previous else {
+      return scene;
+    };
+
+    add_texture_copy(graph, "scene carry over", scene, previous.scene);
+
+    previous.scene
   }
 }
 

@@ -30,9 +30,9 @@ pub(crate) struct ViewTargetHandles {
   /// Two half-size ambient occlusion targets: the raw result and the denoised one.
   pub occlusion: [GraphTexture; 2],
   pub haze: GraphTexture,
-  /// Previous frame, when a pass reads it; `None` from the sun shafts on, which draw into its scene target.
+  /// Previous frame, when a pass reads it; `None` from the volumetric light on, which draws into its scene.
   pub previous: Option<PreviousFrameHandles>,
-  /// `rt_Generic_1`: scene light above the tonemap's range, written by combine, the sky and the sun shafts.
+  /// `rt_Generic_1`: scene light above the tonemap's range, written by combine, the sky and the volumetric light.
   pub high: GraphTexture,
   /// `rt_Bloom_1` and `rt_Bloom_2`, between which the engine's bloom is built and blurred.
   pub bloom: [GraphTexture; 2],

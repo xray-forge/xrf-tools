@@ -20,11 +20,11 @@ pub struct RenderLightsSettings {
   pub is_shadowed: bool,
   /// Filtering of the lamps' shadow maps, either X-Ray's narrow filter or one with soft penumbras.
   pub shadow_filter: RenderLightShadowFilter,
-  /// Whether shadowed lights draw light shafts (`r2_volumetric_lights`).
+  /// Whether shadowed lights scatter light shafts in the froxel volume (`r2_volumetric_lights`).
   pub is_volumetric: bool,
-  /// Choice of the shadowed lamps that draw light shafts, either X-Ray's or every one.
+  /// Choice of the shadowed lamps that scatter light shafts, either X-Ray's or every one.
   pub shafts: RenderLightShafts,
-  /// Strength of every lamp's shafts, in both volumetric modes; 1 is the game's.
+  /// Strength of every lamp's shafts; 1 is the game's.
   #[setting(min = 0, max = 4)]
   pub shaft_strength: f32,
   /// Falloff of lamps, at the anchored light level only.

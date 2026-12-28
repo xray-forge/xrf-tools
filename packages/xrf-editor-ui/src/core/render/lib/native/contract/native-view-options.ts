@@ -24,8 +24,8 @@ export type TNativeViewShading = TSettled<
 >;
 
 /**
- * Parts of a scene a view draws: the sky and its weather, grass, water, wall marks and particles, and the sunshafts'
- * steps.
+ * Parts of a scene a view draws: the sky and its weather, grass, water, wall marks and particles, and the lowest
+ * density of the sun shafts.
  *
  * {@link toNativeWorldToggles} sets what plays in the world.
  */
@@ -75,7 +75,7 @@ const NO_NATIVE_VIEW_SWITCHES: INativeViewSwitches = {
   isSunShafted: false,
   isWallmarked: true,
   isWaterVisible: false,
-  sunShafts: { minimum: 0, steps: 30 },
+  sunShafts: { minimum: 0 },
 };
 
 /**

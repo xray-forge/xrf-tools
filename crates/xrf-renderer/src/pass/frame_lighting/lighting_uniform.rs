@@ -80,7 +80,7 @@ pub(crate) struct LightingUniform {
   pub forward_sun: Vec4,
   /// Sun sprite colour times its fade, then half its side as a share of its distance; zero when none is drawn.
   pub sun_sprite: Vec4,
-  /// Density of the sun shafts, then the ray steps of `accum_volumetric_sun`; zero where they are not drawn.
+  /// `x` is the density of the sun's shafts, zero where they are not drawn; the rest is unused.
   pub shafts: Vec4,
   /// 1 while flora is lit as foliage, the sunlight it transmits from behind, and the share of the sun's colour that
   /// light keeps.
@@ -106,8 +106,8 @@ pub(crate) struct LightingUniform {
   /// (`authored_diffuse` in `common/hmodel`), zero elsewhere, then the sun's display colour as the weather authors it,
   /// times the look's sun scale.
   ///
-  /// The sun shafts add that colour to the frame's display values at the authored levels (`fs_sun_shafts_over`), and
-  /// forward passes take it at the anchored levels (`sun_shown`). It is zero elsewhere.
+  /// The froxels scatter that colour as display values at the authored levels (`froxel_inject`), and forward passes
+  /// take it at the anchored levels (`sun_shown`). It is zero elsewhere.
   pub summed_light: Vec4,
   /// Display parameters of the present pass (`DisplayMode::get_display`), inverted to place the game's pictures and a
   /// view's backdrop in the scene (`picture_for_display`, `scene_for_display` in `common/display_transform`).
@@ -217,12 +217,7 @@ impl LightingUniform {
       forward_sun: lighting.sun_color.extend(0.0),
       sun_sprite: frame.sun_sprite,
       shafts: if options.show.is_sun_shafted && options.mode.is_lit {
-        Vec4::new(
-          lighting.get_sun_shafts(&options.features.sun_shafts),
-          options.features.sun_shafts.steps as f32,
-          0.0,
-          0.0,
-        )
+        Vec4::new(lighting.get_sun_shafts(&options.features.sun_shafts), 0.0, 0.0, 0.0)
       } else {
         Vec4::ZERO
       },

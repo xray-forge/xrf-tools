@@ -14,21 +14,18 @@ use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_prepare::ViewPrepare;
 use crate::feature::view::view_units::view_units;
 use crate::feature::weather::fog::fog_feature::FogFeature;
-use crate::feature::weather::sun_shafts::sun_shafts_feature::SunShaftsFeature;
 use crate::feature::weather::volumetric::shaft_inputs::ShaftInputs;
 use crate::feature::weather::volumetric::volumetric_feature::VolumetricFeature;
-use crate::feature::weather::volumetric::volumetric_shafts::VolumetricShafts;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::scene::level::level_prepare::LevelPrepare;
 use crate::scene::texture::weather_texture_cache::WeatherTextureCache;
 
-/// Units laid over a view's lit frame before the resolve: the volumetric lights and the sun shafts, the thunder's
-/// strike, the lens flares, the scattering fog, and the spot meter that reads the result.
+/// Units laid over a view's lit frame before the resolve: the volumetric light, the thunder's strike, the lens flares,
+/// the scattering fog, and the spot meter that reads the result.
 ///
 /// The translucent surfaces, the particles, the rain and the engine's bloom are recorded between them.
 pub(crate) struct EffectStage {
   volumetric: VolumetricFeature,
-  sun_shafts: SunShaftsFeature,
   thunder: ThunderFeature,
   flares: FlaresFeature,
   fog: FogFeature,
@@ -40,7 +37,6 @@ impl EffectStage {
   pub(crate) fn new() -> Self {
     Self {
       volumetric: VolumetricFeature::default(),
-      sun_shafts: SunShaftsFeature::default(),
       thunder: ThunderFeature::default(),
       flares: FlaresFeature::new(),
       fog: FogFeature::default(),
@@ -71,7 +67,6 @@ impl EffectStage {
     let sun_sprite: Option<SunSprite> = self.flares.prepare(frame, now);
 
     self.thunder.prepare(frame);
-    self.sun_shafts.prepare(options, lighting);
     self
       .fog
       .prepare(options, lighting, Some(frame.drawn), level.time.now, level.camera_hemi);
@@ -98,12 +93,11 @@ impl EffectStage {
     self.meter.take_reading()
   }
 
-  /// Adds the shadowed lights' volumes, or the froxels in place of them, then composites the sun's shafts over the
-  /// scene.
+  /// Adds the volumetric light over the scene.
   ///
   /// Returns the record for every later pass. Its scene is the target the frame draws into from here on: the last
   /// frame's while it is kept, since nothing reads it any more.
-  pub(crate) fn add_shafts<'a>(
+  pub(crate) fn add_volumetric<'a>(
     &'a self,
     GraphDeclaration {
       graph,
@@ -113,15 +107,10 @@ impl EffectStage {
     record: ViewRecord<'a>,
     ShaftInputs { lights, atlas }: ShaftInputs<'a>,
   ) -> ViewRecord<'a> {
-    let shafts: VolumetricShafts =
+    let scene: GraphTexture =
       self
         .volumetric
         .add_passes(GraphDeclaration::new(graph, bindings, runtime), record, lights, atlas);
-
-    let scene: GraphTexture =
-      self
-        .sun_shafts
-        .add_passes(GraphDeclaration::new(graph, bindings, runtime), record, shafts);
 
     ViewRecord {
       handles: ViewTargetHandles {
@@ -180,7 +169,6 @@ impl EffectStage {
 
 view_units!(EffectStage {
   volumetric,
-  sun_shafts,
   thunder,
   flares,
   fog,

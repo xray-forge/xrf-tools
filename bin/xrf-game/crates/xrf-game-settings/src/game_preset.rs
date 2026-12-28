@@ -146,7 +146,7 @@ impl GamePreset {
     view.sun_tint = 0.0;
     // The scene stays linear until one tonemap at the viewport's size, as an upscaler needs.
     view.tonemap = RenderTonemapMode::Output;
-    // The sun and every lamp scatter in one froxel volume out to 200 m, which replaces the engine's sun shafts.
+    // The sun and every lamp scatter in one froxel volume out to 200 m.
     view.volumetric.mode = RenderVolumetricMode::Froxels;
     view.volumetric.distance = 200.0;
     view.water.mode = RenderWaterMode::Refractive;

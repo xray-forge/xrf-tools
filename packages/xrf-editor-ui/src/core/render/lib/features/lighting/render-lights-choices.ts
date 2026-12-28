@@ -9,6 +9,7 @@ import {
 } from "@xrf/ipc/types/xrf-renderer-contract";
 import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 
+import { isVolumetricOff } from "@/core/render/lib/features/lighting/render-volumetric-choices";
 import { toRenderLimits } from "@/core/render/lib/features/render-limits";
 import { ERenderSettingControl, toRenderSettings, TRenderSettings } from "@/core/render/lib/features/render-setting";
 import { isAnchoredLight } from "@/core/render/lib/features/tone/render-light-level-choices";
@@ -28,6 +29,13 @@ const RENDER_LIGHT_SHADOW_FILTER_NAMES: Readonly<Record<RenderLightShadowFilter,
  */
 export function describeRenderLightShadowFilter(filter: RenderLightShadowFilter): string {
   return RENDER_LIGHT_SHADOW_FILTER_NAMES[filter];
+}
+
+/**
+ * Returns whether no lamp scatters shafts: the lights have none, or no volume draws them.
+ */
+function isShaftless(lights: TRenderLightsSettings, features: IRenderFeatureSettings): boolean {
+  return !lights.isVolumetric || isVolumetricOff(features.volumetric);
 }
 
 /**
@@ -91,6 +99,7 @@ export const RENDER_LIGHTS_SETTINGS: TRenderSettings<TRenderLightsSettings> = to
     isVolumetric: {
       control: ERenderSettingControl.CHECKBOX,
       entryLabel: "Shafts",
+      isInert: (_: TRenderLightsSettings, features: IRenderFeatureSettings) => isVolumetricOff(features.volumetric),
       label: "Light shafts",
     },
     shadowFilter: {
@@ -104,7 +113,7 @@ export const RENDER_LIGHTS_SETTINGS: TRenderSettings<TRenderLightsSettings> = to
       control: ERenderSettingControl.CHOICE,
       entryLabel: "From",
       isEntryDescribed: true,
-      isInert: (lights: TRenderLightsSettings) => !lights.isVolumetric,
+      isInert: isShaftless,
       label: "Shafts from",
       options: RENDER_LIGHT_SHAFTS_OPTIONS,
     },
@@ -112,7 +121,7 @@ export const RENDER_LIGHTS_SETTINGS: TRenderSettings<TRenderLightsSettings> = to
       control: ERenderSettingControl.SLIDER,
       entryLabel: "Strength",
       format: formatShaftStrength,
-      isInert: (lights: TRenderLightsSettings) => !lights.isVolumetric,
+      isInert: isShaftless,
       label: "Shaft strength",
       limits: toRenderLimits(RENDER_FEATURE_SCHEMA.lights.shaftStrength, 0.05),
     },

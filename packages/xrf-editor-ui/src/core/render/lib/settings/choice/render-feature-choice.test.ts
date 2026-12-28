@@ -21,12 +21,14 @@ describe("render feature choice", () => {
         grass: { density: 7, radius: "far", unknown: 1 },
         shadows: { filter: 2.6, resolution: Number.POSITIVE_INFINITY, bias: Number.NaN },
         unknownGroup: { value: 1 },
+        // An earlier version stored the mode of the engine's shafts.
+        volumetric: { distance: 80, mode: "shafts" },
       },
       preset: ERenderPreset.EDITING,
     });
 
     expect(choice).toEqual({
-      overrides: { grass: { density: 0.99 }, shadows: { filter: 3 } },
+      overrides: { grass: { density: 0.99 }, shadows: { filter: 3 }, volumetric: { distance: 80 } },
       preset: ERenderPreset.EDITING,
     });
   });

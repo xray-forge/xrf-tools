@@ -6,8 +6,6 @@ use crate::feature::image::present::present_parameters::PresentParameters;
 use crate::feature::image::present::present_uniform::PresentUniform;
 use crate::feature::lighting::lighting_passes::LightingPasses;
 use crate::feature::lighting::lights::records::light_record::LightRecord;
-use crate::feature::lighting::lights::records::volumetric_light_record::VolumetricLightRecord;
-use crate::feature::lighting::lights::records::volumetric_lights_uniform::VolumetricLightsUniform;
 use crate::feature::scene::scene_passes::ScenePasses;
 use crate::feature::tracing::tracing_passes::TracingPasses;
 use crate::feature::weather::weather_passes::WeatherPasses;
@@ -40,9 +38,7 @@ pub(crate) fn list_generated_shaders() -> XrfResult<Vec<(&'static str, String)>>
     .declare::<ToroidalScrollUniform>()
     .declare::<ParticleVertex>()
     .declare::<ParticleSurfaceRecord>()
-    .declare::<LightRecord>()
-    .declare::<VolumetricLightRecord>()
-    .declare::<VolumetricLightsUniform>();
+    .declare::<LightRecord>();
   modules
     .add::<PresentParameters<'_>>("generated/frame/present")?
     .add::<OverlayParameters>("generated/frame/overlay")?

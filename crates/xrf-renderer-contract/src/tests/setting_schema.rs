@@ -108,10 +108,7 @@ fn holds_each_setting_to_its_bounds_the_tunables_too() {
   };
   held.light_scales.sun = -5.0;
   held.bloom.strength = 0.0;
-  held.sun_shafts = RenderSunShafts {
-    steps: 1000,
-    minimum: 0.9,
-  };
+  held.sun_shafts = RenderSunShafts { minimum: 0.9 };
 
   held.hold_to_bounds();
 
@@ -133,13 +130,7 @@ fn holds_each_setting_to_its_bounds_the_tunables_too() {
   );
   assert_eq!(held.light_scales.sun, -1.0);
   assert_eq!(held.bloom.strength, 0.05);
-  assert_eq!(
-    held.sun_shafts,
-    RenderSunShafts {
-      steps: 64,
-      minimum: 0.5
-    }
-  );
+  assert_eq!(held.sun_shafts, RenderSunShafts { minimum: 0.5 });
 }
 
 #[test]
@@ -289,8 +280,6 @@ fn describes_the_look_s_and_the_weather_s_tunables_by_the_engine_s_ranges() {
   assert_eq!(bounds(["lightScales", "hemi"]), (0.0, 3.0));
   assert_eq!(bounds(["lightScales", "ambient"]), (0.0, 3.0));
   assert_eq!(bounds(["sunShafts", "minimum"]), (0.0, 0.5));
-  assert!(find_number(&features, ["sunShafts", "steps"]).is_integer);
-  assert_eq!(bounds(["sunShafts", "steps"]), (8.0, 64.0));
   assert!(matches!(
     features.find_field(["corrections", "grading"]),
     Some(SettingField {

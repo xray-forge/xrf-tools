@@ -280,18 +280,19 @@ describe("level feature options", () => {
 
   it("keeps the volumetric lighting's own mode and strengths, held to their bounds", () => {
     const view: ILevelFeatureOptions = toLevelFeatureOptions({
-      volumetric: { anisotropy: 2, distance: 10, mode: ERenderVolumetricMode.SHAFTS, steps: 64 },
+      volumetric: { anisotropy: 2, distance: 10, mode: ERenderVolumetricMode.OFF, steps: 64 },
     });
 
-    expect(view.volumetric).toEqual({ anisotropy: 0.9, distance: 25, mode: ERenderVolumetricMode.SHAFTS });
+    expect(view.volumetric).toEqual({ anisotropy: 0.9, distance: 25, mode: ERenderVolumetricMode.OFF });
     expect(toLevelModeFeature("volumetric", SETTINGS, view)).toEqual({
       ...SETTINGS.volumetric,
       anisotropy: 0.9,
       distance: 25,
-      mode: ERenderVolumetricMode.SHAFTS,
+      mode: ERenderVolumetricMode.OFF,
     });
     expect(toLevelModeFeature("volumetric", SETTINGS, mockLevelFeatureOptions())).toEqual(SETTINGS.volumetric);
-    expect(toLevelFeatureOptions({ volumetric: { mode: "froxel" } }).volumetric).toEqual({});
+    // An earlier version stored the mode of the engine's shafts.
+    expect(toLevelFeatureOptions({ volumetric: { mode: "shafts" } }).volumetric).toEqual({});
   });
 
   it("keeps the camera's own effects, held to their bounds, every one off in every preset", () => {

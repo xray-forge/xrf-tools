@@ -10,7 +10,7 @@ use xrf_renderer_contract::{
 ///
 /// A perspective draws everything. Parallel rays, as in a level map or an editor's side view, have no eye point, so
 /// effects that march or look up along the view, measure from the eye or model the lens are turned off: screen-space
-/// and traced reflections, froxels and shafts, contact shadows, sky directions, the lens flare, the occlusion pyramid,
+/// and traced reflections, froxels, contact shadows, sky directions, the lens flare, the occlusion pyramid,
 /// impostors and the upscalers. Their sun has one cascade over the visible box, and their grass is planted out to its
 /// corners.
 pub(crate) struct ViewLens;
@@ -39,7 +39,7 @@ impl ViewLens {
     features.reflections.mode = RenderReflectionMode::CubeMap;
     features.reflections.is_traced = false;
     features.reflections.is_water_reflected = false;
-    features.volumetric.mode = RenderVolumetricMode::Shafts;
+    features.volumetric.mode = RenderVolumetricMode::Off;
     features.lights.is_volumetric = false;
     features.shadows.contact.mode = RenderContactShadowMode::CascadesOnly;
     features.lod.is_impostors = false;

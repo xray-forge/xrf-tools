@@ -207,11 +207,11 @@ export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
     swayCascades: 4,
     swayRates: [30.0, 30.0, 15.0, 15.0],
   },
-  sunShafts: { minimum: 0.0, steps: 30 },
+  sunShafts: { minimum: 0.0 },
   sunTint: 0.0,
   terrain: { rotation: 0.0, scale: 2.0, sharpness: 7.0, tiling: "engine" },
   tonemap: "combine",
-  volumetric: { anisotropy: 0.25, distance: 120.0, intensity: 1.0, mode: "shafts" },
+  volumetric: { anisotropy: 0.25, distance: 120.0, intensity: 1.0, mode: "off" },
   water: {
     distortion: 0.05,
     isDistorted: true,
@@ -1398,7 +1398,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       none: null,
     },
     isVolumetric: {
-      about: "Whether shadowed lights draw light shafts (`r2_volumetric_lights`).",
+      about: "Whether shadowed lights scatter light shafts in the froxel volume (`r2_volumetric_lights`).",
       isTuning: false,
       kind: "flag",
       none: null,
@@ -1414,7 +1414,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       ],
     },
     shaftStrength: {
-      about: "Strength of every lamp's shafts, in both volumetric modes; 1 is the game's.",
+      about: "Strength of every lamp's shafts; 1 is the game's.",
       isInteger: false,
       isTuning: false,
       kind: "number",
@@ -1425,7 +1425,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       wastedAbove: null,
     },
     shafts: {
-      about: "Choice of the shadowed lamps that draw light shafts, either X-Ray's or every one.",
+      about: "Choice of the shadowed lamps that scatter light shafts, either X-Ray's or every one.",
       isTuning: false,
       kind: "choice",
       none: null,
@@ -2221,17 +2221,6 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       recommended: null,
       wastedAbove: null,
     },
-    steps: {
-      about: "Steps along each ray of the sun's shafts; more give less noise and cost more GPU time.",
-      isInteger: true,
-      isTuning: true,
-      kind: "number",
-      max: 64.0,
-      min: 8.0,
-      none: null,
-      recommended: null,
-      wastedAbove: null,
-    },
   },
   sunTint: {
     about:
@@ -2439,19 +2428,15 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       wastedAbove: null,
     },
     mode: {
-      about:
-        "Light scattered by the air, either X-Ray's shafts or a volume that the sun and every local light scatter in.",
+      about: "Light scattered by the air, either none or a volume that the sun and the lamps with shafts scatter in.",
       isTuning: false,
       kind: "choice",
       none: null,
       values: [
-        {
-          about: "X-Ray's shafts: the sun's are marched along each pixel's ray, and shadowed lamps draw slices.",
-          value: "shafts",
-        },
+        { about: "No light scattered by the air.", value: "off" },
         {
           about:
-            "A grid along the view (froxels) in which the sun and every local light scatter, shadowed and accumulated over frames.",
+            "A grid along the view (froxels) in which the sun and the lamps with shafts scatter, shadowed and accumulated over frames.",
           value: "froxels",
         },
       ],
@@ -4468,9 +4453,9 @@ export enum ERenderLightShadowFilter {
 export type RenderLightShadowFilter = `${ERenderLightShadowFilter}`;
 
 /**
- * Shadowed lamps that draw light shafts.
+ * Shadowed lamps that scatter light shafts in the froxel volume.
  *
- * `Engine` draws in vanilla the lamps whose spawn or zone asks for shafts, and in the extended engine every described
+ * `Engine` takes in vanilla the lamps whose spawn or zone asks for shafts, and in the extended engine every described
  * one.
  */
 export enum ERenderLightShafts {
@@ -4516,11 +4501,11 @@ export type RenderLightsSettings = {
   isShadowed: boolean;
   /** Filtering of the lamps' shadow maps, either X-Ray's narrow filter or one with soft penumbras. */
   shadowFilter: RenderLightShadowFilter;
-  /** Whether shadowed lights draw light shafts (`r2_volumetric_lights`). */
+  /** Whether shadowed lights scatter light shafts in the froxel volume (`r2_volumetric_lights`). */
   isVolumetric: boolean;
-  /** Choice of the shadowed lamps that draw light shafts, either X-Ray's or every one. */
+  /** Choice of the shadowed lamps that scatter light shafts, either X-Ray's or every one. */
   shafts: RenderLightShafts;
-  /** Strength of every lamp's shafts, in both volumetric modes; 1 is the game's. */
+  /** Strength of every lamp's shafts; 1 is the game's. */
   shaftStrength: number | null;
   /** Falloff of lamps, at the anchored light level only. */
   falloff: RenderLightFalloff;
@@ -5461,10 +5446,7 @@ export type RenderShowFlags = {
   isFogged: boolean;
   /** Whether the sun's lens flares are drawn (`disable_lens_flare 0`); its sprite and gradient are always drawn. */
   isLensFlared: boolean;
-  /**
-   * Whether the sun's light shafts are drawn, at the highest quality of `r2_sun_shafts` or the extended engine's
-   * `r2_sunshafts_mode volumetric`.
-   */
+  /** Whether the sun scatters light shafts in the froxel volume (`r2_sun_shafts`). */
   isSunShafted: boolean;
   /** Whether the level's wall marks are drawn. */
   isWallmarked: boolean;
@@ -5546,15 +5528,8 @@ export type RenderStreamingPools = {
   geometry: number | null;
 };
 
-/**
- * Quality of the sun's light shafts; a view switches them on through `RenderShowFlags::is_sun_shafted`.
- *
- * The three `r2_sunshafts_quality` levels take 20, 20 and 40 steps in vanilla, and 15, 25 and 30 in the extended
- * engine.
- */
+/** Density of the sun's light shafts; a view switches them on through `RenderShowFlags::is_sun_shafted`. */
 export type RenderSunShafts = {
-  /** Steps along each ray of the sun's shafts; more give less noise and cost more GPU time. */
-  steps: number;
   /** Lowest density of the shafts, whatever the weather sets; 0 keeps the weather's (`r2_sunshafts_min`). */
   minimum: number | null;
 };
@@ -5795,9 +5770,9 @@ export type RenderViewFeatures = {
   /** Glass: the engine's, or physically based. */
   glass: RenderGlassSettings;
   grass: RenderGrassSettings;
-  /** Step count and lowest density of the sun's shafts; a tuning value set by the weather. */
+  /** Lowest density of the sun's shafts; a tuning value set by the weather. */
   sunShafts: RenderSunShafts;
-  /** Light scattered by the air: the engine's shafts, or a froxel volume. */
+  /** Light scattered by the air in a froxel volume, or none. */
   volumetric: RenderVolumetricSettings;
   /** Level of detail of the static geometry. */
   lod: RenderLodSettings;
@@ -5926,10 +5901,10 @@ export type RenderViewportLayout = {
 
 /** Rendering method of light scattered by the air. */
 export enum ERenderVolumetricMode {
-  /** X-Ray's shafts: the sun's are marched along each pixel's ray, and shadowed lamps draw slices. */
-  SHAFTS = "shafts",
+  /** No light scattered by the air. */
+  OFF = "off",
   /**
-   * A grid along the view (froxels) in which the sun and every local light scatter, shadowed and accumulated over
+   * A grid along the view (froxels) in which the sun and the lamps with shafts scatter, shadowed and accumulated over
    * frames.
    */
   FROXELS = "froxels",
@@ -5940,7 +5915,7 @@ export type RenderVolumetricMode = `${ERenderVolumetricMode}`;
 
 /** Rendering method of scattered light and the settings of the froxel volume. */
 export type RenderVolumetricSettings = {
-  /** Light scattered by the air, either X-Ray's shafts or a volume that the sun and every local light scatter in. */
+  /** Light scattered by the air, either none or a volume that the sun and the lamps with shafts scatter in. */
   mode: RenderVolumetricMode;
   /** Scattering strength of the froxel volume; 1 is the designed strength. */
   intensity: number | null;

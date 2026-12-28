@@ -30,7 +30,7 @@ pub(crate) struct LightRecord {
   /// Each face's square of the shadow atlas in texture coordinates, then its fade factor.
   pub faces: [Vec4; 6],
   /// `x` is the light a metre of air scatters where all of it reaches, as dense as its shafts
-  /// (`LightShafts::get_density`); zero without shafts.
+  /// (`LightShafts::find_density`); zero without shafts.
   ///
   /// `y` is the share of the light its translucent casters take, zero without any. The rest is unused.
   pub scatter: Vec4,

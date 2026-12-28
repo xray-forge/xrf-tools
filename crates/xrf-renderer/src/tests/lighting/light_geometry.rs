@@ -137,14 +137,13 @@ fn light_shafts_scatter_what_the_engines_slices_add_a_metre() {
     ..point()
   };
   let density = |light: &LightDescription, eye: Vec3, engine: XrayEngine| {
-    LightShafts::find(
+    LightShafts::find_density(
       light,
       &LightBasis::of(light),
       eye,
       engine,
       &RenderLightsSettings::default(),
     )
-    .map(|shafts| shafts.get_density())
   };
 
   assert!(near(
@@ -172,14 +171,13 @@ fn light_shafts_follow_the_views_choice_and_strength() {
     ..point()
   };
   let density = |light: &LightDescription, settings: RenderLightsSettings| {
-    LightShafts::find(
+    LightShafts::find_density(
       light,
       &LightBasis::of(light),
       Vec3::ZERO,
       XrayEngine::Vanilla,
       &settings,
     )
-    .map(|shafts| shafts.get_density())
   };
   let every: RenderLightsSettings = RenderLightsSettings {
     shafts: RenderLightShafts::Shadowed,

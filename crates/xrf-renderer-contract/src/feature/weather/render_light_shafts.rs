@@ -1,9 +1,9 @@
 use serde::{Deserialize, Serialize};
 use xrf_setting_schema::SettingSchema;
 
-/// Shadowed lamps that draw light shafts.
+/// Shadowed lamps that scatter light shafts in the froxel volume.
 ///
-/// `Engine` draws in vanilla the lamps whose spawn or zone asks for shafts, and in the extended engine every described
+/// `Engine` takes in vanilla the lamps whose spawn or zone asks for shafts, and in the extended engine every described
 /// one.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]

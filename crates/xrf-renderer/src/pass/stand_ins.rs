@@ -11,7 +11,6 @@ pub(crate) struct StandIns {
   /// Colour with every channel zero, also held by the frame graph (`ViewTargetHandles::nothing`).
   pub flat: wgpu::TextureView,
   pub cube: wgpu::TextureView,
-  pub volume: wgpu::TextureView,
   /// Colour layers, as many as the lights' visibility has, in floats and then in integers.
   pub layers: wgpu::TextureView,
   pub whole_layers: wgpu::TextureView,
@@ -52,7 +51,6 @@ impl StandIns {
     Self {
       flat: create(Self::COLOR, 1, wgpu::TextureViewDimension::D2),
       cube: create(Self::COLOR, 6, wgpu::TextureViewDimension::Cube),
-      volume: create(Self::COLOR, 1, wgpu::TextureViewDimension::D3),
       layers: create(
         Self::COLOR,
         LightsPass::VISIBILITY_LAYERS,

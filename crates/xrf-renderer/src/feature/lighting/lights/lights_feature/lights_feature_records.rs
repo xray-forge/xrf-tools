@@ -8,7 +8,6 @@ use crate::feature::lighting::lights::asks::lights_frame::LightsFrame;
 use crate::feature::lighting::lights::lights_feature::LightsFeature;
 use crate::feature::lighting::lights::records::light_record::LightRecord;
 use crate::feature::lighting::lights::records::light_shafts::LightShafts;
-use crate::feature::lighting::lights::records::volumetric_lights_uniform::VolumetricLightsUniform;
 use crate::feature::lighting::shadows::atlas::level_light_shadows::LevelLightShadows;
 use crate::feature::lighting::shadows::atlas::light_shadow_set::LightShadowSet;
 use crate::lighting::lamp::light_animation::get_animated_color;
@@ -16,7 +15,6 @@ use crate::lighting::srgb::{anchored_light, authored_light};
 use crate::scene::level::level_time::LevelTime;
 use crate::scene::level::lights::level_lights::LevelLights;
 use crate::scene::level::lights::light_key::LightKey;
-use crate::scene::level::lights::light_volume_textures::LightVolumeTextures;
 
 /// Share of a light's range at which its falloff reaches zero, `L_R` in `r3_rendertarget_accum_point.cpp`.
 const FALLOFF_RANGE: f32 = 0.95;
@@ -45,9 +43,8 @@ impl LightsFeature {
       time,
       ..
     } = asks.frame;
-    let volume_textures: LightVolumeTextures = lights.get_volume_textures();
 
-    self.begin(settings, VolumetricLightsUniform::new(volume_textures.noise, time));
+    self.begin(settings);
 
     let is_shadowing: bool = asks.frame.is_shadowing();
 
@@ -112,15 +109,13 @@ impl LightsFeature {
         // Scaled after the specular weight, which is a curve of the unscaled colour (`get_light_specular`).
         record.color *= light_scale;
 
-        let shafts: Option<LightShafts> = set.and_then(|_| LightShafts::find(light, &it.basis, eye, engine, &settings));
-
         if let Some(set) = set {
           let atlas: f32 = LevelLightShadows::ATLAS_SIZE as f32;
 
           record.shadow = Vec4::new(set.near, set.far, set.faces.len() as f32, record.shadow.w);
           // Only lights the level gives shafts scatter; a campfire or a wall lamp would glow in the dark as a ball of
           // fog.
-          record.scatter.x = shafts.as_ref().map_or(0.0, LightShafts::get_density);
+          record.scatter.x = LightShafts::find_density(light, &it.basis, eye, engine, &settings).unwrap_or(0.0);
           record.scatter.y = it
             .key
             .get_level()
@@ -136,26 +131,14 @@ impl LightsFeature {
           }
         }
 
-        let pushed: Option<u32> = if set.is_some() {
+        let is_pushed: bool = if set.is_some() {
           self.push_shadowed(record)
         } else {
           self.push(record)
         };
-        let Some(index) = pushed else {
-          break;
-        };
 
-        if let Some(shafts) = &shafts
-          && let Some((volume, slices)) = shafts.find_volume(
-            &it.basis,
-            &record,
-            index,
-            camera.view,
-            engine,
-            volume_textures.projector,
-          )
-        {
-          self.push_volume(volume, slices);
+        if !is_pushed {
+          break;
         }
       }
     }

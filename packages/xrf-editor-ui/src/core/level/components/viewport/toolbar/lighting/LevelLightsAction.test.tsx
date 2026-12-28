@@ -89,17 +89,21 @@ describe("LevelLightsAction", () => {
     expect(view.features.lights).toEqual({ shafts: ERenderLightShafts.SHADOWED });
   });
 
-  it("sets the view's volumetric light beside the lights' shafts it replaces", async () => {
+  it("sets the view's volumetric light beside the lights' shafts it draws", async () => {
     const descriptor: ILevelViewContainerDescriptor = mockLevelViewContainer();
 
-    descriptor.renderSettings.setRendererOverrides({ volumetric: { mode: ERenderVolumetricMode.SHAFTS } });
+    descriptor.renderSettings.setRendererOverrides({ volumetric: { mode: ERenderVolumetricMode.OFF } });
 
     const { getByRole, findByRole, view } = renderLevelView(<LevelLightsAction />, descriptor);
 
     await userEvent.pointer({ keys: "[MouseRight]", target: getByRole("button", { name: "Lights" }) });
     await findByRole("dialog", { name: "Lights" });
+
+    expect(getByRole("checkbox", { name: "Shafts" })).toBeDisabled();
+
     await userEvent.click(getByRole("checkbox", { name: "Froxel volume" }));
 
     expect(view.features.volumetric).toEqual({ mode: ERenderVolumetricMode.FROXELS });
+    expect(getByRole("checkbox", { name: "Shafts" })).toBeEnabled();
   });
 });

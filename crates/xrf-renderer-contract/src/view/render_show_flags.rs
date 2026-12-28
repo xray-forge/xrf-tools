@@ -15,8 +15,7 @@ pub struct RenderShowFlags {
   pub is_fogged: bool,
   /// Whether the sun's lens flares are drawn (`disable_lens_flare 0`); its sprite and gradient are always drawn.
   pub is_lens_flared: bool,
-  /// Whether the sun's light shafts are drawn, at the highest quality of `r2_sun_shafts` or the extended engine's
-  /// `r2_sunshafts_mode volumetric`.
+  /// Whether the sun scatters light shafts in the froxel volume (`r2_sun_shafts`).
   pub is_sun_shafted: bool,
   /// Whether the level's wall marks are drawn.
   pub is_wallmarked: bool,

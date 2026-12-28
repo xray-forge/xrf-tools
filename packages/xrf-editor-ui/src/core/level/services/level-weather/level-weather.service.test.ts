@@ -278,7 +278,7 @@ describe("LevelWeatherService", () => {
     });
 
     const service: LevelWeatherService = createLevelWeatherService();
-    const shafts = { minimum: 0.3, steps: 15 };
+    const shafts = { minimum: 0.3 };
 
     await mockOpenLevelWeather(service, LEVEL_WEATHER_SELECTED);
     service.setSunShafts(shafts);

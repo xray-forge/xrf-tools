@@ -18,7 +18,7 @@ import { DEFAULT_LEVEL_VIEW_OPTIONS } from "@/core/level/lib/view/level-view-opt
 import { DEFAULT_LEVEL_MANUAL_WEATHER } from "@/core/level/lib/weather/level-manual-weather";
 import { clearLocalStorage } from "@/core/storage";
 
-const STEPS_UNMARCHED: string = "The froxel volumetrics draw the shafts; their steps apply with light shafts.";
+const SHAFTS_UNDRAWN: string = "The froxel volume draws the shafts, and it is off.";
 
 async function renderAction(opening?: ILevelViewOpening): Promise<TLevelViewRenderResult> {
   const descriptor: ILevelViewContainerDescriptor = mockLevelViewContainer();
@@ -105,24 +105,22 @@ describe("LevelSunAction", () => {
     expect(rendered.weather.manual?.sun).toBe("moon_halo_full");
   });
 
-  it("sets the level's sun shafts' steps and the floor under their density", async () => {
+  it("sets the floor under the density of the level's sun shafts, and says when nothing draws them", async () => {
     const rendered = await renderAction();
 
-    act(() => rendered.renderSettings.setRendererOverrides({ volumetric: { mode: ERenderVolumetricMode.FROXELS } }));
+    act(() => rendered.renderSettings.setRendererOverrides({ volumetric: { mode: ERenderVolumetricMode.OFF } }));
     await openSettings(rendered);
 
-    expect(rendered.getByRole("slider", { name: "Steps" })).toBeDisabled();
-    expect(rendered.getByText(STEPS_UNMARCHED)).toBeInTheDocument();
+    expect(rendered.getByText(SHAFTS_UNDRAWN)).toBeInTheDocument();
 
-    act(() => rendered.renderSettings.setRendererOverrides({ volumetric: { mode: ERenderVolumetricMode.SHAFTS } }));
+    act(() => rendered.renderSettings.setRendererOverrides({ volumetric: { mode: ERenderVolumetricMode.FROXELS } }));
 
-    expect(rendered.getByRole("slider", { name: "Steps" })).toHaveAttribute("aria-valuetext", "30");
-    expect(rendered.queryByText(STEPS_UNMARCHED)).toBeNull();
+    expect(rendered.queryByText(SHAFTS_UNDRAWN)).toBeNull();
 
-    rendered.getByRole("slider", { name: "Steps" }).focus();
-    await userEvent.keyboard("{ArrowLeft}");
+    rendered.getByRole("slider", { name: "Minimum" }).focus();
+    await userEvent.keyboard("{ArrowRight}");
 
-    expect(rendered.weather.sunShafts).toEqual({ minimum: 0, steps: 29 });
+    expect(rendered.weather.sunShafts).toEqual({ minimum: 0.01 });
     expect(rendered.getByRole("slider", { name: "Minimum" })).toHaveAttribute("aria-valuemax", "0.5");
   });
 });

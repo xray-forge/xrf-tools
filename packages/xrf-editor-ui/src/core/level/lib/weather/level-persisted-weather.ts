@@ -50,7 +50,7 @@ export interface ILevelPersistedWeather {
   base: Nullable<WeatherDescriptor>;
   /** Cycle and time the manual keyframe was seeded from, or null. */
   seed: Nullable<ILevelWeatherSeed>;
-  /** Steps and minimum density of the sun shafts. */
+  /** Lowest density of the sun shafts. */
   sunShafts: ILevelSunShaftsOptions;
 }
 

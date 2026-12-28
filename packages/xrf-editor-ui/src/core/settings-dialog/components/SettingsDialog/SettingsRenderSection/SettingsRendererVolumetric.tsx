@@ -10,7 +10,7 @@ import { RenderSettingsService } from "@/core/render/services/render-settings";
 import { useRendererOverride } from "./use-renderer-override";
 
 /**
- * Settings of the light scattered by the air: the game's shafts or the froxel volume.
+ * Settings of the light scattered by the air in the froxel volume.
  */
 export function SettingsRendererVolumetric(): ReactElement {
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);

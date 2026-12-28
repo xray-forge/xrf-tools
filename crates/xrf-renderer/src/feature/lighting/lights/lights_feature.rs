@@ -6,8 +6,6 @@ use xrf_renderer_core::FrameEncoder;
 use crate::feature::lighting::lights::lights_pass::LightsPass;
 use crate::feature::lighting::lights::lights_uniform::LightsUniform;
 use crate::feature::lighting::lights::records::light_record::LightRecord;
-use crate::feature::lighting::lights::records::volumetric_light_record::VolumetricLightRecord;
-use crate::feature::lighting::lights::records::volumetric_lights_uniform::VolumetricLightsUniform;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::readback::stats_readback::StatsReadback;
 
@@ -29,11 +27,6 @@ pub(crate) struct LightsFeature {
   /// Records written this frame, nearest first, at most `MAX_LIGHTS`.
   records: Vec<LightRecord>,
   pub record_buffer: wgpu::Buffer,
-  /// Shafts of the shadowed lights this frame, the slices of each, and their shared uniform.
-  volumes: Vec<VolumetricLightRecord>,
-  volume_slices: Vec<u32>,
-  pub volume_buffer: wgpu::Buffer,
-  volumes_uniform: VolumetricLightsUniform,
   pub counts: wgpu::Buffer,
   pub items: wgpu::Buffer,
   /// Settings the passes bin and light this frame's records with.
@@ -64,13 +57,6 @@ impl LightsFeature {
       settings: RenderLightsSettings::default(),
       records: Vec::with_capacity(Self::MAX_LIGHTS),
       record_buffer: storage("light records", (Self::MAX_LIGHTS * size_of::<LightRecord>()) as u64),
-      volumes: Vec::with_capacity(Self::MAX_LIGHTS),
-      volume_slices: Vec::with_capacity(Self::MAX_LIGHTS),
-      volume_buffer: storage(
-        "volumetric lights",
-        (Self::MAX_LIGHTS * size_of::<VolumetricLightRecord>()) as u64,
-      ),
-      volumes_uniform: VolumetricLightsUniform::default(),
       // The clusters' counts, then the binning's two overflow words.
       counts: device.create_buffer(&wgpu::BufferDescriptor {
         label: Some("light cluster counts"),
@@ -87,14 +73,11 @@ impl LightsFeature {
     }
   }
 
-  /// Starts a frame with no lights written, their shafts sharing `volumes`.
-  pub(crate) fn begin(&mut self, settings: RenderLightsSettings, volumes: VolumetricLightsUniform) {
+  /// Starts a frame with no lights written.
+  pub(crate) fn begin(&mut self, settings: RenderLightsSettings) {
     self.settings = settings;
     self.records.clear();
-    self.volumes.clear();
-    self.volume_slices.clear();
     self.report = RenderLightsReport::default();
-    self.volumes_uniform = volumes;
   }
 
   /// Records how many lights in view did not fit the records.
@@ -102,30 +85,25 @@ impl LightsFeature {
     self.report.excess = excess;
   }
 
-  /// Appends a light's record and returns its index, or `None` once `MAX_LIGHTS` are written.
-  pub(crate) fn push(&mut self, record: LightRecord) -> Option<u32> {
+  /// Appends a light's record and returns whether it fits: false once `MAX_LIGHTS` are written.
+  pub(crate) fn push(&mut self, record: LightRecord) -> bool {
     if self.records.len() >= Self::MAX_LIGHTS {
-      return None;
+      return false;
     }
 
     self.records.push(record);
 
-    Some(self.records.len() as u32 - 1)
+    true
   }
 
-  /// Appends a light's record as [`Self::push`] does, and counts it as shadowed.
-  pub(crate) fn push_shadowed(&mut self, record: LightRecord) -> Option<u32> {
-    let index: Option<u32> = self.push(record);
+  /// Appends a light's record as [`Self::push`] does, and counts it as shadowed, and as volumetric where it scatters.
+  pub(crate) fn push_shadowed(&mut self, record: LightRecord) -> bool {
+    let is_pushed: bool = self.push(record);
 
-    self.report.shadowed += u32::from(index.is_some());
+    self.report.shadowed += u32::from(is_pushed);
+    self.report.volumetric += u32::from(is_pushed && record.scatter.x > 0.0);
 
-    index
-  }
-
-  /// Adds a written record's shafts and the slices they draw.
-  pub(crate) fn push_volume(&mut self, volume: VolumetricLightRecord, slices: u32) {
-    self.volumes.push(volume);
-    self.volume_slices.push(slices);
+    is_pushed
   }
 
   /// Returns the next random number a zone's range jitters by, from xorshift64, whose state is never zero.
@@ -140,21 +118,6 @@ impl LightsFeature {
   /// Writes this frame's light settings into `applied`, or none while the lights are off.
   pub(crate) fn describe(&self, applied: &mut RenderAppliedReport) {
     applied.lights = Some(self.settings).filter(|settings| settings.is_enabled);
-  }
-
-  /// Returns whether a shadowed light draws shafts this frame.
-  pub(crate) fn has_volumes(&self) -> bool {
-    !self.volumes.is_empty()
-  }
-
-  /// Returns the slices of each of this frame's shafts, in their order.
-  pub(crate) fn get_volume_slices(&self) -> &[u32] {
-    &self.volume_slices
-  }
-
-  /// Returns the uniform this frame's shafts share.
-  pub(crate) fn get_volumes_uniform(&self) -> &VolumetricLightsUniform {
-    &self.volumes_uniform
   }
 
   /// Writes this frame's records and settings to the GPU, and reports the use of the scene's shadow atlas (`atlas`).
@@ -172,12 +135,6 @@ impl LightsFeature {
 
     if !self.records.is_empty() {
       encoder.write_buffer(&self.record_buffer, 0, bytemuck::cast_slice(&self.records));
-    }
-
-    self.report.volumetric = self.volumes.len() as u32;
-
-    if !self.volumes.is_empty() {
-      encoder.write_buffer(&self.volume_buffer, 0, bytemuck::cast_slice(&self.volumes));
     }
   }
 

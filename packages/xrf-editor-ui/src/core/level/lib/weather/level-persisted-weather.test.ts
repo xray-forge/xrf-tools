@@ -24,7 +24,7 @@ const MEMORY: ILevelPersistedWeather = {
   manual: null,
   seed: null,
   source: ELevelWeatherSource.WEATHER,
-  sunShafts: { minimum: 0.2, steps: 25 },
+  sunShafts: { minimum: 0.2 },
   time: 3_600,
 };
 
@@ -127,7 +127,7 @@ describe("level persisted weather", () => {
     });
     expect(toLevelPersistedWeather({ ...MEMORY, sunShafts: { minimum: 2, quality: "ultra" }, version: 4 })).toEqual({
       ...MEMORY,
-      sunShafts: { minimum: 0.5, steps: 30 },
+      sunShafts: { minimum: 0.5 },
     });
   });
 

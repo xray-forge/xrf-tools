@@ -85,7 +85,7 @@ export class LevelWeatherService {
   @RefObservable()
   public source: ELevelWeatherSource = ELevelWeatherSource.WEATHER;
 
-  /** Steps and minimum density of the sun shafts, stored with the level's weather. */
+  /** Lowest density of the sun shafts, stored with the level's weather. */
   @RefObservable()
   public sunShafts: ILevelSunShaftsOptions = DEFAULT_LEVEL_SUN_SHAFTS_OPTIONS;
 

@@ -429,7 +429,7 @@ level: one of the levels, none listed now
 > help view
 view - lists its commands: debug
   view debug [view|off] - lists the debug views, with the meaning of their colours. With a view, shows it instead of the normal picture; off returns to the normal picture
-view. is a group of 209 variables; `settings list view.` lists them
+view. is a group of 208 variables; `settings list view.` lists them
 
 > help view debug
 view debug [view|off] - lists the debug views, with the meaning of their colours. With a view, shows it instead of the normal picture; off returns to the normal picture
@@ -513,7 +513,7 @@ upscaling. is a group of 5 variables; `settings list upscaling.` lists them
 > help view
 view - lists its commands: debug
   view debug [view|off] - lists the debug views, with the meaning of their colours. With a view, shows it instead of the normal picture; off returns to the normal picture
-view. is a group of 209 variables; `settings list view.` lists them
+view. is a group of 208 variables; `settings list view.` lists them
 
 > help window
 window. is a group of 3 variables; `settings list window.` lists them

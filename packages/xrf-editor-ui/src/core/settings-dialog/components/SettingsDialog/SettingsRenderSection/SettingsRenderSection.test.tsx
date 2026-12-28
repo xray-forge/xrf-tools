@@ -182,9 +182,9 @@ describe("SettingsRenderSection", () => {
       .getByText("Volumetric light", { selector: "h6" })
       .closest("[data-testid=detail-section]")!;
 
-    await userEvent.click(within(volumetric).getByRole("button", { name: "Light shafts" }));
+    await userEvent.click(within(volumetric).getByRole("button", { name: "Off" }));
 
-    expect(settings.rendererFeatures.volumetric.mode).toBe(ERenderVolumetricMode.SHAFTS);
+    expect(settings.rendererFeatures.volumetric.mode).toBe(ERenderVolumetricMode.OFF);
     expect(within(volumetric).getByRole("slider", { name: "Distance" })).toBeDisabled();
   });
 });

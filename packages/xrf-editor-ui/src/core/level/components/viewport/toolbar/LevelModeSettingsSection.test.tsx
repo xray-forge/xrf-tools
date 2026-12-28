@@ -21,8 +21,8 @@ describe("LevelModeSettingsSection", () => {
   it("shows the tuned mode's values disabled under the other, and sets them once it is drawn", async () => {
     const descriptor: ILevelViewContainerDescriptor = mockLevelViewContainer();
 
-    // The settings already draw light shafts, so the view's choice is what enables the froxel volume.
-    descriptor.renderSettings.setRendererOverrides({ volumetric: { mode: ERenderVolumetricMode.SHAFTS } });
+    // The settings draw no volume, so the view's choice is what enables it.
+    descriptor.renderSettings.setRendererOverrides({ volumetric: { mode: ERenderVolumetricMode.OFF } });
 
     const { getByRole, getByText, view } = renderLevelView(
       <LevelModeSettingsSection feature={"volumetric"} />,
@@ -31,7 +31,7 @@ describe("LevelModeSettingsSection", () => {
 
     // The explanation is a visible note, not only a tooltip.
     expect(
-      getByText(explainRenderChoice(RENDER_FEATURE_SCHEMA.volumetric.mode, ERenderVolumetricMode.SHAFTS)).closest(
+      getByText(explainRenderChoice(RENDER_FEATURE_SCHEMA.volumetric.mode, ERenderVolumetricMode.OFF)).closest(
         "[data-testid='editor-popover-note']"
       )
     ).not.toBeNull();
@@ -55,7 +55,7 @@ describe("LevelModeSettingsSection", () => {
   it("sets one value of the tuned mode for the view, the rest left to the settings", async () => {
     const descriptor: ILevelViewContainerDescriptor = mockLevelViewContainer();
 
-    descriptor.renderSettings.setRendererOverrides({ volumetric: { mode: ERenderVolumetricMode.SHAFTS } });
+    descriptor.renderSettings.setRendererOverrides({ volumetric: { mode: ERenderVolumetricMode.OFF } });
 
     const { getByRole, view } = renderLevelView(<LevelModeSettingsSection feature={"volumetric"} />, descriptor);
 

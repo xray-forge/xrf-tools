@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer_contract::{CameraView, RenderAntialiasing, RenderScale, RenderViewOptions};
+use xrf_renderer_contract::{CameraView, RenderAntialiasing, RenderScale, RenderViewOptions, RenderVolumetricMode};
 
 use crate::view::view_lens::ViewLens;
 
@@ -11,6 +11,7 @@ fn asking_everything() -> RenderViewOptions {
   options.show.is_sky_visible = true;
   options.show.is_lens_flared = true;
   options.show.is_sun_shafted = true;
+  options.features.volumetric.mode = RenderVolumetricMode::Froxels;
   options.features.is_occlusion_culled = true;
   options.features.lod.is_impostors = true;
   options.features.antialiasing = RenderAntialiasing::Dlss;
@@ -35,6 +36,7 @@ fn parallel_rays_draw_without_what_needs_an_eye_whichever_view_they_are() {
   let fitted: RenderViewOptions = ViewLens::fit(&options, &view).into_owned();
 
   assert!(!fitted.show.is_sky_visible && !fitted.show.is_lens_flared && !fitted.show.is_sun_shafted);
+  assert_eq!(fitted.features.volumetric.mode, RenderVolumetricMode::Off);
   assert!(!fitted.features.is_occlusion_culled && !fitted.features.lod.is_impostors);
   assert!(!fitted.features.reflections.is_drawn() && !fitted.features.shadows.contact.is_drawn());
   assert_eq!(fitted.features.antialiasing, RenderAntialiasing::Taa);

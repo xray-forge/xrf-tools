@@ -151,7 +151,7 @@ const BASE_PRESET: IRenderFeatureSettings = {
   // Keeps the scene in linear light and tonemaps once at the viewport's size, as an upscaler needs.
   tonemap: ERenderTonemapMode.OUTPUT,
   upscaling: DEFAULT_RENDER_UPSCALING_SETTINGS,
-  // One froxel volume for the sun and every lamp, to 80 m, replaces the engine's shafts.
+  // One froxel volume for the sun and every lamp, to 80 m.
   volumetric: { ...DEFAULT_RENDER_VOLUMETRIC_SETTINGS, distance: 80, mode: ERenderVolumetricMode.FROXELS },
   water: { ...DEFAULT_RENDER_WATER_SETTINGS, mode: ERenderWaterMode.REFRACTIVE },
 };

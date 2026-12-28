@@ -33,8 +33,8 @@ function toInputs(overrides: Partial<ILevelViewOptionsInputs> = {}): ILevelViewO
 }
 
 describe("toLevelViewOptions", () => {
-  it("steps the sunshafts as the sun's popover sets them", () => {
-    const sunShafts = { minimum: 0.25, steps: 15 };
+  it("holds the sunshafts to the least density the sun's popover sets", () => {
+    const sunShafts = { minimum: 0.25 };
 
     expect(toLevelViewOptions(toInputs({ sunShafts })).features.sunShafts).toEqual(sunShafts);
   });

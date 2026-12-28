@@ -124,19 +124,6 @@ struct LightRecord {
   scatter: vec4<f32>,
 }
 
-struct VolumetricLight {
-  near: vec4<f32>,
-  far: vec4<f32>,
-  color: vec4<f32>,
-  frustum: vec4<f32>,
-}
-
-struct VolumetricLights {
-  noise: u32,
-  scroll: f32,
-  scroll_down: f32,
-}
-
 struct GrassModel {
   shape: vec4<f32>,
   is_waving: f32,

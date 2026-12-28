@@ -8,7 +8,7 @@ use crate::feature::weather::render_volumetric_mode::RenderVolumetricMode;
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderVolumetricSettings {
-  /// Light scattered by the air, either X-Ray's shafts or a volume that the sun and every local light scatter in.
+  /// Light scattered by the air, either none or a volume that the sun and the lamps with shafts scatter in.
   pub mode: RenderVolumetricMode,
   /// Scattering strength of the froxel volume; 1 is the designed strength.
   #[setting(min = 0, max = 4)]
@@ -22,10 +22,10 @@ pub struct RenderVolumetricSettings {
 }
 
 impl Default for RenderVolumetricSettings {
-  /// Returns the engine's shafts, with settings for the froxel volume.
+  /// Returns no scattered light, with settings for the froxel volume.
   fn default() -> Self {
     Self {
-      mode: RenderVolumetricMode::Shafts,
+      mode: RenderVolumetricMode::Off,
       intensity: 1.0,
       anisotropy: 0.25,
       distance: 120.0,

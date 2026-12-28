@@ -7,9 +7,8 @@ use crate::feature::weather::sky::dome::sky_haze_pass::SkyHazePass;
 use crate::feature::weather::sky::dome::sky_motion_pass::SkyMotionPass;
 use crate::feature::weather::sky::irradiance::sky_irradiance_pass::SkyIrradiancePass;
 use crate::feature::weather::sky::prefilter::sky_prefilter_pass::SkyPrefilterPass;
-use crate::feature::weather::sun_shafts::sun_shafts_pass::SunShaftsPass;
+use crate::feature::weather::volumetric::composite::volumetric_composite_pass::VolumetricCompositePass;
 use crate::feature::weather::volumetric::froxels::froxel_pass::FroxelPass;
-use crate::feature::weather::volumetric::volumetric_lights::volumetric_light_pass::VolumetricLightPass;
 use crate::feature::weather::water::draw::water_pass::WaterPass;
 use crate::feature::weather::wet::draw::wet_pass::WetPass;
 use crate::feature::weather::wet::puddles::puddle_sites_pass::PuddleSitesPass;
@@ -19,8 +18,8 @@ use crate::pass::build::pipeline_source::PipelineSource;
 #[cfg(test)]
 use crate::shader::generated_modules::GeneratedModules;
 
-/// Passes that draw the weather: the sky with its haze, motion, irradiance and debanding, the sun's shafts, the fog,
-/// the volumetric light, the water, and the wet surfaces with their puddles.
+/// Passes that draw the weather: the sky with its haze, motion, irradiance and debanding, the fog, the volumetric
+/// light, the water, and the wet surfaces with their puddles.
 pub(crate) struct WeatherPasses {
   pub sky_haze: SkyHazePass,
   pub sky_motion: SkyMotionPass,
@@ -28,10 +27,9 @@ pub(crate) struct WeatherPasses {
   pub sky_prefilter: SkyPrefilterPass,
   pub sky_behind: SkyBehindPass,
   pub sky_deband: SkyDebandPass,
-  pub sun_shafts: SunShaftsPass,
   pub fog_scattering: FogScatteringPass,
-  pub volumetric_lights: VolumetricLightPass,
   pub froxels: FroxelPass,
+  pub volumetric_composite: VolumetricCompositePass,
   pub water: WaterPass,
   pub wet: WetPass,
   pub puddle_sites: PuddleSitesPass,
@@ -62,10 +60,9 @@ impl WeatherPasses {
       let sky_prefilter = threads.spawn(move || SkyPrefilterPass::new(source));
       let sky_behind = threads.spawn(move || SkyBehindPass::new(source, view, sky));
       let sky_deband = threads.spawn(move || SkyDebandPass::new(source));
-      let sun_shafts = threads.spawn(move || SunShaftsPass::new(source, view));
       let fog_scattering = threads.spawn(move || FogScatteringPass::new(source, view));
-      let volumetric_lights = threads.spawn(move || VolumetricLightPass::new(source, view, texture));
       let froxels = threads.spawn(move || FroxelPass::new(source, view));
+      let volumetric_composite = threads.spawn(move || VolumetricCompositePass::new(source, view));
       let water = threads.spawn(move || WaterPass::new(queue, source, [view, scene, texture], nothing));
       let wet = threads.spawn(move || WetPass::new(source, view));
       let puddle_sites = threads.spawn(move || PuddleSitesPass::new(source));
@@ -78,10 +75,9 @@ impl WeatherPasses {
         sky_prefilter: PassBuild::join(sky_prefilter)?,
         sky_behind: PassBuild::join(sky_behind)?,
         sky_deband: PassBuild::join(sky_deband)?,
-        sun_shafts: PassBuild::join(sun_shafts)?,
         fog_scattering: PassBuild::join(fog_scattering)?,
-        volumetric_lights: PassBuild::join(volumetric_lights)?,
         froxels: PassBuild::join(froxels)?,
+        volumetric_composite: PassBuild::join(volumetric_composite)?,
         water: PassBuild::join(water)?,
         wet: PassBuild::join(wet)?,
         puddle_sites: PassBuild::join(puddle_sites)?,
@@ -99,10 +95,9 @@ impl WeatherPasses {
     self.sky_prefilter.refresh(source);
     self.sky_behind.refresh(source);
     self.sky_deband.refresh(source);
-    self.sun_shafts.refresh(source);
     self.fog_scattering.refresh(source);
-    self.volumetric_lights.refresh(source);
     self.froxels.refresh(source);
+    self.volumetric_composite.refresh(source);
     self.water.refresh(source);
     self.wet.refresh(source);
     self.puddle_sites.refresh(source);
@@ -129,11 +124,10 @@ impl WeatherPasses {
     use crate::feature::weather::sky::prefilter::sky_prefilter_parameters::SkyPrefilterParameters;
     use crate::feature::weather::sky::prefilter::sky_prefilter_uniform::SkyPrefilterUniform;
     use crate::feature::weather::sky::sky_parameters::SkyParameters;
-    use crate::feature::weather::sun_shafts::sun_shafts_parameters::SunShaftsParameters;
+    use crate::feature::weather::volumetric::composite::volumetric_composite_parameters::VolumetricCompositeParameters;
     use crate::feature::weather::volumetric::froxels::froxel_inject_parameters::FroxelInjectParameters;
     use crate::feature::weather::volumetric::froxels::froxel_integrate_parameters::FroxelIntegrateParameters;
     use crate::feature::weather::volumetric::froxels::froxel_uniform::FroxelUniform;
-    use crate::feature::weather::volumetric::volumetric_lights::volumetric_light_parameters::VolumetricLightParameters;
     use crate::feature::weather::water::draw::water_depth_drawn_parameters::WaterDepthDrawnParameters;
     use crate::feature::weather::water::draw::water_depth_parameters::WaterDepthParameters;
     use crate::feature::weather::water::draw::water_surface_parameters::WaterSurfaceParameters;
@@ -178,8 +172,7 @@ impl WeatherPasses {
       .add::<SkyMotionParameters>("generated/frame/sky_motion")?
       .add::<SkyBehindParameters>("generated/frame/sky_behind")?
       .add::<SkyHazeParameters>("generated/frame/sky_haze")?
-      .add::<SunShaftsParameters<'_>>("generated/frame/sun_shafts")?
-      .add::<VolumetricLightParameters<'_>>("generated/frame/volumetric_lights")?
+      .add::<VolumetricCompositeParameters<'_>>("generated/frame/volumetric_composite")?
       .add::<FroxelInjectParameters<'_>>("generated/frame/froxel_inject")?
       .add::<FroxelIntegrateParameters>("generated/frame/froxel_integrate")?
       .add::<WetPatchParameters<'_>>("generated/frame/wet_patch")?

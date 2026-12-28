@@ -10,7 +10,7 @@ use crate::pass::view::view_binding::ViewBinding;
 /// Fills and integrates the froxels of the volumetric lighting.
 ///
 /// The fill computes the light that the sun and the local lights scatter in each froxel, and its extinction, over the
-/// history. The integration sums them along the view, and the shafts' composite reads the sum at each pixel's depth.
+/// history. The integration sums them along the view, and the composite reads the sum at each pixel's depth.
 pub(crate) struct FroxelPass {
   layouts: [wgpu::BindGroupLayout; 3],
   pipelines: PipelineSet<FroxelPipelines>,

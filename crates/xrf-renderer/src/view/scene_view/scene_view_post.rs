@@ -101,10 +101,10 @@ impl SceneView {
     // Volumetrics, flares, bloom and the resolve, recorded beside the forward passes.
     graph.begin_group("effects");
 
-    // The next frame's reflections read the scene with water and particles but without sun shafts, rain and flares,
-    // which belong to this camera. The target drawn so far is kept for them (`PreviousFrame`), and the frame continues
-    // in the one this frame's reflections have already read.
-    let record: ViewRecord<'a> = self.stages.effects.add_shafts(
+    // The next frame's reflections read the scene with water and particles but without the volumetric light, rain and
+    // flares, which belong to this camera. The target drawn so far is kept for them (`PreviousFrame`), and the frame
+    // continues in the one this frame's reflections have already read.
+    let record: ViewRecord<'a> = self.stages.effects.add_volumetric(
       GraphDeclaration::new(graph, bindings, runtime),
       record,
       ShaftInputs {

@@ -72,10 +72,10 @@ pub struct RenderViewFeatures {
   /// Glass: the engine's, or physically based.
   pub glass: RenderGlassSettings,
   pub grass: RenderGrassSettings,
-  /// Step count and lowest density of the sun's shafts; a tuning value set by the weather.
+  /// Lowest density of the sun's shafts; a tuning value set by the weather.
   #[setting(tuning)]
   pub sun_shafts: RenderSunShafts,
-  /// Light scattered by the air: the engine's shafts, or a froxel volume.
+  /// Light scattered by the air in a froxel volume, or none.
   pub volumetric: RenderVolumetricSettings,
   /// Level of detail of the static geometry.
   pub lod: RenderLodSettings,

@@ -35,7 +35,7 @@ export interface ILevelViewOptions extends ILevelSurfaceOptions {
   isClouded: boolean;
   /** Whether the sun's lens flares are drawn, as with the game's `disable_lens_flare 0`. */
   isLensFlared: boolean;
-  /** Whether the sun's light shafts are drawn, as the game's `r2_sun_shafts` does at its highest quality. */
+  /** Whether the sun scatters light shafts in the froxel volume (`r2_sun_shafts`). */
   isSunShafted: boolean;
   /** Whether the weather's rain is drawn. */
   isRainy: boolean;

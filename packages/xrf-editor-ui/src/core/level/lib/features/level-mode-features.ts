@@ -66,7 +66,7 @@ export const LEVEL_MODE_FEATURES: { readonly [K in TLevelModeFeatureKey]: ILevel
   volumetric: {
     label: "Froxel volume",
     names: ["intensity", "anisotropy", "distance"],
-    off: ERenderVolumetricMode.SHAFTS,
+    off: ERenderVolumetricMode.OFF,
     on: ERenderVolumetricMode.FROXELS,
     settings: RENDER_VOLUMETRIC_SETTINGS,
   },

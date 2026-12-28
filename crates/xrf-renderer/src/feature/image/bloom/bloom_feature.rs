@@ -262,8 +262,8 @@ impl BloomFeature {
   /// Adds the engine's bloom, when built: the high target is reduced into the first target, blurred across into the
   /// second and down back into the first.
   ///
-  /// The high part holds the opaque surfaces, the sky and the sun shafts, drawn before the resolve. The build averages
-  /// the whole footprint of each texel, so the jitter does not change its light.
+  /// The high part holds the opaque surfaces, the sky and the volumetric light, drawn before the resolve. The build
+  /// averages the whole footprint of each texel, so the jitter does not change its light.
   pub(crate) fn add_engine_passes<'a>(
     &self,
     GraphDeclaration { graph, runtime, .. }: GraphDeclaration<'_, 'a>,

@@ -11,7 +11,7 @@ import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-
  * Options of the volumetric lighting mode.
  */
 export const RENDER_VOLUMETRIC_MODE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderVolumetricMode>> = [
-  { label: "Light shafts", value: ERenderVolumetricMode.SHAFTS },
+  { label: "Off", value: ERenderVolumetricMode.OFF },
   { label: "Froxel volume", value: ERenderVolumetricMode.FROXELS },
 ];
 
@@ -30,10 +30,10 @@ export function formatVolumetricDistance(distance: number): string {
 }
 
 /**
- * Returns whether the game's shafts are drawn, so the froxel values change nothing.
+ * Returns whether no volume is drawn, so its values change nothing.
  */
-function isEngineVolumetric(volumetric: TRenderVolumetricSettings): boolean {
-  return volumetric.mode === ERenderVolumetricMode.SHAFTS;
+export function isVolumetricOff(volumetric: TRenderVolumetricSettings): boolean {
+  return volumetric.mode === ERenderVolumetricMode.OFF;
 }
 
 /**
@@ -45,21 +45,21 @@ export const RENDER_VOLUMETRIC_SETTINGS: TRenderSettings<TRenderVolumetricSettin
     anisotropy: {
       control: ERenderSettingControl.SLIDER,
       format: formatVolumetricStrength,
-      isInert: isEngineVolumetric,
+      isInert: isVolumetricOff,
       label: "Anisotropy",
       limits: toRenderLimits(RENDER_FEATURE_SCHEMA.volumetric.anisotropy, 0.05),
     },
     distance: {
       control: ERenderSettingControl.SLIDER,
       format: formatVolumetricDistance,
-      isInert: isEngineVolumetric,
+      isInert: isVolumetricOff,
       label: "Distance",
       limits: toRenderLimits(RENDER_FEATURE_SCHEMA.volumetric.distance, 5),
     },
     intensity: {
       control: ERenderSettingControl.SLIDER,
       format: formatVolumetricStrength,
-      isInert: isEngineVolumetric,
+      isInert: isVolumetricOff,
       label: "Intensity",
       limits: toRenderLimits(RENDER_FEATURE_SCHEMA.volumetric.intensity, 0.05),
     },

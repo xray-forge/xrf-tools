@@ -6580,7 +6580,7 @@
       },
       {
         "name": "view.lights.is_volumetric",
-        "about": "Whether shadowed lights draw light shafts (`r2_volumetric_lights`).",
+        "about": "Whether shadowed lights scatter light shafts in the froxel volume (`r2_volumetric_lights`).",
         "schema": {
           "type": "boolean"
         },
@@ -6619,7 +6619,7 @@
       },
       {
         "name": "view.lights.shaft_strength",
-        "about": "Strength of every lamp's shafts, in both volumetric modes; 1 is the game's.",
+        "about": "Strength of every lamp's shafts; 1 is the game's.",
         "schema": {
           "maximum": 4.0,
           "minimum": 0.0,
@@ -6634,7 +6634,7 @@
       },
       {
         "name": "view.lights.shafts",
-        "about": "Choice of the shadowed lamps that draw light shafts, either X-Ray's or every one.",
+        "about": "Choice of the shadowed lamps that scatter light shafts, either X-Ray's or every one.",
         "schema": {
           "enum": [
             "engine",
@@ -7803,21 +7803,6 @@
         }
       },
       {
-        "name": "view.sun_shafts.steps",
-        "about": "Steps along each ray of the sun's shafts; more give less noise and cost more GPU time.",
-        "schema": {
-          "maximum": 64.0,
-          "minimum": 8.0,
-          "type": "integer"
-        },
-        "words": [],
-        "unset": null,
-        "defaults": {
-          "high": "30",
-          "ultra": "30"
-        }
-      },
-      {
         "name": "view.sun_tint",
         "about": "Share of the weather's sun colour in the sun's hue at the physical light level: 0 uses the atmosphere's alone, 1 the weather's.",
         "schema": {
@@ -7976,22 +7961,22 @@
       },
       {
         "name": "view.volumetric.mode",
-        "about": "Light scattered by the air, either X-Ray's shafts or a volume that the sun and every local light scatter in.",
+        "about": "Light scattered by the air, either none or a volume that the sun and the lamps with shafts scatter in.",
         "schema": {
           "enum": [
-            "shafts",
+            "off",
             "froxels"
           ],
           "type": "string"
         },
         "words": [
           {
-            "name": "shafts",
-            "about": "X-Ray's shafts: the sun's are marched along each pixel's ray, and shadowed lamps draw slices."
+            "name": "off",
+            "about": "No light scattered by the air."
           },
           {
             "name": "froxels",
-            "about": "A grid along the view (froxels) in which the sun and every local light scatter, shadowed and accumulated over frames."
+            "about": "A grid along the view (froxels) in which the sun and the lamps with shafts scatter, shadowed and accumulated over frames."
           }
         ],
         "unset": null,

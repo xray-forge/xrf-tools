@@ -49,7 +49,7 @@ export interface ILevelViewOptionsInputs {
   options: ILevelViewOptions;
   /** Strength of the baked hemisphere occlusion, applied while baked light is on. */
   hemiStrength: number;
-  /** Sun shaft steps and minimum density, applied while sun shafts are on. */
+  /** Lowest density of the sun shafts, applied while sun shafts are on. */
   sunShafts: ILevelSunShaftsOptions;
   /** Impostor switch distance, applied while impostors are on. */
   lod: ILevelLodOptions;
