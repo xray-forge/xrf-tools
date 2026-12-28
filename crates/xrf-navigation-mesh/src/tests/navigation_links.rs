@@ -35,7 +35,7 @@ fn a_ledge_is_a_drop_one_way() {
     mesh.find_nearest_polygon(links[0].end, 0.0, 0.5),
     Some(links[0].polygon)
   );
-  assert_eq!(probe.count_islands(), 2);
+  assert_eq!(probe.mesh.get_island_count(), 2);
   assert_eq!(probe.get_wrong_steps(), []);
 }
 
@@ -57,7 +57,7 @@ fn a_high_way_both_ways_is_a_connection_from_each_end() {
   assert!(links.iter().all(|link| link.kind == NavigationLinkKind::Connection));
   assert_eq!(links.len(), 2);
   assert_eq!(ends[0], (ends[1].1, ends[1].0));
-  assert_eq!(probe.count_islands(), 2);
+  assert_eq!(probe.mesh.get_island_count(), 2);
 }
 
 #[test]

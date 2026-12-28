@@ -196,9 +196,10 @@ impl GameLevelLoader {
       DerivedNavigationMesh { level_name, map }.read(host.get_derived_data().map(Arc::as_ref))?;
 
     log::info!(
-      "Navigation mesh: '{level_name}' has {} polygons and {} links, {:.1} MB kept, ready in {:.1?}",
+      "Navigation mesh: '{level_name}' has {} polygons, {} links and {} islands, {:.1} MB kept, ready in {:.1?}",
       mesh.get_polygon_count(),
       mesh.get_link_count(),
+      mesh.get_island_count(),
       mesh.get_size() as f64 / 1_048_576.0,
       started.elapsed()
     );

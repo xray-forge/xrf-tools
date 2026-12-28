@@ -20,4 +20,3 @@ pub use crate::mesh::navigation_mesh::NavigationMesh;
 pub use crate::mesh::navigation_polygon::NavigationPolygon;
 pub use crate::mesh::navigation_polygon_id::NavigationPolygonId;
 pub use crate::mesh::navigation_portal::NavigationPortal;
-pub use crate::mesh::navigation_reachability::NavigationReachability;

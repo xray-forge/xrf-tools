@@ -1,9 +1,7 @@
 use std::sync::Arc;
 
 use xrf_math::glam::{Vec2, Vec3};
-use xrf_navigation_mesh::{
-  NavigationLinkKind, NavigationMesh, NavigationPolygon, NavigationPolygonId, NavigationReachability,
-};
+use xrf_navigation_mesh::{NavigationLinkKind, NavigationMesh, NavigationPolygon, NavigationPolygonId};
 use xrf_renderer_contract::{RenderOverlay, RenderOverlaySegment};
 
 use crate::draw::game_draw_colors::GameDrawColors;
@@ -13,7 +11,6 @@ use crate::draw::game_draw_overlays::GameDrawOverlays;
 pub(crate) struct GameDrawnNavigation {
   /// Source mesh, identified by allocation.
   mesh: Arc<NavigationMesh>,
-  reachability: NavigationReachability,
   /// Place the overlays are drawn round.
   centre: Vec3,
   pub(crate) overlays: Vec<RenderOverlay>,
@@ -49,13 +46,10 @@ impl GameDrawnNavigation {
 
   /// Draws `mesh` round `centre`.
   pub(crate) fn new(mesh: &Arc<NavigationMesh>, centre: Vec3) -> Self {
-    let reachability: NavigationReachability = NavigationReachability::of_main_island(mesh);
-
     Self {
       mesh: Arc::clone(mesh),
       centre,
-      overlays: Self::draw(mesh, &reachability, centre),
-      reachability,
+      overlays: Self::draw(mesh, centre),
     }
   }
 
@@ -68,12 +62,12 @@ impl GameDrawnNavigation {
   pub(crate) fn follow(&mut self, centre: Vec3) {
     if self.centre.distance(centre) >= Self::STEP {
       self.centre = centre;
-      self.overlays = Self::draw(&self.mesh, &self.reachability, centre);
+      self.overlays = Self::draw(&self.mesh, centre);
     }
   }
 
   /// Draws `mesh` round `centre`, depth-tested as it is dense, but its few links through what stands in front.
-  fn draw(mesh: &NavigationMesh, reachability: &NavigationReachability, centre: Vec3) -> Vec<RenderOverlay> {
+  fn draw(mesh: &NavigationMesh, centre: Vec3) -> Vec<RenderOverlay> {
     let place: Vec2 = Vec2::new(centre.x, centre.z);
     // The floors' colours, then that of ground nobody gets to.
     let colors: Vec<[f32; 3]> = GameDrawColors::NAVIGATION_FLOORS
@@ -94,7 +88,7 @@ impl GameDrawnNavigation {
         continue;
       }
 
-      let shade: usize = if reachability.is_reachable(id) {
+      let shade: usize = if mesh.is_reachable_from_main_island(id) {
         Self::count_floors_under(mesh, polygon) % GameDrawColors::NAVIGATION_FLOORS.len()
       } else {
         GameDrawColors::NAVIGATION_FLOORS.len()

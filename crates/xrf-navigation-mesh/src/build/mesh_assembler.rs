@@ -4,6 +4,7 @@ use xrf_math::glam::Vec3;
 use crate::build::polygon_entries::PolygonEntries;
 use crate::heightfield::walkable_cell::WalkableCell;
 use crate::heightfield::walkable_heightfield::WalkableHeightfield;
+use crate::mesh::navigation_islands::NavigationIslands;
 use crate::mesh::navigation_link::NavigationLink;
 use crate::mesh::navigation_link_kind::NavigationLinkKind;
 use crate::mesh::navigation_mesh::NavigationMesh;
@@ -43,6 +44,7 @@ impl<'a> MeshAssembler<'a> {
         links: vec![],
         height_vertices: vec![],
         height_triangles: vec![],
+        islands: NavigationIslands::default(),
       },
       portals: PolygonEntries::new(),
       seams: TileSeams::default(),
@@ -74,7 +76,7 @@ impl<'a> MeshAssembler<'a> {
     self.mesh.portals = self.portals.into_entries();
     self.mesh.links = links.into_entries();
 
-    Ok(self.mesh)
+    Ok(self.mesh.with_islands())
   }
 
   /// Adds the polygons of the next tile.

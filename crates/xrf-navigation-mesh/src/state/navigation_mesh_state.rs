@@ -2,6 +2,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_math::glam::{Vec2, Vec3};
 
 use crate::build::navigation_mesh_builder::NavigationMeshBuilder;
+use crate::mesh::navigation_islands::NavigationIslands;
 use crate::mesh::navigation_link::NavigationLink;
 use crate::mesh::navigation_link_kind::NavigationLinkKind;
 use crate::mesh::navigation_mesh::NavigationMesh;
@@ -136,12 +137,13 @@ impl NavigationMesh {
         .ok_or_else(|| Self::refuse("holds a link of no kind"))?,
       height_vertices: reader.read_records(height_vertices, Self::create_place)?,
       height_triangles: reader.read_last_bytes(height_triangles)?,
+      islands: NavigationIslands::default(),
     };
 
     mesh.check_lists()?;
     mesh.check_polygons()?;
 
-    Ok(mesh)
+    Ok(mesh.with_islands())
   }
 
   /// Returns an error unless every number is finite and the starts rise from nothing to the ends of their lists.

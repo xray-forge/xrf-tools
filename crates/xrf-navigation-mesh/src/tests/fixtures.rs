@@ -190,34 +190,6 @@ impl MeshProbe<'_> {
     wrong
   }
 
-  /// Returns the number of parts of the mesh no portal joins.
-  pub(crate) fn count_islands(&self) -> usize {
-    let mut seen: BTreeSet<NavigationPolygonId> = BTreeSet::new();
-    let mut islands: usize = 0;
-
-    for id in self.mesh.get_polygon_ids() {
-      let mut open: Vec<NavigationPolygonId> = vec![];
-
-      if seen.insert(id) {
-        islands += 1;
-        open.push(id);
-      }
-
-      while let Some(id) = open.pop() {
-        let neighbours = self
-          .mesh
-          .get_polygon(id)
-          .get_portals()
-          .iter()
-          .map(|portal| portal.polygon);
-
-        open.extend(neighbours.filter(|neighbour| seen.insert(*neighbour)));
-      }
-    }
-
-    islands
-  }
-
   /// Returns the area of the mesh seen from above, in cells.
   pub(crate) fn get_area(&self) -> f32 {
     let area: f32 = self

@@ -19,7 +19,7 @@ fn check_plan(plan: &FloorPlan) -> (usize, f32) {
     assert!(mesh.get_polygon(id).get_area() > 0.0);
   }
 
-  (probe.count_islands(), probe.get_area())
+  (probe.mesh.get_island_count(), probe.get_area())
 }
 
 #[test]

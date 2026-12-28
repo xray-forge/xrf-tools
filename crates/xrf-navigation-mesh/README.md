@@ -50,7 +50,10 @@ The links decide everything. Two cells side by side without a link have a wall b
 ## Lookups and cache
 
 `find_nearest_polygon` returns the ground under or near a point, and `find_polygons` all round a place.
-`NavigationReachability` tells which polygons a creature gets to on foot from the level's main island.
+
+`is_reachable` tells without a search whether a creature gets from one polygon to another on foot: through portals and
+down drops, never across a connection. It goes by the mesh's islands, the parts no portal joins, which are found as a
+mesh is built or restored.
 
 `save_state` turns a mesh into bytes for a cache, and `restore_state` reads them back, refusing any that do not hold a
 whole mesh. A cache's key names `NavigationMeshBuilder::REVISION`, raised when the same cells give another mesh.

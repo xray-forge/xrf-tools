@@ -2,6 +2,7 @@ use std::ops::Range;
 
 use xrf_math::glam::{Vec2, Vec3};
 
+use crate::mesh::navigation_islands::NavigationIslands;
 use crate::mesh::navigation_link::NavigationLink;
 use crate::mesh::navigation_polygon::NavigationPolygon;
 use crate::mesh::navigation_polygon_id::NavigationPolygonId;
@@ -28,6 +29,8 @@ pub struct NavigationMesh {
   pub(crate) links: Vec<NavigationLink>,
   pub(crate) height_vertices: Vec<Vec3>,
   pub(crate) height_triangles: Vec<[u8; 3]>,
+  /// Found from the rest by [`Self::with_islands`], and never saved.
+  pub(crate) islands: NavigationIslands,
 }
 
 impl NavigationMesh {
@@ -39,6 +42,11 @@ impl NavigationMesh {
   /// Returns the number of links.
   pub fn get_link_count(&self) -> usize {
     self.links.len()
+  }
+
+  /// Returns the number of islands, the parts no portal joins.
+  pub fn get_island_count(&self) -> usize {
+    self.islands.get_count()
   }
 
   /// Returns the id of every polygon.
@@ -84,6 +92,36 @@ impl NavigationMesh {
       + size_of_val(self.links.as_slice())
       + size_of_val(self.height_vertices.as_slice())
       + size_of_val(self.height_triangles.as_slice())
+      + self.islands.get_size()
+  }
+
+  /// Returns whether a creature gets on foot from polygon `from` to polygon `to`: through portals and down drops, never
+  /// across a connection.
+  ///
+  /// # Panics
+  ///
+  /// Panics when a polygon is of another mesh and past the last one of this.
+  pub fn is_reachable(&self, from: NavigationPolygonId, to: NavigationPolygonId) -> bool {
+    self
+      .islands
+      .is_reachable(self.islands.get_island(from), self.islands.get_island(to))
+  }
+
+  /// Returns whether a creature gets on foot to polygon `id` from the main island, the largest from above.
+  ///
+  /// # Panics
+  ///
+  /// Panics when `id` is of another mesh and past the last polygon of this one.
+  pub fn is_reachable_from_main_island(&self, id: NavigationPolygonId) -> bool {
+    self
+      .islands
+      .is_reachable(NavigationIslands::MAIN, self.islands.get_island(id))
+  }
+
+  /// Finds the islands of a mesh whose other lists are complete.
+  pub(crate) fn with_islands(mut self) -> Self {
+    self.islands = NavigationIslands::find(&self);
+    self
   }
 
   /// Finds the polygon nearest to `point`: from above first, then in height.

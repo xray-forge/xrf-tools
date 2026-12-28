@@ -1,6 +1,6 @@
 use serde::Serialize;
 use xrf_math::glam::{Vec2, Vec3};
-use xrf_navigation_mesh::{NavigationMesh, NavigationPolygon, NavigationPolygonId, NavigationReachability};
+use xrf_navigation_mesh::{NavigationMesh, NavigationPolygon, NavigationPolygonId};
 
 use crate::read::navigation::game_navigation_link_reading::GameNavigationLinkReading;
 
@@ -32,7 +32,7 @@ impl GameNavigationPolygonReading {
       id: id.get_index(),
       distance_m: polygon.get_distance(place),
       height_m: polygon.get_height(place),
-      is_reachable: NavigationReachability::of_main_island(mesh).is_reachable(id),
+      is_reachable: mesh.is_reachable_from_main_island(id),
       corners_m: polygon.get_corners().map(|corner| corner.to_array()).collect(),
       neighbours: polygon
         .get_portals()
