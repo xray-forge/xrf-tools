@@ -359,6 +359,10 @@ debug = "line-tables-only"
 [profile.dev.package."*"]
 debug = false
 
+# Its tests look for their own lines in a dump, also in CI, which builds the rest without any debug information.
+[profile.dev.package.xrf-minidump]
+debug = "line-tables-only"
+
 # Development with full debug information, in its own target directory, for stepping through and inspecting in a
 # debugger.
 [profile.debugging]

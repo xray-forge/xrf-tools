@@ -6,6 +6,8 @@ use std::time::Duration;
 pub(crate) struct GameFirstPanic {
   is_claimed: AtomicBool,
   text: OnceLock<String>,
+  /// Reason that it left no dump.
+  dump_error: OnceLock<String>,
   is_reported: Mutex<bool>,
   reported: Condvar,
 }
@@ -16,6 +18,7 @@ impl GameFirstPanic {
     Self {
       is_claimed: AtomicBool::new(false),
       text: OnceLock::new(),
+      dump_error: OnceLock::new(),
       is_reported: Mutex::new(false),
       reported: Condvar::new(),
     }
@@ -30,6 +33,16 @@ impl GameFirstPanic {
   /// Keeps the claimed panic as logged.
   pub(crate) fn keep(&self, text: String) -> &str {
     self.text.get_or_init(|| text)
+  }
+
+  /// Keeps the reason that the panic left no dump.
+  pub(crate) fn keep_dump_error(&self, error: String) {
+    let _ = self.dump_error.set(error);
+  }
+
+  /// Returns the reason that the panic left no dump, if one was asked for and failed.
+  pub(crate) fn get_dump_error(&self) -> Option<&str> {
+    self.dump_error.get().map(String::as_str)
   }
 
   /// Returns the panic as logged, once it is kept.

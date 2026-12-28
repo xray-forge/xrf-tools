@@ -78,7 +78,8 @@ impl fmt::Display for GameCrashReport {
     write!(formatter, "\n{}", self.context.run)?;
 
     if let Some(panic) = &self.panic {
-      write!(formatter, "\n{panic}\n")?;
+      // The run may have survived it, and stopped on a later one that only the log tells.
+      write!(formatter, "\nFirst panic of the run:\n{panic}\n")?;
     }
 
     Ok(())

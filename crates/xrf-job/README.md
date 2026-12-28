@@ -135,7 +135,8 @@ priority returns `false`.
 ## Notice a stuck thread
 
 A thread that works in turns, such as a frame loop, holds a `ThreadHeartbeat`. It calls `beat` at the start of each
-turn, and `rest` before a wait that may take any time. Each costs one load and one store.
+turn, and `rest` before a wait that may take any time. Each costs one load and one store. A long wait deep inside a turn
+goes in `ThreadHeartbeat::rest_during`.
 
 ```rust
 use xrf_job::{ThreadHeartbeat, ThreadPulse};

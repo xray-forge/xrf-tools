@@ -88,7 +88,7 @@ impl GameCrashReports {
     xrf_fs::create_dir_all(&self.directory)?;
 
     if !directory.join(Self::REPORT_FILE).is_file() {
-      self.prune(report.is_freeze());
+      self.prune(&directory, report.is_freeze());
     }
 
     xrf_fs::create_dir_all(&directory)?;
@@ -111,15 +111,21 @@ impl GameCrashReports {
   }
 
   /// Removes the oldest reports of freezes, or of crashes, so that at most [`Self::KEPT_REPORTS`] remain with the new
-  /// one. Only directories that hold a report count, so nothing else here is touched.
-  fn prune(&self, is_freeze: bool) {
+  /// one at `created`. Only directories that hold a report or a dump count, so nothing else here is touched.
+  fn prune(&self, created: &Path, is_freeze: bool) {
     let Ok(entries) = xrf_fs::read_dir(&self.directory) else {
       return;
     };
     let mut directories: Vec<PathBuf> = entries
       .filter_map(Result::ok)
       .map(|entry| entry.path())
-      .filter(|path| path.join(Self::REPORT_FILE).is_file())
+      .filter(|path| path != created)
+      // A dump alone is left by a monitor that ended before the report.
+      .filter(|path| {
+        [Self::REPORT_FILE, Self::DUMP_FILE]
+          .iter()
+          .any(|file| path.join(file).is_file())
+      })
       .filter(|path| {
         path
           .extension()

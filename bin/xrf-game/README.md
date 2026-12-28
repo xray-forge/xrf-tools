@@ -577,7 +577,7 @@ user's local data directory (`com.xrf.game`). The editor shares `appdata/`.
 
 `--no-cache` or the `cache.is_enabled` setting turns the caches off.
 
-A run that ends in a panic, or a game's run that ends in an error or a native crash, saves a crash report: `report.txt`
+A panic, a native crash of a game's run, or an error that ends a run in a window saves a crash report: `report.txt`
 (the error, everything the `about` panel shows as it last stood, and a panic's backtrace) plus copies of the log and
 `settings.ltx`. A panic or a native crash adds `crash.dmp`, a minidump with every thread's stack. After an attended run
 ends this way, an error dialog names the report's directory.
@@ -587,7 +587,7 @@ the run is gone, and then ends. A run whose monitor does not answer saves the re
 without a dump. The development command `crash <kind>` crashes the game on purpose to check this.
 
 A game that freezes gets a report and a dump too, at most three a run. It is frozen once its main, render or game loop
-thread has worked on one turn for 20 s, not counting time in which the whole process stood still. The report names the
+thread has worked on one turn for 30 s, not counting time in which the whole process stood still. The report names the
 stuck threads, and later tells how the freeze ended. The game is never ended for it, and no dialog shows. The
 development command `freeze <seconds>` stops the main thread on purpose to check this.
 

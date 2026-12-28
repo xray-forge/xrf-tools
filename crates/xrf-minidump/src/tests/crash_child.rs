@@ -111,7 +111,9 @@ impl Dump {
 impl CrashMonitorHandler for Dump {
   fn take_message(&self, _message: Vec<u8>) {}
 
-  fn place_dump(&self) -> XrfResult<PathBuf> {
+  fn report_crash(&self, _cause: CrashCause) {}
+
+  fn place_dump(&self, _is_crash: bool) -> XrfResult<PathBuf> {
     Ok(self.get_unfinished())
   }
 
@@ -119,8 +121,6 @@ impl CrashMonitorHandler for Dump {
     dump.expect("the dump is written");
     xrf_fs::rename(self.get_unfinished(), &self.file).expect("the dump is named");
   }
-
-  fn report_crash(&self, _cause: CrashCause) {}
 }
 
 pub(super) fn remove(dump: &Path) {

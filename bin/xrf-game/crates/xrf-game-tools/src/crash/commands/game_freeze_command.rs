@@ -27,7 +27,7 @@ impl GameFreezeCommand {
 impl CommandDeclaration for GameFreezeCommand {
   const NAME: &'static str = "freeze";
   const ABOUT: &'static str = "stops the main thread for the seconds, at most 120, to check the freeze report, which a \
-    run saves once a thread stands still for 20 s. The window does not answer meanwhile";
+    run saves once a thread stands still for 30 s. The window does not answer meanwhile";
 
   type Availability = Development;
   type Arguments = GameFreezeArguments;

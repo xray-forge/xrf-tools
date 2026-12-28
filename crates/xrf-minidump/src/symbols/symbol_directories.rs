@@ -62,17 +62,22 @@ impl SymbolDirectories {
       .map(PathBuf::as_path)
       .chain(beside)
       .map(|directory| directory.join(&name))
-      .chain(Some(path.to_path_buf()).filter(|path| !Self::is_network_path(path)))
+      .chain(Some(path.to_path_buf()).filter(|path| Self::is_local_path(path)))
       .filter(|path| path.is_file())
       .collect()
   }
 
-  /// Returns whether `path` begins with two separators of either kind, as a Windows network path does.
-  pub(crate) fn is_network_path(path: &Path) -> bool {
+  /// Returns whether `path` is one of this machine: `C:\...`, `/...` or a bare name. Windows has many ways to write a
+  /// network path, so anything else is taken for one.
+  pub(crate) fn is_local_path(path: &Path) -> bool {
     let path: Cow<'_, str> = path.to_string_lossy();
-    let mut start = path.chars();
 
-    matches!((start.next(), start.next()), (Some('/' | '\\'), Some('/' | '\\')))
+    match path.as_bytes() {
+      [drive, b':', b'/' | b'\\', ..] => drive.is_ascii_alphabetic(),
+      [b'/', b'/' | b'\\' | b'?', ..] => false,
+      [b'/', ..] => true,
+      name => !name.iter().any(|byte| matches!(byte, b'/' | b'\\' | b':')),
+    }
   }
 
   /// Returns the first candidate that `read` finds to be the module's own.

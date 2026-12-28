@@ -2,16 +2,16 @@ use std::path::Path;
 
 use framehop::aarch64::ArchAarch64;
 use framehop::x86_64::ArchX86_64;
-use minidump::system_info::Cpu;
+use minidump::system_info::{Cpu, Os};
 use minidump::{Minidump, MinidumpException, MinidumpModuleList, MinidumpSystemInfo};
-use minidump_unwind::{CallStack, FrameTrust, StackFrame};
+use minidump_unwind::{FrameTrust, StackFrame};
 use xrf_collections::{BTreeSet, HashMap};
 use xrf_error::{XrfError, XrfResult};
 
 use crate::module::{DumpModule, ModuleImage};
 use crate::report::{CrashDumpFrame, CrashDumpModule, CrashDumpReport, CrashDumpThread, SymbolsState};
 use crate::symbols::{DwarfSymbols, Found, PdbSymbols, SourceLocation, SymbolDirectories};
-use crate::unwind::ThreadWalker;
+use crate::unwind::{ThreadWalker, WalkedStack};
 
 /// Minidump of a crashed program.
 pub struct CrashDump {
@@ -22,6 +22,8 @@ pub struct CrashDump {
 struct NamedModule<'a> {
   module: &'a DumpModule,
   symbols: SymbolsState,
+  /// Whether the module's own file was found, by which its calls are walked.
+  has_image: bool,
   locations: HashMap<u32, Vec<SourceLocation>>,
 }
 
@@ -52,7 +54,7 @@ impl CrashDump {
     let exception: Option<MinidumpException<'_>> = self.dump.get_stream().ok();
     let walker: ThreadWalker<'_> = ThreadWalker::new(&self.dump, &system, &modules, exception.as_ref())?;
     let modules: Vec<DumpModule> = DumpModule::list(&modules, system.os, &walker.memory);
-    let stacks: Vec<CallStack> = match system.cpu {
+    let stacks: Vec<WalkedStack> = match system.cpu {
       Cpu::X86_64 => walker.walk::<ArchX86_64>(&modules, directories)?,
       Cpu::Arm64 => walker.walk::<ArchAarch64>(&modules, directories)?,
       cpu => {
@@ -68,14 +70,16 @@ impl CrashDump {
     let mut threads: Vec<CrashDumpThread> = stacks
       .iter()
       .map(|stack| CrashDumpThread {
-        id: stack.thread_id,
-        name: stack.thread_name.clone().filter(|name| !name.is_empty()),
-        is_crashed: walker.crashed == Some(stack.thread_id),
+        id: stack.calls.thread_id,
+        name: stack.calls.thread_name.clone().filter(|name| !name.is_empty()),
+        is_crashed: walker.crashed == Some(stack.calls.thread_id),
         frames: stack
+          .calls
           .frames
           .iter()
-          .flat_map(|frame| Self::expand(frame, &modules))
+          .flat_map(|frame| Self::expand(frame, &modules, system.os))
           .collect(),
+        is_cut: stack.is_cut,
       })
       .collect();
 
@@ -99,6 +103,7 @@ impl CrashDump {
           id: named.module.id.map(|id| id.to_string()),
           is_program: named.module.is_program,
           symbols: named.symbols,
+          has_image: named.has_image,
         })
         .collect(),
       threads,
@@ -106,7 +111,7 @@ impl CrashDump {
   }
 
   /// Returns the calls at one address: those inlined into its function first, then the function itself.
-  fn expand(frame: &StackFrame, modules: &[NamedModule<'_>]) -> Vec<CrashDumpFrame> {
+  fn expand(frame: &StackFrame, modules: &[NamedModule<'_>], os: Os) -> Vec<CrashDumpFrame> {
     let place = modules
       .iter()
       .find_map(|named| Some((named, named.module.find_offset(frame.instruction)?)));
@@ -120,7 +125,12 @@ impl CrashDump {
       file: None,
       line: None,
       is_inlined: false,
-      is_guessed: matches!(frame.trust, FrameTrust::Scan | FrameTrust::CfiScan),
+      is_guessed: match frame.trust {
+        FrameTrust::Scan | FrameTrust::CfiScan => true,
+        // Windows code keeps no frame pointers, so the walk by them is one more search of the stack there.
+        FrameTrust::FramePointer => os == Os::Windows,
+        _ => false,
+      },
     };
 
     if locations.is_empty() {
@@ -147,10 +157,10 @@ impl CrashDump {
 
 impl<'a> NamedModule<'a> {
   /// Names the addresses of `stacks` in `module` by its symbols; `None` for a module that no stack passes through.
-  fn name(module: &'a DumpModule, stacks: &[CallStack], directories: &SymbolDirectories) -> Option<Self> {
+  fn name(module: &'a DumpModule, stacks: &[WalkedStack], directories: &SymbolDirectories) -> Option<Self> {
     let offsets: BTreeSet<u32> = stacks
       .iter()
-      .flat_map(|stack| &stack.frames)
+      .flat_map(|stack| &stack.calls.frames)
       .filter_map(|frame| module.find_offset(frame.instruction))
       .collect();
 
@@ -161,23 +171,26 @@ impl<'a> NamedModule<'a> {
     let offsets: Vec<u32> = offsets.into_iter().collect();
     let image: Found<ModuleImage> = directories.find_image(module);
     let mut is_mismatched: bool = image.is_mismatched;
-    let locations: Option<HashMap<u32, Vec<SourceLocation>>> = if module.has_pdb() {
+    let has_image: bool = image.file.is_some();
+    let located: Option<XrfResult<HashMap<u32, Vec<SourceLocation>>>> = if module.has_pdb() {
       let pdb = directories.find_pdb(module, image.file.as_ref());
 
       is_mismatched |= pdb.is_mismatched;
-      pdb.file.and_then(|path| PdbSymbols::locate(&path, &offsets).ok())
+      pdb.file.map(|path| PdbSymbols::locate(&path, &offsets))
     } else {
-      image.file.and_then(|image| DwarfSymbols::locate(&image, &offsets).ok())
+      image.file.map(|image| DwarfSymbols::locate(&image, &offsets))
     };
 
     Some(Self {
       module,
-      symbols: match &locations {
-        Some(_) => SymbolsState::Found,
+      symbols: match &located {
+        Some(Ok(locations)) if !locations.is_empty() => SymbolsState::Found,
+        Some(Err(_)) => SymbolsState::Unreadable,
         None if is_mismatched => SymbolsState::Mismatched,
-        None => SymbolsState::Missing,
+        Some(Ok(_)) | None => SymbolsState::Missing,
       },
-      locations: locations.unwrap_or_default(),
+      has_image,
+      locations: located.and_then(Result::ok).unwrap_or_default(),
     })
   }
 }

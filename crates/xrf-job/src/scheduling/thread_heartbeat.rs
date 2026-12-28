@@ -28,6 +28,25 @@ struct Shared {
   beats: AtomicU64,
 }
 
+impl Shared {
+  fn beat(&self) {
+    let beats: u64 = self.beats.load(Ordering::Relaxed);
+
+    // The next odd count.
+    self.beats.store((beats + 1) | 1, Ordering::Relaxed);
+  }
+
+  fn rest(&self) {
+    let beats: u64 = self.beats.load(Ordering::Relaxed);
+
+    self.beats.store(beats + (beats & 1), Ordering::Relaxed);
+  }
+
+  fn is_in_turn(&self) -> bool {
+    self.beats.load(Ordering::Relaxed) % 2 == 1
+  }
+}
+
 impl ThreadHeartbeat {
   /// Starts the heartbeat of the calling thread at rest. `name` is the thread's own, by which a dump shows it too.
   pub fn start(name: &'static str) -> Self {
@@ -47,17 +66,35 @@ impl ThreadHeartbeat {
 
   /// Starts a turn, which ends the last one.
   pub fn beat(&self) {
-    let beats: u64 = self.shared.beats.load(Ordering::Relaxed);
-
-    // The next odd count.
-    self.shared.beats.store((beats + 1) | 1, Ordering::Relaxed);
+    self.shared.beat();
   }
 
   /// Ends the turn before a wait, which may take any time.
   pub fn rest(&self) {
-    let beats: u64 = self.shared.beats.load(Ordering::Relaxed);
+    self.shared.rest();
+  }
 
-    self.shared.beats.store(beats + (beats & 1), Ordering::Relaxed);
+  /// Runs `wait` with the calling thread at rest, for a wait deep in its turn that may take any time and ends by itself.
+  /// A new turn starts after it. A thread without a heartbeat, or at rest already, just waits.
+  pub fn rest_during<T>(wait: impl FnOnce() -> T) -> T {
+    let current: SystemThreadId = SystemThreadId::of_current();
+    let resting: Option<Arc<Shared>> = Self::lock()
+      .iter()
+      // No id is known on Linux, where every thread has the same.
+      .find(|shared| current.0 != 0 && shared.thread == current && shared.is_in_turn())
+      .cloned();
+
+    if let Some(shared) = &resting {
+      shared.rest();
+    }
+
+    let waited: T = wait();
+
+    if let Some(shared) = &resting {
+      shared.beat();
+    }
+
+    waited
   }
 
   /// Reads every heartbeat of the process, in the order they started.

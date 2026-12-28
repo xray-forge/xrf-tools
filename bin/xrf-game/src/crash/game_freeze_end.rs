@@ -9,6 +9,6 @@ pub enum GameFreezeEnd {
   Ended,
   /// The game stopped on a crash, which has a report of its own.
   Crashed,
-  /// The process ended without a word, as when its player ends it from outside.
-  Killed,
+  /// The process ended without a word: it was ended from outside, or by the limit of its own shutdown.
+  Unexplained,
 }

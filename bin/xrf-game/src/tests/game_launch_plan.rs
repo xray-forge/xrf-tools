@@ -616,15 +616,16 @@ fn takes_a_run_as_attended_unless_a_bridge_or_a_verb_with_no_person_watching_sta
 }
 
 #[test]
-fn reports_an_error_as_a_crash_only_for_a_run_of_a_game() {
-  for (words, is_game) in [
-    (vec!["xrf-game"], true),
-    (vec!["xrf-game", "console"], true),
-    (vec!["xrf-game", "verify", "a.jsonl"], true),
-    (vec!["xrf-game", "validate-configs"], false),
-    (vec!["xrf-game", "import-definitions", "out"], false),
+fn watches_every_run_of_a_game_and_reports_an_error_only_of_one_in_a_window() {
+  for (words, is_game, is_error_reported) in [
+    (vec!["xrf-game"], true, true),
+    (vec!["xrf-game", "console"], true, false),
+    (vec!["xrf-game", "verify", "a.jsonl"], true, false),
+    (vec!["xrf-game", "validate-configs"], false, false),
+    (vec!["xrf-game", "import-definitions", "out"], false, false),
   ] {
     assert_eq!(run(&words).is_game(), is_game, "{words:?}");
+    assert_eq!(run(&words).is_error_reported(), is_error_reported, "{words:?}");
   }
 }
 

@@ -20,6 +20,12 @@ fn finds_the_executable_of_a_running_process() {
   );
 }
 
+#[cfg(target_os = "macos")]
+#[test]
+fn knows_a_process_without_a_debugger() {
+  assert!(!Process::is_current_traced());
+}
+
 #[test]
 fn knows_a_process_that_exited_as_not_running() {
   // Kept until the end: Windows then still opens the exited process, and gives its id to no other.

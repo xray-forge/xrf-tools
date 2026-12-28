@@ -5,6 +5,7 @@ use std::task::{Wake, Waker};
 use std::time::{Duration, Instant};
 
 use xrf_error::{XrfError, XrfResult};
+use xrf_job::{ThreadHeartbeat, ThreadPulse};
 
 use crate::clock::loop_clock::LoopClock;
 use crate::loop_stepper::LoopStepper;
@@ -239,6 +240,37 @@ impl Wake for CountingWake {
 
   fn wake_by_ref(self: &Arc<Self>) {
     self.0.fetch_add(1, Ordering::AcqRel);
+  }
+}
+
+#[test]
+fn beats_while_it_runs_and_while_it_is_paused() {
+  let read = || -> Vec<ThreadPulse> {
+    ThreadHeartbeat::read_all()
+      .into_iter()
+      .filter(|pulse| pulse.name == "xrf-game-loop")
+      .collect()
+  };
+
+  for session in [
+    LoopSession::default(),
+    LoopSession {
+      paused_by: Some(DEVELOPER),
+      ..LoopSession::default()
+    },
+  ] {
+    let _game: GameLoop<TestState> = start_session(session);
+    let started: Vec<ThreadPulse> = read();
+    let deadline: Instant = Instant::now() + WAIT;
+
+    while read().iter().all(|pulse| {
+      started
+        .iter()
+        .all(|earlier| earlier.thread != pulse.thread || earlier == pulse)
+    }) {
+      assert!(Instant::now() < deadline, "the thread never beats");
+      std::thread::sleep(Duration::from_millis(1));
+    }
   }
 }
 

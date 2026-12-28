@@ -10,6 +10,7 @@ pub(crate) mod game_crash_monitor;
 pub(crate) mod game_crash_report;
 pub(crate) mod game_crash_reports;
 pub(crate) mod game_crash_watch;
+pub(crate) mod game_dump_subject;
 pub(crate) mod game_first_panic;
 pub(crate) mod game_freeze;
 pub(crate) mod game_freeze_detector;

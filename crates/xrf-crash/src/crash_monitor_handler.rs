@@ -10,16 +10,17 @@ pub trait CrashMonitorHandler: Send + Sync {
   /// Takes a message of the program, in the program's own format.
   fn take_message(&self, message: Vec<u8>);
 
-  /// Returns the file for the program's dump, asked for or of a native crash. Its directory is made.
+  /// Reports a native crash. Its dump follows, and may end the monitor, so save what is known now.
+  fn report_crash(&self, cause: CrashCause);
+
+  /// Returns the file for the program's next dump: of the crash just reported if `is_crash`, else one it asked for. The
+  /// file's directory is made.
   ///
   /// # Errors
   ///
   /// Returns an error when no dump can be kept.
-  fn place_dump(&self) -> XrfResult<PathBuf>;
+  fn place_dump(&self, is_crash: bool) -> XrfResult<PathBuf>;
 
   /// Takes the dump's file, or the reason there is none.
   fn take_dump(&self, dump: XrfResult<PathBuf>);
-
-  /// Reports a native crash, after its dump was taken.
-  fn report_crash(&self, cause: CrashCause);
 }

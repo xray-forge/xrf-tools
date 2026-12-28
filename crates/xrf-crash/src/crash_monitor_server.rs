@@ -1,6 +1,7 @@
 use std::io;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
 
 use minidumper::{Error, LoopAction, MinidumpBinary, ServerHandler};
 use xrf_error::{XrfError, XrfResult};
@@ -24,15 +25,16 @@ struct Received {
   parts: Vec<u8>,
   /// File the dump is being written to.
   written: Option<PathBuf>,
-  /// Cause of the native crash being dumped; `None` for a dump the program asked for.
-  cause: Option<CrashCause>,
+  /// Whether the next dump is of a native crash, not one the program asked for.
+  is_crash: bool,
 }
 
 impl<H: CrashMonitorHandler> CrashMonitorServer<H> {
-  pub(crate) fn new(handler: Arc<H>) -> Self {
+  /// Creates the server of `handler`. A call of it that takes over `limit` ends the process.
+  pub(crate) fn new(handler: Arc<H>, limit: Duration) -> Self {
     Self {
       handler,
-      watchdog: CrashMonitorWatchdog::start(),
+      watchdog: CrashMonitorWatchdog::start(limit),
       received: Mutex::default(),
     }
   }
@@ -43,7 +45,8 @@ impl<H: CrashMonitorHandler> CrashMonitorServer<H> {
 
   /// Creates the dump's file, with its directory, where the handler places it.
   fn create_dump(&self) -> XrfResult<(File, PathBuf)> {
-    let path: PathBuf = self.handler.place_dump()?;
+    let is_crash: bool = std::mem::take(&mut self.lock().is_crash);
+    let path: PathBuf = self.handler.place_dump(is_crash)?;
 
     if let Some(directory) = path.parent() {
       xrf_fs::create_dir_all(directory)?;
@@ -52,16 +55,9 @@ impl<H: CrashMonitorHandler> CrashMonitorServer<H> {
     Ok((File::create(&path)?, path))
   }
 
-  /// Gives the handler the end of the dump, and the native crash it is of, if any.
+  /// Gives the handler the end of the dump.
   fn finish_dump(&self, dump: XrfResult<PathBuf>) {
-    let cause: Option<CrashCause> = self.lock().cause.take();
-
     self.handler.take_dump(dump);
-
-    if let Some(cause) = cause {
-      self.handler.report_crash(cause);
-    }
-
     self.watchdog.leave();
   }
 }
@@ -118,7 +114,17 @@ impl<H: CrashMonitorHandler> ServerHandler for CrashMonitorServer<H> {
         self.handler.take_message(message);
         self.watchdog.leave();
       }
-      CrashMessage::CAUSE => received.cause = CrashCause::from_bytes(&buffer),
+      CrashMessage::CAUSE => {
+        received.is_crash = true;
+
+        drop(received);
+
+        if let Some(cause) = CrashCause::from_bytes(&buffer) {
+          self.watchdog.enter();
+          self.handler.report_crash(cause);
+          self.watchdog.leave();
+        }
+      }
       _ => {}
     }
   }

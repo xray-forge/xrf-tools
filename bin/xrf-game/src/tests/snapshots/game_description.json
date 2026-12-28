@@ -1560,7 +1560,7 @@
       },
       {
         "name": "freeze",
-        "about": "stops the main thread for the seconds, at most 120, to check the freeze report, which a run saves once a thread stands still for 20 s. The window does not answer meanwhile",
+        "about": "stops the main thread for the seconds, at most 120, to check the freeze report, which a run saves once a thread stands still for 30 s. The window does not answer meanwhile",
         "availability": "development",
         "usage": "<seconds>",
         "input": {

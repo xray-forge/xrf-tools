@@ -58,6 +58,12 @@ impl Process {
     PlatformStreams::withhold();
   }
 
+  /// Returns whether a debugger follows the calling process.
+  #[cfg(target_os = "macos")]
+  pub fn is_current_traced() -> bool {
+    PlatformProcess::is_current_traced()
+  }
+
   /// Ends the calling process at once with exit `code`, running no destructor and no exit handler.
   ///
   /// It is for a process whose threads are stuck: `std::process::exit` can wait on them forever. Flush the log first.

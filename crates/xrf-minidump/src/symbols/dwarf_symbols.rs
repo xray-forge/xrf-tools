@@ -22,7 +22,7 @@ impl DwarfSymbols {
     let mut located: HashMap<u32, Vec<SourceLocation>> = HashMap::default();
 
     for &offset in offsets {
-      let locations: Vec<SourceLocation> = Self::locate_address(&loader, image.base.saturating_add(u64::from(offset)));
+      let locations: Vec<SourceLocation> = Self::locate_address(&loader, image.base, offset);
 
       if !locations.is_empty() {
         located.insert(offset, locations);
@@ -32,7 +32,8 @@ impl DwarfSymbols {
     Ok(located)
   }
 
-  fn locate_address(loader: &Loader, address: u64) -> Vec<SourceLocation> {
+  fn locate_address(loader: &Loader, base: u64, offset: u32) -> Vec<SourceLocation> {
+    let address: u64 = base.saturating_add(u64::from(offset));
     let mut locations: Vec<SourceLocation> = Vec::new();
 
     if let Ok(mut frames) = loader.find_frames(address) {
@@ -54,8 +55,12 @@ impl DwarfSymbols {
     }
 
     // Debug data may name a function without its path, which the symbol table always has. Inlined calls are not in it.
-    if let Some(name) = loader.find_symbol(address) {
-      let name: String = addr2line::demangle_auto(Cow::Borrowed(name), None).into_owned();
+    // A stripped executable keeps one symbol, for its start, which would name every address.
+    if let Some(symbol) = loader
+      .find_symbol_info(address)
+      .filter(|symbol| symbol.address() != base)
+    {
+      let name: String = addr2line::demangle_auto(Cow::Borrowed(symbol.name()), None).into_owned();
 
       match locations.last_mut() {
         Some(location) => location.function = Some(name),

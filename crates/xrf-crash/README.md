@@ -23,13 +23,14 @@ struct Reports;
 impl CrashMonitorHandler for Reports {
   fn take_message(&self, _message: Vec<u8>) {}
 
-  fn place_dump(&self) -> XrfResult<PathBuf> {
+  // Called before the crash's dump, so that the report is safe even if the dump never ends.
+  fn report_crash(&self, _cause: CrashCause) {}
+
+  fn place_dump(&self, _is_crash: bool) -> XrfResult<PathBuf> {
     Ok(PathBuf::from("crashes/crash.dmp"))
   }
 
   fn take_dump(&self, _dump: XrfResult<PathBuf>) {}
-
-  fn report_crash(&self, _cause: CrashCause) {}
 }
 
 const FLAG: &str = "--crash-monitor";
@@ -83,6 +84,10 @@ silent end can be told apart.
 ## Limits
 
 - Windows and macOS only. The crate is empty on Linux.
+- A monitor stuck in one call for ten seconds, such as in a dump, ends itself, so the program is let go.
+- On Windows a second thread that crashes during the first one's dump may end the process before the dump is whole.
+- On macOS a crashed program ends with code 139 instead of its signal, so the system writes no crash report of its own.
+  Under a debugger `CrashClient::start` refuses, as each breakpoint would be a crash.
 - The monitor's socket is in the temporary directory, whose path may be at most about 70 bytes long.
 
 ## Checks

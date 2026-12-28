@@ -1,5 +1,5 @@
 use std::path::{Path, PathBuf};
-use std::process::{self, Child, Command, Stdio};
+use std::process::{self, Child, Command, ExitStatus, Stdio};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use std::{panic, thread};
@@ -10,6 +10,7 @@ use crate::crash_cause::CrashCause;
 use crate::crash_client::CrashClient;
 use crate::crash_monitor::CrashMonitor;
 use crate::crash_monitor_handler::CrashMonitorHandler;
+use crate::crash_monitor_watchdog::CrashMonitorWatchdog;
 use crate::deliberate_crash::DeliberateCrash;
 use crate::tests::crash_end::CrashEnd;
 
@@ -21,8 +22,14 @@ impl CrashChild {
   const DIRECTORY: &'static str = "XRF_CRASH_TEST_DIRECTORY";
   const END: &'static str = "XRF_CRASH_TEST_END";
 
+  /// Time the program has to end, far more than it takes.
+  const PROGRAM_LIMIT: Duration = Duration::from_secs(60);
+
   /// Time the monitor has to end after the program, far more than it takes.
   const MONITOR_LIMIT: Duration = Duration::from_secs(20);
+
+  /// Time that the monitor's call may take when it is to hang.
+  const HANGING_LIMIT: Duration = Duration::from_secs(1);
 
   /// Longer than one part holds.
   pub(super) const MESSAGE_SIZE: usize = 10_000;
@@ -42,7 +49,7 @@ impl CrashChild {
     let socket: PathBuf = CrashClient::get_socket(Self::NAME, program.id());
 
     assert_eq!(
-      program.wait().expect("the program ends").success(),
+      Self::wait(&mut program).success(),
       !matches!(end, CrashEnd::Crash(_) | CrashEnd::DumpsAndCrash),
       "a program that crashes says so to whoever started it"
     );
@@ -73,6 +80,29 @@ impl CrashChild {
     std::env::var_os(Self::DIRECTORY).map(PathBuf::from)
   }
 
+  fn is_ending_by(end: CrashEnd) -> bool {
+    std::env::var(Self::END).is_ok_and(|text| text == format!("{end:?}"))
+  }
+
+  /// Waits for `program` to end, which a broken crash handler would never let it do.
+  fn wait(program: &mut Child) -> ExitStatus {
+    let deadline: Instant = Instant::now() + Self::PROGRAM_LIMIT;
+
+    loop {
+      if let Some(status) = program.try_wait().expect("the program is watched") {
+        return status;
+      }
+
+      if Instant::now() > deadline {
+        let _ = program.kill();
+
+        panic!("the program never ends");
+      }
+
+      thread::sleep(Duration::from_millis(5));
+    }
+  }
+
   /// Returns the file of the program's dump.
   pub(super) fn get_dump(directory: &Path) -> PathBuf {
     directory.join("dumps").join("crash.dmp")
@@ -92,7 +122,17 @@ impl CrashMonitorHandler for Files {
     xrf_fs::write(self.directory.join("message"), message).expect("the message is written");
   }
 
-  fn place_dump(&self) -> XrfResult<PathBuf> {
+  fn report_crash(&self, cause: CrashCause) {
+    xrf_fs::write(self.directory.join("cause"), cause.to_string()).expect("the cause is written");
+  }
+
+  fn place_dump(&self, is_crash: bool) -> XrfResult<PathBuf> {
+    assert_eq!(
+      self.directory.join("cause").exists(),
+      is_crash,
+      "a crash is reported before its dump"
+    );
+
     Ok(CrashChild::get_dump(&self.directory))
   }
 
@@ -100,10 +140,6 @@ impl CrashMonitorHandler for Files {
     if dump.is_err() {
       xrf_fs::write(self.directory.join("no-dump"), "").expect("the failure is written");
     }
-  }
-
-  fn report_crash(&self, cause: CrashCause) {
-    xrf_fs::write(self.directory.join("cause"), cause.to_string()).expect("the cause is written");
   }
 }
 
@@ -116,7 +152,13 @@ fn runs_the_monitor() {
   // The test harness takes the socket for the name of one more test, which it does not find.
   let socket: PathBuf = std::env::args_os().next_back().expect("the socket").into();
 
-  CrashMonitor::run(&socket, Arc::new(Files { directory })).expect("the monitor runs");
+  let limit: Duration = if CrashChild::is_ending_by(CrashEnd::HangingMonitor) {
+    CrashChild::HANGING_LIMIT
+  } else {
+    CrashMonitorWatchdog::LIMIT
+  };
+
+  CrashMonitor::run_within(limit, &socket, Arc::new(Files { directory })).expect("the monitor runs");
 }
 
 #[test]

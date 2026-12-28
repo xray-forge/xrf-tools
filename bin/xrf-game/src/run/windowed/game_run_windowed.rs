@@ -1,8 +1,10 @@
+use std::io;
 use std::panic::{self, AssertUnwindSafe};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::task::Waker;
-use std::thread;
+use std::thread::{self, JoinHandle};
+use std::time::{Duration, Instant};
 
 use xrf_cache::AppCache;
 use xrf_error::{XrfError, XrfResult};
@@ -46,6 +48,9 @@ pub(crate) struct GameRunWindowed<'a> {
 }
 
 impl<'a> GameRunWindowed<'a> {
+  /// Time that the end of a stuck shutdown waits for the log.
+  const LOG_LIMIT: Duration = Duration::from_secs(1);
+
   /// Creates the run of `plan`, with its files in `directories`, which play keeps up to date in `context`.
   pub(crate) fn new(
     plan: &'a GameWindowedPlan,
@@ -323,11 +328,18 @@ impl<'a> GameRunWindowed<'a> {
 
   /// Ends the process of a shutdown stuck at `step`, with [`GameExit::FAILURE_CODE`].
   fn abandon_shutdown(step: GameShutdownStep) {
-    log::error!(
-      "The shutdown is stuck at {step:?} after {:?}, so the process ends without finishing it",
-      GameLaunch::SHUTDOWN_LIMIT
-    );
-    log::logger().flush();
+    // Logged on another thread, since the one that is stuck may hold the log.
+    let logged: io::Result<JoinHandle<()>> = thread::Builder::new().spawn(move || {
+      log::error!(
+        "The shutdown is stuck at {step:?} after {:?}, so the process ends without finishing it",
+        GameLaunch::SHUTDOWN_LIMIT
+      );
+    });
+    let deadline: Instant = Instant::now() + Self::LOG_LIMIT;
+
+    while logged.as_ref().is_ok_and(|logged| !logged.is_finished()) && Instant::now() < deadline {
+      thread::sleep(Duration::from_millis(5));
+    }
 
     Process::terminate_current(GameExit::FAILURE_CODE)
   }

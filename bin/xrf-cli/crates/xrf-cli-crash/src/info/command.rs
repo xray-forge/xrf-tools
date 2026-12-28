@@ -128,8 +128,14 @@ impl InfoCommand {
       xrf_output::info!(output, "{index:>4}: {}", Self::format_frame(frame));
 
       if let Some(file) = &frame.file {
-        xrf_output::info!(output, "        at {file}:{}", frame.line.unwrap_or_default());
+        let line: String = frame.line.map(|line| format!(":{line}")).unwrap_or_default();
+
+        xrf_output::info!(output, "        at {file}{line}");
       }
+    }
+
+    if thread.is_cut {
+      xrf_output::info!(output, "      further callers are left out");
     }
   }
 
@@ -155,8 +161,15 @@ impl InfoCommand {
     };
 
     match program.symbols {
+      SymbolsState::Found if !program.has_image => xrf_output::warning!(
+        output,
+        "{} itself was not found, only its symbols, so its callers are guesses and some may be missing. Pass a folder \
+         that holds it by that name with --symbols",
+        program.name
+      ),
       SymbolsState::Found => {}
       SymbolsState::Missing => Self::warn_of_symbols(output, program, "were not found"),
+      SymbolsState::Unreadable => Self::warn_of_symbols(output, program, "are damaged"),
       SymbolsState::Mismatched => Self::warn_of_symbols(output, program, "are of another build, and were not used"),
     }
   }

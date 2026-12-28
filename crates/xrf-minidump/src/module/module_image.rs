@@ -41,7 +41,13 @@ impl ModuleImage {
         .map_err(invalid)?
         .map(|info| ModuleId::of_windows(info.guid(), info.age())),
     };
-    let pdata: Option<Vec<u8>> = Self::read_section(&file, ".pdata");
+    let (text_svma, text): (Option<Range<u64>>, Option<Vec<u8>>) = Self::read_section(&file, "__text")
+      .or_else(|| Self::read_section(&file, ".text"))
+      .unzip();
+    let (rdata_svma, rdata): (Option<Range<u64>>, Option<Vec<u8>>) = Self::read_section(&file, ".rdata").unzip();
+    let (xdata_svma, xdata): (Option<Range<u64>>, Option<Vec<u8>>) = Self::read_section(&file, ".xdata").unzip();
+    let pdata: Option<Vec<u8>> = Self::read_section(&file, ".pdata")
+      .map(|(_, rows)| Self::keep_whole_functions(&rows, base, text_svma.clone().unwrap_or_default()));
 
     Ok(Self {
       id,
@@ -49,21 +55,21 @@ impl ModuleImage {
       functions: pdata.as_deref().map(Self::read_functions).unwrap_or_default(),
       sections: ExplicitModuleSectionInfo {
         base_svma: base,
-        text_svma: Self::find_section(&file, "__text").or_else(|| Self::find_section(&file, ".text")),
-        text: Self::read_section(&file, "__text").or_else(|| Self::read_section(&file, ".text")),
+        text_svma,
+        text,
         stubs_svma: Self::find_section(&file, "__stubs"),
         stub_helper_svma: Self::find_section(&file, "__stub_helper"),
-        unwind_info: Self::read_section(&file, "__unwind_info"),
+        unwind_info: Self::read_section(&file, "__unwind_info").map(|(_, bytes)| bytes),
         eh_frame_svma: Self::find_section(&file, "__eh_frame"),
-        eh_frame: Self::read_section(&file, "__eh_frame"),
+        eh_frame: Self::read_section(&file, "__eh_frame").map(|(_, bytes)| bytes),
         text_segment_svma: text_segment
           .as_ref()
           .map(|segment| segment.address()..segment.address().saturating_add(segment.size())),
         pdata,
-        rdata_svma: Self::find_section(&file, ".rdata"),
-        rdata: Self::read_section(&file, ".rdata"),
-        xdata_svma: Self::find_section(&file, ".xdata"),
-        xdata: Self::read_section(&file, ".xdata"),
+        rdata_svma,
+        rdata,
+        xdata_svma,
+        xdata,
         ..ExplicitModuleSectionInfo::default()
       },
       path,
@@ -96,14 +102,35 @@ impl ModuleImage {
       .map(|function| function.start)
   }
 
-  /// Reads the function table of a 64-bit Windows image: rows of a start, an end and an unwind entry.
+  /// Reads the function table of a 64-bit Windows image.
   fn read_functions(pdata: &[u8]) -> Vec<Range<u32>> {
+    let (rows, _) = pdata.as_chunks::<12>();
+
+    rows.iter().map(Self::read_function).collect()
+  }
+
+  /// Reads a row of the function table: a start, an end and an unwind entry.
+  fn read_function(&[a, b, c, d, e, f, g, h, ..]: &[u8; 12]) -> Range<u32> {
+    u32::from_le_bytes([a, b, c, d])..u32::from_le_bytes([e, f, g, h])
+  }
+
+  /// Returns the rows of the function table without those of a damaged file, on which the unwinder would panic: with an
+  /// end before the start, or in part outside the code at `text`.
+  pub(crate) fn keep_whole_functions(pdata: &[u8], base: u64, text: Range<u64>) -> Vec<u8> {
     let (rows, _) = pdata.as_chunks::<12>();
 
     rows
       .iter()
-      .map(|&[a, b, c, d, e, f, g, h, ..]| u32::from_le_bytes([a, b, c, d])..u32::from_le_bytes([e, f, g, h]))
-      .filter(|function| function.start < function.end)
+      .filter(|row| {
+        let function: Range<u32> = Self::read_function(row);
+        let start: u64 = base.saturating_add(u64::from(function.start));
+        let end: u64 = base.saturating_add(u64::from(function.end));
+        let is_apart: bool = end <= text.start || start >= text.end;
+
+        start < end && (is_apart || (start >= text.start && end <= text.end))
+      })
+      .flatten()
+      .copied()
       .collect()
   }
 
@@ -113,7 +140,15 @@ impl ModuleImage {
     Some(section.address()..section.address().saturating_add(section.size()))
   }
 
-  fn read_section(file: &object::File<'_>, name: &str) -> Option<Vec<u8>> {
-    file.section_by_name(name)?.data().ok().map(<[u8]>::to_vec)
+  /// Returns the section's bytes in the file with their addresses, which are fewer than the section's where the file
+  /// ends it early.
+  fn read_section(file: &object::File<'_>, name: &str) -> Option<(Range<u64>, Vec<u8>)> {
+    let section = file.section_by_name(name)?;
+    let bytes: Vec<u8> = section.data().ok()?.to_vec();
+
+    Some((
+      section.address()..section.address().saturating_add(bytes.len() as u64),
+      bytes,
+    ))
   }
 }

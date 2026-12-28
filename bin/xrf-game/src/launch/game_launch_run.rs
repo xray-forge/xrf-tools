@@ -57,13 +57,19 @@ impl GameLaunchRun {
     }
   }
 
-  /// Returns whether the run plays a game, so that an error ending it is reported as a crash. A run that only reads
-  /// configs saves a report for a panic alone.
+  /// Returns whether the run plays a game, so that a monitor watches it for native crashes and freezes.
   pub fn is_game(&self) -> bool {
     match self {
       Self::Windowed(_) | Self::Verify { .. } | Self::Console(_) => true,
       Self::ValidateConfigs { .. } | Self::ImportDefinitions { .. } => false,
     }
+  }
+
+  /// Returns whether an error that ends the run is reported as a crash. A run without a window tells it where it was
+  /// started, and is refused so often that its reports would push out the crashes. A panic before the error is reported
+  /// for any run.
+  pub fn is_error_reported(&self) -> bool {
+    matches!(self, Self::Windowed(_))
   }
 
   /// Returns whether a person is assumed to watch the run, so that a dialog may wait for them. Only a window is watched

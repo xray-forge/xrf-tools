@@ -19,6 +19,8 @@ assert!(process.find_executable().is_ok_and(|executable| executable.is_some()));
   the expected program before trusting an id read from a file.
 - `Process::get_current_load_address` tells where the executable was loaded, to read recorded code addresses with the
   build's symbols later.
+- `Process::is_current_traced` tells whether a debugger follows the process, on macOS only: there a crash handler takes
+  the debugger's place.
 - `Process::terminate_current` runs no destructor and no exit handler. Use it only when threads are stuck, and flush the
   log first.
 - `ProcessActivity::hold` keeps the process at full speed until it is dropped, for unwatched work whose results are

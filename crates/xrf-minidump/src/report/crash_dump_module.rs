@@ -13,4 +13,6 @@ pub struct CrashDumpModule {
   /// Whether this is the crashed program's executable.
   pub is_program: bool,
   pub symbols: SymbolsState,
+  /// Whether the module's own file was found. Without it the callers of its functions on Windows are guessed.
+  pub has_image: bool,
 }

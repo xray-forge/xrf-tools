@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 use std::{io, thread};
 
 use minidumper::{Server, SocketName};
@@ -8,6 +9,7 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::crash_monitor_handler::CrashMonitorHandler;
 use crate::crash_monitor_server::CrashMonitorServer;
+use crate::crash_monitor_watchdog::CrashMonitorWatchdog;
 
 /// Monitor of one program's crashes, run in a process of its own.
 pub struct CrashMonitor;
@@ -29,6 +31,15 @@ impl CrashMonitor {
   /// Returns an error when the socket cannot be opened or fails. A call of the handler that takes over ten seconds ends
   /// the process instead, so the program does not wait for ever.
   pub fn run(socket: &Path, handler: Arc<impl CrashMonitorHandler + 'static>) -> XrfResult<()> {
+    Self::run_within(CrashMonitorWatchdog::LIMIT, socket, handler)
+  }
+
+  /// Does as [`Self::run`], with another `limit` of a call.
+  pub(crate) fn run_within(
+    limit: Duration,
+    socket: &Path,
+    handler: Arc<impl CrashMonitorHandler + 'static>,
+  ) -> XrfResult<()> {
     let mut server: Server = Server::with_name(SocketName::Path(socket))
       .map_err(|error| XrfError::internal(format!("the socket '{}' cannot be opened: {error}", socket.display())))?;
     let is_ended: Arc<AtomicBool> = Arc::default();
@@ -42,7 +53,7 @@ impl CrashMonitor {
     });
 
     server
-      .run(Box::new(CrashMonitorServer::new(handler)), &is_ended, None)
+      .run(Box::new(CrashMonitorServer::new(handler, limit)), &is_ended, None)
       .map_err(|error| XrfError::internal(format!("the crash monitor stopped: {error}")))
   }
 }

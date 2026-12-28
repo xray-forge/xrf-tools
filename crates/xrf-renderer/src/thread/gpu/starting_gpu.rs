@@ -5,6 +5,7 @@ use std::time::Instant;
 use wgpu::util::StagingBelt;
 use xrf_cache::DerivedDataCache;
 use xrf_error::{XrfError, XrfResult};
+use xrf_job::ThreadHeartbeat;
 use xrf_renderer_core::{FrameEncoder, GraphRuntime, PipelineCache};
 use xrf_streaming::LoadWorkers;
 
@@ -144,7 +145,8 @@ impl StartingGpu {
   pub(crate) fn release(mut self) {
     self.surfaces.swapchains.clear();
 
-    if self.build.join().is_err() {
+    // The build compiles every shader, which takes a slow machine long and is no freeze.
+    if ThreadHeartbeat::rest_during(|| self.build.join()).is_err() {
       log::error!("The renderer's passes panicked while built");
     }
   }

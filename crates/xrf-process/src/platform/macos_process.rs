@@ -46,6 +46,29 @@ impl PlatformProcess {
     }))
   }
 
+  /// Returns whether a debugger follows the calling process. A system that does not tell is taken for no.
+  pub(crate) fn is_current_traced() -> bool {
+    /// `PROC_FLAG_TRACED` of the system's `sys/proc_info.h`.
+    const TRACED: u32 = 2;
+
+    let size: libc::c_int = libc::c_int::try_from(size_of::<libc::proc_bsdinfo>()).unwrap_or_default();
+    let mut info: MaybeUninit<libc::proc_bsdinfo> = MaybeUninit::zeroed();
+
+    // SAFETY: `info` is live and writable, and holds the byte count passed, which the call writes no further than.
+    let written: libc::c_int = unsafe {
+      libc::proc_pidinfo(
+        libc::getpid(),
+        libc::PROC_PIDTBSDINFO,
+        0,
+        info.as_mut_ptr().cast(),
+        size,
+      )
+    };
+
+    // SAFETY: every field is an integer or bytes, for which both the initial zeros and any written value are valid.
+    written == size && unsafe { info.assume_init() }.pbi_flags & TRACED != 0
+  }
+
   pub(crate) fn find_executable(id: u32) -> io::Result<Option<PathBuf>> {
     let Ok(id) = libc::c_int::try_from(id) else {
       return Ok(None);

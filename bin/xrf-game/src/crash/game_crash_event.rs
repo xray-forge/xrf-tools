@@ -10,6 +10,8 @@ pub(crate) enum GameCrashEvent {
   Running,
   /// The run froze. Its dump is asked for next.
   Frozen(GameFreeze),
+  /// The freeze that lasts took another thread. No dump follows.
+  Spread(GameFreeze),
   /// The run went on after a freeze, having stood still for `seconds` in all.
   Unfrozen { seconds: u32 },
   /// First panic of the process, as logged. The run may survive it.

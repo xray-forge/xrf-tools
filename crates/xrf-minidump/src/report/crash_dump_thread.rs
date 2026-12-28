@@ -12,4 +12,6 @@ pub struct CrashDumpThread {
   pub is_crashed: bool,
   /// Calls, the innermost first.
   pub frames: Vec<CrashDumpFrame>,
+  /// Whether further callers were left out past a limit, as after an endless recursion.
+  pub is_cut: bool,
 }

@@ -40,6 +40,10 @@ impl CrashClient {
   #[cfg(windows)]
   const MONITOR_FLAGS: u32 = 0x0800_0000 | 0x0000_0200;
 
+  /// Exit code of a process that crashed on macOS, as a shell tells a segmentation fault.
+  #[cfg(target_os = "macos")]
+  const CRASH_CODE: u8 = 139;
+
   /// Time a started monitor has to answer.
   const START_LIMIT: Duration = Duration::from_secs(10);
 
@@ -52,8 +56,16 @@ impl CrashClient {
   ///
   /// # Errors
   ///
-  /// Returns an error when the monitor does not start or answer, or when the process already catches its crashes.
+  /// Returns an error when the monitor does not start or answer, or when the process already catches its crashes. So it
+  /// does under a debugger on macOS, whose breakpoints would be taken for crashes.
   pub fn start(name: &str, mut monitor: Command) -> XrfResult<Self> {
+    #[cfg(target_os = "macos")]
+    if Process::is_current_traced() {
+      return Err(XrfError::unsupported(
+        "a debugger follows the process, and gets its crashes",
+      ));
+    }
+
     let socket: PathBuf = Self::get_socket(name, std::process::id());
 
     // The program's own streams may be a protocol's or a pipe's, and a monitor holding them would keep them open.
@@ -90,7 +102,8 @@ impl CrashClient {
     let subject: Arc<AtomicU32> = Arc::new(AtomicU32::new(Self::ASKING_THREAD));
     let asked: Arc<AtomicU32> = Arc::clone(&subject);
 
-    // SAFETY: the callback only writes to and reads from an open socket, with no allocation and no lock.
+    // SAFETY: the callback takes no lock and allocates nothing itself, and only writes to and reads from open sockets.
+    // Windows may allocate for a thread's first use of a socket, which no crash handler inside the process can rule out.
     let event = unsafe {
       crash_handler::make_crash_event(move |context| Self::report(&crashes, context, asked.load(Ordering::Relaxed)))
     };
@@ -151,11 +164,12 @@ impl CrashClient {
     #[cfg(target_os = "macos")]
     let is_dumped: bool = self.handler.simulate_exception(None);
 
-    if is_dumped {
-      Ok(())
-    } else {
-      Err(XrfError::internal("the crash monitor did not answer"))
+    if !is_dumped {
+      return Err(XrfError::internal("the crash monitor did not answer"));
     }
+
+    // On macOS a request counts as answered after 5 s, so only an answer to this tells that the dump has ended.
+    self.lock().ping().map_err(|error| Self::gone(&error))
   }
 
   fn lock(&self) -> MutexGuard<'_, Client> {
@@ -167,7 +181,11 @@ impl CrashClient {
     messages
       .send_message(kind, part)
       .and_then(|()| messages.ping())
-      .map_err(|error| XrfError::internal(format!("the crash monitor is gone: {error}")))
+      .map_err(|error| Self::gone(&error))
+  }
+
+  fn gone(error: &minidumper::Error) -> XrfError {
+    XrfError::internal(format!("the crash monitor is gone: {error}"))
   }
 
   fn open(socket: &Path, deadline: Instant) -> XrfResult<Client> {
@@ -195,7 +213,7 @@ impl CrashClient {
       crashes.send_message(CrashMessage::CAUSE, CrashCause::of_context(context).to_bytes())
     };
     // The monitor may read a crash before an earlier message, so the cause's receipt is waited for. It also tells a
-    // gone monitor at once, which a request for a dump learns only after its time limit on macOS.
+    // gone monitor at once, which a request for a dump does not on macOS.
     let is_dumped: bool = told
       .and_then(|()| crashes.ping())
       .and_then(|()| {
@@ -207,7 +225,33 @@ impl CrashClient {
       })
       .is_ok();
 
+    #[cfg(target_os = "macos")]
+    if is_dumped {
+      // Waits for a dump that outlasts the request's 5 s. The monitor closes the connection once the dump has ended.
+      let _ = crashes.ping();
+
+      if Self::is_fatal(context) {
+        // `crash-handler` would now free memory and take a lock while every other thread is suspended, perhaps holding
+        // the one it needs, so the process would never end.
+        Process::terminate_current(Self::CRASH_CODE);
+      }
+    }
+
     CrashEventResult::Handled(is_dumped && !Self::is_left_to_runtime(context))
+  }
+
+  /// Returns whether the process cannot go on after the crash. It may after a guarded resource or a resource limit, and
+  /// an abort ends it by itself.
+  #[cfg(target_os = "macos")]
+  fn is_fatal(context: &CrashContext) -> bool {
+    const BAD_ACCESS: u32 = 1;
+    const BAD_INSTRUCTION: u32 = 2;
+    const ARITHMETIC: u32 = 3;
+    const BREAKPOINT: u32 = 6;
+
+    context
+      .exception
+      .is_some_and(|exception| [BAD_ACCESS, BAD_INSTRUCTION, ARITHMETIC, BREAKPOINT].contains(&exception.kind))
   }
 
   /// Creates the context of a dump as of `thread` from the `context` of the thread that asks.

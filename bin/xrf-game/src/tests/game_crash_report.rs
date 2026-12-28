@@ -121,7 +121,7 @@ fn keeps_the_reason_the_runs_context_and_the_whole_panic_in_the_reports_file() {
     "{text}"
   );
   assert!(text.contains("\n  Command line: \"C:\\Games\\X R F\\xrf-game.exe\" --seed 7\n"));
-  assert!(text.contains("\n\nPanicked on thread 'main'"));
+  assert!(text.contains("\n\nFirst panic of the run:\nPanicked on thread 'main'"));
   assert!(text.ends_with(&format!("frame {}\n", GameCrashReport::PANIC_LINES + 3)));
 }
 
@@ -168,8 +168,11 @@ fn keeps_the_newest_reports_and_leaves_other_directories_alone() {
   let directory: PathBuf = temporary_directory("crash-reports-pruned");
   let reports: GameCrashReports = GameCrashReports::new(directory.clone());
   let foreign: PathBuf = directory.join("0000-placed-by-hand");
+  let unfinished: PathBuf = directory.join("2026-12-07T19-23-24Z.1");
 
   xrf_fs::create_dir_all(&foreign).expect("a directory without a report is made");
+  xrf_fs::create_dir_all(&unfinished).expect("the directory is made");
+  xrf_fs::write(unfinished.join(GameCrashReports::DUMP_FILE), "half").expect("a dump without a report is left");
 
   for process in 0..GameCrashReports::KEPT_REPORTS as u32 + 2 {
     let mut crash: GameCrashReport = report(GameCrashCause::Panic, None, None);
@@ -207,7 +210,10 @@ fn keeps_the_newest_reports_and_leaves_other_directories_alone() {
 
   assert_eq!(names.len(), GameCrashReports::KEPT_REPORTS + 2, "{names:?}");
   assert_eq!(names[0], "0000-placed-by-hand");
-  assert_eq!(names[1], "2026-12-07T19-23-25Z.1002", "the two oldest go");
+  assert_eq!(
+    names[1], "2026-12-07T19-23-25Z.1002",
+    "the dump without a report and the two oldest go"
+  );
   assert_eq!(
     names.last().map(String::as_str),
     Some("2026-12-07T19-23-25Z.4242.freeze"),
@@ -257,7 +263,7 @@ impl Watch {
   fn panic(&self) -> PathBuf {
     self.tell(GameCrashEvent::Panicked(panic_of(3)));
 
-    let file: PathBuf = self.monitor.place_dump().expect("the dump has a place");
+    let file: PathBuf = self.monitor.place_dump(false).expect("the dump has a place");
     let directory: &Path = file.parent().expect("the crash's directory");
 
     assert_eq!(
@@ -277,17 +283,31 @@ impl Watch {
       threads: vec![GameFrozenThread {
         name: String::from("main"),
         id: 7,
-        seconds: 20,
+        seconds: 30,
       }],
       end: None,
     }));
 
-    let file: PathBuf = self.monitor.place_dump().expect("the dump has a place");
+    let file: PathBuf = self.monitor.place_dump(false).expect("the dump has a place");
     let directory: &Path = file.parent().expect("the freeze's directory");
 
-    assert!(read_report(directory).contains(" for 20 s.\n\nBuild"));
+    assert!(read_report(directory).contains(" for 30 s.\nNo dump was saved: it was not finished\n"));
     self.monitor.take_dump(Err(XrfError::internal("the disk is full")));
-    assert!(read_report(directory).contains(" for 20 s.\nNo dump was saved: "));
+    assert!(read_report(directory).contains(" for 30 s.\nNo dump was saved: "));
+
+    directory.to_path_buf()
+  }
+
+  /// Crashes natively as a run does, with the crash reported before its dump. Returns the crash's directory.
+  fn crash(&self) -> PathBuf {
+    self.monitor.report_crash(cause());
+
+    let file: PathBuf = self.monitor.place_dump(true).expect("the crash's dump has a place");
+    let directory: &Path = file.parent().expect("the crash's directory");
+
+    assert!(read_report(directory).contains(".\nNo dump was saved: it was not finished\n"));
+    self.monitor.take_dump(Ok(file.clone()));
+    assert!(!read_report(directory).contains("No dump was saved"));
 
     directory.to_path_buf()
   }
@@ -308,11 +328,13 @@ fn cause() -> CrashCause {
 #[test]
 fn reports_a_native_crash_from_what_the_run_last_told_its_monitor() {
   let watch: Watch = Watch::start("crash-monitor-native");
-  let file: PathBuf = watch.monitor.place_dump().expect("the dump has a place");
+
+  watch.monitor.report_crash(cause());
+
+  let file: PathBuf = watch.monitor.place_dump(true).expect("the dump has a place");
   let saved: &Path = file.parent().expect("the crash's directory");
 
   watch.monitor.take_dump(Err(XrfError::internal("the disk is full")));
-  watch.monitor.report_crash(cause());
 
   let text: String = read_report(saved);
 
@@ -340,11 +362,11 @@ fn reports_a_panic_beside_the_dump_taken_at_it_and_no_crash_after_it() {
   let saved: PathBuf = watch.panic();
 
   watch.tell(GameCrashEvent::Stopped(GameCrashCause::Panic));
-  watch.monitor.place_dump().expect_err("the run has its report");
+  watch.monitor.report_crash(cause());
+  watch.monitor.place_dump(true).expect_err("the run has its report");
   watch
     .monitor
     .take_dump(Err(XrfError::internal("the run has its report")));
-  watch.monitor.report_crash(cause());
 
   let text: String = read_report(&saved);
 
@@ -391,7 +413,7 @@ fn tells_the_end_of_a_freeze_in_its_report_and_tells_no_player_of_it() {
     assert_eq!(watch.count_reports(), 1);
 
     let text: String = read_report(&saved);
-    let (_, end) = text.split_once(" for 20 s.").expect("the freeze");
+    let (_, end) = text.split_once(" for 30 s.").expect("the freeze");
 
     end
       .split_once("\nNo dump was saved")
@@ -412,7 +434,7 @@ fn tells_the_end_of_a_freeze_in_its_report_and_tells_no_player_of_it() {
   );
   assert_eq!(
     read_end("crash-monitor-frozen-killed", &[GameCrashEvent::Running]),
-    " It was ended from outside before it went on."
+    " The process ended before it was seen to go on."
   );
 }
 
@@ -420,16 +442,39 @@ fn tells_the_end_of_a_freeze_in_its_report_and_tells_no_player_of_it() {
 fn reports_a_crash_in_a_freeze_apart_from_it() {
   let watch: Watch = Watch::start("crash-monitor-frozen-crash");
   let frozen: PathBuf = watch.freeze();
-  let file: PathBuf = watch.monitor.place_dump().expect("the crash's dump has a place");
-  let crashed: &Path = file.parent().expect("the crash's directory");
-
-  watch.monitor.take_dump(Ok(file.clone()));
-  watch.monitor.report_crash(cause());
+  let crashed: PathBuf = watch.crash();
 
   assert_ne!(frozen, crashed);
-  assert!(read_report(crashed).contains("\nThe game stopped on a native crash: "));
+  assert!(read_report(&crashed).contains("\nThe game stopped on a native crash: "));
   assert!(watch.monitor.finish().is_some(), "the player is told of the crash");
-  assert!(read_report(&frozen).contains(" for 20 s. It then crashed, which has a report of its own.\n"));
+  assert!(read_report(&frozen).contains(" for 30 s. It then crashed, which has a report of its own.\n"));
+}
+
+#[test]
+fn keeps_the_dumps_of_a_freeze_a_panic_and_a_crash_at_one_time_apart() {
+  let watch: Watch = Watch::start("crash-monitor-at-once");
+  let freeze: GameFreeze = GameFreeze {
+    threads: Vec::new(),
+    end: None,
+  };
+
+  watch.tell(GameCrashEvent::Frozen(freeze));
+  watch.tell(GameCrashEvent::Panicked(panic_of(3)));
+  watch.monitor.report_crash(cause());
+
+  let is_freeze = |is_crash: bool| -> bool {
+    let file: PathBuf = watch.monitor.place_dump(is_crash).expect("the dump has a place");
+
+    watch.monitor.take_dump(Ok(file.clone()));
+
+    file
+      .parent()
+      .and_then(Path::extension)
+      .is_some_and(|extension| extension == GameCrashReports::FREEZE_EXTENSION)
+  };
+
+  assert!(!is_freeze(true), "the crash's dump is asked for before the freeze's");
+  assert!(is_freeze(false));
 }
 
 #[test]
@@ -440,15 +485,11 @@ fn keeps_one_dump_of_a_run_that_survived_its_panic_and_then_crashed() {
   // Reports are named by their second.
   thread::sleep(Duration::from_millis(1_100));
 
-  let file: PathBuf = watch.monitor.place_dump().expect("the crash's dump has a place");
-  let crashed: &Path = file.parent().expect("the crash's directory");
-
-  watch.monitor.take_dump(Ok(file.clone()));
-  watch.monitor.report_crash(cause());
+  let crashed: PathBuf = watch.crash();
 
   assert!(!survived.exists());
-  assert!(read_report(crashed).contains("\nThe game stopped on a native crash: "));
-  assert!(read_report(crashed).ends_with("frame 2\n"), "the panic is told too");
+  assert!(read_report(&crashed).contains("\nThe game stopped on a native crash: "));
+  assert!(read_report(&crashed).ends_with("frame 2\n"), "the panic is told too");
 }
 
 #[test]
@@ -460,8 +501,8 @@ fn reports_nothing_of_a_run_without_a_panic_that_was_ended_from_outside() {
 
   let silent: GameCrashMonitor = GameCrashMonitor::default();
 
-  silent.place_dump().expect_err("nothing is known of the run");
   silent.report_crash(cause());
+  silent.place_dump(true).expect_err("nothing is known of the run");
 
   assert_eq!(silent.finish(), None);
 }

@@ -3,6 +3,7 @@ use std::process::ExitCode;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::SystemTime;
 
+use xrf_collections::VecDeque;
 use xrf_crash::{CrashCause, CrashMonitor, CrashMonitorHandler};
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_platform::Platform;
@@ -14,6 +15,8 @@ use crate::crash::game_crash_event::GameCrashEvent;
 use crate::crash::game_crash_message::GameCrashMessage;
 use crate::crash::game_crash_report::GameCrashReport;
 use crate::crash::game_crash_reports::GameCrashReports;
+use crate::crash::game_dump_subject::GameDumpSubject;
+use crate::crash::game_freeze::GameFreeze;
 use crate::crash::game_freeze_end::GameFreezeEnd;
 
 /// Crash monitor of a run, in a process of its own: this executable started again by the run's `GameCrashWatch`. It
@@ -36,19 +39,24 @@ struct Watched {
   is_ended: bool,
   /// Report of the freeze that lasts.
   freeze: Option<GameCrashReport>,
-  /// Whether the next dump is the freeze's.
-  is_freeze_dumped: bool,
-  /// Time and directory of the run's dump, once one was asked for.
+  /// Subjects of the dumps that the run is about to ask for, in the order it told of them.
+  awaited: VecDeque<GameDumpSubject>,
+  /// Subject of the dump being written.
+  written: Option<GameDumpSubject>,
+  /// Time and directory of the panic's dump, once it was asked for.
   dumped: Option<(LogTimestamp, PathBuf)>,
-  /// Reason the dump is missing.
+  /// Reason the panic's dump is missing.
   dump_error: Option<String>,
-  /// Whether the run has its report. A process that crashes while it ends gets no second one.
-  is_reported: bool,
+  /// Crash report of the run, once it is saved. A process that crashes while it ends gets no second one.
+  report: Option<GameCrashReport>,
   /// Text for the player of an attended run.
   dialog: Option<String>,
 }
 
 impl GameCrashMonitor {
+  /// Told of a dump until it is whole, so that a report left at that says why it has none.
+  const UNFINISHED_DUMP: &'static str = "it was not finished";
+
   /// Argument that starts the executable as a monitor. It is no part of the command line's reference.
   pub(crate) const FLAG: &'static str = "--crash-monitor";
 
@@ -76,7 +84,7 @@ impl GameCrashMonitor {
   pub(crate) fn finish(&self) -> Option<String> {
     let mut watched: MutexGuard<'_, Watched> = self.lock();
 
-    if watched.panic.is_some() && !watched.is_reported {
+    if watched.panic.is_some() && watched.report.is_none() {
       if !watched.is_ended {
         Self::save(&mut watched, GameCrashCause::Unexplained);
       } else if let Some((_, directory)) = watched.dumped.take() {
@@ -84,12 +92,12 @@ impl GameCrashMonitor {
       }
     }
 
-    let end: GameFreezeEnd = if watched.is_reported {
+    let end: GameFreezeEnd = if watched.report.is_some() {
       GameFreezeEnd::Crashed
     } else if watched.is_ended {
       GameFreezeEnd::Ended
     } else {
-      GameFreezeEnd::Killed
+      GameFreezeEnd::Unexplained
     };
 
     Self::end_freeze(&mut watched, end);
@@ -123,9 +131,17 @@ impl GameCrashMonitor {
     })
   }
 
+  /// Notes the threads of the `freeze` that lasts, as they are now, in its report.
+  fn update_freeze(watched: &mut Watched, freeze: GameFreeze) {
+    if let Some(report) = &mut watched.freeze {
+      report.cause = GameCrashCause::Frozen(freeze);
+      GameCrashReports::save(report);
+    }
+  }
+
   /// Saves the report of a run that ended by `cause`, unless it has one.
   fn save(watched: &mut Watched, cause: GameCrashCause) {
-    if watched.is_reported {
+    if watched.report.is_some() {
       return;
     }
 
@@ -140,13 +156,18 @@ impl GameCrashMonitor {
 
     report.dump_error = watched.dump_error.take();
 
+    Self::keep(watched, report);
+  }
+
+  /// Saves `report` as the run's one, with the player's text if a person watches.
+  fn keep(watched: &mut Watched, report: GameCrashReport) {
     let directory: Option<PathBuf> = GameCrashReports::save(&report);
 
-    watched.is_reported = true;
     watched.dialog = report
       .context
       .is_attended
       .then(|| report.format_summary(directory.as_deref()));
+    watched.report = Some(report);
   }
 }
 
@@ -158,78 +179,112 @@ impl CrashMonitorHandler for GameCrashMonitor {
     let mut watched: MutexGuard<'_, Watched> = self.lock();
 
     watched.context = Some(message.context);
-    watched.is_freeze_dumped = false;
 
     match message.event {
       GameCrashEvent::Running => {}
       GameCrashEvent::Frozen(freeze) => {
         watched.freeze = Self::create_report(&watched, GameCrashCause::Frozen(freeze));
-        watched.is_freeze_dumped = true;
+        watched.awaited.push_back(GameDumpSubject::Freeze);
 
-        // Saved before the dump, in case none can be written.
-        if let Some(report) = &watched.freeze {
+        // Saved before the dump, in case it never ends.
+        if let Some(report) = &mut watched.freeze {
+          report.dump_error = Some(String::from(Self::UNFINISHED_DUMP));
           GameCrashReports::save(report);
         }
       }
+      GameCrashEvent::Spread(freeze) => Self::update_freeze(&mut watched, freeze),
       GameCrashEvent::Unfrozen { seconds } => Self::end_freeze(&mut watched, GameFreezeEnd::Recovered { seconds }),
-      GameCrashEvent::Panicked(panic) => watched.panic = Some(panic),
+      GameCrashEvent::Panicked(panic) => {
+        watched.panic = Some(panic);
+        watched.dump_error = Some(String::from(Self::UNFINISHED_DUMP));
+        watched.awaited.push_back(GameDumpSubject::Panic);
+      }
       GameCrashEvent::Stopped(cause) => Self::save(&mut watched, cause),
       GameCrashEvent::Ended => watched.is_ended = true,
     }
   }
 
-  fn place_dump(&self) -> XrfResult<PathBuf> {
+  /// Saves the crash's report before its dump, in case the dump never ends.
+  fn report_crash(&self, cause: CrashCause) {
     let mut watched: MutexGuard<'_, Watched> = self.lock();
 
-    if watched.is_reported {
-      return Err(XrfError::invalid("the run already has its crash report"));
+    if watched.report.is_some() {
+      return;
     }
+
+    let Some(mut report) = Self::create_report(&watched, GameCrashCause::Native(cause.to_string())) else {
+      return;
+    };
+
+    report.dump_error = Some(String::from(Self::UNFINISHED_DUMP));
+
+    // A panic that the run survived until this crash is told in the crash's report, so its own dump goes.
+    if let Some((time, survived)) = watched.dumped.take()
+      && time.format_file_stamp() != report.time.format_file_stamp()
+    {
+      let _ = xrf_fs::remove_dir_all(survived);
+    }
+
+    watched.awaited.push_front(GameDumpSubject::Crash);
+    Self::keep(&mut watched, report);
+  }
+
+  fn place_dump(&self, is_crash: bool) -> XrfResult<PathBuf> {
+    let mut watched: MutexGuard<'_, Watched> = self.lock();
+    let subject: GameDumpSubject = watched
+      .awaited
+      .pop_front_if(|subject| (*subject == GameDumpSubject::Crash) == is_crash)
+      .ok_or_else(|| XrfError::invalid("the run told of nothing that the dump is of"))?;
+
+    watched.written = Some(subject);
 
     let time: LogTimestamp = LogTimestamp::of_system_time(SystemTime::now());
     let context: &GameCrashContext = watched
       .context
       .as_ref()
-      .ok_or_else(|| XrfError::not_found("the run crashed before it told of itself"))?;
-    let reports: PathBuf = context
-      .reports
-      .clone()
-      .ok_or_else(|| XrfError::not_found("the run has no directory for crash reports"))?;
-    let reports: GameCrashReports = GameCrashReports::new(reports);
+      .ok_or_else(|| XrfError::not_found("the run asked for a dump before it told of itself"))?;
+    let reports: GameCrashReports = GameCrashReports::new(
+      context
+        .reports
+        .clone()
+        .ok_or_else(|| XrfError::not_found("the run has no directory for crash reports"))?,
+    );
+    let report: Option<&GameCrashReport> = match subject {
+      GameDumpSubject::Crash => watched.report.as_ref(),
+      GameDumpSubject::Freeze => watched.freeze.as_ref(),
+      GameDumpSubject::Panic => None,
+    };
+    let directory: PathBuf = match report {
+      Some(report) => reports.get_report_directory(report),
+      None => {
+        let directory: PathBuf = reports.get_crash_directory(time, context.process);
 
-    if watched.is_freeze_dumped
-      && let Some(freeze) = &watched.freeze
-    {
-      return Ok(reports.get_report_directory(freeze).join(GameCrashReports::DUMP_FILE));
-    }
+        watched.dumped = Some((time, directory.clone()));
 
-    let directory: PathBuf = reports.get_crash_directory(time, context.process);
-    let file: PathBuf = directory.join(GameCrashReports::DUMP_FILE);
+        directory
+      }
+    };
 
-    // A panic that the run survived until this crash is told in the crash's report, so its own dump goes.
-    if let Some((_, survived)) = watched.dumped.replace((time, directory.clone()))
-      && survived != directory
-    {
-      let _ = xrf_fs::remove_dir_all(survived);
-    }
-
-    Ok(file)
+    Ok(directory.join(GameCrashReports::DUMP_FILE))
   }
 
   fn take_dump(&self, dump: XrfResult<PathBuf>) {
     let mut watched: MutexGuard<'_, Watched> = self.lock();
     let error: Option<String> = dump.err().map(|error| error.to_string());
+    let report: Option<&mut GameCrashReport> = match watched.written.take() {
+      Some(GameDumpSubject::Crash) => watched.report.as_mut(),
+      Some(GameDumpSubject::Freeze) => watched.freeze.as_mut(),
+      Some(GameDumpSubject::Panic) => {
+        watched.dump_error = error;
 
-    if !std::mem::take(&mut watched.is_freeze_dumped) {
-      watched.dump_error = error;
-    } else if let Some(report) = &mut watched.freeze
-      && error.is_some()
-    {
+        return;
+      }
+      None => None,
+    };
+
+    if let Some(report) = report {
       report.dump_error = error;
       GameCrashReports::save(report);
     }
-  }
-
-  fn report_crash(&self, cause: CrashCause) {
-    Self::save(&mut self.lock(), GameCrashCause::Native(cause.to_string()));
   }
 }

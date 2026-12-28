@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 
 use xrf_collections::HashMap;
 use xrf_error::XrfError;
+use xrf_job::{ThreadHeartbeat, ThreadPulse};
 use xrf_renderer_contract::{
   RenderEventSink, RenderRetainId, RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderSettings,
   RenderViewFrame, RenderViewInput, RenderViewportEvent, RenderViewportId, RenderWindowHost, RenderWorld,
@@ -156,8 +157,22 @@ fn answers_handled_only_once_a_detach_sent_before_is_handled() {
 
   assert!(answer.recv_timeout(WAIT).is_ok());
   assert!(dropped.load(Ordering::Acquire));
+
   // The thread still runs, with nothing attached.
-  assert_eq!(queue.wait_handled(WAIT), RenderWait::Answered);
+  let read = || -> Vec<ThreadPulse> {
+    ThreadHeartbeat::read_all()
+      .into_iter()
+      .filter(|pulse| pulse.name == "xrf-render")
+      .collect()
+  };
+  let earlier: Vec<ThreadPulse> = read();
+  let deadline: Instant = Instant::now() + WAIT;
+
+  while read() == earlier {
+    assert!(Instant::now() < deadline, "the thread never beats");
+    assert_eq!(queue.wait_handled(WAIT), RenderWait::Answered);
+  }
+
   assert_eq!(queue.stop(WAIT), RenderWait::Answered);
 }
 

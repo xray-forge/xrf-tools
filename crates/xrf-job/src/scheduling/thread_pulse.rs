@@ -12,6 +12,8 @@ pub struct ThreadPulse {
 impl ThreadPulse {
   /// Returns whether the thread is in the same turn as at `earlier`, a reading of the same heartbeat.
   pub fn is_same_turn(&self, earlier: &Self) -> bool {
-    self.thread == earlier.thread && self.beats == earlier.beats && self.beats % 2 == 1
+    let is_same_heartbeat: bool = self.thread == earlier.thread && self.name == earlier.name;
+
+    is_same_heartbeat && self.beats == earlier.beats && self.beats % 2 == 1
   }
 }

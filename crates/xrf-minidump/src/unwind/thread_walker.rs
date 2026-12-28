@@ -13,6 +13,7 @@ use crate::module::DumpModule;
 use crate::symbols::SymbolDirectories;
 use crate::unwind::stack_unwinder::StackUnwinder;
 use crate::unwind::unwind_registers::UnwindRegisters;
+use crate::unwind::walked_stack::WalkedStack;
 
 /// Threads of a dump with what their stacks are walked by.
 pub(crate) struct ThreadWalker<'a> {
@@ -28,6 +29,18 @@ pub(crate) struct ThreadWalker<'a> {
 }
 
 impl<'a> ThreadWalker<'a> {
+  /// Calls kept of a thread, the innermost ones. Only an endless recursion has more.
+  const MOST_FRAMES: usize = 5_000;
+
+  /// Calls kept of all threads, each of which takes over a kilobyte. A damaged dump may name millions.
+  const MOST_FRAMES_IN_ALL: usize = 200_000;
+
+  /// Threads that a dump may have.
+  const MOST_THREADS: usize = 4_096;
+
+  /// Bytes of a stack that is walked, twice what a thread is commonly given at most.
+  const LARGEST_STACK: u64 = 16 * 1024 * 1024;
+
   /// Reads the threads of `dump`.
   ///
   /// # Errors
@@ -67,16 +80,25 @@ impl<'a> ThreadWalker<'a> {
   ///
   /// # Errors
   ///
-  /// Returns an error when the walk waits for something, which none does.
+  /// Returns an error when the dump lists over [`Self::MOST_THREADS`] threads, or when the walk waits for something,
+  /// which none does.
   pub(crate) fn walk<A: UnwindRegisters>(
     &self,
     modules: &[DumpModule],
     directories: &SymbolDirectories,
-  ) -> XrfResult<Vec<CallStack>>
+  ) -> XrfResult<Vec<WalkedStack>>
   where
     Unwinder<A, Vec<u8>>: Send,
     Cache<A>: Send,
   {
+    if self.threads.threads.len() > Self::MOST_THREADS {
+      return Err(XrfError::invalid(format!(
+        "the dump lists {} threads, more than a program has",
+        self.threads.threads.len()
+      )));
+    }
+
+    let mut left: usize = Self::MOST_FRAMES_IN_ALL;
     let unwinder: StackUnwinder<'_, A> = StackUnwinder::new(modules, directories);
     let system: SystemInfo = SystemInfo {
       os: self.system.os,
@@ -94,20 +116,31 @@ impl<'a> ThreadWalker<'a> {
       .iter()
       .enumerate()
       .map(|(index, thread)| {
-        let mut stack: CallStack = self.start(thread);
-        let memory: Option<UnifiedMemory<'_, '_>> = self.find_memory(thread, &stack);
+        let mut calls: CallStack = self.start(thread);
+        let memory: Option<UnifiedMemory<'_, '_>> = self.find_memory(thread, &calls);
+        let is_too_large: bool = memory
+          .as_ref()
+          .is_some_and(|memory| memory.size() > Self::LARGEST_STACK);
 
         Self::finish(walk_stack(
           index,
           (),
-          &mut stack,
-          memory,
+          &mut calls,
+          memory.filter(|_| !is_too_large),
           self.modules,
           &system,
           &unwinder,
         ))?;
 
-        Ok(stack)
+        // The first call is kept in any case, as it tells where the thread was.
+        let kept: usize = Self::MOST_FRAMES.min(left).max(1);
+        let is_cut: bool = is_too_large || calls.frames.len() > kept;
+
+        calls.frames.truncate(kept);
+        calls.frames.shrink_to_fit();
+        left = left.saturating_sub(calls.frames.len());
+
+        Ok(WalkedStack { calls, is_cut })
       })
       .collect()
   }

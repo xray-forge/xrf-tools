@@ -124,9 +124,15 @@ impl GameCrashWatch {
       told = match detector.look(ThreadHeartbeat::read_all()) {
         Some(GameCrashEvent::Frozen(freeze)) => link.report_freeze(&client, freeze),
         Some(event) => {
-          log::warn!("The game went on after its freeze");
+          let sent: XrfResult<()> = link.send(&client, event.clone());
 
-          link.send(&client, event)
+          // Logged last here too.
+          match event {
+            GameCrashEvent::Spread(freeze) => log::error!("{freeze}"),
+            _ => log::warn!("The game went on after its freeze"),
+          }
+
+          sent
         }
         None => link.send(&client, GameCrashEvent::Running),
       };

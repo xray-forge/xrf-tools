@@ -15,8 +15,8 @@ use crate::crash::game_frozen_thread::GameFrozenThread;
 pub(crate) struct GameFreezeDetector {
   /// Last pulse of each thread, with the looks for which it has been in the same turn.
   threads: Vec<(ThreadPulse, u32)>,
-  /// Looks of the thread that stood still longest, while the run is frozen.
-  frozen: Option<u32>,
+  /// Looks for which the run has been frozen, with the freeze as last told; `None` while it is not.
+  frozen: Option<(u32, GameFreeze)>,
   /// Freezes found.
   count: usize,
 }
@@ -25,8 +25,9 @@ impl GameFreezeDetector {
   /// Time between two looks.
   pub(crate) const PERIOD: Duration = Duration::from_secs(1);
 
-  /// Looks after which a thread that stays in one turn is a freeze: 20 s, far above the longest load of a turn.
-  pub(crate) const LIMIT: u32 = 20;
+  /// Looks after which a thread that stays in one turn is a freeze: 30 s, far above the longest load of a turn on
+  /// a slow machine.
+  pub(crate) const LIMIT: u32 = 30;
 
   /// Looks after which a thread is named beside the one that reached the limit, as it may have stopped later.
   const NAMED: u32 = Self::LIMIT / 2;
@@ -35,7 +36,7 @@ impl GameFreezeDetector {
   /// new.
   pub(crate) const MOST: usize = CrashClient::ASKED_DUMPS - 1;
 
-  /// Looks at the `pulses` of the run's threads, and returns the start or the end of a freeze.
+  /// Looks at the `pulses` of the run's threads, and returns a freeze's start, spread or end.
   pub(crate) fn look(&mut self, pulses: Vec<ThreadPulse>) -> Option<GameCrashEvent> {
     self.threads = pulses
       .into_iter()
@@ -52,33 +53,52 @@ impl GameFreezeDetector {
 
     let longest: u32 = self.threads.iter().map(|(_, looks)| *looks).max().unwrap_or_default();
 
-    match self.frozen {
-      Some(_) if longest >= Self::LIMIT => {
-        self.frozen = Some(longest);
-
-        None
+    let Some((looks, told)) = &mut self.frozen else {
+      if longest < Self::LIMIT || self.count == Self::MOST {
+        return None;
       }
-      Some(looks) => {
-        self.frozen = None;
 
-        Some(GameCrashEvent::Unfrozen {
-          seconds: Self::to_seconds(looks),
-        })
-      }
-      None if longest >= Self::LIMIT && self.count < Self::MOST => {
-        self.frozen = Some(longest);
-        self.count += 1;
+      let freeze: GameFreeze = Self::describe(&self.threads);
 
-        Some(GameCrashEvent::Frozen(self.describe()))
-      }
-      None => None,
+      self.frozen = Some((longest, freeze.clone()));
+      self.count += 1;
+
+      return Some(GameCrashEvent::Frozen(freeze));
+    };
+
+    if longest < Self::LIMIT {
+      let seconds: u32 = Self::to_seconds(*looks);
+
+      self.frozen = None;
+
+      return Some(GameCrashEvent::Unfrozen { seconds });
     }
-  }
 
-  fn describe(&self) -> GameFreeze {
-    let mut threads: Vec<GameFrozenThread> = self
+    // Counted on its own, since the thread that stands still longest may change.
+    *looks += 1;
+
+    let is_told = |name: &str| told.threads.iter().any(|thread| thread.name == name);
+
+    if self
       .threads
       .iter()
+      .all(|(pulse, looks)| *looks < Self::LIMIT || is_told(pulse.name))
+    {
+      return None;
+    }
+
+    told.add(Self::describe(&self.threads));
+
+    Some(GameCrashEvent::Spread(told.clone()))
+  }
+
+  /// Describes the threads that stand still, the longest first.
+  fn describe(threads: &[(ThreadPulse, u32)]) -> GameFreeze {
+    // The main thread is the first to have a heartbeat, and it waits for others rather than they for it, so of threads
+    // that stopped at the same look the last comes first.
+    let mut threads: Vec<GameFrozenThread> = threads
+      .iter()
+      .rev()
       .filter(|(_, looks)| *looks >= Self::NAMED)
       .map(|(pulse, looks)| GameFrozenThread {
         name: String::from(pulse.name),

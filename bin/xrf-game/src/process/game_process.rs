@@ -151,8 +151,11 @@ impl GameProcess {
         log::error!("The game cannot run: {error}");
         eprintln!("xrf-game: {error}");
 
-        if run.is_game() {
+        // A panic of the game's loop ends a run as an error too.
+        if run.is_error_reported() || crash.has_panicked() {
           crash.stop(GameCrashCause::Error(error.to_string()));
+        } else {
+          crash.finish();
         }
 
         ExitCode::FAILURE
