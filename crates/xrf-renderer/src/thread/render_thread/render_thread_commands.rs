@@ -143,6 +143,8 @@ impl RenderThread {
   }
 
   /// Attaches a viewport to its window, reporting at once a GPU or window failure that is waiting for a retry.
+  ///
+  /// A viewport attached already is replaced, and the window it leaves is dropped unless another draws into it.
   fn attach(&mut self, id: RenderViewportId, host: Arc<dyn RenderWindowHost>, sink: Box<dyn RenderEventSink>) {
     let window: u64 = host.get_key();
     let mut viewport: RenderViewport = RenderViewport::new(id, window, sink, Instant::now());
@@ -153,7 +155,11 @@ impl RenderThread {
     }
 
     self.hosts.entry(window).or_insert(host);
-    self.viewports.insert(id, viewport);
+
+    if self.viewports.insert(id, viewport).is_some() {
+      self.forget_unused_windows();
+    }
+
     self.idle_since = None;
     // An attach after a stop keeps the thread running, and the stop is not answered.
     self.stopping = None;

@@ -123,6 +123,23 @@ fn paces_a_covered_window_drawn_by_the_background_limit() {
 }
 
 #[test]
+fn drops_the_window_a_viewport_leaves_for_another() {
+  let mut thread: RenderThread = create_laid_out(CoveredWindow);
+
+  thread.handle(RenderCommand::Attach {
+    id: RenderViewportId(1),
+    host: Arc::new(OffscreenWindow),
+    sink: Box::new(Unheard),
+  });
+
+  assert_eq!(
+    thread.get_frame_rate().limit,
+    Some(30),
+    "only the offscreen window is left, which nobody sees"
+  );
+}
+
+#[test]
 fn keeps_the_limit_with_no_window_while_hidden_windows_are_drawn() {
   let mut thread: RenderThread = create_thread();
 
