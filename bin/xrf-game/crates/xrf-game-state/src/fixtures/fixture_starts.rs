@@ -3,6 +3,7 @@
 
 use uuid::{Uuid, uuid};
 use xray_spawn::ClsId;
+use xrf_collections::HashMap;
 use xrf_game_graph::{GamePatrols, GraphLevel, WorldGraph};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, Placements};
 use xrf_math::glam::Vec3;
@@ -134,6 +135,7 @@ pub fn spawn_start(guid: Uuid) -> GameSpawnStart {
     spawn: GameSpawn {
       guid,
       placements: Placements::default(),
+      volumes: HashMap::default(),
       graph,
       patrols: GamePatrols::default(),
     },

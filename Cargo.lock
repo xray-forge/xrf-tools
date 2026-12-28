@@ -11384,6 +11384,7 @@ dependencies = [
  "xrf-game-graph",
  "xrf-game-objects",
  "xrf-game-state",
+ "xrf-game-volumes",
  "xrf-math",
  "xrf-navigation-mesh",
 ]

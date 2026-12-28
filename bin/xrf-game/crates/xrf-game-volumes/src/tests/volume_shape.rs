@@ -2,20 +2,17 @@
 
 use std::f32::consts::FRAC_PI_2;
 
-use xray_spawn::Shape;
-use xrf_math::glam::{Affine3A, Quat, Vec3};
-use xrf_math::{Affine3d, Sphere, Vector3d};
+use xrf_math::glam::{Affine3A, Mat3, Quat, Vec3};
 
+use crate::part::volume_part_shape::VolumePartShape;
 use crate::shape::volume_shape::VolumeShape;
 
-/// Creates a box of `sides` around `center` of its object.
-fn create_box(sides: Vec3, center: Vec3) -> Shape {
-  Shape::Box(Affine3d {
-    x_axis: Vector3d::new(sides.x, 0.0, 0.0),
-    y_axis: Vector3d::new(0.0, sides.y, 0.0),
-    z_axis: Vector3d::new(0.0, 0.0, sides.z),
-    translation: Vector3d::new(center.x, center.y, center.z),
-  })
+/// Creates a box with sides of `size` around `center` of its object.
+fn create_box(size: Vec3, center: Vec3) -> VolumePartShape {
+  VolumePartShape::Box {
+    center,
+    sides: Mat3::from_diagonal(size),
+  }
 }
 
 #[test]
@@ -39,10 +36,10 @@ fn turns_and_moves_a_box_with_its_object() {
 #[test]
 fn a_ball_holds_its_surface_and_a_flat_box_nothing() {
   let ball: VolumeShape = VolumeShape::place(
-    &Shape::Sphere(Sphere {
-      center: Vector3d::new(0.0, 0.0, 0.0),
+    &VolumePartShape::Sphere {
+      center: Vec3::ZERO,
       radius: 3.0,
-    }),
+    },
     &Affine3A::from_translation(Vec3::Y),
   )
   .expect("a ball");

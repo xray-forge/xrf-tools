@@ -7,10 +7,11 @@ quest zone, a smart terrain, an anomaly's field, a camp. X-Ray calls the object 
 
 ## Shapes
 
-The spawn gives each volume balls and boxes in its object's space (`xray_spawn::Shape`). `SpawnVolumes` reads those of
-every level at the game's start and `VolumeShape::place` moves them into the world, as they never move in play. A box
-flat along a side holds nothing and is dropped. Ladders and smart covers have shapes too, but are no volumes: the
-player's climbing and stalkers' covers own them.
+A placement whose object has a volume has a `VolumePart`: balls and boxes in the object's own space. Whoever reads the
+world's files gives the parts, by placement key. `SpawnVolumes` takes those of every level at the game's start and
+`VolumeShape::place` moves them into the world, as they never move in play. A box flat along a side holds nothing and is
+dropped. Ladders and smart covers have shapes too, but are no volumes and get no part: the player's climbing and
+stalkers' covers own them.
 
 `LevelVolumes` puts the volumes of a level in cells of 16 m seen from above. A creature is tested against the volumes of
 its own cell alone, so the cost follows the number of creatures online and not the size of the level.

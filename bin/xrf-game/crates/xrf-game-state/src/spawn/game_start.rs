@@ -205,7 +205,7 @@ impl GameStart {
     );
 
     let ladders: Arc<GameLadders> = Arc::new(GameLadders::of_placements(&spawn.placements));
-    let volumes: Arc<SpawnVolumes> = Arc::new(SpawnVolumes::of_placements(&spawn.placements));
+    let volumes: Arc<SpawnVolumes> = Arc::new(SpawnVolumes::of_placements(&spawn.placements, &spawn.volumes));
 
     ConfigIssueLog {
       target: module_path!(),

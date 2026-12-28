@@ -1,18 +1,21 @@
-//! Placements read from a spawn's objects: their keys, story ids, holders and order.
+//! Placements read from a spawn's objects: their keys, story ids, holders, order and parts.
 
 use uuid::Uuid;
 use xray_spawn::{
-  AlifeGraphPoint, AlifeObject, AlifeObjectAbstract, AlifeObjectInherited, AlifeObjectSpaceRestrictor, ClsId,
-  GameVertexId, GraphLevel as SpawnGraphLevel, SpawnId, SpawnPacketHeader, SpawnPlacedObject, SpawnPlacedObjects,
-  SpawnSkippedObject,
+  AlifeGraphPoint, AlifeObject, AlifeObjectAbstract, AlifeObjectClimable, AlifeObjectInherited, AlifeObjectShape,
+  AlifeObjectSpaceRestrictor, ClsId, GameVertexId, GraphLevel as SpawnGraphLevel, Shape, SpawnId, SpawnPacketHeader,
+  SpawnPlacedObject, SpawnPlacedObjects, SpawnSkippedObject,
 };
+use xrf_collections::HashMap;
 use xrf_game_definition::DefinitionKey;
 use xrf_game_graph::{GraphVertexId, WorldGraph, WorldGraphBuilder};
 use xrf_game_objects::{ObjectSwitching, Placement, PlacementKey, Placements, StoryId};
-use xrf_math::Vector3d;
-use xrf_math::glam::Vec3;
+use xrf_game_volumes::{VolumePart, VolumePartShape};
+use xrf_math::glam::{Mat3, Vec3};
+use xrf_math::{Affine3d, Sphere, Vector3d};
 
 use crate::placement_import::PlacementImport;
+use crate::volume_import::VolumeImport;
 
 /// Creates a graph whose level `shore` the file numbers 108, not 0.
 fn graph() -> WorldGraph {
@@ -166,6 +169,57 @@ fn takes_what_every_object_has_out_of_its_packet() {
   assert_eq!(point.game_vertex, None);
   assert_eq!(point.switching, ObjectSwitching::Never);
   assert_eq!(point.custom_data, None);
+}
+
+#[test]
+fn gives_a_volume_to_a_restrictor_with_shapes_and_none_to_a_ladder() {
+  let mut file: SpawnPlacedObjects = placed(vec![object("yard", ""), object("bare", ""), object("ladder", "")]);
+  let shapes: Vec<Shape> = vec![
+    Shape::Sphere(Sphere {
+      center: Vector3d::new(1.0, 2.0, 3.0),
+      radius: 5.0,
+    }),
+    Shape::Box(Affine3d {
+      x_axis: Vector3d::new(4.0, 0.0, 0.0),
+      y_axis: Vector3d::new(0.0, 5.0, 0.0),
+      z_axis: Vector3d::new(0.0, 0.0, 6.0),
+      translation: Vector3d::new(7.0, 8.0, 9.0),
+    }),
+  ];
+  let base: AlifeObjectAbstract = file.objects[2]
+    .object
+    .inherited
+    .get_abstract()
+    .expect("a restrictor has one")
+    .clone();
+
+  file.objects[0]
+    .object
+    .inherited
+    .get_shapes_mut()
+    .expect("a restrictor has them")
+    .clone_from(&shapes);
+  file.objects[2].object.inherited = AlifeObjectInherited::CseAlifeObjectClimable(Box::new(AlifeObjectClimable {
+    base: AlifeObjectShape { base, shape: shapes },
+    game_material: String::new(),
+  }));
+
+  let volumes: HashMap<PlacementKey, VolumePart> = VolumeImport::create_parts(&import(file));
+
+  assert_eq!(volumes.len(), 1);
+  assert_eq!(
+    volumes[&PlacementKey::new(Some("shore"), "yard").expect("a key")].shapes,
+    [
+      VolumePartShape::Sphere {
+        center: Vec3::new(1.0, 2.0, 3.0),
+        radius: 5.0,
+      },
+      VolumePartShape::Box {
+        center: Vec3::new(7.0, 8.0, 9.0),
+        sides: Mat3::from_diagonal(Vec3::new(4.0, 5.0, 6.0)),
+      },
+    ]
+  );
 }
 
 #[test]

@@ -120,10 +120,6 @@ impl CrateBorder {
         uses: &["xray-spawn"],
       },
       BorderException {
-        name: "xrf-game-volumes",
-        uses: &["xray-spawn"],
-      },
-      BorderException {
         name: "xrf-game-weapons",
         uses: &["xray-spawn"],
       },
@@ -235,6 +231,10 @@ impl CrateBorder {
       BorderException {
         name: "xrf-game-state",
         uses: &["xray-ogf", "xray-skeleton"],
+      },
+      BorderException {
+        name: "xrf-game-volumes",
+        uses: &["xray-spawn"],
       },
       BorderException {
         name: "xrf-game-world",

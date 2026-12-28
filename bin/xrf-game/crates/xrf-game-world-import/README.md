@@ -12,6 +12,8 @@ graph and patrol paths.
   file, and objects that do not read are logged and left out. What every object has (section, name, class, position,
   facing, graph vertex, switching and custom data) is taken out of the packet. The packet is still handed over beside
   it, for what only some classes have.
+- **Parts:** what only some objects have goes into a part, whose type the crate that reads it declares. So far that is
+  the `VolumePart` of restrictors and the kinds built on them. The rest is still read from the packet.
 - **Graph:** vertices keep the file's order, so a vertex's id is its index in the file. The file's level numbers are
   replaced by the graph's own `LevelId`s. The cross tables, which map
   level nodes to vertices, are not kept, since offline objects do not need them. `WorldGraphBuilder` checks the rest.

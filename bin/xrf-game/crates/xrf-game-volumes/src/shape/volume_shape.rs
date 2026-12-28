@@ -1,6 +1,6 @@
-use xray_spawn::Shape;
-use xrf_math::Vector3d;
 use xrf_math::glam::{Affine3A, Vec3};
+
+use crate::part::volume_part_shape::VolumePartShape;
 
 /// Shape of a volume, placed in its level.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -22,22 +22,14 @@ pub enum VolumeShape {
 impl VolumeShape {
   /// Places `shape`, which stands in its object's own space, by the object's `transform`. A box without an inside, flat
   /// along a side, is `None`.
-  pub fn place(shape: &Shape, transform: &Affine3A) -> Option<Self> {
-    let convert = |vector: &Vector3d| Vec3::new(vector.x, vector.y, vector.z);
-
+  pub fn place(shape: &VolumePartShape, transform: &Affine3A) -> Option<Self> {
     match shape {
-      Shape::Sphere(sphere) => Some(Self::Sphere {
-        center: transform.transform_point3(convert(&sphere.center)),
-        radius: sphere.radius,
+      VolumePartShape::Sphere { center, radius } => Some(Self::Sphere {
+        center: transform.transform_point3(*center),
+        radius: *radius,
       }),
-      Shape::Box(sides) => {
-        let from_unit: Affine3A = *transform
-          * Affine3A::from_cols(
-            convert(&sides.x_axis).into(),
-            convert(&sides.y_axis).into(),
-            convert(&sides.z_axis).into(),
-            convert(&sides.translation).into(),
-          );
+      VolumePartShape::Box { center, sides } => {
+        let from_unit: Affine3A = *transform * Affine3A::from_mat3_translation(*sides, *center);
         let axes = from_unit.matrix3;
 
         (axes.determinant() != 0.0).then(|| Self::Box {

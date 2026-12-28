@@ -10,11 +10,13 @@ use xrf_game_graph::{
   GamePatrolBuilder, GamePatrolLink, GamePatrolPoint, GamePatrols, GraphEdge, GraphVertex, GraphVertexId, LevelId,
   WorldGraph, WorldGraphBuilder,
 };
+use xrf_game_objects::Placements;
 use xrf_game_state::GameSpawn;
 use xrf_math::glam::{Vec2, Vec3};
 use xrf_navigation_mesh::{WalkableCell, WalkableHeightfield};
 
 use crate::placement_import::PlacementImport;
+use crate::volume_import::VolumeImport;
 
 /// Reader of X-Ray's world files into the game's own model.
 pub struct WorldImport;
@@ -24,7 +26,8 @@ impl WorldImport {
   /// when the same map gives other cells.
   pub const AI_MAP_REVISION: u32 = 1;
 
-  /// Reads a spawn file: its placements, without the objects that do not read, its graph and its patrols.
+  /// Reads a spawn file: its placements and their parts, without the objects that do not read, its graph and its
+  /// patrols.
   ///
   /// # Errors
   ///
@@ -33,12 +36,15 @@ impl WorldImport {
     let chunks: Vec<ChunkReader<InMemoryChunkDataSource>> = ChunkReader::from_vec(bytes)?.read_children()?;
 
     let graph: WorldGraph = Self::create_graph(&SpawnFile::read_graphs_from_chunks(&chunks)?)?;
+    let placements: Placements =
+      PlacementImport::create_placements(SpawnFile::read_objects_from_chunks(&chunks)?, &graph)?;
 
     Ok(GameSpawn {
       guid: ChunkReader::find_required_by_id(&chunks, SpawnHeaderChunk::CHUNK_ID)?
         .read_xr::<SpawnHeaderChunk>()?
         .guid,
-      placements: PlacementImport::create_placements(SpawnFile::read_objects_from_chunks(&chunks)?, &graph)?,
+      volumes: VolumeImport::create_parts(&placements),
+      placements,
       graph,
       patrols: Self::create_patrols(
         &ChunkReader::find_required_by_id(&chunks, SpawnPatrolsChunk::CHUNK_ID)?.read_xr::<SpawnPatrolsChunk>()?,

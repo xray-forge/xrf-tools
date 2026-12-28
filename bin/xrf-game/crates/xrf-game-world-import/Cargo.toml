@@ -24,6 +24,7 @@ xrf-game-config = { workspace = true }
 xrf-game-graph = { workspace = true }
 xrf-game-objects = { workspace = true }
 xrf-game-state = { workspace = true }
+xrf-game-volumes = { workspace = true }
 xrf-math = { workspace = true }
 xrf-navigation-mesh = { workspace = true }
 

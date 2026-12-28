@@ -1,14 +1,14 @@
 use std::sync::Arc;
 
-use xray_spawn::AlifeObjectInherited;
-use xrf_collections::{BTreeMap, BTreeSet};
+use xrf_collections::{BTreeMap, BTreeSet, HashMap};
 use xrf_game_graph::LevelId;
-use xrf_game_objects::{Placement, Placements};
+use xrf_game_objects::{Placement, PlacementKey, Placements};
 use xrf_math::glam::{Affine3A, Vec3};
 use xrf_math::{Affine3d, Vector3d};
 
 use crate::level::level_volume::LevelVolume;
 use crate::level::level_volumes::LevelVolumes;
+use crate::part::volume_part::VolumePart;
 use crate::shape::volume_shape::VolumeShape;
 
 /// Volumes of the spawn by graph level, read once at a new game's start: its restrictors, smart terrains, anomalies and
@@ -23,18 +23,18 @@ pub struct SpawnVolumes {
 }
 
 impl SpawnVolumes {
-  /// Reads the shapes of each object of `placements` on a graph level, from its position and its angles (`setXYZ`). A
-  /// box without an inside is logged and left out.
-  pub fn of_placements(placements: &Placements) -> Self {
+  /// Places the volume in `parts` of each of `placements` on a graph level, by its position and its angles (`setXYZ`).
+  /// A box without an inside is logged and left out.
+  pub fn of_placements(placements: &Placements, parts: &HashMap<PlacementKey, VolumePart>) -> Self {
     let mut levels: BTreeMap<LevelId, Vec<LevelVolume>> = BTreeMap::new();
     let mut names: BTreeSet<String> = BTreeSet::new();
 
     for placement in placements.iter() {
-      let Some(level) = placement.level else {
+      let (Some(level), Some(part)) = (placement.level, parts.get(&placement.key)) else {
         continue;
       };
 
-      if let Some(volume) = Self::read_volume(placement) {
+      if let Some(volume) = Self::place_volume(placement, part) {
         names.insert(placement.name.to_ascii_lowercase());
         levels.entry(level).or_default().push(volume);
       }
@@ -61,18 +61,8 @@ impl SpawnVolumes {
     &self.names
   }
 
-  /// Returns the volume of the object of `placement`; `None` for one without shapes, or whose shapes are no space to be
-  /// in: a ladder or a smart cover.
-  fn read_volume(placement: &Placement) -> Option<LevelVolume> {
-    let inherited: &AlifeObjectInherited = &placement.object.inherited;
-
-    if matches!(
-      inherited,
-      AlifeObjectInherited::CseAlifeObjectClimable(_) | AlifeObjectInherited::SeSmartCover(_)
-    ) {
-      return None;
-    }
-
+  /// Returns the volume `part` of `placement` as it stands in the level; `None` for one without an inside.
+  fn place_volume(placement: &Placement, part: &VolumePart) -> Option<LevelVolume> {
     let turn: Affine3d = Affine3d::from_xyz(&Vector3d::from(placement.direction));
     let convert = |vector: &Vector3d| Vec3::new(vector.x, vector.y, vector.z);
     let transform: Affine3A = Affine3A::from_cols(
@@ -83,7 +73,7 @@ impl SpawnVolumes {
     );
     let mut shapes: Vec<VolumeShape> = Vec::new();
 
-    for shape in inherited.get_shapes()? {
+    for shape in &part.shapes {
       match VolumeShape::place(shape, &transform) {
         Some(shape) => shapes.push(shape),
         None => log::warn!("Volume '{}': a box without an inside is left out", placement.name),
