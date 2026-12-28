@@ -453,8 +453,8 @@ Console `screenshot [clean|tools]`, F12, the General menu and the bridge's `game
 
 - `clean` (the default) is the world alone, without panels or overlays. A debug view is kept, as it is the picture.
 - `tools` is the window as shown, panels included. F12 takes `tools` in tools mode and `clean` otherwise.
-- Screenshots save as `appdata/screenshots/ss_<date>_<time>_(<level>).png`; bridge captures go to `appdata/captures/`.
-  Existing files are never overwritten.
+- Screenshots save as `appdata/screenshots/ss_<date>_<time>_<level>.png` in local time; bridge captures go to
+  `appdata/captures/`. Existing files are never overwritten.
 - Each PNG carries the game state (`GameScreenshotMetadata`) as JSON in an `iTXt` chunk named `xrf-game`.
 - Files are written on a separate thread. At most eight shots can queue.
 

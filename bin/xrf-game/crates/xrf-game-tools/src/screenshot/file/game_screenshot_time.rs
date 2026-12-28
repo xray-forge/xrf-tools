@@ -1,9 +1,3 @@
-#[cfg(not(windows))]
-use std::time::SystemTime;
-
-#[cfg(not(windows))]
-use xrf_logging::LogTimestamp;
-
 /// Machine clock time to the second, for screenshot file names.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct GameScreenshotTime {
@@ -42,21 +36,28 @@ impl GameScreenshotTime {
     }
   }
 
-  /// Reads the current time in UTC, because no time zone is read on this system yet.
-  #[cfg(not(windows))]
+  /// Reads the current time in the machine's time zone.
+  #[cfg(unix)]
+  #[expect(unsafe_code, reason = "reads the local time through the C library")]
   pub(crate) fn read_local() -> Self {
-    // todo: read the machine's own time zone on Linux and macOS, so a screenshot's name carries the local time there
-    //  as it does on Windows rather than UTC.
-    let stamp: String = LogTimestamp::of_system_time(SystemTime::now()).to_string();
-    let number = |from: usize, to: usize| stamp.get(from..to).and_then(|digits| digits.parse::<u16>().ok());
+    // SAFETY: `time` takes a null pointer, and a zeroed `tm` is valid: numbers and a null zone name. `localtime_r` only
+    // writes the `tm` it is given.
+    let local: libc::tm = unsafe {
+      let now: libc::time_t = libc::time(std::ptr::null_mut());
+      let mut local: libc::tm = std::mem::zeroed();
+
+      libc::localtime_r(&raw const now, &raw mut local);
+
+      local
+    };
 
     Self {
-      year: number(0, 4).unwrap_or_default(),
-      month: number(5, 7).unwrap_or_default() as u8,
-      day: number(8, 10).unwrap_or_default() as u8,
-      hour: number(11, 13).unwrap_or_default() as u8,
-      minute: number(14, 16).unwrap_or_default() as u8,
-      second: number(17, 19).unwrap_or_default() as u8,
+      year: (local.tm_year + 1900) as u16,
+      month: (local.tm_mon + 1) as u8,
+      day: local.tm_mday as u8,
+      hour: local.tm_hour as u8,
+      minute: local.tm_min as u8,
+      second: local.tm_sec as u8,
     }
   }
 

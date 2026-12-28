@@ -43,7 +43,7 @@ pub(crate) fn screenshot_metadata(kind: GameScreenshotKind) -> GameScreenshotMet
 /// Creates a saved `kind` screenshot on `shore`, 3840 by 2160 pixels.
 pub fn screenshot_saved(kind: GameScreenshotKind) -> GameScreenshotSaved {
   GameScreenshotSaved {
-    path: PathBuf::from("screenshots").join("ss_2026-11-30_14-03-22_(shore).png"),
+    path: PathBuf::from("screenshots").join("ss_2026-11-30_14-03-22_shore.png"),
     width_px: 3840,
     height_px: 2160,
     size_bytes: 14_123_456,

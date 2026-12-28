@@ -81,7 +81,7 @@ fn answers_a_capture_only_once_its_file_is_written_with_its_mode_by_the_readings
   let path: PathBuf = PathBuf::from(result["path"].as_str().expect("a path"));
 
   assert!(path.is_file(), "written once answered: {response}");
-  assert!(path.starts_with(&directory) && path.ends_with("capture_2026-11-30_14-03-22_(shore).png"));
+  assert!(path.starts_with(&directory) && path.ends_with("capture_2026-11-30_14-03-22_shore.png"));
   assert_eq!(result["widthPx"], 4);
   assert_eq!(result["heightPx"], 3);
   assert_eq!(result["sizeBytes"], xrf_fs::metadata(&path).expect("the file").len());

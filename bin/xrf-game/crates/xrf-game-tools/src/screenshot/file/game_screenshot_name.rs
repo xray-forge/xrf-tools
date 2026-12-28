@@ -6,10 +6,9 @@ use xrf_game_presentation::GameScreenshotPlace;
 
 use crate::screenshot::file::game_screenshot_time::GameScreenshotTime;
 
-/// Screenshot file name with a sortable local date, such as `ss_2026-11-30_14-03-22_(zaton).png`.
+/// Screenshot file name with a sortable local date, such as `ss_2026-11-30_14-03-22_zaton.png`.
 ///
-/// It follows X-Ray's `ss_<user>_<date>_(<level>)` without the user. Further shots in the same second end in `-2`, `-3`
-/// and so on, so no file is replaced.
+/// Further shots in the same second end in `-2`, `-3` and so on, so no file is replaced.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct GameScreenshotName {
   /// Filing place, which sets the prefix.
@@ -32,7 +31,7 @@ impl GameScreenshotName {
     let level: String = self
       .level
       .as_deref()
-      .map(|level| format!("_({})", Self::format_level(level)))
+      .map(|level| format!("_{}", Self::format_level(level)))
       .unwrap_or_default();
     let count: String = if attempt > 1 {
       format!("-{attempt}")

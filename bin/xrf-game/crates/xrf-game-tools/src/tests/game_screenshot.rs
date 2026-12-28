@@ -55,8 +55,8 @@ fn a_screenshot_is_named_by_its_level_and_local_time() {
     level: Some(String::from("shore")),
   };
 
-  assert_eq!(name.format_file_name(1), "ss_2026-11-30_14-03-22_(shore).png");
-  assert_eq!(name.format_file_name(2), "ss_2026-11-30_14-03-22_(shore)-2.png");
+  assert_eq!(name.format_file_name(1), "ss_2026-11-30_14-03-22_shore.png");
+  assert_eq!(name.format_file_name(2), "ss_2026-11-30_14-03-22_shore-2.png");
 
   let capture: GameScreenshotName = GameScreenshotName {
     place: GameScreenshotPlace::Captures,
@@ -77,7 +77,7 @@ fn a_screenshot_is_named_by_its_level_and_local_time() {
 
   assert_eq!(
     escaping.format_file_name(1),
-    "ss_2026-11-30_14-03-22_(___shore_2).png",
+    "ss_2026-11-30_14-03-22____shore_2.png",
     "no level's name reaches outside the directory"
   );
 }
@@ -95,10 +95,7 @@ fn two_screenshots_in_one_second_never_replace_each_other() {
 
   assert_eq!(
     list_files(&directory),
-    [
-      "ss_2026-11-30_14-03-22_(shore)-2.png",
-      "ss_2026-11-30_14-03-22_(shore).png"
-    ],
+    ["ss_2026-11-30_14-03-22_shore-2.png", "ss_2026-11-30_14-03-22_shore.png"],
     "two names and no staged file left beside them"
   );
   assert_eq!(xrf_fs::read(&first).expect("read"), b"first");
@@ -235,7 +232,7 @@ fn the_writer_ends_with_the_game_answering_what_waits_and_leaving_no_temporary_f
   );
   assert_eq!(
     list_files(&directory),
-    ["ss_2026-11-30_14-03-22_(shore).png"],
+    ["ss_2026-11-30_14-03-22_shore.png"],
     "the one written, and no staged file"
   );
 
