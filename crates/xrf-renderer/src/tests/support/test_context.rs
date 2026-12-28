@@ -10,8 +10,9 @@ use crate::tests::support::test_libraries::checkout_dxc;
 /// the application does, with D3D12 compiling through the checkout's DXC.
 ///
 /// Starting a device takes several times longer than most tests, and starts wait on one another. wgpu keeps error
-/// scopes per thread, so tests running at once do not see each other's errors. A test that loses the device takes its
-/// own (`create_own_test_context`).
+/// scopes per thread, so tests running at once do not see each other's errors. A test that has wgpu destroy the device
+/// takes its own (`create_own_test_context`). One that has Direct3D remove it needs a process of its own, since the
+/// removal takes every device of the process on that graphics card (`tests::thread::lost_gpu`).
 ///
 /// Without an adapter it returns `None` after reporting that the test skipped `what`, or fails where the run requires a
 /// GPU.

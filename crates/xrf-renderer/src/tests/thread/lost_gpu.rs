@@ -1,3 +1,4 @@
+use std::process::{Command, Output};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Instant;
 
@@ -55,12 +56,33 @@ impl RenderDeviceSink for Heard {
   }
 }
 
+// Direct3D 12 shares one device per graphics card within a process, so removing it breaks every test running beside
+// this one. The loss gets a process of its own.
 #[test]
 fn tells_of_a_lost_gpu_and_draws_the_level_again_after_it() {
   if create_test_context("to lose").is_none() {
     return;
   }
 
+  let (_, child): (&str, &str) = concat!(module_path!(), "::loses_the_gpu_of_its_process")
+    .split_once("::")
+    .expect("a path within the crate");
+  let output: Output = Command::new(std::env::current_exe().expect("this executable"))
+    .args([child, "--exact", "--ignored", "--test-threads=1"])
+    .output()
+    .expect("the child test runs");
+  let told: String = format!(
+    "{}{}",
+    String::from_utf8_lossy(&output.stdout),
+    String::from_utf8_lossy(&output.stderr)
+  );
+
+  assert!(output.status.success() && told.contains("1 passed"), "{told}");
+}
+
+#[test]
+#[ignore = "run in its own process by `tells_of_a_lost_gpu_and_draws_the_level_again_after_it`"]
+fn loses_the_gpu_of_its_process() {
   let heard: Arc<Heard> = Arc::default();
   let queue: RenderQueue = open_viewport_with(Arc::default(), |queue| {
     queue.with_device_sink(Arc::clone(&heard) as Arc<dyn RenderDeviceSink>)
