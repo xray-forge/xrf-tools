@@ -1,6 +1,7 @@
 use std::cmp::Ordering;
 
 use serde::Serialize;
+use xrf_text::natural_cmp;
 
 use crate::rule_id::RuleId;
 use crate::severity::Severity;
@@ -61,12 +62,18 @@ impl Finding {
   }
 }
 
-/// Report order: by subject with none first, then rule, then message, then failures before warnings.
+/// Report order: by subject with none first and line 9 before line 10, then rule, then message, then failures before
+/// warnings.
 impl Ord for Finding {
   fn cmp(&self, other: &Self) -> Ordering {
-    self
-      .subject
-      .cmp(&other.subject)
+    let subjects: Ordering = match (&self.subject, &other.subject) {
+      (Some(left), Some(right)) => natural_cmp(left, right),
+      _ => Ordering::Equal,
+    };
+
+    subjects
+      // Settles one against none, and names that differ by case alone.
+      .then_with(|| self.subject.cmp(&other.subject))
       .then_with(|| self.rule_id.cmp(&other.rule_id))
       .then_with(|| self.message.cmp(&other.message))
       .then_with(|| self.severity.cmp(&other.severity))

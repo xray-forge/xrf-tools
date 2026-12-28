@@ -11225,6 +11225,7 @@ dependencies = [
  "specta",
  "xrf-bench",
  "xrf-error",
+ "xrf-text",
  "xrf-units",
 ]
 
