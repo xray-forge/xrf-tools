@@ -1,6 +1,7 @@
 use std::io::Write;
 
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, DeclaredCount, XrayRead, XrayWrite};
+use xrf_bytes::DeclaredCount;
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::{Quaternion, Vector3d};
 

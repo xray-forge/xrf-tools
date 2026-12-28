@@ -11,6 +11,7 @@ path = "src/lib.rs"
 [dependencies]
 image = { workspace = true }
 serde = { workspace = true }
+xrf-bytes = { workspace = true }
 xrf-chunk = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }

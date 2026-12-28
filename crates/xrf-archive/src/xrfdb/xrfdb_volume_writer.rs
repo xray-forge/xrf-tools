@@ -1,7 +1,7 @@
 use std::io::{BufWriter, Seek, SeekFrom, Write};
 use std::path::Path;
 
-use xrf_chunk::FormatWidth;
+use xrf_bytes::FormatWidth;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::File;
 use xrf_lz4::Lz4Encoder;

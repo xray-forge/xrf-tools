@@ -8,6 +8,7 @@ rust-version.workspace = true
 [dependencies]
 ogg = "0.9.2"
 symphonia = { version = "0.6.1", default-features = false, features = ["pcm", "vorbis", "wav"] }
+xrf-bytes = { workspace = true }
 xrf-error = { workspace = true }
 serde = { workspace = true }
 xrf-chunk = { workspace = true }

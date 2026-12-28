@@ -1,4 +1,4 @@
-use xrf_chunk::XrayBytes;
+use xrf_bytes::LittleEndian;
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::Vector3d;
 
@@ -28,11 +28,13 @@ impl OgfStaticVertex {
       normal: format.has_normal.then(|| Self::take_vector(&mut cursor)),
       point_size: format
         .has_point_size
-        .then(|| XrayBytes::read_f32(Self::take(&mut cursor))),
-      diffuse: format.has_diffuse.then(|| XrayBytes::read_u32(Self::take(&mut cursor))),
+        .then(|| LittleEndian::read_f32(Self::take(&mut cursor))),
+      diffuse: format
+        .has_diffuse
+        .then(|| LittleEndian::read_u32(Self::take(&mut cursor))),
       specular: format
         .has_specular
-        .then(|| XrayBytes::read_u32(Self::take(&mut cursor))),
+        .then(|| LittleEndian::read_u32(Self::take(&mut cursor))),
       texture_coordinates: Self::take_texture_coordinates(&mut cursor, format),
     }
   }
@@ -68,24 +70,24 @@ impl OgfStaticVertex {
     }
 
     if let Some(point_size) = self.point_size {
-      XrayBytes::write_f32(Self::take_mut(&mut cursor), point_size);
+      LittleEndian::write_f32(Self::take_mut(&mut cursor), point_size);
     }
 
     for color in [self.diffuse, self.specular].into_iter().flatten() {
-      XrayBytes::write_u32(Self::take_mut(&mut cursor), color);
+      LittleEndian::write_u32(Self::take_mut(&mut cursor), color);
     }
 
     for value in self.texture_coordinates.get_values() {
-      XrayBytes::write_f32(Self::take_mut(&mut cursor), *value);
+      LittleEndian::write_f32(Self::take_mut(&mut cursor), *value);
     }
 
     Ok(())
   }
 
   fn put_vector(cursor: &mut &mut [u8], vector: &Vector3d) {
-    XrayBytes::write_f32(Self::take_mut(cursor), vector.x);
-    XrayBytes::write_f32(Self::take_mut(cursor), vector.y);
-    XrayBytes::write_f32(Self::take_mut(cursor), vector.z);
+    LittleEndian::write_f32(Self::take_mut(cursor), vector.x);
+    LittleEndian::write_f32(Self::take_mut(cursor), vector.y);
+    LittleEndian::write_f32(Self::take_mut(cursor), vector.z);
   }
 
   /// Returns the next four bytes to fill, advancing past them.
@@ -102,7 +104,7 @@ impl OgfStaticVertex {
 
     for size in &format.texture_coordinate_sizes {
       for value in coordinates.push_set(*size) {
-        *value = XrayBytes::read_f32(Self::take(cursor));
+        *value = LittleEndian::read_f32(Self::take(cursor));
       }
     }
 
@@ -111,9 +113,9 @@ impl OgfStaticVertex {
 
   fn take_vector(cursor: &mut &[u8]) -> Vector3d {
     Vector3d::new(
-      XrayBytes::read_f32(Self::take(cursor)),
-      XrayBytes::read_f32(Self::take(cursor)),
-      XrayBytes::read_f32(Self::take(cursor)),
+      LittleEndian::read_f32(Self::take(cursor)),
+      LittleEndian::read_f32(Self::take(cursor)),
+      LittleEndian::read_f32(Self::take(cursor)),
     )
   }
 

@@ -12,6 +12,7 @@ path = "src/lib.rs"
 serde = { workspace = true }
 uuid = { workspace = true, features = ["v4", "serde"] }
 specta = { workspace = true, optional = true }
+xrf-bytes = { workspace = true }
 xrf-chunk = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }

@@ -1,4 +1,4 @@
-use xrf_chunk::XrayBytes;
+use xrf_bytes::LittleEndian;
 use xrf_math::Vector3d;
 
 use crate::data::geometry::skin::ogf_vertex_link::OgfVertexLink;
@@ -33,7 +33,7 @@ impl OgfVertex {
 
     if links_count == 1 {
       let link: OgfVertexLink = OgfVertexLink {
-        bone: XrayBytes::read_u32(&vertex[Self::GEOMETRY_SIZE..Self::GEOMETRY_SIZE + 4]) as u16,
+        bone: LittleEndian::read_u32(&vertex[Self::GEOMETRY_SIZE..Self::GEOMETRY_SIZE + 4]) as u16,
         weight: 1.0,
       };
 
@@ -54,7 +54,7 @@ impl OgfVertex {
     for (index, weight) in stored.iter_mut().enumerate() {
       let offset: usize = weights_offset + index * 4;
 
-      *weight = XrayBytes::read_f32(&vertex[offset..offset + 4]);
+      *weight = LittleEndian::read_f32(&vertex[offset..offset + 4]);
     }
 
     // Two links store one weight, the second bone's, and the first bone takes the remainder. Three and four links store
@@ -77,7 +77,7 @@ impl OgfVertex {
     }
 
     for (index, link) in links.iter_mut().enumerate() {
-      link.bone = XrayBytes::read_u16(&vertex[index * 2..index * 2 + 2]);
+      link.bone = LittleEndian::read_u16(&vertex[index * 2..index * 2 + 2]);
     }
 
     Self::read_geometry(
@@ -105,7 +105,7 @@ impl OgfVertex {
       let (uv, bone): (&mut [u8], &mut [u8]) = rest.split_at_mut(Self::UV_SIZE);
 
       self.write_geometry(vectors, uv);
-      XrayBytes::write_u32(bone, u32::from(link.bone));
+      LittleEndian::write_u32(bone, u32::from(link.bone));
 
       return;
     }
@@ -119,11 +119,11 @@ impl OgfVertex {
     };
 
     for (index, link) in links.iter().enumerate() {
-      XrayBytes::write_u16(&mut vertex[index * 2..], link.bone);
+      LittleEndian::write_u16(&mut vertex[index * 2..], link.bone);
     }
 
     for (index, link) in stored.iter().enumerate() {
-      XrayBytes::write_f32(&mut vertex[weights_offset + index * 4..], link.weight);
+      LittleEndian::write_f32(&mut vertex[weights_offset + index * 4..], link.weight);
     }
 
     let (head, uv): (&mut [u8], &mut [u8]) = vertex.split_at_mut(uv_offset);
@@ -138,20 +138,20 @@ impl OgfVertex {
     {
       let offset: usize = index * 12;
 
-      XrayBytes::write_f32(&mut vectors[offset..], vector.x);
-      XrayBytes::write_f32(&mut vectors[offset + 4..], vector.y);
-      XrayBytes::write_f32(&mut vectors[offset + 8..], vector.z);
+      LittleEndian::write_f32(&mut vectors[offset..], vector.x);
+      LittleEndian::write_f32(&mut vectors[offset + 4..], vector.y);
+      LittleEndian::write_f32(&mut vectors[offset + 8..], vector.z);
     }
 
-    XrayBytes::write_f32(uv, self.texture_u);
-    XrayBytes::write_f32(&mut uv[4..], self.texture_v);
+    LittleEndian::write_f32(uv, self.texture_u);
+    LittleEndian::write_f32(&mut uv[4..], self.texture_v);
   }
 
   fn read_geometry(vectors: &[u8], uv: &[u8], links: OgfVertexLinks) -> Self {
     let vector = |offset: usize| Vector3d {
-      x: XrayBytes::read_f32(&vectors[offset..offset + 4]),
-      y: XrayBytes::read_f32(&vectors[offset + 4..offset + 8]),
-      z: XrayBytes::read_f32(&vectors[offset + 8..offset + 12]),
+      x: LittleEndian::read_f32(&vectors[offset..offset + 4]),
+      y: LittleEndian::read_f32(&vectors[offset + 4..offset + 8]),
+      z: LittleEndian::read_f32(&vectors[offset + 8..offset + 12]),
     };
 
     Self {
@@ -159,8 +159,8 @@ impl OgfVertex {
       normal: vector(12),
       tangent: vector(24),
       binormal: vector(36),
-      texture_u: XrayBytes::read_f32(&uv[0..4]),
-      texture_v: XrayBytes::read_f32(&uv[4..8]),
+      texture_u: LittleEndian::read_f32(&uv[0..4]),
+      texture_v: LittleEndian::read_f32(&uv[4..8]),
       links,
     }
   }

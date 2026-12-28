@@ -1,9 +1,9 @@
 use std::io::{Read, SeekFrom};
 
 use fileslice::FileSlice;
+use xrf_bytes::LittleEndian;
 use xrf_error::{XrfError, XrfResult};
 
-use crate::bytes::xray_bytes::XrayBytes;
 use crate::chunk_constants::{CHUNK_HEADER_SIZE, CHUNK_ID_COMPRESSED_MASK, CHUNK_ID_FIELD_SIZE};
 use crate::reader::chunk_children::ChunkChildren;
 use crate::reader::chunk_reader::ChunkReader;
@@ -111,8 +111,8 @@ impl<T: ChunkDataSource> Iterator for ChunkIterator<'_, T> {
       return self.fail(error.into());
     }
 
-    let id: u32 = XrayBytes::read_u32(&header);
-    let size: u32 = XrayBytes::read_u32(&header[CHUNK_ID_FIELD_SIZE as usize..]);
+    let id: u32 = LittleEndian::read_u32(&header);
+    let size: u32 = LittleEndian::read_u32(&header[CHUNK_ID_FIELD_SIZE as usize..]);
 
     let position: u64 = match self.reader.data.get_seek() {
       Ok(position) => position,

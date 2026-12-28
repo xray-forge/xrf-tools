@@ -1,6 +1,6 @@
+use xrf_bytes::FormatWidth;
 use xrf_chunk::{
-  ChunkDataSource, ChunkLayout, ChunkReadWrite, ChunkReader, ChunkSequence, ChunkWriter, FormatWidth, XrayRead,
-  XrayWrite,
+  ChunkDataSource, ChunkLayout, ChunkReadWrite, ChunkReader, ChunkSequence, ChunkWriter, XrayRead, XrayWrite,
 };
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::{Aabb, Vector2d, Vector3d};

@@ -1,4 +1,4 @@
-use xrf_chunk::FormatWidth;
+use xrf_bytes::FormatWidth;
 use xrf_dds::{DdsEncoding, DdsMipChain, DdsMipFilter, DdsMipmaps, ImageFormat, Quality, RgbaImage};
 use xrf_editable_level::{EditableDetailObject, EditableDetailObjectTool};
 use xrf_editable_object::EditableObjectFile;

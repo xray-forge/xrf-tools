@@ -3,7 +3,7 @@
 use std::hint::black_box;
 
 use xrf_bench::{BenchmarkId, Criterion, Throughput, bench_main};
-use xrf_chunk::{DeclaredCount, FormatWidth};
+use xrf_bytes::{DeclaredCount, FormatWidth};
 
 /// Buffer sizes for the allocation shapes: a texture's level, a level's geometry, a large archive entry.
 const BUFFER_SIZES: [usize; 3] = [64 * 1024, 4 * 1024 * 1024, 64 * 1024 * 1024];

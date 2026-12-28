@@ -7999,6 +7999,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "xrf-bench",
+ "xrf-bytes",
  "xrf-chunk",
  "xrf-error",
  "xrf-testing",
@@ -8027,6 +8028,7 @@ dependencies = [
  "specta",
  "walkdir",
  "xrf-bench",
+ "xrf-bytes",
  "xrf-chunk",
  "xrf-collections",
  "xrf-error",
@@ -8172,6 +8174,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "xrf-bytes"
+version = "0.1.0"
+dependencies = [
+ "xrf-bench",
+ "xrf-error",
+]
+
+[[package]]
 name = "xrf-cache"
 version = "0.1.0"
 dependencies = [
@@ -8209,6 +8219,7 @@ version = "0.1.0"
 dependencies = [
  "fileslice",
  "xrf-bench",
+ "xrf-bytes",
  "xrf-collections",
  "xrf-error",
  "xrf-fs",
@@ -8733,6 +8744,7 @@ name = "xrf-editable-level"
 version = "0.1.0"
 dependencies = [
  "xrf-bench",
+ "xrf-bytes",
  "xrf-chunk",
  "xrf-collections",
  "xrf-error",
@@ -8748,6 +8760,7 @@ version = "0.1.0"
 dependencies = [
  "xrf-animation-envelope",
  "xrf-bench",
+ "xrf-bytes",
  "xrf-chunk",
  "xrf-collections",
  "xrf-error",
@@ -9284,6 +9297,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "xrf-bench",
+ "xrf-bytes",
  "xrf-chunk",
  "xrf-error",
  "xrf-fs",
@@ -10444,6 +10458,7 @@ dependencies = [
  "xrf-animation-envelope",
  "xrf-anm",
  "xrf-bench",
+ "xrf-bytes",
  "xrf-character",
  "xrf-chunk",
  "xrf-collections",
@@ -10487,6 +10502,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "xrf-bench",
+ "xrf-bytes",
  "xrf-chunk",
  "xrf-collections",
  "xrf-error",
@@ -10654,6 +10670,7 @@ dependencies = [
  "specta",
  "uuid",
  "xrf-bench",
+ "xrf-bytes",
  "xrf-chunk",
  "xrf-collections",
  "xrf-error",
@@ -10680,6 +10697,7 @@ dependencies = [
  "specta",
  "uuid",
  "xrf-bench",
+ "xrf-bytes",
  "xrf-chunk",
  "xrf-collections",
  "xrf-dds",
@@ -10749,6 +10767,7 @@ dependencies = [
  "specta",
  "uuid",
  "walkdir",
+ "xrf-bytes",
  "xrf-chunk",
  "xrf-collections",
  "xrf-dds",
@@ -10820,6 +10839,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "xrf-bench",
+ "xrf-bytes",
  "xrf-chunk",
  "xrf-collections",
  "xrf-error",
@@ -10982,6 +11002,7 @@ dependencies = [
  "serde_json",
  "specta",
  "xrf-bench",
+ "xrf-bytes",
  "xrf-chunk",
  "xrf-error",
  "xrf-fs",
@@ -10998,6 +11019,7 @@ dependencies = [
  "specta",
  "xrf-animation-envelope",
  "xrf-bench",
+ "xrf-bytes",
  "xrf-chunk",
  "xrf-collections",
  "xrf-editable-object",
@@ -11038,6 +11060,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "xrf-bench",
+ "xrf-bytes",
  "xrf-chunk",
  "xrf-error",
  "xrf-fs",
@@ -11074,6 +11097,7 @@ dependencies = [
  "serde",
  "serde_json",
  "xrf-bench",
+ "xrf-bytes",
  "xrf-chunk",
  "xrf-collections",
  "xrf-engine-target",
@@ -11344,6 +11368,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "xrf-bench",
+ "xrf-bytes",
  "xrf-chunk",
  "xrf-collections",
  "xrf-error",
@@ -11360,6 +11385,7 @@ name = "xrf-skeleton"
 version = "0.1.0"
 dependencies = [
  "xrf-bench",
+ "xrf-bytes",
  "xrf-chunk",
  "xrf-collections",
  "xrf-error",
@@ -11376,6 +11402,7 @@ dependencies = [
  "serde",
  "symphonia",
  "xrf-bench",
+ "xrf-bytes",
  "xrf-chunk",
  "xrf-error",
  "xrf-fs",
@@ -11392,6 +11419,7 @@ dependencies = [
  "specta",
  "uuid",
  "xrf-bench",
+ "xrf-bytes",
  "xrf-chunk",
  "xrf-collections",
  "xrf-dltx",
@@ -11413,6 +11441,7 @@ dependencies = [
  "specta",
  "uuid",
  "xrf-bench",
+ "xrf-bytes",
  "xrf-chunk",
  "xrf-collections",
  "xrf-error",
@@ -11511,6 +11540,7 @@ dependencies = [
  "serde",
  "serde_json",
  "xrf-bench",
+ "xrf-bytes",
  "xrf-chunk",
  "xrf-error",
  "xrf-fs",

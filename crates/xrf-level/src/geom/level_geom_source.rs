@@ -1,6 +1,7 @@
 use std::path::Path;
 
-use xrf_chunk::{ChunkDataSource, ChunkReader, XrayBytes};
+use xrf_bytes::LittleEndian;
+use xrf_chunk::{ChunkDataSource, ChunkReader};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{File, open_file};
 
@@ -155,7 +156,7 @@ impl<D: ChunkDataSource> LevelGeomSource<D> {
           .as_chunks::<2>()
           .0
           .iter()
-          .map(|index| XrayBytes::read_u16(index))
+          .map(|index| LittleEndian::read_u16(index))
           .collect()
       },
     )

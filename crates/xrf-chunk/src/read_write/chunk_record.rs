@@ -1,4 +1,4 @@
-use crate::bytes::xray_bytes::XrayBytes;
+use xrf_bytes::LittleEndian;
 
 /// A value stored as exactly `SIZE` bytes, where every byte pattern is a valid value.
 ///
@@ -17,7 +17,7 @@ pub trait ChunkRecord<const SIZE: usize>: Sized {
 impl ChunkRecord<2> for u16 {
   #[inline]
   fn decode(bytes: &[u8; 2]) -> Self {
-    XrayBytes::read_u16(bytes)
+    LittleEndian::read_u16(bytes)
   }
 
   #[inline]
@@ -29,7 +29,7 @@ impl ChunkRecord<2> for u16 {
 impl ChunkRecord<4> for u32 {
   #[inline]
   fn decode(bytes: &[u8; 4]) -> Self {
-    XrayBytes::read_u32(bytes)
+    LittleEndian::read_u32(bytes)
   }
 
   #[inline]
@@ -41,7 +41,7 @@ impl ChunkRecord<4> for u32 {
 impl ChunkRecord<4> for f32 {
   #[inline]
   fn decode(bytes: &[u8; 4]) -> Self {
-    XrayBytes::read_f32(bytes)
+    LittleEndian::read_f32(bytes)
   }
 
   #[inline]

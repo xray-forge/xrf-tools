@@ -1,4 +1,4 @@
-use xrf_chunk::XrayBytes;
+use xrf_bytes::LittleEndian;
 
 use crate::xrfdb::xrfdb_constants::{XRFDB_MAGIC, XRFDB_VERSION};
 
@@ -35,13 +35,13 @@ impl XrfdbHeader {
   /// Decodes the fields without checking them.
   pub(super) fn from_bytes(bytes: &[u8; Self::SIZE]) -> Self {
     Self {
-      version: XrayBytes::read_u32(&bytes[8..]),
-      block_size: XrayBytes::read_u32(&bytes[12..]),
-      table_offset: XrayBytes::read_uint(&bytes[16..], 8),
-      table_size_compressed: XrayBytes::read_uint(&bytes[24..], 8),
-      table_size_real: XrayBytes::read_uint(&bytes[32..], 8),
-      table_crc: XrayBytes::read_u32(&bytes[40..]),
-      mount_prefix_size: XrayBytes::read_u32(&bytes[44..]),
+      version: LittleEndian::read_u32(&bytes[8..]),
+      block_size: LittleEndian::read_u32(&bytes[12..]),
+      table_offset: LittleEndian::read_uint(&bytes[16..], 8),
+      table_size_compressed: LittleEndian::read_uint(&bytes[24..], 8),
+      table_size_real: LittleEndian::read_uint(&bytes[32..], 8),
+      table_crc: LittleEndian::read_u32(&bytes[40..]),
+      mount_prefix_size: LittleEndian::read_u32(&bytes[44..]),
     }
   }
 
@@ -49,13 +49,13 @@ impl XrfdbHeader {
     let mut bytes: [u8; Self::SIZE] = [0; Self::SIZE];
 
     bytes[..8].copy_from_slice(&XRFDB_MAGIC);
-    XrayBytes::write_u32(&mut bytes[8..], self.version);
-    XrayBytes::write_u32(&mut bytes[12..], self.block_size);
-    XrayBytes::write_uint(&mut bytes[16..], self.table_offset, 8);
-    XrayBytes::write_uint(&mut bytes[24..], self.table_size_compressed, 8);
-    XrayBytes::write_uint(&mut bytes[32..], self.table_size_real, 8);
-    XrayBytes::write_u32(&mut bytes[40..], self.table_crc);
-    XrayBytes::write_u32(&mut bytes[44..], self.mount_prefix_size);
+    LittleEndian::write_u32(&mut bytes[8..], self.version);
+    LittleEndian::write_u32(&mut bytes[12..], self.block_size);
+    LittleEndian::write_uint(&mut bytes[16..], self.table_offset, 8);
+    LittleEndian::write_uint(&mut bytes[24..], self.table_size_compressed, 8);
+    LittleEndian::write_uint(&mut bytes[32..], self.table_size_real, 8);
+    LittleEndian::write_u32(&mut bytes[40..], self.table_crc);
+    LittleEndian::write_u32(&mut bytes[44..], self.mount_prefix_size);
 
     bytes
   }

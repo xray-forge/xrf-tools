@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter, FormatWidth};
+use xrf_bytes::FormatWidth;
+use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 #[cfg(any(test, feature = "mocks"))]

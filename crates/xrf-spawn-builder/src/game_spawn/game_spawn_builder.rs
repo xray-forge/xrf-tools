@@ -1,7 +1,7 @@
 use std::time::{Duration, Instant};
 
 use uuid::Uuid;
-use xrf_chunk::FormatWidth;
+use xrf_bytes::FormatWidth;
 use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_hash::ContentGuid;

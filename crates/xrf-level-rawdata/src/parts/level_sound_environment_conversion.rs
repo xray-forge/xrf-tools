@@ -1,4 +1,4 @@
-use xrf_chunk::FormatWidth;
+use xrf_bytes::FormatWidth;
 use xrf_editable_level::{
   EditableCustomObject, EditableLevelValue, EditableObjectPart, EditableObjectTransform, EditableShape,
   EditableShapeElement, EditableSoundEnvironmentObject,

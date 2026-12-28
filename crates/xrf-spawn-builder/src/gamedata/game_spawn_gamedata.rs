@@ -2,7 +2,7 @@ use std::ffi::OsStr;
 use std::iter;
 use std::path::{Path, PathBuf};
 
-use xrf_chunk::FormatWidth;
+use xrf_bytes::FormatWidth;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::WrittenFiles;
 use xrf_job::parallel::prelude::*;

@@ -1,4 +1,5 @@
-use xrf_chunk::{CHUNK_HEADER_SIZE, CHUNK_ID_MASK, ChunkDataSource, ChunkReader, ChunkTrailing, XrayBytes};
+use xrf_bytes::LittleEndian;
+use xrf_chunk::{CHUNK_HEADER_SIZE, CHUNK_ID_MASK, ChunkDataSource, ChunkReader, ChunkTrailing};
 use xrf_error::XrfResult;
 use xrf_text::XrayEncoding;
 
@@ -147,8 +148,8 @@ impl OgfResidue {
     position: u64,
     bytes: &[u8],
   ) -> Option<Self> {
-    let chunk_id: u32 = XrayBytes::read_u32(bytes.get(..4)?) & CHUNK_ID_MASK;
-    let declared: u32 = XrayBytes::read_u32(bytes.get(4..8)?);
+    let chunk_id: u32 = LittleEndian::read_u32(bytes.get(..4)?) & CHUNK_ID_MASK;
+    let declared: u32 = LittleEndian::read_u32(bytes.get(4..8)?);
     let payload: u64 = bytes.len() as u64 - CHUNK_HEADER_SIZE;
 
     if u64::from(declared) <= payload {
@@ -189,7 +190,7 @@ impl OgfResidue {
   /// Accepts bytes after the last chunk that start with an id no loader reads, which `find_chunk` skips by a size past
   /// the end of the file.
   fn skip_unread_trailing_chunk(position: u64, bytes: Vec<u8>) -> Option<Self> {
-    let id: u32 = XrayBytes::read_u32(bytes.get(..4)?);
+    let id: u32 = LittleEndian::read_u32(bytes.get(..4)?);
 
     OgfChunkAccess::of(id & CHUNK_ID_MASK).is_none().then_some(Self {
       position,

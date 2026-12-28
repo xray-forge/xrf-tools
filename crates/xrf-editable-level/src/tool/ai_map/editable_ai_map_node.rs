@@ -1,4 +1,5 @@
-use xrf_chunk::{ChunkRecord, XrayBytes};
+use xrf_bytes::LittleEndian;
+use xrf_chunk::ChunkRecord;
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::AiNodePosition;
 
@@ -46,12 +47,12 @@ impl EditableAiMapNode {
 impl ChunkRecord<{ Self::SERIALIZED_SIZE as usize }> for EditableAiMapNode {
   fn decode(bytes: &[u8; Self::SERIALIZED_SIZE as usize]) -> Self {
     Self {
-      links: [0, 3, 6, 9].map(|at| XrayBytes::read_u24(&bytes[at..at + 3])),
-      plane: XrayBytes::read_u16(&bytes[12..14]),
+      links: [0, 3, 6, 9].map(|at| LittleEndian::read_u24(&bytes[at..at + 3])),
+      plane: LittleEndian::read_u16(&bytes[12..14]),
       position: AiNodePosition {
-        x: XrayBytes::read_u16(&bytes[14..16]).cast_signed(),
-        y: XrayBytes::read_u16(&bytes[16..18]),
-        z: XrayBytes::read_u16(&bytes[18..20]).cast_signed(),
+        x: LittleEndian::read_u16(&bytes[14..16]).cast_signed(),
+        y: LittleEndian::read_u16(&bytes[16..18]),
+        z: LittleEndian::read_u16(&bytes[18..20]).cast_signed(),
       },
       flags: bytes[20],
     }
@@ -61,13 +62,13 @@ impl ChunkRecord<{ Self::SERIALIZED_SIZE as usize }> for EditableAiMapNode {
     let mut bytes: [u8; Self::SERIALIZED_SIZE as usize] = [0; Self::SERIALIZED_SIZE as usize];
 
     for (link, at) in self.links.iter().zip([0, 3, 6, 9]) {
-      XrayBytes::write_u24(&mut bytes[at..at + 3], *link);
+      LittleEndian::write_u24(&mut bytes[at..at + 3], *link);
     }
 
-    XrayBytes::write_u16(&mut bytes[12..14], self.plane);
-    XrayBytes::write_u16(&mut bytes[14..16], self.position.x.cast_unsigned());
-    XrayBytes::write_u16(&mut bytes[16..18], self.position.y);
-    XrayBytes::write_u16(&mut bytes[18..20], self.position.z.cast_unsigned());
+    LittleEndian::write_u16(&mut bytes[12..14], self.plane);
+    LittleEndian::write_u16(&mut bytes[14..16], self.position.x.cast_unsigned());
+    LittleEndian::write_u16(&mut bytes[16..18], self.position.y);
+    LittleEndian::write_u16(&mut bytes[18..20], self.position.z.cast_unsigned());
     bytes[20] = self.flags;
 
     bytes

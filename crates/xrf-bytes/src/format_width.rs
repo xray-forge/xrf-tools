@@ -3,7 +3,7 @@ use xrf_error::{XrfError, XrfResult};
 /// An integer field of a format that a length is narrowed into on write; a bare `as` would silently truncate.
 ///
 /// ```
-/// use xrf_chunk::FormatWidth;
+/// use xrf_bytes::FormatWidth;
 ///
 /// assert_eq!(u16::narrow(300, "bones").unwrap(), 300);
 /// assert!(u8::narrow(300, "bones").is_err());

@@ -1,6 +1,5 @@
-use xrf_chunk::{
-  ChunkDataSource, ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite,
-};
+use xrf_bytes::FormatWidth;
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 
 use crate::parameters::SkeletonPartBone;

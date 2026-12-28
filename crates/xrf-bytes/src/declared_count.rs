@@ -4,10 +4,10 @@ use xrf_error::{XrfError, XrfResult};
 ///
 /// Reserving memory for a hostile count aborts the process instead of failing the parse. The check requires `count`
 /// records of at least `min_record_size` to fit in `budget`, both in the same unit. Understate the minimum:
-/// overstating it rejects valid input. `ChunkReader::reserve_declared` uses the reader's remaining bytes as the budget.
+/// overstating it rejects valid input.
 ///
 /// ```
-/// use xrf_chunk::DeclaredCount;
+/// use xrf_bytes::DeclaredCount;
 ///
 /// // Four records of at least 8 bytes fit in 32 remaining bytes; five do not.
 /// let records: Vec<u64> = DeclaredCount::new(4, "test records").reserve(32, 8).unwrap();

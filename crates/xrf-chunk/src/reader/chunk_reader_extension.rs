@@ -1,8 +1,8 @@
 use std::io::{Read, SeekFrom};
 
+use xrf_bytes::DeclaredCount;
 use xrf_error::{XrfError, XrfResult};
 
-use crate::bounds::declared_count::DeclaredCount;
 use crate::bytes::xray_read::XrayRead;
 use crate::read_write::chunk_read_write::ChunkReadWrite;
 use crate::read_write::chunk_read_write_list::ChunkReadWriteList;

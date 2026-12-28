@@ -1,7 +1,8 @@
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayBytes, XrayRead, XrayWrite};
+use xrf_bytes::LittleEndian;
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{File, open_file};
 
@@ -162,7 +163,7 @@ impl LevelDetailsFile {
       .as_chunks::<{ LevelDetailsSlot::SERIALIZED_SIZE }>()
       .0
       .iter()
-      .map(|slot| std::array::from_fn(|word| XrayBytes::read_u32(&slot[word * 4..word * 4 + 4])))
+      .map(|slot| std::array::from_fn(|word| LittleEndian::read_u32(&slot[word * 4..word * 4 + 4])))
       .collect();
 
     Ok(Self { header, objects, slots })

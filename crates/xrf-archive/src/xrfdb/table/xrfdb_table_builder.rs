@@ -1,4 +1,4 @@
-use xrf_chunk::FormatWidth;
+use xrf_bytes::FormatWidth;
 use xrf_error::XrfResult;
 
 use crate::xrfdb::payload::XrfdbPayloadLocation;

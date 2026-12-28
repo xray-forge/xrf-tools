@@ -69,6 +69,7 @@ xrf-audio = { path = "crates/xrf-audio" }
 xrf-audio-scene = { path = "crates/xrf-audio-scene" }
 xrf-bench = { path = "crates/xrf-bench" }
 xrf-build-info = { path = "crates/xrf-build-info" }
+xrf-bytes = { path = "crates/xrf-bytes" }
 xrf-cache = { path = "crates/xrf-cache" }
 xrf-character ={ path = "crates/xrf-character" }
 xrf-chunk = { path = "crates/xrf-chunk" }

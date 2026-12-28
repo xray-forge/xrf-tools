@@ -1,4 +1,5 @@
-use xrf_chunk::{ChunkRecord, XrayBytes};
+use xrf_bytes::LittleEndian;
+use xrf_chunk::ChunkRecord;
 use xrf_error::XrfResult;
 
 use crate::data::graph::game_vertex_id::GameVertexId;
@@ -48,8 +49,8 @@ impl ChunkRecord<{ Self::SIZE }> for GraphCrossTableCell {
   #[inline]
   fn decode(bytes: &[u8; Self::SIZE]) -> Self {
     Self {
-      game_vertex_id: XrayBytes::read_u16(&bytes[..2]),
-      distance: XrayBytes::read_f32(&bytes[2..]),
+      game_vertex_id: LittleEndian::read_u16(&bytes[..2]),
+      distance: LittleEndian::read_f32(&bytes[2..]),
     }
   }
 
@@ -57,8 +58,8 @@ impl ChunkRecord<{ Self::SIZE }> for GraphCrossTableCell {
   fn encode(&self) -> [u8; Self::SIZE] {
     let mut bytes: [u8; Self::SIZE] = [0; Self::SIZE];
 
-    XrayBytes::write_u16(&mut bytes[..2], self.game_vertex_id);
-    XrayBytes::write_f32(&mut bytes[2..], self.distance);
+    LittleEndian::write_u16(&mut bytes[..2], self.game_vertex_id);
+    LittleEndian::write_f32(&mut bytes[2..], self.distance);
 
     bytes
   }

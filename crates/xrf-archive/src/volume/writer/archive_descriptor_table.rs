@@ -1,7 +1,8 @@
 use std::borrow::Cow;
 use std::io::Write;
 
-use xrf_chunk::{CHUNK_HEADER_SIZE, CHUNK_ID_COMPRESSED_MASK, FormatWidth};
+use xrf_bytes::FormatWidth;
+use xrf_chunk::{CHUNK_HEADER_SIZE, CHUNK_ID_COMPRESSED_MASK};
 use xrf_error::XrfResult;
 use xrf_lzhuf::LzhufEncoder;
 

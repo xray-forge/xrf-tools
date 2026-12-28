@@ -1,6 +1,6 @@
+use xrf_bytes::FormatWidth;
 use xrf_error::XrfResult;
 
-use crate::bounds::format_width::FormatWidth;
 use crate::read_write::chunk_field_read_write::ChunkFieldReadWrite;
 use crate::read_write::chunk_field_read_write_list::ChunkFieldReadWriteList;
 use crate::read_write::chunk_field_read_write_optional::ChunkFieldReadWriteOptional;

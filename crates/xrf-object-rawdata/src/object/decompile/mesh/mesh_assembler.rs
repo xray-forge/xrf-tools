@@ -1,4 +1,5 @@
-use xrf_chunk::{ChunkLayout, FormatWidth};
+use xrf_bytes::FormatWidth;
+use xrf_chunk::ChunkLayout;
 use xrf_editable_object::{EditableFace, EditableFaceCorner, EditableMesh, EditableSurfaceFaces};
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::Aabb;

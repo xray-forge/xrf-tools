@@ -1,6 +1,6 @@
+use xrf_bytes::DeclaredCount;
 use xrf_error::{XrfError, XrfResult};
 
-use crate::bounds::declared_count::DeclaredCount;
 use crate::read_write::chunk_record::ChunkRecord;
 use crate::reader::chunk_reader::ChunkReader;
 use crate::source::chunk_data_source::ChunkDataSource;

@@ -1,6 +1,6 @@
 use std::str::from_utf8;
 
-use xrf_chunk::DeclaredCount;
+use xrf_bytes::DeclaredCount;
 use xrf_error::{XrfError, XrfResult};
 
 use crate::xrfdb::payload::XrfdbPayloadLocation;

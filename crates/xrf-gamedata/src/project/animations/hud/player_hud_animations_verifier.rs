@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use xrf_chunk::FormatWidth;
+use xrf_bytes::FormatWidth;
 use xrf_collections::BTreeSet;
 use xrf_error::XrfResult;
 use xrf_job::parallel::prelude::*;

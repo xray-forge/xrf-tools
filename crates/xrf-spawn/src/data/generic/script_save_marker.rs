@@ -1,4 +1,5 @@
-use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter, FormatWidth};
+use xrf_bytes::FormatWidth;
+use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::{XrfError, XrfResult};
 
 /// Save marker that closes a script class's fields: a `u16` count of the bytes written since the marker was opened

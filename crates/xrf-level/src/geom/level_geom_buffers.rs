@@ -1,6 +1,7 @@
 use std::path::Path;
 
-use xrf_chunk::{ChunkReader, ChunkWriter, FormatWidth, XrayWrite};
+use xrf_bytes::FormatWidth;
+use xrf_chunk::{ChunkReader, ChunkWriter, XrayWrite};
 use xrf_error::XrfResult;
 use xrf_fs::read_file;
 

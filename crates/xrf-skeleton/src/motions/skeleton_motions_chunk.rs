@@ -1,4 +1,5 @@
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth, XrayWrite};
+use xrf_bytes::FormatWidth;
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 
 use crate::bank::{SkeletonMotion, SkeletonMotionBank};

@@ -1,4 +1,5 @@
-use xrf_chunk::{ChunkLayout, FormatWidth};
+use xrf_bytes::FormatWidth;
+use xrf_chunk::ChunkLayout;
 use xrf_editable_level::{EditableDetailHeader, EditableDetailObject, EditableDetailObjectTool};
 use xrf_error::{XrfError, XrfResult};
 use xrf_level::{DetailModel, LevelDetailsFile, LevelDetailsLight, LevelDetailsSlot};

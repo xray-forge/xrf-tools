@@ -1,10 +1,9 @@
 /// Reads and writes little-endian numbers at the front of a byte slice.
 ///
-/// Use it for a record already in memory; a stream uses [`crate::XrayRead`] and [`crate::XrayWrite`]. Every function
-/// panics when the slice is shorter than the number.
-pub struct XrayBytes;
+/// Use it for a record already in memory. Every function panics when the slice is shorter than the number.
+pub struct LittleEndian;
 
-impl XrayBytes {
+impl LittleEndian {
   #[inline]
   pub fn read_u16(bytes: &[u8]) -> u16 {
     u16::from_le_bytes(front(bytes))
@@ -115,51 +114,51 @@ fn front<const N: usize>(bytes: &[u8]) -> [u8; N] {
 
 #[cfg(test)]
 mod tests {
-  use crate::bytes::xray_bytes::XrayBytes;
+  use crate::little_endian::LittleEndian;
 
   #[test]
   fn reads_and_writes_the_front_of_a_slice_little_endian() {
     let mut bytes: [u8; 8] = [0xAA; 8];
 
-    XrayBytes::write_u16(&mut bytes, 0x0201);
+    LittleEndian::write_u16(&mut bytes, 0x0201);
     assert_eq!(bytes, [0x01, 0x02, 0xAA, 0xAA, 0xAA, 0xAA, 0xAA, 0xAA]);
-    assert_eq!(XrayBytes::read_u16(&bytes), 0x0201);
+    assert_eq!(LittleEndian::read_u16(&bytes), 0x0201);
 
-    XrayBytes::write_i16(&mut bytes, -2);
-    assert_eq!(XrayBytes::read_i16(&bytes), -2);
+    LittleEndian::write_i16(&mut bytes, -2);
+    assert_eq!(LittleEndian::read_i16(&bytes), -2);
 
-    XrayBytes::write_u24(&mut bytes, 0x03_0201);
+    LittleEndian::write_u24(&mut bytes, 0x03_0201);
     assert_eq!(&bytes[..4], [0x01, 0x02, 0x03, 0xAA]);
-    assert_eq!(XrayBytes::read_u24(&bytes), 0x03_0201);
+    assert_eq!(LittleEndian::read_u24(&bytes), 0x03_0201);
 
-    XrayBytes::write_u32(&mut bytes, 0x0403_0201);
-    assert_eq!(XrayBytes::read_u32(&bytes), 0x0403_0201);
+    LittleEndian::write_u32(&mut bytes, 0x0403_0201);
+    assert_eq!(LittleEndian::read_u32(&bytes), 0x0403_0201);
 
-    XrayBytes::write_f32(&mut bytes, 2.5);
-    assert_eq!(XrayBytes::read_f32(&bytes).to_bits(), 2.5_f32.to_bits());
+    LittleEndian::write_f32(&mut bytes, 2.5);
+    assert_eq!(LittleEndian::read_f32(&bytes).to_bits(), 2.5_f32.to_bits());
   }
 
   #[test]
   fn reads_and_writes_a_number_of_any_width_up_to_eight_bytes() {
     let mut bytes: [u8; 8] = [0xAA; 8];
 
-    XrayBytes::write_uint(&mut bytes, 0x0201, 2);
+    LittleEndian::write_uint(&mut bytes, 0x0201, 2);
     assert_eq!(&bytes[..3], [0x01, 0x02, 0xAA]);
-    assert_eq!(XrayBytes::read_uint(&bytes, 2), 0x0201);
+    assert_eq!(LittleEndian::read_uint(&bytes, 2), 0x0201);
 
-    XrayBytes::write_uint(&mut bytes, u64::MAX, 8);
-    assert_eq!(XrayBytes::read_uint(&bytes, 8), u64::MAX);
+    LittleEndian::write_uint(&mut bytes, u64::MAX, 8);
+    assert_eq!(LittleEndian::read_uint(&bytes, 8), u64::MAX);
   }
 
   #[test]
   #[should_panic(expected = "does not fit in 1 bytes")]
   fn refuses_a_number_wider_than_its_size() {
-    XrayBytes::write_uint(&mut [0; 2], 0x100, 1);
+    LittleEndian::write_uint(&mut [0; 2], 0x100, 1);
   }
 
   #[test]
   #[should_panic]
   fn refuses_a_slice_shorter_than_the_number() {
-    let _ = XrayBytes::read_u32(&[0, 0, 0]);
+    let _ = LittleEndian::read_u32(&[0, 0, 0]);
   }
 }

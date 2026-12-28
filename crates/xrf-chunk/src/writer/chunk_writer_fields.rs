@@ -1,8 +1,8 @@
 use std::io::Write;
 
+use xrf_bytes::LittleEndian;
 use xrf_error::{XrfError, XrfResult};
 
-use crate::bytes::xray_bytes::XrayBytes;
 use crate::bytes::xray_write::XrayWrite;
 use crate::field::chunk_field_writer::ChunkFieldWriter;
 use crate::writer::chunk_writer::ChunkWriter;
@@ -73,7 +73,7 @@ impl ChunkFieldWriter for ChunkWriter {
       .get_mut(at..at + size_of::<u16>())
       .ok_or_else(|| XrfError::invalid(format!("Cannot patch a u16 at {at}, {written} bytes are written")))?;
 
-    XrayBytes::write_u16(bytes, value);
+    LittleEndian::write_u16(bytes, value);
 
     Ok(())
   }

@@ -4,10 +4,11 @@ use std::hint::black_box;
 
 use fileslice::FileSlice;
 use xrf_bench::{BenchmarkId, Criterion, Throughput, bench_main};
+use xrf_bytes::LittleEndian;
 use xrf_chunk::{
   ChunkDataSource, ChunkField, ChunkFieldKind, ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldRecorder,
   ChunkFieldReplay, ChunkFieldSource, ChunkFieldWriter, ChunkReadWrite, ChunkReader, ChunkRecord, ChunkWriter,
-  InMemoryChunkDataSource, XrayBytes, XrayRead, XrayWrite,
+  InMemoryChunkDataSource, XrayRead, XrayWrite,
 };
 use xrf_collections::VecDeque;
 use xrf_error::{XrfError, XrfResult};
@@ -55,13 +56,13 @@ impl Vertex {
 
 impl ChunkRecord<VERTEX_SIZE> for Vertex {
   fn decode(bytes: &[u8; VERTEX_SIZE]) -> Self {
-    let float = |at: usize| XrayBytes::read_f32(&bytes[at..]);
+    let float = |at: usize| LittleEndian::read_f32(&bytes[at..]);
 
     Self {
       position: [float(0), float(4), float(8)],
       normal: [float(12), float(16), float(20)],
       uv: [float(24), float(28)],
-      bone: XrayBytes::read_u32(&bytes[32..]),
+      bone: LittleEndian::read_u32(&bytes[32..]),
     }
   }
 
@@ -69,10 +70,10 @@ impl ChunkRecord<VERTEX_SIZE> for Vertex {
     let mut bytes: [u8; VERTEX_SIZE] = [0; VERTEX_SIZE];
 
     for (index, value) in self.position.iter().chain(&self.normal).chain(&self.uv).enumerate() {
-      XrayBytes::write_f32(&mut bytes[index * 4..], *value);
+      LittleEndian::write_f32(&mut bytes[index * 4..], *value);
     }
 
-    XrayBytes::write_u32(&mut bytes[32..], self.bone);
+    LittleEndian::write_u32(&mut bytes[32..], self.bone);
 
     bytes
   }

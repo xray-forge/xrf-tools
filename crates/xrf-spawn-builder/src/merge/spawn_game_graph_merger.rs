@@ -1,5 +1,6 @@
 use uuid::Uuid;
-use xrf_chunk::{ChunkReadWrite, ChunkWriter, FormatWidth};
+use xrf_bytes::FormatWidth;
+use xrf_chunk::{ChunkReadWrite, ChunkWriter};
 use xrf_error::{XrfError, XrfResult};
 use xrf_hash::ContentGuid;
 use xrf_spawn::{

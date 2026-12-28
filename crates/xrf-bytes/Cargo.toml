@@ -1,0 +1,20 @@
+[package]
+name = "xrf-bytes"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+xrf-error = { workspace = true }
+
+[dev-dependencies]
+xrf-bench = { workspace = true }
+
+# What a format pays before it trusts a count read from a file, and to narrow a length into its field.
+[[bench]]
+name = "bounds"
+harness = false
+
+[lints]
+workspace = true

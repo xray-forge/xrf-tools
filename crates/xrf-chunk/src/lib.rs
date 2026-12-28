@@ -1,6 +1,5 @@
 #![doc = include_str!("../README.md")]
 
-pub(crate) mod bounds;
 pub(crate) mod bytes;
 pub(crate) mod chunk_constants;
 pub(crate) mod field;
@@ -12,9 +11,6 @@ pub(crate) mod reader;
 pub(crate) mod source;
 pub(crate) mod writer;
 
-pub use crate::bounds::declared_count::DeclaredCount;
-pub use crate::bounds::format_width::FormatWidth;
-pub use crate::bytes::xray_bytes::XrayBytes;
 pub use crate::bytes::xray_read::XrayRead;
 pub use crate::bytes::xray_write::XrayWrite;
 pub use crate::chunk_constants::{

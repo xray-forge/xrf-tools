@@ -1,4 +1,4 @@
-use xrf_chunk::FormatWidth;
+use xrf_bytes::FormatWidth;
 use xrf_error::XrfResult;
 
 /// A level's shader table, `fsL_SHADERS`, as `RegisterShader` fills it: each `<render shader>/<textures>` once, in

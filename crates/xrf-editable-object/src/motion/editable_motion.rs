@@ -1,6 +1,7 @@
 use xrf_animation_envelope::AnimationEnvelope;
+use xrf_bytes::FormatWidth;
 use xrf_chunk::{
-  ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth, InMemoryChunkDataSource, XrayRead, XrayWrite,
+  ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, InMemoryChunkDataSource, XrayRead, XrayWrite,
 };
 use xrf_error::{XrfError, XrfResult};
 use xrf_skeleton::SkeletonMotionMark;

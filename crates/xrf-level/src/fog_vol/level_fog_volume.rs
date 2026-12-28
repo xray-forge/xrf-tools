@@ -1,7 +1,6 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{
-  ChunkDataSource, ChunkLine, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite,
-};
+use xrf_bytes::FormatWidth;
+use xrf_chunk::{ChunkDataSource, ChunkLine, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 use xrf_math::Matrix4x4;
 

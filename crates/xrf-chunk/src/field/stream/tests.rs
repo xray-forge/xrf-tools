@@ -1,7 +1,7 @@
+use xrf_bytes::LittleEndian;
 use xrf_collections::VecDeque;
 use xrf_error::{XrfError, XrfResult};
 
-use crate::bytes::xray_bytes::XrayBytes;
 use crate::field::chunk_field::ChunkField;
 use crate::field::chunk_field_kind::ChunkFieldKind;
 use crate::field::chunk_field_reader::ChunkFieldReader;
@@ -99,7 +99,10 @@ fn writes_bytes_and_fields_from_one_write() -> XrfResult {
   assert!(!bytes.is_field_form());
   assert!(recorder.is_field_form());
   assert_eq!(recorder.get_position(), bytes.bytes_written());
-  assert_eq!(XrayBytes::read_u16(&bytes.buffer[..2]) as usize, bytes.bytes_written());
+  assert_eq!(
+    LittleEndian::read_u16(&bytes.buffer[..2]) as usize,
+    bytes.bytes_written()
+  );
   assert_eq!(
     recorder.into_fields(),
     vec![

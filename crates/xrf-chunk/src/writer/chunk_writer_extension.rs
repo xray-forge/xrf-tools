@@ -1,10 +1,10 @@
 use std::borrow::Cow;
 use std::io::Write;
 
+use xrf_bytes::FormatWidth;
 use xrf_error::{XrfError, XrfResult};
 use xrf_text::XrayEncoding;
 
-use crate::bounds::format_width::FormatWidth;
 use crate::bytes::xray_write::XrayWrite;
 use crate::read_write::chunk_read_write::ChunkReadWrite;
 use crate::read_write::chunk_read_write_list::ChunkReadWriteList;

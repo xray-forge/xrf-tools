@@ -71,7 +71,8 @@ in-memory child's `position` and cursor count from its parent window's start, no
 another writer for the next payload. A payload larger than a `u32` can declare is refused.
 
 Every X-Ray format is little-endian. `XrayRead` and `XrayWrite` read and write each number width on any reader or
-writer, `ChunkReader` and `ChunkWriter` among them; `XrayBytes` does the same at the front of a byte slice.
+writer, `ChunkReader` and `ChunkWriter` among them; [xrf-bytes](../xrf-bytes/README.md)'s `LittleEndian` does the same
+at the front of a byte slice.
 
 Strings are null-terminated Windows-1251, read up to 10,240 bytes unless a `_limited` form gives another bound. No byte
 order mark is looked for: a string opening on `EF BB BF` reads as `п»ї` and writes back as the same bytes.
@@ -128,14 +129,9 @@ reject. `read_children_including_compressed` returns the marked ID and the store
 
 ## Counts and sizes a file declares
 
-A count read from a file is untrusted: reserving memory for a hostile one aborts the process instead of failing the
-parse. A length written to a file must fit its field: a bare `as` would silently truncate it.
-
-- `ChunkReader::reserve_declared(count, min_record_size, what)` reserves for a declared count after checking it against
-  the reader's remaining bytes.
-- `DeclaredCount` does the same against any budget. Understate the minimum record size: overstating it rejects valid
-  input.
-- `u8::narrow`, `u16::narrow` and `u32::narrow(value, what)`, from the `FormatWidth` trait, narrow a length on write.
+A count read from a file is untrusted: `ChunkReader::reserve_declared(count, min_record_size, what)` reserves for one
+after checking it against the reader's remaining bytes. `DeclaredCount`, the same check against any budget, and
+`FormatWidth`, which narrows a length on write, are [xrf-bytes](../xrf-bytes/README.md)'s.
 
 `NamedFlag` names one bit of a format's flag word; `NamedFlag::list_set_names` names those a stored word sets.
 

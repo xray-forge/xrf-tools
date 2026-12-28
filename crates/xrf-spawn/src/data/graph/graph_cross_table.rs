@@ -2,9 +2,10 @@ use std::io::Write;
 
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
+use xrf_bytes::FormatWidth;
 use xrf_chunk::{
   CHUNK_SIZE_FIELD_SIZE, ChunkDataSource, ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkSizePackedIterator,
-  ChunkWriter, FormatWidth, XrayRead, XrayWrite,
+  ChunkWriter, XrayRead, XrayWrite,
 };
 use xrf_error::{XrfError, XrfResult};
 

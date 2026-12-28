@@ -13,6 +13,7 @@ fearless_simd = "1.3.0"
 glam = { version = "0.34.1", features = ["bytemuck", "serde"] }
 serde = { workspace = true }
 specta = { workspace = true, optional = true }
+xrf-bytes = { workspace = true }
 xrf-chunk = { workspace = true }
 xrf-error = { workspace = true }
 

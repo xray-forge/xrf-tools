@@ -119,6 +119,7 @@ README is also its crate's rustdoc page.
 | ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | [xrf-bench](xrf-bench/README.md)                                 | Share the benches' runner, template and generated inputs               |
 | [xrf-build-info](xrf-build-info/README.md)                       | Record and expose binary build provenance                              |
+| [xrf-bytes](xrf-bytes/README.md)                                 | Read and write little-endian numbers, and bound a file's counts        |
 | [xrf-cache](xrf-cache/README.md)                                 | Keep application caches on disk, pruned by age and size                |
 | [xrf-collections](xrf-collections/README.md)                     | Share the workspace's maps, sets, queues and their hasher              |
 | [xrf-cpu-check](xrf-cpu-check/README.md)                         | Tell a user whose processor is too old for the build                   |

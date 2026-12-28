@@ -1,5 +1,5 @@
 use xrf_animation_envelope::AnimationEnvelope;
-use xrf_chunk::FormatWidth;
+use xrf_bytes::FormatWidth;
 use xrf_editable_object::{EditableBone, EditableBoneMotion, EditableMotion, EditableObjectFile};
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::{Affine3d, Vector3d};

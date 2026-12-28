@@ -13,6 +13,7 @@ log = { workspace = true }
 serde = { workspace = true }
 specta = { workspace = true, optional = true }
 uuid = { workspace = true, features = ["v4", "serde"] }
+xrf-bytes = { workspace = true }
 xrf-chunk = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-enum-derive = { workspace = true }

@@ -1,10 +1,9 @@
 use std::io;
 use std::io::Write;
 
+use xrf_bytes::{FormatWidth, LittleEndian};
 use xrf_error::{XrfError, XrfResult};
 
-use crate::bounds::format_width::FormatWidth;
-use crate::bytes::xray_bytes::XrayBytes;
 use crate::chunk_constants::{CHUNK_HEADER_SIZE, CHUNK_ID_FIELD_SIZE};
 
 /// A chunk payload being built, framed with its header only when flushed.
@@ -34,8 +33,8 @@ impl ChunkWriter {
     let payload_size: u32 = u32::narrow(payload.len(), "Chunk payload")?;
     let mut header: [u8; CHUNK_HEADER_SIZE as usize] = [0; CHUNK_HEADER_SIZE as usize];
 
-    XrayBytes::write_u32(&mut header, id);
-    XrayBytes::write_u32(&mut header[CHUNK_ID_FIELD_SIZE as usize..], payload_size);
+    LittleEndian::write_u32(&mut header, id);
+    LittleEndian::write_u32(&mut header[CHUNK_ID_FIELD_SIZE as usize..], payload_size);
 
     // One write for the header, since each write is a virtual call.
     destination.write_all(&header)?;

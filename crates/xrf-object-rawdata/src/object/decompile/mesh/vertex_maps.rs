@@ -1,4 +1,4 @@
-use xrf_chunk::FormatWidth;
+use xrf_bytes::FormatWidth;
 use xrf_collections::HashMap;
 use xrf_editable_object::{EditableVMap, EditableVMapKind, EditableVMapPoint, EditableVMapReference};
 use xrf_error::{XrfError, XrfResult};

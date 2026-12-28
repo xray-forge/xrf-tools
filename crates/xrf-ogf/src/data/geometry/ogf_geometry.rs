@@ -1,4 +1,5 @@
-use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, FormatWidth, XrayBytes, XrayRead};
+use xrf_bytes::{FormatWidth, LittleEndian};
+use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead};
 use xrf_error::{XrfError, XrfResult};
 
 use crate::data::geometry::ogf_fvf::OgfFvf;
@@ -222,8 +223,8 @@ impl OgfGeometry {
       .ok_or_else(|| XrfError::invalid("OGF vertex data size overflows"))?;
     let mut payload: Vec<u8> = vec![0; Self::VERTICES_HEADER_SIZE + records];
 
-    XrayBytes::write_u32(&mut payload, tag);
-    XrayBytes::write_u32(&mut payload[4..], u32::narrow(count, "OGF vertices")?);
+    LittleEndian::write_u32(&mut payload, tag);
+    LittleEndian::write_u32(&mut payload[4..], u32::narrow(count, "OGF vertices")?);
 
     Ok(payload)
   }
