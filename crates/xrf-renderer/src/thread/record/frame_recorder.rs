@@ -203,11 +203,16 @@ impl<'r, 'a> FrameRecorder<'r, 'a> {
 
   /// Returns a viewport's content for its window: its picture and overlays, or its grid when it drew no scene.
   ///
-  /// It covers the viewport's whole rectangle, cropped to the part the window shows.
+  /// It covers the viewport's whole rectangle, cropped to the part the window shows. Returns `None` for a viewport
+  /// that drew no scene and shows no grid.
   fn compose_view(&self, WindowViewport { id, rect, shown }: WindowViewport) -> Option<ComposedView<'a>> {
     let viewport: &'a RenderViewport = self.viewports.get(&id)?;
     let level: Option<&'a SceneView> = viewport.get_shown_view();
     let output: Option<&SceneOutput> = self.outputs.get(&ViewId::Own(id));
+
+    if output.is_none() && !viewport.get_options().show.is_grid_visible {
+      return None;
+    }
 
     Some(ComposedView {
       binding: viewport.get_binding()?,

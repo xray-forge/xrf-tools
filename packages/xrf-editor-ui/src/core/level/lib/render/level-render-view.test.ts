@@ -39,6 +39,10 @@ describe("toLevelViewOptions", () => {
     expect(toLevelViewOptions(toInputs({ sunShafts })).features.sunShafts).toEqual(sunShafts);
   });
 
+  it("keeps the grid of a viewport without a scene", () => {
+    expect(toLevelViewOptions(toInputs()).show.isGridVisible).toBe(true);
+  });
+
   it("composites the wall marks while the toolbar shows them", () => {
     expect(toLevelViewOptions(toInputs()).show.isWallmarked).toBe(true);
     expect(

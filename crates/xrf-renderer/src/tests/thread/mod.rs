@@ -1,3 +1,4 @@
+mod empty_viewport;
 mod fixtures;
 mod frame_task;
 mod kept_pipelines;

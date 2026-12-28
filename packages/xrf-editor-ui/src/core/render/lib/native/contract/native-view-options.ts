@@ -176,6 +176,7 @@ export function toNativeViewOptions(
       isCalibrationVisible: switches.isCalibrationVisible,
       isClouded: switches.isClouded,
       isFogged: switches.isFogged,
+      isGridVisible: true,
       isLensFlared: switches.isLensFlared,
       isParticled: switches.isParticled,
       isSkyHazed: switches.isSkyHazed,

@@ -5405,6 +5405,11 @@ export type RenderShowFlags = {
    * surfaces are.
    */
   isCalibrationVisible: boolean;
+  /**
+   * Whether a viewport without a scene draws a ground grid under a plain sky; when off it shows the window's clear
+   * colour.
+   */
+  isGridVisible: boolean;
 };
 
 /** Pool use of a level's static draws, and the results of the camera's culling. */

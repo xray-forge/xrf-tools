@@ -12,6 +12,11 @@ fn linear() -> RenderViewOptions {
 }
 
 #[test]
+fn an_empty_viewport_shows_no_grid_by_default() {
+  assert!(!RenderViewOptions::default().show.is_grid_visible);
+}
+
+#[test]
 fn the_gamma_color_space_is_the_default() {
   assert_eq!(
     RenderViewOptions::default().features.color_space,

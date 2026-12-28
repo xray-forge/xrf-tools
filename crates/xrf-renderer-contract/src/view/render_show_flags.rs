@@ -29,6 +29,9 @@ pub struct RenderShowFlags {
   /// They are a sphere with a grey card's albedo, a white sphere, a metal mirror and a colour chart, lit as the level's
   /// surfaces are.
   pub is_calibration_visible: bool,
+  /// Whether a viewport without a scene draws a ground grid under a plain sky; when off it shows the window's clear
+  /// colour.
+  pub is_grid_visible: bool,
 }
 
 impl Default for RenderShowFlags {
@@ -44,6 +47,7 @@ impl Default for RenderShowFlags {
       is_particled: true,
       is_alpha_visible: true,
       is_calibration_visible: false,
+      is_grid_visible: false,
     }
   }
 }
