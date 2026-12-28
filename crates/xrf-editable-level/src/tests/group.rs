@@ -1,12 +1,13 @@
 use xrf_chunk::ChunkLayout;
 use xrf_error::XrfResult;
-use xrf_ini::{IniFile, IniFormat};
+use xrf_ini::IniFile;
 
 use crate::object::editable_custom_object::EditableCustomObject;
 use crate::object::editable_object_transform::EditableObjectTransform;
 use crate::object::editable_scene_object::EditableSceneObject;
 use crate::object::editable_tool_object::EditableToolObject;
 use crate::part::editable_binary_part::EditableBinaryPart;
+use crate::part::editable_ini_format::EDITABLE_INI_FORMAT;
 use crate::part::editable_level_part::EditableLevelPart;
 use crate::part::editable_text_part::EditableTextPart;
 use crate::scene::editable_group_member::EditableGroupMember;
@@ -61,7 +62,7 @@ fn group_part(group: usize, classes: &[i32]) -> XrfResult<EditableLevelPart> {
   }
 
   Ok(EditableLevelPart::Text(EditableTextPart::read_from_bytes(
-    file.write_to_string_as(&IniFormat::XRAY_SAVE_AS)?.as_bytes(),
+    file.write_to_string_as(&EDITABLE_INI_FORMAT)?.as_bytes(),
   )?))
 }
 

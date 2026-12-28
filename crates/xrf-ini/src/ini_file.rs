@@ -13,7 +13,7 @@ use crate::ini_section::IniSection;
 /// INI file: its sections and fields, in the order they were read or added.
 ///
 /// Methods without an `_as` suffix use [`IniFormat::PLAIN`]; the `_as` methods take a format, such as
-/// [`IniFormat::XRAY_SAVE_AS`] for a file the engine or the SDK saved.
+/// another [`IniFormat`] for a file of other conventions.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct IniFile {
   /// Added to only through [`Self::push_section`], and only for a name the file does not hold yet.

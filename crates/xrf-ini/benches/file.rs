@@ -1,10 +1,22 @@
-//! Cost of building, reading and writing an INI file in the engine's `save_as` layout, at the size of a decompiled
+//! Cost of building, reading and writing an INI file of padded columns, at the size of a decompiled
 //! outdoor level's text part.
 
 use std::hint::black_box;
 
 use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
-use xrf_ini::{IniFile, IniFormat, IniSection};
+use xrf_ini::{IniEncoding, IniFile, IniFormat, IniRepeatedKey, IniSection};
+
+/// Format that sets every convention, as the Level Editor saves its parts.
+const PADDED: IniFormat = IniFormat {
+  encoding: IniEncoding::Windows1251,
+  line_end: "\r\n",
+  field_indent: 8,
+  column_width: 32,
+  section_end: Some(" "),
+  is_multiline_quoted: true,
+  repeated_key: IniRepeatedKey::LastValueKept,
+  is_sorted: true,
+};
 
 /// Object count of the part, each one an `[object_N]` section.
 const OBJECTS: usize = 20_000;
@@ -42,21 +54,20 @@ fn bench_part(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("part");
 
   // One sample takes tens of milliseconds, so fewer samples keep the run short.
-  let format: IniFormat = IniFormat::XRAY_SAVE_AS;
   let file: IniFile = part();
-  let bytes: Vec<u8> = file.write_to_bytes_as(&format).expect("writes");
-  let read: IniFile = IniFile::read_from_bytes_as(&bytes, &format).expect("reads");
+  let bytes: Vec<u8> = file.write_to_bytes_as(&PADDED).expect("writes");
+  let read: IniFile = IniFile::read_from_bytes_as(&bytes, &PADDED).expect("reads");
 
-  assert_eq!(read.write_to_bytes_as(&format).expect("writes back"), bytes);
+  assert_eq!(read.write_to_bytes_as(&PADDED).expect("writes back"), bytes);
   assert_eq!(read.get_sections().len(), OBJECTS + 2);
 
   group.sample_size(10);
   group.throughput(Throughput::Bytes(bytes.len() as u64));
   group.bench_function("read_from_bytes_as", |bencher| {
-    bencher.iter(|| black_box(IniFile::read_from_bytes_as(black_box(&bytes), &format).expect("reads")));
+    bencher.iter(|| black_box(IniFile::read_from_bytes_as(black_box(&bytes), &PADDED).expect("reads")));
   });
   group.bench_function("write_to_bytes_as", |bencher| {
-    bencher.iter(|| black_box(black_box(&file).write_to_bytes_as(&format).expect("writes")));
+    bencher.iter(|| black_box(black_box(&file).write_to_bytes_as(&PADDED).expect("writes")));
   });
 
   group.throughput(Throughput::Elements(OBJECTS as u64));

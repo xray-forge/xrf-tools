@@ -1,7 +1,8 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_ini::{IniFile, IniFormat, IniSection};
+use xrf_ini::{IniFile, IniSection};
 
 use crate::level::editable_level_guid::EditableLevelGuid;
+use crate::part::editable_ini_format::EDITABLE_INI_FORMAT;
 use crate::part::editable_part_header::EditablePartHeader;
 use crate::part::editable_part_object::EditablePartObject;
 
@@ -19,11 +20,11 @@ impl EditableTextPart {
   ///
   /// # Errors
   ///
-  /// Returns an error when the bytes are not a file [`IniFormat::XRAY_SAVE_AS`] reads, or the GUID is missing or
+  /// Returns an error when the bytes are not a file [`EDITABLE_INI_FORMAT`] reads, or the GUID is missing or
   /// malformed.
   pub fn read_from_bytes(bytes: &[u8]) -> XrfResult<Self> {
     let part: Self = Self {
-      ini: IniFile::read_from_bytes_as(bytes, &IniFormat::XRAY_SAVE_AS)?,
+      ini: IniFile::read_from_bytes_as(bytes, &EDITABLE_INI_FORMAT)?,
     };
 
     part.get_guid()?;
@@ -35,7 +36,7 @@ impl EditableTextPart {
   ///
   /// Returns an error when the file would not read back as itself or does not encode as Windows-1251.
   pub fn write_to_bytes(&self) -> XrfResult<Vec<u8>> {
-    self.ini.write_to_bytes_as(&IniFormat::XRAY_SAVE_AS)
+    self.ini.write_to_bytes_as(&EDITABLE_INI_FORMAT)
   }
 
   /// # Errors

@@ -1,14 +1,14 @@
 use std::sync::Arc;
 
 use xrf_editable_level::{
-  EditableFogVolumeKind, EditableFogVolumeObject, EditableGlowObject, EditableGroupTool, EditableLightObject,
-  EditableParticleObject, EditablePortalObject, EditableSceneObject, EditableShape, EditableShapeObject,
-  EditableSoundEnvironmentObject, EditableSoundSourceObject, EditableSpawnPointKind, EditableSpawnPointObject,
-  EditableTextPart, EditableToolObject, EditableWayLink, EditableWayObject, EditableWayPoint,
+  EDITABLE_INI_FORMAT, EditableFogVolumeKind, EditableFogVolumeObject, EditableGlowObject, EditableGroupTool,
+  EditableLightObject, EditableParticleObject, EditablePortalObject, EditableSceneObject, EditableShape,
+  EditableShapeObject, EditableSoundEnvironmentObject, EditableSoundSourceObject, EditableSpawnPointKind,
+  EditableSpawnPointObject, EditableTextPart, EditableToolObject, EditableWayLink, EditableWayObject, EditableWayPoint,
 };
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::session::SessionSnapshot;
-use xrf_ini::{IniFile, IniFormat, IniSection};
+use xrf_ini::{IniFile, IniSection};
 use xrf_math::{Vector2d, Vector3d};
 use xrf_vfs::XraySearch;
 
@@ -112,7 +112,7 @@ fn group_part(name: &str, write_members: impl FnOnce(&mut IniFile)) -> Vec<u8> {
   write_members(&mut ini);
 
   ini
-    .write_to_string_as(&IniFormat::XRAY_SAVE_AS)
+    .write_to_string_as(&EDITABLE_INI_FORMAT)
     .expect("the group writes")
     .into_bytes()
 }

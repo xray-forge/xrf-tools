@@ -33,24 +33,6 @@ impl IniFormat {
     repeated_key: IniRepeatedKey::Refused,
     is_sorted: false,
   };
-
-  /// Format that `CInifile::save_as` of the engine and the SDK writes (`xr_ini.cpp`).
-  ///
-  /// Windows-1251, `\r\n`, fields as `%8s%-32s = %-32s` trimmed at the right, a one-space line after each section, and
-  /// `strcmp` order. Quoted values may span lines, and a repeated key keeps its last value, as in the engine.
-  ///
-  /// Values are written as set, without the engine's reformatting. The README lists where reading a hand-edited file
-  /// differs from the engine.
-  pub const XRAY_SAVE_AS: Self = Self {
-    encoding: IniEncoding::Windows1251,
-    line_end: "\r\n",
-    field_indent: 8,
-    column_width: 32,
-    section_end: Some(" "),
-    is_multiline_quoted: true,
-    repeated_key: IniRepeatedKey::LastValueKept,
-    is_sorted: true,
-  };
 }
 
 impl Default for IniFormat {

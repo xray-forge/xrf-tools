@@ -1,8 +1,9 @@
 use xrf_error::XrfResult;
-use xrf_ini::{IniFile, IniFormat, IniSection};
+use xrf_ini::{IniFile, IniSection};
 
 use crate::object::sector::editable_sector_item::EditableSectorItem;
 use crate::object::sector::editable_sector_object::EditableSectorObject;
+use crate::part::editable_ini_format::EDITABLE_INI_FORMAT;
 use crate::part::editable_object_part::EditableObjectPart;
 use crate::part::editable_text_part::EditableTextPart;
 use crate::tests::fixtures::GUID;
@@ -43,7 +44,7 @@ fn sector_part_text(fields: &[(&str, &str)]) -> XrfResult<String> {
     section.set(key, value);
   }
 
-  file.write_to_string_as(&IniFormat::XRAY_SAVE_AS)
+  file.write_to_string_as(&EDITABLE_INI_FORMAT)
 }
 
 fn read_sectors(text: &str) -> XrfResult<EditableObjectPart<EditableSectorObject>> {

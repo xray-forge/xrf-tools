@@ -53,9 +53,20 @@ and reads the part directory. `read_from_path` reads the host directory.
 
 ### Text files
 
-The `.level` and text parts are written as `CInifile::save_as` writes them, through [xrf-ini](../xrf-ini/README.md)'s
-`IniFormat::XRAY_SAVE_AS`. Each keeps the whole `IniFile` as its `ini` field, which is what writes back.
+The `.level` and text parts are written as `CInifile::save_as` (`xrCore/xr_ini.cpp`) writes them: `EDITABLE_INI_FORMAT`,
+a format of [xrf-ini](../xrf-ini/README.md). Each keeps the whole `IniFile` as its `ini` field, which is what writes
+back.
 
+- A value may be a double-quoted string spanning lines, as a spawn object's custom data is, and its lines are kept. The
+  engine's `Load` reads them through `IReader::r_string`, which skips every line end in a row: it drops blank lines
+  straight after the key's line, keeps one of several blank lines in a row, and cuts the key's line at a `;`, its
+  closing quote being on a later line.
+- A key set twice keeps its last value, which other tools' scenes need: bardak's converter writes a glow's `flags`
+  twice.
+- A file edited by hand can hold what `save_as` never writes. `xrf-ini` keeps `1 ; note` whole and `[A]` apart from
+  `[a]`, where the engine reads `1` and one section.
+- Values are written exactly as set. The engine reformats some as it saves them, writing a list as `1, 2, 3`; format a
+  value that way before setting it when the output must match the editor's byte for byte.
 - Typed getters and setters work on top of the text: `EditableLevelOptions`, `EditableBuildParams`,
   `EditableLevelCamera`, `EditablePartHeader`, and `EditablePartObject` for the class, name and transform of an object.
 - A spawn's data is its `[object_N_spawndata]` section, one numbered field per value of its packet.

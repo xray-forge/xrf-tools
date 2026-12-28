@@ -29,51 +29,24 @@ fn main() -> xrf_error::XrfResult {
 ## Formats
 
 Conventions beyond sections and fields are settings of an `IniFormat`. Methods without an `_as` suffix use
-`IniFormat::PLAIN`; a caller with other conventions can build its own.
+`IniFormat::PLAIN`; a format crate builds its own, as [xrf-editable-level](../xrf-editable-level/README.md) does for the
+Level Editor's files.
 
-| Setting                  | `IniFormat::PLAIN` | `IniFormat::XRAY_SAVE_AS`         |
-| ------------------------ | ------------------ | --------------------------------- |
-| Encoding                 | UTF-8              | Windows-1251                      |
-| Line end                 | `\n`               | `\r\n`                            |
-| Field layout             | `key = value`      | `%8s%-32s = %-32s`, right-trimmed |
-| Section end              | none               | a line holding `" "`              |
-| Multi-line quoted values | no                 | yes                               |
-| Repeated key             | refused            | last value wins                   |
-| Section and field order  | as given           | `strcmp` by name                  |
-
-`IniFormat::XRAY_SAVE_AS` matches the engine's and SDK's `CInifile::save_as` (`xrCore/xr_ini.cpp`); the Level Editor
-saves its scenes and text parts this way.
-
-```rust
-use xrf_ini::{IniFile, IniFormat};
-
-fn main() -> xrf_error::XrfResult {
-  let text = "[guid]\r\n        guid_g0                          = 1\r\n \r\n";
-  let file = IniFile::read_from_str_as(text, &IniFormat::XRAY_SAVE_AS)?;
-
-  assert_eq!(file.get("guid", "guid_g0"), Some("1"));
-  assert_eq!(file.write_to_string_as(&IniFormat::XRAY_SAVE_AS)?, text);
-
-  Ok(())
-}
-```
-
-- A value may be a double-quoted string spanning lines, as a spawn object's custom data is. Its lines are kept as
-  written. The engine's `Load` reads them through `IReader::r_string`, which skips every line end in a row: it drops
-  blank lines straight after the key's line, keeps one of several blank lines in a row, and cuts the key's line at a
-  `;`, its closing quote being on a later line.
-- A key set twice keeps its last value, which other tools' scenes need (bardak's converter writes a glow's `flags`
-  twice). `IniFile::get_overridden()` lists each dropped value, and a write leaves them out.
-
-A file edited by hand can hold things `save_as` never writes, and `xrf-ini` keeps them where the engine reads them
-differently:
+| Setting                  | `IniFormat::PLAIN` | Another format may take                   |
+| ------------------------ | ------------------ | ----------------------------------------- |
+| Encoding                 | UTF-8              | Windows-1251                              |
+| Line end                 | `\n`               | `\r\n`                                    |
+| Field layout             | `key = value`      | an indent and padded columns, trimmed     |
+| Section end              | none               | a line of its own                         |
+| Multi-line quoted values | no                 | yes, their lines kept as written          |
+| Repeated key             | refused            | the last value, `get_overridden` the rest |
+| Section and field order  | as given           | `strcmp` by name                          |
 
 - In `key = 1 ; note` the value is `1 ; note`; only lines starting with `;` are comments.
-- Section names keep their case: `[A]` and `[a]` are two sections, where the engine sees one.
+- Section names keep their case: `[A]` and `[a]` are two sections.
 - A line `= value` with no key is an error.
 
-Values are written exactly as set. The engine reformats some as it saves them, writing a list as `1, 2, 3`; format a
-value that way before setting it when the output must match the editor's byte for byte.
+Values are written exactly as set.
 
 ## How lines are read
 

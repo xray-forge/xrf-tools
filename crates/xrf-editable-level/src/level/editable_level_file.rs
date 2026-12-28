@@ -2,12 +2,13 @@ use std::path::Path;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::read_file;
-use xrf_ini::{IniFile, IniFormat};
+use xrf_ini::IniFile;
 
 use crate::level::editable_build_params::EditableBuildParams;
 use crate::level::editable_level_camera::EditableLevelCamera;
 use crate::level::editable_level_guid::EditableLevelGuid;
 use crate::level::editable_level_options::EditableLevelOptions;
+use crate::part::editable_ini_format::EDITABLE_INI_FORMAT;
 
 /// Main file of a scene, the `.level` under `$maps$` (`EScene::SaveLTX`): GUID, version, level options, build
 /// parameters, camera and owner tag.
@@ -63,11 +64,11 @@ impl EditableLevelFile {
   ///
   /// # Errors
   ///
-  /// Returns an error when the bytes are not a file [`IniFormat::XRAY_SAVE_AS`] reads, the version is not
+  /// Returns an error when the bytes are not a file [`EDITABLE_INI_FORMAT`] reads, the version is not
   /// [`Self::VERSION`], or the GUID is missing or malformed.
   pub fn read_from_bytes(bytes: &[u8]) -> XrfResult<Self> {
     let file: Self = Self {
-      ini: IniFile::read_from_bytes_as(bytes, &IniFormat::XRAY_SAVE_AS)?,
+      ini: IniFile::read_from_bytes_as(bytes, &EDITABLE_INI_FORMAT)?,
     };
     let version: u32 = file.get_version()?;
 
@@ -88,7 +89,7 @@ impl EditableLevelFile {
   /// Returns an error when the file would not read back as itself (`IniFile::write_to_string_as`) or does not encode
   /// as Windows-1251.
   pub fn write_to_bytes(&self) -> XrfResult<Vec<u8>> {
-    self.ini.write_to_bytes_as(&IniFormat::XRAY_SAVE_AS)
+    self.ini.write_to_bytes_as(&EDITABLE_INI_FORMAT)
   }
 
   /// # Errors

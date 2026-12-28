@@ -1,8 +1,9 @@
 use xrf_chunk::{ChunkPayload, ChunkWriter};
 use xrf_error::XrfResult;
-use xrf_ini::{IniFile, IniFormat, IniSection};
+use xrf_ini::{IniFile, IniSection};
 
 use crate::level::editable_level_guid::EditableLevelGuid;
+use crate::part::editable_ini_format::EDITABLE_INI_FORMAT;
 use crate::part::editable_part_header::EditablePartHeader;
 
 pub(super) const GUID: EditableLevelGuid = EditableLevelGuid {
@@ -58,7 +59,7 @@ pub(super) fn level_text(guid: &EditableLevelGuid) -> XrfResult<String> {
   file.section_mut("level_tag").set("owner", "\\\\HOST\\author");
   file.section_mut("version").set("value", "5");
 
-  file.write_to_string_as(&IniFormat::XRAY_SAVE_AS)
+  file.write_to_string_as(&EDITABLE_INI_FORMAT)
 }
 
 /// Returns a spawn part with two objects: a restrictor with an attached shape, and a box with multi-line custom data.
@@ -96,7 +97,7 @@ pub(super) fn spawn_part_text(guid: &EditableLevelGuid, objects_count: u32) -> X
     "\"[logic]\r\ncfg = scripts\\labx8\\box.ltx\r\n\r\n[story_object]\r\nstory_id = box\"",
   );
 
-  file.write_to_string_as(&IniFormat::XRAY_SAVE_AS)
+  file.write_to_string_as(&EDITABLE_INI_FORMAT)
 }
 
 /// Returns a particle part as in the CoP SDK's `labx8`: a `[main]` without flags and one effect, with `fields` replaced
@@ -129,7 +130,7 @@ pub(super) fn particle_part_text(guid: &EditableLevelGuid, fields: &[(&str, &str
     section.set(key, value);
   }
 
-  file.write_to_string_as(&IniFormat::XRAY_SAVE_AS)
+  file.write_to_string_as(&EDITABLE_INI_FORMAT)
 }
 
 /// Returns a sound source part as in the CoP SDK's `labx8`: a `[main]` without flags and one sound with uninitialised
@@ -172,7 +173,7 @@ pub(super) fn sound_source_part_text(guid: &EditableLevelGuid, fields: &[(&str, 
     section.set(key, value);
   }
 
-  file.write_to_string_as(&IniFormat::XRAY_SAVE_AS)
+  file.write_to_string_as(&EDITABLE_INI_FORMAT)
 }
 
 /// Returns a sound environment part with one new volume, moved and scaled, with `fields` replaced or added.
@@ -211,7 +212,7 @@ pub(super) fn sound_environment_part_text(guid: &EditableLevelGuid, fields: &[(&
     section.set(key, value);
   }
 
-  file.write_to_string_as(&IniFormat::XRAY_SAVE_AS)
+  file.write_to_string_as(&EDITABLE_INI_FORMAT)
 }
 
 /// Returns a fog volume part with a new ungrouped emitter, with `fields` replaced or added.
@@ -251,7 +252,7 @@ pub(super) fn fog_volume_part_text(guid: &EditableLevelGuid, fields: &[(&str, &s
     section.set(key, value);
   }
 
-  file.write_to_string_as(&IniFormat::XRAY_SAVE_AS)
+  file.write_to_string_as(&EDITABLE_INI_FORMAT)
 }
 
 /// Returns a way part with one way of three linked points, link keys padded as `link_wp_%4d_%4d`, with `fields`
@@ -299,7 +300,7 @@ pub(super) fn way_part_text(guid: &EditableLevelGuid, fields: &[(&str, &str)]) -
     section.set(key, value);
   }
 
-  file.write_to_string_as(&IniFormat::XRAY_SAVE_AS)
+  file.write_to_string_as(&EDITABLE_INI_FORMAT)
 }
 
 /// Returns a spawn part with one spawn point of each kind: a respawn point, an environment modifier, and an entity with
@@ -407,7 +408,7 @@ pub(super) fn spawn_point_part_text(guid: &EditableLevelGuid, fields: &[(&str, &
     file.section_mut(name).set(*key, *value);
   }
 
-  file.write_to_string_as(&IniFormat::XRAY_SAVE_AS)
+  file.write_to_string_as(&EDITABLE_INI_FORMAT)
 }
 
 /// Returns a binary part of `chunks`, in the order given.

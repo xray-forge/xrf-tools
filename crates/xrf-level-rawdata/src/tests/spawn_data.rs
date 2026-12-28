@@ -1,6 +1,7 @@
 use xrf_chunk::{ChunkField, ChunkFieldReadWrite, ChunkFieldRecorder, ChunkFieldReplay, ChunkReadWrite, ChunkWriter};
+use xrf_editable_level::EDITABLE_INI_FORMAT;
 use xrf_error::XrfResult;
-use xrf_ini::{IniFile, IniFormat, IniSection};
+use xrf_ini::{IniFile, IniSection};
 use xrf_math::{Sphere, Vector3d};
 use xrf_spawn::{
   AlifeObject, AlifeObjectAbstract, AlifeObjectBreakable, AlifeObjectDynamicVisual, AlifeObjectInherited,
@@ -59,11 +60,11 @@ fn write_text(packet: &SpawnPacket<AlifeObjectSpaceRestrictor>) -> XrfResult<Str
   packet.write_fields(&mut recorder)?;
   LevelSpawnDataFields::write_section(&recorder.into_fields(), ini.section_mut(SECTION))?;
 
-  ini.write_to_string_as(&IniFormat::XRAY_SAVE_AS)
+  ini.write_to_string_as(&EDITABLE_INI_FORMAT)
 }
 
 fn read_text(text: &str) -> XrfResult<SpawnPacket<AlifeObjectSpaceRestrictor>> {
-  let ini: IniFile = IniFile::read_from_str_as(text, &IniFormat::XRAY_SAVE_AS)?;
+  let ini: IniFile = IniFile::read_from_str_as(text, &EDITABLE_INI_FORMAT)?;
   let section: &IniSection = ini.get_section_required(SECTION)?;
   let mut fields: LevelSpawnDataFields<'_> = LevelSpawnDataFields::new(section);
   let packet: SpawnPacket<AlifeObjectSpaceRestrictor> =
@@ -122,14 +123,14 @@ fn reads_spawn_data_back_into_the_same_packet() -> XrfResult {
 
 #[test]
 fn refuses_spawn_data_past_the_packet() -> XrfResult {
-  let mut ini: IniFile = IniFile::read_from_str_as(&write_text(&restrictor())?, &IniFormat::XRAY_SAVE_AS)?;
+  let mut ini: IniFile = IniFile::read_from_str_as(&write_text(&restrictor())?, &EDITABLE_INI_FORMAT)?;
 
   ini.section_mut(SECTION).set(
     LevelSpawnDataFields::format_key(32),
     LevelSpawnDataFields::format_value(&ChunkField::U8(0)),
   );
 
-  let error: String = read_text(&ini.write_to_string_as(&IniFormat::XRAY_SAVE_AS)?)
+  let error: String = read_text(&ini.write_to_string_as(&EDITABLE_INI_FORMAT)?)
     .expect_err("a field past the packet's last")
     .to_string();
 

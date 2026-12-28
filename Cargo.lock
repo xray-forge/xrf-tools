@@ -9001,6 +9001,7 @@ dependencies = [
  "xrf-ini",
  "xrf-math",
  "xrf-testing",
+ "xrf-text",
 ]
 
 [[package]]

@@ -1,8 +1,9 @@
 use xrf_error::XrfResult;
-use xrf_ini::{IniFile, IniFormat, IniSection};
+use xrf_ini::{IniFile, IniSection};
 use xrf_math::Vector3d;
 
 use crate::object::editable_portal_object::EditablePortalObject;
+use crate::part::editable_ini_format::EDITABLE_INI_FORMAT;
 use crate::part::editable_object_part::EditableObjectPart;
 use crate::part::editable_text_part::EditableTextPart;
 use crate::tests::fixtures::GUID;
@@ -42,7 +43,7 @@ fn portal_part_text(fields: &[(&str, &str)]) -> XrfResult<String> {
     section.set(key, value);
   }
 
-  file.write_to_string_as(&IniFormat::XRAY_SAVE_AS)
+  file.write_to_string_as(&EDITABLE_INI_FORMAT)
 }
 
 fn read_portals(text: &str) -> XrfResult<EditableObjectPart<EditablePortalObject>> {

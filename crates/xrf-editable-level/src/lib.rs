@@ -39,6 +39,7 @@ pub use crate::object::way::editable_way_link::EditableWayLink;
 pub use crate::object::way::editable_way_object::EditableWayObject;
 pub use crate::object::way::editable_way_point::EditableWayPoint;
 pub use crate::part::editable_binary_part::EditableBinaryPart;
+pub use crate::part::editable_ini_format::EDITABLE_INI_FORMAT;
 pub use crate::part::editable_level_part::EditableLevelPart;
 pub use crate::part::editable_object_part::EditableObjectPart;
 pub use crate::part::editable_part_header::EditablePartHeader;

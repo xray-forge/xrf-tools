@@ -18,6 +18,7 @@ xrf-ini = { workspace = true }
 xrf-math = { workspace = true }
 
 [dev-dependencies]
+xrf-text = { workspace = true }
 xrf-bench = { workspace = true }
 xrf-testing = { workspace = true }
 

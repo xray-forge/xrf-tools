@@ -1,7 +1,8 @@
 use xrf_error::XrfResult;
-use xrf_ini::{IniFile, IniFormat, IniSection};
+use xrf_ini::{IniFile, IniSection};
 
 use crate::object::editable_scene_object::EditableSceneObject;
+use crate::part::editable_ini_format::EDITABLE_INI_FORMAT;
 use crate::part::editable_object_part::EditableObjectPart;
 use crate::part::editable_text_part::EditableTextPart;
 use crate::tests::fixtures::GUID;
@@ -46,7 +47,7 @@ fn scene_object_part_text(fields: &[(&str, &str)]) -> XrfResult<String> {
     section.set(key, value);
   }
 
-  file.write_to_string_as(&IniFormat::XRAY_SAVE_AS)
+  file.write_to_string_as(&EDITABLE_INI_FORMAT)
 }
 
 fn read_scene_objects(text: &str) -> XrfResult<EditableObjectPart<EditableSceneObject>> {

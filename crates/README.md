@@ -57,7 +57,7 @@ README is also its crate's rustdoc page.
 | [xrf-engine-target](xrf-engine-target/README.md) | Name which engine a game data tree targets: vanilla or extended               |
 | [xrf-environment](xrf-environment/README.md)     | Read weather, suns, thunderbolts and ambients as the target engine reads them |
 | [xrf-externs](xrf-externs/README.md)             | Extract TypeScript extern contracts and render documentation                  |
-| [xrf-ini](xrf-ini/README.md)                     | Read and write INI files, plain or as `CInifile::save_as` writes them         |
+| [xrf-ini](xrf-ini/README.md)                     | Read and write INI files, plain or by the conventions a caller sets           |
 | [xrf-ltx](xrf-ltx/README.md)                     | Parse, resolve and format LTX configs, with no VFS                            |
 | [xrf-ltx-inspect](xrf-ltx-inspect/README.md)     | Produce config browser records and anchored findings                          |
 | [xrf-ltx-project](xrf-ltx-project/README.md)     | Read an LTX config tree through the VFS, and verify and format it             |

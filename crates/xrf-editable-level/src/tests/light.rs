@@ -1,9 +1,10 @@
 use xrf_error::XrfResult;
-use xrf_ini::{IniFile, IniFormat, IniSection};
+use xrf_ini::{IniFile, IniSection};
 use xrf_math::Vector3d;
 
 use crate::object::editable_tool_object::EditableToolObject;
 use crate::object::light::editable_light_object::EditableLightObject;
+use crate::part::editable_ini_format::EDITABLE_INI_FORMAT;
 use crate::part::editable_object_part::EditableObjectPart;
 use crate::part::editable_text_part::EditableTextPart;
 use crate::tests::fixtures::GUID;
@@ -68,7 +69,7 @@ fn light_part_text(fields: &[(&str, &str)]) -> XrfResult<String> {
     section.set(key, value);
   }
 
-  file.write_to_string_as(&IniFormat::XRAY_SAVE_AS)
+  file.write_to_string_as(&EDITABLE_INI_FORMAT)
 }
 
 fn read_lights(text: &str) -> XrfResult<EditableObjectPart<EditableLightObject>> {
