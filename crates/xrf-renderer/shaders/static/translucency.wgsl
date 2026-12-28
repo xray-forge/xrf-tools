@@ -50,8 +50,9 @@ fn lit_color(shaded: GBufferOutput, position: vec3<f32>, fog: f32) -> vec3<f32> 
     albedo, light, normalize(rotation * normal), normalize(rotation * camera_view_ray(position)), slice, occlusion,
     vec3<f32>(1.0));
 
-  return shown_from_light(fog_mixed(lighting, color, fog_light(lighting, normalize(rotation * position)), fog),
-    frame_scale(lighting, exposure));
+  let fog_seen: vec3<f32> = fog_for_display(lighting, fog_light(lighting, normalize(rotation * position)));
+
+  return shown_from_light(fog_mixed(lighting, color, fog_seen, fog), frame_scale(lighting, exposure));
 }
 
 // Lights a spawned model per vertex, as the engine's forward model passes do: its object's sky share over the up-facing

@@ -24,7 +24,7 @@ export function SettingsRendererFog(): ReactElement {
       <div className={"mt-4 flex flex-col gap-6"}>
         <RenderSettingRows
           settings={RENDER_FOG_SETTINGS}
-          names={["mode", "height", "density", "sunColor", "scattering", "skyFade", "colour"]}
+          names={["mode", "height", "density", "sunColor", "scattering", "skyFade", "skyColor"]}
           group={features.fog}
           features={features}
           onSet={onSet}

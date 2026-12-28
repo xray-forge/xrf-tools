@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import { act } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { ERenderFogColour, ERenderFogMode } from "@xrf/ipc/types/xrf-renderer-contract";
+import { ERenderColorSpace, ERenderFogMode, ERenderLightLevel } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import {
   ILevelViewContainerDescriptor,
@@ -68,18 +68,26 @@ describe("LevelFogAction", () => {
     expect(view.options.isSkyHazed).toBe(true);
   });
 
-  it("takes the fog's colour from the weather, the sky or both on asking, half of each by default", async () => {
-    const { getByRole, view } = await renderOpenAction();
+  it("takes as much of the fog's colour from the sky as asked at the anchored light level, most by default", async () => {
+    const { getByRole, renderSettings, view } = await renderOpenAction();
+    const share: HTMLElement = getByRole("slider", { name: "Sky colour" });
 
-    expect(getByRole("button", { name: "Blend" })).toHaveAttribute("aria-pressed", "true");
+    expect(share).toBeDisabled();
 
-    await userEvent.click(getByRole("button", { name: "Sky" }));
+    act(() =>
+      renderSettings.setRendererOverrides({
+        colorSpace: ERenderColorSpace.LINEAR,
+        lightLevel: ERenderLightLevel.ANCHORED,
+      })
+    );
 
-    expect(view.features.fog).toEqual({ colour: ERenderFogColour.SKY });
+    expect(share).toBeEnabled();
+    expect(share).toHaveAttribute("aria-valuetext", "75%");
 
-    await userEvent.click(getByRole("button", { name: "Weather" }));
+    share.focus();
+    await userEvent.keyboard("{Home}");
 
-    expect(view.features.fog).toEqual({ colour: ERenderFogColour.WEATHER });
+    expect(view.features.fog).toEqual({ skyColor: 0 });
   });
 
   it("draws a height fog on asking, its strengths settable only then, and back to the settings", async () => {

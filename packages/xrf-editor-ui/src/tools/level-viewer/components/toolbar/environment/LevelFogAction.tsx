@@ -114,7 +114,7 @@ export function LevelFogAction({
 
         <RenderSettingEntries
           settings={RENDER_FOG_SETTINGS}
-          names={["colour", "mode", "height", "density", "sunColor", "scattering", "skyFade"]}
+          names={["skyColor", "mode", "height", "density", "sunColor", "scattering", "skyFade"]}
           group={value}
           features={drawn}
           onSet={set}

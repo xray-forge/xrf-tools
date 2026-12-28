@@ -1,5 +1,5 @@
 import { formatNumber, formatPercent } from "@xrf/format";
-import { ERenderFogColour, ERenderFogMode, RenderFogColour, RenderFogMode } from "@xrf/ipc/types/xrf-renderer-contract";
+import { ERenderFogMode, RenderFogMode } from "@xrf/ipc/types/xrf-renderer-contract";
 import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 
 import { toRenderLimits } from "@/core/render/lib/features/render-limits";
@@ -14,15 +14,6 @@ import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-
 export const RENDER_FOG_MODE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderFogMode>> = [
   { label: "Distance", value: ERenderFogMode.DISTANCE },
   { label: "Height fog", value: ERenderFogMode.HEIGHT },
-];
-
-/**
- * Options of the fog colour.
- */
-export const RENDER_FOG_COLOUR_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderFogColour>> = [
-  { label: "Weather", value: ERenderFogColour.WEATHER },
-  { label: "Blend", value: ERenderFogColour.BLEND },
-  { label: "Sky", value: ERenderFogColour.SKY },
 ];
 
 /**
@@ -47,7 +38,7 @@ export function formatFogSkyFade(share: number): string {
 }
 
 /**
- * Formats the height fog's sun colour or scattering as a percentage.
+ * Formats the sky's or the sun's colour in the fog, or the scattering, as a percentage.
  */
 export function formatFogShare(share: number): string {
   return formatPercent(share);
@@ -64,14 +55,6 @@ function isEngineFog(fog: TRenderFogSettings): boolean {
  * Control declarations of the fog settings.
  */
 export const RENDER_FOG_SETTINGS: TRenderSettings<TRenderFogSettings> = toRenderSettings(RENDER_FEATURE_SCHEMA.fog, {
-  colour: {
-    control: ERenderSettingControl.CHOICE,
-    isEntryDescribed: true,
-    label: "Colour",
-    note: (_: TRenderFogSettings, features: IRenderFeatureSettings) =>
-      isAnchoredLight(features) ? undefined : "The current light level does not use it.",
-    options: RENDER_FOG_COLOUR_OPTIONS,
-  },
   density: {
     control: ERenderSettingControl.SLIDER,
     format: formatFogDensity,
@@ -98,6 +81,13 @@ export const RENDER_FOG_SETTINGS: TRenderSettings<TRenderFogSettings> = toRender
     isInert: isEngineFog,
     label: "Scattering",
     limits: toRenderLimits(RENDER_FEATURE_SCHEMA.fog.scattering, 0.05),
+  },
+  skyColor: {
+    control: ERenderSettingControl.SLIDER,
+    format: formatFogShare,
+    isInert: (_: TRenderFogSettings, features: IRenderFeatureSettings) => !isAnchoredLight(features),
+    label: "Sky colour",
+    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.fog.skyColor, 0.05),
   },
   skyFade: {
     control: ERenderSettingControl.SLIDER,

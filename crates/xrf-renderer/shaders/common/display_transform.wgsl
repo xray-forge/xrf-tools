@@ -245,12 +245,32 @@ fn scene_for_display(shown: vec3<f32>, display: vec4<f32>) -> vec3<f32> {
 // add their own contrast and colour. Under them the picture is passed through the inverse of the transform. Other modes
 // return it unchanged.
 fn picture_for_display(shown: vec3<f32>, display: vec4<f32>) -> vec3<f32> {
-  let mode: u32 = u32(display.x);
-
-  if (mode != DISPLAY_AGX && mode != DISPLAY_PBR_NEUTRAL) {
+  if (!is_display_scene_referred(display)) {
     return shown;
   }
 
+  return srgb_encoded(tonemap(picture_light(shown, display), 1.0));
+}
+
+// Returns light of a picture (the fog's), at an exposure of one, so that `display` shows it as the engine's curve would,
+// as `picture_for_display` does for a shown colour.
+fn picture_light_for_display(light: vec3<f32>, display: vec4<f32>) -> vec3<f32> {
+  if (!is_display_scene_referred(display)) {
+    return light;
+  }
+
+  return picture_light(srgb_encoded(tonemap(light, 1.0)), display);
+}
+
+// Returns whether a `display` takes scene-referred light and so needs the game's pictures converted for it.
+fn is_display_scene_referred(display: vec4<f32>) -> bool {
+  let mode: u32 = u32(display.x);
+
+  return mode == DISPLAY_AGX || mode == DISPLAY_PBR_NEUTRAL;
+}
+
+// Returns the light, at an exposure of one, that a scene-referred `display` shows as the picture `shown`.
+fn picture_light(shown: vec3<f32>, display: vec4<f32>) -> vec3<f32> {
   // A mix brighter than white, such as the water's sun glint over its reflection, is inverted only up to white. It is
   // scaled by its peak to keep its hue, and the light past white is added as the engine's curve gives it. The
   // transforms' shoulders show no bright saturated colour, so inverting one directly gives wrong hues and far too much
@@ -260,14 +280,12 @@ fn picture_for_display(shown: vec3<f32>, display: vec4<f32>) -> vec3<f32> {
   let held: vec3<f32> = scene_for_display(tonemap(srgb_encoded(light), 1.0), display);
   let past: vec3<f32> = untonemapped(srgb_decoded(shown), 1.0) - light;
 
-  return srgb_encoded(tonemap(held + past, 1.0));
+  return held + past;
 }
 
 // Inverts `picture_for_display`, for a reader that takes the drawn sky as light (`sky_light`).
 fn picture_from_display(entered: vec3<f32>, display: vec4<f32>) -> vec3<f32> {
-  let mode: u32 = u32(display.x);
-
-  if (mode != DISPLAY_AGX && mode != DISPLAY_PBR_NEUTRAL) {
+  if (!is_display_scene_referred(display)) {
     return entered;
   }
 

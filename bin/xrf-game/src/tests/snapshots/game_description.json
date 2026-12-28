@@ -5654,37 +5654,6 @@
         }
       },
       {
-        "name": "view.fog.colour",
-        "about": "Colour of the fog at the anchored light level.",
-        "schema": {
-          "enum": [
-            "weather",
-            "blend",
-            "sky"
-          ],
-          "type": "string"
-        },
-        "words": [
-          {
-            "name": "weather",
-            "about": "The weather's fog colour, as in X-Ray."
-          },
-          {
-            "name": "blend",
-            "about": "Equal mix of the weather's fog colour and the sky's colour along the view."
-          },
-          {
-            "name": "sky",
-            "about": "Colour of the sky along the view, so the land fades into the sky without a seam."
-          }
-        ],
-        "unset": null,
-        "defaults": {
-          "high": "blend",
-          "ultra": "blend"
-        }
-      },
-      {
         "name": "view.fog.density",
         "about": "Extra thickness of the distance fog where the height fog is full; 1 doubles it.",
         "schema": {
@@ -5753,6 +5722,21 @@
         "defaults": {
           "high": "0",
           "ultra": "0"
+        }
+      },
+      {
+        "name": "view.fog.sky_color",
+        "about": "Share of the fog's colour taken from the sky along the view, at the anchored light level only. At 0 the fog keeps the weather's colour, as in X-Ray; at 1 it takes the sky's alone.",
+        "schema": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        "words": [],
+        "unset": null,
+        "defaults": {
+          "high": "0.75",
+          "ultra": "0.75"
         }
       },
       {

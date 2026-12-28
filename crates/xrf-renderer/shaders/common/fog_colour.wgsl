@@ -1,10 +1,12 @@
+#import "common/display_transform"
 #import "common/lighting"
 #import "common/sky_harmonics"
 
 // Fog colour along a view, shared by every pass that fogs, so land, water, glass and reflections fog alike.
 //
 // It is the weather's `fog_color`, or at the anchored levels the drawn sky along the view, as in HDRP's fog in Sky
-// Color mode and Godot's `fog_aerial_perspective`. The view's fog setting picks the share of each (`RenderFogColour`).
+// Color mode and Godot's `fog_aerial_perspective`. The view's fog settings hold the sky's share
+// (`RenderFogSettings::sky_color`).
 
 // Returns the fog's colour along a world direction as a display value, like the weather's `fog_color`.
 //
@@ -39,6 +41,14 @@ fn fog_colour_light(state: Lighting, direction: vec3<f32>) -> vec3<f32> {
 // Passes that mix it into a shown colour use `fog_shown_toward` instead.
 fn fog_light(state: Lighting, direction: vec3<f32>) -> vec3<f32> {
   return fog_colour_light(state, direction) * picture_share(state);
+}
+
+// Returns the fog's light converted for the frame's display, as the sky the fog stands against is. Passes that draw the
+// fog into the frame, or take it out of a kept one, use it. The reflections' cube, the probe and the traced light hold
+// the sky unconverted, so they take the fog's light as it is.
+fn fog_for_display(state: Lighting, light: vec3<f32>) -> vec3<f32> {
+  // The pre-exposure stands for the frame's exposure, which it follows a frame or two behind.
+  return picture_light_for_display(light, state.display);
 }
 
 // Returns the fog's colour towards a view space point at a world height, seen along a world `direction`. It turns to

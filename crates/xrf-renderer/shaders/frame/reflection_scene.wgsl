@@ -73,8 +73,10 @@ fn remembered_light(point: vec3<f32>) -> vec4<f32> {
 
   let scale: f32 = previous_scale(lighting, exposure);
   let shown: vec3<f32> = scene_light(textureLoad(screen_scene, vec2<i32>(place.xy), 0).rgb, scale);
-  return vec4<f32>(source_unfogged(shown, fog,
-    fog_color_at(lighting, position, normalize(point - camera.position.xyz), point.y)), 1.0);
+  let fog_seen: vec3<f32> = fog_for_display(lighting,
+    fog_color_at(lighting, position, normalize(point - camera.position.xyz), point.y));
+
+  return vec4<f32>(source_unfogged(shown, fog, fog_seen), 1.0);
 }
 
 // Sets how many times longer the listed pixels wait for their turn next frame: by how much this frame's rays, had they
@@ -307,6 +309,7 @@ fn answer_water(request: TraceRequest, toward: vec3<f32>, cone: SceneCone, hit: 
   var measured: vec2<f32> = vec2<f32>(0.0);
 
   let scale: f32 = frame_scale(lighting, exposure);
+  let fog_seen: vec3<f32> = fog_for_display(lighting, fog_light(lighting, toward));
   // The sky as the water's own pass writes it, converted for the frame's display.
   var behind: vec3<f32> = picture_for_display(
     reflected_sky(toward, lighting, sky_cube_0, sky_cube_1, sky_clamp) * trace_request_sky_share(request.hit_end),
@@ -322,7 +325,7 @@ fn answer_water(request: TraceRequest, toward: vec3<f32>, cone: SceneCone, hit: 
       let shown: vec3<f32> = shade_scene_hit(hit, toward, cone, lighting, material_lut, lut_sampler, sky_environment_0,
         sky_environment_1, sky_clamp);
       let lit: vec3<f32> = shown_from_light(
-        fog_mixed(lighting, shown, fog_light(lighting, toward), path_fog(lighting, hit.distance)), scale);
+        fog_mixed(lighting, shown, fog_seen, path_fog(lighting, hit.distance)), scale);
 
       measured = select(vec2<f32>(0.0), vec2<f32>(shown_luminance(seen.rgb), shown_luminance(lit)), seen.w > 0.0);
       behind = lit * calibration;
@@ -340,8 +343,7 @@ fn answer_water(request: TraceRequest, toward: vec3<f32>, cone: SceneCone, hit: 
       sky_environment_0, sky_environment_1, sky_clamp);
 
     behind = mix(behind,
-      shown_from_light(fog_mixed(lighting, lit, fog_light(lighting, toward), path_fog(lighting, grass.entry)), scale) *
-        calibration,
+      shown_from_light(fog_mixed(lighting, lit, fog_seen, path_fog(lighting, grass.entry)), scale) * calibration,
       grass.opacity);
     met_length = select(met_length, grass.entry, !is_met || grass.opacity > 0.5);
   }

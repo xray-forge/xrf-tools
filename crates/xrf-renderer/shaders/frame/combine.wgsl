@@ -148,7 +148,7 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
     }
 
     if (is_fogged) {
-      let fog_seen: vec3<f32> = fog_light(lighting, direction);
+      let fog_seen: vec3<f32> = fog_for_display(lighting, fog_light(lighting, direction));
 
       return combined(scene_from_light(fog_seen, scale), tonemap_high(fog_seen, scale));
     }
@@ -286,8 +286,8 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
   // the sky.
   let height: f32 = camera.position.y + (transpose(camera.view) * vec4<f32>(position, 0.0)).y;
   let thickened: f32 = select(0.0, fog_amount_at(lighting, position, height), is_fogged);
-  let fogged: vec3<f32> = fog_mixed(lighting, shaded, fog_color_at(lighting, position, direction, height),
-    thickened);
+  let fog_seen: vec3<f32> = fog_for_display(lighting, fog_color_at(lighting, position, direction, height));
+  let fogged: vec3<f32> = fog_mixed(lighting, shaded, fog_seen, thickened);
 
   let finished: vec3<f32> = scene_from_light(fogged, scale);
   let high: vec3<f32> = tonemap_high(fogged, scale);

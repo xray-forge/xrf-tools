@@ -351,7 +351,9 @@ fn remembered_radiance(texel: vec2<i32>, hit: vec3<f32>) -> vec4<f32> {
 
   let scale: f32 = previous_scale(lighting, exposure);
   let shown: vec3<f32> = scene_light(textureSampleLevel(source_scene, history_sampler, kept_uv, 0.0).rgb, scale);
-  return vec4<f32>(source_unfogged(shown, fog, fog_color_at(lighting, hit, world_direction(hit), world.y)), 1.0);
+  let fog_seen: vec3<f32> = fog_for_display(lighting, fog_color_at(lighting, hit, world_direction(hit), world.y));
+
+  return vec4<f32>(source_unfogged(shown, fog, fog_seen), 1.0);
 }
 
 // Returns the light of the sky the last frame showed in a world direction, with 1 in `w`, read where its depth holds

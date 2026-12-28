@@ -1,9 +1,7 @@
 use std::f32::consts::PI;
 
 use xrf_math::glam::{Vec3, Vec4};
-use xrf_renderer_contract::{
-  RenderColorSpace, RenderFogColour, RenderLightLevel, RenderLighting, RenderViewOptions, luminance,
-};
+use xrf_renderer_contract::{RenderColorSpace, RenderLightLevel, RenderLighting, RenderViewOptions, luminance};
 
 use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDecisions;
 use crate::feature::image::exposure::adaptation::exposure_metering::ExposureMetering;
@@ -236,19 +234,12 @@ fn the_levels_take_the_views_look() {
   };
 
   options.features.light_scales.hemi = HEMI;
-
-  for (colour, share) in [
-    (RenderFogColour::Weather, 0.0),
-    (RenderFogColour::Blend, 0.5),
-    (RenderFogColour::Sky, 1.0),
-  ] {
-    options.features.fog.colour = colour;
-    assert_eq!(SkyLevelUniform::new(&options, &lighting, &frame).fog_share, share);
-  }
+  options.features.fog.sky_color = 0.3;
 
   let level: SkyLevelUniform = SkyLevelUniform::new(&options, &lighting, &frame);
 
   assert_eq!(level.ambient.w, HEMI);
+  assert_eq!(level.fog_share, 0.3);
   assert_eq!(level.sky_illuminance, daylight.sky);
 
   frame.daylight = None;

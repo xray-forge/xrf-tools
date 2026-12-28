@@ -381,10 +381,13 @@ fn a_picture_shows_under_every_display_as_the_engines_curve_shows_it() {
 
   let shown_entered: &str = "shown_for_display(untonemapped(srgb_decoded(picture_for_display(probe.first.rgb, \
                              probe.second)), 1.0), probe.second)";
+  let shown_light: &str = "shown_for_display(picture_light_for_display(untonemapped(srgb_decoded(probe.first.rgb), \
+                           1.0), probe.second), probe.second)";
   let engine_showing: &str = "tonemap(srgb_encoded(untonemapped(srgb_decoded(probe.first.rgb), 1.0)), 1.0)";
   let unchanged: &str = "picture_for_display(probe.first.rgb, probe.second)";
-  let (Some(shown), Some(engine), Some(entered)) = (
+  let (Some(shown), Some(lit), Some(engine), Some(entered)) = (
     run_probe(shown_entered, &cases),
+    run_probe(shown_light, &cases),
     run_probe(engine_showing, &cases),
     run_probe(unchanged, &cases),
   ) else {
@@ -402,6 +405,12 @@ fn a_picture_shows_under_every_display_as_the_engines_curve_shows_it() {
         (shown[index] - engine[index]).abs().max_element() < 2e-3,
         "{display}: {} against the engine's {}",
         shown[index],
+        engine[index]
+      );
+      assert!(
+        (lit[index] - engine[index]).abs().max_element() < 2e-3,
+        "{display}: light {} against the engine's {}",
+        lit[index],
         engine[index]
       );
     }

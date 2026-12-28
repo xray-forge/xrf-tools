@@ -74,7 +74,7 @@ export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
   debanding: { mode: "off" },
   displayTransform: "engine",
   exposure: { adaptation: 1.0, amount: 0.7, compensation: 0.0, isEnabled: true, lowLuminance: 0.0001, middleGray: 1.0 },
-  fog: { colour: "blend", density: 0.4, height: 8.0, mode: "distance", scattering: 0.0, skyFade: 0.75, sunColor: 0.1 },
+  fog: { density: 0.4, height: 8.0, mode: "distance", scattering: 0.0, skyColor: 0.75, skyFade: 0.75, sunColor: 0.1 },
   glass: { mode: "blended", refraction: 1.0 },
   grading: { contrast: 1.0, saturation: 1.0 },
   grass: {
@@ -762,17 +762,6 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
     },
   },
   fog: {
-    colour: {
-      about: "Colour of the fog at the anchored light level.",
-      isTuning: false,
-      kind: "choice",
-      none: null,
-      values: [
-        { about: "The weather's fog colour, as in X-Ray.", value: "weather" },
-        { about: "Equal mix of the weather's fog colour and the sky's colour along the view.", value: "blend" },
-        { about: "Colour of the sky along the view, so the land fades into the sky without a seam.", value: "sky" },
-      ],
-    },
     density: {
       about: "Extra thickness of the distance fog where the height fog is full; 1 doubles it.",
       isInteger: false,
@@ -813,6 +802,18 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
     },
     scattering: {
       about: "Strength at which bright parts of the frame blur into the height fog; 0 for none.",
+      isInteger: false,
+      isTuning: false,
+      kind: "number",
+      max: 1.0,
+      min: 0.0,
+      none: null,
+      recommended: null,
+      wastedAbove: null,
+    },
+    skyColor: {
+      about:
+        "Share of the fog's colour taken from the sky along the view, at the anchored light level only. At 0 the fog keeps the weather's colour, as in X-Ray; at 1 it takes the sky's alone.",
       isInteger: false,
       isTuning: false,
       kind: "number",
@@ -3753,19 +3754,6 @@ export type RenderExposureSettings = {
   compensation: number | null;
 };
 
-/** Colour of the fog at the anchored light level; the other levels and gamma lighting use the weather's. */
-export enum ERenderFogColour {
-  /** The weather's fog colour, as in X-Ray. */
-  WEATHER = "weather",
-  /** Equal mix of the weather's fog colour and the sky's colour along the view. */
-  BLEND = "blend",
-  /** Colour of the sky along the view, so the land fades into the sky without a seam. */
-  SKY = "sky",
-}
-
-/** Every `ERenderFogColour` as the spelling it crosses IPC as, for a value no member has narrowed. */
-export type RenderFogColour = `${ERenderFogColour}`;
-
 /** Type of fog. */
 export enum ERenderFogMode {
   /** The weather's distance fog, as in X-Ray. */
@@ -3801,8 +3789,12 @@ export type RenderFogSettings = {
    * At 0 they fade by the square of the fog, as in X-Ray, which shows the sky through the middle distance.
    */
   skyFade: number | null;
-  /** Colour of the fog at the anchored light level. */
-  colour: RenderFogColour;
+  /**
+   * Share of the fog's colour taken from the sky along the view, at the anchored light level only.
+   *
+   * At 0 the fog keeps the weather's colour, as in X-Ray; at 1 it takes the sky's alone.
+   */
+  skyColor: number | null;
 };
 
 /** Motion of trees and grass in the wind. */

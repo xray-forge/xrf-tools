@@ -94,7 +94,6 @@ pub use crate::feature::tracing::render_reflection_mode::RenderReflectionMode;
 pub use crate::feature::tracing::render_reflection_probe_resolution::RenderReflectionProbeResolution;
 pub use crate::feature::tracing::render_reflection_settings::RenderReflectionSettings;
 pub use crate::feature::tracing::render_trace_size::RenderTraceSize;
-pub use crate::feature::weather::fog::render_fog_colour::RenderFogColour;
 pub use crate::feature::weather::fog::render_fog_mode::RenderFogMode;
 pub use crate::feature::weather::fog::render_fog_settings::RenderFogSettings;
 pub use crate::feature::weather::render_light_shafts::RenderLightShafts;

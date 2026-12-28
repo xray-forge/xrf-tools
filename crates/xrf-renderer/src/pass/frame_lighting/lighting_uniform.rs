@@ -37,8 +37,8 @@ pub(crate) struct LightingUniform {
   /// Sky irradiance over π as order-2 spherical harmonics in the engine's units, from the projected sky. Linear
   /// lighting lights the hemisphere by it; zero under the engine's light.
   pub sky_harmonics: [Vec4; 9],
-  /// Per-channel scale of the sky light reflections read, then the sky's share of the fog colour (`RenderFogColour`),
-  /// from the projected sky.
+  /// Per-channel scale of the sky light reflections read, then the sky's share of the fog colour
+  /// (`RenderFogSettings::sky_color`), from the projected sky.
   ///
   /// At the anchored levels the scale is the one that takes the harmonics to the anchored hemisphere, so a rough
   /// reflection of the sky agrees with its diffuse light. Elsewhere, or while the sky is too dark to have a shape, the

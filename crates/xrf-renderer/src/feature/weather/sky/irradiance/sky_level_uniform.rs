@@ -15,7 +15,8 @@ pub(crate) struct SkyLevelUniform {
   pub ambient: Vec4,
   /// Exposure at which the physical levels show the game's pictures (`PictureLaw`).
   pub picture_law: Vec4,
-  /// Share of the fog's colour taken from the sky along the view at the anchored levels (`RenderFogColour`).
+  /// Share of the fog's colour taken from the sky along the view at the anchored levels
+  /// (`RenderFogSettings::sky_color`).
   pub fog_share: f32,
   /// Illuminance of the real sky on a level surface, in lux, which the physical levels scale the projected sky to; zero
   /// at other levels.
@@ -31,7 +32,7 @@ impl SkyLevelUniform {
     Self {
       ambient: lighting.get_ambient(scales).extend(scales.hemi),
       picture_law: PictureLaw::of(options, lighting, &frame.exposure).to_vec4(),
-      fog_share: options.features.fog.colour.get_sky_share(),
+      fog_share: options.features.fog.sky_color,
       sky_illuminance: frame.daylight.map_or(0.0, |daylight| daylight.sky),
       padding: Vec2::ZERO,
     }
