@@ -1,0 +1,23 @@
+[package]
+name = "xrf-cli-crash"
+version = "0.1.0"
+publish = false
+description = "XRF command line: the crash commands, reading the crash reports of the game"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+clap = { workspace = true }
+xrf-cli-core = { workspace = true }
+xrf-error = { workspace = true }
+xrf-fs = { workspace = true }
+xrf-minidump = { workspace = true }
+xrf-output = { workspace = true }
+
+[dev-dependencies]
+xrf-cli-core = { workspace = true, features = ["testing"] }
+xrf-testing = { workspace = true }
+
+[lints]
+workspace = true

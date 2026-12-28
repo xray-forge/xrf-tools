@@ -140,6 +140,7 @@ use which. Each game format has a crate of its own, and a structure two formats 
 | [xrf-logging](xrf-logging/README.md)                             | Log to the console and per-run log files                               |
 | [xrf-machine-info](xrf-machine-info/README.md)                   | Read the facts of the machine an application runs on                   |
 | [xrf-math](xrf-math/README.md)                                   | Vectors, matrices and shapes in the engine's layout                    |
+| [xrf-minidump](xrf-minidump/README.md)                           | Name the calls on the stacks of a minidump                             |
 | [xrf-output](xrf-output/README.md)                               | Route live messages and ordered worker output                          |
 | [xrf-physics](xrf-physics/README.md)                             | Run game physics on Jolt: level collision, characters, obstacles       |
 | [xrf-process](xrf-process/README.md)                             | Read running processes and load native libraries, on every system      |

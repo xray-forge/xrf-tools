@@ -98,24 +98,31 @@ the platform; see [Native libraries](#native-libraries).
 A packaged game ships without its symbols, so the backtrace in its crash report holds addresses instead of function
 names. The symbols archive of the same build names them. It holds both executables, each with its `.pdb`.
 
-1. Get the archive of the crashed build. The `nightly` release has the newest build's. An earlier build's is kept for 90
-   days by the workflow run that the report names as `CI run`; an optimized build's is `optimized-windows-game-symbols`:
+1. Get the archive of the crashed build, and extract it. The `nightly` release has the newest build's. An earlier
+   build's is kept for 90 days by the workflow run that the report names as `CI run`; an optimized build's is
+   `optimized-windows-game-symbols`:
 
    ```powershell
    gh run download <run> -n xrf-game-symbols
    ```
 
-2. Extract it, and look an address up with LLVM's symbolizer. `<offset>` is the frame's address, less the address in
-   `program loaded at`, less 1, because a frame holds the address after its call:
+2. Read the report's folder with it, on any system:
 
    ```powershell
-   llvm-symbolizer --relative-address --obj=xrf-game.exe <offset>
+   xrf-cli crash info <report folder> --symbols <extracted archive>
    ```
 
-It prints the function, file and line. Symbols of another build print wrong names without a warning.
+It prints the crashed thread's calls with their files and lines, and `--threads` prints every thread's. Symbols of
+another build are refused with a warning. Visual Studio and WinDbg open the folder's `crash.dmp` too, with the extracted
+archive as the symbol path.
 
-The report's `crash.dmp` holds every thread's stack, and is all a native crash leaves of them. Open it in Visual Studio
-or WinDbg with the extracted archive as the symbol path.
+A report without a `crash.dmp` leaves only the addresses in its `report.txt`. Look each up with LLVM's symbolizer, where
+`<offset>` is the frame's address, less the address in `program loaded at`, less 1, because a frame holds the address
+after its call. It cannot tell the symbols of another build, and prints wrong names for them:
+
+```powershell
+llvm-symbolizer --relative-address --obj=xrf-game.exe <offset>
+```
 
 ### Verification
 
@@ -155,7 +162,7 @@ Change the scope in `Makefile.toml`. CI follows, because its Rust jobs run these
 | ------------------------------ | --------------------------------------------------------------------------------------------- |
 | `doc`                          | Generates Rust documentation for workspace members, without dependencies.                     |
 | `doc-cli`                      | Generates the CLI command reference from the Clap definitions into `target/doc-commands`.     |
-| `doc-game`                     | Generates the game's reference from its own description into `target/doc-game`.                |
+| `doc-game`                     | Generates the game's reference from its own description into `target/doc-game`.               |
 | `generate-typescript-bindings` | Emits the generated TypeScript mirrors and Tauri command bindings.                            |
 | `format-typescript-bindings`   | Formats and lints the generated TypeScript bindings.                                          |
 | `generate-typescript`          | Regenerates and formats the TypeScript bindings. Use it after changing IPC types or commands. |

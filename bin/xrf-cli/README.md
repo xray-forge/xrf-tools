@@ -1,6 +1,6 @@
 # xrf-cli
 
-The XRF command line: one binary over the workspace crates, with commands grouped by domain (`archive`, `dds`,
+The XRF command line: one binary over the workspace crates, with commands grouped by domain (`archive`, `crash`, `dds`,
 `dialog`, `docs`, `externs`, `gamedata`, `gamemtl`, `icon`, `level`, `ltx`, `object`, `ogf`, `omf`, `particle`,
 `spawn`, `sprite`, `thm`, `translation`).
 

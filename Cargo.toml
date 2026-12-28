@@ -95,6 +95,7 @@ xrf-cache = { path = "crates/xrf-cache" }
 xrf-character ={ path = "crates/xrf-character" }
 xrf-cli-archive = { path = "bin/xrf-cli/crates/xrf-cli-archive" }
 xrf-cli-core = { path = "bin/xrf-cli/crates/xrf-cli-core" }
+xrf-cli-crash = { path = "bin/xrf-cli/crates/xrf-cli-crash" }
 xrf-cli-dds = { path = "bin/xrf-cli/crates/xrf-cli-dds" }
 xrf-cli-dialog = { path = "bin/xrf-cli/crates/xrf-cli-dialog" }
 xrf-cli-externs = { path = "bin/xrf-cli/crates/xrf-cli-externs" }

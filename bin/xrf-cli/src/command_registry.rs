@@ -1,5 +1,6 @@
 use xrf_cli_archive::ArchiveGroup;
 use xrf_cli_core::command::CommandGroup;
+use xrf_cli_crash::CrashGroup;
 use xrf_cli_dds::DdsGroup;
 use xrf_cli_dialog::DialogGroup;
 use xrf_cli_externs::ExternsGroup;
@@ -27,6 +28,7 @@ impl CommandRegistry {
   pub(crate) fn list_all() -> Vec<CommandGroup> {
     vec![
       ArchiveGroup::declare(),
+      CrashGroup::declare(),
       DdsGroup::declare(),
       DialogGroup::declare(),
       DocsGroup::declare(),

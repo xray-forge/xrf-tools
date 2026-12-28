@@ -1,0 +1,27 @@
+[package]
+name = "xrf-minidump"
+version = "0.1.0"
+publish = false
+description = "XRF: reading of a crash's minidump into named stacks, by the symbols of the crashed build"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+addr2line = { version = "0.27.1", default-features = false, features = ["loader", "rustc-demangle", "std"] }
+async-trait = "0.1.95"
+framehop = "0.17.3"
+minidump = "0.28.1"
+minidump-unwind = "0.28.1"
+object = { version = "0.40.0", default-features = false, features = ["read", "std"] }
+pdb-addr2line = "0.12.1"
+serde = { workspace = true }
+xrf-collections = { workspace = true }
+xrf-error = { workspace = true }
+xrf-fs = { workspace = true }
+
+[target.'cfg(any(windows, target_os = "macos"))'.dev-dependencies]
+xrf-crash = { workspace = true }
+
+[lints]
+workspace = true
