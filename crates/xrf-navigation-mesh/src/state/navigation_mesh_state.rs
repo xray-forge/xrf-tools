@@ -2,13 +2,16 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_math::glam::{Vec2, Vec3};
 
 use crate::build::navigation_mesh_builder::NavigationMeshBuilder;
+use crate::cluster::navigation_clusters::NavigationClusters;
 use crate::mesh::navigation_islands::NavigationIslands;
 use crate::mesh::navigation_link::NavigationLink;
 use crate::mesh::navigation_link_kind::NavigationLinkKind;
 use crate::mesh::navigation_mesh::NavigationMesh;
 use crate::mesh::navigation_polygon_id::NavigationPolygonId;
 use crate::mesh::navigation_portal::NavigationPortal;
+use crate::mesh::polygon_bounds::PolygonBounds;
 use crate::mesh::polygon_starts::PolygonStarts;
+use crate::mesh::portal_corners::PortalCorners;
 use crate::state::state_reader::StateReader;
 
 impl NavigationMesh {
@@ -101,7 +104,7 @@ impl NavigationMesh {
       height_vertices,
       height_triangles,
     ]: [u32; 8] = reader.read_record()?;
-    let mesh: Self = Self {
+    let mut mesh: Self = Self {
       corner: Vec2::new(f32::from_bits(x), f32::from_bits(z)),
       tile_size: f32::from_bits(tile_size),
       tile_columns,
@@ -138,12 +141,17 @@ impl NavigationMesh {
       height_vertices: reader.read_records(height_vertices, Self::create_place)?,
       height_triangles: reader.read_last_bytes(height_triangles)?,
       islands: NavigationIslands::default(),
+      clusters: NavigationClusters::default(),
+      portal_corners: PortalCorners::default(),
+      bounds: Vec::new(),
     };
 
     mesh.check_lists()?;
     mesh.check_polygons()?;
 
-    Ok(mesh.with_islands())
+    mesh.bounds = PolygonBounds::find_all(&mesh);
+
+    Ok(mesh.with_derived())
   }
 
   /// Returns an error unless every number is finite and the starts rise from nothing to the ends of their lists.

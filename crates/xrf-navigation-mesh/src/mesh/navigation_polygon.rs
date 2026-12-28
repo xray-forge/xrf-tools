@@ -26,6 +26,23 @@ impl<'a> NavigationPolygon<'a> {
     self.corners.iter().map(move |corner| self.vertices[*corner as usize])
   }
 
+  /// Returns the edges seen from above, each from its start to its end.
+  fn get_edges(self) -> impl Iterator<Item = [Vec2; 2]> + 'a {
+    let corners: &'a [u32] = self.corners;
+    let flatten = move |corner: u32| {
+      let corner: Vec3 = self.vertices[corner as usize];
+
+      Vec2::new(corner.x, corner.z)
+    };
+    let mut start: Vec2 = corners.last().map_or(Vec2::ZERO, |corner| flatten(*corner));
+
+    corners.iter().map(move |corner| {
+      let end: Vec2 = flatten(*corner);
+
+      [std::mem::replace(&mut start, end), end]
+    })
+  }
+
   /// Returns the openings to neighbours.
   pub fn get_portals(self) -> &'a [NavigationPortal] {
     self.portals
@@ -61,7 +78,17 @@ impl<'a> NavigationPolygon<'a> {
   pub fn find_walls(self) -> Vec<[Vec3; 2]> {
     let mut walls: Vec<[Vec3; 2]> = Vec::new();
 
-    for (start, end) in self.get_corners().zip(self.get_corners().cycle().skip(1)) {
+    for (first, last) in self.corners.iter().zip(self.corners.iter().cycle().skip(1)) {
+      // Mostly one opening takes the whole edge.
+      if self
+        .portals
+        .iter()
+        .any(|portal| (portal.right, portal.left) == (*first, *last))
+      {
+        continue;
+      }
+
+      let [start, end]: [Vec3; 2] = [first, last].map(|corner| self.vertices[*corner as usize]);
       let mut openings: Vec<[f32; 2]> = self
         .portals
         .iter()
@@ -103,20 +130,52 @@ impl<'a> NavigationPolygon<'a> {
 
   /// Returns the distance in metres from `point`, an x and z, to the polygon seen from above, 0 inside it.
   pub fn get_distance(self, point: Vec2) -> f32 {
-    let mut is_inside: bool = true;
-    let mut nearest: f32 = f32::INFINITY;
+    self.find_nearest_point(point).distance(point)
+  }
 
-    for (start, end) in self.get_corners().zip(self.get_corners().cycle().skip(1)) {
-      let start: Vec2 = Vec2::new(start.x, start.z);
-      let edge: Vec2 = Vec2::new(end.x, end.z) - start;
+  /// Returns whether `point`, an x and z, is inside the polygon seen from above, or on its edge.
+  pub fn is_inside(self, point: Vec2) -> bool {
+    self
+      .get_edges()
+      .all(|[start, end]| (end - start).perp_dot(point - start) >= 0.0)
+  }
+
+  /// Finds the place of the polygon, seen from above, nearest to `point`, an x and z: the point itself inside it.
+  pub fn find_nearest_point(self, point: Vec2) -> Vec2 {
+    if self.is_inside(point) {
+      return point;
+    }
+
+    let mut nearest: Vec2 = point;
+    let mut least: f32 = f32::INFINITY;
+
+    for [start, end] in self.get_edges() {
+      let edge: Vec2 = end - start;
       let offset: Vec2 = point - start;
       let along: f32 = (offset.dot(edge) / edge.length_squared().max(f32::MIN_POSITIVE)).clamp(0.0, 1.0);
 
-      is_inside &= edge.perp_dot(offset) >= 0.0;
-      nearest = nearest.min(offset.distance(edge * along));
+      let distance: f32 = offset.distance_squared(edge * along);
+
+      if distance < least {
+        least = distance;
+        nearest = start + edge * along;
+      }
     }
 
-    if is_inside { 0.0 } else { nearest }
+    nearest
+  }
+
+  /// Returns how many times `way` a line from `place` inside goes before it leaves the polygon, infinite for no way.
+  pub(crate) fn find_exit(self, place: Vec2, way: Vec2) -> f32 {
+    self
+      .get_edges()
+      .filter_map(|[start, end]| {
+        let edge: Vec2 = end - start;
+        let turn: f32 = edge.perp_dot(way);
+
+        (turn < 0.0).then(|| edge.perp_dot(start - place) / turn)
+      })
+      .fold(f32::INFINITY, f32::min)
   }
 
   /// Returns the height of the ground at `point`, an x and z inside the polygon.
@@ -143,6 +202,10 @@ impl<'a> NavigationPolygon<'a> {
       if depth > deepest {
         deepest = depth;
         height = a.y + along_first * (b.y - a.y) + along_second * (c.y - a.y);
+      }
+
+      if depth > 0.0 {
+        break;
       }
     }
 

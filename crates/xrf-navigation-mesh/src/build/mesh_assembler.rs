@@ -2,6 +2,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_math::glam::Vec3;
 
 use crate::build::polygon_entries::PolygonEntries;
+use crate::cluster::navigation_clusters::NavigationClusters;
 use crate::heightfield::walkable_cell::WalkableCell;
 use crate::heightfield::walkable_heightfield::WalkableHeightfield;
 use crate::mesh::navigation_islands::NavigationIslands;
@@ -10,7 +11,9 @@ use crate::mesh::navigation_link_kind::NavigationLinkKind;
 use crate::mesh::navigation_mesh::NavigationMesh;
 use crate::mesh::navigation_polygon_id::NavigationPolygonId;
 use crate::mesh::navigation_portal::NavigationPortal;
+use crate::mesh::polygon_bounds::PolygonBounds;
 use crate::mesh::polygon_starts::PolygonStarts;
+use crate::mesh::portal_corners::PortalCorners;
 use crate::seam::seam_edge::SeamEdge;
 use crate::seam::seam_end::SeamEnd;
 use crate::seam::seam_place::SeamPlace;
@@ -45,6 +48,9 @@ impl<'a> MeshAssembler<'a> {
         height_vertices: vec![],
         height_triangles: vec![],
         islands: NavigationIslands::default(),
+        clusters: NavigationClusters::default(),
+        portal_corners: PortalCorners::default(),
+        bounds: Vec::new(),
       },
       portals: PolygonEntries::new(),
       seams: TileSeams::default(),
@@ -63,6 +69,8 @@ impl<'a> MeshAssembler<'a> {
 
     self.seams.join(self.heightfield, &mut self.portals);
 
+    self.mesh.bounds = PolygonBounds::find_all(&self.mesh);
+
     let mut links: PolygonEntries<NavigationLink> = self.get_links()?;
 
     self.portals.sort();
@@ -76,7 +84,7 @@ impl<'a> MeshAssembler<'a> {
     self.mesh.portals = self.portals.into_entries();
     self.mesh.links = links.into_entries();
 
-    Ok(self.mesh.with_islands())
+    Ok(self.mesh.with_derived())
   }
 
   /// Adds the polygons of the next tile.

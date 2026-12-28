@@ -3,13 +3,18 @@ use std::collections::BTreeSet;
 use xrf_math::glam::{Vec2, Vec3};
 
 use crate::{
-  NavigationMesh, NavigationMeshBuilder, NavigationPolygonId, NavigationPortal, WalkableCell, WalkableHeightfield,
+  NavigationLocation, NavigationMesh, NavigationMeshBuilder, NavigationPolygonId, WalkableCell, WalkableHeightfield,
 };
 
 /// Side of a cell in the tests' levels, X-Ray's own.
 pub(crate) const CELL_SIZE: f32 = 0.7;
 /// Corner of the tests' levels, off zero so that a mixed-up axis shows.
 pub(crate) const CORNER: Vec2 = Vec2::new(-20.0, 35.0);
+
+/// Returns the place `column` and `row` cells from the level's corner, at `height`.
+pub(crate) fn at(column: f32, row: f32, height: f32) -> Vec3 {
+  Vec3::new(CORNER.x + column * CELL_SIZE, height, CORNER.y + row * CELL_SIZE)
+}
 
 /// Level drawn cell by cell, each linked both ways to every neighbour within 1.5 m of its height.
 #[derive(Default)]
@@ -69,9 +74,19 @@ impl FloorPlan {
       .iter()
       .map(|from| WalkableCell {
         links: std::array::from_fn(|direction| {
-          let place = order.iter().position(|to| self.is_linked(*from, *to, direction));
+          let (columns, rows) = WalkableCell::DIRECTIONS[direction];
+          let cell: &WalkableCell = &self.cells[*from];
+          let beside = (
+            cell.row.wrapping_add_signed(rows),
+            cell.column.wrapping_add_signed(columns),
+          );
+          let first: usize = order.partition_point(|to| (self.cells[*to].row, self.cells[*to].column) < beside);
+          let place = order[first..]
+            .iter()
+            .take_while(|to| (self.cells[**to].row, self.cells[**to].column) == beside)
+            .position(|to| self.is_linked(*from, *to, direction));
 
-          place.map_or(WalkableCell::NO_LINK, |place| place as u32)
+          place.map_or(WalkableCell::NO_LINK, |place| (first + place) as u32)
         }),
         ..self.cells[*from]
       })
@@ -135,27 +150,16 @@ impl MeshProbe<'_> {
   /// Whether a straight walk between the middles of two cells stays on the mesh.
   pub(crate) fn is_open(&self, from: usize, to: usize) -> bool {
     let cells: &[WalkableCell] = self.heightfield.get_cells();
-    let (Some(first), Some(last)) = (self.find_polygon(from), self.find_polygon(to)) else {
-      return false;
+    let locate = |cell: usize| {
+      Some(NavigationLocation {
+        position: self.heightfield.get_middle(&cells[cell]),
+        polygon: self.find_polygon(cell)?,
+      })
     };
-    let start: Vec3 = self.heightfield.get_middle(&cells[from]);
-    let end: Vec3 = self.heightfield.get_middle(&cells[to]);
-    let mut open: Vec<NavigationPolygonId> = vec![first];
-    let mut seen: BTreeSet<NavigationPolygonId> = BTreeSet::from([first]);
 
-    while let Some(id) = open.pop() {
-      if id == last {
-        return true;
-      }
-
-      for portal in self.mesh.get_polygon(id).get_portals() {
-        if self.is_crossed(portal, start, end) && seen.insert(portal.polygon) {
-          open.push(portal.polygon);
-        }
-      }
-    }
-
-    false
+    locate(from)
+      .zip(locate(to))
+      .is_some_and(|(from, to)| self.mesh.is_way_clear(from, to))
   }
 
   /// Returns the pairs of covered cells side by side a walk between which is open without a step, or shut with one.
@@ -199,15 +203,5 @@ impl MeshProbe<'_> {
       .sum();
 
     area / (CELL_SIZE * CELL_SIZE)
-  }
-
-  /// Whether the walk from `start` to `end` passes between the portal's ends, those included.
-  fn is_crossed(&self, portal: &NavigationPortal, start: Vec3, end: Vec3) -> bool {
-    let flat = |point: Vec3| Vec2::new(point.x, point.z);
-    let way: Vec2 = flat(end) - flat(start);
-    let left: f32 = way.perp_dot(flat(self.mesh.get_vertex(portal.left)) - flat(start));
-    let right: f32 = way.perp_dot(flat(self.mesh.get_vertex(portal.right)) - flat(start));
-
-    left >= -1e-3 && right <= 1e-3
   }
 }

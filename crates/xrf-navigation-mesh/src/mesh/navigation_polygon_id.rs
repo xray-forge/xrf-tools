@@ -1,5 +1,5 @@
 /// Id of a polygon: its place in the mesh, which another build of the same cells repeats.
-#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[derive(Clone, Copy, Debug, Default, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct NavigationPolygonId(u32);
 
 impl NavigationPolygonId {

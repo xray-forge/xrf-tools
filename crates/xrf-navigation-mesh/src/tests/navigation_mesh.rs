@@ -1,12 +1,7 @@
 use xrf_math::glam::{Vec2, Vec3};
 
-use crate::tests::fixtures::{CELL_SIZE, CORNER, FloorPlan};
+use crate::tests::fixtures::{CELL_SIZE, FloorPlan, at};
 use crate::{NavigationMesh, NavigationPolygonId};
-
-/// Returns the place `column` and `row` cells from the level's corner, at `height`.
-fn at(column: f32, row: f32, height: f32) -> Vec3 {
-  Vec3::new(CORNER.x + column * CELL_SIZE, height, CORNER.y + row * CELL_SIZE)
-}
 
 #[test]
 fn the_nearest_polygon_is_the_floor_nearest_in_height() {
