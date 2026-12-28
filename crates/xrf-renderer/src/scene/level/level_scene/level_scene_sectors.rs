@@ -27,7 +27,7 @@ impl LevelScene {
   const SECTOR_WAIT_MOST: u32 = 4;
 
   /// Adds the sectors whose records the loader threads have written, then places the waiting ones, whose records are
-  /// written next.
+  /// written next. None is placed until the geometry has grown for them.
   ///
   /// A loading level places them in order while `slice` lasts. Otherwise `scheduler` grants the first `SECTORS_OFFERED`
   /// by their bytes, and each waits at most `SECTOR_WAIT_MOST` frames. Failed sectors are kept for the world's feedback.
@@ -54,6 +54,14 @@ impl LevelScene {
         Ok(staged) => self.pending.push((handle, staged, reservation)),
         Err(error) => self.fail_sector(handle, &error),
       }
+    }
+
+    for growth in self.geometry.take_grown() {
+      self.statics.geometry.adopt(context.encoder, growth);
+    }
+
+    if self.geometry.is_growing() {
+      return;
     }
 
     if self.is_loading() {

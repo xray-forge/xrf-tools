@@ -4,6 +4,8 @@ use crate::alloc::frame_encoder::FrameEncoder;
 use crate::alloc::span::Span;
 use crate::alloc::span_allocator::SpanAllocator;
 use crate::alloc::span_copy::SpanCopy;
+use crate::alloc::span_growth::SpanGrowth;
+use crate::alloc::span_growth_plan::SpanGrowthPlan;
 use crate::alloc::span_lane::SpanLane;
 use crate::alloc::span_writes::SpanWrites;
 
@@ -71,7 +73,7 @@ impl SpanBuffer {
         .iter()
         .map(|lane| LaneBuffer {
           lane: *lane,
-          buffer: create_buffer(device, lane, usage, allocator.get_capacity()),
+          buffer: device.create_buffer(&lane.describe(usage, allocator.get_capacity())),
           writes: SpanWrites::default(),
           copies: Vec::new(),
         })
@@ -123,7 +125,11 @@ impl SpanBuffer {
       return Ok(span);
     }
 
-    self.grow_to(device, encoder, self.allocator.get_grown_capacity(count))?;
+    let growth: SpanGrowth = self
+      .plan_growth(&device.limits(), self.allocator.get_grown_capacity(count))?
+      .make_with(|descriptor| device.create_buffer(descriptor));
+
+    self.adopt(encoder, growth);
 
     self.try_allocate(count).ok_or_else(|| {
       XrfError::internal(format!(
@@ -138,48 +144,68 @@ impl SpanBuffer {
     self.allocator.allocate(count)
   }
 
-  /// Grows the buffers once for `count` elements when fewer are free, instead of repeated doublings as the elements
-  /// arrive.
+  /// Returns the growth that holds `count` more elements, or `None` when as many are free. One growth replaces the
+  /// repeated doublings of elements arriving a few at a time.
   ///
   /// A span never straddles two regions, so the new region holds all `count` on its own, in spans of any sizes, and
   /// room free in the others stays for later spans.
   ///
   /// # Errors
   ///
-  /// Returns an error when a lane would grow past the device's `max_buffer_size`.
-  pub fn reserve(&mut self, device: &wgpu::Device, encoder: &mut FrameEncoder, count: u32) -> XrfResult<()> {
-    if self.allocator.get_free() < count {
-      self.grow_to(device, encoder, self.allocator.get_reserved_capacity(count))?;
+  /// Returns an error when a lane would grow past the `max_buffer_size` of the device's `limits`.
+  pub fn plan_reserve(&self, limits: &wgpu::Limits, count: u32) -> XrfResult<Option<SpanGrowthPlan>> {
+    if self.allocator.get_free() >= count {
+      return Ok(None);
     }
 
-    Ok(())
+    self
+      .plan_growth(limits, self.allocator.get_reserved_capacity(count))
+      .map(Some)
   }
 
-  /// Grows every lane to `capacity` elements, copying the old contents.
-  fn grow_to(&mut self, device: &wgpu::Device, encoder: &mut FrameEncoder, capacity: u32) -> XrfResult<()> {
-    for lane in &self.lanes {
-      let bytes: u64 = u64::from(capacity) * lane.lane.stride;
+  /// Replaces every lane's buffer by the growth's larger one, copying the old contents.
+  ///
+  /// A growth planned before the buffers grew as large on their own is dropped.
+  ///
+  /// # Panics
+  ///
+  /// Panics when the growth was planned for a buffer of other lanes.
+  pub fn adopt(&mut self, encoder: &mut FrameEncoder, growth: SpanGrowth) {
+    let SpanGrowth { capacity, buffers } = growth;
 
-      if bytes > device.limits().max_buffer_size {
-        return Err(XrfError::invalid(format!(
-          "Span buffer '{}' would grow to {bytes} bytes, past the device's {}",
-          lane.lane.label,
-          device.limits().max_buffer_size
-        )));
-      }
+    assert_eq!(buffers.len(), self.lanes.len(), "A growth has a buffer for each lane");
+
+    if capacity <= self.allocator.get_capacity() {
+      return;
     }
 
-    for lane in &mut self.lanes {
-      let grown: wgpu::Buffer = create_buffer(device, &lane.lane, self.usage, capacity);
-
+    for (lane, grown) in self.lanes.iter_mut().zip(buffers) {
       encoder.copy_buffer_to_buffer(&lane.buffer, 0, &grown, 0, lane.buffer.size());
       lane.buffer = grown;
     }
 
     self.allocator.grow(capacity);
     self.generation += 1;
+  }
 
-    Ok(())
+  /// Returns the growth of every lane to `capacity` elements, or an error when one would not fit the device.
+  fn plan_growth(&self, limits: &wgpu::Limits, capacity: u32) -> XrfResult<SpanGrowthPlan> {
+    for LaneBuffer { lane, .. } in &self.lanes {
+      let bytes: u64 = u64::from(capacity) * lane.stride;
+
+      if bytes > limits.max_buffer_size {
+        return Err(XrfError::invalid(format!(
+          "Span buffer '{}' would grow to {bytes} bytes, past the device's {}",
+          lane.label, limits.max_buffer_size
+        )));
+      }
+    }
+
+    Ok(SpanGrowthPlan {
+      lanes: self.lanes.iter().map(|lane| lane.lane).collect(),
+      usage: self.usage,
+      capacity,
+    })
   }
 
   /// Frees a span's elements for later allocations.
@@ -291,13 +317,4 @@ impl SpanBuffer {
       }
     }
   }
-}
-
-fn create_buffer(device: &wgpu::Device, lane: &SpanLane, usage: wgpu::BufferUsages, capacity: u32) -> wgpu::Buffer {
-  device.create_buffer(&wgpu::BufferDescriptor {
-    label: Some(lane.label),
-    size: u64::from(capacity) * lane.stride,
-    usage,
-    mapped_at_creation: false,
-  })
 }

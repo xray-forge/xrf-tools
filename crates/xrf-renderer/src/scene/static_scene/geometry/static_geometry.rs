@@ -1,12 +1,17 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::glam::Vec4;
 use xrf_renderer_contract::{RenderPoolUse, RenderStaticReport, StaticLayout};
-use xrf_renderer_core::{FrameEncoder, ProxyHandle, ProxyStore, Span, SpanBuffer, SpanLane, StagedLane, StoreMirror};
+use xrf_renderer_core::{
+  FrameEncoder, ProxyHandle, ProxyStore, Span, SpanBuffer, SpanGrowthPlan, SpanLane, StagedLane, StoreMirror,
+};
 use xrf_visual::{SectorSize, VisualClusters};
 
 use crate::context::gpu_requirements::can_trace;
 use crate::scene::static_scene::draw::slot::static_row::StaticRow;
 use crate::scene::static_scene::draw::slot::static_slot::StaticSlot;
+use crate::scene::static_scene::geometry::static_arena::StaticArena;
+use crate::scene::static_scene::geometry::static_arena_growth::StaticArenaGrowth;
+use crate::scene::static_scene::geometry::static_arena_growth_plan::StaticArenaGrowthPlan;
 use crate::scene::static_scene::geometry::static_cluster::StaticCluster;
 use crate::scene::static_scene::geometry::static_geometry_run::StaticGeometryRun;
 use crate::scene::static_scene::geometry::static_geometry_source::StaticGeometrySource;
@@ -191,30 +196,45 @@ impl StaticGeometry {
     self.row_records.get_mut(row)
   }
 
-  /// Grows the vertex and index arenas once to fit the sectors in `size` on top of their content, so loading does not
-  /// double and copy them repeatedly.
+  /// Returns the growths that fit the sectors in `size` on top of the vertex and index arenas' content, so loading does
+  /// not double and copy them repeatedly.
   ///
   /// # Errors
   ///
-  /// Returns an error when an arena would outgrow the device's limit, or the size does not fit one.
-  pub(crate) fn reserve(
-    &mut self,
-    device: &wgpu::Device,
-    encoder: &mut FrameEncoder,
-    size: &SectorSize,
-  ) -> XrfResult<()> {
-    let vertices: [(StaticLayout, u64); 2] = [
-      (StaticLayout::Baked, size.baked_vertices),
-      (StaticLayout::Tree, size.instance_vertices),
-    ];
+  /// Returns an error when an arena would outgrow the device's `limits`, or the size does not fit one.
+  pub(crate) fn plan_reserve(&self, limits: &wgpu::Limits, size: &SectorSize) -> XrfResult<Vec<StaticArenaGrowthPlan>> {
+    let mut plans: Vec<StaticArenaGrowthPlan> = Vec::new();
 
-    for (layout, count) in vertices {
-      self.words[layout.get_index()].reserve(device, encoder, Self::fit_count(count)?)?;
+    for (arena, count) in [
+      (StaticArena::Vertices(StaticLayout::Baked), size.baked_vertices),
+      (StaticArena::Vertices(StaticLayout::Tree), size.instance_vertices),
+      (StaticArena::Indices, size.indices),
+    ] {
+      let plan: Option<SpanGrowthPlan> = self.get_arena(arena).plan_reserve(limits, Self::fit_count(count)?)?;
+
+      plans.extend(plan.map(|plan| StaticArenaGrowthPlan { arena, plan }));
     }
 
-    self.indices.reserve(device, encoder, Self::fit_count(size.indices)?)?;
+    Ok(plans)
+  }
 
-    Ok(())
+  /// Replaces an arena's buffers by larger ones a loader thread made, keeping its content.
+  pub(crate) fn adopt(&mut self, encoder: &mut FrameEncoder, StaticArenaGrowth { arena, growth }: StaticArenaGrowth) {
+    self.get_arena_mut(arena).adopt(encoder, growth);
+  }
+
+  fn get_arena(&self, arena: StaticArena) -> &SpanBuffer {
+    match arena {
+      StaticArena::Vertices(layout) => &self.words[layout.get_index()],
+      StaticArena::Indices => &self.indices,
+    }
+  }
+
+  fn get_arena_mut(&mut self, arena: StaticArena) -> &mut SpanBuffer {
+    match arena {
+      StaticArena::Vertices(layout) => &mut self.words[layout.get_index()],
+      StaticArena::Indices => &mut self.indices,
+    }
   }
 
   /// Converts a count to the arenas' `u32` element count, failing when it does not fit.
@@ -431,6 +451,7 @@ impl StaticGeometry {
 
     buffer.allocate(device, encoder, count as u32).map(Some)
   }
+
   /// Reports a span buffer's elements in use and its capacity.
   fn report_use(buffer: &SpanBuffer) -> RenderPoolUse {
     RenderPoolUse {

@@ -12,13 +12,16 @@ use crate::scene::level::particles::placed::particle_stop::ParticleStop;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 
 impl LevelScene {
-  /// Queues the frame's updates in the order posted. Sectors go to the loader threads at once, since no other update
-  /// needs them.
+  /// Queues the frame's updates in the order posted. Sectors and their geometry's growth go to the loader threads at
+  /// once, since no other update needs them.
   pub(super) fn post(&mut self, context: &mut StaticItemContext<'_>, updates: Vec<RenderSceneUpdate>) {
     xrf_profiler::scope!("post updates");
 
     for update in updates {
-      if matches!(update, RenderSceneUpdate::AddSector { .. }) {
+      if matches!(
+        update,
+        RenderSceneUpdate::AddSector { .. } | RenderSceneUpdate::ReserveGeometry(_)
+      ) {
         self.apply(context, update);
       } else {
         self.updates.push(update);
@@ -58,13 +61,18 @@ impl LevelScene {
       RenderSceneUpdate::ReserveGeometry(size) => {
         xrf_profiler::scope!("reserve geometry");
 
-        match self.statics.geometry.reserve(context.device, context.encoder, &size) {
-          Ok(()) => log::info!(
-            "Native viewport geometry sized for the level: {} baked and {} instanced vertices, {} indices",
-            size.baked_vertices,
-            size.instance_vertices,
-            size.indices
-          ),
+        match self.statics.geometry.plan_reserve(&context.device.limits(), &size) {
+          Ok(plans) => {
+            log::info!(
+              "Native viewport geometry sized for the level: {} baked and {} instanced vertices, {} indices",
+              size.baked_vertices,
+              size.instance_vertices,
+              size.indices
+            );
+            self
+              .geometry
+              .submit(&self.workers, context.textures.get_uploads(), plans);
+          }
           Err(error) => {
             log::warn!("Native viewport could not size its geometry for the level, it grows as sectors land: {error}");
           }

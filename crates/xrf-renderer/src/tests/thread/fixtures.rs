@@ -31,7 +31,7 @@ use crate::thread::queue::render_queue::RenderQueue;
 pub(super) const VIEWPORT: RenderViewportId = RenderViewportId(1);
 const SCENE: RenderSceneId = RenderSceneId(1);
 pub(super) const SIZE: (u32, u32) = OffscreenWindow::SIZE;
-pub(super) const HELPER: u32 = 7;
+const HELPER: u32 = 7;
 
 /// Longer than all pipelines take to compile on a driver without a cache.
 pub(super) const START: Duration = Duration::from_secs(180);
@@ -221,8 +221,21 @@ pub(super) fn capture(queue: &RenderQueue, wait: Duration) -> XrfResult<RenderCa
     .and_then(RenderCaptureCopy::read)
 }
 
+/// Waits until the level's helper stands under the viewport's centre, since frames are drawn while a loader builds it.
+///
+/// # Panics
+///
+/// Panics when it does not stand within `WAIT`.
+pub(super) fn wait_for_helper(queue: &RenderQueue) {
+  let asked: Instant = Instant::now();
+
+  while !matches!(pick(queue), Some(RenderLevelHit::Helper { object: HELPER, .. })) {
+    assert!(asked.elapsed() < WAIT, "The level's helper does not stand");
+  }
+}
+
 /// Returns what is under the viewport's centre.
-pub(super) fn pick(queue: &RenderQueue) -> Option<RenderLevelHit> {
+fn pick(queue: &RenderQueue) -> Option<RenderLevelHit> {
   let (reply, answer): (Sender<XrfResult<RenderPick>>, Receiver<_>) = channel();
 
   queue.send(RenderCommand::Pick {

@@ -1,6 +1,8 @@
 use wgpu::util::StagingBelt;
 
-use crate::alloc::{FrameEncoder, Span, SpanBuffer, SpanLane, UploadRing, UploadSlice};
+use crate::alloc::{
+  FrameEncoder, Span, SpanBuffer, SpanGrowth, SpanGrowthPlan, SpanLane, UploadContext, UploadRing, UploadSlice,
+};
 use crate::tests::test_device::create_device;
 
 pub(super) fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, buffer: &wgpu::Buffer) -> Vec<u8> {
@@ -132,7 +134,10 @@ fn reserves_a_span_buffer_once_for_what_is_coming() {
   buffer.write(&held, 0, bytemuck::cast_slice(&[1u32, 2, 3]));
   buffer.flush(&mut encoder);
   encoder = submit(&device, &queue, encoder);
-  buffer.reserve(&device, &mut encoder, 20).unwrap();
+
+  let plan: SpanGrowthPlan = buffer.plan_reserve(&device.limits(), 20).unwrap().unwrap();
+
+  buffer.adopt(&mut encoder, plan.make(&UploadContext::new(&device)));
 
   assert_eq!(
     buffer.get_capacity(),
@@ -147,15 +152,55 @@ fn reserves_a_span_buffer_once_for_what_is_coming() {
 
   assert_eq!(buffer.get_generation(), 1, "nothing grew it again");
 
-  buffer.reserve(&device, &mut encoder, 1).unwrap();
-
-  assert_eq!(buffer.get_generation(), 1, "room enough is left alone");
+  assert!(
+    buffer.plan_reserve(&device.limits(), 1).unwrap().is_none(),
+    "room enough is left alone"
+  );
 
   submit(&device, &queue, encoder);
 
   let words: Vec<u32> = bytemuck::cast_slice(&read_back(&device, &queue, buffer.get_buffer())).to_vec();
 
   assert_eq!(words[..3], [1, 2, 3]);
+}
+
+#[test]
+fn keeps_what_a_span_buffer_took_while_its_growth_was_made() {
+  let Some((device, queue)) = create_device() else {
+    return;
+  };
+  let uploads: UploadContext = UploadContext::new(&device);
+  let mut encoder: FrameEncoder = create_encoder(&device);
+  let mut buffer: SpanBuffer = SpanBuffer::new(&device, "test", 4, wgpu::BufferUsages::STORAGE, 4);
+  let [growth, late]: [SpanGrowth; 2] = [20, 5].map(|count| {
+    buffer
+      .plan_reserve(&device.limits(), count)
+      .unwrap()
+      .unwrap()
+      .make(&uploads)
+  });
+  let flushed: Span = buffer.allocate(&device, &mut encoder, 2).unwrap();
+  let queued: Span = buffer.allocate(&device, &mut encoder, 2).unwrap();
+
+  buffer.write(&flushed, 0, bytemuck::cast_slice(&[1u32, 2]));
+  buffer.flush(&mut encoder);
+  buffer.write(&queued, 0, bytemuck::cast_slice(&[3u32, 4]));
+  buffer.adopt(&mut encoder, growth);
+  buffer.adopt(&mut encoder, late);
+
+  assert_eq!(
+    buffer.get_capacity(),
+    26,
+    "a growth to less than the buffer has is dropped"
+  );
+  assert_eq!(buffer.get_generation(), 1);
+
+  buffer.flush(&mut encoder);
+  submit(&device, &queue, encoder);
+
+  let words: Vec<u32> = bytemuck::cast_slice(&read_back(&device, &queue, buffer.get_buffer())).to_vec();
+
+  assert_eq!(words[..4], [1, 2, 3, 4]);
 }
 
 #[test]

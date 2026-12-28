@@ -4,11 +4,11 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
-use xrf_renderer_contract::{RenderCapture, RenderCaptureCopy, RenderFrameReport, RenderLevelHit, RenderScreenshot};
+use xrf_renderer_contract::{RenderCapture, RenderCaptureCopy, RenderFrameReport, RenderScreenshot};
 
 use crate::capture::record::record_event::RecordEvent;
 use crate::tests::support::test_context::create_test_context;
-use crate::tests::thread::fixtures::{HELPER, SIZE, START, VIEWPORT, WAIT, capture, lay_out, open_viewport, pick};
+use crate::tests::thread::fixtures::{SIZE, START, VIEWPORT, WAIT, capture, lay_out, open_viewport, wait_for_helper};
 use crate::thread::queue::render_command::RenderCommand;
 use crate::thread::queue::render_queue::RenderQueue;
 
@@ -61,10 +61,8 @@ fn makes_no_pipeline_once_its_first_frame_is_drawn() {
   let shown: RenderCapture = capture(&queue, START).expect("a frame captured");
 
   assert_eq!((shown.width, shown.height), SIZE);
-  assert!(
-    matches!(pick(&queue), Some(RenderLevelHit::Helper { object: HELPER, .. })),
-    "the helper stands over the sector"
-  );
+
+  wait_for_helper(&queue);
 
   let shot: RenderCapture = screenshot(&queue, WAIT);
 

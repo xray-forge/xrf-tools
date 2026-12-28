@@ -1,10 +1,10 @@
 use std::sync::Arc;
 use std::time::Instant;
 
-use xrf_renderer_contract::{RenderCapture, RenderLevelHit};
+use xrf_renderer_contract::RenderCapture;
 
 use crate::tests::support::test_context::create_test_context;
-use crate::tests::thread::fixtures::{HELPER, START, WAIT, capture, open_viewport, pick};
+use crate::tests::thread::fixtures::{START, WAIT, capture, open_viewport, wait_for_helper};
 use crate::thread::queue::render_command::RenderCommand;
 use crate::thread::queue::render_queue::RenderQueue;
 
@@ -29,10 +29,7 @@ fn draws_the_level_again_after_the_gpu_is_lost() {
   };
 
   assert_eq!((again.width, again.height), (drawn.width, drawn.height));
-  assert!(
-    matches!(pick(&queue), Some(RenderLevelHit::Helper { object: HELPER, .. })),
-    "the level's helper stands again"
-  );
 
+  wait_for_helper(&queue);
   queue.stop(WAIT);
 }

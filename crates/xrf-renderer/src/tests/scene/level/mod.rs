@@ -1,6 +1,7 @@
 mod helper_icons;
 mod helpers;
 mod level_clock;
+mod level_geometry_staging;
 mod level_lights;
 mod level_load;
 mod level_part_staging;

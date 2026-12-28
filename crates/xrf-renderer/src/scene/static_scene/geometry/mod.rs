@@ -1,5 +1,8 @@
 pub(crate) mod geometry_clusters;
 pub(crate) mod growable_buffer;
+pub(crate) mod static_arena;
+pub(crate) mod static_arena_growth;
+pub(crate) mod static_arena_growth_plan;
 pub(crate) mod static_cluster;
 pub(crate) mod static_cluster_run;
 pub(crate) mod static_geometry;

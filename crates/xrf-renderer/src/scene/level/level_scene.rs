@@ -27,6 +27,7 @@ use crate::scene::level::level_grass::LevelGrass;
 use crate::scene::level::level_time::LevelTime;
 use crate::scene::level::lights::level_lights::LevelLights;
 use crate::scene::level::load::level_backlog::LevelBacklog;
+use crate::scene::level::load::level_geometry_staging::LevelGeometryStaging;
 use crate::scene::level::load::level_load::LevelLoad;
 use crate::scene::level::load::level_part_staging::LevelPartStaging;
 use crate::scene::level::load::level_sector_staging::LevelSectorStaging;
@@ -105,6 +106,7 @@ pub(crate) struct LevelScene {
   updates: TimeSliceQueue<RenderSceneUpdate>,
   /// Posted sectors being staged on loader threads, and the staged ones in the order they finished.
   staging: LevelSectorStaging,
+  geometry: LevelGeometryStaging,
   pending: TimeSliceQueue<(ProxyHandle<RenderSector>, StaticStagedSector, StagingReservation)>,
   /// Wait of the queued acceleration structure builds for their grant.
   trace_turn: TimeSliceTurn,
@@ -161,6 +163,7 @@ impl LevelScene {
       model_failures: Vec::new(),
       updates: TimeSliceQueue::new(),
       staging: LevelSectorStaging::new(),
+      geometry: LevelGeometryStaging::new(),
       pending: TimeSliceQueue::new(),
       trace_turn: TimeSliceTurn::default(),
       is_covered: false,

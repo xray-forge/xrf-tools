@@ -39,6 +39,13 @@ impl UploadContext {
     &self.device
   }
 
+  /// Creates a buffer once no other loader makes a resource.
+  pub fn create_buffer(&self, descriptor: &wgpu::BufferDescriptor<'_>) -> wgpu::Buffer {
+    let _turn: MutexGuard<'_, ()> = self.take_turn();
+
+    self.device.create_buffer(descriptor)
+  }
+
   /// Creates a texture once no other loader makes a resource.
   pub fn create_texture(&self, descriptor: &wgpu::TextureDescriptor<'_>) -> wgpu::Texture {
     let _turn: MutexGuard<'_, ()> = self.take_turn();
