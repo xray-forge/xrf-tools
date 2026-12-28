@@ -21,9 +21,9 @@ export interface ISearchRecord {
 const HEADING_TAG: RegExp = /^H([1-6])$/;
 
 /**
- * Parts of a rendered page that are controls or labels, not text.
+ * Parts of a rendered page that are controls or labels, and the code of a collapsed block, which repeats the page.
  */
-const IGNORED_SELECTOR: string = "button, thead, .header-anchor, .lang, .line-numbers-wrapper";
+const IGNORED_SELECTOR: string = "button, thead, .header-anchor, .lang, .line-numbers-wrapper, details pre";
 
 interface ISection {
   id: string;
@@ -48,6 +48,10 @@ export function readSearchRecords(page: ISitePage): Array<ISearchRecord> {
   const content: HTMLElement = source.clone() as HTMLElement;
 
   content.querySelectorAll(IGNORED_SELECTOR).forEach((element) => element.remove());
+  content
+    .querySelectorAll("tr")
+    .filter(isIndexRow)
+    .forEach((row) => row.remove());
   // Nothing but a border parts the cells of a table.
   content.querySelectorAll("td").forEach((cell) => cell.insertAdjacentHTML("beforeend", " "));
 
@@ -56,6 +60,13 @@ export function readSearchRecords(page: ISitePage): Array<ISearchRecord> {
   collectSections(content, sections);
 
   return toRecords({ area, page: page.path, sections });
+}
+
+/**
+ * Returns whether a table's row only leads to an entry of the same page, which has a record of its own.
+ */
+function isIndexRow(row: HTMLElement): boolean {
+  return Boolean(row.querySelector("td")?.querySelector("a[href^='#']"));
 }
 
 function collectSections(element: HTMLElement, sections: Array<ISection>): void {

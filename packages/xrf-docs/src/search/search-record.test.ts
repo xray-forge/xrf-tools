@@ -17,8 +17,9 @@ describe("readSearchRecords", () => {
       ${heading(2, "options", "Options")}
       ${heading(3, "dest", "<code>-d, --dest &lt;dest&gt;</code>")}
       <p>Path to write.</p>
-      <table><thead><tr><th>Value</th></tr></thead><tbody><tr><td>one</td><td>two</td></tr></tbody></table>
+      <table><thead><tr><th>Value</th></tr></thead><tbody><tr><td>one</td><td>two</td></tr><tr><td><a href="#examples">Examples</a></td><td>three</td></tr></tbody></table>
       <div class="warning"><p>Replaces files.</p></div>
+      <details><summary>Template</summary><pre><code>one = two</code></pre></details>
       ${heading(2, "examples", "Examples")}
     </div></div>`;
 
@@ -37,7 +38,7 @@ describe("readSearchRecords", () => {
         area: "CLI",
         title: "-d, --dest <dest>",
         parents: ["xrf-cli level build", "Options"],
-        text: "Path to write. one two Replaces files.",
+        text: "Path to write. one two Replaces files. Template",
       },
       {
         path: "cli/level/build#examples",

@@ -11,6 +11,6 @@ export const CLI_AREA: IArea = {
         { text: "Shared options", link: "/cli/shared-options" },
       ],
     },
+    { text: "Commands", generated: { directory: "cli", omit: ["command-groups", "shared-options"] } },
   ],
-  reference: "Commands",
 };

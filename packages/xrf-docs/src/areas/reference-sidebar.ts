@@ -1,29 +1,48 @@
-import { type Dirent, readdirSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import type { DefaultTheme } from "vitepress";
 
+import type { ISidebarItem } from "#/areas/area";
+
 /**
- * Lists the generated pages of an area for its sidebar: a collapsed group for each directory, named as it is, with a
- * link for each page.
+ * Returns a sidebar with the generated pages listed in every item that asks for them.
  *
- * @param directory - Directory of the area's generated pages.
- * @param address - Address the directory is served at, with a slash at both ends.
+ * @param sidebar - Sidebar of an area.
+ * @param root - Directory of all generated pages.
  */
-export function readReferenceSidebar(directory: string, address: string): Array<DefaultTheme.SidebarItem> {
-  return listNames(directory, (entry) => entry.isDirectory()).map((group) => ({
-    text: group,
-    link: `${address}${group}/`,
-    collapsed: true,
-    items: listNames(join(directory, group), (entry) => entry.isFile())
-      .filter((page) => page !== "index")
-      .map((page) => ({ text: page, link: `${address}${group}/${page}` })),
-  }));
+export function createSidebar(sidebar: ReadonlyArray<ISidebarItem>, root: string): Array<DefaultTheme.SidebarItem> {
+  return sidebar.map(({ generated, items, ...item }) => {
+    if (!items && !generated) {
+      return item;
+    }
+
+    return {
+      ...item,
+      items: [
+        ...createSidebar(items ?? [], root),
+        ...(generated ? listPages(join(root, generated.directory), `/${generated.directory}/`, generated.omit) : []),
+      ],
+    };
+  });
 }
 
-function listNames(directory: string, isListed: (entry: Dirent) => boolean): Array<string> {
+/**
+ * Lists a link for each page of a directory and a collapsed group for each directory in it, both named as they are.
+ */
+function listPages(directory: string, address: string, omit: Array<string> = []): Array<DefaultTheme.SidebarItem> {
   return readdirSync(directory, { withFileTypes: true })
-    .filter(isListed)
-    .map((entry) => entry.name.replace(/\.md$/, ""))
-    .sort();
+    .map((entry) => ({ name: entry.name.replace(/\.md$/, ""), isDirectory: entry.isDirectory() }))
+    .filter(({ name }) => name !== "index" && !omit.includes(name))
+    .sort((first, second) => (first.name < second.name ? -1 : 1))
+    .map(({ isDirectory, name }) =>
+      isDirectory
+        ? {
+            text: name,
+            link: `${address}${name}/`,
+            collapsed: true,
+            items: listPages(join(directory, name), `${address}${name}/`),
+          }
+        : { text: name, link: `${address}${name}` }
+    );
 }

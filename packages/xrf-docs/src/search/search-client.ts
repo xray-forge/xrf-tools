@@ -1,3 +1,5 @@
+import { toNameToken } from "#/search/search-name";
+
 interface IPagefindOptions {
   /** Address of the directory that holds the index, when it is not the module's own. */
   basePath?: string;
@@ -43,8 +45,8 @@ export const SEARCH_RESULT_LIMIT: number = 10;
 export const PAGEFIND_OPTIONS: IPagefindOptions = {
   // Records hold the whole address already.
   baseUrl: "/",
-  // The trail and the text are metadata only to be shown. Scored as such, they count again beside their own weights.
-  ranking: { metaWeights: { trail: 0, text: 0 } },
+  // These are metadata only to be read back. Scored as such, they count again beside their own weights.
+  ranking: { metaWeights: { names: 0, trail: 0, text: 0 } },
 };
 
 /**
@@ -65,46 +67,27 @@ export async function loadPagefind(base: string): Promise<IPagefind> {
  * Returns the best results of a query, those named exactly as it first.
  */
 export async function searchSite(pagefind: IPagefind, query: string): Promise<Array<ISearchResult>> {
-  // Pagefind ignores a word in brackets, as an argument's name is written.
-  const { results } = await pagefind.search(query.replace(/[<>[\]]/g, " "));
+  const token: string = toNameToken(query);
 
-  const fragments: Array<IPagefindFragment> = await Promise.all(
-    results.slice(0, SEARCH_RESULT_LIMIT).map((result) => result.data())
+  const [named, matching] = await Promise.all([
+    token ? readFragments(pagefind, token) : [],
+    // Pagefind ignores a word in brackets, as an argument's name is written.
+    readFragments(pagefind, query.replace(/[<>[\]]/g, " ")),
+  ]);
+
+  // Pagefind also finds words close to a token.
+  const exact: Array<IPagefindFragment> = named.filter(({ meta }) => meta.names?.split(" ").includes(token));
+  const byUrl: Map<string, IPagefindFragment> = new Map(
+    [...exact, ...matching].map((fragment) => [fragment.url, fragment])
   );
 
-  return putExactFirst(
-    fragments.map(({ meta, url }) => ({ url, title: meta.title, trail: meta.trail, text: meta.text ?? "" })),
-    query
-  );
+  return [...byUrl.values()]
+    .slice(0, SEARCH_RESULT_LIMIT)
+    .map(({ meta, url }) => ({ url, title: meta.title, trail: meta.trail, text: meta.text ?? "" }));
 }
 
-/**
- * Moves the results named exactly as the query to the front, keeping the order otherwise.
- */
-export function putExactFirst(results: ReadonlyArray<ISearchResult>, query: string): Array<ISearchResult> {
-  const name: string = toName(query);
+async function readFragments(pagefind: IPagefind, query: string): Promise<Array<IPagefindFragment>> {
+  const { results } = await pagefind.search(query);
 
-  function getOrder(result: ISearchResult): number {
-    return getNames(result.title).includes(name) ? 0 : 1;
-  }
-
-  return [...results].sort((first, second) => getOrder(first) - getOrder(second));
-}
-
-/**
- * Returns the names an entry's title states: `-d, --dest <dest>` is `d` and `dest`.
- */
-function getNames(title: string): Array<string> {
-  // An option's name ends where the placeholder of its value starts.
-  return [title, ...title.split(",").map((name) => name.replace(/(\S)[\s=]*[<[].*$/, "$1"))].map(toName);
-}
-
-/**
- * Drops the case, the dashes of an option and the brackets of an argument.
- */
-function toName(text: string): string {
-  return text
-    .trim()
-    .replace(/^[-<[]+|[>\]]+$/g, "")
-    .toLowerCase();
+  return Promise.all(results.slice(0, SEARCH_RESULT_LIMIT).map((result) => result.data()));
 }

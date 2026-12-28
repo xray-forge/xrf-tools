@@ -1,179 +1,240 @@
-use std::fmt::{Display, Write};
-
 use xrf_game_wire::{
-  GameDefinitionKindDescription, GameDefinitionPartDescription, GameDefinitionVariantsDescription,
+  GameAvailability, GameDefinitionKindDescription, GameDefinitionPartDescription, GameDefinitionVariantsDescription,
   GameFieldDescription, GameFieldShape, GamePartContainer, GameValueDescription, GameWordDescription,
 };
-use xrf_text::Markdown;
 
+use crate::docs::definition::game_definition_section::GameDefinitionSection;
+use crate::docs::definition::game_definition_template::GameDefinitionTemplate;
 use crate::docs::definition::game_definition_text::GameDefinitionText;
+use crate::docs::entry::game_docs_entry::GameDocsEntry;
 use crate::docs::game_docs_text::GameDocsText;
 
-/// Writes the Markdown page of one kind: a table of fields for the definition and for each part of it.
+/// Words that an entry of the page lists.
+struct ListedWords<'a> {
+  words: &'a [GameWordDescription],
+  /// Address of the entry.
+  id: String,
+}
+
+/// Writer of the page of one kind: its template, then an entry for each field of the definition and of its parts.
 pub(crate) struct GameDefinitionPage<'a> {
-  kind: &'a GameDefinitionKindDescription,
-  /// Word lists already written, each with the path of its section, so a later field taking the same words links there.
-  written: Vec<(&'a [GameWordDescription], &'a str)>,
-  text: String,
+  /// Word lists written so far: a later field that takes the same words links to the earlier entry.
+  listed: Vec<ListedWords<'a>>,
+  sections: Vec<GameDefinitionSection>,
 }
 
 impl<'a> GameDefinitionPage<'a> {
   /// Most paths a section lists as holding the same fields.
   const NAMED_PATHS: usize = 4;
 
+  /// Most words an entry names among what it takes, above the list of them all.
+  const NAMED_WORDS: usize = 5;
+
   pub(crate) fn write(kind: &'a GameDefinitionKindDescription) -> String {
     let mut page: Self = Self {
-      kind,
-      written: Vec::new(),
-      text: String::new(),
+      listed: Vec::new(),
+      sections: Vec::new(),
     };
 
     for part in &kind.parts {
-      page.write_part(part);
+      page.add_part(part);
     }
 
-    page.text
+    let name: &str = &kind.name;
+    let about: &str = kind.parts.first().map_or("", |part| &part.about);
+    let indexed: Vec<&GameDocsEntry> = page
+      .sections
+      .iter()
+      .filter(|section| !section.is_variant)
+      .flat_map(|section| &section.entries)
+      .collect();
+    let mut text: String = format!(
+      "# `{name}` definitions\n\n{}\n\n```ltx\n[{name}.<name>]\n```\n\n## Template {{#kind-template}}\n\n::: details \
+       Every field of the kind\n```ltx\n{}```\n:::\n\n## Fields {{#kind-fields}}\n{}",
+      GameDocsText::format_about(about, GameAvailability::Release),
+      GameDefinitionTemplate::write(kind),
+      GameDocsEntry::write_index("Field", &indexed)
+    );
+
+    for section in &page.sections {
+      text.push_str(&section.introduction);
+      text.extend(section.entries.iter().map(|entry| entry.write(section.level)));
+    }
+
+    text
   }
 
-  fn write_part(&mut self, part: &'a GameDefinitionPartDescription) {
-    let kind: &str = &self.kind.name;
-    let path: &'a str = GameDefinitionText::get_name(part);
-    let about: String = Markdown::escape_prose(&part.about);
+  fn add_part(&mut self, part: &'a GameDefinitionPartDescription) {
+    let path: &str = GameDefinitionText::get_name(part);
+    // A field of a record or of a named part stands under its number or its name.
+    let owner: String = match part.container {
+      GamePartContainer::Single => String::from(path),
+      GamePartContainer::List => format!("{path}.1"),
+      GamePartContainer::Map => format!("{path}.name"),
+    };
+    let section: GameDefinitionSection = GameDefinitionSection {
+      introduction: if path.is_empty() {
+        String::new()
+      } else {
+        Self::write_introduction(part, path)
+      },
+      level: 3,
+      entries: self.create_entries(&part.fields, &owner, &owner),
+      is_variant: false,
+    };
 
-    if path.is_empty() {
-      self.push_line(format_args!("# {kind}\n\n{about}\n"));
-      self.push_line(format_args!("```ltx\n[{kind}.<name>]\n```\n"));
-    } else {
-      self.push_line(format_args!("\n## {path}\n\n{about}\n"));
-      self.push_line(format_args!("```ltx\n[{kind}.<name>.{path}]\n```\n"));
-    }
-
-    match part.container {
-      GamePartContainer::Single => {}
-      GamePartContainer::List => self.push_line(
-        "A list of records: each field follows its record's number, as in `1.` and `2.`, or a record stands on one \
-         line, `1 = { ... }`.\n",
-      ),
-      GamePartContainer::Map => self.push_line(
-        "Parts under names of your own: each field follows its part's name, as in `closed.` and `opened.`, or a part \
-         stands on one line, `closed = { ... }`.\n",
-      ),
-    }
-
-    match part.paths.len() {
-      0 | 1 => {}
-      2..=Self::NAMED_PATHS => self.push_line(format_args!(
-        "The same fields are written under {}.\n",
-        Self::join_words(part.paths.iter().map(String::as_str))
-      )),
-      _ => self.push_line("The same fields are written under every other field that links here.\n"),
-    }
-
-    self.write_fields(&part.fields, path);
+    self.sections.push(section);
 
     if let Some(GameDefinitionVariantsDescription { field, variants }) = &part.variants {
       for variant in variants {
-        self.push_line(format_args!("\n### {}\n", variant.name));
-        self.push_line(format_args!("Beside `{field} = {}`:\n", variant.name));
-        self.write_fields(&variant.fields, &variant.name);
+        let id: String = format!("{owner}.{}", variant.name);
+        let section: GameDefinitionSection = GameDefinitionSection {
+          introduction: format!(
+            "\n### `{field} = {}` {{#{id}}}\n\nFields beside `{owner}.{field} = {}`.\n",
+            variant.name, variant.name
+          ),
+          level: 4,
+          entries: self.create_entries(&variant.fields, &owner, &id),
+          is_variant: true,
+        };
+
+        self.sections.push(section);
       }
     }
   }
 
-  /// Writes the table of `fields`, which stand in the section `path`, then the words they take.
-  fn write_fields(&mut self, fields: &'a [GameFieldDescription], path: &'a str) {
-    self.push_line("| Field | Takes | Left out | What it is |\n| --- | --- | --- | --- |");
+  /// Writes the heading of `part`, at `path`, and what its fields have in common.
+  fn write_introduction(part: &GameDefinitionPartDescription, path: &str) -> String {
+    let mut text: String = format!(
+      "\n## Fields of `{path}` {{#{}}}\n\n{}\n",
+      Self::get_section_id(path),
+      GameDocsText::format_about(&part.about, GameAvailability::Release)
+    );
 
-    for field in fields {
-      self.push_line(format_args!(
-        "| `{}` | {} | {} | {} |",
-        field.name,
-        Markdown::escape_cell(&Self::describe_shape(&field.shape)),
-        Self::describe_absence(field),
-        Markdown::escape_prose_cell(&field.about)
-      ));
+    match part.container {
+      GamePartContainer::Single => {}
+      GamePartContainer::List => text.push_str(&format!(
+        "\nA list of records numbered from 1. The fields below are those of the first. A record may also stand on one \
+         line, as `{path}.1 = {{ ... }}`.\n"
+      )),
+      GamePartContainer::Map => text.push_str(&format!(
+        "\nParts under names of your own, for which `name` stands below. A part may also stand on one line, as \
+         `{path}.name = {{ ... }}`.\n"
+      )),
     }
 
-    for field in fields {
-      self.write_words(field, path);
+    match part.paths.len() {
+      0 | 1 => {}
+      2..=Self::NAMED_PATHS => text.push_str(&format!(
+        "\nThe same fields are written under {}.\n",
+        GameDocsText::join_words(part.paths.iter().map(String::as_str))
+      )),
+      _ => text.push_str("\nThe same fields are written under every other field that links here.\n"),
     }
+
+    text
   }
 
-  /// Writes the meaning of each word `field` takes, or nothing for a field taking no words.
-  ///
-  /// `path` is the path of the section holding the field.
-  fn write_words(&mut self, field: &'a GameFieldDescription, path: &'a str) {
-    let words: &[GameWordDescription] = match field.shape.get_value() {
-      Some(value) if !value.words.is_empty() => &value.words,
-      _ => return,
+  /// Creates the entries of `fields`, written under the path `owner` and addressed under `id`.
+  fn create_entries(&mut self, fields: &'a [GameFieldDescription], owner: &str, id: &str) -> Vec<GameDocsEntry> {
+    let join = |parent: &str, name: &str| -> String {
+      if parent.is_empty() {
+        String::from(name)
+      } else {
+        format!("{parent}.{name}")
+      }
     };
 
-    if let Some((_, written)) = self.written.iter().find(|(written, _)| *written == words) {
-      let title: &str = if written.is_empty() { &self.kind.name } else { written };
-      let line: String = format!(
-        "\nThe words of `{}` are under [{title}](#{}).",
-        field.name,
-        Self::create_anchor(title)
-      );
+    fields
+      .iter()
+      .map(|field| {
+        let id: String = join(id, &field.name);
+        let words: &'a [GameWordDescription] = field
+          .shape
+          .get_value()
+          .map(|value| value.words.as_slice())
+          .unwrap_or_default();
+        let written: Option<String> = self
+          .listed
+          .iter()
+          .find(|listed| !words.is_empty() && listed.words == words)
+          .map(|listed| listed.id.clone());
 
-      self.push_line(line);
+        if !words.is_empty() && written.is_none() {
+          self.listed.push(ListedWords { words, id: id.clone() });
+        }
 
-      return;
-    }
-
-    self.written.push((words, path));
-    self.text.push_str(&GameDocsText::list_words(&field.name, words));
+        GameDocsEntry {
+          name: join(owner, &field.name),
+          is_required: field.is_required,
+          default: Self::describe_absence(field),
+          takes: Some(Self::describe_shape(&field.shape, written.as_deref())),
+          is_listed: written.is_none()
+            && matches!(&field.shape, GameFieldShape::Value { value } if GameDefinitionText::is_word(value)),
+          about: GameDocsText::format_about(&field.about, GameAvailability::Release),
+          values: if written.is_none() {
+            GameDocsText::list_words(words)
+          } else {
+            String::new()
+          },
+          id,
+          ..GameDocsEntry::default()
+        }
+      })
+      .collect()
   }
 
   /// Returns the values a field of `shape` takes, with links to parts and to the kinds it refers to.
-  fn describe_shape(shape: &GameFieldShape) -> String {
+  ///
+  /// `written` is the address of an earlier entry that lists the same words.
+  fn describe_shape(shape: &GameFieldShape, written: Option<&str>) -> String {
     match shape {
-      GameFieldShape::Value { value } => Self::describe_value(value),
-      GameFieldShape::List { value } => format!("list of: {}", Self::describe_value(value)),
-      GameFieldShape::NamedValues { value } => format!("under names of your own: {}", Self::describe_value(value)),
-      GameFieldShape::Part { part, .. } => format!("[fields](#{})", Self::create_anchor(part)),
-      GameFieldShape::Records { part } => format!("[records](#{})", Self::create_anchor(part)),
-      GameFieldShape::Map { part } => format!("[named parts](#{})", Self::create_anchor(part)),
+      GameFieldShape::Value { value } => Self::describe_value(value, written),
+      GameFieldShape::List { value } => format!("list of: {}", Self::describe_value(value, written)),
+      GameFieldShape::NamedValues { value } => {
+        format!("under names of your own: {}", Self::describe_value(value, written))
+      }
+      GameFieldShape::Part { part, .. } => format!("[fields](#{})", Self::get_section_id(part)),
+      GameFieldShape::Records { part } => format!("[records](#{})", Self::get_section_id(part)),
+      GameFieldShape::Map { part } => format!("[named parts](#{})", Self::get_section_id(part)),
     }
   }
 
-  fn describe_value(value: &GameValueDescription) -> String {
-    match &value.reference {
-      Some(kind) => format!("name of [{kind}]({kind}.md)"),
-      None if GameDefinitionText::is_word(value) => String::from("a word below"),
-      None => GameDefinitionText::describe_value(value),
+  fn describe_value(value: &GameValueDescription, written: Option<&str>) -> String {
+    if let Some(kind) = &value.reference {
+      return format!("name of [`{kind}`](./{kind}.md)");
+    }
+
+    if !GameDefinitionText::is_word(value) {
+      let text: String = GameDefinitionText::describe_value(value);
+
+      return match written {
+        Some(id) => format!("{text}, as in [`{id}`](#{id})"),
+        None => text,
+      };
+    }
+
+    match written {
+      Some(id) => format!("a word of [`{id}`](#{id})"),
+      None if value.words.len() <= Self::NAMED_WORDS => {
+        GameDocsText::format_words(value.words.iter().map(|word| word.name.as_str()))
+      }
+      None => String::from("a word of its list"),
     }
   }
 
-  /// Returns the anchor of the heading `title`, which drops its dots.
-  fn create_anchor(title: &str) -> String {
-    title.replace('.', "")
+  /// Returns the address of the section that holds the fields of the part at `path`.
+  fn get_section_id(path: &str) -> String {
+    format!("{path}-fields")
   }
 
-  /// Returns the table text for leaving `field` out.
-  fn describe_absence(field: &GameFieldDescription) -> String {
+  /// Describes leaving `field` out, or returns nothing for a required one.
+  fn describe_absence(field: &GameFieldDescription) -> Option<String> {
     match (&field.default, &field.shape) {
-      (Some(text), _) => format!("`{text}`"),
-      (None, _) if field.is_required => String::from("**required**"),
-      (None, GameFieldShape::Part { is_optional: false, .. }) => String::from("its defaults"),
-      (None, _) => String::from("none"),
+      (Some(text), _) => Some(format!("`{text}`")),
+      (None, _) if field.is_required => None,
+      (None, GameFieldShape::Part { is_optional: false, .. }) => Some(String::from("its defaults")),
+      (None, _) => Some(String::from("none")),
     }
-  }
-
-  /// Returns `words` as inline code, joined as in a sentence.
-  fn join_words<'w>(words: impl Iterator<Item = &'w str>) -> String {
-    let mut words: Vec<String> = words.map(|word| format!("`{word}`")).collect();
-    let last: Option<String> = words.pop();
-
-    match (words.is_empty(), last) {
-      (_, None) => String::new(),
-      (true, Some(last)) => last,
-      (false, Some(last)) => format!("{} and {last}", words.join(", ")),
-    }
-  }
-
-  fn push_line(&mut self, line: impl Display) {
-    // Writing to a `String` never fails.
-    let _ = writeln!(self.text, "{line}");
   }
 }

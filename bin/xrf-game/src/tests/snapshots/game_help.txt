@@ -12,7 +12,7 @@ Commands:
   validate-configs         Checks the tree's configs without starting a game, and exits 3 when one fails
   import-xray-definitions  Writes the tree's definition files from its X-Ray configs
   export-shaders           Writes the shaders compiled into the game as `.wgsl` files and quits
-  export-docs              Writes the game's reference as Markdown: command line, console, settings, reads, script functions and definitions
+  export-docs              Writes the game's pages of the documentation site as Markdown
   help                     Prints this help or, with `--json`, a description of the game
 
 Options:

@@ -1027,11 +1027,11 @@
       },
       {
         "name": "export-docs",
-        "about": "Writes the game's reference as Markdown: command line, console, settings, reads, script functions and definitions\n\nThe pages describe the build that writes them. Each kind of definition also gets a commented template to copy.",
+        "about": "Writes the game's pages of the documentation site as Markdown\n\nThey describe the command line, console, settings, reads, script functions and definitions of the build that writes them.",
         "arguments": [
           {
             "name": "directory",
-            "help": "Directory for the reference, whose index is `README.md`. An earlier export there is replaced, templates included, and its stale pages are removed. Do not use a tree's `definitions`, where the game would read the templates as definitions",
+            "help": "Directory for the pages. An earlier export there is replaced, and its stale pages are removed",
             "value_name": "DIRECTORY",
             "possible_values": [],
             "default": null,

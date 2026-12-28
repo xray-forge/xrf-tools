@@ -133,23 +133,24 @@ fn describes_a_part_two_fields_hold_once_with_both_its_paths() {
 fn a_page_of_a_shared_part_names_every_path_that_holds_it() {
   let page: String = write("definitions/effect.md");
 
-  for line in [
-    "| `first` | [fields](#first) | none | What it changes at once. |",
-    "| `changes` | [records](#first) | none | What it changes later, in order. |",
-    "The same fields are written under `first` and `changes`.",
-    "| `place` | three numbers split by commas, each from -1 to 1 | none | Where it is felt. |",
+  for text in [
+    "### `first` {#first}\n\nDefault: none. Takes: [fields](#first-fields).\n\nWhat it changes at once.\n",
+    "### `changes` {#changes}\n\nDefault: none. Takes: [records](#first-fields).\n\nWhat it changes later, in order.\n",
+    "## Fields of `first` {#first-fields}\n\nOne change of an effect.\n",
+    "\nThe same fields are written under `first` and `changes`.\n",
+    "### `first.place` {#first.place}\n\nDefault: none. Takes: three numbers split by commas, each from -1 to 1.\n",
   ] {
-    assert!(page.lines().any(|written| written == line), "{line}\n{page}");
+    assert!(page.contains(text), "{text}\n{page}");
   }
 }
 
 #[test]
-fn the_index_links_every_kind_read_to_its_page_and_template() {
+fn the_index_links_every_kind_read_to_its_page() {
   let index: String = write("definitions/index.md");
 
   for row in [
-    "| [effect](effect.md) | An effect. | [templates/effect.ltx](templates/effect.ltx) |\n",
-    "| [weapon](weapon.md) | A firearm. | [templates/weapon.ltx](templates/weapon.ltx) |\n",
+    "| [`effect`](./effect.md) | An effect. |\n",
+    "| [`weapon`](./weapon.md) | A firearm. |\n",
   ] {
     assert!(index.contains(row), "{index}");
   }
@@ -159,24 +160,25 @@ fn the_index_links_every_kind_read_to_its_page_and_template() {
 fn a_page_says_of_each_field_what_it_takes_and_what_leaving_it_out_means() {
   let page: String = write("definitions/weapon.md");
 
-  for line in [
-    "| `fire` | [fields](#fire) | **required** | How it fires. |",
-    "| `sway` | [fields](#sway) | none | How steady it is; without one it never sways. |",
-    "| `hud_scale` | number above 0 to 2 | `1.0` | Its size in the hands. |",
-    "| `on_hit` | name of [effect](effect.md) | none | The effect of its hits. |",
-    "[weapon.<name>.fire]",
-    "| `rate` | number above 0 to 6000, in rounds a minute | **required** | How fast it fires. |",
-    "| `modes` | list of: a word below | none | The modes it switches between, in order. |",
-    "- `automatic`: As many as it is held for.",
+  for text in [
+    "### `fire` {#fire}\n\nRequired. Takes: [fields](#fire-fields).\n\nHow it fires.\n",
+    "### `sway` {#sway}\n\nDefault: none. Takes: [fields](#sway-fields).\n",
+    "### `hud_scale` {#hud_scale}\n\nDefault: `1.0`. Takes: number above 0 to 2.\n",
+    "### `on_hit` {#on_hit}\n\nDefault: none. Takes: name of [`effect`](./effect.md).\n",
+    "### `fire.rate` {#fire.rate}\n\nRequired. Takes: number above 0 to 6000, in rounds a minute.\n",
+    "### `fire.modes` {#fire.modes}\n\nDefault: none. Takes: list of: `single`, `automatic`.\n\nThe modes it \
+     switches between, in order.\n\nValues:\n\n- `single`: One.\n- `automatic`: As many as it is held for.\n",
   ] {
-    assert!(page.lines().any(|written| written == line), "{line}\n{page}");
+    assert!(page.contains(text), "{text}\n{page}");
   }
+
+  assert!(!page.contains("| Field |"), "a page of seven fields has no index");
 }
 
 #[test]
 fn a_template_leaves_empty_what_is_required_and_comments_the_rest_at_its_default() {
   assert_eq!(
-    write("definitions/templates/weapon.ltx"),
+    read_template(&write("definitions/weapon.md")),
     "\
 ; A firearm.
 
@@ -208,6 +210,14 @@ fire.rate =
 ; on_hit =
 "
   );
+}
+
+fn read_template(page: &str) -> &str {
+  page
+    .split("::: details Every field of the kind\n```ltx\n")
+    .nth(1)
+    .and_then(|rest| rest.split("```\n:::").next())
+    .expect("a template")
 }
 
 /// Allows only issues of empty fields, whose lines it returns, and those of a definition as a whole that does nothing
@@ -261,14 +271,15 @@ fn reads_every_field_the_template_of_each_kind_writes() {
   let files: Vec<GeneratedFile> = GameDefinitionDocs::list(&GameDefinitionDescriber::describe(
     &GameDefinitions::list_kinds().list(),
   ));
-  let templates: Vec<&GeneratedFile> = files
+  let pages: Vec<&GeneratedFile> = files
     .iter()
-    .filter(|file| file.path.starts_with("definitions/templates/"))
+    .filter(|file| file.path != "definitions/index.md")
     .collect();
 
-  assert_eq!(templates.len(), 18);
+  assert_eq!(pages.len(), 18);
 
-  for GeneratedFile { path, text } in templates {
+  for GeneratedFile { path, text } in pages {
+    let text: &str = read_template(text);
     let required: Vec<&str> = text
       .lines()
       .filter(|line| !line.starts_with(';') && line.ends_with(" ="))

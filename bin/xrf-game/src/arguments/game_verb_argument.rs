@@ -48,9 +48,10 @@ pub enum GameVerbArgument {
   ImportXrayDefinitions(GameImportXrayDefinitionsArguments),
   /// Writes the shaders compiled into the game as `.wgsl` files and quits
   ExportShaders(GameExportShadersArguments),
-  /// Writes the game's reference as Markdown: command line, console, settings, reads, script functions and definitions
+  /// Writes the game's pages of the documentation site as Markdown
   ///
-  /// The pages describe the build that writes them. Each kind of definition also gets a commented template to copy.
+  /// They describe the command line, console, settings, reads, script functions and definitions of the build that
+  /// writes them.
   ExportDocs(GameExportDocsArguments),
   /// Prints this help or, with `--json`, a description of the game
   ///

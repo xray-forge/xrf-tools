@@ -400,19 +400,24 @@ dependencies = ["fetch-sdks"]
 command = "cargo"
 args = ["doc", "--workspace", "--no-deps"]
 
-[tasks.doc-game]
-description = "Generate the game's reference from its own description into target/doc-game."
-category = "Documentation"
-dependencies = ["fetch-sdks"]
-command = "cargo"
-args = ["run", "-p", "xrf-game", "--", "export-docs", "target/doc-game"]
-
 [tasks.generate-docs]
-description = "Regenerate the documentation site's CLI reference from the clap definitions. A test of `xrf-cli` fails when it is out of date."
+description = "Regenerate the documentation site's reference of the CLI and the game. A test of each fails when it is out of date."
+category = "Documentation"
+dependencies = ["generate-docs-cli", "generate-docs-game"]
+
+[tasks.generate-docs-cli]
+description = "Regenerate the documentation site's pages of the CLI from the clap definitions."
 category = "Documentation"
 dependencies = ["fetch-sdks"]
 command = "cargo"
 args = ["run", "-p", "xrf-cli", "--", "docs", "generate", "--dest", "packages/xrf-docs/generated/cli"]
+
+[tasks.generate-docs-game]
+description = "Regenerate the documentation site's pages of the game from its own description."
+category = "Documentation"
+dependencies = ["fetch-sdks"]
+command = "cargo"
+args = ["run", "-p", "xrf-game", "--", "export-docs", "packages/xrf-docs/generated/game"]
 
 [tasks.dev-docs]
 description = "Run the documentation site's dev server. Search works only in the built site."

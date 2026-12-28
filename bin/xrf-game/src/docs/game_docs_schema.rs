@@ -1,5 +1,3 @@
-use std::fmt::Write;
-
 use serde_json::Value;
 
 use crate::docs::game_docs_text::GameDocsText;
@@ -10,43 +8,6 @@ pub(crate) struct GameDocsSchema;
 impl GameDocsSchema {
   /// Largest whole number a schema bounds only because JSON holds no larger one exactly; such a bound is left out.
   const LARGEST_EXACT: f64 = 9_007_199_254_740_991.0;
-
-  /// Writes the table of the arguments of `input`, required ones first, or nothing when it takes none.
-  pub(crate) fn write_arguments(input: &Value) -> String {
-    let Some(arguments) = input
-      .get("properties")
-      .and_then(Value::as_object)
-      .filter(|arguments| !arguments.is_empty())
-    else {
-      return String::new();
-    };
-    let is_required = |name: &str| -> bool {
-      input
-        .get("required")
-        .and_then(Value::as_array)
-        .is_some_and(|required| required.iter().any(|it| it.as_str() == Some(name)))
-    };
-    let mut rows: Vec<(&String, &Value)> = arguments.iter().collect();
-    let mut text: String =
-      String::from("\n| Argument | Required | Takes | Description |\n| -------- | -------- | ----- | ----------- |\n");
-
-    rows.sort_by_key(|(name, _)| !is_required(name));
-
-    for (name, schema) in rows {
-      let help: &str = schema.get("description").and_then(Value::as_str).unwrap_or_default();
-
-      // Writing to a `String` never fails.
-      let _ = writeln!(
-        text,
-        "| `{name}` | {} | {} | {} |",
-        GameDocsText::format_required(is_required(name)),
-        Self::describe(schema),
-        GameDocsText::format_cell(help, &[])
-      );
-    }
-
-    text
-  }
 
   /// Describes in words the values that `schema` takes: its alternatives, its choices, or its type with its bounds.
   pub(crate) fn describe(schema: &Value) -> String {

@@ -162,8 +162,9 @@ Change the scope in `Makefile.toml`. CI follows, because its Rust jobs run these
 | Task                           | What it does                                                                                  |
 | ------------------------------ | --------------------------------------------------------------------------------------------- |
 | `doc`                          | Generates Rust documentation for workspace members, without dependencies.                     |
-| `doc-game`                     | Generates the game's reference from its own description into `target/doc-game`.               |
-| `generate-docs`                | Regenerates the documentation site's CLI reference from the Clap definitions.                 |
+| `generate-docs`                | Regenerates the documentation site's reference of the CLI and the game.                       |
+| `generate-docs-cli`            | Regenerates the pages of the CLI's commands from their Clap definitions.                      |
+| `generate-docs-game`           | Regenerates the pages of the game from its own description.                                   |
 | `dev-docs`                     | Runs the documentation site's dev server. Search works only in the built site.                |
 | `build-docs`                   | Builds the documentation site and its search index. A broken link fails the task.             |
 | `serve-docs`                   | Builds the documentation site and serves it as it is deployed.                                |

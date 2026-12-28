@@ -1,8 +1,7 @@
 # Definitions
 
 What the game is made of is written in `.ltx` files, anywhere under a tree's `definitions` directory. These pages list
-every kind of definition the game reads and every field of each. The game wrote them from the code that reads the files,
-so they hold for the build that wrote them.
+every kind of definition the game reads and every field of each.
 
 ## Writing one
 
@@ -31,12 +30,14 @@ burn = 0.1
 - A record may stand on one line in braces, where a list, a position or a colour needs square brackets. The two lines
   `bullets.plates.1.bones = bip01_spine, bip01_spine1` and `bullets.plates.1.armor = 0.3` mean the same.
 - A condition joins facts and functions by `and`, `or`, `not` and brackets, as in
-  `robbed and item_count(actor, medkit) >= 2`. The game's functions are on the page of [scripts](../scripts.md).
+  `robbed and item_count(actor, medkit) >= 2`. The game's functions are under [Script functions](../script-functions.md).
 - `;` and `//` start a comment. A text holding either stands in quotes, and so does one starting with `[` or `{`.
 - A header starting with `!` changes a definition that another file declares: `![armor.my_vest]`. Without the mark, a
   second definition of one name is refused. Under it a line sets a field, `!weight` unsets one, and `>` and `<` add to a
   list and take from it: `>bullets.plates = { bones = [bip01_head], armor = 0.1 }`.
 
-A template names every field of its kind. Copy it into `definitions`, name the definition, fill in what is left empty,
-and take the `;` off the other fields you want. `xrf-game validate-configs --root <tree>` then tells every mistake with
-its file and line.
+## Templates
+
+The page of each kind has a template with every field. Copy it into an `.ltx` file in `definitions`, name the
+definition, fill in what is left empty, and take the `;` off the other fields you want.
+[`xrf-game validate-configs`](../command-line/validate-configs.md) then lists every mistake with its file and line.

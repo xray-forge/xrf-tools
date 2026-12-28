@@ -1,3 +1,4 @@
+import { getNameTokens } from "#/search/search-name";
 import type { ISearchRecord } from "#/search/search-record";
 
 /**
@@ -13,7 +14,8 @@ const TEXT_WEIGHT: number = 0.5;
 /**
  * Returns the document Pagefind reads a record from. It is never served.
  */
-export function toIndexedHtml({ area, parents, text, title }: ISearchRecord): string {
+export function toIndexedHtml(record: ISearchRecord): string {
+  const { area, parents, text, title } = record;
   // An area's first page is named after the area.
   const trail: string = (parents[0] === area ? parents : [area, ...parents]).join(" › ");
 
@@ -22,6 +24,7 @@ export function toIndexedHtml({ area, parents, text, title }: ISearchRecord): st
     `<h1 data-pagefind-weight="${TITLE_WEIGHT}" data-pagefind-meta="title">${escapeHtml(title)}</h1>`,
     `<p data-pagefind-weight="${PARENTS_WEIGHT}" data-pagefind-meta="trail">${escapeHtml(trail)}</p>`,
     `<p data-pagefind-weight="${TEXT_WEIGHT}" data-pagefind-meta="text">${escapeHtml(text)}</p>`,
+    `<p data-pagefind-meta="names">${getNameTokens(record).join(" ")}</p>`,
     `</body></html>`,
   ].join("");
 }

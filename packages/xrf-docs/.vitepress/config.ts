@@ -1,10 +1,9 @@
 import { resolve } from "node:path";
 
-import { type DefaultTheme, defineConfigWithTheme } from "vitepress";
+import { defineConfigWithTheme } from "vitepress";
 
-import type { IArea } from "#/areas/area";
 import { AREAS } from "#/areas/areas";
-import { readReferenceSidebar } from "#/areas/reference-sidebar";
+import { createSidebar } from "#/areas/reference-sidebar";
 import { REPOSITORY_URL } from "#/site/repository";
 import { type IRevision, readRevision } from "#/site/revision";
 import type { IThemeConfig } from "#/site/theme-config";
@@ -36,7 +35,7 @@ export default defineConfigWithTheme<IThemeConfig>({
     revision,
     logo: "/brand/xrf-mark-disc.svg",
     nav: AREAS.map(({ id, title }) => ({ text: title, link: `/${id}/`, activeMatch: `^/${id}/` })),
-    sidebar: Object.fromEntries(AREAS.map((area) => [`/${area.id}/`, createSidebar(area)])),
+    sidebar: Object.fromEntries(AREAS.map(({ id, sidebar }) => [`/${id}/`, createSidebar(sidebar, GENERATED)])),
     outline: { level: [2, 3] },
     notFound: {
       title: "Page not found",
@@ -47,12 +46,3 @@ export default defineConfigWithTheme<IThemeConfig>({
     socialLinks: [{ icon: "github", link: REPOSITORY_URL }],
   },
 });
-
-/**
- * Returns the links beside every page of an area, its generated reference last.
- */
-function createSidebar({ id, reference, sidebar }: IArea): Array<DefaultTheme.SidebarItem> {
-  return reference
-    ? [...sidebar, { text: reference, items: readReferenceSidebar(resolve(GENERATED, id), `/${id}/`) }]
-    : sidebar;
-}

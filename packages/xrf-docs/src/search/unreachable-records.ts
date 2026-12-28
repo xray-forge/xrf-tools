@@ -8,7 +8,7 @@ import type { ISearchRecord } from "#/search/search-record";
 /**
  * Searches the built site for every record by name and returns those missing from the results.
  *
- * A record is searched for with its page's title, since many commands share an option's name.
+ * A record is searched for with each title above it in turn, since many commands share an option's name.
  *
  * @param options - Site to search and the records it must find.
  * @param options.base - Path the site is served under, with a slash at both ends.
@@ -28,15 +28,24 @@ export async function findUnreachableRecords({
   const missing: Array<ISearchRecord> = [];
 
   for (const record of records) {
-    const query: string = [record.parents.at(0), record.title].filter(Boolean).join(" ");
-    const results = await searchSite(pagefind, query);
-
-    if (!results.some((result) => result.url === `${base}${record.path}`)) {
+    if (!(await isFound(pagefind, record, `${base}${record.path}`))) {
       missing.push(record);
     }
   }
 
   return missing;
+}
+
+async function isFound(pagefind: IPagefind, { parents, title }: ISearchRecord, url: string): Promise<boolean> {
+  const queries: Array<string> = parents.length ? parents.map((parent) => `${parent} ${title}`) : [title];
+
+  for (const query of queries) {
+    if ((await searchSite(pagefind, query)).some((result) => result.url === url)) {
+      return true;
+    }
+  }
+
+  return false;
 }
 
 /**

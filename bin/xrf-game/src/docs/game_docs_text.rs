@@ -6,12 +6,19 @@ pub(crate) struct GameDocsText;
 
 impl GameDocsText {
   /// Note of what a release run refuses.
-  pub(crate) const DEVELOPMENT: &'static str = "Development runs only.";
+  const DEVELOPMENT: &'static str = "Development runs only.";
 
-  /// Formats `help` as sentences: a capital first, a full stop last. Help lines are written without either.
+  /// Formats each paragraph of `help` as sentences: a capital first, a full stop last. Help is written without either.
   pub(crate) fn format_sentence(help: &str) -> String {
-    let help: &str = help.trim();
-    let mut letters = help.chars();
+    help
+      .split("\n\n")
+      .map(Self::format_paragraph)
+      .collect::<Vec<String>>()
+      .join("\n\n")
+  }
+
+  fn format_paragraph(text: &str) -> String {
+    let mut letters = text.trim().chars();
     let mut text: String = letters
       .next()
       .map(|first| first.to_uppercase().chain(letters).collect())
@@ -36,15 +43,11 @@ impl GameDocsText {
     text
   }
 
-  /// Formats `help` as a table cell of one line, followed by `notes`, each a sentence.
-  pub(crate) fn format_cell(help: &str, notes: &[String]) -> String {
-    let help: String = Self::format_sentence(help);
-    let words: Vec<&str> = help
-      .split_whitespace()
-      .chain(notes.iter().map(String::as_str))
-      .collect();
+  /// Formats the first paragraph of `help` as a table cell.
+  pub(crate) fn format_summary_cell(help: &str) -> String {
+    let summary: &str = help.split("\n\n").next().unwrap_or_default();
 
-    Markdown::escape_prose_cell(&words.join(" "))
+    Markdown::escape_prose_cell(&Self::format_paragraph(summary))
   }
 
   /// Formats `words` as inline code, with commas between them.
@@ -56,9 +59,23 @@ impl GameDocsText {
       .join(", ")
   }
 
-  /// Lists the meanings of the `words` that `name` takes, words of one meaning together.
-  pub(crate) fn list_words(name: &str, words: &[GameWordDescription]) -> String {
-    let mut text: String = format!("\nThe words of `{name}`:\n\n");
+  /// Joins `words` as inline code, as in a sentence.
+  pub(crate) fn join_words<'a>(words: impl IntoIterator<Item = &'a str>) -> String {
+    let words: Vec<String> = words.into_iter().map(|word| format!("`{word}`")).collect();
+
+    match words.split_last() {
+      Some((last, rest)) if !rest.is_empty() => format!("{} and {last}", rest.join(", ")),
+      _ => words.concat(),
+    }
+  }
+
+  /// Lists the meanings of `words`, those of one meaning together. Returns nothing without words.
+  pub(crate) fn list_words(words: &[GameWordDescription]) -> String {
+    if words.is_empty() {
+      return String::new();
+    }
+
+    let mut text: String = String::from("\nValues:\n\n");
 
     for (index, word) in words.iter().enumerate() {
       if words[..index].iter().any(|earlier| earlier.about == word.about) {
@@ -72,19 +89,17 @@ impl GameDocsText {
           .map(|other| other.name.as_str()),
       );
 
-      text.push_str(&format!("- {names}: {}\n", Markdown::escape_prose(&word.about)));
+      text.push_str(&format!(
+        "- {names}: {}\n",
+        Markdown::escape_prose(&Self::format_sentence(&word.about))
+      ));
     }
 
     text
   }
 
-  /// Formats a link to the section of this page headed by the code `name`, such as `camera pose`.
-  pub(crate) fn format_section_link(name: &str) -> String {
-    format!("[`{name}`](#{})", name.replace(' ', "-"))
-  }
-
-  /// Returns the cell for whether something `is_required`.
-  pub(crate) fn format_required(is_required: bool) -> &'static str {
-    if is_required { "yes" } else { "" }
+  /// Formats a link to `target` that shows `name` as code.
+  pub(crate) fn format_link(name: &str, target: &str) -> String {
+    format!("[`{}`]({target})", Markdown::escape_cell(name))
   }
 }
