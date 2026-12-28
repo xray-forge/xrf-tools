@@ -10299,6 +10299,7 @@ dependencies = [
  "serde_json",
  "xrf-audio",
  "xrf-audio-scene",
+ "xrf-cache",
  "xrf-collections",
  "xrf-engine-target",
  "xrf-environment",
@@ -10335,6 +10336,7 @@ dependencies = [
  "xrf-renderer-core",
  "xrf-setting-schema",
  "xrf-spawn",
+ "xrf-testing",
  "xrf-world",
 ]
 

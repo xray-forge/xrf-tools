@@ -68,6 +68,7 @@ pub(crate) fn create_lent<'a>(
 ) -> GamePanelContext<'a> {
   GamePanelContext {
     run: &RUN,
+    cache: None,
     settings,
     frame_times,
     weather_view: &StubView,

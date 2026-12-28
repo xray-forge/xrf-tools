@@ -1,4 +1,4 @@
-use xrf_game_devtools::{DevtoolsAbout, DevtoolsAboutPanel, DevtoolsAboutRow, DevtoolsAboutSection, DevtoolsPanel};
+use xrf_game_devtools::{DevtoolsAbout, DevtoolsAboutPanel, DevtoolsAboutSection, DevtoolsPanel, DevtoolsProperty};
 use xrf_game_presentation::{GameRunReport, GameRunReportRow, GameRunReportSection};
 
 use crate::devtools::game_panel_context::GamePanelContext;
@@ -22,7 +22,7 @@ impl GameAboutPanel {
           title: String::from(title),
           rows: rows
             .into_iter()
-            .map(|GameRunReportRow { label, value }| DevtoolsAboutRow { label, value })
+            .map(|GameRunReportRow { label, value }| DevtoolsProperty { label, value })
             .collect(),
         })
         .collect(),

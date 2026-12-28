@@ -1,11 +1,11 @@
 use crate::panel::about::devtools_about::DevtoolsAbout;
 use crate::panel::about::devtools_about_panel::DevtoolsAboutPanel;
-use crate::panel::about::devtools_about_row::DevtoolsAboutRow;
 use crate::panel::about::devtools_about_section::DevtoolsAboutSection;
 use crate::panel::devtools_panel::DevtoolsPanel;
+use crate::panel::property::devtools_property::DevtoolsProperty;
 
-fn row(label: &str, value: &str) -> DevtoolsAboutRow {
-  DevtoolsAboutRow {
+fn row(label: &str, value: &str) -> DevtoolsProperty {
+  DevtoolsProperty {
     label: String::from(label),
     value: String::from(value),
   }

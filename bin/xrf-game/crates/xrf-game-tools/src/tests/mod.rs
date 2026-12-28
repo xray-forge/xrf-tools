@@ -3,6 +3,7 @@ mod game_alife_events;
 mod game_alife_panel;
 mod game_assembly;
 mod game_audio_panel;
+mod game_cache_panel;
 mod game_control_input;
 mod game_control_layer;
 mod game_control_read;

@@ -125,6 +125,7 @@ impl<'a> GameRunWindowed<'a> {
         &app.view,
         GameLayerParts {
           run: Arc::clone(&self.context),
+          cache,
           // Play owns the run's settings; the console and the bridge borrow them a line at a time.
           settings: GameSettingsStore::new(loaded, self.directories.get_settings_files()),
           server,

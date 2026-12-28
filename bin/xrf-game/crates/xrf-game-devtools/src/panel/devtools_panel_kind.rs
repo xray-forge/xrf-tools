@@ -24,13 +24,15 @@ pub enum DevtoolsPanelKind {
   /// State machines of the world, such as quests: the state of each, and one drawn as a graph.
   #[serde(rename = "state_machines")]
   StateMachines,
+  /// The game's caches: what each store gave this run and what it holds on disk.
+  Cache,
   /// The running instance: its build, machine, launch, game, settings, files and environment variables.
   About,
 }
 
 impl DevtoolsPanelKind {
   /// Every panel, in listing and initial placement order.
-  pub const ALL: [Self; 10] = [
+  pub const ALL: [Self; 11] = [
     Self::Graphics,
     Self::Alife,
     Self::Weather,
@@ -40,6 +42,7 @@ impl DevtoolsPanelKind {
     Self::Paths,
     Self::Falls,
     Self::StateMachines,
+    Self::Cache,
     Self::About,
   ];
 
@@ -55,6 +58,7 @@ impl DevtoolsPanelKind {
       Self::Paths => "paths",
       Self::Falls => "falls",
       Self::StateMachines => "state_machines",
+      Self::Cache => "cache",
       Self::About => "about",
     }
   }
@@ -71,6 +75,7 @@ impl DevtoolsPanelKind {
       Self::Paths => "Creature paths",
       Self::Falls => "Creature falls",
       Self::StateMachines => "State machines",
+      Self::Cache => "Cache",
       Self::About => "About",
     }
   }

@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use xrf_cache::AppCache;
 use xrf_game_server::GameServer;
 use xrf_game_settings::GameSettingsStore;
 
@@ -13,6 +14,8 @@ use crate::screenshot::game_screenshot_taker::GameScreenshotTaker;
 pub struct GameLayerParts {
   /// Context of the run, which play keeps up to date.
   pub run: Arc<GameRunContext>,
+  /// Caches the run opened; `None` when it runs without them.
+  pub cache: Option<AppCache>,
   pub settings: GameSettingsStore,
   pub server: GameServer<GamePresentationLoad>,
   pub window_input: GameWindowInput,

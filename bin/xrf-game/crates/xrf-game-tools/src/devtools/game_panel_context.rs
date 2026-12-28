@@ -1,6 +1,7 @@
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
+use xrf_cache::AppCache;
 use xrf_game_loop::{GameLoop, LoopPace};
 use xrf_game_objects::ObjectId;
 use xrf_game_overlay::OverlayViewClick;
@@ -23,6 +24,8 @@ use crate::game_tools_state::GameToolsState;
 pub(crate) struct GamePanelContext<'a> {
   /// Context of the run.
   pub(crate) run: &'a GameRunContext,
+  /// Caches the run opened; `None` when it runs without them.
+  pub(crate) cache: Option<&'a AppCache>,
   /// Run settings.
   pub(crate) settings: &'a GameSettingsStore,
   /// Frame time ring, extended by the render thread under its lock.
@@ -76,6 +79,7 @@ impl<'a> GamePanelContext<'a> {
 
     Self {
       run: &context.run,
+      cache: context.cache.as_ref(),
       settings: &context.settings,
       frame_times: context.view.get_frame_times(),
       weather_view: context.view,

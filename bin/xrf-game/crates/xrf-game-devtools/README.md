@@ -67,9 +67,10 @@ field take it away. With the drawer closed, only a panel's field can take typing
   - Sections fold under headers, and a read of the running game shows its age.
   - A control that cannot be used now is drawn disabled, with the reason.
 
-Panels share these controls: `DevtoolsField` (a one-line field entered with Enter), `DevtoolsCombo` (a list with an
-empty choice), `DevtoolsDrag` (a drag value sent on release or Enter) and `DevtoolsTable` (monospace columns, optionally
-with clickable rows). The game takes a panel's requests with `take_asked` and applies them as console lines.
+Panels share these controls: `DevtoolsPropertyList` (labels with their values in one column), `DevtoolsField` (a
+one-line field entered with Enter), `DevtoolsCombo` (a list with an empty choice), `DevtoolsDrag` (a drag value sent on
+release or Enter) and `DevtoolsTable` (monospace columns, optionally with clickable rows). The game takes a panel's
+requests with `take_asked` and applies them as console lines.
 
 | Panel                    | Shows                                                                                       |
 | ------------------------ | ------------------------------------------------------------------------------------------- |
@@ -80,6 +81,7 @@ with clickable rows). The game takes a panel's requests with `take_asked` and ap
 | `DevtoolsAudioPanel`     | Audio settings, level sound, voices, music track, ambient channels, mixer and acoustics.    |
 | `DevtoolsItemsPanel`     | Every item by category with its picture, name and brief, a filter, and Give with a count.   |
 | `DevtoolsCreaturesPanel` | `paths` or `falls`: a summary and the creatures nearest the player.                         |
+| `DevtoolsCachePanel`     | Whether caching is on, the folder and its size, and what each store read, wrote and holds.  |
 | `DevtoolsAboutPanel`     | What the running instance is, as titled rows, and a button that copies them all.            |
 
 ### Settings rows

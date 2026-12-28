@@ -1,6 +1,6 @@
-/// Labelled value of the About panel.
+/// Labelled value of a panel.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct DevtoolsAboutRow {
+pub struct DevtoolsProperty {
   pub label: String,
   pub value: String,
 }

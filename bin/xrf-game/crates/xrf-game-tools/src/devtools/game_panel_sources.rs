@@ -4,6 +4,7 @@ use xrf_game_devtools::{DevtoolsPanel, DevtoolsPanelKind};
 use crate::devtools::game_about_panel::GameAboutPanel;
 use crate::devtools::game_alife_panel::GameAlifePanel;
 use crate::devtools::game_audio_panel::GameAudioPanel;
+use crate::devtools::game_cache_panel::GameCachePanel;
 use crate::devtools::game_creatures_panel::GameCreaturesPanel;
 use crate::devtools::game_fall_list::GameFallList;
 use crate::devtools::game_graphics_panel::GameGraphicsPanel;
@@ -35,6 +36,7 @@ impl Default for GamePanelSources {
       Box::new(GameCreaturesPanel::<GamePathList>::default()),
       Box::new(GameCreaturesPanel::<GameFallList>::default()),
       Box::new(GameStateMachinesPanel::default()),
+      Box::new(GameCachePanel::default()),
       Box::new(GameAboutPanel::default()),
     ])
   }

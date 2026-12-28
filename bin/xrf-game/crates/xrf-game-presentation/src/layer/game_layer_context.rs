@@ -1,6 +1,7 @@
 use std::sync::Arc;
 use std::time::Instant;
 
+use xrf_cache::AppCache;
 use xrf_error::XrfResult;
 use xrf_game_command::{CommandSignature, CommandValues};
 use xrf_game_console::{ConsoleAnswer, ConsoleCompletion, ConsoleReply};
@@ -42,6 +43,8 @@ pub struct GameLayerContext<'a> {
   pub view: &'a GameView,
   /// Context of the run, kept up to date by play.
   pub run: Arc<GameRunContext>,
+  /// Caches the run opened; `None` when it runs without them.
+  pub cache: Option<AppCache>,
   /// Settings of the run, also lent to console lines; play applies changes once per frame.
   pub settings: GameSettingsStore,
   /// Game's flow without a window: its loads, its simulation and their notices.
@@ -68,6 +71,7 @@ impl<'a> GameLayerContext<'a> {
   pub fn new(window: &'a mut PlatformWindow, view: &'a GameView, parts: GameLayerParts) -> Self {
     let GameLayerParts {
       run,
+      cache,
       settings,
       server,
       window_input,
@@ -80,6 +84,7 @@ impl<'a> GameLayerContext<'a> {
       window,
       view,
       run,
+      cache,
       settings,
       server,
       flow: GameFlow::default(),

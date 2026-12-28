@@ -2,6 +2,8 @@ pub(crate) mod commands;
 pub(crate) mod game_about_panel;
 pub(crate) mod game_alife_panel;
 pub(crate) mod game_audio_panel;
+pub(crate) mod game_cache_measurement;
+pub(crate) mod game_cache_panel;
 pub(crate) mod game_creature_list;
 pub(crate) mod game_creatures_panel;
 pub(crate) mod game_fall_list;

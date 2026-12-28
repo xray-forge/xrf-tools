@@ -1,6 +1,7 @@
 pub(crate) mod about;
 pub(crate) mod alife;
 pub(crate) mod audio;
+pub(crate) mod cache;
 pub(crate) mod creatures;
 pub(crate) mod devtools_answer_age;
 pub(crate) mod devtools_combo;
@@ -25,6 +26,7 @@ pub(crate) mod graph;
 pub(crate) mod graphics;
 pub(crate) mod inspector;
 pub(crate) mod items;
+pub(crate) mod property;
 pub(crate) mod settings;
 pub(crate) mod state_machines;
 pub(crate) mod table;

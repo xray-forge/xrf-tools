@@ -2406,6 +2406,7 @@
                 "paths",
                 "falls",
                 "state_machines",
+                "cache",
                 "about"
               ],
               "type": "string"

@@ -26,6 +26,7 @@ png = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 xrf-audio = { workspace = true }
+xrf-cache = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
@@ -70,6 +71,7 @@ xrf-game-state = { workspace = true, features = ["fixtures"] }
 xrf-game-ui = { workspace = true }
 xrf-icon-renderer = { workspace = true }
 xrf-logging = { workspace = true, features = ["fixtures"] }
+xrf-testing = { workspace = true }
 
 [lints]
 workspace = true
