@@ -78,7 +78,7 @@ impl<'a> GameRunWindowed<'a> {
     let is_caching: bool = self.plan.tree.is_caching && loaded.settings.cache.is_enabled;
     let cache: Option<AppCache> = self.directories.open_cache(is_caching);
 
-    self.context.note_caching(is_caching);
+    self.context.note_caching(cache.is_some());
 
     let mut server: GameServer<GamePresentationLoad> =
       self.create_server(workers.clone(), cache.as_ref(), waker.to_waker())?;
