@@ -179,24 +179,26 @@ impl<'a> MeteredPlace<'a> {
   fn draw(&self, format: wgpu::TextureFormat, colours: [f32; 4]) -> wgpu::TextureView {
     let texture: wgpu::Texture = self.create_target(format, wgpu::TextureUsages::COPY_DST);
     let is_half: bool = format == wgpu::TextureFormat::Rgba16Float;
-    let bytes: Vec<u8> = (0..SIZE * SIZE)
-      .flat_map(|texel| {
-        let colour: f32 = colours[(texel % SIZE * 4 / SIZE) as usize];
-
-        if is_half {
-          [Self::get_half(colour).to_le_bytes(); 4].concat()
+    // A row built once and repeated: thousands of frames are drawn, too many to work out each texel.
+    let row: Vec<u8> = colours
+      .iter()
+      .flat_map(|colour| {
+        let texel: Vec<u8> = if is_half {
+          Self::get_half(*colour).to_le_bytes().repeat(4)
         } else {
           vec![(colour.clamp(0.0, 1.0) * 255.0).round() as u8; 4]
-        }
+        };
+
+        texel.repeat(SIZE as usize / colours.len())
       })
       .collect();
 
     self.context.queue.write_texture(
       texture.as_image_copy(),
-      &bytes,
+      &row.repeat(SIZE as usize),
       wgpu::TexelCopyBufferLayout {
         offset: 0,
-        bytes_per_row: Some(bytes.len() as u32 / SIZE),
+        bytes_per_row: Some(row.len() as u32),
         rows_per_image: None,
       },
       texture.size(),
