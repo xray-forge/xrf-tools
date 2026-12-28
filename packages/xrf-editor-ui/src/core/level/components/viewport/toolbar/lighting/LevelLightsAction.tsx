@@ -60,16 +60,7 @@ export function LevelLightsAction({
     >
       <RenderSettingEntries
         settings={RENDER_LIGHTS_SETTINGS}
-        names={["falloff", "isLevelLights"]}
-        group={lights}
-        features={drawn}
-        onSet={set}
-      />
-
-      <RenderSettingSection
-        settings={RENDER_LIGHTS_SETTINGS}
-        name={"isShadowed"}
-        names={["shadowFilter"]}
+        names={["falloff", "isLevelLights", "isShadowed"]}
         group={lights}
         features={drawn}
         onSet={set}

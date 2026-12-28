@@ -1,6 +1,6 @@
 use xrf_collections::BTreeSet;
 use xrf_math::glam::{Mat4, Vec3, Vec4};
-use xrf_renderer_contract::{CameraView, RenderLightShadowFilter, RenderRect};
+use xrf_renderer_contract::{CameraView, RenderRect};
 use xrf_renderer_core::{
   BufferInit, FrameEncoder, FrameGraph, GraphBindings, GraphBuffer, GraphBufferAccess, GraphCompileOptions,
   GraphDeclaration, GraphDepthAttachment, GraphRuntime, GraphTexture, GraphTextureDescriptor, StorageArray,
@@ -106,7 +106,7 @@ fn list_tiles(gpu: &mut GpuState, shaders: &ShaderLibrary, counts: &[u32], depth
   let parameters: LightTileListParameters = LightTileListParameters {
     depth_target,
     counts: StorageArray::new(counts),
-    lights: runtime.push_uniform(&LightsUniform::new(1, &view, RenderLightShadowFilter::Engine)),
+    lights: runtime.push_uniform(&LightsUniform::new(1, &view)),
     light_tiles_out: StorageArrayMut::new(list.tiles),
     light_tile_args_out: StorageArrayMut::new(list.args),
   };

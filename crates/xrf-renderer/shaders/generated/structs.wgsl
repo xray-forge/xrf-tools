@@ -376,9 +376,8 @@ struct Lights {
   count: u32,
   near: f32,
   far: f32,
-  shadow_filter: u32,
+  is_orthographic: u32,
   projection: vec4<f32>,
-  lens: vec4<f32>,
 }
 
 struct AmbientOcclusion {

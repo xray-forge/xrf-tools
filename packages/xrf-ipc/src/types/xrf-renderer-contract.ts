@@ -126,7 +126,6 @@ export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
     isLevelLights: false,
     isShadowed: true,
     isVolumetric: true,
-    shadowFilter: "engine",
     shaftStrength: 1.0,
     shafts: "engine",
   },
@@ -1402,16 +1401,6 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       isTuning: false,
       kind: "flag",
       none: null,
-    },
-    shadowFilter: {
-      about: "Filtering of the lamps' shadow maps, either X-Ray's narrow filter or one with soft penumbras.",
-      isTuning: false,
-      kind: "choice",
-      none: null,
-      values: [
-        { about: "X-Ray's filter (`shadow_hw`), which leaves shadows with narrow edges.", value: "engine" },
-        { about: "Shadow edges that widen with the distance from what casts them (`shadow_pcss`).", value: "soft" },
-      ],
     },
     shaftStrength: {
       about: "Strength of every lamp's shafts; 1 is the game's.",
@@ -4436,23 +4425,6 @@ export type RenderLightScales = {
 };
 
 /**
- * Filtering of local lights' shadow maps.
- *
- * `Engine` is vanilla `shadow_hw`: four bilinear comparisons 0.6 of a texel from the point, at the `r2_ls_depth_bias`
- * of -0.0003. `Soft` is the extended engine's `shadow_pcss`: a blocker search and a penumbra of twelve comparisons, at
- * its bias of -0.001.
- */
-export enum ERenderLightShadowFilter {
-  /** X-Ray's filter (`shadow_hw`), which leaves shadows with narrow edges. */
-  ENGINE = "engine",
-  /** Shadow edges that widen with the distance from what casts them (`shadow_pcss`). */
-  SOFT = "soft",
-}
-
-/** Every `ERenderLightShadowFilter` as the spelling it crosses IPC as, for a value no member has narrowed. */
-export type RenderLightShadowFilter = `${ERenderLightShadowFilter}`;
-
-/**
  * Shadowed lamps that scatter light shafts in the froxel volume.
  *
  * `Engine` takes in vanilla the lamps whose spawn or zone asks for shafts, and in the extended engine every described
@@ -4499,8 +4471,6 @@ export type RenderLightsSettings = {
   isLevelLights: boolean;
   /** Whether the lights that cast shadows in X-Ray cast them. */
   isShadowed: boolean;
-  /** Filtering of the lamps' shadow maps, either X-Ray's narrow filter or one with soft penumbras. */
-  shadowFilter: RenderLightShadowFilter;
   /** Whether shadowed lights scatter light shafts in the froxel volume (`r2_volumetric_lights`). */
   isVolumetric: boolean;
   /** Choice of the shadowed lamps that scatter light shafts, either X-Ray's or every one. */

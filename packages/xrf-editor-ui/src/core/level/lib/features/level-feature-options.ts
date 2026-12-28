@@ -156,7 +156,7 @@ export type TLevelWaterOptions = Omit<TRenderWaterSettings, "isEnabled">;
  */
 export type TLevelLightsOptions = Pick<
   TRenderLightsSettings,
-  "falloff" | "isLevelLights" | "isShadowed" | "isVolumetric" | "shadowFilter" | "shafts" | "shaftStrength"
+  "falloff" | "isLevelLights" | "isShadowed" | "isVolumetric" | "shafts" | "shaftStrength"
 >;
 
 /**
@@ -275,7 +275,6 @@ const LEVEL_GROUP_KEYS: {
     isLevelLights: true,
     isShadowed: true,
     isVolumetric: true,
-    shadowFilter: true,
     shafts: true,
     shaftStrength: true,
   },

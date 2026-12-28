@@ -143,7 +143,7 @@ impl LightsFeature {
       }
     }
 
-    self.write(encoder, &camera, settings.shadow_filter, shadows.get_atlas_use());
+    self.write(encoder, &camera, shadows.get_atlas_use());
   }
 
   /// Returns the light's colour this frame, from its animation where it names one.

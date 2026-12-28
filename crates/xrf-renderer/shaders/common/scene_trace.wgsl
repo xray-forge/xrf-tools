@@ -623,7 +623,6 @@ fn scene_lamps(
   let view_normal: vec3<f32> = normalize((camera.view * vec4<f32>(normal, 0.0)).xyz);
   let to_eye: vec3<f32> = -normalize((camera.view * vec4<f32>(toward, 0.0)).xyz);
   let offset: vec3<f32> = view_position + view_normal * VIRTUAL_OFFSET;
-  let is_soft: bool = trace_light_view.shadow_filter == 1u;
   var total: vec4<f32> = vec4<f32>(0.0);
 
   for (var index: u32 = 0u; index < trace_light_view.count; index++) {
@@ -660,8 +659,8 @@ fn scene_lamps(
     }
 
     if (is_shadowed) {
-      light *= translucent_light_shadow(trace_shadow_atlas, trace_shadow_translucents, trace_shadow_sampler, record,
-        to_point, view_normal, view_normal, is_spot, is_soft);
+      light *= surface_light_shadow(trace_shadow_atlas, trace_shadow_translucents, trace_shadow_sampler, record,
+        to_point, view_normal, view_normal, is_spot);
     }
 
     total += record.color * light;

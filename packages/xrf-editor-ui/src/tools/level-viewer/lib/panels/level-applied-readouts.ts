@@ -13,7 +13,6 @@ import {
   describeRenderScale,
   RENDER_UPSCALING_SETTINGS,
 } from "@/core/render/lib/features/image/render-upscaling-choices";
-import { describeRenderLightShadowFilter } from "@/core/render/lib/features/lighting/render-lights-choices";
 import { formatShadowFilter } from "@/core/render/lib/features/lighting/render-shadow-choices";
 import { RENDER_BLOOM_MODE_OPTIONS } from "@/core/render/lib/features/tone/render-bloom-choices";
 import {
@@ -181,9 +180,7 @@ export const LEVEL_APPLIED_SECTIONS: ReadonlyArray<ILevelAppliedSection> = [
         read: (applied) =>
           applied.lights
             ? [
-                applied.lights.isShadowed
-                  ? `shadowed, ${describeRenderLightShadowFilter(applied.lights.shadowFilter).toLowerCase()} filter`
-                  : "unshadowed",
+                applied.lights.isShadowed ? "shadowed" : "unshadowed",
                 applied.lights.isLevelLights ? "with the level's own" : null,
               ]
                 .filter((it): it is string => it !== null)

@@ -28,12 +28,7 @@ describe("LevelLightsAction", () => {
     await userEvent.pointer({ keys: "[MouseRight]", target: getByRole("button", { name: "Lights" }) });
     await findByRole("dialog", { name: "Lights" });
 
-    const shadows: HTMLElement = getByRole("group", { name: "Shadows" });
-
-    expect(within(shadows).getByRole("checkbox", { name: "Shadows" })).not.toBeChecked();
-    expect(
-      within(within(shadows).getByRole("group", { name: "Filter" })).getByRole("button", { name: "Soft" })
-    ).toBeDisabled();
+    expect(getByRole("checkbox", { name: "Shadows" })).not.toBeChecked();
 
     await userEvent.click(getByRole("button", { name: "Lights: Back to the settings" }));
 

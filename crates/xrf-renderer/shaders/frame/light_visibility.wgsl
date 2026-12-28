@@ -4,9 +4,9 @@
 #import "generated/frame/light_tiles"
 #import "frame/light_tiles"
 
-// Visible share of each shadowed light at a pixel, computed before the lights pass: the shadow from the atlas, filtered
-// as by `shadow_hw` or `shadow_pcss`, and for the strongest few the contact shadow that `frame/light_contact` marched
-// at half size, upsampled here by depth. Each light writes to its slot from `frame/light_selection`, which keeps the
+// Visible share of each shadowed light at a pixel, computed before the lights pass: the shadow from the atlas
+// (`surface_light_shadow`), and for the strongest few the contact shadow that `frame/light_contact` marched at half
+// size, upsampled here by depth. Each light writes to its slot from `frame/light_selection`, which keeps the
 // shadow work and its registers out of the lights pass's loop over every light.
 
 // Whether this pipeline reads contact shadows.
@@ -107,7 +107,6 @@ fn cs_visibility(
   var contacted: u32 = 0u;
   var has_neighbours: bool = false;
   var neighbours: ContactNeighbours;
-  let is_soft: bool = lights.shadow_filter == 1u;
   var plane: vec3<f32> = vec3<f32>(0.0);
   var has_plane: bool = false;
 
@@ -120,15 +119,15 @@ fn cs_visibility(
       continue;
     }
 
-    // Only the soft filter follows the surface, and most pixels have no shadowed light.
-    if (is_soft && !has_plane) {
+    // Most pixels have no shadowed light.
+    if (!has_plane) {
       plane = screen_plane_normal(depth_target, texel, clip, pixel.position);
       has_plane = true;
     }
 
     let is_contacted: bool = take_contact(pixel, light, &contacted);
-    var visible: f32 = translucent_light_shadow(shadow_atlas, shadow_translucents, shadow_sampler, record,
-      light.to_point, pixel.normal, plane, record.axis.w > -1.0, is_soft);
+    var visible: f32 = surface_light_shadow(shadow_atlas, shadow_translucents, shadow_sampler, record,
+      light.to_point, pixel.normal, plane, record.axis.w > -1.0);
 
     // Take the lesser of the shadow and the contact shadow, as for the sun, so a soft edge both draw is not darkened
     // twice.

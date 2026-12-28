@@ -4,8 +4,8 @@ use serde::{Deserialize, Serialize};
 use xrf_renderer_contract::{
   RenderAmbientOcclusionMethod, RenderAntialiasing, RenderBloomMode, RenderColorSpace, RenderContactShadowMode,
   RenderDebandingMode, RenderDisplayTransform, RenderFogMode, RenderFoliageMode, RenderGlassMode,
-  RenderIndirectLightMode, RenderLightShadowFilter, RenderLowLatency, RenderParallaxMode, RenderRainDropsMode,
-  RenderRainMode, RenderReflectionMode, RenderReflectionProbeResolution, RenderTerrainTiling, RenderTextureFiltering,
+  RenderIndirectLightMode, RenderLowLatency, RenderParallaxMode, RenderRainDropsMode, RenderRainMode,
+  RenderReflectionMode, RenderReflectionProbeResolution, RenderTerrainTiling, RenderTextureFiltering,
   RenderTonemapMode, RenderViewFeatures, RenderVolumetricMode, RenderWaterMode,
 };
 
@@ -115,7 +115,6 @@ impl GamePreset {
     // A depth prepass shades a pixel under stacked walls, decks and trunks once.
     view.is_depth_prepassed = true;
     view.is_occlusion_culled = true;
-    view.lights.shadow_filter = RenderLightShadowFilter::Soft;
     // Impostors replace trees twice as far away as the engine's `r_ssaLOD_A` and `r_ssaLOD_B`. A clump's screen area
     // falls with distance squared and the thresholds are squared, so half of each does that.
     view.lod.ssa_a /= 2.0;

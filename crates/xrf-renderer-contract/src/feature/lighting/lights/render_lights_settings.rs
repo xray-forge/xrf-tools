@@ -1,7 +1,6 @@
 use serde::{Deserialize, Serialize};
 use xrf_setting_schema::SettingSchema;
 
-use crate::feature::lighting::lights::render_light_shadow_filter::RenderLightShadowFilter;
 use crate::feature::lighting::model::render_light_falloff::RenderLightFalloff;
 use crate::feature::weather::render_light_shafts::RenderLightShafts;
 
@@ -18,8 +17,6 @@ pub struct RenderLightsSettings {
   pub is_level_lights: bool,
   /// Whether the lights that cast shadows in X-Ray cast them.
   pub is_shadowed: bool,
-  /// Filtering of the lamps' shadow maps, either X-Ray's narrow filter or one with soft penumbras.
-  pub shadow_filter: RenderLightShadowFilter,
   /// Whether shadowed lights scatter light shafts in the froxel volume (`r2_volumetric_lights`).
   pub is_volumetric: bool,
   /// Choice of the shadowed lamps that scatter light shafts, either X-Ray's or every one.
@@ -45,7 +42,6 @@ impl Default for RenderLightsSettings {
       is_enabled: true,
       is_level_lights: false,
       is_shadowed: true,
-      shadow_filter: RenderLightShadowFilter::Engine,
       is_volumetric: true,
       shafts: RenderLightShafts::Engine,
       shaft_strength: 1.0,

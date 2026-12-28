@@ -82,8 +82,7 @@ fn cs_froxel_inject(@builtin(global_invocation_id) id: vec3<u32>) {
 
       let lamp_density: f32 = record.scatter.x * FROXEL_LAMP * fog * intensity;
       let lit: f32 = light_share(record, to_point, is_falloff_inverse_square(), spread) *
-        light_shadow(shadow_atlas, shadow_sampler, record, to_point, vec3<f32>(0.0), vec3<f32>(0.0),
-          record.axis.w > -1.0, false);
+        air_light_shadow(shadow_atlas, shadow_sampler, record, to_point, record.axis.w > -1.0);
 
       var lamp: vec3<f32> = record.color.rgb * authored_amount(lamp_density);
 

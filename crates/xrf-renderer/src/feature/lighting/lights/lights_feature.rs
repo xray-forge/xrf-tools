@@ -1,6 +1,4 @@
-use xrf_renderer_contract::{
-  CameraView, RenderAppliedReport, RenderLightShadowFilter, RenderLightsReport, RenderLightsSettings, RenderPoolUse,
-};
+use xrf_renderer_contract::{CameraView, RenderAppliedReport, RenderLightsReport, RenderLightsSettings, RenderPoolUse};
 use xrf_renderer_core::FrameEncoder;
 
 use crate::feature::lighting::lights::lights_pass::LightsPass;
@@ -121,17 +119,11 @@ impl LightsFeature {
   }
 
   /// Writes this frame's records and settings to the GPU, and reports the use of the scene's shadow atlas (`atlas`).
-  pub(crate) fn write(
-    &mut self,
-    encoder: &mut FrameEncoder,
-    camera: &CameraView,
-    filter: RenderLightShadowFilter,
-    atlas: RenderPoolUse,
-  ) {
+  pub(crate) fn write(&mut self, encoder: &mut FrameEncoder, camera: &CameraView, atlas: RenderPoolUse) {
     self.report.atlas = atlas;
     self.count = self.records.len() as u32;
     self.report.in_view = self.count;
-    self.uniform = LightsUniform::new(self.count, camera, filter);
+    self.uniform = LightsUniform::new(self.count, camera);
 
     if !self.records.is_empty() {
       encoder.write_buffer(&self.record_buffer, 0, bytemuck::cast_slice(&self.records));

@@ -17,11 +17,11 @@ const NORMAL_OFFSET: f32 = 1.0;
 // Distance of `shadow_hw`'s four taps from the point, in atlas texels: `KERNEL`.
 const SHADOW_KERNEL: f32 = 0.6;
 
-// Scale and per-filter bias applied to the point's depth before the comparison: `r2_ls_depth_scale`,
-// `r2_ls_depth_bias`.
+// Scale and bias applied to the point's depth before the comparison (`r2_ls_depth_scale`, `r2_ls_depth_bias`): the
+// vanilla engine's bias for a point in the air, and the extended engine's for one on a surface.
 const DEPTH_SCALE: f32 = 1.00001;
-const ENGINE_BIAS: f32 = -0.0003;
-const SOFT_BIAS: f32 = -0.001;
+const AIR_BIAS: f32 = -0.0003;
+const SURFACE_BIAS: f32 = -0.001;
 
 // Blocker search step, also the largest penumbra radius, and the least one, in texels: `PCSS_PIXEL` and
 // `PCSS_PIXEL_MIN`.
@@ -267,7 +267,7 @@ fn shadow_fade(record: LightRecord, world: vec3<f32>) -> f32 {
 // `plane` is the normal of the point's surface as it stands, never a bumped one, whose tilt the surface's depth does not
 // have. It is followed where it faces the light and agrees with the shading `normal`; a point in the air has neither.
 fn shadow_place(record: LightRecord, to_point: vec3<f32>, normal: vec3<f32>, plane: vec3<f32>, is_spot: bool,
-  is_soft: bool) -> ShadowPlace {
+  bias: f32) -> ShadowPlace {
   var face: u32 = 0u;
   var right: vec3<f32> = record.right.xyz;
   var up: vec3<f32> = record.up.xyz;
@@ -303,7 +303,7 @@ fn shadow_place(record: LightRecord, to_point: vec3<f32>, normal: vec3<f32>, pla
   let depth: f32 = max(along, near);
   // Depth as the engine stores it, `0` near and `1` far, adjusted as in `m_TexelAdjust`. The atlas holds depth
   // reversed, `1` near.
-  let moved: f32 = far * (depth - near) / (depth * (far - near)) * DEPTH_SCALE + select(ENGINE_BIAS, SOFT_BIAS, is_soft);
+  let moved: f32 = far * (depth - near) / (depth * (far - near)) * DEPTH_SCALE + bias;
   let is_followed: bool = dot(flat_normal, point) < 0.0 && dot(flat_normal, bent) > RECEIVER_PLANE_AGREES;
   // The stored depth falls by `far * near / (far - near)` of the inverse depth.
   let slope: vec2<f32> = select(vec2<f32>(0.0), plane_slope(point, flat_normal, right, up, scale), is_followed) *
@@ -323,13 +323,16 @@ fn shadow_tap(place: ShadowPlace, tap: u32) -> vec2<f32> {
   return clamp(place.centre + offset, place.least, place.most);
 }
 
-// Returns the share of a shadowed light that a map passes at a point's `place`, without the face's fade, by
-// `shadow_hw`'s filter or, with `is_soft`, by `shadow_pcss`'s.
-fn place_lit(atlas: texture_depth_2d, compare: sampler_comparison, place: ShadowPlace, is_soft: bool) -> f32 {
-  if (is_soft) {
-    return penumbra_lit(atlas, compare, place);
-  }
-
+// Returns the share of a shadowed light that reaches a point in the air past its opaque casters, by `shadow_hw`'s four
+// taps.
+fn air_light_shadow(
+  atlas: texture_depth_2d,
+  compare: sampler_comparison,
+  record: LightRecord,
+  to_point: vec3<f32>,
+  is_spot: bool,
+) -> f32 {
+  let place: ShadowPlace = shadow_place(record, to_point, vec3<f32>(0.0), vec3<f32>(0.0), is_spot, AIR_BIAS);
   let reference: f32 = 1.0 - place.moved;
   var lit: f32 = 0.0;
 
@@ -337,28 +340,14 @@ fn place_lit(atlas: texture_depth_2d, compare: sampler_comparison, place: Shadow
     lit += compared_texels(atlas, compare, shadow_tap(place, tap), reference);
   }
 
-  return lit / 4.0;
+  return lit / 4.0 * place.fade;
 }
 
-// Returns the share of a shadowed light that reaches a point past its opaque casters.
-fn light_shadow(
-  atlas: texture_depth_2d,
-  compare: sampler_comparison,
-  record: LightRecord,
-  to_point: vec3<f32>,
-  normal: vec3<f32>,
-  plane: vec3<f32>,
-  is_spot: bool,
-  is_soft: bool,
-) -> f32 {
-  let place: ShadowPlace = shadow_place(record, to_point, normal, plane, is_spot, is_soft);
-
-  return place_lit(atlas, compare, place, is_soft) * place.fade;
-}
-
-// Returns `light_shadow` with the light's translucent casters too. They take their strength (`scatter.y`) of what their
-// own map shadows, in the same square of `translucents`.
-fn translucent_light_shadow(
+// Returns the share of a shadowed light that reaches a point on a surface, with soft penumbras (`penumbra_lit`).
+//
+// Its translucent casters take their strength (`scatter.y`) of what their own map shadows, in the same square of
+// `translucents`.
+fn surface_light_shadow(
   atlas: texture_depth_2d,
   translucents: texture_depth_2d,
   compare: sampler_comparison,
@@ -367,13 +356,12 @@ fn translucent_light_shadow(
   normal: vec3<f32>,
   plane: vec3<f32>,
   is_spot: bool,
-  is_soft: bool,
 ) -> f32 {
-  let place: ShadowPlace = shadow_place(record, to_point, normal, plane, is_spot, is_soft);
-  var lit: f32 = place_lit(atlas, compare, place, is_soft);
+  let place: ShadowPlace = shadow_place(record, to_point, normal, plane, is_spot, SURFACE_BIAS);
+  var lit: f32 = penumbra_lit(atlas, compare, place);
 
   if (record.scatter.y > 0.0 && lit > 0.0) {
-    lit *= 1.0 - record.scatter.y * (1.0 - place_lit(translucents, compare, place, is_soft));
+    lit *= 1.0 - record.scatter.y * (1.0 - penumbra_lit(translucents, compare, place));
   }
 
   return lit * place.fade;

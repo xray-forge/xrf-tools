@@ -11,7 +11,6 @@ import {
   ERenderGlassMode,
   ERenderIndirectLightMode,
   ERenderLightLevel,
-  ERenderLightShadowFilter,
   ERenderParallaxMode,
   ERenderRainDropsMode,
   ERenderRainMode,
@@ -111,8 +110,7 @@ const BASE_PRESET: IRenderFeatureSettings = {
   isOcclusionCulled: true,
   // Brightness the weathers and lights author, used in linear lighting.
   lightLevel: ERenderLightLevel.AUTHORED,
-  // Soft lamp shadows of the extended engine.
-  lights: { ...DEFAULT_RENDER_LIGHTS_SETTINGS, shadowFilter: ERenderLightShadowFilter.SOFT },
+  lights: DEFAULT_RENDER_LIGHTS_SETTINGS,
   // Trees become impostors twice as far as in the engine. Screen area falls with the distance squared and the
   // thresholds are squared, so `r_ssaLOD_A` and `r_ssaLOD_B` are halved.
   lod: {

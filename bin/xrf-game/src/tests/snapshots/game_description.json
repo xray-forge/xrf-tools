@@ -6592,32 +6592,6 @@
         }
       },
       {
-        "name": "view.lights.shadow_filter",
-        "about": "Filtering of the lamps' shadow maps, either X-Ray's narrow filter or one with soft penumbras.",
-        "schema": {
-          "enum": [
-            "engine",
-            "soft"
-          ],
-          "type": "string"
-        },
-        "words": [
-          {
-            "name": "engine",
-            "about": "X-Ray's filter (`shadow_hw`), which leaves shadows with narrow edges."
-          },
-          {
-            "name": "soft",
-            "about": "Shadow edges that widen with the distance from what casts them (`shadow_pcss`)."
-          }
-        ],
-        "unset": null,
-        "defaults": {
-          "high": "soft",
-          "ultra": "soft"
-        }
-      },
-      {
         "name": "view.lights.shaft_strength",
         "about": "Strength of every lamp's shafts; 1 is the game's.",
         "schema": {

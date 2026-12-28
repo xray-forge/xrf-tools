@@ -25,16 +25,7 @@ export function SettingsRendererLights(): ReactElement {
       <div className={"mt-4 flex flex-col gap-6"}>
         <RenderSettingRows
           settings={RENDER_LIGHTS_SETTINGS}
-          names={[
-            "isEnabled",
-            "isShadowed",
-            "shadowFilter",
-            "falloff",
-            "isVolumetric",
-            "shafts",
-            "shaftStrength",
-            "isLevelLights",
-          ]}
+          names={["isEnabled", "isShadowed", "falloff", "isVolumetric", "shafts", "shaftStrength", "isLevelLights"]}
           group={features.lights}
           features={features}
           onSet={onSet}

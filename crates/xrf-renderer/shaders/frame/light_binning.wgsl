@@ -9,7 +9,7 @@
 // Converts a device coordinate at a depth to view space, `(ndc + offset) * depth / scale`; an orthographic view ignores
 // the depth.
 fn to_view(ndc: f32, offset: f32, scale: f32, depth: f32) -> f32 {
-  return (ndc + offset) * select(depth, 1.0, lights.lens.x > 0.5) / scale;
+  return (ndc + offset) * select(depth, 1.0, lights.is_orthographic == 1u) / scale;
 }
 
 @compute @workgroup_size(64)

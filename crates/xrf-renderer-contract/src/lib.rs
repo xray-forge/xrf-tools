@@ -66,7 +66,6 @@ pub use crate::feature::lighting::ambient_occlusion::render_ambient_occlusion_se
 pub use crate::feature::lighting::ambient_occlusion::render_ambient_occlusion_vbao_settings::{
   RENDER_MAX_AMBIENT_OCCLUSION_ACCUMULATION, RenderAmbientOcclusionVbaoSettings,
 };
-pub use crate::feature::lighting::lights::render_light_shadow_filter::RenderLightShadowFilter;
 pub use crate::feature::lighting::lights::render_lights_settings::RenderLightsSettings;
 pub use crate::feature::lighting::model::render_color_space::RenderColorSpace;
 pub use crate::feature::lighting::model::render_light_falloff::RenderLightFalloff;

@@ -1,10 +1,8 @@
 import { formatNumber } from "@xrf/format";
 import {
   ERenderLightFalloff,
-  ERenderLightShadowFilter,
   ERenderLightShafts,
   RenderLightFalloff,
-  RenderLightShadowFilter,
   RenderLightShafts,
 } from "@xrf/ipc/types/xrf-renderer-contract";
 import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
@@ -18,18 +16,6 @@ import {
   TRenderLightsSettings,
 } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-feature-schema";
-
-const RENDER_LIGHT_SHADOW_FILTER_NAMES: Readonly<Record<RenderLightShadowFilter, string>> = {
-  [ERenderLightShadowFilter.ENGINE]: "Engine",
-  [ERenderLightShadowFilter.SOFT]: "Soft",
-};
-
-/**
- * Returns the label of a lamp shadow filter.
- */
-export function describeRenderLightShadowFilter(filter: RenderLightShadowFilter): string {
-  return RENDER_LIGHT_SHADOW_FILTER_NAMES[filter];
-}
 
 /**
  * Returns whether no lamp scatters shafts: the lights have none, or no volume draws them.
@@ -62,15 +48,6 @@ export const RENDER_LIGHT_SHAFTS_OPTIONS: ReadonlyArray<IChoiceFormRowOption<Ren
 ];
 
 /**
- * Options of the lamp shadow filter.
- */
-export const RENDER_LIGHT_SHADOW_FILTER_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderLightShadowFilter>> =
-  Object.values(ERenderLightShadowFilter).map((value: RenderLightShadowFilter) => ({
-    label: describeRenderLightShadowFilter(value),
-    value,
-  }));
-
-/**
  * Control declarations of the light settings.
  */
 export const RENDER_LIGHTS_SETTINGS: TRenderSettings<TRenderLightsSettings> = toRenderSettings(
@@ -101,13 +78,6 @@ export const RENDER_LIGHTS_SETTINGS: TRenderSettings<TRenderLightsSettings> = to
       entryLabel: "Shafts",
       isInert: (_: TRenderLightsSettings, features: IRenderFeatureSettings) => isVolumetricOff(features.volumetric),
       label: "Light shafts",
-    },
-    shadowFilter: {
-      control: ERenderSettingControl.CHOICE,
-      entryLabel: "Filter",
-      isInert: (lights: TRenderLightsSettings) => !lights.isShadowed,
-      label: "Shadow filter",
-      options: RENDER_LIGHT_SHADOW_FILTER_OPTIONS,
     },
     shafts: {
       control: ERenderSettingControl.CHOICE,

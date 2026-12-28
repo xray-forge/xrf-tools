@@ -10,7 +10,7 @@ import {
   ERenderGlassMode,
   ERenderIndirectLightMode,
   ERenderLightLevel,
-  ERenderLightShadowFilter,
+  ERenderLightShafts,
   ERenderReflectionMode,
   ERenderVolumetricMode,
   ERenderWaterMode,
@@ -43,7 +43,7 @@ const VIEW: ILevelFeatureOptions = {
   ...mockLevelFeatureOptions(),
   ambientOcclusion: { radius: 2 },
   grass: { radius: 80 },
-  lights: { shadowFilter: ERenderLightShadowFilter.SOFT },
+  lights: { shafts: ERenderLightShafts.SHADOWED },
   shadows: { cascades: [20], filter: 0 },
 };
 
@@ -108,7 +108,7 @@ describe("level feature options", () => {
   it("draws every group with the view's own values over the settings'", () => {
     expect(toLevelRendererFeature("ambientOcclusion", SETTINGS, VIEW, true).radius).toBe(2);
     expect(toLevelRendererFeature("grass", SETTINGS, VIEW, true)).toEqual({ ...SETTINGS.grass, radius: 80 });
-    expect(toLevelRendererFeature("lights", SETTINGS, VIEW, true).shadowFilter).toBe(ERenderLightShadowFilter.SOFT);
+    expect(toLevelRendererFeature("lights", SETTINGS, VIEW, true).shafts).toBe(ERenderLightShafts.SHADOWED);
     expect(toLevelRendererFeature("shadows", SETTINGS, VIEW, true)).toEqual({
       ...SETTINGS.shadows,
       cascades: [20],
@@ -156,7 +156,7 @@ describe("level feature options", () => {
       toLevelFeatureOptions({
         antialiasing: ERenderAntialiasing.NONE,
         grass: { isEnabled: false, radius: 5000 },
-        lights: { shadowFilter: "anomaly" },
+        lights: { shadowFilter: "soft", shafts: "anomaly" },
         lod: { ssaA: 20 },
       })
     ).toEqual({ ...mockLevelFeatureOptions(), grass: { radius: 450 } });
