@@ -21,7 +21,7 @@ pub struct RuleDefinition {
   pub when: Option<RuleWhen>,
   /// Condition that must hold as the rule runs. Rules run one by one in name order, so it reads what earlier ones did.
   pub r#if: Option<Condition>,
-  /// Actions it runs, in order. Facts they set wake rules on the next tick.
+  /// Actions it runs, in order, at least one. Facts they set wake rules on the next tick.
   pub r#do: Vec<GameActionCall>,
   /// Whether it runs its actions once in a game and never again.
   #[field(default = false)]

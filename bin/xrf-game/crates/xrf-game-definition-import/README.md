@@ -10,10 +10,11 @@ replace existing files unless forced. `xrf-game import-definitions` runs both.
 Each definition is written with the type the game reads it into, by the `DefinitionWriter` of
 [xrf-game-definition](../xrf-game-definition/README.md):
 
-- Every key of a section it opens is imported or noted. The last notes list, for each section, the keys that nothing
-  read, each once, at the first section that has it, with the number of sections. Left out of them are the SDK's own
-  keys (`$`), those that attach X-Ray's own code (`cform`, `script_binding`, `scheduled`, `ef_*`), and those the game
-  reads of the configs itself, such as the actor's walking speeds.
+- Every key of a section it opens is imported or noted. A number or a switch that is written wrong is imported as X-Ray
+  reads it, with a note. The last notes list, for each section, the keys that nothing read, each once, at the first
+  section that has it, with the number of sections. Left out of them are the SDK's own keys (`$`), those that attach
+  X-Ray's own code (`cform`, `script_binding`, `scheduled`, `ef_*`), and those the game reads of the configs itself,
+  such as the actor's walking speeds.
 - An import writes every field the configs decide, at X-Ray's own default where a key is missing. The writer leaves out
   values equal to the game's default, so the import code contains no game defaults.
 - A field the game does not read, or a value it does not accept, stops the import. It reports every such value of every
@@ -30,8 +31,8 @@ group: `items/ammo.ltx`, `artefacts.ltx`, `consumables.ltx`, `outfits.ltx`, `wea
 class, weight and cost are always written:
 
 - its slot is numbered from 1, where a section numbers from 0;
-- the effects of worn gear and artefacts come from the keys X-Ray reads for the item's class or slot, so a key the
-  engine ignores is not written;
+- the effects of worn gear come from the keys X-Ray reads for the item's class or slot, so a key the engine ignores is
+  not written. Those of an artefact on a belt (`*_restore_speed`) are noted, not imported;
 - `is_listed = false` marks a section missing from the SDK's spawn list (no `$spawn`) and a weapon or ammo that is a
   variant of another section (`parent_section`);
 - the picture is its own texture (`inv_icon`) and its cells on the sheet, unless `$inventory_icon` is off, with the

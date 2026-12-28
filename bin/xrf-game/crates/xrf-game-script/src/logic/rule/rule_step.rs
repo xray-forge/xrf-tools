@@ -96,10 +96,19 @@ impl RuleStep<'_> {
   /// Returns the first tick, `from` or later, at which an interval of `rule` ends. They are counted from the start of
   /// the game, so nothing of them is saved. `None` for a rule that waits for something else, or has run its once.
   fn find_deadline(&self, rule: RuleId, tick: &LogicTick, from: u64) -> Option<u64> {
-    match self.rules.get(rule)?.trigger {
-      RuleTrigger::Interval(interval) if !self.states.is_spent(rule) => Some(tick.find_interval_end(interval, 0, from)),
+    let declared: &DeclaredRule = self.rules.get(rule)?;
+
+    match declared.trigger {
+      RuleTrigger::Interval(interval) if !self.is_spent(rule, declared) => {
+        Some(tick.find_interval_end(interval, 0, from))
+      }
       _ => None,
     }
+  }
+
+  /// Returns whether `id`, which `rule` declares, runs once and has run.
+  fn is_spent(&self, id: RuleId, rule: &DeclaredRule) -> bool {
+    rule.is_once && self.states.has_run(id)
   }
 
   /// Evaluates the condition of `rule` as the game stands, for `wake`.
@@ -115,7 +124,7 @@ impl RuleStep<'_> {
       return;
     };
 
-    if rule.is_once && self.states.is_spent(id) {
+    if self.is_spent(id, rule) {
       return;
     }
 
@@ -149,9 +158,7 @@ impl RuleStep<'_> {
       return;
     }
 
-    if rule.is_once {
-      self.states.spend(id);
-    }
+    self.states.note_run(id);
 
     let actions: Vec<LogicActionOutcome> = api.run_actions(&rule.actions, &wake.roles);
 

@@ -11,6 +11,9 @@ pub(crate) struct ConfigSection<'a> {
 }
 
 impl<'a> ConfigSection<'a> {
+  /// Words by which configs switch something off. X-Ray takes any word that does not switch it on.
+  const OFF_WORDS: [&'static str; 4] = ["off", "no", "false", "0"];
+
   /// Creates a section of `reader`, `name` being its name there.
   pub(crate) fn new(reader: &'a ConfigReader<'a>, name: &'a str, section: &'a Section) -> Self {
     Self { reader, name, section }
@@ -31,14 +34,36 @@ impl<'a> ConfigSection<'a> {
     value
   }
 
+  /// Returns the number of `key` as X-Ray reads it, and notes one that is not wholly a number.
   pub(crate) fn get_f32(self, key: &str) -> Option<f32> {
-    self.get(key)?;
-    self.section.get_f32(key)
+    let text: &str = self.get(key)?;
+    let number: f32 = self.section.get_f32(key)?;
+
+    if text.trim().parse::<f32>().is_err() {
+      let message: String = format!("'{text}' is no number, and is imported as {number}, which X-Ray reads of it");
+
+      self.reader.note_malformed(self.name, key, message);
+    }
+
+    Some(number)
   }
 
+  /// Returns the switch of `key` as X-Ray reads it, and notes a word that is none of its own.
   pub(crate) fn get_bool(self, key: &str) -> Option<bool> {
-    self.get(key)?;
-    self.section.get_bool(key)
+    let text: &str = self.get(key)?;
+    let is_on: bool = self.section.get_bool(key)?;
+
+    if !is_on
+      && !Self::OFF_WORDS
+        .iter()
+        .any(|word| text.trim().eq_ignore_ascii_case(word))
+    {
+      let message: String = format!("'{text}' is neither on nor off, and is imported as off, which X-Ray reads of it");
+
+      self.reader.note_malformed(self.name, key, message);
+    }
+
+    Some(is_on)
   }
 
   pub(crate) fn contains_key(self, key: &str) -> bool {
@@ -66,5 +91,9 @@ impl<'a> ConfigSection<'a> {
 impl LtxSectionRead for ConfigSection<'_> {
   fn get(&self, key: &str) -> Option<&str> {
     Self::get(*self, key)
+  }
+
+  fn get_bool(&self, key: &str) -> Option<bool> {
+    Self::get_bool(*self, key)
   }
 }

@@ -1,5 +1,5 @@
 use serde::{Serialize, Serializer};
-use xrf_game_definition::{DefinitionKey, DefinitionLoader, DefinitionNames};
+use xrf_game_definition::{DefinitionKey, DefinitionKind, DefinitionLoader, DefinitionNames};
 use xrf_game_expression::{ExpressionFact, ExpressionNames};
 use xrf_game_serialization::{StateKeyChanges, StateKeySpace};
 use xrf_text::EditDistance;
@@ -7,6 +7,7 @@ use xrf_text::EditDistance;
 use crate::definition::declared_fact::DeclaredFact;
 use crate::definition::fact_definition::FactDefinition;
 use crate::definition::fact_id::FactId;
+use crate::definition::fact_kind::FactKind;
 use crate::value::fact_type::FactType;
 use crate::value::fact_value::FactValue;
 
@@ -211,6 +212,15 @@ impl ExpressionNames for FactDefinitions {
       id: fact.get_number(),
       r#type: self.get(fact)?.r#type.to_expression_type(),
     })
+  }
+
+  fn is_refused(&self, name: &str) -> bool {
+    let key: DefinitionKey = DefinitionKey {
+      kind: String::from(FactKind::NAME),
+      name: String::from(name),
+    };
+
+    self.find(name).is_none() && self.names.ensure_declared(&key).is_ok()
   }
 
   fn find_closest_fact(&self, name: &str) -> Option<&str> {

@@ -166,6 +166,33 @@ fn warns_of_a_state_nothing_reaches_or_leaves_and_of_a_state_machine_nothing_sta
     read_issue("states.shut.transitions.open.to = open\nstates.shut.transitions.met = { if = met, to = open }")
       .contains("never takes 'states.shut.transitions.met'")
   );
+  assert!(
+    read_issue(
+      "states.shut.transitions.late = { when.after = 5, to = open }\n\
+       states.shut.transitions.soon = { when.after = 1, to = open }"
+    )
+    .contains("never takes 'states.shut.transitions.late'")
+  );
+
+  // A shared transition of a higher priority is taken before the state's own, which alone leads to `lost`.
+  let (_, issues) = read(
+    "[state_machine.door]\nautostart = true\ninitial = shut\ntransitions.open = { to = open, priority = 5 }\n\
+     states.open.final = true\nstates.lost.final = true\nstates.shut.transitions.lost = { if = met, to = lost }\n",
+  );
+
+  assert_eq!(issues.len(), 2, "{issues:?}");
+  assert!(
+    issues
+      .iter()
+      .any(|issue| issue.contains("a state 'lost' that nothing leads to")),
+    "{issues:?}"
+  );
+  assert!(
+    issues
+      .iter()
+      .any(|issue| issue.contains("never takes 'states.shut.transitions.lost'")),
+    "{issues:?}"
+  );
 
   let door = "initial = shut\nstates.shut.final = true\n";
   let (_, issues) = read(&format!(

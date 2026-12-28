@@ -7,7 +7,7 @@ use crate::logic::rule::rule_id::RuleId;
 use crate::logic::state::rule_state::RuleState;
 use crate::logic::wake::world_read::WorldRead;
 
-/// Rules a game has met, with those that run once and have, and those whose condition holds. Saves and digests keep
+/// Rules a game has met, with those that have run, and those whose condition holds. Saves and digests keep
 /// them, so a load runs nothing again, and a rule added to the tree since the save counts as new.
 #[derive(Clone, Debug, Default, Eq, PartialEq, StateSerialize)]
 pub struct RuleStates {
@@ -18,9 +18,9 @@ pub struct RuleStates {
 }
 
 impl RuleStates {
-  /// Returns whether `rule` runs once and has run.
-  pub fn is_spent(&self, rule: RuleId) -> bool {
-    self.find_row(rule).is_ok_and(|index| self.rows[index].is_spent)
+  /// Returns whether `rule` has run in this game.
+  pub fn has_run(&self, rule: RuleId) -> bool {
+    self.find_row(rule).is_ok_and(|index| self.rows[index].has_run)
   }
 
   /// Returns whether the condition that `rule` waits for held when last evaluated.
@@ -35,10 +35,10 @@ impl RuleStates {
     }
   }
 
-  /// Notes that `rule`, which runs once, has run.
-  pub(crate) fn spend(&mut self, rule: RuleId) {
+  /// Notes that `rule` has run.
+  pub(crate) fn note_run(&mut self, rule: RuleId) {
     if let Ok(index) = self.find_row(rule) {
-      self.rows[index].is_spent = true;
+      self.rows[index].has_run = true;
     }
   }
 
@@ -81,7 +81,7 @@ impl RuleStates {
 
     self.rows.extend(met.iter().map(|rule| RuleState {
       rule: *rule,
-      is_spent: false,
+      has_run: false,
       is_holding: false,
     }));
     self.rows.sort_unstable_by_key(|row| row.rule);

@@ -25,8 +25,10 @@ use crate::logic::wake::logic_wake::LogicWake;
 /// Step of the state machines, which evaluates the transitions the tick woke. Nothing else of a state machine is looked
 /// at.
 ///
-/// A state machine takes at most one transition a tick, the first of those woken whose condition holds, so state
-/// machines that move each other never loop within one.
+/// A state machine first takes a transition that a condition or time woke, then hears the tick's events one at a time,
+/// each in the state that the one before left it in. For each it takes the first transition whose condition holds, so
+/// events of one tick lead where they would on ticks of their own, and state machines that move each other never loop
+/// within one.
 pub(crate) struct StateMachineStep<'s> {
   pub(crate) definitions: &'s StateMachineDefinitions,
 }
@@ -35,13 +37,35 @@ pub(crate) struct StateMachineStep<'s> {
 pub(crate) struct StateMachineWakes {
   /// States to enter, asked for by actions or commands.
   requests: Vec<StateMachineRequest>,
+  /// Transitions that a condition or time woke. Those that wait for an event are found once the requests are entered,
+  /// as a state machine hears the events of the tick it starts in.
   transitions: Vec<WokenTransition>,
 }
 
 /// Transition woken by the tick, before its condition is evaluated. Its state machine may be in another state.
 struct WokenTransition {
+  instance: StateMachineInstanceId,
   id: TransitionInstanceId,
   wake: LogicWake,
+}
+
+impl WokenTransition {
+  /// Creates the transition `id` of `definitions`, woken by `wake`.
+  fn new(definitions: &StateMachineDefinitions, id: TransitionInstanceId, wake: LogicWake) -> Option<Self> {
+    let (state_machine, _) = definitions.find_transition(id.transition)?;
+
+    Some(Self {
+      instance: id.get_instance(state_machine),
+      id,
+      wake,
+    })
+  }
+
+  /// Returns whether one transition at most is taken of this one and `other`: one state machine's, woken by one event
+  /// or both by none.
+  fn is_choice_with(&self, other: &Self) -> bool {
+    self.instance == other.instance && self.wake.event == other.wake.event
+  }
 }
 
 impl StateMachineStep<'_> {
@@ -62,8 +86,8 @@ impl StateMachineStep<'_> {
     }
   }
 
-  /// Returns what `tick` wakes of the state machines of `api`, in the order it runs, and queues in `timers` the next
-  /// time of the transitions that are due.
+  /// Returns what `tick` wakes of the state machines of `api` beside its events, and queues in `timers` the next time
+  /// of the transitions that are due.
   pub(crate) fn wake(
     &self,
     api: &mut GameObjectApi<'_>,
@@ -72,7 +96,7 @@ impl StateMachineStep<'_> {
   ) -> StateMachineWakes {
     let mut transitions: Vec<WokenTransition> = Vec::new();
     let mut add = |ids: &mut dyn Iterator<Item = TransitionInstanceId>, wake: &LogicWake| {
-      transitions.extend(ids.map(|id| WokenTransition { id, wake: wake.clone() }));
+      transitions.extend(ids.filter_map(|id| WokenTransition::new(self.definitions, id, wake.clone())));
     };
 
     for state_machine in &tick.state_machines {
@@ -125,24 +149,14 @@ impl StateMachineStep<'_> {
       }
     }
 
-    for (told, wake) in LogicWake::list(&tick.events) {
-      for transition in self.definitions.list_by_event(told.event) {
-        add(&mut self.list_concerned(api, *transition, told), &wake);
-      }
-    }
-
-    // Numbers follow the names of the state machines and then the order their transitions are evaluated in.
-    transitions.sort_by_key(|woken| woken.id);
-    transitions.dedup_by(|next, kept| next.id == kept.id && next.wake.event.is_none());
-
     StateMachineWakes {
       requests: api.context.state_machines.take_requests(),
       transitions,
     }
   }
 
-  /// Enters the states asked for, then takes the transitions of `wakes` that hold, and tells `trace` what became of
-  /// each.
+  /// Enters the states asked for, then takes the transitions of `wakes` and of the events of `tick` that hold, and
+  /// tells `trace` what became of each.
   pub(crate) fn run(
     &self,
     api: &mut GameObjectApi<'_>,
@@ -164,33 +178,68 @@ impl StateMachineStep<'_> {
       });
     }
 
-    for woken in wakes.transitions {
-      trace.wake(LogicId::Transition(woken.id));
-      self.evaluate(api, tick, woken, trace);
+    let mut transitions: Vec<WokenTransition> = wakes.transitions;
+
+    for (told, wake) in LogicWake::list(&tick.events) {
+      for transition in self.definitions.list_by_event(told.event) {
+        transitions.extend(
+          self
+            .list_concerned(api, *transition, told)
+            .filter_map(|id| WokenTransition::new(self.definitions, id, wake.clone())),
+        );
+      }
+    }
+
+    // One state machine after another, each with what no event woke before its events, and the transitions of one
+    // choice in the order they are evaluated.
+    transitions.sort_by_key(|woken| (woken.instance, woken.wake.event, woken.id));
+    // Several things that one condition reads may change in a tick, which wake it once.
+    transitions.dedup_by(|next, kept| next.id == kept.id && next.wake.event.is_none());
+
+    for choice in transitions.chunk_by(WokenTransition::is_choice_with) {
+      let mut is_taken: bool = false;
+
+      for woken in choice {
+        trace.wake(LogicId::Transition(woken.id));
+        is_taken = is_taken || self.evaluate(api, tick, woken, trace);
+      }
     }
   }
 
   /// Takes the transition of `woken` when its state machine is in the state it leaves and its condition holds now.
-  fn evaluate(&self, api: &mut GameObjectApi<'_>, tick: &LogicTick, woken: WokenTransition, trace: &mut LogicTrace) {
-    let WokenTransition { id, mut wake } = woken;
-    let Some((state_machine, transition)) = self.definitions.find_transition(id.transition) else {
-      return;
+  /// Returns whether it does.
+  fn evaluate(
+    &self,
+    api: &mut GameObjectApi<'_>,
+    tick: &LogicTick,
+    woken: &WokenTransition,
+    trace: &mut LogicTrace,
+  ) -> bool {
+    let WokenTransition { instance, id, wake } = woken;
+    let (instance, id): (StateMachineInstanceId, TransitionInstanceId) = (*instance, *id);
+    let Some((_, transition)) = self.definitions.find_transition(id.transition) else {
+      return false;
     };
-    let instance: StateMachineInstanceId = id.get_instance(state_machine);
     let Some((row, state)) = api.context.state_machines.find_declared(self.definitions, instance) else {
-      return;
+      return false;
     };
 
-    // A state machine that moved this tick was woken in a state it has left.
-    if row.entered == tick.number || state.is_final || !transition.leaves(&state.name) {
-      return;
+    if state.is_final || !transition.leaves(&state.name) {
+      return false;
+    }
+
+    // What no event woke was woken in the state that a request left this tick.
+    if wake.event.is_none() && row.entered == tick.number {
+      return false;
     }
 
     if let TransitionTrigger::After(time) = &transition.trigger
       && tick.number < tick.find_end(*time, row.entered)
     {
-      return;
+      return false;
     }
+
+    let mut wake: LogicWake = wake.clone();
 
     if let Some(subject) = id.subject {
       wake.roles = wake.roles.with_subject(subject);
@@ -210,7 +259,7 @@ impl StateMachineStep<'_> {
         },
       );
 
-      return;
+      return false;
     }
 
     let mut actions: Vec<LogicActionOutcome> = api.run_actions(&transition.actions, &wake.roles);
@@ -232,6 +281,8 @@ impl StateMachineStep<'_> {
         actions,
       },
     );
+
+    true
   }
 
   /// Puts `id` in `state` and runs the actions of entering it.

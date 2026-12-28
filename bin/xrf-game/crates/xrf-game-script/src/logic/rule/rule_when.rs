@@ -6,8 +6,9 @@ use crate::event::declaration::event_definition::EventKind;
 /// What a rule waits for: one of these.
 #[derive(Clone, Debug, Definition)]
 pub struct RuleWhen {
-  /// Facts, each change of which runs the rule while its `if` holds: `changed = brought`. What the `if` reads beside
-  /// them does not run it, so it may ask for what nothing tells to have changed, such as health.
+  /// Facts whose changes run the rule while its `if` holds, once a tick however many there were: `changed = brought`.
+  /// What the `if` reads beside them does not run it, so it may ask for what nothing tells to have changed, such as
+  /// health.
   pub changed: Vec<DefinitionReference<FactKind>>,
   /// Event the rule runs at, once for each: one of the game's own, such as `death`, or one that a definition declares.
   /// Its `if` and its actions may name the event's entities by their roles, such as `subject`.

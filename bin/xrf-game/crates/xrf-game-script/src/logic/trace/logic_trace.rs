@@ -15,6 +15,8 @@ pub struct LogicTrace {
   firings: VecDeque<LogicFiring>,
   /// Those that were woken.
   entries: HashMap<LogicId, LogicTraceEntry>,
+  /// Whether the log was told of more events than a tick takes.
+  pub(crate) is_flood_told: bool,
 }
 
 impl LogicTrace {

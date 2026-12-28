@@ -97,8 +97,12 @@ do.1 = { action = set_fact, fact = medic_died }
   do.1 = { action = emit_event, event = jup_b32.signal, roles.subject = subject, roles.scanner = item }
   ```
 
-  It is heard on the next tick, and saved until then. No action emits one of the game's own. An event nothing emits, or
-  nothing waits for, is a warning. `EventDefinitions` holds both sorts.
+  It is heard on the next tick, and saved until then. No action emits one of the game's own. An event nothing emits, one
+  nothing waits for, and a role that a listener names and no action fills are warnings. `EventDefinitions` holds both
+  sorts.
+- **Events that never end.** Rules that always emit what the others of a round run at are refused at load. Where an `if`
+  might end the round, nothing can tell before play: then at most `LogicEvent::MAX_EMITTED` events wait for the next
+  tick, further actions emit none, and the log names the rule that ran last.
 
 - **Whom an event concerns.** Its `if` and its actions name them by role, as in `if = subject == guide and killer ==
 actor`: `subject` in each of the game's own, and those of the table. A rule that names a role its event does not have
@@ -107,9 +111,10 @@ actor`: `subject` in each of the game's own, and those of the table. A rule that
   each evaluated on what those before it left, and after them the state machines. Two rules that wait for one fact, and
   each clear it, therefore give one reward.
 - **A fact a rule sets** wakes rules on the next tick, never in the same one.
-- **`RuleStates`** is saved: the rules the game has met, those with `once` that have run, and those whose `if` holds. A
-  load runs nothing again. A rule whose definition changed since the save, or that of a fact it reads, is evaluated once
-  more: a corrected condition runs it, and one that held and still holds does not.
+- **`RuleStates`** is saved: the rules the game has met, those that have run, and those whose `if` holds. A load runs
+  nothing again, nor does a rule that ran before its definition gained `once`. A rule whose definition changed since
+  the save, or that of a fact it reads, is evaluated once more: a corrected condition runs it, and one that held and
+  still holds does not.
 - **`LogicTrace`** keeps for tools, outside saves and digests, the latest runs of rules and state machines: what woke
   each, each term of its condition, and whether each action was done. For each rule and transition it also counts how
   often it was triggered, evaluated and fired (`LogicStats`), and keeps why the latest event did not fire it.
@@ -137,8 +142,14 @@ states.done.final = true
   queue (`LogicTimers`).
 - **Which is taken.** The first woken that holds, in the order written, those of the state before the shared
   `transitions`, which leave every state but final ones and the one each leads to. A higher `priority` goes before all
-  others. A state machine takes at most one a tick, so none loops within a tick. The transition's `do` runs first, then
-  the new state's `enter`. Each has a name, by which tools show it and a mod changes it.
+  others. The transition's `do` runs first, then the new state's `enter`. Each has a name, by which tools show it and a
+  mod changes it.
+- **Several events in a tick.** A state machine first takes what a condition or time woke, one transition at most. It
+  then hears the tick's events one at a time, in the order told, each in the state the one before led to, as if each had
+  a tick of its own: a creature hit and killed in one tick goes to `wounded` and on to `dead`. A `priority` therefore
+  chooses among the transitions of one event, never between events. What the new state waits for by condition or time is
+  looked at on the next tick, so none loops within one, and what reads a state never sees one passed within a tick. A
+  state machine that a rule starts hears the events that the rule emits beside it.
 - **What reads a state** (`in_state`) wakes on the next tick, as for a fact.
 - **One definition for several entities.** With `subject = true` a state machine runs for an entity, and for any number
   at once, each in a state of its own:
@@ -170,7 +181,8 @@ states.done.final = true
 - **Refused at load:** a state that is not there, a transition out of a final state, one that would be evaluated only
   once with nothing to fall back on, states that pass to each other without waiting, an entity its event does not have,
   and a subject left out where one is needed, or given where none is. A state nothing leads to, one nothing leaves that
-  is not final, a transition another is always taken before, and a state machine nothing starts are warnings.
+  is not final, a transition another is always taken before, be it a shared one or a shorter `after`, and a state
+  machine nothing starts are warnings.
 
 ## Hooks
 

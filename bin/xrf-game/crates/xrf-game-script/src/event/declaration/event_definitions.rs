@@ -11,11 +11,8 @@ use crate::event::declaration::event_definition::EventDefinition;
 use crate::event::declaration::event_id::EventId;
 use crate::event::script_event_kind::ScriptEventKind;
 use crate::event::script_object_event::ScriptObjectEvent;
-use crate::function::action::game_action_call::GameActionCall;
 use crate::function::world::emit_event_action::EmitEventAction;
 use crate::logic::logic_event::LogicEvent;
-use crate::logic::rule::rule_definitions::RuleDefinitions;
-use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
 
 /// Events of a game by id and by name: its own, which code tells, and those its definitions declare. They are read once
 /// at its start and never saved or digested.
@@ -82,38 +79,6 @@ impl EventDefinitions {
     }
 
     Self::new(events)
-  }
-
-  /// Warns of each declared event that no action of `rules` or `state_machines` emits, and each that nothing waits for.
-  /// Skipped after a failure, as what was refused may be what does.
-  pub fn check_used(
-    &self,
-    loader: &mut DefinitionLoader,
-    rules: &RuleDefinitions,
-    state_machines: &StateMachineDefinitions,
-  ) {
-    if loader.has_failures() {
-      return;
-    }
-
-    let actions = rules
-      .iter()
-      .flat_map(|(_, rule)| &rule.actions)
-      .chain(state_machines.iter().flat_map(|(_, it)| it.list_actions()));
-    let emitted: BTreeSet<&str> = actions
-      .filter_map(GameActionCall::get_emitted)
-      .map(|emitted| emitted.event.get_name())
-      .collect();
-
-    for (id, event) in self.iter().filter(|(_, event)| event.native.is_none()) {
-      if !emitted.contains(event.name.as_str()) {
-        loader.push_warning::<EventDefinition>(&event.name, "is never emitted: no action 'emit_event' names it");
-      }
-
-      if !rules.waits_for(id) && !state_machines.waits_for(id) {
-        loader.push_warning::<EventDefinition>(&event.name, "wakes nothing: no rule or state machine waits for it");
-      }
-    }
   }
 
   /// Returns the event `event`, or `None` for an id of other definitions.

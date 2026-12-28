@@ -489,6 +489,94 @@ fn runs_one_definition_for_several_subjects_each_moved_by_its_own_events() {
   assert_eq!(get(stepper.get_state(), "opened"), FactValue::Integer(1));
 }
 
+/// A lock that takes two keys in either order, and counts three knocks.
+const LOCK: &str = "\
+[fact.knocks]
+type = integer
+
+[event.first]
+
+[event.second]
+
+[event.knock]
+
+[state_machine.lock]
+initial = shut
+states.shut.transitions.by_first = { when.event = first, to = took_first }
+states.shut.transitions.by_second = { when.event = second, to = took_second }
+states.shut.transitions.knocked = { when.event = knock, to = shut, do.1 = { action = add_fact, fact = knocks } }
+states.took_first.transitions.open = { when.event = second, to = open }
+states.took_second.transitions.open = { when.event = first, to = open }
+states.open.final = true
+
+[rule.begin]
+if = knocks == 0
+do.1 = { action = start_state_machine, state_machine = lock }
+do.2 = { action = emit_event, event = knock }
+do.3 = { action = emit_event, event = knock }
+do.4 = { action = emit_event, event = knock }
+
+[rule.unlock]
+if = knocks == 3
+do.1 = { action = emit_event, event = second }
+do.2 = { action = emit_event, event = first }
+";
+
+#[test]
+fn hears_each_event_of_a_tick_in_the_state_that_the_one_before_led_to() {
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, open(LOCK));
+
+  step(&mut stepper, 4);
+
+  assert_eq!(
+    list_fired(stepper.get_state()),
+    [
+      "0 begin",
+      "1 lock shut",
+      "1 lock shut",
+      "1 lock shut",
+      "1 lock shut",
+      "2 unlock",
+      "3 lock took_second",
+      "3 lock open",
+    ],
+    "the knocks were emitted beside the lock's start"
+  );
+}
+
+#[test]
+fn a_creature_hit_and_killed_in_one_tick_ends_dead() {
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(
+    TICK,
+    open(
+      "\
+[state_machine.prey]
+initial = calm
+subject = true
+transitions.killed = { when.event = death, to = dead }
+states.calm.transitions.hurt = { when.event = hit, to = wounded }
+states.wounded.transitions.calm = { when.after = 5, to = calm }
+states.dead.final = true
+
+[rule.hunted]
+when.event = item_added
+do.1 = { action = start_state_machine, state_machine = prey, entity = subject }
+",
+    ),
+  );
+
+  stepper.step([start_for("prey", 7)]).expect("a step");
+  stepper
+    .step([emit("hit", Some(7)), emit("death", Some(7))])
+    .expect("a step");
+
+  assert_eq!(list_states(stepper.get_state(), "prey"), ["7 dead"]);
+  assert_eq!(
+    list_fired(stepper.get_state()),
+    ["0 prey calm 7", "1 prey wounded 7", "1 prey dead 7"]
+  );
+}
+
 #[test]
 fn starts_for_the_entity_of_an_action_and_refuses_a_subject_too_many_or_missing() {
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, open(DOORS));

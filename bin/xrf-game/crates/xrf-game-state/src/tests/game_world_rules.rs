@@ -9,8 +9,8 @@ use xrf_game_health::LastHit;
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::ObjectId;
 use xrf_game_script::{
-  EventDefinitions, GameAction, GameObjectApi, LogicCause, LogicFiring, LogicSource, LogicStats, RuleDefinitions,
-  RuleId, SetHealthAction,
+  EventDefinitions, GameAction, GameObjectApi, LogicCause, LogicEvent, LogicFiring, LogicSource, LogicStats,
+  RuleDefinitions, RuleId, SetHealthAction,
 };
 use xrf_game_serialization::StateReadNote;
 
@@ -323,6 +323,84 @@ do.1 = { action = set_fact, fact = opened }
 
   assert_eq!(list_fired(added.get_state()), ["0 a_told", "0 added"]);
   assert_eq!(Arc::strong_count(&added.get_state().static_data.world_rules), 1);
+}
+
+#[test]
+fn a_rule_that_ran_before_it_was_made_to_run_once_runs_no_second_time() {
+  const RULES: &str = "\
+[fact.opened]
+
+[fact.paid]
+type = integer
+
+[rule.pays]
+when.changed = opened
+if = opened
+do.1 = { action = add_fact, fact = paid }
+";
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, with(state(), RULES));
+
+  stepper.step([set("opened", "true")]).expect("a step");
+
+  let game: &GameState = stepper.get_state();
+  let body: Vec<u8> = game
+    .take_saved()
+    .encode(&game.static_data.get_state_keys())
+    .expect("a save");
+  let mut corrected: GameState = with(state(), &RULES.replacen("if = opened", "if = opened\nonce = true", 1));
+  let (saved, _): (GameSaved, Vec<StateReadNote>) = corrected.read_saved(&body).expect("read");
+
+  corrected.load_saved(saved).expect("loaded");
+
+  let mut corrected: LoopStepper<GameState> = LoopStepper::new(TICK, corrected);
+
+  for stepper in [&mut stepper, &mut corrected] {
+    stepper.step([set("opened", "false")]).expect("a step");
+    stepper.step([set("opened", "true")]).expect("a step");
+  }
+
+  assert_eq!(get(stepper.get_state(), "paid"), FactValue::Integer(2));
+  assert_eq!(get(corrected.get_state(), "paid"), FactValue::Integer(1));
+}
+
+/// Each event comes back as two while `opened` holds, which a check at load cannot tell from a rule that ends.
+#[test]
+fn events_that_multiply_stop_at_a_limit_and_the_game_goes_on() {
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(
+    TICK,
+    with(
+      state(),
+      "\
+[fact.opened]
+
+[event.echo]
+
+[rule.shout]
+if = opened
+do.1 = { action = emit_event, event = echo }
+
+[rule.answer]
+when.event = echo
+if = opened
+do.1 = { action = emit_event, event = echo }
+do.2 = { action = emit_event, event = echo }
+",
+    ),
+  );
+
+  stepper.step([set("opened", "true")]).expect("a step");
+
+  for _ in 0..15 {
+    stepper.step([]).expect("a step");
+  }
+
+  assert_eq!(
+    stepper.get_state().progress.emitted_events.len(),
+    LogicEvent::MAX_EMITTED
+  );
+
+  stepper.step([set("opened", "false")]).expect("a step");
+  assert!(stepper.get_state().progress.emitted_events.is_empty());
 }
 
 /// The callbacks of the same attack are counted in `game_scripts`: two shots, two hits and a death.

@@ -8682,7 +8682,7 @@
           "name": "emit_event",
           "kind": "action",
           "subject": "none",
-          "about": "Emits an event that a definition declares. Rules and state machines hear it on the next tick.",
+          "about": "Emits an event that a definition declares. Rules and state machines hear it on the next tick, 1024 events at most.",
           "parameters": [
             {
               "name": "event",
@@ -13037,7 +13037,7 @@
             },
             {
               "name": "do",
-              "about": "Actions it runs, in order. Facts they set wake rules on the next tick.",
+              "about": "Actions it runs, in order, at least one. Facts they set wake rules on the next tick.",
               "shape": "records",
               "part": "do",
               "default": null,
@@ -13070,7 +13070,7 @@
           "fields": [
             {
               "name": "changed",
-              "about": "Facts, each change of which runs the rule while its `if` holds: `changed = brought`. What the `if` reads beside them does not run it, so it may ask for what nothing tells to have changed, such as health.",
+              "about": "Facts whose changes run the rule while its `if` holds, once a tick however many there were: `changed = brought`. What the `if` reads beside them does not run it, so it may ask for what nothing tells to have changed, such as health.",
               "shape": "list",
               "value": {
                 "schema": {
@@ -13151,7 +13151,7 @@
                   },
                   {
                     "name": "emit_event",
-                    "about": "Emits an event that a definition declares. Rules and state machines hear it on the next tick."
+                    "about": "Emits an event that a definition declares. Rules and state machines hear it on the next tick, 1024 events at most."
                   },
                   {
                     "name": "knock_down",
@@ -13531,7 +13531,7 @@
             },
             {
               "name": "states",
-              "about": "Its states.",
+              "about": "Its states, at least the initial one.",
               "shape": "map",
               "part": "states",
               "default": null,
@@ -13624,7 +13624,7 @@
                   },
                   {
                     "name": "emit_event",
-                    "about": "Emits an event that a definition declares. Rules and state machines hear it on the next tick."
+                    "about": "Emits an event that a definition declares. Rules and state machines hear it on the next tick, 1024 events at most."
                   },
                   {
                     "name": "knock_down",
@@ -14029,7 +14029,7 @@
           "fields": [
             {
               "name": "changed",
-              "about": "Facts, at each change of which it is evaluated: `changed = brought`. What its `if` reads beside them does not wake it, so it may ask for what nothing tells to have changed, such as health.",
+              "about": "Facts at whose changes it is evaluated, once a tick however many there were: `changed = brought`. What its `if` reads beside them does not wake it, so it may ask for what nothing tells to have changed, such as health.",
               "shape": "list",
               "value": {
                 "schema": {
@@ -14139,7 +14139,7 @@
             },
             {
               "name": "ammo",
-              "about": "Ammo the weapon takes. A new weapon is loaded with the first.",
+              "about": "Ammo the weapon takes, at least one. A new weapon is loaded with the first.",
               "shape": "list",
               "value": {
                 "schema": {

@@ -68,7 +68,7 @@ impl GameDocsSchema {
       Some("number") => format!("number{}", Self::describe_bounds(schema)),
       Some("string") => String::from(match schema.get("format").and_then(Value::as_str) {
         Some("condition") => "condition",
-        Some("entity") => "entity: actor, subject, killer, attacker or a fact that holds one",
+        Some("entity") => "entity: actor, a role of the event waited for, such as subject, or a fact that holds one",
         _ => "text",
       }),
       Some("array") => Self::describe_list(schema),

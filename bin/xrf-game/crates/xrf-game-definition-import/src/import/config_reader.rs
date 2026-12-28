@@ -16,6 +16,8 @@ pub(crate) struct ConfigReader<'a> {
   sections: HashMap<&'a str, &'a Section>,
   /// Keys read of each section opened. A cell, since many sections are held and read at a time.
   read: RefCell<BTreeMap<String, BTreeSet<String>>>,
+  /// Notes of values that are not what their key takes, each key of a section once, in the order read.
+  malformed: RefCell<Vec<DefinitionImportNote>>,
 }
 
 impl<'a> ConfigReader<'a> {
@@ -40,6 +42,7 @@ impl<'a> ConfigReader<'a> {
       system,
       sections: system.iter().collect(),
       read: RefCell::default(),
+      malformed: RefCell::default(),
     }
   }
 
@@ -65,6 +68,21 @@ impl<'a> ConfigReader<'a> {
     if let Some(keys) = self.read.borrow_mut().get_mut(name) {
       keys.insert(String::from(key));
     }
+  }
+
+  /// Notes that the value of `key` in the section `name` is not what it takes, which `message` says.
+  pub(crate) fn note_malformed(&self, name: &str, key: &str, message: String) {
+    let note: DefinitionImportNote = DefinitionImportNote::of_key(name, key, message);
+    let mut notes = self.malformed.borrow_mut();
+
+    if !notes.contains(&note) {
+      notes.push(note);
+    }
+  }
+
+  /// Takes the notes of malformed values.
+  pub(crate) fn take_malformed(&self) -> Vec<DefinitionImportNote> {
+    self.malformed.take()
   }
 
   /// Returns a note for each opened section with keys that nothing read, except [`Self::ENGINE_KEYS`] and the SDK's own

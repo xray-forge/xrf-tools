@@ -12,8 +12,8 @@ use xrf_game_health::{ArmorDefinition, ArmorDefinitions, CreatureHealthDefinitio
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions};
 use xrf_game_navigation::CreatureLocomotionDefinition;
 use xrf_game_script::{
-  ConditionReads, EventDefinition, EventDefinitions, RuleDefinition, RuleDefinitions, StateMachineDefinition,
-  StateMachineDefinitions, WorldRead,
+  ConditionReads, EventChecks, EventDefinition, EventDefinitions, RuleDefinition, RuleDefinitions,
+  StateMachineDefinition, StateMachineDefinitions, WorldRead,
 };
 use xrf_game_weapons::{AmmoDefinition, WeaponDefinition, WeaponDefinitions, WeaponHudDefinition, WeaponKind};
 use xrf_spawn::ClsId;
@@ -62,10 +62,19 @@ impl GameDefinitions {
     let state_machines: StateMachineDefinitions = StateMachineDefinitions::read(loader, &facts, &events);
     let rules: RuleDefinitions = RuleDefinitions::read(loader, &facts, &events, &state_machines);
 
-    Self::check_weapons(loader, &items, &weapons);
-    Self::check_armors(loader, &items, &armors);
     state_machines.check_started(loader, &rules);
-    events.check_used(loader, &rules, &state_machines);
+    EventChecks {
+      events: &events,
+      rules: &rules,
+      state_machines: &state_machines,
+    }
+    .check(loader);
+
+    // After a failure what is missing may be what was refused.
+    if !loader.has_failures() {
+      Self::check_weapons(loader, &items, &weapons);
+      Self::check_armors(loader, &items, &armors);
+    }
 
     Self {
       effects,

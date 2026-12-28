@@ -89,24 +89,25 @@ fn refuses_a_call_by_its_function_its_entity_its_arguments_and_the_type_of_its_a
     ("helth(actor) > 1", "'helth' is no function (character 1)"),
     (
       "health() > 1",
-      "'health' is asked of an entity: write 'subject', 'killer', 'actor' or a fact that holds one (character 8)",
+      "'health' is asked of an entity: write 'actor', a role such as 'subject', or a fact that holds one (character 8)",
     ),
     (
       "health(7) > 1",
-      "'7' is no entity: write 'subject', 'killer', 'actor' or a fact that holds one (character 8)",
+      "'7' is no entity: write 'actor', a role such as 'subject', or a fact that holds one (character 8)",
     ),
     (
       "health(robbed) > 1",
-      "the fact 'robbed' holds no entity: write 'subject', 'killer', 'actor' or a fact that holds one (character 8)",
+      "the fact 'robbed' holds no entity: write 'actor', a role such as 'subject', or a fact that holds one (character \
+       8)",
     ),
     (
       "health(gide) > 1",
-      "'gide' is no entity: write 'subject', 'killer', 'actor' or a fact that holds one; did you mean 'guide'? \
+      "'gide' is no entity: write 'actor', a role such as 'subject', or a fact that holds one; did you mean 'guide'? \
        (character 8)",
     ),
     (
       "health(robed) > 1",
-      "'robed' is no entity: write 'subject', 'killer', 'actor' or a fact that holds one (character 8)",
+      "'robed' is no entity: write 'actor', a role such as 'subject', or a fact that holds one (character 8)",
     ),
     ("item_count(actor, rope) > 1", "'item_count' refused (character 19)"),
     ("item_count(actor) > 1", "'item_count' refused (character 17)"),
@@ -167,12 +168,12 @@ fn refuses_an_entity_that_is_not_compared_with_another() {
     ),
     (
       "subject == gide",
-      "'gide' is no entity: write 'subject', 'killer', 'actor' or a fact that holds one; did you mean 'guide'? \
+      "'gide' is no entity: write 'actor', a role such as 'subject', or a fact that holds one; did you mean 'guide'? \
        (character 12)",
     ),
     (
       "subject == attacker",
-      "'attacker' is no entity: write 'subject', 'killer', 'actor' or a fact that holds one (character 12)",
+      "'attacker' is no entity: write 'actor', a role such as 'subject', or a fact that holds one (character 12)",
     ),
     ("wanted == actor", "'actor' is no item (character 11)"),
   ] {

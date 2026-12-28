@@ -8,7 +8,7 @@ use crate::event::declaration::event_id::EventId;
 use crate::function::game_action::GameAction;
 use crate::logic::logic_event::LogicEvent;
 
-/// Emits an event that a definition declares. Rules and state machines hear it on the next tick.
+/// Emits an event that a definition declares. Rules and state machines hear it on the next tick, 1024 events at most.
 #[derive(Clone, Debug, Definition)]
 pub struct EmitEventAction {
   /// Event to emit.
@@ -31,6 +31,10 @@ impl GameAction for EmitEventAction {
   }
 
   fn run(&self, api: &mut GameObjectApi<'_>, (): ()) -> bool {
+    if api.context.emitted_events.len() >= LogicEvent::MAX_EMITTED {
+      return false;
+    }
+
     let events: &EventDefinitions = api.context.event_definitions;
     let Some(event): Option<EventId> = events.find(self.event.get_name()) else {
       return false;

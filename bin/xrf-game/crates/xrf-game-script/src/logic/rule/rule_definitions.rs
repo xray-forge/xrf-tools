@@ -10,6 +10,7 @@ use crate::event::declaration::event_id::EventId;
 use crate::function::expression::game_expression_functions::GameExpressionFunctions;
 use crate::logic::condition::logic_roles::LogicRoles;
 use crate::logic::rule::declared_rule::DeclaredRule;
+use crate::logic::rule::rule_checks::RuleChecks;
 use crate::logic::rule::rule_definition::RuleDefinition;
 use crate::logic::rule::rule_id::RuleId;
 use crate::logic::rule::rule_trigger::RuleTrigger;
@@ -32,7 +33,8 @@ impl RuleDefinitions {
   /// functions. Read them after those.
   ///
   /// It is a failure for a rule to wait for nothing or for two things, to do nothing, to name an entity that what it
-  /// waits for does not have, or to ask for a state that a state machine does not have.
+  /// waits for does not have, to ask for a state that a state machine does not have, or to run at what it emits without
+  /// end.
   pub fn read(
     loader: &mut DefinitionLoader,
     facts: &FactDefinitions,
@@ -74,6 +76,11 @@ impl RuleDefinitions {
     }
 
     declared.index(facts, events);
+    RuleChecks {
+      rules: &declared,
+      events,
+    }
+    .check(loader);
 
     declared
   }

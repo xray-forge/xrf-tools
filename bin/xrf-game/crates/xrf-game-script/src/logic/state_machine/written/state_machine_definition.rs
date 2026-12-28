@@ -28,7 +28,7 @@ pub struct StateMachineDefinition {
   /// entity leaves the game.
   #[field(default = false)]
   pub subject: bool,
-  /// Its states.
+  /// Its states, at least the initial one.
   pub states: BTreeMap<String, StateDefinition>,
   /// Transitions out of every state that is not final, but for the state each leads to. Of one priority, those of the
   /// state itself go first.

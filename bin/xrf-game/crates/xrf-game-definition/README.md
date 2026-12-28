@@ -49,6 +49,9 @@ modes = single, automatic
 A layer is the base game or a mod, and later ones build on earlier ones. Only a header marked `!` changes an
 existing definition, and only one marked `!!` deletes it.
 
+The game loads one layer so far, a tree's whole `definitions` directory. In it `!` changes what another file declares,
+two files that set one field are refused, and `!!` finds nothing to delete.
+
 ```ltx
 ![weapon.wpn_ak74]
 fire.rate = 600

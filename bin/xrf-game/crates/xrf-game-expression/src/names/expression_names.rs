@@ -5,6 +5,9 @@ pub trait ExpressionNames {
   /// Returns the fact `name`, if it is declared.
   fn find_fact(&self, name: &str) -> Option<ExpressionFact>;
 
+  /// Returns whether the fact `name` is declared by a definition that was refused, so the name is no mistake.
+  fn is_refused(&self, name: &str) -> bool;
+
   /// Returns the declared name closest to the misspelt `name`, if any is close.
   fn find_closest_fact(&self, name: &str) -> Option<&str>;
 

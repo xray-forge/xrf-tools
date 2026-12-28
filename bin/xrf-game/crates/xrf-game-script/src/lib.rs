@@ -23,6 +23,7 @@ pub use crate::callback::callback_kind::CallbackKind;
 pub use crate::callback::callback_set::CallbackSet;
 pub use crate::callback::script_callbacks::{ScriptCallback, ScriptCallbacks};
 pub use crate::event::declaration::declared_event::DeclaredEvent;
+pub use crate::event::declaration::event_checks::EventChecks;
 pub use crate::event::declaration::event_definition::{EventDefinition, EventKind};
 pub use crate::event::declaration::event_definitions::EventDefinitions;
 pub use crate::event::declaration::event_id::EventId;

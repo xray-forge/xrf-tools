@@ -49,6 +49,7 @@ impl ExpressionEntity {
         "the fact '{text}' holds no entity: {}",
         Self::describe_all(scope)
       )),
+      None if scope.facts.is_refused(text) => Err(Self::describe_refused(text)),
       None => {
         let advice: String = scope
           .facts
@@ -79,9 +80,25 @@ impl ExpressionEntity {
     }
   }
 
+  /// Returns the reason the fact `name`, whose definition was refused, cannot be read.
+  pub(crate) fn describe_refused(name: &str) -> String {
+    format!("the definition of the fact '{name}' has an error of its own")
+  }
+
   /// Returns the ways to write an entity in `scope`, as advice.
+  ///
+  /// The roles in scope are those of every event, so one is only an example.
   pub(crate) fn describe_all(scope: ExpressionScope<'_>) -> String {
-    format!("write {} or a fact that holds one", Self::list_words(scope))
+    let role: Option<&ExpressionRole> = scope.find_role(ExpressionRole::SUBJECT).or_else(|| scope.roles.first());
+
+    match role {
+      Some(role) => format!(
+        "write '{}', a role such as '{}', or a fact that holds one",
+        Self::ACTOR,
+        role.get_name()
+      ),
+      None => format!("write '{}' or a fact that holds one", Self::ACTOR),
+    }
   }
 
   /// Returns the words that name an entity in `scope`, quoted: `'subject', 'actor'`.

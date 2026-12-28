@@ -22,7 +22,8 @@ bullets.plates.1 = { bones = [bip01_spine, bip01_spine1], armor = 0.3 }
 burn = 0.1
 ```
 
-- A header is the kind, then the definition's own name: lowercase letters, digits, `_` and `-`.
+- A header is the kind, then the definition's own name: lowercase letters, digits, `_` and `-`. Dots group names, as in
+  `[fact.jup_b32.found]`.
 - An item that protects or fires is two definitions of one name: its `item`, and its `armor` or `weapon`.
 - A dot goes one level deeper, in a header or in a field. `protection.burn` under `[armor.my_vest]` means the same.
 - A list of values stands on one line, split by commas, with or without square brackets around it. A list of records is
@@ -32,8 +33,9 @@ burn = 0.1
 - A condition joins facts and functions by `and`, `or`, `not` and brackets, as in
   `robbed and item_count(actor, medkit) >= 2`. The game's functions are on the page of [scripts](../scripts.md).
 - `;` and `//` start a comment. A text holding either stands in quotes, and so does one starting with `[` or `{`.
-- A header starting with `!` changes a definition declared already: `![armor.my_vest]`. Without the mark, a second
-  definition of one name is refused.
+- A header starting with `!` changes a definition that another file declares: `![armor.my_vest]`. Without the mark, a
+  second definition of one name is refused. Under it a line sets a field, `!weight` unsets one, and `>` and `<` add to a
+  list and take from it: `>bullets.plates = { bones = [bip01_head], armor = 0.1 }`.
 
 A template names every field of its kind. Copy it into `definitions`, name the definition, fill in what is left empty,
 and take the `;` off the other fields you want. `xrf-game validate-configs --root <tree>` then tells every mistake with

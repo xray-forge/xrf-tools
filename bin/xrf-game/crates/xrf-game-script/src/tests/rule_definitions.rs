@@ -163,8 +163,8 @@ fn checks_an_action_by_the_fields_and_values_its_name_picks() {
     (
       "action = stagger, entity = gide",
       [
-        "do.1.entity: 'gide' is no entity: write 'attacker', 'item', 'killer', 'subject', 'volume', 'actor' or a \
-       fact that holds one; did you mean 'guide'?",
+        "do.1.entity: 'gide' is no entity: write 'actor', a role such as 'subject', or a fact that holds one; did you \
+         mean 'guide'?",
       ]
       .as_slice(),
     ),
@@ -179,8 +179,8 @@ fn checks_an_action_by_the_fields_and_values_its_name_picks() {
     (
       "action = set_fact, fact = guide, value = 7",
       [
-        "do.1: cannot set the fact 'guide': '7' is no entity: write 'attacker', 'item', 'killer', 'subject', 'volume', \
-         'actor' or a fact that holds one",
+        "do.1: cannot set the fact 'guide': '7' is no entity: write 'actor', a role such as 'subject', or a fact that \
+         holds one",
       ]
       .as_slice(),
     ),

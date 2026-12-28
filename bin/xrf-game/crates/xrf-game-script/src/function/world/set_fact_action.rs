@@ -71,7 +71,10 @@ impl GameAction for SetFactAction {
     // A definition may have the name of an entity, so the fact tells which of the two the text is.
     match self.get_entity() {
       Some(entity) if definitions.holds_entity(fact) => {
-        let entity: Option<ObjectId> = api.find_entity(entity);
+        // The event of an item removed names what has left the game.
+        let entity: Option<ObjectId> = api
+          .find_entity(entity)
+          .filter(|entity| api.context.objects.get_records().contains(*entity));
 
         entity.is_some_and(|entity| api.context.facts.set_entity(definitions, fact, entity).is_ok())
       }

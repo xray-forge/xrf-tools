@@ -54,6 +54,10 @@ impl ExpressionNames for Names {
       .map(|((_, r#type), id)| ExpressionFact { id, r#type: *r#type })
   }
 
+  fn is_refused(&self, name: &str) -> bool {
+    name == "broken"
+  }
+
   fn find_closest_fact(&self, name: &str) -> Option<&str> {
     match name {
       "robed" => Some("robbed"),

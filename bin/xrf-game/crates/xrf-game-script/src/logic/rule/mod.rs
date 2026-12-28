@@ -1,6 +1,7 @@
 //! Rules as definitions declare them.
 
 pub(crate) mod declared_rule;
+pub(crate) mod rule_checks;
 pub(crate) mod rule_definition;
 pub(crate) mod rule_definitions;
 pub(crate) mod rule_id;

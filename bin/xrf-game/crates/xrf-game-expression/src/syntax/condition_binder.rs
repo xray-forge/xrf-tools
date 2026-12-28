@@ -35,6 +35,10 @@ impl ConditionBinder<'_, '_> {
         .map_err(|problem| self.refuse(name.start, problem));
     }
 
+    if self.scope.facts.is_refused(name.text) {
+      return Err(self.refuse(name.start, ExpressionEntity::describe_refused(name.text)));
+    }
+
     let fact: ExpressionFact = self.scope.facts.find_fact(name.text).ok_or_else(|| {
       let advice: String = self
         .scope

@@ -26,10 +26,10 @@ impl GameRuleReading {
   /// Reads the rule `id`, which `rule` declares.
   pub(crate) fn read(stepper: &LoopStepper<GameState>, id: RuleId, rule: &DeclaredRule) -> Self {
     let state: &GameState = stepper.get_state();
+    let row: GameRuleListRow = GameRuleListRow::read(state, id, rule);
     let entry: Option<&LogicTraceEntry> = state.logic_trace.get(LogicId::Rule(id));
 
     Self {
-      row: GameRuleListRow::read(state, id, rule),
       actions: rule
         .actions
         .iter()
@@ -41,7 +41,8 @@ impl GameRuleReading {
         }
         _ => Vec::new(),
       },
-      is_holding: state.progress.world_rules.is_holding(id) && !state.progress.world_rules.is_spent(id),
+      is_holding: state.progress.world_rules.is_holding(id) && !row.is_spent,
+      row,
       stats: entry.map(|entry| entry.stats).unwrap_or_default(),
       failed: entry
         .and_then(|entry| entry.failed.as_ref())

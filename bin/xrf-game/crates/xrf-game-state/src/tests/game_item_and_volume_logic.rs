@@ -3,6 +3,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use xrf_game_facts::{FactValue, FactValues};
 use xrf_game_inventory::InventoryCommand;
 use xrf_game_loop::LoopStepper;
 use xrf_game_movement::MovementCamera;
@@ -299,6 +300,54 @@ states.lost.final = true
     .expect("a holder to release");
   step(&mut stepper, 2);
   assert_eq!(find_state(&stepper), "lost");
+}
+
+/// The event of an item removed names it, and one that was used up has left the game by then.
+#[test]
+fn a_fact_takes_no_item_that_has_left_the_game() {
+  let (mut game, scanner) = open();
+  let GameDefinitions { facts, rules, .. } = read_definitions(
+    "\
+[fact.dropped]
+type = entity
+
+[fact.heard]
+
+[rule.item_removed]
+when.event = item_removed
+if = subject == actor
+do.1 = { action = set_fact, fact = dropped, value = item }
+do.2 = { action = set_fact, fact = heard }
+",
+  );
+  let data = static_data_mut(&mut game);
+
+  data.facts = facts;
+  data.world_rules = rules;
+  assert!(game.world.objects.transfer(scanner, Some(player_id()), 0));
+
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, game);
+
+  step(&mut stepper, 2);
+
+  let tick: u64 = stepper.get_time().tick;
+
+  stepper
+    .restore(tick, |game| {
+      assert!(game.release(scanner));
+
+      Ok(())
+    })
+    .expect("a scanner to release");
+  step(&mut stepper, 2);
+
+  let game: &GameState = stepper.get_state();
+  let definitions = &game.static_data.facts;
+  let values: FactValues<'_> = FactValues::new(definitions, &game.progress.facts);
+  let get = |name: &str| values.get(definitions.find(name).expect("a fact")).cloned();
+
+  assert_eq!(get("heard"), Some(FactValue::Boolean(true)));
+  assert_eq!(get("dropped"), Some(FactValue::Entity(None)));
 }
 
 /// Returns the state of the quest.

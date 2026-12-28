@@ -11,3 +11,9 @@ pub struct LogicEvent {
   /// Some of the roles that the event declares.
   pub roles: ExpressionRoles,
 }
+
+impl LogicEvent {
+  /// Largest number of events waiting for the next tick, past which actions emit none, so rules that emit more than
+  /// they hear cannot fill the memory. Content that ends stays far below it.
+  pub const MAX_EMITTED: usize = 1024;
+}

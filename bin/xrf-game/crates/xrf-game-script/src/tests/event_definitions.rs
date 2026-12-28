@@ -3,6 +3,7 @@
 use xrf_game_definition::{DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_game_facts::{FactDefinition, FactDefinitions};
 
+use crate::event::declaration::event_checks::EventChecks;
 use crate::event::declaration::event_definition::EventDefinition;
 use crate::event::declaration::event_definitions::EventDefinitions;
 use crate::logic::rule::rule_definition::RuleDefinition;
@@ -46,7 +47,12 @@ fn read(text: &str) -> Vec<String> {
   let state_machines: StateMachineDefinitions = StateMachineDefinitions::read(&mut loader, &facts, &events);
   let rules: RuleDefinitions = RuleDefinitions::read(&mut loader, &facts, &events, &state_machines);
 
-  events.check_used(&mut loader, &rules, &state_machines);
+  EventChecks {
+    events: &events,
+    rules: &rules,
+    state_machines: &state_machines,
+  }
+  .check(&mut loader);
   loader.finish().iter().map(|issue| issue.describe()).collect()
 }
 
@@ -138,4 +144,65 @@ fn warns_of_an_event_nothing_emits_or_waits_for() {
   assert_eq!(issues.len(), 2, "{issues:?}");
   assert!(issues[0].contains("[event.lost]: is never emitted"), "{issues:?}");
   assert!(issues[1].contains("[event.lost]: wakes nothing"), "{issues:?}");
+}
+
+#[test]
+fn warns_of_a_role_that_what_waits_for_an_event_needs_and_no_action_fills() {
+  let issues: Vec<String> = read(&SIGNAL.replacen(", roles.scanner = subject", "", 1));
+
+  assert_eq!(issues.len(), 1, "{issues:?}");
+  assert!(
+    issues[0].contains("never emitted with the role 'scanner', which [rule.receive] asks for"),
+    "{issues:?}"
+  );
+
+  // A state machine that runs for a subject hears only of its own, though its transition names nobody.
+  let issues: Vec<String> = read(
+    "[event.woken]\nroles = subject\n[rule.wake]\nwhen.event = death\ndo.1 = { action = emit_event, event = woken }\n\
+     do.2 = { action = start_state_machine, state_machine = guard, entity = killer }\n[state_machine.guard]\n\
+     subject = true\ninitial = asleep\nstates.asleep.transitions.awake = { when.event = woken, to = awake }\n\
+     states.awake.final = true\n",
+  );
+
+  assert_eq!(issues.len(), 1, "{issues:?}");
+  assert!(
+    issues[0].contains("the role 'subject', which [state_machine.guard] asks for"),
+    "{issues:?}"
+  );
+}
+
+#[test]
+fn refuses_rules_that_run_each_other_by_their_events_without_end() {
+  const ROUND: &str = "\
+[event.ping]
+[event.pong]
+
+[rule.starts]
+when.event = death
+do.1 = { action = emit_event, event = ping }
+
+[rule.answers]
+when.event = ping
+do.1 = { action = emit_event, event = pong }
+
+[rule.asks]
+when.event = pong
+do.1 = { action = emit_event, event = ping }
+";
+  let issues: Vec<String> = read(ROUND);
+
+  assert_eq!(issues.len(), 1, "{issues:?}");
+  assert!(
+    issues[0].contains("[rule.answers] do: emits events without end")
+      && issues[0].contains("the round of 'answers', 'asks'"),
+    "{issues:?}"
+  );
+
+  for ended in ["when.event = pong\nif = met", "when.event = pong\nonce = true"] {
+    assert_eq!(
+      read(&ROUND.replacen("when.event = pong", ended, 1)),
+      Vec::<String>::new(),
+      "{ended}"
+    );
+  }
 }

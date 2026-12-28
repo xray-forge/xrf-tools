@@ -1,4 +1,6 @@
+use crate::logic::rule::rule_definitions::RuleDefinitions;
 use crate::logic::rule::rule_id::RuleId;
+use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
 use crate::logic::state_machine::run::state_machine_instance_id::StateMachineInstanceId;
 
 /// Piece of the world's logic that ran.
@@ -12,4 +14,18 @@ pub enum LogicSource {
     from: Option<String>,
     to: String,
   },
+}
+
+impl LogicSource {
+  /// Returns the name of the rule or the state machine, or `None` for one of other definitions.
+  pub fn find_name<'d>(
+    &self,
+    rules: &'d RuleDefinitions,
+    state_machines: &'d StateMachineDefinitions,
+  ) -> Option<&'d str> {
+    match self {
+      Self::Rule(rule) => Some(&rules.get(*rule)?.name),
+      Self::StateMachine { id, .. } => Some(&state_machines.get(id.state_machine)?.name),
+    }
+  }
 }

@@ -36,13 +36,8 @@ impl LogicRoles<'_> {
       Some(waited) => &self.events.get(self.events.find(waited.get_name())?)?.roles,
       None => &[],
     };
-    let named: BTreeSet<&ExpressionRole> = condition
-      .into_iter()
-      .flat_map(Condition::list_roles)
-      .chain(actions.iter().flat_map(GameActionCall::list_roles))
-      .collect();
 
-    named
+    Self::list_named(condition, actions)
       .into_iter()
       .find(|role| !roles.contains(role) && !self.is_own_subject(role))
       .map(|role| {
@@ -52,6 +47,18 @@ impl LogicRoles<'_> {
           self.describe_events(role)
         )
       })
+  }
+
+  /// Returns the roles by which `condition` and `actions` name an entity.
+  pub(crate) fn list_named<'c>(
+    condition: Option<&'c Condition>,
+    actions: &'c [GameActionCall],
+  ) -> BTreeSet<&'c ExpressionRole> {
+    condition
+      .into_iter()
+      .flat_map(Condition::list_roles)
+      .chain(actions.iter().flat_map(GameActionCall::list_roles))
+      .collect()
   }
 
   /// Returns whether `role` is the subject that what is checked runs for.

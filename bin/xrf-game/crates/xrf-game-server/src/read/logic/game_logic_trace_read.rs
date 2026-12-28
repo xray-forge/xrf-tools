@@ -21,10 +21,7 @@ impl GameLogicTraceRead {
 
   /// Returns the name of the rule or state machine `source`.
   fn find_name<'s>(state: &'s GameState, source: &LogicSource) -> Option<&'s str> {
-    match source {
-      LogicSource::Rule(rule) => Some(&state.static_data.world_rules.get(*rule)?.name),
-      LogicSource::StateMachine { id, .. } => Some(&state.static_data.state_machines.get(id.state_machine)?.name),
-    }
+    source.find_name(&state.static_data.world_rules, &state.static_data.state_machines)
   }
 
   /// Describes `firing` of `name`: what woke it, then a line for each term of its condition and each action.

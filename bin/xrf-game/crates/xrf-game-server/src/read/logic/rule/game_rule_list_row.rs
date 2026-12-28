@@ -27,7 +27,7 @@ impl GameRuleListRow {
       trigger: GameLogicText::describe_trigger(&rule.trigger, &state.static_data.facts),
       condition: rule.condition.as_ref().map(Condition::get_text).map(String::from),
       is_once: rule.is_once,
-      is_spent: state.progress.world_rules.is_spent(id),
+      is_spent: rule.is_once && state.progress.world_rules.has_run(id),
       last_tick: state
         .logic_trace
         .get(LogicId::Rule(id))

@@ -113,7 +113,7 @@ impl<'m> StateMachineChecks<'m> {
   }
 
   /// Warns of each state that nothing leads to, each that nothing leaves and that is not final, and each transition
-  /// that one before it always comes before.
+  /// that another is always taken before.
   fn warn(&self, loader: &mut DefinitionLoader) {
     let reached: BTreeSet<&str> = self.list_reached();
 
@@ -135,7 +135,7 @@ impl<'m> StateMachineChecks<'m> {
         loader.push_warning::<StateMachineDefinition>(
           &self.state_machine.name,
           format!(
-            "never takes '{}', as one before it needs no 'if' and is taken first",
+            "never takes '{}', as another needs no 'if' and is always taken first",
             transition.get_path()
           ),
         );
@@ -146,15 +146,22 @@ impl<'m> StateMachineChecks<'m> {
   /// Returns the states that pass to each other without waiting for anything, if any do. Each would be left as soon as
   /// it is entered.
   fn find_round(&self) -> Option<Vec<&'m str>> {
-    self.state_machine.states.iter().find_map(|state| {
-      let mut passed: Vec<&str> = vec![&state.name];
+    // Each state passes to one at most, so none need be walked from twice.
+    let mut walked: BTreeSet<&str> = BTreeSet::new();
 
-      while let Some(next) = passed.last().and_then(|name| self.find_passed_to(name)) {
-        if let Some(start) = passed.iter().position(|name| *name == next) {
+    self.state_machine.states.iter().find_map(|state| {
+      let mut passed: Vec<&str> = Vec::new();
+      let mut next: Option<&str> = Some(&state.name);
+
+      while let Some(name) = next {
+        if !walked.insert(name) {
+          let start: usize = passed.iter().position(|passed| *passed == name)?;
+
           return Some(passed.split_off(start));
         }
 
-        passed.push(next);
+        passed.push(name);
+        next = self.find_passed_to(name);
       }
 
       None
@@ -170,20 +177,27 @@ impl<'m> StateMachineChecks<'m> {
       .map(|transition| transition.to.as_str())
   }
 
-  /// Returns whether a transition listed before `transition` out of the same state is always taken first. One out of
-  /// every state is not asked about, as each leaves other states.
+  /// Returns whether another transition out of the state of `transition`, a shared one or its own, is always taken
+  /// before it: one listed first that needs no more, or one that takes less time. One out of every state is not asked
+  /// about, as each leaves other states.
   fn is_never_first(&self, transition: &DeclaredTransition) -> bool {
-    transition.from.is_some()
-      && self
-        .state_machine
-        .transitions
-        .iter()
-        .take_while(|other| !std::ptr::eq(*other, transition))
-        .any(|other| {
-          other.from == transition.from
-            && other.condition.is_none()
-            && (other.trigger == TransitionTrigger::Condition || other.trigger == transition.trigger)
-        })
+    let Some(from) = &transition.from else {
+      return false;
+    };
+    let takes_first = |other: &DeclaredTransition| other.condition.is_none() && other.leaves(from);
+    let transitions: &[DeclaredTransition] = &self.state_machine.transitions;
+
+    transitions
+      .iter()
+      .take_while(|other| !std::ptr::eq(*other, transition))
+      .filter(|other| takes_first(other))
+      .any(|other| other.trigger == TransitionTrigger::Condition || other.trigger == transition.trigger)
+      || transitions.iter().filter(|other| takes_first(other)).any(|other| {
+        match (&other.trigger, &transition.trigger) {
+          (TransitionTrigger::After(other), TransitionTrigger::After(time)) => other < time,
+          _ => false,
+        }
+      })
   }
 
   /// Returns the names of the states that the state machine can be in after it starts.
@@ -199,6 +213,7 @@ impl<'m> StateMachineChecks<'m> {
           self
             .state_machine
             .list_transitions(state)
+            .filter(|transition| !self.is_never_first(transition))
             .map(|transition| transition.to.as_str()),
         );
       }

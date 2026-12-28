@@ -23,7 +23,7 @@ use crate::definition::weapon_zoom_recoil_definition::WeaponZoomRecoilDefinition
 pub struct WeaponDefinition {
   /// Way the weapon loads and moves.
   pub kind: WeaponKind,
-  /// Ammo the weapon takes. A new weapon is loaded with the first.
+  /// Ammo the weapon takes, at least one. A new weapon is loaded with the first.
   pub ammo: Vec<DefinitionReference<AmmoKind>>,
   /// Rounds in a full magazine.
   #[field(min = 1)]

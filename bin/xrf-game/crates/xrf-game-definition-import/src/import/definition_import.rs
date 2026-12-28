@@ -59,6 +59,7 @@ impl DefinitionImport {
 
     texts.extend([armor, ammo, firearms, huds]);
     texts.extend(CreatureImport::read_all(&reader, &mut notes));
+    notes.extend(reader.take_malformed());
     notes.extend(reader.list_unread());
     texts.push(InfoPortionImport::read_all(partners, &mut notes));
 
