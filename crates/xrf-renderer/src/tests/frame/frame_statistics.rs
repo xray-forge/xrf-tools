@@ -1,9 +1,11 @@
 use std::time::{Duration, Instant};
 
+use xrf_renderer_contract::RenderFrameRate;
 use xrf_renderer_core::ExecutedGroup;
 
 use crate::frame::timing::frame_phases::FramePhases;
 use crate::frame::timing::frame_statistics::FrameStatistics;
+use crate::frame::timing::presented_frame::PresentedFrame;
 use crate::frame::timing::span::frame_span::FrameSpan;
 
 #[test]
@@ -29,21 +31,29 @@ fn reports_only_once_due_and_drawn() {
 
   statistics.record(
     Duration::from_millis(10),
-    Duration::from_millis(1),
-    Some(FrameSpan {
+    &PresentedFrame {
       tag: 1,
-      gpu: 4.0,
-      render_latency: Some(9.0),
-    }),
-    &phases(2, 4),
-    &groups(1, 2),
+      frame_rate: RenderFrameRate::default(),
+      cpu: Duration::from_millis(1),
+      phases: phases(2, 4),
+      spans: &[FrameSpan {
+        tag: 0,
+        gpu: 4.0,
+        render_latency: Some(9.0),
+      }],
+      groups: &groups(1, 2),
+    },
   );
   statistics.record(
     Duration::from_millis(30),
-    Duration::from_millis(3),
-    None,
-    &phases(4, 8),
-    &groups(3, 4),
+    &PresentedFrame {
+      tag: 2,
+      frame_rate: RenderFrameRate::default(),
+      cpu: Duration::from_millis(3),
+      phases: phases(4, 8),
+      spans: &[],
+      groups: &groups(3, 4),
+    },
   );
 
   assert!(statistics.take(start + Duration::from_millis(100)).is_none());
@@ -79,10 +89,14 @@ fn starts_over_when_the_picture_shows_again() {
     statistics.follow_cover(is_covered, start + Duration::from_millis(at));
     statistics.record(
       Duration::from_millis(interval),
-      Duration::from_millis(1),
-      None,
-      &FramePhases::default(),
-      &[],
+      &PresentedFrame {
+        tag: at,
+        frame_rate: RenderFrameRate::default(),
+        cpu: Duration::from_millis(1),
+        phases: FramePhases::default(),
+        spans: &[],
+        groups: &[],
+      },
     );
   };
 
@@ -103,4 +117,46 @@ fn starts_over_when_the_picture_shows_again() {
 
   assert!(!shown.is_covered);
   assert_eq!(shown.frame_times, [10.0]);
+}
+
+#[test]
+fn finds_a_slow_frame_across_reports() {
+  let start: Instant = Instant::now();
+  let mut statistics: FrameStatistics = FrameStatistics::new(start);
+  let record = |statistics: &mut FrameStatistics, tag: u64, interval: u64| {
+    statistics.record(
+      Duration::from_millis(interval),
+      &PresentedFrame {
+        tag,
+        frame_rate: RenderFrameRate::default(),
+        cpu: Duration::from_millis(1),
+        phases: FramePhases::default(),
+        spans: &[],
+        groups: &[],
+      },
+    );
+  };
+
+  for tag in 0..40 {
+    record(&mut statistics, tag, 10);
+  }
+
+  let first = statistics
+    .take(start + Duration::from_millis(400))
+    .expect("the first report");
+
+  assert!(first.hitches.is_empty());
+
+  record(&mut statistics, 40, 30);
+
+  for tag in 41..50 {
+    record(&mut statistics, tag, 10);
+  }
+
+  let second = statistics
+    .take(start + Duration::from_millis(800))
+    .expect("the second report");
+
+  assert_eq!(second.hitches.len(), 1);
+  assert_eq!(second.hitches[0].frame_time, 30.0);
 }

@@ -89,6 +89,7 @@ export const EMPTY_RENDER_FRAME_REPORT: RenderFrameReport = {
   antialiasing: ERenderAntialiasing.NONE,
   isRayReconstructed: false,
   height: 0,
+  hitches: [],
   isGpuTimed: false,
   isCovered: false,
   isReflex: false,

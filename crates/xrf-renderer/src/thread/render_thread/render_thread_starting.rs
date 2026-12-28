@@ -7,6 +7,7 @@ use xrf_renderer_core::FrameEncoder;
 use super::RenderThread;
 use crate::frame::frame_upload::FrameUpload;
 use crate::frame::timing::frame_phases::FramePhases;
+use crate::frame::timing::presented_frame::PresentedFrame;
 use crate::thread::gpu::starting_gpu::StartingGpu;
 use crate::viewport::render_viewport::RenderViewport;
 use crate::viewport::reported_graph::ReportedGraph;
@@ -50,7 +51,18 @@ impl RenderThread {
     let waited: Duration = windows.iter().map(|window| window.acquire).sum();
     let cpu: Duration = started.elapsed().saturating_sub(waited + paced);
 
-    self.present_windows(&starting.context.queue, windows, FramePhases::default(), cpu, None, &[]);
+    self.present_windows(
+      &starting.context.queue,
+      windows,
+      PresentedFrame {
+        tag: self.time_slicer.get_frame(),
+        frame_rate: self.get_frame_rate(),
+        cpu,
+        phases: FramePhases::default(),
+        spans: &[],
+        groups: &[],
+      },
+    );
     self.report_starting(&mut starting);
     self.starting = Some(starting);
 

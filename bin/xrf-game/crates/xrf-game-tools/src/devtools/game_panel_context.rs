@@ -6,8 +6,8 @@ use xrf_game_loop::{GameLoop, LoopPace};
 use xrf_game_objects::ObjectId;
 use xrf_game_overlay::OverlayViewClick;
 use xrf_game_presentation::{
-  GameFrameTimes, GameItemCatalog, GameItemIcons, GameLayerContext, GameMainTimes, GameMemoryView, GamePickView,
-  GameRunContext, GameRunning, GameSoundServer, GameSoundView, GameWeather, GameWeatherView,
+  GameFrameTimes, GameHitchCounts, GameItemCatalog, GameItemIcons, GameLayerContext, GameMainTimes, GameMemoryView,
+  GamePickView, GameRunContext, GameRunning, GameSoundServer, GameSoundView, GameWeather, GameWeatherView,
 };
 use xrf_game_server::{GameAlifeHistory, GameSimulation};
 use xrf_game_settings::GameSettingsStore;
@@ -30,6 +30,8 @@ pub(crate) struct GamePanelContext<'a> {
   pub(crate) settings: &'a GameSettingsStore,
   /// Frame time ring, extended by the render thread under its lock.
   pub(crate) frame_times: &'a Mutex<GameFrameTimes>,
+  /// Slow frames since the start, by cause.
+  pub(crate) hitches: GameHitchCounts,
   /// Weather view, read only by panels that show its report.
   pub(crate) weather_view: &'a dyn GameWeatherView,
   /// Pick view, used only by panels that pick.
@@ -82,6 +84,7 @@ impl<'a> GamePanelContext<'a> {
       cache: context.cache.as_ref(),
       settings: &context.settings,
       frame_times: context.view.get_frame_times(),
+      hitches: context.view.count_hitches(),
       weather_view: context.view,
       pick_view: context.view,
       memory_view: context.view,

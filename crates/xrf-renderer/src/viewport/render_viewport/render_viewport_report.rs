@@ -5,12 +5,11 @@ use xrf_renderer_contract::{
   RenderAppliedFog, RenderAppliedLighting, RenderAppliedReport, RenderFrameReport, RenderGraphReport,
   RenderLightScales, RenderLighting, RenderMemoryReport, RenderPassCost, RenderRect, RenderSceneId,
 };
-use xrf_renderer_core::{ExecutedGroup, GraphOwner, GraphPassTime};
+use xrf_renderer_core::{GraphOwner, GraphPassTime};
 
 use super::RenderViewport;
-use crate::frame::timing::frame_phases::FramePhases;
 use crate::frame::timing::frame_summary::FrameSummary;
-use crate::frame::timing::span::frame_span::FrameSpan;
+use crate::frame::timing::presented_frame::PresentedFrame;
 use crate::scene::level::level_scene::LevelScene;
 use crate::view::scene_view::SceneView;
 use crate::view::view_id::ViewId;
@@ -19,18 +18,10 @@ use crate::viewport::reported_graph::ReportedGraph;
 use crate::viewport::reported_reflex::ReportedReflex;
 
 impl RenderViewport {
-  /// Counts a presented frame for the next report: its `interval`, render thread time (`cpu`), latest GPU span, phases
-  /// and encode groups.
-  pub(crate) fn count_frame(
-    &mut self,
-    interval: Duration,
-    cpu: Duration,
-    span: Option<FrameSpan>,
-    phases: &FramePhases,
-    groups: &[ExecutedGroup],
-  ) {
+  /// Counts `frame`, presented an `interval` after the previous one, for the next report.
+  pub(crate) fn count_frame(&mut self, interval: Duration, frame: &PresentedFrame<'_>) {
     self.frame += 1;
-    self.statistics.record(interval, cpu, span, phases, groups);
+    self.statistics.record(interval, frame);
   }
 
   /// Notes whether the picture is covered in the next counted frame, presented at `now`.
@@ -101,6 +92,7 @@ impl RenderViewport {
       frame_time,
       frame_time_max,
       frame_times,
+      hitches,
       is_covered,
       cpu_time,
       cpu_times,
@@ -132,6 +124,7 @@ impl RenderViewport {
       frame_time,
       frame_time_max,
       frame_times,
+      hitches,
       is_covered,
       cpu_time,
       cpu_times,

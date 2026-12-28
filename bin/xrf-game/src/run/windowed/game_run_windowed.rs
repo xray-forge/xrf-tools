@@ -130,6 +130,10 @@ impl<'a> GameRunWindowed<'a> {
     )?;
     let _activity: Option<ProcessActivity> = self.keep_drawing(&app);
 
+    if self.plan.window.is_development {
+      app.view.log_hitches();
+    }
+
     let mut play: GamePlay<'_> = GamePlay::new(
       GameLayerContext::new(
         &mut app.window,

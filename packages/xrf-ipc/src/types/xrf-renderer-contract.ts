@@ -3869,6 +3869,21 @@ export type RenderFoliageSettings = {
   shadowStrength: number | null;
 };
 
+/** Frame that took clearly longer than the ones before it. Times are in milliseconds. */
+export type RenderFrameHitch = {
+  cause: RenderHitchCause;
+  /** Time since the previous present. */
+  frameTime: number | null;
+  /** Median frame time of about the last second. */
+  usualFrameTime: number | null;
+  /** Wait for the window's next image. */
+  imageWait: number | null;
+  /** Render thread work, without its waits. */
+  cpuTime: number | null;
+  /** Longest GPU time among the earlier frames that this one could wait for, or `None` when they were not timed. */
+  gpuTime: number | null;
+};
+
 /** Render thread time a frame by phase, as means in milliseconds over the report's span. */
 export type RenderFramePhases = {
   /** Advancing cameras and weathers, passing the world's updates to the scenes, and uploading textures that arrived. */
@@ -3920,6 +3935,8 @@ export type RenderFrameReport = {
   frameTimeMax: number | null;
   /** Each time between two presented frames in the span, in order, in milliseconds. */
   frameTimes: Array<number | null>;
+  /** Slow frames whose cause was found in the span, in order; one is reported a few frames late. */
+  hitches: Array<RenderFrameHitch>;
   /**
    * Whether the picture was covered in the span, as by a loading view. A span ends where that changes, and what it
    * counted since the last report is left out.
@@ -4261,6 +4278,21 @@ export type RenderHelperOptions = {
   /** Whether everything except marked models and the selection is dimmed and greyed ("Fade the rest"). */
   isRestFaded: boolean;
 };
+
+/** Part of a slow frame that grew the most over its usual time. */
+export enum ERenderHitchCause {
+  /** The GPU's work. */
+  GPU = "gpu",
+  /** The render thread's own work. */
+  RENDER_THREAD = "renderThread",
+  /** The wait for the window's next image while the GPU took no longer than usual, or was not timed. */
+  SWAPCHAIN = "swapchain",
+  /** Anything else, such as pacing or a present that blocked. */
+  OTHER = "other",
+}
+
+/** Every `ERenderHitchCause` as the spelling it crosses IPC as, for a value no member has narrowed. */
+export type RenderHitchCause = `${ERenderHitchCause}`;
 
 /**
  * Corrections the extended engine applies to the finished frame (`img_corrections` in `combine_2`).

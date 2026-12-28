@@ -5,6 +5,7 @@ use std::task::Waker;
 use xrf_renderer_contract::{RenderEventSink, RenderFrameReport, RenderSettleReport, RenderViewportEvent};
 
 use crate::render::game_frame_times::GameFrameTimes;
+use crate::render::game_hitch_log::GameHitchLog;
 use crate::render::game_render_sink::GameRenderSink;
 
 fn report(cpu_time: f32) -> Box<RenderFrameReport> {
@@ -26,6 +27,7 @@ fn lends_the_latest_frame_report_to_every_reader_until_the_next() {
     drawn: Arc::new(AtomicU64::new(0)),
     frame: Arc::clone(&frame),
     frame_times: Arc::new(Mutex::new(GameFrameTimes::default())),
+    hitch_log: Arc::new(Mutex::new(GameHitchLog::default())),
     waker: Waker::noop().clone(),
   };
   let read = || frame.lock().expect("the report").clone();
@@ -59,6 +61,7 @@ fn keeps_how_far_the_shown_scene_settled_alone() {
     drawn: Arc::new(AtomicU64::new(0)),
     frame: Arc::new(Mutex::new(None)),
     frame_times: Arc::new(Mutex::new(GameFrameTimes::default())),
+    hitch_log: Arc::new(Mutex::new(GameHitchLog::default())),
     waker: Waker::noop().clone(),
   };
   let report = |scene: u32, settled: u64| RenderSettleReport {

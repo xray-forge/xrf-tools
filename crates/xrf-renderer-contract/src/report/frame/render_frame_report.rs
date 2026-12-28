@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::feature::image::resolve::render_antialiasing::RenderAntialiasing;
+use crate::report::frame::render_frame_hitch::RenderFrameHitch;
 use crate::report::frame::render_frame_phases::RenderFramePhases;
 use crate::report::frame::render_group_cost::RenderGroupCost;
 use crate::report::frame::render_memory_report::RenderMemoryReport;
@@ -28,6 +29,8 @@ pub struct RenderFrameReport {
   pub frame_time_max: f32,
   /// Each time between two presented frames in the span, in order, in milliseconds.
   pub frame_times: Vec<f32>,
+  /// Slow frames whose cause was found in the span, in order; one is reported a few frames late.
+  pub hitches: Vec<RenderFrameHitch>,
   /// Whether the picture was covered in the span, as by a loading view. A span ends where that changes, and what it
   /// counted since the last report is left out.
   pub is_covered: bool,

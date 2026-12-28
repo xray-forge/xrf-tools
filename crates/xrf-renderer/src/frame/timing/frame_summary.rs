@@ -1,4 +1,4 @@
-use xrf_renderer_contract::{RenderFramePhases, RenderGroupCost};
+use xrf_renderer_contract::{RenderFrameHitch, RenderFramePhases, RenderGroupCost};
 
 /// Costs over a span of frames, in milliseconds.
 #[derive(Clone, Debug, PartialEq)]
@@ -7,6 +7,7 @@ pub(crate) struct FrameSummary {
   pub frame_time: f32,
   pub frame_time_max: f32,
   pub frame_times: Vec<f32>,
+  pub hitches: Vec<RenderFrameHitch>,
   /// Whether the picture was covered throughout.
   pub is_covered: bool,
   pub cpu_time: f32,

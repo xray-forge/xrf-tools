@@ -4,7 +4,7 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, Release};
 use xrf_game_console::Pending;
-use xrf_game_presentation::GameFrameTimes;
+use xrf_game_presentation::{GameFrameTimes, GameHitchCounts};
 use xrf_process::ProcessMemory;
 use xrf_renderer_contract::{RenderDeviceReport, RenderFrameReport, RenderMemoryReport};
 
@@ -78,10 +78,12 @@ impl GameReadDeclaration for GameControlFrameRead {
     let report: Option<Arc<RenderFrameReport>> = context.frame_report.clone();
     let process: Option<ProcessMemory> = context.process_memory;
     let device: Option<RenderDeviceReport> = context.device.clone();
+    let hitches: GameHitchCounts = context.hitches;
     let encode = move |memory: Option<RenderMemoryReport>| {
       GameReadReply::encode(
         &GameFrameReading::of(report.as_deref(), times, process, &sections)
           .with_device(device.as_ref())
+          .with_hitches(hitches)
           .with_memory(memory.as_ref()),
       )
     };

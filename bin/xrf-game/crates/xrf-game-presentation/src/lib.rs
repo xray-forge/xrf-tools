@@ -84,6 +84,7 @@ pub use crate::render::game_frame_times::GameFrameTimes;
 pub use crate::render::game_frame_times_summary::GameFrameTimesSummary;
 pub use crate::render::game_gpu_memory_reading::GameGpuMemoryReading;
 pub use crate::render::game_group_cost_reading::GameGroupCostReading;
+pub use crate::render::game_hitch_counts::GameHitchCounts;
 pub use crate::render::game_memory_view::GameMemoryView;
 pub use crate::render::game_particles_reading::GameParticlesReading;
 pub use crate::render::game_pass_cost_reading::GamePassCostReading;

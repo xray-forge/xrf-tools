@@ -19,6 +19,7 @@ use crate::frame::time_slicing::time_slice_owner::TimeSliceOwner;
 use crate::frame::timing::frame_phases::FramePhases;
 use crate::frame::timing::frame_statistics::FrameStatistics;
 use crate::frame::timing::pacing::frame_pacing::FramePacing;
+use crate::frame::timing::presented_frame::PresentedFrame;
 use crate::frame::timing::span::frame_span::FrameSpan;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::window::backdrop_uniform::BackdropUniform;
@@ -313,8 +314,8 @@ impl RenderThread {
 
   /// Draws the viewports of every window and returns whether anything was presented, which paces the next frame.
   ///
-  /// `update` is the time the frame took before this call, and `span` the latest GPU time read back.
-  pub(super) fn draw_windows(&mut self, update: Duration, span: Option<FrameSpan>, mut encoder: FrameEncoder) -> bool {
+  /// `update` is the time the frame took before this call, and `spans` the GPU times read back, oldest first.
+  pub(super) fn draw_windows(&mut self, update: Duration, spans: &[FrameSpan], mut encoder: FrameEncoder) -> bool {
     let Some(mut running) = self.running.take() else {
       return false;
     };
@@ -334,7 +335,7 @@ impl RenderThread {
 
       false
     } else {
-      self.draw_frame(&mut running, update, span, windows, encoder)
+      self.draw_frame(&mut running, update, spans, windows, encoder)
     };
 
     // Window pipelines are built when a window is prepared, so any created after a presented frame counts as late.
@@ -366,7 +367,7 @@ impl RenderThread {
     &mut self,
     running: &mut RunningGpu,
     update: Duration,
-    span: Option<FrameSpan>,
+    spans: &[FrameSpan],
     mut windows: Vec<WindowFrame>,
     mut encoder: FrameEncoder,
   ) -> bool {
@@ -448,7 +449,18 @@ impl RenderThread {
     }
 
     running.reflex.mark(self.latency_frame, ReflexMarker::PresentStart);
-    self.present_windows(&running.gpu.context.queue, windows, phases, cpu, span, &groups);
+    self.present_windows(
+      &running.gpu.context.queue,
+      windows,
+      PresentedFrame {
+        tag: self.time_slicer.get_frame(),
+        frame_rate: self.get_frame_rate(),
+        cpu,
+        phases,
+        spans,
+        groups: &groups,
+      },
+    );
     running.reflex.mark(self.latency_frame, ReflexMarker::PresentEnd);
 
     xrf_profiler::finish_frame!();

@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xrf_game_presentation::{
-  GameFramePhasesReading, GameFrameTimesSummary, GameGpuMemoryReading, GameGroupCostReading, GameParticlesReading,
-  GamePassCostReading,
+  GameFramePhasesReading, GameFrameTimesSummary, GameGpuMemoryReading, GameGroupCostReading, GameHitchCounts,
+  GameParticlesReading, GamePassCostReading,
 };
 use xrf_process::ProcessMemory;
 use xrf_renderer_contract::{
@@ -32,6 +32,8 @@ pub(crate) struct GameFrameReading<'a> {
   pub(crate) frame_times: Option<GameFrameTimesSummary>,
   /// Reason `frame_times` is null: no frame was reported in the requested seconds.
   pub(crate) frame_times_absent: Option<&'static str>,
+  /// `times`: number of slow frames since the start, outside loads, by what held them.
+  pub(crate) hitches: Option<GameHitchCounts>,
   /// `intervals`: present intervals over the requested seconds, oldest first, of the frames `times` sums.
   pub(crate) frame_intervals_ms: Option<Vec<f32>>,
   /// Reason `frame_intervals_ms` is null: no frame was reported in the requested seconds.
@@ -161,6 +163,7 @@ impl<'a> GameFrameReading<'a> {
       frame_time_max_ms: report.map(|report| report.frame_time_max),
       frame_times_absent: (times && !is_timed).then_some(Self::NO_TIMES),
       frame_times: summary,
+      hitches: None,
       frame_intervals_absent: (intervals && !is_timed).then_some(Self::NO_TIMES),
       frame_intervals_ms: (intervals && is_timed).then_some(frame_times),
       phases: phases.map(|report| GameFramePhasesReading::of(&report.phases)),
@@ -217,6 +220,14 @@ impl<'a> GameFrameReading<'a> {
       has_ray_queries: device.map(|device| device.has_ray_queries),
       backend: device.map(|device| device.backend),
       adapter: device.map(|device| device.adapter.as_str()),
+      ..self
+    }
+  }
+
+  /// Adds the slow frames counted so far to a requested `times` section.
+  pub(crate) fn with_hitches(self, hitches: GameHitchCounts) -> Self {
+    Self {
+      hitches: self.sections.contains(&GameFrameSection::Times).then_some(hitches),
       ..self
     }
   }

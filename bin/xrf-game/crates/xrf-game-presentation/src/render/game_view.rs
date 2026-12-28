@@ -29,6 +29,8 @@ use xrf_world::{
 
 use crate::render::game_draw_view::GameDrawView;
 use crate::render::game_frame_times::GameFrameTimes;
+use crate::render::game_hitch_counts::GameHitchCounts;
+use crate::render::game_hitch_log::GameHitchLog;
 use crate::render::game_icon_drawer::GameIconDrawer;
 use crate::render::game_memory_view::GameMemoryView;
 use crate::render::game_pick_view::GamePickView;
@@ -56,6 +58,8 @@ pub struct GameView {
   frame: Arc<Mutex<Option<Arc<RenderFrameReport>>>>,
   /// Recent frame times.
   frame_times: Arc<Mutex<GameFrameTimes>>,
+  /// Slow frames of play, counted and logged.
+  hitch_log: Arc<Mutex<GameHitchLog>>,
   /// Whether a UI overlay was ever sent.
   has_ui_overlay: AtomicBool,
   /// Last weather report of the view.
@@ -126,6 +130,7 @@ impl GameView {
       drawn: Arc::new(AtomicU64::new(0)),
       frame: Arc::new(Mutex::new(None)),
       frame_times: Arc::new(Mutex::new(GameFrameTimes::default())),
+      hitch_log: Arc::new(Mutex::new(GameHitchLog::default())),
       has_ui_overlay: AtomicBool::new(false),
       weather: Arc::new(Mutex::new(None)),
       is_volumes_shown: AtomicBool::new(false),
@@ -172,6 +177,16 @@ impl GameView {
     &self.frame_times
   }
 
+  /// Returns the number of slow frames since the start, by cause.
+  pub fn count_hitches(&self) -> GameHitchCounts {
+    self.lock_hitch_log().get_counts()
+  }
+
+  /// Logs slow frames with their cause from now on.
+  pub fn log_hitches(&self) {
+    self.lock_hitch_log().enable();
+  }
+
   /// Returns whether the shown level is ready, with every sector, particle and texture settled.
   pub fn is_ready(&self) -> bool {
     self.ready.load(Ordering::Acquire)
@@ -198,6 +213,7 @@ impl GameView {
         drawn: Arc::clone(&self.drawn),
         frame: Arc::clone(&self.frame),
         frame_times: Arc::clone(&self.frame_times),
+        hitch_log: Arc::clone(&self.hitch_log),
         waker,
       }),
     });
@@ -260,6 +276,7 @@ impl GameView {
 
   /// Applies the background frame limit from the next frame while `is_background`, or the normal one otherwise.
   pub(crate) fn set_background(&self, is_background: bool) {
+    self.lock_hitch_log().set_background(is_background);
     self.queue.send(RenderCommand::Background { is_background });
   }
 
@@ -469,6 +486,10 @@ impl GameView {
   /// Hold it only to store a request, so the main thread waits at most one frame.
   fn lock_world(&self) -> MutexGuard<'_, World> {
     self.world.lock().unwrap_or_else(PoisonError::into_inner)
+  }
+
+  fn lock_hitch_log(&self) -> MutexGuard<'_, GameHitchLog> {
+    self.hitch_log.lock().unwrap_or_else(PoisonError::into_inner)
   }
 }
 

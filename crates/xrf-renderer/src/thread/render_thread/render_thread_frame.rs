@@ -95,7 +95,7 @@ impl RenderThread {
 
     self.mark_reflex(ReflexMarker::RenderSubmitStart);
 
-    let Some((mut encoder, span)) = self.begin_frame_work(delta, now) else {
+    let Some((mut encoder, spans)) = self.begin_frame_work(delta, now) else {
       return false;
     };
     let live: HashSet<RenderSceneId> = self.ingest_scenes(scene_frames, &mut encoder);
@@ -106,7 +106,7 @@ impl RenderThread {
     self.prefetch_skipped_view_textures();
     self.keep_textures(now, &mut encoder);
 
-    let is_presented: bool = self.draw_windows(now.elapsed(), span, encoder);
+    let is_presented: bool = self.draw_windows(now.elapsed(), &spans, encoder);
 
     if let Some(running) = &self.running {
       running.gpu.context.dlss.release_dropped();
@@ -240,8 +240,8 @@ impl RenderThread {
   /// Opens the frame's encoder and starts its time slicing budget from the GPU times read back since the last frame.
   ///
   /// `now` is when the cameras were read. The budget is the loading one while any scene loads. Returns the encoder and
-  /// the latest frame span, or `None` without a GPU.
-  fn begin_frame_work(&mut self, delta: Duration, now: Instant) -> Option<(FrameEncoder, Option<FrameSpan>)> {
+  /// the frame spans read back, oldest first, or `None` without a GPU.
+  fn begin_frame_work(&mut self, delta: Duration, now: Instant) -> Option<(FrameEncoder, Vec<FrameSpan>)> {
     xrf_profiler::scope!("begin frame");
 
     let frame_rate: RenderFrameRate = self.get_frame_rate();
@@ -250,7 +250,6 @@ impl RenderThread {
     let mut encoder: FrameEncoder = running.begin_encoder();
     let times: Vec<GraphTaggedTime> = running.runtime.timer.take_tagged();
     let spans: Vec<FrameSpan> = running.frame_span.take(&running.gpu.context.queue);
-    let span: Option<FrameSpan> = spans.last().copied();
 
     for span in &spans {
       self.pacer.note_gpu_time(Duration::from_secs_f32(span.gpu / 1000.0));
@@ -258,7 +257,7 @@ impl RenderThread {
 
     let budget: f32 = self.time_slice_budget.update(
       delta,
-      span.map(|span| span.gpu),
+      spans.last().map(|span| span.gpu),
       frame_rate,
       self.settings.time_slice_budget,
       is_loading,
@@ -269,7 +268,7 @@ impl RenderThread {
       .frame_span
       .begin(&mut encoder, self.time_slicer.get_frame(), now);
 
-    Some((encoder, span))
+    Some((encoder, spans))
   }
 
   /// Passes each scene its updates from the world, creating new scenes, and returns the scenes the world still holds.

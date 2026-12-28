@@ -278,7 +278,7 @@ fn find_unitless(reading: &Value) -> Vec<String> {
   // A memory section's `bytes` is a unit by itself.
   const BARE_UNITS: [&str; 1] = ["bytes"];
   // Counts, indexes and ids by name.
-  const REPORT_COUNTS: [&str; 29] = [
+  const REPORT_COUNTS: [&str; 33] = [
     "frames",
     "used",
     "capacity",
@@ -308,6 +308,10 @@ fn find_unitless(reading: &Value) -> Vec<String> {
     "realVoices",
     "targets",
     "unlistedVoices",
+    "gpuCount",
+    "renderThreadCount",
+    "swapchainCount",
+    "otherCount",
   ];
   // Linear gains, and shares from 0 to 1.
   const RATIOS: [&str; 11] = [

@@ -1,11 +1,11 @@
 use std::time::{Duration, Instant};
 
-use xrf_renderer_contract::RenderGroupCost;
-use xrf_renderer_core::ExecutedGroup;
+use xrf_renderer_contract::{RenderFrameHitch, RenderGroupCost};
 
 use crate::frame::timing::frame_phases::FramePhases;
 use crate::frame::timing::frame_summary::FrameSummary;
-use crate::frame::timing::span::frame_span::FrameSpan;
+use crate::frame::timing::hitch::hitch_detector::HitchDetector;
+use crate::frame::timing::presented_frame::PresentedFrame;
 
 /// Statistics of a viewport's frames since its last report.
 #[derive(Clone, Debug)]
@@ -17,6 +17,9 @@ pub(crate) struct FrameStatistics {
   intervals: Vec<f32>,
   interval_sum: f32,
   interval_max: f32,
+  /// Kept from one report to the next, since it compares each frame with the ones before.
+  hitch_detector: HitchDetector,
+  hitches: Vec<RenderFrameHitch>,
   cpu_sum: f32,
   cpu_times: Vec<f32>,
   /// GPU milliseconds of each frame read back, which arrive a few frames late.
@@ -40,6 +43,8 @@ impl FrameStatistics {
       intervals: Vec::new(),
       interval_sum: 0.0,
       interval_max: 0.0,
+      hitch_detector: HitchDetector::default(),
+      hitches: Vec::new(),
       cpu_sum: 0.0,
       cpu_times: Vec::new(),
       gpu_times: Vec::new(),
@@ -59,18 +64,12 @@ impl FrameStatistics {
     }
   }
 
-  /// Records one presented frame: its interval, the render thread's work and phases, each encode group's cost, and the
-  /// GPU time and latency of a frame read back with it.
-  pub(crate) fn record(
-    &mut self,
-    interval: Duration,
-    cpu: Duration,
-    span: Option<FrameSpan>,
-    phases: &FramePhases,
-    groups: &[ExecutedGroup],
-  ) {
+  /// Records `frame`, presented an `interval` after the previous one, with the GPU times read back with it.
+  pub(crate) fn record(&mut self, interval: Duration, frame: &PresentedFrame<'_>) {
+    self.hitch_detector.record(interval, frame, &mut self.hitches);
+
     let interval: f32 = interval.as_secs_f32() * 1000.0;
-    let cpu: f32 = cpu.as_secs_f32() * 1000.0;
+    let cpu: f32 = frame.cpu.as_secs_f32() * 1000.0;
 
     self.frames += 1;
     self.intervals.push(interval);
@@ -78,12 +77,14 @@ impl FrameStatistics {
     self.interval_max = self.interval_max.max(interval);
     self.cpu_sum += cpu;
     self.cpu_times.push(cpu);
-    self.gpu_times.extend(span.map(|span| span.gpu));
-    self.render_latencies.extend(span.and_then(|span| span.render_latency));
+    self.gpu_times.extend(frame.spans.iter().map(|span| span.gpu));
+    self
+      .render_latencies
+      .extend(frame.spans.iter().filter_map(|span| span.render_latency));
 
-    self.phase_sums += *phases;
+    self.phase_sums += frame.phases;
 
-    for group in groups {
+    for group in frame.groups {
       let (record, finish): (f32, f32) = (group.record.as_secs_f32() * 1000.0, group.finish.as_secs_f32() * 1000.0);
 
       match self.group_sums.iter_mut().find(|(name, ..)| *name == group.name) {
@@ -115,6 +116,7 @@ impl FrameStatistics {
       frame_time: self.interval_sum / frames,
       frame_time_max: self.interval_max,
       frame_times: std::mem::take(&mut self.intervals),
+      hitches: std::mem::take(&mut self.hitches),
       is_covered: self.is_covered,
       cpu_time: self.cpu_sum / frames,
       cpu_times: std::mem::take(&mut self.cpu_times),
@@ -136,6 +138,7 @@ impl FrameStatistics {
 
     *self = Self {
       is_covered: self.is_covered,
+      hitch_detector: std::mem::take(&mut self.hitch_detector),
       ..Self::new(now)
     };
 

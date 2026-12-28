@@ -33,7 +33,7 @@ pub(crate) struct FrameSpanTimer {
 
 impl FrameSpanTimer {
   /// Maximum number of frames being read back.
-  const SLOTS: usize = 3;
+  const SLOTS: usize = 5;
   /// Bytes between two slots' resolved timestamps, the required alignment of a query resolve.
   const STRIDE: u64 = wgpu::QUERY_RESOLVE_BUFFER_ALIGNMENT;
 

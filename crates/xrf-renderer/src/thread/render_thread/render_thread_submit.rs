@@ -3,14 +3,14 @@ use std::time::{Duration, Instant};
 use wgpu::util::StagingBelt;
 use xrf_error::XrfError;
 use xrf_renderer_contract::RenderViewportId;
-use xrf_renderer_core::{ExecutedGraph, ExecutedGroup, FrameEncoder};
+use xrf_renderer_core::{ExecutedGraph, FrameEncoder};
 
 use super::RenderThread;
 use crate::capture::sequence::sequence_shot::SequenceShot;
 use crate::context::gpu_context::GpuContext;
 use crate::frame::readback::frame_capture::FrameCapture;
 use crate::frame::timing::frame_phases::FramePhases;
-use crate::frame::timing::span::frame_span::FrameSpan;
+use crate::frame::timing::presented_frame::PresentedFrame;
 use crate::thread::copies::capture_copy::CaptureCopy;
 use crate::thread::copies::frame_copies::FrameCopies;
 use crate::thread::copies::record_copy::RecordCopy;
@@ -283,18 +283,10 @@ impl RenderThread {
     }
   }
 
-  /// Presents each window and records the frame's times in its viewports; an offscreen window is only counted.
+  /// Presents each window and records `frame`'s times in its viewports; an offscreen window is only counted.
   ///
-  /// `cpu` is the frame's render thread time without acquire waits, and `span` the latest GPU time read back.
-  pub(super) fn present_windows(
-    &mut self,
-    queue: &wgpu::Queue,
-    windows: Vec<WindowFrame>,
-    phases: FramePhases,
-    cpu: Duration,
-    span: Option<FrameSpan>,
-    groups: &[ExecutedGroup],
-  ) {
+  /// Each window adds its own image wait and present to the phases.
+  pub(super) fn present_windows(&mut self, queue: &wgpu::Queue, windows: Vec<WindowFrame>, frame: PresentedFrame<'_>) {
     for window in windows {
       // Only windows without an image are skipped; an offscreen one is counted although nothing is presented.
       if window.image.is_none() {
@@ -308,10 +300,13 @@ impl RenderThread {
       }
 
       let presented: Instant = Instant::now();
-      let window_phases: FramePhases = FramePhases {
-        acquire: window.acquire + window.acquire_ahead,
-        present: presented.duration_since(presenting),
-        ..phases
+      let frame: PresentedFrame<'_> = PresentedFrame {
+        phases: FramePhases {
+          acquire: window.acquire + window.acquire_ahead,
+          present: presented.duration_since(presenting),
+          ..frame.phases
+        },
+        ..frame
       };
       // Measured between present calls, as PresentMon does, so the time a call blocks does not look like uneven pacing.
       let interval: Duration = self
@@ -327,7 +322,7 @@ impl RenderThread {
 
         if let Some(viewport) = self.viewports.get_mut(&drawn.id) {
           viewport.follow_cover(is_covered, presenting);
-          viewport.count_frame(interval, cpu, span, &window_phases, groups);
+          viewport.count_frame(interval, &frame);
 
           if let Some(record) = viewport.get_record_mut() {
             record.present(presented);

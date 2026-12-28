@@ -6,6 +6,7 @@ mod frame_statistics;
 mod gpu_clock_calibration;
 mod gpu_memory;
 mod history;
+mod hitch_detector;
 #[cfg(debug_assertions)]
 mod jitter_guard;
 mod present_timer;

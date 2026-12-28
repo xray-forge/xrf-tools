@@ -23,8 +23,8 @@ pub(crate) use xrf_game_presentation::fixtures::fixture_presentation::{
 };
 use xrf_game_presentation::fixtures::fixture_run::create_run_info;
 use xrf_game_presentation::{
-  GameConsole, GameFrameTimes, GameLevelStreamingState, GameOverlayContent, GameRunContext, GameScreenshotAnswer,
-  GameScreenshotKind, GameScreenshotPlace, GameSoundRead, GameStreamedLevel, GameViewTarget,
+  GameConsole, GameFrameTimes, GameHitchCounts, GameLevelStreamingState, GameOverlayContent, GameRunContext,
+  GameScreenshotAnswer, GameScreenshotKind, GameScreenshotPlace, GameSoundRead, GameStreamedLevel, GameViewTarget,
 };
 use xrf_game_server::GameFlowStage;
 pub(crate) use xrf_game_server::fixtures::fixture_server::{WAIT, wait_line};
@@ -71,6 +71,7 @@ pub(crate) fn create_lent<'a>(
     cache: None,
     settings,
     frame_times,
+    hitches: GameHitchCounts::default(),
     weather_view: &StubView,
     pick_view: &StubView,
     memory_view: &StubView,
