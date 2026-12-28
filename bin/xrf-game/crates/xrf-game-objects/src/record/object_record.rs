@@ -21,6 +21,7 @@ pub struct ObjectRecord {
   pub direction: Vec3,
   /// Game graph vertex; `None` off the graph.
   pub game_vertex: Option<GraphVertexId>,
+  /// Node of the level's AI map it last stood on; `None` until its level finds the ground under it.
   pub level_vertex: Option<u32>,
   pub story_id: Option<u32>,
   /// Id of the spawn entry (`CSE_Abstract::m_tSpawnID`), the key of X-Ray's spawn registry;
@@ -52,7 +53,7 @@ impl ObjectRecord {
       game_vertex: placed
         .and_then(|placed| placed.get_game_vertex_id())
         .map(|id| GraphVertexId::of_index(id.0)),
-      level_vertex: placed.map(|placed| placed.level_vertex_id),
+      level_vertex: None,
       story_id: placed.and_then(|placed| placed.get_story_id()),
       spawn_id: header.spawn_id,
       switching: ObjectSwitching::of_spawn(object),

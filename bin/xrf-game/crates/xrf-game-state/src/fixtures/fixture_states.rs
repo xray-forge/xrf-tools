@@ -455,8 +455,6 @@ pub fn patrol_state() -> GameState {
   let point = |name: &str, x: f32, z: f32| GamePatrolPoint {
     name: String::from(name),
     position: Vec3::new(x, 0.0, z),
-    // No node, so a point is looked up by its position on any grid.
-    level_vertex: None,
     game_vertex: Some(GraphVertexId::of_index(0)),
   };
   let mut patrol: GamePatrolBuilder = GamePatrolBuilder::default();
@@ -651,9 +649,6 @@ pub(crate) const ARRIVAL: Vec3 = Vec3::new(30.0, 4.0, -7.0);
 /// Graph level joined to the test level by the test graph's one edge.
 pub const NEXT_LEVEL: u8 = LEVEL + 1;
 
-/// AI map node of the arrival vertex.
-pub(crate) const ARRIVAL_NODE: u32 = 7;
-
 /// Creates the test game over the test graph, with an edge from its vertex on the test level to [`ARRIVAL`] on
 /// [`NEXT_LEVEL`].
 pub fn travel_state() -> GameState {
@@ -716,12 +711,9 @@ pub(crate) fn graph_named(level: &str, next_level: &str) -> WorldGraph {
     });
   }
 
-  for (level, level_point, game_x, level_vertex) in
-    [(LEVEL, Vec3::ZERO, 0.0, 0), (NEXT_LEVEL, ARRIVAL, 1000.0, ARRIVAL_NODE)]
-  {
+  for (level, level_point, game_x) in [(LEVEL, Vec3::ZERO, 0.0), (NEXT_LEVEL, ARRIVAL, 1000.0)] {
     builder.add_vertex(GraphVertex {
       level,
-      level_vertex,
       level_point,
       game_point: Vec3::new(game_x, 0.0, 0.0),
       kind: [0; 4],

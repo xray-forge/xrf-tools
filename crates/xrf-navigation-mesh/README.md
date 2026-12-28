@@ -53,12 +53,13 @@ A `NavigationLocation` is a point on the ground with its polygon. Lookups return
 
 | Lookup          | Ground it finds                                                                  |
 | --------------- | -------------------------------------------------------------------------------- |
-| `project_point` | At the feet, at any height: the highest floor a step reaches, else the lowest    |
+| `project_point` | At the feet, at any height: of stacked floors, the nearest in height             |
 | `find_standing` | The same, no further over the feet than a step climbs or under than a drop leads |
 | `find_landing`  | Under the feet or up to 0.7 m beside them                                        |
-| `find_ground`   | Nearest within a reach, for a place off the mesh                                 |
+| `find_ground`   | Nearest in space within a reach aside, for a place off the mesh                  |
 
 The first two take the polygon last stood on as a hint, which keeps a walker on its floor and takes a third of the time.
+The last two suit a place set by hand: one just beside a floor's outline gets that floor, not one a storey under it.
 
 `raycast` walks straight toward a point and ends at the first wall or ledge. `is_way_clear` tells whether such a walk
 gets to a location, on its floor. `find_nearest_polygon` and `find_polygons` list the ground for tools.
@@ -80,8 +81,8 @@ one short search every 60 m or so:
    them are the leg's corridor.
 3. A* searches the portals and drops of the corridor. Each portal is crossed where the way to the goal through it is
    shortest, so a way costs about what it is long in the end.
-4. `StringPuller` pulls the way tight. It turns a body's radius from the corners of walls, or in the middle of a narrower
-   opening.
+4. `StringPuller` pulls the way tight. It turns a body's radius from the corners of walls, or in the middle of an
+   opening narrower than that.
 
 A leg that is not the last ends in the fourth cluster of its route, and the next is searched from there.
 

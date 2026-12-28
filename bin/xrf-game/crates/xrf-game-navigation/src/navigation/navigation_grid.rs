@@ -127,12 +127,10 @@ impl NavigationGrid {
   /// The ground may lie beside the feet by up to a cell when their own cell has no node, as against a wall. Stacked
   /// floors are chosen as in [`Self::project_point`].
   pub fn find_landing(&self, position: Vec3) -> Option<NavigationLocation> {
-    self
-      .find_nearest(position + Vec3::Y * Self::MOST_CLIMB)
-      .filter(|ground| {
-        Self::is_within_step(position, ground.position)
-          && (ground.position - position).with_y(0.0).length() <= self.get_cell_size()
-      })
+    self.find_nearest(position).filter(|ground| {
+      Self::is_within_step(position, ground.position)
+        && (ground.position - position).with_y(0.0).length() <= self.get_cell_size()
+    })
   }
 
   /// Returns the middles of the cells within `reach` metres beside `position` whose floor is level with it or under it
@@ -192,8 +190,9 @@ impl NavigationGrid {
   /// (`CLevelGraph::vertex`).
   ///
   /// It is under the point when a node is there, else at the edge of the nearest cell with one. Of equals, the first by
-  /// column and row wins.
+  /// column and row wins. Stacked floors are chosen as in [`Self::project_point`].
   pub fn find_nearest(&self, position: Vec3) -> Option<NavigationLocation> {
+    let position: Vec3 = position + Vec3::Y * Self::MOST_CLIMB;
     let (column, row): (i64, i64) = self.grid.find_cell(position.x, position.z);
     let mut nearest: Option<(NavigationLocation, f32)> = None;
 

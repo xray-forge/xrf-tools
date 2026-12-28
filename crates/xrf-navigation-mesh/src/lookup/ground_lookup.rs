@@ -1,5 +1,3 @@
-use std::cmp::Ordering;
-
 use xrf_math::glam::{Vec2, Vec3};
 
 use crate::mesh::navigation_link_kind::NavigationLinkKind;
@@ -19,15 +17,12 @@ impl NavigationMesh {
   /// Returns the ground at feet at `position`, or `None` off the mesh (Unreal `ProjectPointToNavigation`).
   ///
   /// `hint`, a polygon the feet stood on, is taken while they stay on it, then whichever neighbour they stepped to: so
-  /// a walker keeps to its floor. Of stacked floors, the highest no further over the feet than a step climbs wins, else
-  /// the lowest.
+  /// a walker keeps to its floor. Of stacked floors, the one nearest in height wins.
   pub fn project_point(&self, position: Vec3, hint: Option<NavigationPolygonId>) -> Option<NavigationLocation> {
-    let place: Vec2 = Vec2::new(position.x, position.z);
-
     hint
       .filter(|id| id.get_index() < self.get_polygon_count())
-      .and_then(|id| self.find_stepped_to(id, place))
-      .or_else(|| self.find_ground(position + Vec3::Y * NavigationLinkKind::MAX_STEP, Self::EDGE_MARGIN))
+      .and_then(|id| self.find_stepped_to(id, position))
+      .or_else(|| self.find_ground(position, Self::EDGE_MARGIN))
   }
 
   /// Returns the ground a creature with its feet at `position` stands on, as [`Self::project_point`] finds it.
@@ -40,22 +35,27 @@ impl NavigationMesh {
       .filter(|ground| Self::is_within_step(position, ground.position))
   }
 
-  /// Returns the ground a creature that landed with its feet at `position` walks on from, or `None` without one under
+  /// Returns the ground a creature put or landed with its feet at `position` walks on from, or `None` without one under
   /// or just beside them, at a height as for [`Self::find_standing`].
   pub fn find_landing(&self, position: Vec3) -> Option<NavigationLocation> {
     self
-      .find_ground(position + Vec3::Y * NavigationLinkKind::MAX_STEP, Self::LANDING_REACH)
+      .find_ground(position, Self::LANDING_REACH)
       .filter(|ground| Self::is_within_step(position, ground.position))
   }
 
-  /// Returns the ground nearest to `point` in the level's plane, or `None` without any within `reach` metres.
+  /// Returns the ground nearest to `point` in space (Detour `findNearestPoly`), or `None` without any within `reach`
+  /// metres aside.
   ///
-  /// Of stacked floors, the highest at or under the point wins, else the lowest over it.
+  /// Ground straight under or over the point is as near as it is further than a step in height, so a floor just beside
+  /// the point wins over one a storey off.
   pub fn find_ground(&self, point: Vec3, reach: f32) -> Option<NavigationLocation> {
-    // Ground under the point is the nearest there is, and mostly there is some: the whole reach is looked over last.
+    // Mostly a floor lies within a step straight under the point, and none is nearer: the whole reach is looked over
+    // last.
     self
       .find_ground_within(point, reach.min(Self::EDGE_MARGIN))
+      .filter(|ground| ground.distance == 0.0)
       .or_else(|| self.find_ground_within(point, reach))
+      .map(|ground| ground.location)
   }
 
   /// Returns the place on polygon `id` nearest to `place`, an x and z.
@@ -73,44 +73,55 @@ impl NavigationMesh {
     }
   }
 
-  /// Returns the ground of polygon `id` nearest to `place`, or `None` when it is over `reach` metres aside.
-  fn find_ground_on(&self, id: NavigationPolygonId, place: Vec2, reach: f32) -> Option<Ground> {
+  /// Returns the ground of polygon `id` nearest to `point`, or `None` when it is over `reach` metres aside.
+  fn find_ground_on(&self, id: NavigationPolygonId, point: Vec3, reach: f32) -> Option<Ground> {
+    let place: Vec2 = Vec2::new(point.x, point.z);
     let polygon: NavigationPolygon<'_> = self.get_polygon(id);
     let nearest: Vec2 = polygon.find_nearest_point(place);
-    let distance: f32 = nearest.distance(place);
+    let aside: f32 = nearest.distance(place);
 
-    (distance <= reach).then(|| Ground {
-      distance: if distance <= Self::EDGE_MARGIN { 0.0 } else { distance },
-      location: Self::locate_at(id, polygon, nearest),
+    (aside <= reach).then(|| {
+      let location: NavigationLocation = Self::locate_at(id, polygon, nearest);
+      let off: f32 = (location.position.y - point.y).abs();
+
+      Ground {
+        distance: if aside <= Self::EDGE_MARGIN {
+          (off - NavigationLinkKind::MAX_STEP).max(0.0)
+        } else {
+          aside.hypot(off)
+        },
+        off,
+        location,
+      }
     })
   }
 
-  /// Finds the ground nearest to `point` among all polygons within `reach`.
-  fn find_ground_within(&self, point: Vec3, reach: f32) -> Option<NavigationLocation> {
+  /// Finds the ground nearest to `point` among all polygons within `reach` metres aside.
+  fn find_ground_within(&self, point: Vec3, reach: f32) -> Option<Ground> {
     let place: Vec2 = Vec2::new(point.x, point.z);
     let mut nearest: Option<Ground> = None;
 
     for id in self.find_polygons(place - Vec2::splat(reach), place + Vec2::splat(reach)) {
-      let most: f32 = nearest.map_or(reach, |nearest| nearest.distance.max(Self::EDGE_MARGIN));
-      let Some(ground) = self.find_ground_on(id, place, most) else {
+      let most: f32 = nearest.map_or(reach, |nearest| nearest.distance.max(Self::EDGE_MARGIN).min(reach));
+      let Some(ground) = self.find_ground_on(id, point, most) else {
         continue;
       };
 
-      if nearest.is_none_or(|nearest| ground.compare(&nearest, point.y).is_lt()) {
+      if nearest.is_none_or(|nearest| (ground.distance, ground.off) < (nearest.distance, nearest.off)) {
         nearest = Some(ground);
       }
     }
 
-    nearest.map(|ground| ground.location)
+    nearest
   }
 
-  /// Finds the ground at `place` on polygon `id` or on a neighbour.
-  fn find_stepped_to(&self, id: NavigationPolygonId, place: Vec2) -> Option<NavigationLocation> {
+  /// Finds the ground under or over `position` on polygon `id` or on a neighbour.
+  fn find_stepped_to(&self, id: NavigationPolygonId, position: Vec3) -> Option<NavigationLocation> {
     let neighbours = self.get_polygon(id).get_portals().iter().map(|portal| portal.polygon);
 
     std::iter::once(id)
       .chain(neighbours)
-      .find_map(|id| self.find_ground_on(id, place, Self::EDGE_MARGIN))
+      .find_map(|id| self.find_ground_on(id, position, Self::EDGE_MARGIN))
       .map(|ground| ground.location)
   }
 
@@ -123,21 +134,9 @@ impl NavigationMesh {
 /// Ground found near a point.
 #[derive(Clone, Copy)]
 struct Ground {
-  /// Metres from the point in the level's plane.
+  /// Metres from the point in space, or those beyond a step for ground straight under or over it.
   distance: f32,
+  /// Metres of height from the point, which tell equals apart.
+  off: f32,
   location: NavigationLocation,
-}
-
-impl Ground {
-  /// Orders the better ground for a point at `height` first.
-  fn compare(&self, other: &Self, height: f32) -> Ordering {
-    let over: f32 = self.location.position.y - height;
-    let other_over: f32 = other.location.position.y - height;
-
-    self
-      .distance
-      .total_cmp(&other.distance)
-      .then((over > 0.0).cmp(&(other_over > 0.0)))
-      .then(over.abs().total_cmp(&other_over.abs()))
-  }
 }

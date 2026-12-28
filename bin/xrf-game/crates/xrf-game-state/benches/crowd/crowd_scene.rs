@@ -270,8 +270,6 @@ impl CrowdScene {
       patrol.add_point(GamePatrolPoint {
         name: format!("wp{point:02}"),
         position: Self::pick_place(route, index as u32 * Self::POINTS + point, 5),
-        // No node, so the point is looked up by its position.
-        level_vertex: None,
         game_vertex: Some(GraphVertexId::of_index(0)),
       });
       patrol.add_link(

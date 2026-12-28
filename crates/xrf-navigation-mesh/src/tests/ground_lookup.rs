@@ -12,7 +12,7 @@ fn create_floors() -> NavigationMesh {
 }
 
 #[test]
-fn feet_stand_on_the_highest_floor_a_step_reaches() {
+fn feet_stand_on_the_floor_nearest_in_height() {
   let mesh: NavigationMesh = create_floors();
   let height = |feet: f32| {
     mesh
@@ -61,11 +61,23 @@ fn ground_beside_the_feet_holds_who_lands_and_not_who_stands() {
 }
 
 #[test]
-fn the_nearest_ground_lies_aside_before_it_lies_over_or_under() {
+fn a_floor_just_beside_a_point_wins_over_one_a_storey_off() {
+  let mesh: NavigationMesh = create_floors();
+  let beside: Vec3 = at(10.3, 5.0, 3.0);
+  let ledge: Vec3 = at(10.0, 5.0, 3.0);
+
+  assert_eq!(mesh.find_standing(beside, None).unwrap().position.y, 0.0);
+  assert!(mesh.find_landing(beside).unwrap().position.abs_diff_eq(ledge, 1e-3));
+  assert!(mesh.find_ground(beside, 2.0).unwrap().position.abs_diff_eq(ledge, 1e-3));
+}
+
+#[test]
+fn the_nearest_ground_is_the_nearest_in_space() {
   let mesh: NavigationMesh = create_floors();
 
-  assert_eq!(mesh.find_ground(at(5.0, 5.0, 2.9), 2.0).unwrap().position.y, 0.0);
-  assert_eq!(mesh.find_ground(at(5.0, 5.0, 3.1), 2.0).unwrap().position.y, 3.0);
+  assert_eq!(mesh.find_ground(at(5.0, 5.0, 1.4), 2.0).unwrap().position.y, 0.0);
+  assert_eq!(mesh.find_ground(at(5.0, 5.0, 2.9), 2.0).unwrap().position.y, 3.0);
+  assert_eq!(mesh.find_ground(at(5.0, 5.0, 2.9), 0.0).unwrap().position.y, 3.0);
   assert!(
     mesh
       .find_ground(at(22.0, 5.0, 0.0), 2.0)

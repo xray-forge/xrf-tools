@@ -16,7 +16,7 @@ use crate::patrol::patrol_error::PatrolError;
 use crate::patrol::patrol_route::PatrolRoute;
 use crate::patrol::patrol_route_type::PatrolRouteType;
 use crate::patrol::patrol_routes::PatrolRoutes;
-use crate::tests::fixtures::{LEVEL, World, create, ground_vertex, patrols};
+use crate::tests::fixtures::{LEVEL, World, create, patrols};
 
 fn patrol(patrols: &GamePatrols, name: &str) -> GamePatrol {
   patrols.get(name).expect("a test patrol").clone()
@@ -35,7 +35,7 @@ fn route(point: u32, previous: Option<u32>, route_type: PatrolRouteType) -> Patr
 fn goal(position: Vec3, speed: f32) -> MoveGoal {
   MoveGoal {
     position,
-    level_vertex: Some(ground_vertex(position)),
+    level_vertex: None,
     speed,
     acceptance_radius: 0.1,
     is_stop: false,

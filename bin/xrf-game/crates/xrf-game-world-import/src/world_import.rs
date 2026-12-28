@@ -17,9 +17,6 @@ use xrf_navigation_mesh::{WalkableCell, WalkableHeightfield};
 pub struct WorldImport;
 
 impl WorldImport {
-  /// Level node of a patrol point that the level compiler found no ground under.
-  const NO_LEVEL_VERTEX: u32 = u32::MAX;
-
   /// Revision of the cells [`Self::read_ai_map`] gives, for the key of a cache of what is built from them. Raise it
   /// when the same map gives other cells.
   pub const AI_MAP_REVISION: u32 = 1;
@@ -120,7 +117,6 @@ impl WorldImport {
 
       builder.add_vertex(GraphVertex {
         level: vertex.level_id,
-        level_vertex: vertex.level_vertex_id,
         level_point: Vec3::from(&vertex.level_point),
         game_point: Vec3::from(&vertex.game_point),
         kind: [first, second, third, fourth],
@@ -176,7 +172,6 @@ impl WorldImport {
     GamePatrolPoint {
       name: point.name.clone(),
       position: Vec3::from(&point.position),
-      level_vertex: (point.level_vertex_id != Self::NO_LEVEL_VERTEX).then_some(point.level_vertex_id),
       game_vertex: (point.game_vertex_id != GameVertexId::NONE)
         .then(|| GraphVertexId::of_index(point.game_vertex_id.0)),
     }

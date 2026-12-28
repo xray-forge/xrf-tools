@@ -17,8 +17,8 @@ use xrf_game_world::GameWorld;
 use xrf_math::glam::Vec3;
 
 use crate::fixtures::fixture_states::{
-  ARRIVAL, ARRIVAL_NODE, LEVEL, NEXT_LEVEL, SPAWN_LEVEL, assert_near, holds_player, latest_frame, navigation_grid,
-  next_level, player_control, player_id, press, record, state, static_data_mut, stepper, travel_state, walking_state,
+  ARRIVAL, LEVEL, NEXT_LEVEL, SPAWN_LEVEL, assert_near, holds_player, latest_frame, navigation_grid, next_level,
+  player_control, player_id, press, record, state, static_data_mut, stepper, travel_state, walking_state,
   world_command,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
@@ -497,10 +497,10 @@ fn arrives_on_the_vertex_the_graph_finds_teleported_once_facing_ahead_and_counte
   let objects: &ObjectRegistry = &state.world.objects;
   let place: ObjectPlace = objects.get_place(player_id()).expect("a place");
 
-  // On the arrival vertex's level point, game and level vertices, with zero angles.
+  // On the arrival vertex's level point, with zero angles. No ground is found on a level without an AI map.
   assert_eq!(
     (place.level, place.game_vertex, place.level_vertex),
-    (Some(NEXT_LEVEL), Some(GraphVertexId::of_index(1)), Some(ARRIVAL_NODE))
+    (Some(NEXT_LEVEL), Some(GraphVertexId::of_index(1)), None)
   );
   assert_eq!(place.direction, Vec3::ZERO);
   assert!(holds_player(objects, NEXT_LEVEL));

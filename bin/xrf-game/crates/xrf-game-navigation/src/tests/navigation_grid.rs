@@ -137,6 +137,19 @@ fn lands_a_creature_on_the_floor_at_its_feet_or_beside_a_cell_without_one() {
 }
 
 #[test]
+fn finds_for_a_place_a_little_under_a_floor_that_floor() {
+  let grid: NavigationGrid = navigation_grid();
+  let find = |y: f32| {
+    grid
+      .find_nearest(Vec3::new(0.0, y, 1.0))
+      .map(|ground| ground.level_vertex)
+  };
+
+  assert_eq!([3.1, 2.9].map(find), [Some(2); 2]);
+  assert_eq!(find(0.1), Some(1));
+}
+
+#[test]
 fn finds_the_floors_below_the_nearest_first() {
   let grid: NavigationGrid = navigation_grid();
   let find = |x: f32, y: f32, z: f32, reach: f32| -> Vec<u32> {

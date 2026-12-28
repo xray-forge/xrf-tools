@@ -23,7 +23,7 @@ actor's level has its navigation grid loaded.
 ## Patrols
 
 `GamePatrols` holds the patrol paths by name, such as story squad spawn points. A `GamePatrol` holds its points in order
-(position, level node, graph vertex), and each point's weighted links to the points reachable from it.
+(position, graph vertex), and each point's weighted links to the points reachable from it.
 
 `GamePatrolBuilder` takes the points and links, and `GamePatrols::add` checks them: a name already taken, a link to or
 from a point the patrol lacks, a point at no finite place, and a weight that is negative or not finite are refused.

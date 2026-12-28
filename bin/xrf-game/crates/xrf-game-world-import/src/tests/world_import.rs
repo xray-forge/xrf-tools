@@ -92,7 +92,6 @@ fn keeps_the_graphs_levels_vertices_and_edges_in_the_files_order() {
     Some("level_shore")
   );
   assert_eq!(middle.level, 1);
-  assert_eq!(middle.level_vertex, 7);
   assert_eq!(middle.level_point, Vec3::new(30.0, 1.0, 0.0));
   assert_eq!(middle.game_point, Vec3::new(30.0, 0.0, 5.0));
   assert_eq!(middle.kind, [1, 2, 3, 4]);
@@ -141,7 +140,6 @@ fn keeps_a_patrols_points_in_order_and_each_points_weighted_links() {
   assert_eq!(patrol.get_points().len(), 3);
   assert_eq!(patrol.get_points()[1].name, "wp01");
   assert_eq!(patrol.get_points()[1].position, Vec3::new(5.0, 2.0, 3.0));
-  assert_eq!(patrol.get_points()[1].level_vertex, Some(40));
   assert_eq!(patrol.get_points()[1].game_vertex, Some(GraphVertexId::of_index(7)));
   assert_eq!(
     patrol.get_links(0),
@@ -155,16 +153,14 @@ fn keeps_a_patrols_points_in_order_and_each_points_weighted_links() {
 }
 
 #[test]
-fn names_no_node_or_vertex_for_a_point_off_the_ground_and_the_graph() {
+fn names_no_vertex_for_a_point_off_the_graph() {
   let patrol: GamePatrol = import_patrol(
     vec![PatrolPoint {
-      level_vertex_id: u32::MAX,
       game_vertex_id: GameVertexId::NONE,
       ..point("wp00", 1.0)
     }],
     Vec::new(),
   );
 
-  assert_eq!(patrol.get_points()[0].level_vertex, None);
   assert_eq!(patrol.get_points()[0].game_vertex, None);
 }

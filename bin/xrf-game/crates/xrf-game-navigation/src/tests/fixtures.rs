@@ -54,9 +54,6 @@ pub(crate) const LEVEL: u8 = 108;
 /// Level of the patrol `far`.
 pub(crate) const OTHER_LEVEL: u8 = 118;
 
-/// Level graph node of every test game vertex.
-pub(crate) const POINT_VERTEX: u32 = 40;
-
 /// Creates a graph of one vertex on [`LEVEL`] and one on [`OTHER_LEVEL`].
 pub(crate) fn graph() -> WorldGraph {
   let mut builder: WorldGraphBuilder = WorldGraphBuilder::default();
@@ -69,7 +66,6 @@ pub(crate) fn graph() -> WorldGraph {
     });
     builder.add_vertex(GraphVertex {
       level: id,
-      level_vertex: POINT_VERTEX,
       level_point: Vec3::ZERO,
       game_point: Vec3::ZERO,
       kind: [0; 4],
@@ -88,7 +84,6 @@ fn add_patrol(patrols: &mut GamePatrols, name: &str, positions: &[Vec3], game_ve
     patrol.add_point(GamePatrolPoint {
       name: format!("wp{index:02}"),
       position: *position,
-      level_vertex: Some(ground_vertex(*position)),
       game_vertex: Some(GraphVertexId::of_index(game_vertex)),
     });
   }

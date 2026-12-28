@@ -10,7 +10,6 @@ fn point(x: f32) -> GamePatrolPoint {
   GamePatrolPoint {
     name: String::from("wp"),
     position: Vec3::new(x, 0.0, 0.0),
-    level_vertex: None,
     game_vertex: None,
   }
 }

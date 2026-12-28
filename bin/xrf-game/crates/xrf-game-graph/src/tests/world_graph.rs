@@ -15,7 +15,6 @@ const CAVE: u8 = 3;
 fn vertex(level: u8, x: f32) -> GraphVertex {
   GraphVertex {
     level,
-    level_vertex: 7,
     level_point: Vec3::new(x, 1.0, 0.0),
     game_point: Vec3::new(x, 0.0, 0.0),
     kind: [1, 2, 3, 4],

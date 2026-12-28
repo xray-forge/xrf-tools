@@ -231,7 +231,6 @@ impl SimulationStart<'_> {
 
     Some(SimulationPlace {
       position: record.position,
-      level_vertex: record.level_vertex,
       game_vertex: Some(record.game_vertex?),
     })
   }
@@ -242,7 +241,6 @@ impl SimulationStart<'_> {
 
     Some(SimulationPlace {
       position: point.position,
-      level_vertex: point.level_vertex,
       game_vertex: point.game_vertex,
     })
   }
@@ -259,7 +257,7 @@ impl SimulationStart<'_> {
       direction,
       level: self.find_level(place),
       game_vertex: place.game_vertex,
-      level_vertex: place.level_vertex,
+      level_vertex: None,
     }
   }
 

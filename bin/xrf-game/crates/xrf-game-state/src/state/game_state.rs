@@ -148,9 +148,9 @@ impl GameState {
 
   /// Enters the level of `entry` and places the player where X-Ray's `jump_to_level` does.
   ///
-  /// The player stands at the level point of the vertex `WorldGraph::find_level_arrival` finds from its present one, on
-  /// that vertex's game and level nodes, facing `ARRIVAL_HEADING`. The caches switch to the entry's visuals. Only the
-  /// player and what it holds stay online until A-Life's sweep in the same step.
+  /// The player stands at the level point of the vertex `WorldGraph::find_level_arrival` finds from its present one,
+  /// facing `ARRIVAL_HEADING`. The caches switch to the entry's visuals. Only the player and what it holds stay online
+  /// until A-Life's sweep in the same step.
   ///
   /// # Errors
   ///
@@ -172,7 +172,7 @@ impl GameState {
       direction: Vec3::ZERO,
       level: Some(target),
       game_vertex: Some(arrival),
-      level_vertex: Some(vertex.level_vertex),
+      level_vertex: None,
     };
 
     log::info!(
