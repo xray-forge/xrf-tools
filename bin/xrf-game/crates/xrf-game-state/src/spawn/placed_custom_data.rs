@@ -11,8 +11,8 @@ impl PlacedCustomData {
   /// Returns the custom data text of the object of `placement`; `None` for a class without any.
   pub(crate) fn of_placement(placement: &Placement) -> Option<Self> {
     Some(Self {
-      name: placement.object.header.name.clone(),
-      text: placement.object.inherited.get_custom_data()?.clone(),
+      name: placement.name.clone(),
+      text: placement.custom_data.clone()?,
     })
   }
 }

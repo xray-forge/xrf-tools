@@ -1,4 +1,4 @@
-use xray_spawn::{AlifeClass, AlifeObject};
+use xray_spawn::AlifeClass;
 use xrf_game_serialization::StateSerialize;
 
 /// Online and offline switching of an object, as `CSE_ALifeObject::can_switch_online` and `can_switch_offline` decide
@@ -34,14 +34,6 @@ impl ObjectSwitching {
 
   /// Flags of objects created during play: all set, as the constructor of `CSE_ALifeObject` does.
   pub const CREATED_FLAGS: u32 = u32::MAX;
-
-  /// Returns a spawned object's switching from its class and flags.
-  pub fn of_spawn(object: &AlifeObject) -> Self {
-    match object.inherited.get_abstract() {
-      Some(placed) => Self::of_class(object.inherited.get_class(), placed.flags),
-      None => Self::Never,
-    }
-  }
 
   /// Returns the switching of `class` with `flags`.
   pub fn of_class(class: AlifeClass, flags: u32) -> Self {

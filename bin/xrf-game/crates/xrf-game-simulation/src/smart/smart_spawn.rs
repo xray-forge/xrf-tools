@@ -15,13 +15,8 @@ impl SmartSpawn {
       .iter()
       .filter_map(|placement| match &placement.object.inherited {
         AlifeObjectInherited::SeSmartTerrain(_) => Some(Self {
-          name: placement.object.header.name.clone(),
-          custom_data: placement
-            .object
-            .inherited
-            .get_abstract()
-            .map(|object| object.custom_data.clone())
-            .unwrap_or_default(),
+          name: placement.name.clone(),
+          custom_data: placement.custom_data.clone().unwrap_or_default(),
         }),
         _ => None,
       })

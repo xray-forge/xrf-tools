@@ -1,10 +1,11 @@
-use xray_spawn::{AlifeObject, SpawnId, SpawnPlacedObject, SpawnPlacedObjects};
+use xray_spawn::{AlifeObject, AlifeObjectAbstract, SpawnId, SpawnPacketHeader, SpawnPlacedObject, SpawnPlacedObjects};
 use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::ConfigFile;
-use xrf_game_graph::{GraphLevel, LevelId, WorldGraph};
-use xrf_game_objects::{Placement, PlacementKey, Placements, StoryId};
+use xrf_game_graph::{GraphLevel, GraphVertexId, LevelId, WorldGraph};
+use xrf_game_objects::{ObjectSwitching, Placement, PlacementKey, Placements, StoryId};
 use xrf_game_state::StoryObject;
+use xrf_math::glam::Vec3;
 
 /// Reader of a spawn's placed objects into placements.
 pub(crate) struct PlacementImport;
@@ -58,16 +59,49 @@ impl PlacementImport {
     let mut placements: Placements = Placements::default();
 
     for (key, level, object) in placed {
-      placements.add(Placement {
+      placements.add(Self::create_placement(
         key,
         level,
-        story_id: Self::read_story_id(&object),
-        holder: Self::find_holder(&keys, &object),
+        Self::find_holder(&keys, &object),
         object,
-      })?;
+      ))?;
     }
 
     Ok(placements)
+  }
+
+  /// Creates the placement of `object` under `key`, held by `holder`.
+  ///
+  /// An object without X-Ray's abstract part, such as a graph point, stands on no vertex, never switches and has no
+  /// custom data.
+  fn create_placement(
+    key: PlacementKey,
+    level: Option<LevelId>,
+    holder: Option<PlacementKey>,
+    object: AlifeObject,
+  ) -> Placement {
+    let header: &SpawnPacketHeader = &object.header;
+    let placed: Option<&AlifeObjectAbstract> = object.inherited.get_abstract();
+
+    Placement {
+      key,
+      level,
+      story_id: Self::read_story_id(&object),
+      holder,
+      section: header.section.clone(),
+      name: header.name.clone(),
+      class: object.clsid.clone(),
+      position: Vec3::new(header.position.x, header.position.y, header.position.z),
+      direction: Vec3::new(header.direction.x, header.direction.y, header.direction.z),
+      game_vertex: placed
+        .and_then(AlifeObjectAbstract::get_game_vertex_id)
+        .map(|id| GraphVertexId::of_index(id.0)),
+      switching: placed.map_or(ObjectSwitching::Never, |placed| {
+        ObjectSwitching::of_class(object.inherited.get_class(), placed.flags)
+      }),
+      custom_data: placed.map(|placed| placed.custom_data.clone()),
+      object,
+    }
   }
 
   fn find_level<'a>(levels: &HashMap<u8, &'a GraphLevel>, id: u8, object: &AlifeObject) -> XrfResult<&'a GraphLevel> {

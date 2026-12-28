@@ -42,23 +42,16 @@ impl ObjectRecord {
 
   /// Creates the record of a placed object.
   pub fn of_placement(placement: &Placement) -> Self {
-    let object = &placement.object;
-    let header = &object.header;
-
     Self {
-      section: header.section.clone(),
-      name: header.name.clone(),
-      class: object.clsid.clone(),
-      position: Vec3::new(header.position.x, header.position.y, header.position.z),
-      direction: Vec3::new(header.direction.x, header.direction.y, header.direction.z),
-      game_vertex: object
-        .inherited
-        .get_abstract()
-        .and_then(|placed| placed.get_game_vertex_id())
-        .map(|id| GraphVertexId::of_index(id.0)),
+      section: placement.section.clone(),
+      name: placement.name.clone(),
+      class: placement.class.clone(),
+      position: placement.position,
+      direction: placement.direction,
+      game_vertex: placement.game_vertex,
       placement: Some(placement.key.clone()),
       story_id: placement.story_id.clone(),
-      switching: ObjectSwitching::of_spawn(object),
+      switching: placement.switching,
     }
   }
 }

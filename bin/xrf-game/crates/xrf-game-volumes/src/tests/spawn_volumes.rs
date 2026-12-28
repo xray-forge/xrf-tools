@@ -5,7 +5,7 @@ use xray_spawn::{
   AlifeObjectSpaceRestrictor, ClsId, GameVertexId, Shape, SpawnId, SpawnPacketHeader,
 };
 use xrf_game_graph::LevelId;
-use xrf_game_objects::{Placement, PlacementKey, Placements};
+use xrf_game_objects::{ObjectSwitching, Placement, PlacementKey, Placements};
 use xrf_math::glam::Vec3;
 use xrf_math::{Affine3d, Sphere, Vector3d};
 
@@ -24,7 +24,7 @@ fn create_base() -> AlifeObjectAbstract {
   }
 }
 
-/// Creates an object `name` at 100 m along x.
+/// Creates the packet of an object `name`.
 fn create_object(name: &str, class: ClsId, inherited: AlifeObjectInherited) -> AlifeObject {
   AlifeObject {
     header: SpawnPacketHeader {
@@ -34,7 +34,7 @@ fn create_object(name: &str, class: ClsId, inherited: AlifeObjectInherited) -> A
       name: String::from(name),
       script_game_id: 0,
       script_rp: 0,
-      position: Vector3d::new(100.0, 0.0, 0.0),
+      position: Vector3d::ZERO,
       direction: Vector3d::ZERO,
       respawn_time: 0,
       parent_id: u16::MAX,
@@ -104,6 +104,14 @@ fn reads_the_zones_of_each_level_and_leaves_out_ladders_and_flat_boxes() {
         level,
         story_id: None,
         holder: None,
+        section: object.header.section.clone(),
+        name: object.header.name.clone(),
+        class: object.clsid.clone(),
+        position: Vec3::new(100.0, 0.0, 0.0),
+        direction: Vec3::ZERO,
+        game_vertex: None,
+        switching: ObjectSwitching::AlwaysOnline,
+        custom_data: None,
         object,
       })
       .expect("a key of its own");

@@ -30,16 +30,15 @@ impl GameLadders {
       else {
         continue;
       };
-      let header = &placement.object.header;
       let Some(Shape::Box(shape)) = climable.base.shape.first() else {
-        log::warn!("Ladder '{}' left out: its climbable has no box", header.name);
+        log::warn!("Ladder '{}' left out: its climbable has no box", placement.name);
         continue;
       };
-      let rotation: Affine3d = Affine3d::from_xyz(&header.direction);
+      let rotation: Affine3d = Affine3d::from_xyz(&Vector3d::from(placement.direction));
       let vector = |vector: &Vector3d| Vec3::new(vector.x, vector.y, vector.z);
 
       levels.entry(level).or_default().push(MovementLadder::new(
-        vector(&header.position),
+        placement.position,
         Mat3::from_cols(
           vector(&rotation.x_axis),
           vector(&rotation.y_axis),

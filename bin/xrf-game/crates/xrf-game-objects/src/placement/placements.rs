@@ -59,11 +59,11 @@ impl Placements {
       .placements
       .iter()
       .find(|other| is_shared(other))
-      .map_or("", |other| other.object.header.name.as_str());
+      .map_or("", |other| other.name.as_str());
 
     XrfError::invalid(format!(
       "Placed objects '{other}' and '{}' share {name}",
-      placement.object.header.name
+      placement.name
     ))
   }
 }

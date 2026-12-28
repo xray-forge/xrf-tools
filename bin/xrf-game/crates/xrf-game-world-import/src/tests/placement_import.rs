@@ -2,13 +2,15 @@
 
 use uuid::Uuid;
 use xray_spawn::{
-  AlifeObject, AlifeObjectAbstract, AlifeObjectInherited, AlifeObjectSpaceRestrictor, ClsId, GameVertexId,
-  GraphLevel as SpawnGraphLevel, SpawnId, SpawnPacketHeader, SpawnPlacedObject, SpawnPlacedObjects, SpawnSkippedObject,
+  AlifeGraphPoint, AlifeObject, AlifeObjectAbstract, AlifeObjectInherited, AlifeObjectSpaceRestrictor, ClsId,
+  GameVertexId, GraphLevel as SpawnGraphLevel, SpawnId, SpawnPacketHeader, SpawnPlacedObject, SpawnPlacedObjects,
+  SpawnSkippedObject,
 };
 use xrf_game_definition::DefinitionKey;
-use xrf_game_graph::{WorldGraph, WorldGraphBuilder};
-use xrf_game_objects::{Placement, PlacementKey, Placements, StoryId};
+use xrf_game_graph::{GraphVertexId, WorldGraph, WorldGraphBuilder};
+use xrf_game_objects::{ObjectSwitching, Placement, PlacementKey, Placements, StoryId};
 use xrf_math::Vector3d;
+use xrf_math::glam::Vec3;
 
 use crate::placement_import::PlacementImport;
 
@@ -119,6 +121,51 @@ fn writes_keys_that_a_definition_file_can_name() {
 
     assert_eq!(key.as_str().split('.').count(), 2, "{key}");
   }
+}
+
+#[test]
+fn takes_what_every_object_has_out_of_its_packet() {
+  let mut file: SpawnPlacedObjects = placed(vec![object("Zat Door", "[logic]"), object("point", "")]);
+  let [door, point] = file.objects.as_mut_slice() else {
+    panic!("two objects");
+  };
+
+  door.object.header.position = Vector3d::new(1.0, 2.0, 3.0);
+  door.object.header.direction = Vector3d::new(0.1, 0.2, 0.3);
+  door
+    .object
+    .inherited
+    .get_abstract_mut()
+    .expect("a restrictor has one")
+    .flags = u32::MAX;
+  point.object.inherited = AlifeObjectInherited::CseAlifeGraphPoint(Box::new(AlifeGraphPoint {
+    connection_point_name: String::new(),
+    connection_level_name: String::new(),
+    location0: 0,
+    location1: 0,
+    location2: 0,
+    location3: 0,
+  }));
+
+  let placements: Placements = import(file);
+  let [door, point]: [&Placement; 2] = placements
+    .iter()
+    .collect::<Vec<_>>()
+    .try_into()
+    .expect("two placements");
+
+  assert_eq!(door.section, "space_restrictor");
+  assert_eq!(door.name, "Zat Door", "the name as written, unlike the key");
+  assert_eq!(door.class, ClsId::SpcRsS);
+  assert_eq!(door.position, Vec3::new(1.0, 2.0, 3.0));
+  assert_eq!(door.direction, Vec3::new(0.1, 0.2, 0.3));
+  assert_eq!(door.game_vertex, Some(GraphVertexId::of_index(0)));
+  assert_eq!(door.switching, ObjectSwitching::AlwaysOnline);
+  assert_eq!(door.custom_data.as_deref(), Some("[logic]"));
+
+  assert_eq!(point.game_vertex, None);
+  assert_eq!(point.switching, ObjectSwitching::Never);
+  assert_eq!(point.custom_data, None);
 }
 
 #[test]

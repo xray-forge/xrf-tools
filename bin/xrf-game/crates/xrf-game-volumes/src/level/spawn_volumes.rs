@@ -35,7 +35,7 @@ impl SpawnVolumes {
       };
 
       if let Some(volume) = Self::read_volume(placement) {
-        names.insert(placement.object.header.name.to_ascii_lowercase());
+        names.insert(placement.name.to_ascii_lowercase());
         levels.entry(level).or_default().push(volume);
       }
     }
@@ -64,30 +64,29 @@ impl SpawnVolumes {
   /// Returns the volume of the object of `placement`; `None` for one without shapes, or whose shapes are no space to be
   /// in: a ladder or a smart cover.
   fn read_volume(placement: &Placement) -> Option<LevelVolume> {
-    let object = &placement.object;
+    let inherited: &AlifeObjectInherited = &placement.object.inherited;
 
     if matches!(
-      object.inherited,
+      inherited,
       AlifeObjectInherited::CseAlifeObjectClimable(_) | AlifeObjectInherited::SeSmartCover(_)
     ) {
       return None;
     }
 
-    let header = &object.header;
-    let turn: Affine3d = Affine3d::from_xyz(&header.direction);
+    let turn: Affine3d = Affine3d::from_xyz(&Vector3d::from(placement.direction));
     let convert = |vector: &Vector3d| Vec3::new(vector.x, vector.y, vector.z);
     let transform: Affine3A = Affine3A::from_cols(
       convert(&turn.x_axis).into(),
       convert(&turn.y_axis).into(),
       convert(&turn.z_axis).into(),
-      convert(&header.position).into(),
+      placement.position.into(),
     );
     let mut shapes: Vec<VolumeShape> = Vec::new();
 
-    for shape in object.inherited.get_shapes()? {
+    for shape in inherited.get_shapes()? {
       match VolumeShape::place(shape, &transform) {
         Some(shape) => shapes.push(shape),
-        None => log::warn!("Volume '{}': a box without an inside is left out", header.name),
+        None => log::warn!("Volume '{}': a box without an inside is left out", placement.name),
       }
     }
 
