@@ -36,7 +36,15 @@ The check runs on the very processor it refuses, but is compiled for the newer o
 standard library and plain system calls with fixed text: a string conversion in a helper crate can compile to AVX and
 stop the program before the box shows.
 
-The check cannot help when a linked library runs AVX code before `main`; the program still stops without a message. The
-game on Windows is such a program: Jolt fills its shape tables in static initialisers, which are built for AVX2.
+A check in `main` is too late when a linked C++ library runs AVX code in its static initialisers. A program that links
+one, as the game does, also has this line in its `main.rs`. On Windows it shows the box and ends the process before the
+initialisers run; elsewhere it does nothing:
+
+```rust
+xrf_cpu_check::check_before_main!(c"XRF");
+```
+
+It is a macro because the entry must be in the binary itself, where the linker does not drop it. A DLL that runs AVX code
+while Windows loads it is still too early for any check.
 
 Run `cargo test --locked -p xrf-cpu-check` from the repository root.
