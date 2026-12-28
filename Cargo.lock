@@ -9448,7 +9448,6 @@ dependencies = [
  "xrf-profiler",
  "xrf-renderer",
  "xrf-renderer-contract",
- "xrf-renderer-host",
  "xrf-report",
  "xrf-setting-schema",
  "xrf-spawn",
@@ -11122,6 +11121,8 @@ name = "xrf-process"
 version = "0.1.0"
 dependencies = [
  "libc",
+ "objc2",
+ "objc2-foundation",
  "serde",
  "specta",
  "windows",

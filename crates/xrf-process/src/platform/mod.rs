@@ -3,11 +3,15 @@
 #[cfg(target_os = "linux")]
 mod linux_process;
 #[cfg(target_os = "macos")]
+mod macos_activity;
+#[cfg(target_os = "macos")]
 mod macos_process;
 #[cfg(unix)]
 mod unix_exit;
 #[cfg(unix)]
 mod unix_library;
+#[cfg(not(target_os = "macos"))]
+mod unthrottled_activity;
 #[cfg(windows)]
 mod windows_error;
 #[cfg(windows)]
@@ -20,11 +24,15 @@ mod windows_process;
 #[cfg(target_os = "linux")]
 pub(crate) use linux_process::PlatformProcess;
 #[cfg(target_os = "macos")]
+pub(crate) use macos_activity::PlatformActivity;
+#[cfg(target_os = "macos")]
 pub(crate) use macos_process::PlatformProcess;
 #[cfg(unix)]
 pub(crate) use unix_exit::PlatformExit;
 #[cfg(unix)]
 pub(crate) use unix_library::PlatformLibrary;
+#[cfg(not(target_os = "macos"))]
+pub(crate) use unthrottled_activity::PlatformActivity;
 #[cfg(windows)]
 pub(crate) use windows_exit::PlatformExit;
 #[cfg(windows)]

@@ -21,6 +21,11 @@ windows = { workspace = true, features = [
 [target.'cfg(unix)'.dependencies]
 libc = "0.2.191"
 
+# Holds the process's activity.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = { workspace = true }
+objc2-foundation = { workspace = true, features = ["NSProcessInfo", "NSString"] }
+
 [target.'cfg(target_os = "linux")'.dependencies]
 xrf-fs = { workspace = true }
 

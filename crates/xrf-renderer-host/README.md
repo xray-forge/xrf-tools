@@ -65,12 +65,6 @@ Every host passes the renderer the [xrf-cache](../xrf-cache/README.md) `AppCache
 (`renderer`) as its `DerivedDataCache`. It keeps the driver's compiled pipelines and the terrain heights that the
 renderer integrates from bump maps.
 
-## Process activity
-
-`ProcessActivity::hold(reason)` keeps the process at full speed until it is dropped, for unwatched work whose results
-are awaited, such as a game driven in a hidden window. On macOS it holds a user-initiated, latency-critical process
-activity, so App Nap does not throttle timers and CPU. On other platforms it does nothing.
-
 ## Checks
 
 ```sh

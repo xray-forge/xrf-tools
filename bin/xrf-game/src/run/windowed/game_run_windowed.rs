@@ -18,8 +18,7 @@ use xrf_game_tools::{GameControlLayer, GameScreenshotDirectories, GameTools, Gam
 use xrf_game_wire::{GameDescribeResult, GameLaunch};
 use xrf_job::ExecutionRequest;
 use xrf_logging::LogTail;
-use xrf_process::Process;
-use xrf_renderer_host::ProcessActivity;
+use xrf_process::{Process, ProcessActivity};
 use xrf_streaming::LoadWorkers;
 
 use crate::description::game_describer::GameDescriber;

@@ -1,7 +1,7 @@
 # xrf-process
 
-Reads running processes, ends the current one and makes native libraries callable in it, through one interface for
-Windows, macOS and Linux.
+Reads running processes, ends the current one, keeps it at full speed and makes native libraries callable in it, through
+one interface for Windows, macOS and Linux.
 
 ```rust
 use xrf_process::Process;
@@ -19,6 +19,8 @@ assert!(process.find_executable().is_ok_and(|executable| executable.is_some()));
   the expected program before trusting an id read from a file.
 - `Process::terminate_current` runs no destructor and no exit handler. Use it only when threads are stuck, and flush the
   log first.
+- `ProcessActivity::hold` keeps the process at full speed until it is dropped, for unwatched work whose results are
+  awaited, such as a game driven in a hidden window.
 - `ProcessLibrary::load_linked` makes a library the binary links against callable. Windows binaries delay-load theirs,
   so it is loaded there by path; elsewhere the system loaded it at start, and the call only checks that.
 - `ProcessLibrary::load_system` loads a library of the operating system, on Windows only.
@@ -30,6 +32,7 @@ assert!(process.find_executable().is_ok_and(|executable| executable.is_some()));
 | `read_memory`       | Every figure; the private set from Windows 10 1809 | Footprint and resident memory | Unsupported       |
 | `find_executable`   | Yes                                                | Yes                           | Yes               |
 | `terminate_current` | Yes                                                | Yes                           | Yes               |
+| `hold`              | Nothing to do                                      | Keeps App Nap off             | Nothing to do     |
 | `load_linked`       | Loads the file                                     | Checks the symbol             | Checks the symbol |
 | `load_system`       | Loads from System32 alone                          | Unsupported                   | Unsupported       |
 
