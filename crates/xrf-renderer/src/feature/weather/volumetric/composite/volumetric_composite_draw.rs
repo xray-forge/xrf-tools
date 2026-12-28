@@ -1,9 +1,9 @@
-/// Draw of the volumetric composite.
-///
-/// `Added` adds the light to the frame. `Over` serves the authored levels: it writes the frame into another target with
-/// the scattered light added to its display values, as the engine adds its shafts (`fs_volumetric_composite_over`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// Draw of the volumetric composite, by what it adds to the frame.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum VolumetricCompositeDraw {
-  Added,
-  Over,
+  /// Light, as the froxels gather it.
+  #[default]
+  Light,
+  /// Display values, as the engine adds its shafts (`fs_volumetric_composite_display`).
+  Display,
 }

@@ -27,10 +27,9 @@ pub(crate) struct VolumetricFeature {
   /// Settings of this frame's froxels, while they are drawn.
   uniform: Option<FroxelUniform>,
   froxels: Option<FroxelVolume>,
-  /// Whether the composite adds display values, as the engine does, and not light (`VolumetricCompositeDraw::Over`).
-  ///
-  /// This holds at the authored levels of linear lighting, where the froxels gather display values (`froxel_inject`).
-  is_display_added: bool,
+  /// Draw of the composite: display values at the authored levels of linear lighting, where the froxels gather them
+  /// (`froxel_inject`), and light at the others.
+  draw: VolumetricCompositeDraw,
 }
 
 impl VolumetricFeature {
@@ -54,7 +53,11 @@ impl VolumetricFeature {
       return;
     }
 
-    self.is_display_added = options.is_light_linear() && options.features.light_level == RenderLightLevel::Authored;
+    self.draw = if options.is_light_linear() && options.features.light_level == RenderLightLevel::Authored {
+      VolumetricCompositeDraw::Display
+    } else {
+      VolumetricCompositeDraw::Light
+    };
 
     let volume: &mut FroxelVolume = self.froxels.get_or_insert_with(|| FroxelVolume::new(device));
 
@@ -160,66 +163,51 @@ impl VolumetricFeature {
     })
   }
 
-  /// Adds the composite of `froxels` and returns the target it draws into.
-  ///
-  /// At the authored levels it reads the scene and writes every pixel into the last frame's target, or into a new one.
-  /// At other levels it blends into the frame, copied first into the last frame's target when there is one.
+  /// Adds the composite of `froxels`, which writes the scene with their light into the last frame's target, or into a new
+  /// one when the view keeps none, and returns that target.
   fn add_composite_pass<'a>(
     &self,
     graph: &mut FrameGraph<'a>,
-    record: ViewRecord<'a>,
-    froxels: Froxels,
-  ) -> GraphTexture {
-    let ViewRecord {
+    ViewRecord {
       passes,
       view,
       handles,
       lit,
       ..
-    } = record;
+    }: ViewRecord<'a>,
+    froxels: Froxels,
+  ) -> GraphTexture {
+    let draw: VolumetricCompositeDraw = self.draw;
     let parameters: VolumetricCompositeParameters<'a> = VolumetricCompositeParameters {
       depth_target: handles.depth,
       lighting: lit.lighting,
       exposure: StorageValue::new(lit.exposure),
-      scene_before: if self.is_display_added {
-        handles.scene
-      } else {
-        handles.nothing
-      },
+      scene_before: handles.scene,
       froxels: froxels.uniform,
       froxel_integrated: froxels.integrated,
       froxel_sampler: passes.weather.froxels.get_sampler(),
     };
-    let (draw, load): (VolumetricCompositeDraw, wgpu::LoadOp<wgpu::Color>) = if self.is_display_added {
-      (
-        VolumetricCompositeDraw::Over,
-        wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
-      )
-    } else {
-      (VolumetricCompositeDraw::Added, wgpu::LoadOp::Load)
-    };
-    let scene: GraphTexture = if self.is_display_added {
-      handles.previous.map_or_else(
-        || {
-          let (width, height) = handles.size;
+    let scene: GraphTexture = handles.previous.map_or_else(
+      || {
+        let (width, height) = handles.size;
 
-          graph.create_texture(GraphTextureDescriptor::new_2d(
-            "scene",
-            width,
-            height,
-            ViewTargets::SCENE,
-          ))
-        },
-        |previous| previous.scene,
-      )
-    } else {
-      Self::add_carry_over(graph, record)
-    };
+        graph.create_texture(GraphTextureDescriptor::new_2d(
+          "scene",
+          width,
+          height,
+          ViewTargets::SCENE,
+        ))
+      },
+      |previous| previous.scene,
+    );
 
     graph
       .add_raster_pass("volumetric composite")
       .parameters(&parameters)
-      .color(GraphColorAttachment::new(scene, load))
+      .color(GraphColorAttachment::new(
+        scene,
+        wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
+      ))
       .color(GraphColorAttachment::new(handles.high, wgpu::LoadOp::Load))
       .record(move |context| {
         passes

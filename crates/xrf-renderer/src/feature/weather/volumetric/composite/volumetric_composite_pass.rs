@@ -8,8 +8,8 @@ use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline_into;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// Adds the light the froxels scatter after the forward surfaces, blended `one, one`, as `phase_combine_volumetric`
-/// adds the engine's shafts.
+/// Adds the light the froxels scatter after the forward surfaces, as `phase_combine_volumetric` adds the engine's
+/// shafts: writes the frame with it into another target, and blends it into the high part.
 pub(crate) struct VolumetricCompositePass {
   layout: wgpu::BindGroupLayout,
   view_layout: wgpu::BindGroupLayout,
@@ -55,8 +55,8 @@ impl VolumetricCompositePass {
     let pass: &mut wgpu::RenderPass<'static> = context.get_pass();
 
     pass.set_pipeline(match draw {
-      VolumetricCompositeDraw::Added => &self.pipelines.added,
-      VolumetricCompositeDraw::Over => &self.pipelines.over,
+      VolumetricCompositeDraw::Light => &self.pipelines.light,
+      VolumetricCompositeDraw::Display => &self.pipelines.display,
     });
     pass.set_bind_group(0, &view.bind_group, &[]);
     pass.draw(0..3, 0..1);
@@ -72,38 +72,31 @@ impl VolumetricCompositePass {
       dst_factor: wgpu::BlendFactor::One,
       operation: wgpu::BlendOperation::Add,
     };
-
-    let target = |format: wgpu::TextureFormat| {
+    let targets: [Option<wgpu::ColorTargetState>; 2] = [
+      Some(ViewTargets::SCENE.into()),
       Some(wgpu::ColorTargetState {
-        format,
+        format: ViewTargets::HIGH,
         blend: Some(wgpu::BlendState {
           color: added,
           alpha: added,
         }),
         write_mask: wgpu::ColorWrites::COLOR,
-      })
-    };
-
+      }),
+    ];
     let layouts: [Option<&wgpu::BindGroupLayout>; 2] = [Some(view_layout), Some(layout)];
-    let create = |fragment: &'static str, targets: &[Option<wgpu::ColorTargetState>]| {
-      create_fullscreen_pipeline_into(source, "frame/volumetric_composite", fragment, &layouts, targets)
+    let create = |fragment: &'static str| {
+      create_fullscreen_pipeline_into(source, "frame/volumetric_composite", fragment, &layouts, &targets)
     };
 
     Ok(VolumetricCompositePipelines {
-      added: create(
-        "fs_volumetric_composite",
-        &[target(ViewTargets::SCENE), target(ViewTargets::HIGH)],
-      )?,
-      over: create(
-        "fs_volumetric_composite_over",
-        &[Some(ViewTargets::SCENE.into()), target(ViewTargets::HIGH)],
-      )?,
+      light: create("fs_volumetric_composite_light")?,
+      display: create("fs_volumetric_composite_display")?,
     })
   }
 }
 
 /// Pipelines of the draws (`VolumetricCompositeDraw`).
 struct VolumetricCompositePipelines {
-  added: wgpu::RenderPipeline,
-  over: wgpu::RenderPipeline,
+  light: wgpu::RenderPipeline,
+  display: wgpu::RenderPipeline,
 }
