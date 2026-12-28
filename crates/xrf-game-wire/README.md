@@ -189,6 +189,9 @@ A game started with `exit_at_end` exits at its replay's end with the verdict as 
 
 No other exit means 2.
 
+A windowed game told to quit exits within `GameLaunch::SHUTDOWN_LIMIT` (10 s): past it, the game logs the step its
+shutdown is stuck at and exits with code 1.
+
 `GameLaunch::create_command_line` writes the verb, then each option as one `--name=value` word, then the level and
 `--mcp` for a windowed game, then `--` and the verb's own values. The game therefore starts from an argument list,
 never through a shell, and a value starting with a dash stays a value. A field the verb takes no value for is written

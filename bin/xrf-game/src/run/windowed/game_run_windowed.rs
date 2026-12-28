@@ -8,7 +8,7 @@ use xrf_build_info::build_info;
 use xrf_cache::AppCache;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_endpoint::GameEndpoint;
-use xrf_game_platform::{Platform, PlatformWaker};
+use xrf_game_platform::{PlatformProcess, PlatformWaker};
 use xrf_game_presentation::{
   GameConsole, GameLayerContext, GameLayers, GameOverlay, GamePlay, GamePlayerLayer, GamePresentationLoad, GameRunEnd,
   GameScreenshotTaker, GameStartup, GameWindowInput,
@@ -29,12 +29,14 @@ use crate::launch::windowed::game_windowed_plan::GameWindowedPlan;
 use crate::logging::game_log::GameLog;
 use crate::run::game_exit::GameExit;
 use crate::run::windowed::game_app::GameApp;
+use crate::run::windowed::game_shutdown_step::GameShutdownStep;
+use crate::run::windowed::game_shutdown_watchdog::GameShutdownWatchdog;
 
 /// Run in a window. It starts loading the game that the command line names, if any, then the window and renderer on the
 /// main thread, and plays through the layers built here: control endpoint, developer tools, player.
 ///
-/// It plays until a quit, through games started and stopped, then stops everything in the order that dropping the
-/// window needs.
+/// It plays until a quit, through games started and stopped. It then hides the window and stops everything out of
+/// sight, in the order that dropping the window needs.
 pub(crate) struct GameRunWindowed<'a> {
   /// Options from the command line.
   plan: &'a GameWindowedPlan,
@@ -105,30 +107,33 @@ impl<'a> GameRunWindowed<'a> {
     )?;
     let _activity: Option<ProcessActivity> = self.keep_drawing(&app);
 
+    let mut play: GamePlay<'_> = GamePlay::new(
+      GameLayerContext::new(
+        &mut app.window,
+        &app.view,
+        // Play owns the run's settings; the console and the bridge borrow them a line at a time.
+        GameSettingsStore::new(loaded, self.directories.get_settings_files()),
+        server,
+        self.create_window_input(),
+        console,
+        // Dropped with play, before the app stops the renderer that the screenshot writer's jobs wait on.
+        screenshot_taker,
+      )
+      .with_launch(launch)
+      .with_development(self.plan.window.is_development),
+      self.create_layers(&tools, control, log.tail),
+      GameStartup::new(&app.host),
+    );
+    // A panic is resumed once the game and the renderer stopped and the window closed.
+    let played: thread::Result<XrfResult<GameRunEnd>> =
+      panic::catch_unwind(AssertUnwindSafe(|| play.run(&mut app.platform)));
+    let watchdog: GameShutdownWatchdog = Self::end_play(play.get_context_mut());
+
     // Play, with the flow and the game's loop, always ends before the app stops.
-    let played: thread::Result<XrfResult<GameRunEnd>> = {
-      let mut play: GamePlay<'_> = GamePlay::new(
-        GameLayerContext::new(
-          &mut app.window,
-          &app.view,
-          // Play owns the run's settings; the console and the bridge borrow them a line at a time.
-          GameSettingsStore::new(loaded, self.directories.get_settings_files()),
-          server,
-          self.create_window_input(),
-          console,
-          // Dropped with play, before the app stops the renderer that the screenshot writer's jobs wait on.
-          screenshot_taker,
-        )
-        .with_launch(launch)
-        .with_development(self.plan.window.is_development),
-        self.create_layers(&tools, control, log.tail),
-        GameStartup::new(&app.host),
-      );
-
-      Self::play(&mut play, &mut app.platform)
-    };
-
+    drop(play);
+    watchdog.enter(GameShutdownStep::Renderer);
     app.stop();
+    drop(watchdog);
 
     played
       .unwrap_or_else(|payload| panic::resume_unwind(payload))
@@ -273,18 +278,35 @@ impl<'a> GameRunWindowed<'a> {
     layers
   }
 
-  /// Runs `play` on `platform` to its end, then saves the settings and stops the game. A panic is returned, so the
-  /// caller can stop the renderer and close the window before it resumes the panic.
-  fn play(play: &mut GamePlay<'_>, platform: &mut Platform) -> thread::Result<XrfResult<GameRunEnd>> {
-    let played: thread::Result<XrfResult<GameRunEnd>> = panic::catch_unwind(AssertUnwindSafe(|| play.run(platform)));
-    let context: &mut GameLayerContext<'_> = play.get_context_mut();
+  /// Takes the ended play of `context` off the screen, then saves the settings and stops the game. Returns the watchdog
+  /// of the shutdown, which the caller holds until the app stopped.
+  fn end_play(context: &mut GameLayerContext<'_>) -> GameShutdownWatchdog {
+    let watchdog: GameShutdownWatchdog = GameShutdownWatchdog::start(
+      GameShutdownStep::Screen,
+      GameLaunch::SHUTDOWN_LIMIT,
+      Self::abandon_shutdown,
+    );
 
+    context.leave_screen();
+    watchdog.enter(GameShutdownStep::Settings);
     // Saved however play ended, as X-Ray saves its console's settings on exit.
     Self::save_settings(&mut context.settings);
+    watchdog.enter(GameShutdownStep::Game);
     // The game stops while the renderer still runs, so its level is released as any stopped game's is.
     context.stop_game();
 
-    played
+    watchdog
+  }
+
+  /// Ends the process of a shutdown stuck at `step`, with [`GameExit::FAILURE_CODE`].
+  fn abandon_shutdown(step: GameShutdownStep) {
+    log::error!(
+      "The shutdown is stuck at {step:?} after {:?}, so the process ends without finishing it",
+      GameLaunch::SHUTDOWN_LIMIT
+    );
+    log::logger().flush();
+
+    PlatformProcess::terminate(GameExit::FAILURE_CODE)
   }
 
   /// Saves settings changed since the last save, if any, and logs it.

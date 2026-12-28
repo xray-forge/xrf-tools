@@ -6,6 +6,8 @@ use crate::window::platform_window_mode::PlatformWindowMode;
 pub enum PlatformWindowCommand {
   /// Shows and raises the initially hidden window.
   Show,
+  /// Hides the window for good, waiting until nothing of it is seen.
+  Hide,
   SetMode {
     mode: PlatformWindowMode,
   },

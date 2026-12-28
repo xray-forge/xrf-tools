@@ -9919,6 +9919,7 @@ dependencies = [
 name = "xrf-game-platform"
 version = "0.1.0"
 dependencies = [
+ "libc",
  "log",
  "sdl3",
  "windows",

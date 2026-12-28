@@ -49,14 +49,17 @@ Gamepads are opened when connected. Events the game does not use are dropped.
   an `xrf-renderer-host` `HostedWindow`, or an `OffscreenWindowHost` of its size when the platform is offscreen. Drop it
   on the main thread after its viewports are detached.
 - `get_size()` returns the drawable size in device pixels; `get_scale()` returns the display scale.
-- `apply(PlatformWindowCommand)` sets the window mode or size, grabs the cursor (hidden, confined, raw motion), or
-  toggles text input.
+- `apply(PlatformWindowCommand)` shows or hides the window, sets its mode or size, grabs the cursor (hidden,
+  confined, raw motion), or toggles text input.
 - `get_clipboard_mut()` returns the system clipboard as text. `read` returns `None` when it is empty or unreadable;
   `write` drops NUL characters, which SDL cannot carry. Failures are logged once until the clipboard works again. Tests
   use a double through `PlatformClipboardAccess`.
 
 `Platform::show_error(title, message)` shows a modal system error dialog and waits for it to close. It needs neither a
 started platform nor a window, so crash reports can use it after the window is gone.
+
+`PlatformProcess::terminate(code)` ends the process at once, with no destructor or exit handler, for a shutdown whose
+threads are stuck.
 
 Windows does not give keyboard focus to a window started from a background process, such as an agent bridge, until it is
 clicked.

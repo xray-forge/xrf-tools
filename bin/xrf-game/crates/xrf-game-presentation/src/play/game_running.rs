@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_audio::AudioServer;
+use xrf_audio::{AudioGains, AudioServer};
 use xrf_game_contract::MovementHeading;
 use xrf_game_loop::LoopEvent;
 use xrf_game_objects::ObjectId;
@@ -360,6 +360,14 @@ impl GameRunning {
   /// Sets the level's sound gains from `audio` from the next audio block, for the background when `is_background`.
   pub(crate) fn set_audio(&self, audio: &GameAudioSettings, is_background: bool) {
     self.get_audio().set_gains(audio.get_gains(is_background));
+  }
+
+  /// Silences every sound of the game from the next audio block.
+  pub(crate) fn mute(&self) {
+    self.get_audio().set_gains(AudioGains {
+      master: 0.0,
+      ..AudioGains::default()
+    });
   }
 
   /// Rebinds the keys of `input` over the tree's controls.

@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use sdl3::keyboard::TextInputUtil;
 use sdl3::mouse::MouseUtil;
-use sdl3::video::Window;
+use sdl3::video::{FullscreenType, Window};
 use xrf_renderer_host::{HostedWindow, OffscreenWindowHost};
 
 use crate::clipboard::platform_clipboard::PlatformClipboard;
@@ -92,7 +92,29 @@ impl PlatformWindow {
     self.window.is_minimized()
   }
 
-  /// Applies `command`; an offscreen window ignores a mode change, having no screen to fill.
+  /// Hides the window and waits until the system has done it, since macOS does it only as events are handled, which
+  /// a program that ends stops doing.
+  ///
+  /// On macOS the window turns transparent first, as the system closes a window with an animation of its last
+  /// picture. A fullscreen one stays so: taken off its space, it would hold up the next frame's drawable for a second.
+  fn hide(&mut self) {
+    #[cfg(target_os = "macos")]
+    let is_transparent: bool = self
+      .window
+      .set_opacity(0.0)
+      .inspect_err(|error| log::warn!("The window did not turn transparent: {error}"))
+      .is_ok();
+    #[cfg(not(target_os = "macos"))]
+    let is_transparent: bool = false;
+
+    if !is_transparent || self.window.fullscreen_state() == FullscreenType::Off {
+      self.window.hide();
+    }
+
+    self.window.sync();
+  }
+
+  /// Applies `command`; an offscreen window ignores a hide and a mode change, being on no screen.
   ///
   /// # Errors
   ///
@@ -105,7 +127,12 @@ impl PlatformWindow {
 
         Ok(())
       }
-      PlatformWindowCommand::SetMode { .. } if self.is_offscreen() => Ok(()),
+      PlatformWindowCommand::Hide | PlatformWindowCommand::SetMode { .. } if self.is_offscreen() => Ok(()),
+      PlatformWindowCommand::Hide => {
+        self.hide();
+
+        Ok(())
+      }
       PlatformWindowCommand::SetMode { mode } => self
         .window
         .set_fullscreen(mode == PlatformWindowMode::Fullscreen)

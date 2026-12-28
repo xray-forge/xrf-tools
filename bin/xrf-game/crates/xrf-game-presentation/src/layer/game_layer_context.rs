@@ -4,7 +4,7 @@ use std::time::Instant;
 use xrf_error::XrfResult;
 use xrf_game_command::{CommandSignature, CommandValues};
 use xrf_game_console::{ConsoleAnswer, ConsoleCompletion, ConsoleReply};
-use xrf_game_platform::PlatformWindow;
+use xrf_game_platform::{PlatformWindow, PlatformWindowCommand};
 use xrf_game_server::{
   GameFlowStage, GameFollowedLine, GameLoadId, GameServer, GameServerEffect, GameServerNotice, GameServerSaves,
   GameSimulation,
@@ -23,6 +23,7 @@ use crate::hud::game_hud_visibility::GameHudVisibility;
 use crate::input::game_background::GameBackground;
 use crate::input::game_window_input::GameWindowInput;
 use crate::load::game_presentation_load::GamePresentationLoad;
+use crate::play::game_cursor::GameCursor;
 use crate::play::game_flow::GameFlow;
 use crate::play::game_quit_reason::GameQuitReason;
 use crate::play::timing::game_main_times::GameMainTimes;
@@ -209,7 +210,27 @@ impl<'a> GameLayerContext<'a> {
     self.console_flights.begin(text, reply, source, Instant::now())
   }
 
-  /// Stops the running or loading game: the server joins its loop, then the view and the flow release the game.
+  /// Silences the game, frees the cursor and hides the window, so a run that ends shows and plays nothing more.
+  ///
+  /// While a save is being written the hidden window is still drawn, for its thumbnail.
+  pub fn leave_screen(&mut self) {
+    if let Some(running) = self.flow.get_running() {
+      running.mute();
+    }
+
+    if self.get_saves().is_some_and(GameServerSaves::is_writing) {
+      self.view.draw_hidden();
+    }
+
+    GameCursor::Nobody.hand(self.window);
+
+    if let Err(error) = self.window.apply(PlatformWindowCommand::Hide) {
+      log::warn!("The window did not hide: {error}");
+    }
+  }
+
+  /// Stops the running or loading game: the server finishes its save and joins its loop (`GameServer::stop`), then the
+  /// view and the flow release the game.
   pub fn stop_game(&mut self) {
     self.server.stop();
     self.take_notices(self.flow.get_camera_manager().get_restored_cut());

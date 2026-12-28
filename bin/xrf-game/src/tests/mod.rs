@@ -16,4 +16,5 @@ mod game_run_end;
 mod game_run_import_definitions;
 mod game_run_validate_configs;
 mod game_script_describer;
+mod game_shutdown_watchdog;
 mod game_window_input;

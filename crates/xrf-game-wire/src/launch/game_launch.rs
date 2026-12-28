@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -111,6 +113,10 @@ impl GameLaunch {
   /// cannot read, or options that contradict each other. The reason is on standard error. The value is BSD's
   /// `EX_USAGE`, which no exit of a run uses.
   pub const USAGE_EXIT_CODE: u8 = 64;
+
+  /// Longest shutdown of a windowed game from its quit, after which it logs the step it is stuck at and exits with
+  /// code 1. Wait longer than this before killing one, so its log names the step.
+  pub const SHUTDOWN_LIMIT: Duration = Duration::from_secs(10);
 
   /// Creates the start of a new game from `spawn` on the tree at `root`, with default options.
   pub fn new(root: impl Into<String>, spawn: impl Into<String>) -> Self {

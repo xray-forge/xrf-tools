@@ -4,6 +4,7 @@ use std::process::{Child, ChildStderr, ChildStdin, ChildStdout, Command, Stdio};
 use std::time::Duration;
 
 use xrf_error::{XrfError, XrfResult};
+use xrf_game_wire::GameLaunch;
 
 use crate::bridge::game_channel::GameChannel;
 use crate::bridge::game_exit::GameExit;
@@ -23,8 +24,8 @@ pub(crate) struct GameChild {
 }
 
 impl GameChild {
-  /// Exit timeout before a dropped or quitting game is killed.
-  const EXIT_WAIT: Duration = Duration::from_secs(15);
+  /// Exit timeout before a dropped or quitting game is killed: its own shutdown limit, with time left for the log.
+  const EXIT_WAIT: Duration = GameLaunch::SHUTDOWN_LIMIT.saturating_add(Duration::from_secs(5));
 
   /// Starts `executable` with `arguments`, whose `--mcp` serves the control endpoint on its standard streams.
   ///
