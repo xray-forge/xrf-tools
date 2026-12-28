@@ -20,6 +20,7 @@ pub use crate::model::arrival::game_arrival_object::GameArrivalObject;
 pub use crate::model::condition::game_condition_model::GameConditionModel;
 pub use crate::model::condition::game_condition_model_read::GameConditionModelRead;
 pub use crate::model::condition::game_effect_model::GameEffectModel;
+pub use crate::model::game_rules_model_read::GameRulesModelRead;
 pub use crate::model::inventory::game_inventory_model::GameInventoryModel;
 pub use crate::model::inventory::game_inventory_model_read::GameInventoryModelRead;
 pub use crate::model::inventory::game_item_model::GameItemModel;

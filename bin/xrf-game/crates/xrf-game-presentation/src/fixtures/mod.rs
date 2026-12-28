@@ -4,3 +4,4 @@
 pub mod fixture_console;
 pub mod fixture_played;
 pub mod fixture_presentation;
+pub mod fixture_run;

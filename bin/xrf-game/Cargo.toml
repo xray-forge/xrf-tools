@@ -43,6 +43,7 @@ xrf-directories = { workspace = true }
 xrf-build-info = { workspace = true }
 xrf-cpu-check = { workspace = true }
 xrf-collections = { workspace = true }
+xrf-env-flags = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-game-command = { workspace = true }
@@ -64,6 +65,7 @@ xrf-game-tools = { workspace = true }
 xrf-game-wire = { workspace = true }
 xrf-job = { workspace = true }
 xrf-logging = { workspace = true }
+xrf-machine-info = { workspace = true }
 xrf-profiler = { workspace = true }
 xrf-renderer = { workspace = true }
 xrf-renderer-contract = { workspace = true }

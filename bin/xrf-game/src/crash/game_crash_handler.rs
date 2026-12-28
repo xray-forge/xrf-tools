@@ -1,10 +1,11 @@
 use std::panic;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 use std::time::SystemTime;
 
 use xrf_game_platform::Platform;
-use xrf_logging::{LogPanic, LogTimestamp, ProcessStart};
+use xrf_game_presentation::{GameRunContext, GameRunInfo};
+use xrf_logging::{LogPanic, LogTimestamp};
 
 use crate::crash::game_crash_report::GameCrashReport;
 use crate::crash::game_crash_reports::GameCrashReports;
@@ -17,12 +18,8 @@ static FIRST_PANIC: OnceLock<String> = OnceLock::new();
 pub struct GameCrashHandler {
   /// Whether a person watches the run, so the dialog shows.
   pub is_attended: bool,
-  /// Game version.
-  pub version: &'static str,
-  /// The run's log file, copied into the report.
-  pub log_file: Option<PathBuf>,
-  /// The settings file the run read, copied into the report.
-  pub settings_file: Option<PathBuf>,
+  /// Context of the run, whose report the crash report holds.
+  pub run: Arc<GameRunContext>,
   /// Store of the reports; `None` without a writable own directory.
   pub reports: Option<GameCrashReports>,
 }
@@ -56,28 +53,26 @@ impl GameCrashHandler {
   /// Saves the report of a run that ended in `error`, or in a panic when `error` is `None`. An attended run then shows
   /// the dialog and waits until it closes. A report or dialog that fails is logged.
   pub fn handle(&self, error: Option<String>) {
+    let info: &GameRunInfo = self.run.get_info();
     let report: GameCrashReport = GameCrashReport {
       error,
       panic: FIRST_PANIC.get().cloned(),
-      version: String::from(self.version),
-      // `args` would panic on an argument that is not UTF-8, and this may run inside the panic hook.
-      command_line: std::env::args_os()
-        .map(|argument| argument.to_string_lossy().into_owned())
-        .collect(),
-      process: std::process::id(),
+      run: self.run.create_report(),
+      process: info.process,
       time: LogTimestamp::of_system_time(SystemTime::now()),
-      uptime: ProcessStart::get_uptime(),
-      log_file: self.log_file.clone(),
+      log_file: info.paths.log.clone(),
     };
 
     // Flushed so that the report's copy of the log holds everything up to the crash.
     log::logger().flush();
 
+    // Looked for now, since a run that started without settings may have saved some.
+    let settings_file: Option<&Path> = info.paths.settings.as_deref().filter(|file| file.is_file());
     let directory: Option<PathBuf> =
       self
         .reports
         .as_ref()
-        .and_then(|reports| match reports.write(&report, self.settings_file.as_deref()) {
+        .and_then(|reports| match reports.write(&report, settings_file) {
           Ok(directory) => {
             log::info!("Crash report saved in '{}'", directory.display());
             Some(directory)

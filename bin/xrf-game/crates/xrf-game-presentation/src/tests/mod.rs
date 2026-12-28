@@ -30,6 +30,7 @@ mod game_play;
 mod game_player_hud;
 mod game_player_input;
 mod game_player_screens;
+mod game_run_report;
 mod game_save_thumbnail;
 mod game_saves_window;
 mod game_search;

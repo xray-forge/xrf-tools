@@ -3,6 +3,8 @@
 use std::path::{Path, PathBuf};
 use std::time::{Duration, UNIX_EPOCH};
 
+use xrf_game_presentation::GameRunContext;
+use xrf_game_presentation::fixtures::fixture_run::create_run_info;
 use xrf_logging::LogTimestamp;
 
 use crate::crash::game_crash_report::GameCrashReport;
@@ -23,16 +25,10 @@ fn report(error: Option<&str>, panic: Option<String>, log_file: Option<PathBuf>)
   GameCrashReport {
     error: error.map(String::from),
     panic,
-    version: String::from("0.1.0"),
-    command_line: vec![
-      String::from("C:\\Games\\X R F\\xrf-game.exe"),
-      String::from("--seed"),
-      String::from("7"),
-    ],
+    run: GameRunContext::new(create_run_info()).create_report(),
     process: 4242,
     // 2026-12-07T19:23:25.250Z.
     time: LogTimestamp::of_system_time(UNIX_EPOCH + Duration::from_millis(1_796_671_405_250)),
-    uptime: Duration::from_millis(4_100),
     log_file,
   }
 }
@@ -77,14 +73,17 @@ fn points_at_the_log_where_no_report_was_saved_and_says_when_no_log_was_written(
 }
 
 #[test]
-fn keeps_the_whole_panic_and_the_runs_identity_in_the_reports_file() {
+fn keeps_the_reason_the_runs_context_and_the_whole_panic_in_the_reports_file() {
   let text: String = report(None, Some(panic_of(GameCrashReport::PANIC_LINES + 4)), None).to_string();
 
-  assert!(text.starts_with("XRF game crash report\n\nTime: 2026-12-07T19:23:25.250Z\nUptime: 4.1s\nVersion: 0.1.0\n"));
   assert!(
-    text.contains("\nProcess: 4242\nCommand line: \"C:\\Games\\X R F\\xrf-game.exe\" --seed 7\nLog: none written\n")
+    text.starts_with(
+      "XRF game crash report\n\nTime: 2026-12-07T19:23:25.250Z\nThe game stopped on a panic.\n\nBuild\n  Version: 0.1.0"
+    ),
+    "{text}"
   );
-  assert!(text.contains("\n\nThe game stopped on a panic.\n\nPanicked on thread 'main'"));
+  assert!(text.contains("\n  Command line: \"C:\\Games\\X R F\\xrf-game.exe\" --seed 7\n"));
+  assert!(text.contains("\n\nPanicked on thread 'main'"));
   assert!(text.ends_with(&format!("frame {}\n", GameCrashReport::PANIC_LINES + 3)));
 }
 

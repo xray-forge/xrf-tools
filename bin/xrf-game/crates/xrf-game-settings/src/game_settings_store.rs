@@ -54,6 +54,17 @@ impl GameSettingsStore {
     self.settings.get_entries()
   }
 
+  /// Lists the settings whose values are not the preset's, in path order.
+  pub fn get_changed_entries(&self) -> Vec<GameSettingEntry> {
+    let preset: Vec<GameSettingEntry> = self.preset.get_settings().get_entries();
+
+    self
+      .get_entries()
+      .into_iter()
+      .filter(|entry| !preset.contains(entry))
+      .collect()
+  }
+
   /// Sets the setting at `path` to `value`, clamped, and returns it as it now reads.
   ///
   /// The change is kept for its group and for saving.

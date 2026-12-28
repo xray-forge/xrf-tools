@@ -39,6 +39,24 @@ pub enum GameLaunchRun {
 }
 
 impl GameLaunchRun {
+  /// Returns the tree the run is on.
+  pub fn get_tree(&self) -> &GameTreeOptions {
+    match self {
+      Self::Windowed(plan) => &plan.tree,
+      Self::Console(plan) => &plan.tree,
+      Self::Verify { tree, .. } | Self::ValidateConfigs { tree, .. } | Self::ImportDefinitions { tree, .. } => tree,
+    }
+  }
+
+  /// Returns whether the run takes development commands (`--development`).
+  pub fn is_development(&self) -> bool {
+    match self {
+      Self::Windowed(plan) => plan.window.is_development,
+      Self::Console(plan) => plan.is_development,
+      Self::Verify { .. } | Self::ValidateConfigs { .. } | Self::ImportDefinitions { .. } => false,
+    }
+  }
+
   /// Returns whether the run plays a game, so that an error ending it is reported as a crash. A run that only reads
   /// configs saves a report for a panic alone.
   pub fn is_game(&self) -> bool {

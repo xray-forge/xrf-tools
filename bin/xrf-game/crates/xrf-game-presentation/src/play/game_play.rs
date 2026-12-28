@@ -52,6 +52,8 @@ impl<'a> GamePlay<'a> {
   ) -> Self {
     let cursor: GameCursor = GameCursor::of(layers.is_seized(), context.window_input.is_playing());
 
+    context.note_run_settings();
+
     Self {
       context,
       layers,
@@ -123,7 +125,12 @@ impl<'a> GamePlay<'a> {
 
       {
         xrf_profiler::scope!("main flow");
-        self.context.advance_flow()?;
+
+        let advanced: XrfResult = self.context.advance_flow();
+
+        // Noted before a failure ends play, so a crash report tells where it failed.
+        self.context.note_run_state();
+        advanced?;
       }
 
       lap.end(GameMainPart::Flow);
@@ -183,6 +190,10 @@ impl<'a> GamePlay<'a> {
   /// Window settings apply at the next start.
   fn apply_settings(&mut self) {
     let changes: GameSettingsChanges = self.context.settings.take_changes();
+
+    if !changes.is_empty() {
+      self.context.note_run_settings();
+    }
 
     if changes.has_any(&[
       GameSettingsGroup::Render,

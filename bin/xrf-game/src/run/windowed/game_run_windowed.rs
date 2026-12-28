@@ -4,14 +4,13 @@ use std::sync::Arc;
 use std::task::Waker;
 use std::thread;
 
-use xrf_build_info::build_info;
 use xrf_cache::AppCache;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_endpoint::GameEndpoint;
 use xrf_game_platform::{PlatformProcess, PlatformWaker};
 use xrf_game_presentation::{
-  GameConsole, GameLayerContext, GameLayers, GameOverlay, GamePlay, GamePlayerLayer, GamePresentationLoad, GameRunEnd,
-  GameScreenshotTaker, GameStartup, GameWindowInput,
+  GameConsole, GameLayerContext, GameLayerParts, GameLayers, GameOverlay, GamePlay, GamePlayerLayer,
+  GamePresentationLoad, GameRunContext, GameRunEnd, GameScreenshotTaker, GameStartup, GameWindowInput,
 };
 use xrf_game_server::{GameLoadId, GameLoadRequest, GameServer, GameServerSaves};
 use xrf_game_settings::{GameLoadedSettings, GameSettings, GameSettingsStore};
@@ -42,12 +41,22 @@ pub(crate) struct GameRunWindowed<'a> {
   plan: &'a GameWindowedPlan,
   /// Directories of the run's settings and files.
   directories: &'a GameDirectories,
+  /// Context of the run.
+  context: Arc<GameRunContext>,
 }
 
 impl<'a> GameRunWindowed<'a> {
-  /// Creates the run of `plan`, with its files in `directories`.
-  pub(crate) fn new(plan: &'a GameWindowedPlan, directories: &'a GameDirectories) -> Self {
-    Self { plan, directories }
+  /// Creates the run of `plan`, with its files in `directories`, which play keeps up to date in `context`.
+  pub(crate) fn new(
+    plan: &'a GameWindowedPlan,
+    directories: &'a GameDirectories,
+    context: Arc<GameRunContext>,
+  ) -> Self {
+    Self {
+      plan,
+      directories,
+      context,
+    }
   }
 
   /// Plays until the player or an agent quits, or until the end of a replay started with `--exit-at-end`. The console
@@ -65,9 +74,11 @@ impl<'a> GameRunWindowed<'a> {
     // Created before the platform that it wakes, for the threads that start earlier: the load's and the endpoint's
     // reader.
     let waker: PlatformWaker = PlatformWaker::default();
-    let cache: Option<AppCache> = self
-      .directories
-      .open_cache(self.plan.tree.is_caching && loaded.settings.cache.is_enabled);
+    let is_caching: bool = self.plan.tree.is_caching && loaded.settings.cache.is_enabled;
+    let cache: Option<AppCache> = self.directories.open_cache(is_caching);
+
+    self.context.note_caching(is_caching);
+
     let mut server: GameServer<GamePresentationLoad> =
       self.create_server(workers.clone(), cache.as_ref(), waker.to_waker())?;
     let is_starting: bool = request.is_some();
@@ -111,16 +122,18 @@ impl<'a> GameRunWindowed<'a> {
       GameLayerContext::new(
         &mut app.window,
         &app.view,
-        // Play owns the run's settings; the console and the bridge borrow them a line at a time.
-        GameSettingsStore::new(loaded, self.directories.get_settings_files()),
-        server,
-        self.create_window_input(),
-        console,
-        // Dropped with play, before the app stops the renderer that the screenshot writer's jobs wait on.
-        screenshot_taker,
+        GameLayerParts {
+          run: Arc::clone(&self.context),
+          // Play owns the run's settings; the console and the bridge borrow them a line at a time.
+          settings: GameSettingsStore::new(loaded, self.directories.get_settings_files()),
+          server,
+          window_input: self.create_window_input(),
+          console,
+          // Dropped with play, before the app stops the renderer that the screenshot writer's jobs wait on.
+          screenshot_taker,
+        },
       )
-      .with_launch(launch)
-      .with_development(self.plan.window.is_development),
+      .with_launch(launch),
       self.create_layers(&tools, control, log.tail),
       GameStartup::new(&app.host),
     );
@@ -177,7 +190,7 @@ impl<'a> GameRunWindowed<'a> {
     let mut server: GameServer<GamePresentationLoad> = GameServer::new(
       self.plan.tree.read_root()?,
       self.plan.start.get_mode(),
-      build_info!(),
+      self.context.get_info().build.clone(),
       workers,
       waker,
     );

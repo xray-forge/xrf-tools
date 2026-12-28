@@ -575,9 +575,9 @@ user's local data directory (`com.xrf.game`). The editor shares `appdata/`.
 
 `--no-cache` or the `cache.is_enabled` setting turns the caches off.
 
-A run that ends in a panic, or a game's run that ends in an error, saves a crash report: `report.txt` (version, system,
-command line, the error and the backtrace) plus copies of the log and `settings.ltx`. An attended run also shows an
-error dialog with the report's directory.
+A run that ends in a panic, or a game's run that ends in an error, saves a crash report: `report.txt` (the error,
+everything the `about` panel shows as it last stood, and the backtrace) plus copies of the log and `settings.ltx`. An
+attended run also shows an error dialog with the report's directory.
 
 Logs go through [xrf-logging](../../crates/xrf-logging/README.md). `log level` starts from `RUST_LOG` and filters both
 the file and the drawer.

@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use xrf_error::XrfResult;
 use xrf_game_command::CommandSignature;
-use xrf_game_presentation::GameConsole;
+use xrf_game_presentation::{GameConsole, GameRunContext};
 use xrf_game_tools::GameTools;
 use xrf_logging::LogLevels;
 
@@ -20,14 +20,20 @@ use crate::run::windowed::game_run_windowed::GameRunWindowed;
 pub(crate) struct GameRun;
 
 impl GameRun {
-  /// Runs `run` until it ends, with its files in `directories` and its logging through `log`.
+  /// Runs `run` until it ends, with its files in `directories` and its logging through `log`. A windowed run keeps
+  /// `context` up to date.
   ///
   /// # Errors
   ///
   /// Returns the run's own error when it cannot run.
-  pub(crate) fn run(run: &GameLaunchRun, directories: &GameDirectories, log: GameLog) -> XrfResult<GameExit> {
+  pub(crate) fn run(
+    run: &GameLaunchRun,
+    directories: &GameDirectories,
+    log: GameLog,
+    context: Arc<GameRunContext>,
+  ) -> XrfResult<GameExit> {
     match run {
-      GameLaunchRun::Windowed(plan) => GameRunWindowed::new(plan, directories).run(log),
+      GameLaunchRun::Windowed(plan) => GameRunWindowed::new(plan, directories, context).run(log),
       GameLaunchRun::Verify { tree, replay } => GameRunVerify::run(tree, replay, directories),
       GameLaunchRun::Console(plan) => GameRunConsole::run_plan(plan, directories, log.levels),
       GameLaunchRun::ValidateConfigs { tree, is_json } => GameRunValidateConfigs::run(tree, *is_json),

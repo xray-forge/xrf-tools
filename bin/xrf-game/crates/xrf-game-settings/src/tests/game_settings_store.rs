@@ -40,6 +40,24 @@ fn leaves_the_settings_and_their_changes_as_they_are_for_a_value_a_setting_does_
 }
 
 #[test]
+fn lists_only_the_settings_unlike_the_presets() {
+  let mut store: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::from(GamePreset::High), Vec::new());
+
+  assert!(store.get_changed_entries().is_empty());
+
+  store.set("view.shadows.resolution", "1024").expect("a resolution");
+
+  assert_eq!(
+    store
+      .get_changed_entries()
+      .iter()
+      .map(|entry| format!("{} {}", entry.path, entry.value))
+      .collect::<Vec<String>>(),
+    ["view.shadows.resolution 1024"]
+  );
+}
+
+#[test]
 fn saves_nothing_where_nothing_changed() {
   let mut store: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::from(GamePreset::High), Vec::new());
 

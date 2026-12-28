@@ -3,12 +3,13 @@ use std::sync::mpsc::Receiver;
 
 use xrf_error::XrfResult;
 use xrf_game_contract::MovementHeading;
-use xrf_game_loop::{GameLoop, LoopError, LoopEvent, LoopFrame, LoopPace, LoopStatus};
+use xrf_game_loop::{GameLoop, LoopError, LoopEvent, LoopFrame, LoopPace, LoopStatus, LoopSubscription};
 use xrf_game_movement::{MovementEvent, MoverEvent};
 use xrf_game_objects::ObjectId;
 use xrf_game_save::{SaveFile, SaveRead};
 use xrf_game_state::{
-  GameCommand, GameCommandKind, GameCommandSource, GameControl, GameControlCommand, GameEvent, GameFrame, GameState,
+  GameCommand, GameCommandKind, GameCommandSource, GameControl, GameControlCommand, GameEvent, GameFrame, GameRules,
+  GameRulesModelRead, GameState,
 };
 
 use crate::console::game_server_game::GameServerGame;
@@ -35,6 +36,8 @@ pub struct GameSimulation {
   levels: GameLevelLoader,
   /// Seed of the game, kept so reading it needs no request to the loop.
   seed: u64,
+  /// Rules of the game, kept fresh by the loop.
+  rules: LoopSubscription<GameRules>,
   /// Recording the game writes or replays; `None` for a live game.
   recording: Option<GameRecordingRequest>,
   /// Verdict set at the end of a replay; `None` without a replay.
@@ -65,8 +68,11 @@ impl GameSimulation {
     let seed: u64 = state.world.random.get_seed();
     let player: ObjectId = state.world.player;
 
+    let game_loop: GameLoop<GameState> = state.start_loop(tick, loop_session)?;
+
     Ok(Self {
-      game_loop: state.start_loop(tick, loop_session)?,
+      rules: game_loop.subscribe(GameRulesModelRead),
+      game_loop,
       player,
       level,
       levels,
@@ -321,6 +327,16 @@ impl GameSimulation {
   /// Returns the seed of every random draw.
   pub fn get_seed(&self) -> u64 {
     self.seed
+  }
+
+  /// Returns the rules the game is played by; `None` until the loop published them.
+  pub fn get_rules(&self) -> Option<GameRules> {
+    self.rules.get_latest().map(|latest| latest.model)
+  }
+
+  /// Returns the spawn the game started from.
+  pub fn get_spawn(&self) -> &str {
+    self.save_context.get_spawn()
   }
 
   /// Returns the recording the game writes or replays; `None` for a live game.

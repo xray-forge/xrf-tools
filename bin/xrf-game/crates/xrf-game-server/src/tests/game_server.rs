@@ -2,6 +2,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use xrf_game_contract::Difficulty;
 use xrf_game_loop::{LoopFrame, LoopPace, LoopState};
 use xrf_game_movement::MovementMode;
 use xrf_game_state::{GameFrame, GamePauseReason, GameRules};
@@ -237,6 +238,23 @@ fn holds_a_travel_and_its_loop_until_it_settles_or_fails() {
   assert_eq!(server.get_stage(), GameFlowStage::Playing);
   assert_eq!(simulation(&server).get_level(), "shore");
   wait_load_pause(&server, false);
+}
+
+#[test]
+fn tells_the_spawn_and_the_rules_the_running_game_is_played_by() {
+  let rules: GameRules = GameRules {
+    difficulty: Difficulty::Master,
+  };
+  let server: GameServer<ShownParts> = create_played_server_with("rules", &[], |session| session.state.rules = rules);
+  let deadline: Instant = Instant::now() + WAIT;
+
+  while simulation(&server).get_rules().is_none() {
+    assert!(Instant::now() < deadline, "the loop never published the rules");
+    std::thread::sleep(Duration::from_millis(1));
+  }
+
+  assert_eq!(simulation(&server).get_rules(), Some(rules));
+  assert_eq!(simulation(&server).get_spawn(), "all");
 }
 
 #[test]

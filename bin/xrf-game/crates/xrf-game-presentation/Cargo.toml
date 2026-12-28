@@ -35,6 +35,7 @@ xrf-chunk = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-dds = { workspace = true }
 xrf-directories = { workspace = true }
+xrf-env-flags = { workspace = true }
 xrf-environment = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
@@ -67,6 +68,7 @@ xrf-level-source = { workspace = true }
 xrf-logging = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-ltx-project = { workspace = true }
+xrf-machine-info = { workspace = true }
 xrf-math = { workspace = true }
 xrf-physics = { workspace = true }
 xrf-profiler = { workspace = true }

@@ -1,27 +1,23 @@
 use std::fmt;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
+use xrf_game_presentation::GameRunReport;
 use xrf_logging::LogTimestamp;
 
 /// Reason and place a run ended: its error, the first panic logged (thread, place, message and backtrace) and the run's
-/// identity. It formats in full for the report's file and shortened for the dialog.
+/// context. It formats in full for the report's file and shortened for the dialog.
 #[derive(Clone, Debug)]
 pub struct GameCrashReport {
   /// Error the run ended with; `None` for a panic.
   pub error: Option<String>,
   /// First panic of the process as logged, from any thread.
   pub panic: Option<String>,
-  /// Game version.
-  pub version: String,
-  /// Process arguments, starting with the executable.
-  pub command_line: Vec<String>,
+  /// Report of the run's context: its build, machine, launch, game, settings and files.
+  pub run: GameRunReport,
   /// Process id, also part of the run's log name.
   pub process: u32,
   /// Time the run ended.
   pub time: LogTimestamp,
-  /// Time the process ran for.
-  pub uptime: Duration,
   /// The run's log file; `None` when the run logged to the console alone.
   pub log_file: Option<PathBuf>,
 }
@@ -69,42 +65,16 @@ impl GameCrashReport {
       (None, None) => String::from("The game stopped for a reason it did not record."),
     }
   }
-
-  /// Formats the command line so that a shell can take it back, quoting arguments with spaces.
-  fn format_command_line(&self) -> String {
-    self
-      .command_line
-      .iter()
-      .map(|argument| {
-        if argument.contains(' ') {
-          format!("\"{argument}\"")
-        } else {
-          argument.clone()
-        }
-      })
-      .collect::<Vec<String>>()
-      .join(" ")
-  }
 }
 
 impl fmt::Display for GameCrashReport {
-  /// Formats the report's file: the run's identity, the reason it ended, and the whole panic.
+  /// Formats the report's file: the reason the run ended, its context, and the whole panic.
   fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
     writeln!(formatter, "XRF game crash report")?;
     writeln!(formatter)?;
     writeln!(formatter, "Time: {}", self.time)?;
-    writeln!(formatter, "Uptime: {:.1?}", self.uptime)?;
-    writeln!(formatter, "Version: {}", self.version)?;
-    writeln!(formatter, "System: {} {}", std::env::consts::OS, std::env::consts::ARCH)?;
-    writeln!(formatter, "Process: {}", self.process)?;
-    writeln!(formatter, "Command line: {}", self.format_command_line())?;
-
-    match &self.log_file {
-      Some(file) => writeln!(formatter, "Log: {}", file.display())?,
-      None => writeln!(formatter, "Log: none written")?,
-    }
-
-    write!(formatter, "\n{}\n", self.format_cause())?;
+    writeln!(formatter, "{}", self.format_cause())?;
+    write!(formatter, "\n{}", self.run)?;
 
     if let Some(panic) = &self.panic {
       write!(formatter, "\n{panic}\n")?;

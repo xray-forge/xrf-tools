@@ -11,6 +11,7 @@ use xrf_game_server::{
 };
 use xrf_game_settings::GameSettingsStore;
 use xrf_game_state::{GameControl, GamePauseReason};
+use xrf_renderer_contract::RenderDeviceReport;
 
 use crate::console::context::game_console_game::GameConsoleGame;
 use crate::console::context::game_console_play::GameConsolePlay;
@@ -22,12 +23,16 @@ use crate::console::game_console::GameConsole;
 use crate::hud::game_hud_visibility::GameHudVisibility;
 use crate::input::game_background::GameBackground;
 use crate::input::game_window_input::GameWindowInput;
+use crate::layer::game_layer_parts::GameLayerParts;
 use crate::load::game_presentation_load::GamePresentationLoad;
 use crate::play::game_cursor::GameCursor;
 use crate::play::game_flow::GameFlow;
 use crate::play::game_quit_reason::GameQuitReason;
 use crate::play::timing::game_main_times::GameMainTimes;
 use crate::render::game_view::GameView;
+use crate::run::game_run_context::GameRunContext;
+use crate::run::game_run_game::GameRunGame;
+use crate::run::game_run_settings::GameRunSettings;
 use crate::save::game_save_thumbnail::GameSaveThumbnail;
 use crate::screenshot::game_screenshot_taker::GameScreenshotTaker;
 
@@ -35,6 +40,8 @@ use crate::screenshot::game_screenshot_taker::GameScreenshotTaker;
 pub struct GameLayerContext<'a> {
   pub window: &'a mut PlatformWindow,
   pub view: &'a GameView,
+  /// Context of the run, kept up to date by play.
+  pub run: Arc<GameRunContext>,
   /// Settings of the run, also lent to console lines; play applies changes once per frame.
   pub settings: GameSettingsStore,
   /// Game's flow without a window: its loads, its simulation and their notices.
@@ -54,28 +61,25 @@ pub struct GameLayerContext<'a> {
   console_flights: GameConsoleFlights,
   /// Reason a layer ended play; `None` while it goes on.
   quitting: Option<GameQuitReason>,
-  /// Whether this is a development run, the only kind that accepts development commands.
-  is_development: bool,
 }
 
 impl<'a> GameLayerContext<'a> {
-  /// Creates the context of a release run with no game and nothing timed.
-  ///
-  /// Development commands are refused unless [`Self::with_development`] allows them.
-  pub fn new(
-    window: &'a mut PlatformWindow,
-    view: &'a GameView,
-    settings: GameSettingsStore,
-    server: GameServer<GamePresentationLoad>,
-    window_input: GameWindowInput,
-    console: GameConsole,
-    screenshot_taker: Box<dyn GameScreenshotTaker>,
-  ) -> Self {
+  /// Creates the context over `window` and `view` from `parts`, with no game and nothing timed.
+  pub fn new(window: &'a mut PlatformWindow, view: &'a GameView, parts: GameLayerParts) -> Self {
+    let GameLayerParts {
+      run,
+      settings,
+      server,
+      window_input,
+      console,
+      screenshot_taker,
+    } = parts;
     let background: GameBackground = GameBackground::of_window(window);
 
     Self {
       window,
       view,
+      run,
       settings,
       server,
       flow: GameFlow::default(),
@@ -86,7 +90,6 @@ impl<'a> GameLayerContext<'a> {
       console,
       console_flights: GameConsoleFlights::default(),
       quitting: None,
-      is_development: false,
     }
   }
 
@@ -99,15 +102,9 @@ impl<'a> GameLayerContext<'a> {
     self
   }
 
-  /// Sets whether this is a development run.
-  pub fn with_development(mut self, is_development: bool) -> Self {
-    self.is_development = is_development;
-    self
-  }
-
   /// Returns whether this is a development run (`--development`), the only kind that accepts development commands.
   pub fn is_development(&self) -> bool {
-    self.is_development
+    self.run.get_info().is_development
   }
 
   /// Returns the run's saves, or `None` when it keeps none.
@@ -172,7 +169,7 @@ impl<'a> GameLayerContext<'a> {
         saves: self.server.get_saves(),
         hud_visibility: &hud_visibility,
         frame: Some(GameSaveThumbnail::create_frame(view)),
-        is_development: self.is_development,
+        is_development: self.run.get_info().is_development,
       },
       self
         .flow
@@ -253,6 +250,25 @@ impl<'a> GameLayerContext<'a> {
     Ok(())
   }
 
+  /// Notes the game and the GPU in the run's context, for a report made at any later moment.
+  pub(crate) fn note_run_state(&self) {
+    let game: Option<GameRunGame> = self.server.get_simulation().map(GameRunGame::from);
+    let device: Option<RenderDeviceReport> = self.view.get_device();
+
+    self.run.update(|state| {
+      state.flow = Some(self.server.get_stage());
+      state.game = game;
+      state.device = device;
+    });
+  }
+
+  /// Notes the settings in the run's context, once they changed.
+  pub(crate) fn note_run_settings(&self) {
+    let settings: GameRunSettings = GameRunSettings::from(&self.settings);
+
+    self.run.update(|state| state.settings = Some(settings));
+  }
+
   /// Takes the server's notices into the flow (`GameFlow::take_notices`).
   ///
   /// `restored` is the latest restore cut from before the server's pump.
@@ -329,7 +345,7 @@ impl<'a> GameLayerContext<'a> {
         saves: self.server.get_saves(),
         hud_visibility: self.flow.get_hud_visibility(),
         frame: None,
-        is_development: self.is_development,
+        is_development: self.run.get_info().is_development,
       },
       text,
     )

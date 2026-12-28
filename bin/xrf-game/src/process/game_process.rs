@@ -1,13 +1,17 @@
 use std::io::{self, Write};
 use std::panic::{self, AssertUnwindSafe};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
 use std::thread;
 
+use xrf_build_info::build_info;
+use xrf_env_flags::{EnvFlag, EnvFlagReading, EnvFlags};
 use xrf_error::XrfResult;
+use xrf_game_presentation::{GameRunContext, GameRunInfo, GameRunPaths};
 use xrf_game_wire::GameLaunch;
 use xrf_logging::ProcessStart;
+use xrf_machine_info::MachineInfo;
 use xrf_renderer::EmbeddedShaders;
 
 use crate::crash::game_crash_handler::GameCrashHandler;
@@ -27,6 +31,9 @@ use crate::run::game_run::GameRun;
 pub struct GameProcess;
 
 impl GameProcess {
+  /// Name the environment table lists the game by.
+  const ENV_READER: &'static str = "xrf-game";
+
   /// Reads the command line, then refuses it, answers it from the build, or runs it on a game tree. Call it once.
   ///
   /// It is never inlined, so nothing built for a newer processor runs in `main` before the processor check.
@@ -98,11 +105,14 @@ impl GameProcess {
   fn play(run: &GameLaunchRun) -> ExitCode {
     let directories: GameDirectories = GameDirectories::for_game();
     let log: GameLog = GameLogSetup::install(&directories, env!("CARGO_PKG_VERSION"));
+    let context: Arc<GameRunContext> = Arc::new(GameRunContext::new(Self::read_run_info(
+      run,
+      &directories,
+      log.file.as_deref(),
+    )));
     let crash: Arc<GameCrashHandler> = GameCrashHandler {
       is_attended: run.is_attended(),
-      version: env!("CARGO_PKG_VERSION"),
-      log_file: log.file.clone(),
-      settings_file: directories.get_settings_files().into_iter().find(|file| file.is_file()),
+      run: Arc::clone(&context),
       reports: directories.get_crashes_directory().map(GameCrashReports::new),
     }
     .install();
@@ -110,7 +120,7 @@ impl GameProcess {
     // The run closes its window before a panic reaches this. A build that aborts on panic never gets here: its hook
     // reported the panic.
     let ran: thread::Result<XrfResult<GameExit>> =
-      panic::catch_unwind(AssertUnwindSafe(|| GameRun::run(run, &directories, log)));
+      panic::catch_unwind(AssertUnwindSafe(|| GameRun::run(run, &directories, log, context)));
 
     match ran {
       Ok(Ok(exit)) => {
@@ -142,6 +152,41 @@ impl GameProcess {
 
         panic::resume_unwind(payload)
       }
+    }
+  }
+
+  /// Reads the facts of `run`, which keeps its files in `directories` and logs to `log`.
+  fn read_run_info(run: &GameLaunchRun, directories: &GameDirectories, log: Option<&Path>) -> GameRunInfo {
+    let settings: Vec<PathBuf> = directories.get_settings_files();
+
+    GameRunInfo {
+      build: build_info!(),
+      machine: MachineInfo::read(),
+      process: std::process::id(),
+      // `args` would panic on an argument that is not UTF-8.
+      command_line: std::env::args_os()
+        .map(|argument| argument.to_string_lossy().into_owned())
+        .collect(),
+      is_development: run.is_development(),
+      paths: GameRunPaths {
+        tree: run.get_tree().read_root().ok(),
+        log: log.map(Path::to_path_buf),
+        settings: settings
+          .iter()
+          .find(|file| file.is_file())
+          .or_else(|| settings.first())
+          .cloned(),
+        saves: directories.get_saves_directory(),
+        screenshots: directories.get_screenshots_directory(),
+        crashes: directories.get_crashes_directory(),
+        cache: directories.get_cache_root(),
+      },
+      environment: EnvFlags::list_read_by(Self::ENV_READER)
+        .into_iter()
+        .copied()
+        .map(EnvFlag::to_reading)
+        .filter(EnvFlagReading::is_set)
+        .collect(),
     }
   }
 }

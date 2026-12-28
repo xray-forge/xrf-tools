@@ -3,6 +3,7 @@
 pub(crate) mod game_input_reply;
 pub(crate) mod game_layer;
 pub(crate) mod game_layer_context;
+pub(crate) mod game_layer_parts;
 pub(crate) mod game_layers;
 pub(crate) mod game_player_act;
 pub(crate) mod game_player_held;
