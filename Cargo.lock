@@ -8573,7 +8573,6 @@ dependencies = [
  "xrf-bench",
  "xrf-bytes",
  "xrf-collections",
- "xrf-dltx",
  "xrf-enum-derive",
  "xrf-error",
  "xrf-fs",
@@ -9169,8 +9168,10 @@ dependencies = [
  "xray-spawn-builder",
  "xrf-cli-core",
  "xrf-collections",
+ "xrf-dltx",
  "xrf-error",
  "xrf-fs",
+ "xrf-ltx",
  "xrf-math",
  "xrf-output",
  "xrf-testing",
@@ -11802,6 +11803,8 @@ name = "xrf-testing"
 version = "0.1.0"
 dependencies = [
  "fileslice",
+ "serde",
+ "serde_json",
  "xrf-fs",
 ]
 

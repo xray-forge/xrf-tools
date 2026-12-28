@@ -12,5 +12,9 @@ path = "src/lib.rs"
 fileslice = { workspace = true }
 xrf-fs = { workspace = true }
 
+[dev-dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+
 [lints]
 workspace = true

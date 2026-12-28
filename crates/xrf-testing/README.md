@@ -131,3 +131,8 @@ crate's `src/tests/snapshots/`, or a generated file at its own path, such as the
 ## Checks
 
 Run `cargo test --locked -p xrf-testing` from the repository root.
+
+This crate's own tests also hold the border between the workspace's crates, read from `cargo metadata`. An `xray-*`
+crate uses only `xray-*` and shared crates, and a shared crate only shared ones. Only importers and tools of X-Ray's
+files use an `xray-*` crate, besides the exceptions named in `src/tests/border/workspace_border.rs`. An exception
+nothing needs any more fails too, so remove it with its last use.

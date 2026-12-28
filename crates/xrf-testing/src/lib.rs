@@ -9,6 +9,9 @@ mod snapshot_file;
 mod synthetic_noise;
 mod test_skip;
 
+#[cfg(test)]
+mod tests;
+
 pub use fileslice::FileSlice;
 
 pub use crate::generated_resources::GeneratedResources;

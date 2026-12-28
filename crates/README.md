@@ -2,9 +2,9 @@
 
 Libraries used by the XRF CLI and editor. These packages are workspace members and are not published to crates.io.
 Package names use hyphens (`xrf-ltx`); Rust imports use underscores (`xrf_ltx`). An `xray-*` crate reads, writes or
-builds X-Ray's own files; every other crate is `xrf-*`. Each game format has a crate of its own, and a structure two
-formats share has one too: `xray-anm` and `xray-ppe` both read `xray-animation-envelope`. Each README is also its
-crate's rustdoc page.
+builds X-Ray's own files; every other crate is `xrf-*`. A test in [xrf-testing](xrf-testing/README.md) holds which may
+use which. Each game format has a crate of its own, and a structure two formats share has one too: `xray-anm` and
+`xray-ppe` both read `xray-animation-envelope`. Each README is also its crate's rustdoc page.
 
 ## Choose a crate
 
