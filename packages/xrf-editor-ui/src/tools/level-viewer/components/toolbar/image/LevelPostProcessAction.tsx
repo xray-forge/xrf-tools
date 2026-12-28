@@ -212,7 +212,7 @@ export function LevelPostProcessAction({
         <EditorPopoverGroupSection label={"Exposure"}>
           <RenderSettingEntries
             settings={RENDER_EXPOSURE_SETTINGS}
-            names={["isEnabled", "compensation"]}
+            names={["isEnabled", "compensation", "skyAdaptation"]}
             group={consoleProfile.exposure}
             features={drawn}
             onSet={onSetExposure}

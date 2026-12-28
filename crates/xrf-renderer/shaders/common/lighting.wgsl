@@ -53,7 +53,8 @@ fn frame_exposure(state: Lighting, exposure: Exposure) -> f32 {
 }
 
 // Returns the share of the frame's exposure at which the game's pictures (the sky, the clouds, the fog's colour) are
-// shown (`Lighting::pictures`). It is one at the authored levels, where they show as under the engine's curve.
+// shown (`Lighting::pictures`). It is one at the authored levels, where they show as under the engine's curve, and at
+// the anchored levels unless they take less of the adaptation (`adapted_picture_share` in `common/sky_level`).
 fn picture_share(state: Lighting) -> f32 {
   return state.pictures.x;
 }

@@ -23,6 +23,7 @@ const HEMI: f32 = 2.0;
 const SUN: Vec3 = Vec3::new(1.0, 0.93, 0.85);
 const SCALE: f32 = 16.0;
 const FOG_SHARE: f32 = 0.5;
+const HELD_EXPOSURE: f32 = 0.25;
 
 fn wgsl(value: Vec3) -> String {
   format!("vec3<f32>({:?}, {:?}, {:?})", value.x, value.y, value.z)
@@ -43,12 +44,15 @@ fn run_levels(setup: &str, answer: &str, cases: &[(Vec4, Vec4)]) -> Option<Vec<V
        state.sun = vec4<f32>(3.0); \
        level.ambient = vec4<f32>({}, {HEMI:?}); \
        level.fog_share = {FOG_SHARE:?}; \
+       level.held_exposure = {HELD_EXPOSURE:?}; \
+       level.sky_adaptation = 0.5; \
+       var adapted: f32 = {HELD_EXPOSURE:?}; \
        sky.harmonics[0] = first.rgb; \
        sky.harmonics[1] = second.rgb; \
        sky.authored = {}; \
        sky.authored_zenith = {}; \
        {setup} \
-       let lit: Lighting = levelled_lighting(state, level, sky); \
+       let lit: Lighting = levelled_lighting(state, level, sky, adapted); \
        answer = {answer};",
       wgsl(AMBIENT),
       wgsl(EVEN),
@@ -127,6 +131,57 @@ fn the_anchored_levels_stand_the_sun_over_the_hemisphere_of_the_frames_sky() {
   for (sun, specular) in sun.iter().zip(&specular) {
     assert_close(*sun, sunlit, "the sun");
     assert_close(*specular, Vec3::splat(4.0 * sunlit.element_sum() / 3.0), "its specular");
+  }
+}
+
+/// In a case, `first` holds the sky's light at the whole exposure, then the share of it the sky is shown at.
+#[test]
+fn the_meter_reads_the_sky_as_at_the_whole_exposure() {
+  let cases: Vec<(Vec4, Vec4)> = [Vec3::splat(0.01), ZENITH, Vec3::new(1.0, 2.5, 4.0)]
+    .iter()
+    .flat_map(|light| [1.0, 0.5, 0.1].map(|share| (light.extend(share), Vec4::ZERO)))
+    .collect();
+  let run = |answer: &str| run_gpu_probe("frame/exposure_histogram", &format!("answer = {answer};"), &cases);
+  let (Some(metered), Some(whole)) = (
+    run("sky_shown_whole(srgb_encoded(tonemap(first.rgb, first.w)), first.w)"),
+    run("srgb_encoded(tonemap(first.rgb, 1.0))"),
+  ) else {
+    return;
+  };
+
+  for (metered, whole) in metered.iter().zip(&whole) {
+    assert_close(*metered, *whole, "the metered sky");
+  }
+}
+
+#[test]
+fn the_anchored_levels_pictures_take_a_share_of_the_brightening_and_all_of_the_darkening() {
+  let share = |setup: &str| {
+    run_levels(
+      &format!("{} {setup}", anchored()),
+      "vec3<f32>(picture_share(lit))",
+      &SKIES[..1],
+    )
+    .map(|shares| shares[0].x)
+  };
+  let (Some(held), Some(half), Some(none), Some(all), Some(darkened)) = (
+    share(""),
+    share("adapted *= 16.0;"),
+    share("adapted *= 16.0; level.sky_adaptation = 0.0;"),
+    share("adapted *= 16.0; level.sky_adaptation = 1.0;"),
+    share("adapted /= 16.0;"),
+  ) else {
+    return;
+  };
+
+  for (found, expected) in [
+    (held, 1.0),
+    (half, 0.25),
+    (none, 1.0 / 16.0),
+    (all, 1.0),
+    (darkened, 1.0),
+  ] {
+    assert!((found - expected).abs() < 1e-4, "{found} against {expected}");
   }
 }
 

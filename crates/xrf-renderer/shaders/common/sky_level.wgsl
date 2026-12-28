@@ -29,7 +29,8 @@ fn sky_zenith(harmonics: array<vec3<f32>, 9>) -> vec3<f32> {
 }
 
 // Returns the lighting `state` with the parts the projected sky sets: the hemisphere's harmonics, the scale of the
-// sky's reflections, the fog's share of the sky's colour and, at the anchored levels, the sun.
+// sky's reflections, the fog's share of the sky's colour and, at the anchored levels, the sun and the pictures' share of
+// the frame's exposure, which has adapted to `adapted`.
 //
 // - Authored levels: the harmonics keep the sky's shape and each channel is scaled so a level surface facing up takes
 //   what the authored hemisphere gives it. The match is at the zenith and not on the sphere's mean, at which a cloudy,
@@ -37,7 +38,7 @@ fn sky_zenith(harmonics: array<vec3<f32>, 9>) -> vec3<f32> {
 //   authored level.
 // - Anchored levels: the same, with the hemisphere anchored over the weather's ambient (`anchored_light`).
 // - Physical levels: the sky's own light, in the unit it gives the weather's (`physical_sky`).
-fn levelled_lighting(state: Lighting, level: SkyLevel, sky: ProjectedSky) -> Lighting {
+fn levelled_lighting(state: Lighting, level: SkyLevel, sky: ProjectedSky, adapted: f32) -> Lighting {
   if (are_pictures_pre_exposed(state)) {
     return physical_sky(state, level, sky.harmonics);
   }
@@ -73,8 +74,18 @@ fn levelled_lighting(state: Lighting, level: SkyLevel, sky: ProjectedSky) -> Lig
 
   lit.sun = vec4<f32>(sun, light_specular(sun)) * light_scale(state);
   lit.sky_reflected = select(vec4<f32>(1.0, 1.0, 1.0, 0.0), vec4<f32>(scale, level.fog_share), is_shaped);
+  lit.pictures.x = adapted_picture_share(level, adapted);
 
   return lit;
+}
+
+// Returns the share of the frame's exposure the pictures take at the anchored levels: of the stops the adaptation
+// brightens the frame by, only `SkyLevel::sky_adaptation`, and all of those it darkens it by. A night's sky is an
+// eight-bit picture, whose steps and coarse texels show once it is brightened with the land.
+fn adapted_picture_share(level: SkyLevel, adapted: f32) -> f32 {
+  let brightened: f32 = max(adapted / level.held_exposure, 1.0);
+
+  return pow(brightened, level.sky_adaptation - 1.0);
 }
 
 // Returns the lighting at the physical levels: the sky's own harmonics times the look's hemisphere scale, in the unit

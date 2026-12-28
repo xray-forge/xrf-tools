@@ -57,6 +57,7 @@ describe("level console profile", () => {
       isEnabled: true,
       lowLuminance: 0.5,
       middleGray: 1.5,
+      skyAdaptation: DEFAULT_RENDER_EXPOSURE_SETTINGS.skyAdaptation,
     });
     expect(consoleProfile.lightScales).toEqual({ ambient: 1, hemi: 1, sun: 2 });
     expect(consoleProfile.corrections).toEqual(NEUTRAL_LEVEL_IMAGE_CORRECTIONS);
@@ -113,10 +114,11 @@ describe("level console profile", () => {
       resolveLevelConsoleProfile({ ...DEFAULT_LEVEL_LOOK_CHOICE, source: ELevelConsoleProfileSource.ANOMALY }, game, {
         ...DEFAULT_RENDER_EXPOSURE_SETTINGS,
         compensation: 1.5,
+        skyAdaptation: 0.25,
       })
     ).toEqual({
       ...ANOMALY_LEVEL_CONSOLE_PROFILE,
-      exposure: { ...ANOMALY_LEVEL_CONSOLE_PROFILE.exposure, compensation: 1.5 },
+      exposure: { ...ANOMALY_LEVEL_CONSOLE_PROFILE.exposure, compensation: 1.5, skyAdaptation: 0.25 },
     });
   });
 

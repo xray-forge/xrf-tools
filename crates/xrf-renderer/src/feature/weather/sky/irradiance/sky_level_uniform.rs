@@ -1,7 +1,8 @@
-use xrf_math::glam::{Vec2, Vec4};
-use xrf_renderer_contract::{RenderLightScales, RenderLighting, RenderViewOptions};
+use xrf_math::glam::Vec4;
+use xrf_renderer_contract::{RenderExposureSettings, RenderLightScales, RenderLighting, RenderViewOptions};
 use xrf_renderer_core::ShaderStruct;
 
+use crate::feature::image::exposure::histogram::exposure_histogram_uniform::ExposureHistogramUniform;
 use crate::pass::frame_lighting::lighting_frame::LightingFrame;
 use crate::pass::frame_lighting::picture_law::PictureLaw;
 
@@ -21,20 +22,26 @@ pub(crate) struct SkyLevelUniform {
   /// Illuminance of the real sky on a level surface, in lux, which the physical levels scale the projected sky to; zero
   /// at other levels.
   pub sky_illuminance: f32,
-  pub padding: Vec2,
+  /// Exposure held without adaptation (`ExposureHistogramUniform::get_held_scale`), from which the anchored levels
+  /// measure how far the adaptation brightens the frame.
+  pub held_exposure: f32,
+  /// Share of that brightening the game's pictures take (`RenderExposureSettings::sky_adaptation`).
+  pub sky_adaptation: f32,
 }
 
 impl SkyLevelUniform {
   /// Creates the levels from a view's `options`, the weather's `lighting` and its `frame`.
   pub(crate) fn new(options: &RenderViewOptions, lighting: &RenderLighting, frame: &LightingFrame) -> Self {
     let scales: &RenderLightScales = &options.features.light_scales;
+    let exposure: &RenderExposureSettings = &options.features.exposure;
 
     Self {
       ambient: lighting.get_ambient(scales).extend(scales.hemi),
       picture_law: PictureLaw::of(options, lighting, &frame.exposure).to_vec4(),
       fog_share: options.features.fog.sky_color,
       sky_illuminance: frame.daylight.map_or(0.0, |daylight| daylight.sky),
-      padding: Vec2::ZERO,
+      held_exposure: ExposureHistogramUniform::get_held_scale(options.features.light_level, exposure.compensation),
+      sky_adaptation: exposure.sky_adaptation,
     }
   }
 }

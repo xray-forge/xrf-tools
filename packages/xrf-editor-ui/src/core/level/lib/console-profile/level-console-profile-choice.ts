@@ -54,7 +54,8 @@ export const DEFAULT_LEVEL_LOOK_CHOICE: ILevelConsoleProfileChoice = {
  *
  * @param choice - Chosen source and custom values.
  * @param game - Profile of the open level's game, or null when there is none.
- * @param exposure - Exposure of the settings. Built-in profiles keep its compensation, which no console command sets.
+ * @param exposure - Exposure of the settings. Built-in profiles keep its compensation and sky
+ *   adaptation, which no console command sets.
  * @returns The console profile.
  */
 export function resolveLevelConsoleProfile(
@@ -73,24 +74,31 @@ export function resolveLevelConsoleProfile(
       return toSettingsLevelConsoleProfile(exposure);
 
     case ELevelConsoleProfileSource.XRF:
-      return withCompensation(XRF_LEVEL_CONSOLE_PROFILE, exposure);
+      return withSettingsExposure(XRF_LEVEL_CONSOLE_PROFILE, exposure);
 
     case ELevelConsoleProfileSource.ANOMALY:
-      return withCompensation(ANOMALY_LEVEL_CONSOLE_PROFILE, exposure);
+      return withSettingsExposure(ANOMALY_LEVEL_CONSOLE_PROFILE, exposure);
 
     case ELevelConsoleProfileSource.OPENXRAY:
-      return withCompensation(OPENXRAY_LEVEL_CONSOLE_PROFILE, exposure);
+      return withSettingsExposure(OPENXRAY_LEVEL_CONSOLE_PROFILE, exposure);
   }
 }
 
 /**
- * Returns a built-in profile with the exposure compensation of the settings.
+ * Returns a built-in profile with the exposure values of the settings that no console command sets.
  */
-function withCompensation(
+function withSettingsExposure(
   consoleProfile: ILevelConsoleProfile,
   exposure: TRenderExposureSettings
 ): ILevelConsoleProfile {
-  return { ...consoleProfile, exposure: { ...consoleProfile.exposure, compensation: exposure.compensation } };
+  return {
+    ...consoleProfile,
+    exposure: {
+      ...consoleProfile.exposure,
+      compensation: exposure.compensation,
+      skyAdaptation: exposure.skyAdaptation,
+    },
+  };
 }
 
 /**
@@ -154,6 +162,7 @@ function toLevelConsoleProfile(
       isEnabled: typeof storedExposure.isEnabled === "boolean" ? storedExposure.isEnabled : exposure.isEnabled,
       lowLuminance: toNumber(storedExposure.lowLuminance, exposure.lowLuminance),
       middleGray: toNumber(storedExposure.middleGray, exposure.middleGray),
+      skyAdaptation: toNumber(storedExposure.skyAdaptation, exposure.skyAdaptation),
     },
     lightScales: {
       ambient: toNumber(scales.ambient, NEUTRAL_LEVEL_LIGHT_SCALES.ambient),

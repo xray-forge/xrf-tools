@@ -1,4 +1,4 @@
-import { formatNumber } from "@xrf/format";
+import { formatNumber, formatPercent } from "@xrf/format";
 import { ERenderColorSpace, ERenderTonemapMode, RenderTonemapMode } from "@xrf/ipc/types/xrf-renderer-contract";
 import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 
@@ -9,6 +9,7 @@ import {
   toRenderSettings,
   TRenderSettings,
 } from "@/core/render/lib/features/render-setting";
+import { isAnchoredLight } from "@/core/render/lib/features/tone/render-light-level-choices";
 import {
   IRenderFeatureSettings,
   TRenderExposureSettings,
@@ -34,6 +35,13 @@ export function formatExposure(value: number): string {
  */
 export function formatLowLuminance(luminance: number): string {
   return formatNumber(luminance, 4);
+}
+
+/**
+ * Formats the sky's share of the brightening as a percentage.
+ */
+export function formatSkyAdaptation(share: number): string {
+  return formatPercent(share);
 }
 
 /**
@@ -108,5 +116,13 @@ export const RENDER_EXPOSURE_SETTINGS: TRenderSettings<TRenderExposureSettings> 
       toRenderLimits(RENDER_FEATURE_SCHEMA.exposure.middleGray, 0.05),
       formatExposure
     ),
+    skyAdaptation: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatSkyAdaptation,
+      isInert: (exposure: TRenderExposureSettings, features: IRenderFeatureSettings) =>
+        !exposure.isEnabled || !isAnchoredLight(features),
+      label: "Sky adaptation",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.exposure.skyAdaptation, 0.05),
+    },
   }
 );

@@ -99,8 +99,8 @@ pub(crate) struct LightingUniform {
   /// traced, then the brightness of the studio panels surfaces reflect (`common/studio`), zero for none.
   pub reflection_cut: Vec4,
   /// Share of the frame's exposure that the game's pictures (sky, clouds, fog colour) are shown at, then 1 where that
-  /// is a share of the pre-exposure. The share is 1 except at the physical levels, where it comes from the projected
-  /// sky (`PictureLaw`).
+  /// is a share of the pre-exposure. The GPU sets the share at the anchored levels (`adapted_picture_share` in
+  /// `common/sky_level.wgsl`) and at the physical levels (`PictureLaw`); at the authored levels it stays 1.
   pub pictures: Vec4,
   /// Gain of the lights (`LightUnits::light_gain`) at the authored levels, where their diffuse sum is decoded once
   /// (`authored_diffuse` in `common/hmodel`), zero elsewhere, then the sun's display colour as the weather authors it,

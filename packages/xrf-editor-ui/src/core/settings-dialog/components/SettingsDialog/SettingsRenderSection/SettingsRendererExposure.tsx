@@ -78,7 +78,7 @@ export function SettingsRendererExposure(): ReactElement {
 
         <RenderSettingRows
           settings={RENDER_EXPOSURE_SETTINGS}
-          names={["isEnabled", "compensation", "middleGray", "amount", "lowLuminance", "adaptation"]}
+          names={["isEnabled", "compensation", "middleGray", "amount", "lowLuminance", "adaptation", "skyAdaptation"]}
           group={features.exposure}
           features={features}
           onSet={onSetExposure}

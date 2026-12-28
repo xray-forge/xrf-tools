@@ -58,6 +58,12 @@ fn engine_scale(luminance: f32) -> f32 {
   return pow(next, SRGB_DISPLAY_POWER) / unit;
 }
 
+// Returns the sky `shown` at `share` of the frame's exposure as it would be shown at the whole of it: taken back through
+// the curve it is drawn with (`sky_picture_shown` in `common/sky_clouds`), which bends too much for a plain division.
+fn sky_shown_whole(shown: vec3<f32>, share: f32) -> vec3<f32> {
+  return srgb_encoded(tonemap(untonemapped(srgb_decoded(shown), share), 1.0));
+}
+
 @compute @workgroup_size(16, 16)
 fn cs_bin(@builtin(global_invocation_id) id: vec3<u32>, @builtin(local_invocation_index) index: u32) {
   if (index < BINS) {
@@ -90,12 +96,13 @@ fn cs_bin(@builtin(global_invocation_id) id: vec3<u32>, @builtin(local_invocatio
 
     atomicAdd(&local_bins[bin], weight);
 
-    // The engine's meter counts the sky too: the exposed colour of the land, and the sky as the display shows it.
+    // The engine's meter counts the sky too: the exposed colour of the land, and the sky as the display would show it at
+    // the whole exposure, so the share the sky takes leaves the land's exposure alone.
     if (is_engine_metered) {
       var shown: vec3<f32> = srgb_encoded(colour);
 
       if (is_sky) {
-        shown = shown_for_display(colour, lighting.display);
+        shown = sky_shown_whole(shown_for_display(colour, lighting.display), picture_share(lighting));
       }
 
       local_engine[index] = engine_metered_shown(shown);

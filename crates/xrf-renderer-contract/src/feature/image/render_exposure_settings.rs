@@ -26,10 +26,15 @@ pub struct RenderExposureSettings {
   /// Exposure compensation in stops, in linear light only; positive brightens, negative darkens.
   #[setting(min = -6, max = 6)]
   pub compensation: f32,
+  /// Share of the adaptation's brightening that the sky and the fog take, at the anchored light level only.
+  ///
+  /// At 1 they brighten as much as the land, as in X-Ray; at 0 a night's sky stays as dark as it is painted.
+  #[setting(min = 0, max = 1)]
+  pub sky_adaptation: f32,
 }
 
 impl Default for RenderExposureSettings {
-  /// Returns the vanilla engine's settings.
+  /// Returns the vanilla engine's settings, except `sky_adaptation`: the engine brightens the sky with the land.
   fn default() -> Self {
     Self {
       is_enabled: true,
@@ -38,6 +43,7 @@ impl Default for RenderExposureSettings {
       low_luminance: 0.0001,
       adaptation: 1.0,
       compensation: 0.0,
+      sky_adaptation: 0.2,
     }
   }
 }

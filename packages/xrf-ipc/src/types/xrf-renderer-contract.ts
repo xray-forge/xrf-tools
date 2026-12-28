@@ -73,7 +73,15 @@ export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
   corrections: { exposure: 1.0, gamma: 1.0, grading: [0.0, 0.0, 0.0], saturation: 1.0 },
   debanding: { mode: "off" },
   displayTransform: "engine",
-  exposure: { adaptation: 1.0, amount: 0.7, compensation: 0.0, isEnabled: true, lowLuminance: 0.0001, middleGray: 1.0 },
+  exposure: {
+    adaptation: 1.0,
+    amount: 0.7,
+    compensation: 0.0,
+    isEnabled: true,
+    lowLuminance: 0.0001,
+    middleGray: 1.0,
+    skyAdaptation: 0.2,
+  },
   fog: { density: 0.4, height: 8.0, mode: "distance", scattering: 0.0, skyColor: 0.75, skyFade: 0.75, sunColor: 0.1 },
   glass: { mode: "blended", refraction: 1.0 },
   grading: { contrast: 1.0, saturation: 1.0 },
@@ -755,6 +763,18 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       isTuning: false,
       kind: "number",
       max: 2.0,
+      min: 0.0,
+      none: null,
+      recommended: null,
+      wastedAbove: null,
+    },
+    skyAdaptation: {
+      about:
+        "Share of the adaptation's brightening that the sky and the fog take, at the anchored light level only. At 1 they brighten as much as the land, as in X-Ray; at 0 a night's sky stays as dark as it is painted.",
+      isInteger: false,
+      isTuning: false,
+      kind: "number",
+      max: 1.0,
       min: 0.0,
       none: null,
       recommended: null,
@@ -3752,6 +3772,12 @@ export type RenderExposureSettings = {
   adaptation: number | null;
   /** Exposure compensation in stops, in linear light only; positive brightens, negative darkens. */
   compensation: number | null;
+  /**
+   * Share of the adaptation's brightening that the sky and the fog take, at the anchored light level only.
+   *
+   * At 1 they brighten as much as the land, as in X-Ray; at 0 a night's sky stays as dark as it is painted.
+   */
+  skyAdaptation: number | null;
 };
 
 /** Type of fog. */

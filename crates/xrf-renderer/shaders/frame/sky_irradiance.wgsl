@@ -105,5 +105,5 @@ fn cs_irradiance(@builtin(local_invocation_index) index: u32) {
   sky.authored = authored_total * solid_angle * BAND_0;
   sky.authored_zenith = authored_hemisphere(state, sky_environment_0, sky_environment_1, sky_clamp,
     vec3<f32>(0.0, 1.0, 0.0)) / light_scale(state);
-  levelled = levelled_lighting(lighting, sky_level, sky);
+  levelled = levelled_lighting(lighting, sky_level, sky, exposure.adapted);
 }

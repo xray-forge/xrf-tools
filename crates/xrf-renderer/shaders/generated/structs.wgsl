@@ -583,7 +583,8 @@ struct SkyLevel {
   picture_law: vec4<f32>,
   fog_share: f32,
   sky_illuminance: f32,
-  padding: vec2<f32>,
+  held_exposure: f32,
+  sky_adaptation: f32,
 }
 
 struct Wet {

@@ -5654,6 +5654,21 @@
         }
       },
       {
+        "name": "view.exposure.sky_adaptation",
+        "about": "Share of the adaptation's brightening that the sky and the fog take, at the anchored light level only. At 1 they brighten as much as the land, as in X-Ray; at 0 a night's sky stays as dark as it is painted.",
+        "schema": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        "words": [],
+        "unset": null,
+        "defaults": {
+          "high": "0.2",
+          "ultra": "0.2"
+        }
+      },
+      {
         "name": "view.fog.density",
         "about": "Extra thickness of the distance fog where the height fog is full; 1 doubles it.",
         "schema": {
