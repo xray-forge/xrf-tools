@@ -51,7 +51,9 @@ impl AudioAcoustics {
   }
 
   /// Loads Steam Audio from `directory`, which holds [`Self::LIBRARY`], or returns dry acoustics with the reason.
-  pub fn load(directory: &Path) -> Self {
+  ///
+  /// Loading runs the library's code, so `directory` must be the application's own.
+  pub(crate) fn load(directory: &Path) -> Self {
     #[cfg(feature = "steam-audio")]
     let state: AcousticsState = match SteamAudio::load(directory) {
       Ok(steam) => {

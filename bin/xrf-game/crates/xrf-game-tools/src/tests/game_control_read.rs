@@ -30,6 +30,7 @@ use xrf_game_settings::{GameLoadedSettings, GameSettingsStore};
 use xrf_game_state::fixtures::fixture_states::{CommandCount, LEVEL, latest_frame, record, start_loop, state};
 use xrf_game_state::{GamePauseReason, GameState};
 use xrf_math::glam::Vec3;
+use xrf_process::ProcessMemory;
 use xrf_renderer_contract::{
   RenderBackend, RenderDeviceReport, RenderDlssAvailability, RenderDrawableKind, RenderDrawableReport,
   RenderFrameReport, RenderGraphPass, RenderGraphPassKind, RenderGraphReport, RenderGraphTransient, RenderGroupCost,
@@ -50,7 +51,6 @@ use crate::devtools::game_panels::GamePanels;
 use crate::devtools::game_readout_lines::GameReadoutLines;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
-use crate::memory::game_process_memory::GameProcessMemory;
 use crate::read::game_frame_section::GameFrameSection;
 use crate::read::presentation_status::game_presentation_status::GamePresentationStatus;
 use crate::read::presentation_status::game_presentation_status_game::GamePresentationStatusGame;
@@ -886,9 +886,10 @@ fn reads_the_memory_the_readout_shows_in_bytes_and_null_where_not_read() {
 
   assert_eq!(
     serde_json::to_value(GameMemoryReading::of(
-      Some(GameProcessMemory {
+      Some(ProcessMemory {
         committed: 1_800_000_000,
-        working_set: Some(1_200_000_000),
+        private_working_set: Some(1_200_000_000),
+        ..ProcessMemory::default()
       }),
       Some(&report)
     ))
@@ -916,9 +917,9 @@ fn reads_the_memory_the_readout_shows_in_bytes_and_null_where_not_read() {
   );
 
   let committed_alone: Value = serde_json::to_value(GameMemoryReading::of(
-    Some(GameProcessMemory {
+    Some(ProcessMemory {
       committed: 1,
-      working_set: None,
+      ..ProcessMemory::default()
     }),
     None,
   ))
@@ -1153,7 +1154,7 @@ fn lists_the_voices_asked_the_loudest_first() {
 
 fn read_frame(
   report: Option<RenderFrameReport>,
-  process: Option<GameProcessMemory>,
+  process: Option<ProcessMemory>,
   sections: Option<Vec<GameFrameSection>>,
   seconds: Option<f32>,
 ) -> Value {
@@ -1277,9 +1278,10 @@ fn answers_the_frame_reads_memory_section_with_the_processs_commit_and_working_s
   let read = |sections: Vec<GameFrameSection>| {
     read_frame(
       Some(RenderFrameReport::default()),
-      Some(GameProcessMemory {
+      Some(ProcessMemory {
         committed: 4_096,
-        working_set: Some(2_048),
+        private_working_set: Some(2_048),
+        ..ProcessMemory::default()
       }),
       Some(sections),
       None,
@@ -1380,9 +1382,10 @@ fn says_a_value_not_known_as_null_and_leaves_no_field_out_of_any_reading() {
   assert_eq!(
     list_keys(&read_frame(
       Some(graphed),
-      Some(GameProcessMemory {
+      Some(ProcessMemory {
         committed: 1,
-        working_set: Some(1),
+        private_working_set: Some(1),
+        ..ProcessMemory::default()
       }),
       Some(every),
       None

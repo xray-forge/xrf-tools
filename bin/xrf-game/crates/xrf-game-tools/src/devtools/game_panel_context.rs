@@ -11,10 +11,10 @@ use xrf_game_presentation::{
 use xrf_game_server::{GameAlifeHistory, GameSimulation};
 use xrf_game_settings::GameSettingsStore;
 use xrf_game_state::GameState;
+use xrf_process::ProcessMemory;
 use xrf_renderer_contract::{RenderDeviceReport, RenderFrameReport};
 
 use crate::game_tools_state::GameToolsState;
-use crate::memory::game_process_memory::GameProcessMemory;
 
 /// State the panel sources read during one build.
 ///
@@ -55,7 +55,7 @@ pub(crate) struct GamePanelContext<'a> {
   /// Last inspected object; `None` before the first.
   pub(crate) inspected: Option<ObjectId>,
   /// Process memory, at most a second old; `None` before the first read or after a failure.
-  pub(crate) process_memory: Option<GameProcessMemory>,
+  pub(crate) process_memory: Option<ProcessMemory>,
   /// Last recorded costs of main thread iterations and layer builds.
   pub(crate) main_times: &'a GameMainTimes,
   /// Tree's item catalog; `None` before a load mounted a tree.

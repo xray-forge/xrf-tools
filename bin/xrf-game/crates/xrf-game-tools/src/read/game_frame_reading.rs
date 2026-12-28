@@ -3,12 +3,12 @@ use xrf_game_presentation::{
   GameFramePhasesReading, GameFrameTimesSummary, GameGpuMemoryReading, GameGroupCostReading, GameParticlesReading,
   GamePassCostReading,
 };
+use xrf_process::ProcessMemory;
 use xrf_renderer_contract::{
   RenderAntialiasing, RenderBackend, RenderDeviceReport, RenderDlssAvailability, RenderDrawableReport,
   RenderFrameReport, RenderGraphReport, RenderLightsReport, RenderMemoryReport, RenderStaticReport,
 };
 
-use crate::memory::game_process_memory::GameProcessMemory;
 use crate::read::game_frame_section::GameFrameSection;
 
 /// Graphics panel as agents read it, from the latest frame report and the device.
@@ -137,7 +137,7 @@ impl<'a> GameFrameReading<'a> {
   pub(crate) fn of(
     report: Option<&'a RenderFrameReport>,
     frame_times: Vec<f32>,
-    process: Option<GameProcessMemory>,
+    process: Option<ProcessMemory>,
     sections: &'a [GameFrameSection],
   ) -> Self {
     let has = |section: GameFrameSection| report.filter(|_| sections.contains(&section));
@@ -201,7 +201,7 @@ impl<'a> GameFrameReading<'a> {
       sector_time_ms: counts.map(|report| report.sector_time),
       memory: memory.map(|report| GameGpuMemoryReading::of(&report.memory)),
       process_committed_bytes: memory.and(process).map(|process| process.committed),
-      process_working_set_bytes: memory.and(process).and_then(|process| process.working_set),
+      process_working_set_bytes: memory.and(process).and_then(|process| process.private_working_set),
       graph: graph.and_then(|report| report.graph.as_deref()),
       graph_absent: graph.filter(|report| report.graph.is_none()).map(|_| Self::NO_GRAPH),
     }

@@ -142,9 +142,10 @@ emitters, the listener and the clock) through the returned `AudioSceneProducer`,
 The thread plays the loudest emitters by priority, up to the engine's voice targets. Each starts on the mixer frame that
 the scene's clock gives it.
 
-With the `steam-audio` feature, `AudioAcoustics::load` loads Steam Audio. A spatial mono voice then gets distance, air
-absorption, occlusion by the walls of `AudioSceneGeometry`, binaural rendering and the listener's reverb. Without the
-feature, or when the library does not load, sound plays dry with one distance curve and panning.
+With the `steam-audio` feature, `AudioAcoustics::load_installed` loads Steam Audio from the install. A spatial mono
+voice then gets distance, air absorption, occlusion by the walls of `AudioSceneGeometry`, binaural rendering and the
+listener's reverb. Without the feature, or when the library does not load, sound plays dry with one distance curve and
+panning.
 
 `OfflineSession` runs all of this without a device or a thread, on a clock of the frames it renders, so the same frames
 give the same result. `with_stepped_acoustics` also runs the acoustics simulation inline on that clock.

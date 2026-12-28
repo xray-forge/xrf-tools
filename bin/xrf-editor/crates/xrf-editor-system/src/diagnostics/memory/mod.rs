@@ -5,7 +5,6 @@
 
 mod gpu_memory_usage;
 mod memory_usage;
-mod process_memory;
 mod webview_process;
 mod webview_process_kind;
 mod webview_process_memory;
@@ -16,7 +15,6 @@ mod tests;
 
 pub(crate) use gpu_memory_usage::GpuMemoryUsage;
 pub(crate) use memory_usage::MemoryUsage;
-pub(crate) use process_memory::ProcessMemory;
 pub(crate) use webview_process::WebviewProcess;
 pub(crate) use webview_process_kind::WebviewProcessKind;
 pub(crate) use webview_process_memory::WebviewProcessMemory;

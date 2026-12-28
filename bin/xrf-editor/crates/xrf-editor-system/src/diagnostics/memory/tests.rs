@@ -1,56 +1,16 @@
+use xrf_process::ProcessMemory;
 use xrf_renderer_contract::RenderMemoryReport;
 
-use crate::diagnostics::memory::{GpuMemoryUsage, MemoryUsage, ProcessMemory, WebviewProcess, WebviewProcessKind};
+use crate::diagnostics::memory::{GpuMemoryUsage, MemoryUsage, WebviewProcess, WebviewProcessKind};
 
 /// No process has this identifier, because Windows numbers processes in multiples of four.
 const EXITED_PID: u32 = u32::MAX - 2;
 
 #[cfg(windows)]
 #[test]
-fn reads_what_this_process_holds() {
-  let memory: ProcessMemory = ProcessMemory::read(std::process::id()).expect("This process should be readable");
-  let private_working_set: u64 = memory
-    .private_working_set
-    .expect("This system should report a private working set");
-
-  assert!(memory.committed > 0);
-  assert!(private_working_set > 0);
-  assert!(private_working_set <= memory.working_set);
-}
-
-#[cfg(windows)]
-#[test]
-fn reports_no_private_working_set_where_the_system_left_it_unfilled() {
-  use windows::Win32::System::ProcessStatus::PROCESS_MEMORY_COUNTERS_EX2;
-
-  let memory: ProcessMemory = ProcessMemory::from_counters(&PROCESS_MEMORY_COUNTERS_EX2 {
-    PrivateUsage: 3,
-    WorkingSetSize: 2,
-    ..PROCESS_MEMORY_COUNTERS_EX2::default()
-  });
-
-  assert_eq!(
-    memory,
-    ProcessMemory {
-      committed: 3,
-      working_set: 2,
-      private_working_set: None,
-    }
-  );
-}
-
-#[cfg(windows)]
-#[test]
-fn reads_nothing_for_a_process_that_has_exited() {
-  assert_eq!(ProcessMemory::read(EXITED_PID), None);
-}
-
-#[cfg(windows)]
-#[test]
 fn leaves_out_webview_processes_that_have_exited_since_they_were_listed() {
   let pid: u32 = std::process::id();
   let usage: MemoryUsage = MemoryUsage::read(
-    pid,
     &[
       WebviewProcess {
         kind: WebviewProcessKind::Gpu,
@@ -114,7 +74,6 @@ fn names_every_kind_webview2_declares_and_folds_a_newer_one() {
 fn reads_nothing_where_the_webview_is_not_webview2() {
   assert_eq!(
     MemoryUsage::read(
-      std::process::id(),
       &[WebviewProcess {
         kind: WebviewProcessKind::Renderer,
         pid: EXITED_PID,

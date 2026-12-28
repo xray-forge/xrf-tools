@@ -20,19 +20,10 @@ xrf-collections = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 xrf-renderer-host = { workspace = true }
 
-# Loads SDL's library by its full path, from the install's `bin/`, before the first call into it, and ends a stuck
-# process.
+# Loads SDL's library by its full path, from the install's `bin/`, before the first call into it.
 [target.'cfg(windows)'.dependencies]
-windows = { workspace = true, features = [
-  "Win32_Foundation",
-  "Win32_System_LibraryLoader",
-  "Win32_System_Threading",
-] }
 xrf-directories = { workspace = true }
-
-# Ends a stuck process.
-[target.'cfg(unix)'.dependencies]
-libc = { workspace = true }
+xrf-process = { workspace = true }
 
 [dev-dependencies]
 xrf-fs = { workspace = true }

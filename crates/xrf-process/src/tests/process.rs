@@ -1,0 +1,81 @@
+#[cfg(any(windows, target_os = "macos"))]
+use std::io::ErrorKind;
+use std::path::PathBuf;
+use std::process::{Child, Command, Stdio};
+
+use crate::process::Process;
+#[cfg(any(windows, target_os = "macos"))]
+use crate::process_memory::ProcessMemory;
+
+#[test]
+fn finds_the_executable_of_a_running_process() {
+  let found: PathBuf = Process::current()
+    .find_executable()
+    .expect("the system answers for the process itself")
+    .expect("this process runs");
+
+  assert_eq!(
+    found.file_name(),
+    std::env::current_exe().expect("this executable").file_name()
+  );
+}
+
+#[test]
+fn knows_a_process_that_exited_as_not_running() {
+  // Kept until the end: Windows then still opens the exited process, and gives its id to no other.
+  let mut exited: Child = Command::new(std::env::current_exe().expect("this executable"))
+    .arg("--list")
+    .stdout(Stdio::null())
+    .spawn()
+    .expect("a child process");
+
+  exited.wait().expect("the child to exit");
+
+  let process: Process = Process::new(exited.id());
+
+  assert_eq!(process.find_executable().expect("the system knows it exited"), None);
+  #[cfg(any(windows, target_os = "macos"))]
+  assert_eq!(
+    process.read_memory().expect_err("no memory is left").kind(),
+    ErrorKind::NotFound
+  );
+}
+
+#[cfg(any(windows, target_os = "macos"))]
+#[test]
+fn reads_the_memory_of_the_running_process() {
+  let memory: ProcessMemory = Process::current()
+    .read_memory()
+    .expect("the system answers for the process itself");
+
+  assert!(memory.committed > 1024 * 1024, "{memory:?}");
+  assert!(memory.working_set > 1024 * 1024, "{memory:?}");
+
+  // Older Windows and macOS report no private working set.
+  if let Some(private_working_set) = memory.private_working_set {
+    assert!(private_working_set > 64 * 1024, "{memory:?}");
+    assert!(private_working_set <= memory.working_set, "{memory:?}");
+  }
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn reads_a_footprint_which_grows_with_what_the_process_writes() {
+  const WRITTEN: usize = 64 * 1024 * 1024;
+
+  let before: ProcessMemory = Process::current().read_memory().expect("the first read");
+  let written: Vec<u8> = std::hint::black_box(vec![1; WRITTEN]);
+  let after: ProcessMemory = Process::current().read_memory().expect("the second read");
+
+  // Half of it, because other tests of this process free memory meanwhile.
+  assert!(
+    after.committed > before.committed + WRITTEN as u64 / 2,
+    "{before:?}, then {after:?}"
+  );
+  drop(written);
+}
+
+#[test]
+fn reads_no_memory_of_an_id_no_process_has() {
+  assert!(Process::new(u32::MAX - 2).read_memory().is_err());
+}

@@ -31,7 +31,6 @@ fileslice = { version = "0.8.0", default-features = false }
 image = { version = "0.25.10", default-features = false }
 # No default features: most users keep to UTC, so the time zone database is taken by the one that reads local time.
 jiff = { version = "1.1.0", default-features = false, features = ["std"] }
-libc = "0.2.191"
 libm = "0.2.16"
 log = "0.4.34"
 notify = "9.0.0"
@@ -208,6 +207,7 @@ xrf-output = { path = "crates/xrf-output" }
 xrf-particles = { path = "crates/xrf-particles" }
 xrf-physics = { path = "crates/xrf-physics" }
 xrf-ppe = { path = "crates/xrf-ppe" }
+xrf-process = { path = "crates/xrf-process" }
 xrf-profiler = { path = "crates/xrf-profiler" }
 xrf-random = { path = "crates/xrf-random" }
 xrf-reflex = { path = "crates/xrf-reflex" }

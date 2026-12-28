@@ -12,6 +12,7 @@ use xrf_game_presentation::{
   GameOverlayTools, GameRunning, GameViewTarget,
 };
 use xrf_logging::LogTail;
+use xrf_process::Process;
 
 use crate::devtools::commands::game_tools_command::GameToolsCommand;
 use crate::devtools::game_menu_bar::GameMenuBar;
@@ -22,7 +23,6 @@ use crate::devtools::game_readout_lines::GameReadoutLines;
 use crate::draw::game_draw_context::GameDrawContext;
 use crate::draw::game_drawing::GameDrawing;
 use crate::game_tools_state::GameToolsState;
-use crate::memory::game_process_memory::GameProcessMemory;
 use crate::overlay::game_console_overlay::GameConsoleOverlay;
 use crate::overlay::game_tools_content::GameToolsContent;
 use crate::overlay::game_tools_taken::GameToolsTaken;
@@ -156,7 +156,11 @@ impl GameOverlayTools for GameToolsOverlay {
   fn prepare(&mut self, lent: GameOverlayLent<'_, '_>, item_icons: &GameItemIcons, now: Instant) {
     let GameOverlayLent { host, context } = lent;
 
-    self.state.borrow_mut().memory.read_if_due(now, GameProcessMemory::read);
+    self
+      .state
+      .borrow_mut()
+      .memory
+      .read_if_due(now, || Process::current().read_memory());
 
     let context: &GameLayerContext<'_> = context;
     let state: Ref<'_, GameToolsState> = self.state.borrow();

@@ -1,6 +1,7 @@
+use std::io;
 use std::time::{Duration, Instant};
 
-use crate::memory::game_process_memory::GameProcessMemory;
+use xrf_process::ProcessMemory;
 
 /// Process memory for the readout, graphics panel and control reads, read at most once a period on the main thread.
 ///
@@ -10,7 +11,7 @@ pub(crate) struct GameMemoryWatch {
   /// Last read time; `None` before the first.
   read_at: Option<Instant>,
   /// Last read result; `None` after a failure or before the first.
-  last: Option<GameProcessMemory>,
+  last: Option<ProcessMemory>,
   /// Whether a failure was already logged.
   is_failure_logged: bool,
 }
@@ -20,7 +21,7 @@ impl GameMemoryWatch {
   pub(crate) const PERIOD: Duration = Duration::from_secs(1);
 
   /// Reads memory through `read` when a period has passed at `now` or none was made; otherwise keeps the last.
-  pub(crate) fn read_if_due(&mut self, now: Instant, read: impl FnOnce() -> Result<GameProcessMemory, String>) {
+  pub(crate) fn read_if_due(&mut self, now: Instant, read: impl FnOnce() -> io::Result<ProcessMemory>) {
     if self
       .read_at
       .is_some_and(|read_at| now.saturating_duration_since(read_at) < Self::PERIOD)
@@ -44,7 +45,7 @@ impl GameMemoryWatch {
   }
 
   /// Returns the last read; `None` after a failure or before the first.
-  pub(crate) fn get_last(&self) -> Option<GameProcessMemory> {
+  pub(crate) fn get_last(&self) -> Option<ProcessMemory> {
     self.last
   }
 }

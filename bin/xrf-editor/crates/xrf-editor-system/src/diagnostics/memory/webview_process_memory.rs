@@ -1,6 +1,7 @@
 use serde::Serialize;
+use xrf_process::ProcessMemory;
 
-use crate::diagnostics::memory::{ProcessMemory, WebviewProcessKind};
+use crate::diagnostics::memory::WebviewProcessKind;
 
 /// Memory of one webview process.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

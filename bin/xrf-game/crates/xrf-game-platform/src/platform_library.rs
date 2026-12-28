@@ -1,16 +1,15 @@
 #![cfg_attr(
   windows,
-  expect(
-    unsafe_code,
-    reason = "loads SDL's library by its path, which the delay-load helper then binds by name"
-  )
+  expect(unsafe_code, reason = "answers for SDL's library, whose code runs when it loads")
 )]
 
 #[cfg(windows)]
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 #[cfg(windows)]
 use xrf_directories::InstallLayout;
+#[cfg(windows)]
+use xrf_process::ProcessLibrary;
 
 /// SDL library loader.
 ///
@@ -40,7 +39,9 @@ impl PlatformLibrary {
         )
       })?;
 
-    Self::load_file(&library)?;
+    // SAFETY: the library is the one the install ships in its own `bin/`.
+    unsafe { ProcessLibrary::load_linked(&library, c"SDL_Init") }
+      .map_err(|error| format!("SDL's library {} does not load: {error}", library.display()))?;
     log::info!("SDL loaded from {}", library.display());
 
     Ok(())
@@ -50,17 +51,5 @@ impl PlatformLibrary {
   #[cfg(not(windows))]
   pub(crate) fn load() -> Result<(), String> {
     Ok(())
-  }
-
-  #[cfg(windows)]
-  fn load_file(library: &Path) -> Result<(), String> {
-    use windows::Win32::System::LibraryLoader::{LOAD_WITH_ALTERED_SEARCH_PATH, LoadLibraryExW};
-    use windows::core::HSTRING;
-
-    // SAFETY: the name is an owned wide string the call reads only during it; the module stays loaded for the process's
-    // life, as the delay-load helper then binds every call into it by its name.
-    unsafe { LoadLibraryExW(&HSTRING::from(library.as_os_str()), None, LOAD_WITH_ALTERED_SEARCH_PATH) }
-      .map(|_| ())
-      .map_err(|error| format!("SDL's library {} does not load: {error}", library.display()))
   }
 }

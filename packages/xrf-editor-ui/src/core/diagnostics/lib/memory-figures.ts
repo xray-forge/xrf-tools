@@ -1,4 +1,5 @@
-import { ProcessMemory, WebviewProcessMemory } from "@xrf/ipc/types/xrf-editor-system";
+import { WebviewProcessMemory } from "@xrf/ipc/types/xrf-editor-system";
+import { ProcessMemory } from "@xrf/ipc/types/xrf-process";
 
 /**
  * Memory held by one process, or by several summed, in bytes.

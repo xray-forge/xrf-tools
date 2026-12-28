@@ -66,6 +66,7 @@ xrf-game-wire = { workspace = true }
 xrf-job = { workspace = true }
 xrf-logging = { workspace = true }
 xrf-machine-info = { workspace = true }
+xrf-process = { workspace = true }
 xrf-profiler = { workspace = true }
 xrf-renderer = { workspace = true }
 xrf-renderer-contract = { workspace = true }

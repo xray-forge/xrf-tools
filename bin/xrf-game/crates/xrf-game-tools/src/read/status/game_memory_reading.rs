@@ -1,7 +1,6 @@
 use serde::Serialize;
+use xrf_process::ProcessMemory;
 use xrf_renderer_contract::RenderFrameReport;
-
-use crate::memory::game_process_memory::GameProcessMemory;
 
 /// Memory line of the readout as agents read it in the status.
 ///
@@ -26,10 +25,10 @@ pub(crate) struct GameMemoryReading {
 
 impl GameMemoryReading {
   /// Creates the reading of the last process memory read and the latest frame `report`.
-  pub(crate) fn of(process: Option<GameProcessMemory>, report: Option<&RenderFrameReport>) -> Self {
+  pub(crate) fn of(process: Option<ProcessMemory>, report: Option<&RenderFrameReport>) -> Self {
     Self {
       committed_bytes: process.map(|process| process.committed),
-      working_set_bytes: process.and_then(|process| process.working_set),
+      working_set_bytes: process.and_then(|process| process.private_working_set),
       gpu_used_bytes: report.and_then(|report| report.memory.used),
       gpu_budget_bytes: report.and_then(|report| report.memory.budget),
       renderer_allocated_bytes: report.and_then(|report| report.memory.allocated),

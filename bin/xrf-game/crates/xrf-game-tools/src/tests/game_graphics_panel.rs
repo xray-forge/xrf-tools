@@ -9,6 +9,7 @@ use xrf_game_devtools::{
 };
 use xrf_game_presentation::{GameConsole, GameFrameTimes, GameMainTimes, GameMemoryView, GameWindowInput};
 use xrf_game_settings::{GameLoadedSettings, GamePreset, GameSettingsGroup, GameSettingsStore};
+use xrf_process::ProcessMemory;
 use xrf_renderer_contract::{RenderFrameReport, RenderMemoryReport};
 use xrf_setting_schema::{SettingField, SettingKind, SettingValue};
 
@@ -17,7 +18,6 @@ use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
 use crate::devtools::game_panel_settings::GamePanelSettings;
 use crate::devtools::game_panel_source::GamePanelSource;
-use crate::memory::game_process_memory::GameProcessMemory;
 use crate::tests::fixtures::{console, create_lent, lend_play};
 use crate::timing::game_main_times_text::GameMainTimesText;
 
@@ -369,9 +369,10 @@ fn fills_the_processs_commit_and_working_set_as_last_read_and_none_once_a_read_f
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
 
   panel.fill(&GamePanelContext {
-    process_memory: Some(GameProcessMemory {
+    process_memory: Some(ProcessMemory {
       committed: 1_234,
-      working_set: Some(567),
+      private_working_set: Some(567),
+      ..ProcessMemory::default()
     }),
     ..lend(&store, &frame_times, None)
   });

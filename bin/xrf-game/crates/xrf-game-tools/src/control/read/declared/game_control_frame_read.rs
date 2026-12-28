@@ -5,13 +5,13 @@ use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, Release};
 use xrf_game_console::Pending;
 use xrf_game_presentation::GameFrameTimes;
+use xrf_process::ProcessMemory;
 use xrf_renderer_contract::{RenderDeviceReport, RenderFrameReport, RenderMemoryReport};
 
 use crate::control::read::game_read_declaration::GameReadDeclaration;
 use crate::control::read::game_read_line::GameReadLine;
 use crate::control::read::game_read_reply::GameReadReply;
 use crate::devtools::game_panel_context::GamePanelContext;
-use crate::memory::game_process_memory::GameProcessMemory;
 use crate::read::game_frame_reading::GameFrameReading;
 use crate::read::game_frame_section::GameFrameSection;
 use crate::timing::commands::game_timings_frame_command::GameTimingsFrameCommand;
@@ -76,7 +76,7 @@ impl GameReadDeclaration for GameControlFrameRead {
       };
 
     let report: Option<Arc<RenderFrameReport>> = context.frame_report.clone();
-    let process: Option<GameProcessMemory> = context.process_memory;
+    let process: Option<ProcessMemory> = context.process_memory;
     let device: Option<RenderDeviceReport> = context.device.clone();
     let encode = move |memory: Option<RenderMemoryReport>| {
       GameReadReply::encode(

@@ -1,0 +1,32 @@
+[package]
+name = "xrf-process"
+version = "0.1.0"
+publish = false
+description = "XRF: running processes and the libraries loaded into this one, behind one interface for every system"
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+specta = { workspace = true, optional = true }
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = [
+  "Win32_Foundation",
+  "Win32_System_LibraryLoader",
+  "Win32_System_ProcessStatus",
+  "Win32_System_Threading",
+] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2.191"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+xrf-fs = { workspace = true }
+
+[features]
+# Mirrors the memory figures into the frontend types, for the surfaces that display them.
+typescript-bindings = ["specta"]
+
+[lints]
+workspace = true

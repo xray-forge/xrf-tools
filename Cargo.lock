@@ -8136,6 +8136,7 @@ dependencies = [
  "xrf-fs",
  "xrf-geometry",
  "xrf-math",
+ "xrf-process",
  "xrf-setting-schema",
  "xrf-sound",
  "xrf-testing",
@@ -9049,6 +9050,7 @@ dependencies = [
  "xrf-object-visual",
  "xrf-ogf",
  "xrf-particles",
+ "xrf-process",
  "xrf-profiler",
  "xrf-renderer",
  "xrf-renderer-contract",
@@ -9180,6 +9182,7 @@ dependencies = [
  "xrf-fs",
  "xrf-logging",
  "xrf-machine-info",
+ "xrf-process",
  "xrf-renderer-contract",
  "xrf-renderer-host",
  "xrf-testing",
@@ -9440,6 +9443,7 @@ dependencies = [
  "xrf-logging",
  "xrf-machine-info",
  "xrf-math",
+ "xrf-process",
  "xrf-profiler",
  "xrf-renderer",
  "xrf-renderer-contract",
@@ -9715,6 +9719,7 @@ dependencies = [
  "serde",
  "xrf-collections",
  "xrf-game-platform",
+ "xrf-process",
  "xrf-renderer-contract",
  "xrf-setting-schema",
 ]
@@ -9851,12 +9856,10 @@ name = "xrf-game-mcp"
 version = "0.1.0"
 dependencies = [
  "embed-resource",
- "libc",
  "log",
  "serde",
  "serde_json",
  "uuid",
- "windows",
  "xrf-collections",
  "xrf-cpu-check",
  "xrf-directories",
@@ -9865,6 +9868,7 @@ dependencies = [
  "xrf-game-endpoint",
  "xrf-game-wire",
  "xrf-logging",
+ "xrf-process",
  "xrf-testing",
 ]
 
@@ -9939,13 +9943,12 @@ dependencies = [
 name = "xrf-game-platform"
 version = "0.1.0"
 dependencies = [
- "libc",
  "log",
  "sdl3",
- "windows",
  "xrf-collections",
  "xrf-directories",
  "xrf-fs",
+ "xrf-process",
  "xrf-renderer-contract",
  "xrf-renderer-host",
 ]
@@ -10281,12 +10284,10 @@ version = "0.1.0"
 dependencies = [
  "egui",
  "jiff",
- "libc",
  "log",
  "png",
  "serde",
  "serde_json",
- "windows",
  "xrf-audio",
  "xrf-audio-scene",
  "xrf-collections",
@@ -10318,6 +10319,7 @@ dependencies = [
  "xrf-item",
  "xrf-logging",
  "xrf-math",
+ "xrf-process",
  "xrf-profiler",
  "xrf-renderer",
  "xrf-renderer-contract",
@@ -11088,6 +11090,17 @@ dependencies = [
  "xrf-error",
  "xrf-fs",
  "xrf-testing",
+]
+
+[[package]]
+name = "xrf-process"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "serde",
+ "specta",
+ "windows",
+ "xrf-fs",
 ]
 
 [[package]]

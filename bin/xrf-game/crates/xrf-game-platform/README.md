@@ -58,9 +58,6 @@ Gamepads are opened when connected. Events the game does not use are dropped.
 `Platform::show_error(title, message)` shows a modal system error dialog and waits for it to close. It needs neither a
 started platform nor a window, so crash reports can use it after the window is gone.
 
-`PlatformProcess::terminate(code)` ends the process at once, with no destructor or exit handler, for a shutdown whose
-threads are stuck.
-
 Windows does not give keyboard focus to a window started from a background process, such as an agent bridge, until it is
 clicked.
 

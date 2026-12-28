@@ -1,6 +1,7 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
 import { MachineInfo } from "#/types/xrf-machine-info";
+import { ProcessMemory } from "#/types/xrf-process";
 
 /** Total use of all processes below one process. */
 export type DescendantUsage = {
@@ -152,19 +153,6 @@ export enum EPathKind {
 
 /** Every `EPathKind` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type PathKind = `${EPathKind}`;
-
-/** Memory of one process, in bytes. */
-export type ProcessMemory = {
-  /** Private commit: memory charged to this process alone, resident or not. */
-  committed: number;
-  /** Working set: physical memory the process occupies, shared pages included. */
-  workingSet: number;
-  /**
-   * Private working set: resident pages no other process shares, as Task Manager's Memory column shows. Absent before
-   * Windows 10 1809.
-   */
-  privateWorkingSet: number | null;
-};
 
 /** Memory use of one process. */
 export type ProcessUsage = {

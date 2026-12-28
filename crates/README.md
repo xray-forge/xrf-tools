@@ -136,6 +136,7 @@ README is also its crate's rustdoc page.
 | [xrf-math](xrf-math/README.md)                                   | Vectors, matrices and shapes in the engine's layout                    |
 | [xrf-output](xrf-output/README.md)                               | Route live messages and ordered worker output                          |
 | [xrf-physics](xrf-physics/README.md)                             | Run game physics on Jolt: level collision, characters, obstacles       |
+| [xrf-process](xrf-process/README.md)                             | Read running processes and load native libraries, on every system      |
 | [xrf-profiler](xrf-profiler/README.md)                           | Start the Tracy client a profiling build streams its zones to          |
 | [xrf-random](xrf-random/README.md)                               | Generate repeatable random numbers for simulations                     |
 | [xrf-report](xrf-report/README.md)                               | Finalize checks and findings into deterministic reports                |

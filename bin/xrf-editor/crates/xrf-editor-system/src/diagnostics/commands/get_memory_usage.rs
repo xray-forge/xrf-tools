@@ -29,9 +29,5 @@ pub(crate) async fn system_get_memory_usage(
       .ok()
       .flatten();
 
-  Ok(MemoryUsage::read(
-    std::process::id(),
-    &processes,
-    report.as_ref().map(GpuMemoryUsage::from),
-  ))
+  Ok(MemoryUsage::read(&processes, report.as_ref().map(GpuMemoryUsage::from)))
 }

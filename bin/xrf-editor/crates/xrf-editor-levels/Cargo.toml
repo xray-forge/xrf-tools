@@ -50,6 +50,7 @@ xrf-light-anim = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-ltx-project = { workspace = true }
 xrf-material = { workspace = true }
+xrf-process = { workspace = true }
 xrf-math = { workspace = true }
 xrf-object-rawdata = { workspace = true }
 xrf-object-visual = { workspace = true }
@@ -74,7 +75,6 @@ windows = { workspace = true, features = [
   "Win32_Foundation",
   "Win32_Media_MediaFoundation",
   "Win32_System_Com",
-  "Win32_System_LibraryLoader",
 ] }
 
 [dev-dependencies]

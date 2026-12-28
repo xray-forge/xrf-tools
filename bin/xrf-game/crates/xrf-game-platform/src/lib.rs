@@ -4,7 +4,6 @@ pub(crate) mod clipboard;
 pub(crate) mod event;
 pub(crate) mod platform;
 pub(crate) mod platform_library;
-pub(crate) mod platform_process;
 pub(crate) mod platform_waker;
 #[cfg(test)]
 mod tests;
@@ -20,7 +19,6 @@ pub use crate::event::platform_mouse_button::PlatformMouseButton;
 pub use crate::event::platform_pointer::PlatformPointer;
 pub use crate::event::platform_scancode::PlatformScancode;
 pub use crate::platform::Platform;
-pub use crate::platform_process::PlatformProcess;
 pub use crate::platform_waker::PlatformWaker;
 pub use crate::window::platform_display::PlatformDisplay;
 pub use crate::window::platform_size::PlatformSize;

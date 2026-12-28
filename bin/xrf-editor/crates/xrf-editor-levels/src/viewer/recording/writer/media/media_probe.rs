@@ -1,10 +1,6 @@
-#![cfg_attr(
-  windows,
-  expect(
-    unsafe_code,
-    reason = "loads Media Foundation's library through Win32, which has no safe binding"
-  )
-)]
+use std::io;
+
+use xrf_process::ProcessLibrary;
 
 /// Delay-loaded libraries used to write video.
 ///
@@ -31,35 +27,19 @@ impl MediaProbe {
   ///
   /// Returns an error naming the first library that does not load, or always outside Windows.
   pub(crate) fn load(&self) -> Result<(), String> {
-    self
-      .libraries
-      .iter()
-      .try_for_each(|library| Self::load_platform(library))
+    self.libraries.iter().try_for_each(|library| {
+      ProcessLibrary::load_system(library).map_err(|error| Self::describe_failure(library, &error))
+    })
   }
 
-  #[cfg(windows)]
-  fn load_platform(library: &str) -> Result<(), String> {
-    use windows::Win32::System::LibraryLoader::{LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW};
-    use windows::core::{HSTRING, PCWSTR};
-
-    let name: HSTRING = HSTRING::from(library);
-
-    // SAFETY: the name is a terminated wide string; the module stays loaded for the process's life, so the
-    // delay-load helper binds every later call to it.
-    match unsafe { LoadLibraryExW(PCWSTR(name.as_ptr()), None, LOAD_LIBRARY_SEARCH_SYSTEM32) } {
-      Ok(_) => Ok(()),
-      Err(error) => Err(format!(
-        "{library} does not load ({}): this Windows has no Media Foundation, as an N edition without the Media Feature \
-         Pack has none",
-        error.message()
-      )),
+  fn describe_failure(library: &str, error: &io::Error) -> String {
+    if error.kind() == io::ErrorKind::Unsupported {
+      return String::from("Video is written through Media Foundation, which only Windows has");
     }
-  }
 
-  #[cfg(not(windows))]
-  fn load_platform(_library: &str) -> Result<(), String> {
-    Err(String::from(
-      "Video is written through Media Foundation, which only Windows has",
-    ))
+    format!(
+      "{library} does not load ({error}): this Windows has no Media Foundation, as an N edition without the Media \
+       Feature Pack has none"
+    )
   }
 }

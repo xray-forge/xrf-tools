@@ -7,7 +7,7 @@ use std::thread;
 use xrf_cache::AppCache;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_endpoint::GameEndpoint;
-use xrf_game_platform::{PlatformProcess, PlatformWaker};
+use xrf_game_platform::PlatformWaker;
 use xrf_game_presentation::{
   GameConsole, GameLayerContext, GameLayerParts, GameLayers, GameOverlay, GamePlay, GamePlayerLayer,
   GamePresentationLoad, GameRunContext, GameRunEnd, GameScreenshotTaker, GameStartup, GameWindowInput,
@@ -18,6 +18,7 @@ use xrf_game_tools::{GameControlLayer, GameScreenshotDirectories, GameTools, Gam
 use xrf_game_wire::{GameDescribeResult, GameLaunch};
 use xrf_job::ExecutionRequest;
 use xrf_logging::LogTail;
+use xrf_process::Process;
 use xrf_renderer_host::ProcessActivity;
 use xrf_streaming::LoadWorkers;
 
@@ -319,7 +320,7 @@ impl<'a> GameRunWindowed<'a> {
     );
     log::logger().flush();
 
-    PlatformProcess::terminate(GameExit::FAILURE_CODE)
+    Process::terminate_current(GameExit::FAILURE_CODE)
   }
 
   /// Saves settings changed since the last save, if any, and logs it.

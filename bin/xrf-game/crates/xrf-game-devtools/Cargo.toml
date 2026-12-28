@@ -19,6 +19,7 @@ log = { workspace = true }
 serde = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-game-platform = { workspace = true }
+xrf-process = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 xrf-setting-schema = { workspace = true }
 

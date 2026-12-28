@@ -1,6 +1,7 @@
 use serde::Serialize;
+use xrf_process::{Process, ProcessMemory};
 
-use crate::diagnostics::memory::{GpuMemoryUsage, ProcessMemory, WebviewProcess, WebviewProcessMemory};
+use crate::diagnostics::memory::{GpuMemoryUsage, WebviewProcess, WebviewProcessMemory};
 
 /// Memory of the application, its webview and its GPU use at one instant.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -16,20 +17,27 @@ pub(crate) struct MemoryUsage {
 }
 
 impl MemoryUsage {
-  /// Reads the memory of the backend `pid` and of each webview process, beside the given GPU reading. Returns `None` on
-  /// platforms where a process cannot be read.
-  pub(crate) fn read(pid: u32, processes: &[WebviewProcess], gpu: Option<GpuMemoryUsage>) -> Option<Self> {
+  /// Reads the memory of the backend and of each webview process, beside the given GPU reading. Returns `None` when the
+  /// backend cannot be read, and off Windows, where the webview's processes are not listed and the sum would lack them.
+  pub(crate) fn read(processes: &[WebviewProcess], gpu: Option<GpuMemoryUsage>) -> Option<Self> {
+    if !cfg!(windows) {
+      return None;
+    }
+
     Some(Self {
-      application: ProcessMemory::read(pid)?,
+      application: Process::current().read_memory().ok()?,
       // A process that exited since the listing is left out.
       webview: processes
         .iter()
         .filter_map(|process| {
-          ProcessMemory::read(process.pid).map(|memory| WebviewProcessMemory {
-            kind: process.kind,
-            pid: process.pid,
-            memory,
-          })
+          Process::new(process.pid)
+            .read_memory()
+            .ok()
+            .map(|memory| WebviewProcessMemory {
+              kind: process.kind,
+              pid: process.pid,
+              memory,
+            })
         })
         .collect(),
       gpu,
