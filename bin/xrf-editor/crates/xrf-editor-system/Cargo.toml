@@ -13,7 +13,7 @@ build = "../xrf-editor-core/build.rs"
 log = { workspace = true }
 serde = { workspace = true }
 specta = { workspace = true, optional = true }
-sysinfo = "0.40.4"
+sysinfo = { workspace = true }
 tauri = { workspace = true }
 tauri-specta = { workspace = true, optional = true }
 xrf-collections = { workspace = true }
@@ -25,6 +25,7 @@ xrf-directories = { workspace = true }
 xrf-env-flags = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-logging = { workspace = true }
+xrf-machine-info = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 xrf-renderer-host = { workspace = true }
 xrf-units = { workspace = true }
@@ -52,6 +53,7 @@ typescript-bindings = [
   "xrf-editor-core/typescript-bindings",
   "xrf-editor-render/typescript-bindings",
   "xrf-env-flags/typescript-bindings",
+  "xrf-machine-info/typescript-bindings",
   "xrf-renderer-contract/typescript-bindings",
 ]
 

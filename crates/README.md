@@ -132,6 +132,7 @@ README is also its crate's rustdoc page.
 | [xrf-hash](xrf-hash/README.md)                                   | Compute every hash the workspace uses: content keys, CRC-32, FNV-1a    |
 | [xrf-job](xrf-job/README.md)                                     | Report progress, request cancellation, and plan worker limits          |
 | [xrf-logging](xrf-logging/README.md)                             | Log to the console and per-run log files                               |
+| [xrf-machine-info](xrf-machine-info/README.md)                   | Read the facts of the machine an application runs on                   |
 | [xrf-math](xrf-math/README.md)                                   | Vectors, matrices and shapes in the engine's layout                    |
 | [xrf-output](xrf-output/README.md)                               | Route live messages and ordered worker output                          |
 | [xrf-physics](xrf-physics/README.md)                             | Run game physics on Jolt: level collision, characters, obstacles       |

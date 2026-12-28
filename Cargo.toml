@@ -47,6 +47,7 @@ sdl3 = { version = "0.23.0", features = ["raw-window-handle"] }
 serde ={ version = "1.0.229", features = ["derive", "rc"] }
 serde_json = "1.0.151"
 syn = "3.0.5"
+sysinfo = "0.40.4"
 specta = { version = "=2.0.0-rc.28", features = ["derive", "serde_json", "uuid"] }
 specta-typescript = "0.0.15"
 tauri = "2.12.0"
@@ -196,6 +197,7 @@ xrf-lz4 = { path = "crates/xrf-lz4" }
 xrf-lz77 = { path = "crates/xrf-lz77" }
 xrf-lzhuf = { path = "crates/xrf-lzhuf" }
 xrf-lzo = { path = "crates/xrf-lzo" }
+xrf-machine-info = { path = "crates/xrf-machine-info" }
 xrf-material = { path = "crates/xrf-material" }
 xrf-math = { path = "crates/xrf-math" }
 xrf-object-rawdata = { path = "crates/xrf-object-rawdata" }

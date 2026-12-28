@@ -1,0 +1,20 @@
+[package]
+name = "xrf-machine-info"
+version = "0.1.0"
+publish = false
+description = "XRF: facts of the machine an application runs on"
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+specta = { workspace = true, optional = true }
+sysinfo = { workspace = true }
+xrf-units = { workspace = true }
+
+[features]
+# Mirrors the machine's facts into the frontend types, for the surfaces that display them.
+typescript-bindings = ["specta"]
+
+[lints]
+workspace = true

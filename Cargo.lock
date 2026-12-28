@@ -9179,6 +9179,7 @@ dependencies = [
  "xrf-env-flags",
  "xrf-fs",
  "xrf-logging",
+ "xrf-machine-info",
  "xrf-renderer-contract",
  "xrf-renderer-host",
  "xrf-testing",
@@ -10908,6 +10909,16 @@ dependencies = [
  "xrf-bench",
  "xrf-error",
  "xrf-lz77",
+]
+
+[[package]]
+name = "xrf-machine-info"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "specta",
+ "sysinfo",
+ "xrf-units",
 ]
 
 [[package]]

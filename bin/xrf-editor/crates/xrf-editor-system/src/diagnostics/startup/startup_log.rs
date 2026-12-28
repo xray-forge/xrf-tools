@@ -59,25 +59,10 @@ impl StartupLog {
 
   /// Describes the machine in one line: system, processors, memory, and Tauri and webview versions.
   fn describe_host(host: &HostInfo) -> String {
-    let system: String = [host.os_name.as_deref(), host.os_version.as_deref()]
-      .into_iter()
-      .flatten()
-      .collect::<Vec<&str>>()
-      .join(" ");
-    let cores: String = host
-      .physical_core_count
-      .map(|it| format!(" / {it} physical"))
-      .unwrap_or_default();
     [
-      if system.is_empty() {
-        String::from("unknown system")
-      } else {
-        system
-      },
-      format!("kernel {}", host.kernel_version.as_deref().unwrap_or("unknown")),
-      host.arch.clone(),
-      format!("{} logical{cores} processors", host.cpu_count),
-      format!("{:.1} GiB memory", host.total_memory as f64 / f64::from(1u32 << 30)),
+      host.machine.format_system(),
+      format!("{} processors", host.machine.format_processors()),
+      format!("{} memory", host.machine.format_memory()),
       format!("Tauri {}", host.tauri_version),
       format!("webview {}", host.webview_version.as_deref().unwrap_or("unknown")),
     ]
