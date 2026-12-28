@@ -112,7 +112,7 @@ impl<P: GameLoadParts> GameServer<P> {
   /// Keeps data derived from level files in `cache`, so a level loaded before restores its collision instead of
   /// building it.
   pub fn with_cache(mut self, cache: &AppCache) -> Self {
-    self.derived_data = Some(cache.open_derived_data(GameLevelLoader::COLLISION_STORE));
+    self.derived_data = Some(cache.open_derived_data(GameLevelLoader::LEVEL_STORE));
     self
   }
 

@@ -5,6 +5,7 @@ use xrf_collections::BTreeSet;
 use xrf_game_objects::ObjectId;
 use xrf_game_presentation::{GameCameraManager, GameDrawView};
 use xrf_game_server::GamePanelRead;
+use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderOverlay, RenderSelection, RenderSelectionTarget};
 
 use crate::draw::game_debug_view::GameDebugView;
@@ -13,6 +14,7 @@ use crate::draw::game_draw_context::GameDrawContext;
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::draw::game_draw_overlays::GameDrawOverlays;
 use crate::draw::game_drawn_graph::GameDrawnGraph;
+use crate::draw::game_drawn_navigation::GameDrawnNavigation;
 use crate::read::draw::game_draw_read::GameDrawRead;
 use crate::read::draw::game_draw_report::GameDrawReport;
 
@@ -36,6 +38,8 @@ pub(crate) struct GameDrawing {
   built_for: BTreeSet<GameDrawKind>,
   /// Cached game graph overlays.
   graph: Option<GameDrawnGraph>,
+  /// Cached navigation mesh overlays.
+  navigation: Option<GameDrawnNavigation>,
   /// Whether level volumes were last shown.
   is_volumes_shown: bool,
   /// Debug view last sent.
@@ -54,6 +58,7 @@ impl Default for GameDrawing {
       built: Vec::new(),
       built_for: BTreeSet::new(),
       graph: None,
+      navigation: None,
       is_volumes_shown: false,
       debug_view_shown: GameDebugView::Final,
       gpu_losses: 0,
@@ -128,6 +133,7 @@ impl GameDrawing {
       self.asked.clear();
       self.built.clear();
       self.built_for.clear();
+      self.navigation = None;
 
       return;
     };
@@ -142,13 +148,14 @@ impl GameDrawing {
     }
 
     if self.read.poll(now) || kinds != self.built_for {
-      self.built = self.build(&kinds);
+      self.built = self.build(&kinds, context.latest.map(|latest| latest.state.feet));
       self.built_for = kinds;
     }
   }
 
-  /// Builds the overlays of `kinds` from the last report in list order; empty before a report.
-  fn build(&mut self, kinds: &BTreeSet<GameDrawKind>) -> Vec<RenderOverlay> {
+  /// Builds the overlays of `kinds` from the last report in list order, with the player's feet at `feet`; empty before
+  /// a report.
+  fn build(&mut self, kinds: &BTreeSet<GameDrawKind>, feet: Option<Vec3>) -> Vec<RenderOverlay> {
     let Some(report) = self.read.get_report() else {
       return Vec::new();
     };
@@ -164,6 +171,7 @@ impl GameDrawing {
         GameDrawKind::Ladders => overlays.extend(GameDrawOverlays::draw_ladders(&report.ladders)),
         GameDrawKind::Paths => overlays.extend(GameDrawOverlays::draw_paths(&report.paths)),
         GameDrawKind::Falls => overlays.extend(GameDrawOverlays::draw_falls(&report.falls)),
+        GameDrawKind::Navigation => overlays.extend(Self::build_navigation(&mut self.navigation, report, feet)),
       }
     }
 
@@ -190,6 +198,26 @@ impl GameDrawing {
         overlays
       }
     }
+  }
+
+  /// Returns the navigation mesh overlays round `feet`, cached in `built` until the player walks on or the mesh
+  /// changes.
+  fn build_navigation(
+    built: &mut Option<GameDrawnNavigation>,
+    report: &GameDrawReport,
+    feet: Option<Vec3>,
+  ) -> Vec<RenderOverlay> {
+    let (Some(mesh), Some(feet)) = (report.navigation.as_ref(), feet) else {
+      return Vec::new();
+    };
+
+    let mut drawn: GameDrawnNavigation = built
+      .take()
+      .filter(|drawn| drawn.is_of(mesh))
+      .unwrap_or_else(|| GameDrawnNavigation::new(mesh, feet));
+
+    drawn.follow(feet);
+    built.insert(drawn).overlays.clone()
   }
 
   /// Creates the mark of an outlined object that is not drawn, once its position is known, and the actor marker while

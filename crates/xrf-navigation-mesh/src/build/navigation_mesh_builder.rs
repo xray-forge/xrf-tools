@@ -15,6 +15,10 @@ use crate::tile::tile_mesh::TileMesh;
 pub struct NavigationMeshBuilder;
 
 impl NavigationMeshBuilder {
+  /// Revision of the meshes built, for the key of a cache. Raise it when the same cells give another mesh, or a mesh
+  /// saves other bytes.
+  pub const REVISION: u32 = 1;
+
   /// Builds the mesh of `heightfield`, its tiles in parallel on the caller's pool.
   ///
   /// The same cells give the same mesh on any number of threads.

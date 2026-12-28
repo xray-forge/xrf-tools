@@ -166,7 +166,7 @@ impl<'a> MeshAssembler<'a> {
   fn find_polygon(&self, middle: Vec3) -> XrfResult<NavigationPolygonId> {
     self
       .mesh
-      .find_in_tile(middle, self.heightfield.get_cell_size(), NavigationLinkKind::MAX_STEP)
+      .find_nearest_polygon(middle, self.heightfield.get_cell_size(), NavigationLinkKind::MAX_STEP)
       .ok_or_else(|| XrfError::invalid(format!("No ground lies under the end of a navigation link at {middle}")))
   }
 }

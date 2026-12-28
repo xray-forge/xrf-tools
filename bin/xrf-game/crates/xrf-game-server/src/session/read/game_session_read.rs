@@ -5,7 +5,6 @@ use xrf_error::XrfResult;
 use xrf_game_state::{GameLevelMap, GameSpawnStart, GameStart, GameStartParts};
 
 use crate::host::game_configs::GameConfigs;
-use crate::host::game_file_system::GameFileSystem;
 use crate::host::game_host::GameHost;
 use crate::session::game_level_loader::GameLevelLoader;
 use crate::session::game_load_request::GameLoadRequest;
@@ -49,14 +48,13 @@ impl GameSessionRead {
     // Copied, as the new game's read takes the spawn.
     let spawn_guid: Uuid = spawn.spawn.guid;
     let level_name: String = spawn.level.name.clone();
-    let tree: &GameFileSystem = host.get_file_system();
     // The new game and the AI map read different files, so both read on the pool in parallel. The map ends well before
     // the start, so it has no stage.
     let (map, start): (XrfResult<GameLevelMap>, XrfResult<GameStart>) = pool.install(|| {
       xrf_job::parallel::join(
         || {
-          xrf_profiler::scope!("load navigation grid");
-          GameLevelLoader::read_map(tree, &level_name)
+          xrf_profiler::scope!("load navigation");
+          GameLevelLoader::read_map(&host, &level_name)
         },
         || {
           GameSessionReadStage::Start.run(observer, || {

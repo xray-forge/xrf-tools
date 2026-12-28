@@ -11,16 +11,18 @@ use xrf_game_serialization::StateHasher;
 use xrf_game_state::{GameLadders, GameLevelMap, GameLevelState};
 use xrf_game_volumes::{SpawnVolumes, VolumeIndex};
 use xrf_level_source::{LevelCollisionForm, LevelCollisionFormPart, SelectedLevel};
+use xrf_navigation_mesh::NavigationMesh;
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
 use xrf_session::{SessionPartId, SessionSnapshot};
 
 use crate::host::game_file_system::GameFileSystem;
 use crate::host::game_host::GameHost;
 use crate::level::game_level::GameLevel;
+use crate::session::derived_navigation_mesh::DerivedNavigationMesh;
 use crate::session::derived_physics::DerivedPhysics;
 
-/// Reader of a level's simulated part: its physics world, navigation grid, ladders and volumes. Cheap to clone, so each
-/// reading thread takes its own.
+/// Reader of a level's simulated part: its physics world, navigation grid and mesh, ladders and volumes. Cheap to
+/// clone, so each reading thread takes its own.
 #[derive(Clone)]
 pub(crate) struct GameLevelLoader {
   host: Arc<GameHost>,
@@ -30,8 +32,9 @@ pub(crate) struct GameLevelLoader {
 }
 
 impl GameLevelLoader {
-  /// Name of the cache of built collision, for the physics world and the drawn level's tracer.
-  pub(crate) const COLLISION_STORE: &'static str = "level-collision";
+  /// Name of the cache of what is built from a level's files: the physics world, the drawn level's tracer and the
+  /// navigation mesh.
+  pub(crate) const LEVEL_STORE: &'static str = "level";
 
   /// Level parts the physics read depends on.
   const PHYSICS_DEPENDENCIES: &'static [SessionPartId] = &[SessionPartId::of::<LevelCollisionFormPart>()];
@@ -87,6 +90,7 @@ impl GameLevelLoader {
       obstacles: Obstacles::default(),
       graph_level: Some(level.id),
       navigation_grid: map.grid,
+      navigation_mesh: map.mesh,
       crowd: Crowd::default(),
       identity: map.identity,
       ladders: self.ladders.get(Some(level.id)),
@@ -139,19 +143,19 @@ impl GameLevelLoader {
     Ok(world)
   }
 
-  /// Reads the AI map of `level_name`: its navigation grid, and the level's identity, the hash of the map's bytes. A
-  /// level without a map has no grid and identity 0.
+  /// Reads the AI map of `level_name`: its navigation grid and mesh, and the level's identity, the hash of the map's
+  /// bytes. A level without a map has neither and identity 0.
   ///
   /// # Errors
   ///
-  /// Returns an error when the map is present but unreadable.
-  pub(crate) fn read_map(tree: &GameFileSystem, level_name: &str) -> XrfResult<GameLevelMap> {
-    let started: Instant = Instant::now();
-    let Some(bytes) = tree.read_ai_map(level_name)? else {
+  /// Returns an error when the map is present but unreadable, or no mesh builds from it.
+  pub(crate) fn read_map(host: &GameHost, level_name: &str) -> XrfResult<GameLevelMap> {
+    let Some(bytes) = host.get_file_system().read_ai_map(level_name)? else {
       log::info!("Navigation grid: '{level_name}' has no AI map, so its creatures stand");
 
       return Ok(GameLevelMap {
         grid: None,
+        mesh: None,
         identity: 0,
       });
     };
@@ -164,6 +168,8 @@ impl GameLevelLoader {
     let unread = |error: XrfError| {
       GameFileSystem::create_level_source(level_name).create_read_error(LevelAiFile::FILE_NAME, &error)
     };
+    let mesh: NavigationMesh = Self::read_navigation_mesh(host, level_name, &bytes).map_err(unread)?;
+    let started: Instant = Instant::now();
     let (file, nodes): (LevelAiFile, LevelAiNodes) = LevelAiFile::read_with_nodes_from_bytes(bytes).map_err(unread)?;
     let grid: NavigationGrid = NavigationGrid::new(file.header, nodes).map_err(unread)?;
 
@@ -177,7 +183,26 @@ impl GameLevelLoader {
 
     Ok(GameLevelMap {
       grid: Some(grid),
+      mesh: Some(Arc::new(mesh)),
       identity,
     })
+  }
+
+  /// Reads the navigation mesh of the AI `map` of `level_name`. A mesh cached for the same map is restored instead; any
+  /// other is built in parallel and cached.
+  fn read_navigation_mesh(host: &GameHost, level_name: &str, map: &[u8]) -> XrfResult<NavigationMesh> {
+    let started: Instant = Instant::now();
+    let mesh: NavigationMesh =
+      DerivedNavigationMesh { level_name, map }.read(host.get_derived_data().map(Arc::as_ref))?;
+
+    log::info!(
+      "Navigation mesh: '{level_name}' has {} polygons and {} links, {:.1} MB kept, ready in {:.1?}",
+      mesh.get_polygon_count(),
+      mesh.get_link_count(),
+      mesh.get_size() as f64 / 1_048_576.0,
+      started.elapsed()
+    );
+
+    Ok(mesh)
   }
 }

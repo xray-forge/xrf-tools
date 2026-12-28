@@ -48,7 +48,7 @@ fn tells_what_each_store_gave_the_run_and_then_what_it_holds() {
   renderer.note_derived(key, Duration::from_millis(250));
   // A store of an earlier run, which this one never opened.
   AppCache::new(root.clone())
-    .open_derived_data("level-collision")
+    .open_derived_data("level")
     .put(key, &vec![7; 1 << 20]);
 
   let mut panel: GameCachePanel = GameCachePanel::default();
@@ -79,19 +79,7 @@ fn tells_what_each_store_gave_the_run_and_then_what_it_holds() {
   assert_eq!(
     panel.get_cache().stores.get_rows(),
     [
-      [
-        "level-collision",
-        "0",
-        "0",
-        "0",
-        "0.00",
-        "0.0",
-        "0",
-        "0.0",
-        "0",
-        "1",
-        "1.0"
-      ],
+      ["level", "0", "0", "0", "0.00", "0.0", "0", "0.0", "0", "1", "1.0"],
       ["renderer", "1", "1", "1", "0.25", "6.0", "1", "3.0", "0", "1", "3.0"]
     ]
   );

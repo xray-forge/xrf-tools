@@ -11,6 +11,10 @@ graph and patrol paths. Placed objects are still handed over as `xray-spawn` rea
 - **Patrols:** a point on no ground or on no graph vertex says so with `None`, where the file holds the largest number.
   `GamePatrols` checks the rest.
 
+`WorldImport::read_ai_map` takes the bytes of a level's AI map and returns a `WalkableHeightfield`, which
+`xrf-navigation-mesh` builds the level's navigation mesh from. Only the ground's height and the links between nodes are
+kept, not cover and light. A map with a link to a node that is not beside its own is refused.
+
 A file whose graph or patrols fail these checks is refused with an error naming what failed.
 
 ## Checks

@@ -4,11 +4,13 @@ use xrf_renderer_core::{BufferInit, FrameEncoder};
 
 use crate::scene::level::page::skeleton_style::SkeletonStyle;
 
-/// GPU instances of a viewport's overlays: line segments, points and the sun's disc, uploaded once per set, and the
-/// skeleton's segments, written every frame.
+/// GPU vertices and instances of a viewport's overlays: triangles, line segments, points and the sun's disc, uploaded
+/// once per set, and the skeleton's segments, written every frame.
 pub(crate) struct LevelOverlays {
   /// Version of the overlay set they were built from.
   pub version: u64,
+  /// Vertices of the triangles and their count. Each holds its position, then its colour and opacity.
+  pub triangles: Option<(wgpu::Buffer, u32)>,
   /// Line segments and their count. Each end holds its position, its colour with one in `w` when depth tested, and its
   /// width in CSS pixels.
   pub lines: Option<(wgpu::Buffer, u32)>,
@@ -24,6 +26,8 @@ pub(crate) struct LevelOverlays {
 }
 
 impl LevelOverlays {
+  /// Floats in a triangle's vertex: position, colour, then opacity.
+  pub(crate) const TRIANGLE_VERTEX_FLOATS: usize = 7;
   /// Floats in a line's end: position, then colour with the depth test in `w`, then width.
   pub(crate) const LINE_END_FLOATS: usize = 8;
   /// Floats in a line segment: two ends.
@@ -34,6 +38,7 @@ impl LevelOverlays {
   pub(crate) const SUN_FLOATS: usize = 4;
 
   pub(crate) fn new(device: &wgpu::Device, overlays: &[RenderOverlay], version: u64) -> Self {
+    let mut triangle_vertices: Vec<[f32; Self::TRIANGLE_VERTEX_FLOATS]> = Vec::new();
     let mut lines: Vec<[f32; Self::LINE_FLOATS]> = Vec::new();
     let mut points: Vec<[f32; Self::POINT_FLOATS]> = Vec::new();
     let mut sun: Option<[f32; Self::SUN_FLOATS]> = None;
@@ -52,6 +57,18 @@ impl LevelOverlays {
             segments
               .iter()
               .map(|segment| Self::pack_line(segment.ends, segment.colors, tested, *width)),
+          );
+        }
+        RenderOverlay::Triangles {
+          triangles,
+          color: [red, green, blue],
+          opacity,
+        } => {
+          triangle_vertices.extend(
+            triangles
+              .as_flattened()
+              .iter()
+              .map(|[x, y, z]| [*x, *y, *z, *red, *green, *blue, *opacity]),
           );
         }
         RenderOverlay::Points {
@@ -85,6 +102,7 @@ impl LevelOverlays {
 
     Self {
       version,
+      triangles: Self::create_vertices(device, "overlay triangles", &triangle_vertices),
       lines: Self::create_vertices(device, "overlay lines", &lines),
       points: Self::create_vertices(device, "overlay points", &points),
       sun: sun.map(|sun| {

@@ -14,12 +14,14 @@ path = "src/lib.rs"
 # `libm` keeps a mesh the same whatever the platform's own math library.
 [dependencies]
 rerecast = { version = "=1.0.0", default-features = false, features = ["libm", "std"] }
+xrf-bytes = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-job = { workspace = true }
 xrf-math = { workspace = true }
 
 [dev-dependencies]
+xrf-hash = { workspace = true }
 xrf-job = { workspace = true, features = ["testing"] }
 
 [lints]

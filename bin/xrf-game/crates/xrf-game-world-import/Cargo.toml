@@ -15,11 +15,13 @@ tier = "server"
 
 [dependencies]
 xray-chunk = { workspace = true }
+xray-level = { workspace = true }
 xray-spawn = { workspace = true }
 xrf-error = { workspace = true }
 xrf-game-graph = { workspace = true }
 xrf-game-state = { workspace = true }
 xrf-math = { workspace = true }
+xrf-navigation-mesh = { workspace = true }
 
 [dev-dependencies]
 uuid = { workspace = true }

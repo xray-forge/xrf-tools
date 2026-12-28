@@ -47,6 +47,14 @@ The links decide everything. Two cells side by side without a link have a wall b
 | `Connection` | Linked over 1.5 m apart, or one way up over 1.5 m, or down over 4 m | Ties a separate place to the level |
 | `Drop`       | Any other link that leads one way                                   | Ledge with no way back up          |
 
+## Lookups and cache
+
+`find_nearest_polygon` returns the ground under or near a point, and `find_polygons` all round a place.
+`NavigationReachability` tells which polygons a creature gets to on foot from the level's main island.
+
+`save_state` turns a mesh into bytes for a cache, and `restore_state` reads them back, refusing any that do not hold a
+whole mesh. A cache's key names `NavigationMeshBuilder::REVISION`, raised when the same cells give another mesh.
+
 ## Build
 
 The level is cut into tiles of 32 by 32 cells, built in parallel on the caller's pool. The same cells give the same mesh

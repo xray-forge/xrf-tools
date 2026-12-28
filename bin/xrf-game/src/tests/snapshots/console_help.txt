@@ -150,7 +150,7 @@ kind: panic, memory, abort, stack_overflow
 
 > help draw
 draw [kind] [on|off] - lists what the view can draw of A-Life and the level, with its colours. With a kind, starts or stops drawing it; switches by default
-kind: squads, smarts, switch, graph, volumes, ladders, paths, falls
+kind: squads, smarts, switch, graph, volumes, ladders, paths, falls, navigation
 switch: on, off
 
 > help export_configs

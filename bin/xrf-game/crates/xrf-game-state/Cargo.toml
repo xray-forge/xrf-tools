@@ -57,6 +57,7 @@ xrf-game-world = { workspace = true }
 xrf-job = { workspace = true }
 xrf-ltx = { workspace = true, optional = true }
 xrf-math = { workspace = true }
+xrf-navigation-mesh = { workspace = true }
 xrf-physics = { workspace = true }
 xrf-profiler = { workspace = true }
 xrf-random = { workspace = true }

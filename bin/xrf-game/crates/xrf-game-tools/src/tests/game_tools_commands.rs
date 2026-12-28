@@ -240,7 +240,9 @@ fn lists_and_switches_the_drawings_whether_a_game_runs_or_not_refusing_a_kind_no
   assert!(played.run("draw").lines[1].starts_with("draw smarts on - "));
   assert_eq!(
     played.run("draw labels"),
-    ConsoleAnswer::fail("'labels' is no kind: one of squads, smarts, switch, graph, volumes, ladders, paths, falls")
+    ConsoleAnswer::fail(
+      "'labels' is no kind: one of squads, smarts, switch, graph, volumes, ladders, paths, falls, navigation"
+    )
   );
   assert_eq!(
     played.run("draw smarts maybe"),

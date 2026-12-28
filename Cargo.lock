@@ -11099,6 +11099,7 @@ dependencies = [
  "xrf-ltx-project",
  "xrf-material",
  "xrf-math",
+ "xrf-navigation-mesh",
  "xrf-physics",
  "xrf-profiler",
  "xrf-random",
@@ -11222,6 +11223,7 @@ dependencies = [
  "xrf-job",
  "xrf-ltx",
  "xrf-math",
+ "xrf-navigation-mesh",
  "xrf-physics",
  "xrf-profiler",
  "xrf-random",
@@ -11275,6 +11277,7 @@ dependencies = [
  "xrf-item",
  "xrf-logging",
  "xrf-math",
+ "xrf-navigation-mesh",
  "xrf-process",
  "xrf-profiler",
  "xrf-renderer",
@@ -11371,11 +11374,13 @@ version = "0.1.0"
 dependencies = [
  "uuid",
  "xray-chunk",
+ "xray-level",
  "xray-spawn",
  "xrf-error",
  "xrf-game-graph",
  "xrf-game-state",
  "xrf-math",
+ "xrf-navigation-mesh",
 ]
 
 [[package]]
@@ -11865,8 +11870,10 @@ name = "xrf-navigation-mesh"
 version = "0.1.0"
 dependencies = [
  "rerecast",
+ "xrf-bytes",
  "xrf-collections",
  "xrf-error",
+ "xrf-hash",
  "xrf-job",
  "xrf-math",
 ]

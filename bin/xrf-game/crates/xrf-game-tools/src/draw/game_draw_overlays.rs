@@ -421,11 +421,28 @@ impl GameDrawOverlays {
   }
 
   /// Creates one line overlay from `segments`, `width` CSS pixels wide, or `None` when there are none.
-  fn create_lines(segments: Vec<RenderOverlaySegment>, width: f32, is_depth_tested: bool) -> Option<RenderOverlay> {
+  pub(crate) fn create_lines(
+    segments: Vec<RenderOverlaySegment>,
+    width: f32,
+    is_depth_tested: bool,
+  ) -> Option<RenderOverlay> {
     (!segments.is_empty()).then_some(RenderOverlay::Lines {
       segments,
       width,
       is_depth_tested,
+    })
+  }
+
+  /// Creates engine-space triangles that cover `opacity` of what they lie on, hidden behind the scene, or `None` when
+  /// there are none.
+  pub(crate) fn create_triangles(triangles: &[[Vec3; 3]], color: [f32; 3], opacity: f32) -> Option<RenderOverlay> {
+    (!triangles.is_empty()).then(|| RenderOverlay::Triangles {
+      triangles: triangles
+        .iter()
+        .map(|triangle| triangle.map(|corner| EngineSpace::mirror(corner).to_array()))
+        .collect(),
+      color,
+      opacity,
     })
   }
 
@@ -451,7 +468,7 @@ impl GameDrawOverlays {
   }
 
   /// Creates discs of `size` CSS pixels at `positions`, drawn through occluders, or `None` when there are none.
-  fn create_points(positions: Vec<Vec3>, color: [f32; 3], size: f32) -> Option<RenderOverlay> {
+  pub(crate) fn create_points(positions: Vec<Vec3>, color: [f32; 3], size: f32) -> Option<RenderOverlay> {
     Self::create_points_tested(positions, color, size, false)
   }
 

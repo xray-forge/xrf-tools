@@ -6,4 +6,5 @@ pub(crate) mod game_draw_kind;
 pub(crate) mod game_draw_overlays;
 pub(crate) mod game_drawing;
 pub(crate) mod game_drawn_graph;
+pub(crate) mod game_drawn_navigation;
 pub(crate) mod game_drawn_path_color;

@@ -84,7 +84,8 @@ A load opens a session on the run's host in two calls:
 The opening returns the session and the level to present (`GameLevelSession`).
 
 - The recording opens first, so one that cannot be read or written stops the session's read early. The new game's start
-  and the AI map then read in parallel with the level and its physics.
+  and the AI map then read in parallel with the level and its physics. The navigation mesh is built from the AI map and
+  kept in the level's cache, beside the physics.
 - An error of the session's read is reported before an error of the level.
 - `GameTravel` reads later levels when the game or its replay enters them.
 

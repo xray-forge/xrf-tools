@@ -591,6 +591,7 @@ impl LoopState for GameState {
           obstacles: _,
           graph_level: _,
           navigation_grid: _,
+          navigation_mesh: _,
           crowd: _,
           identity: _,
           ladders: _,

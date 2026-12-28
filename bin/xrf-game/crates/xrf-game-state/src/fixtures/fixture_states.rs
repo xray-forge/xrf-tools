@@ -1,6 +1,7 @@
 //! Test games of the simulation, their builders and the helpers its tests share. They use no window, presentation or
 //! tools type.
 
+use std::iter;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -44,8 +45,9 @@ use xrf_game_volumes::VolumeIndex;
 use xrf_game_weapons::WeaponHand;
 use xrf_game_world::{GameWorld, RandomStreams};
 use xrf_job::parallel::ThreadPool;
-use xrf_math::glam::Vec3;
+use xrf_math::glam::{Vec2, Vec3};
 use xrf_math::{Aabb, Vector3d};
+use xrf_navigation_mesh::{NavigationMesh, NavigationMeshBuilder, WalkableCell, WalkableHeightfield};
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
 
 use crate::fixtures::definition_fixtures::read_definitions;
@@ -396,6 +398,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
       obstacles: Obstacles::default(),
       graph_level: Some(LEVEL),
       navigation_grid: None,
+      navigation_mesh: None,
       crowd: Crowd::default(),
       identity: 0,
       ladders: Arc::from([]),
@@ -563,6 +566,45 @@ pub(crate) fn navigation_grid_over(find_height: impl Fn(u32, u32) -> Option<u16>
   NavigationGrid::new(header, packed).expect("the test grid reads")
 }
 
+/// Creates the navigation mesh of a level of one-metre cells from x 0 and z 0: a floor of 8 by 8 cells at height 0,
+/// with a roof 3 m over its last four columns. A drop leads from the roof to the floor's column 3 at row 2.
+pub fn navigation_mesh() -> NavigationMesh {
+  const SIDE: u32 = 8;
+  const ROOF: u32 = 4;
+  const NO_LINK: u32 = WalkableCell::NO_LINK;
+  let places: Vec<(u32, u32, bool)> = (0..SIDE)
+    .flat_map(|row| (0..SIDE).map(move |column| (column, row)))
+    .flat_map(|(column, row)| iter::once((column, row, false)).chain((column >= ROOF).then_some((column, row, true))))
+    .collect();
+  let find = |column: u32, row: u32, is_roof: bool| {
+    places
+      .iter()
+      .position(|place| *place == (column, row, is_roof))
+      .map_or(NO_LINK, |index| index as u32)
+  };
+  let cells: Vec<WalkableCell> = places
+    .iter()
+    .map(|(column, row, is_roof)| WalkableCell {
+      column: *column,
+      row: *row,
+      height: if *is_roof { 3.0 } else { 0.0 },
+      links: [
+        match (is_roof, column, row) {
+          (true, &ROOF, 2) => find(ROOF - 1, 2, false),
+          _ => column.checked_sub(1).map_or(NO_LINK, |left| find(left, *row, *is_roof)),
+        },
+        find(*column, row + 1, *is_roof),
+        find(column + 1, *row, *is_roof),
+        row.checked_sub(1).map_or(NO_LINK, |back| find(*column, back, *is_roof)),
+      ],
+    })
+    .collect();
+
+  WalkableHeightfield::new(Vec2::ZERO, 1.0, cells)
+    .and_then(|ground| NavigationMeshBuilder::build(&ground))
+    .expect("the test mesh builds")
+}
+
 /// Squad of the squad state, created after the player.
 pub(crate) fn squad_id() -> ObjectId {
   ObjectId::of_index(u32::from(STALKERS) + 1)
@@ -638,6 +680,7 @@ pub fn next_level(graph_level: Option<u8>, navigation_grid: Option<NavigationGri
       obstacles: Obstacles::default(),
       graph_level,
       navigation_grid,
+      navigation_mesh: None,
       crowd: Crowd::default(),
       identity: 0,
       ladders: Arc::from([]),

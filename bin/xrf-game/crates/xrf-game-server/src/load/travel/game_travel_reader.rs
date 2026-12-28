@@ -72,7 +72,7 @@ impl<P: GameLoadParts> GameTravelReader<P> {
 
         Ok((level, physics))
       },
-      || GameLevelLoader::read_map(tree, &name),
+      || GameLevelLoader::read_map(game, &name),
     );
     let (level, physics): (GameLevel, PhysicsWorld) = opened?;
     // A simulated part that does not read ends the change before the view parts are read.

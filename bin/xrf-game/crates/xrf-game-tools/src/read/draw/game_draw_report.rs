@@ -4,6 +4,7 @@ use xrf_game_graph::WorldGraph;
 use xrf_game_movement::MovementLadder;
 use xrf_game_server::{GameCreatureFall, GameCreaturePath};
 use xrf_math::glam::Vec3;
+use xrf_navigation_mesh::NavigationMesh;
 
 use crate::read::draw::game_draw_squad::GameDrawSquad;
 use crate::read::draw::game_draw_switch::GameDrawSwitch;
@@ -26,4 +27,6 @@ pub(crate) struct GameDrawReport {
   pub(crate) paths: Vec<GameCreaturePath>,
   /// Creatures off their feet or worn down by hits, nearest to the player first.
   pub(crate) falls: Vec<GameCreatureFall>,
+  /// Navigation mesh of the shown level, shared because it never changes on a level.
+  pub(crate) navigation: Option<Arc<NavigationMesh>>,
 }

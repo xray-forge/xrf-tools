@@ -14,7 +14,7 @@ fn segments(count: usize) -> Vec<RenderOverlaySegment> {
 }
 
 #[test]
-fn packs_segments_and_the_sun() {
+fn packs_segments_triangles_and_the_sun() {
   let Some(context) = create_test_context("to draw with") else {
     return;
   };
@@ -31,6 +31,11 @@ fn packs_segments_and_the_sun() {
         width: 1.0,
         is_depth_tested: false,
       },
+      RenderOverlay::Triangles {
+        triangles: vec![[[0.0; 3]; 3]; 2],
+        color: [0.0, 1.0, 0.0],
+        opacity: 0.5,
+      },
       RenderOverlay::Sun {
         color: [1.0, 0.9, 0.8],
         size: 24.0,
@@ -41,6 +46,7 @@ fn packs_segments_and_the_sun() {
 
   assert_eq!(overlays.version, 5);
   assert_eq!(overlays.lines.as_ref().map(|(_, count)| *count), Some(3));
+  assert_eq!(overlays.triangles.as_ref().map(|(_, count)| *count), Some(6));
   assert!(overlays.sun.is_some());
 
   let empty: LevelOverlays = LevelOverlays::new(
@@ -53,6 +59,7 @@ fn packs_segments_and_the_sun() {
     6,
   );
 
+  assert!(empty.triangles.is_none());
   assert!(empty.lines.is_none());
   assert!(empty.sun.is_none());
 }

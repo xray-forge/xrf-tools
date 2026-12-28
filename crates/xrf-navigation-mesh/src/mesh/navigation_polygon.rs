@@ -18,6 +18,9 @@ impl<'a> NavigationPolygon<'a> {
   /// Twice the area in square metres under which a height triangle is a line.
   const THIN_TRIANGLE: f32 = 1e-6;
 
+  /// Metres off an edge, and share of its length, that count as none.
+  const EDGE_SLACK: f32 = 1e-3;
+
   /// Returns the corners, counter-clockwise with x to the right and z up.
   pub fn get_corners(self) -> impl ExactSizeIterator<Item = Vec3> + Clone + 'a {
     self.corners.iter().map(move |corner| self.vertices[*corner as usize])
@@ -41,6 +44,61 @@ impl<'a> NavigationPolygon<'a> {
       .height_triangles
       .iter()
       .map(move |triangle| triangle.map(|vertex| vertices[usize::from(vertex)]))
+  }
+
+  /// Returns the area seen from above, in square metres.
+  pub fn get_area(self) -> f32 {
+    let ends = self.get_corners().cycle().skip(1);
+
+    self
+      .get_corners()
+      .zip(ends)
+      .map(|(a, b)| (a.x * b.z - b.x * a.z) / 2.0)
+      .sum()
+  }
+
+  /// Finds the parts of the edges that no opening covers, each from its start on, as Detour's `getPolyWallSegments`.
+  pub fn find_walls(self) -> Vec<[Vec3; 2]> {
+    let mut walls: Vec<[Vec3; 2]> = Vec::new();
+
+    for (start, end) in self.get_corners().zip(self.get_corners().cycle().skip(1)) {
+      let mut openings: Vec<[f32; 2]> = self
+        .portals
+        .iter()
+        .filter_map(|portal| self.find_opening(portal, [start, end]))
+        .collect();
+      let mut from: f32 = 0.0;
+
+      openings.sort_by(|a, b| a[0].total_cmp(&b[0]));
+
+      for [first, last] in openings.into_iter().chain([[1.0, 1.0]]) {
+        if first - from > Self::EDGE_SLACK {
+          walls.push([start.lerp(end, from), start.lerp(end, first)]);
+        }
+
+        from = from.max(last);
+      }
+    }
+
+    walls
+  }
+
+  /// Returns the shares of the edge from `start` to `end` between which `portal` opens it, or `None` for a portal of
+  /// another edge.
+  fn find_opening(self, portal: &NavigationPortal, [start, end]: [Vec3; 2]) -> Option<[f32; 2]> {
+    let start: Vec2 = Vec2::new(start.x, start.z);
+    let edge: Vec2 = Vec2::new(end.x, end.z) - start;
+    // Leaving a polygon that runs counter-clockwise, the right end is nearer the edge's start.
+    let offsets: [Vec2; 2] = [portal.right, portal.left].map(|vertex| {
+      let vertex: Vec3 = self.vertices[vertex as usize];
+
+      Vec2::new(vertex.x, vertex.z) - start
+    });
+
+    offsets
+      .iter()
+      .all(|offset| (offset.perp_dot(edge) / edge.length()).abs() < Self::EDGE_SLACK)
+      .then(|| offsets.map(|offset| (offset.dot(edge) / edge.length_squared()).clamp(0.0, 1.0)))
   }
 
   /// Returns the distance in metres from `point`, an x and z, to the polygon seen from above, 0 inside it.

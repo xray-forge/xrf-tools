@@ -17,6 +17,14 @@ pub enum RenderOverlay {
     /// Whether the scene hides lines behind it.
     is_depth_tested: bool,
   },
+  /// Filled triangles in renderer space, seen from both sides, drawn under the other overlays and hidden by the scene
+  /// in front of them. Those that lie on a surface show whole.
+  Triangles {
+    triangles: Vec<[[f32; 3]; 3]>,
+    color: [f32; 3],
+    /// Share of the frame behind them they cover, from 0 to 1.
+    opacity: f32,
+  },
   /// Disc in the sky at the light's position, `size` CSS pixels across.
   Sun { color: [f32; 3], size: f32 },
   /// Points in renderer space, drawn as discs `size` CSS pixels across.

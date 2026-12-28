@@ -36,6 +36,11 @@ impl NavigationMesh {
     self.polygon_starts.len() - 1
   }
 
+  /// Returns the number of links.
+  pub fn get_link_count(&self) -> usize {
+    self.links.len()
+  }
+
   /// Returns the id of every polygon.
   pub fn get_polygon_ids(&self) -> impl ExactSizeIterator<Item = NavigationPolygonId> + use<> {
     (0..self.get_polygon_count() as u32).map(NavigationPolygonId::of_index)
@@ -81,15 +86,15 @@ impl NavigationMesh {
       + size_of_val(self.height_triangles.as_slice())
   }
 
-  /// Finds the polygon of the tile under `point` nearest to it from above, then in height.
+  /// Finds the polygon nearest to `point`: from above first, then in height.
   ///
-  /// `reach` is the most metres it may lie aside, and `reach_height` over or under.
-  pub(crate) fn find_in_tile(&self, point: Vec3, reach: f32, reach_height: f32) -> Option<NavigationPolygonId> {
+  /// `reach` is the most metres it may lie aside, and `reach_height` over or under. Unity calls it sampling a position,
+  /// Detour finding the nearest polygon.
+  pub fn find_nearest_polygon(&self, point: Vec3, reach: f32, reach_height: f32) -> Option<NavigationPolygonId> {
     let place: Vec2 = Vec2::new(point.x, point.z);
 
     self
-      .get_tile(place)
-      .map(NavigationPolygonId::of_index)
+      .find_polygons(place - Vec2::splat(reach), place + Vec2::splat(reach))
       .filter_map(|id| {
         let polygon: NavigationPolygon<'_> = self.get_polygon(id);
         let distance: f32 = polygon.get_distance(place);
@@ -106,19 +111,23 @@ impl NavigationMesh {
       .map(|(_, _, id)| id)
   }
 
-  /// Returns the polygons of the tile at `place`, an x and z. A place off the mesh has none.
-  fn get_tile(&self, place: Vec2) -> Range<u32> {
-    let tile: Vec2 = ((place - self.corner) / self.tile_size).floor();
+  /// Returns the polygons of the tiles that a box from `minimum` to `maximum`, each an x and z, touches. Some may lie
+  /// outside the box by up to a tile.
+  pub fn find_polygons(&self, minimum: Vec2, maximum: Vec2) -> impl Iterator<Item = NavigationPolygonId> + '_ {
+    let columns: usize = self.tile_columns as usize;
+    let rows: usize = (self.tile_starts.len() - 1).checked_div(columns).unwrap_or(0);
+    let first: Vec2 = ((minimum - self.corner) / self.tile_size).floor();
+    let last: Vec2 = ((maximum - self.corner) / self.tile_size).floor();
 
-    if tile.x < 0.0 || tile.y < 0.0 || tile.x >= self.tile_columns as f32 {
-      return 0..0;
-    }
+    Self::get_places(first.y, last.y, rows)
+      .flat_map(move |row| Self::get_places(first.x, last.x, columns).map(move |column| row * columns + column))
+      .flat_map(|tile| self.tile_starts[tile]..self.tile_starts[tile + 1])
+      .map(NavigationPolygonId::of_index)
+  }
 
-    let index: usize = tile.y as usize * self.tile_columns as usize + tile.x as usize;
-
-    match (self.tile_starts.get(index), self.tile_starts.get(index + 1)) {
-      (Some(first), Some(end)) => *first..*end,
-      _ => 0..0,
-    }
+  /// Returns the tiles from `first` to `last` along a side of `count`.
+  fn get_places(first: f32, last: f32, count: usize) -> Range<usize> {
+    // A negative number and one that is not finite convert to 0 or the most, so neither leads past the side.
+    first as usize..count.min((last + 1.0) as usize)
   }
 }

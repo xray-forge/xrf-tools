@@ -131,9 +131,10 @@ fn lists_every_kind_drawn_each_by_a_name_of_its_own() {
     | GameDrawKind::Volumes
     | GameDrawKind::Ladders
     | GameDrawKind::Paths
-    | GameDrawKind::Falls => kind,
+    | GameDrawKind::Falls
+    | GameDrawKind::Navigation => kind,
   };
-  let kinds: [GameDrawKind; 8] = [
+  let kinds: [GameDrawKind; 9] = [
     GameDrawKind::Squads,
     GameDrawKind::Smarts,
     GameDrawKind::Switch,
@@ -142,6 +143,7 @@ fn lists_every_kind_drawn_each_by_a_name_of_its_own() {
     GameDrawKind::Ladders,
     GameDrawKind::Paths,
     GameDrawKind::Falls,
+    GameDrawKind::Navigation,
   ]
   .map(every);
 

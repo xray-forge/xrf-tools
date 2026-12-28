@@ -345,6 +345,7 @@ fn moves_with_each_part_of_the_state() {
         obstacles: _,
         graph_level: _,
         navigation_grid: _,
+        navigation_mesh: _,
         crowd: _,
         identity: _,
         ladders: _,

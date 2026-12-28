@@ -16,7 +16,7 @@ fn check_plan(plan: &FloorPlan) -> (usize, f32) {
   assert_eq!(probe.get_wrong_steps(), []);
 
   for id in mesh.get_polygon_ids() {
-    assert!(MeshProbe::get_polygon_area(mesh.get_polygon(id)) > 0.0);
+    assert!(mesh.get_polygon(id).get_area() > 0.0);
   }
 
   (probe.count_islands(), probe.get_area())
@@ -39,7 +39,7 @@ fn stairs_keep_their_height() {
 
   for cell in heightfield.get_cells() {
     let middle = heightfield.get_middle(cell);
-    let polygon = mesh.find_in_tile(middle, 0.0, 0.5).unwrap();
+    let polygon = mesh.find_nearest_polygon(middle, 0.0, 0.5).unwrap();
     let height: f32 = mesh.get_polygon(polygon).get_height([middle.x, middle.z].into());
 
     // Less than one stair.

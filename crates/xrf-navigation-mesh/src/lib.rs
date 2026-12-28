@@ -5,6 +5,7 @@ pub(crate) mod heightfield;
 pub(crate) mod mesh;
 pub(crate) mod recast;
 pub(crate) mod seam;
+pub(crate) mod state;
 pub(crate) mod tile;
 
 #[cfg(test)]
@@ -19,3 +20,4 @@ pub use crate::mesh::navigation_mesh::NavigationMesh;
 pub use crate::mesh::navigation_polygon::NavigationPolygon;
 pub use crate::mesh::navigation_polygon_id::NavigationPolygonId;
 pub use crate::mesh::navigation_portal::NavigationPortal;
+pub use crate::mesh::navigation_reachability::NavigationReachability;

@@ -62,4 +62,19 @@ impl GameDrawColors {
 
   /// Creature worn down by hits: dim violet `#4a3a78`.
   pub(crate) const STAGGER_WORN: [f32; 3] = [0.290, 0.227, 0.471];
+
+  /// Navigation polygons by the floors under them, the fifth floor as the first: green `#66ff33`, blue `#40a9ff`,
+  /// yellow `#ffee33` and violet `#c08cff`.
+  pub(crate) const NAVIGATION_FLOORS: [[f32; 3]; 4] = [
+    [0.400, 1.0, 0.200],
+    [0.251, 0.663, 1.0],
+    [1.0, 0.933, 0.200],
+    [0.753, 0.549, 1.0],
+  ];
+
+  /// Navigation link a creature drops down: orange `#ff9100`.
+  pub(crate) const NAVIGATION_DROP: [f32; 3] = [1.0, 0.569, 0.0];
+
+  /// Ground nobody gets to on foot, and the navigation link nobody walks across: red `#ff1744`.
+  pub(crate) const NAVIGATION_CLOSED: [f32; 3] = [1.0, 0.090, 0.267];
 }

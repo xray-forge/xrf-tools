@@ -52,6 +52,7 @@ xrf-game-wire = { workspace = true }
 xrf-item = { workspace = true }
 xrf-logging = { workspace = true }
 xrf-math = { workspace = true }
+xrf-navigation-mesh = { workspace = true }
 xrf-process = { workspace = true }
 xrf-profiler = { workspace = true }
 xrf-renderer = { workspace = true }

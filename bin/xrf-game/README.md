@@ -432,16 +432,17 @@ readout shows `Tick 4210 · paused` or `Tick 4203 · stepping to 4210`.
 `draw [kind] [on|off]` draws A-Life and level data into the view, without labels. All kinds start off and are never
 saved:
 
-| Kind      | Draws                                                                                                        |
-| --------- | ------------------------------------------------------------------------------------------------------------ |
-| `squads`  | Squads (magenta with a member online, purple without), with a line to their smart.                           |
-| `smarts`  | Smart terrains as blue 15 m posts.                                                                           |
-| `switch`  | The A-Life online and offline distances around the actor (green and red rings).                              |
-| `graph`   | Game graph vertices and edges.                                                                               |
-| `volumes` | Smart terrain, restrictor, anomaly and level changer volumes.                                                |
-| `ladders` | Ladder boxes in yellow, with their climbing side and points in white.                                        |
-| `paths`   | Ways of creatures sent somewhere: teal, orange making way, red blocked or failed.                            |
-| `falls`   | Joints of bodies off their feet: red falling, orange lying, white rising, grey dead. Violet marks a stagger. |
+| Kind         | Draws                                                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------------------------ |
+| `squads`     | Squads (magenta with a member online, purple without), with a line to their smart.                           |
+| `smarts`     | Smart terrains as blue 15 m posts.                                                                           |
+| `switch`     | The A-Life online and offline distances around the actor (green and red rings).                              |
+| `graph`      | Game graph vertices and edges.                                                                               |
+| `volumes`    | Smart terrain, restrictor, anomaly and level changer volumes.                                                |
+| `ladders`    | Ladder boxes in yellow, with their climbing side and points in white.                                        |
+| `paths`      | Ways of creatures sent somewhere: teal, orange making way, red blocked or failed.                            |
+| `falls`      | Joints of bodies off their feet: red falling, orange lying, white rising, grey dead. Violet marks a stagger. |
+| `navigation` | Walkable ground near the player: a colour a floor, red out of reach; thick walls, drops, connections.        |
 
 The status read lists the drawn kinds as `drawn`.
 
@@ -643,7 +644,7 @@ Data lives for one of three spans:
 
 - **The run:** the window, the renderer and the mounted tree with its configs, materials and audio.
 - **The game:** the seed, game time, object registry, A-Life, the player and the script hooks. `stop` drops it.
-- **The level:** the physics world, obstacles, navigation grid and the level view. `travel` replaces it.
+- **The level:** the physics world, obstacles, navigation grid and mesh, and the level view. `travel` replaces it.
 
 ### Crate tiers
 

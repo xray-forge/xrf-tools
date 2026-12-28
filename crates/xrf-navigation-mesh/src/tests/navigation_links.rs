@@ -31,7 +31,10 @@ fn a_ledge_is_a_drop_one_way() {
   assert_eq!(links.len(), 1);
   assert_eq!(links[0].kind, NavigationLinkKind::Drop);
   assert_eq!((links[0].start.y, links[0].end.y), (3.0, 0.0));
-  assert_eq!(mesh.find_in_tile(links[0].end, 0.0, 0.5), Some(links[0].polygon));
+  assert_eq!(
+    mesh.find_nearest_polygon(links[0].end, 0.0, 0.5),
+    Some(links[0].polygon)
+  );
   assert_eq!(probe.count_islands(), 2);
   assert_eq!(probe.get_wrong_steps(), []);
 }
@@ -81,7 +84,10 @@ fn a_link_joins_two_tiles() {
   let links: Vec<NavigationLink> = get_links(&mesh);
 
   assert_eq!(links.len(), 1);
-  assert_eq!(mesh.find_in_tile(links[0].end, 0.0, 0.5), Some(links[0].polygon));
+  assert_eq!(
+    mesh.find_nearest_polygon(links[0].end, 0.0, 0.5),
+    Some(links[0].polygon)
+  );
 }
 
 #[test]

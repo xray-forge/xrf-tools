@@ -1422,7 +1422,8 @@
                 "volumes",
                 "ladders",
                 "paths",
-                "falls"
+                "falls",
+                "navigation"
               ],
               "type": "string"
             },
@@ -8588,6 +8589,25 @@
             "maximum": 200,
             "minimum": 0,
             "type": "integer"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "navigation",
+      "about": "the navigation mesh's polygon under a point or nearest to it: its corners, the polygons a step leads to and the links that start on it",
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "point": {
+            "description": "Place to look at, in metres in engine space; where the player stands by default",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
           }
         },
         "type": "object"

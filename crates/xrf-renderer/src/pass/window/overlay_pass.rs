@@ -9,8 +9,8 @@ use crate::scene::level::page::helpers::gpu::helper_icon_instance::HelperIconIns
 use crate::scene::level::page::helpers::gpu::helper_vertex::HelperVertex;
 use crate::scene::level::page::level_overlays::LevelOverlays;
 
-/// Draws a viewport's overlays into the window's pass after its frame: lines as quads, points as discs, the sun's disc,
-/// and the helpers' wires and icons.
+/// Draws a viewport's overlays into the window's pass after its frame: triangles, lines as quads, points as discs, the
+/// sun's disc, and the helpers' wires and icons.
 ///
 /// Sizes follow the viewport's layout scale. The window's pass has no depth, so the shader tests against the scene's.
 pub(crate) struct OverlayPass {
@@ -25,8 +25,9 @@ pub(crate) struct OverlayPass {
 }
 
 impl OverlayPass {
-  /// Alpha blend of the helpers, with alpha composited "over", so an opaque frame stays opaque under them.
-  const HELPER_BLEND: wgpu::BlendState = wgpu::BlendState {
+  /// Alpha blend of the triangles and the helpers, with alpha composited "over", so an opaque frame stays opaque under
+  /// them.
+  const BLEND: wgpu::BlendState = wgpu::BlendState {
     color: wgpu::BlendComponent {
       src_factor: wgpu::BlendFactor::SrcAlpha,
       dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
@@ -147,6 +148,18 @@ impl OverlayPass {
     };
 
     Ok(OverlayPipelines {
+      triangles: create(OverlayPipelineKind {
+        vertex: "vs_triangle",
+        fragment: "fs_triangle",
+        topology: wgpu::PrimitiveTopology::TriangleList,
+        layout: VertexLayout::new(
+          (LevelOverlays::TRIANGLE_VERTEX_FLOATS * size_of::<f32>()) as u64,
+          wgpu::VertexStepMode::Vertex,
+          &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x4],
+        ),
+        blend: Some(Self::BLEND),
+        is_iconed: false,
+      })?,
       // A segment is an instance of a six-vertex quad as wide as it asks, since a line list draws one pixel wide.
       lines: create(OverlayPipelineKind {
         vertex: "vs_line",
@@ -193,7 +206,7 @@ impl OverlayPass {
           wgpu::VertexStepMode::Vertex,
           &HelperVertex::ATTRIBUTES,
         ),
-        blend: Some(Self::HELPER_BLEND),
+        blend: Some(Self::BLEND),
         is_iconed: false,
       })?,
       icons: create(OverlayPipelineKind {
@@ -205,7 +218,7 @@ impl OverlayPass {
           wgpu::VertexStepMode::Instance,
           &HelperIconInstance::ATTRIBUTES,
         ),
-        blend: Some(Self::HELPER_BLEND),
+        blend: Some(Self::BLEND),
         is_iconed: true,
       })?,
     })
@@ -225,6 +238,12 @@ impl OverlayPass {
     pass.set_bind_group(0, &draw.view.bind_group, &[]);
 
     if let Some(overlays) = draw.overlays {
+      if let Some((buffer, count)) = &overlays.triangles {
+        pass.set_pipeline(&pipelines.triangles);
+        pass.set_vertex_buffer(0, buffer.slice(..));
+        pass.draw(0..*count, 0..1);
+      }
+
       for (buffer, count) in [&overlays.lines, &overlays.skeleton_lines].into_iter().flatten() {
         pass.set_pipeline(&pipelines.lines);
         pass.set_vertex_buffer(0, buffer.slice(..));
@@ -263,6 +282,7 @@ impl OverlayPass {
 
 /// Overlay pipelines for one target format.
 struct OverlayPipelines {
+  triangles: wgpu::RenderPipeline,
   lines: wgpu::RenderPipeline,
   sun: wgpu::RenderPipeline,
   points: wgpu::RenderPipeline,

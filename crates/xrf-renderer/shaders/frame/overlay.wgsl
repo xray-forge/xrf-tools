@@ -2,9 +2,9 @@
 #import "common/lighting"
 #import "common/present"
 
-// Overlays drawn unlit over a viewport's finished frame in the window's pass: line segments and points, optionally
-// hidden by the scene, the sun as a disc, and the wires and icons of the level objects' helpers, faint where the scene
-// hides them.
+// Overlays drawn unlit over a viewport's finished frame in the window's pass: triangles hidden by the scene, line
+// segments and points optionally so, the sun as a disc, and the wires and icons of the level objects' helpers, faint
+// where the scene hides them.
 //
 // They are placed without the temporal jitter (`motion_current`), so they hold still under a temporal resolve; the
 // jitter does not change depth, so the depth test still holds. Segments and points are sized in CSS pixels
@@ -143,6 +143,35 @@ fn fs_point(in: PointVarying) -> @location(0) vec4<f32> {
   }
 
   return vec4<f32>(in.color, 1.0);
+}
+
+struct TriangleVarying {
+  @builtin(position) clip: vec4<f32>,
+  // Colour, then opacity.
+  @location(0) @interpolate(flat) color: vec4<f32>,
+};
+
+// Emits one corner of a triangle.
+@vertex
+fn vs_triangle(@location(0) position: vec3<f32>, @location(1) color: vec4<f32>) -> TriangleVarying {
+  var out: TriangleVarying;
+
+  out.clip = hold_at_far_plane(camera.motion_current * vec4<f32>(position, 1.0));
+  out.color = color;
+
+  return out;
+}
+
+// Draws a triangle where the scene does not hide it, with a helper's slack, as most lie on the surface they mark.
+@fragment
+fn fs_triangle(in: TriangleVarying) -> @location(0) vec4<f32> {
+  let texel: vec2<i32> = to_drawn_texel(floor(in.clip.xy - present.origin), camera.viewport.xy, present.size);
+
+  if (is_helper_hidden(textureLoad(depth_target, texel, 0), in.clip.z)) {
+    discard;
+  }
+
+  return in.color;
 }
 
 // Share of the draw distance over which a helper stays opaque; it fades out over the rest.

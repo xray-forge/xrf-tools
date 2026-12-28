@@ -4807,6 +4807,11 @@ export type RenderObjectLook = {
 export enum ERenderOverlay {
   /** Line segments in renderer space, `width` CSS pixels wide, with a colour at each end. */
   LINES = "lines",
+  /**
+   * Filled triangles in renderer space, seen from both sides, drawn under the other overlays and hidden by the scene
+   * in front of them. Those that lie on a surface show whole.
+   */
+  TRIANGLES = "triangles",
   /** Disc in the sky at the light's position, `size` CSS pixels across. */
   SUN = "sun",
   /** Points in renderer space, drawn as discs `size` CSS pixels across. */
@@ -4829,6 +4834,23 @@ export type RenderOverlay =
       width: number | null;
       /** Whether the scene hides lines behind it. */
       isDepthTested: boolean;
+    }
+  /**
+   * Filled triangles in renderer space, seen from both sides, drawn under the other overlays and hidden by the scene
+   * in front of them. Those that lie on a surface show whole.
+   */
+  | {
+      kind: "triangles";
+      triangles: Array<
+        [
+          [number | null, number | null, number | null],
+          [number | null, number | null, number | null],
+          [number | null, number | null, number | null],
+        ]
+      >;
+      color: [number | null, number | null, number | null];
+      /** Share of the frame behind them they cover, from 0 to 1. */
+      opacity: number | null;
     }
   /** Disc in the sky at the light's position, `size` CSS pixels across. */
   | { kind: "sun"; color: [number | null, number | null, number | null]; size: number | null }

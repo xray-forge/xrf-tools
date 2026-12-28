@@ -3,8 +3,7 @@ use std::collections::BTreeSet;
 use xrf_math::glam::{Vec2, Vec3};
 
 use crate::{
-  NavigationMesh, NavigationMeshBuilder, NavigationPolygon, NavigationPolygonId, NavigationPortal, WalkableCell,
-  WalkableHeightfield,
+  NavigationMesh, NavigationMeshBuilder, NavigationPolygonId, NavigationPortal, WalkableCell, WalkableHeightfield,
 };
 
 /// Side of a cell in the tests' levels, X-Ray's own.
@@ -120,7 +119,7 @@ impl MeshProbe<'_> {
   pub(crate) fn find_polygon(&self, cell: usize) -> Option<NavigationPolygonId> {
     let middle: Vec3 = self.heightfield.get_middle(&self.heightfield.get_cells()[cell]);
 
-    self.mesh.find_in_tile(middle, 0.0, 0.5)
+    self.mesh.find_nearest_polygon(middle, 0.0, 0.5)
   }
 
   /// Returns the cells no polygon lies under.
@@ -224,21 +223,10 @@ impl MeshProbe<'_> {
     let area: f32 = self
       .mesh
       .get_polygon_ids()
-      .map(|id| Self::get_polygon_area(self.mesh.get_polygon(id)))
+      .map(|id| self.mesh.get_polygon(id).get_area())
       .sum();
 
     area / (CELL_SIZE * CELL_SIZE)
-  }
-
-  /// Returns the area of a polygon seen from above, in square metres, above zero when it runs counter-clockwise.
-  pub(crate) fn get_polygon_area(polygon: NavigationPolygon<'_>) -> f32 {
-    let ends = polygon.get_corners().cycle().skip(1);
-
-    polygon
-      .get_corners()
-      .zip(ends)
-      .map(|(a, b)| (a.x * b.z - b.x * a.z) / 2.0)
-      .sum()
   }
 
   /// Whether the walk from `start` to `end` passes between the portal's ends, those included.

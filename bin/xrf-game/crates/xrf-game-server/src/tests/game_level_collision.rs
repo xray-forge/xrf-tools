@@ -70,9 +70,9 @@ fn keeps_a_levels_collision_restores_what_is_kept_and_builds_over_what_is_refuse
   let materials: GameMtlFile = GameMtlFile::new(Vec::new(), Vec::new());
   let cache: AppCache = AppCache::new(caches.get_root().to_path_buf());
   let host: GameHost = GameHost::new(tree, configs, materials.clone())
-    .with_derived_data(Some(cache.open_derived_data(GameLevelLoader::COLLISION_STORE)));
+    .with_derived_data(Some(cache.open_derived_data(GameLevelLoader::LEVEL_STORE)));
   let built: Option<Aabb> = read_bounds(&host, &form);
-  let kept: Vec<PathBuf> = xrf_fs::read_dir(caches.get_root().join(GameLevelLoader::COLLISION_STORE))
+  let kept: Vec<PathBuf> = xrf_fs::read_dir(caches.get_root().join(GameLevelLoader::LEVEL_STORE))
     .expect("the cache is made")
     .map(|entry| entry.expect("an entry").path())
     .collect();
@@ -100,7 +100,7 @@ fn keeps_a_levels_collision_restores_what_is_kept_and_builds_over_what_is_refuse
   assert_ne!(xrf_fs::read(entry).expect("the entry is kept"), b"not a kept level");
 
   let stats: BTreeMap<String, AppCacheStats> = cache.get_stats();
-  let counted: &AppCacheStats = &stats[GameLevelLoader::COLLISION_STORE];
+  let counted: &AppCacheStats = &stats[GameLevelLoader::LEVEL_STORE];
 
   assert_eq!(
     (counted.hits, counted.refused, counted.misses, counted.writes),

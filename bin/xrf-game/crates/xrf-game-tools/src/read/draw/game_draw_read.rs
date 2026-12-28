@@ -18,7 +18,7 @@ use crate::read::draw::game_draw_switch::GameDrawSwitch;
 /// Read of the drawn kinds' state on the shown level.
 ///
 /// It copies between ticks through a snapshot, so it advances no tick and is never recorded. Each kind walks one
-/// registry table or the level's objects; the graph is shared, not copied.
+/// registry table or the level's objects; the graph and the navigation mesh are shared, not copied.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct GameDrawRead {
   pub(crate) kinds: BTreeSet<GameDrawKind>,
@@ -141,6 +141,12 @@ impl GameRead for GameDrawRead {
       } else {
         Vec::new()
       },
+      navigation: state
+        .level
+        .navigation_mesh
+        .as_ref()
+        .filter(|_| is_drawn(GameDrawKind::Navigation))
+        .map(Arc::clone),
     }
   }
 

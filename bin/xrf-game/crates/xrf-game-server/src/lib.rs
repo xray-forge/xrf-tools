@@ -88,6 +88,10 @@ pub use crate::read::logic::state_machine::game_state_machine_subject::GameState
 pub use crate::read::logic::state_machine::game_state_reading::GameStateReading;
 pub use crate::read::logic::state_machine::game_transition_reading::GameTransitionReading;
 pub use crate::read::movement::game_movement_reading::GameMovementReading;
+pub use crate::read::navigation::game_navigation_link_reading::GameNavigationLinkReading;
+pub use crate::read::navigation::game_navigation_polygon_reading::GameNavigationPolygonReading;
+pub use crate::read::navigation::game_navigation_read::GameNavigationRead;
+pub use crate::read::navigation::game_navigation_reading::GameNavigationReading;
 pub use crate::read::paths::game_creature_path::GameCreaturePath;
 pub use crate::read::paths::game_creature_path_state::GameCreaturePathState;
 pub use crate::read::paths::game_creature_paths_read::GameCreaturePathsRead;

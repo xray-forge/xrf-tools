@@ -61,6 +61,7 @@ fn start(system: &str, definitions: &GameDefinitions, sounds: Arc<FixtureSoundRa
       physics: PhysicsWorld::new().expect("a world"),
       map: GameLevelMap {
         grid: None,
+        mesh: None,
         identity: 0,
       },
       pool: &Arc::new(create_test_pool(1)),
