@@ -355,16 +355,10 @@ impl GameState {
           Err(error) => LoopOutcome::Refused(GameError::Fact(error)),
         }
       }
-      GameWorldCommand::EnterState { state_machine, state } => {
-        match self
-          .progress
-          .state_machines
-          .request(&self.static_data.state_machines, &state_machine, state.as_deref())
-        {
-          Ok(()) => LoopOutcome::Taken,
-          Err(error) => LoopOutcome::Refused(GameError::StateMachine(error)),
-        }
-      }
+      GameWorldCommand::EnterState(command) => match self.enter_state(command) {
+        Ok(()) => LoopOutcome::Taken,
+        Err(error) => LoopOutcome::Refused(GameError::StateMachine(error)),
+      },
       GameWorldCommand::EmitEvent(command) => match self.emit_event(command) {
         Ok(()) => LoopOutcome::Taken,
         Err(error) => LoopOutcome::Refused(GameError::EmitEvent(error)),
@@ -577,7 +571,7 @@ impl LoopState for GameState {
           facts: _,
           // Game-wide, not keyed by objects.
           world_rules: _,
-          state_machines: _,
+          state_machines,
           transfers,
           life_changes,
           // Heard with the ids as they were when emitted.
@@ -610,10 +604,9 @@ impl LoopState for GameState {
       // Functions resolved at the start, not keyed by objects.
       hooks: _,
       script_callbacks,
-      // By rule and transition, not keyed by objects.
+      // The next step clears the times of the state machines that end here.
       logic_timers: _,
-      // What rules and state machines did, with the ids as they were.
-      logic_trace: _,
+      logic_trace,
       // The run's threads.
       pool: _,
     } = self;
@@ -632,6 +625,8 @@ impl LoopState for GameState {
     // Places of items released or offline are removed with the stores' rows first; then owners brought online place
     // what they hold, as they take their children on spawning.
     stores.forget(&lifecycle, time.get_tick());
+    state_machines.forget(&lifecycle);
+    logic_trace.forget(&lifecycle);
     stores.place_movers(objects, &lifecycle, time.get_tick());
     InventoryMut {
       config: &static_data.inventory,

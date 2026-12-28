@@ -1,9 +1,9 @@
 use xrf_collections::BTreeSet;
-use xrf_game_expression::{Condition, ExpressionCall};
+use xrf_game_expression::{Condition, ConditionCall};
 
 use crate::function::expression::game_function_call::GameFunctionCall;
 use crate::function::expression::game_function_read::GameFunctionRead;
-use crate::function::world::in_state_condition::InStateCondition;
+use crate::logic::condition::state_read::StateRead;
 use crate::logic::wake::world_read::WorldRead;
 
 /// What a condition reads of the world.
@@ -39,8 +39,13 @@ impl ConditionReads {
   }
 
   /// Returns the states of state machines that `condition` asks for.
-  pub(crate) fn list_states(condition: &Condition) -> impl Iterator<Item = &InStateCondition> {
-    Self::list_calls(condition).filter_map(GameFunctionCall::get_function)
+  pub(crate) fn list_states(condition: &Condition) -> impl Iterator<Item = StateRead<'_>> {
+    condition.list_calls().filter_map(|ConditionCall { call, entity }| {
+      Some(StateRead {
+        condition: call.get::<GameFunctionCall>()?.get_function()?,
+        has_subject: entity.is_some(),
+      })
+    })
   }
 
   /// Returns the functions that nothing tells to have changed, quoted: `'health'`. `None` without any.
@@ -57,6 +62,6 @@ impl ConditionReads {
   fn list_calls(condition: &Condition) -> impl Iterator<Item = &GameFunctionCall> {
     condition
       .list_calls()
-      .filter_map(ExpressionCall::get::<GameFunctionCall>)
+      .filter_map(|ConditionCall { call, .. }| call.get::<GameFunctionCall>())
   }
 }

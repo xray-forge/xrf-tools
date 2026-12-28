@@ -50,6 +50,7 @@ pub use crate::state::game_command_source::GameCommandSource;
 pub use crate::state::game_control::GameControl;
 pub use crate::state::game_control_command::GameControlCommand;
 pub use crate::state::game_emit_event_command::GameEmitEventCommand;
+pub use crate::state::game_enter_state_command::GameEnterStateCommand;
 pub use crate::state::game_error::GameError;
 pub use crate::state::game_event::GameEvent;
 pub use crate::state::game_frame::GameFrame;

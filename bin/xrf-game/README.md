@@ -284,8 +284,8 @@ Common commands; `help` lists all of them:
 | `logic trace [text]`                         | Show the latest runs of rules and state machines, with what each read and did. |
 | `logic rule <name>`                          | Show one rule: what keeps it from running, and how often it fired.             |
 | `logic state_machines [text]`                | List the state machines, such as quests, and the state each is in.             |
-| `logic state_machine <name>`                 | Show one state machine: its states, and what each transition still waits for.  |
-| `logic enter_state <name> [state]`           | Put a state machine in a state on the next tick; its initial one by default.   |
+| `logic state_machine <name> [subject]`       | Show one state machine: its states, and what each transition still waits for.  |
+| `logic enter_state <name> [state] [subject]` | Put a state machine in a state on the next tick; its initial one by default.   |
 | `logic events [text]`                        | List the events rules can wait for, with their roles and who emits each.       |
 | `logic emit_event <event> [role=id]..`       | Wake what waits for an event, as if it had happened.                           |
 | `logic stats [text]`                         | Show how often rules and state machines were triggered, evaluated and fired.   |

@@ -8,6 +8,7 @@ use xrf_random::RandomAddress;
 
 use crate::condition::condition::Condition;
 use crate::names::expression_argument_error::ExpressionArgumentError;
+use crate::names::expression_entity_argument::ExpressionEntityArgument;
 use crate::names::expression_fact::ExpressionFact;
 use crate::names::expression_function::ExpressionFunction;
 use crate::names::expression_functions::ExpressionFunctions;
@@ -75,18 +76,24 @@ enum Call {
   Health,
   ItemCount(String),
   IsNight,
+  /// Whether the door of an entity, or the only one, is open.
+  IsOpen,
 }
 
 impl ExpressionFunctions for Names {
   fn find(&self, name: &str) -> Result<ExpressionFunction, String> {
-    let (r#type, takes_entity) = match name {
-      "health" => (ExpressionType::Number, true),
-      "item_count" => (ExpressionType::Integer, true),
-      "is_night" => (ExpressionType::Boolean, false),
+    let (r#type, entity) = match name {
+      "health" => (ExpressionType::Number, ExpressionEntityArgument::Required),
+      "item_count" => (ExpressionType::Integer, ExpressionEntityArgument::Required),
+      "is_night" => (ExpressionType::Boolean, ExpressionEntityArgument::None),
+      "is_open" => (
+        ExpressionType::Boolean,
+        ExpressionEntityArgument::Optional { parameters: 1 },
+      ),
       _ => return Err(format!("'{name}' is no function")),
     };
 
-    Ok(ExpressionFunction { r#type, takes_entity })
+    Ok(ExpressionFunction { r#type, entity })
   }
 
   fn bind(&self, name: &str, arguments: &[&str]) -> Result<ExpressionCall, Vec<ExpressionArgumentError>> {
@@ -94,6 +101,7 @@ impl ExpressionFunctions for Names {
       ("health", []) => Ok(ExpressionCall::new(Call::Health)),
       ("item_count", ["bread"]) => Ok(ExpressionCall::new(Call::ItemCount(String::from("bread")))),
       ("is_night", []) => Ok(ExpressionCall::new(Call::IsNight)),
+      ("is_open", ["door"]) => Ok(ExpressionCall::new(Call::IsOpen)),
       _ => Err(vec![ExpressionArgumentError {
         argument: arguments.len().saturating_sub(1),
         message: String::from("refused"),
@@ -176,6 +184,7 @@ impl ExpressionValues for Values {
 
     match call.get::<Call>()? {
       Call::IsNight => Some(ExpressionValue::Boolean(self.open)),
+      Call::IsOpen => Some(ExpressionValue::Boolean(entity.is_none() || is_actor)),
       _ if !is_actor && entity != Some(Self::get_subject_id()) => None,
       Call::Health => Some(ExpressionValue::Number(if is_actor { 0.5 } else { 1.0 })),
       Call::ItemCount(item) => Some(ExpressionValue::Integer(if is_actor && item == "bread" {

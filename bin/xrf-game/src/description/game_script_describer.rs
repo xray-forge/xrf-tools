@@ -48,6 +48,7 @@ impl GameScriptDescriber {
       subject: match function.subject {
         GameFunctionSubjectKind::None => GameScriptSubject::None,
         GameFunctionSubjectKind::Entity => GameScriptSubject::Entity,
+        GameFunctionSubjectKind::OptionalEntity => GameScriptSubject::OptionalEntity,
       },
       about: String::from(function.parameters.help),
       parameters: function

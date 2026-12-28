@@ -28,7 +28,8 @@ default = af_medusa
   the game's definitions, so a `definition` fact's value and a function's argument are checked wherever text gives them.
 - **`WorldFacts`** keeps the values one game has set, even one that equals the default. When a definition's default
   changes, an old save takes the new one only for facts it never set. Saves name facts, and digests cover them.
-  It also keeps which facts changed until `take_changed` takes them, which the world's rules wake by.
+  `set` takes a value as text, `set_entity` an object, and `add` adds to an integer, which stops at the ends of its
+  range. It also keeps which facts changed until `take_changed` takes them, which the world's rules wake by.
 - **`FactValues`** reads the current values: the one set, or the default.
 
 [xrf-game-expression](../xrf-game-expression/README.md) reads and evaluates conditions over facts. `FactDefinitions`

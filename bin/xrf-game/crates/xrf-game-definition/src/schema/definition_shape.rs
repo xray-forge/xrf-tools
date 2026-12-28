@@ -26,9 +26,9 @@ impl DefinitionShape {
   pub(crate) fn is_whole(&self) -> bool {
     matches!(
       self,
-      Self::Value(DefinitionValueType::Whole)
-        | Self::List(DefinitionValueType::Whole)
-        | Self::NamedValues(DefinitionValueType::Whole)
+      Self::Value(DefinitionValueType::Whole | DefinitionValueType::Integer)
+        | Self::List(DefinitionValueType::Whole | DefinitionValueType::Integer)
+        | Self::NamedValues(DefinitionValueType::Whole | DefinitionValueType::Integer)
     )
   }
 

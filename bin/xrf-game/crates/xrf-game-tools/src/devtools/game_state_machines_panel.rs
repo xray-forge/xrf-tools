@@ -5,7 +5,8 @@ use xrf_game_devtools::{
   DevtoolsStateMachinesPanel, DevtoolsTable, DevtoolsTableColumn,
 };
 use xrf_game_server::{
-  GamePanelRead, GameStateMachineListRead, GameStateMachineListReport, GameStateMachineRead, GameStateMachineReading,
+  GamePanelRead, GameStateMachineListRead, GameStateMachineListReport, GameStateMachineListRow, GameStateMachineRead,
+  GameStateMachineReading,
 };
 
 use crate::devtools::game_panel_context::GamePanelContext;
@@ -17,8 +18,8 @@ pub(crate) struct GameStateMachinesPanel {
   view: DevtoolsStateMachinesPanel,
   list: GamePanelRead<GameStateMachineListRead>,
   picked: GamePanelRead<GameStateMachineRead>,
-  /// Name of the picked state machine.
-  name: Option<String>,
+  /// Read of the picked state machine.
+  shown: Option<GameStateMachineRead>,
 }
 
 impl Default for GameStateMachinesPanel {
@@ -27,7 +28,7 @@ impl Default for GameStateMachinesPanel {
       view: DevtoolsStateMachinesPanel::default(),
       list: GamePanelRead::every(Self::PERIOD),
       picked: GamePanelRead::every(Self::PERIOD),
-      name: None,
+      shown: None,
     }
   }
 }
@@ -43,6 +44,14 @@ impl GameStateMachinesPanel {
     &mut self.view
   }
 
+  /// Returns the read of the state machine in `row`.
+  fn pick(row: &GameStateMachineListRow) -> GameStateMachineRead {
+    GameStateMachineRead {
+      name: row.name.clone(),
+      subject: row.subject.as_ref().map(|subject| subject.id),
+    }
+  }
+
   fn create_list(report: &GameStateMachineListReport) -> DevtoolsTable {
     let mut table: DevtoolsTable = DevtoolsTable::new(vec![
       DevtoolsTableColumn::text("name"),
@@ -53,7 +62,7 @@ impl GameStateMachinesPanel {
 
     for row in &report.state_machines {
       table.push(vec![
-        row.name.clone(),
+        row.describe_name(),
         row.state.clone().unwrap_or_else(|| String::from("-")),
         row
           .in_state_s
@@ -179,17 +188,18 @@ impl GamePanelSource for GameStateMachinesPanel {
 
     if let Some(row) = shown.take_picked()
       && let Some(row) = self.list.get_report().and_then(|report| report.state_machines.get(row))
-      && self.name.as_ref() != Some(&row.name)
+      && let read = Self::pick(row)
+      && self.shown.as_ref() != Some(&read)
     {
-      shown.title = Some(format!("{}: waiting for the game", row.name));
+      shown.title = Some(format!("{}: waiting for the game", row.describe_name()));
       shown.graph = DevtoolsGraph::default();
       shown.missing = DevtoolsTable::default();
       shown.transitions = DevtoolsTable::default();
-      self.name = Some(row.name.clone());
+      self.shown = Some(read.clone());
 
       // The pending read may be of the one picked before.
-      if let (Some(game_loop), Some(name)) = (context.game_loop, self.name.clone()) {
-        self.picked.ask(game_loop, GameStateMachineRead { name }, now);
+      if let Some(game_loop) = context.game_loop {
+        self.picked.ask(game_loop, read, now);
       }
     }
 
@@ -204,7 +214,7 @@ impl GamePanelSource for GameStateMachinesPanel {
     {
       match report {
         Ok(reading) => {
-          shown.title = Some(format!("{}: {}", reading.row.name, reading.row.describe()));
+          shown.title = Some(reading.row.describe_title());
           shown.graph = Self::create_graph(reading);
           shown.missing = Self::create_missing(reading);
           shown.transitions = Self::create_transitions(reading);
@@ -227,8 +237,8 @@ impl GamePanelSource for GameStateMachinesPanel {
 
       self.list.ask_if_due(game_loop, read, now);
 
-      if let Some(name) = self.name.clone() {
-        self.picked.ask_if_due(game_loop, GameStateMachineRead { name }, now);
+      if let Some(read) = self.shown.clone() {
+        self.picked.ask_if_due(game_loop, read, now);
       }
     }
 

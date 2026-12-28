@@ -5,4 +5,6 @@ pub enum GameFunctionSubjectKind {
   None,
   /// Object of the game.
   Entity,
+  /// Object of the game where a call names one, else nothing.
+  OptionalEntity,
 }

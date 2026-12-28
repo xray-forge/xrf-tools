@@ -53,9 +53,21 @@ impl RuleDefinitions {
         loader.push_failure::<RuleDefinition>(&name, "if", problem);
       }
 
+      for problem in state_machines.list_start_problems(&definition.r#do) {
+        loader.push_definition_failure::<RuleDefinition>(&name, problem);
+      }
+
       let fingerprint: Option<u64> = loader.find_fingerprint::<RuleDefinition>(&name);
 
-      match DeclaredRule::new(name.clone(), definition, fingerprint, &LogicRoles { events }) {
+      match DeclaredRule::new(
+        name.clone(),
+        definition,
+        fingerprint,
+        &LogicRoles {
+          events,
+          has_subject: false,
+        },
+      ) {
         Ok(rule) => declared.rules.push(rule),
         Err(problem) => loader.push_definition_failure::<RuleDefinition>(&name, problem),
       }

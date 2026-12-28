@@ -52,10 +52,7 @@ impl FactType {
   pub(crate) fn parse_value(self, text: &str) -> Result<FactValue, String> {
     match self {
       Self::Boolean => bool::parse(text).map(FactValue::Boolean),
-      Self::Integer => text
-        .parse()
-        .map(FactValue::Integer)
-        .map_err(|_| format!("'{text}' is no whole number from {} to {}", i32::MIN, i32::MAX)),
+      Self::Integer => i32::parse(text).map(FactValue::Integer),
       Self::Definition => Ok(FactValue::Definition((text != Self::NONE).then(|| String::from(text)))),
       Self::Entity if text == Self::NONE => Ok(FactValue::Entity(None)),
       Self::Entity => text

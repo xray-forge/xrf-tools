@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use xrf_collections::BTreeSet;
 
+use crate::condition::condition_call::ConditionCall;
 use crate::condition::condition_node::ConditionNode;
 use crate::condition::condition_report::ConditionReport;
 use crate::condition::condition_term::ConditionTerm;
@@ -13,7 +14,6 @@ use crate::operand::expression_role::ExpressionRole;
 use crate::syntax::condition_parser::ConditionParser;
 use crate::syntax::expression_error::ExpressionError;
 use crate::syntax::expression_lexer::ExpressionLexer;
-use crate::values::expression_call::ExpressionCall;
 use crate::values::expression_context::ExpressionContext;
 
 /// Condition read from its text, with every name in it known.
@@ -81,9 +81,12 @@ impl Condition {
   }
 
   /// Returns the functions it calls, each bound to its arguments.
-  pub fn list_calls(&self) -> impl Iterator<Item = &ExpressionCall> {
+  pub fn list_calls(&self) -> impl Iterator<Item = ConditionCall<'_>> {
     self.terms.iter().filter_map(|term| match term.test.get_operand() {
-      Some(ConditionOperand::Call { call, .. }) => Some(call),
+      Some(ConditionOperand::Call { call, entity, .. }) => Some(ConditionCall {
+        call,
+        entity: entity.as_ref(),
+      }),
       _ => None,
     })
   }

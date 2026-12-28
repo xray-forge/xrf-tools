@@ -1,15 +1,19 @@
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::LoopStepper;
-use xrf_game_script::{StateMachineDefinitions, StateMachineError};
+use xrf_game_objects::ObjectId;
+use xrf_game_script::{
+  DeclaredStateMachine, StateMachineDefinitions, StateMachineError, StateMachineId, StateMachineInstanceId,
+};
 use xrf_game_state::GameState;
 
 use crate::read::game_read::GameRead;
 use crate::read::logic::state_machine::game_state_machine_reading::GameStateMachineReading;
 
-/// Read of the state machine `name`: its graph and where it stands.
+/// Read of the state machine `name`: its graph, and where it stands for `subject`, a raw id, if it runs for one.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameStateMachineRead {
   pub name: String,
+  pub subject: Option<u64>,
 }
 
 impl GameRead for GameStateMachineRead {
@@ -17,17 +21,34 @@ impl GameRead for GameStateMachineRead {
 
   fn read(self, stepper: &LoopStepper<GameState>) -> Self::Report {
     let definitions: &StateMachineDefinitions = &stepper.get_state().static_data.state_machines;
-
-    match definitions
+    let found: Option<(StateMachineId, &DeclaredStateMachine)> = definitions
       .find(&self.name)
-      .and_then(|id| Some((id, definitions.get(id)?)))
-    {
-      Some((id, declared)) => Ok(GameStateMachineReading::read(stepper, id, declared)),
-      None => Err(StateMachineError::Undeclared {
+      .and_then(|id| Some((id, definitions.get(id)?)));
+    let Some((state_machine, declared)) = found else {
+      return Err(StateMachineError::Undeclared {
         closest: definitions.find_closest(&self.name).map(String::from),
         state_machine: self.name,
-      }),
+      });
+    };
+    let subject: Option<ObjectId> = match self.subject {
+      Some(subject) => Some(
+        ObjectId::of_raw(subject)
+          .filter(|id| stepper.get_state().world.objects.get_records().contains(*id))
+          .ok_or(StateMachineError::SubjectNotFound { subject })?,
+      ),
+      None => None,
+    };
+
+    if subject.is_some() && !declared.has_subject {
+      return Err(StateMachineError::UnexpectedSubject {
+        state_machine: self.name,
+      });
     }
+
+    // One that runs for a subject and is given none is shown as its graph alone, in no state.
+    let id: StateMachineInstanceId = StateMachineInstanceId { state_machine, subject };
+
+    Ok(GameStateMachineReading::read(stepper, id, declared))
   }
 
   fn describe(report: Self::Report) -> ConsoleAnswer {

@@ -2,13 +2,17 @@
 
 use xrf_game_definition::{DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_game_facts::{FactDefinition, FactDefinitions};
+use xrf_game_objects::ObjectId;
 
 use crate::event::declaration::event_definition::EventDefinition;
 use crate::event::declaration::event_definitions::EventDefinitions;
 use crate::logic::rule::rule_definition::RuleDefinition;
 use crate::logic::rule::rule_definitions::RuleDefinitions;
 use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
+use crate::logic::state_machine::declared::transition_id::TransitionId;
+use crate::logic::state_machine::run::transition_instance_id::TransitionInstanceId;
 use crate::logic::state_machine::written::state_machine_definition::StateMachineDefinition;
+use crate::logic::trace::logic_id::LogicId;
 use crate::logic::wake::world_read::WorldRead;
 
 /// Reads the state machines and rules of `text` beside the facts `met` and `opened`, and returns the state machines
@@ -248,4 +252,82 @@ states.lost.final = true
       .any(|issue| issue.contains("states.b.transitions.1: is a part under a name of its own, which is no number")),
     "{issues:?}"
   );
+}
+
+#[test]
+fn holds_one_that_runs_for_a_subject_to_naming_it() {
+  const DOOR: &str = "\
+[state_machine.door]
+initial = shut
+subject = true
+states.shut.enter.1 = { action = stagger, entity = subject }
+states.shut.transitions.open = { if = is_alive(subject) and met, to = open }
+states.open.final = true
+";
+  let start: &str =
+    "[rule.start]\nif = met\ndo.1 = { action = start_state_machine, state_machine = door, entity = actor }\n";
+  let ask = |condition: &str| {
+    format!("{DOOR}{start}[rule.ask]\nif = {condition}\ndo.1 = {{ action = set_fact, fact = met }}\n")
+  };
+
+  for sound in [format!("{DOOR}{start}"), ask("in_state(actor, door, open)")] {
+    assert_eq!(read(&sound).1, Vec::<String>::new());
+  }
+
+  for (text, issue) in [
+    (
+      DOOR.replace("subject = true", "subject = true\nautostart = true"),
+      "names no subject to start for: start it by the action 'start_state_machine' with an 'entity'",
+    ),
+    (
+      DOOR.replace("entity = subject", "entity = killer"),
+      "names an entity of an event, and any transition may lead here",
+    ),
+    (
+      String::from(DOOR),
+      "never starts: start it by the action 'start_state_machine' with an 'entity'",
+    ),
+    (
+      format!("{DOOR}{}", start.replace(", entity = actor", "")),
+      "starts 'door', which runs for a subject: write the 'entity' it runs for",
+    ),
+    (
+      format!(
+        "{}{start}",
+        DOOR.replace("subject = true\n", "").replace("subject", "actor")
+      ),
+      "starts 'door' for an entity, and it runs for none: leave 'entity' out",
+    ),
+    (
+      ask("in_state(door, open)"),
+      "asks for the state of 'door', which runs for a subject: name the entity first, as in in_state(subject, door, open)",
+    ),
+    (ask("in_state(nobody, door, open)"), "'nobody' is no entity"),
+  ] {
+    let (_, issues) = read(&text);
+
+    assert!(issues.iter().any(|found| found.contains(issue)), "{issue}: {issues:?}");
+  }
+}
+
+#[test]
+fn draws_apart_for_each_subject_and_each_event_of_a_tick() {
+  let of = |subject: Option<u32>, event: Option<u64>| {
+    LogicId::Transition(TransitionInstanceId {
+      transition: TransitionId(3),
+      subject: subject.map(ObjectId::of_index),
+    })
+    .get_draw_address(9, event)
+  };
+  let addresses = [
+    of(None, None),
+    of(Some(0), None),
+    of(Some(1), None),
+    of(Some(1), Some(0)),
+    of(Some(1), Some(1)),
+  ];
+
+  for (index, address) in addresses.iter().enumerate() {
+    assert!(!addresses[index + 1..].contains(address), "{address:?}");
+  }
 }

@@ -11,6 +11,8 @@ fn shows_a_long_condition_whole_in_rows_that_never_widen_the_panel() {
   let reading: GameStateMachineReading = GameStateMachineReading {
     row: GameStateMachineListRow {
       name: String::from("quest"),
+      subject: None,
+      subjects: None,
       state: Some(String::from("placing")),
       is_finished: false,
       in_state_s: Some(1.0),

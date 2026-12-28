@@ -23,7 +23,10 @@ use crate::function::world::emit_event_action::EmitEventAction;
 pub struct GameActionCall {
   /// Fields as written, for tools.
   text: Arc<str>,
+  /// Entity it is asked of.
   entity: Option<ExpressionEntity>,
+  /// Entities its parameters name.
+  entities: Vec<ExpressionEntity>,
   run: Box<BoundAction>,
   /// Name of the state machine it starts.
   started: Option<String>,
@@ -42,6 +45,11 @@ impl GameActionCall {
     Arc::clone(&self.text)
   }
 
+  /// Returns whether it names the entity it is asked of.
+  pub(crate) fn has_entity(&self) -> bool {
+    self.entity.is_some()
+  }
+
   /// Returns the name of the state machine it starts, if it starts one.
   pub fn get_started(&self) -> Option<&str> {
     self.started.as_deref()
@@ -52,19 +60,27 @@ impl GameActionCall {
     self.emitted.as_ref()
   }
 
-  /// Returns the roles by which it names an entity: the one it is asked of, or those it gives an event.
+  /// Returns the roles by which it names an entity: the one it is asked of and those of its parameters.
   pub(crate) fn list_roles(&self) -> impl Iterator<Item = &ExpressionRole> {
-    let given = self.emitted.iter().flat_map(|emitted| emitted.roles.0.values());
-
-    self.entity.iter().chain(given).filter_map(|entity| match entity {
-      ExpressionEntity::Role(role) => Some(role),
-      _ => None,
-    })
+    self
+      .entity
+      .iter()
+      .chain(&self.entities)
+      .filter_map(|entity| match entity {
+        ExpressionEntity::Role(role) => Some(role),
+        _ => None,
+      })
   }
 
   /// Runs the action for the entities `api` holds; `false` when its entity is not there or does not take the change.
   pub(crate) fn run(&self, api: &mut GameObjectApi<'_>) -> bool {
-    let entity: Option<ObjectId> = self.entity.as_ref().and_then(|entity| api.find_entity(entity));
+    let entity: Option<ObjectId> = match &self.entity {
+      Some(entity) => match api.find_entity(entity) {
+        Some(entity) => Some(entity),
+        None => return false,
+      },
+      None => None,
+    };
 
     (self.run)(api, entity)
   }
@@ -77,17 +93,24 @@ impl GameActionCall {
     DefinitionFieldSchema::new::<ExpressionEntity>("entity", "Entity it is done to.")
   }
 
+  fn describe_optional_entity() -> DefinitionFieldSchema {
+    DefinitionFieldSchema::new::<Option<ExpressionEntity>>("entity", "Entity it is done for, if it is for one.")
+  }
+
   /// Returns the fields of each action beside its name, in the order of [`GameActionName::list`].
   fn list_variants() -> &'static [DefinitionSchema] {
     static VARIANTS: LazyLock<Vec<DefinitionSchema>> = LazyLock::new(|| {
       GameActionName::list()
         .iter()
         .map(|action| DefinitionSchema {
-          fields: (action.subject == GameFunctionSubjectKind::Entity)
-            .then(GameActionCall::describe_entity)
-            .into_iter()
-            .chain(action.parameters.fields.iter().copied())
-            .collect(),
+          fields: match action.subject {
+            GameFunctionSubjectKind::None => None,
+            GameFunctionSubjectKind::Entity => Some(GameActionCall::describe_entity()),
+            GameFunctionSubjectKind::OptionalEntity => Some(GameActionCall::describe_optional_entity()),
+          }
+          .into_iter()
+          .chain(action.parameters.fields.iter().copied())
+          .collect(),
           ..action.parameters.clone()
         })
         .collect()
@@ -128,15 +151,22 @@ impl DefinitionPart for GameActionCall {
     let entity: Option<Option<ExpressionEntity>> = match subject {
       GameFunctionSubjectKind::None => Some(None),
       GameFunctionSubjectKind::Entity => reader.read(&Self::describe_entity()).map(Some),
+      GameFunctionSubjectKind::OptionalEntity => reader.read(&Self::describe_optional_entity()),
     };
     // Read before a missing entity ends the record, so each issue is reported.
     let read: Option<ReadAction> = action.and_then(|binding| (binding.read)(reader));
 
-    let ReadAction { run, started, emitted } = read?;
+    let ReadAction {
+      run,
+      started,
+      entities,
+      emitted,
+    } = read?;
 
     Some(Self {
       text: Arc::from(reader.list_written().join(", ")),
       entity: entity?,
+      entities,
       run,
       started,
       emitted,

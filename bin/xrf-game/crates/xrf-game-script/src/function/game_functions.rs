@@ -9,6 +9,7 @@ use crate::function::object::in_volume_condition::InVolumeCondition;
 use crate::function::object::item_count_query::ItemCountQuery;
 use crate::function::object::position_query::PositionQuery;
 use crate::function::object::section_query::SectionQuery;
+use crate::function::world::add_fact_action::AddFactAction;
 use crate::function::world::emit_event_action::EmitEventAction;
 use crate::function::world::in_state_condition::InStateCondition;
 use crate::function::world::set_fact_action::SetFactAction;
@@ -31,6 +32,7 @@ impl GameFunctions {
       GameFunctionDeclaration::of_value::<ItemCountQuery>(),
       GameFunctionDeclaration::of_value::<PositionQuery>(),
       GameFunctionDeclaration::of_value::<SectionQuery>(),
+      GameFunctionDeclaration::of_action::<AddFactAction>(),
       GameFunctionDeclaration::of_action::<EmitEventAction>(),
       GameFunctionDeclaration::of_action::<KnockDownAction>(),
       GameFunctionDeclaration::of_action::<LaunchAction>(),

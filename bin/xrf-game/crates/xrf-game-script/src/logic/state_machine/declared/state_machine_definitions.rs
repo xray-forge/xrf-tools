@@ -6,6 +6,7 @@ use xrf_collections::{BTreeSet, OrderedMap};
 use xrf_game_definition::DefinitionLoader;
 use xrf_game_expression::{Condition, ExpressionScope};
 use xrf_game_facts::FactDefinitions;
+use xrf_game_objects::ObjectId;
 use xrf_game_serialization::StateKeySpace;
 use xrf_text::EditDistance;
 
@@ -15,6 +16,7 @@ use crate::function::action::game_action_call::GameActionCall;
 use crate::function::expression::game_expression_functions::GameExpressionFunctions;
 use crate::function::world::in_state_condition::InStateCondition;
 use crate::logic::condition::condition_reads::ConditionReads;
+use crate::logic::condition::state_read::StateRead;
 use crate::logic::rule::rule_definitions::RuleDefinitions;
 use crate::logic::state_machine::declared::declared_state::DeclaredState;
 use crate::logic::state_machine::declared::declared_state_machine::DeclaredStateMachine;
@@ -23,6 +25,8 @@ use crate::logic::state_machine::declared::state_machine_checks::StateMachineChe
 use crate::logic::state_machine::declared::state_machine_id::StateMachineId;
 use crate::logic::state_machine::declared::transition_id::TransitionId;
 use crate::logic::state_machine::declared::transition_trigger::TransitionTrigger;
+use crate::logic::state_machine::run::state_machine_error::StateMachineError;
+use crate::logic::state_machine::run::state_machine_instance_id::StateMachineInstanceId;
 use crate::logic::state_machine::written::state_machine_definition::StateMachineDefinition;
 use crate::logic::state_machine::written::transition_definition::TransitionDefinition;
 use crate::logic::wake::logic_index::LogicIndex;
@@ -66,8 +70,12 @@ impl StateMachineDefinitions {
     declared.index(facts, events);
 
     for state_machine in &declared.state_machines {
-      for problem in
-        declared.list_read_problems(state_machine.transitions.iter().filter_map(|it| it.condition.as_ref()))
+      let conditions = state_machine.transitions.iter().filter_map(|it| it.condition.as_ref());
+
+      for problem in declared
+        .list_read_problems(conditions)
+        .into_iter()
+        .chain(declared.list_start_problems(state_machine.list_actions()))
       {
         loader.push_definition_failure::<StateMachineDefinition>(&state_machine.name, problem);
       }
@@ -110,7 +118,11 @@ impl StateMachineDefinitions {
       if !started.contains(state_machine.name.as_str()) {
         loader.push_warning::<StateMachineDefinition>(
           &state_machine.name,
-          "never starts: write 'autostart = true', or start it by the action 'start_state_machine'",
+          if state_machine.has_subject {
+            "never starts: start it by the action 'start_state_machine' with an 'entity'"
+          } else {
+            "never starts: write 'autostart = true', or start it by the action 'start_state_machine'"
+          },
         );
       }
     }
@@ -124,6 +136,35 @@ impl StateMachineDefinitions {
   /// Returns the id of the state machine `name`.
   pub fn find(&self, name: &str) -> Option<StateMachineId> {
     self.find_index(name).map(|index| StateMachineId::new(index, name))
+  }
+
+  /// Returns the id of the state machine `name` as it runs for `subject`, if it runs for one.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when no definition declares it, or it runs for a subject and has none, or the other way round.
+  pub fn find_instance(
+    &self,
+    name: &str,
+    subject: Option<ObjectId>,
+  ) -> Result<StateMachineInstanceId, StateMachineError> {
+    let (state_machine, declared): (StateMachineId, &DeclaredStateMachine) = self
+      .find(name)
+      .and_then(|id| Some((id, self.get(id)?)))
+      .ok_or_else(|| StateMachineError::Undeclared {
+        state_machine: String::from(name),
+        closest: self.find_closest(name).map(String::from),
+      })?;
+
+    match (declared.has_subject, subject) {
+      (true, None) => Err(StateMachineError::MissingSubject {
+        state_machine: String::from(name),
+      }),
+      (false, Some(_)) => Err(StateMachineError::UnexpectedSubject {
+        state_machine: String::from(name),
+      }),
+      _ => Ok(StateMachineInstanceId { state_machine, subject }),
+    }
   }
 
   /// Returns the declared name closest to the misspelt `name`, if any is close.
@@ -159,13 +200,30 @@ impl StateMachineDefinitions {
     self.waiting.has_events()
   }
 
-  /// Returns the reasons that `conditions` ask for states which the state machines they name do not have.
+  /// Returns the reasons that `conditions` ask for states which the state machines they name do not have, or leave out
+  /// the subject of one that runs for it.
   pub(crate) fn list_read_problems<'c>(&self, conditions: impl Iterator<Item = &'c Condition>) -> Vec<String> {
     conditions
       .flat_map(ConditionReads::list_states)
-      .filter_map(|InStateCondition { state_machine, state }| {
+      .filter_map(|StateRead { condition, has_subject }| {
+        let InStateCondition { state_machine, state } = condition;
         // A state machine that is not declared, or not read, is reported by itself.
         let state_machine: &DeclaredStateMachine = self.get(self.find(state_machine.get_name())?)?;
+
+        if state_machine.has_subject != has_subject {
+          let name: &str = &state_machine.name;
+
+          return Some(if has_subject {
+            format!(
+              "asks for the state of '{name}' for an entity, and it runs for none: write in_state({name}, {state})"
+            )
+          } else {
+            format!(
+              "asks for the state of '{name}', which runs for a subject: name the entity first, as in \
+               in_state(subject, {name}, {state})"
+            )
+          });
+        }
 
         state_machine.find_state(state).is_none().then(|| {
           let name: &str = &state_machine.name;
@@ -178,6 +236,28 @@ impl StateMachineDefinitions {
             None => format!("asks for the state '{state}', which '{name}' does not have"),
           }
         })
+      })
+      .collect()
+  }
+
+  /// Returns the reasons that `actions` cannot start the state machines they name: one that runs for a subject takes an
+  /// entity, and no other does.
+  pub(crate) fn list_start_problems<'a>(&self, actions: impl IntoIterator<Item = &'a GameActionCall>) -> Vec<String> {
+    actions
+      .into_iter()
+      .filter_map(|action| {
+        let state_machine: &DeclaredStateMachine = self.get(self.find(action.get_started()?)?)?;
+        let name: &str = &state_machine.name;
+
+        match (state_machine.has_subject, action.has_entity()) {
+          (true, false) => Some(format!(
+            "starts '{name}', which runs for a subject: write the 'entity' it runs for"
+          )),
+          (false, true) => Some(format!(
+            "starts '{name}' for an entity, and it runs for none: leave 'entity' out"
+          )),
+          _ => None,
+        }
       })
       .collect()
   }
@@ -243,6 +323,7 @@ impl StateMachineDefinitions {
     let StateMachineDefinition {
       initial,
       autostart: is_autostart,
+      subject: has_subject,
       states: written,
       transitions: shared,
     } = definition;
@@ -304,6 +385,7 @@ impl StateMachineDefinitions {
       name,
       initial,
       is_autostart,
+      has_subject,
       states,
       transitions,
     })

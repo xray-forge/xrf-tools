@@ -1,16 +1,18 @@
 use std::time::Duration;
 
 use serde::Serialize;
-use xrf_game_expression::Condition;
+use xrf_game_expression::{Condition, ExpressionRoles};
 use xrf_game_loop::LoopStepper;
 use xrf_game_script::{
-  DeclaredStateMachine, GameActionCall, LogicId, StateMachineId, StateMachineInstance, TransitionTrigger,
+  DeclaredStateMachine, GameActionCall, LogicId, StateMachineId, StateMachineInstance, StateMachineInstanceId,
+  TransitionInstanceId, TransitionTrigger,
 };
 use xrf_game_state::GameState;
 
 use crate::read::logic::game_condition_text::GameConditionText;
 use crate::read::logic::game_logic_text::GameLogicText;
 use crate::read::logic::state_machine::game_state_machine_list_row::GameStateMachineListRow;
+use crate::read::logic::state_machine::game_state_machine_subject::GameStateMachineSubject;
 use crate::read::logic::state_machine::game_state_reading::GameStateReading;
 use crate::read::logic::state_machine::game_transition_reading::GameTransitionReading;
 
@@ -36,16 +38,21 @@ pub struct GameStateMachineReading {
 
 impl GameStateMachineReading {
   /// Reads the state machine `id`, which `declared` declares.
-  pub(crate) fn read(stepper: &LoopStepper<GameState>, id: StateMachineId, declared: &DeclaredStateMachine) -> Self {
+  pub(crate) fn read(
+    stepper: &LoopStepper<GameState>,
+    id: StateMachineInstanceId,
+    declared: &DeclaredStateMachine,
+  ) -> Self {
     let row: GameStateMachineListRow = Self::read_row(stepper, id, declared);
     let list_texts =
       |actions: &[GameActionCall]| actions.iter().map(|action| String::from(action.get_text())).collect();
     let state: &GameState = stepper.get_state();
     let entered: Option<u64> = state.progress.state_machines.get(id).map(|instance| instance.entered);
+    let roles: ExpressionRoles = id.to_roles();
     let transitions: Vec<GameTransitionReading> = state
       .static_data
       .state_machines
-      .iter_transitions(id)
+      .iter_transitions(id.state_machine)
       .map(|(number, transition)| {
         let is_waiting: bool = !row.is_finished && row.state.as_deref().is_some_and(|state| transition.leaves(state));
 
@@ -63,13 +70,16 @@ impl GameStateMachineReading {
             .and_then(|time| Self::find_due(&transition.trigger, time)),
           failing: match (&transition.condition, &transition.trigger) {
             (Some(condition), trigger) if is_waiting && !matches!(trigger, TransitionTrigger::Event(_)) => {
-              GameConditionText::list(stepper, condition)
+              GameConditionText::list(stepper, condition, &roles)
             }
             _ => Vec::new(),
           },
           failed: state
             .logic_trace
-            .get(LogicId::Transition(number))
+            .get(LogicId::Transition(TransitionInstanceId {
+              transition: number,
+              subject: id.subject,
+            }))
             .and_then(|entry| entry.failed.as_ref())
             .filter(|failed| is_waiting && entered.is_some_and(|entered| failed.tick >= entered))
             .map(|failed| GameConditionText::describe(failed, state)),
@@ -97,16 +107,58 @@ impl GameStateMachineReading {
     }
   }
 
-  /// Reads where the state machine `id` stands, which `declared` declares.
-  pub(crate) fn read_row(
+  /// Reads where `state_machine` stands, which `declared` declares, for each subject it runs for. A single row for one
+  /// that runs for none, or for nobody yet.
+  pub(crate) fn list_rows(
     stepper: &LoopStepper<GameState>,
-    id: StateMachineId,
+    state_machine: StateMachineId,
+    declared: &DeclaredStateMachine,
+  ) -> Vec<GameStateMachineListRow> {
+    let instances: &[StateMachineInstance] = stepper
+      .get_state()
+      .progress
+      .state_machines
+      .list_instances(state_machine);
+
+    if instances.is_empty() {
+      let id: StateMachineInstanceId = StateMachineInstanceId {
+        state_machine,
+        subject: None,
+      };
+
+      return vec![Self::read_row(stepper, id, declared)];
+    }
+
+    instances
+      .iter()
+      .map(|instance| Self::read_row(stepper, instance.id, declared))
+      .collect()
+  }
+
+  /// Reads where the state machine `id` stands, which `declared` declares.
+  fn read_row(
+    stepper: &LoopStepper<GameState>,
+    id: StateMachineInstanceId,
     declared: &DeclaredStateMachine,
   ) -> GameStateMachineListRow {
-    let instance: Option<&StateMachineInstance> = stepper.get_state().progress.state_machines.get(id);
+    let state: &GameState = stepper.get_state();
+    let instance: Option<&StateMachineInstance> = state.progress.state_machines.get(id);
 
     GameStateMachineListRow {
       name: declared.name.clone(),
+      subject: id.subject.map(|subject| GameStateMachineSubject {
+        id: subject.get_raw(),
+        name: state
+          .world
+          .objects
+          .get_records()
+          .get(subject)
+          .map(|record| record.name.clone())
+          .unwrap_or_default(),
+      }),
+      subjects: declared
+        .has_subject
+        .then(|| state.progress.state_machines.list_instances(id.state_machine).len()),
       state: instance.map(|instance| instance.state.clone()),
       is_finished: instance
         .and_then(|instance| declared.find_state(&instance.state))
@@ -122,7 +174,7 @@ impl GameStateMachineReading {
   /// Describes the state machine: where it stands, each state with its actions, and each transition, those it waits for
   /// marked `>`.
   pub(crate) fn describe(&self) -> Vec<String> {
-    let mut lines: Vec<String> = vec![format!("{}: {}", self.row.name, self.row.describe())];
+    let mut lines: Vec<String> = vec![self.row.describe_title()];
 
     for (label, names) in [("reads", &self.reads), ("starts", &self.starts)] {
       if !names.is_empty() {

@@ -1,5 +1,5 @@
 use xrf_game_definition::{Definition, DefinitionNamedValues, DefinitionReference};
-use xrf_game_expression::{ExpressionEntity, ExpressionRoles};
+use xrf_game_expression::{ExpressionEntity, ExpressionRoles, ExpressionScope};
 
 use crate::api::game_object_api::GameObjectApi;
 use crate::event::declaration::event_definition::EventKind;
@@ -21,6 +21,10 @@ impl GameAction for EmitEventAction {
   const NAME: &'static str = "emit_event";
 
   type Subject = ();
+
+  fn list_entities(&self, _: ExpressionScope<'_>) -> Vec<ExpressionEntity> {
+    self.roles.0.values().cloned().collect()
+  }
 
   fn get_emitted(&self) -> Option<&EmitEventAction> {
     Some(self)

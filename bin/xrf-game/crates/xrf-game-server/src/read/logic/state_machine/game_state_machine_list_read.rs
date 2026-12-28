@@ -30,7 +30,7 @@ impl GameRead for GameStateMachineListRead {
     let mut rows: Vec<GameStateMachineListRow> = definitions
       .iter()
       .filter(|(_, declared)| declared.name.contains(text))
-      .map(|(id, declared)| GameStateMachineReading::read_row(stepper, id, declared))
+      .flat_map(|(id, declared)| GameStateMachineReading::list_rows(stepper, id, declared))
       .collect();
     let more_matched: usize = rows.len().saturating_sub(self.rows);
 

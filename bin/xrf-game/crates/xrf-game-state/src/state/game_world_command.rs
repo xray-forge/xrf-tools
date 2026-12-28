@@ -6,6 +6,7 @@ use xrf_game_navigation::PatrolCommand;
 use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_blast_command::GameBlastCommand;
 use crate::state::game_emit_event_command::GameEmitEventCommand;
+use crate::state::game_enter_state_command::GameEnterStateCommand;
 use crate::state::game_knockdown_command::GameKnockdownCommand;
 use crate::state::game_launch_command::GameLaunchCommand;
 use crate::state::game_spawn_command::GameSpawnCommand;
@@ -46,12 +47,8 @@ pub enum GameWorldCommand<L = Box<GameLevelEntry>> {
   SetDifficulty(Difficulty),
   /// Sets the fact named `fact` to the value its text writes, `true` for a boolean without one.
   SetFact { fact: String, value: Option<String> },
-  /// Makes the state machine named `state_machine` enter `state` on the next tick, whatever state it is in; its initial
-  /// one without one.
-  EnterState {
-    state_machine: String,
-    state: Option<String>,
-  },
+  /// Makes a state machine enter a state on the next tick, whatever state it is in.
+  EnterState(GameEnterStateCommand),
   /// Emits an event for the world's rules and state machines alone, as if it had happened.
   EmitEvent(GameEmitEventCommand),
 }
@@ -80,10 +77,7 @@ impl<L> GameWorldCommand<L> {
         fact: fact.clone(),
         value: value.clone(),
       },
-      Self::EnterState { state_machine, state } => GameWorldCommand::EnterState {
-        state_machine: state_machine.clone(),
-        state: state.clone(),
-      },
+      Self::EnterState(command) => GameWorldCommand::EnterState(command.clone()),
       Self::EmitEvent(command) => GameWorldCommand::EmitEvent(command.clone()),
     }
   }
@@ -109,7 +103,7 @@ impl<L> GameWorldCommand<L> {
       Self::Give { owner, section } => GameWorldCommand::Give { owner, section },
       Self::SetDifficulty(difficulty) => GameWorldCommand::SetDifficulty(difficulty),
       Self::SetFact { fact, value } => GameWorldCommand::SetFact { fact, value },
-      Self::EnterState { state_machine, state } => GameWorldCommand::EnterState { state_machine, state },
+      Self::EnterState(command) => GameWorldCommand::EnterState(command),
       Self::EmitEvent(command) => GameWorldCommand::EmitEvent(command),
     })
   }

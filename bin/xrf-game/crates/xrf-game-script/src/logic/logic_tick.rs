@@ -7,7 +7,7 @@ use crate::api::game_object_api::GameObjectApi;
 use crate::logic::logic_changes::LogicChanges;
 use crate::logic::logic_event::LogicEvent;
 use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
-use crate::logic::state_machine::declared::state_machine_id::StateMachineId;
+use crate::logic::state_machine::run::state_machine_instance_id::StateMachineInstanceId;
 use crate::logic::trace::logic_id::LogicId;
 use crate::logic::wake::world_change::WorldChange;
 use crate::logic::wake::world_read::WorldRead;
@@ -21,10 +21,10 @@ pub(crate) struct LogicTick {
   pub(crate) changes: Vec<WorldChange>,
   /// Its events, in the order told.
   pub(crate) events: Vec<LogicEvent>,
-  /// State machines that entered a state in the last tick.
-  pub(crate) state_machines: Vec<StateMachineId>,
+  /// State machines that entered a state in the last tick, or whose subject left the game.
+  pub(crate) state_machines: Vec<StateMachineInstanceId>,
   /// State machines that a load found changed.
-  pub(crate) redefined: BTreeSet<StateMachineId>,
+  pub(crate) redefined: BTreeSet<StateMachineInstanceId>,
   /// Rules and transitions that time wakes.
   pub(crate) due: Vec<LogicId>,
 }
@@ -40,16 +40,18 @@ impl LogicTick {
       events,
     } = *changes;
     let facts: Vec<FactId> = api.context.facts.take_changed();
-    let state_machines: Vec<StateMachineId> = api.context.state_machines.take_changed();
+    let state_machines: Vec<StateMachineInstanceId> = api.context.state_machines.take_changed();
     let definitions: &StateMachineDefinitions = api.context.state_machine_definitions;
     let records = api.context.objects.get_records();
     let facts = facts
       .into_iter()
       .map(|fact| WorldChange::new(WorldRead::Fact(fact.get_number())));
-    let states = state_machines
-      .iter()
-      .filter_map(|entered| definitions.get(*entered))
-      .map(|entered| WorldChange::new(WorldRead::of_state_machine(&entered.name)));
+    let states = state_machines.iter().filter_map(|entered| {
+      Some(WorldChange {
+        read: WorldRead::of_state_machine(&definitions.get(entered.state_machine)?.name),
+        object: entered.subject,
+      })
+    });
     let items = transfers.iter().filter_map(|transfer| {
       Some(WorldChange::of_object(
         WorldRead::of_items(&transfer.section),

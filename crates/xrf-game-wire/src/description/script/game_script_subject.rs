@@ -1,11 +1,13 @@
 use serde::{Deserialize, Serialize};
 
-/// What a script function is asked of. It is written by its lowercase name.
+/// What a script function is asked of. It is written by its snake case name.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "snake_case")]
 pub enum GameScriptSubject {
   /// Nothing: the function is about the world, and its parameters are all its arguments.
   None,
   /// Object of the game, by its id.
   Entity,
+  /// Object of the game where a call names one, else nothing.
+  OptionalEntity,
 }

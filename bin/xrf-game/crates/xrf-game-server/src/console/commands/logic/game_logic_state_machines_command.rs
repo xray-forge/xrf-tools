@@ -21,7 +21,7 @@ impl CommandDeclaration for GameLogicStateMachinesCommand {
   const NAME: &'static str = "state_machines";
   const GROUP: Option<&'static str> = Some(GameLogicCommands::LOGIC);
   const ABOUT: &'static str = "lists the world's state machines, such as quests, at most 50: the state each is in and for \
-    how long, those running first";
+    how long, those running first. One that runs for a subject has a line for each";
 
   type Availability = Development;
   type Arguments = GameLogicStateMachinesArguments;

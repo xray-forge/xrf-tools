@@ -68,6 +68,9 @@ impl GameLogicText {
         Some(name) => format!("{name} changed"),
         None => String::from("a fact changed"),
       },
+      WorldRead::StateMachine(name) if change.object.is_some() => {
+        format!("{name} of {object} entered a state or ended")
+      }
       WorldRead::StateMachine(name) => format!("{name} entered a state"),
       WorldRead::Items(item) => format!("the {item} items of {object} changed"),
       WorldRead::Volume(_) => format!("somebody entered or exited {object}"),
@@ -81,6 +84,13 @@ impl GameLogicText {
       Some(record) => format!("{id} {}", record.name),
       None => id.to_string(),
     }
+  }
+
+  /// Describes the subject of a state machine, to follow its name: ` of 7327 zat_guide`. Empty for one without it.
+  pub(crate) fn describe_subject(subject: Option<ObjectId>, state: &GameState) -> String {
+    subject
+      .map(|subject| format!(" of {}", Self::describe_object(subject, state)))
+      .unwrap_or_default()
   }
 
   /// Describes the entities an event concerns, to follow its cause: ` of 7327 zat_guide, killer 7311 zat_bandit`. Empty

@@ -160,3 +160,35 @@ fn moves_only_the_facts_a_save_never_set_to_a_new_default() {
   assert_eq!(get(&changed, &loaded, "settled"), FactValue::Boolean(false));
   assert_eq!(get(&changed, &loaded, "untouched"), FactValue::Boolean(true));
 }
+
+#[test]
+fn adds_to_an_integer_within_its_range_and_sets_an_entity() {
+  let definitions: FactDefinitions = declare(FACTS);
+  let mut facts: WorldFacts = WorldFacts::default();
+
+  facts.add(&definitions, "brought", 5).expect("added");
+  facts.take_changed();
+  facts.add(&definitions, "brought", 0).expect("added");
+  assert!(facts.take_changed().is_empty(), "the value is the same");
+
+  facts.add(&definitions, "brought", i32::MAX).expect("added");
+  assert_eq!(get(&definitions, &facts, "brought"), FactValue::Integer(i32::MAX));
+
+  facts
+    .set_entity(&definitions, "guide", ObjectId::of_index(4))
+    .expect("set");
+  assert_eq!(
+    get(&definitions, &facts, "guide"),
+    FactValue::Entity(Some(ObjectId::of_index(4)))
+  );
+
+  assert_eq!(
+    facts.add(&definitions, "robbed", 1).expect_err("refused").to_string(),
+    "fact 'robbed': is no integer, so nothing is added to it"
+  );
+  assert!(
+    facts
+      .set_entity(&definitions, "brought", ObjectId::of_index(4))
+      .is_err()
+  );
+}

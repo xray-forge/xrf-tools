@@ -14,6 +14,8 @@ pub struct DeclaredStateMachine {
   pub initial: String,
   /// Whether it starts with the game.
   pub is_autostart: bool,
+  /// Whether it runs for a subject, and for several at once.
+  pub has_subject: bool,
   /// States, by name.
   pub states: Vec<DeclaredState>,
   /// Transitions, in the order they are evaluated: by priority, then those of each state as written, then those out of
@@ -49,7 +51,7 @@ impl DeclaredStateMachine {
       .iter()
       .filter_map(|transition| transition.condition.as_ref())
       .flat_map(ConditionReads::list_states)
-      .map(|state| state.state_machine.get_name())
+      .map(|read| read.condition.state_machine.get_name())
       .collect()
   }
 

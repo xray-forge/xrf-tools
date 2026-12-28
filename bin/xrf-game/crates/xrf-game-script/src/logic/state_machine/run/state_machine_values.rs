@@ -1,5 +1,8 @@
+use xrf_game_objects::ObjectId;
+
 use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
 use crate::logic::state_machine::run::state_machine_instance::StateMachineInstance;
+use crate::logic::state_machine::run::state_machine_instance_id::StateMachineInstanceId;
 use crate::logic::state_machine::run::world_state_machines::WorldStateMachines;
 
 /// States of a game's state machines by their names, as conditions read them.
@@ -15,8 +18,11 @@ impl<'a> StateMachineValues<'a> {
     Self { definitions, states }
   }
 
-  /// Returns the state of the state machine `name`, or `None` before it starts.
-  pub(crate) fn find_state(&self, name: &str) -> Option<&'a StateMachineInstance> {
-    self.states.get(self.definitions.find(name)?)
+  /// Returns the state of the state machine `name` for `subject`, or `None` before it starts.
+  pub(crate) fn find_state(&self, name: &str, subject: Option<ObjectId>) -> Option<&'a StateMachineInstance> {
+    self.states.get(StateMachineInstanceId {
+      state_machine: self.definitions.find(name)?,
+      subject,
+    })
   }
 }

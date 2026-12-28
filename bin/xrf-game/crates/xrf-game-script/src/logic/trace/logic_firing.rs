@@ -10,7 +10,7 @@ pub struct LogicFiring {
   pub tick: u64,
   pub source: LogicSource,
   pub cause: LogicCause,
-  /// Entities of the event that woke it.
+  /// Entities of the event that woke it, with the subject of a state machine that runs for one.
   pub roles: ExpressionRoles,
   /// Terms of its condition as it held; empty without one.
   pub terms: Vec<ConditionTermReport>,

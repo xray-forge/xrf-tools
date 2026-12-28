@@ -19,8 +19,10 @@ Everything here runs in the tick, and what it changes is saved and replayed. Not
 ## Functions
 
 Scripts and definitions call a native function by name. It is called on one object, its subject, or on none when it is
-about the world, as `set_fact` is. A function is a struct of its parameters deriving `Definition`, so their types,
-bounds and help are declared once, as a definition's fields are. It implements one trait, which decides what it may do:
+about the world, as `set_fact` is. `start_state_machine` and `in_state` take one only when the state machine they name
+runs for a subject (`Subject = Option<ObjectId>`). A function is a struct of its parameters deriving `Definition`, so
+their types, bounds and help are declared once, as a definition's fields are. It implements one trait, which decides
+what it may do:
 
 - **`GameCondition`** answers yes or no from a `GameQueryContext`, a read-only part of the game, and never draws.
 - **`GameValueQuery`** answers a value from the same, or nothing when the subject has none.
@@ -39,7 +41,8 @@ whose value it cannot compare (`GameFunctionValue`): a text, which it could not 
 A definition calls an action as a record, `{ action = set_health, entity = guide, health = 0.5 }`, read into a
 `GameActionCall`. The word of `action` picks the fields beside it: the parameters the action declares and, unless it is
 about the world, the `entity` it is asked of. An action may refuse its own parameters by what the game declares
-(`GameAction::find_problem`), as `set_fact` refuses a value its fact does not take.
+(`GameAction::find_problem`), as `set_fact` refuses a value its fact does not take. An action that names an entity that
+is not there does nothing.
 
 ## Rules
 
@@ -137,15 +140,37 @@ states.done.final = true
   others. A state machine takes at most one a tick, so none loops within a tick. The transition's `do` runs first, then
   the new state's `enter`. Each has a name, by which tools show it and a mod changes it.
 - **What reads a state** (`in_state`) wakes on the next tick, as for a fact.
+- **One definition for several entities.** With `subject = true` a state machine runs for an entity, and for any number
+  at once, each in a state of its own:
+
+  ```ltx
+  [state_machine.guard]
+  initial = calm
+  subject = true
+  states.calm.transitions.alarmed = { when.event = hit, to = alarmed, do.1 = { action = add_fact, fact = alarms } }
+  states.alarmed.enter.1 = { action = set_fact, fact = last_alarmed, value = subject }
+  states.alarmed.transitions.calm = { when.after = 30, to = calm }
+
+  [rule.guard_armed]
+  when.event = item_added
+  if = item_count(subject, wpn_ak74) > 0
+  do.1 = { action = start_state_machine, state_machine = guard, entity = subject }
+  ```
+
+  Its conditions and actions name that entity as `subject`, whatever woke them. An event with a `subject` wakes only the
+  state machine of that one, and any other event or change wakes all. `in_state(last_alarmed, guard, calm)` asks for the
+  state of one. It ends as its entity leaves the game, which wakes what reads its state; death does not end it.
+
 - **Starting.** With the game (`autostart`), or by the action `start_state_machine`, on the next tick. One that runs is
   left alone, a finished one starts again.
-- **`WorldStateMachines`** is saved: the state of each by name, and the tick it was entered. A load that no longer finds
-  the state drops the row and says so. One whose definition changed has its transitions evaluated once more, so a time
-  that was shortened and has passed is due at once.
+- **`WorldStateMachines`** is saved: the state of each by name and subject, and the tick it was entered. A load that no
+  longer finds the state, or whose state machine gained or lost its subject, drops the row and says so. One whose
+  definition changed has its transitions evaluated once more, so a time that was shortened and has passed is due at
+  once.
 - **Refused at load:** a state that is not there, a transition out of a final state, one that would be evaluated only
-  once with nothing to fall back on, states that pass to each other without waiting, and an entity its event does not
-  have. A state nothing leads to, one nothing leaves that is not final, a transition another is always taken before, and
-  a state machine nothing starts are warnings.
+  once with nothing to fall back on, states that pass to each other without waiting, an entity its event does not have,
+  and a subject left out where one is needed, or given where none is. A state nothing leads to, one nothing leaves that
+  is not final, a transition another is always taken before, and a state machine nothing starts are warnings.
 
 ## Hooks
 

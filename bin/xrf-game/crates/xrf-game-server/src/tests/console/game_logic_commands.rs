@@ -333,3 +333,74 @@ states.done.final = true
     ["no definition declares a rule 'morning'; did you mean 'mourning'?"]
   );
 }
+
+#[test]
+fn shows_and_moves_a_state_machine_for_each_of_its_subjects() {
+  let GameDefinitions {
+    facts,
+    rules,
+    state_machines,
+    ..
+  } = read_definitions(
+    "\
+[fact.locked]
+
+[state_machine.door]
+initial = shut
+subject = true
+states.shut.transitions.open = { if = not locked and subject == actor, to = open }
+states.open.final = true
+
+[rule.start]
+when.event = death
+do.1 = { action = start_state_machine, state_machine = door, entity = subject }
+",
+  );
+  let mut game: GameState = state();
+  let player: u64 = game.world.player.get_raw();
+  let data = static_data_mut(&mut game);
+
+  data.facts = facts;
+  data.world_rules = rules;
+  data.state_machines = state_machines;
+
+  let mut console: ServerConsole = ServerConsole::over(game);
+  let mut answer = |line: &str| -> Vec<String> { wait_line(&mut console.ask(line)).lines };
+
+  assert_eq!(answer("logic state_machines"), ["door  runs for 0 subjects"]);
+  assert_eq!(
+    answer("logic enter_state door"),
+    ["Not taken: state machine 'door' runs for a subject: give the id of the object"]
+  );
+  assert_eq!(
+    answer("logic enter_state door shut 7"),
+    ["State machine 'door' of 7 enters 'shut'"]
+  );
+  assert_eq!(
+    answer("logic enter_state door open 3"),
+    ["State machine 'door' of 3 enters 'open'"]
+  );
+
+  let list: Vec<String> = answer("logic state_machines");
+
+  assert!(list[0].starts_with("door of 7 stalker_7  in shut for "), "{list:?}");
+  assert_eq!(list[1], "door of 3 stalker_3  finished in open");
+  assert_eq!(answer("logic state_machine door")[0], "door: runs for 2 subjects");
+
+  let shown: Vec<String> = answer("logic state_machine door 7");
+
+  assert!(shown[0].starts_with("door of 7 stalker_7: in shut for "), "{shown:?}");
+  assert_eq!(
+    shown.last().map(String::as_str),
+    Some(
+      format!("> open: shut -> open, if not locked and subject == actor; subject == actor reads 7 and {player}")
+        .as_str()
+    )
+  );
+  assert!(answer("logic trace door")[0].ends_with(": door of 3 stalker_3 starts in open, asked for"));
+  assert!(
+    answer("logic stats door")
+      .iter()
+      .any(|line| line.contains("door of 7 stalker_7 shut -> open"))
+  );
+}

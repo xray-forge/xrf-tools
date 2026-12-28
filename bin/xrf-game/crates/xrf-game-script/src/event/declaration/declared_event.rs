@@ -28,6 +28,11 @@ impl DeclaredEvent {
       .collect()
   }
 
+  /// Returns whether it is about somebody or something.
+  pub(crate) fn has_subject(&self) -> bool {
+    self.roles.iter().any(|role| role.get_name() == ExpressionRole::SUBJECT)
+  }
+
   /// Describes its roles, quoted: `'subject', 'killer'`; `none` without any.
   pub fn describe_roles(&self) -> String {
     if self.roles.is_empty() {

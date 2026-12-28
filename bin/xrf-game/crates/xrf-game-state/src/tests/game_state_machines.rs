@@ -2,7 +2,9 @@
 
 use std::time::Duration;
 
+use xrf_game_facts::{FactValue, FactValues};
 use xrf_game_loop::{LoopState, LoopStepper};
+use xrf_game_objects::ObjectId;
 use xrf_game_script::LogicSource;
 use xrf_game_serialization::{StateKeyChanges, StateReadNote};
 
@@ -11,6 +13,8 @@ use crate::fixtures::fixture_states::{state, static_data_mut, world_command};
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
+use crate::state::game_emit_event_command::GameEmitEventCommand;
+use crate::state::game_enter_state_command::GameEnterStateCommand;
 use crate::state::game_saved::GameSaved;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
@@ -45,6 +49,7 @@ do.1 = { action = set_fact, fact = paid }
 fn open(definitions: &str) -> GameState {
   let GameDefinitions {
     facts,
+    events,
     rules,
     state_machines,
     ..
@@ -53,6 +58,7 @@ fn open(definitions: &str) -> GameState {
   let data = static_data_mut(&mut game);
 
   data.facts = facts;
+  data.events = events;
   data.world_rules = rules;
   data.state_machines = state_machines;
 
@@ -67,10 +73,43 @@ fn set(fact: &str, value: &str) -> GameCommand {
 }
 
 fn enter(state_machine: &str, state: Option<&str>) -> GameCommand {
-  world_command(GameWorldCommand::EnterState {
+  world_command(GameWorldCommand::EnterState(GameEnterStateCommand {
     state_machine: String::from(state_machine),
+    subject: None,
     state: state.map(String::from),
-  })
+  }))
+}
+
+/// Starts the state machine `state_machine` for the object `subject`.
+fn start_for(state_machine: &str, subject: u64) -> GameCommand {
+  world_command(GameWorldCommand::EnterState(GameEnterStateCommand {
+    state_machine: String::from(state_machine),
+    subject: Some(subject),
+    state: None,
+  }))
+}
+
+fn emit(event: &str, subject: Option<u64>) -> GameCommand {
+  world_command(GameWorldCommand::EmitEvent(GameEmitEventCommand {
+    event: String::from(event),
+    roles: subject
+      .into_iter()
+      .map(|subject| (String::from("subject"), subject))
+      .collect(),
+  }))
+}
+
+/// Returns the state of the state machine `name` for each subject, in subject order: `3 shut`.
+fn list_states(game: &GameState, name: &str) -> Vec<String> {
+  let id = game.static_data.state_machines.find(name).expect("a state machine");
+
+  game
+    .progress
+    .state_machines
+    .list_instances(id)
+    .iter()
+    .map(|row| format!("{} {}", row.id.subject.expect("a subject"), row.state))
+    .collect()
 }
 
 fn step(stepper: &mut LoopStepper<GameState>, ticks: usize) {
@@ -79,7 +118,7 @@ fn step(stepper: &mut LoopStepper<GameState>, ticks: usize) {
   }
 }
 
-/// Returns what fired, oldest first: `12 quest scanning`, or `13 reward` for a rule.
+/// Returns what fired, oldest first: `12 quest scanning`, `12 door open 7` for a subject, or `13 reward` for a rule.
 fn list_fired(game: &GameState) -> Vec<String> {
   let data = &game.static_data;
   let mut fired: Vec<String> = game
@@ -87,10 +126,11 @@ fn list_fired(game: &GameState) -> Vec<String> {
     .iter()
     .map(|firing| match &firing.source {
       LogicSource::Rule(rule) => format!("{} {}", firing.tick, data.world_rules.get(*rule).expect("a rule").name),
-      LogicSource::StateMachine { state_machine, to, .. } => {
-        let name: &str = &data.state_machines.get(*state_machine).expect("a state machine").name;
+      LogicSource::StateMachine { id, to, .. } => {
+        let name: &str = &data.state_machines.get(id.state_machine).expect("a state machine").name;
+        let subject: String = id.subject.map(|subject| format!(" {subject}")).unwrap_or_default();
 
-        format!("{} {name} {to}", firing.tick)
+        format!("{} {name} {to}{subject}", firing.tick)
       }
     })
     .collect();
@@ -364,5 +404,212 @@ states.beaten.final = true
       "8 pulse beaten",
     ],
     "the time of an earlier stay in the state is not counted"
+  );
+}
+
+/// Doors that open at a hit on each, shut again and are sealed by an alarm for all.
+const DOORS: &str = "\
+[event.alarm]
+
+[fact.last]
+type = entity
+
+[fact.opened]
+type = integer
+
+[fact.seen]
+
+[state_machine.door]
+initial = shut
+subject = true
+transitions.sealed = { when.event = alarm, to = sealed }
+states.shut.transitions.open = { when.event = hit, to = open, do.1 = { action = set_fact, fact = last, value = subject } }
+states.open.enter.1 = { action = add_fact, fact = opened }
+states.open.transitions.shut = { when.after = 0.03, if = subject == last, to = shut }
+states.sealed.final = true
+
+[rule.start]
+when.event = death
+do.1 = { action = start_state_machine, state_machine = door, entity = subject }
+
+[rule.alarmed]
+when.event = hit
+if = opened == 1000
+do.1 = { action = emit_event, event = alarm }
+
+[rule.watch]
+if = in_state(last, door, open)
+do.1 = { action = set_fact, fact = seen }
+";
+
+fn get(game: &GameState, name: &str) -> FactValue {
+  let definitions = &game.static_data.facts;
+
+  FactValues::new(definitions, &game.progress.facts)
+    .get(definitions.find(name).expect("a fact"))
+    .cloned()
+    .expect("a value")
+}
+
+#[test]
+fn runs_one_definition_for_several_subjects_each_moved_by_its_own_events() {
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, open(DOORS));
+
+  stepper
+    .step([start_for("door", 7), start_for("door", 3)])
+    .expect("a step");
+  stepper.step([emit("hit", Some(7))]).expect("a step");
+  step(&mut stepper, 1);
+
+  assert_eq!(list_states(stepper.get_state(), "door"), ["3 shut", "7 open"]);
+  assert_eq!(
+    get(stepper.get_state(), "last"),
+    FactValue::Entity(Some(ObjectId::of_index(7)))
+  );
+  assert_eq!(get(stepper.get_state(), "seen"), FactValue::Boolean(true));
+
+  // A hit on somebody without a door, and one on nobody, open none; the alarm is about nobody and concerns all.
+  stepper.step([emit("hit", Some(2)), emit("hit", None)]).expect("a step");
+  step(&mut stepper, 3);
+  assert_eq!(list_states(stepper.get_state(), "door"), ["3 shut", "7 shut"]);
+  stepper.step([emit("alarm", None)]).expect("a step");
+
+  assert_eq!(
+    list_fired(stepper.get_state()),
+    [
+      "0 door shut 7",
+      "0 door shut 3",
+      "1 door open 7",
+      "2 watch",
+      "4 door shut 7",
+      "7 door sealed 3",
+      "7 door sealed 7",
+    ]
+  );
+  assert_eq!(get(stepper.get_state(), "opened"), FactValue::Integer(1));
+}
+
+#[test]
+fn starts_for_the_entity_of_an_action_and_refuses_a_subject_too_many_or_missing() {
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, open(DOORS));
+
+  stepper.step([emit("death", Some(7))]).expect("a step");
+  step(&mut stepper, 1);
+  // It runs already, so this one changes nothing.
+  stepper
+    .step([emit("hit", Some(7)), emit("death", Some(7))])
+    .expect("a step");
+  step(&mut stepper, 1);
+  assert_eq!(list_states(stepper.get_state(), "door"), ["7 open"]);
+
+  let refused =
+    |definitions: &str, command: GameCommand| -> String { format!("{:?}", open(definitions).apply(command)) };
+
+  assert!(refused(DOORS, enter("door", None)).contains("MissingSubject"));
+  assert!(refused(DOORS, start_for("door", 90_000)).contains("SubjectNotFound"));
+  assert!(refused(QUEST, start_for("quest", 7)).contains("UnexpectedSubject"));
+}
+
+#[test]
+fn ends_with_its_subject_and_tells_who_asks_for_its_state() {
+  const WATCHED: &str = "\
+[fact.guard]
+type = entity
+
+[fact.lost]
+
+[state_machine.post]
+initial = held
+subject = true
+states.held.transitions.held = { when.every = 0.02, to = held }
+
+[rule.posted]
+when.event = death
+do.1 = { action = start_state_machine, state_machine = post, entity = subject }
+
+[rule.lost]
+if = guard != none and not in_state(guard, post, held)
+do.1 = { action = set_fact, fact = lost }
+";
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, open(WATCHED));
+
+  stepper
+    .step([start_for("post", 7), start_for("post", 3)])
+    .expect("a step");
+  stepper.step([set("guard", "7")]).expect("a step");
+  step(&mut stepper, 1);
+  assert_eq!(get(stepper.get_state(), "lost"), FactValue::Boolean(false));
+
+  let tick: u64 = stepper.get_time().tick;
+
+  stepper
+    .restore(tick, |game| {
+      assert!(game.release(ObjectId::of_index(7)));
+
+      Ok(())
+    })
+    .expect("released");
+  assert_eq!(list_states(stepper.get_state(), "post"), ["3 held"]);
+
+  step(&mut stepper, 6);
+  assert_eq!(get(stepper.get_state(), "lost"), FactValue::Boolean(true));
+
+  let last: Vec<String> = list_fired(stepper.get_state());
+
+  assert!(last.iter().any(|line| line.ends_with("post held 3")), "{last:?}");
+  assert!(
+    !last.iter().any(|line| line.ends_with("post held 7")
+      && line
+        .split(' ')
+        .next()
+        .is_some_and(|at| at.parse::<u64>().is_ok_and(|at| at > tick))),
+    "{last:?}"
+  );
+}
+
+#[test]
+fn a_save_keeps_each_subject_and_a_load_drops_those_a_definition_takes_no_more() {
+  let mut played: LoopStepper<GameState> = LoopStepper::new(TICK, open(DOORS));
+
+  played
+    .step([start_for("door", 7), start_for("door", 3)])
+    .expect("a step");
+  played.step([emit("hit", Some(7))]).expect("a step");
+
+  let body: Vec<u8> = encode(played.get_state());
+  let mut loaded: LoopStepper<GameState> = LoopStepper::new(TICK, open(DOORS));
+
+  loaded
+    .restore(played.get_time().tick, |game| {
+      *game = load(DOORS, &body);
+
+      Ok(())
+    })
+    .expect("restored");
+
+  for _ in 0..5 {
+    let tick: u64 = played.get_time().tick;
+
+    assert_eq!(
+      GameStateDigest::of(tick, loaded.get_state()),
+      GameStateDigest::of(tick, played.get_state())
+    );
+    step(&mut played, 1);
+    step(&mut loaded, 1);
+  }
+
+  assert_eq!(list_states(loaded.get_state(), "door"), ["3 shut", "7 shut"]);
+
+  let single: &str = "[state_machine.door]\ninitial = shut\nautostart = true\nstates.shut.final = true\n";
+  let mut other: GameState = open(single);
+  let (mut saved, _): (GameSaved, Vec<StateReadNote>) = other.read_saved(&body).expect("read");
+  let dropped: Vec<String> = saved.reconcile(&other.static_data, &StateKeyChanges::default());
+
+  assert_eq!(
+    dropped,
+    [
+      "State machine 'door' is not started: it runs for no subject any more, and ran for 3",
+      "State machine 'door' is not started: it runs for no subject any more, and ran for 7",
+    ]
   );
 }

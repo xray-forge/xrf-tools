@@ -12,9 +12,11 @@ use crate::read::logic::state_machine::game_state_machine_read::GameStateMachine
 pub(crate) struct GameLogicStateMachineArguments {
   /// Name of the state machine, as `logic state_machines` lists it
   pub(crate) name: String,
+  /// Id of the object it runs for, which `logic state_machines` lists; its graph alone without it
+  pub(crate) subject: Option<u64>,
 }
 
-/// `logic state_machine <name>`: shows one state machine. Development runs only.
+/// `logic state_machine <name> [subject]`: shows one state machine. Development runs only.
 pub(crate) struct GameLogicStateMachineCommand;
 
 impl CommandDeclaration for GameLogicStateMachineCommand {
@@ -29,6 +31,8 @@ impl CommandDeclaration for GameLogicStateMachineCommand {
 
 impl ConsoleDeclaration<GameServerFamily> for GameLogicStateMachineCommand {
   fn run(line: &mut GameServerLine<'_>, arguments: GameLogicStateMachineArguments) -> ConsoleReply {
-    line.ask(GameStateMachineRead { name: arguments.name })
+    let GameLogicStateMachineArguments { name, subject } = arguments;
+
+    line.ask(GameStateMachineRead { name, subject })
   }
 }

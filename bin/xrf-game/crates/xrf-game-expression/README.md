@@ -28,7 +28,9 @@ facts, and [xrf-game-script](../xrf-game-script/README.md) the functions.
   and `xrf-game-facts` refuses such a definition. Who names a role keeps it apart from the facts.
 - A function is called with its arguments in brackets, split by commas, and its answer is tested as a fact of the same
   type is. A number with a fraction is compared as an integer is: `health(actor) < 0.5`.
-- A function about an entity takes it first, as in `is_alive(guide)`.
+- A function about an entity takes it first, as in `is_alive(guide)`. Where a function
+  takes one optionally, the first argument is the entity when there is one more than its parameters
+  (`ExpressionEntityArgument`).
 - `chance(0.3)` holds in 3 of 10 draws.
 
 **Every `chance` of one evaluation compares the same number.** Cases of `chance(0.33)`, `chance(0.66)` and no condition

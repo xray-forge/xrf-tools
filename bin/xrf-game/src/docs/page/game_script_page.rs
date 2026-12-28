@@ -69,6 +69,7 @@ impl GameScriptPage {
     let subject: &str = match subject {
       GameScriptSubject::None => "on the world",
       GameScriptSubject::Entity => "on an object, its first argument",
+      GameScriptSubject::OptionalEntity => "on the world, or on an object given as its first argument",
     };
     let mut text: String = format!(
       "\n## `{name}`\n\n{}\n\n{kind} {subject}.\n",

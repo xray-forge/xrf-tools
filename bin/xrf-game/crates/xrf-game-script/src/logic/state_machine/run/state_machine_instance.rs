@@ -1,12 +1,12 @@
 use xrf_game_serialization::StateSerialize;
 
-use crate::logic::state_machine::declared::state_machine_id::StateMachineId;
+use crate::logic::state_machine::run::state_machine_instance_id::StateMachineInstanceId;
 
-/// State of one state machine that has started.
+/// State of one state machine that has started, for its subject if it runs for one.
 #[derive(Clone, Debug, Eq, PartialEq, StateSerialize)]
 pub struct StateMachineInstance {
   #[state(required)]
-  pub state_machine: StateMachineId,
+  pub id: StateMachineInstanceId,
   /// Name of the state, kept by name so that a save outlives a change of the state machine's other states.
   #[state(required)]
   pub state: String,

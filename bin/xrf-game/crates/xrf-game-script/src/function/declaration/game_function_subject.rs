@@ -2,7 +2,8 @@ use xrf_game_objects::ObjectId;
 
 use crate::function::declaration::game_function_subject_kind::GameFunctionSubjectKind;
 
-/// What a function is called on: an object by its id, or `()` for one about the world.
+/// What a function is called on: an object by its id, `()` for one about the world, or an `Option` for one about
+/// either.
 pub trait GameFunctionSubject: Sized {
   const KIND: GameFunctionSubjectKind;
 
@@ -15,6 +16,14 @@ impl GameFunctionSubject for ObjectId {
 
   fn from_entity(entity: Option<ObjectId>) -> Option<Self> {
     entity
+  }
+}
+
+impl GameFunctionSubject for Option<ObjectId> {
+  const KIND: GameFunctionSubjectKind = GameFunctionSubjectKind::OptionalEntity;
+
+  fn from_entity(entity: Option<ObjectId>) -> Option<Self> {
+    Some(entity)
   }
 }
 

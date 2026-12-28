@@ -6,8 +6,8 @@ use crate::logic::wake::world_read::WorldRead;
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct WorldChange {
   pub read: WorldRead,
-  /// Object it happened to: who came to hold an item or lost it, the volume, or the creature. `None` for a fact and a
-  /// state machine.
+  /// Object it happened to: who came to hold an item or lost it, the volume, the creature, or the subject of a state
+  /// machine. `None` for a fact and a state machine without one.
   pub object: Option<ObjectId>,
 }
 

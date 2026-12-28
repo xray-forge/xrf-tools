@@ -1,12 +1,12 @@
 use xrf_game_serialization::StateSerialize;
 
-use crate::logic::state_machine::declared::state_machine_id::StateMachineId;
+use crate::logic::state_machine::run::state_machine_instance_id::StateMachineInstanceId;
 
 /// State machine that enters a state on the next tick, whatever state it is in.
 #[derive(Clone, Debug, Eq, PartialEq, StateSerialize)]
 pub(crate) struct StateMachineRequest {
   #[state(required)]
-  pub(crate) state_machine: StateMachineId,
+  pub(crate) id: StateMachineInstanceId,
   #[state(required)]
   pub(crate) state: String,
 }

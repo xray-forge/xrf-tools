@@ -4,6 +4,7 @@ use xrf_game_expression::Condition;
 use xrf_text::EditDistance;
 
 use crate::event::declaration::event_definitions::EventDefinitions;
+use crate::function::action::game_action_call::GameActionCall;
 use crate::logic::condition::condition_reads::ConditionReads;
 use crate::logic::condition::logic_roles::LogicRoles;
 use crate::logic::state_machine::declared::declared_state::DeclaredState;
@@ -27,15 +28,30 @@ impl<'m> StateMachineChecks<'m> {
   /// be evaluated, states that pass to each other for ever, and entities nobody plays. Returns whether nothing is.
   pub(crate) fn check(&self, loader: &mut DefinitionLoader) -> bool {
     let name: &str = &self.state_machine.name;
-    let roles: LogicRoles<'_> = LogicRoles { events: self.events };
+    let roles: LogicRoles<'_> = LogicRoles {
+      events: self.events,
+      has_subject: self.state_machine.has_subject,
+    };
     let mut failures: Vec<(String, String)> = Vec::new();
 
     if let Some(problem) = self.find_state_problem(&self.state_machine.initial) {
       failures.push((String::from("initial"), problem));
     }
 
+    if self.state_machine.is_autostart && self.state_machine.has_subject {
+      failures.push((
+        String::from("autostart"),
+        String::from("names no subject to start for: start it by the action 'start_state_machine' with an 'entity'"),
+      ));
+    }
+
     for state in &self.state_machine.states {
-      let enter_problem: Option<String> = if state.enter.iter().any(|action| action.list_roles().next().is_some()) {
+      let enter_problem: Option<String> = if state
+        .enter
+        .iter()
+        .flat_map(GameActionCall::list_roles)
+        .any(|role| !roles.is_own_subject(role))
+      {
         Some(String::from(
           "names an entity of an event, and any transition may lead here: write it in a transition's 'do'",
         ))

@@ -1,4 +1,5 @@
 use xrf_game_definition::DefinitionReader;
+use xrf_game_expression::ExpressionEntity;
 use xrf_game_objects::ObjectId;
 
 use crate::api::game_object_api::GameObjectApi;
@@ -21,6 +22,8 @@ pub(crate) struct ReadAction {
   pub(crate) run: Box<BoundAction>,
   /// Name of the state machine it starts, if it starts one.
   pub(crate) started: Option<String>,
+  /// Entities its parameters name.
+  pub(crate) entities: Vec<ExpressionEntity>,
   /// Event it emits, if it emits one.
   pub(crate) emitted: Option<EmitEventAction>,
 }
@@ -41,6 +44,10 @@ impl GameActionBinding {
 
     Some(ReadAction {
       started: action.get_started().map(String::from),
+      entities: reader
+        .get_scope()
+        .map(|scope| action.list_entities(scope))
+        .unwrap_or_default(),
       emitted: action.get_emitted().cloned(),
       run: Box::new(move |api, entity| F::Subject::from_entity(entity).is_some_and(|subject| action.run(api, subject))),
     })

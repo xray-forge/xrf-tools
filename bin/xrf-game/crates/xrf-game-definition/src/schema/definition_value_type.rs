@@ -11,6 +11,8 @@ pub enum DefinitionValueType {
   Number,
   /// Whole number from 0.
   Whole,
+  /// Whole number, which may be below 0.
+  Integer,
   /// Three numbers split by commas, such as a position or a colour.
   Vector,
   /// `true` or `false`.
@@ -40,10 +42,12 @@ impl DefinitionValueType {
   /// Returns whether `left` and `right` read into the same value, comparing numbers by value rather than by spelling.
   pub(crate) fn is_same(&self, left: &str, right: &str) -> bool {
     match self {
-      Self::Number | Self::Whole | Self::NumberOrChoice(_) => match (f32::parse(left), f32::parse(right)) {
-        (Ok(left), Ok(right)) => left == right,
-        _ => left == right,
-      },
+      Self::Number | Self::Whole | Self::Integer | Self::NumberOrChoice(_) => {
+        match (f32::parse(left), f32::parse(right)) {
+          (Ok(left), Ok(right)) => left == right,
+          _ => left == right,
+        }
+      }
       Self::Vector => matches!((Vec3::parse(left), Vec3::parse(right)), (Ok(left), Ok(right)) if left == right),
       Self::Flag | Self::Text | Self::Choice(_) | Self::Reference(_) | Self::Condition | Self::Entity => left == right,
     }

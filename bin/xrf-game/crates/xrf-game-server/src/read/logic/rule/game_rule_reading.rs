@@ -1,3 +1,4 @@
+use xrf_game_expression::ExpressionRoles;
 use xrf_game_loop::LoopStepper;
 use xrf_game_script::{DeclaredRule, LogicId, LogicStats, LogicTraceEntry, RuleId, RuleTrigger};
 use xrf_game_state::GameState;
@@ -36,7 +37,7 @@ impl GameRuleReading {
         .collect(),
       failing: match (&rule.condition, &rule.trigger) {
         (Some(condition), RuleTrigger::Reads(_) | RuleTrigger::Changed(_) | RuleTrigger::Interval(_)) => {
-          GameConditionText::list(stepper, condition)
+          GameConditionText::list(stepper, condition, &ExpressionRoles::default())
         }
         _ => Vec::new(),
       },

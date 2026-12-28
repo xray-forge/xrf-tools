@@ -1,4 +1,5 @@
 use xrf_game_definition::{Definition, DefinitionReference};
+use xrf_game_objects::ObjectId;
 
 use crate::api::game_query_context::GameQueryContext;
 use crate::function::expression::game_function_read::GameFunctionRead;
@@ -6,8 +7,9 @@ use crate::function::game_condition::GameCondition;
 use crate::logic::state_machine::written::state_machine_definition::StateMachineKind;
 use crate::logic::wake::world_read::WorldRead;
 
-/// Whether a state machine is in a state. False for a state machine that has not started. A finished state machine
-/// stays in its final state.
+/// Whether a state machine is in a state. One that runs for a subject is asked with that entity first:
+/// `in_state(guide, door, open)`. False for a state machine that has not started. A finished state machine stays in its
+/// final state.
 #[derive(Clone, Debug, Definition)]
 pub struct InStateCondition {
   /// State machine it asks about.
@@ -19,16 +21,16 @@ pub struct InStateCondition {
 impl GameCondition for InStateCondition {
   const NAME: &'static str = "in_state";
 
-  type Subject = ();
+  type Subject = Option<ObjectId>;
 
   fn get_read(&self) -> GameFunctionRead {
     GameFunctionRead::Tracked(WorldRead::of_state_machine(self.state_machine.get_name()))
   }
 
-  fn holds(&self, context: &GameQueryContext<'_>, (): ()) -> bool {
+  fn holds(&self, context: &GameQueryContext<'_>, subject: Option<ObjectId>) -> bool {
     context
       .state_machines
-      .find_state(self.state_machine.get_name())
+      .find_state(self.state_machine.get_name(), subject)
       .is_some_and(|row| row.state == self.state)
   }
 }

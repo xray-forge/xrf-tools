@@ -10,6 +10,8 @@ use crate::function::action::game_action_call::GameActionCall;
 /// Check of the entities that a rule or a transition names, and of the events its actions emit.
 pub(crate) struct LogicRoles<'e> {
   pub(crate) events: &'e EventDefinitions,
+  /// Whether what is checked runs for a subject of its own, which it may name whatever it waits for.
+  pub(crate) has_subject: bool,
 }
 
 impl LogicRoles<'_> {
@@ -40,13 +42,21 @@ impl LogicRoles<'_> {
       .chain(actions.iter().flat_map(GameActionCall::list_roles))
       .collect();
 
-    named.into_iter().find(|role| !roles.contains(role)).map(|role| {
-      format!(
-        "names '{}', which only what waits for {} has",
-        role.get_name(),
-        self.describe_events(role)
-      )
-    })
+    named
+      .into_iter()
+      .find(|role| !roles.contains(role) && !self.is_own_subject(role))
+      .map(|role| {
+        format!(
+          "names '{}', which only what waits for {} has",
+          role.get_name(),
+          self.describe_events(role)
+        )
+      })
+  }
+
+  /// Returns whether `role` is the subject that what is checked runs for.
+  pub(crate) fn is_own_subject(&self, role: &ExpressionRole) -> bool {
+    self.has_subject && role.get_name() == ExpressionRole::SUBJECT
   }
 
   /// Returns the events that have an entity of `role`, quoted: `'hit' or 'death'`. `an event` for the subject, which

@@ -2123,7 +2123,7 @@
         "name": "logic enter_state",
         "about": "puts a state machine in a state on the next tick, whatever state it is in, and runs the actions of entering it. Starts one that has not started. Saves keep it",
         "availability": "development",
-        "usage": "<state_machine> [state]",
+        "usage": "<state_machine> [state] [subject]",
         "input": {
           "additionalProperties": false,
           "properties": {
@@ -2138,6 +2138,12 @@
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
+            },
+            "subject": {
+              "description": "Id of the object it runs for, which `find` shows; only for a state machine that runs for a subject",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
             }
           },
           "required": [
@@ -2215,7 +2221,7 @@
         "name": "logic state_machine",
         "about": "shows a state machine: the state it is in, its states and transitions, and what each transition out of that state, marked >, still waits for",
         "availability": "development",
-        "usage": "<name>",
+        "usage": "<name> [subject]",
         "input": {
           "additionalProperties": false,
           "properties": {
@@ -2224,6 +2230,12 @@
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
+            },
+            "subject": {
+              "description": "Id of the object it runs for, which `logic state_machines` lists; its graph alone without it",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
             }
           },
           "required": [
@@ -2236,7 +2248,7 @@
       },
       {
         "name": "logic state_machines",
-        "about": "lists the world's state machines, such as quests, at most 50: the state each is in and for how long, those running first",
+        "about": "lists the world's state machines, such as quests, at most 50: the state each is in and for how long, those running first. One that runs for a subject has a line for each",
         "availability": "development",
         "usage": "[text]",
         "input": {
@@ -8549,6 +8561,12 @@
             "maxLength": 200,
             "minLength": 1,
             "type": "string"
+          },
+          "subject": {
+            "description": "Id of the object it runs for, as `state_machines` lists it; its graph alone without it",
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
           }
         },
         "required": [
@@ -8622,6 +8640,45 @@
     "simulation": {
       "functions": [
         {
+          "name": "add_fact",
+          "kind": "action",
+          "subject": "none",
+          "about": "Adds to an integer fact of the world, such as a count of items brought. A sum past the range of an integer stays at its end.",
+          "parameters": [
+            {
+              "name": "fact",
+              "about": "Fact to add to.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "fact",
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "amount",
+              "about": "Amount to add, below 0 to take away.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "integer"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "1",
+              "required": false
+            }
+          ],
+          "result": null
+        },
+        {
           "name": "emit_event",
           "kind": "action",
           "subject": "none",
@@ -8679,8 +8736,8 @@
         {
           "name": "in_state",
           "kind": "condition",
-          "subject": "none",
-          "about": "Whether a state machine is in a state. False for a state machine that has not started. A finished state machine stays in its final state.",
+          "subject": "optional_entity",
+          "about": "Whether a state machine is in a state. One that runs for a subject is asked with that entity first: `in_state(guide, door, open)`. False for a state machine that has not started. A finished state machine stays in its final state.",
           "parameters": [
             {
               "name": "state_machine",
@@ -8876,7 +8933,7 @@
           "name": "set_fact",
           "kind": "action",
           "subject": "none",
-          "about": "Sets a fact of the world, which saves keep. A value the fact does not take changes nothing.",
+          "about": "Sets a fact of the world, which saves keep. A value the fact does not take, or an entity that is not there, changes nothing.",
           "parameters": [
             {
               "name": "fact",
@@ -8895,7 +8952,7 @@
             },
             {
               "name": "value",
-              "about": "New value, as the fact's definition writes its default. A boolean without one becomes true.",
+              "about": "New value, as the fact's definition writes its default. A boolean without one becomes true. A fact that holds an entity takes `none`, `actor`, a role such as `subject`, or another fact that holds one.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -8948,8 +9005,8 @@
         {
           "name": "start_state_machine",
           "kind": "action",
-          "subject": "none",
-          "about": "Starts a state machine in its initial state on the next tick. A state machine that runs already is left as it is, and a finished one starts again.",
+          "subject": "optional_entity",
+          "about": "Starts a state machine in its initial state on the next tick, for the `entity` if it runs for a subject. A state machine that runs already is left as it is, and a finished one starts again.",
           "parameters": [
             {
               "name": "state_machine",
@@ -13074,6 +13131,7 @@
               "value": {
                 "schema": {
                   "enum": [
+                    "add_fact",
                     "emit_event",
                     "knock_down",
                     "launch",
@@ -13088,6 +13146,10 @@
                 "reference": null,
                 "words": [
                   {
+                    "name": "add_fact",
+                    "about": "Adds to an integer fact of the world, such as a count of items brought. A sum past the range of an integer stays at its end."
+                  },
+                  {
                     "name": "emit_event",
                     "about": "Emits an event that a definition declares. Rules and state machines hear it on the next tick."
                   },
@@ -13101,7 +13163,7 @@
                   },
                   {
                     "name": "set_fact",
-                    "about": "Sets a fact of the world, which saves keep. A value the fact does not take changes nothing."
+                    "about": "Sets a fact of the world, which saves keep. A value the fact does not take, or an entity that is not there, changes nothing."
                   },
                   {
                     "name": "set_health",
@@ -13113,7 +13175,7 @@
                   },
                   {
                     "name": "start_state_machine",
-                    "about": "Starts a state machine in its initial state on the next tick. A state machine that runs already is left as it is, and a finished one starts again."
+                    "about": "Starts a state machine in its initial state on the next tick, for the `entity` if it runs for a subject. A state machine that runs already is left as it is, and a finished one starts again."
                   }
                 ]
               },
@@ -13124,6 +13186,41 @@
           "variants": {
             "field": "action",
             "variants": [
+              {
+                "name": "add_fact",
+                "fields": [
+                  {
+                    "name": "fact",
+                    "about": "Fact to add to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "fact",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "amount",
+                    "about": "Amount to add, below 0 to take away.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "integer"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": "1",
+                    "required": false
+                  }
+                ]
+              },
               {
                 "name": "emit_event",
                 "fields": [
@@ -13262,7 +13359,7 @@
                   },
                   {
                     "name": "value",
-                    "about": "New value, as the fact's definition writes its default. A boolean without one becomes true.",
+                    "about": "New value, as the fact's definition writes its default. A boolean without one becomes true. A fact that holds an entity takes `none`, `actor`, a role such as `subject`, or another fact that holds one.",
                     "shape": "value",
                     "value": {
                       "schema": {
@@ -13340,6 +13437,22 @@
                 "name": "start_state_machine",
                 "fields": [
                   {
+                    "name": "entity",
+                    "about": "Entity it is done for, if it is for one.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": false
+                  },
+                  {
                     "name": "state_machine",
                     "about": "State machine to start.",
                     "shape": "value",
@@ -13369,7 +13482,7 @@
             ""
           ],
           "container": "single",
-          "about": "A state machine: something of the world that is in one state at a time, such as a quest or a door. Saves keep the state.",
+          "about": "A state machine: something of the world that is in one state at a time, such as a quest, or each door of a level. Saves keep the state.",
           "fields": [
             {
               "name": "initial",
@@ -13389,6 +13502,21 @@
             {
               "name": "autostart",
               "about": "Whether it starts with the game, or as soon as a save made without it is loaded. Any other starts by the action `start_state_machine`.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
+              "required": false
+            },
+            {
+              "name": "subject",
+              "about": "Whether it runs for an entity, its subject, and for several at once, each in a state of its own. Its conditions and actions name that entity as `subject`, and an event about another one does not wake it. It ends when the entity leaves the game.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -13429,7 +13557,7 @@
           "fields": [
             {
               "name": "enter",
-              "about": "Actions run each time the state is entered, in order. They name no `subject`, as any transition may lead here.",
+              "about": "Actions run each time the state is entered, in order. They name no entity of an event, as any transition may lead here.",
               "shape": "records",
               "part": "states.name.enter",
               "default": null,
@@ -13476,6 +13604,7 @@
               "value": {
                 "schema": {
                   "enum": [
+                    "add_fact",
                     "emit_event",
                     "knock_down",
                     "launch",
@@ -13490,6 +13619,10 @@
                 "reference": null,
                 "words": [
                   {
+                    "name": "add_fact",
+                    "about": "Adds to an integer fact of the world, such as a count of items brought. A sum past the range of an integer stays at its end."
+                  },
+                  {
                     "name": "emit_event",
                     "about": "Emits an event that a definition declares. Rules and state machines hear it on the next tick."
                   },
@@ -13503,7 +13636,7 @@
                   },
                   {
                     "name": "set_fact",
-                    "about": "Sets a fact of the world, which saves keep. A value the fact does not take changes nothing."
+                    "about": "Sets a fact of the world, which saves keep. A value the fact does not take, or an entity that is not there, changes nothing."
                   },
                   {
                     "name": "set_health",
@@ -13515,7 +13648,7 @@
                   },
                   {
                     "name": "start_state_machine",
-                    "about": "Starts a state machine in its initial state on the next tick. A state machine that runs already is left as it is, and a finished one starts again."
+                    "about": "Starts a state machine in its initial state on the next tick, for the `entity` if it runs for a subject. A state machine that runs already is left as it is, and a finished one starts again."
                   }
                 ]
               },
@@ -13526,6 +13659,41 @@
           "variants": {
             "field": "action",
             "variants": [
+              {
+                "name": "add_fact",
+                "fields": [
+                  {
+                    "name": "fact",
+                    "about": "Fact to add to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "fact",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "amount",
+                    "about": "Amount to add, below 0 to take away.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "integer"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": "1",
+                    "required": false
+                  }
+                ]
+              },
               {
                 "name": "emit_event",
                 "fields": [
@@ -13664,7 +13832,7 @@
                   },
                   {
                     "name": "value",
-                    "about": "New value, as the fact's definition writes its default. A boolean without one becomes true.",
+                    "about": "New value, as the fact's definition writes its default. A boolean without one becomes true. A fact that holds an entity takes `none`, `actor`, a role such as `subject`, or another fact that holds one.",
                     "shape": "value",
                     "value": {
                       "schema": {
@@ -13741,6 +13909,22 @@
               {
                 "name": "start_state_machine",
                 "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done for, if it is for one.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": false
+                  },
                   {
                     "name": "state_machine",
                     "about": "State machine to start.",

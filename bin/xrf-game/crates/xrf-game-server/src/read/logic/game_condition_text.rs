@@ -13,12 +13,12 @@ impl GameConditionText {
   /// Random domain of the draws of a `chance` a tool shows. The game draws its own when it evaluates the condition.
   const RANDOM_DOMAIN: u64 = RandomAddress::domain("logic.reading");
 
-  /// Returns the terms of `condition` that do not hold now, while it does not: `robbed reads false`.
-  pub(crate) fn list(stepper: &LoopStepper<GameState>, condition: &Condition) -> Vec<String> {
+  /// Returns the terms of `condition` that do not hold now for `roles`, while it does not: `robbed reads false`.
+  pub(crate) fn list(stepper: &LoopStepper<GameState>, condition: &Condition, roles: &ExpressionRoles) -> Vec<String> {
     let state: &GameState = stepper.get_state();
     let report = condition.report(&ExpressionContext {
       values: &state.get_query_context(),
-      roles: ExpressionRoles::default(),
+      roles: roles.clone(),
       seed: state.world.random.get_seed(),
       address: RandomAddress {
         domain: Self::RANDOM_DOMAIN,

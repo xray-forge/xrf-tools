@@ -1,5 +1,7 @@
 use xrf_game_definition::{DefinitionArguments, DefinitionNames};
-use xrf_game_expression::{ExpressionArgumentError, ExpressionCall, ExpressionFunction, ExpressionFunctions};
+use xrf_game_expression::{
+  ExpressionArgumentError, ExpressionCall, ExpressionEntityArgument, ExpressionFunction, ExpressionFunctions,
+};
 use xrf_text::EditDistance;
 
 use crate::function::declaration::game_function_declaration::GameFunctionDeclaration;
@@ -59,7 +61,13 @@ impl ExpressionFunctions for GameExpressionFunctions<'_> {
 
     Ok(ExpressionFunction {
       r#type: binding.r#type,
-      takes_entity: function.subject == GameFunctionSubjectKind::Entity,
+      entity: match function.subject {
+        GameFunctionSubjectKind::None => ExpressionEntityArgument::None,
+        GameFunctionSubjectKind::Entity => ExpressionEntityArgument::Required,
+        GameFunctionSubjectKind::OptionalEntity => ExpressionEntityArgument::Optional {
+          parameters: function.parameters.fields.len(),
+        },
+      },
     })
   }
 

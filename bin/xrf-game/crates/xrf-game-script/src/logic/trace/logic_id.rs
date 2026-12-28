@@ -1,10 +1,41 @@
+use xrf_game_objects::ObjectId;
+use xrf_random::RandomAddress;
+
 use crate::logic::rule::rule_id::RuleId;
-use crate::logic::state_machine::declared::transition_id::TransitionId;
+use crate::logic::state_machine::run::transition_instance_id::TransitionInstanceId;
 
 /// Identity of a rule or a transition, which a change wakes and whose condition is then evaluated.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub enum LogicId {
   Rule(RuleId),
-  /// Transition of a state machine.
-  Transition(TransitionId),
+  /// Transition of a state machine, for one subject.
+  Transition(TransitionInstanceId),
+}
+
+impl LogicId {
+  /// Random domain of the draws of rules' conditions.
+  const RULES_DOMAIN: u64 = RandomAddress::domain("logic.rules");
+
+  /// Random domain of the draws of transitions' conditions.
+  const STATE_MACHINES_DOMAIN: u64 = RandomAddress::domain("logic.state_machines");
+
+  /// Returns the address of the draw of its condition at `tick`, for the event at the place `event` of those of the
+  /// tick, if it is for one. Two subjects draw apart, and so do two hits of one creature.
+  pub(crate) fn get_draw_address(self, tick: u64, event: Option<u64>) -> RandomAddress {
+    let (domain, number, subject): (u64, u32, Option<ObjectId>) = match self {
+      Self::Rule(rule) => (Self::RULES_DOMAIN, rule.get_number(), None),
+      Self::Transition(TransitionInstanceId { transition, subject }) => {
+        (Self::STATE_MACHINES_DOMAIN, transition.0, subject)
+      }
+    };
+    let place: u64 = event.map_or(0, |place| place.saturating_add(1));
+
+    RandomAddress {
+      domain,
+      entity: subject.map_or(0, |subject| subject.get_raw().saturating_add(1)),
+      step: tick,
+      // No tick has events past the half this leaves for their place.
+      ordinal: (place << u32::BITS) | u64::from(number),
+    }
+  }
 }

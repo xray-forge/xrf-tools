@@ -9,6 +9,12 @@ pub enum StateMachineError {
     state_machine: String,
     closest: Option<String>,
   },
+  /// The state machine runs for a subject, and none is given.
+  MissingSubject { state_machine: String },
+  /// The state machine runs for no subject, and one is given.
+  UnexpectedSubject { state_machine: String },
+  /// The game has no object of the subject's raw id.
+  SubjectNotFound { subject: u64 },
   /// The state machine has no such state.
   UnknownState {
     state_machine: String,
@@ -32,6 +38,14 @@ impl Display for StateMachineError {
         formatter,
         "no definition declares a state machine '{state_machine}'; did you mean '{closest}'?"
       ),
+      Self::MissingSubject { state_machine } => write!(
+        formatter,
+        "state machine '{state_machine}' runs for a subject: give the id of the object"
+      ),
+      Self::UnexpectedSubject { state_machine } => {
+        write!(formatter, "state machine '{state_machine}' runs for no subject")
+      }
+      Self::SubjectNotFound { subject } => write!(formatter, "the game has no object {subject}"),
       Self::UnknownState {
         state_machine,
         state,

@@ -6,7 +6,7 @@ use std::time::Duration;
 use xrf_game_definition::{DefinitionPart, DefinitionReference, DefinitionValue};
 use xrf_game_facts::{FactDefinitions, FactValue, FactValues};
 use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper};
-use xrf_game_script::{GameAction, GameObjectApi, SetFactAction};
+use xrf_game_script::{AddFactAction, FactSetting, GameAction, GameObjectApi, SetFactAction};
 use xrf_game_serialization::{StateKeyChanges, StateReadNote};
 
 use crate::fixtures::definition_fixtures::read_definitions;
@@ -80,14 +80,23 @@ fn sets_a_fact_by_its_action_and_reports_a_value_the_fact_does_not_take() {
   let mut api: GameObjectApi<'_> = game.open_scripts(0);
   let action = |value: &str| SetFactAction {
     fact: DefinitionReference::parse("brought").expect("a name"),
-    value: Some(String::from(value)),
+    value: Some(FactSetting::of_text(value)),
   };
 
   assert!(action("2").run(&mut api, ()));
   assert!(!action("two").run(&mut api, ()));
+
+  let add = |fact: &str, amount: i32| AddFactAction {
+    fact: DefinitionReference::parse(fact).expect("a name"),
+    amount,
+  };
+
+  assert!(add("brought", 3).run(&mut api, ()));
+  assert!(add("brought", -1).run(&mut api, ()));
+  assert!(!add("robbed", 1).run(&mut api, ()));
   api.close();
 
-  assert_eq!(get(&game, "brought"), FactValue::Integer(2));
+  assert_eq!(get(&game, "brought"), FactValue::Integer(4));
   assert_eq!(SetFactAction::describe().fields.len(), 2);
 }
 

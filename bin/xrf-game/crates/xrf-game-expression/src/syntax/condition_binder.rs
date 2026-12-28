@@ -72,14 +72,17 @@ impl ConditionBinder<'_, '_> {
         format!("'{}' is not called here: only 'chance' is", name.text),
       )]
     })?;
-    let ExpressionFunction { r#type, takes_entity } = functions
+    let ExpressionFunction {
+      r#type,
+      entity: argument,
+    } = functions
       .find(name.text)
       .map_err(|problem| vec![self.refuse(name.start, problem)])?;
     let mut problems: Vec<ExpressionError> = Vec::new();
     let mut entity: Option<ExpressionEntity> = None;
     let mut parameters: &[ExpressionToken<'_>] = arguments;
 
-    if takes_entity {
+    if argument.is_given(arguments.len()) {
       let Some((first, rest)) = arguments.split_first() else {
         return Err(vec![self.refuse(
           end,

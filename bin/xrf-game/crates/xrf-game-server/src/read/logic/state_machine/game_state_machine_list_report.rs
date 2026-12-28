@@ -20,16 +20,17 @@ impl GameStateMachineListReport {
       return vec![format!("None of the {} declared state machines", self.declared)];
     }
 
-    let names: usize = self
+    let titles: Vec<String> = self
       .state_machines
       .iter()
-      .map(|row| row.name.len())
-      .max()
-      .unwrap_or_default();
+      .map(GameStateMachineListRow::describe_name)
+      .collect();
+    let width: usize = titles.iter().map(String::len).max().unwrap_or_default();
     let mut lines: Vec<String> = self
       .state_machines
       .iter()
-      .map(|row| format!("{:names$}  {}", row.name, row.describe()))
+      .zip(&titles)
+      .map(|(row, title)| format!("{title:width$}  {}", row.describe()))
       .collect();
 
     if self.more_matched > 0 {

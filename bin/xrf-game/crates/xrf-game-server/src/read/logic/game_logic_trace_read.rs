@@ -1,5 +1,7 @@
 use xrf_game_console::ConsoleAnswer;
+use xrf_game_expression::ExpressionRoles;
 use xrf_game_loop::LoopStepper;
+use xrf_game_objects::ObjectId;
 use xrf_game_script::{LogicFiring, LogicSource};
 use xrf_game_state::GameState;
 
@@ -21,26 +23,33 @@ impl GameLogicTraceRead {
   fn find_name<'s>(state: &'s GameState, source: &LogicSource) -> Option<&'s str> {
     match source {
       LogicSource::Rule(rule) => Some(&state.static_data.world_rules.get(*rule)?.name),
-      LogicSource::StateMachine { state_machine, .. } => {
-        Some(&state.static_data.state_machines.get(*state_machine)?.name)
-      }
+      LogicSource::StateMachine { id, .. } => Some(&state.static_data.state_machines.get(id.state_machine)?.name),
     }
   }
 
   /// Describes `firing` of `name`: what woke it, then a line for each term of its condition and each action.
   fn describe_firing(state: &GameState, name: &str, firing: &LogicFiring) -> Vec<String> {
-    let moved: String = match &firing.source {
-      LogicSource::Rule(_) => String::new(),
-      LogicSource::StateMachine { from: None, to, .. } => format!(" starts in {to}"),
-      LogicSource::StateMachine {
-        from: Some(from), to, ..
-      } => format!(" {from} -> {to}"),
+    let (subject, moved): (Option<ObjectId>, String) = match &firing.source {
+      LogicSource::Rule(_) => (None, String::new()),
+      LogicSource::StateMachine { id, from, to } => (
+        id.subject,
+        match from {
+          Some(from) => format!(" {from} -> {to}"),
+          None => format!(" starts in {to}"),
+        },
+      ),
+    };
+    // Its own subject stands with the name, and an event that has one is about the same.
+    let roles: ExpressionRoles = match subject {
+      Some(_) => firing.roles.without_subject(),
+      None => firing.roles.clone(),
     };
     let head: String = format!(
-      "Tick {}: {name}{moved}, {}{}",
+      "Tick {}: {name}{}{moved}, {}{}",
       firing.tick,
+      GameLogicText::describe_subject(subject, state),
       GameLogicText::describe_cause(&firing.cause, state),
-      GameLogicText::describe_roles(&firing.roles, state)
+      GameLogicText::describe_roles(&roles, state)
     );
     let terms = firing
       .terms

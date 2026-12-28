@@ -1,5 +1,5 @@
 use xrf_game_definition::DefinitionPart;
-use xrf_game_expression::ExpressionScope;
+use xrf_game_expression::{ExpressionEntity, ExpressionScope};
 
 use crate::api::game_object_api::GameObjectApi;
 use crate::function::declaration::game_function_subject::GameFunctionSubject;
@@ -21,6 +21,11 @@ pub trait GameAction: DefinitionPart + Send + Sync + 'static {
   /// Returns the name of the state machine it starts, for checks and graphs; `None` for an action that starts none.
   fn get_started(&self) -> Option<&str> {
     None
+  }
+
+  /// Returns the entities its parameters name in `scope`, for checks of the roles they play.
+  fn list_entities(&self, _scope: ExpressionScope<'_>) -> Vec<ExpressionEntity> {
+    Vec::new()
   }
 
   /// Returns the event it emits, for checks; `None` for an action that emits none.

@@ -14,6 +14,7 @@ use crate::function::action::game_action_call::GameActionCall;
 use crate::hooks::script_hooks::ScriptHooks;
 use crate::logic::state_machine::run::state_machine_values::StateMachineValues;
 use crate::logic::trace::logic_action_outcome::LogicActionOutcome;
+use crate::logic::trace::logic_id::LogicId;
 use crate::logic::wake::logic_wake::LogicWake;
 
 /// World access of a running script (`game_object` and `alife()`). A setter writes at once, so the script reads its own
@@ -109,18 +110,10 @@ impl<'w> GameObjectApi<'w> {
     }
   }
 
-  /// Evaluates `condition` for the entities of `wake`; without one it holds. Its `chance` draws in `domain` by
-  /// `ordinal`, the number of what is evaluated, and by the event's place in the tick, so two hits of one creature draw
-  /// apart.
+  /// Evaluates `condition` of `id` for the entities of `wake`; without one it holds.
   ///
   /// The terms are left out of a condition that fails for no event: most do, and a tool can evaluate it again.
-  pub(crate) fn evaluate(
-    &self,
-    condition: Option<&Condition>,
-    wake: &LogicWake,
-    domain: u64,
-    ordinal: u64,
-  ) -> ConditionReport {
+  pub(crate) fn evaluate(&self, condition: Option<&Condition>, wake: &LogicWake, id: LogicId) -> ConditionReport {
     let Some(condition) = condition else {
       return ConditionReport {
         holds: true,
@@ -132,12 +125,7 @@ impl<'w> GameObjectApi<'w> {
       values: &values,
       roles: wake.roles.clone(),
       seed: self.context.random.get_seed(),
-      address: RandomAddress {
-        domain,
-        entity: wake.event.map_or(0, |place| place.saturating_add(1)),
-        step: self.context.tick,
-        ordinal,
-      },
+      address: id.get_draw_address(self.context.tick, wake.event),
     };
 
     if wake.event.is_none() && !condition.holds(&context) {

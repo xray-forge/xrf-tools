@@ -12,6 +12,8 @@ pub(crate) struct GameControlStateMachineArguments {
   /// Name of the state machine, as `state_machines` lists it
   #[argument(most = GameFindRead::MOST_TEXT_CHARS)]
   pub(crate) name: String,
+  /// Id of the object it runs for, as `state_machines` lists it; its graph alone without it
+  pub(crate) subject: Option<u64>,
 }
 
 /// `state_machine`: one state machine as a graph, as its panel draws it.
@@ -28,7 +30,9 @@ impl CommandDeclaration for GameControlStateMachineRead {
 
 impl GameReadDeclaration for GameControlStateMachineRead {
   fn run(line: &mut GameReadLine<'_>, arguments: GameControlStateMachineArguments) -> GameReadReply {
-    line.ask(GameStateMachineRead { name: arguments.name }, |report| match report {
+    let GameControlStateMachineArguments { name, subject } = arguments;
+
+    line.ask(GameStateMachineRead { name, subject }, |report| match report {
       Ok(reading) => GameReadReply::encode(&reading),
       Err(error) => Err(error.to_string()),
     })

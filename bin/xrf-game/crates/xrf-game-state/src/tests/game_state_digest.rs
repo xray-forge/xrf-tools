@@ -50,6 +50,7 @@ use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::digest::game_state_digests::GameStateDigests;
 use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
+use crate::state::game_enter_state_command::GameEnterStateCommand;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_rules::GameRules;
 use crate::state::game_state::GameState;
@@ -407,10 +408,11 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
     static_data_mut(game).state_machines =
       read_definitions("[state_machine.test]\ninitial = open\nautostart = true\nstates.open = { final = true }\n")
         .state_machines;
-    game.apply(world_command(GameWorldCommand::EnterState {
+    game.apply(world_command(GameWorldCommand::EnterState(GameEnterStateCommand {
       state_machine: String::from("test"),
+      subject: None,
       state: None,
-    }));
+    })));
   });
   moves(
     &["progress.state_machines.changed", "progress.state_machines.rows"],

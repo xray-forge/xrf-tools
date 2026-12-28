@@ -83,6 +83,14 @@ impl FactDefinitions {
     Some(FactId::new(u32::try_from(index).ok()?, name))
   }
 
+  /// Returns whether the fact `name` holds an entity.
+  pub fn holds_entity(&self, name: &str) -> bool {
+    self
+      .find(name)
+      .and_then(|fact| self.get(fact))
+      .is_some_and(|fact| fact.r#type == FactType::Entity)
+  }
+
   /// Returns the names of the game's definitions, which facts and the arguments of functions name.
   pub fn get_definition_names(&self) -> &DefinitionNames {
     &self.names

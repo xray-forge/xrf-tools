@@ -1,4 +1,5 @@
 use xrf_collections::{HashMap, VecDeque};
+use xrf_game_objects::ObjectLifecycle;
 
 use crate::logic::trace::failed_condition::FailedCondition;
 use crate::logic::trace::logic_firing::LogicFiring;
@@ -37,6 +38,18 @@ impl LogicTrace {
   /// Returns the counts of every rule and transition together.
   pub fn get_stats(&self) -> LogicStats {
     self.entries.values().map(|entry| entry.stats).sum()
+  }
+
+  /// Forgets the transitions of the subjects that `lifecycle` released. Their firings stay.
+  pub fn forget(&mut self, lifecycle: &ObjectLifecycle) {
+    if lifecycle.get_released().is_empty() {
+      return;
+    }
+
+    self.entries.retain(|id, _| match id {
+      LogicId::Rule(_) => true,
+      LogicId::Transition(transition) => !transition.subject.is_some_and(|subject| lifecycle.is_released(subject)),
+    });
   }
 
   /// Counts that `id` was woken.

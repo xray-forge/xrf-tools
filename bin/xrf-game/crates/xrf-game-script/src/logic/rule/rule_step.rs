@@ -1,5 +1,4 @@
 use xrf_game_expression::ConditionReport;
-use xrf_random::RandomAddress;
 
 use crate::api::game_object_api::GameObjectApi;
 use crate::logic::logic_tick::LogicTick;
@@ -31,9 +30,6 @@ pub(crate) struct WokenRule {
 }
 
 impl RuleStep<'_> {
-  /// Random domain of the draws of rules' conditions.
-  const RANDOM_DOMAIN: u64 = RandomAddress::domain("logic.rules");
-
   /// Queues in `timers` the next time of each rule that waits for one.
   pub(crate) fn queue_all(&self, timers: &mut LogicTimers, tick: &LogicTick) {
     for rule in self.rules.list_intervals() {
@@ -108,12 +104,7 @@ impl RuleStep<'_> {
 
   /// Evaluates the condition of `rule` as the game stands, for `wake`.
   fn evaluate_condition(api: &GameObjectApi<'_>, id: RuleId, rule: &DeclaredRule, wake: &LogicWake) -> ConditionReport {
-    api.evaluate(
-      rule.condition.as_ref(),
-      wake,
-      Self::RANDOM_DOMAIN,
-      u64::from(id.get_number()),
-    )
+    api.evaluate(rule.condition.as_ref(), wake, LogicId::Rule(id))
   }
 
   /// Runs the actions of `woken` when its condition holds now. A rule that waits for its condition alone runs only when

@@ -178,7 +178,19 @@ fn checks_an_action_by_the_fields_and_values_its_name_picks() {
     ),
     (
       "action = set_fact, fact = guide, value = 7",
-      ["do.1: cannot set the fact 'guide': an object's id belongs to one game: write 'none'"].as_slice(),
+      [
+        "do.1: cannot set the fact 'guide': '7' is no entity: write 'attacker', 'item', 'killer', 'subject', 'volume', \
+         'actor' or a fact that holds one",
+      ]
+      .as_slice(),
+    ),
+    (
+      "action = add_fact, fact = robbed",
+      ["do.1: cannot add to the fact 'robbed', which is no integer"].as_slice(),
+    ),
+    (
+      "action = add_fact, fact = brought, amount = two",
+      ["do.1.amount: 'two' is no whole number from -2147483648 to 2147483647"].as_slice(),
     ),
     (
       "action = set_fact, fact = robbed, entity = actor",

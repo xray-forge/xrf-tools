@@ -65,6 +65,18 @@ macro_rules! impl_whole_value {
 
 impl_whole_value!(u8, u16, u32);
 
+impl DefinitionValue for i32 {
+  fn describe() -> DefinitionValueType {
+    DefinitionValueType::Integer
+  }
+
+  fn parse(text: &str) -> Result<Self, String> {
+    text
+      .parse()
+      .map_err(|_| format!("'{text}' is no whole number from {} to {}", Self::MIN, Self::MAX))
+  }
+}
+
 /// Commas split the vector's own numbers, so a list of vectors is written as records that each hold one.
 impl DefinitionValue for Vec3 {
   fn describe() -> DefinitionValueType {

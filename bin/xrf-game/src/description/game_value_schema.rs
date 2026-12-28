@@ -22,6 +22,7 @@ impl GameValueSchema {
 
         Self::of_number("integer", &bounds)
       }
+      DefinitionValueType::Integer => Self::of_number("integer", bounds),
       DefinitionValueType::Vector => json!({
         "type": "array",
         "items": Self::of_number("number", bounds),

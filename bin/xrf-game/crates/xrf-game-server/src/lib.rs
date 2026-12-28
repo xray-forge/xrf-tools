@@ -84,6 +84,7 @@ pub use crate::read::logic::state_machine::game_state_machine_list_report::GameS
 pub use crate::read::logic::state_machine::game_state_machine_list_row::GameStateMachineListRow;
 pub use crate::read::logic::state_machine::game_state_machine_read::GameStateMachineRead;
 pub use crate::read::logic::state_machine::game_state_machine_reading::GameStateMachineReading;
+pub use crate::read::logic::state_machine::game_state_machine_subject::GameStateMachineSubject;
 pub use crate::read::logic::state_machine::game_state_reading::GameStateReading;
 pub use crate::read::logic::state_machine::game_transition_reading::GameTransitionReading;
 pub use crate::read::movement::game_movement_reading::GameMovementReading;

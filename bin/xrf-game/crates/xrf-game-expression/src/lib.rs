@@ -11,10 +11,12 @@ pub(crate) mod values;
 mod tests;
 
 pub use crate::condition::condition::Condition;
+pub use crate::condition::condition_call::ConditionCall;
 pub use crate::condition::condition_report::ConditionReport;
 pub use crate::condition::condition_term_report::ConditionTermReport;
 pub use crate::condition::condition_term_value::ConditionTermValue;
 pub use crate::names::expression_argument_error::ExpressionArgumentError;
+pub use crate::names::expression_entity_argument::ExpressionEntityArgument;
 pub use crate::names::expression_fact::ExpressionFact;
 pub use crate::names::expression_function::ExpressionFunction;
 pub use crate::names::expression_functions::ExpressionFunctions;

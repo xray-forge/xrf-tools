@@ -26,9 +26,34 @@ impl ExpressionRoles {
     self.get(ExpressionRole::SUBJECT)
   }
 
+  /// Returns the roles with `entity` as the subject, in place of any other.
+  pub fn with_subject(&self, entity: ObjectId) -> Self {
+    if self.get_subject() == Some(entity) {
+      return self.clone();
+    }
+
+    let subject: ExpressionRoleEntity = ExpressionRoleEntity {
+      role: ExpressionRole::new(ExpressionRole::SUBJECT),
+      entity,
+    };
+
+    [subject].into_iter().chain(self.iter_others().cloned()).collect()
+  }
+
+  /// Returns the roles but the subject.
+  pub fn without_subject(&self) -> Self {
+    self.iter_others().cloned().collect()
+  }
+
   /// Returns each role that an entity has, with the entity.
   pub fn iter(&self) -> impl Iterator<Item = &ExpressionRoleEntity> {
     self.0.iter()
+  }
+
+  fn iter_others(&self) -> impl Iterator<Item = &ExpressionRoleEntity> {
+    self
+      .iter()
+      .filter(|given| given.role.get_name() != ExpressionRole::SUBJECT)
   }
 }
 

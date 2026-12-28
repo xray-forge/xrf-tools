@@ -68,6 +68,11 @@ fn asks_a_function_of_the_actor_the_subject_or_the_entity_a_fact_holds() {
       true,
     ),
     ("is_night()", false),
+    ("is_open(door)", true),
+    ("is_open(actor, door)", true),
+    ("is_open(subject, door)", false),
+    // Nobody is asked of, which is not the same as asking of none.
+    ("is_open(killer, door)", false),
     ("not (is_night() or health(actor) < 0.25)", true),
   ] {
     assert_eq!(guided.holds(text), holds, "{text}");

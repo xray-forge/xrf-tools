@@ -1,4 +1,5 @@
 use xrf_game_expression::ExpressionNames;
+use xrf_game_objects::ObjectId;
 use xrf_game_serialization::StateSerialize;
 
 use crate::definition::declared_fact::DeclaredFact;
@@ -35,13 +36,7 @@ impl WorldFacts {
   ///
   /// Returns an error, with nothing changed, when no definition declares the fact or it does not take the value.
   pub fn set(&mut self, definitions: &FactDefinitions, name: &str, text: Option<&str>) -> Result<(), FactError> {
-    let (fact, declared): (FactId, &DeclaredFact) = definitions
-      .find(name)
-      .and_then(|fact| Some((fact, definitions.get(fact)?)))
-      .ok_or_else(|| FactError::Undeclared {
-        fact: String::from(name),
-        closest: definitions.find_closest_fact(name).map(String::from),
-      })?;
+    let (fact, declared): (FactId, &DeclaredFact) = Self::find_declared(definitions, name)?;
     let value: FactValue = definitions
       .read_value(declared, text)
       .map_err(|problem| FactError::Value {
@@ -49,14 +44,49 @@ impl WorldFacts {
         problem,
       })?;
 
-    if self.get_stored(fact).unwrap_or(&declared.default) != &value {
-      self.note_change(fact);
+    self.store(fact, declared, value);
+
+    Ok(())
+  }
+
+  /// Sets the fact `name` to `entity`.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error, with nothing changed, when no definition declares the fact or it holds no entity.
+  pub fn set_entity(&mut self, definitions: &FactDefinitions, name: &str, entity: ObjectId) -> Result<(), FactError> {
+    let (fact, declared): (FactId, &DeclaredFact) = Self::find_declared(definitions, name)?;
+    let value: FactValue = FactValue::Entity(Some(entity));
+
+    if let Some(problem) = definitions.find_problem(declared, &value) {
+      return Err(FactError::Value {
+        fact: String::from(name),
+        problem,
+      });
     }
 
-    match self.find_row(fact) {
-      Ok(index) => self.stored[index].value = value,
-      Err(index) => self.stored.insert(index, StoredFact { fact, value }),
-    }
+    self.store(fact, declared, value);
+
+    Ok(())
+  }
+
+  /// Adds `amount`, which may be below 0, to the integer fact `name`. A sum past the range of an integer stays at its
+  /// end.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error, with nothing changed, when no definition declares the fact or it is no integer.
+  pub fn add(&mut self, definitions: &FactDefinitions, name: &str, amount: i32) -> Result<(), FactError> {
+    let (fact, declared): (FactId, &DeclaredFact) = Self::find_declared(definitions, name)?;
+    let FactValue::Integer(held) = self.get_stored(fact).unwrap_or(&declared.default) else {
+      return Err(FactError::Value {
+        fact: String::from(name),
+        problem: String::from("is no integer, so nothing is added to it"),
+      });
+    };
+    let value: FactValue = FactValue::Integer(held.saturating_add(amount));
+
+    self.store(fact, declared, value);
 
     Ok(())
   }
@@ -94,6 +124,33 @@ impl WorldFacts {
     }
 
     dropped
+  }
+
+  /// Returns the fact `name` with its declaration.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when no definition declares it.
+  fn find_declared<'d>(definitions: &'d FactDefinitions, name: &str) -> Result<(FactId, &'d DeclaredFact), FactError> {
+    definitions
+      .find(name)
+      .and_then(|fact| Some((fact, definitions.get(fact)?)))
+      .ok_or_else(|| FactError::Undeclared {
+        fact: String::from(name),
+        closest: definitions.find_closest_fact(name).map(String::from),
+      })
+  }
+
+  /// Keeps `value` of `fact`, which `declared` declares and which takes it.
+  fn store(&mut self, fact: FactId, declared: &DeclaredFact, value: FactValue) {
+    if self.get_stored(fact).unwrap_or(&declared.default) != &value {
+      self.note_change(fact);
+    }
+
+    match self.find_row(fact) {
+      Ok(index) => self.stored[index].value = value,
+      Err(index) => self.stored.insert(index, StoredFact { fact, value }),
+    }
   }
 
   fn note_change(&mut self, fact: FactId) {

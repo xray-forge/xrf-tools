@@ -528,6 +528,12 @@
             },
             "type": "array"
           },
+          "subject": {
+            "description": "state_machine: Id of the object it runs for, as `state_machines` lists it; its graph alone without it",
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
           "text": {
             "description": "find: Id, or part of a name, section, class or story id, ignoring case. Must not be blank; state_machines: Part of the names of the state machines; every one without it",
             "maxLength": 200,
