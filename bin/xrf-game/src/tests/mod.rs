@@ -8,6 +8,7 @@ mod game_definition_docs;
 mod game_description;
 mod game_directories;
 mod game_docs;
+mod game_freeze;
 mod game_launch_plan;
 mod game_module_direction;
 mod game_process;

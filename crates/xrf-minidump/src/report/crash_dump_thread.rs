@@ -8,7 +8,7 @@ use crate::report::crash_dump_frame::CrashDumpFrame;
 pub struct CrashDumpThread {
   pub id: u32,
   pub name: Option<String>,
-  /// Whether this thread crashed or asked for the dump.
+  /// Whether this thread crashed, or an asked dump is of it.
   pub is_crashed: bool,
   /// Calls, the innermost first.
   pub frames: Vec<CrashDumpFrame>,

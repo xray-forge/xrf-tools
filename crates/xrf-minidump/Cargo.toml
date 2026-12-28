@@ -22,6 +22,7 @@ xrf-fs = { workspace = true }
 
 [target.'cfg(any(windows, target_os = "macos"))'.dev-dependencies]
 xrf-crash = { workspace = true }
+xrf-job = { workspace = true }
 
 [lints]
 workspace = true

@@ -572,7 +572,7 @@ user's local data directory (`com.xrf.game`). The editor shares `appdata/`.
 | `saves/`                        | [Saves](#saves) and their backups.                                                            |
 | `logs/`                         | `xrf-game.<UTC start>.<process>.log`, shared with the editor.                                 |
 | `screenshots/`, `captures/`     | Screenshots and bridge captures.                                                              |
-| `crashes/<UTC time>.<process>/` | Crash reports. The newest 10 are kept.                                                        |
+| `crashes/<UTC time>.<process>/` | Reports of crashes and, ending with `.freeze`, of freezes. The newest 10 of each are kept.    |
 | `cache/game/`                   | Data derived from the tree, such as levels' collision, and the renderer's. Pruned once a day. |
 
 `--no-cache` or the `cache.is_enabled` setting turns the caches off.
@@ -585,6 +585,11 @@ ends this way, an error dialog names the report's directory.
 A game's run starts a second `xrf-game` process, its crash monitor. It saves the report and dump, shows the dialog once
 the run is gone, and then ends. A run whose monitor does not answer saves the report and shows the dialog itself,
 without a dump. The development command `crash <kind>` crashes the game on purpose to check this.
+
+A game that freezes gets a report and a dump too, at most three a run. It is frozen once its main, render or game loop
+thread has worked on one turn for 20 s, not counting time in which the whole process stood still. The report names the
+stuck threads, and later tells how the freeze ended. The game is never ended for it, and no dialog shows. The
+development command `freeze <seconds>` stops the main thread on purpose to check this.
 
 The backtrace of a packaged game holds addresses instead of function names. To read them, see
 [Crashes of a packaged game](../../DEVELOPMENT.md#crashes-of-a-packaged-game).

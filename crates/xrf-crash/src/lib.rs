@@ -3,6 +3,7 @@
 
 mod crash_cause;
 mod crash_client;
+mod crash_connections;
 mod crash_message;
 mod crash_monitor;
 mod crash_monitor_handler;

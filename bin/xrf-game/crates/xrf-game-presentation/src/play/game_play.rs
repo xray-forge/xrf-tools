@@ -5,6 +5,7 @@ use xrf_game_command::CommandDeclaration;
 use xrf_game_platform::{Platform, PlatformEvent, PlatformEventKind, PlatformScancode};
 use xrf_game_server::GameFlowStage;
 use xrf_game_settings::{GameSettingsChanges, GameSettingsGroup};
+use xrf_job::ThreadHeartbeat;
 
 use crate::console::commands::menu::game_menu_command::{GameMenuArguments, GameMenuCommand};
 use crate::console::flight::game_console_source::GameConsoleSource;
@@ -67,12 +68,13 @@ impl<'a> GamePlay<'a> {
     &mut self.context
   }
 
-  /// Plays until the player or an agent quits, or until a replay that must end the run reaches its end.
+  /// Plays until the player or an agent quits, or until a replay that must end the run reaches its end. Each iteration
+  /// is a turn of the calling thread's `heartbeat`.
   ///
   /// # Errors
   ///
   /// Returns an error when the loading game did not open, or when its loop did not start or stopped stepping.
-  pub fn run(&mut self, platform: &mut Platform) -> XrfResult<GameRunEnd> {
+  pub fn run(&mut self, platform: &mut Platform, heartbeat: &ThreadHeartbeat) -> XrfResult<GameRunEnd> {
     let mut events: Vec<PlatformEvent> = Vec::new();
     // Always on, like the loop's tick times, at one clock read per boundary.
     let mut lap: GameMainLap = GameMainLap::begin(Instant::now());
@@ -91,7 +93,10 @@ impl<'a> GamePlay<'a> {
         let wait: Duration = self.get_wait();
 
         lap.pass();
+        // At rest there too while the system moves or resizes the window, which holds the thread on Windows.
+        heartbeat.rest();
         platform.wait(wait, &mut events);
+        heartbeat.beat();
         lap.end_wait();
       }
 

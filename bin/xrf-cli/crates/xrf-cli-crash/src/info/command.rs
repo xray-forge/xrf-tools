@@ -64,7 +64,7 @@ impl GenericCommand for InfoCommand {
       report
         .reason
         .as_deref()
-        .unwrap_or("none, so the dump was asked for; a panic's message is in the report.txt")
+        .unwrap_or("none, so the dump was asked for; the report.txt tells of the panic or the freeze")
     );
 
     // A dump taken from outside, as Task Manager does, has no crashed thread.
@@ -72,7 +72,7 @@ impl GenericCommand for InfoCommand {
 
     for thread in &report.threads {
       if thread.is_crashed || is_every_thread {
-        Self::print_thread(&output, thread);
+        Self::print_thread(&output, thread, report.reason.is_some());
       }
     }
 
@@ -106,7 +106,8 @@ impl InfoCommand {
     }
   }
 
-  fn print_thread(output: &OutputOptions, thread: &CrashDumpThread) {
+  /// Prints `thread`, marking the one that the dump is of. It crashed if the dump `is_crash`.
+  fn print_thread(output: &OutputOptions, thread: &CrashDumpThread, is_crash: bool) {
     xrf_output::heading!(
       output,
       "Thread {}{}{}",
@@ -116,7 +117,11 @@ impl InfoCommand {
         .as_deref()
         .map(|name| format!(" '{name}'"))
         .unwrap_or_default(),
-      if thread.is_crashed { ", crashed" } else { "" }
+      match (thread.is_crashed, is_crash) {
+        (true, true) => ", crashed",
+        (true, false) => ", the one dumped",
+        (false, _) => "",
+      }
     );
 
     for (index, frame) in thread.frames.iter().enumerate() {

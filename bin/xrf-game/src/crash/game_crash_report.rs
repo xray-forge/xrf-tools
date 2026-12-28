@@ -26,6 +26,11 @@ impl GameCrashReport {
   /// Lines of the panic shown in the dialog: its message and the start of its backtrace. The report holds all of them.
   pub const PANIC_LINES: usize = 16;
 
+  /// Returns whether the run froze, rather than ended.
+  pub fn is_freeze(&self) -> bool {
+    matches!(self.cause, GameCrashCause::Frozen(_))
+  }
+
   /// Formats the dialog's text: the reason, the panic cut to [`Self::PANIC_LINES`], and the place of the full report,
   /// which is `directory`, or else the run's log.
   pub fn format_summary(&self, directory: Option<&Path>) -> String {

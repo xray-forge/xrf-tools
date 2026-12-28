@@ -5,6 +5,7 @@ use crate::module::{DumpModule, ModuleId};
 use crate::report::{CrashDumpFrame, CrashDumpReport, CrashDumpThread, SymbolsState};
 use crate::symbols::SymbolDirectories;
 use crate::tests::crash_child::{CrashChild, remove};
+use crate::tests::dump_subject::DumpSubject;
 
 fn decode(dump: &Path) -> CrashDumpReport {
   CrashDump::read(dump)
@@ -14,11 +15,12 @@ fn decode(dump: &Path) -> CrashDumpReport {
 }
 
 fn assert_names_the_failing_call(report: &CrashDumpReport) {
-  let thread: &CrashDumpThread = &report.threads[0];
-
-  assert!(thread.is_crashed, "{report:#?}");
+  assert!(report.threads[0].is_crashed, "{report:#?}");
   assert_eq!(report.threads.iter().filter(|thread| thread.is_crashed).count(), 1);
+  assert_holds_the_failing_call(report, &report.threads[0]);
+}
 
+fn assert_holds_the_failing_call(report: &CrashDumpReport, thread: &CrashDumpThread) {
   let call: &CrashDumpFrame = thread
     .frames
     .iter()
@@ -46,7 +48,7 @@ fn assert_names_the_failing_call(report: &CrashDumpReport) {
 
 #[test]
 fn names_the_calls_of_a_thread_that_crashed() {
-  let dump: PathBuf = CrashChild::dump("crashed", false);
+  let dump: PathBuf = CrashChild::dump(DumpSubject::Crashed);
   let report: CrashDumpReport = decode(&dump);
 
   assert_names_the_failing_call(&report);
@@ -57,11 +59,44 @@ fn names_the_calls_of_a_thread_that_crashed() {
 
 #[test]
 fn names_the_calls_of_a_thread_that_asked_for_the_dump() {
-  let dump: PathBuf = CrashChild::dump("asked", true);
+  let dump: PathBuf = CrashChild::dump(DumpSubject::Asking);
   let report: CrashDumpReport = decode(&dump);
 
   assert_names_the_failing_call(&report);
   assert_eq!(report.reason, None);
+
+  remove(&dump);
+}
+
+#[test]
+fn names_the_calls_of_a_stuck_thread_that_another_had_dumped() {
+  let dump: PathBuf = CrashChild::dump(DumpSubject::Stuck);
+  let report: CrashDumpReport = decode(&dump);
+
+  assert_eq!(report.reason, None);
+
+  if cfg!(target_os = "macos") {
+    assert_eq!(report.threads[0].name.as_deref(), Some(CrashChild::THREAD));
+    assert_names_the_failing_call(&report);
+  } else {
+    // Windows names no thread without an exception, so every one is listed.
+    assert!(report.threads.iter().all(|thread| !thread.is_crashed));
+
+    let stuck: &CrashDumpThread = report
+      .threads
+      .iter()
+      .find(|thread| {
+        thread.frames.iter().any(|frame| {
+          frame
+            .function
+            .as_deref()
+            .is_some_and(|name| name.contains("wait_for_the_dump"))
+        })
+      })
+      .expect("the stuck thread is listed");
+
+    assert_holds_the_failing_call(&report, stuck);
+  }
 
   remove(&dump);
 }

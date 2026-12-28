@@ -8,6 +8,7 @@ use xrf_game_presentation::{GameConsoleFamily, GameConsoleState, GameConsoleTool
 use crate::console::game_tools_family::GameToolsFamily;
 use crate::console::game_tools_line::GameToolsLine;
 use crate::crash::commands::game_crash_command::GameCrashCommand;
+use crate::crash::commands::game_freeze_command::GameFreezeCommand;
 use crate::devtools::commands::game_panel_commands::GamePanelCommands;
 use crate::draw::commands::game_draw_commands::GameDrawCommands;
 use crate::game_tools_state::GameToolsState;
@@ -32,6 +33,7 @@ impl GameToolsConsole {
     GameDrawCommands::register(&mut registry);
     GameTimingsCommands::register(&mut registry);
     registry.register(ConsoleCommand::of::<GameCrashCommand>());
+    registry.register(ConsoleCommand::of::<GameFreezeCommand>());
 
     Self { registry, state }
   }

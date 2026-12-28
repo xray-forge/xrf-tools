@@ -6,7 +6,7 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_job::ThreadPriority;
+use xrf_job::{ThreadHeartbeat, ThreadPriority};
 
 use crate::clock::loop_clock::LoopClock;
 use crate::loop_stepper::LoopStepper;
@@ -491,7 +491,11 @@ impl<S: LoopState> LoopThread<S> {
       log::debug!("Game loop runs at normal priority");
     }
 
+    let heartbeat: ThreadHeartbeat = ThreadHeartbeat::start("xrf-game-loop");
+
     while !is_stopping.load(Ordering::Acquire) {
+      heartbeat.beat();
+
       if self.is_held() || self.is_awaiting {
         match controls.recv_timeout(PAUSED_WAIT) {
           Ok(control) => self.take(control, outlets),

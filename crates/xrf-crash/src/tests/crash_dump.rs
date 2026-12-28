@@ -64,21 +64,39 @@ fn dumps_a_stack_overflow() {
 }
 
 #[test]
-fn dumps_a_program_that_asks_and_reports_no_native_crash_even_when_it_then_aborts() {
-  for (name, end) in [
-    ("asked", CrashEnd::Dump),
-    ("panic", CrashEnd::Crash(DeliberateCrash::Panic)),
+fn dumps_a_program_that_asks_and_reports_a_native_crash_only_if_it_then_aborts() {
+  for (name, end, is_crash) in [
+    ("asked", CrashEnd::Dump, false),
+    // On Windows the abort is a fast fail, which nothing catches.
+    (
+      "panic",
+      CrashEnd::Crash(DeliberateCrash::Panic),
+      cfg!(target_os = "macos"),
+    ),
   ] {
     let directory: PathBuf = directory(name);
 
     CrashChild::run(&directory, end);
 
     assert!(is_dump(&CrashChild::get_dump(&directory)), "{name}");
-    assert!(!directory.join("cause").exists(), "{name}");
+    assert_eq!(directory.join("cause").exists(), is_crash, "{name}");
     assert_eq!(read_message(&directory), name);
 
     let _ = xrf_fs::remove_dir_all(&directory);
   }
+}
+
+#[test]
+fn dumps_a_crash_after_every_dump_the_program_may_ask_for() {
+  let directory: PathBuf = directory("dumps");
+
+  CrashChild::run(&directory, CrashEnd::DumpsAndCrash);
+
+  assert!(is_dump(&CrashChild::get_dump(&directory)));
+  assert!(directory.join("cause").exists(), "the last dump is the crash's");
+  assert_eq!(read_message(&directory), "asked");
+
+  let _ = xrf_fs::remove_dir_all(&directory);
 }
 
 #[test]

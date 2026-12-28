@@ -6,18 +6,21 @@ use xrf_logging::LogTimestamp;
 use crate::crash::game_crash_context::GameCrashContext;
 use crate::crash::game_crash_report::GameCrashReport;
 
-/// Crash report store that keeps the newest [`Self::KEPT_REPORTS`].
+/// Crash report store that keeps the newest [`Self::KEPT_REPORTS`] crashes, and as many freezes.
 ///
 /// Each crash has a directory named `<UTC time>.<process>`, such as `2026-12-07T19-23-25Z.28012`, with the report and
-/// copies of the run's log and settings, so a crash outlives the pruning of logs. A panic or a native crash adds the
-/// run's dump.
+/// copies of the run's log and settings, so a crash outlives the pruning of logs. A panic, a native crash or a freeze
+/// adds the run's dump. A freeze's directory has [`Self::FREEZE_EXTENSION`].
 pub struct GameCrashReports {
   directory: PathBuf,
 }
 
 impl GameCrashReports {
-  /// Number of reports kept, including the new one.
+  /// Number of reports of a kind kept, including the new one. Freezes thus never push out a crash.
   pub const KEPT_REPORTS: usize = 10;
+
+  /// Extension of a freeze's directory.
+  pub const FREEZE_EXTENSION: &'static str = "freeze";
 
   /// Report file name within a crash's directory.
   pub const REPORT_FILE: &'static str = "report.txt";
@@ -41,6 +44,17 @@ impl GameCrashReports {
     self.directory.join(format!("{}.{process}", time.format_file_stamp()))
   }
 
+  /// Returns the directory of `report`, which may not exist yet.
+  pub fn get_report_directory(&self, report: &GameCrashReport) -> PathBuf {
+    let directory: PathBuf = self.get_crash_directory(report.time, report.context.process);
+
+    if report.is_freeze() {
+      directory.with_added_extension(Self::FREEZE_EXTENSION)
+    } else {
+      directory
+    }
+  }
+
   /// Saves `report` where its run keeps its reports, and returns the crash's directory. A report that cannot be saved
   /// is logged.
   pub fn save(report: &GameCrashReport) -> Option<PathBuf> {
@@ -58,20 +72,25 @@ impl GameCrashReports {
     }
   }
 
-  /// Writes `report` with copies of its run's log and settings into its crash's directory, after pruning the oldest
-  /// reports, and returns that directory. A copy that fails is logged and left out.
+  /// Writes `report` with copies of its run's log and settings into its crash's directory, and returns that directory.
+  /// A new one takes the oldest reports' place; one written again is replaced. A copy that fails is logged and left
+  /// out.
   ///
   /// # Errors
   ///
   /// Returns the filesystem error when the directory or report cannot be written.
   pub fn write(&self, report: &GameCrashReport) -> io::Result<PathBuf> {
     let context: &GameCrashContext = &report.context;
-    let directory: PathBuf = self.get_crash_directory(report.time, context.process);
+    let directory: PathBuf = self.get_report_directory(report);
     // Looked for now, since a run that started without settings may have saved some.
     let settings_file: Option<&Path> = context.settings_file.as_deref().filter(|file| file.is_file());
 
     xrf_fs::create_dir_all(&self.directory)?;
-    self.prune();
+
+    if !directory.join(Self::REPORT_FILE).is_file() {
+      self.prune(report.is_freeze());
+    }
+
     xrf_fs::create_dir_all(&directory)?;
     xrf_fs::write(directory.join(Self::REPORT_FILE), report.to_string())?;
 
@@ -91,9 +110,9 @@ impl GameCrashReports {
     Ok(directory)
   }
 
-  /// Removes the oldest reports so that at most [`Self::KEPT_REPORTS`] remain with the new one. Only directories that
-  /// hold a report count, so nothing else here is touched.
-  fn prune(&self) {
+  /// Removes the oldest reports of freezes, or of crashes, so that at most [`Self::KEPT_REPORTS`] remain with the new
+  /// one. Only directories that hold a report count, so nothing else here is touched.
+  fn prune(&self, is_freeze: bool) {
     let Ok(entries) = xrf_fs::read_dir(&self.directory) else {
       return;
     };
@@ -101,6 +120,12 @@ impl GameCrashReports {
       .filter_map(Result::ok)
       .map(|entry| entry.path())
       .filter(|path| path.join(Self::REPORT_FILE).is_file())
+      .filter(|path| {
+        path
+          .extension()
+          .is_some_and(|extension| extension == Self::FREEZE_EXTENSION)
+          == is_freeze
+      })
       .collect();
 
     // Names start with their UTC second, so they sort oldest first.

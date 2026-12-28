@@ -23,6 +23,8 @@ use crate::crash::game_crash_report::GameCrashReport;
 use crate::crash::game_crash_reports::GameCrashReports;
 use crate::crash::game_crash_watch::GameCrashWatch;
 use crate::crash::game_first_panic::GameFirstPanic;
+use crate::crash::game_freeze::GameFreeze;
+use crate::crash::game_frozen_thread::GameFrozenThread;
 use crate::tests::fixtures::temporary_directory;
 
 fn panic_of(lines: usize) -> String {
@@ -176,6 +178,25 @@ fn keeps_the_newest_reports_and_leaves_other_directories_alone() {
     reports.write(&crash).expect("the report is saved");
   }
 
+  let freeze = || {
+    report(
+      GameCrashCause::Frozen(GameFreeze {
+        threads: Vec::new(),
+        end: None,
+      }),
+      None,
+      None,
+    )
+  };
+
+  reports.write(&freeze()).expect("the freeze is saved");
+
+  // The last report is written again, which takes no other's place.
+  let mut again: GameCrashReport = report(GameCrashCause::Panic, None, None);
+
+  again.context.process = 1000 + GameCrashReports::KEPT_REPORTS as u32 + 1;
+  reports.write(&again).expect("the report is saved again");
+
   let mut names: Vec<String> = xrf_fs::read_dir(&directory)
     .expect("the store is read")
     .filter_map(Result::ok)
@@ -184,9 +205,14 @@ fn keeps_the_newest_reports_and_leaves_other_directories_alone() {
 
   names.sort();
 
-  assert_eq!(names.len(), GameCrashReports::KEPT_REPORTS + 1, "{names:?}");
+  assert_eq!(names.len(), GameCrashReports::KEPT_REPORTS + 2, "{names:?}");
   assert_eq!(names[0], "0000-placed-by-hand");
   assert_eq!(names[1], "2026-12-07T19-23-25Z.1002", "the two oldest go");
+  assert_eq!(
+    names.last().map(String::as_str),
+    Some("2026-12-07T19-23-25Z.4242.freeze"),
+    "a freeze takes no crash's place"
+  );
 }
 
 /// Monitor's half of a run that keeps its files in a directory of its own.
@@ -241,6 +267,27 @@ impl Watch {
     xrf_fs::create_dir_all(directory).expect("the crash's directory is made");
     xrf_fs::write(&file, "a dump").expect("the dump is written");
     self.monitor.take_dump(Ok(file.clone()));
+
+    directory.to_path_buf()
+  }
+
+  /// Freezes as a run does: tells the freeze, then has the dump written. Returns the freeze's directory.
+  fn freeze(&self) -> PathBuf {
+    self.tell(GameCrashEvent::Frozen(GameFreeze {
+      threads: vec![GameFrozenThread {
+        name: String::from("main"),
+        id: 7,
+        seconds: 20,
+      }],
+      end: None,
+    }));
+
+    let file: PathBuf = self.monitor.place_dump().expect("the dump has a place");
+    let directory: &Path = file.parent().expect("the freeze's directory");
+
+    assert!(read_report(directory).contains(" for 20 s.\n\nBuild"));
+    self.monitor.take_dump(Err(XrfError::internal("the disk is full")));
+    assert!(read_report(directory).contains(" for 20 s.\nNo dump was saved: "));
 
     directory.to_path_buf()
   }
@@ -328,6 +375,80 @@ fn keeps_nothing_of_a_run_that_survived_its_panic_and_ended_well() {
 
   assert_eq!(watch.monitor.finish(), None);
   assert!(!saved.exists());
+}
+
+#[test]
+fn tells_the_end_of_a_freeze_in_its_report_and_tells_no_player_of_it() {
+  let read_end = |name: &str, events: &[GameCrashEvent]| {
+    let watch: Watch = Watch::start(name);
+    let saved: PathBuf = watch.freeze();
+
+    for event in events {
+      watch.tell(event.clone());
+    }
+
+    assert_eq!(watch.monitor.finish(), None);
+    assert_eq!(watch.count_reports(), 1);
+
+    let text: String = read_report(&saved);
+    let (_, end) = text.split_once(" for 20 s.").expect("the freeze");
+
+    end
+      .split_once("\nNo dump was saved")
+      .map(|(end, _)| String::from(end))
+      .expect("the end of the line")
+  };
+
+  assert_eq!(
+    read_end(
+      "crash-monitor-recovered",
+      &[GameCrashEvent::Unfrozen { seconds: 34 }, GameCrashEvent::Ended]
+    ),
+    " It went on after 34 s."
+  );
+  assert_eq!(
+    read_end("crash-monitor-frozen-ended", &[GameCrashEvent::Ended]),
+    " It went on, and ended well at once."
+  );
+  assert_eq!(
+    read_end("crash-monitor-frozen-killed", &[GameCrashEvent::Running]),
+    " It was ended from outside before it went on."
+  );
+}
+
+#[test]
+fn reports_a_crash_in_a_freeze_apart_from_it() {
+  let watch: Watch = Watch::start("crash-monitor-frozen-crash");
+  let frozen: PathBuf = watch.freeze();
+  let file: PathBuf = watch.monitor.place_dump().expect("the crash's dump has a place");
+  let crashed: &Path = file.parent().expect("the crash's directory");
+
+  watch.monitor.take_dump(Ok(file.clone()));
+  watch.monitor.report_crash(cause());
+
+  assert_ne!(frozen, crashed);
+  assert!(read_report(crashed).contains("\nThe game stopped on a native crash: "));
+  assert!(watch.monitor.finish().is_some(), "the player is told of the crash");
+  assert!(read_report(&frozen).contains(" for 20 s. It then crashed, which has a report of its own.\n"));
+}
+
+#[test]
+fn keeps_one_dump_of_a_run_that_survived_its_panic_and_then_crashed() {
+  let watch: Watch = Watch::start("crash-monitor-survived-crash");
+  let survived: PathBuf = watch.panic();
+
+  // Reports are named by their second.
+  thread::sleep(Duration::from_millis(1_100));
+
+  let file: PathBuf = watch.monitor.place_dump().expect("the crash's dump has a place");
+  let crashed: &Path = file.parent().expect("the crash's directory");
+
+  watch.monitor.take_dump(Ok(file.clone()));
+  watch.monitor.report_crash(cause());
+
+  assert!(!survived.exists());
+  assert!(read_report(crashed).contains("\nThe game stopped on a native crash: "));
+  assert!(read_report(crashed).ends_with("frame 2\n"), "the panic is told too");
 }
 
 #[test]

@@ -11834,6 +11834,7 @@ dependencies = [
  "xrf-crash",
  "xrf-error",
  "xrf-fs",
+ "xrf-job",
 ]
 
 [[package]]

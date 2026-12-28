@@ -16,7 +16,7 @@ use xrf_game_server::{GameLoadId, GameLoadRequest, GameServer, GameServerSaves};
 use xrf_game_settings::{GameLoadedSettings, GameSettings, GameSettingsStore};
 use xrf_game_tools::{GameControlLayer, GameScreenshotDirectories, GameTools, GameWaitLog};
 use xrf_game_wire::{GameDescribeResult, GameLaunch};
-use xrf_job::ExecutionRequest;
+use xrf_job::{ExecutionRequest, ThreadHeartbeat};
 use xrf_logging::LogTail;
 use xrf_process::{Process, ProcessActivity};
 use xrf_streaming::LoadWorkers;
@@ -67,6 +67,11 @@ impl<'a> GameRunWindowed<'a> {
   /// Returns an error for a missing tree, a save or recording that does not read, a game of an unattended run that does
   /// not open, or a window, renderer, loop or endpoint that cannot start.
   pub(crate) fn run(&self, log: GameLog) -> XrfResult<GameExit> {
+    let heartbeat: ThreadHeartbeat = ThreadHeartbeat::start("main");
+
+    // The start is one turn, so a window, sound or driver call that never returns is a freeze too.
+    heartbeat.beat();
+
     let loaded: GameLoadedSettings = self.load_settings();
     let request: Option<GameLoadRequest> = self.plan.read_request()?;
     // One queue for every load, so the game's reads and the view's share its priorities and its limit.
@@ -140,7 +145,11 @@ impl<'a> GameRunWindowed<'a> {
     );
     // A panic is resumed once the game and the renderer stopped and the window closed.
     let played: thread::Result<XrfResult<GameRunEnd>> =
-      panic::catch_unwind(AssertUnwindSafe(|| play.run(&mut app.platform)));
+      panic::catch_unwind(AssertUnwindSafe(|| play.run(&mut app.platform, &heartbeat)));
+
+    // The shutdown has a limit of its own.
+    heartbeat.rest();
+
     let watchdog: GameShutdownWatchdog = Self::end_play(play.get_context_mut());
 
     // Play, with the flow and the game's loop, always ends before the app stops.

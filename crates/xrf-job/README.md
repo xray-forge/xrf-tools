@@ -1,7 +1,7 @@
 # xrf-job
 
-Progress reporting, cooperative cancellation and worker limits for long-running XRF operations, plus thread placement
-and priority.
+Progress reporting, cooperative cancellation and worker limits for long-running XRF operations, plus thread placement,
+priority and heartbeats.
 
 An operation takes a `JobHandle`, usually in its options struct, and runs on an installed thread pool. The CLI and the
 editor decide where progress goes, when to cancel, and how many workers to use. Live messages belong to
@@ -131,6 +131,28 @@ Each call acts on the calling thread, so a pool's threads make theirs in the sta
 
 All three work on Windows only. Elsewhere the topology is empty, only `CpuSets::ANYWHERE` is accepted, and setting a
 priority returns `false`.
+
+## Notice a stuck thread
+
+A thread that works in turns, such as a frame loop, holds a `ThreadHeartbeat`. It calls `beat` at the start of each
+turn, and `rest` before a wait that may take any time. Each costs one load and one store.
+
+```rust
+use xrf_job::{ThreadHeartbeat, ThreadPulse};
+
+let heartbeat: ThreadHeartbeat = ThreadHeartbeat::start("xrf-render");
+
+heartbeat.beat();
+
+// On the thread that watches the others:
+let earlier: Vec<ThreadPulse> = ThreadHeartbeat::read_all();
+let now: Vec<ThreadPulse> = ThreadHeartbeat::read_all();
+
+assert!(now[0].is_same_turn(&earlier[0]), "no turn has ended in between");
+```
+
+The watch decides how long a turn may take. A pulse also holds the thread's `SystemThreadId`, by which the thread's dump
+is asked for. It is 0 on Linux.
 
 ## Features
 

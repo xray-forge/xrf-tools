@@ -50,6 +50,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "facts set",
       "facts test",
       "find",
+      "freeze",
       "hooks",
       "hud",
       "inspect",

@@ -2,7 +2,8 @@
 
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -12,6 +13,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_process::Process;
 
 use crate::crash_cause::CrashCause;
+use crate::crash_connections::CrashConnections;
 use crate::crash_message::CrashMessage;
 
 /// Connection of the watched program to its monitor, which catches native crashes until it drops. A process holds one.
@@ -19,11 +21,21 @@ pub struct CrashClient {
   handler: CrashHandler,
   /// Connection of the messages. Crashes have their own, since a crash may come amid a message.
   messages: Mutex<Client>,
+  /// Dumps asked for so far, locked through each.
+  asked: Mutex<usize>,
+  /// Thread that the dump being asked for is of; [`Self::ASKING_THREAD`] for the one that asks.
+  subject: Arc<AtomicU32>,
   /// Monitor's standard input. The system closes it however this process ends, which ends the monitor.
   _lifeline: Option<ChildStdin>,
 }
 
 impl CrashClient {
+  /// Dumps that a process may ask for. One more is left for a crash.
+  pub const ASKED_DUMPS: usize = CrashConnections::COUNT - 1;
+
+  /// Id that no system gives a thread.
+  const ASKING_THREAD: u32 = 0;
+
   /// `CREATE_NO_WINDOW` and `CREATE_NEW_PROCESS_GROUP`: no console window, and no Ctrl+C of the program's console.
   #[cfg(windows)]
   const MONITOR_FLAGS: u32 = 0x0800_0000 | 0x0000_0200;
@@ -74,19 +86,22 @@ impl CrashClient {
 
   fn connect(socket: &Path, lifeline: Option<ChildStdin>) -> XrfResult<Self> {
     let deadline: Instant = Instant::now() + Self::START_LIMIT;
-    // Opened first, since on macOS the server drops a process's oldest connection after its dump, and the messages'
-    // must outlive it.
-    let crashes: Client = Self::open(socket, deadline)?;
-    let messages: Client = Self::open(socket, deadline)?;
+    let (crashes, messages): (CrashConnections, Client) = CrashConnections::open(|| Self::open(socket, deadline))?;
+    let subject: Arc<AtomicU32> = Arc::new(AtomicU32::new(Self::ASKING_THREAD));
+    let asked: Arc<AtomicU32> = Arc::clone(&subject);
 
     // SAFETY: the callback only writes to and reads from an open socket, with no allocation and no lock.
-    let event = unsafe { crash_handler::make_crash_event(move |context| Self::report(&crashes, context)) };
+    let event = unsafe {
+      crash_handler::make_crash_event(move |context| Self::report(&crashes, context, asked.load(Ordering::Relaxed)))
+    };
     let handler: CrashHandler =
       CrashHandler::attach(event).map_err(|error| XrfError::internal(format!("crashes cannot be caught: {error}")))?;
 
     Ok(Self {
       handler,
       messages: Mutex::new(messages),
+      asked: Mutex::default(),
+      subject,
       _lifeline: lifeline,
     })
   }
@@ -111,8 +126,26 @@ impl CrashClient {
   ///
   /// # Errors
   ///
-  /// Returns an error when the monitor is gone or has already dumped this process.
+  /// Returns an error when the monitor is gone, or when the process has had its [`Self::ASKED_DUMPS`].
   pub fn request_dump(&self) -> XrfResult<()> {
+    self.request_dump_of(Self::ASKING_THREAD)
+  }
+
+  /// Does as [`Self::request_dump`], as of `thread`: its id on Windows, or its Mach port's name on macOS.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error as [`Self::request_dump`] does.
+  pub fn request_dump_of(&self, thread: u32) -> XrfResult<()> {
+    let mut asked: MutexGuard<'_, usize> = self.asked.lock().unwrap_or_else(PoisonError::into_inner);
+
+    if *asked == Self::ASKED_DUMPS {
+      return Err(XrfError::invalid("the process has had its dumps"));
+    }
+
+    *asked += 1;
+    self.subject.store(thread, Ordering::Relaxed);
+
     #[cfg(windows)]
     let is_dumped: bool = matches!(self.handler.simulate_exception(None), CrashEventResult::Handled(true));
     #[cfg(target_os = "macos")]
@@ -149,9 +182,14 @@ impl CrashClient {
     }
   }
 
-  /// Asks for the dump of a crash or of [`Self::request_dump`], on the crashed thread or the handler's.
-  fn report(crashes: &Client, context: &CrashContext) -> CrashEventResult {
-    let told = if Self::is_asked(context) {
+  /// Asks for the dump of a crash, or for one that the program asked for as of `subject`. It runs on the crashed thread
+  /// or the handler's.
+  fn report(crashes: &CrashConnections, context: &CrashContext, subject: u32) -> CrashEventResult {
+    let Some(crashes) = crashes.take() else {
+      return CrashEventResult::Handled(false);
+    };
+    let is_asked: bool = Self::is_asked(context);
+    let told = if is_asked {
       Ok(())
     } else {
       crashes.send_message(CrashMessage::CAUSE, CrashCause::of_context(context).to_bytes())
@@ -160,10 +198,37 @@ impl CrashClient {
     // gone monitor at once, which a request for a dump learns only after its time limit on macOS.
     let is_dumped: bool = told
       .and_then(|()| crashes.ping())
-      .and_then(|()| crashes.request_dump(context))
+      .and_then(|()| {
+        if is_asked && subject != Self::ASKING_THREAD {
+          crashes.request_dump(&Self::create_context_of(subject, context))
+        } else {
+          crashes.request_dump(context)
+        }
+      })
       .is_ok();
 
     CrashEventResult::Handled(is_dumped && !Self::is_left_to_runtime(context))
+  }
+
+  /// Creates the context of a dump as of `thread` from the `context` of the thread that asks.
+  fn create_context_of(thread: u32, context: &CrashContext) -> CrashContext {
+    #[cfg(windows)]
+    let created: CrashContext = CrashContext {
+      // The registers there are the asking thread's.
+      exception_pointers: std::ptr::null(),
+      exception_code: context.exception_code,
+      process_id: context.process_id,
+      thread_id: thread,
+    };
+    #[cfg(target_os = "macos")]
+    let created: CrashContext = CrashContext {
+      task: context.task,
+      thread,
+      handler_thread: context.handler_thread,
+      exception: None,
+    };
+
+    created
   }
 
   /// Returns whether the program asked for the dump, so nothing crashed.

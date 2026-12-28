@@ -43,7 +43,7 @@ impl CrashChild {
 
     assert_eq!(
       program.wait().expect("the program ends").success(),
-      !matches!(end, CrashEnd::Crash(_)),
+      !matches!(end, CrashEnd::Crash(_) | CrashEnd::DumpsAndCrash),
       "a program that crashes says so to whoever started it"
     );
 
@@ -138,8 +138,16 @@ fn runs_the_program() {
     CrashEnd::Exit => {}
     CrashEnd::Dump => {
       client.request_dump().expect("the monitor dumps the program");
-      client.request_dump().expect_err("a process gets one dump");
       client.send_message(b"asked").expect("the monitor still listens");
+    }
+    CrashEnd::DumpsAndCrash => {
+      for _ in 0..CrashClient::ASKED_DUMPS {
+        client.request_dump().expect("the monitor dumps the program");
+      }
+
+      client.request_dump().expect_err("the last dump is a crash's");
+      client.send_message(b"asked").expect("the monitor still listens");
+      DeliberateCrash::Memory.crash()
     }
     CrashEnd::FailedDump => {
       xrf_fs::write(directory.join("dumps"), "a file in the directory's place").expect("the file is written");

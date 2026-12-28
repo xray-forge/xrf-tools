@@ -4,6 +4,7 @@ use std::time::{Duration, Instant};
 
 use xrf_cache::DerivedDataCache;
 use xrf_collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use xrf_job::ThreadHeartbeat;
 use xrf_renderer_contract::{
   LibraryLocator, RenderFrameRate, RenderRetainId, RenderSceneId, RenderSettings, RenderViewportId, RenderWindowHost,
   RenderWorld,
@@ -211,7 +212,11 @@ impl RenderThread {
     log::info!("Render thread started");
     self.frame_threads.apply(self.settings.thread_affinity);
 
+    let heartbeat: ThreadHeartbeat = ThreadHeartbeat::start("xrf-render");
+
     'running: loop {
+      heartbeat.beat();
+
       let is_drawing: bool = self.is_drawing();
 
       if is_drawing {

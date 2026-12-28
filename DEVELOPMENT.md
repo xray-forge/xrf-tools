@@ -112,9 +112,9 @@ names. The symbols archive of the same build names them. It holds both executabl
    xrf-cli crash info <report folder> --symbols <extracted archive>
    ```
 
-It prints the crashed thread's calls with their files and lines, and `--threads` prints every thread's. Symbols of
-another build are refused with a warning. Visual Studio and WinDbg open the folder's `crash.dmp` too, with the extracted
-archive as the symbol path.
+It prints the crashed thread's calls with their files and lines, and `--threads` prints every thread's. Use it for a
+freeze, where the stuck thread may wait for another one. Symbols of another build are refused with a warning. Visual
+Studio and WinDbg open the folder's `crash.dmp` too, with the extracted archive as the symbol path.
 
 A report without a `crash.dmp` leaves only the addresses in its `report.txt`. Look each up with LLVM's symbolizer, where
 `<offset>` is the frame's address, less the address in `program loaded at`, less 1, because a frame holds the address

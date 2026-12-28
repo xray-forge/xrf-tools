@@ -50,6 +50,10 @@ client.send_message(b"what the monitor should know of the run")?;
 // A panic hook tells the panic first, so the monitor knows of it even if the program ends before the dump.
 client.send_message(b"the panic")?;
 client.request_dump()?;
+
+// The dump of a freeze is as of the thread that is stuck, by the system's id of it.
+# let stuck: u32 = 0;
+client.request_dump_of(stuck)?;
 # Ok::<(), xrf_error::XrfError>(())
 ```
 
@@ -62,12 +66,16 @@ client.request_dump()?;
 | `abort` of the C runtime               | Yes               | Yes                |
 | `std::process::abort` and fast fails   | No, see below     | Yes                |
 | Rust panic                             | On `request_dump` | On `request_dump`  |
+| Freeze                                 | On `request_dump` | On `request_dump`  |
 
 Windows ends a process at once on a fast fail, which no handler in it sees. A release build's panic ends in one, so a
 panic hook asks for its dump first.
 
-A program holds one `CrashClient` and gets one dump: the first crash is kept. Dumps hold stacks, registers and the list
-of loaded modules, not the heap.
+A program holds one `CrashClient`. It may ask for `CrashClient::ASKED_DUMPS` dumps and go on, and a crash still gets its
+own after them. Dumps hold stacks, registers and the list of loaded modules, not the heap.
+
+After the dump of a panic, an abort that ends the process is one more crash on macOS, so a handler that reports a run
+once refuses it.
 
 The monitor learns that the program is gone, but not why. A program tells its monitor when it ends well, so that a
 silent end can be told apart.

@@ -6,13 +6,16 @@ use std::time::Duration;
 use xrf_crash::CrashClient;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_presentation::GameRunContext;
+use xrf_job::ThreadHeartbeat;
 
 use crate::crash::game_crash_context::GameCrashContext;
 use crate::crash::game_crash_event::GameCrashEvent;
 use crate::crash::game_crash_message::GameCrashMessage;
 use crate::crash::game_crash_monitor::GameCrashMonitor;
+use crate::crash::game_freeze::GameFreeze;
+use crate::crash::game_freeze_detector::GameFreezeDetector;
 
-/// Watch over a run by its crash monitor, which writes the run's dump and its crash report.
+/// Watch over a run by its crash monitor, which writes the run's dumps, its crash report and those of its freezes.
 pub(crate) struct GameCrashWatch {
   link: Arc<Link>,
 }
@@ -39,9 +42,6 @@ impl GameCrashWatch {
   /// Name of the monitor's socket and of the thread.
   const NAME: &'static str = "xrf-game-crash";
 
-  /// Time between two reports of the run to the monitor, so a native crash's report is at most this old.
-  const CONTEXT_PERIOD: Duration = Duration::from_secs(1);
-
   /// Time a run that crashes as it starts waits for its monitor, which takes some 50 ms.
   const START_LIMIT: Duration = Duration::from_secs(2);
 
@@ -67,11 +67,11 @@ impl GameCrashWatch {
     Self { link }
   }
 
-  /// Has the monitor dump this process, as of the calling thread. A process gets one dump.
+  /// Has the monitor dump this process, as of the calling thread.
   ///
   /// # Errors
   ///
-  /// Returns an error when no monitor answers.
+  /// Returns an error when no monitor answers, or when the process has had its dumps.
   pub(crate) fn request_dump(&self) -> XrfResult<()> {
     self.link.get_client()?.request_dump()
   }
@@ -97,7 +97,8 @@ impl GameCrashWatch {
     }
   }
 
-  /// Starts this executable again as the monitor, and tells it of the run until the monitor is gone.
+  /// Starts this executable again as the monitor, and tells it of the run and its freezes until the monitor is gone. A
+  /// native crash's report is thus at most [`GameFreezeDetector::PERIOD`] old.
   fn watch(link: &Link) {
     let client: Arc<CrashClient> = match Self::connect() {
       Ok(client) => Arc::new(client),
@@ -116,9 +117,19 @@ impl GameCrashWatch {
       return;
     }
 
+    let mut detector: GameFreezeDetector = GameFreezeDetector::default();
+
     while told.is_ok() {
-      thread::sleep(Self::CONTEXT_PERIOD);
-      told = link.send(&client, GameCrashEvent::Running);
+      thread::sleep(GameFreezeDetector::PERIOD);
+      told = match detector.look(ThreadHeartbeat::read_all()) {
+        Some(GameCrashEvent::Frozen(freeze)) => link.report_freeze(&client, freeze),
+        Some(event) => {
+          log::warn!("The game went on after its freeze");
+
+          link.send(&client, event)
+        }
+        None => link.send(&client, GameCrashEvent::Running),
+      };
     }
 
     if let Err(error) = told {
@@ -169,6 +180,25 @@ impl Link {
     *state = LinkState::Closed;
 
     Err(XrfError::internal("no crash monitor answers"))
+  }
+
+  /// Has the monitor report `freeze` and dump the run as of the thread that stood still longest.
+  fn report_freeze(&self, client: &CrashClient, freeze: GameFreeze) -> XrfResult<()> {
+    self.send(client, GameCrashEvent::Frozen(freeze.clone()))?;
+
+    let dumped: XrfResult<()> = freeze
+      .threads
+      .first()
+      .map_or(Ok(()), |thread| client.request_dump_of(thread.id));
+
+    // Logged once the report is safe, since a stuck thread may hold the log.
+    log::error!("{freeze} The crash monitor has saved a report of it");
+
+    if let Err(error) = dumped {
+      log::warn!("The freeze leaves no dump: {error}");
+    }
+
+    Ok(())
   }
 
   /// Sends `event` with the run's state as it is now.

@@ -1559,6 +1559,29 @@
         "answer": null
       },
       {
+        "name": "freeze",
+        "about": "stops the main thread for the seconds, at most 120, to check the freeze report, which a run saves once a thread stands still for 20 s. The window does not answer meanwhile",
+        "availability": "development",
+        "usage": "<seconds>",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "seconds": {
+              "description": "Seconds to stand still, above 0 and at most 120",
+              "exclusiveMinimum": 0.0,
+              "maximum": 120.0,
+              "type": "number"
+            }
+          },
+          "required": [
+            "seconds"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "help",
         "about": "lists the commands. With the name of a command or variable, describes it",
         "availability": "release",

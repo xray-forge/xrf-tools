@@ -2,12 +2,12 @@
 
 The `crash` commands of `xrf-cli`, for the reports that `xrf-game` leaves when it crashes.
 
-| Command | Purpose                                                                 |
-| ------- | ----------------------------------------------------------------------- |
-| `info`  | Prints the calls that led to a crash, by the minidump of its report     |
+| Command | Purpose                                                             |
+| ------- | ------------------------------------------------------------------- |
+| `info`  | Prints the calls that led to a crash, by the minidump of its report |
 
-`info` takes a report's folder or a `.dmp` file. It prints the crashed thread. `--threads` prints every
-thread, as does a dump without a crashed one, and `--json` always holds every thread.
+`info` takes a report's folder or a `.dmp` file. It prints the thread that crashed, panicked or froze.
+`--threads` prints every thread, as does a dump that names none, and `--json` always holds every thread.
 
 `--symbols` names the folder of the crashed build's extracted symbols archive. Without it, only a build still at the
 path it crashed from is named. Symbols of another build are never used: the command warns and prints addresses.

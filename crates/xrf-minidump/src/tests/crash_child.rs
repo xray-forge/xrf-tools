@@ -1,11 +1,15 @@
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::Arc;
+use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use xrf_crash::{CrashCause, CrashClient, CrashMonitor, CrashMonitorHandler, DeliberateCrash};
 use xrf_error::XrfResult;
+use xrf_job::SystemThreadId;
+
+use crate::tests::dump_subject::DumpSubject;
 
 /// Program and the monitor it starts, each an ignored test in a process of its own.
 pub(super) struct CrashChild;
@@ -13,26 +17,29 @@ pub(super) struct CrashChild;
 impl CrashChild {
   const NAME: &'static str = "xrf-minidump-test";
   const DUMP: &'static str = "XRF_MINIDUMP_TEST_DUMP";
-  const IS_ASKED: &'static str = "XRF_MINIDUMP_TEST_IS_ASKED";
+  const SUBJECT: &'static str = "XRF_MINIDUMP_TEST_SUBJECT";
 
-  /// Name of the thread that crashes.
-  pub(super) const THREAD: &'static str = "crashing";
+  /// Name of the thread that the dump is of.
+  pub(super) const THREAD: &'static str = "failing";
 
   /// Time the monitor has to write the dump, far more than it takes.
   const LIMIT: Duration = Duration::from_secs(20);
 
-  /// Runs a program that crashes, or asks for its dump, and returns its dump's file.
-  pub(super) fn dump(name: &str, is_asked: bool) -> PathBuf {
-    let dump: PathBuf = std::env::temp_dir().join(format!("xrf-minidump-{}-{name}.dmp", std::process::id()));
+  /// Runs a program whose dump is of `subject`, and returns its dump's file.
+  pub(super) fn dump(subject: DumpSubject) -> PathBuf {
+    let dump: PathBuf = std::env::temp_dir().join(format!("xrf-minidump-{}-{subject:?}.dmp", std::process::id()));
     let mut program: Child = Self::command("runs_the_program")
       .env(Self::DUMP, &dump)
-      .env(Self::IS_ASKED, is_asked.to_string())
+      .env(Self::SUBJECT, format!("{subject:?}"))
       .stdout(Stdio::null())
       .stderr(Stdio::null())
       .spawn()
       .expect("the program starts");
 
-    assert_eq!(program.wait().expect("the program ends").success(), is_asked);
+    assert_eq!(
+      program.wait().expect("the program ends").success(),
+      subject != DumpSubject::Crashed
+    );
 
     let deadline: Instant = Instant::now() + Self::LIMIT;
 
@@ -64,15 +71,30 @@ impl CrashChild {
 
   /// Fails on the line the tests look for.
   #[inline(never)]
-  fn fail(client: &CrashClient, is_asked: bool) {
-    if is_asked {
-      client.request_dump().expect("the monitor dumps the program");
-    } else {
-      DeliberateCrash::Memory.crash();
+  fn fail(client: &Arc<CrashClient>, subject: DumpSubject) {
+    match subject {
+      DumpSubject::Crashed => DeliberateCrash::Memory.crash(),
+      DumpSubject::Asking => client.request_dump().expect("the monitor dumps the program"),
+      DumpSubject::Stuck => Self::wait_for_the_dump(client),
     }
 
     // Keeps the calls above from being the function's last, which would leave it off the stack.
     std::hint::black_box(client);
+  }
+
+  /// Stands still until another thread has had this one dumped.
+  #[inline(never)]
+  fn wait_for_the_dump(client: &Arc<CrashClient>) {
+    let (dumped, end): (Sender<()>, Receiver<()>) = mpsc::channel();
+    let stuck: SystemThreadId = SystemThreadId::of_current();
+    let client: Arc<CrashClient> = Arc::clone(client);
+
+    thread::spawn(move || {
+      client.request_dump_of(stuck.0).expect("the monitor dumps the program");
+      dumped.send(()).expect("the thread waits");
+    });
+
+    end.recv().expect("the dump ends");
   }
 }
 
@@ -124,13 +146,14 @@ fn runs_the_program() {
     return;
   }
 
-  let is_asked: bool = std::env::var(CrashChild::IS_ASKED).is_ok_and(|is_asked| is_asked == "true");
-  let client: CrashClient =
-    CrashClient::start(CrashChild::NAME, CrashChild::command("runs_the_monitor")).expect("the monitor answers");
+  let subject: DumpSubject = DumpSubject::find(&std::env::var(CrashChild::SUBJECT).expect("the dump's subject"));
+  let client: Arc<CrashClient> = Arc::new(
+    CrashClient::start(CrashChild::NAME, CrashChild::command("runs_the_monitor")).expect("the monitor answers"),
+  );
 
   thread::Builder::new()
     .name(CrashChild::THREAD.to_owned())
-    .spawn(move || CrashChild::fail(&client, is_asked))
+    .spawn(move || CrashChild::fail(&client, subject))
     .expect("the thread starts")
     .join()
     .expect("the thread ends");
