@@ -1,15 +1,15 @@
 use std::f32::consts::FRAC_PI_2;
 use std::path::Path;
 
-use xrf_chunk::ChunkWriter;
-use xrf_error::XrfResult;
-use xrf_level::{DetailModel, DetailVertex};
-use xrf_math::{Affine3d, Vector3d};
-use xrf_object_rawdata::{ObjectCompileSource, ObjectCompiler, ObjectDecompiler};
-use xrf_spawn::{
+use xray_chunk::ChunkWriter;
+use xray_level::{DetailModel, DetailVertex};
+use xray_object_rawdata::{ObjectCompileSource, ObjectCompiler, ObjectDecompiler};
+use xray_spawn::{
   AlifeObject, AlifeObjectAbstract, AlifeObjectBreakable, AlifeObjectDynamicVisual, AlifeObjectInherited, ClsId,
   GameVertexId, LevelSpawnFile, LevelSpawnObject, SpawnId, SpawnPacketHeader,
 };
+use xrf_error::XrfResult;
+use xrf_math::{Affine3d, Vector3d};
 
 use crate::compare::{GamedataCompareOptions, GamedataComparer, GamedataComparison, GamedataDifference};
 use crate::compile::GamedataCompiler;

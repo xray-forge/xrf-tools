@@ -1,5 +1,5 @@
+use xray_spawn::AlifeClass;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
-use xrf_spawn::AlifeClass;
 
 use crate::inventory::inventory_config::InventoryConfig;
 use crate::inventory::inventory_owner::InventoryOwner;

@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_thm::{ThmDetailChunk, ThmDetailUsage};
+use xray_thm::{ThmDetailChunk, ThmDetailUsage};
 use xrf_vfs::XrayAssetType;
 
 use crate::describe::description::ArchiveReference;
@@ -20,7 +20,7 @@ pub struct ArchiveThmDetail {
 impl ArchiveThmDetail {
   /// Describes the detail chunk and resolves its texture.
   ///
-  /// `usage` is the result of [`ThmFile::used_detail_usage`](xrf_thm::ThmFile::used_detail_usage), which knows the
+  /// `usage` is the result of [`ThmFile::used_detail_usage`](xray_thm::ThmFile::used_detail_usage), which knows the
   /// flags that enable a detail texture in the engine.
   pub fn of(source: &ArchiveDescribeSource<'_>, detail: &ThmDetailChunk, usage: Option<ThmDetailUsage>) -> Self {
     Self {

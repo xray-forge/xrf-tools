@@ -2,11 +2,11 @@ use std::io::ErrorKind::UnexpectedEof;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
 
+use xray_chunk::{CHUNK_ID_COMPRESSED_MASK, CHUNK_ID_MASK, XrayRead};
+use xray_lzhuf::LzhufDecoder;
 use xrf_bytes::DeclaredCount;
-use xrf_chunk::{CHUNK_ID_COMPRESSED_MASK, CHUNK_ID_MASK, XrayRead};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{File, format_path};
-use xrf_lzhuf::LzhufDecoder;
 use xrf_text::XrayEncoding;
 
 use crate::archive_constants::{CHUNK_ID_FILE_DESCRIPTORS_READ, CHUNK_ID_METADATA_READ};
@@ -161,8 +161,8 @@ impl<'a> DbVolumeReader<'a> {
 mod tests {
   use std::path::PathBuf;
 
-  use xrf_chunk::{CHUNK_ID_COMPRESSED_MASK, XrayWrite};
-  use xrf_lzhuf::LzhufEncoder;
+  use xray_chunk::{CHUNK_ID_COMPRESSED_MASK, XrayWrite};
+  use xray_lzhuf::LzhufEncoder;
   use xrf_testing::GeneratedResources;
 
   use crate::db_volume::DbVolume;

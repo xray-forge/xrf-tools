@@ -4,7 +4,7 @@ Textures in XRF Editor, by engine name. The plugin lists the textures of a set o
 descriptor, shows it, and saves, builds and re-encodes it.
 
 [`xrf-texture`](../../../../crates/xrf-texture/README.md) reads and writes the `.dds` files, and
-[`xrf-thm`](../../../../crates/xrf-thm/README.md) the `.thm` descriptors beside them.
+[`xray-thm`](../../../../crates/xray-thm/README.md) the `.thm` descriptors beside them.
 
 ## Behaviour
 

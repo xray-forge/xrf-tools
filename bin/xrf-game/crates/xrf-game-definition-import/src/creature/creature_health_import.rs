@@ -1,7 +1,7 @@
+use xray_spawn::AlifeClass;
 use xrf_game_config::SectionNames;
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
 use xrf_game_health::CreatureHealthDefinition;
-use xrf_spawn::AlifeClass;
 
 use crate::creature::bone_scale::BoneScale;
 use crate::creature::creature_sections::CreatureSections;

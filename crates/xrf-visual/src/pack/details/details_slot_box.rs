@@ -1,4 +1,4 @@
-use xrf_level::DETAIL_SLOT_METERS;
+use xray_level::DETAIL_SLOT_METERS;
 use xrf_math::EPS_L;
 use xrf_math::glam::Vec3;
 

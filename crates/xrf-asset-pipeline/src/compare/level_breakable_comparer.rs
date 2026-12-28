@@ -1,10 +1,10 @@
+use xray_level_rawdata::parts::LevelBreakableConversion;
+use xray_object_rawdata::ObjectVerifier;
+use xray_ogf::OgfFile;
+use xray_spawn::LevelSpawnFile;
 use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_error::XrfResult;
-use xrf_level_rawdata::parts::LevelBreakableConversion;
 use xrf_math::Affine3d;
-use xrf_object_rawdata::ObjectVerifier;
-use xrf_ogf::OgfFile;
-use xrf_spawn::LevelSpawnFile;
 
 /// Compares the breakables of two builds of one level by where their glass stands in the world.
 ///

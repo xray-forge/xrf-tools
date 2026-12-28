@@ -1,7 +1,7 @@
+use xray_spawn::{AlifeObject, ClsId, SpawnId};
 use xrf_game_graph::GraphVertexId;
 use xrf_game_serialization::StateSerialize;
 use xrf_math::glam::Vec3;
-use xrf_spawn::{AlifeObject, ClsId, SpawnId};
 
 use crate::id::object_id::ObjectId;
 use crate::record::object_switching::ObjectSwitching;

@@ -1,4 +1,4 @@
-use xrf_level::LevelAiGrid;
+use xray_level::LevelAiGrid;
 
 /// Cell of a level's navigation grid. Cells are grouped into square clusters, and no region spans two of them.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

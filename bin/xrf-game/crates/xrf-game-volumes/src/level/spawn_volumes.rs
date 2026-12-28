@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
+use xray_spawn::{AlifeObject, AlifeObjectInherited, SpawnPlacedObjects};
 use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_math::glam::{Affine3A, Vec3};
 use xrf_math::{Affine3d, Vector3d};
-use xrf_spawn::{AlifeObject, AlifeObjectInherited, SpawnPlacedObjects};
 
 use crate::level::level_volume::LevelVolume;
 use crate::level::level_volumes::LevelVolumes;

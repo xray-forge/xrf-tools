@@ -1,7 +1,7 @@
+use xray_level::{BuildCformFace, BuildCformFile, BuildCformRaycastFace, BuildPrjFile, BuildPrjMuModel};
 use xrf_collections::hash_map::Entry;
 use xrf_collections::{HashMap, HashSet};
 use xrf_error::{XrfError, XrfResult};
-use xrf_level::{BuildCformFace, BuildCformFile, BuildCformRaycastFace, BuildPrjFile, BuildPrjMuModel};
 use xrf_math::{Vector2d, Vector3d};
 
 use crate::geometry::collision::geometry_collector::GeometryCollector;

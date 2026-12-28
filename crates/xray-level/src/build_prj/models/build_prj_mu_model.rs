@@ -1,0 +1,96 @@
+use serde::{Deserialize, Serialize};
+use xray_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_bytes::FormatWidth;
+use xrf_error::{XrfError, XrfResult};
+use xrf_math::Vector3d;
+
+use crate::build_prj::geometry::build_prj_face::BuildPrjFace;
+
+/// One multi-use model, `b_mu_model` (`communicate.h`): geometry lit once and shared by every placement.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BuildPrjMuModel {
+  pub name: String,
+  pub vertices: Vec<Vector3d<f32>>,
+  /// Faces, indexing the model's own vertices.
+  pub faces: Vec<BuildPrjFace>,
+  /// Impostor drawn from afar, by index into the impostors; `u16::MAX` for none.
+  pub lod: u16,
+  /// Smoothing group of each face, present from version 18 on and asserted by xrLC.
+  pub smoothing_groups: Option<Vec<u32>>,
+}
+
+impl BuildPrjMuModel {
+  /// Reads one model, with a smoothing group per face when the project's version stores them.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the model is truncated or its name is not Windows-1251.
+  pub fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>, has_smoothing_groups: bool) -> XrfResult<Self> {
+    let name: String = reader.read_w1251_string()?;
+    let vertex_count: u32 = reader.read_u32()?;
+    let vertices: Vec<Vector3d<f32>> = reader.read_records(vertex_count.into(), "multi-use model vertices")?;
+    let face_count: u32 = reader.read_u32()?;
+    let mut faces: Vec<BuildPrjFace> = reader.reserve_declared(
+      u64::from(face_count),
+      BuildPrjFace::SERIALIZED_SIZE,
+      "multi-use model faces",
+    )?;
+
+    for _ in 0..face_count {
+      faces.push(reader.read_xr()?);
+    }
+
+    let lod: u16 = reader.read_u16()?;
+    let smoothing_groups: Option<Vec<u32>> = if has_smoothing_groups {
+      Some(reader.read_records(face_count.into(), "multi-use model smoothing groups")?)
+    } else {
+      None
+    };
+
+    Ok(Self {
+      name,
+      vertices,
+      faces,
+      lod,
+      smoothing_groups,
+    })
+  }
+
+  /// Writes one model in the layout [`Self::read`] reads.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the smoothing groups are not one per face, a count does not fit its field, or the writer
+  /// fails.
+  pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
+    if let Some(groups) = &self.smoothing_groups
+      && groups.len() != self.faces.len()
+    {
+      return Err(XrfError::invalid(format!(
+        "Multi-use model '{}' holds {} smoothing groups for {} faces",
+        self.name,
+        groups.len(),
+        self.faces.len()
+      )));
+    }
+
+    writer.write_w1251_string(&self.name)?;
+    writer.write_u32(u32::narrow(self.vertices.len(), "multi-use model vertices")?)?;
+
+    writer.write_records(&self.vertices)?;
+    writer.write_u32(u32::narrow(self.faces.len(), "multi-use model faces")?)?;
+
+    for face in &self.faces {
+      writer.write_xr(face)?;
+    }
+
+    writer.write_u16(self.lod)?;
+
+    if let Some(groups) = &self.smoothing_groups {
+      writer.write_records(groups)?;
+    }
+
+    Ok(())
+  }
+}

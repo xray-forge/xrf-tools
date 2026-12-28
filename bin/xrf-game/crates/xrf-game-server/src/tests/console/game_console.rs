@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
+use xray_spawn::{ClsId, SpawnId};
 use xrf_game_alife::{AlifeEvent, AlifeSwitchDirection};
 use xrf_game_command::{CommandDeclaration, CommandNoArguments};
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
@@ -16,7 +17,6 @@ use xrf_game_state::{
   GameCommand, GameCommandKind, GameCommandSource, GamePauseReason, GameRules, GameState, GameTimeCommand,
   GameWorldCommand,
 };
-use xrf_spawn::{ClsId, SpawnId};
 
 use crate::console::commands::play::game_stop_command::GameStopCommand;
 use crate::console::game_server_effect::GameServerEffect;

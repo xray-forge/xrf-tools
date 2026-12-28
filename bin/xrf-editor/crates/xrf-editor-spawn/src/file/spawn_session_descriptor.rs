@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use serde::Serialize;
-use xrf_spawn::SpawnHeaderChunk;
+use xray_spawn::SpawnHeaderChunk;
 
 /// Path and header of an opened spawn, without its large chunks.
 #[derive(Clone, Debug, Serialize)]

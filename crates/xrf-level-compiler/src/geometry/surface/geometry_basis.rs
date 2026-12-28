@@ -1,4 +1,4 @@
-use xrf_level::LevelVertexQuantizer;
+use xray_level::LevelVertexQuantizer;
 use xrf_math::Vector3d;
 
 /// Tangent and binormal of a face corner as xrLC stores them after its tangent-basis pass, `base_basis`.

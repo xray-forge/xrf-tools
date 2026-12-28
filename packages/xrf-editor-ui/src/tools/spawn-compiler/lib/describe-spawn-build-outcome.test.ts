@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
+import { GameSpawnRequest } from "@xrf/ipc/types/xray-spawn-builder";
 import { SpawnBuildResult } from "@xrf/ipc/types/xrf-editor-spawn";
 import { Finding } from "@xrf/ipc/types/xrf-report";
-import { GameSpawnRequest } from "@xrf/ipc/types/xrf-spawn-builder";
 
 import { IJobNotice, IJobOutcome } from "@/core/jobs/lib";
 import { ENotificationSeverity } from "@/core/notifications/lib";

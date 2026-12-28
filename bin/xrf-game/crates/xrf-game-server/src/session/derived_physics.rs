@@ -1,8 +1,8 @@
 use std::borrow::Cow;
 
+use xray_gamemtl::GameMtlFile;
 use xrf_cache::{DerivedData, DerivedDataKey};
 use xrf_error::XrfResult;
-use xrf_gamemtl::GameMtlFile;
 use xrf_level_source::LevelCollisionForm;
 use xrf_physics::PhysicsLevel;
 

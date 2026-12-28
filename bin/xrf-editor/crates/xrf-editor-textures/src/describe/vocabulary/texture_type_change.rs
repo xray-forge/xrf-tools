@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_thm::ThmTextureType;
+use xray_thm::ThmTextureType;
 
 /// Changes the SDK's editor makes when a descriptor gets a texture type (`STextureParams::OnTypeChange`).
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

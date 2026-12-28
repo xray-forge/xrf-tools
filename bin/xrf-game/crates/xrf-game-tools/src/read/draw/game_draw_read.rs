@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use xray_spawn::ClsId;
 use xrf_collections::BTreeSet;
 use xrf_game_alife::AlifeStatus;
 use xrf_game_console::ConsoleAnswer;
@@ -8,7 +9,6 @@ use xrf_game_objects::{IdMap, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwit
 use xrf_game_server::{GameCreatureFallsRead, GameCreaturePathsRead, GameRead};
 use xrf_game_state::GameState;
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
 
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::read::draw::game_draw_report::GameDrawReport;

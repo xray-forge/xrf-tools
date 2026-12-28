@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use xray_spawn::SpawnFile;
 use xrf_collections::HashSet;
 use xrf_collections::indexmap::{IndexMap, IndexSet};
 use xrf_dialog::{
@@ -10,7 +11,6 @@ use xrf_dialog::{
 use xrf_error::XrfResult;
 use xrf_job::JobHandle;
 use xrf_ltx::{Ltx, LtxResolution};
-use xrf_spawn::SpawnFile;
 use xrf_vfs::{XrayLogicalPath, XrayMountMode, XrayRoots, XraySearch};
 
 use crate::project::gamedata_config_visit::GamedataConfigVisit;

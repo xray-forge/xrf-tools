@@ -1,6 +1,6 @@
+use xray_level::LevelLightRole;
 use xrf_geometry::Tracer;
 use xrf_job::parallel::prelude::*;
-use xrf_level::LevelLightRole;
 use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
 

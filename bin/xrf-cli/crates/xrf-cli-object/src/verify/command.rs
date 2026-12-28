@@ -2,17 +2,17 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use clap::{Arg, ArgMatches, Command, value_parser};
-use xrf_cli_core::arguments::InputArgument;
-use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
-use xrf_cli_core::report::ReportVerdict;
-use xrf_editable_object::EditableObjectFile;
-use xrf_error::XrfResult;
-use xrf_fs::format_path;
-use xrf_object_rawdata::{
+use xray_editable_object::EditableObjectFile;
+use xray_object_rawdata::{
   ObjectCompileOptions, ObjectGeometryStats, ObjectProvenance, ObjectVerification, ObjectVerificationDurations,
   ObjectVerifier,
 };
-use xrf_ogf::OgfFile;
+use xray_ogf::OgfFile;
+use xrf_cli_core::arguments::InputArgument;
+use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
+use xrf_cli_core::report::ReportVerdict;
+use xrf_error::XrfResult;
+use xrf_fs::format_path;
 use xrf_output::OutputOptions;
 use xrf_report::{CheckId, CheckReport, Finding, Report, RuleId, Status};
 

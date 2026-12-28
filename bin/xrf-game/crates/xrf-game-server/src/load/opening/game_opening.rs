@@ -2,10 +2,10 @@ use std::sync::Arc;
 use std::task::Waker;
 use std::time::Instant;
 
+use xray_gamemtl::GameMtlFile;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::ConfigSource;
 use xrf_game_state::{GameDefinitions, GameSpawnStart};
-use xrf_gamemtl::GameMtlFile;
 use xrf_job::parallel::ThreadPool;
 use xrf_streaming::{LoadPriority, LoadWorkers};
 

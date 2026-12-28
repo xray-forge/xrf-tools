@@ -1,8 +1,8 @@
 use std::f32::consts::FRAC_PI_2;
 
+use xray_spawn::SpawnLevelArrival;
 use xrf_collections::HashMap;
 use xrf_math::{Aabb, Sphere, Vector3d};
-use xrf_spawn::SpawnLevelArrival;
 use xrf_visual::VisualBounds;
 
 use crate::parts::{LevelSpawn, LevelStart, LevelStartCandidate, LevelStartOrigin, LevelStartPart};

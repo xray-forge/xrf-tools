@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use xray_level::{LevelGeomFile, LevelHeaderChunk, LevelShadersChunk, LevelVisualsChunk};
 use xrf_collections::HashMap;
 use xrf_dltx::DltxDialect;
 use xrf_editor_core::assets::AssetMountState;
@@ -14,7 +15,6 @@ use xrf_editor_render::WorldState;
 use xrf_engine_target::{XrayEngine, XrayEngineResolution};
 use xrf_job::parallel::ThreadPool;
 use xrf_job::testing::create_test_pool;
-use xrf_level::{LevelGeomFile, LevelHeaderChunk, LevelShadersChunk, LevelVisualsChunk};
 use xrf_level_presentation::{LevelAudio, LevelParticlesPart, LevelRenderParts, LevelRenderSource};
 use xrf_level_source::{
   LevelDetailsPart, LevelEnvironment, LevelEnvironmentPart, LevelGeometryPart, LevelLightsPart, LevelMapPart,

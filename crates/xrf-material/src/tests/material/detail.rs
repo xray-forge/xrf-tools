@@ -1,6 +1,6 @@
 //! Tests of the detail texture and the texture type check before it.
 
-use xrf_thm::{ThmTextureFlag, ThmTextureType};
+use xray_thm::{ThmTextureFlag, ThmTextureType};
 
 use crate::fixtures::{FixtureTree, ThmFixture};
 use crate::material::{XrayDetailUsage, XrayMaterialDescriptor};

@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_editable_object::{EditableMesh, EditableSurface};
+use xray_editable_object::{EditableMesh, EditableSurface};
 
 /// Surface of an object as authored, including the parts its OGF drops.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

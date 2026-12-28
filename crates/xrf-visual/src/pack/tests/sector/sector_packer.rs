@@ -1,6 +1,6 @@
 //! Tests of packing one sector.
 
-use xrf_level::{LevelSectorComposition, LevelShadersChunk, LevelVisualsChunk};
+use xray_level::{LevelSectorComposition, LevelShadersChunk, LevelVisualsChunk};
 
 use crate::data::sector::instance::sector_instance_group::SectorInstanceGroup;
 use crate::data::sector::instance::sector_progressive::SectorProgressive;
@@ -886,7 +886,7 @@ fn test_stands_a_clump_without_an_impostor_it_cannot_read() {
 
   // Cuts the impostor chunk short of its eight facets.
   lod.truncate(facets);
-  lod.extend(new_chunk(xrf_ogf::OgfLodDefinitionChunk::CHUNK_ID, &[0; 100]));
+  lod.extend(new_chunk(xray_ogf::OgfLodDefinitionChunk::CHUNK_ID, &[0; 100]));
 
   let run: LevelVisualsChunk = new_visuals(&[new_hierarchy(&[1]), lod, new_tree(1, 0, 2, 3, 100.0)]);
   let source = new_open_geometry(new_tree_geometry());
@@ -905,7 +905,7 @@ fn test_stands_a_clump_without_an_impostor_it_cannot_read() {
 fn test_leaves_out_a_progressive_static_whose_windows_it_cannot_read() {
   let mut broken: Vec<u8> = new_drawable(1, 0, 4, 0, 9);
 
-  broken.extend(new_chunk(xrf_ogf::OgfSwiDataChunk::CHUNK_ID, &[0; 3]));
+  broken.extend(new_chunk(xray_ogf::OgfSwiDataChunk::CHUNK_ID, &[0; 3]));
 
   let run: LevelVisualsChunk = new_visuals(&[new_hierarchy(&[1, 2]), broken, new_drawable(1, 0, 4, 3, 6)]);
   let source = new_open_geometry(new_progressive_geometry(false, &[]));

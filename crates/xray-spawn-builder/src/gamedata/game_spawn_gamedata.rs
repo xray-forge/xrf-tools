@@ -1,0 +1,193 @@
+use std::ffi::OsStr;
+use std::iter;
+use std::path::{Path, PathBuf};
+
+use xray_spawn::SpawnSectionClasses;
+use xrf_bytes::FormatWidth;
+use xrf_error::{XrfError, XrfResult};
+use xrf_fs::WrittenFiles;
+use xrf_job::parallel::prelude::*;
+use xrf_job::{JobHandle, JobScope};
+use xrf_ltx::LtxDialect;
+use xrf_report::Report;
+
+use crate::game_spawn::game_spawn_build::GameSpawnBuild;
+use crate::game_spawn::game_spawn_builder::GameSpawnBuilder;
+use crate::game_spawn::game_spawn_level::GameSpawnLevel;
+use crate::game_spawn::game_spawn_report::GameSpawnReport;
+use crate::gamedata::game_spawn_outcome::GameSpawnOutcome;
+use crate::gamedata::game_spawn_request::GameSpawnRequest;
+use crate::gamedata::spawn_game_level::SpawnGameLevel;
+use crate::gamedata::spawn_game_levels::SpawnGameLevels;
+use crate::gamedata::spawn_level_files::SpawnLevelFiles;
+use crate::gamedata::spawn_listed_level::SpawnListedLevel;
+use crate::output::spawn_disk_writer::SpawnDiskWriter;
+use crate::output::spawn_file_writer::SpawnFileWriter;
+
+/// Builds a game spawn from a gamedata root, like `xrAI -s` from `$game_levels$` into `$game_spawn$`.
+///
+/// Objects are typed by the classes of the game's configs ([`SpawnSectionClasses`]). Level graphs are built in
+/// parallel; the result does not depend on it.
+pub struct GameSpawnGamedata;
+
+impl GameSpawnGamedata {
+  /// Job progress key of the three build stages: levels read, spawn built, spawn written.
+  pub const PROGRESS_STAGES: &'static str = "stages";
+
+  /// Builds the spawn of `request` and writes it to disk ([`Self::build_into`] with [`SpawnDiskWriter`]).
+  ///
+  /// # Errors
+  ///
+  /// Returns an error as [`Self::build_into`] does.
+  pub fn build(request: &GameSpawnRequest, dialect: &dyn LtxDialect, job: &JobHandle) -> XrfResult<GameSpawnOutcome> {
+    Self::build_into(request, dialect, job, &mut SpawnDiskWriter)
+  }
+
+  /// Builds the spawn of `request` and passes it to `writer`, checking for cancellation of `job` between stages.
+  ///
+  /// The game's configs are read under `dialect`. When they cannot be read, for example because included files are
+  /// missing, the built-in table alone gives the classes and the report says why.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the spawn's name is not a plain file name, an unforced build finds the spawn present
+  /// (ignoring case), the requested levels are empty, repeated or not listed, the level list or a level's files cannot
+  /// be read, an object's section has no class, `GameSpawnBuilder::build` or `writer` fails, or the job is cancelled.
+  pub fn build_into(
+    request: &GameSpawnRequest,
+    dialect: &dyn LtxDialect,
+    job: &JobHandle,
+    writer: &mut dyn SpawnFileWriter,
+  ) -> XrfResult<GameSpawnOutcome> {
+    if request.name.is_empty() || Path::new(&request.name).file_name() != Some(OsStr::new(&request.name)) {
+      return Err(XrfError::invalid(format!(
+        "The spawn's name '{}' is not a file name",
+        request.name
+      )));
+    }
+
+    let destination: PathBuf = request.get_spawn_path();
+
+    WrittenFiles::of_path(&destination).ensure_free(request.is_forced)?;
+
+    let stages: JobScope = job.enter(Self::PROGRESS_STAGES, Some(3));
+
+    job.set_detail(Some(String::from("Reading the levels")));
+
+    let levels_root: PathBuf = request.get_levels_root();
+    let listed: SpawnGameLevels = SpawnGameLevels::read_from_path(&request.gamedata.join(SpawnGameLevels::PATH))?;
+    let selected: Vec<&SpawnGameLevel> = Self::select(&listed, request, &levels_root)?;
+    let (classes, unread): (SpawnSectionClasses, Option<XrfError>) =
+      match SpawnSectionClasses::read_from_gamedata(&request.gamedata, dialect) {
+        Ok(classes) => (classes, None),
+        Err(error) => (SpawnSectionClasses::default(), Some(error)),
+      };
+    let files: Vec<SpawnLevelFiles> = selected
+      .par_iter()
+      .map(|level| SpawnLevelFiles::read(&levels_root.join(&level.name), &level.name, &classes))
+      .collect::<XrfResult<_>>()?;
+    let inputs: Vec<GameSpawnLevel<'_>> = files
+      .iter()
+      .zip(&selected)
+      .map(|(files, level)| files.get_input(level))
+      .collect();
+
+    stages.advance();
+    job.check_cancelled()?;
+    job.set_detail(Some(String::from("Building the spawn")));
+
+    let build: GameSpawnBuild = GameSpawnBuilder::build(&inputs, &request.options)?;
+
+    stages.advance();
+    job.check_cancelled()?;
+    job.set_detail(Some(destination.display().to_string()));
+    writer.write(&destination, &build.spawn)?;
+    stages.advance();
+
+    Ok(GameSpawnOutcome {
+      path: destination.display().to_string(),
+      levels: build
+        .spawn
+        .graphs
+        .levels
+        .iter()
+        .map(|level| level.name.clone())
+        .collect(),
+      guid: build.spawn.header.guid,
+      graph_guid: build.spawn.graphs.header.guid,
+      objects: build.spawn.header.objects_count,
+      artefact_points: u32::narrow(build.spawn.artefact_spawn.nodes.len(), "A spawn's artefact point count")?,
+      patrols: u32::narrow(build.spawn.patrols.patrols.len(), "A spawn's patrol count")?,
+      report: Report::new(
+        iter::once(GameSpawnReport::get_configs(unread.as_ref()))
+          .chain(build.report.checks().iter().cloned())
+          .collect(),
+      ),
+    })
+  }
+
+  /// Lists the levels of `configs/game_levels.ltx` in order, without the entries a build skips. Each is marked by
+  /// whether its directory under `levels_root` is complete.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error naming the file when the level list cannot be read.
+  pub fn list_levels(gamedata: &Path, levels_root: &Path) -> XrfResult<Vec<SpawnListedLevel>> {
+    let listed: SpawnGameLevels = SpawnGameLevels::read_from_path(&gamedata.join(SpawnGameLevels::PATH))?;
+
+    Ok(
+      listed
+        .levels
+        .into_iter()
+        .map(|level| SpawnListedLevel {
+          is_complete: SpawnLevelFiles::is_complete(&levels_root.join(&level.name)),
+          name: level.name,
+          caption: level.caption,
+          id: level.id,
+        })
+        .collect(),
+    )
+  }
+
+  /// Returns the requested levels, refusing a repeat, or every listed level with a complete directory under
+  /// `levels_root`.
+  fn select<'a>(
+    listed: &'a SpawnGameLevels,
+    request: &GameSpawnRequest,
+    levels_root: &Path,
+  ) -> XrfResult<Vec<&'a SpawnGameLevel>> {
+    let Some(names) = &request.levels else {
+      let complete: Vec<&SpawnGameLevel> = listed
+        .levels
+        .iter()
+        .filter(|level| SpawnLevelFiles::is_complete(&levels_root.join(&level.name)))
+        .collect();
+
+      return if complete.is_empty() {
+        Err(XrfError::invalid(
+          "No level the game lists holds level.ai, level.spawn and level.game",
+        ))
+      } else {
+        Ok(complete)
+      };
+    };
+
+    if names.is_empty() {
+      return Err(XrfError::invalid("No level is asked for"));
+    }
+
+    let mut selected: Vec<&SpawnGameLevel> = Vec::new();
+
+    for name in names {
+      let level: &SpawnGameLevel = listed.find(name)?;
+
+      if selected.iter().any(|it| it.name == level.name) {
+        return Err(XrfError::invalid(format!("Level {name} is asked for twice")));
+      }
+
+      selected.push(level);
+    }
+
+    Ok(selected)
+  }
+}

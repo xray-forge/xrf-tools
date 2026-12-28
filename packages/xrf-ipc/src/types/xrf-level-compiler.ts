@@ -1,7 +1,7 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
+import { LevelAiGraphStats } from "#/types/xray-level";
 import { JobSpan } from "#/types/xrf-job";
-import { LevelAiGraphStats } from "#/types/xrf-level";
 import { RenderGpu } from "#/types/xrf-renderer-core";
 import { Report } from "#/types/xrf-report";
 

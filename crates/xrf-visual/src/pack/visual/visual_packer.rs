@@ -1,6 +1,6 @@
+use xray_ogf::{OgfFile, OgfGeometry, OgfModelType, OgfSlideWindow, OgfVertex, OgfVertexData, OgfVertexLinks};
+use xray_skeleton::SkeletonMotionBank;
 use xrf_math::{Aabb, Sphere, Vector3d};
-use xrf_ogf::{OgfFile, OgfGeometry, OgfModelType, OgfSlideWindow, OgfVertex, OgfVertexData, OgfVertexLinks};
-use xrf_skeleton::SkeletonMotionBank;
 
 use crate::data::visual::bounds::visual_bounds::VisualBounds;
 use crate::data::visual::geometry::visual_draw_range::VisualDrawRange;

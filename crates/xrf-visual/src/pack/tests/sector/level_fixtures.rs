@@ -1,9 +1,9 @@
 //! Synthetic compiled levels built in code.
 
-use xrf_level::{
+use xray_level::{
   LevelFile, LevelGeomFile, LevelGeomSource, LevelGeomVertexElement, LevelShadersChunk, LevelVisualsChunk,
 };
-use xrf_ogf::{
+use xray_ogf::{
   OgfChildrenLinkChunk, OgfGeometryContainerChunk, OgfHeaderChunk, OgfSwiContainerChunk, OgfSwiDataChunk,
   OgfTreeDefinitionChunk,
 };
@@ -214,7 +214,7 @@ pub(crate) fn new_progressive_drawable_from(
 }
 
 /// Opens render geometry from bytes in memory.
-pub(crate) fn new_open_geometry(bytes: Vec<u8>) -> LevelGeomSource<xrf_chunk::InMemoryChunkDataSource> {
+pub(crate) fn new_open_geometry(bytes: Vec<u8>) -> LevelGeomSource<xray_chunk::InMemoryChunkDataSource> {
   LevelGeomSource::open_from_bytes(bytes).expect("readable render geometry")
 }
 
@@ -338,7 +338,7 @@ pub(crate) fn new_shaders(entries: &[&str]) -> LevelShadersChunk {
   LevelShadersChunk {
     entries: entries
       .iter()
-      .map(|entry| xrf_level::LevelShaderEntry::parse(entry))
+      .map(|entry| xray_level::LevelShaderEntry::parse(entry))
       .collect(),
   }
 }
@@ -494,7 +494,7 @@ pub(crate) fn new_lod(shader_id: u16, children: &[u32]) -> Vec<u8> {
     }
   }
 
-  bytes.extend(new_chunk(xrf_ogf::OgfLodDefinitionChunk::CHUNK_ID, &facets));
+  bytes.extend(new_chunk(xray_ogf::OgfLodDefinitionChunk::CHUNK_ID, &facets));
 
   bytes
 }

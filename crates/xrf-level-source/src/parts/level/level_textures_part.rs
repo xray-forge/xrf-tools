@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
+use xray_level::LevelFile;
 use xrf_collections::BTreeSet;
-use xrf_level::LevelFile;
 use xrf_material::{XraySurfaceDescriptor, XrayTextureScope};
 use xrf_session::{SessionPart, SessionPartId, SessionParts, SessionSnapshot};
 use xrf_vfs::{XrayInputRecord, XraySearch};

@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_level::LevelEnvModifier;
+use xray_level::LevelEnvModifier;
 
 /// One local weather override of a level.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

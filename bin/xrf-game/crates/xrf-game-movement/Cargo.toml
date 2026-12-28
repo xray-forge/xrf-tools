@@ -16,6 +16,7 @@ tier = "system"
 [dependencies]
 log = { workspace = true }
 serde = { workspace = true }
+xray-gamemtl = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-game-config = { workspace = true }
@@ -24,14 +25,13 @@ xrf-game-loop = { workspace = true }
 xrf-game-objects = { workspace = true }
 xrf-game-serialization = { workspace = true }
 xrf-game-world = { workspace = true }
-xrf-gamemtl = { workspace = true }
 xrf-math = { workspace = true }
 xrf-physics = { workspace = true }
 xrf-units = { workspace = true }
 
 [dev-dependencies]
-xrf-level = { workspace = true }
-xrf-spawn = { workspace = true }
+xray-level = { workspace = true }
+xray-spawn = { workspace = true }
 
 [lints]
 workspace = true

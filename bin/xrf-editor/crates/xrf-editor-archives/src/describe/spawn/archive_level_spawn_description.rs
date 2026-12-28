@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_spawn::LevelSpawnFile;
+use xray_spawn::LevelSpawnFile;
 
 use crate::describe::description::ArchiveBounds;
 use crate::describe::source::ArchiveEntryReader;

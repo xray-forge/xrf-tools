@@ -1,7 +1,7 @@
+use xray_spawn::ClsId;
 use xrf_game_contract::{Difficulty, Shot, ShotAim, WeaponCommand};
 use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
 
 use crate::system::weapon_shooter::WeaponShooter;
 use crate::tests::fixtures::{BUCK, PUMP, RIFLE};

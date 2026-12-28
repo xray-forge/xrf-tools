@@ -1,10 +1,10 @@
 use std::sync::Arc;
 use std::time::Instant;
 
+use xray_level::LevelCformGeometry;
 use xrf_cache::DerivedData;
 use xrf_error::XrfResult;
 use xrf_geometry::{BvhTracer, Tracer};
-use xrf_level::LevelCformGeometry;
 use xrf_session::{SessionPart, SessionPartId, SessionSnapshot};
 use xrf_vfs::XraySearch;
 

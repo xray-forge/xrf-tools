@@ -3,12 +3,12 @@
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
+use xray_ogf::OgfFile;
 use xrf_cli_core::host_walk::HostWalk;
 use xrf_error::XrfError;
 use xrf_extension::XrayExtension;
 use xrf_fs::{format_path, format_portable_path};
 use xrf_math::Vector3d;
-use xrf_ogf::OgfFile;
 use xrf_report::{CheckId, CheckReport, Finding, Report, RuleId, Status};
 use xrf_visual::{VisualBounds, VisualDescription, VisualPackage, VisualPacker, VisualSkipCause, VisualSubmesh};
 

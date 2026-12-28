@@ -15,11 +15,11 @@ tier = "foundation"
 
 [dependencies]
 uuid = { workspace = true }
+xray-spawn = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-game-serialization-derive = { workspace = true }
 xrf-math = { workspace = true }
-xrf-spawn = { workspace = true }
 
 [lints]
 workspace = true

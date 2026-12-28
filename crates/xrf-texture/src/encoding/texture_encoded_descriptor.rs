@@ -1,6 +1,6 @@
+use xray_thm::{ThmFile, ThmFormat, ThmTextureFlag, ThmTextureParamChunk, ThmTextureType};
 use xrf_dds::{D3DFormat, DdsFormat, DdsMetadata, DxgiFormat};
 use xrf_error::{XrfError, XrfResult};
-use xrf_thm::{ThmFile, ThmFormat, ThmTextureFlag, ThmTextureParamChunk, ThmTextureType};
 
 /// Descriptor the SDK gives a texture that has none (`CImageManager::CreateTextureThumbnail`,
 /// `xray/trunk/editors/ECore/Editor/ImageManager.cpp`).
@@ -97,12 +97,12 @@ impl TextureEncodedDescriptor {
 mod tests {
   use std::path::PathBuf;
 
+  use xray_thm::{ThmFile, ThmFormat, ThmTextureFlag, ThmTextureParamChunk, ThmTextureType};
   use xrf_dds::{
     DdsEncoding, DdsFile, DdsMetadata, DdsMipChain, DdsMipFilter, DdsMipmaps, ImageFormat, Quality, Rgba, RgbaImage,
   };
   use xrf_error::XrfResult;
   use xrf_testing::GeneratedResources;
-  use xrf_thm::{ThmFile, ThmFormat, ThmTextureFlag, ThmTextureParamChunk, ThmTextureType};
 
   use super::TextureEncodedDescriptor;
 

@@ -1,7 +1,7 @@
+use xray_light_anim::LightAnimFile;
 use xrf_collections::HashMap;
 use xrf_environment::{Thunderbolt, ThunderboltKey};
 use xrf_level_source::LevelWeatherSource;
-use xrf_light_anim::LightAnimFile;
 use xrf_material::{XraySurfaceDraw, XraySurfaceResolver};
 use xrf_visual::LightAnimatorDescription;
 

@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_level::{LevelFile, LevelShaderEntry};
+use xray_level::{LevelFile, LevelShaderEntry};
 
 /// Counts of the shader table's entries; `references`, `empty` and `malformed` add up to the whole table.
 #[derive(Debug, Serialize)]

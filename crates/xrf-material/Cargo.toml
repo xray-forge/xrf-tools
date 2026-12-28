@@ -11,25 +11,25 @@ path = "src/lib.rs"
 [dependencies]
 serde = { workspace = true }
 specta = { workspace = true, optional = true }
-xrf-chunk = { workspace = true }
+xray-chunk = { workspace = true }
+xray-shaders = { workspace = true }
+xray-thm = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-testing = { workspace = true, optional = true }
 xrf-vfs = { workspace = true }
-xrf-thm = { workspace = true }
-xrf-shaders = { workspace = true }
 
 [dev-dependencies]
+xray-shaders = { workspace = true, features = ["fixtures"] }
 xrf-bench = { workspace = true }
 xrf-material = { workspace = true, features = ["fixtures"] }
-xrf-shaders = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }
 
 [features]
 typescript-bindings = ["specta", "xrf-vfs/typescript-bindings"]
-fixtures = ["xrf-testing", "xrf-shaders/fixtures"]
+fixtures = ["xrf-testing", "xray-shaders/fixtures"]
 
 [lints]
 workspace = true

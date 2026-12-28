@@ -1,8 +1,8 @@
 use clap::{ArgMatches, Command};
+use xray_gamemtl::GameMtlFile;
 use xrf_cli_core::arguments::InputArgument;
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_fs::format_path;
-use xrf_gamemtl::GameMtlFile;
 use xrf_output::OutputOptions;
 
 use super::report::GameMtlInfoReport;

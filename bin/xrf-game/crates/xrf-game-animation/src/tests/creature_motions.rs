@@ -1,12 +1,12 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use xray_spawn::{ClsId, SpawnId};
 use xrf_collections::BTreeMap;
 use xrf_game_graph::GraphVertexId;
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, SpawnId};
 
 use crate::gait::creature_gait::CreatureGait;
 use crate::gait::creature_gaits::CreatureGaits;

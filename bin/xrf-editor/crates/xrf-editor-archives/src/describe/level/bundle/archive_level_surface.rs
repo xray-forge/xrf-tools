@@ -1,6 +1,6 @@
 use serde::Serialize;
-use xrf_level::LevelShaderEntry;
-use xrf_shaders::ShaderLibraryFile;
+use xray_level::LevelShaderEntry;
+use xray_shaders::ShaderLibraryFile;
 use xrf_vfs::XrayAssetType;
 
 use crate::describe::description::ArchiveReference;

@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_spawn::AnySpawnFile;
+use xray_spawn::AnySpawnFile;
 
 use crate::info::game_spawn_report::GameSpawnReport;
 use crate::info::spawn_level_report::SpawnLevelReport;

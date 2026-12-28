@@ -1,8 +1,7 @@
-use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::thread;
+use std::{io, thread};
 
 use minidumper::{Server, SocketName};
 use xrf_error::{XrfError, XrfResult};

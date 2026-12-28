@@ -1,4 +1,4 @@
-use xrf_level::LevelDetailsFile;
+use xray_level::LevelDetailsFile;
 
 use crate::detail::detail_slot_counts::DetailSlotCounts;
 use crate::ray::ray_trace_device::RayTraceDevice;

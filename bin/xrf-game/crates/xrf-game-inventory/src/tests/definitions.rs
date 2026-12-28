@@ -1,8 +1,8 @@
 //! Item definitions, their defaults and the issues reported at their lines.
 
+use xray_spawn::ClsId;
 use xrf_game_config::{ConfigFile, ConfigIssue, SectionNames};
 use xrf_game_definition::{DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
-use xrf_spawn::ClsId;
 
 use crate::item::item_category::ItemCategory;
 use crate::item::item_definition::ItemDefinition;

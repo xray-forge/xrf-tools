@@ -3,15 +3,15 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use xray_ogf::fixtures::OgfSkeletonFixture;
+use xray_skeleton::fixtures::SkeletonMotionFixture;
 use xrf_collections::HashMap;
 use xrf_math::glam::{Mat4, Vec3, camera};
-use xrf_ogf::fixtures::OgfSkeletonFixture;
 use xrf_particles::ParticleLibrary;
 use xrf_renderer_contract::{
   CameraFrame, EngineSpace, RenderEmitter, RenderModelSkeleton, RenderObject, RenderSceneUpdate,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
-use xrf_skeleton::fixtures::SkeletonMotionFixture;
 use xrf_visual::AnimatedSkeleton;
 
 use crate::host::object::world_host_effect::WorldHostEffect;

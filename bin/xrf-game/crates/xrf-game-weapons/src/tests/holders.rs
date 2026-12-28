@@ -1,6 +1,6 @@
+use xray_spawn::ClsId;
 use xrf_game_contract::{Shot, WeaponCommand};
 use xrf_game_objects::ObjectId;
-use xrf_spawn::ClsId;
 
 use crate::tests::fixtures::RIFLE;
 use crate::tests::scene::Scene;

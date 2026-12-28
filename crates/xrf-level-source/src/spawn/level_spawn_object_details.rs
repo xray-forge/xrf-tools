@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_spawn::{AlifeObject, AlifeObjectAbstract, GameVertexId, SpawnId};
+use xray_spawn::{AlifeObject, AlifeObjectAbstract, GameVertexId, SpawnId};
 
 /// Spawned object data the viewer shows beyond position: ids and custom data.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

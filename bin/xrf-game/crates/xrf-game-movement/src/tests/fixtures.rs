@@ -1,3 +1,4 @@
+use xray_spawn::{ClsId, SpawnId};
 use xrf_error::XrfResult;
 use xrf_game_contract::{MoveInput, MovementCapabilities, MovementHeading, MovementInputState, StaminaExertion};
 use xrf_game_loop::LoopTime;
@@ -5,7 +6,6 @@ use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_game_serialization::{StateHasher, StateSerialize};
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
-use xrf_spawn::{ClsId, SpawnId};
 
 use crate::camera::movement_camera::MovementCamera;
 use crate::character_body::CharacterBody;

@@ -16,16 +16,16 @@ specta = { workspace = true, optional = true }
 tauri = { workspace = true }
 tauri-specta = { workspace = true, optional = true }
 uuid = { workspace = true, features = ["serde", "v4"] }
-xrf-editor-core = { workspace = true }
-xrf-chunk = { workspace = true }
+xray-chunk = { workspace = true }
+xray-spawn = { workspace = true }
+xray-spawn-builder = { workspace = true }
 xrf-dltx = { workspace = true }
+xrf-editor-core = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-ipc = { workspace = true, optional = true }
 xrf-job = { workspace = true }
 xrf-ltx = { workspace = true }
-xrf-spawn = { workspace = true }
-xrf-spawn-builder = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }
@@ -43,8 +43,8 @@ typescript-bindings = [
   "xrf-editor-core/typescript-bindings",
   "xrf-ipc",
   "xrf-job/typescript-bindings",
-  "xrf-spawn/typescript-bindings",
-  "xrf-spawn-builder/typescript-bindings",
+  "xray-spawn/typescript-bindings",
+  "xray-spawn-builder/typescript-bindings",
 ]
 
 [lints]

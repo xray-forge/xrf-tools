@@ -1,6 +1,6 @@
 //! Tests of resolving a bump pair and its outcome.
 
-use xrf_thm::ThmBumpMode;
+use xray_thm::ThmBumpMode;
 use xrf_vfs::XrayResolution;
 
 use crate::fixtures::{FixtureTree, ThmFixture};

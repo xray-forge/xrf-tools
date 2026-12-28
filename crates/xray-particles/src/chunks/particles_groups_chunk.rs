@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
+use xray_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter};
 use xrf_bytes::FormatWidth;
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::UnpackedDirectory;
 use xrf_ltx::{DirectoryImportExport, Ltx, LtxImportExport, LtxRecordWriter, META_TYPE_FIELD};

@@ -1,6 +1,6 @@
+use xray_spawn::{AlifeClass, ClsId};
 use xrf_game_objects::{ObjectId, ObjectPlace};
 use xrf_math::glam::Vec3;
-use xrf_spawn::{AlifeClass, ClsId};
 
 use crate::api::game_object_api::GameObjectApi;
 

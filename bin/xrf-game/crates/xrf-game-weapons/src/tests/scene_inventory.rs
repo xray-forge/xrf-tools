@@ -1,6 +1,6 @@
+use xray_spawn::{ClsId, SpawnId};
 use xrf_collections::HashMap;
 use xrf_game_objects::{ObjectAmmo, ObjectId, ObjectItem, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching};
-use xrf_spawn::{ClsId, SpawnId};
 
 use crate::inventory::holder_inventory::HolderInventory;
 

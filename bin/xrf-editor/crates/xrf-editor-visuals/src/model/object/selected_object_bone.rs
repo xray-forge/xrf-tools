@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_editable_object::EditableBone;
+use xray_editable_object::EditableBone;
 
 /// Bone of an object as authored, with the physics set in the Actor Editor.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

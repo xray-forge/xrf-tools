@@ -3,6 +3,7 @@ use std::sync::Arc;
 use tauri::State;
 use tauri::ipc::Channel;
 use uuid::Uuid;
+use xray_thm::ThmFile;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::execution::ExecutionState;
@@ -10,7 +11,6 @@ use xrf_editor_core::jobs::{JobRegistry, JobStart};
 use xrf_editor_render::TextureReloads;
 use xrf_job::JobProgress;
 use xrf_texture::{BuildTextureOptions, ImageFileReader};
-use xrf_thm::ThmFile;
 
 use crate::edit::{TextureBuildOutcome, TexturesBuildRequest};
 use crate::ipc::textures::TEXTURES_JOB_BUILD;

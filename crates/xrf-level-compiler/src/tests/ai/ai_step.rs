@@ -1,9 +1,9 @@
 use std::path::PathBuf;
 
+use xray_level::{BuildAimapFile, BuildCformFile, LevelAiFile};
 use xrf_error::XrfResult;
 use xrf_geometry::BvhTracer;
 use xrf_job::JobHandle;
-use xrf_level::{BuildAimapFile, BuildCformFile, LevelAiFile};
 use xrf_report::Status;
 
 use crate::ai::ai_map::AiMap;

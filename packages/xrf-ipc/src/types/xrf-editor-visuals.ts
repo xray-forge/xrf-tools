@@ -1,8 +1,8 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
+import { ObjectInference } from "#/types/xray-object-rawdata";
 import { AssetSource, AssetTextureDescriptor } from "#/types/xrf-editor-core";
 import { XrayMaterialDescriptor, XraySurfaceDescriptor } from "#/types/xrf-material";
-import { ObjectInference } from "#/types/xrf-object-rawdata";
 import { SessionId } from "#/types/xrf-session";
 import { XrayAsset, XrayRoots } from "#/types/xrf-vfs";
 import { VisualDependencies, VisualDescription } from "#/types/xrf-visual";

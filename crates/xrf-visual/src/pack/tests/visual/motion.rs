@@ -1,9 +1,9 @@
 //! Tests of the frames and the duration of a baked motion.
 
+use xray_ogf::fixtures::OgfSkeletonFixture;
+use xray_ogf::{OgfBone, OgfBoneIkData};
+use xray_skeleton::{SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart, SkeletonPartBone};
 use xrf_error::XrfResult;
-use xrf_ogf::fixtures::OgfSkeletonFixture;
-use xrf_ogf::{OgfBone, OgfBoneIkData};
-use xrf_skeleton::{SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart, SkeletonPartBone};
 
 use crate::data::visual::skeleton::visual_transform::VisualTransform;
 use crate::pack::tests::fixtures::{bones, vector};

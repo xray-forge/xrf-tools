@@ -1,8 +1,8 @@
+use xray_spawn::AlifeClass;
 use xrf_collections::BTreeSet;
 use xrf_game_config::SectionNames;
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
 use xrf_game_weapons::{WeaponDefinition, WeaponKind};
-use xrf_spawn::AlifeClass;
 use xrf_weapon::{WeaponAddon, WeaponAddonKind, WeaponAddonStatus, WeaponAddons};
 
 use crate::import::config_reader::ConfigReader;

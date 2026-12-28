@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_level::{LevelSectorComposition, LevelVisual, LevelVisualsChunk};
+use xray_level::{LevelSectorComposition, LevelVisual, LevelVisualsChunk};
 
 use crate::data::visual::bounds::visual_bounds::VisualBounds;
 use crate::pack::visual_conversion::convert_declared_bounds;

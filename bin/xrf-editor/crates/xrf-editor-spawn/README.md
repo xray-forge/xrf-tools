@@ -1,7 +1,7 @@
 # xrf-editor-spawn
 
 `all.spawn` files in XRF Editor. The plugin opens a spawn as a session, reads it chunk by chunk and saves it, and runs
-packing, unpacking and building a game spawn as jobs. `xrf-spawn` reads the format and `xrf-spawn-builder` builds it.
+packing, unpacking and building a game spawn as jobs. `xray-spawn` reads the format and `xray-spawn-builder` builds it.
 
 ## Behaviour
 

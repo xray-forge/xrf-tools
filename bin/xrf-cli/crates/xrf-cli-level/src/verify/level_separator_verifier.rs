@@ -1,12 +1,12 @@
 use std::path::Path;
 use std::time::Instant;
 
+use xray_level::LevelAiFile;
+use xray_spawn::{AlifeObject, LevelSpawnFile, SpawnSectionClasses};
+use xray_spawn_builder::{SpawnAiMap, SpawnSeparatorCheck, SpawnSeparatorCut};
 use xrf_error::XrfResult;
-use xrf_level::LevelAiFile;
 use xrf_ltx_project::{LtxProject, LtxProjectOptions};
 use xrf_report::{CheckId, CheckReport, Finding, RuleId, Status};
-use xrf_spawn::{AlifeObject, LevelSpawnFile, SpawnSectionClasses};
-use xrf_spawn_builder::{SpawnAiMap, SpawnSeparatorCheck, SpawnSeparatorCut};
 
 use crate::level_assets::LevelAssets;
 

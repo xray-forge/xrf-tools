@@ -1,7 +1,7 @@
 use image::RgbaImage;
+use xray_thm::{ThmTextureFlag, ThmTextureParamChunk};
 use xrf_dds::DdsMipChain;
 use xrf_error::XrfResult;
-use xrf_thm::{ThmTextureFlag, ThmTextureParamChunk};
 
 /// Fade of a mip chain towards a colour, an alpha, or both, growing with the distance from the base.
 ///

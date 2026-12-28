@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_thm::ThmDetailUsage;
+use xray_thm::ThmDetailUsage;
 
 /// Use of a detail texture, from the two texture param flags (`TextureDescrManager.cpp`).
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

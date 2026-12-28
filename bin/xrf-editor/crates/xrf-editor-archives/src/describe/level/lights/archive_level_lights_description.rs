@@ -1,6 +1,6 @@
 use serde::Serialize;
+use xray_level::LevelLightsFile;
 use xrf_error::XrfResult;
-use xrf_level::LevelLightsFile;
 
 use crate::describe::description::ArchiveBounds;
 use crate::describe::level::lights::ArchiveLevelLightsGroup;

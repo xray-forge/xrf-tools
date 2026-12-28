@@ -1,4 +1,4 @@
-import { Patrol, PatrolPoint } from "@xrf/ipc/types/xrf-spawn";
+import { Patrol, PatrolPoint } from "@xrf/ipc/types/xray-spawn";
 import { GridColDef, GridRowId } from "@xrf/ui/data-grid";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { flagsColumn, identifierColumn, textColumn, vectorColumn } from "@xrf/ui/table";

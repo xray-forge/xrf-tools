@@ -1,6 +1,6 @@
+use xray_level::LevelLightRole;
 use xrf_geometry::{Ray, TraceHit, Tracer};
 use xrf_job::parallel::prelude::*;
-use xrf_level::LevelLightRole;
 use xrf_math::glam::Vec3;
 
 use crate::light::point::light_color::LightColor;

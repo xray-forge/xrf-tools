@@ -1,6 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use xray_spawn::ClsId;
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectRegistry};
 use xrf_game_world::{Online, Persistent, Store};
@@ -9,7 +10,6 @@ use xrf_physics::{
   CharacterControllerSettings, JointRange, ObstaclePart, ObstaclePlace, PhysicsWorld, RagdollPart, RagdollShape,
   RigidBodyState, StillBody,
 };
-use xrf_spawn::ClsId;
 
 use crate::character_body::CharacterBody;
 use crate::event::mover_event::MoverEvent;

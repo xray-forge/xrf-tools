@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_level::LevelGeomVertexBuffer;
+use xray_level::LevelGeomVertexBuffer;
 
 /// One vertex declaration and the share of the level's geometry stored in it.
 #[derive(Debug, Serialize)]

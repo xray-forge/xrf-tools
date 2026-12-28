@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_shaders::ShaderLibraryFile;
+use xray_shaders::ShaderLibraryFile;
 
 use crate::describe::description::ArchiveReferenceStatus;
 
@@ -28,7 +28,7 @@ impl ArchiveLevelShader {
 
 #[cfg(test)]
 mod tests {
-  use xrf_shaders::ShaderLibraryFile;
+  use xray_shaders::ShaderLibraryFile;
 
   use super::ArchiveLevelShader;
   use crate::describe::description::ArchiveReferenceStatus;

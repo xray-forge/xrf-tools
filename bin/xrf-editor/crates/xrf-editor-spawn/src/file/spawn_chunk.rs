@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_spawn::{SpawnALifeSpawnsChunk, SpawnArtefactSpawnsChunk, SpawnGraphsChunk, SpawnPatrolsChunk};
+use xray_spawn::{SpawnALifeSpawnsChunk, SpawnArtefactSpawnsChunk, SpawnGraphsChunk, SpawnPatrolsChunk};
 
 /// One large chunk of an opened spawn, tagged by the `kind` that [`crate::SpawnChunkKind`] names.
 #[derive(Clone, Debug, Serialize)]

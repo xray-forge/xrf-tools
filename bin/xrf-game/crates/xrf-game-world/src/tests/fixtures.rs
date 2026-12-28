@@ -1,6 +1,6 @@
+use xray_spawn::{ClsId, SpawnId};
 use xrf_game_objects::{ObjectRecord, ObjectSwitching};
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, SpawnId};
 
 /// Creates a stalker record at the origin, off the graphs.
 pub(crate) fn record() -> ObjectRecord {

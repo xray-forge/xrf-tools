@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use serde::Serialize;
-use xrf_ogf::OgfResidue;
+use xray_ogf::OgfResidue;
 
 /// Visual whose bytes `ogf fix` changed, or would change on a dry run.
 #[derive(Debug, Serialize)]

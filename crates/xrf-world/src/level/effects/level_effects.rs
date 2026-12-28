@@ -1,6 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use xray_spawn::SpawnId;
 use xrf_collections::HashMap;
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::Mat4;
@@ -10,7 +11,6 @@ use xrf_renderer_contract::{
   RenderParticleDefinitions, RenderParticleSource, RenderSceneUpdate, RenderViewOptions,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
-use xrf_spawn::SpawnId;
 use xrf_streaming::LoadWorkers;
 
 use crate::contract::weather::world_ambient_report::WorldAmbientReport;

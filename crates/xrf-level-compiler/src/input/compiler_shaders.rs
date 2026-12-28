@@ -1,6 +1,6 @@
+use xray_level::{BuildPrjFace, BuildPrjFile, BuildPrjMuModel};
+use xray_shaders::{ShaderCompilerFile, ShaderCompilerShader};
 use xrf_error::{XrfError, XrfResult};
-use xrf_level::{BuildPrjFace, BuildPrjFile, BuildPrjMuModel};
-use xrf_shaders::{ShaderCompilerFile, ShaderCompilerShader};
 
 /// Compiler shader of each `build.prj` material, found by name in the library (`post_process_materials`).
 #[derive(Clone, Debug)]

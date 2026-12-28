@@ -1,12 +1,12 @@
 use std::sync::Arc;
 
+use xray_spawn::{ClsId, SpawnId, SpawnPlacedObjects};
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::Difficulty;
 use xrf_game_death::{DeathLootConfig, DeathLootPlan};
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectTrader};
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, SpawnId, SpawnPlacedObjects};
 
 use crate::fixtures::fixture_states::{self, LEVEL, record, state, static_data_mut};
 use crate::fixtures::text_config_source::TextConfigSource;

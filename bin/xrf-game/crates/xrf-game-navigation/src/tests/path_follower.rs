@@ -1,6 +1,6 @@
+use xray_spawn::ClsId;
 use xrf_game_objects::{ObjectId, ObjectPlace};
 use xrf_math::glam::{Vec3, Vec3Swizzles};
-use xrf_spawn::ClsId;
 
 use crate::goal::move_goal::MoveGoal;
 use crate::goal::move_status::MoveStatus;

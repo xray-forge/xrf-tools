@@ -1,12 +1,12 @@
 //! Volumes read from the spawn: which objects have one, on which level and where.
 
-use xrf_math::glam::Vec3;
-use xrf_math::{Affine3d, Sphere, Vector3d};
-use xrf_spawn::{
+use xray_spawn::{
   AlifeObject, AlifeObjectAbstract, AlifeObjectClimable, AlifeObjectInherited, AlifeObjectShape,
   AlifeObjectSpaceRestrictor, ClsId, GameVertexId, Shape, SpawnId, SpawnPacketHeader, SpawnPlacedObject,
   SpawnPlacedObjects,
 };
+use xrf_math::glam::Vec3;
+use xrf_math::{Affine3d, Sphere, Vector3d};
 
 use crate::level::spawn_volumes::SpawnVolumes;
 

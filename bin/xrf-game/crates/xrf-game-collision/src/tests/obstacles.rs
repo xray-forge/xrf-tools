@@ -3,13 +3,13 @@
 use std::f32::consts::FRAC_PI_2;
 use std::sync::Arc;
 
+use xray_spawn::{ClsId, SpawnId};
 use xrf_game_graph::GraphVertexId;
 use xrf_game_objects::{
   ObjectCreature, ObjectId, ObjectItem, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectVisual,
 };
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
-use xrf_spawn::{ClsId, SpawnId};
 
 use crate::creature::creature_body_definition::CreatureBodyDefinition;
 use crate::creature::creature_shape::CreatureShape;

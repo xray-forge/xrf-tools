@@ -1,6 +1,6 @@
 use serde::Serialize;
+use xray_level::LevelGeomFile;
 use xrf_error::XrfResult;
-use xrf_level::LevelGeomFile;
 
 use crate::describe::level::geom::ArchiveLevelGeomLayout;
 use crate::describe::source::{ArchiveDescribeSource, ArchiveEntryReader};

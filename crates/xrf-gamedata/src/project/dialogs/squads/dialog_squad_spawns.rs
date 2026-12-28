@@ -1,9 +1,9 @@
 use std::path::PathBuf;
 
+use xray_spawn::{ClsId, GraphLevel, SpawnFile};
 use xrf_collections::{HashSet, OrderedMap};
 use xrf_job::JobHandle;
 use xrf_ltx::{Condlist, CondlistCondition, Ltx, Section};
-use xrf_spawn::{ClsId, GraphLevel, SpawnFile};
 use xrf_vfs::XrayLogicalPath;
 
 use crate::project::dialogs::squads::dialog_squad_member::DialogSquadMember;

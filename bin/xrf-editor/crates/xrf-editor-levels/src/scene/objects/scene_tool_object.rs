@@ -1,4 +1,4 @@
-use xrf_editable_level::{
+use xray_editable_level::{
   EditableCustomObject, EditableFogVolumeObject, EditableGlowObject, EditableLightObject, EditableParticleObject,
   EditablePortalObject, EditableSceneObject, EditableSectorObject, EditableShapeObject, EditableSoundEnvironmentObject,
   EditableSoundSourceObject, EditableSpawnPointObject, EditableToolObject, EditableWayObject,

@@ -1,9 +1,9 @@
 use serde::Serialize;
+use xray_spawn::{AlifeObject, ClsId};
 use xrf_collections::HashMap;
 use xrf_error::XrfResult;
 use xrf_ltx::Ltx;
 use xrf_ltx_project::LtxProject;
-use xrf_spawn::{AlifeObject, ClsId};
 use xrf_vfs::XrayLogicalPath;
 
 use crate::report::LevelReport;

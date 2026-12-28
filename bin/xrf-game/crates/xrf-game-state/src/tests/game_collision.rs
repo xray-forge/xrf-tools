@@ -1,10 +1,10 @@
 //! Online props and living creatures stop the walking player.
 
+use xray_spawn::{ClsId, SpawnId};
 use xrf_game_collision::fixtures::fixture_shells::FixtureShells;
 use xrf_game_contract::MovementAction;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectItem, ObjectVisual};
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, SpawnId};
 
 use crate::fixtures::fixture_falls::creature_shapes;
 use crate::fixtures::fixture_states::{LEVEL, player_id, press, record, static_data_mut, walking_state};

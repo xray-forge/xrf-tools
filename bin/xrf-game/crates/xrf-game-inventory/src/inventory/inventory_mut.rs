@@ -1,6 +1,6 @@
+use xray_spawn::ClsId;
 use xrf_game_objects::{ObjectAmmo, ObjectId, ObjectLifecycle, ObjectPlace, ObjectRegistry, TeleportCause};
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
 
 use crate::hooks::inventory_drop::InventoryDrop;
 use crate::inventory::inventory::Inventory;

@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_spawn::{
+use xray_spawn::{
   SpawnALifeSpawnsChunk, SpawnArtefactSpawnsChunk, SpawnGraphsChunk, SpawnHeaderChunk, SpawnPatrolsChunk,
 };
 

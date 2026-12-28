@@ -1,7 +1,7 @@
+use xray_spawn::ClsId;
 use xrf_game_attributes::AttributeId;
 use xrf_game_contract::{Hit, HitKind};
 use xrf_game_objects::ObjectId;
-use xrf_spawn::ClsId;
 
 use crate::tests::scene::{Scene, bullet};
 

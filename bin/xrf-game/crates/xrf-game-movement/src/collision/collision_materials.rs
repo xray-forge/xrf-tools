@@ -1,6 +1,6 @@
 use serde::Serialize;
+use xray_gamemtl::GameMtlFile;
 use xrf_collections::BTreeMap;
-use xrf_gamemtl::GameMtlFile;
 
 use crate::collision::collision_material::CollisionMaterial;
 

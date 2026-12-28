@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use xray_spawn::{ClsId, SpawnId};
 use xrf_character::{CharacterFileKind, CharacterFinding, Characters};
 use xrf_collections::BTreeSet;
 use xrf_engine_target::XrayEngine;
@@ -9,7 +10,6 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTrader};
 use xrf_math::glam::Vec3;
 use xrf_random::RandomStream;
-use xrf_spawn::{ClsId, SpawnId};
 
 use crate::character::character_hooks::{CharacterChooser, CharacterHooks};
 use crate::character::character_pick::CharacterPick;

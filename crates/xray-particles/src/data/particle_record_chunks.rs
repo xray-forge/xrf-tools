@@ -1,4 +1,4 @@
-use xrf_chunk::{ChunkDataSource, ChunkReader};
+use xray_chunk::{ChunkDataSource, ChunkReader};
 use xrf_error::{XrfError, XrfResult};
 
 /// Reads the chunks of an effect or a group, naming the one that fails.

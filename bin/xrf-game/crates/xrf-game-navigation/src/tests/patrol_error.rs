@@ -1,7 +1,7 @@
+use xray_spawn::{ClsId, SpawnId};
 use xrf_game_graph::GraphVertexId;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectSwitching};
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, SpawnId};
 
 use crate::patrol::patrol_command::PatrolCommand;
 use crate::patrol::patrol_error::PatrolError;

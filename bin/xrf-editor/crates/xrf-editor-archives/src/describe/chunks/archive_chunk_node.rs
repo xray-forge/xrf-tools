@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_chunk::{CHUNK_ID_COMPRESSED_MASK, ChunkDataSource, ChunkReader};
+use xray_chunk::{CHUNK_ID_COMPRESSED_MASK, ChunkDataSource, ChunkReader};
 
 /// Maximum depth of the listed tree; chunks at the last level are not opened.
 const MAXIMUM_DEPTH: usize = 8;
@@ -87,7 +87,7 @@ impl ArchiveChunkNode {
 
 #[cfg(test)]
 mod tests {
-  use xrf_chunk::{CHUNK_ID_COMPRESSED_MASK, ChunkReader};
+  use xray_chunk::{CHUNK_ID_COMPRESSED_MASK, ChunkReader};
 
   use super::ArchiveChunkNode;
 

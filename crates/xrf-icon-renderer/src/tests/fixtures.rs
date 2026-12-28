@@ -1,7 +1,7 @@
-use xrf_math::{Aabb, Sphere, Vector3d};
-use xrf_ogf::{
+use xray_ogf::{
   OgfFile, OgfGeometry, OgfHeaderChunk, OgfTextureChunk, OgfVertex, OgfVertexData, OgfVertexLink, OgfVertexLinks,
 };
+use xrf_math::{Aabb, Sphere, Vector3d};
 
 /// Creates a square of `size` metres facing the viewer, with a missing texture.
 pub(crate) fn board(size: f32) -> OgfFile {

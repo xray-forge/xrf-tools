@@ -1,7 +1,7 @@
+use xray_spawn::{ClsId, SpawnId};
 use xrf_game_graph::GraphVertexId;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSchedule, ObjectScheduleKind, ObjectSwitching};
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, SpawnId};
 
 /// Id of the test level, followed by that of another level.
 pub(crate) const LEVEL: u8 = 108;

@@ -1,5 +1,5 @@
 import { useInjection } from "@wirestate/react";
-import { GameSpawnRequest, SpawnListedLevel } from "@xrf/ipc/types/xrf-spawn-builder";
+import { GameSpawnRequest, SpawnListedLevel } from "@xrf/ipc/types/xray-spawn-builder";
 import { Logger } from "@xrf/logging";
 import { useLogger } from "@xrf/logging/react";
 import { Nullable } from "@xrf/types";

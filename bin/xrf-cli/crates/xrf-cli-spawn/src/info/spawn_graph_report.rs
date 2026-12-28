@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_spawn::SpawnGraphsChunk;
+use xray_spawn::SpawnGraphsChunk;
 
 /// Counts of the level graph in a spawn file.
 #[derive(Debug, Serialize)]

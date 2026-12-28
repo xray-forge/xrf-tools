@@ -1,9 +1,9 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
+import { ClsId, GameVertexId } from "#/types/xray-spawn";
 import { LevelSpawnRelease } from "#/types/xrf-level-source";
 import { Vector3d } from "#/types/xrf-math";
 import { RenderHelperIcon } from "#/types/xrf-renderer-contract";
-import { ClsId, GameVertexId } from "#/types/xrf-spawn";
 import { VisualTransform } from "#/types/xrf-visual";
 
 /** Change event name of the AI map part. */

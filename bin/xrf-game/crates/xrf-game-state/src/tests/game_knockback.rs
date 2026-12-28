@@ -1,5 +1,6 @@
 //! Monsters shove and leap at the player, and blasts throw everyone in reach.
 
+use xray_spawn::{ClsId, SpawnId};
 use xrf_game_ballistics::BlastConfigs;
 use xrf_game_behaviour::{AttackJump, AttackOrder};
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
@@ -9,7 +10,6 @@ use xrf_game_movement::{
 };
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectVisual};
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, SpawnId};
 
 use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_states::{

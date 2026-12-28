@@ -3,9 +3,9 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use xray_level::LevelLight;
 use xrf_collections::HashMap;
 use xrf_geometry::BvhTracer;
-use xrf_level::LevelLight;
 use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderSceneFrame, RenderSceneId, RenderViewportId, RenderWorld};

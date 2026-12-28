@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use xray_spawn::{ClsId, SpawnId};
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_collision::fixtures::fixture_shells::FixtureShells;
 use xrf_game_loop::{LoopOutcome, LoopState};
@@ -9,7 +10,6 @@ use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectVisual};
 use xrf_game_sound::SoundRangeCache;
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, SpawnId};
 use xrf_visual::AnimatedSkeleton;
 
 use crate::fixtures::combat_fixtures::{ATTACK_TICKS, SHOT, add_shooter_at, arm, armed_state};

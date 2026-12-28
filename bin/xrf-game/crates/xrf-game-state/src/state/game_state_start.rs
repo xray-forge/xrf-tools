@@ -1,6 +1,7 @@
 use std::sync::Arc;
 use std::time::Instant;
 
+use xray_gamemtl::GameMtlFile;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_animation::AnimationConfig;
 use xrf_game_ballistics::BulletMaterials;
@@ -16,7 +17,6 @@ use xrf_game_sound::{MaterialSoundTable, SoundRangeCache, SoundRangeSource};
 use xrf_game_volumes::VolumeIndex;
 use xrf_game_weapons::WeaponConfigs;
 use xrf_game_world::{GameWorld, RandomStreams};
-use xrf_gamemtl::GameMtlFile;
 use xrf_job::parallel::ThreadPool;
 
 use crate::phase::game_channels::GameChannels;

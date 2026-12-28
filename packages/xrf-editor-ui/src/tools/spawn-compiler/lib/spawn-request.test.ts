@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { SpawnListedLevel } from "@xrf/ipc/types/xrf-spawn-builder";
+import { SpawnListedLevel } from "@xrf/ipc/types/xray-spawn-builder";
 
 import { getSpawnBuildFinding, ISpawnBuildChoice, toggleSpawnLevel, toSpawnBuildRequest } from "./spawn-request";
 

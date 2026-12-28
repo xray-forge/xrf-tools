@@ -1,8 +1,8 @@
 use std::io::{BufWriter, Seek, SeekFrom, Write};
 use std::path::Path;
 
+use xray_chunk::{CHUNK_HEADER_SIZE, CHUNK_SIZE_FIELD_SIZE};
 use xrf_bytes::FormatWidth;
-use xrf_chunk::{CHUNK_HEADER_SIZE, CHUNK_SIZE_FIELD_SIZE};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::File;
 use xrf_text::XrayEncoding;

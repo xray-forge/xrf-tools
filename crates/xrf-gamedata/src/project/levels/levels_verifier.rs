@@ -1,11 +1,11 @@
 use std::sync::Arc;
 use std::time::Instant;
 
+use xray_gamemtl::GameMtlFile;
+use xray_shaders::ShaderLibraryFile;
 use xrf_collections::BTreeSet;
 use xrf_error::XrfResult;
-use xrf_gamemtl::GameMtlFile;
 use xrf_report::Finding;
-use xrf_shaders::ShaderLibraryFile;
 
 use crate::project::gamedata_check::GamedataCheck;
 use crate::project::gamedata_finding_factory::GamedataFindingFactory;

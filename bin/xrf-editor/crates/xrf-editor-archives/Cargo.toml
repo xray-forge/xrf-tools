@@ -16,35 +16,35 @@ specta = { workspace = true, optional = true }
 tauri = { workspace = true }
 tauri-specta = { workspace = true, optional = true }
 uuid = { workspace = true, features = ["serde", "v4"] }
+xray-animation-envelope = { workspace = true }
+xray-anm = { workspace = true }
+xray-chunk = { workspace = true }
+xray-efd = { workspace = true }
+xray-gamemtl = { workspace = true }
+xray-level = { workspace = true }
+xray-light-anim = { workspace = true }
+xray-omf = { workspace = true }
 xray-particles = { workspace = true }
+xray-ppe = { workspace = true }
+xray-shaders = { workspace = true }
+xray-skeleton = { workspace = true }
 xray-sound = { workspace = true }
-xrf-animation-envelope = { workspace = true }
-xrf-anm = { workspace = true }
+xray-spawn = { workspace = true }
+xray-thm = { workspace = true }
 xrf-archive = { workspace = true }
 xrf-archive-pack = { workspace = true }
 xrf-archive-stats = { workspace = true }
 xrf-audio = { workspace = true }
-xrf-chunk = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-editor-audio = { workspace = true }
 xrf-editor-core = { workspace = true }
-xrf-efd = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-fs = { workspace = true }
-xrf-gamemtl = { workspace = true }
 xrf-ipc = { workspace = true, optional = true }
 xrf-job = { workspace = true }
-xrf-level = { workspace = true }
-xrf-light-anim = { workspace = true }
 xrf-math = { workspace = true }
-xrf-omf = { workspace = true }
-xrf-ppe = { workspace = true }
-xrf-shaders = { workspace = true }
-xrf-skeleton = { workspace = true }
-xrf-spawn = { workspace = true }
 xrf-texture = { workspace = true }
-xrf-thm = { workspace = true }
 xrf-vfs = { workspace = true }
 
 [dev-dependencies]
@@ -67,9 +67,9 @@ typescript-bindings = [
   "xrf-editor-core/typescript-bindings",
   "xrf-ipc",
   "xrf-job/typescript-bindings",
-  "xrf-level/typescript-bindings",
+  "xray-level/typescript-bindings",
   "xrf-math/typescript-bindings",
-  "xrf-spawn/typescript-bindings",
+  "xray-spawn/typescript-bindings",
   "xrf-texture/typescript-bindings",
   "xrf-vfs/typescript-bindings",
 ]

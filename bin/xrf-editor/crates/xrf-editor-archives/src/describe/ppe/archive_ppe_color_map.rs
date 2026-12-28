@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_ppe::PpeColorMap;
+use xray_ppe::PpeColorMap;
 use xrf_vfs::XrayAssetType;
 
 use crate::describe::animation::ArchiveAnimationChannel;

@@ -70,15 +70,15 @@ other.
 | `BenchCalls`          | A call too short to time alone, run over a slice of inputs                      |
 
 An input in one format belongs to the crate owning the format, behind its `fixtures` feature, where tests reach it too.
-`xrf-level` has a level's floor, collision form and detail grid, `xrf-object-rawdata` its hills as visuals, `xrf-ogf` a
-skeleton and `xrf-skeleton` the motions it plays. Files and noise come from `xrf-testing`. An input one bench uses stays
-in that bench.
+`xray-level` has a level's floor, collision form and detail grid, `xray-object-rawdata` its hills as visuals, `xray-ogf`
+a skeleton and `xray-skeleton` the motions it plays. Files and noise come from `xrf-testing`. An input one bench uses
+stays in that bench.
 
 A crate's own benches reach its fixtures by a dev-dependency on itself, so no flag is needed to run them:
 
 ```toml
 [dev-dependencies]
-xrf-level = { workspace = true, features = ["fixtures"] }
+xray-level = { workspace = true, features = ["fixtures"] }
 ```
 
 ## Checks

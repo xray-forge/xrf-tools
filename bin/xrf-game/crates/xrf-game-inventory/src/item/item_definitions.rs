@@ -1,8 +1,8 @@
 use serde::Serialize;
+use xray_spawn::{AlifeClass, ClsId};
 use xrf_collections::{BTreeMap, HashMap};
 use xrf_game_config::{ConfigFile, ConfigIssue, SectionDefinitionCheck, SectionNames};
 use xrf_game_definition::DefinitionLoader;
-use xrf_spawn::{AlifeClass, ClsId};
 
 use crate::item::item_definition::ItemDefinition;
 

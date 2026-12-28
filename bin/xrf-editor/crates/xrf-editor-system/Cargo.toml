@@ -16,12 +16,12 @@ specta = { workspace = true, optional = true }
 sysinfo = { workspace = true }
 tauri = { workspace = true }
 tauri-specta = { workspace = true, optional = true }
-xrf-collections = { workspace = true }
-xrf-editor-core = { workspace = true }
-xrf-editor-render = { workspace = true }
 xrf-build-info = { workspace = true }
 xrf-cache = { workspace = true }
+xrf-collections = { workspace = true }
 xrf-directories = { workspace = true }
+xrf-editor-core = { workspace = true }
+xrf-editor-render = { workspace = true }
 xrf-env-flags = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-logging = { workspace = true }

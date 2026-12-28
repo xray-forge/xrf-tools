@@ -1,7 +1,7 @@
+use xray_level::LevelDetailsFile;
 use xrf_error::XrfResult;
 use xrf_job::parallel::prelude::*;
 use xrf_job::{JobHandle, JobScope};
-use xrf_level::LevelDetailsFile;
 
 use crate::detail::detail_lighter::DetailLighter;
 use crate::detail::detail_slot_lighter::DetailSlotLighter;

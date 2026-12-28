@@ -1,5 +1,5 @@
+use xray_level::BuildPrjFile;
 use xrf_geometry::FaceArea;
-use xrf_level::BuildPrjFile;
 use xrf_math::Vector3d;
 
 use crate::geometry::mesh::geometry_mesh::GeometryMesh;

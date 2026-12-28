@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_spawn::LevelSpawnFile;
+use xray_spawn::LevelSpawnFile;
 
 /// One config section and the number of objects a level spawns from it.
 #[derive(Debug, Serialize)]

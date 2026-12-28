@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use xrf_chunk::ChunkWriter;
+use xray_chunk::ChunkWriter;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{StagedFile, format_path};
 

@@ -1,10 +1,10 @@
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
+use xray_shaders::{ShaderRenderer, XrayShader, XrayShaderLoadError, XrayShaderScript};
 use xrf_collections::HashSet;
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
-use xrf_shaders::{ShaderRenderer, XrayShader, XrayShaderLoadError, XrayShaderScript};
 use xrf_vfs::XraySearch;
 
 use crate::project::gamedata_check::GamedataCheck;
@@ -76,7 +76,7 @@ impl<'a> ShadersVerifier<'a> {
 
   fn verify_renderer(&self, renderer: ShaderRenderer, result: &mut GamedataShadersVerificationResult) {
     // Built with `\` rather than by joining host paths, so finding paths are the same on every platform. The `Path`
-    // given to `xrf-shaders` holds an engine identity.
+    // given to `xray-shaders` holds an engine identity.
     let renderer_prefix: String = format!("{SHADERS_DIRECTORY}\\{}", renderer.directory_name());
     let renderer_root: PathBuf = PathBuf::from(&renderer_prefix);
 
@@ -178,7 +178,7 @@ impl<'a> ShadersVerifier<'a> {
         continue;
       }
 
-      // `xrf-shaders` keys sources by path, which here is the engine identity.
+      // `xray-shaders` keys sources by path, which here is the engine identity.
       let path: PathBuf = PathBuf::from(file.get_logical_path().as_str());
 
       result.increment_checked_scripts_count();

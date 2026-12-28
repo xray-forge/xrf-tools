@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_omf::OmfFile;
+use xray_omf::OmfFile;
 
 /// One motion, joining its parameters with its motion data.
 #[derive(Debug, Serialize)]

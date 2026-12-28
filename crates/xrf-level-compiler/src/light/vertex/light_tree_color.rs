@@ -1,6 +1,6 @@
+use xray_ogf::OgfTreeColor;
 use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
-use xrf_ogf::OgfTreeColor;
 
 /// Scale or bias of a tree placement for static colour, sky and sun, as `c_scale` and `c_bias` hold them (the engine's
 /// `_5color`).

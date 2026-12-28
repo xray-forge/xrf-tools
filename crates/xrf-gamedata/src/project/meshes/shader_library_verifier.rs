@@ -1,4 +1,4 @@
-use xrf_shaders::ShaderLibraryFile;
+use xray_shaders::ShaderLibraryFile;
 
 use crate::project::gamedata_finding_factory::GamedataFindingFactory;
 use crate::project::gamedata_project::GamedataProject;

@@ -1,4 +1,4 @@
-use xrf_shaders::ShaderBlender;
+use xray_shaders::ShaderBlender;
 
 use crate::surface::rule::XraySurfaceAlphaReference;
 

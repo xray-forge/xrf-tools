@@ -15,11 +15,11 @@ tier = "system"
 
 [dependencies]
 log = { workspace = true }
+xray-spawn = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-game-objects = { workspace = true }
 xrf-game-serialization = { workspace = true }
 xrf-math = { workspace = true }
-xrf-spawn = { workspace = true }
 
 [lints]
 workspace = true

@@ -1,0 +1,96 @@
+use std::path::Path;
+
+use serde::{Deserialize, Serialize};
+use xray_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_error::XrfResult;
+use xrf_fs::{File, open_file};
+
+use crate::env_mod::level_env_modifier::LevelEnvModifier;
+
+/// Local weather modifiers of a level, `level.env_mod`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LevelEnvModFile {
+  pub version: u32,
+  pub modifiers: Vec<LevelEnvModifier>,
+}
+
+impl LevelEnvModFile {
+  /// File name of a level's weather modifiers, in its directory.
+  pub const FILE_NAME: &'static str = "level.env_mod";
+
+  /// Version `CEnvironment::mods_load` assumes when the file declares none.
+  pub const DEFAULT_VERSION: u32 = 0x0015;
+
+  pub const VERSION_CHUNK_ID: u32 = 0;
+
+  /// Reads the modifiers from a path.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the file cannot be opened, or is not a modifier list this reads.
+  pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
+    Self::read_from_file(open_file(path, "Level environment modifiers were not read")?)
+  }
+
+  /// Reads the modifiers from an open file.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the file cannot be read, or is not a modifier list this reads.
+  pub fn read_from_file(file: File) -> XrfResult<Self> {
+    Self::read_from_chunk(&mut ChunkReader::from_file(file)?)
+  }
+
+  /// Reads from bytes in memory.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the bytes are not a modifier list this reads.
+  pub fn read_from_bytes(bytes: Vec<u8>) -> XrfResult<Self> {
+    Self::read_from_chunk(&mut ChunkReader::from_vec(bytes)?)
+  }
+
+  /// Reads from a chunk reader over any data source.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a chunk is not the size its version gives a modifier.
+  pub fn read_from_chunk<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
+    let mut version: u32 = Self::DEFAULT_VERSION;
+    let mut modifiers: Vec<LevelEnvModifier> = Vec::new();
+
+    for (index, mut chunk) in reader.read_children()?.into_iter().enumerate() {
+      if index == 0 && chunk.read_bytes_remain() == size_of::<u32>() as u64 {
+        version = chunk.read_u32()?;
+        continue;
+      }
+
+      modifiers.push(LevelEnvModifier::read::<D>(&mut chunk, version)?);
+      chunk.ensure_read("Expect all data to be read from level environment modifier chunk")?;
+    }
+
+    Ok(Self { version, modifiers })
+  }
+
+  /// Writes the modifiers in the layout the engine reads.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the writer fails.
+  pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
+    let mut version: ChunkWriter = ChunkWriter::new();
+
+    version.write_u32(self.version)?;
+    version.flush_chunk_into(&mut writer.buffer, Self::VERSION_CHUNK_ID)?;
+
+    for (index, modifier) in self.modifiers.iter().enumerate() {
+      let mut entry: ChunkWriter = ChunkWriter::new();
+
+      modifier.write(&mut entry)?;
+      entry.flush_chunk_into(&mut writer.buffer, index as u32 + 1)?;
+    }
+
+    Ok(())
+  }
+}

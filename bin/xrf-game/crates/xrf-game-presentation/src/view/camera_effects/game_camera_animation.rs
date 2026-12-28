@@ -1,8 +1,8 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_animation_envelope::AnimationPlayback;
-use xrf_anm::{AnmFile, AnmPose};
+use xray_animation_envelope::AnimationPlayback;
+use xray_anm::{AnmFile, AnmPose};
 use xrf_game_movement::MovementCamera;
 use xrf_math::glam::Vec3;
 

@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_shaders::ShaderCompilerShader;
+use xray_shaders::ShaderCompilerShader;
 
 /// One compiler shader.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

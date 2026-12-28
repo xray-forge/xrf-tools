@@ -1,5 +1,5 @@
+use xray_editable_object::EditableOccluder;
 use xrf_dds::{DdsEncoding, DdsMipChain, DdsMipmaps, ImageFormat, Quality, Rgba, RgbaImage};
-use xrf_editable_object::EditableOccluder;
 use xrf_error::XrfResult;
 use xrf_material::{XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDraw};
 use xrf_visual::VisualDescription;

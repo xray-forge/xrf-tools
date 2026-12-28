@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
-use xrf_chunk::ChunkReader;
+use xray_chunk::ChunkReader;
+use xray_shaders::{ShaderBlender, ShaderLibraryFile};
 use xrf_error::XrfResult;
-use xrf_shaders::{ShaderBlender, ShaderLibraryFile};
 use xrf_vfs::{XrayAsset, XrayAssetType, XraySearch};
 
 use crate::material::{

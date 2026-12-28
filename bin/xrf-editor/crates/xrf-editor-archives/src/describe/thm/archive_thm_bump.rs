@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_thm::ThmBumpChunk;
+use xray_thm::ThmBumpChunk;
 use xrf_vfs::XrayAssetType;
 
 use crate::describe::description::ArchiveReference;

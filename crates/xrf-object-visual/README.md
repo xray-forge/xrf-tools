@@ -1,7 +1,7 @@
 # xrf-object-visual
 
 Turns an SDK `.object` into the model a renderer draws, for the editor's model viewer and scene editor.
-[xrf-object-rawdata](../xrf-object-rawdata/README.md) compiles the object as the Actor Editor's `Export OGF` does, and
+[xray-object-rawdata](../xray-object-rawdata/README.md) compiles the object as the Actor Editor's `Export OGF` does, and
 [xrf-visual](../xrf-visual/README.md) packs the model and describes its surfaces through
 [xrf-material](../xrf-material/README.md).
 
@@ -10,10 +10,10 @@ The crate is separate so that renderer builds taking `xrf-visual` do not pull in
 ## Draw an object
 
 ```rust,no_run
-use xrf_editable_object::EditableObjectFile;
+use xray_editable_object::EditableObjectFile;
 use xrf_material::{XraySurfaceResolver, XrayTextureScope};
 use xrf_object_visual::ObjectVisual;
-use xrf_object_rawdata::{ObjectCompileOptions, ObjectCompileSource};
+use xray_object_rawdata::{ObjectCompileOptions, ObjectCompileSource};
 use xrf_vfs::{XrayMountMode, XraySearchPlan};
 use xrf_visual::VisualSurfaces;
 

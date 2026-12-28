@@ -3,8 +3,8 @@ import { act, RenderResult } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { ESpawnCommand } from "@xrf/ipc/commands/spawn";
 import { IpcCommandAnswer, listMockInvokeCalls, mockIpcCommands } from "@xrf/ipc/testing";
+import { SpawnGraphsChunk } from "@xrf/ipc/types/xray-spawn";
 import { ESpawnChunkKind, SpawnChunk } from "@xrf/ipc/types/xrf-editor-spawn";
-import { SpawnGraphsChunk } from "@xrf/ipc/types/xrf-spawn";
 
 import { mockSessionRead, mockSessionResponse } from "@/fixtures/mocks/session.mocks";
 import { mockInjectedService } from "@/fixtures/utils/container";

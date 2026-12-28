@@ -1,6 +1,6 @@
+use xray_spawn::SpawnId;
 use xrf_collections::{HashMap, HashSet};
 use xrf_renderer_contract::{AmbientGust, RenderMotionPose};
-use xrf_spawn::SpawnId;
 
 use crate::level::ambient::started_effect::StartedEffect;
 

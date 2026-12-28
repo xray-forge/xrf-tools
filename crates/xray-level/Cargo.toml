@@ -1,0 +1,61 @@
+[package]
+name = "xray-level"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+serde = { workspace = true }
+specta = { workspace = true, optional = true }
+uuid = { workspace = true, features = ["v4", "serde"] }
+xray-chunk = { workspace = true }
+xray-ogf = { workspace = true }
+xrf-bytes = { workspace = true }
+xrf-collections = { workspace = true }
+xrf-error = { workspace = true }
+xrf-fs = { workspace = true }
+xrf-geometry = { workspace = true }
+xrf-hash = { workspace = true }
+xrf-job = { workspace = true }
+xrf-math = { workspace = true }
+xrf-report = { workspace = true }
+xrf-testing = { workspace = true, optional = true }
+xrf-text = { workspace = true }
+
+[features]
+# Whole-level shapes the benches of this crate and its dependants measure.
+fixtures = ["xrf-testing"]
+# Emits TypeScript mirrors of the serialized types. Nothing in a normal build turns this on.
+typescript-bindings = ["specta", "xrf-math/typescript-bindings"]
+
+[dev-dependencies]
+xray-level = { workspace = true, features = ["fixtures"] }
+xrf-bench = { workspace = true }
+xrf-testing = { workspace = true }
+
+# The collision form is the largest array a level open decodes; `XRF_BENCH_CORPUS` adds real `level.cform` files.
+[[bench]]
+name = "cform_reading"
+harness = false
+
+# Reading, writing, packing and verifying an AI map as large as Zaton's.
+[[bench]]
+name = "ai"
+harness = false
+
+# Reading the detail grid as large as the largest shipped one, and its totals.
+[[bench]]
+name = "details"
+harness = false
+
+# Reading, writing and serving render geometry the size of Zaton's, and the surface survey over it.
+[[bench]]
+name = "geom"
+harness = false
+
+[lints]
+workspace = true

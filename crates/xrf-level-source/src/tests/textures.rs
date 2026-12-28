@@ -1,12 +1,12 @@
 //! Texture reference resolution beside the level and in the shared tree.
 
+use xray_level::LevelFile;
+use xray_shaders::ShaderBlenderClass;
+use xray_shaders::fixtures::ShaderBlenderFixture;
+use xray_thm::{ThmBumpMode, ThmTextureFlag};
 use xrf_collections::BTreeSet;
-use xrf_level::LevelFile;
 use xrf_material::fixtures::{FixtureTree, ThmFixture};
 use xrf_material::{XraySurfaceDescriptor, XraySurfaceResolver, XrayTextureScope};
-use xrf_shaders::ShaderBlenderClass;
-use xrf_shaders::fixtures::ShaderBlenderFixture;
-use xrf_thm::{ThmBumpMode, ThmTextureFlag};
 use xrf_vfs::{XrayLogicalPath, XrayResolution, XraySearch};
 
 use crate::fixtures::{mount_search, new_level};

@@ -1,0 +1,1498 @@
+use std::io::Write;
+
+use serde::{Deserialize, Serialize};
+use xray_chunk::{
+  ChunkDataSource, ChunkFieldReader, ChunkFieldReplay, ChunkFieldWriter, ChunkReadWrite, ChunkReader, ChunkWriter,
+};
+use xrf_bytes::FormatWidth;
+use xrf_error::{XrfError, XrfResult};
+use xrf_ltx::{LtxImportExport, LtxRead, LtxWrite};
+use xrf_math::Vector3d;
+
+use crate::constants::NET_ACTION_UPDATE;
+use crate::data::alife::alife_object_inherited::AlifeObjectInherited;
+use crate::data::alife::packet::alife_built_fields::AlifeBuiltFields;
+use crate::data::alife::packet::spawn_layout::SpawnLayout;
+use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
+use crate::data::alife::packet::zeroed_update_fields::ZeroedUpdateFields;
+use crate::data::alife::script_dialect::ScriptDialect;
+use crate::data::meta::alife_class::AlifeClass;
+use crate::data::meta::cls_id::ClsId;
+use crate::data::meta::spawn_section_classes::SpawnSectionClasses;
+
+/// An object of a spawn set (`all.spawn`), stored as two chunks with a `u16` length each.
+///
+/// The spawn packet holds the header and the class's spawn fields; the update packet holds the class's update fields.
+#[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AlifeObject {
+  /// Header fields of the spawn packet (`CSE_Abstract::Spawn_Write`), flattened into the object when serialized.
+  #[serde(flatten)]
+  pub header: SpawnPacketHeader,
+  pub clsid: ClsId,
+  /// Class payload with the fields of both packets. The engine applies the update packet after the spawn packet, so its
+  /// value wins when both store a field.
+  pub inherited: AlifeObjectInherited,
+}
+
+impl AlifeObject {
+  pub const DATA_SPAWN_CHUNK_ID: u32 = 0;
+  pub const DATA_UPDATE_CHUNK_ID: u32 = 1;
+
+  /// Size of the smallest object chunk: its header, then the header and payload of the index chunk.
+  pub const MIN_SERIALIZED_SIZE: u64 = 8 + 8 + 2;
+
+  /// Moves the object to `position`, facing `direction` in the spawn packet's angles. Updates both packets, since the
+  /// engine reads the update packet over the spawn packet (`CALifeSimulatorBase::create`).
+  pub fn move_to(&mut self, position: Vector3d, direction: Vector3d) {
+    self.inherited.move_to(&position, &direction);
+    self.header.position = position;
+    self.header.direction = direction;
+  }
+
+  /// Returns the fields xrAI fills in when it builds the object into a game spawn.
+  pub fn get_built_fields(&self) -> AlifeBuiltFields {
+    self.inherited.get_built_fields(self.header.spawn_id)
+  }
+
+  /// Sets the fields xrAI fills in, or clears them with [`AlifeBuiltFields::UNBUILT`]. Leaves the update packet as is.
+  pub fn set_built_fields(&mut self, fields: &AlifeBuiltFields) {
+    self.header.spawn_id = fields.spawn_id;
+    self.inherited.set_built_fields(fields);
+  }
+
+  /// Writes the object's update packet without its length and `M_UPDATE` action.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the payload is not its section's class, or the writer refuses a value.
+  pub fn write_update_packet<W: ChunkFieldWriter>(&self, writer: &mut W) -> XrfResult {
+    self.write_packets(&mut ChunkWriter::new(), writer)
+  }
+
+  /// Returns the object with the update packet a new server entity has, as xrAI stores it in a game spawn.
+  ///
+  /// Update fields are derived from the spawn packet ([`Self::read_spawn_packet`]); those the engine leaves
+  /// uninitialised are zero.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the object's spawn packet does not write, or does not read back as its class.
+  pub fn get_fresh_entity(&self) -> XrfResult<Self> {
+    let mut spawn: ChunkWriter = ChunkWriter::new();
+
+    self.write_spawn_packet(&mut spawn)?;
+
+    Self::read_spawn_packet_as(&mut ChunkReader::from_bytes(&spawn.buffer)?, |_, _| {
+      Ok(self.clsid.clone())
+    })
+  }
+
+  /// Refuses a payload of another class than its section has under the spawn version's dialect, such as a Clear Sky
+  /// script class under a Call of Pripyat header. A section missing from the table, as in a mod, keeps the class it was
+  /// read as.
+  fn ensure_class_matches_payload(&self) -> XrfResult {
+    let dialect: ScriptDialect = SpawnLayout::from(&self.header).script_dialect();
+    let clsid: ClsId =
+      ClsId::from_dialect_section(&self.header.section, dialect).unwrap_or_else(|_| self.clsid.clone());
+    let class: AlifeClass = AlifeClass::from_dialect_cls_id(&clsid, dialect);
+
+    if class != self.inherited.get_class() || AlifeClass::from_dialect_cls_id(&self.clsid, dialect) != class {
+      return Err(XrfError::invalid(format!(
+        "ALife object '{}' of section '{}' ({clsid:?}, {class}) carries {:?} and a {} payload",
+        self.header.name,
+        self.header.section,
+        self.clsid,
+        self.inherited.get_class()
+      )));
+    }
+
+    Ok(())
+  }
+
+  /// Reads an object from a spawn packet alone, as in `level.spawn`, with the class the default section table gives it
+  /// ([`Self::read_spawn_packet_by`]).
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the packet is not a spawn packet of a known class, or its state does not read whole.
+  pub fn read_spawn_packet<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
+    Self::read_spawn_packet_by(reader, &SpawnSectionClasses::default())
+  }
+
+  /// Reads an object from a spawn packet alone, in bytes or fields, with the class `classes` gives its section.
+  ///
+  /// The update fields take the values xrAI writes for a new server entity
+  /// (`AlifeObjectInherited::set_spawned_update`); those the engine leaves uninitialised are zero.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the packet is not a spawn packet of a known class, or its state does not read whole.
+  pub fn read_spawn_packet_by<R: ChunkFieldReader>(reader: &mut R, classes: &SpawnSectionClasses) -> XrfResult<Self> {
+    Self::read_spawn_packet_as(reader, |section, dialect| classes.get_cls_id(section, dialect))
+  }
+
+  /// Reads a spawn packet alone; `cls_id` gives the class for its section and dialect.
+  fn read_spawn_packet_as<R: ChunkFieldReader>(
+    reader: &mut R,
+    cls_id: impl FnOnce(&str, ScriptDialect) -> XrfResult<ClsId>,
+  ) -> XrfResult<Self> {
+    let mut object: Self = Self::read_packets(reader, &mut ChunkFieldReplay::new(&mut ZeroedUpdateFields), cls_id)?;
+
+    object.inherited.set_spawned_update(&object.header);
+
+    Ok(object)
+  }
+
+  /// Writes the object's spawn packet alone, as in `level.spawn`.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the payload is not its section's class, or the writer refuses a value.
+  pub fn write_spawn_packet<W: ChunkFieldWriter>(&self, writer: &mut W) -> XrfResult {
+    self.write_packets(writer, &mut ChunkWriter::new())
+  }
+
+  /// Reads the spawn packet from `spawn` and the class's update fields from `update`; `cls_id` gives the class for the
+  /// section and dialect.
+  fn read_packets<S: ChunkFieldReader, U: ChunkFieldReader>(
+    spawn: &mut S,
+    update: &mut U,
+    cls_id: impl FnOnce(&str, ScriptDialect) -> XrfResult<ClsId>,
+  ) -> XrfResult<Self> {
+    let header: SpawnPacketHeader = spawn.read_xr()?;
+    let layout: SpawnLayout = SpawnLayout::from(&header);
+    let dialect: ScriptDialect = layout.script_dialect();
+    let clsid: ClsId = cls_id(&header.section, dialect)?;
+    let class: AlifeClass = AlifeClass::from_dialect_cls_id(&clsid, dialect);
+
+    XrfError::ensure_not_equal(&class, &AlifeClass::Unknown, "ALife object class")?;
+
+    let inherited: AlifeObjectInherited =
+      header.read_state(spawn, |spawn| AlifeObjectInherited::read(spawn, update, &class, layout))?;
+
+    Ok(Self {
+      header,
+      clsid,
+      inherited,
+    })
+  }
+
+  /// Writes the spawn packet into `spawn` and the class's update fields into `update`.
+  fn write_packets<S: ChunkFieldWriter, U: ChunkFieldWriter>(&self, spawn: &mut S, update: &mut U) -> XrfResult {
+    self.ensure_class_matches_payload()?;
+    spawn.write_xr(&self.header)?;
+    SpawnPacketHeader::write_state(spawn, |spawn| {
+      self.inherited.write(spawn, update, SpawnLayout::from(&self.header))
+    })
+  }
+}
+
+impl ChunkReadWrite for AlifeObject {
+  /// Reads the object's two chunks: the spawn packet after its length, then the update packet after its length and
+  /// `M_UPDATE`. Both must be read to the end.
+  fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
+    let mut spawn_reader: ChunkReader<D> = reader.read_child_by_index(Self::DATA_SPAWN_CHUNK_ID)?;
+    let data_length: u16 = spawn_reader.read_u16()?;
+
+    XrfError::ensure_equal(
+      spawn_reader.size,
+      u64::from(data_length) + 2,
+      "ALife object spawn data size",
+    )?;
+
+    let mut update_reader: ChunkReader<D> = reader.read_child_by_index(Self::DATA_UPDATE_CHUNK_ID)?;
+    let update_data_length: u16 = update_reader.read_u16()?;
+    let update_action: u16 = update_reader.read_u16()?;
+
+    XrfError::ensure_equal(
+      update_reader.size,
+      u64::from(update_data_length) + 2,
+      "ALife object update data size",
+    )?;
+    XrfError::ensure_equal(update_action, NET_ACTION_UPDATE, "ALife object update action")?;
+
+    let object: Self = Self::read_packets(&mut spawn_reader, &mut update_reader, ClsId::from_dialect_section)?;
+
+    spawn_reader.ensure_read("Expect ALife object spawn data to be read")?;
+    update_reader.ensure_read("Expect ALife object update data to hold only its class's update fields")?;
+    reader.ensure_read("Expect ALife object chunk to be read")?;
+
+    Ok(object)
+  }
+
+  /// Writes the object's two chunks: the spawn packet and the update packet, each after its length.
+  fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
+    let mut spawn: ChunkWriter = ChunkWriter::new();
+    let mut update: ChunkWriter = ChunkWriter::new();
+
+    self.write_packets(&mut spawn, &mut update)?;
+
+    let mut spawn_chunk: ChunkWriter = ChunkWriter::new();
+    let mut update_chunk: ChunkWriter = ChunkWriter::new();
+
+    spawn_chunk.write_u16(u16::narrow(spawn.bytes_written(), "alife object spawn data")?)?;
+    spawn_chunk.write_all(&spawn.buffer)?;
+    update_chunk.write_u16(u16::narrow(
+      update.bytes_written() + size_of::<u16>(),
+      "alife object update data",
+    )?)?;
+    update_chunk.write_u16(NET_ACTION_UPDATE)?;
+    update_chunk.write_all(&update.buffer)?;
+
+    spawn_chunk.flush_chunk_into(writer, Self::DATA_SPAWN_CHUNK_ID)?;
+    update_chunk.flush_chunk_into(writer, Self::DATA_UPDATE_CHUNK_ID)?;
+
+    Ok(())
+  }
+}
+
+impl LtxImportExport for AlifeObject {
+  /// Imports the ALife object from its LTX section.
+  fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
+    let header: SpawnPacketHeader = SpawnPacketHeader::import(section_name, ltx)?;
+    let layout: SpawnLayout = SpawnLayout::from(&header);
+    let dialect: ScriptDialect = layout.script_dialect();
+    let clsid: ClsId = ClsId::from_dialect_section(&header.section, dialect)?;
+    let inherited: AlifeObjectInherited = AlifeObjectInherited::import(
+      section_name,
+      ltx,
+      &AlifeClass::from_dialect_cls_id(&clsid, dialect),
+      layout,
+    )?;
+
+    Ok(Self {
+      header,
+      clsid,
+      inherited,
+    })
+  }
+
+  /// Exports the ALife object into its LTX section.
+  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
+    self.header.export(section_name, ltx)?;
+    self
+      .inherited
+      .export(section_name, ltx, SpawnLayout::from(&self.header))
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use std::io::{Seek, SeekFrom, Write, read_to_string};
+  use std::path::PathBuf;
+
+  use serde_json::to_string_pretty;
+  use xray_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter, InMemoryChunkDataSource, XrayWrite};
+  use xrf_bytes::LittleEndian;
+  use xrf_error::{MapXrfErr, XrfError, XrfResult};
+  use xrf_fs::File;
+  use xrf_ltx::{Ltx, LtxImportExport};
+  use xrf_math::Vector3d;
+  use xrf_testing::{FileSlice, GeneratedResources};
+
+  use crate::constants::NET_ACTION_UPDATE;
+  use crate::data::alife::alife_object::AlifeObject;
+  use crate::data::alife::alife_object_inherited::AlifeObjectInherited;
+  use crate::data::alife::inherited::alife_actor::AlifeActor;
+  use crate::data::alife::inherited::alife_graph_point::AlifeGraphPoint;
+  use crate::data::alife::inherited::alife_monster::AlifeMonster;
+  use crate::data::alife::inherited::alife_object_abstract::AlifeObjectAbstract;
+  use crate::data::alife::inherited::alife_object_creature::AlifeObjectCreature;
+  use crate::data::alife::inherited::alife_object_dynamic_visual::AlifeObjectDynamicVisual;
+  use crate::data::alife::inherited::alife_object_item::AlifeObjectItem;
+  use crate::data::alife::inherited::alife_object_item_custom_outfit::AlifeObjectItemCustomOutfit;
+  use crate::data::alife::inherited::alife_object_item_document::AlifeObjectItemDocument;
+  use crate::data::alife::inherited::alife_object_item_torch::AlifeObjectItemTorch;
+  use crate::data::alife::inherited::alife_object_item_weapon::AlifeObjectItemWeapon;
+  use crate::data::alife::inherited::alife_object_online_offline_group::AlifeObjectOnlineOfflineGroup;
+  use crate::data::alife::inherited::alife_object_ph_skeleton_object::AlifeObjectPhSkeletonObject;
+  use crate::data::alife::inherited::alife_object_physic::AlifeObjectPhysic;
+  use crate::data::alife::inherited::alife_object_skeleton::AlifeObjectSkeleton;
+  use crate::data::alife::inherited::alife_object_stationary_mgun::AlifeObjectStationaryMgun;
+  use crate::data::alife::inherited::alife_squad::AlifeSquad;
+  use crate::data::alife::inherited::alife_stalker::AlifeStalker;
+  use crate::data::alife::packet::alife_built_fields::AlifeBuiltFields;
+  use crate::data::alife::packet::spawn_layout::SpawnLayout;
+  use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
+  use crate::data::alife::spawn_id::SpawnId;
+  use crate::data::generic::last_spawn_time::LastSpawnTime;
+  use crate::data::graph::game_vertex_id::GameVertexId;
+  use crate::data::meta::alife_class::AlifeClass;
+  use crate::data::meta::cls_id::ClsId;
+  use crate::data::physics::physics_closing_state::PhysicsClosingState;
+  use crate::data::physics::physics_net_state::PhysicsNetState;
+  use crate::data::physics::raw_float::RawFloat;
+  use crate::fixtures::{ClearSkyStates, GameWrittenPackets};
+
+  fn new_unknown_section_header() -> SpawnPacketHeader {
+    let mut header: SpawnPacketHeader = new_graph_point_object().header;
+
+    header.section = String::from("unknown_section");
+
+    header
+  }
+
+  #[test]
+  fn binary_read_returns_error_for_unknown_section() -> XrfResult {
+    let mut object_data_writer: ChunkWriter = ChunkWriter::new();
+
+    new_unknown_section_header().write(&mut object_data_writer)?;
+
+    let mut spawn_data_writer: ChunkWriter = ChunkWriter::new();
+    spawn_data_writer.write_u16(object_data_writer.bytes_written() as u16)?;
+    object_data_writer.flush_raw_into(&mut spawn_data_writer)?;
+
+    // An empty update packet: its length, then `M_UPDATE`.
+    let mut update_data_writer: ChunkWriter = ChunkWriter::new();
+    update_data_writer.write_u16(2)?;
+    update_data_writer.write_u16(NET_ACTION_UPDATE)?;
+
+    let mut bytes: Vec<u8> = spawn_data_writer.flush_chunk_into_buffer(0)?;
+
+    update_data_writer.flush_chunk_into(&mut bytes, 1)?;
+
+    let path: PathBuf = GeneratedResources::write("alife_object/unknown_clsid.chunk", bytes)?;
+
+    let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_file(File::open(&path)?)?;
+    let result: XrfResult<AlifeObject> = AlifeObject::read(&mut reader);
+
+    drop(reader);
+    xrf_fs::remove_file(path)?;
+
+    let error: XrfError = result.unwrap_err();
+
+    assert_eq!(
+      error.to_string(),
+      "Invalid error: Unknown ALife object section 'unknown_section', no CLSID mapping exists"
+    );
+
+    Ok(())
+  }
+
+  #[test]
+  fn ltx_import_returns_error_for_unknown_section() -> XrfResult {
+    let mut ltx: Ltx = Ltx::new();
+
+    new_unknown_section_header().export("object", &mut ltx)?;
+
+    let error: XrfError = AlifeObject::import("object", &ltx).unwrap_err();
+
+    assert_eq!(
+      error.to_string(),
+      "Invalid error: Unknown ALife object section 'unknown_section', no CLSID mapping exists"
+    );
+
+    Ok(())
+  }
+
+  #[test]
+  fn test_read_write() -> XrfResult {
+    let mut writer: ChunkWriter = ChunkWriter::new();
+    let filename: String = GeneratedResources::sample_name(file!(), "read_write.chunk");
+
+    let original: AlifeObject = AlifeObject {
+      header: SpawnPacketHeader {
+        id: 340,
+        net_action: 1,
+        section: String::from("dolg_heavy_outfit"),
+        name: String::from("test-outfit-object"),
+        script_game_id: 2,
+        script_rp: 3,
+        position: Vector3d::new(1.0, 2.0, 3.0),
+        direction: Vector3d::new(3.0, 2.0, 1.0),
+        respawn_time: 50000,
+        parent_id: 2143,
+        phantom_id: 0,
+        script_flags: 33,
+        version: 128,
+        game_type: 1,
+        script_version: 10,
+        client_data: Vec::new(),
+        spawn_id: SpawnId(2354),
+      },
+      clsid: ClsId::EStlk,
+      inherited: AlifeObjectInherited::CseAlifeItemCustomOutfit(Box::new(AlifeObjectItemCustomOutfit {
+        base: AlifeObjectItem {
+          base: AlifeObjectDynamicVisual {
+            base: AlifeObjectAbstract {
+              game_vertex_id: GameVertexId(12434),
+              distance: 124.33,
+              direct_control: 624345,
+              level_vertex_id: 48528,
+              flags: 34,
+              custom_data: String::from("custom-data"),
+              story_id: 523,
+              spawn_story_id: 2865268,
+            },
+            visual_name: String::from("visual-name"),
+            visual_flags: 0,
+          },
+          condition: 1.0,
+          upgrades: Vec::new(),
+          update_state: Some(PhysicsNetState::new_mock(Vector3d::new(1.0, 2.0, 3.0))),
+        },
+        update_condition: 200,
+      })),
+    };
+
+    original.write(&mut writer)?;
+
+    // The outfit's update packet is a physics state and a quantised condition: 55 bytes after the action.
+    assert_eq!(writer.bytes_written(), 223);
+
+    let bytes_written: usize = writer.flush_chunk_into(&mut GeneratedResources::overwrite(&filename)?, 0)?;
+
+    assert_eq!(bytes_written, 223);
+
+    let file: FileSlice = GeneratedResources::open_slice(&filename)?;
+
+    assert_eq!(file.bytes_remaining(), 223 + 8);
+
+    let mut reader: ChunkReader = ChunkReader::from_slice(file)?.read_child_by_index(0)?;
+
+    assert_eq!(AlifeObject::read(&mut reader)?, original);
+
+    Ok(())
+  }
+
+  #[test]
+  fn test_import_export() -> XrfResult {
+    let ltx_filename: String = GeneratedResources::sample_name(file!(), "import_export.ltx");
+    let mut ltx: Ltx = Ltx::new();
+
+    let original: AlifeObject = AlifeObject {
+      header: SpawnPacketHeader {
+        id: 345,
+        net_action: 1,
+        section: String::from("dolg_heavy_outfit"),
+        name: String::from("test-outfit-object"),
+        script_game_id: 3,
+        script_rp: 3,
+        position: Vector3d::new(1.0, 2.0, 3.0),
+        direction: Vector3d::new(3.0, 2.0, 1.0),
+        respawn_time: 50000,
+        parent_id: 2143,
+        phantom_id: 0,
+        script_flags: 33,
+        version: 128,
+        game_type: 1,
+        script_version: 10,
+        client_data: Vec::new(),
+        spawn_id: SpawnId(2354),
+      },
+      clsid: ClsId::EStlk,
+      inherited: AlifeObjectInherited::CseAlifeItemCustomOutfit(Box::new(AlifeObjectItemCustomOutfit {
+        base: AlifeObjectItem {
+          base: AlifeObjectDynamicVisual {
+            base: AlifeObjectAbstract {
+              game_vertex_id: GameVertexId(12),
+              distance: 100.0,
+              direct_control: 52,
+              level_vertex_id: 364,
+              flags: 33,
+              custom_data: String::from("custom-data"),
+              story_id: 523,
+              spawn_story_id: 2865268,
+            },
+            visual_name: String::from("visual-name"),
+            visual_flags: 0,
+          },
+          condition: 0.2,
+          upgrades: Vec::new(),
+          update_state: Some(PhysicsNetState::new_mock(Vector3d::new(1.0, 2.0, 3.0))),
+        },
+        update_condition: 200,
+      })),
+    };
+
+    original.export("data", &mut ltx)?;
+
+    ltx.write_to(&mut GeneratedResources::overwrite(&ltx_filename)?)?;
+
+    let source: Ltx = Ltx::read_from_path(GeneratedResources::path(&ltx_filename))?;
+
+    assert_eq!(AlifeObject::import("data", &source)?, original);
+
+    Ok(())
+  }
+
+  #[test]
+  fn test_serialize_deserialize() -> XrfResult {
+    let original: AlifeObject = AlifeObject {
+      header: SpawnPacketHeader {
+        id: 341,
+        net_action: 1,
+        section: String::from("dolg_heavy_outfit"),
+        name: String::from("test-outfit-object"),
+        script_game_id: 2,
+        script_rp: 3,
+        position: Vector3d::new_mock(),
+        direction: Vector3d::new_mock(),
+        respawn_time: 50000,
+        parent_id: 2143,
+        phantom_id: 0,
+        script_flags: 33,
+        version: 128,
+        game_type: 1,
+        script_version: 10,
+        client_data: Vec::new(),
+        spawn_id: SpawnId(2354),
+      },
+      clsid: ClsId::EStlk,
+      inherited: AlifeObjectInherited::CseAlifeItemCustomOutfit(Box::new(AlifeObjectItemCustomOutfit {
+        base: AlifeObjectItem {
+          base: AlifeObjectDynamicVisual {
+            base: AlifeObjectAbstract {
+              game_vertex_id: GameVertexId(145),
+              distance: 52.33,
+              direct_control: 256,
+              level_vertex_id: 3634,
+              flags: 24,
+              custom_data: String::from("custom-data"),
+              story_id: 414,
+              spawn_story_id: 124,
+            },
+            visual_name: String::from("visual-name"),
+            visual_flags: 2,
+          },
+          condition: 1.0,
+          upgrades: Vec::new(),
+          update_state: Some(PhysicsNetState::new_mock(Vector3d::new(1.0, 2.0, 3.0))),
+        },
+        update_condition: 200,
+      })),
+    };
+
+    let mut file: File =
+      GeneratedResources::overwrite(&GeneratedResources::sample_name(file!(), "serialize_deserialize.json"))?;
+
+    file.write_all(to_string_pretty(&original).map_serialization_err()?.as_bytes())?;
+    file.seek(SeekFrom::Start(0))?;
+
+    let serialized: String = read_to_string(&mut file)?;
+
+    assert_eq!(serialized.to_string(), serialized);
+
+    assert_eq!(
+      serde_json::from_str::<AlifeObject>(&serialized).map_serialization_err()?,
+      original
+    );
+
+    Ok(())
+  }
+  // The smallest object the reader accepts.
+  fn new_graph_point_object() -> AlifeObject {
+    AlifeObject {
+      header: SpawnPacketHeader {
+        id: 342,
+        net_action: 1,
+        section: String::from("graph_point"),
+        name: String::from("test-graph-point"),
+        script_game_id: 2,
+        script_rp: 3,
+        position: Vector3d::new(1.0, 2.0, 3.0),
+        direction: Vector3d::new(3.0, 2.0, 1.0),
+        respawn_time: 0,
+        parent_id: 2143,
+        phantom_id: 0,
+        script_flags: 33,
+        version: 128,
+        game_type: 1,
+        script_version: 10,
+        client_data: Vec::new(),
+        spawn_id: SpawnId(2355),
+      },
+      clsid: ClsId::AiGraph,
+      inherited: AlifeObjectInherited::CseAlifeGraphPoint(Box::new(AlifeGraphPoint {
+        connection_point_name: String::from("connection-point"),
+        connection_level_name: String::from("connection-level"),
+        location0: 1,
+        location1: 2,
+        location2: 3,
+        location3: 4,
+      })),
+    }
+  }
+
+  #[test]
+  fn rejects_inherited_data_past_its_size_field() {
+    let mut original: AlifeObject = new_graph_point_object();
+
+    original.inherited = AlifeObjectInherited::CseAlifeGraphPoint(Box::new(AlifeGraphPoint {
+      connection_point_name: "x".repeat(70000),
+      connection_level_name: String::from("connection-level"),
+      location0: 1,
+      location1: 2,
+      location2: 3,
+      location3: 4,
+    }));
+
+    let mut writer: ChunkWriter = ChunkWriter::new();
+
+    assert_eq!(
+      original
+        .write(&mut writer)
+        .expect_err("expect the inherited data to exceed its size field")
+        .to_string(),
+      "Invalid error: spawn packet state exceeds the u16 format limit"
+    );
+  }
+
+  #[test]
+  fn rejects_spawn_data_past_its_size_field() {
+    let mut original: AlifeObject = new_graph_point_object();
+
+    original.header.name = "x".repeat(70000);
+
+    let mut writer: ChunkWriter = ChunkWriter::new();
+
+    assert_eq!(
+      original
+        .write(&mut writer)
+        .expect_err("expect the spawn data to exceed its size field")
+        .to_string(),
+      "Invalid error: alife object spawn data exceeds the u16 format limit"
+    );
+  }
+
+  #[test]
+  fn moves_an_actor_in_both_packets() -> XrfResult {
+    let mut original: AlifeObject = new_graph_point_object();
+
+    original.header.section = String::from("actor");
+    original.clsid = ClsId::SActor;
+    original.inherited = AlifeObjectInherited::SeActor(Box::new(AlifeActor::new_mock(Vector3d::new(1.0, 2.0, 3.0))));
+    original.move_to(Vector3d::new(-40.0, 5.5, 120.0), Vector3d::new(-0.1, 1.25, 0.0));
+
+    let mut writer: ChunkWriter = ChunkWriter::new();
+
+    original.write(&mut writer)?;
+
+    let mut reader: ChunkReader<InMemoryChunkDataSource> =
+      ChunkReader::from_vec(writer.flush_chunk_into_buffer(0)?)?.read_child_by_index(0)?;
+    let read: AlifeObject = AlifeObject::read(&mut reader)?;
+    let AlifeObjectInherited::SeActor(actor) = &read.inherited else {
+      panic!("Expected an actor payload");
+    };
+
+    assert_eq!(read.header.position, Vector3d::new(-40.0, 5.5, 120.0));
+    assert_eq!(read.header.direction, Vector3d::new(-0.1, 1.25, 0.0));
+    assert_eq!(actor.base.base.update_position, Vector3d::new(-40.0, 5.5, 120.0));
+    assert_eq!(actor.base.base.update_torso_yaw, 1.25);
+    assert_eq!(actor.base.base.update_torso_pitch, -0.1);
+
+    Ok(())
+  }
+
+  #[test]
+  fn reads_a_spawn_packet_alone_as_a_fresh_entity() -> XrfResult {
+    let mut original: AlifeObject = new_graph_point_object();
+
+    original.header.section = String::from("stalker");
+    original.clsid = ClsId::AiStlS;
+    original.inherited =
+      AlifeObjectInherited::SeStalker(Box::new(AlifeStalker::new_mock(Vector3d::new(1.0, 2.0, 3.0))));
+    original.header.position = Vector3d::new(-40.0, 5.5, 120.0);
+    original.header.direction = Vector3d::new(-0.1, 1.25, 0.0);
+
+    let mut writer: ChunkWriter = ChunkWriter::new();
+
+    original.write_spawn_packet(&mut writer)?;
+
+    let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&writer.buffer)?;
+    let read: AlifeObject = AlifeObject::read_spawn_packet(&mut reader)?;
+    let AlifeObjectInherited::SeStalker(stalker) = &read.inherited else {
+      panic!("Expected a stalker payload");
+    };
+    let creature: &AlifeObjectCreature = &stalker.base.base.base.base;
+
+    assert!(reader.is_ended());
+    assert_eq!(read.header, original.header);
+    assert_eq!(original.get_fresh_entity()?, read);
+    assert_eq!(creature.update_position, Vector3d::new(-40.0, 5.5, 120.0));
+    assert_eq!((creature.update_torso_yaw, creature.update_torso_pitch), (1.25, -0.1));
+    assert_eq!(creature.update_health, creature.health);
+    assert_eq!(creature.update_team, creature.team);
+
+    let mut rewritten: ChunkWriter = ChunkWriter::new();
+
+    read.write_spawn_packet(&mut rewritten)?;
+
+    assert_eq!(rewritten.buffer, writer.buffer);
+
+    Ok(())
+  }
+
+  // xrAI writes the zero byte of no state.
+  #[test]
+  fn reads_a_physic_object_alone_as_one_of_no_state() -> XrfResult {
+    let mut original: AlifeObject = new_graph_point_object();
+
+    original.header.section = String::from("physic_object");
+    original.clsid = ClsId::OPhysS;
+    original.inherited = AlifeObjectInherited::CseAlifeObjectPhysic(Box::new(AlifeObjectPhysic {
+      base: AlifeObjectCreature::new_mock(Vector3d::ZERO).base,
+      skeleton: AlifeObjectSkeleton {
+        name: String::from("$editor"),
+        flags: 0,
+        source_id: u16::MAX,
+      },
+      physic_type: 0,
+      mass: 10.0,
+      fixed_bones: String::new(),
+      update_state: PhysicsClosingState::Absent,
+    }));
+
+    let AlifeObjectInherited::CseAlifeObjectPhysic(physic) = original.get_fresh_entity()?.inherited else {
+      panic!("Expected a physic object payload");
+    };
+
+    assert_eq!(physic.update_state, PhysicsClosingState::Unset);
+
+    Ok(())
+  }
+
+  #[test]
+  fn writes_and_moves_a_stalker_and_a_monster() -> XrfResult {
+    for (section, clsid, inherited) in [
+      (
+        "stalker",
+        ClsId::AiStlS,
+        AlifeObjectInherited::SeStalker(Box::new(AlifeStalker::new_mock(Vector3d::new(1.0, 2.0, 3.0)))),
+      ),
+      (
+        "dog_weak",
+        ClsId::SmDogS,
+        AlifeObjectInherited::SeMonster(Box::new(AlifeMonster::new_mock(Vector3d::new(1.0, 2.0, 3.0)))),
+      ),
+    ] {
+      let mut original: AlifeObject = new_graph_point_object();
+
+      original.header.section = String::from(section);
+      original.clsid = clsid;
+      original.inherited = inherited;
+      original.move_to(Vector3d::new(-40.0, 5.5, 120.0), Vector3d::new(-0.1, 1.25, 0.0));
+
+      let mut writer: ChunkWriter = ChunkWriter::new();
+
+      original.write(&mut writer)?;
+
+      let mut reader: ChunkReader<InMemoryChunkDataSource> =
+        ChunkReader::from_vec(writer.flush_chunk_into_buffer(0)?)?.read_child_by_index(0)?;
+      let read: AlifeObject = AlifeObject::read(&mut reader)?;
+      let creature: &AlifeObjectCreature = match &read.inherited {
+        AlifeObjectInherited::SeStalker(stalker) => &stalker.base.base.base.base,
+        AlifeObjectInherited::SeMonster(monster) => &monster.base.base.base,
+        other => panic!("Expected a stalker or a monster payload, read {other:?}"),
+      };
+
+      assert_eq!(read, original);
+      assert_eq!(creature.update_position, Vector3d::new(-40.0, 5.5, 120.0));
+      assert_eq!(creature.update_torso_yaw, 1.25);
+      assert_eq!(creature.update_torso_pitch, -0.1);
+    }
+
+    Ok(())
+  }
+
+  #[test]
+  fn writes_and_reads_every_class_by_its_section() -> XrfResult {
+    let position: Vector3d = Vector3d::new(1.0, 2.0, 3.0);
+    let visual: AlifeObjectDynamicVisual = AlifeObjectCreature::new_mock(position).base;
+    let item: AlifeObjectItem = AlifeObjectItem::new_mock(position);
+    let skeleton: AlifeObjectSkeleton = AlifeObjectSkeleton {
+      name: String::from("$editor"),
+      flags: 0,
+      source_id: u16::MAX,
+    };
+
+    for (section, clsid, inherited) in [
+      (
+        "bolt",
+        ClsId::IIBolt,
+        AlifeObjectInherited::CseAlifeItemBolt(Box::new(item.clone())),
+      ),
+      (
+        "device_torch",
+        ClsId::TorchS,
+        AlifeObjectInherited::CseAlifeItemTorch(Box::new(AlifeObjectItemTorch {
+          base: item.clone(),
+          update_flags: AlifeObjectItemTorch::FLAG_ACTIVE,
+        })),
+      ),
+      (
+        "document",
+        ClsId::IIDoc,
+        AlifeObjectInherited::CseAlifeItemDocument(Box::new(AlifeObjectItemDocument {
+          base: item.clone(),
+          info_portion: String::from("info"),
+        })),
+      ),
+      (
+        "device_flare",
+        ClsId::DFlare,
+        AlifeObjectInherited::CseAlifeItem(Box::new(item)),
+      ),
+      (
+        "m_crow",
+        ClsId::AiCrow,
+        AlifeObjectInherited::CseAlifeCreatureCrow(Box::new(AlifeObjectCreature::new_mock(position))),
+      ),
+      (
+        "m_phantom",
+        ClsId::AiPhant,
+        AlifeObjectInherited::CseAlifeCreaturePhantom(Box::new(AlifeObjectCreature::new_mock(position))),
+      ),
+      (
+        "script_object",
+        ClsId::ScrptObj,
+        AlifeObjectInherited::CseAlifeDynamicObjectVisual(Box::new(visual.clone())),
+      ),
+      (
+        "search_light",
+        ClsId::OSearch,
+        AlifeObjectInherited::CseAlifeObjectProjector(Box::new(visual.clone())),
+      ),
+      (
+        "ph_skeleton_object",
+        ClsId::PSkelet,
+        AlifeObjectInherited::CseAlifePhSkeletonObject(Box::new(AlifeObjectPhSkeletonObject {
+          base: visual.clone(),
+          skeleton,
+        })),
+      ),
+      (
+        "stationary_mgun",
+        ClsId::WSTMGun,
+        AlifeObjectInherited::CseAlifeStationaryMGun(Box::new(AlifeObjectStationaryMgun {
+          base: visual,
+          update_working: 0,
+          update_enemy_direction: [0.0, 0.0, 1.0].map(RawFloat::from),
+        })),
+      ),
+      (
+        "online_offline_group",
+        ClsId::OnOffS,
+        AlifeObjectInherited::SimSquadScripted(Box::new(AlifeSquad {
+          base: AlifeObjectOnlineOfflineGroup::new_mock(vec![]),
+          current_target_id: None,
+          respawn_point_id: None,
+          respawn_point_section: None,
+          assigned_terrain_id: None,
+        })),
+      ),
+    ] {
+      let mut original: AlifeObject = new_graph_point_object();
+
+      original.header.section = String::from(section);
+      original.clsid = clsid;
+      original.inherited = inherited;
+
+      let mut writer: ChunkWriter = ChunkWriter::new();
+
+      original.write(&mut writer)?;
+
+      let mut reader: ChunkReader<InMemoryChunkDataSource> =
+        ChunkReader::from_vec(writer.flush_chunk_into_buffer(0)?)?.read_child_by_index(0)?;
+
+      assert_eq!(AlifeObject::read(&mut reader)?, original, "{section}");
+    }
+
+    Ok(())
+  }
+
+  // `UPDATE_Read` moves an item to its physics state's position.
+  #[test]
+  fn moves_an_item_and_its_physics_state() {
+    let mut original: AlifeObject = new_graph_point_object();
+
+    original.header.section = String::from("medkit");
+    original.clsid = ClsId::SFood;
+    original.inherited =
+      AlifeObjectInherited::CseAlifeItem(Box::new(AlifeObjectItem::new_mock(original.header.position)));
+    original.move_to(Vector3d::new(7.0, 8.0, 9.0), Vector3d::new(0.0, 0.5, 0.0));
+
+    let AlifeObjectInherited::CseAlifeItem(item) = &original.inherited else {
+      panic!("Expected an item payload");
+    };
+
+    assert_eq!(original.header.position, Vector3d::new(7.0, 8.0, 9.0));
+    assert_eq!(
+      item.update_state.as_ref().map(PhysicsNetState::get_position),
+      Some(Vector3d::new(7.0, 8.0, 9.0))
+    );
+  }
+
+  #[test]
+  fn sets_the_fields_a_game_spawn_build_fills() {
+    let mut original: AlifeObject = new_graph_point_object();
+
+    original.header.section = String::from("medkit");
+    original.clsid = ClsId::SFood;
+    original.inherited =
+      AlifeObjectInherited::CseAlifeItem(Box::new(AlifeObjectItem::new_mock(original.header.position)));
+
+    let mut unbuilt: AlifeObject = original.clone();
+
+    unbuilt.set_built_fields(&AlifeBuiltFields::UNBUILT);
+
+    let base: &AlifeObjectAbstract = unbuilt.inherited.get_abstract().expect("an abstract object");
+
+    assert_eq!(unbuilt.header.spawn_id, SpawnId::NONE);
+    assert_eq!(
+      (base.game_vertex_id, base.distance, base.level_vertex_id),
+      (GameVertexId::NONE, 0.0, u32::MAX)
+    );
+    assert_eq!(
+      (
+        unbuilt.get_built_fields().destination,
+        unbuilt.get_built_fields().artefact_position_offset
+      ),
+      (None, None),
+      "an item has no destination or artefact offset"
+    );
+
+    unbuilt.set_built_fields(&original.get_built_fields());
+
+    assert_eq!(unbuilt, original, "nothing else changed");
+  }
+
+  #[test]
+  fn moves_a_graph_point_in_its_spawn_packet() {
+    let mut original: AlifeObject = new_graph_point_object();
+    let inherited: AlifeObjectInherited = original.inherited.clone();
+
+    original.move_to(Vector3d::new(7.0, 8.0, 9.0), Vector3d::new(0.0, 0.5, 0.0));
+
+    assert_eq!(original.header.position, Vector3d::new(7.0, 8.0, 9.0));
+    assert_eq!(original.header.direction, Vector3d::new(0.0, 0.5, 0.0));
+    assert_eq!(original.inherited, inherited);
+  }
+
+  #[test]
+  fn rejects_inherited_size_below_its_own_prefix() -> XrfResult {
+    let original: AlifeObject = new_graph_point_object();
+
+    let mut inherited_writer: ChunkWriter = ChunkWriter::new();
+
+    original.inherited.write(
+      &mut inherited_writer,
+      &mut ChunkWriter::new(),
+      SpawnLayout::from(&original.header),
+    )?;
+
+    let inherited_length: usize = inherited_writer.bytes_written();
+
+    let mut writer: ChunkWriter = ChunkWriter::new();
+
+    original.write(&mut writer)?;
+
+    let bytes: Vec<u8> = writer.flush_chunk_into_buffer(0)?;
+
+    // The payload ends the spawn chunk, and its size prefix is the two bytes before it. Offset 16 skips the outer
+    // chunk's header and the spawn chunk's own.
+    let spawn_end: usize = 16 + LittleEndian::read_u32(&bytes[12..16]) as usize;
+    let prefix_at: usize = spawn_end - inherited_length - 2;
+
+    assert_eq!(
+      LittleEndian::read_u16(&bytes[prefix_at..prefix_at + 2]),
+      inherited_length as u16 + 2,
+      "Expect the inherited size prefix at the computed offset"
+    );
+
+    for size in [0u16, 1u16] {
+      let mut corrupted: Vec<u8> = bytes.clone();
+
+      LittleEndian::write_u16(&mut corrupted[prefix_at..prefix_at + 2], size);
+
+      let mut reader: ChunkReader<InMemoryChunkDataSource> =
+        ChunkReader::from_bytes(&corrupted)?.read_child_by_index(0)?;
+
+      let error: XrfError =
+        AlifeObject::read(&mut reader).expect_err("expect the inherited size prefix to be rejected");
+
+      assert_eq!(
+        error.to_string(),
+        format!(
+          "Invalid error: Spawn packet 'test-graph-point' state size {size} is less than its own two-byte prefix"
+        )
+      );
+    }
+
+    Ok(())
+  }
+
+  // `CSE_Abstract::Spawn_Read` reads client data of any size.
+  #[test]
+  fn carries_client_data_through_a_round_trip() -> XrfResult {
+    let mut original: AlifeObject = new_graph_point_object();
+
+    original.header.client_data = vec![4, 8, 15, 16, 23, 42];
+
+    let mut writer: ChunkWriter = ChunkWriter::new();
+
+    original.write(&mut writer)?;
+
+    let mut reader: ChunkReader<InMemoryChunkDataSource> =
+      ChunkReader::from_vec(writer.flush_chunk_into_buffer(0)?)?.read_child_by_index(0)?;
+
+    assert_eq!(AlifeObject::read(&mut reader)?, original);
+
+    Ok(())
+  }
+
+  #[test]
+  fn refuses_to_write_a_payload_its_section_does_not_read() {
+    let mut original: AlifeObject = new_graph_point_object();
+
+    original.header.section = String::from("medkit");
+
+    let error: String = original
+      .write(&mut ChunkWriter::new())
+      .expect_err("a graph point payload under an item section")
+      .to_string();
+
+    assert!(error.contains("of section 'medkit' (SFood, CseAlifeItem)"), "{error}");
+  }
+
+  fn new_clear_sky_packet(section: &str, name: &str, version: u16, state: &str) -> XrfResult<Vec<u8>> {
+    let mut header: SpawnPacketHeader = new_graph_point_object().header;
+    let mut writer: ChunkWriter = ChunkWriter::new();
+
+    header.section = String::from(section);
+    header.name = String::from(name);
+    header.version = version;
+    header.game_type = u16::MAX;
+    header.script_version = 8;
+    header.write(&mut writer)?;
+    writer.write_all(&GameWrittenPackets::bytes(state))?;
+
+    Ok(writer.buffer)
+  }
+
+  fn read_clear_sky_packet(packet: &[u8], absent_keys: &[&str]) -> XrfResult<AlifeObject> {
+    let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(packet)?;
+    let object: AlifeObject = AlifeObject::read_spawn_packet(&mut reader)?;
+    let mut writer: ChunkWriter = ChunkWriter::new();
+    let mut ltx: Ltx = Ltx::new();
+
+    assert!(reader.is_ended());
+    object.write_spawn_packet(&mut writer)?;
+    assert_eq!(writer.buffer, packet);
+    object.export("object", &mut ltx)?;
+
+    for key in absent_keys {
+      assert_eq!(ltx.get_from("object", key), None, "{key}");
+    }
+
+    assert_eq!(AlifeObject::import("object", &ltx)?, object);
+
+    Ok(object)
+  }
+
+  // The engine copies the combat cover flag into `can_fire`; the script fields keep the constructor's empty values.
+  #[test]
+  fn reads_and_writes_a_clear_sky_smart_cover() -> XrfResult {
+    assert_eq!(GameWrittenPackets::bytes(ClearSkyStates::SMART_COVER).len(), 77);
+
+    let packet: Vec<u8> = new_clear_sky_packet("smart_cover", "agr_smart_cover", 124, ClearSkyStates::SMART_COVER)?;
+    let object: AlifeObject = read_clear_sky_packet(&packet, &["can_fire", "last_description", "loopholes"])?;
+    let AlifeObjectInherited::SeSmartCover(cover) = &object.inherited else {
+      panic!("Expected a smart cover payload, read {:?}", object.inherited);
+    };
+
+    assert_eq!(cover.base.description, "cover_loophole_2");
+    assert_eq!(
+      (cover.base.enter_min_enemy_distance, cover.base.exit_min_enemy_distance),
+      (15.0, 10.0)
+    );
+    assert_eq!((cover.base.is_combat_cover, cover.base.can_fire), (1, 1));
+    assert_eq!((cover.last_description.as_str(), cover.loopholes.len()), ("", 0));
+
+    Ok(())
+  }
+
+  // Fields missing from the packet take `CSE_ALifeInventoryBox`'s constructor values.
+  #[test]
+  fn reads_and_writes_a_clear_sky_inventory_box() -> XrfResult {
+    assert_eq!(GameWrittenPackets::bytes(ClearSkyStates::INVENTORY_BOX).len(), 77);
+
+    let packet: Vec<u8> = new_clear_sky_packet(
+      "inventory_box",
+      "agr_smart_terrain_1_2_box",
+      124,
+      ClearSkyStates::INVENTORY_BOX,
+    )?;
+    let object: AlifeObject = read_clear_sky_packet(
+      &packet,
+      &["inventory_box.can_take", "inventory_box.is_closed", "inventory_box.tip"],
+    )?;
+    let AlifeObjectInherited::CseAlifeInventoryBox(inventory_box) = &object.inherited else {
+      panic!("Expected an inventory box payload, read {:?}", object.inherited);
+    };
+
+    assert_eq!(
+      inventory_box.base.visual_name,
+      "dynamics\\equipment_cache\\equipment_box_02_case"
+    );
+    assert_eq!(
+      (
+        inventory_box.can_take,
+        inventory_box.is_closed,
+        inventory_box.tip.as_str()
+      ),
+      (1, 0, "inventory_box_use")
+    );
+
+    Ok(())
+  }
+
+  // The missing material takes `CSE_ALifeObjectClimable`'s constructor value.
+  #[test]
+  fn reads_and_writes_a_clear_sky_climable_object() -> XrfResult {
+    assert_eq!(GameWrittenPackets::bytes(ClearSkyStates::CLIMABLE).len(), 79);
+
+    let packet: Vec<u8> = new_clear_sky_packet("climable_object", "clmbl#0", 124, ClearSkyStates::CLIMABLE)?;
+    let object: AlifeObject = read_clear_sky_packet(&packet, &["climbable.game_material"])?;
+    let AlifeObjectInherited::CseAlifeObjectClimable(climable) = &object.inherited else {
+      panic!("Expected a climable object payload, read {:?}", object.inherited);
+    };
+
+    assert_eq!(climable.base.shape.len(), 1);
+    assert_eq!(climable.game_material, "materials\\fake_ladders");
+
+    Ok(())
+  }
+
+  #[test]
+  fn reads_and_writes_a_clear_sky_item_without_upgrades() -> XrfResult {
+    assert_eq!(GameWrittenPackets::bytes(ClearSkyStates::ITEM_123).len(), 81);
+
+    let packet: Vec<u8> = new_clear_sky_packet("medkit", "esc_medkit", 123, ClearSkyStates::ITEM_123)?;
+    let object: AlifeObject = read_clear_sky_packet(&packet, &["item.upgrades"])?;
+    let AlifeObjectInherited::CseAlifeItem(item) = &object.inherited else {
+      panic!("Expected an item payload, read {:?}", object.inherited);
+    };
+
+    assert_eq!((item.condition, item.upgrades.len()), (1.0, 0));
+
+    Ok(())
+  }
+
+  // Version 123 stores loaded grenades but no upgrades, 122 neither.
+  #[test]
+  fn reads_and_writes_clear_sky_weapons() -> XrfResult {
+    for (section, name, version, state, size, absent_keys) in [
+      (
+        "wpn_ak74u",
+        "esc_wpn_ak74u",
+        123,
+        ClearSkyStates::WEAPON_123,
+        79,
+        ["item.upgrades"].as_slice(),
+      ),
+      (
+        "wpn_rg-6",
+        "mp_garbage_mp_wpn_rg-6",
+        122,
+        ClearSkyStates::WEAPON_122,
+        74,
+        ["item.upgrades", "item_weapon.elapsed_grenades"].as_slice(),
+      ),
+    ] {
+      assert_eq!(GameWrittenPackets::bytes(state).len(), size, "{name}");
+
+      let packet: Vec<u8> = new_clear_sky_packet(section, name, version, state)?;
+      let object: AlifeObject = read_clear_sky_packet(&packet, absent_keys)?;
+      let weapon: &AlifeObjectItemWeapon = match &object.inherited {
+        AlifeObjectInherited::CseAlifeItemWeaponMagazined(weapon) => &weapon.base,
+        AlifeObjectInherited::CseAlifeItemWeaponMagazinedWGl(weapon) => &weapon.base.base,
+        AlifeObjectInherited::CseAlifeItemWeaponShotgun(weapon) => &weapon.base.base,
+        other => panic!("Expected a weapon payload, read {other:?}"),
+      };
+
+      assert_eq!(
+        (weapon.ammo_current, weapon.elapsed_grenades, weapon.base.upgrades.len()),
+        (90, 0, 0),
+        "{name}"
+      );
+    }
+
+    Ok(())
+  }
+
+  #[test]
+  fn reads_and_writes_clear_sky_script_classes() -> XrfResult {
+    for (section, name, state, size, class) in [
+      (
+        "dog_weak",
+        "esc_dog_weak",
+        ClearSkyStates::MONSTER,
+        96,
+        AlifeClass::ClearSkySeMonster,
+      ),
+      (
+        "stalker",
+        "esc_flashman_1",
+        ClearSkyStates::STALKER,
+        171,
+        AlifeClass::ClearSkySeStalker,
+      ),
+      (
+        "sim_faction",
+        "val_sim_faction_killer",
+        ClearSkyStates::SIM_FACTION,
+        119,
+        AlifeClass::ClearSkySeSimFaction,
+      ),
+      (
+        "smart_terrain",
+        "mar_smart_terrain_csky_base",
+        ClearSkyStates::SMART_TERRAIN,
+        200,
+        AlifeClass::ClearSkySeSmartTerrain,
+      ),
+      (
+        "actor",
+        "level_prefix_actor",
+        ClearSkyStates::ACTOR,
+        302,
+        AlifeClass::ClearSkySeActor,
+      ),
+    ] {
+      assert_eq!(GameWrittenPackets::bytes(state).len(), size, "{name}");
+
+      let packet: Vec<u8> = new_clear_sky_packet(section, name, 123, state)?;
+      let object: AlifeObject = read_clear_sky_packet(&packet, &[])?;
+
+      assert_eq!(object.inherited.get_class(), class, "{name}");
+    }
+
+    Ok(())
+  }
+
+  // Sections declared only by Clear Sky's configs, or by those and a Call of Pripyat mod's.
+  #[test]
+  fn reads_and_writes_clear_sky_sections_by_their_class() -> XrfResult {
+    for (section, name, state, size, clsid, class) in [
+      (
+        "esc_driver",
+        "esc_driver",
+        ClearSkyStates::NAMED_STALKER,
+        295,
+        ClsId::AiStlS,
+        AlifeClass::ClearSkySeStalker,
+      ),
+      (
+        "boar_weak",
+        "mar_boar_weak_0000",
+        ClearSkyStates::BOAR,
+        162,
+        ClsId::SmBoarW,
+        AlifeClass::ClearSkySeMonster,
+      ),
+      (
+        "zone_mine_field_strong",
+        "katacomb_zone_mine_field_strong_0000",
+        ClearSkyStates::MINE_FIELD,
+        78,
+        ClsId::ZMbald,
+        AlifeClass::CseAlifeAnomalousZone,
+      ),
+      (
+        "zone_mine_thermal_firetube",
+        "agru_zone_mine_thermal_firetube_0001",
+        ClearSkyStates::FIRE_TUBE,
+        111,
+        ClsId::ZsMBald,
+        AlifeClass::CseAlifeAnomalousZone,
+      ),
+      (
+        "ammo_12x76_dart",
+        "agru_ammo_12x76_dart_0000",
+        ClearSkyStates::AMMO,
+        78,
+        ClsId::AmmoS,
+        AlifeClass::CseAlifeItemAmmo,
+      ),
+      (
+        "agru_door",
+        "agru_door",
+        ClearSkyStates::DOOR,
+        121,
+        ClsId::OPhysS,
+        AlifeClass::CseAlifeObjectPhysic,
+      ),
+      (
+        "device_pda_fang",
+        "gar_device_pda_fang",
+        ClearSkyStates::PDA,
+        71,
+        ClsId::DPda,
+        AlifeClass::CseAlifeItemPda,
+      ),
+    ] {
+      assert_eq!(GameWrittenPackets::bytes(state).len(), size, "{name}");
+
+      let packet: Vec<u8> = new_clear_sky_packet(section, name, 123, state)?;
+      let object: AlifeObject = read_clear_sky_packet(&packet, &[])?;
+
+      assert_eq!((&object.clsid, object.inherited.get_class()), (&clsid, class), "{name}");
+    }
+
+    Ok(())
+  }
+
+  // `Z_MBALD` has no script class; `ZS_MBALD`'s `se_zone_anom` appends a last spawn time flag.
+  #[test]
+  fn reads_a_clear_sky_zone_tail_by_its_class() -> XrfResult {
+    for (section, name, state, last_spawn_time) in [
+      (
+        "zone_mine_field_strong",
+        "katacomb_zone_mine_field_strong_0000",
+        ClearSkyStates::MINE_FIELD,
+        LastSpawnTime::Absent,
+      ),
+      (
+        "zone_mine_thermal_firetube",
+        "agru_zone_mine_thermal_firetube_0001",
+        ClearSkyStates::FIRE_TUBE,
+        LastSpawnTime::Unset,
+      ),
+    ] {
+      let packet: Vec<u8> = new_clear_sky_packet(section, name, 123, state)?;
+      let object: AlifeObject = read_clear_sky_packet(&packet, &[])?;
+      let AlifeObjectInherited::CseAlifeAnomalousZone(zone) = &object.inherited else {
+        panic!("Expected an anomalous zone payload, read {:?}", object.inherited);
+      };
+
+      assert_eq!(zone.last_spawn_time, last_spawn_time, "{name}");
+    }
+
+    Ok(())
+  }
+
+  // Call of Pripyat's `sim_faction` section is a space restrictor.
+  #[test]
+  fn reads_a_clear_sky_faction_as_its_own_class() -> XrfResult {
+    let packet: Vec<u8> = new_clear_sky_packet(
+      "sim_faction",
+      "val_sim_faction_killer",
+      123,
+      ClearSkyStates::SIM_FACTION,
+    )?;
+    let object: AlifeObject = read_clear_sky_packet(&packet, &[])?;
+    let AlifeObjectInherited::ClearSkySeSimFaction(faction) = &object.inherited else {
+      panic!("Expected a Clear Sky faction payload, read {:?}", object.inherited);
+    };
+
+    assert_eq!(object.clsid, ClsId::SFaction);
+    assert_eq!(
+      (
+        faction.community_player,
+        faction.start_position_filled,
+        faction.current_expansion_level
+      ),
+      (0, 0, 0)
+    );
+    assert_eq!(faction.base.base.shape.len(), 1);
+
+    Ok(())
+  }
+
+  // The engine would read either with the other game's script class.
+  #[test]
+  fn refuses_a_payload_of_the_other_games_script_class() -> XrfResult {
+    let packet: Vec<u8> = new_clear_sky_packet("dog_weak", "esc_dog_weak", 123, ClearSkyStates::MONSTER)?;
+    let mut clear_sky: AlifeObject = read_clear_sky_packet(&packet, &[])?;
+
+    clear_sky.header.version = 128;
+    clear_sky.header.script_version = 12;
+
+    let error: String = clear_sky
+      .write_spawn_packet(&mut ChunkWriter::new())
+      .expect_err("a Clear Sky monster under a Call of Pripyat header")
+      .to_string();
+
+    assert!(
+      error.contains("(SmDogS, SeMonster) carries SmDogS and a ClearSkySeMonster payload"),
+      "{error}"
+    );
+
+    let mut call_of_pripyat: AlifeObject = new_graph_point_object();
+
+    call_of_pripyat.header.section = String::from("dog_weak");
+    call_of_pripyat.header.version = 123;
+    call_of_pripyat.header.script_version = 8;
+    call_of_pripyat.clsid = ClsId::SmDogS;
+    call_of_pripyat.inherited = AlifeObjectInherited::SeMonster(Box::new(AlifeMonster::new_mock(Vector3d::ZERO)));
+
+    let error: String = call_of_pripyat
+      .write_spawn_packet(&mut ChunkWriter::new())
+      .expect_err("a Call of Pripyat monster under a Clear Sky header")
+      .to_string();
+
+    assert!(
+      error.contains("(SmDogS, ClearSkySeMonster) carries SmDogS and a SeMonster payload"),
+      "{error}"
+    );
+
+    Ok(())
+  }
+
+  // Clear Sky's scripts read fewer fields below their version; no shipped object has that layout.
+  #[test]
+  fn refuses_clear_sky_script_fields_of_another_script_version() -> XrfResult {
+    let mut packet: Vec<u8> = new_clear_sky_packet("dog_weak", "esc_dog_weak", 123, ClearSkyStates::MONSTER)?;
+    let header_size: usize = packet.len() - GameWrittenPackets::bytes(ClearSkyStates::MONSTER).len();
+
+    // The script version is the header's last fixed field before the client data's size and the spawn id.
+    packet[header_size - 6] = 7;
+
+    let error: String = AlifeObject::read_spawn_packet(&mut ChunkReader::from_bytes(&packet)?)
+      .expect_err("script version 7")
+      .to_string();
+
+    assert!(error.contains("se_monster of script version 7 is not read"), "{error}");
+
+    Ok(())
+  }
+
+  #[test]
+  fn refuses_update_bytes_its_class_does_not_read() -> XrfResult {
+    let original: AlifeObject = new_graph_point_object();
+    let mut writer: ChunkWriter = ChunkWriter::new();
+
+    original.write(&mut writer)?;
+
+    let mut bytes: Vec<u8> = writer.flush_chunk_into_buffer(0)?;
+    let update_at: usize = 16 + LittleEndian::read_u32(&bytes[12..16]) as usize;
+
+    // One stray byte grows the outer chunk, the update chunk and its length by one each.
+    bytes.push(7);
+
+    for at in [4, update_at + 4] {
+      let size: u32 = LittleEndian::read_u32(&bytes[at..at + 4]);
+
+      LittleEndian::write_u32(&mut bytes[at..at + 4], size + 1);
+    }
+
+    let length: u16 = LittleEndian::read_u16(&bytes[update_at + 8..update_at + 10]);
+
+    LittleEndian::write_u16(&mut bytes[update_at + 8..update_at + 10], length + 1);
+
+    let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&bytes)?.read_child_by_index(0)?;
+    let error: String = AlifeObject::read(&mut reader)
+      .expect_err("a stray update byte")
+      .to_string();
+
+    assert!(
+      error.contains("update data to hold only its class's update fields"),
+      "{error}"
+    );
+
+    Ok(())
+  }
+}

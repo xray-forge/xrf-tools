@@ -4,6 +4,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use uuid::{Uuid, uuid};
+use xray_spawn::{ClsId, SpawnId};
 use xrf_collections::BTreeMap;
 use xrf_game_contract::{MovementAction, MovementHeading};
 use xrf_game_inventory::{InventoryCommand, InventoryConfig, ItemDefinition, ItemDefinitions};
@@ -23,7 +24,6 @@ use xrf_game_state::{
   GameCommand, GameCommandKind, GameCommandSource, GameControl, GameControlCommand, GamePauseReason, GameRules,
   GameState, GameStateDigest, GameStateDigests, GameTimeCommand, GameWorldCommand,
 };
-use xrf_spawn::{ClsId, SpawnId};
 use xrf_testing::GeneratedResources;
 
 use crate::fixtures::fixture_saves::save_context;

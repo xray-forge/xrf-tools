@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
+use xray_spawn::ClsId;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, TeleportCause};
 use xrf_game_world::{Online, Store};
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
 
 use crate::formation::formation_context::FormationContext;
 use crate::formation::formation_offset::FormationOffset;

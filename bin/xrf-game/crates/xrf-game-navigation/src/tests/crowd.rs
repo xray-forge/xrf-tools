@@ -1,6 +1,6 @@
+use xray_spawn::ClsId;
 use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
 
 use crate::crowd::crowd_body::CrowdBody;
 use crate::crowd::crowd_stance::CrowdStance;

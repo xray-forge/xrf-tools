@@ -1,0 +1,126 @@
+use std::path::Path;
+
+use serde::{Deserialize, Serialize};
+use xray_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter};
+use xrf_error::XrfResult;
+use xrf_fs::{File, open_file};
+
+use crate::game::level_game_rpoint::LevelGameRPoint;
+use crate::game::level_game_way::LevelGameWay;
+
+/// Respawn points and patrol paths of a level, `level.game`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LevelGameFile {
+  pub rpoints: Vec<LevelGameRPoint>,
+  pub ways: Vec<LevelGameWay>,
+}
+
+impl LevelGameFile {
+  /// File name of a level's patrol paths and respawn points, in its directory.
+  pub const FILE_NAME: &'static str = "level.game";
+
+  /// `RPOINT_CHUNK`, which is `POINT_BASE + ptRPoint`.
+  pub const RPOINTS_CHUNK_ID: u32 = 0x2000;
+
+  /// `WAY_PATROLPATH_CHUNK`, which is `WAY_BASE + wtPatrolPath`.
+  pub const WAYS_CHUNK_ID: u32 = 0x1000;
+
+  /// Reads a level's game data from a path.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the file cannot be opened, or is not level game data this reads.
+  pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
+    Self::read_from_file(open_file(path, "Level game data was not read")?)
+  }
+
+  /// Reads a level's game data from an open file.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the file cannot be read, or is not level game data this reads.
+  pub fn read_from_file(file: File) -> XrfResult<Self> {
+    Self::read_from_chunk(&mut ChunkReader::from_file(file)?)
+  }
+
+  /// Reads from bytes in memory.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the bytes are not level game data this reads.
+  pub fn read_from_bytes(bytes: Vec<u8>) -> XrfResult<Self> {
+    Self::read_from_chunk(&mut ChunkReader::from_vec(bytes)?)
+  }
+
+  /// Reads from a chunk reader over any data source.
+  ///
+  /// Both tables are optional: single-player levels have no respawn points.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a table's records do not account for their chunks.
+  pub fn read_from_chunk<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
+    let chunks: Vec<ChunkReader<D>> = reader.read_children()?;
+    let mut rpoints: Vec<LevelGameRPoint> = Vec::new();
+    let mut ways: Vec<LevelGameWay> = Vec::new();
+
+    if let Some(mut table) = ChunkReader::find_optional_by_id(&chunks, Self::RPOINTS_CHUNK_ID) {
+      for mut chunk in table.read_children()? {
+        rpoints.push(LevelGameRPoint::read::<D>(&mut chunk)?);
+        chunk.ensure_read("Expect all data to be read from level respawn point chunk")?;
+      }
+    }
+
+    if let Some(mut table) = ChunkReader::find_optional_by_id(&chunks, Self::WAYS_CHUNK_ID) {
+      for mut chunk in table.read_children()? {
+        ways.push(LevelGameWay::read::<D>(&mut chunk)?);
+      }
+    }
+
+    Ok(Self { rpoints, ways })
+  }
+
+  /// Writes the game data, paths first, as in every shipped file.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a count exceeds what the format holds.
+  pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
+    let mut ways: ChunkWriter = ChunkWriter::new();
+
+    for (index, way) in self.ways.iter().enumerate() {
+      let mut entry: ChunkWriter = ChunkWriter::new();
+
+      way.write(&mut entry)?;
+      entry.flush_chunk_into(&mut ways.buffer, index as u32)?;
+    }
+
+    ways.flush_chunk_into(&mut writer.buffer, Self::WAYS_CHUNK_ID)?;
+
+    let mut rpoints: ChunkWriter = ChunkWriter::new();
+
+    for (index, rpoint) in self.rpoints.iter().enumerate() {
+      let mut entry: ChunkWriter = ChunkWriter::new();
+
+      rpoint.write(&mut entry)?;
+      entry.flush_chunk_into(&mut rpoints.buffer, index as u32)?;
+    }
+
+    rpoints.flush_chunk_into(&mut writer.buffer, Self::RPOINTS_CHUNK_ID)?;
+
+    Ok(())
+  }
+}
+
+impl LevelGameFile {
+  /// Returns the node count across every patrol path.
+  pub fn get_way_points_count(&self) -> usize {
+    self.ways.iter().map(|way| way.points.len()).sum()
+  }
+
+  /// Returns the number of respawn points naming a spawn preset, which only item points do.
+  pub fn get_profiled_rpoints_count(&self) -> usize {
+    self.rpoints.iter().filter(|rpoint| !rpoint.profile.is_empty()).count()
+  }
+}

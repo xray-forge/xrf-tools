@@ -1,7 +1,7 @@
 import { formatCount } from "@xrf/format";
+import { GameSpawnOutcome } from "@xrf/ipc/types/xray-spawn-builder";
 import { SpawnBuildResult } from "@xrf/ipc/types/xrf-editor-spawn";
 import { Finding } from "@xrf/ipc/types/xrf-report";
-import { GameSpawnOutcome } from "@xrf/ipc/types/xrf-spawn-builder";
 import { Nullable } from "@xrf/types";
 import { CommandResult, CommandResultFindings, ICommandResultStat } from "@xrf/ui/command-result";
 import { GridColDef } from "@xrf/ui/data-grid";

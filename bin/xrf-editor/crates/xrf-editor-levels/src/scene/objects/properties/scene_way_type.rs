@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_editable_level::EditableWayObject;
+use xray_editable_level::EditableWayObject;
 
 /// Way type, `EWayType`.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

@@ -3,13 +3,13 @@
 
 use std::hint::black_box;
 
+use xray_spawn::{GameVertexId, Patrol, PatrolLink, PatrolPoint, SpawnLevelGraph, SpawnLevelGraphPoint};
 use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_collections::HashMap;
 use xrf_level_presentation::{LevelObjectSources, LevelObjectsDescription};
 use xrf_level_source::{LevelSpawn, fixtures};
 use xrf_math::Vector3d;
 use xrf_renderer_contract::RenderLevelHelpers;
-use xrf_spawn::{GameVertexId, Patrol, PatrolLink, PatrolPoint, SpawnLevelGraph, SpawnLevelGraphPoint};
 
 const OBJECTS: usize = 4096;
 const SECTIONS: usize = 128;

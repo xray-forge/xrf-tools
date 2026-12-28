@@ -4,8 +4,8 @@ Opens a compiled level as data: its bundle, spawn, configs and weather. An open 
 read parts, each kept with its inputs.
 
 The crate depends on no renderer, world, audio or particle crate;
-[xrf-level-presentation](../xrf-level-presentation/README.md) draws and plays what it opens. `xrf-level` parses the
-level files, `xrf-spawn` the spawn and `xrf-environment` the weather.
+[xrf-level-presentation](../xrf-level-presentation/README.md) draws and plays what it opens. `xray-level` parses the
+level files, `xray-spawn` the spawn and `xrf-environment` the weather.
 
 ## Open a level
 

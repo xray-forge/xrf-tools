@@ -1,4 +1,4 @@
-use xrf_level::{LevelLightRole, LevelLightsFile};
+use xray_level::{LevelLightRole, LevelLightsFile};
 use xrf_math::glam::Vec3;
 
 use crate::light::source::light_roles::LightRoles;

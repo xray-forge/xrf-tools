@@ -1,9 +1,9 @@
 //! Editable objects built in code, as level visuals decompile into them.
 
-use xrf_editable_object::EditableObjectFile;
-use xrf_level::LevelVertex;
+use xray_editable_object::EditableObjectFile;
+use xray_level::LevelVertex;
+use xray_object_rawdata::{LevelVisualGeometry, ObjectCompileSource, ObjectDecompiler, SurfaceDress};
 use xrf_math::{Vector2d, Vector3d};
-use xrf_object_rawdata::{LevelVisualGeometry, ObjectCompileSource, ObjectDecompiler, SurfaceDress};
 
 /// Creates a surface drawn with `shader` and `texture`, each triangle facing the side its winding gives.
 pub(super) fn surface(shader: &str, texture: &str, triangles: &[[Vector3d; 3]]) -> LevelVisualGeometry {

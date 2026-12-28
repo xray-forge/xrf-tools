@@ -1,4 +1,4 @@
-use xrf_level::{DetailModel, DetailVertex};
+use xray_level::{DetailModel, DetailVertex};
 use xrf_level_source::LevelTextureReference;
 use xrf_renderer_contract::RenderWeatherModel;
 

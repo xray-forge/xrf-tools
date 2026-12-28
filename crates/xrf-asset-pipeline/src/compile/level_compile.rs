@@ -1,10 +1,10 @@
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
+use xray_level::BuildCformFile;
 use xrf_collections::{BTreeMap, HashMap};
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::parallel::scope;
-use xrf_level::BuildCformFile;
 use xrf_vfs::XrayLogicalPath;
 
 use crate::compile::compile_plan::CompilePlan;

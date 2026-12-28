@@ -1,8 +1,8 @@
 use std::time::{Duration, Instant};
 
+use xray_spawn::SpawnFile;
 use xrf_error::XrfResult;
 use xrf_report::Finding;
-use xrf_spawn::SpawnFile;
 
 use crate::project::gamedata_check::GamedataCheck;
 use crate::project::gamedata_finding_factory::GamedataFindingFactory;

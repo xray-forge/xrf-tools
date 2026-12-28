@@ -1,7 +1,7 @@
+use xray_level::BuildPrjFile;
 use xrf_bytes::FormatWidth;
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::parallel::prelude::*;
-use xrf_level::BuildPrjFile;
 use xrf_math::{Aabb, EPS_L, Vector3d};
 
 use crate::geometry::hierarchy::geometry_bounds::GeometryBounds;

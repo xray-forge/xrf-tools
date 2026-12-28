@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
-use xrf_level::LevelAiIdentity;
+use xray_level::LevelAiIdentity;
 use xrf_renderer_core::RenderGpu;
 
 use crate::ai::ai_map_covers::AiMapCovers;

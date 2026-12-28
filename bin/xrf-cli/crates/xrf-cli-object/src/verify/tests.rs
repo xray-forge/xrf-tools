@@ -1,16 +1,16 @@
-// The differences themselves are tested in `xrf-object-rawdata`; these tests cover refusals and the checks.
+// The differences themselves are tested in `xray-object-rawdata`; these tests cover refusals and the checks.
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use xrf_chunk::{ChunkLayout, ChunkWriter};
+use xray_chunk::{ChunkLayout, ChunkWriter};
+use xray_editable_object::EditableObjectFile;
+use xray_object_rawdata::{ObjectVerification, ObjectVerificationDurations};
+use xray_ogf::OgfHeaderChunk;
 use xrf_cli_core::command::CommandResult;
 use xrf_cli_core::command::command_testing::run_command;
-use xrf_editable_object::EditableObjectFile;
 use xrf_error::XrfResult;
 use xrf_math::{Aabb, Sphere, Vector3d};
-use xrf_object_rawdata::{ObjectVerification, ObjectVerificationDurations};
-use xrf_ogf::OgfHeaderChunk;
 use xrf_report::{Report, Status};
 use xrf_testing::GeneratedResources;
 

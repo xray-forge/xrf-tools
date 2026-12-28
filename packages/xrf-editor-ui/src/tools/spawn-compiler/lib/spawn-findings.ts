@@ -1,5 +1,5 @@
+import { GameSpawnOutcome } from "@xrf/ipc/types/xray-spawn-builder";
 import { CheckReport, Finding } from "@xrf/ipc/types/xrf-report";
-import { GameSpawnOutcome } from "@xrf/ipc/types/xrf-spawn-builder";
 
 /**
  * Lists every finding of a build's report, check by check.

@@ -1,6 +1,6 @@
+use xray_spawn::ClsId;
 use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_config::{ConfigFile, ConfigIssue, ConfigIssues, ConfigReader, ConfigSource, ConfigValue, Severity};
-use xrf_spawn::ClsId;
 
 use crate::character::simulation_creature::SimulationCreature;
 use crate::condlist::condlist_converter::CondlistConverter;

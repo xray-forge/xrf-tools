@@ -1,7 +1,7 @@
+use xray_spawn::ClsId;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::HitKind;
 use xrf_game_objects::ObjectId;
-use xrf_spawn::ClsId;
 
 use crate::config::bone_protections::BoneProtections;
 use crate::config::creature_visual_config::CreatureVisualConfig;

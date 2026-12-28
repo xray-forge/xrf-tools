@@ -1,4 +1,4 @@
-use xrf_level::BuildPrjFile;
+use xray_level::BuildPrjFile;
 
 use crate::compile::level_compile_step::LevelCompileStep;
 

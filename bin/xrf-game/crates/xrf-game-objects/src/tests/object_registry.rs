@@ -1,6 +1,6 @@
+use xray_spawn::{AlifeClass, ClsId, SpawnId, SpawnPlacedObjects};
 use xrf_game_graph::GraphVertexId;
 use xrf_math::glam::Vec3;
-use xrf_spawn::{AlifeClass, ClsId, SpawnId, SpawnPlacedObjects};
 use xrf_weapon::WeaponAddonKind;
 
 use crate::id::object_id::ObjectId;

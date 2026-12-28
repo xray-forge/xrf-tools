@@ -1,4 +1,4 @@
-use xrf_spawn::AlifeClass;
+use xray_spawn::AlifeClass;
 
 /// Kind of an inventory's owner, X-Ray's `CInventoryOwner`.
 ///

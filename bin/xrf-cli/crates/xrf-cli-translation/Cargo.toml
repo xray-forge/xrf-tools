@@ -15,15 +15,15 @@ xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-output = { workspace = true }
 xrf-report = { workspace = true }
+xrf-text = { workspace = true }
 xrf-translation = { workspace = true }
 xrf-units = { workspace = true }
-xrf-text = { workspace = true }
 xrf-vfs = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }
-xrf-testing = { workspace = true }
 xrf-cli-core = { workspace = true, features = ["testing"] }
+xrf-testing = { workspace = true }
 
 [lints]
 workspace = true

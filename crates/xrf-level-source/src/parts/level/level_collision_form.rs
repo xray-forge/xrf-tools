@@ -1,7 +1,7 @@
 use std::time::Instant;
 
+use xray_level::{LevelCformFile, LevelCformGeometry};
 use xrf_error::XrfResult;
-use xrf_level::{LevelCformFile, LevelCformGeometry};
 use xrf_vfs::XraySearch;
 
 use crate::level::LevelSource;

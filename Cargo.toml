@@ -59,11 +59,29 @@ uuid = "1.26.1"
 walkdir = "2.5.0"
 wgpu = { version = "31.0.0", default-features = false, features = ["std", "dx12", "vulkan", "metal", "wgsl", "counters"] }
 windows = "0.62.2"
+xray-animation-envelope = { path = "crates/xray-animation-envelope" }
+xray-anm = { path = "crates/xray-anm" }
 xray-archive = { path = "crates/xray-archive" }
+xray-chunk = { path = "crates/xray-chunk" }
+xray-editable-level = { path = "crates/xray-editable-level" }
+xray-editable-object = { path = "crates/xray-editable-object" }
+xray-efd = { path = "crates/xray-efd" }
+xray-gamemtl = { path = "crates/xray-gamemtl" }
+xray-level = { path = "crates/xray-level" }
+xray-level-rawdata = { path = "crates/xray-level-rawdata" }
+xray-light-anim = { path = "crates/xray-light-anim" }
+xray-lzhuf = { path = "crates/xray-lzhuf" }
+xray-object-rawdata = { path = "crates/xray-object-rawdata" }
+xray-ogf = { path = "crates/xray-ogf" }
+xray-omf = { path = "crates/xray-omf" }
 xray-particles = { path = "crates/xray-particles" }
+xray-ppe = { path = "crates/xray-ppe" }
+xray-shaders = { path = "crates/xray-shaders" }
+xray-skeleton = { path = "crates/xray-skeleton" }
 xray-sound = { path = "crates/xray-sound" }
-xrf-animation-envelope = { path = "crates/xrf-animation-envelope" }
-xrf-anm = { path = "crates/xrf-anm" }
+xray-spawn = { path = "crates/xray-spawn" }
+xray-spawn-builder = { path = "crates/xray-spawn-builder" }
+xray-thm = { path = "crates/xray-thm" }
 xrf-archive = { path = "crates/xrf-archive" }
 xrf-archive-pack = { path = "crates/xrf-archive-pack" }
 xrf-archive-stats = { path = "crates/xrf-archive-stats" }
@@ -75,7 +93,6 @@ xrf-build-info = { path = "crates/xrf-build-info" }
 xrf-bytes = { path = "crates/xrf-bytes" }
 xrf-cache = { path = "crates/xrf-cache" }
 xrf-character ={ path = "crates/xrf-character" }
-xrf-chunk = { path = "crates/xrf-chunk" }
 xrf-cli-archive = { path = "bin/xrf-cli/crates/xrf-cli-archive" }
 xrf-cli-core = { path = "bin/xrf-cli/crates/xrf-cli-core" }
 xrf-cli-dds = { path = "bin/xrf-cli/crates/xrf-cli-dds" }
@@ -102,8 +119,6 @@ xrf-dialog = { path = "crates/xrf-dialog" }
 xrf-directories = { path = "crates/xrf-directories" }
 xrf-dlss = { path = "crates/xrf-dlss" }
 xrf-dltx = { path = "crates/xrf-dltx" }
-xrf-editable-level = { path = "crates/xrf-editable-level" }
-xrf-editable-object = { path = "crates/xrf-editable-object" }
 xrf-editor-archives = { path = "bin/xrf-editor/crates/xrf-editor-archives" }
 xrf-editor-audio = { path = "bin/xrf-editor/crates/xrf-editor-audio" }
 xrf-editor-configs = { path = "bin/xrf-editor/crates/xrf-editor-configs" }
@@ -120,7 +135,6 @@ xrf-editor-system = { path = "bin/xrf-editor/crates/xrf-editor-system" }
 xrf-editor-textures = { path = "bin/xrf-editor/crates/xrf-editor-textures" }
 xrf-editor-translations = { path = "bin/xrf-editor/crates/xrf-editor-translations" }
 xrf-editor-visuals = { path = "bin/xrf-editor/crates/xrf-editor-visuals" }
-xrf-efd = { path = "crates/xrf-efd" }
 xrf-engine-target = { path = "crates/xrf-engine-target" }
 xrf-enum-derive = { path = "crates/xrf-enum-derive" }
 xrf-env-flags = { path = "crates/xrf-env-flags" }
@@ -179,7 +193,6 @@ xrf-game-wire = { path = "crates/xrf-game-wire" }
 xrf-game-world = { path = "bin/xrf-game/crates/xrf-game-world" }
 xrf-game-world-import = { path = "bin/xrf-game/crates/xrf-game-world-import" }
 xrf-gamedata = { path = "crates/xrf-gamedata" }
-xrf-gamemtl = { path = "crates/xrf-gamemtl" }
 xrf-geometry = { path = "crates/xrf-geometry" }
 xrf-hash = { path = "crates/xrf-hash" }
 xrf-icon-renderer = { path = "crates/xrf-icon-renderer" }
@@ -189,12 +202,9 @@ xrf-ipc-derive = { path = "crates/xrf-ipc-derive" }
 xrf-ipc-typescript = { path = "crates/xrf-ipc-typescript" }
 xrf-item = { path = "crates/xrf-item" }
 xrf-job = { path = "crates/xrf-job" }
-xrf-level = { path = "crates/xrf-level" }
 xrf-level-compiler = { path = "crates/xrf-level-compiler" }
 xrf-level-presentation = { path = "crates/xrf-level-presentation" }
-xrf-level-rawdata = { path = "crates/xrf-level-rawdata" }
 xrf-level-source = { path = "crates/xrf-level-source" }
-xrf-light-anim = { path = "crates/xrf-light-anim" }
 xrf-logging = { path = "crates/xrf-logging" }
 xrf-ltx = { path = "crates/xrf-ltx" }
 xrf-ltx-inspect = { path = "crates/xrf-ltx-inspect" }
@@ -202,19 +212,14 @@ xrf-ltx-project = { path = "crates/xrf-ltx-project" }
 xrf-lua = { path = "crates/xrf-lua" }
 xrf-lz4 = { path = "crates/xrf-lz4" }
 xrf-lz77 = { path = "crates/xrf-lz77" }
-xrf-lzhuf = { path = "crates/xrf-lzhuf" }
 xrf-lzo = { path = "crates/xrf-lzo" }
 xrf-machine-info = { path = "crates/xrf-machine-info" }
 xrf-material = { path = "crates/xrf-material" }
 xrf-math = { path = "crates/xrf-math" }
-xrf-object-rawdata = { path = "crates/xrf-object-rawdata" }
 xrf-object-visual = { path = "crates/xrf-object-visual" }
-xrf-ogf = { path = "crates/xrf-ogf" }
-xrf-omf = { path = "crates/xrf-omf" }
 xrf-output = { path = "crates/xrf-output" }
 xrf-particles = { path = "crates/xrf-particles" }
 xrf-physics = { path = "crates/xrf-physics" }
-xrf-ppe = { path = "crates/xrf-ppe" }
 xrf-process = { path = "crates/xrf-process" }
 xrf-profiler = { path = "crates/xrf-profiler" }
 xrf-random = { path = "crates/xrf-random" }
@@ -228,17 +233,12 @@ xrf-report = { path = "crates/xrf-report" }
 xrf-session = { path = "crates/xrf-session" }
 xrf-setting-schema = { path = "crates/xrf-setting-schema" }
 xrf-setting-schema-derive = { path = "crates/xrf-setting-schema-derive" }
-xrf-shaders = { path = "crates/xrf-shaders" }
-xrf-skeleton = { path = "crates/xrf-skeleton" }
 xrf-sound = { path = "crates/xrf-sound" }
-xrf-spawn = { path = "crates/xrf-spawn" }
-xrf-spawn-builder = { path = "crates/xrf-spawn-builder" }
 xrf-sprite = { path = "crates/xrf-sprite" }
 xrf-streaming = { path = "crates/xrf-streaming" }
 xrf-testing = { path = "crates/xrf-testing" }
 xrf-text = { path = "crates/xrf-text" }
 xrf-texture = { path = "crates/xrf-texture" }
-xrf-thm = { path = "crates/xrf-thm" }
 xrf-translation = { path = "crates/xrf-translation" }
 xrf-typescript = { path = "crates/xrf-typescript" }
 xrf-units = { path = "crates/xrf-units" }
@@ -318,7 +318,7 @@ opt-level = 3
 [profile.release.package.xrf-game-navigation]
 opt-level = 3
 
-[profile.release.package.xrf-level]
+[profile.release.package.xray-level]
 opt-level = 3
 
 # The crates a level build's own CPU work runs in, at level 3 likewise: a whole level builds in about 0.8 of the time,

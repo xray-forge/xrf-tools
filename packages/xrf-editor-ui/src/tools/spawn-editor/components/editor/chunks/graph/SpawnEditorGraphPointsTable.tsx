@@ -1,4 +1,4 @@
-import { GraphLevelPoint } from "@xrf/ipc/types/xrf-spawn";
+import { GraphLevelPoint } from "@xrf/ipc/types/xray-spawn";
 import { GridColDef, GridRowId } from "@xrf/ui/data-grid";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { decimalColumn, textColumn } from "@xrf/ui/table";

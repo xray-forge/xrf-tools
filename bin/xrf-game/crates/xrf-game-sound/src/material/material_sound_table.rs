@@ -1,6 +1,6 @@
 use serde::Serialize;
+use xray_gamemtl::{GameMtlFile, GameMtlPair};
 use xrf_collections::BTreeMap;
-use xrf_gamemtl::{GameMtlFile, GameMtlPair};
 
 use crate::material::material_sound_set::MaterialSoundSet;
 

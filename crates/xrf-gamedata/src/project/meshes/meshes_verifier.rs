@@ -1,8 +1,8 @@
 use std::sync::Arc;
 use std::time::Instant;
 
+use xray_gamemtl::GameMtlFile;
 use xrf_error::XrfResult;
-use xrf_gamemtl::GameMtlFile;
 
 use crate::project::gamedata_check::GamedataCheck;
 use crate::project::gamedata_project::GamedataProject;

@@ -8,8 +8,8 @@ The `object` commands of `xrf-cli`, for SDK editable objects (`.object`).
 | `decompile` | Turns an OGF or a `.dm` back into an object, with a `.object.xrf.json` provenance sidecar              |
 | `verify`    | Compiles an object in memory and compares it with a reference OGF, one check per area the engine reads |
 
-`xrf-editable-object` reads objects, `xrf-ogf` reads OGF files, and `xrf-object-rawdata` converts and compares them. This
-crate owns the arguments and the reports.
+`xray-editable-object` reads objects, `xray-ogf` reads OGF files, and `xray-object-rawdata` converts and compares them.
+This crate owns the arguments and the reports.
 
 ## Checks
 

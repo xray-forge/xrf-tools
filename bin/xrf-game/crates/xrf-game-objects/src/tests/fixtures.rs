@@ -1,7 +1,7 @@
+use xray_spawn::{ClsId, SpawnId};
 use xrf_game_graph::GraphVertexId;
 use xrf_game_serialization::{StateHasher, StateSerialize};
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, SpawnId};
 
 use crate::record::object_record::ObjectRecord;
 use crate::record::object_switching::ObjectSwitching;

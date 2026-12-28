@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_ogf::OgfDescriptionChunk;
+use xray_ogf::OgfDescriptionChunk;
 
 /// Authors and tools of a visual, from its description chunk; times are Unix seconds.
 #[derive(Debug, Serialize)]

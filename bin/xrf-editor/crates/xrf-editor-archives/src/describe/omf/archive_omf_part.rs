@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_skeleton::{SkeletonMotionBank, SkeletonMotionFlag};
+use xray_skeleton::{SkeletonMotionBank, SkeletonMotionFlag};
 
 /// One part of a bank's partition.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -39,7 +39,7 @@ impl ArchiveOmfPart {
 
 #[cfg(test)]
 mod tests {
-  use xrf_skeleton::{
+  use xray_skeleton::{
     SkeletonMotion, SkeletonMotionBank, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart, SkeletonPartBone,
   };
 

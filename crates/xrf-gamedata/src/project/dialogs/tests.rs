@@ -2,13 +2,13 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use uuid::Uuid;
-use xrf_math::Vector3d;
-use xrf_report::{CheckId, CheckReport};
-use xrf_spawn::{
+use xray_spawn::{
   AlifeObject, AlifeObjectHumanAbstract, AlifeObjectInherited, AlifeStalker, ClsId, GraphCrossTable, GraphHeader,
   GraphLevel, SpawnALifeSpawnsChunk, SpawnArtefactSpawnsChunk, SpawnFile, SpawnGraphsChunk, SpawnHeaderChunk, SpawnId,
   SpawnPacketHeader, SpawnPatrolsChunk,
 };
+use xrf_math::Vector3d;
+use xrf_report::{CheckId, CheckReport};
 use xrf_testing::GeneratedResources;
 
 use super::dialogs_verifier::DialogsVerifier;

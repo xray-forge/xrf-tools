@@ -5,13 +5,13 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, SystemTime};
 
+use xray_thm::{ThmBumpMode, ThmFile, ThmFormat, ThmTextureFlag, ThmTextureType};
 use xrf_dds::{DdsEncoding, DdsFile, DdsMipChain, DdsMipmaps, ImageFormat, Quality};
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::session::{SessionDerived, SessionId, SessionScopes, Sessions};
 use xrf_fs::File;
 use xrf_job::{JobHandle, JobOutcome};
 use xrf_material::fixtures::{FixtureTree, ThmFixture};
-use xrf_thm::{ThmBumpMode, ThmFile, ThmFormat, ThmTextureFlag, ThmTextureType};
 use xrf_vfs::{XrayAsset, XrayAssetContainer, XrayInputRecord, XrayLogicalPath, XrayRevision, XraySearch};
 
 use crate::edit::{

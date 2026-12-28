@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_level::LevelWallmarkSlot;
+use xray_level::LevelWallmarkSlot;
 use xrf_vfs::XrayAssetType;
 
 use crate::describe::description::ArchiveReference;

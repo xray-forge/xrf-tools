@@ -2,6 +2,10 @@ use std::path::{Path, PathBuf};
 
 use image::RgbaImage;
 use uuid::Uuid;
+use xray_spawn::{
+  AlifeLevelChanger, AlifeObject, AlifeObjectAbstract, AlifeObjectInherited, AlifeObjectSpaceRestrictor, ClsId,
+  GameVertexId, GraphLevel, Patrol, PatrolLink, PatrolPoint, Shape, SpawnLevelGraph, SpawnLevelGraphPoint,
+};
 use xrf_collections::HashMap;
 use xrf_editor_core::TauriResult;
 use xrf_level_presentation::{
@@ -10,10 +14,6 @@ use xrf_level_presentation::{
 };
 use xrf_level_source::{LevelMapArea, LevelSpawn, fixtures};
 use xrf_math::{Affine3d, Sphere, Vector3d};
-use xrf_spawn::{
-  AlifeLevelChanger, AlifeObject, AlifeObjectAbstract, AlifeObjectInherited, AlifeObjectSpaceRestrictor, ClsId,
-  GameVertexId, GraphLevel, Patrol, PatrolLink, PatrolPoint, Shape, SpawnLevelGraph, SpawnLevelGraphPoint,
-};
 use xrf_testing::GeneratedResources;
 use xrf_visual::VisualTransform;
 

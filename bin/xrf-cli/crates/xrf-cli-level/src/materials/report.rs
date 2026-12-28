@@ -1,7 +1,7 @@
 use serde::Serialize;
+use xray_gamemtl::GameMtlFile;
+use xray_level::{LevelShaderEntry, LevelShadersChunk, LevelSurfaceMaterial, LevelSurfaceMaterials};
 use xrf_collections::BTreeSet;
-use xrf_gamemtl::GameMtlFile;
-use xrf_level::{LevelShaderEntry, LevelShadersChunk, LevelSurfaceMaterial, LevelSurfaceMaterials};
 
 /// Report of `level materials`: a summary, then each shader table entry with the materials beneath it.
 #[derive(Debug, Serialize)]

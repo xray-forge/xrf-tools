@@ -1,12 +1,12 @@
 //! Shader table resolution, which decides foliage cutout and ground detail.
 
-use xrf_level::LevelFile;
+use xray_level::LevelFile;
+use xray_shaders::fixtures::ShaderBlenderFixture;
+use xray_thm::{ThmBumpMode, ThmTextureFlag};
 use xrf_material::fixtures::{FixtureTree, ThmFixture};
 use xrf_material::{
   XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDetail, XraySurfaceDraw, XrayTextureScope,
 };
-use xrf_shaders::fixtures::ShaderBlenderFixture;
-use xrf_thm::{ThmBumpMode, ThmTextureFlag};
 
 use crate::fixtures::{mount_search, new_level};
 use crate::parts::LevelSurfacesPart;
@@ -24,7 +24,7 @@ fn a_level_takes_its_cut_out_and_its_opaque_surfaces_from_the_library() {
   let tree: FixtureTree = FixtureTree::new("level_surfaces_classes").with_shader_library(&[
     ShaderBlenderFixture::tree("levels\\tree").with_alpha_channel(true),
     ShaderBlenderFixture::level_aref("levels\\aref"),
-    ShaderBlenderFixture::of(xrf_shaders::ShaderBlenderClass::DEFAULT, "levels\\solid"),
+    ShaderBlenderFixture::of(xray_shaders::ShaderBlenderClass::DEFAULT, "levels\\solid"),
   ]);
 
   let surfaces: Vec<XraySurfaceDescriptor> = new_resolved(
@@ -135,7 +135,7 @@ fn a_detailed_class_takes_the_texture_its_blender_names_and_the_tiling_its_base_
 fn a_class_with_no_detail_of_its_own_takes_the_one_its_base_texture_associates() {
   let tree: FixtureTree = FixtureTree::new("level_surfaces_detail_associated")
     .with_shader_library(&[ShaderBlenderFixture::of(
-      xrf_shaders::ShaderBlenderClass::DEFAULT,
+      xray_shaders::ShaderBlenderClass::DEFAULT,
       "levels\\wall",
     )])
     .with_descriptor(
@@ -161,7 +161,7 @@ fn a_class_with_no_detail_of_its_own_takes_the_one_its_base_texture_associates()
 fn a_bumping_detail_of_a_bumped_surface_brings_the_pair_its_own_descriptor_names() {
   let tree: FixtureTree = FixtureTree::new("level_surfaces_detail_bump")
     .with_shader_library(&[ShaderBlenderFixture::of(
-      xrf_shaders::ShaderBlenderClass::VERT,
+      xray_shaders::ShaderBlenderClass::VERT,
       "def_shaders\\def_vertex",
     )])
     .with_descriptor(
@@ -193,7 +193,7 @@ fn a_bumping_detail_of_a_bumped_surface_brings_the_pair_its_own_descriptor_names
 fn a_diffuse_detail_or_an_unbumped_surface_binds_no_detail_pair() {
   let tree: FixtureTree = FixtureTree::new("level_surfaces_detail_no_bump")
     .with_shader_library(&[ShaderBlenderFixture::of(
-      xrf_shaders::ShaderBlenderClass::VERT,
+      xray_shaders::ShaderBlenderClass::VERT,
       "def_shaders\\def_vertex",
     )])
     .with_descriptor(
@@ -227,7 +227,7 @@ fn a_diffuse_detail_or_an_unbumped_surface_binds_no_detail_pair() {
 fn two_rows_naming_one_shader_are_detailed_by_their_own_base_textures() {
   let tree: FixtureTree = FixtureTree::new("level_surfaces_detail_per_row")
     .with_shader_library(&[ShaderBlenderFixture::of(
-      xrf_shaders::ShaderBlenderClass::DEFAULT,
+      xray_shaders::ShaderBlenderClass::DEFAULT,
       "levels\\ground",
     )])
     .with_descriptor(
@@ -259,7 +259,7 @@ fn a_detail_association_with_neither_flag_set_details_nothing() {
   // The engine reads the flags first, so a detail name without a flag binds nothing.
   let tree: FixtureTree = FixtureTree::new("level_surfaces_detail_unflagged")
     .with_shader_library(&[ShaderBlenderFixture::of(
-      xrf_shaders::ShaderBlenderClass::DEFAULT,
+      xray_shaders::ShaderBlenderClass::DEFAULT,
       "levels\\wall",
     )])
     .with_descriptor(

@@ -1,12 +1,12 @@
 use std::sync::Arc;
 
+use xray_ogf::OgfFile;
 use xrf_collections::HashMap;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::{AssetMountState, AssetSource, AssetTextureDescriptor};
 use xrf_icon_renderer::SceneModel;
 use xrf_material::{XrayMaterialDescriptor, XrayMaterialResolver, XrayTextureScope};
 use xrf_math::Sphere;
-use xrf_ogf::OgfFile;
 use xrf_vfs::{XrayRoots, XraySearch};
 use xrf_visual::{VisualDependencies, VisualRestPose};
 

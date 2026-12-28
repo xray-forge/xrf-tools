@@ -1,5 +1,5 @@
+use xray_spawn::AlifeClass;
 use xrf_game_serialization::StateSerialize;
-use xrf_spawn::AlifeClass;
 
 /// Trader row of stalkers, traders and the actor (`CSE_ALifeTraderAbstract`).
 #[derive(Clone, Debug, Eq, PartialEq, StateSerialize)]

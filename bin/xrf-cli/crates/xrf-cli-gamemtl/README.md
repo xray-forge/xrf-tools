@@ -2,7 +2,7 @@
 
 The `gamemtl` command of `xrf-cli`, for game material libraries (`gamemtl.xr`). `info` prints a summary of a library.
 
-`xrf-gamemtl` reads the library. This crate owns the argument and the report.
+`xray-gamemtl` reads the library. This crate owns the argument and the report.
 
 ## Checks
 

@@ -2,11 +2,11 @@
 
 Finds repeated bytes and copies matches for LZ77-family codecs. Each codec decides how to choose and encode a match.
 
-| Codec                               | Window |
-| ----------------------------------- | ------ |
-| [xrf-lzhuf](../xrf-lzhuf/README.md) | 4 KB   |
-| [xrf-lzo](../xrf-lzo/README.md)     | 48 KB  |
-| [xrf-lz4](../xrf-lz4/README.md)     | 64 KB  |
+| Codec                                 | Window |
+| ------------------------------------- | ------ |
+| [xray-lzhuf](../xray-lzhuf/README.md) | 4 KB   |
+| [xrf-lzo](../xrf-lzo/README.md)       | 48 KB  |
+| [xrf-lz4](../xrf-lz4/README.md)       | 64 KB  |
 
 ```rust
 use xrf_lz77::{MatchBytes, MatchChains};

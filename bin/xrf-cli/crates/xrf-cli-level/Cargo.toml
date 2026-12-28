@@ -10,34 +10,34 @@ rust-version.workspace = true
 [dependencies]
 clap = { workspace = true }
 serde = { workspace = true }
-xrf-chunk = { workspace = true }
+xray-chunk = { workspace = true }
+xray-gamemtl = { workspace = true }
+xray-level = { workspace = true }
+xray-level-rawdata = { workspace = true }
+xray-ogf = { workspace = true }
+xray-spawn = { workspace = true }
+xray-spawn-builder = { workspace = true }
 xrf-cli-core = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-dds = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
-xrf-gamemtl = { workspace = true }
 xrf-job = { workspace = true }
-xrf-level = { workspace = true }
 xrf-level-compiler = { workspace = true }
-xrf-level-rawdata = { workspace = true }
 xrf-ltx-project = { workspace = true }
 xrf-material = { workspace = true }
 xrf-math = { workspace = true }
-xrf-ogf = { workspace = true }
 xrf-output = { workspace = true }
 xrf-report = { workspace = true }
-xrf-spawn = { workspace = true }
-xrf-spawn-builder = { workspace = true }
 xrf-texture = { workspace = true }
 xrf-units = { workspace = true }
 xrf-vfs = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }
-xrf-editable-level = { workspace = true }
-xrf-testing = { workspace = true }
+xray-editable-level = { workspace = true }
 xrf-cli-core = { workspace = true, features = ["testing"] }
+xrf-testing = { workspace = true }
 
 [lints]
 workspace = true

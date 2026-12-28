@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_level::LevelAiGraphStats;
+use xray_level::LevelAiGraphStats;
 use xrf_report::Report;
 
 use crate::ai::ai_map_covers::AiMapCovers;

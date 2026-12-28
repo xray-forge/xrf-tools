@@ -1,7 +1,7 @@
 use std::time::Duration;
 
+use xray_spawn::ClsId;
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
 
 use crate::digest::digest_writer::DigestWriter;
 use crate::digest::state_hasher::StateHasher;

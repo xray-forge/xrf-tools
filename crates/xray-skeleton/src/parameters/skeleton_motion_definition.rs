@@ -1,0 +1,414 @@
+use xray_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_bytes::FormatWidth;
+use xrf_error::{XrfError, XrfResult};
+
+use crate::parameters::{SkeletonMotionFlag, SkeletonMotionMark};
+
+/// Definition of one motion in the parameters chunk. Its floats are kept as stored; the engine plays quantised ones.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SkeletonMotionDefinition {
+  pub name: String,
+  pub flags: u32,
+  pub bone_or_part: u16,
+  pub motion: u16,
+  pub speed: f32,
+  pub power: f32,
+  pub accrue: f32,
+  pub falloff: f32,
+  pub marks: Vec<SkeletonMotionMark>,
+}
+
+impl SkeletonMotionDefinition {
+  /// Size of a record with an empty name and no marks: the terminator, the flags, the bone or part and motion ids, and
+  /// four floats.
+  pub const MIN_SERIALIZED_SIZE: u64 = 1 + 4 + 2 + 2 + 16;
+
+  /// First parameters version whose definitions carry marks.
+  pub const MARKS_VERSION: u16 = 4;
+
+  /// Playback speed used when the stored one quantises to zero.
+  pub const DEFAULT_SPEED: f32 = 1.0;
+
+  /// Steps per unit of a float quantised to a `u16` by `CMotionDef::Quantize` (`SkeletonMotions.hpp:146`).
+  pub const QUANTUM: f32 = 655.35;
+
+  /// Factor the engine multiplies accrue and falloff by, `fQuantizerRangeExt` (`SkeletonMotions.hpp:132`).
+  pub const BLEND_RANGE_EXTENSION: f32 = 1.5;
+
+  /// Quantises a stored float down to steps, clamped to a `u16`, as `CMotionDef::Quantize` does. `CMotionDef::Load`
+  /// keeps only these steps of speed, power, accrue and falloff.
+  pub fn quantize(value: f32) -> u16 {
+    // Clamped before the cast; a NaN casts to zero.
+    (value * Self::QUANTUM).floor().clamp(0.0, f32::from(u16::MAX)) as u16
+  }
+
+  /// Converts steps back to a float, as `CMotionDef::Dequantize` does.
+  pub fn dequantize(steps: u16) -> f32 {
+    f32::from(steps) / Self::QUANTUM
+  }
+
+  /// Returns the largest value quantising keeps, about 100.
+  pub fn get_quantized_maximum() -> f32 {
+    Self::dequantize(u16::MAX)
+  }
+
+  /// Returns the accrue the engine blends in with, `CMotionDef::Accrue`.
+  pub fn get_engine_accrue(&self) -> f32 {
+    Self::BLEND_RANGE_EXTENSION * Self::dequantize(Self::quantize(self.accrue))
+  }
+
+  /// Returns the falloff the engine blends out with, `CMotionDef::Falloff`. A cycle's falloff that quantises at or
+  /// above its accrue is replaced with one step under the accrue.
+  pub fn get_engine_falloff(&self) -> f32 {
+    let falloff: u16 = if self.is_falloff_replaced() {
+      // `u16(accrue - 1)` in the engine, which wraps to the maximum when the accrue is zero.
+      Self::quantize(self.accrue).wrapping_sub(1)
+    } else {
+      Self::quantize(self.falloff)
+    };
+
+    Self::BLEND_RANGE_EXTENSION * Self::dequantize(falloff)
+  }
+
+  /// Returns whether `CMotionDef::Load` replaces the declared falloff.
+  pub fn is_falloff_replaced(&self) -> bool {
+    !SkeletonMotionFlag::Fx.is_set_in(self.flags) && Self::quantize(self.falloff) >= Self::quantize(self.accrue)
+  }
+
+  /// Returns the speed the engine plays at, as a multiplier of the sample rate.
+  ///
+  /// It is the stored speed after quantising, or [`Self::DEFAULT_SPEED`] when that is zero and the motion would never
+  /// advance.
+  pub fn get_playback_speed(&self) -> f32 {
+    match Self::quantize(self.speed) {
+      0 => Self::DEFAULT_SPEED,
+      steps => Self::dequantize(steps),
+    }
+  }
+
+  pub(crate) fn read_list<D: ChunkDataSource>(reader: &mut ChunkReader<D>, version: u16) -> XrfResult<Vec<Self>> {
+    let count: u16 = reader.read_u16()?;
+    let mut definitions: Vec<Self> =
+      reader.reserve_declared(count.into(), Self::MIN_SERIALIZED_SIZE, "skeleton motion definitions")?;
+
+    for _ in 0..count {
+      definitions.push(
+        Self::read(reader, version)
+          .map_err(|error| XrfError::invalid(format!("Failed to read skeleton motion: {error}")))?,
+      );
+    }
+
+    Ok(definitions)
+  }
+
+  pub(crate) fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>, version: u16) -> XrfResult<Self> {
+    let name: String = reader.read_w1251_string()?;
+    let flags: u32 = reader.read_u32()?;
+    let bone_or_part: u16 = reader.read_u16()?;
+    let motion: u16 = reader.read_u16()?;
+    let speed: f32 = reader.read_f32()?;
+    let power: f32 = reader.read_f32()?;
+    let accrue: f32 = reader.read_f32()?;
+    let falloff: f32 = reader.read_f32()?;
+
+    let marks: Vec<SkeletonMotionMark> = if version >= Self::MARKS_VERSION {
+      let count: u32 = reader.read_u32()?;
+      let mut marks: Vec<SkeletonMotionMark> = reader.reserve_declared(
+        count.into(),
+        SkeletonMotionMark::MIN_SERIALIZED_SIZE,
+        "skeleton motion marks",
+      )?;
+
+      for _ in 0..count {
+        marks.push(
+          SkeletonMotionMark::read(reader)
+            .map_err(|error| XrfError::invalid(format!("Failed to read skeleton motion mark: {error}")))?,
+        );
+      }
+
+      marks
+    } else {
+      Vec::new()
+    };
+
+    let motion: Self = Self {
+      name,
+      flags,
+      bone_or_part,
+      motion,
+      speed,
+      power,
+      accrue,
+      falloff,
+      marks,
+    };
+
+    Ok(motion)
+  }
+
+  pub(crate) fn write_list<'a>(
+    writer: &mut ChunkWriter,
+    definitions: impl ExactSizeIterator<Item = &'a Self>,
+    version: u16,
+  ) -> XrfResult {
+    writer.write_u16(u16::narrow(definitions.len(), "skeleton motion definitions")?)?;
+
+    for definition in definitions {
+      definition
+        .write(writer, version)
+        .map_err(|error| XrfError::serialization(format!("Failed to write skeleton motion: {error}")))?;
+    }
+
+    Ok(())
+  }
+
+  pub(crate) fn write(&self, writer: &mut ChunkWriter, version: u16) -> XrfResult {
+    writer.write_w1251_string(&self.name)?;
+    writer.write_u32(self.flags)?;
+    writer.write_u16(self.bone_or_part)?;
+    writer.write_u16(self.motion)?;
+    writer.write_f32(self.speed)?;
+    writer.write_f32(self.power)?;
+    writer.write_f32(self.accrue)?;
+    writer.write_f32(self.falloff)?;
+
+    if version >= Self::MARKS_VERSION {
+      writer.write_u32(u32::narrow(self.marks.len(), "skeleton motion marks")?)?;
+
+      for mark in &self.marks {
+        mark
+          .write(writer)
+          .map_err(|error| XrfError::serialization(format!("Failed to write skeleton motion mark: {error}")))?;
+      }
+    } else if !self.marks.is_empty() {
+      return Err(XrfError::invalid(format!(
+        "Cannot write {} skeleton motion marks for '{}', marks are only supported from version {}, got {version}",
+        self.marks.len(),
+        self.name,
+        Self::MARKS_VERSION
+      )));
+    }
+
+    Ok(())
+  }
+}
+
+impl SkeletonMotionDefinition {
+  #[cfg(any(test, feature = "fixtures"))]
+  /// Creates a definition for the tests of this crate and its dependants.
+  pub fn new_mock(marks: Vec<SkeletonMotionMark>) -> Self {
+    Self {
+      name: String::from("ak74_draw"),
+      flags: 3,
+      bone_or_part: 1,
+      motion: 7,
+      speed: 1.0,
+      power: 0.5,
+      accrue: 2.0,
+      falloff: 4.0,
+      marks,
+    }
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use xray_chunk::{ChunkReader, ChunkWriter, InMemoryChunkDataSource};
+  use xrf_error::XrfResult;
+  use xrf_testing::{FileSlice, GeneratedResources};
+
+  use crate::parameters::{SkeletonMotionDefinition, SkeletonMotionFlag, SkeletonMotionMark};
+
+  fn write_read_list(
+    filename: &str,
+    definitions: &[SkeletonMotionDefinition],
+    version: u16,
+  ) -> XrfResult<Vec<SkeletonMotionDefinition>> {
+    let mut writer: ChunkWriter = ChunkWriter::new();
+
+    SkeletonMotionDefinition::write_list(&mut writer, definitions.iter(), version)?;
+
+    writer.flush_chunk_into(&mut GeneratedResources::overwrite(filename)?, 0)?;
+
+    let file: FileSlice = GeneratedResources::open_slice(filename)?;
+    let mut reader: ChunkReader = ChunkReader::from_slice(file)?.read_child_by_index(0)?;
+
+    SkeletonMotionDefinition::read_list(&mut reader, version)
+  }
+
+  #[test]
+  fn reports_the_speed_the_engine_quantises_a_stored_one_to() {
+    let speed = |stored: f32| {
+      let mut definition: SkeletonMotionDefinition = SkeletonMotionDefinition::new_mock(Vec::new());
+
+      definition.speed = stored;
+      definition.get_playback_speed()
+    };
+
+    // 1.0 is 655.35 steps, floored to 655.
+    assert_eq!(speed(1.0), 655.0 / 655.35);
+    assert_eq!(speed(1.2), 786.0 / 655.35);
+    // A `u16` of steps ends at 100.
+    assert_eq!(speed(250.0), 65535.0 / 655.35);
+  }
+
+  #[test]
+  fn quantises_as_the_engine_does_without_wrapping() {
+    assert_eq!(SkeletonMotionDefinition::quantize(1.0), 655);
+    assert_eq!(SkeletonMotionDefinition::quantize(150.0), u16::MAX);
+    assert_eq!(SkeletonMotionDefinition::quantize(-1.0), 0);
+    assert_eq!(SkeletonMotionDefinition::quantize(f32::NAN), 0);
+    assert_eq!(SkeletonMotionDefinition::get_quantized_maximum(), 65535.0 / 655.35);
+  }
+
+  #[test]
+  fn blends_over_half_again_what_the_definition_declares() {
+    let mut definition: SkeletonMotionDefinition = SkeletonMotionDefinition::new_mock(Vec::new());
+
+    // A cycle whose falloff quantises under its accrue keeps it.
+    (definition.flags, definition.accrue, definition.falloff) = (0, 2.0, 1.0);
+
+    assert_eq!(definition.get_engine_accrue(), 1.5 * (1310.0 / 655.35));
+    assert_eq!(definition.get_engine_falloff(), 1.5 * (655.0 / 655.35));
+    assert!(!definition.is_falloff_replaced());
+  }
+
+  #[test]
+  fn replaces_a_cycles_falloff_at_or_above_its_accrue_but_not_an_effects() {
+    let mut definition: SkeletonMotionDefinition = SkeletonMotionDefinition::new_mock(Vec::new());
+
+    (definition.flags, definition.accrue, definition.falloff) = (0, 2.0, 5.0);
+
+    assert!(definition.is_falloff_replaced());
+    assert_eq!(definition.get_engine_falloff(), 1.5 * (1309.0 / 655.35));
+
+    definition.flags = SkeletonMotionFlag::Fx.mask();
+
+    assert!(!definition.is_falloff_replaced());
+    assert_eq!(definition.get_engine_falloff(), 1.5 * (3276.0 / 655.35));
+  }
+
+  #[test]
+  fn wraps_a_cycle_declaring_no_accrue_to_the_quantizers_ceiling() {
+    // `u16(0 - 1)` is 65535, the longest blend the engine can hold.
+    let mut definition: SkeletonMotionDefinition = SkeletonMotionDefinition::new_mock(Vec::new());
+
+    (definition.flags, definition.accrue, definition.falloff) = (0, 0.0, 0.0);
+
+    assert!(definition.is_falloff_replaced());
+    assert_eq!(definition.get_engine_accrue(), 0.0);
+    assert_eq!(definition.get_engine_falloff(), 1.5 * (65535.0 / 655.35));
+  }
+
+  #[test]
+  fn reads_a_speed_that_cannot_scale_playback_as_the_sample_rate() {
+    // Each quantises to zero steps, which would never advance the motion.
+    for speed in [0.0, -1.0, f32::NAN, 0.001] {
+      let mut definition: SkeletonMotionDefinition = SkeletonMotionDefinition::new_mock(Vec::new());
+
+      definition.speed = speed;
+
+      assert_eq!(
+        definition.get_playback_speed(),
+        SkeletonMotionDefinition::DEFAULT_SPEED,
+        "expect {speed} to be read as the default speed"
+      );
+    }
+  }
+
+  #[test]
+  fn rejects_a_definition_list_past_its_count_field() {
+    let definitions: Vec<SkeletonMotionDefinition> = vec![SkeletonMotionDefinition::new_mock(Vec::new()); 65536];
+    let mut writer: ChunkWriter = ChunkWriter::new();
+
+    assert_eq!(
+      SkeletonMotionDefinition::write_list(&mut writer, definitions.iter(), 4)
+        .expect_err("expect the definition count to exceed its format field")
+        .to_string(),
+      "Invalid error: skeleton motion definitions exceeds the u16 format limit"
+    );
+  }
+
+  #[test]
+  fn test_read_write_list_v4_with_marks() -> XrfResult {
+    let filename: String = GeneratedResources::sample_name(file!(), "read_write_v4.chunk");
+
+    let original: Vec<SkeletonMotionDefinition> = vec![
+      SkeletonMotionDefinition::new_mock(vec![SkeletonMotionMark {
+        name: String::from("Left"),
+        terminator: String::from("\r\n"),
+        intervals: vec![(0.1, 0.2)],
+      }]),
+      SkeletonMotionDefinition::new_mock(Vec::new()),
+    ];
+
+    assert_eq!(write_read_list(&filename, &original, 4)?, original);
+
+    Ok(())
+  }
+
+  #[test]
+  fn test_read_write_list_v3_without_marks() -> XrfResult {
+    let filename: String = GeneratedResources::sample_name(file!(), "read_write_v3.chunk");
+
+    let original: Vec<SkeletonMotionDefinition> = vec![SkeletonMotionDefinition::new_mock(Vec::new())];
+
+    assert_eq!(write_read_list(&filename, &original, 3)?, original);
+
+    Ok(())
+  }
+
+  #[test]
+  fn test_write_v3_with_marks_is_rejected() {
+    let mut writer: ChunkWriter = ChunkWriter::new();
+
+    let definition: SkeletonMotionDefinition = SkeletonMotionDefinition::new_mock(vec![SkeletonMotionMark {
+      name: String::from("Left"),
+      terminator: String::from("\r\n"),
+      intervals: vec![(0.1, 0.2)],
+    }]);
+
+    assert!(
+      definition.write(&mut writer, 3).is_err(),
+      "Expect marks to be rejected when writing version 3 motion definition"
+    );
+  }
+
+  #[test]
+  fn rejects_definition_count_larger_than_the_chunk_before_reserving_it() -> XrfResult {
+    let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&[255, 255])?;
+
+    let error: String = SkeletonMotionDefinition::read_list(&mut reader, 4)
+      .expect_err("expect the declared definition count to exceed the chunk")
+      .to_string();
+
+    assert!(
+      error.contains("skeleton motion definitions declares 65535 entries"),
+      "Unexpected error: {error}"
+    );
+
+    Ok(())
+  }
+
+  #[test]
+  fn rejects_mark_count_larger_than_the_chunk_before_reserving_it() -> XrfResult {
+    let mut bytes: Vec<u8> = vec![0];
+
+    // Zeroed flags, ids and floats.
+    bytes.extend([0; 4 + 2 + 2 + 16]);
+    bytes.extend([255, 255, 255, 255]);
+
+    let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&bytes)?;
+
+    let error: String = SkeletonMotionDefinition::read(&mut reader, 4)
+      .expect_err("expect the declared mark count to exceed the chunk")
+      .to_string();
+
+    assert!(
+      error.contains("skeleton motion marks declares 4294967295 entries"),
+      "Unexpected error: {error}"
+    );
+
+    Ok(())
+  }
+}

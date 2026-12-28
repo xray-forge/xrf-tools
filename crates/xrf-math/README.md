@@ -16,7 +16,7 @@ The engine's basic math types, which the format crates and the runtime share.
 It also holds the engine's float epsilons and the display-colour helpers.
 
 - Formats use these types rather than their own tuples or structs.
-- How each is stored in a file is [xrf-chunk](../xrf-chunk/README.md)'s; `SERIALIZED_SIZE` is its size there.
+- How each is stored in a file is [xray-chunk](../xray-chunk/README.md)'s; `SERIALIZED_SIZE` is its size there.
 - All serialize with Serde in camelCase.
 
 ## Transform
@@ -75,7 +75,7 @@ normalisation and compression as SDK 0.7's xrAI saves them.
 Where the engine reads `sizeof(Fmatrix)`, use `Matrix4x4`. `Affine3d` reads only 48 of the 64 bytes and may still
 parse, misaligning every later read.
 
-`Quaternion` holds `x`, `y`, `z`, then `w`. Skeleton motions quantise rotations, so `xrf-skeleton` decodes each key
+`Quaternion` holds `x`, `y`, `z`, then `w`. Skeleton motions quantise rotations, so `xray-skeleton` decodes each key
 into one.
 
 ## Shapes

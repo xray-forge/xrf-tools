@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_editable_level::EditableLevelCamera;
+use xray_editable_level::EditableLevelCamera;
 use xrf_math::Vector3d;
 
 /// Level Editor camera saved with the scene, in the scene's own space.

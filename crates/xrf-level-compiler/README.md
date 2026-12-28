@@ -1,6 +1,6 @@
 # xrf-level-compiler
 
-Compiles a level from the files `level build` writes (`xrf-level-rawdata`'s `LevelBuildExporter`) into the files the
+Compiles a level from the files `level build` writes (`xray-level-rawdata`'s `LevelBuildExporter`) into the files the
 game loads: geometry with lightmaps and collision, lit details and the AI map. Each step ports an SDK compiler and runs
 in process. `xrf-cli level compile` and the editor's level compiler use it.
 
@@ -12,7 +12,7 @@ in process. `xrf-cli level compile` and the editor's level compiler use it.
 | `ai`       | xrAI `-f`       | `build.aimap`; with full covers also `build.prj` and `build.cform` | `level.ai`                                                                                                             |
 
 Every step except an AI map without covers also reads the game data's `shaders_xrlc.xr` and the textures `build.prj`
-names. The game spawn (xrAI `-s`) covers every level of a game at once, so `xrf-spawn-builder` builds it.
+names. The game spawn (xrAI `-s`) covers every level of a game at once, so `xray-spawn-builder` builds it.
 
 ## Compile a level
 

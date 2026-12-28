@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_omf::OmfFile;
+use xray_omf::OmfFile;
 
 use crate::info::omf_motion_report::OmfMotionReport;
 use crate::info::omf_part_report::OmfPartReport;

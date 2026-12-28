@@ -11,7 +11,7 @@ The `spawn` commands of `xrf-cli`, for a game's `all.spawn` and a level's spawn 
 the unpacked directory decides which kind of spawn it is. Unpacking a level's spawn list also reports the number of
 objects written typed and verbatim.
 
-`xrf-spawn` reads and writes spawn files, and `xrf-spawn-builder` builds them. This crate owns the arguments and the
+`xray-spawn` reads and writes spawn files, and `xray-spawn-builder` builds them. This crate owns the arguments and the
 reports.
 
 ## Checks

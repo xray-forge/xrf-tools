@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
+import { LevelBuildReport, LevelBuildRequest, LevelSceneFinding } from "@xrf/ipc/types/xray-level-rawdata";
 import { LevelBuildResult } from "@xrf/ipc/types/xrf-editor-levels";
 import { LevelCompileStepRun } from "@xrf/ipc/types/xrf-level-compiler";
-import { LevelBuildReport, LevelBuildRequest, LevelSceneFinding } from "@xrf/ipc/types/xrf-level-rawdata";
 
 import { IJobNotice, IJobOutcome } from "@/core/jobs/lib";
 import { ENotificationSeverity } from "@/core/notifications/lib";

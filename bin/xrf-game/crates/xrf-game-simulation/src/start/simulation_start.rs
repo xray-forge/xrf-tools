@@ -1,3 +1,4 @@
+use xray_spawn::{AlifeClass, ClsId};
 use xrf_collections::BTreeMap;
 use xrf_game_expression::{ExpressionContext, ExpressionRoles};
 use xrf_game_facts::FactValues;
@@ -7,7 +8,6 @@ use xrf_game_objects::{
 };
 use xrf_math::glam::Vec3;
 use xrf_random::{RandomAddress, RandomStream};
-use xrf_spawn::{AlifeClass, ClsId};
 
 use crate::character::simulation_characters::SimulationCharacters;
 use crate::config::simulation_config::SimulationConfig;

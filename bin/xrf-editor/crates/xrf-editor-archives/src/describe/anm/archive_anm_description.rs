@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_anm::AnmFile;
+use xray_anm::AnmFile;
 use xrf_error::XrfResult;
 
 use crate::describe::animation::ArchiveAnimationChannel;
@@ -63,8 +63,8 @@ impl ArchiveAnmDescription {
 
 #[cfg(test)]
 mod tests {
-  use xrf_animation_envelope::{AnimationEnvelope, AnimationKey};
-  use xrf_anm::{AnmChannel, AnmFile};
+  use xray_animation_envelope::{AnimationEnvelope, AnimationKey};
+  use xray_anm::{AnmChannel, AnmFile};
 
   use super::ArchiveAnmDescription;
 

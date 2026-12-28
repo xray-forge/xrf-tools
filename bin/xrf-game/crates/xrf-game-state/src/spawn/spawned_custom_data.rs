@@ -1,4 +1,4 @@
-use xrf_spawn::{AlifeObject, SpawnId};
+use xray_spawn::{AlifeObject, SpawnId};
 
 /// Custom data text of a spawn object's packet, with the object's spawn id and its name, which the parser reports as
 /// the origin.

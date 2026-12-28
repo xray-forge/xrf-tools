@@ -1,10 +1,10 @@
 use std::fmt::{self, Debug, Formatter};
 use std::iter;
 
+use xray_skeleton::SkeletonJointKind;
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::glam::{Mat4, Quat, Vec3};
 use xrf_physics::{JointRange, ObstaclePart, ObstaclePlace, RagdollPart, RagdollShape, RigidBodyState};
-use xrf_skeleton::SkeletonJointKind;
 use xrf_visual::AnimatedSkeleton;
 
 use crate::pose::pose_sampler::PoseSampler;

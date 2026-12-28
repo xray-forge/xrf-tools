@@ -3,6 +3,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use uuid::Uuid;
+use xray_level::{LevelAiHeader, LevelAiNode, LevelAiNodes, LevelAiVersion};
+use xray_spawn::{ClsId, SpawnId};
 use xrf_collections::{BTreeMap, HashMap};
 use xrf_game_graph::{
   GamePatrolBuilder, GamePatrolLink, GamePatrolPoint, GamePatrols, GraphLevel, GraphVertex, GraphVertexId, WorldGraph,
@@ -12,10 +14,8 @@ use xrf_game_loop::LoopTime;
 use xrf_game_objects::{
   ObjectCreature, ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching,
 };
-use xrf_level::{LevelAiHeader, LevelAiNode, LevelAiNodes, LevelAiVersion};
 use xrf_math::glam::Vec3;
 use xrf_math::{Aabb, Vector3d};
-use xrf_spawn::{ClsId, SpawnId};
 
 use crate::config::navigation_config::NavigationConfig;
 use crate::crowd::crowd::Crowd;

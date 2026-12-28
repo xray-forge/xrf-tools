@@ -1,8 +1,8 @@
-//! Thumbnails of each kind the `thm` commands read, written through `xrf-thm` in the SDK's order.
+//! Thumbnails of each kind the `thm` commands read, written through `xray-thm` in the SDK's order.
 
+use xray_thm::{ThmBumpChunk, ThmBumpMode, ThmFile, ThmGroupFile, ThmObjectFile, ThmSoundFile, ThmThumbnailChunk};
 use xrf_dds::{Rgba, RgbaImage};
 use xrf_error::XrfResult;
-use xrf_thm::{ThmBumpChunk, ThmBumpMode, ThmFile, ThmGroupFile, ThmObjectFile, ThmSoundFile, ThmThumbnailChunk};
 
 /// Creates a compressed preview, as the SDK draws one for an object or a group.
 pub(crate) fn preview() -> XrfResult<ThmThumbnailChunk> {

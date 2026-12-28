@@ -2,7 +2,7 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-use xrf_editable_level::EditableLevelFile;
+use xray_editable_level::EditableLevelFile;
 use xrf_editor_core::TauriResult;
 use xrf_vfs::{XrayMountMode, XrayRoots};
 

@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_level::{BuildAimapFile, BuildCformFile, BuildPrjFile, LevelLightsFile};
+use xray_level::{BuildAimapFile, BuildCformFile, BuildPrjFile, LevelLightsFile};
 
 use crate::ai::ai_map_covers::AiMapCovers;
 use crate::detail::detail_step::DetailStep;

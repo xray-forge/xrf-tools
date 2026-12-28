@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_level::LevelFogVolume;
+use xray_level::LevelFogVolume;
 use xrf_vfs::XrayAssetType;
 
 use crate::describe::description::ArchiveReference;

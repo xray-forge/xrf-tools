@@ -1,10 +1,10 @@
 //! Loot plan of a dead stalker.
 
+use xray_spawn::ClsId;
 use xrf_game_config::ConfigFile;
 use xrf_game_contract::Difficulty;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_random::{RandomAddress, RandomStream};
-use xrf_spawn::ClsId;
 
 use crate::loot::death_loot::DeathLoot;
 use crate::loot::death_loot_config::DeathLootConfig;

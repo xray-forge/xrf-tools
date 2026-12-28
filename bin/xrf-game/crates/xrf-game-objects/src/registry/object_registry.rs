@@ -1,6 +1,6 @@
+use xray_spawn::{AlifeClass, AlifeObjectInherited, ClsId, SpawnId, SpawnPlacedObject, SpawnPlacedObjects};
 use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_serialization::StateSerialize;
-use xrf_spawn::{AlifeClass, AlifeObjectInherited, ClsId, SpawnId, SpawnPlacedObject, SpawnPlacedObjects};
 
 use crate::id::id_map::IdMap;
 use crate::id::object_id::ObjectId;

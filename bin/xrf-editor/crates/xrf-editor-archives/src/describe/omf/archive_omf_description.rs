@@ -1,7 +1,7 @@
 use serde::Serialize;
+use xray_omf::OmfFile;
+use xray_skeleton::SkeletonMotionBank;
 use xrf_error::XrfResult;
-use xrf_omf::OmfFile;
-use xrf_skeleton::SkeletonMotionBank;
 
 use crate::describe::omf::archive_omf_bank::ArchiveOmfBank;
 use crate::describe::omf::archive_omf_motion::ArchiveOmfMotion;

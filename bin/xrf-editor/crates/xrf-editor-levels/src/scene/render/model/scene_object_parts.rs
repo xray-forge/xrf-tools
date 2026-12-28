@@ -1,4 +1,4 @@
-use xrf_editable_object::EditableObjectFile;
+use xray_editable_object::EditableObjectFile;
 
 use crate::scene::SceneSurfaceKind;
 

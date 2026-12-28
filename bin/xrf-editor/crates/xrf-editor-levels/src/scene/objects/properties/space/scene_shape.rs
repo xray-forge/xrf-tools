@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_editable_level::EditableShape;
+use xray_editable_level::EditableShape;
 
 use crate::scene::{SceneShapeElement, SceneShapeUsage};
 

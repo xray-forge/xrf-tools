@@ -2,6 +2,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
 
+use xray_spawn::{ClsId, SpawnId};
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::{GameLoop, LoopCommandLog, LoopSession};
 use xrf_game_movement::MovementCamera;
@@ -10,7 +11,6 @@ use xrf_game_server::fixtures::fixture_server::wait_line;
 use xrf_game_state::fixtures::fixture_states::{CommandCount, LEVEL, record, start_loop, state};
 use xrf_game_state::{GameCommand, GamePauseReason, GameState};
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, SpawnId};
 
 use crate::console::context::game_console_camera::GameConsoleCamera;
 use crate::console::game_console::GameConsole;

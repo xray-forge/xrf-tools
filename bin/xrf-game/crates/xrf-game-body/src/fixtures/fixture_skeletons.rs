@@ -1,14 +1,14 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use xrf_collections::BTreeMap;
-use xrf_error::{XrfError, XrfResult};
-use xrf_math::{Cylinder, Obb, Sphere, Vector3d};
-use xrf_ogf::{OgfBone, OgfBoneIkData, OgfJointIkData};
-use xrf_skeleton::{
+use xray_ogf::{OgfBone, OgfBoneIkData, OgfJointIkData};
+use xray_skeleton::{
   SkeletonBoneShape, SkeletonBoneShapeKind, SkeletonJointKind, SkeletonJointLimit, SkeletonMotion, SkeletonMotionBank,
   SkeletonMotionDefinition, SkeletonMotionFlag, SkeletonMotionMark, SkeletonMotionPayload,
 };
+use xrf_collections::BTreeMap;
+use xrf_error::{XrfError, XrfResult};
+use xrf_math::{Cylinder, Obb, Sphere, Vector3d};
 use xrf_visual::{AnimatedSkeleton, AnimationLibrary};
 
 use crate::model::skeleton_source::SkeletonSource;

@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use xray_spawn::{ClsId, SpawnId};
 use xrf_collections::BTreeMap;
 use xrf_game_body::BodyModelCache;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
@@ -11,7 +12,6 @@ use xrf_game_objects::{ObjectCreature, ObjectId, ObjectVisual};
 use xrf_job::parallel::ThreadPool;
 use xrf_job::testing::create_test_pool;
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, SpawnId};
 
 use crate::fixtures::fixture_states::{LEVEL, record, walking_state};
 use crate::state::game_caches::GameCaches;

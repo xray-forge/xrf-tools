@@ -8,10 +8,10 @@ edition.workspace = true
 rust-version.workspace = true
 
 [build-dependencies]
-xrf-build-info = { workspace = true }
 tauri-build = { version = "2.6.3", features = [
   "codegen"
 ] }
+xrf-build-info = { workspace = true }
 
 [dependencies]
 log = { workspace = true }

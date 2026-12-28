@@ -2,10 +2,10 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Instant;
 
+use xray_gamemtl::{GameMtlFile, GameMtlPair};
+use xray_spawn::{AlifeObjectInherited, SpawnFile};
 use xrf_error::XrfResult;
-use xrf_gamemtl::{GameMtlFile, GameMtlPair};
 use xrf_ltx::Ltx;
-use xrf_spawn::{AlifeObjectInherited, SpawnFile};
 
 use crate::project::gamedata_check::GamedataCheck;
 use crate::project::gamedata_config_visit::GamedataConfigVisit;

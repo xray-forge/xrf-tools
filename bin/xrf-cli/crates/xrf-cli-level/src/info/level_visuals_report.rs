@@ -1,7 +1,7 @@
 use serde::Serialize;
+use xray_level::{LevelVisual, LevelVisualsChunk};
+use xray_ogf::OgfModelType;
 use xrf_collections::{BTreeMap, BTreeSet};
-use xrf_level::{LevelVisual, LevelVisualsChunk};
-use xrf_ogf::OgfModelType;
 
 /// Counts of the level's visuals by type and drawn geometry.
 #[derive(Debug, Serialize)]

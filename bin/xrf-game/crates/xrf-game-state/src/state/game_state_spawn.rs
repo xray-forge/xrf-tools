@@ -1,9 +1,9 @@
+use xray_spawn::{AlifeClass, ClsId};
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader};
 use xrf_game_navigation::NavigationLocation;
 use xrf_game_objects::{ObjectId, ObjectPlace};
 use xrf_game_simulation::SimulationCreature;
 use xrf_math::glam::Vec3;
-use xrf_spawn::{AlifeClass, ClsId};
 
 use crate::state::game_spawn_command::GameSpawnCommand;
 use crate::state::game_spawn_error::GameSpawnError;

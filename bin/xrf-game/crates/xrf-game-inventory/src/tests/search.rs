@@ -1,10 +1,10 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use xray_spawn::ClsId;
 use xrf_game_graph::GraphVertexId;
 use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRegistry, TeleportCause};
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
 
 use crate::hooks::inventory_hooks::InventoryHooks;
 use crate::inventory::inventory::Inventory;

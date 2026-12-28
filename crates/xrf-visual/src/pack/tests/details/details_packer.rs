@@ -1,7 +1,7 @@
-use xrf_error::XrfResult;
-use xrf_level::{
+use xray_level::{
   DetailModel, DetailVertex, LevelCformFace, LevelCformGeometry, LevelDetailsFile, LevelDetailsHeader, LevelDetailsSlot,
 };
+use xrf_error::XrfResult;
 use xrf_math::Vector3d;
 
 use crate::data::details::details_description::DetailsDescription;

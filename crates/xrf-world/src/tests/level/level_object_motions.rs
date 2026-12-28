@@ -1,8 +1,8 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xrf_animation_envelope::{AnimationEnvelope, AnimationKey, AnimationShape};
-use xrf_anm::AnmFile;
+use xray_animation_envelope::{AnimationEnvelope, AnimationKey, AnimationShape};
+use xray_anm::AnmFile;
 use xrf_collections::HashMap;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::{LevelPart, LevelParts, RenderMotionPose};

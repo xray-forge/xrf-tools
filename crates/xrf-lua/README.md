@@ -4,7 +4,7 @@ Checks LuaJIT syntax and extracts method calls, defined functions and names from
 renderer shader scripts (`.s`).
 
 - `xrf-gamedata`'s `scripts` check validates syntax with this crate.
-- `xrf-shaders` reads a shader script's passes from its method calls, such as
+- `xray-shaders` reads a shader script's passes from its method calls, such as
   `shader:begin("vertex", "pixel"):blend(true, blend.srcalpha, blend.one)`.
 
 Scripts are parsed and never run. A valid script may still depend on missing globals or fail at runtime, and nothing

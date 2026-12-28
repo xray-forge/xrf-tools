@@ -1,6 +1,6 @@
 //! Tests of the seven declaration states.
 
-use xrf_thm::{ThmBumpMode, ThmTextureType};
+use xray_thm::{ThmBumpMode, ThmTextureType};
 use xrf_vfs::{XrayMountId, XraySearch, XrayVfs};
 
 use crate::fixtures::{FixtureTree, ThmFixture};

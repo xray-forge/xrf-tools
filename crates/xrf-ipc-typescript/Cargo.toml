@@ -17,8 +17,8 @@ xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-ipc = { workspace = true }
-xrf-typescript = { workspace = true, features = ["codegen"] }
 xrf-text = { workspace = true }
+xrf-typescript = { workspace = true, features = ["codegen"] }
 
 [dev-dependencies]
 serde = { workspace = true }

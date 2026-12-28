@@ -116,7 +116,7 @@ Navigation uses software maths or basic float operations, so recordings replay t
 - `find_below` lists the floors around a creature that it may jump down to.
 
 The crate depends on the loop, the object registry, the world's stores, the contract, the world graph, the definition
-loader and `xrf-level`'s AI map, never on another system.
+loader and `xray-level`'s AI map, never on another system.
 
 ## Checks
 

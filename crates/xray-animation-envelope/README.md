@@ -1,0 +1,102 @@
+# xray-animation-envelope
+
+Reads and writes X-Ray animation envelopes: keys describing how one scalar value changes over time, together with
+behaviours for times before and after those keys. A value can represent a position coordinate, a color component, or
+an effect's intensity. Both [xray-anm](../xray-anm/README.md) and [xray-ppe](../xray-ppe/README.md) use these types.
+
+## Write and read an envelope
+
+```rust
+use xray_animation_envelope::{AnimationEnvelope, AnimationKey, AnimationShape};
+use xray_chunk::{ChunkReader, ChunkWriter};
+
+fn main() -> xrf_error::XrfResult {
+  let step = |value: f32, time: f32| AnimationKey {
+    value,
+    time,
+    shape: AnimationShape::Stepped,
+    ..Default::default()
+  };
+  let envelope = AnimationEnvelope {
+    keys: vec![step(0.0, 0.0), step(1.0, 2.0)],
+    ..Default::default()
+  };
+
+  let mut writer = ChunkWriter::new();
+  envelope.write(&mut writer)?;
+
+  let mut reader = ChunkReader::from_vec(writer.buffer)?;
+  let restored = AnimationEnvelope::read(&mut reader)?;
+
+  assert_eq!(restored, envelope);
+  assert_eq!(restored.get_duration_seconds(), Some(2.0));
+  assert_eq!(restored.evaluate(1.0), 0.0);
+
+  Ok(())
+}
+```
+
+Envelope I/O consumes or emits fields at the current position without a chunk header; the enclosing format owns framing
+and decides which encoding to read. Key times and `evaluate`'s argument are seconds.
+
+## Data model
+
+| Type                     | Contents                                                                     |
+| ------------------------ | ---------------------------------------------------------------------------- |
+| `AnimationEnvelope`      | The behaviour before and after its keys, and the keys                        |
+| `AnimationKey`           | Scalar value, time in seconds, shape, and its interpolation parameters       |
+| `AnimationInterpolation` | Tension, continuity, bias, and four additional curve parameters              |
+| `AnimationShape`         | The curve a span is drawn along, `SHAPE_*`                                   |
+| `AnimationBehavior`      | What the envelope does outside its keys, `BEH_*`                             |
+| `AnimationPlayback`      | Whether an animator plays once or looped; each format applies it to its time |
+| `AnimationChannel`       | One envelope a file carries, under the name an author knows its channel by   |
+
+The defaults are the engine's constructors: an envelope with no keys, constant either side (`CEnvelope`), and a key of
+zeros with the TCB shape (`st_Key`). Shapes and behaviours the engine does not name are kept as `Unknown(raw)` and
+written back unchanged; both serialize as their stored `u8`.
+
+Keep keys in chronological order: nothing sorts them. `get_duration_seconds` is the last key's time minus the first
+key's, `None` with no keys and zero with one.
+
+## Edit keys
+
+The editing methods match the engine's `CEnvelope`:
+
+- `find_key(time, epsilon)` finds a key near a time in key order, stopping at the first key past it (`FindKey`).
+- `insert_key(time, value)` sets the value of a key within `KEY_TIME_EPSILON` (`EPS_L`) of the time. Otherwise it
+  inserts a TCB key in time order, which also turns both behaviours constant (`InsertKey`).
+- `delete_key(time)` removes the first key within that distance (`DeleteKey`).
+
+## Evaluate
+
+`evaluate(time)` ports the engine's `evalEnvelope` (`xrCore/Animation/interp.cpp`), quirks included:
+
+- No keys reads zero; one key reads its value.
+- Between keys, each span follows its shape: TCB, Hermite, Bezier, line, step or `BEZ2`.
+- Outside the keys, the before or after behaviour applies: reset, constant, repeat, oscillate, offset or linear.
+- Repeat wraps with the engine's `range`, `low + time - span * floor(time / span)`, so a span not starting at zero
+  repeats from where that lands. Oscillation reads the span's length less the time.
+- An unknown shape reads as the offset alone, as the engine's `default` case does. An unknown behaviour leaves the time
+  outside the keys, and the first or last span extrapolates where the engine would read past them.
+
+## Encoding
+
+- `read` consumes the narrow layout used by ANM versions 4/5 and PPE. It stores a `u16` key count, byte-sized behaviour
+  and shape codes, and quantized interpolation parameters, which a stepped key does not store: those read as zeros.
+- `read_wide` consumes the older layout used by ANM version 3. It reads wider counts and codes, and floating-point
+  interpolation parameters for every key, stepped or not. Only the low byte of each behaviour and shape code is
+  retained.
+- `write` emits the narrow layout, as `CEnvelope::Save` does. It refuses more than 65,535 keys and leaves out a stepped
+  key's interpolation parameters, judging the shape by the byte it writes. Parameters are quantized over `[-32, 32]`
+  and a value outside it is clamped to the nearer end, so arbitrary floating-point parameters need not survive a
+  write/read cycle exactly; bytes read and written back do. Wide encoding has no writer, so a version 3 envelope is
+  rewritten in the narrow layout.
+
+Reads check the available byte budget before reserving key storage and return errors for truncated data. The enclosing
+format must check that its complete payload was consumed.
+
+## Checks
+
+Run `cargo test --locked -p xray-animation-envelope`, `cargo test --locked -p xray-anm`, and
+`cargo test --locked -p xray-ppe` from the repository root. The format crates exercise shared envelope encoding,
+including quantized parameters, stepped keys, and byte-for-byte round trips.

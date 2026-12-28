@@ -9,20 +9,20 @@ rust-version.workspace = true
 path = "src/lib.rs"
 
 [dependencies]
-xrf-chunk = { workspace = true }
-xrf-editable-object = { workspace = true }
+xray-chunk = { workspace = true }
+xray-editable-object = { workspace = true }
+xray-object-rawdata = { workspace = true }
+xray-ogf = { workspace = true }
 xrf-error = { workspace = true }
-xrf-object-rawdata = { workspace = true }
-xrf-ogf = { workspace = true }
 xrf-visual = { workspace = true }
 
 [dev-dependencies]
+xray-level = { workspace = true }
+xray-object-rawdata = { workspace = true, features = ["fixtures"] }
+xray-shaders = { workspace = true, features = ["fixtures"] }
 xrf-bench = { workspace = true }
-xrf-level = { workspace = true }
 xrf-material = { workspace = true, features = ["fixtures"] }
 xrf-math = { workspace = true }
-xrf-object-rawdata = { workspace = true, features = ["fixtures"] }
-xrf-shaders = { workspace = true, features = ["fixtures"] }
 xrf-vfs = { workspace = true }
 
 # Compiling a four-surface, 32,768-triangle editable object into a drawn model.

@@ -1,4 +1,4 @@
-use xrf_chunk::NamedFlag;
+use xray_chunk::NamedFlag;
 
 /// `CPEDef` flags (`ParticleEffectDef.h`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

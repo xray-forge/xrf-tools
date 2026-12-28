@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_gamemtl::GameMtlMaterial;
+use xray_gamemtl::GameMtlMaterial;
 
 /// Effect of a game material on a bullet meeting it (`SGameMtl`'s shoot factors).
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]

@@ -1,8 +1,8 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xrf_animation_envelope::{AnimationEnvelope, AnimationKey, AnimationShape};
-use xrf_anm::{AnmChannel, AnmFile};
+use xray_animation_envelope::{AnimationEnvelope, AnimationKey, AnimationShape};
+use xray_anm::{AnmChannel, AnmFile};
 use xrf_collections::BTreeMap;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::{MovementAction, MovementHeading, MovementInputKind, MovementInputState, ViewState};

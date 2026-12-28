@@ -1,9 +1,9 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use xray_lzhuf::LzhufDecoder;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
-use xrf_lzhuf::LzhufDecoder;
 use xrf_text::XrayEncoding;
 
 use crate::archive_constants::{DESCRIPTOR_ROW_FIELDS_SIZE, MAXIMUM_ENTRY_NAME_SIZE};

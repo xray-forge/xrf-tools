@@ -2,10 +2,10 @@
 
 use std::path::PathBuf;
 
-use xrf_animation_envelope::{AnimationEnvelope, AnimationKey, AnimationShape};
-use xrf_anm::{AnmChannel, AnmFile};
-use xrf_chunk::ChunkWriter;
-use xrf_ppe::PpeFile;
+use xray_animation_envelope::{AnimationEnvelope, AnimationKey, AnimationShape};
+use xray_anm::{AnmChannel, AnmFile};
+use xray_chunk::ChunkWriter;
+use xray_ppe::PpeFile;
 use xrf_testing::GeneratedResources;
 
 use crate::project::animations::animations_verifier::AnimationsVerifier;

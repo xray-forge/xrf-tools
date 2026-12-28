@@ -12,10 +12,10 @@ Formats and shared level code come from other crates:
 
 | Crate                    | Provides                                                |
 | ------------------------ | ------------------------------------------------------- |
-| `xrf-level`              | level files                                             |
-| `xrf-spawn`              | the spawn                                               |
+| `xray-level`             | level files                                             |
+| `xray-spawn`             | the spawn                                               |
 | `xrf-environment`        | weather                                                 |
-| `xrf-editable-level`     | scenes                                                  |
+| `xray-editable-level`    | scenes                                                  |
 | `xrf-object-visual`      | scene object models                                     |
 | `xrf-level-source`       | a level's data parts and weather, and the test builders |
 | `xrf-level-presentation` | a level's objects, sound, drawn parts and render source |

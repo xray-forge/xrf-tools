@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
+use xray_level::{LevelFile, LevelSector, LevelVisualsChunk};
 use xrf_cache::DerivedDataCache;
 use xrf_engine_target::XrayEngineResolution;
-use xrf_level::{LevelFile, LevelSector, LevelVisualsChunk};
 use xrf_ltx::LtxDialect;
 use xrf_vfs::XrayRoots;
 use xrf_visual::SectorOutline;

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "@jest/globals";
 import { fireEvent, waitFor } from "@testing-library/react";
 import { ESpawnCommand } from "@xrf/ipc/commands/spawn";
 import { mockIpcCommands } from "@xrf/ipc/testing";
-import { GameSpawnRequest } from "@xrf/ipc/types/xrf-spawn-builder";
+import { GameSpawnRequest } from "@xrf/ipc/types/xray-spawn-builder";
 import { Nullable } from "@xrf/types";
 
 import { EToolId } from "@/core/routing/tool";

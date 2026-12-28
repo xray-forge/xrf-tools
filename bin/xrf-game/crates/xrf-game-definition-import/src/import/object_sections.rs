@@ -1,6 +1,6 @@
+use xray_spawn::{AlifeClass, ClsId};
 use xrf_collections::BTreeMap;
 use xrf_game_config::SectionNames;
-use xrf_spawn::{AlifeClass, ClsId};
 
 use crate::import::config_reader::ConfigReader;
 use crate::import::definition_import_note::DefinitionImportNote;

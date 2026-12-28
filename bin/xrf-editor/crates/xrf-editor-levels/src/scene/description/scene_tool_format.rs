@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_editable_level::EditableLevelPart;
+use xray_editable_level::EditableLevelPart;
 
 /// Format of a tool's part: text with a section per object, or chunks with the tool's own stream.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

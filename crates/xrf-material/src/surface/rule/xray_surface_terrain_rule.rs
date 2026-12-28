@@ -1,4 +1,4 @@
-use xrf_shaders::{ShaderBlender, ShaderBlenderClass};
+use xray_shaders::{ShaderBlender, ShaderBlenderClass};
 
 use crate::surface::{XraySurfaceTerrain, XraySurfaceTerrainLayer};
 

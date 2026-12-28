@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_ogf::OgfResidue;
+use xray_ogf::OgfResidue;
 
 /// Departure of a visual from a well-formed chunk tree that the engine's loader ignores.
 ///

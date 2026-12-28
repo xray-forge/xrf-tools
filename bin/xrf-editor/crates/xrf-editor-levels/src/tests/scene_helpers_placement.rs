@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_editable_level::{
+use xray_editable_level::{
   EditableCustomObject, EditableObjectTransform, EditableShape, EditableShapeElement, EditableShapeObject,
   EditableSpawnPointKind, EditableSpawnPointObject, EditableWayLink, EditableWayObject, EditableWayPoint,
 };

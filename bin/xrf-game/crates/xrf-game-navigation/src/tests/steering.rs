@@ -1,9 +1,9 @@
 use std::f32::consts::FRAC_PI_2;
 
+use xray_spawn::ClsId;
 use xrf_game_contract::MovementHeading;
 use xrf_game_objects::{ObjectId, ObjectPlace, TeleportCause};
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
 
 use crate::goal::move_goal::MoveGoal;
 use crate::goal::move_request::MoveRequest;

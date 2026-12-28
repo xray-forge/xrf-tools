@@ -15,22 +15,22 @@ pollster = { workspace = true }
 serde = { workspace = true }
 specta = { workspace = true, optional = true }
 uuid = { workspace = true }
+xray-chunk = { workspace = true }
+xray-level = { workspace = true }
+xray-ogf = { workspace = true }
+xray-shaders = { workspace = true }
+xray-thm = { workspace = true }
 xrf-bytes = { workspace = true }
-xrf-chunk = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-dds = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-geometry = { workspace = true }
 xrf-job = { workspace = true }
-xrf-level = { workspace = true }
 xrf-math = { workspace = true }
-xrf-ogf = { workspace = true }
 xrf-profiler = { workspace = true }
 xrf-renderer-core = { workspace = true }
 xrf-report = { workspace = true }
-xrf-shaders = { workspace = true }
-xrf-thm = { workspace = true }
 xrf-units = { workspace = true }
 
 [dev-dependencies]
@@ -60,7 +60,7 @@ typescript-bindings = [
   "specta",
   "xrf-collections/typescript-bindings",
   "xrf-job/typescript-bindings",
-  "xrf-level/typescript-bindings",
+  "xray-level/typescript-bindings",
   "xrf-renderer-core/typescript-bindings",
   "xrf-report/typescript-bindings",
 ]

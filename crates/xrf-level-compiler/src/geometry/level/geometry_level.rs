@@ -1,18 +1,18 @@
+use xray_level::{
+  BuildCformFile, BuildPrjFile, LevelCformFile, LevelCformGeometry, LevelCformHeader, LevelGeomBuffers,
+  LevelGeomPacker, LevelGeomSlideWindowItem, LevelGlow, LevelHeaderChunk, LevelLightsFile, LevelPortal, LevelRecord,
+  LevelSector, LevelShaderEntry, LevelShadersChunk, LevelVisualRecord,
+};
+use xray_ogf::{
+  OgfFastpathChunk, OgfGeometryContainerChunk, OgfHeaderChunk, OgfLodDefinitionChunk, OgfLodFacet, OgfLodVertex,
+  OgfModelType, OgfSlideWindow, OgfSwiContainerChunk, OgfSwiDataChunk, OgfTreeColor, OgfTreeDefinitionChunk,
+};
 use xrf_collections::{BTreeSet, HashMap};
 use xrf_dds::RgbaImage;
 use xrf_error::{XrfError, XrfResult};
 use xrf_geometry::ProgressiveWindow;
 use xrf_job::{JobHandle, JobScope, parallel};
-use xrf_level::{
-  BuildCformFile, BuildPrjFile, LevelCformFile, LevelCformGeometry, LevelCformHeader, LevelGeomBuffers,
-  LevelGeomPacker, LevelGeomSlideWindowItem, LevelGlow, LevelHeaderChunk, LevelLightsFile, LevelPortal, LevelRecord,
-  LevelSector, LevelShaderEntry, LevelShadersChunk, LevelVisualRecord,
-};
 use xrf_math::Sphere;
-use xrf_ogf::{
-  OgfFastpathChunk, OgfGeometryContainerChunk, OgfHeaderChunk, OgfLodDefinitionChunk, OgfLodFacet, OgfLodVertex,
-  OgfModelType, OgfSlideWindow, OgfSwiContainerChunk, OgfSwiDataChunk, OgfTreeColor, OgfTreeDefinitionChunk,
-};
 
 use crate::geometry::collision::geometry_collision::GeometryCollision;
 use crate::geometry::collision::geometry_ray_model::GeometryRayModel;

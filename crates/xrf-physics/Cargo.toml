@@ -11,21 +11,21 @@ rust-version.workspace = true
 path = "src/lib.rs"
 
 [dependencies]
+log = { workspace = true }
 # Without its `prebuilt` feature, so the build never downloads: `.cargo/config.toml` points `JOLTC_LIB_DIR` at the
 # library `cargo make fetch-sdks` places in `.sdks/jolt`, which the build script takes first. `debug-renderer` matches
 # that library, whose manifest the build script checks.
 oxijolt = { version = "=2.0.1", default-features = false, features = ["debug-renderer"] }
-log = { workspace = true }
 serde = { workspace = true }
-xrf-chunk = { workspace = true }
+xray-chunk = { workspace = true }
+xray-gamemtl = { workspace = true }
+xray-level = { workspace = true }
+xray-skeleton = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
-xrf-gamemtl = { workspace = true }
 xrf-hash = { workspace = true }
 xrf-job = { workspace = true }
-xrf-level = { workspace = true }
 xrf-math = { workspace = true }
-xrf-skeleton = { workspace = true }
 
 [dev-dependencies]
 # Building a 2-million-face level's physics, casting bullets and moving characters across it.

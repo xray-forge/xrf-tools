@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use xray_spawn::{AlifeClass, AlifeObject, ClsId, SpawnId, SpawnPlacedObjects};
 use xrf_collections::HashMap;
 use xrf_game_animation::CreatureKind;
 use xrf_game_config::ConfigSource;
@@ -10,7 +11,6 @@ use xrf_level_presentation::LevelSpawnCategory;
 use xrf_level_source::LevelSpawnRelease;
 use xrf_ltx::Ltx;
 use xrf_renderer_contract::RenderSpawnGroup;
-use xrf_spawn::{AlifeClass, AlifeObject, ClsId, SpawnId, SpawnPlacedObjects};
 use xrf_world::{WorldObjectMobility, WorldObjectModel};
 
 use crate::visual::game_drawn_stand::GameDrawnStand;

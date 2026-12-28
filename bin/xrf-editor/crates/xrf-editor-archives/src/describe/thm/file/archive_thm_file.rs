@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_thm::ThmFile;
+use xray_thm::ThmFile;
 
 use crate::describe::thm::file::archive_thm_thumbnail::ArchiveThmThumbnail;
 

@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_level::{LevelLight, LevelLightsChunk};
+use xray_level::{LevelLight, LevelLightsChunk};
 
 /// One chunk of a level's compiled light list.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

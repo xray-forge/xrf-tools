@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_editable_level::{
+use xray_editable_level::{
   EditableAiMapTool, EditableDetailObjectTool, EditableFogVolumeObject, EditableGlowObject, EditableGroupTool,
   EditableLevelPart, EditableLightObject, EditablePartObject, EditableParticleObject, EditablePortalObject,
   EditableSceneObject, EditableSectorObject, EditableShapeObject, EditableSoundEnvironmentObject,

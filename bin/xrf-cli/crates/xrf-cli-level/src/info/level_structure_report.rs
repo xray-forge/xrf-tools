@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_level::{LevelFile, LevelSector};
+use xray_level::{LevelFile, LevelSector};
 
 /// Counts of the level's sectors, portals and lights.
 #[derive(Debug, Serialize)]

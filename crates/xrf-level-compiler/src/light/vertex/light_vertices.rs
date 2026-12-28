@@ -1,6 +1,6 @@
+use xray_level::LevelLightRole;
 use xrf_collections::HashMap;
 use xrf_geometry::{PointWelder, Tracer};
-use xrf_level::LevelLightRole;
 use xrf_math::glam::Vec3;
 
 use crate::geometry::mesh::geometry_mesh::GeometryMesh;

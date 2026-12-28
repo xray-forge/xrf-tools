@@ -1,16 +1,16 @@
 use std::path::{Path, PathBuf};
 
+use xray_level::{
+  BuildCformRaycastFace, BuildPrjFile, BuildPrjMaterial, BuildPrjName, BuildPrjParams, BuildPrjShader, BuildPrjTexture,
+};
+use xray_shaders::{ShaderCompilerFile, ShaderCompilerShader};
+use xray_thm::{ThmFile, ThmFormat, ThmTextureParamChunk};
 use xrf_dds::{DdsEncoding, DdsMipChain, DdsMipmaps, ImageFormat, Quality, Rgba, RgbaImage};
 use xrf_error::XrfResult;
 use xrf_fs::DirectorySource;
 use xrf_geometry::TraceHit;
-use xrf_level::{
-  BuildCformRaycastFace, BuildPrjFile, BuildPrjMaterial, BuildPrjName, BuildPrjParams, BuildPrjShader, BuildPrjTexture,
-};
 use xrf_math::Vector2d;
-use xrf_shaders::{ShaderCompilerFile, ShaderCompilerShader};
 use xrf_testing::GeneratedResources;
-use xrf_thm::{ThmFile, ThmFormat, ThmTextureParamChunk};
 
 use crate::ray::ray_rules::RayRules;
 use crate::shadow::shadow_casting::ShadowCasting;

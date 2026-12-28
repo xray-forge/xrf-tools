@@ -3,9 +3,9 @@ import { flowResult } from "@wirestate/mobx";
 import { cancelFlow } from "@xrf/flow";
 import { ESpawnCommand } from "@xrf/ipc/commands/spawn";
 import { IpcCommandAnswer, mockInvoke, mockIpcCommands, resetMockInvoke } from "@xrf/ipc/testing";
+import { SpawnGraphsChunk } from "@xrf/ipc/types/xray-spawn";
 import { ESpawnChunkKind, SpawnChunk, SpawnSessionDescriptor } from "@xrf/ipc/types/xrf-editor-spawn";
 import { SessionSnapshot } from "@xrf/ipc/types/xrf-session";
-import { SpawnGraphsChunk } from "@xrf/ipc/types/xrf-spawn";
 
 import { mockSessionResponse, mockSessionSnapshot } from "@/fixtures/mocks/session.mocks";
 import { mockInjectedService } from "@/fixtures/utils/container";

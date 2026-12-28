@@ -1,5 +1,5 @@
+use xray_spawn::{AlifeClass, AlifeObject};
 use xrf_game_serialization::StateSerialize;
-use xrf_spawn::{AlifeClass, AlifeObject};
 
 /// Online and offline switching of an object, as `CSE_ALifeObject::can_switch_online` and `can_switch_offline` decide
 /// it.

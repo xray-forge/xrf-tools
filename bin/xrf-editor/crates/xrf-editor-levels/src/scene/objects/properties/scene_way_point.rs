@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_editable_level::EditableWayPoint;
+use xray_editable_level::EditableWayPoint;
 use xrf_math::Vector3d;
 
 use crate::scene::SceneWayLink;

@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_thm::{ThmTextureFlag, ThmTextureParamChunk};
+use xray_thm::{ThmTextureFlag, ThmTextureParamChunk};
 
 use crate::describe::thm::parameters::archive_thm_flag::ArchiveThmFlag;
 

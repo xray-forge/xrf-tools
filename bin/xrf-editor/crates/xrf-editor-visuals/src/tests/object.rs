@@ -1,10 +1,10 @@
-// `xrf-object-rawdata` tests the compile itself; these tests cover only the description.
+// `xray-object-rawdata` tests the compile itself; these tests cover only the description.
 
-use xrf_chunk::ChunkLayout;
-use xrf_editable_object::{EditableFace, EditableMesh, EditableObjectFile, EditableSurface, EditableSurfaceFaces};
+use xray_chunk::ChunkLayout;
+use xray_editable_object::{EditableFace, EditableMesh, EditableObjectFile, EditableSurface, EditableSurfaceFaces};
+use xray_object_rawdata::{ObjectInference, ObjectProvenance, TangentMethod};
 use xrf_editor_core::assets::AssetSource;
 use xrf_math::{Aabb, Vector3d};
-use xrf_object_rawdata::{ObjectInference, ObjectProvenance, TangentMethod};
 
 use crate::model::{SelectedObject, SelectedObjectDescription, SelectedObjectSurface};
 

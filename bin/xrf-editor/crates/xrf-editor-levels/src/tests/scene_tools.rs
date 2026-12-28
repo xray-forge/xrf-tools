@@ -1,4 +1,4 @@
-use xrf_editable_level::{
+use xray_editable_level::{
   EditableFogVolumeKind, EditableFogVolumeObject, EditableSectorObject, EditableShape, EditableWayObject,
 };
 

@@ -65,8 +65,9 @@ impl<'a> TypeOwnership<'a> {
   pub(crate) fn find_module(module_path: &str) -> Option<String> {
     let declaring_crate: &str = module_path.split("::").next()?;
 
-    declaring_crate
-      .starts_with("xrf_")
+    ["xrf_", "xray_"]
+      .iter()
+      .any(|prefix| declaring_crate.starts_with(prefix))
       .then(|| declaring_crate.replace('_', "-"))
   }
 
@@ -310,6 +311,10 @@ mod tests {
     assert_eq!(
       TypeOwnership::find_module("xrf_editor_levels::parts"),
       Some(String::from("xrf-editor-levels"))
+    );
+    assert_eq!(
+      TypeOwnership::find_module("xray_level::level").as_deref(),
+      Some("xray-level")
     );
     assert_eq!(TypeOwnership::find_module("serde_json::value"), None);
   }

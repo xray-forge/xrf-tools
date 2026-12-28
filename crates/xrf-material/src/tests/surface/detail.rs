@@ -1,8 +1,8 @@
 //! Tests of a surface's detail texture, by class and pass.
 
-use xrf_shaders::fixtures::ShaderBlenderFixture;
-use xrf_shaders::{ShaderBlender, ShaderBlenderClass};
-use xrf_thm::ThmTextureFlag;
+use xray_shaders::fixtures::ShaderBlenderFixture;
+use xray_shaders::{ShaderBlender, ShaderBlenderClass};
+use xray_thm::ThmTextureFlag;
 
 use crate::fixtures::{FixtureTree, ThmFixture};
 use crate::surface::{XraySurfaceDeclaration, XraySurfaceDescriptor};

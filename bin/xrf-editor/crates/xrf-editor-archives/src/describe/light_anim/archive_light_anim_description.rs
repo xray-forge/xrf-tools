@@ -1,6 +1,6 @@
 use serde::Serialize;
+use xray_light_anim::LightAnimFile;
 use xrf_error::XrfResult;
-use xrf_light_anim::LightAnimFile;
 
 use crate::describe::light_anim::archive_light_anim_item::ArchiveLightAnimItem;
 use crate::describe::source::ArchiveDescribeSource;

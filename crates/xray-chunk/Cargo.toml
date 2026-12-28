@@ -1,0 +1,43 @@
+[package]
+name = "xray-chunk"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+fileslice = { workspace = true }
+serde = { workspace = true }
+xrf-bytes = { workspace = true }
+xrf-error = { workspace = true }
+xrf-fs = { workspace = true }
+xrf-math = { workspace = true }
+xrf-text = { workspace = true }
+
+[dev-dependencies]
+xrf-bench = { workspace = true }
+xrf-collections = { workspace = true }
+xrf-testing = { workspace = true }
+
+# Throughput of the reader every binary format sits on; a regression here reaches all of them.
+[[bench]]
+name = "chunk_reading"
+harness = false
+
+# Framing on the way out, which every format writer and repack goes through.
+[[bench]]
+name = "chunk_writing"
+harness = false
+
+# Numbers, strings and typed records read and written through a chunk, as bytes and as fields.
+[[bench]]
+name = "chunk_fields"
+harness = false
+
+# The math types read and written through a chunk, one at a time and as a record array, and the packed AI node.
+[[bench]]
+name = "stored_math"
+harness = false
+
+[lints]
+workspace = true

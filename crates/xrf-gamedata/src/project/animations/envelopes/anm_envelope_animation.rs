@@ -1,5 +1,5 @@
-use xrf_animation_envelope::AnimationChannel;
-use xrf_anm::AnmFile;
+use xray_animation_envelope::AnimationChannel;
+use xray_anm::AnmFile;
 use xrf_error::XrfResult;
 use xrf_report::Finding;
 use xrf_vfs::XrayAssetType;

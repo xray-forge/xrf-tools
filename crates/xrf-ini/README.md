@@ -29,8 +29,8 @@ fn main() -> xrf_error::XrfResult {
 ## Formats
 
 Conventions beyond sections and fields are settings of an `IniFormat`. Methods without an `_as` suffix use
-`IniFormat::PLAIN`; a format crate builds its own, as [xrf-editable-level](../xrf-editable-level/README.md) does for the
-Level Editor's files.
+`IniFormat::PLAIN`; a format crate builds its own, as [xray-editable-level](../xray-editable-level/README.md) does for
+the Level Editor's files.
 
 | Setting                  | `IniFormat::PLAIN` | Another format may take                   |
 | ------------------------ | ------------------ | ----------------------------------------- |

@@ -1,8 +1,8 @@
 use std::time::Instant;
 
-use xrf_anm::AnmFile;
+use xray_anm::AnmFile;
+use xray_ppe::PpeFile;
 use xrf_error::XrfResult;
-use xrf_ppe::PpeFile;
 use xrf_report::Finding;
 
 use crate::project::animations::envelopes::envelope_animations_verification_result::GamedataEnvelopeAnimationsVerificationResult;

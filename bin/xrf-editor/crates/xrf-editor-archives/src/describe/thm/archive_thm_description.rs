@@ -1,6 +1,6 @@
 use serde::Serialize;
+use xray_thm::{ThmFile, ThmTextureParamChunk};
 use xrf_error::XrfResult;
-use xrf_thm::{ThmFile, ThmTextureParamChunk};
 use xrf_vfs::XrayAssetType;
 
 use crate::describe::description::ArchiveReference;

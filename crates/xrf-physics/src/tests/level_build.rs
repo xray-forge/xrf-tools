@@ -1,5 +1,5 @@
+use xray_level::{LevelCformFace, LevelCformGeometry};
 use xrf_job::testing::create_test_pool;
-use xrf_level::{LevelCformFace, LevelCformGeometry};
 use xrf_math::Vector3d;
 
 use crate::level::physics_level::PhysicsLevel;

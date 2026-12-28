@@ -1,5 +1,7 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
+import { LevelEnvModifier } from "#/types/xray-level";
+import { GameVertexId, SpawnId } from "#/types/xray-spawn";
 import { XrayEngine, XrayEngineResolution } from "#/types/xrf-engine-target";
 import {
   EnvironmentFinding,
@@ -9,9 +11,7 @@ import {
   WeatherCycleKind,
   WeatherDescriptor,
 } from "#/types/xrf-environment";
-import { LevelEnvModifier } from "#/types/xrf-level";
 import { Vector3d } from "#/types/xrf-math";
-import { GameVertexId, SpawnId } from "#/types/xrf-spawn";
 import { XrayRoots } from "#/types/xrf-vfs";
 import { SectorOutline, VisualBounds } from "#/types/xrf-visual";
 

@@ -2,11 +2,11 @@ use std::cell::RefCell;
 use std::f32::consts::FRAC_PI_4;
 use std::time::Duration;
 
+use xray_gamemtl::{GameMtlFile, GameMtlMaterial};
+use xray_level::{LevelCformFace, LevelCformGeometry};
 use xrf_error::XrfResult;
 use xrf_game_contract::{MovementAction, MovementCapabilities, MovementHeading, MovementInputKind, MovementLean};
 use xrf_game_loop::LoopTime;
-use xrf_gamemtl::{GameMtlFile, GameMtlMaterial};
-use xrf_level::{LevelCformFace, LevelCformGeometry};
 use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
 use xrf_physics::{PhysicsLevel, PhysicsWorld};

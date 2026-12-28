@@ -1,11 +1,11 @@
 use std::path::PathBuf;
 
 use clap::{ArgMatches, Command};
-use xrf_chunk::{ChunkReader, InMemoryChunkDataSource};
+use xray_chunk::{ChunkReader, InMemoryChunkDataSource};
+use xray_ogf::{OgfChunksProcessor, OgfFile, OgfHeaderChunk};
 use xrf_cli_core::arguments::InputArgument;
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_fs::{format_path, read_file};
-use xrf_ogf::{OgfChunksProcessor, OgfFile, OgfHeaderChunk};
 use xrf_output::OutputOptions;
 
 use super::report::OgfInfoReport;

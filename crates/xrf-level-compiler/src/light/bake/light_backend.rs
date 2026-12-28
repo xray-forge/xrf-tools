@@ -1,7 +1,7 @@
+use xray_level::LevelLightRole;
 use xrf_error::XrfResult;
 use xrf_job::parallel::prelude::*;
 use xrf_job::{JobHandle, JobScope};
-use xrf_level::LevelLightRole;
 
 use crate::light::gpu::light_gpu::LightGpu;
 use crate::light::implicit::implicit_lighter::ImplicitLighter;

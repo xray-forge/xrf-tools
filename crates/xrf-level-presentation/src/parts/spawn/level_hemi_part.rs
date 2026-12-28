@@ -1,9 +1,9 @@
 use std::sync::Arc;
 use std::time::Instant;
 
+use xray_level::{LevelLight, LevelLightsChunk, LevelLightsFile};
 use xrf_error::XrfResult;
 use xrf_geometry::BvhTracer;
-use xrf_level::{LevelLight, LevelLightsChunk, LevelLightsFile};
 use xrf_level_source::{LevelCollisionPart, LevelSource, SelectedLevel};
 use xrf_session::{SessionPart, SessionPartId, SessionSnapshot};
 use xrf_vfs::XraySearch;

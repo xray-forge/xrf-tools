@@ -12,21 +12,21 @@ path = "src/lib.rs"
 log = { workspace = true }
 serde = { workspace = true }
 specta = { workspace = true, optional = true }
+xray-chunk = { workspace = true }
+xray-level = { workspace = true }
+xray-light-anim = { workspace = true }
+xray-ogf = { workspace = true }
+xray-omf = { workspace = true }
+xray-skeleton = { workspace = true }
+xray-spawn = { workspace = true }
 xrf-collections = { workspace = true }
+xrf-error = { workspace = true }
 xrf-geometry = { workspace = true }
 xrf-job = { workspace = true }
-xrf-math = { workspace = true }
-xrf-ogf = { workspace = true }
-xrf-omf = { workspace = true }
-xrf-skeleton = { workspace = true }
-xrf-chunk = { workspace = true }
-xrf-error = { workspace = true }
-xrf-level = { workspace = true }
-xrf-material = { workspace = true }
-xrf-vfs = { workspace = true }
-xrf-spawn = { workspace = true }
-xrf-light-anim = { workspace = true }
 xrf-ltx = { workspace = true }
+xrf-material = { workspace = true }
+xrf-math = { workspace = true }
+xrf-vfs = { workspace = true }
 
 [features]
 # Emits TypeScript mirrors of the serialized types. Nothing in a normal build turns this on.
@@ -41,10 +41,10 @@ typescript-bindings = [
 workspace = true
 
 [dev-dependencies]
+xray-level = { workspace = true, features = ["fixtures"] }
+xray-ogf = { workspace = true, features = ["fixtures"] }
+xray-skeleton = { workspace = true, features = ["fixtures"] }
 xrf-bench = { workspace = true }
-xrf-level = { workspace = true, features = ["fixtures"] }
-xrf-ogf = { workspace = true, features = ["fixtures"] }
-xrf-skeleton = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }
 
 # Posing a stalker's skeleton a frame, under a motion keyed as the shipped banks key theirs.

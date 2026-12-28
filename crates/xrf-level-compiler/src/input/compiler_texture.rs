@@ -1,8 +1,8 @@
+use xray_level::BuildPrjFile;
+use xray_thm::{ThmFile, ThmTextureFlag, ThmTextureParamChunk};
 use xrf_dds::{DdsFile, DdsMetadata};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::FileSource;
-use xrf_level::BuildPrjFile;
-use xrf_thm::{ThmFile, ThmTextureFlag, ThmTextureParamChunk};
 
 use crate::input::compiler_textures::CompilerTextures;
 

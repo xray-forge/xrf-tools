@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_thm::ThmBumpMode;
+use xray_thm::ThmBumpMode;
 
 /// Bump shader family a declaration selects: `STextureParams::ETBumpMode` without its two values for no bump
 /// (`ETextureParams.h`).

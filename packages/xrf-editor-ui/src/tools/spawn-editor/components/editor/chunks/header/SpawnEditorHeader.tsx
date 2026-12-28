@@ -1,5 +1,5 @@
 import { useInjection } from "@wirestate/react";
-import { SpawnHeaderChunk } from "@xrf/ipc/types/xrf-spawn";
+import { SpawnHeaderChunk } from "@xrf/ipc/types/xray-spawn";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { ReactElement } from "react";
 

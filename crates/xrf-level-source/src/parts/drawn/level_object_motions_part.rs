@@ -1,4 +1,4 @@
-use xrf_anm::AnmFile;
+use xray_anm::AnmFile;
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
 use xrf_session::{SessionPart, SessionSnapshot};

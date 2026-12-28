@@ -18,9 +18,9 @@ path = "src/main.rs"
 tier = "root"
 
 [build-dependencies]
-xrf-build-info = { workspace = true }
 # Embeds the Windows icon resource. Already in the tree by way of `tauri-build`, and a no-op off Windows.
 embed-resource = "3.0.11"
+xrf-build-info = { workspace = true }
 
 [features]
 default = ["dlss"]
@@ -39,12 +39,12 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 # Named nowhere here: it turns Steam Audio on for the binary every other crate links `xrf-audio` without.
 xrf-audio = { workspace = true, features = ["steam-audio"] }
-xrf-cache = { workspace = true }
-xrf-directories = { workspace = true }
 xrf-build-info = { workspace = true }
+xrf-cache = { workspace = true }
+xrf-collections = { workspace = true }
 xrf-cpu-check = { workspace = true }
 xrf-crash = { workspace = true }
-xrf-collections = { workspace = true }
+xrf-directories = { workspace = true }
 xrf-env-flags = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
@@ -79,6 +79,7 @@ xrf-text = { workspace = true }
 
 [dev-dependencies]
 egui = { workspace = true }
+xray-spawn = { workspace = true }
 xrf-game-alife = { workspace = true }
 xrf-game-devtools = { workspace = true }
 xrf-game-hooks = { workspace = true }
@@ -93,7 +94,6 @@ xrf-game-tools = { workspace = true, features = ["fixtures"] }
 xrf-game-ui = { workspace = true }
 xrf-logging = { workspace = true, features = ["fixtures"] }
 xrf-math = { workspace = true }
-xrf-spawn = { workspace = true }
 xrf-testing = { workspace = true }
 xrf-world = { workspace = true }
 

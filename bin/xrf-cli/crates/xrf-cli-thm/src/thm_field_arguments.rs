@@ -1,10 +1,10 @@
 use clap::builder::{PossibleValuesParser, TypedValueParser};
 use clap::{Arg, ArgAction, ArgGroup, ArgMatches, Command, value_parser};
-use xrf_cli_core::arguments::ArgumentChoice;
-use xrf_error::{XrfError, XrfResult};
-use xrf_thm::{
+use xray_thm::{
   ThmBumpMode, ThmFormat, ThmMaterial, ThmMipFilter, ThmTextureEdit, ThmTextureFlag, ThmTextureFlags, ThmTextureType,
 };
+use xrf_cli_core::arguments::ArgumentChoice;
+use xrf_error::{XrfError, XrfResult};
 
 /// Descriptor field flags shared by `thm write` and `thm set-field`.
 ///
@@ -302,7 +302,7 @@ impl ThmFieldArguments {
 
 #[cfg(test)]
 mod tests {
-  use xrf_thm::{ThmBumpMode, ThmFormat, ThmMaterial, ThmTextureType};
+  use xray_thm::{ThmBumpMode, ThmFormat, ThmMaterial, ThmTextureType};
 
   use super::ThmFieldArguments;
 

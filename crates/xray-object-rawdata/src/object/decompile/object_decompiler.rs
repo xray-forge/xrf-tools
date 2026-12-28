@@ -1,0 +1,419 @@
+use std::path::PathBuf;
+
+use xray_chunk::ChunkLayout;
+use xray_editable_object::{EditableBone, EditableDescription, EditableMotion, EditableObjectFile, EditableTimeWidth};
+use xray_level::DetailModel;
+use xray_ogf::{OgfDescriptionChunk, OgfDescriptionTimeWidth, OgfFile, OgfModelType};
+use xrf_error::{XrfError, XrfResult};
+use xrf_extension::XrayExtension;
+use xrf_fs::{StagedFile, format_path};
+
+use crate::object::compile::tangent_method::TangentMethod;
+use crate::object::decompile::geometry::repeated_faces::RepeatedFaces;
+use crate::object::decompile::geometry::smoothing_inference::SmoothingInference;
+use crate::object::decompile::geometry::source::bone_influences::BoneInfluences;
+use crate::object::decompile::geometry::source::level_visual_geometry::LevelVisualGeometry;
+use crate::object::decompile::geometry::source::ogf_corner::OgfCorner;
+use crate::object::decompile::geometry::source::ogf_surface::OgfSurface;
+use crate::object::decompile::geometry::source::surface_dress::SurfaceDress;
+use crate::object::decompile::geometry::two_sided_pairs::TwoSidedPairs;
+use crate::object::decompile::geometry::welded_mesh::WeldedMesh;
+use crate::object::decompile::mesh::assembled_mesh::AssembledMesh;
+use crate::object::decompile::mesh::mesh_assembler::MeshAssembler;
+use crate::object::decompile::mesh::mesh_kind::MeshKind;
+use crate::object::decompile::object_decompile::ObjectDecompile;
+use crate::object::decompile::object_decompile_report::ObjectDecompileReport;
+use crate::object::decompile::object_decompile_request::ObjectDecompileRequest;
+use crate::object::decompile::object_inference::ObjectInference;
+use crate::object::decompile::skeleton::bone_converter::BoneConverter;
+use crate::object::decompile::skeleton::converted_motions::ConvertedMotions;
+use crate::object::decompile::skeleton::motion_converter::MotionConverter;
+use crate::object::detail_parameters::DetailParameters;
+use crate::provenance::object_provenance::ObjectProvenance;
+
+/// Decompiles OGFs exported by the Actor Editor into editable objects.
+///
+/// The crate documentation lists what is recovered and what inferred.
+pub struct ObjectDecompiler;
+
+impl ObjectDecompiler {
+  /// Least points and faces of a mesh the Level Editor loads (`CDB::MODEL::build`).
+  const EDITOR_LEAST_POINTS: usize = 4;
+  const EDITOR_LEAST_FACES: usize = 2;
+
+  /// Inferences of every decompiled object, since no OGF stores them.
+  const INFERRED: [ObjectInference; 6] = [
+    ObjectInference::SurfaceNames,
+    ObjectInference::SurfaceCompilerShaders,
+    ObjectInference::SurfaceGameMaterials,
+    ObjectInference::MeshName,
+    ObjectInference::Smoothing,
+    ObjectInference::TwoSidedSurfaces,
+  ];
+
+  /// Decompiles the OGF or `.dm` of `request` into its destination `.object`, with an [`ObjectProvenance`] sidecar.
+  ///
+  /// An existing object or sidecar is refused before the source is read unless the request is forced.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the object or sidecar exists unforced, the source does not read or decompile (see
+  /// [`Self::decompile`] and [`Self::decompile_detail`]), or a file is not written.
+  pub fn decompile_to_path(request: &ObjectDecompileRequest) -> XrfResult<ObjectDecompileReport> {
+    request.get_outputs().ensure_free(request.is_forced)?;
+
+    let bytes: Vec<u8> = xrf_fs::read(&request.source).map_err(|error| {
+      XrfError::io(
+        format!("{} was not read: {error}", format_path(&request.source)),
+        error.kind(),
+      )
+    })?;
+    let decompile: ObjectDecompile = if XrayExtension::Dm.matches_path(&request.source) {
+      Self::decompile_detail(&DetailModel::read_from_bytes(bytes)?)?
+    } else {
+      Self::decompile(&OgfFile::read_from_bytes(bytes)?)?
+    };
+    let provenance: ObjectProvenance = decompile.get_provenance();
+    let sidecar: PathBuf = request.get_sidecar_path();
+
+    // The sidecar goes first: a failed object write leaves a stray sidecar, never a decompile taken for an authored
+    // file.
+    StagedFile::write_creating_directories(&sidecar, provenance.to_json()?.as_bytes()).map_err(|error| {
+      XrfError::io(
+        format!("{} was not written: {error}", format_path(&sidecar)),
+        error.kind(),
+      )
+    })?;
+    decompile.object.write_to_path(&request.destination)?;
+
+    Ok(ObjectDecompileReport::new(request, &decompile))
+  }
+
+  /// Decompiles an OGF exported by the Actor Editor, a skeleton or a static visual.
+  ///
+  /// A static visual (`MT_NORMAL`, `MT_PROGRESSIVE`, or an `MT_HIERRARHY` of them) becomes a static object without
+  /// bones.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error for another model type, or bones, IK data, vertex layouts or indices that do not hold together.
+  pub fn decompile(file: &OgfFile) -> XrfResult<ObjectDecompile> {
+    match OgfModelType::from_raw(file.header.model_type) {
+      Some(OgfModelType::SkeletonRigid | OgfModelType::SkeletonAnim) => Self::decompile_skeleton(file),
+      Some(OgfModelType::Normal | OgfModelType::Progressive | OgfModelType::Hierarchy) => Self::decompile_static(file),
+      other => Err(XrfError::unsupported(format!(
+        "An OGF of model type {} is not decompiled; only skeletons and static visuals are",
+        other.map_or_else(
+          || OgfModelType::label(file.header.model_type),
+          |it| String::from(it.name())
+        )
+      ))),
+    }
+  }
+
+  /// Decompiles a breakable part cut out of a level (`SBPart::Export`, `meshes\brkbl#<N>.ogf`) into a static object.
+  ///
+  /// Its bones are random fragments (`Random.randI`), so they are dropped and the points welded across them. Each
+  /// surface takes the game material of its fragment bone, split where those differ.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error for an OGF that is no rigid skeleton, or one whose vertex layouts or indices do not hold
+  /// together.
+  pub fn decompile_breakable(file: &OgfFile) -> XrfResult<ObjectDecompile> {
+    if OgfModelType::from_raw(file.header.model_type) != Some(OgfModelType::SkeletonRigid) {
+      return Err(XrfError::invalid(format!(
+        "A breakable part is a rigid skeleton, not a visual of model type {}",
+        OgfModelType::label(file.header.model_type)
+      )));
+    }
+
+    let materials: Vec<&str> = file
+      .ik_data
+      .as_ref()
+      .map(|chunk| chunk.bones.iter().map(|bone| bone.game_material.as_str()).collect())
+      .unwrap_or_default();
+    let mut surfaces: Vec<OgfSurface> = Vec::new();
+
+    for surface in OgfSurface::collect(file)? {
+      let mut by_material: Vec<(&str, Vec<[OgfCorner; 3]>)> = Vec::new();
+
+      for mut triangle in surface.triangles {
+        // The corners of a face follow the bone of its fragment alone.
+        let material: &str = triangle[0]
+          .influences
+          .iter()
+          .next()
+          .and_then(|(bone, _)| materials.get(usize::from(bone)).copied())
+          .unwrap_or(SurfaceDress::DEFAULT_SETTING);
+
+        for corner in &mut triangle {
+          corner.influences = BoneInfluences::NONE;
+        }
+
+        match by_material.iter_mut().find(|(it, _)| *it == material) {
+          Some((_, triangles)) => triangles.push(triangle),
+          None => by_material.push((material, vec![triangle])),
+        }
+      }
+
+      surfaces.extend(by_material.into_iter().map(|(material, triangles)| OgfSurface {
+        texture: surface.texture.clone(),
+        shader: surface.shader.clone(),
+        dress: SurfaceDress {
+          game_material: String::from(material),
+          ..surface.dress.clone()
+        },
+        triangles,
+      }));
+    }
+
+    Ok(Self::assemble_static(
+      Self::assemble(&surfaces, MeshKind::Static)?,
+      0,
+      file.get_description().map(Self::copy_description),
+      Self::get_tangent_method(file),
+    ))
+  }
+
+  /// Decompiles visuals of a compiled level into one static object of one mesh.
+  ///
+  /// Faces of different visuals are welded together, and visuals of one texture, shader and dress share a surface. The
+  /// weld, folding and smoothing allow level normals one quantisation step.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error for no visual, or one whose indices reach past its vertices.
+  pub fn decompile_level_geometry(geometry: &[LevelVisualGeometry]) -> XrfResult<ObjectDecompile> {
+    let mut surfaces: Vec<OgfSurface> = Vec::new();
+
+    for visual in geometry {
+      let surface: OgfSurface = OgfSurface::of_level(visual)?;
+
+      match surfaces
+        .iter_mut()
+        .find(|it| it.texture == surface.texture && it.shader == surface.shader && it.dress == surface.dress)
+      {
+        Some(existing) => existing.triangles.extend(surface.triangles),
+        None => surfaces.push(surface),
+      }
+    }
+
+    let assembled: AssembledMesh = Self::assemble(&surfaces, MeshKind::Static)?;
+    // The Level Editor builds a picking model of every mesh and asserts that it holds 4 points and 2 triangles
+    // (`CEditableMesh::GenerateCFModel`, `CDB::MODEL::build`). A smaller mesh, such as a lone collision-only face of a
+    // sector, comes back halved.
+    let is_too_small: bool =
+      assembled.mesh.points.len() < Self::EDITOR_LEAST_POINTS || assembled.mesh.faces.len() < Self::EDITOR_LEAST_FACES;
+    let assembled: AssembledMesh = if is_too_small {
+      Self::assemble(
+        &surfaces.iter().map(OgfSurface::halve).collect::<Vec<_>>(),
+        MeshKind::Static,
+      )?
+    } else {
+      assembled
+    };
+    // The object is static and compiles without tangents, so the recorded method has no effect.
+    let mut decompile: ObjectDecompile = Self::assemble_static(assembled, 0, None, TangentMethod::ActorEditor);
+
+    if is_too_small {
+      decompile.inferred.push(ObjectInference::HalvedFace);
+    }
+
+    Ok(decompile)
+  }
+
+  /// Decompiles a detail model (`.dm`, `CDetail`) into a static object of one mesh and one surface.
+  ///
+  /// Its flags and scale range go into [`ObjectDecompile::detail`]. A model stores no normal or mirror, so every edge
+  /// comes back smooth and no surface two-sided.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error for a model of no triangle, or an index past its vertices.
+  pub fn decompile_detail(model: &DetailModel) -> XrfResult<ObjectDecompile> {
+    let surface: OgfSurface = OgfSurface::of_detail(model)?;
+    // The object is static and compiles without tangents, so the recorded method has no effect.
+    let decompile: ObjectDecompile = Self::assemble_static(
+      Self::assemble(std::slice::from_ref(&surface), MeshKind::Static)?,
+      0,
+      None,
+      TangentMethod::ActorEditor,
+    );
+
+    Ok(ObjectDecompile {
+      detail: Some(DetailParameters {
+        flags: model.flags,
+        min_scale: model.min_scale,
+        max_scale: model.max_scale,
+      }),
+      ..decompile
+    })
+  }
+
+  /// Decompiles a static visual, the surfaces of its children in one mesh.
+  fn decompile_static(file: &OgfFile) -> XrfResult<ObjectDecompile> {
+    let surfaces: Vec<OgfSurface> = OgfSurface::collect(file)?;
+
+    Ok(Self::assemble_static(
+      Self::assemble(&surfaces, MeshKind::Static)?,
+      if Self::is_progressive(file) {
+        EditableObjectFile::PROGRESSIVE_FLAG
+      } else {
+        0
+      },
+      file.get_description().map(Self::copy_description),
+      Self::get_tangent_method(file),
+    ))
+  }
+
+  /// Creates a static object from the mesh and surfaces of `assembled`.
+  fn assemble_static(
+    assembled: AssembledMesh,
+    flags: u32,
+    description: Option<EditableDescription>,
+    tangents: TangentMethod,
+  ) -> ObjectDecompile {
+    ObjectDecompile {
+      object: EditableObjectFile {
+        flags,
+        flags_size: EditableObjectFile::FLAGS_SIZE,
+        class_script: None,
+        lods: None,
+        meshes: Some(vec![assembled.mesh]),
+        surfaces: Some(assembled.surfaces),
+        bones: None,
+        embedded_motions: None,
+        motion_references: None,
+        bone_parts: None,
+        actor_transform: None,
+        description,
+        layout: ChunkLayout::default(),
+      },
+      inferred: Self::INFERRED.to_vec(),
+      tangents,
+      detail: None,
+    }
+  }
+
+  /// Welds `surfaces` into one mesh of `kind`.
+  ///
+  /// Repeated faces are dropped, mirrored copies fold into two-sided faces, and smoothing is inferred.
+  fn assemble(surfaces: &[OgfSurface], kind: MeshKind<'_>) -> XrfResult<AssembledMesh> {
+    let mut welded: WeldedMesh = WeldedMesh::weld(surfaces)?;
+
+    welded.faces = TwoSidedPairs::fold(RepeatedFaces::drop_repeats(std::mem::take(&mut welded.faces)));
+
+    let smoothing: Vec<u32> = SmoothingInference::infer(&welded.faces);
+
+    MeshAssembler::assemble(surfaces, &welded, smoothing, kind)
+  }
+
+  /// Decompiles a skeleton, the surfaces of its children in one skinned mesh, with its bones and motions.
+  fn decompile_skeleton(file: &OgfFile) -> XrfResult<ObjectDecompile> {
+    let surfaces: Vec<OgfSurface> = OgfSurface::collect(file)?;
+    let bones: Vec<EditableBone> = BoneConverter::convert(file)?;
+    let bone_names: Vec<String> = bones.iter().map(|bone| bone.definition.name.clone()).collect();
+    let assembled: AssembledMesh = Self::assemble(
+      &surfaces,
+      MeshKind::Skinned {
+        bone_names: &bone_names,
+      },
+    )?;
+    let motions: Option<ConvertedMotions> = MotionConverter::convert(file, &bone_names)?;
+    let mut inferred: Vec<ObjectInference> = Self::INFERRED.to_vec();
+
+    inferred.push(ObjectInference::BoneLengths);
+
+    if let Some(motions) = &motions {
+      inferred.push(ObjectInference::MotionCurves);
+
+      if motions.is_lengthened {
+        inferred.push(ObjectInference::MotionLengths);
+      }
+    }
+
+    inferred.sort_unstable();
+
+    Ok(ObjectDecompile {
+      object: EditableObjectFile {
+        flags: EditableObjectFile::DYNAMIC_FLAG
+          | if Self::is_progressive(file) {
+            EditableObjectFile::PROGRESSIVE_FLAG
+          } else {
+            0
+          },
+        flags_size: EditableObjectFile::FLAGS_SIZE,
+        class_script: file.user_data.as_ref().map(|chunk| Self::trim_text(&chunk.user_data)),
+        // Exported as a line (`w_string`), so its first line, as the engine reads it.
+        lods: file.lods.as_ref().map(|chunk| String::from(chunk.get_visual_name())),
+        meshes: Some(vec![assembled.mesh]),
+        surfaces: Some(assembled.surfaces),
+        bones: Some(bones),
+        embedded_motions: motions
+          .as_ref()
+          .map(|it| EditableMotion::write_list(&it.motions))
+          .transpose()?,
+        motion_references: file
+          .kinematics
+          .as_ref()
+          .map(|chunk| chunk.motion_refs.clone())
+          .filter(|references| !references.is_empty()),
+        bone_parts: motions.map(|it| it.parts),
+        actor_transform: None,
+        description: file.get_description().map(Self::copy_description),
+        layout: ChunkLayout::default(),
+      },
+      inferred,
+      tangents: Self::get_tangent_method(file),
+      detail: None,
+    })
+  }
+
+  /// Returns the tangent method of `file`, MikkTSpace where its convertor names Blender and the Actor Editor's
+  /// otherwise.
+  ///
+  /// On Blender models MikkTSpace gives the stored tangent back within a degree on 65% to 97% of vertices, against
+  /// under 42% for the editor's pass. On every other model the editor's pass does better.
+  fn get_tangent_method(file: &OgfFile) -> TangentMethod {
+    let is_blender: bool = file
+      .get_description()
+      .is_some_and(|description| description.convertor.to_ascii_lowercase().contains("blender"));
+
+    if is_blender {
+      TangentMethod::MikkTSpace
+    } else {
+      TangentMethod::ActorEditor
+    }
+  }
+
+  /// Returns the text of a stored string chunk up to its terminator, which the object writes again.
+  pub(crate) fn trim_text(stored: &str) -> String {
+    String::from(stored.split('\0').next().unwrap_or_default())
+  }
+
+  /// Returns whether any child of the OGF carries sliding windows, which the export builds only for a progressive
+  /// object.
+  fn is_progressive(file: &OgfFile) -> bool {
+    file.swi_data.as_ref().is_some_and(|swi| !swi.windows.is_empty())
+      || file
+        .children
+        .iter()
+        .flat_map(|children| &children.nested)
+        .any(Self::is_progressive)
+  }
+
+  /// Returns the object's description as copied into the OGF's.
+  fn copy_description(description: &OgfDescriptionChunk) -> EditableDescription {
+    EditableDescription {
+      creator: description.creator.clone(),
+      created_at: description.created_at,
+      modifier: description.editor.clone(),
+      modified_at: description.edited_at,
+      time_width: match description.time_width {
+        OgfDescriptionTimeWidth::Narrow => EditableTimeWidth::Seconds32,
+        OgfDescriptionTimeWidth::Wide => EditableTimeWidth::Seconds64,
+      },
+    }
+  }
+}

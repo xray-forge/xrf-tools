@@ -1,6 +1,6 @@
 use serde::Serialize;
+use xray_spawn::ClsId;
 use xrf_level_source::LevelSpawnRelease;
-use xrf_spawn::ClsId;
 
 /// Spawn data of a placed object: section, class, story id, release reason and visual.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

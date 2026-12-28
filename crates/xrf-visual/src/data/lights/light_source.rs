@@ -1,4 +1,4 @@
-use xrf_spawn::SpawnId;
+use xray_spawn::SpawnId;
 
 use crate::data::lights::light_motion::LightMotion;
 

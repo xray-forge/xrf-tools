@@ -1,5 +1,5 @@
+use xray_level::{BuildPrjFile, BuildPrjMaterial};
 use xrf_error::{XrfError, XrfResult};
-use xrf_level::{BuildPrjFile, BuildPrjMaterial};
 use xrf_math::Aabb;
 
 use crate::geometry::mesh::geometry_face::GeometryFace;

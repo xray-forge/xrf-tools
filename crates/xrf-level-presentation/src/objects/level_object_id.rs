@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_spawn::GameVertexId;
+use xray_spawn::GameVertexId;
 
 use crate::objects::LevelPlacementFile;
 

@@ -1,5 +1,5 @@
+use xray_level::{LevelAiGrid, LevelAiNodes};
 use xrf_collections::HashSet;
-use xrf_level::{LevelAiGrid, LevelAiNodes};
 
 use crate::region::adjacency_list::AdjacencyList;
 use crate::region::navigation_region::NavigationRegion;

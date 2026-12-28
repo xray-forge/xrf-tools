@@ -1,0 +1,112 @@
+use xray_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter};
+use xrf_error::XrfResult;
+use xrf_math::Matrix4x4;
+
+use crate::chunks::level::ogf_tree_color::OgfTreeColor;
+
+/// Placement and lighting of a tree, `OGF_TREEDEF2`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct OgfTreeDefinitionChunk {
+  pub transform: Matrix4x4,
+  pub scale: OgfTreeColor,
+  pub bias: OgfTreeColor,
+}
+
+impl OgfTreeDefinitionChunk {
+  /// `OGF_TREEDEF2` (`xrCore/FMesh.hpp`).
+  pub const CHUNK_ID: u32 = 12;
+
+  /// Factor the engine multiplies both lighting terms by on load.
+  pub const COLOR_SCALE: f32 = 0.5;
+}
+
+impl ChunkReadWrite for OgfTreeDefinitionChunk {
+  fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
+    let definition: Self = Self {
+      transform: reader.read_xr()?,
+      scale: reader.read_xr()?,
+      bias: reader.read_xr()?,
+    };
+
+    reader.ensure_read("Expect all data to be read from ogf tree definition chunk")?;
+
+    Ok(definition)
+  }
+
+  fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
+    writer.write_xr(&self.transform)?;
+    writer.write_xr(&self.scale)?;
+    writer.write_xr(&self.bias)?;
+
+    Ok(())
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use xray_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter};
+  use xrf_error::XrfResult;
+  use xrf_math::{Matrix4x4, Vector3d};
+  use xrf_testing::{FileSlice, GeneratedResources};
+
+  use crate::chunks::level::ogf_tree_color::OgfTreeColor;
+  use crate::chunks::level::ogf_tree_definition_chunk::OgfTreeDefinitionChunk;
+
+  fn color(hemi: f32, sun: f32) -> OgfTreeColor {
+    OgfTreeColor {
+      hemi,
+      rgb: Vector3d {
+        x: 0.25,
+        y: 0.5,
+        z: 0.75,
+      },
+      sun,
+    }
+  }
+
+  #[test]
+  fn test_read_write() -> XrfResult {
+    let filename: String = String::from("read_write.chunk");
+    let mut writer: ChunkWriter = ChunkWriter::new();
+
+    let original: OgfTreeDefinitionChunk = OgfTreeDefinitionChunk {
+      bias: color(0.3, 0.4),
+      scale: color(0.1, 0.2),
+      transform: Matrix4x4 {
+        values: [
+          1.0, 0.0, 0.0, 0.0, //
+          0.0, 1.0, 0.0, 0.0, //
+          0.0, 0.0, 1.0, 0.0, //
+          12.5, 0.0, -30.25, 1.0,
+        ],
+      },
+    };
+
+    original.write(&mut writer)?;
+
+    // A matrix and two five-float colours, in the order `FTreeVisual::Load` reads them.
+    assert_eq!(writer.bytes_written(), 64 + 20 + 20);
+
+    writer.flush_chunk_into(
+      &mut GeneratedResources::overwrite(&GeneratedResources::sample_name(file!(), &filename))?,
+      OgfTreeDefinitionChunk::CHUNK_ID,
+    )?;
+
+    let file: FileSlice = GeneratedResources::open_slice(&GeneratedResources::sample_name(file!(), &filename))?;
+
+    let mut reader: ChunkReader = ChunkReader::from_slice(file)?
+      .read_child_by_index(0)
+      .expect("0 index chunk to exist");
+
+    let read: OgfTreeDefinitionChunk = OgfTreeDefinitionChunk::read(&mut reader)?;
+
+    assert_eq!(read, original);
+    assert_eq!(
+      read.transform.get_translation().x,
+      12.5,
+      "the fourth row is where it stands"
+    );
+
+    Ok(())
+  }
+}

@@ -1,4 +1,4 @@
-use xrf_level::LevelDetailsLight;
+use xray_level::LevelDetailsLight;
 
 /// Outcome of lighting one slot (`LightThread::Execute`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -3,8 +3,8 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use xray_editable_level::EditableSceneObject;
 use xrf_collections::HashMap;
-use xrf_editable_level::EditableSceneObject;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::session::{SessionChange, SessionPart, SessionRootChange, SessionSnapshot};
 use xrf_editor_render::WorldState;

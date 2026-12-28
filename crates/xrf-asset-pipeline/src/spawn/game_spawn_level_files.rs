@@ -1,6 +1,6 @@
+use xray_level::{LevelAiFile, LevelGameFile};
+use xray_spawn::LevelSpawnFile;
 use xrf_error::XrfResult;
-use xrf_level::{LevelAiFile, LevelGameFile};
-use xrf_spawn::LevelSpawnFile;
 use xrf_vfs::XrayLogicalPath;
 
 /// Gamedata paths of the files of one level that a game spawn is built from.

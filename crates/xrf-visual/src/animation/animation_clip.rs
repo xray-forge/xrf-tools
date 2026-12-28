@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_skeleton::{SkeletonBoneMotion, SkeletonMotionDefinition, SkeletonMotionFlag, SkeletonMotionPayload};
+use xray_skeleton::{SkeletonBoneMotion, SkeletonMotionDefinition, SkeletonMotionFlag, SkeletonMotionPayload};
 
 use crate::animation::bone_key::BoneKey;
 

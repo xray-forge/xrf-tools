@@ -12,43 +12,43 @@ path = "src/lib.rs"
 log = { workspace = true }
 serde = { workspace = true }
 specta = { workspace = true, optional = true }
-xrf-anm = { workspace = true }
+xray-anm = { workspace = true }
+xray-chunk = { workspace = true }
+xray-gamemtl = { workspace = true }
+xray-level = { workspace = true }
+xray-light-anim = { workspace = true }
+xray-ogf = { workspace = true }
+xray-spawn = { workspace = true }
 xrf-cache = { workspace = true }
-xrf-chunk = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-engine-target = { workspace = true }
 xrf-environment = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-fs = { workspace = true }
-xrf-gamemtl = { workspace = true }
 xrf-geometry = { workspace = true }
 xrf-hash = { workspace = true }
 xrf-ipc = { workspace = true, optional = true }
 xrf-job = { workspace = true }
-xrf-level = { workspace = true }
-xrf-light-anim = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-ltx-project = { workspace = true }
 xrf-material = { workspace = true }
 xrf-math = { workspace = true }
-xrf-ogf = { workspace = true }
 xrf-profiler = { workspace = true }
 xrf-session = { workspace = true }
-xrf-spawn = { workspace = true }
-xrf-units = { workspace = true }
 xrf-text = { workspace = true }
+xrf-units = { workspace = true }
 xrf-vfs = { workspace = true }
 xrf-visual = { workspace = true }
 
 [dev-dependencies]
+xray-shaders = { workspace = true, features = ["fixtures"] }
+xray-thm = { workspace = true }
 xrf-dltx = { workspace = true }
 xrf-level-source = { workspace = true, features = ["fixtures"] }
 xrf-material = { workspace = true, features = ["fixtures"] }
 xrf-session = { workspace = true, features = ["fixtures"] }
-xrf-shaders = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }
-xrf-thm = { workspace = true }
 
 [features]
 # Test builders a host's tests share with this crate's: levels, searches, catalogs and spawned objects.
@@ -59,11 +59,11 @@ typescript-bindings = [
   "xrf-ipc",
   "xrf-engine-target/typescript-bindings",
   "xrf-environment/typescript-bindings",
-  "xrf-level/typescript-bindings",
+  "xray-level/typescript-bindings",
   "xrf-material/typescript-bindings",
   "xrf-math/typescript-bindings",
   "xrf-session/typescript-bindings",
-  "xrf-spawn/typescript-bindings",
+  "xray-spawn/typescript-bindings",
   "xrf-vfs/typescript-bindings",
   "xrf-visual/typescript-bindings",
 ]

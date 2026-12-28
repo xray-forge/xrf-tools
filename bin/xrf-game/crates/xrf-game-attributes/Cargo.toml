@@ -15,8 +15,8 @@ tier = "vocabulary"
 
 [dependencies]
 serde = { workspace = true }
-xrf-error = { workspace = true }
 xrf-collections = { workspace = true }
+xrf-error = { workspace = true }
 xrf-game-definition = { workspace = true }
 xrf-game-objects = { workspace = true }
 xrf-game-serialization = { workspace = true }

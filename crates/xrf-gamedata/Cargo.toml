@@ -9,13 +9,21 @@ rust-version.workspace = true
 serde = { workspace = true }
 specta = { workspace = true, optional = true }
 uuid = { workspace = true, features = ["v4"] }
+xray-animation-envelope = { workspace = true }
+xray-anm = { workspace = true }
+xray-chunk = { workspace = true }
+xray-gamemtl = { workspace = true }
+xray-level = { workspace = true }
+xray-ogf = { workspace = true }
+xray-omf = { workspace = true }
 xray-particles = { workspace = true }
+xray-ppe = { workspace = true }
+xray-shaders = { workspace = true }
 xray-sound = { workspace = true }
-xrf-animation-envelope = { workspace = true }
-xrf-anm = { workspace = true }
+xray-spawn = { workspace = true }
+xray-thm = { workspace = true }
 xrf-bytes = { workspace = true }
 xrf-character = { workspace = true }
-xrf-chunk = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-dds = { workspace = true }
 xrf-dialog = { workspace = true }
@@ -25,34 +33,26 @@ xrf-environment = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-fs = { workspace = true }
-xrf-gamemtl = { workspace = true }
 xrf-job = { workspace = true }
-xrf-level = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-ltx-project = { workspace = true }
 xrf-lua = { workspace = true }
 xrf-material = { workspace = true }
-xrf-ogf = { workspace = true }
-xrf-omf = { workspace = true }
 xrf-output = { workspace = true }
-xrf-ppe = { workspace = true }
 xrf-profiler = { workspace = true }
 xrf-report = { workspace = true }
-xrf-shaders = { workspace = true }
-xrf-spawn = { workspace = true }
 xrf-text = { workspace = true }
-xrf-thm = { workspace = true }
 xrf-units = { workspace = true }
 xrf-vfs = { workspace = true }
 xrf-xml = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }
+xray-spawn = { workspace = true, features = ["mocks"] }
 xrf-bench = { workspace = true }
 xrf-job = { workspace = true, features = ["testing"] }
 xrf-material = { workspace = true, features = ["fixtures"] }
 xrf-math = { workspace = true }
-xrf-spawn = { workspace = true, features = ["mocks"] }
 xrf-testing = { workspace = true }
 
 # Measures the pattern rather than the private call site, which is what the decision needs: whether the linear scan is

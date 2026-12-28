@@ -11,7 +11,8 @@ log = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 specta = { workspace = true, optional = true }
-xrf-chunk = { workspace = true }
+xray-chunk = { workspace = true }
+xray-ogf = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-dds = { workspace = true }
 xrf-environment = { workspace = true }
@@ -24,7 +25,6 @@ xrf-ltx = { workspace = true }
 xrf-ltx-project = { workspace = true }
 xrf-material = { workspace = true }
 xrf-math = { workspace = true }
-xrf-ogf = { workspace = true }
 xrf-renderer = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 xrf-renderer-host = { workspace = true }

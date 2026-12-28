@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use xrf_thm::ThmBumpMode;
+use xray_thm::ThmBumpMode;
 use xrf_vfs::{XrayLookupScope, XrayMountId, XrayResolution, XraySearch, XrayVfs};
 
 use crate::fixtures::{FixtureTree, ThmFixture};

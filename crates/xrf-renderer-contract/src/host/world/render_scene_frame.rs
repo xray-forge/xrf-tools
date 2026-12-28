@@ -1,9 +1,9 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use xray_spawn::SpawnId;
 use xrf_collections::{HashMap, HashSet};
 use xrf_math::glam::Vec3;
-use xrf_spawn::SpawnId;
 use xrf_streaming::LoadWorkers;
 
 use crate::host::level::render_level_source::RenderLevelSource;

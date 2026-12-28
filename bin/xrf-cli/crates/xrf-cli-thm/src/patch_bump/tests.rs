@@ -3,10 +3,10 @@
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
+use xray_thm::{ThmBumpChunk, ThmBumpMode, ThmFile, ThmTextureParamChunk};
 use xrf_cli_core::command::CommandResult;
 use xrf_cli_core::command::command_testing::run_command_for_result;
 use xrf_testing::GeneratedResources;
-use xrf_thm::{ThmBumpChunk, ThmBumpMode, ThmFile, ThmTextureParamChunk};
 
 use crate::patch_bump::command::PatchBumpCommand;
 use crate::tests::fixtures::{raw_chunk, sound_thumbnail, texture_descriptor};

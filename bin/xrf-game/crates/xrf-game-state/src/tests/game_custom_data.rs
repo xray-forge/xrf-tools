@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
+use xray_spawn::{ClsId, SpawnId};
 use xrf_game_config::ConfigFile;
 use xrf_game_objects::ObjectRecord;
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, SpawnId};
 
 use crate::fixtures::fixture_states::{record, state};
 use crate::fixtures::text_config_source::TextConfigSource;

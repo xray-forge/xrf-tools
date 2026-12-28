@@ -1,8 +1,8 @@
 //! Tests of a surface's bump pair and lighting model.
 
-use xrf_shaders::ShaderBlenderClass;
-use xrf_shaders::fixtures::ShaderBlenderFixture;
-use xrf_thm::ThmMaterial;
+use xray_shaders::ShaderBlenderClass;
+use xray_shaders::fixtures::ShaderBlenderFixture;
+use xray_thm::ThmMaterial;
 
 use crate::fixtures::FixtureTree;
 use crate::material::XrayMaterialDescriptor;

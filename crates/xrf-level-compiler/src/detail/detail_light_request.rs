@@ -1,4 +1,4 @@
-use xrf_level::{LevelDetailsFile, LevelLightsFile};
+use xray_level::{LevelDetailsFile, LevelLightsFile};
 
 use crate::ray::ray_scene::RayScene;
 use crate::ray::ray_tracing::RayTracing;

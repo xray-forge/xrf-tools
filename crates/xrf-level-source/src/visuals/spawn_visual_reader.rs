@@ -1,10 +1,10 @@
 use std::sync::{Arc, OnceLock};
 
+use xray_ogf::{OgfFile, OgfHeaderChunk, OgfSkeleton};
 use xrf_collections::BTreeSet;
 use xrf_error::{XrfError, XrfResult};
 use xrf_material::{XraySurfaceDescriptor, XraySurfaceResolver, XrayTextureScope};
 use xrf_math::Aabb;
-use xrf_ogf::{OgfFile, OgfHeaderChunk, OgfSkeleton};
 use xrf_vfs::{XrayAsset, XrayAssetType, XrayLogicalPath, XraySearch};
 use xrf_visual::{
   AnimatedSkeleton, VisualDependencies, VisualDescription, VisualMotions, VisualPackage, VisualPacker, VisualRestPose,

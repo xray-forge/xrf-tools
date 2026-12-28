@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_ogf::OgfModelType;
+use xray_ogf::OgfModelType;
 
 use crate::data::visual::geometry::visual_geometry::VisualGeometry;
 use crate::data::visual::geometry::visual_skip_cause::VisualSkipCause;

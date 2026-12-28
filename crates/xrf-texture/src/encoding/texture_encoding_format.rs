@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
+use xray_thm::ThmFormat;
 use xrf_dds::DdsEncodeCandidate;
-use xrf_thm::ThmFormat;
 
 /// Format offered for writing a texture.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

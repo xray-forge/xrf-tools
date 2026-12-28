@@ -4,6 +4,7 @@ use std::f32::consts::PI;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use xray_spawn::{ClsId, SpawnId};
 use xrf_game_contract::{MovementInputState, ViewState};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopSnapshots, LoopState, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementMode, WalkStance};
@@ -12,7 +13,6 @@ use xrf_game_state::fixtures::fixture_states;
 use xrf_game_state::{GameFrame, GamePauseReason, GamePose, GameState};
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::{RenderSpawnCategory, RenderSpawnGroup};
-use xrf_spawn::{ClsId, SpawnId};
 use xrf_world::{
   WorldHostObject, WorldHostTransform, WorldObjectFrame, WorldObjectKey, WorldObjectMobility, WorldObjectProvider,
   WorldObjectRead,

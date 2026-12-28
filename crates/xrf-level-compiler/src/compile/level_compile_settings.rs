@@ -1,4 +1,4 @@
-use xrf_level::LevelAiIdentity;
+use xray_level::LevelAiIdentity;
 
 use crate::ai::ai_map_covers::AiMapCovers;
 use crate::compile::level_compile_step::LevelCompileStep;

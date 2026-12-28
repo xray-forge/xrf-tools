@@ -15,6 +15,7 @@ raw-window-handle = "0.6.2"
 serde = { workspace = true }
 specta = { workspace = true, optional = true }
 wgpu = { workspace = true }
+xray-spawn = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-engine-target = { workspace = true }
 xrf-env-flags = { workspace = true }
@@ -25,7 +26,6 @@ xrf-math = { workspace = true }
 xrf-particles = { workspace = true }
 xrf-renderer-core = { workspace = true }
 xrf-setting-schema = { workspace = true }
-xrf-spawn = { workspace = true }
 xrf-streaming = { workspace = true }
 xrf-units = { workspace = true }
 xrf-visual = { workspace = true }

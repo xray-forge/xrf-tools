@@ -1,10 +1,10 @@
 use std::fmt::{Display, Formatter, Result as FmtResult};
 
-use xrf_chunk::InMemoryChunkDataSource;
+use xray_chunk::InMemoryChunkDataSource;
+use xray_level::{LevelFile, LevelGeomSource, LevelShaderEntry, LevelVertex, LevelVisual};
 use xrf_collections::HashMap;
 use xrf_dds::{DdsFile, RgbaImage};
 use xrf_error::{XrfError, XrfResult};
-use xrf_level::{LevelFile, LevelGeomSource, LevelShaderEntry, LevelVertex, LevelVisual};
 
 use crate::compare::light_spread::LightSpread;
 
@@ -69,7 +69,7 @@ impl LevelLightComparer {
 
         continue;
       };
-      let read_vertices = |level: &LitLevel, container: &xrf_ogf::OgfGeometryContainerChunk| {
+      let read_vertices = |level: &LitLevel, container: &xray_ogf::OgfGeometryContainerChunk| {
         level.geometry.read_vertices(
           container.vertex_buffer_id,
           container.vertex_base,
@@ -127,7 +127,7 @@ impl LevelLightComparer {
         true => {
           for (vertex, other) in vertices.iter().zip(&other_vertices) {
             if let (Some(color), Some(other_color)) = (vertex.color, other.color) {
-              let channels = |color: xrf_level::LevelVertexColor, hemi: u8| {
+              let channels = |color: xray_level::LevelVertexColor, hemi: u8| {
                 [color.r, color.g, color.b, color.sun, hemi].map(f32::from)
               };
 

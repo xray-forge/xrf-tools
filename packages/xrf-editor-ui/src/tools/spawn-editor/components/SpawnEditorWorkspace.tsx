@@ -1,6 +1,6 @@
 import { useInjection } from "@wirestate/react";
 import { formatCount } from "@xrf/format";
-import { SpawnHeaderChunk } from "@xrf/ipc/types/xrf-spawn";
+import { SpawnHeaderChunk } from "@xrf/ipc/types/xray-spawn";
 import { Nullable } from "@xrf/types";
 import { EditorLayout } from "@xrf/ui/editor/layout";
 import { EditorToolbarLocation } from "@xrf/ui/editor/toolbar";

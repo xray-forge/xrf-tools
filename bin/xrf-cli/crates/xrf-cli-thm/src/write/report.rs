@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use serde::Serialize;
-use xrf_thm::ThmFile;
+use xray_thm::ThmFile;
 
 /// Report of `thm write`: the descriptor's content and destination.
 #[derive(Debug, Serialize)]

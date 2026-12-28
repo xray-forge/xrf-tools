@@ -1,4 +1,4 @@
-use xrf_level::{LevelShaderEntry, LevelShadersChunk};
+use xray_level::{LevelShaderEntry, LevelShadersChunk};
 
 use crate::data::sector::sector_surface::SectorSurface;
 

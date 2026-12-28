@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
+use xray_spawn::SpawnId;
 use xrf_collections::HashMap;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_math::glam::Vec3;
-use xrf_spawn::SpawnId;
 
 use crate::level::level_volumes::LevelVolumes;
 

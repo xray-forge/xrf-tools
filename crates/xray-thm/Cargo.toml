@@ -1,0 +1,37 @@
+[package]
+name = "xray-thm"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+image = { workspace = true }
+serde = { workspace = true }
+xray-chunk = { workspace = true }
+xray-lzhuf = { workspace = true }
+xrf-bytes = { workspace = true }
+xrf-error = { workspace = true }
+xrf-fs = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+xrf-bench = { workspace = true }
+xrf-fs = { workspace = true, features = ["staging-faults"] }
+xrf-testing = { workspace = true }
+
+# Reading, writing, detecting and editing a texture descriptor, once per `.thm` a survey or build reads.
+[[bench]]
+name = "descriptor"
+harness = false
+
+# A preview's decode and encode, and the SDK's other thumbnails read.
+[[bench]]
+name = "thumbnails"
+harness = false
+
+[lints]
+workspace = true

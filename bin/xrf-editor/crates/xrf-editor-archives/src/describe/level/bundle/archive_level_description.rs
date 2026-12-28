@@ -1,7 +1,7 @@
 use serde::Serialize;
+use xray_level::{LevelFile, LevelShaderEntry};
+use xray_shaders::ShaderLibraryFile;
 use xrf_error::XrfResult;
-use xrf_level::{LevelFile, LevelShaderEntry};
-use xrf_shaders::ShaderLibraryFile;
 use xrf_vfs::XrayAssetType;
 
 use crate::describe::description::ArchiveReference;

@@ -1,4 +1,4 @@
-use xrf_level::LevelVertexLayout;
+use xray_level::LevelVertexLayout;
 
 /// Attributes that a sector's vertices carry.
 ///

@@ -1,6 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use xray_spawn::{ClsId, SpawnId};
 use xrf_game_animation::{CreatureCycle, CreatureKind, CreatureMotion};
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::LoopStepper;
@@ -11,7 +12,6 @@ use xrf_game_objects::{
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_states::{LEVEL, record, state};
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, SpawnId};
 
 use crate::read::game_read::GameRead;
 use crate::read::inspect::game_inspect_object::GameInspectObject;

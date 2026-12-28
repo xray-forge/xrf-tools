@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use xrf_level::{LevelFile, LevelGeomFile};
+use xray_level::{LevelFile, LevelGeomFile};
 use xrf_material::fixtures::FixtureTree;
 
 use crate::fixtures::mount_search;

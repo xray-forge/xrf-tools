@@ -1,4 +1,4 @@
-use xrf_level::LevelLightRole;
+use xray_level::LevelLightRole;
 
 /// One value for each light role: static colour, sky and sun.
 ///

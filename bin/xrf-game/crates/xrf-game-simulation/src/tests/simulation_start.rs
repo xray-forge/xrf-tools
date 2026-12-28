@@ -1,10 +1,10 @@
+use xray_spawn::{ClsId, SpawnId};
 use xrf_character::Characters;
 use xrf_engine_target::XrayEngine;
 use xrf_game_facts::{FactDefinitions, FactValues, WorldFacts};
 use xrf_game_graph::{GamePatrols, GraphVertexId, WorldGraph};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectScheduleKind, ObjectSwitching};
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, SpawnId};
 
 use crate::character::character_hooks::CharacterHooks;
 use crate::character::simulation_characters::SimulationCharacters;

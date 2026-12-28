@@ -1,0 +1,44 @@
+[package]
+name = "xray-shaders"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+xray-chunk = { workspace = true }
+xrf-bytes = { workspace = true }
+xrf-collections = { workspace = true }
+xrf-error = { workspace = true }
+xrf-extension = { workspace = true }
+xrf-fs = { workspace = true }
+xrf-lua = { workspace = true }
+xrf-text = { workspace = true }
+
+[features]
+# Exports the blender fixtures this crate's tests use, so a dependant tests against the same shapes.
+fixtures = []
+
+[dev-dependencies]
+xray-shaders = { workspace = true, features = ["fixtures"] }
+xrf-bench = { workspace = true }
+xrf-testing = { workspace = true }
+
+# Reading an 800-blender library built from the crate's fixtures.
+[[bench]]
+name = "library"
+harness = false
+
+# Reading a renderer script's passes.
+[[bench]]
+name = "script"
+harness = false
+
+# Resolving 60 programs' includes through a shared header tree held in memory.
+[[bench]]
+name = "source"
+harness = false
+
+[lints]
+workspace = true

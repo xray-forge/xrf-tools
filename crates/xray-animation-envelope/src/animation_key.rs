@@ -1,0 +1,244 @@
+use serde::{Deserialize, Serialize};
+use xray_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_error::XrfResult;
+
+use crate::animation_interpolation::AnimationInterpolation;
+use crate::animation_shape::AnimationShape;
+
+/// Key of an animation envelope, `st_Key`: a value at a time, and the curve leading to it. Zero by default, as in
+/// `st_Key::st_Key`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AnimationKey {
+  pub value: f32,
+  /// Seconds from the start of the animation.
+  pub time: f32,
+  pub shape: AnimationShape,
+  /// Curve parameters. The narrow layout does not store them for a stepped key, which reads back with zeros here.
+  pub interpolation: AnimationInterpolation,
+}
+
+impl AnimationKey {
+  /// Bytes of a stepped key in the narrow layout: the value, the time and the shape.
+  pub const MIN_SERIALIZED_SIZE: u64 = 4 + 4 + 1;
+
+  /// Bytes of a wide key, including seven unquantised curve parameters.
+  pub(crate) const WIDE_SERIALIZED_SIZE: u64 = 4 + 4 + 4 + 7 * 4;
+
+  /// Reads a key in the narrow layout, `st_Key::Load_2`.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the payload ends inside the key.
+  pub fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
+    let value: f32 = reader.read_f32()?;
+    let time: f32 = reader.read_f32()?;
+    let shape: AnimationShape = AnimationShape::from(reader.read_u8()?);
+
+    Ok(Self {
+      value,
+      time,
+      shape,
+      interpolation: if shape.is_stepped() {
+        AnimationInterpolation::default()
+      } else {
+        AnimationInterpolation::read::<D>(reader)?
+      },
+    })
+  }
+
+  /// Reads a key in the wide layout, `st_Key::Load_1`, which stores a stepped key's curve parameters too.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the payload ends inside the key.
+  pub fn read_wide<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
+    let value: f32 = reader.read_f32()?;
+    let time: f32 = reader.read_f32()?;
+    // The engine keeps only the low byte.
+    let shape: AnimationShape = AnimationShape::from((reader.read_u32()? & 0xff) as u8);
+
+    Ok(Self {
+      value,
+      time,
+      shape,
+      interpolation: AnimationInterpolation::read_wide::<D>(reader)?,
+    })
+  }
+
+  /// Writes the key in the narrow layout, `st_Key::Save`, without the curve parameters of a stepped key.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the writer fails.
+  pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
+    writer.write_f32(self.value)?;
+    writer.write_f32(self.time)?;
+    writer.write_u8(self.shape.into())?;
+
+    if !self.shape.is_stepped() {
+      self.interpolation.write(writer)?;
+    }
+
+    Ok(())
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use xray_chunk::{ChunkReader, ChunkWriter};
+  use xrf_error::XrfResult;
+
+  use crate::animation_interpolation::AnimationInterpolation;
+  use crate::animation_key::AnimationKey;
+  use crate::animation_shape::AnimationShape;
+
+  fn new_interpolated_key_bytes() -> Vec<u8> {
+    vec![
+      0, 0, 192, 63, // Value: 1.5.
+      0, 0, 0, 64, // Time: 2.0 seconds.
+      0,  // TCB shape.
+      0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0,
+    ]
+  }
+
+  fn new_interpolation() -> AnimationInterpolation {
+    AnimationInterpolation {
+      tension: -32.0,
+      continuity: 32.0,
+      bias: -32.0,
+      parameters: [32.0, -32.0, 32.0, -32.0],
+    }
+  }
+
+  #[test]
+  fn test_read_write_stepped() -> XrfResult {
+    let original: AnimationKey = AnimationKey {
+      value: 1.5,
+      time: 2.0,
+      shape: AnimationShape::Stepped,
+      interpolation: AnimationInterpolation::default(),
+    };
+    let mut writer: ChunkWriter = ChunkWriter::new();
+
+    original.write(&mut writer)?;
+
+    assert_eq!(writer.bytes_written(), 9);
+    assert_eq!(writer.buffer, [0, 0, 192, 63, 0, 0, 0, 64, 4]);
+
+    let mut reader = ChunkReader::from_vec(writer.buffer)?;
+    let key: AnimationKey = AnimationKey::read(&mut reader)?;
+
+    assert_eq!(key, original);
+    reader.ensure_read("Expect the stepped key to end after its shape")?;
+
+    Ok(())
+  }
+
+  #[test]
+  fn test_write_stepped_leaves_out_its_parameters() -> XrfResult {
+    let original: AnimationKey = AnimationKey {
+      value: 1.5,
+      time: 2.0,
+      shape: AnimationShape::Stepped,
+      interpolation: new_interpolation(),
+    };
+    let mut writer: ChunkWriter = ChunkWriter::new();
+
+    original.write(&mut writer)?;
+
+    assert_eq!(writer.buffer, [0, 0, 192, 63, 0, 0, 0, 64, 4]);
+
+    let mut reader = ChunkReader::from_vec(writer.buffer)?;
+
+    assert_eq!(
+      AnimationKey::read(&mut reader)?,
+      AnimationKey {
+        interpolation: AnimationInterpolation::default(),
+        ..original
+      }
+    );
+    reader.ensure_read("Expect the stepped key to end after its shape")?;
+
+    Ok(())
+  }
+
+  #[test]
+  fn test_read_write_interpolated() -> XrfResult {
+    for shape in [0, 1, 2, 3, 5, 7] {
+      let original: AnimationKey = AnimationKey {
+        value: 1.5,
+        time: 2.0,
+        shape: AnimationShape::from(shape),
+        interpolation: new_interpolation(),
+      };
+      let mut writer: ChunkWriter = ChunkWriter::new();
+      let mut expected: Vec<u8> = new_interpolated_key_bytes();
+
+      expected[8] = shape;
+      original.write(&mut writer)?;
+
+      assert_eq!(writer.bytes_written(), 23);
+      assert_eq!(writer.buffer, expected);
+
+      let mut reader = ChunkReader::from_vec(writer.buffer)?;
+      let key: AnimationKey = AnimationKey::read(&mut reader)?;
+
+      assert_eq!(key, original);
+      reader.ensure_read("Expect all interpolated key fields to be read")?;
+    }
+
+    Ok(())
+  }
+
+  #[test]
+  fn test_read_wide_stepped_retains_parameters() -> XrfResult {
+    let mut bytes: Vec<u8> = vec![0, 0, 192, 63, 0, 0, 0, 64, 4, 3, 2, 1];
+
+    for parameter in [-1.0_f32, 2.0, -3.0, 4.0, -5.0, 6.0, -7.0] {
+      bytes.extend_from_slice(&parameter.to_le_bytes());
+    }
+
+    assert_eq!(bytes.len(), 40);
+
+    let mut reader = ChunkReader::from_vec(bytes)?;
+    let key: AnimationKey = AnimationKey::read_wide(&mut reader)?;
+
+    assert_eq!(
+      key,
+      AnimationKey {
+        value: 1.5,
+        time: 2.0,
+        shape: AnimationShape::Stepped,
+        interpolation: AnimationInterpolation {
+          tension: -1.0,
+          continuity: 2.0,
+          bias: -3.0,
+          parameters: [4.0, -5.0, 6.0, -7.0],
+        },
+      }
+    );
+    reader.ensure_read("Expect the wide stepped key to include interpolation parameters")?;
+
+    Ok(())
+  }
+
+  #[test]
+  fn test_read_truncated_key() -> XrfResult {
+    let bytes: Vec<u8> = new_interpolated_key_bytes();
+
+    for length in 1..bytes.len() {
+      let mut reader = ChunkReader::from_vec(bytes[..length].to_vec())?;
+
+      assert!(AnimationKey::read(&mut reader).is_err());
+    }
+
+    for length in 1..40 {
+      let mut reader = ChunkReader::from_vec(vec![0; length])?;
+
+      assert!(AnimationKey::read_wide(&mut reader).is_err());
+    }
+
+    Ok(())
+  }
+}

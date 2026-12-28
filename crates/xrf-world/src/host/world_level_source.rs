@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_anm::AnmFile;
+use xray_anm::AnmFile;
 use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::Aabb;

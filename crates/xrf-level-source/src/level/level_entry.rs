@@ -1,6 +1,6 @@
 use serde::Serialize;
+use xray_level::{LevelFile, LevelGeomFile};
 use xrf_error::{XrfError, XrfResult};
-use xrf_level::{LevelFile, LevelGeomFile};
 use xrf_vfs::{XrayDirectoryListing, XrayLogicalPath, XraySearch};
 
 use crate::level::LevelSource;

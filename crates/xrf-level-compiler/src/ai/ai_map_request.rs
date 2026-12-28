@@ -1,4 +1,4 @@
-use xrf_level::{BuildAimapFile, LevelAiIdentity};
+use xray_level::{BuildAimapFile, LevelAiIdentity};
 
 use crate::ai::ai_map_covers::AiMapCovers;
 use crate::ray::ray_scene::RayScene;

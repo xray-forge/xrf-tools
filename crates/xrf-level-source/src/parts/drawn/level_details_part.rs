@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
+use xray_gamemtl::GameMtlFile;
+use xray_level::{LevelCformGeometry, LevelDetailsFile};
 use xrf_collections::{BTreeSet, HashSet};
 use xrf_error::XrfResult;
-use xrf_gamemtl::GameMtlFile;
-use xrf_level::{LevelCformGeometry, LevelDetailsFile};
 use xrf_material::{XraySurfaceDescriptor, XraySurfaceResolver, XrayTextureScope};
 use xrf_session::{SessionPart, SessionPartId, SessionSnapshot};
 use xrf_vfs::XraySearch;

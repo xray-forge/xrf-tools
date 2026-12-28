@@ -1,7 +1,7 @@
 use serde::Serialize;
+use xray_editable_object::{EditableMesh, EditableObjectFile};
+use xray_object_rawdata::ObjectProvenance;
 use xrf_collections::BTreeSet;
-use xrf_editable_object::{EditableMesh, EditableObjectFile};
-use xrf_object_rawdata::ObjectProvenance;
 
 use crate::model::object::selected_object_bone::SelectedObjectBone;
 use crate::model::object::selected_object_provenance::SelectedObjectProvenance;

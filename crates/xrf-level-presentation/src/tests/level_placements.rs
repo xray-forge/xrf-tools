@@ -1,9 +1,9 @@
-use xrf_collections::HashMap;
-use xrf_level::{
+use xray_level::{
   LevelDynamicLight, LevelEnvModFile, LevelEnvModifier, LevelFogVolFile, LevelFogVolume, LevelGameFile,
   LevelGameRPoint, LevelPsStaticFile, LevelPsStaticPlacement, LevelSndEnvFace, LevelSndEnvFile, LevelSndStaticFile,
   LevelSndStaticSound, LevelSndStaticWindow,
 };
+use xrf_collections::HashMap;
 use xrf_level_source::{LevelPlacements, LevelSpawn};
 use xrf_math::{Aabb, Color, Matrix4x4, Vector3d};
 use xrf_renderer_contract::{RenderHelperIcon, RenderHelperObject, RenderHelperShape, RenderLevelHelpers};

@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use xrf_level::{LevelShaderReference, LevelShadersChunk};
-use xrf_shaders::ShaderLibraryFile;
+use xray_level::{LevelShaderReference, LevelShadersChunk};
+use xray_shaders::ShaderLibraryFile;
 
 use crate::project::gamedata_finding_factory::GamedataFindingFactory;
 use crate::project::gamedata_project::GamedataProject;

@@ -1,3 +1,4 @@
+use xray_spawn::AlifeClass;
 use xrf_game_animation::CreatureMotion;
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_health::Health;
@@ -7,7 +8,6 @@ use xrf_game_objects::{ObjectGroup, ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_game_state::GameState;
 use xrf_game_volumes::VolumeOccupants;
 use xrf_game_world::{Online, Store};
-use xrf_spawn::AlifeClass;
 
 use crate::read::game_read::GameRead;
 use crate::read::inspect::game_inspect_damage_model::GameInspectDamageModel;

@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
+use xray_thm::{ThmBumpChunk, ThmFile};
 use xrf_dds::DdsMipFilter;
-use xrf_thm::{ThmBumpChunk, ThmFile};
 
 use crate::bump::GenerateBumpFormat;
 

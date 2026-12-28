@@ -1,4 +1,4 @@
-use xrf_ogf::{OgfBone, OgfBoneIkData, OgfFile};
+use xray_ogf::{OgfBone, OgfBoneIkData, OgfFile};
 
 use crate::data::visual::skeleton::bind_transform::BindTransform;
 use crate::data::visual::skeleton::visual_bone::VisualBone;

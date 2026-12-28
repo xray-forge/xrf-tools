@@ -1,7 +1,7 @@
 //! SDK editor actions: storing, editing and compiling them. Stored bytes are built by hand from
 //! `EParticleAction::Save`.
 
-use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter};
+use xray_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter};
 use xrf_error::XrfResult;
 use xrf_math::Vector3d;
 

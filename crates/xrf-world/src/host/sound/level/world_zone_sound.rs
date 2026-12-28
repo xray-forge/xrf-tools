@@ -1,4 +1,4 @@
-use xrf_spawn::SpawnId;
+use xray_spawn::SpawnId;
 
 use crate::contract::sound::world_sound_kind::WorldSoundKind;
 use crate::host::sound::world_sound::WorldSound;

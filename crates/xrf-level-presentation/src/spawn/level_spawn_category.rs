@@ -1,8 +1,8 @@
 use serde::Serialize;
+use xray_spawn::{AlifeClass, AlifeObject, AlifeObjectInherited, AlifeObjectItemArtefact};
 use xrf_level_source::LevelSpawnRelease;
 use xrf_ltx::Ltx;
 use xrf_renderer_contract::{RenderSpawnCategory, RenderSpawnGroup};
-use xrf_spawn::{AlifeClass, AlifeObject, AlifeObjectInherited, AlifeObjectItemArtefact};
 
 /// Drawing category of a spawned object, by its engine class.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

@@ -1,4 +1,4 @@
-use xrf_thm::ThmTextureFlag;
+use xray_thm::ThmTextureFlag;
 
 /// Descriptor feature the builder does not reproduce.
 ///

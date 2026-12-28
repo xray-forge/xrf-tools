@@ -1,4 +1,4 @@
-import { GameSpawnRequest, SpawnListedLevel } from "@xrf/ipc/types/xrf-spawn-builder";
+import { GameSpawnRequest, SpawnListedLevel } from "@xrf/ipc/types/xray-spawn-builder";
 import { Nullable } from "@xrf/types";
 
 /**

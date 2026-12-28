@@ -12,7 +12,7 @@ The `omf` commands of `xrf-cli`, for OMF motion files.
 
 `repack --verify` takes one file or a directory, and checks every OMF file below it.
 
-`xrf-omf` reads and writes the format. This crate owns the arguments, the reports and the `repack --verify` check.
+`xray-omf` reads and writes the format. This crate owns the arguments, the reports and the `repack --verify` check.
 
 ## Checks
 

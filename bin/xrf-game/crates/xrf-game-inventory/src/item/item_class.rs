@@ -1,8 +1,8 @@
 use std::sync::LazyLock;
 
 use serde::Serialize;
+use xray_spawn::{AlifeClass, ClsId};
 use xrf_game_definition::{DefinitionChoiceValue, DefinitionValue, DefinitionValueType};
-use xrf_spawn::{AlifeClass, ClsId};
 use xrf_text::EditDistance;
 
 /// Class of the objects made from an item, written by its X-Ray name such as `WP_AK74`.

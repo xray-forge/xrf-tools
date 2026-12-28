@@ -3,6 +3,8 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use xray_gamemtl::GameMtlFile;
+use xray_level::LevelCformFile;
 use xrf_game_contract::Difficulty;
 use xrf_game_graph::GraphVertexId;
 use xrf_game_movement::MovementCamera;
@@ -14,8 +16,6 @@ use xrf_game_state::fixtures::fixture_starts::{
 };
 use xrf_game_state::fixtures::fixture_states::LEVEL;
 use xrf_game_state::{GameRules, GameState, GameStateDigests};
-use xrf_gamemtl::GameMtlFile;
-use xrf_level::LevelCformFile;
 use xrf_math::glam::Vec3;
 use xrf_testing::GeneratedTree;
 

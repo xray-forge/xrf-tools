@@ -2,9 +2,9 @@
 
 use std::path::{Path, PathBuf};
 
+use xray_level::{LevelFile, LevelFileSource};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
-use xrf_level::{LevelFile, LevelFileSource};
 use xrf_vfs::XraySearch;
 
 /// Directory that holds an installation's levels.

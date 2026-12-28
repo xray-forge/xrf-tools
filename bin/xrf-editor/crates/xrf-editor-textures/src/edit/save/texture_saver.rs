@@ -1,9 +1,9 @@
 use std::path::{Path, PathBuf};
 
+use xray_thm::{ThmFile, ThmFormat};
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::{AssetMountState, FileStamp};
 use xrf_job::{JobHandle, JobOutcome};
-use xrf_thm::{ThmFile, ThmFormat};
 
 use crate::edit::{TextureDescriptorSave, TextureSaveOutcome, TextureStagedWriter, TextureWrite};
 

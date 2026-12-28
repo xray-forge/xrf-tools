@@ -17,6 +17,9 @@ tier = "composition"
 log = { workspace = true }
 serde = { workspace = true }
 uuid = { workspace = true, features = ["serde"] }
+xray-gamemtl = { workspace = true }
+xray-level = { workspace = true, optional = true }
+xray-spawn = { workspace = true }
 xrf-character = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-engine-target = { workspace = true }
@@ -51,36 +54,33 @@ xrf-game-vitals = { workspace = true }
 xrf-game-volumes = { workspace = true }
 xrf-game-weapons = { workspace = true }
 xrf-game-world = { workspace = true }
-xrf-gamemtl = { workspace = true }
 xrf-job = { workspace = true }
-xrf-level = { workspace = true, optional = true }
 xrf-ltx = { workspace = true, optional = true }
 xrf-math = { workspace = true }
 xrf-physics = { workspace = true }
 xrf-profiler = { workspace = true }
 xrf-random = { workspace = true }
-xrf-spawn = { workspace = true }
 xrf-text = { workspace = true }
 xrf-visual = { workspace = true }
 
 [dev-dependencies]
+xray-level = { workspace = true, features = ["fixtures"] }
+xray-ogf = { workspace = true, features = ["fixtures"] }
+xray-skeleton = { workspace = true }
 xrf-bench = { workspace = true }
 xrf-game-body = { workspace = true, features = ["fixtures"] }
 xrf-game-collision = { workspace = true, features = ["fixtures"] }
 xrf-game-sound = { workspace = true, features = ["fixtures"] }
 xrf-game-state = { workspace = true, features = ["fixtures"] }
 xrf-job = { workspace = true, features = ["testing"] }
-xrf-level = { workspace = true, features = ["fixtures"] }
 xrf-ltx = { workspace = true }
-xrf-ogf = { workspace = true, features = ["fixtures"] }
-xrf-skeleton = { workspace = true }
 xrf-testing = { workspace = true }
 xrf-weapon = { workspace = true }
 
 [features]
 # Test games, their builders and the shared test helpers for a dependent crate's tests. Nothing in a normal build turns
 # this on.
-fixtures = ["xrf-game-body/fixtures", "xrf-game-collision/fixtures", "xrf-game-sound/fixtures", "dep:xrf-level", "dep:xrf-ltx"]
+fixtures = ["xrf-game-body/fixtures", "xrf-game-collision/fixtures", "xrf-game-sound/fixtures", "dep:xray-level", "dep:xrf-ltx"]
 
 # A tick of the whole game with a crowd walking, packed, launched and thrown.
 [[bench]]

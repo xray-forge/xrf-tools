@@ -5,7 +5,7 @@ use std::sync::Arc;
 use serde_json::Value;
 use tauri::test::{MockRuntime, mock_builder, mock_context, noop_assets};
 use tauri::{App, Manager};
-use xrf_editable_level::{
+use xray_editable_level::{
   EditableLightObject, EditableParticleObject, EditableSceneObject, EditableShape, EditableShapeObject,
   EditableSpawnPointKind, EditableSpawnPointObject,
 };

@@ -1,4 +1,4 @@
-use xrf_spawn::ClsId;
+use xray_spawn::ClsId;
 
 use crate::config::simulation_config::SimulationConfig;
 use crate::config::simulation_config_parts::SimulationConfigParts;

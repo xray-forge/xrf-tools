@@ -1,6 +1,6 @@
+use xray_spawn::Shape;
 use xrf_math::Vector3d;
 use xrf_math::glam::{Affine3A, Vec3};
-use xrf_spawn::Shape;
 
 /// Shape of a volume, placed in its level.
 #[derive(Clone, Copy, Debug, PartialEq)]

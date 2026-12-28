@@ -1,10 +1,10 @@
-use xrf_error::XrfResult;
-use xrf_level::{
+use xray_level::{
   LevelAiComparer, LevelAiFile, LevelCformComparer, LevelCformFile, LevelDetailsComparer, LevelDetailsFile,
 };
-use xrf_level_rawdata::parts::LevelBreakableConversion;
-use xrf_spawn::{AlifeObject, AnySpawnFile, LevelSpawnFile, LevelSpawnObject};
-use xrf_spawn_builder::{GameSpawnDifference, GameSpawnVerifier};
+use xray_level_rawdata::parts::LevelBreakableConversion;
+use xray_spawn::{AlifeObject, AnySpawnFile, LevelSpawnFile, LevelSpawnObject};
+use xray_spawn_builder::{GameSpawnDifference, GameSpawnVerifier};
+use xrf_error::XrfResult;
 use xrf_vfs::XrayLogicalPath;
 
 use crate::compare::level_map_comparer::LevelMapComparer;

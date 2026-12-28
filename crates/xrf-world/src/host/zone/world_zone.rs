@@ -1,5 +1,5 @@
+use xray_spawn::SpawnId;
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_spawn::SpawnId;
 
 /// Zone of a level that slows down far from the camera (`CCustomZone::shedule_Update`), in engine space.
 ///

@@ -1,12 +1,12 @@
 use std::path::{Path, PathBuf};
 
+use xray_thm::ThmFile;
 use xrf_archive_pack::{ArchivePackConfig, ArchivePackDirectory, ArchivePacker};
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_job::{JobHandle, JobOutcome};
 use xrf_material::fixtures::FixtureTree;
 use xrf_testing::GeneratedResources;
-use xrf_thm::ThmFile;
 use xrf_vfs::{XrayMountMode, XrayRoot, XrayRoots};
 
 use crate::edit::{

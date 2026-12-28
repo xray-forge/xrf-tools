@@ -1,6 +1,6 @@
+use xray_thm::{ThmFile, ThmFormat, ThmTextureFlag, ThmTextureParamChunk, ThmTextureType};
 use xrf_dds::{DdsEncoding, ImageFormat, Quality};
 use xrf_error::{XrfError, XrfResult};
-use xrf_thm::{ThmFile, ThmFormat, ThmTextureFlag, ThmTextureParamChunk, ThmTextureType};
 
 use crate::build::recipe::build_texture_bump_pair::BuildTextureBumpPair;
 use crate::build::recipe::build_texture_fade::BuildTextureFade;

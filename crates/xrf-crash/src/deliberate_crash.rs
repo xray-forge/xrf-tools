@@ -1,8 +1,6 @@
 #![expect(unsafe_code, reason = "breaks the process as native code would")]
 
-use std::hint;
-use std::process;
-use std::ptr;
+use std::{hint, process, ptr};
 
 use serde::{Deserialize, Serialize};
 

@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_level::LevelSndStaticWindow;
+use xray_level::LevelSndStaticWindow;
 
 /// Static sound window in milliseconds (`SStaticSound`).
 ///

@@ -1,9 +1,9 @@
 use std::time::Instant;
 
+use xray_spawn::ClsId;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_graph::GraphLevel;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
-use xrf_spawn::ClsId;
 
 use crate::spawn::game_spawn::GameSpawn;
 

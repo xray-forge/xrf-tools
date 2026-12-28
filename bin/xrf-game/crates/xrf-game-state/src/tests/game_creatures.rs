@@ -2,11 +2,11 @@
 
 use std::sync::Arc;
 
+use xray_spawn::{ClsId, SpawnId};
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions};
 use xrf_game_objects::{ObjectId, ObjectRegistry, ObjectVisual};
 use xrf_game_simulation::SimulationCreature;
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, SpawnId};
 
 use crate::fixtures::fixture_states::{self, LEVEL, record, state, static_data_mut};
 use crate::state::game_state::GameState;

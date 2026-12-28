@@ -1,5 +1,5 @@
+use xray_spawn::SpawnId;
 use xrf_math::glam::Vec3;
-use xrf_spawn::SpawnId;
 
 use crate::shape::volume_shape::VolumeShape;
 

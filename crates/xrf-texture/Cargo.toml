@@ -12,13 +12,13 @@ image = { workspace = true, features = ["rayon", "bmp", "dds", "jpeg", "png", "t
 log = { workspace = true }
 serde = { workspace = true }
 specta = { workspace = true, optional = true }
+xray-thm = { workspace = true }
 xrf-dds = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-job = { workspace = true }
 xrf-math = { workspace = true }
-xrf-thm = { workspace = true }
 
 [dev-dependencies]
 xrf-bench = { workspace = true }

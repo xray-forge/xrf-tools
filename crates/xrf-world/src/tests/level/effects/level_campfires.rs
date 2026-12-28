@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use xrf_spawn::SpawnId;
+use xray_spawn::SpawnId;
 
 use crate::level::effects::campfire::Campfire;
 use crate::level::effects::campfire_state::CampfireState;

@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use xray_spawn::ClsId;
 use xrf_collections::BTreeSet;
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_behaviour::{CreatureAttackDefinition, CreaturePerceptionDefinition, CreatureStaggerDefinition};
@@ -16,7 +17,6 @@ use xrf_game_script::{
   StateMachineDefinition, StateMachineDefinitions, WorldRead,
 };
 use xrf_game_weapons::{AmmoDefinition, WeaponDefinition, WeaponDefinitions, WeaponHudDefinition, WeaponKind};
-use xrf_spawn::ClsId;
 use xrf_text::EditDistance;
 
 use crate::spawn::creature_definition::CreatureDefinition;

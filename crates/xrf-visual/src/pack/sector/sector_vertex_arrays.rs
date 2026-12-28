@@ -1,5 +1,5 @@
+use xray_level::{LevelVertex, LevelVertexBytes, LevelVertexLayout, LevelVertexPayload};
 use xrf_error::{XrfError, XrfResult};
-use xrf_level::{LevelVertex, LevelVertexBytes, LevelVertexLayout, LevelVertexPayload};
 use xrf_math::Vector3d;
 
 use crate::data::sector::sector_attributes::SectorAttributes;

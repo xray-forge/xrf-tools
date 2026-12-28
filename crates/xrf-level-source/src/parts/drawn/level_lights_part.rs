@@ -1,6 +1,6 @@
 use std::time::Instant;
 
-use xrf_light_anim::LightAnimFile;
+use xray_light_anim::LightAnimFile;
 use xrf_ltx::Ltx;
 use xrf_material::XrayTextureScope;
 use xrf_session::{SessionPart, SessionPartId, SessionSnapshot};

@@ -4,10 +4,10 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 use serde_json::Value;
+use xray_thm::{ThmFile, ThmGroupFile, ThmObjectFile, ThmSoundFile};
 use xrf_cli_core::command::CommandResult;
 use xrf_cli_core::command::command_testing::run_command_for_result;
 use xrf_testing::GeneratedResources;
-use xrf_thm::{ThmFile, ThmGroupFile, ThmObjectFile, ThmSoundFile};
 
 use crate::info::command::InfoCommand;
 use crate::tests::fixtures::{group_thumbnail, object_thumbnail, raw_chunk, sound_thumbnail, texture_descriptor};

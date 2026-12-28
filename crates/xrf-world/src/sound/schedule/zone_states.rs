@@ -1,5 +1,5 @@
+use xray_spawn::SpawnId;
 use xrf_renderer_contract::RenderMotionPose;
-use xrf_spawn::SpawnId;
 
 use crate::level::effects::campfire_frame::CampfireFrame;
 

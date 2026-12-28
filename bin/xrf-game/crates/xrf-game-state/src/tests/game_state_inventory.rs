@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use xray_spawn::{ClsId, SpawnId};
 use xrf_game_inventory::{
   InventoryCommand, InventoryConfig, InventoryMut, InventoryRefusal, ItemDefinition, ItemDefinitions, ItemPlace,
 };
@@ -7,7 +8,6 @@ use xrf_game_loop::{LoopOutcome, LoopState};
 use xrf_game_movement::MovementCamera;
 use xrf_game_objects::{ObjectId, ObjectRecord};
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, SpawnId};
 
 use crate::fixtures::fixture_states::{
   SPAWN_LEVEL, geometry_of, navigation_grid, player_control, player_id, record, state, static_data_mut, world_command,

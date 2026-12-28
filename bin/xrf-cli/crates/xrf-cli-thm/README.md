@@ -13,7 +13,7 @@ The `thm` commands of `xrf-cli`, for THM thumbnails. All but `info` work on text
 `bump-alignment` measures every texture set whose descriptor declares a bump. Mismatches are counted and do not fail the
 command.
 
-`xrf-thm` reads and writes descriptors, `xrf-dds` decodes textures, `xrf-material` finds textures as the renderer does,
+`xray-thm` reads and writes descriptors, `xrf-dds` decodes textures, `xrf-material` finds textures as the renderer does,
 and `xrf-texture` measures how closely a bump follows its diffuse. This crate owns the arguments, the reports and the
 `bump-alignment` survey.
 

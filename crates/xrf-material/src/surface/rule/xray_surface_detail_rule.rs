@@ -1,4 +1,4 @@
-use xrf_shaders::{ShaderBlender, ShaderBlenderClass};
+use xray_shaders::{ShaderBlender, ShaderBlenderClass};
 
 /// Source of the detail texture that a blender class binds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

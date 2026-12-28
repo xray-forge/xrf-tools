@@ -1,4 +1,4 @@
-use xrf_spawn::SpawnId;
+use xray_spawn::SpawnId;
 
 /// Source of a placed particle system and the effects or groups it plays, by their names in `particles.xr`.
 #[derive(Clone, Debug, PartialEq, Eq)]

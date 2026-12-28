@@ -1,8 +1,8 @@
 use uuid::Uuid;
-use xrf_chunk::AiNodePosition;
+use xray_chunk::AiNodePosition;
+use xray_level::{BuildAimapFile, BuildAimapNode, BuildAimapParams, LevelAiIdentity, LevelAiNode, LevelAiVersion};
 use xrf_error::XrfResult;
 use xrf_job::JobHandle;
-use xrf_level::{BuildAimapFile, BuildAimapNode, BuildAimapParams, LevelAiIdentity, LevelAiNode, LevelAiVersion};
 use xrf_math::{Aabb, EPS_L, Vector3d};
 
 use crate::ai::ai_map::AiMap;
@@ -173,7 +173,7 @@ fn keeps_the_replaced_identity_while_the_graph_stands() -> XrfResult {
   let mut changed: Vec<LevelAiNode> = nodes(&replaced);
 
   changed[0].links[2] = (1 << LevelAiVersion::CsCop.get_link_bits()) - 1;
-  replaced.nodes = xrf_level::LevelAiNodes::from_nodes(LevelAiVersion::CsCop, &changed)?;
+  replaced.nodes = xray_level::LevelAiNodes::from_nodes(LevelAiVersion::CsCop, &changed)?;
 
   let derived: AiMapCompilation = compile(Some(replaced.get_identity()))?;
 

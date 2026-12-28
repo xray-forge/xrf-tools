@@ -1,7 +1,7 @@
 use serde::Serialize;
+use xray_spawn::SpawnId;
 use xrf_game_graph::GraphVertexId;
 use xrf_game_objects::{ObjectRecord, ObjectScheduleKind, ObjectSwitching};
-use xrf_spawn::SpawnId;
 
 use crate::read::inspect::game_inspect_damage_model_reading::GameInspectDamageModelReading;
 use crate::read::inspect::game_inspect_inventory::GameInspectInventory;

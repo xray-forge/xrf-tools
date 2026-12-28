@@ -1,9 +1,9 @@
 use std::path::{Path, PathBuf};
 
+use xray_gamemtl::GameMtlFile;
 use xrf_collections::HashSet;
 use xrf_error::XrfResult;
 use xrf_extension::XrayExtension;
-use xrf_gamemtl::GameMtlFile;
 use xrf_job::parallel::prelude::*;
 use xrf_ltx::Ltx;
 use xrf_vfs::{XrayAsset, XrayAssetType, XrayLogicalPath};

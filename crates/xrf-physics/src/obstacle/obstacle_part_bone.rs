@@ -1,5 +1,5 @@
+use xray_skeleton::{SkeletonBoneShape, SkeletonBoneShapeKind};
 use xrf_math::glam::{Mat4, Quat, Vec3};
-use xrf_skeleton::{SkeletonBoneShape, SkeletonBoneShapeKind};
 
 use crate::obstacle::obstacle_part::ObstaclePart;
 

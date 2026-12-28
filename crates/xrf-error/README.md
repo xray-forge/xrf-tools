@@ -61,7 +61,7 @@ assert!(matches!(read_header(3, &[1, 2]), Err(XrfError::Invalid { .. })));
 ## Choose a variant
 
 Match on the variant when behavior depends on the cause; the `Display` text is for people. When callers must tell more
-causes apart, define a domain error type, such as `xrf_shaders::XrayShaderLoadError`, which separates a missing include
+causes apart, define a domain error type, such as `xray_shaders::XrayShaderLoadError`, which separates a missing include
 from a cycle.
 
 | Variant         | Meaning                                                                         |

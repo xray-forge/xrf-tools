@@ -42,7 +42,7 @@ export enum EXrayExtension {
   LTX = "ltx",
   LUA = "lua",
   MD = "md",
-  /** Editable object of the SDK, the source of an OGF; `xrf-object-rawdata` compiles and decompiles it. */
+  /** Editable object of the SDK, the source of an OGF; `xray-object-rawdata` compiles and decompiles it. */
   OBJECT = "object",
   OGF = "ogf",
   OGG = "ogg",

@@ -3,11 +3,11 @@ use std::fmt;
 use std::sync::Arc;
 
 use oxijolt::{CompoundChild, DroppedTriangles, MeshSettings, Quat, Shape, Vec3};
+use xray_gamemtl::{GameMtlFile, GameMtlMaterial};
+use xray_level::{LevelCformFace, LevelCformGeometry};
 use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
-use xrf_gamemtl::{GameMtlFile, GameMtlMaterial};
 use xrf_job::parallel::prelude::*;
-use xrf_level::{LevelCformFace, LevelCformGeometry};
 use xrf_math::{Aabb, Vector3d};
 
 use crate::level::face_kind::FaceKind;

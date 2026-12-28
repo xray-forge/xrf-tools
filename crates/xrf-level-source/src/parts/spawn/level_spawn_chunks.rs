@@ -1,4 +1,4 @@
-use xrf_chunk::{ChunkReader, InMemoryChunkDataSource};
+use xray_chunk::{ChunkReader, InMemoryChunkDataSource};
 use xrf_error::{XrfError, XrfResult};
 use xrf_vfs::{XrayLogicalPath, XraySearch};
 

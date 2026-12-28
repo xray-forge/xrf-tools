@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_level::LevelEnvModifier;
+use xray_level::LevelEnvModifier;
 
 use crate::objects::LevelSoundWindow;
 

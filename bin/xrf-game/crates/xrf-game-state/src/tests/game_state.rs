@@ -1,6 +1,7 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use xray_spawn::{ClsId, SpawnId};
 use xrf_collections::BTreeMap;
 use xrf_game_animation::{AnimationConfig, CreatureGait, CreatureGaits};
 use xrf_game_contract::{MovementAction, MovementHeading, MovementInputKind};
@@ -14,7 +15,6 @@ use xrf_game_objects::{
 };
 use xrf_game_world::GameWorld;
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, SpawnId};
 
 use crate::fixtures::fixture_states::{
   ARRIVAL, ARRIVAL_NODE, LEVEL, NEXT_LEVEL, SPAWN_LEVEL, assert_near, holds_player, latest_frame, navigation_grid,

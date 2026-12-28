@@ -1,10 +1,10 @@
 use std::ops::RangeInclusive;
 
-use xrf_job::parallel::prelude::*;
-use xrf_level::{
+use xray_level::{
   DETAIL_SLOT_METERS, DetailModel, LevelCformFace, LevelCformGeometry, LevelDetailsFile, LevelDetailsHeader,
   LevelDetailsSlot,
 };
+use xrf_job::parallel::prelude::*;
 use xrf_math::{Aabb, Vector3d};
 
 use crate::data::details::details_description::DetailsDescription;

@@ -1,0 +1,143 @@
+use serde::{Deserialize, Serialize};
+use xray_chunk::{ChunkFieldReader, ChunkFieldWriter};
+use xrf_error::{XrfError, XrfResult};
+use xrf_ltx::{LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
+
+use crate::data::alife::inherited::alife_object_item::AlifeObjectItem;
+use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+use crate::data::alife::packet::spawn_layout::SpawnLayout;
+use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
+
+/// A torch, `CSE_ALifeItemTorch`: an item whose update packet ends with a flags byte.
+#[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AlifeObjectItemTorch {
+  pub base: AlifeObjectItem,
+  /// `eTorchActive`, `eNightVisionActive` and `eAttached` in the three low bits.
+  pub update_flags: u8,
+}
+
+impl AlifeObjectItemTorch {
+  /// `eTorchActive`: the light is on.
+  pub const FLAG_ACTIVE: u8 = 1 << 0;
+  /// `eNightVisionActive`: the night vision is on.
+  pub const FLAG_NIGHT_VISION_ACTIVE: u8 = 1 << 1;
+  /// `eAttached`: the torch is attached to its owner's head.
+  pub const FLAG_ATTACHED: u8 = 1 << 2;
+}
+
+impl AlifePacketsReadWrite for AlifeObjectItemTorch {
+  fn set_spawned_update(&mut self, header: &SpawnPacketHeader) {
+    self.base.set_spawned_update(header);
+  }
+
+  /// Reads a torch from both packets.
+  fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult<Self> {
+    Ok(Self {
+      base: AlifeObjectItem::read(spawn, update, layout)?,
+      update_flags: update.read_u8()?,
+    })
+  }
+
+  /// Writes a torch into both packets.
+  fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
+    &self,
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult {
+    self.base.write(spawn, update, layout)?;
+    update.write_u8(self.update_flags)?;
+
+    Ok(())
+  }
+
+  /// Imports a torch from its LTX section.
+  fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
+    let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
+      XrfError::invalid(format!(
+        "ALife object '{}' should be defined in ltx file ({})",
+        section_name,
+        file!()
+      ))
+    })?;
+
+    Ok(Self {
+      base: AlifeObjectItem::import(section_name, ltx, layout)?,
+      update_flags: section.read_field("item_torch.update_flags")?,
+    })
+  }
+
+  /// Exports the object into its LTX section.
+  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
+    self.base.export(section_name, ltx, layout)?;
+
+    ltx
+      .with_section(section_name)
+      .set("item_torch.update_flags", self.update_flags);
+
+    Ok(())
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use xrf_error::{MapXrfErr, XrfResult};
+  use xrf_ltx::Ltx;
+  use xrf_math::Vector3d;
+
+  use crate::data::alife::inherited::alife_object_item::AlifeObjectItem;
+  use crate::data::alife::inherited::alife_object_item_torch::AlifeObjectItemTorch;
+  use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+  use crate::data::alife::packet::spawn_layout::SpawnLayout;
+
+  fn new_object() -> AlifeObjectItemTorch {
+    AlifeObjectItemTorch {
+      base: AlifeObjectItem::new_mock(Vector3d::new(5.0, -1.5, 12.25)),
+      update_flags: AlifeObjectItemTorch::FLAG_ACTIVE | AlifeObjectItemTorch::FLAG_ATTACHED,
+    }
+  }
+
+  // The flags byte follows the item's physics state.
+  #[test]
+  fn test_read_write() -> XrfResult {
+    let original: AlifeObjectItemTorch = new_object();
+
+    assert_eq!(original.read_back(SpawnLayout::CALL_OF_PRIPYAT)?, (52, 55, original));
+
+    Ok(())
+  }
+
+  #[test]
+  fn test_import_export() -> XrfResult {
+    let original: AlifeObjectItemTorch = new_object();
+    let mut ltx: Ltx = Ltx::new();
+
+    original.export("data", &mut ltx, SpawnLayout::CALL_OF_PRIPYAT)?;
+
+    assert_eq!(
+      AlifeObjectItemTorch::import("data", &ltx, SpawnLayout::CALL_OF_PRIPYAT)?,
+      original
+    );
+
+    Ok(())
+  }
+
+  #[test]
+  fn test_serialize_deserialize() -> XrfResult {
+    let original: AlifeObjectItemTorch = new_object();
+
+    assert_eq!(
+      serde_json::from_str::<AlifeObjectItemTorch>(&serde_json::to_string(&original).map_serialization_err()?)
+        .map_serialization_err()?,
+      original
+    );
+
+    Ok(())
+  }
+}

@@ -1,5 +1,5 @@
-use xrf_ogf::fixtures::OgfSkeletonFixture;
-use xrf_ogf::{OgfFile, OgfIkDataChunk};
+use xray_ogf::fixtures::OgfSkeletonFixture;
+use xray_ogf::{OgfFile, OgfIkDataChunk};
 
 use crate::data::visual::skeleton::visual_rest_pose::VisualRestPose;
 use crate::data::visual::skeleton::visual_transform::VisualTransform;

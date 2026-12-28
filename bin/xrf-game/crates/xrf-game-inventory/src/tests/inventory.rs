@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
+use xray_spawn::ClsId;
 use xrf_game_graph::GraphVertexId;
 use xrf_game_objects::{ObjectAmmo, ObjectId, ObjectItem, ObjectPlace, ObjectRegistry};
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
 
 use crate::inventory::inventory_config::InventoryConfig;
 use crate::inventory::inventory_refusal::InventoryRefusal;

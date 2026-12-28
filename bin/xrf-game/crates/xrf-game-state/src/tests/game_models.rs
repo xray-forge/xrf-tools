@@ -2,12 +2,12 @@
 
 use std::fmt::Debug;
 
+use xray_spawn::{ClsId, SpawnId};
 use xrf_game_contract::WeaponCommand;
 use xrf_game_inventory::InventoryCommand;
 use xrf_game_loop::LoopModelRead;
 use xrf_game_objects::{ObjectBox, ObjectId, ObjectPlace, ObjectRecord};
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, SpawnId};
 
 use crate::fixtures::combat_fixtures::{add_shooter, arm, armed_state};
 use crate::fixtures::fixture_states::{LEVEL, player_control, player_id, record, world_command};

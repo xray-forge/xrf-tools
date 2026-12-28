@@ -1,4 +1,8 @@
-use xrf_chunk::{ChunkReader, InMemoryChunkDataSource};
+use xray_chunk::{ChunkReader, InMemoryChunkDataSource};
+use xray_spawn::{
+  GameVertexId, Patrol, PatrolLink, PatrolPoint, SpawnFile, SpawnGraphsChunk, SpawnHeaderChunk, SpawnPatrolsChunk,
+  U32Bytes,
+};
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_graph::{
   GamePatrolBuilder, GamePatrolLink, GamePatrolPoint, GamePatrols, GraphEdge, GraphLevel, GraphVertex, GraphVertexId,
@@ -6,10 +10,6 @@ use xrf_game_graph::{
 };
 use xrf_game_state::GameSpawn;
 use xrf_math::glam::Vec3;
-use xrf_spawn::{
-  GameVertexId, Patrol, PatrolLink, PatrolPoint, SpawnFile, SpawnGraphsChunk, SpawnHeaderChunk, SpawnPatrolsChunk,
-  U32Bytes,
-};
 
 /// Reader of X-Ray's world files into the game's own model.
 pub struct WorldImport;

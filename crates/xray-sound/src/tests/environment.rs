@@ -1,4 +1,4 @@
-use xrf_chunk::ChunkWriter;
+use xray_chunk::ChunkWriter;
 use xrf_error::XrfResult;
 
 use crate::environment::eax_environment::EaxEnvironment;

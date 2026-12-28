@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
+use xray_gamemtl::GameMtlFile;
 use xrf_cache::DerivedDataCache;
 use xrf_game_state::GameDefinitions;
-use xrf_gamemtl::GameMtlFile;
 
 use crate::host::game_configs::GameConfigs;
 use crate::host::game_file_system::GameFileSystem;

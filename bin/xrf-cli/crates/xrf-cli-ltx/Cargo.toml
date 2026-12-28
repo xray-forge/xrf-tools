@@ -26,8 +26,8 @@ xrf-units = { workspace = true }
 xrf-vfs = { workspace = true }
 
 [dev-dependencies]
-xrf-testing = { workspace = true }
 xrf-cli-core = { workspace = true, features = ["testing"] }
+xrf-testing = { workspace = true }
 
 [lints]
 workspace = true

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
+import { LevelBuildReport } from "@xrf/ipc/types/xray-level-rawdata";
 import { LevelCompileReport } from "@xrf/ipc/types/xrf-level-compiler";
-import { LevelBuildReport } from "@xrf/ipc/types/xrf-level-rawdata";
 
 import { describeBuildHeadline } from "./describe-build-headline";
 

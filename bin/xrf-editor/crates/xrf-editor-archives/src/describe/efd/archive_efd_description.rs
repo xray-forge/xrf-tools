@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_efd::{EfdFile, EfdVariable};
+use xray_efd::{EfdFile, EfdVariable};
 use xrf_error::XrfResult;
 
 use crate::describe::efd::archive_efd_pattern::ArchiveEfdPattern;

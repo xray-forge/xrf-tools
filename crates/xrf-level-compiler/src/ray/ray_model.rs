@@ -1,6 +1,6 @@
+use xray_level::BuildCformFile;
 use xrf_error::XrfResult;
 use xrf_geometry::BvhTracer;
-use xrf_level::BuildCformFile;
 
 use crate::compile::level_compile_context::LevelCompileContext;
 use crate::ray::ray_scene::RayScene;

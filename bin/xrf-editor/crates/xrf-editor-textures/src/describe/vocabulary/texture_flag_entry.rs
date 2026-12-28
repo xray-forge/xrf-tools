@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_thm::ThmTextureFlag;
+use xray_thm::ThmTextureFlag;
 
 /// Named bit of the `STextureParams` flag word.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

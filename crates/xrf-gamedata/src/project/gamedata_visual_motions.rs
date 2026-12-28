@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
-use xrf_chunk::ChunkReader;
+use xray_chunk::ChunkReader;
+use xray_ogf::OgfFile;
+use xray_omf::OmfFile;
 use xrf_collections::BTreeSet;
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::JobHandle;
-use xrf_ogf::OgfFile;
-use xrf_omf::OmfFile;
 use xrf_vfs::XrayAssetType;
 
 use crate::project::gamedata_project::GamedataProject;

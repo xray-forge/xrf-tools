@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_spawn::SpawnFile;
+use xray_spawn::SpawnFile;
 
 use crate::info::spawn_graph_report::SpawnGraphReport;
 

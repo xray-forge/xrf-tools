@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_spawn::SpawnHeaderChunk;
+use xray_spawn::SpawnHeaderChunk;
 
 use crate::describe::source::ArchiveEntryReader;
 use crate::describe::spawn::archive_spawn_section::ArchiveSpawnSection;

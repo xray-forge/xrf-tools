@@ -1,6 +1,6 @@
 use serde::Serialize;
+use xray_level::DetailModel;
 use xrf_error::XrfResult;
-use xrf_level::DetailModel;
 use xrf_vfs::XrayAssetType;
 
 use crate::describe::description::{ArchiveBounds, ArchiveReference};

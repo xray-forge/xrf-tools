@@ -2,10 +2,10 @@ use std::path::PathBuf;
 
 use serde_json::json;
 use uuid::Uuid;
+use xray_spawn::SpawnFile;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::{SessionId, SessionScope, SessionScopes};
 use xrf_job::ExecutionRequest;
-use xrf_spawn::SpawnFile;
 use xrf_testing::GeneratedResources;
 
 use crate::file::{SpawnChunk, SpawnChunkKind, SpawnFiles, SpawnSession};

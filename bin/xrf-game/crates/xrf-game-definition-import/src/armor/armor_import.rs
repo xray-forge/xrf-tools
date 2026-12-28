@@ -1,6 +1,6 @@
+use xray_spawn::AlifeClass;
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
 use xrf_game_health::ArmorDefinition;
-use xrf_spawn::AlifeClass;
 
 use crate::import::config_reader::ConfigReader;
 use crate::import::config_section::ConfigSection;

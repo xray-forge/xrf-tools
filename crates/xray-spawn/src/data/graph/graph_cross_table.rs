@@ -1,0 +1,376 @@
+use std::io::Write;
+
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+use xray_chunk::{
+  CHUNK_SIZE_FIELD_SIZE, ChunkDataSource, ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkSizePackedIterator,
+  ChunkWriter, XrayRead, XrayWrite,
+};
+use xrf_bytes::FormatWidth;
+use xrf_error::{XrfError, XrfResult};
+
+use crate::data::graph::graph_cross_table_cell::GraphCrossTableCell;
+
+/// Cross table of one level, `CGameLevelCrossTable`: a header naming the level and the game graph it was built for,
+/// then one cell per AI node in node order.
+#[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GraphCrossTable {
+  pub version: u32,
+  /// AI node count of the level, equal to the number of cells.
+  pub nodes_count: u32,
+  /// Game vertex count of the level.
+  pub vertices_count: u32,
+  pub level_guid: Uuid,
+  pub game_guid: Uuid,
+  #[serde(skip)] // A cell a node: millions on a level, no use in JSON.
+  pub cells: Vec<GraphCrossTableCell>,
+}
+
+impl GraphCrossTable {
+  /// Size of the header: version, both counts and both GUIDs.
+  pub const HEADER_SIZE: u64 = 4 + 4 + 4 + 16 + 16;
+
+  /// Imports the cross tables from the bytes of a separate `.gct` file. An empty file, as exported for a graph without
+  /// levels, holds none.
+  pub fn import_list(bytes: &[u8]) -> XrfResult<Vec<Self>> {
+    if bytes.is_empty() {
+      return Ok(Vec::new());
+    }
+
+    Self::read_list(&mut ChunkReader::from_bytes(bytes)?)
+  }
+
+  /// Exports the cross tables as the bytes of a separate `.gct` file.
+  pub fn export_list(cross_tables: &[Self], file: &mut dyn Write) -> XrfResult {
+    let mut writer: ChunkWriter = ChunkWriter::new();
+
+    Self::write_list(&mut writer, cross_tables)?;
+    writer.flush_raw_into(file)
+  }
+
+  /// Returns the size of the table written by [`ChunkReadWrite::write`]: the header, then a cell per node.
+  pub fn get_serialized_size(&self) -> usize {
+    Self::HEADER_SIZE as usize + self.cells.len() * GraphCrossTableCell::SIZE
+  }
+}
+
+impl ChunkReadWriteList for GraphCrossTable {
+  /// Reads the cross tables from the chunk.
+  fn read_list<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Vec<Self>> {
+    let mut cross_tables: Vec<Self> = Vec::new();
+
+    for cross_table_reader in ChunkSizePackedIterator::from_current(reader) {
+      let mut cross_table_reader: ChunkReader<D> = cross_table_reader?;
+
+      cross_tables.push(cross_table_reader.read_xr()?);
+      cross_table_reader.ensure_read("Expect cross table chunk to be ended")?;
+    }
+
+    Ok(cross_tables)
+  }
+
+  /// Writes the cross tables into the chunk, each table after its size, which counts its own four bytes.
+  fn write_list(writer: &mut ChunkWriter, cross_tables: &[Self]) -> XrfResult {
+    for table in cross_tables {
+      writer.write_u32(u32::narrow(
+        table.get_serialized_size() + CHUNK_SIZE_FIELD_SIZE as usize,
+        "graph cross table",
+      )?)?;
+      table.write(writer)?;
+    }
+
+    Ok(())
+  }
+}
+
+impl ChunkReadWrite for GraphCrossTable {
+  /// Reads a cross table, refusing one without exactly one cell per node.
+  fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
+    let version: u32 = reader.read_u32()?;
+    let nodes_count: u32 = reader.read_u32()?;
+    let vertices_count: u32 = reader.read_u32()?;
+    let level_guid: Uuid = Uuid::from_u128(reader.read_u128()?);
+    let game_guid: Uuid = Uuid::from_u128(reader.read_u128()?);
+    let remaining: u64 = reader.read_bytes_remain();
+
+    if remaining != u64::from(nodes_count) * GraphCrossTableCell::SIZE as u64 {
+      return Err(XrfError::invalid(format!(
+        "Cross table of level {level_guid} declares {nodes_count} nodes but holds {remaining} bytes of cells"
+      )));
+    }
+
+    let cells: Vec<GraphCrossTableCell> = reader.read_records(nodes_count.into(), "graph cross table cells")?;
+
+    Ok(Self {
+      version,
+      nodes_count,
+      vertices_count,
+      level_guid,
+      game_guid,
+      cells,
+    })
+  }
+
+  /// Writes a cross table, refusing one without exactly one cell per node.
+  fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
+    XrfError::ensure_length(&self.cells, self.nodes_count as usize, "Cross table cells")?;
+
+    writer.write_u32(self.version)?;
+    writer.write_u32(self.nodes_count)?;
+    writer.write_u32(self.vertices_count)?;
+    writer.write_u128(self.level_guid.as_u128())?;
+    writer.write_u128(self.game_guid.as_u128())?;
+    writer.write_records(&self.cells)
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use std::io::{Seek, SeekFrom, Write, read_to_string};
+
+  use serde_json::to_string_pretty;
+  use uuid::{Uuid, uuid};
+  use xray_chunk::{
+    ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkRecord, ChunkWriter, InMemoryChunkDataSource,
+  };
+  use xrf_error::{MapXrfErr, XrfResult};
+  use xrf_fs::File;
+  use xrf_testing::{FileSlice, GeneratedResources};
+
+  use crate::data::graph::game_vertex_id::GameVertexId;
+  use crate::data::graph::graph_cross_table::GraphCrossTable;
+  use crate::data::graph::graph_cross_table_cell::GraphCrossTableCell;
+
+  fn table(level_guid: Uuid, game_guid: Uuid, nodes_count: u32, vertices_count: u32) -> GraphCrossTable {
+    GraphCrossTable {
+      version: 16,
+      nodes_count,
+      vertices_count,
+      level_guid,
+      game_guid,
+      cells: (0..nodes_count)
+        .map(|node| GraphCrossTableCell::new(GameVertexId(node % 7), node as f32 * 0.7).expect("a stored vertex id"))
+        .collect(),
+    }
+  }
+
+  #[test]
+  fn test_read_write_list() -> XrfResult {
+    let filename: String = String::from("read_write_list.chunk");
+    let mut writer: ChunkWriter = ChunkWriter::new();
+
+    let original: Vec<GraphCrossTable> = vec![
+      table(
+        uuid!("78e55023-10b1-426f-9247-bb680e5fe0b7"),
+        uuid!("78e55023-10b1-426f-9247-bb680e5fe0b7"),
+        5,
+        35,
+      ),
+      table(
+        uuid!("cce55023-10b1-426f-9247-bb680e5fe0b7"),
+        uuid!("dde55023-10b1-426f-9247-bb680e5fe0b7"),
+        3,
+        345,
+      ),
+      table(
+        uuid!("aa125023-10b1-426f-9247-bb680e5fe0b7"),
+        uuid!("bbe55023-10b1-426f-9247-bb680e5fe0b7"),
+        0,
+        345,
+      ),
+    ];
+
+    GraphCrossTable::write_list(&mut writer, &original)?;
+
+    assert_eq!(writer.bytes_written(), 3 * (4 + 44) + 8 * 6);
+
+    writer.flush_chunk_into(
+      &mut GeneratedResources::overwrite(&GeneratedResources::sample_name(file!(), &filename))?,
+      0,
+    )?;
+
+    let file: FileSlice = GeneratedResources::open_slice(&GeneratedResources::sample_name(file!(), &filename))?;
+    let mut reader: ChunkReader = ChunkReader::from_slice(file)?
+      .read_child_by_index(0)
+      .expect("0 index chunk to exist");
+
+    assert_eq!(GraphCrossTable::read_list(&mut reader)?, original);
+
+    Ok(())
+  }
+
+  #[test]
+  fn test_read_write() -> XrfResult {
+    let mut writer: ChunkWriter = ChunkWriter::new();
+    let original: GraphCrossTable = table(
+      uuid!("78e55023-10b1-426f-9247-bb680e5fe0b7"),
+      uuid!("78e55023-10b1-426f-9247-bb680e5fe0b7"),
+      11,
+      4000,
+    );
+
+    original.write(&mut writer)?;
+
+    assert_eq!(writer.bytes_written(), 44 + 11 * 6);
+    assert_eq!(
+      GraphCrossTable::read(&mut ChunkReader::from_bytes(&writer.buffer)?)?,
+      original
+    );
+
+    Ok(())
+  }
+
+  #[test]
+  fn refuses_to_write_cells_other_than_one_a_node() {
+    let mut cross_table: GraphCrossTable = table(Uuid::nil(), Uuid::nil(), 4, 1);
+
+    cross_table.nodes_count = 5;
+
+    let error: String = cross_table
+      .write(&mut ChunkWriter::new())
+      .expect_err("expect four cells for five nodes to be refused")
+      .to_string();
+
+    assert!(
+      error.contains("Cross table cells: expected 5 items, found 4"),
+      "Unexpected error: {error}"
+    );
+  }
+
+  #[test]
+  fn refuses_to_read_cells_other_than_one_a_node() -> XrfResult {
+    let mut writer: ChunkWriter = ChunkWriter::new();
+
+    table(Uuid::nil(), Uuid::nil(), 4, 1).write(&mut writer)?;
+
+    // The node count raised from 4 to 5 over the same four cells.
+    writer.buffer[4] = 5;
+
+    let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&writer.buffer)?;
+    let error: String = GraphCrossTable::read(&mut reader)
+      .expect_err("expect five nodes over four cells to be refused")
+      .to_string();
+
+    assert!(
+      error.contains("declares 5 nodes but holds 24 bytes"),
+      "Unexpected error: {error}"
+    );
+
+    Ok(())
+  }
+
+  #[test]
+  fn refuses_to_read_a_partial_cell() -> XrfResult {
+    let mut writer: ChunkWriter = ChunkWriter::new();
+
+    table(Uuid::nil(), Uuid::nil(), 4, 1).write(&mut writer)?;
+    writer.buffer.extend_from_slice(&[0, 0, 0]);
+
+    let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&writer.buffer)?;
+    let error: String = GraphCrossTable::read(&mut reader)
+      .expect_err("expect four nodes over four and a half cells to be refused")
+      .to_string();
+
+    assert!(
+      error.contains("declares 4 nodes but holds 27 bytes"),
+      "Unexpected error: {error}"
+    );
+
+    Ok(())
+  }
+
+  // The distance of an unreached cell is `u32::MAX` as a float: a NaN whose bits must survive.
+  fn ensure_table_agrees_with_cells() -> XrfResult {
+    let mut original: GraphCrossTable = table(Uuid::nil(), Uuid::nil(), 5, 300);
+
+    original.cells[1] = GraphCrossTableCell::new(GameVertexId(0x1234), 0.7)?;
+    original.cells[3].distance = f32::from_bits(u32::MAX);
+    original.cells[4].distance = -0.0;
+
+    let mut table_writer: ChunkWriter = ChunkWriter::new();
+
+    original.write(&mut table_writer)?;
+
+    let cells: Vec<u8> = original.cells.iter().flat_map(ChunkRecord::encode).collect();
+
+    assert_eq!(
+      &table_writer.buffer[GraphCrossTable::HEADER_SIZE as usize..],
+      cells.as_slice()
+    );
+
+    let read: GraphCrossTable = GraphCrossTable::read(&mut ChunkReader::from_bytes(&table_writer.buffer)?)?;
+    let bits = |cell: &GraphCrossTableCell| (cell.get_game_vertex_id(), cell.distance.to_bits());
+
+    assert_eq!(read.cells.len(), original.cells.len());
+
+    for ((cell, expected), bytes) in read
+      .cells
+      .iter()
+      .zip(&original.cells)
+      .zip(cells.as_chunks::<{ GraphCrossTableCell::SIZE }>().0)
+    {
+      assert_eq!(bits(cell), bits(&GraphCrossTableCell::decode(bytes)));
+      assert_eq!(bits(cell), bits(expected));
+    }
+
+    Ok(())
+  }
+
+  #[test]
+  fn reads_and_writes_cells_as_each_cell_does() -> XrfResult {
+    ensure_table_agrees_with_cells()
+  }
+
+  #[test]
+  fn test_import_export() -> XrfResult {
+    let original: Vec<GraphCrossTable> = vec![
+      table(
+        uuid!("78e55023-10b1-426f-9247-bb680e5fe0b7"),
+        uuid!("78e55023-10b1-426f-9247-bb680e5fe0b7"),
+        23,
+        62,
+      ),
+      table(
+        uuid!("cce55023-10b1-426f-9247-bb680e5fe0b7"),
+        uuid!("dde55023-10b1-426f-9247-bb680e5fe0b7"),
+        22,
+        52,
+      ),
+    ];
+
+    let mut bytes: Vec<u8> = Vec::new();
+
+    GraphCrossTable::export_list(&original, &mut bytes)?;
+
+    assert_eq!(GraphCrossTable::import_list(&bytes)?, original);
+
+    Ok(())
+  }
+
+  #[test]
+  fn test_serialize_deserialize() -> XrfResult {
+    let original: GraphCrossTable = table(
+      uuid!("78e55023-10b1-426f-9247-bb680e5fe0b7"),
+      uuid!("89e55024-10b1-426f-9247-bb680e5fe0b8"),
+      0,
+      26324,
+    );
+
+    let mut file: File =
+      GeneratedResources::overwrite(&GeneratedResources::sample_name(file!(), "serialize_deserialize.json"))?;
+
+    file.write_all(to_string_pretty(&original).map_serialization_err()?.as_bytes())?;
+    file.seek(SeekFrom::Start(0))?;
+
+    let serialized: String = read_to_string(&mut file)?;
+
+    assert_eq!(
+      original,
+      serde_json::from_str::<GraphCrossTable>(&serialized).map_serialization_err()?
+    );
+
+    Ok(())
+  }
+}

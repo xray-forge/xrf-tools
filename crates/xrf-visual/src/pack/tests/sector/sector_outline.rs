@@ -1,6 +1,6 @@
 //! Tests of sector outlines, taken from what the visuals declare.
 
-use xrf_level::LevelVisualsChunk;
+use xray_level::LevelVisualsChunk;
 
 use crate::data::sector::sector_outline::SectorOutline;
 use crate::data::visual::bounds::visual_bounds::VisualBounds;

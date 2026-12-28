@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_editable_level::{EditableLightObject, EditableSceneObject};
+use xray_editable_level::{EditableLightObject, EditableSceneObject};
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::session::{SessionChange, SessionPart, SessionRootChange, SessionSnapshot};
 use xrf_vfs::{XraySearch, XrayTransaction};

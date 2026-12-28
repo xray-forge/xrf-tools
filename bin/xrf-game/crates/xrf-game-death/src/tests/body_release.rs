@@ -3,11 +3,11 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use xray_spawn::ClsId;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, TeleportCause};
 use xrf_ltx::{Ltx, LtxResolution};
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
 
 use crate::loot::death_loot_config::DeathLootConfig;
 use crate::release::body_release::BodyRelease;

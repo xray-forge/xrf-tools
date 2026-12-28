@@ -1,8 +1,8 @@
 use std::ops::{ControlFlow, Range};
 
+use xray_level::LevelLightRole;
 use xrf_geometry::TraceHit;
 use xrf_job::parallel::join;
-use xrf_level::LevelLightRole;
 use xrf_math::glam::Vec3;
 
 use crate::light::lightmap::chart::light_chart::LightChart;

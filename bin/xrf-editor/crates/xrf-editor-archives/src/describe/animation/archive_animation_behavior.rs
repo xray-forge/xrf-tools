@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_animation_envelope::AnimationBehavior;
+use xray_animation_envelope::AnimationBehavior;
 
 /// Behaviour of a channel outside its keys, `BEH_*` (`xrCore/Animation/Envelope.hpp`).
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -39,7 +39,7 @@ impl ArchiveAnimationBehavior {
 
 #[cfg(test)]
 mod tests {
-  use xrf_animation_envelope::AnimationBehavior;
+  use xray_animation_envelope::AnimationBehavior;
 
   use super::ArchiveAnimationBehavior;
 

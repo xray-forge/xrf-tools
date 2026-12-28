@@ -1,14 +1,14 @@
 use std::path::Path;
 
 use uuid::{Uuid, uuid};
-use xrf_chunk::ChunkWriter;
-use xrf_error::XrfResult;
-use xrf_math::Vector3d;
-use xrf_spawn::{
+use xray_chunk::ChunkWriter;
+use xray_spawn::{
   AlifeGraphPoint, AlifeObject, AlifeObjectInherited, ClsId, GraphHeader, LevelSpawnFile, LevelSpawnObject,
   SpawnALifeSpawnsChunk, SpawnArtefactSpawnsChunk, SpawnFile, SpawnGraphsChunk, SpawnHeaderChunk, SpawnId,
   SpawnPacketHeader, SpawnPatrolsChunk,
 };
+use xrf_error::XrfResult;
+use xrf_math::Vector3d;
 
 /// Creates an empty game spawn: no objects, levels, artefact points, patrols or graph vertices.
 pub(crate) fn new_game_spawn() -> SpawnFile {

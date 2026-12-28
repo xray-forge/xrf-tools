@@ -4,9 +4,9 @@ import { AsyncState } from "@xrf/async";
 import { XrfApplicationError } from "@xrf/errors";
 import { cancelFlow, LatestFlow, LeadingFlow, TFlow } from "@xrf/flow";
 import { spawnCommands } from "@xrf/ipc/commands/spawn";
+import { SpawnHeaderChunk } from "@xrf/ipc/types/xray-spawn";
 import { ESpawnChunkKind, SpawnChunk, SpawnSessionDescriptor } from "@xrf/ipc/types/xrf-editor-spawn";
 import { SessionId, SessionSnapshot } from "@xrf/ipc/types/xrf-session";
-import { SpawnHeaderChunk } from "@xrf/ipc/types/xrf-spawn";
 import { Logger } from "@xrf/logging";
 import { AnyObject, Nullable } from "@xrf/types";
 

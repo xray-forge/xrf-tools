@@ -1,6 +1,6 @@
-use xrf_chunk::{ChunkReader, InMemoryChunkDataSource};
+use xray_chunk::{ChunkReader, InMemoryChunkDataSource};
+use xray_level::{LevelFile, LevelVisualsChunk};
 use xrf_error::{XrfError, XrfResult};
-use xrf_level::{LevelFile, LevelVisualsChunk};
 use xrf_vfs::XraySearch;
 
 use crate::level::LevelSource;

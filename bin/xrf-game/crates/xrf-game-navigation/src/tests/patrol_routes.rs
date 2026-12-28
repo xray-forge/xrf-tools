@@ -1,12 +1,12 @@
 use std::sync::Arc;
 
+use xray_spawn::ClsId;
 use xrf_collections::BTreeSet;
 use xrf_game_graph::{GamePatrol, GamePatrols};
 use xrf_game_objects::{ObjectId, ObjectPlace};
 use xrf_game_world::{Online, Store};
 use xrf_math::glam::Vec3;
 use xrf_random::{RandomAddress, RandomStream};
-use xrf_spawn::ClsId;
 
 use crate::goal::move_goal::MoveGoal;
 use crate::goal::move_status::MoveStatus;

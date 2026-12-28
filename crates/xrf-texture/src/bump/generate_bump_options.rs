@@ -1,9 +1,9 @@
 use std::path::PathBuf;
 
 use image::RgbaImage;
+use xray_thm::ThmBumpChunk;
 use xrf_dds::{DdsMipFilter, Quality};
 use xrf_job::JobHandle;
-use xrf_thm::ThmBumpChunk;
 
 use crate::bump::generate_bump_format::GenerateBumpFormat;
 use crate::bump::generate_bump_gloss::GenerateBumpGloss;

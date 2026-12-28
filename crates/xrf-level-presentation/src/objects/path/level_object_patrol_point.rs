@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_spawn::{GameVertexId, PatrolPoint};
+use xray_spawn::{GameVertexId, PatrolPoint};
 
 /// Patrol point spawn data: the flags logic schemes read, and its level and game graph vertices.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

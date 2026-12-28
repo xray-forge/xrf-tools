@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_ogf::OgfSkeleton;
+use xray_ogf::OgfSkeleton;
 use xrf_vfs::{XrayAssetType, XrayResolution, XraySearch};
 
 use crate::data::visual::visual_description::VisualDescription;

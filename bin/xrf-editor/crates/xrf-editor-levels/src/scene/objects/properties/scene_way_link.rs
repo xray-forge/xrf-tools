@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_editable_level::EditableWayLink;
+use xray_editable_level::EditableWayLink;
 
 /// Link from one point of a way to another.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

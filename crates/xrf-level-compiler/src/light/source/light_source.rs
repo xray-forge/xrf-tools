@@ -1,4 +1,4 @@
-use xrf_level::LevelLight;
+use xray_level::LevelLight;
 use xrf_math::glam::Vec3;
 
 /// Light of `build.lights` as the compilers use it (`R_Light`, `xrLC_Light/R_light.h`).

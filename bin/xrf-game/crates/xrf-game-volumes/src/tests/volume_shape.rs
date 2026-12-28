@@ -2,9 +2,9 @@
 
 use std::f32::consts::FRAC_PI_2;
 
+use xray_spawn::Shape;
 use xrf_math::glam::{Affine3A, Quat, Vec3};
 use xrf_math::{Affine3d, Sphere, Vector3d};
-use xrf_spawn::Shape;
 
 use crate::shape::volume_shape::VolumeShape;
 

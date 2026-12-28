@@ -1,0 +1,245 @@
+use serde::{Deserialize, Serialize};
+use xray_chunk::{ChunkFieldReader, ChunkFieldWriter};
+use xrf_error::{XrfError, XrfResult};
+use xrf_ltx::{LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
+
+use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+use crate::data::alife::packet::spawn_layout::SpawnLayout;
+
+/// Trading part of a trader, a human and the actor, `CSE_ALifeTraderAbstract`. Packets up to spawn version 124 store no
+/// corpse access fields, so they take the constructor's values: can take, not closed.
+#[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AlifeObjectTraderAbstract {
+  pub money: u32,
+  pub specific_character: String,
+  pub trader_flags: u32,
+  pub character_profile: String,
+  pub community_index: u32,
+  pub rank: u32,
+  pub reputation: u32,
+  pub character_name: String,
+  pub dead_body_can_take: u8,
+  pub dead_body_closed: u8,
+}
+
+impl AlifeObjectTraderAbstract {
+  /// `dead_body_can_take` of an object whose packet does not store it.
+  pub(crate) const DEFAULT_DEAD_BODY_CAN_TAKE: u8 = 1;
+
+  /// `dead_body_closed` of an object whose packet does not store it.
+  pub(crate) const DEFAULT_DEAD_BODY_CLOSED: u8 = 0;
+
+  /// Refuses corpse access fields the layout cannot store, unless they hold the constructor's values.
+  fn ensure_corpse_access_fits(&self, layout: SpawnLayout) -> XrfResult {
+    if layout.has_trader_corpse_access() {
+      return Ok(());
+    }
+
+    layout.ensure_absent_default(
+      "dead_body_can_take",
+      &self.dead_body_can_take,
+      &Self::DEFAULT_DEAD_BODY_CAN_TAKE,
+    )?;
+    layout.ensure_absent_default(
+      "dead_body_closed",
+      &self.dead_body_closed,
+      &Self::DEFAULT_DEAD_BODY_CLOSED,
+    )
+  }
+}
+
+impl AlifePacketsReadWrite for AlifeObjectTraderAbstract {
+  fn read<S: ChunkFieldReader, U: ChunkFieldReader>(spawn: &mut S, _: &mut U, layout: SpawnLayout) -> XrfResult<Self> {
+    let mut trader: Self = Self {
+      money: spawn.read_u32()?,
+      specific_character: spawn.read_w1251_string()?,
+      trader_flags: spawn.read_u32()?,
+      character_profile: spawn.read_w1251_string()?,
+      community_index: spawn.read_u32()?,
+      rank: spawn.read_u32()?,
+      reputation: spawn.read_u32()?,
+      character_name: spawn.read_w1251_string()?,
+      dead_body_can_take: Self::DEFAULT_DEAD_BODY_CAN_TAKE,
+      dead_body_closed: Self::DEFAULT_DEAD_BODY_CLOSED,
+    };
+
+    if layout.has_trader_corpse_access() {
+      trader.dead_body_can_take = spawn.read_u8()?;
+      trader.dead_body_closed = spawn.read_u8()?;
+    }
+
+    Ok(trader)
+  }
+
+  fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
+    &self,
+    spawn: &mut S,
+    _: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult {
+    self.ensure_corpse_access_fits(layout)?;
+    spawn.write_u32(self.money)?;
+    spawn.write_w1251_string(&self.specific_character)?;
+    spawn.write_u32(self.trader_flags)?;
+    spawn.write_w1251_string(&self.character_profile)?;
+    spawn.write_u32(self.community_index)?;
+    spawn.write_u32(self.rank)?;
+    spawn.write_u32(self.reputation)?;
+    spawn.write_w1251_string(&self.character_name)?;
+
+    if layout.has_trader_corpse_access() {
+      spawn.write_u8(self.dead_body_can_take)?;
+      spawn.write_u8(self.dead_body_closed)?;
+    }
+
+    Ok(())
+  }
+
+  fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
+    let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
+      XrfError::invalid(format!(
+        "ALife object '{}' should be defined in ltx file ({})",
+        section_name,
+        file!()
+      ))
+    })?;
+    let mut trader: Self = Self {
+      money: section.read_field("trader.money")?,
+      specific_character: section.read_field("trader.specific_character")?,
+      trader_flags: section.read_field("trader.trader_flags")?,
+      character_profile: section.read_field("trader.character_profile")?,
+      community_index: section.read_field("trader.community_index")?,
+      rank: section.read_field("trader.rank")?,
+      reputation: section.read_field("trader.reputation")?,
+      character_name: section.read_field("trader.character_name")?,
+      dead_body_can_take: Self::DEFAULT_DEAD_BODY_CAN_TAKE,
+      dead_body_closed: Self::DEFAULT_DEAD_BODY_CLOSED,
+    };
+
+    if layout.has_trader_corpse_access() {
+      trader.dead_body_can_take = section.read_field("trader.dead_body_can_take")?;
+      trader.dead_body_closed = section.read_field("trader.dead_body_closed")?;
+    }
+
+    Ok(trader)
+  }
+
+  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
+    self.ensure_corpse_access_fits(layout)?;
+
+    ltx
+      .with_section(section_name)
+      .set("trader.money", self.money)
+      .set("trader.specific_character", &self.specific_character)
+      .set("trader.trader_flags", self.trader_flags)
+      .set("trader.character_profile", &self.character_profile)
+      .set("trader.community_index", self.community_index)
+      .set("trader.rank", self.rank)
+      .set("trader.reputation", self.reputation)
+      .set("trader.character_name", &self.character_name);
+
+    if layout.has_trader_corpse_access() {
+      ltx
+        .with_section(section_name)
+        .set("trader.dead_body_can_take", self.dead_body_can_take)
+        .set("trader.dead_body_closed", self.dead_body_closed);
+    }
+
+    Ok(())
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use xray_chunk::ChunkWriter;
+  use xrf_error::XrfResult;
+  use xrf_ltx::Ltx;
+
+  use crate::data::alife::inherited::alife_object_trader_abstract::AlifeObjectTraderAbstract;
+  use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+  use crate::data::alife::packet::spawn_layout::SpawnLayout;
+
+  fn new_trader(dead_body_can_take: u8, dead_body_closed: u8) -> AlifeObjectTraderAbstract {
+    AlifeObjectTraderAbstract {
+      money: 1453,
+      specific_character: String::from("specific-character"),
+      trader_flags: 33,
+      character_profile: String::from("character-profile"),
+      community_index: 4,
+      rank: 211,
+      reputation: 300,
+      character_name: String::from("character-name"),
+      dead_body_can_take,
+      dead_body_closed,
+    }
+  }
+
+  fn layout(version: u16) -> SpawnLayout {
+    SpawnLayout {
+      version,
+      script_version: 8,
+    }
+  }
+
+  #[test]
+  fn writes_corpse_access_above_version_124_only() -> XrfResult {
+    let trader: AlifeObjectTraderAbstract = new_trader(1, 0);
+    let (with_access, _, read_with) = trader.read_back(layout(125))?;
+    let (without_access, _, read_without) = trader.read_back(layout(124))?;
+
+    assert_eq!(with_access, 74);
+    assert_eq!(without_access, with_access - 2);
+    assert_eq!(read_with, trader);
+    assert_eq!(read_without, trader);
+
+    let trader: AlifeObjectTraderAbstract = new_trader(0, 1);
+
+    assert_eq!(trader.read_back(SpawnLayout::CALL_OF_PRIPYAT)?, (74, 0, trader));
+
+    Ok(())
+  }
+
+  #[test]
+  fn refuses_to_drop_corpse_access_up_to_version_124() {
+    for (trader, field) in [
+      (new_trader(0, 0), "dead_body_can_take"),
+      (new_trader(1, 1), "dead_body_closed"),
+    ] {
+      let error: String = trader
+        .write(&mut ChunkWriter::new(), &mut ChunkWriter::new(), layout(124))
+        .expect_err("a corpse access field the packet cannot hold")
+        .to_string();
+
+      assert!(
+        error.starts_with(&format!("Invalid error: Field '{field}' holds")),
+        "{error}"
+      );
+      assert!(
+        trader.export("data", &mut Ltx::new(), layout(124)).is_err(),
+        "{field} in text"
+      );
+    }
+  }
+
+  #[test]
+  fn test_import_export() -> XrfResult {
+    for (trader, version) in [(new_trader(0, 1), 128), (new_trader(1, 0), 124)] {
+      let mut ltx: Ltx = Ltx::new();
+
+      trader.export("data", &mut ltx, layout(version))?;
+
+      for key in ["trader.dead_body_can_take", "trader.dead_body_closed"] {
+        assert_eq!(ltx.get_from("data", key).is_some(), version == 128, "{key} {version}");
+      }
+
+      assert_eq!(
+        AlifeObjectTraderAbstract::import("data", &ltx, layout(version))?,
+        trader
+      );
+    }
+
+    Ok(())
+  }
+}

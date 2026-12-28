@@ -1,4 +1,4 @@
-use xrf_editable_level::{EditableObjectTransform, EditableSceneObject};
+use xray_editable_level::{EditableObjectTransform, EditableSceneObject};
 use xrf_extension::XrayExtension;
 
 use crate::scene::{SceneObjectId, SceneRenderSpace};

@@ -1,10 +1,10 @@
 //! Digest, order and lifetime of the script stores' rows.
 
+use xray_spawn::{ClsId, SpawnId};
 use xrf_collections::BTreeMap;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_game_serialization::StateHasher;
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, SpawnId};
 
 use crate::binder::script_binder::ScriptBinder;
 use crate::callback::callback_kind::CallbackKind;

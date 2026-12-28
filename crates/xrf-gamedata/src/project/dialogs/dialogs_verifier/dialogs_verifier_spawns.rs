@@ -1,9 +1,9 @@
 use std::path::{Path, PathBuf};
 
+use xray_spawn::{AlifeObject, AlifeObjectTraderAbstract, SpawnFile};
 use xrf_collections::{HashMap, HashSet};
 use xrf_dialog::{Dialog, DialogPartners};
 use xrf_ltx::Ltx;
-use xrf_spawn::{AlifeObject, AlifeObjectTraderAbstract, SpawnFile};
 
 use crate::project::dialogs::dialog_logic_reference::DialogLogicReference;
 use crate::project::dialogs::dialogs_verifier::DialogsVerifier;

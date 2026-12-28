@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
+use xray_ogf::OgfHeaderChunk;
 use xrf_math::{Aabb, Vector3d};
-use xrf_ogf::OgfHeaderChunk;
 use xrf_vfs::{XrayLogicalPath, XraySearch};
 
 use crate::settings::{ModelAxis, ModelRest};

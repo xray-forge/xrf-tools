@@ -3,6 +3,7 @@ use std::sync::Arc;
 use tauri::State;
 use tauri::ipc::Channel;
 use uuid::Uuid;
+use xray_spawn_builder::GameSpawnRequest;
 use xrf_dltx::DltxDialect;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::AssetMountState;
@@ -11,7 +12,6 @@ use xrf_editor_core::jobs::JobRegistry;
 use xrf_fs::format_path;
 use xrf_job::JobProgress;
 use xrf_ltx::LtxDialect;
-use xrf_spawn_builder::GameSpawnRequest;
 
 use crate::build::{SpawnBuild, SpawnBuildResult};
 

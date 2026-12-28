@@ -1,6 +1,7 @@
 use std::sync::Arc;
 use std::time::Instant;
 
+use xray_level::{LevelAiFile, LevelAiNodes};
 use xrf_cache::DerivedData;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_collision::Obstacles;
@@ -9,7 +10,6 @@ use xrf_game_navigation::{Crowd, NavigationGrid};
 use xrf_game_serialization::StateHasher;
 use xrf_game_state::{GameLadders, GameLevelMap, GameLevelState};
 use xrf_game_volumes::{SpawnVolumes, VolumeIndex};
-use xrf_level::{LevelAiFile, LevelAiNodes};
 use xrf_level_source::{LevelCollisionForm, LevelCollisionFormPart, SelectedLevel};
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
 use xrf_session::{SessionPartId, SessionSnapshot};

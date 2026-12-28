@@ -1,7 +1,7 @@
-use xrf_editable_object::{EditableObjectFile, EditableOccluder};
+use xray_editable_object::{EditableObjectFile, EditableOccluder};
+use xray_object_rawdata::{ObjectCompileOptions, ObjectCompileSource};
 use xrf_editor_core::TauriResult;
 use xrf_material::{XraySurfaceDescriptor, XraySurfaceResolver};
-use xrf_object_rawdata::{ObjectCompileOptions, ObjectCompileSource};
 use xrf_object_visual::ObjectVisual;
 use xrf_renderer_contract::RenderSpawnModel;
 use xrf_visual::{VisualPoser, VisualSurfaces};

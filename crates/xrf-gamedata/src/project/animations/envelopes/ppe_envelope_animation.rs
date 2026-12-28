@@ -1,7 +1,7 @@
-use xrf_animation_envelope::AnimationChannel;
-use xrf_chunk::ChunkWriter;
+use xray_animation_envelope::AnimationChannel;
+use xray_chunk::ChunkWriter;
+use xray_ppe::{PpeFile, PpeRefusedNoiseGranularity};
 use xrf_error::XrfResult;
-use xrf_ppe::{PpeFile, PpeRefusedNoiseGranularity};
 use xrf_report::Finding;
 use xrf_vfs::XrayAssetType;
 

@@ -1,6 +1,6 @@
 //! Objects created during play find no spawn value, even when a value carries their id.
 
-use xrf_spawn::SpawnId;
+use xray_spawn::SpawnId;
 
 use crate::spawn::spawn_id_index::SpawnIdIndex;
 

@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_editable_level::EditableSectorItem;
+use xray_editable_level::EditableSectorItem;
 
 /// Mesh held by a sector: the scene object's name and the name of one of its meshes.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

@@ -2,6 +2,7 @@ use std::cell::RefCell;
 use std::sync::Arc;
 use std::time::Duration;
 
+use xray_spawn::ClsId;
 use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_alife::{Alife, AlifeContext, AlifeEvent, AlifeHooks};
 use xrf_game_animation::{CreatureMotions, CreatureMotionsContext};
@@ -35,7 +36,6 @@ use xrf_game_volumes::VolumeOccupant;
 use xrf_game_world::{GameWorld, RandomStreams};
 use xrf_math::glam::Vec3;
 use xrf_physics::CharacterControllerSettings;
-use xrf_spawn::ClsId;
 
 use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_digests::assert_pinned;

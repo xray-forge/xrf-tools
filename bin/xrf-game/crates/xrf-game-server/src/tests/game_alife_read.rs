@@ -1,11 +1,11 @@
 use std::time::Duration;
 
+use xray_spawn::{ClsId, SpawnId};
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_states::{LEVEL, record, state};
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, SpawnId};
 
 use crate::read::alife::game_alife_lists::GameAlifeLists;
 use crate::read::alife::game_alife_near_squad::GameAlifeNearSquad;

@@ -1,5 +1,5 @@
+use xray_level::{BuildPrjFile, BuildPrjPortal};
 use xrf_error::XrfResult;
-use xrf_level::{BuildPrjFile, BuildPrjPortal};
 use xrf_math::{EPS_L, Vector2d, Vector3d};
 
 use crate::geometry::hierarchy::geometry_bounds::GeometryBounds;
@@ -59,7 +59,7 @@ fn portal(front: u16, back: u16) -> BuildPrjPortal {
 
 #[test]
 fn builds_a_models_visuals_by_material_once_and_places_them_by_each_reference() -> XrfResult {
-  use xrf_level::{BuildPrjFace, BuildPrjMuModel, BuildPrjMuReference};
+  use xray_level::{BuildPrjFace, BuildPrjMuModel, BuildPrjMuReference};
   use xrf_math::Matrix4x4;
 
   use crate::input::compiler_shaders::CompilerShaders;
@@ -141,9 +141,9 @@ fn builds_a_models_visuals_by_material_once_and_places_them_by_each_reference() 
 // A LOD made for a model that draws nothing would keep every later reference's LOD and trees out of the hierarchy.
 #[test]
 fn gives_no_lod_to_a_model_that_draws_nothing_and_keeps_the_lods_after_it() -> XrfResult {
-  use xrf_level::{BuildPrjFace, BuildPrjLod, BuildPrjLodFace, BuildPrjMuModel, BuildPrjMuReference};
+  use xray_level::{BuildPrjFace, BuildPrjLod, BuildPrjLodFace, BuildPrjMuModel, BuildPrjMuReference};
+  use xray_shaders::{ShaderCompilerFile, ShaderCompilerShader};
   use xrf_math::Matrix4x4;
-  use xrf_shaders::{ShaderCompilerFile, ShaderCompilerShader};
 
   use crate::input::compiler_shaders::CompilerShaders;
   use crate::input::compiler_texture::CompilerTexture;

@@ -1,4 +1,4 @@
-use xrf_spawn::{AlifeObjectInherited, SpawnPlacedObjects};
+use xray_spawn::{AlifeObjectInherited, SpawnPlacedObjects};
 
 /// Smart terrain placed by the spawn, with its name and the custom data that configures it.
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -3,6 +3,7 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use xray_spawn::ClsId;
 use xrf_game_animation::{CreatureCycle, CreatureKind, CreatureMotion};
 use xrf_game_contract::{MovementInputState, ViewState};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopSnapshots, LoopStepper};
@@ -11,7 +12,6 @@ use xrf_game_objects::{ObjectId, ObjectTeleports};
 use xrf_game_state::fixtures::fixture_states;
 use xrf_game_state::{GameArrivalObject, GameFrame, GamePauseReason, GamePose, GameState};
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
 use xrf_world::{
   WorldHostCycle, WorldObjectFrame, WorldObjectKey, WorldObjectModel, WorldObjectProvider, WorldObjectRead,
 };

@@ -2,13 +2,13 @@
 
 use std::path::Path;
 
-use xrf_chunk::{ChunkReadWrite, ChunkWriter};
-use xrf_editable_object::EditableObjectFile;
+use xray_chunk::{ChunkReadWrite, ChunkWriter};
+use xray_editable_object::EditableObjectFile;
+use xray_level::{DetailModel, DetailVertex};
+use xray_object_rawdata::{ObjectCompileSource, ObjectCompiler, ObjectDecompiler};
+use xray_ogf::{OgfDescriptionChunk, OgfDescriptionTimeWidth, OgfModelType};
 use xrf_error::XrfResult;
-use xrf_level::{DetailModel, DetailVertex};
 use xrf_math::Vector3d;
-use xrf_object_rawdata::{ObjectCompileSource, ObjectCompiler, ObjectDecompiler};
-use xrf_ogf::{OgfDescriptionChunk, OgfDescriptionTimeWidth, OgfModelType};
 
 use crate::compare::{GamedataComparer, GamedataComparison};
 use crate::compile::{GamedataCompileResult, GamedataCompiler};

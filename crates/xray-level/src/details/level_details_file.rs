@@ -1,0 +1,271 @@
+use std::path::Path;
+
+use serde::{Deserialize, Serialize};
+use xray_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_bytes::LittleEndian;
+use xrf_error::{XrfError, XrfResult};
+use xrf_fs::{File, open_file};
+
+use crate::details::detail_model::DetailModel;
+use crate::details::level_details_slot::LevelDetailsSlot;
+
+/// Metres one slot of the detail grid covers, `DETAIL_SLOT_SIZE` (`Layers/xrRender/DetailFormat.h`).
+pub const DETAIL_SLOT_METERS: f32 = 2.0;
+
+/// Header of a `level.details`, the 24 bytes `CDetailManager::Load` casts to `DetailHeader`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LevelDetailsHeader {
+  pub version: u32,
+  /// Number of library objects, which the slot grid indexes with six bits.
+  pub object_count: u32,
+  pub offset_x: i32,
+  pub offset_z: i32,
+  pub size_x: u32,
+  pub size_z: u32,
+}
+
+impl LevelDetailsHeader {
+  /// Byte size of the header as laid out by the engine.
+  pub const SIZE: u64 = 24;
+}
+
+impl ChunkReadWrite for LevelDetailsHeader {
+  fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
+    Ok(Self {
+      version: reader.read_u32()?,
+      object_count: reader.read_u32()?,
+      offset_x: reader.read_i32()?,
+      offset_z: reader.read_i32()?,
+      size_x: reader.read_u32()?,
+      size_z: reader.read_u32()?,
+    })
+  }
+
+  fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
+    writer.write_u32(self.version)?;
+    writer.write_u32(self.object_count)?;
+    writer.write_i32(self.offset_x)?;
+    writer.write_i32(self.offset_z)?;
+    writer.write_u32(self.size_x)?;
+    writer.write_u32(self.size_z)?;
+
+    Ok(())
+  }
+}
+
+/// Detail object library and planting grid of a level, `level.details`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LevelDetailsFile {
+  pub header: LevelDetailsHeader,
+  /// Object library, in the order the file numbers its chunks.
+  pub objects: Vec<DetailModel>,
+  /// Slot grid, `size_x * size_z` slots of [`LevelDetailsSlot::WORDS`] words each.
+  #[serde(skip)]
+  pub slots: Vec<[u32; LevelDetailsSlot::WORDS]>,
+}
+
+impl LevelDetailsFile {
+  /// File name of a level's detail objects, in its directory.
+  pub const FILE_NAME: &'static str = "level.details";
+
+  /// Version `CDetailManager::Load` asserts, `DETAIL_VERSION`.
+  pub const CURRENT_VERSION: u32 = 3;
+
+  /// `DETMGR_CHUNK_HEADER`.
+  pub const HEADER_CHUNK_ID: u32 = 0;
+
+  /// `DETMGR_CHUNK_OBJECTS`, whose children are numbered by library index.
+  pub const OBJECTS_CHUNK_ID: u32 = 1;
+
+  /// `DETMGR_CHUNK_SLOTS`, which holds only the grid.
+  pub const SLOTS_CHUNK_ID: u32 = 2;
+
+  /// Most objects a library can hold: the grid's six bits address 64, and one value means "nothing".
+  pub const MAXIMUM_OBJECTS: u32 = 63;
+
+  /// Reads a detail library from a path.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the file cannot be opened, or is not a detail library this reads.
+  pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
+    Self::read_from_file(open_file(path, "Level details file was not read")?)
+  }
+
+  /// Reads a detail library from an open file.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the file cannot be read, or is not a detail library this reads.
+  pub fn read_from_file(file: File) -> XrfResult<Self> {
+    Self::read_from_chunk(&mut ChunkReader::from_file(file)?)
+  }
+
+  /// Reads from bytes in memory.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the bytes are not a detail library this reads.
+  pub fn read_from_bytes(bytes: Vec<u8>) -> XrfResult<Self> {
+    Self::read_from_chunk(&mut ChunkReader::from_vec(bytes)?)
+  }
+
+  /// Reads from a chunk reader over any data source.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a chunk is absent, the version is unknown, the object chunk does not hold exactly what the
+  /// header declares, or the grid is not the size the header gives.
+  pub fn read_from_chunk<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
+    let chunks: Vec<ChunkReader<D>> = reader.read_children()?;
+
+    let header: LevelDetailsHeader =
+      ChunkReader::find_required_by_id(&chunks, Self::HEADER_CHUNK_ID)?.read_xr::<LevelDetailsHeader>()?;
+
+    if header.version != Self::CURRENT_VERSION {
+      return Err(XrfError::unsupported(format!(
+        "Unexpected level details version {} on read, only version {} is implemented",
+        header.version,
+        Self::CURRENT_VERSION
+      )));
+    }
+
+    let mut objects: Vec<DetailModel> = Vec::new();
+
+    for mut chunk in ChunkReader::find_required_by_id(&chunks, Self::OBJECTS_CHUNK_ID)?.read_children()? {
+      objects.push(DetailModel::read::<D>(&mut chunk)?);
+      chunk.ensure_read("Expect all data to be read from detail object chunk")?;
+    }
+
+    if objects.len() as u64 != u64::from(header.object_count) {
+      return Err(XrfError::invalid(format!(
+        "Unexpected level details object count {}, header declares {}",
+        objects.len(),
+        header.object_count
+      )));
+    }
+
+    let stored: Vec<u8> = ChunkReader::find_required_by_id(&chunks, Self::SLOTS_CHUNK_ID)?.read_remaining()?;
+    let expected: u64 = u64::from(header.size_x) * u64::from(header.size_z) * LevelDetailsSlot::SERIALIZED_SIZE as u64;
+
+    if stored.len() as u64 != expected {
+      return Err(XrfError::invalid(format!(
+        "Unexpected level details grid of {} bytes, a {}x{} grid is {expected}",
+        stored.len(),
+        header.size_x,
+        header.size_z
+      )));
+    }
+
+    let slots: Vec<[u32; LevelDetailsSlot::WORDS]> = stored
+      .as_chunks::<{ LevelDetailsSlot::SERIALIZED_SIZE }>()
+      .0
+      .iter()
+      .map(|slot| std::array::from_fn(|word| LittleEndian::read_u32(&slot[word * 4..word * 4 + 4])))
+      .collect();
+
+    Ok(Self { header, objects, slots })
+  }
+
+  /// Writes the library in the layout the engine reads.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the library does not match its own header, or holds more objects than the grid's six bits
+  /// can address.
+  pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
+    if self.objects.len() as u64 != u64::from(self.header.object_count) {
+      return Err(XrfError::invalid(format!(
+        "Unexpected level details object count {} on write, header declares {}",
+        self.objects.len(),
+        self.header.object_count
+      )));
+    }
+
+    if self.header.object_count > Self::MAXIMUM_OBJECTS {
+      return Err(XrfError::invalid(format!(
+        "Unexpected level details object count {} on write, the grid addresses at most {}",
+        self.header.object_count,
+        Self::MAXIMUM_OBJECTS
+      )));
+    }
+
+    let mut objects: ChunkWriter = ChunkWriter::new();
+
+    for (index, object) in self.objects.iter().enumerate() {
+      let mut entry: ChunkWriter = ChunkWriter::new();
+
+      object.write(&mut entry)?;
+      entry.flush_chunk_into(&mut objects.buffer, index as u32)?;
+    }
+
+    objects.flush_chunk_into(&mut writer.buffer, Self::OBJECTS_CHUNK_ID)?;
+
+    let mut slots: ChunkWriter = ChunkWriter::new();
+
+    for word in self.slots.as_flattened() {
+      slots.write_u32(*word)?;
+    }
+
+    slots.flush_chunk_into(&mut writer.buffer, Self::SLOTS_CHUNK_ID)?;
+
+    let mut header: ChunkWriter = ChunkWriter::new();
+
+    header.write_xr(&self.header)?;
+    header.flush_chunk_into(&mut writer.buffer, Self::HEADER_CHUNK_ID)?;
+
+    Ok(())
+  }
+}
+
+impl LevelDetailsFile {
+  /// Returns the slot count of the grid.
+  pub const fn get_slots_count(&self) -> u64 {
+    self.header.size_x as u64 * self.header.size_z as u64
+  }
+
+  /// Returns the ground the grid covers along x and z, in metres.
+  pub fn get_covered_meters(&self) -> (f32, f32) {
+    (
+      self.header.size_x as f32 * DETAIL_SLOT_METERS,
+      self.header.size_z as f32 * DETAIL_SLOT_METERS,
+    )
+  }
+
+  /// Iterates the decoded slots in file order.
+  pub fn iter_slots(&self) -> impl Iterator<Item = LevelDetailsSlot> + '_ {
+    self.slots.iter().map(LevelDetailsSlot::of)
+  }
+
+  /// Returns the stored words of the slot at `cell`, its index in the grid.
+  pub fn get_stored_slot(&self, cell: usize) -> Option<&[u32; LevelDetailsSlot::WORDS]> {
+    self.slots.get(cell)
+  }
+
+  /// Decodes the slot at `cell`, its index in the grid.
+  pub fn get_slot(&self, cell: usize) -> Option<LevelDetailsSlot> {
+    self.get_stored_slot(cell).map(LevelDetailsSlot::of)
+  }
+
+  /// Returns the number of slots planting at least one object.
+  pub fn get_planted_slots_count(&self) -> u64 {
+    self.iter_slots().filter(LevelDetailsSlot::is_planted).count() as u64
+  }
+
+  /// Returns the number of corners each library object is planted in, by library index.
+  pub fn get_object_usage(&self) -> Vec<u64> {
+    let mut usage: Vec<u64> = vec![0; self.objects.len()];
+
+    for slot in self.iter_slots() {
+      for object in slot.objects.into_iter().flatten() {
+        if let Some(count) = usage.get_mut(usize::from(object)) {
+          *count += 1;
+        }
+      }
+    }
+
+    usage
+  }
+}

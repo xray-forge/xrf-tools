@@ -1,12 +1,12 @@
 //! Launched creatures and the player fall by the level's collision and go on from where they land.
 
+use xray_gamemtl::GameMtlFile;
+use xray_level::{LevelCformFace, LevelCformGeometry};
 use xrf_game_contract::MoveInput;
 use xrf_game_loop::LoopState;
 use xrf_game_movement::{MovementEvent, MovementLanding, MovementMode, Mover, MoverEvent};
 use xrf_game_objects::{ObjectId, ObjectPlace, TeleportCause};
 use xrf_game_world::GameWorld;
-use xrf_gamemtl::GameMtlFile;
-use xrf_level::{LevelCformFace, LevelCformGeometry};
 use xrf_math::Vector3d;
 use xrf_math::glam::{Quat, Vec3};
 use xrf_physics::{ObstacleMotion, ObstaclePart, ObstaclePlace, ObstacleShape, PhysicsLevel, PhysicsWorld};

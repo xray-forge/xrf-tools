@@ -2,7 +2,7 @@
 //!
 //! Vanilla Call of Pripyat is stricter in one place: it accepts only `XRAI_VERSION_CS_COP` AI-maps.
 
-use xrf_level::{
+use xray_level::{
   LevelAiFile, LevelAiVersion, LevelCformFile, LevelDetailsFile, LevelFile, LevelGameFile, LevelGeomFile,
 };
 

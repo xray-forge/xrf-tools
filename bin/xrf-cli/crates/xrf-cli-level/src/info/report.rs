@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_level::{LevelFile, LevelGeomFile, LevelVisualsChunk};
+use xray_level::{LevelFile, LevelGeomFile, LevelVisualsChunk};
 
 use crate::info::level_geom_report::LevelGeomReport;
 use crate::info::level_header_report::LevelHeaderReport;

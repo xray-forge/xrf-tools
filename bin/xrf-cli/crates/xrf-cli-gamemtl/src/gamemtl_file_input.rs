@@ -1,8 +1,8 @@
 use clap::ArgMatches;
+use xray_gamemtl::GameMtlFile;
 use xrf_cli_core::arguments::InputArgument;
 use xrf_cli_core::command::CommandInput;
 use xrf_error::XrfResult;
-use xrf_gamemtl::GameMtlFile;
 
 /// Input of the commands that read one game material library, `gamemtl.xr`.
 pub(crate) struct GameMtlFileInput;

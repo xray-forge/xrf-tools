@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
+use xray_skeleton::{SkeletonBoneMotion, SkeletonMotionDefinition, SkeletonMotionFlag};
 use xrf_math::{Quaternion, Vector3d};
-use xrf_skeleton::{SkeletonBoneMotion, SkeletonMotionDefinition, SkeletonMotionFlag};
 
 use crate::animation::animation_clip::AnimationClip;
 use crate::animation::bone_key::BoneKey;

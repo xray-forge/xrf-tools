@@ -1,6 +1,6 @@
-use xrf_level::LevelVisual;
+use xray_level::LevelVisual;
+use xray_ogf::{OgfLodDefinitionChunk, OgfLodVertex};
 use xrf_math::Vector3d;
-use xrf_ogf::{OgfLodDefinitionChunk, OgfLodVertex};
 
 use crate::data::sector::impostor::sector_impostor_group::SectorImpostorGroup;
 use crate::data::sector::impostor::sector_impostors::SectorImpostors;

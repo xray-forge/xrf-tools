@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_spawn::{AlifeObjectInherited, AlifeObjectSpaceRestrictor};
+use xray_spawn::{AlifeObjectInherited, AlifeObjectSpaceRestrictor};
 
 use crate::objects::{LevelObjectShape, LevelRestriction};
 

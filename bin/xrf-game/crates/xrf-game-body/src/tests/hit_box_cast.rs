@@ -1,8 +1,8 @@
 //! Meeting points of a ray with each kind of bone shape, as in X-Ray's `CCF_Skeleton`.
 
+use xray_skeleton::{SkeletonBoneShape, SkeletonBoneShapeKind};
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_math::{Cylinder, Obb, Sphere, Vector3d};
-use xrf_skeleton::{SkeletonBoneShape, SkeletonBoneShapeKind};
 
 use crate::hit_box::body_ray::BodyRay;
 use crate::hit_box::hit_box::HitBox;

@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_ppe::PpeNamedColor;
+use xray_ppe::PpeNamedColor;
 
 use crate::describe::animation::ArchiveAnimationChannel;
 
@@ -39,8 +39,8 @@ impl ArchivePpeColor {
 
 #[cfg(test)]
 mod tests {
-  use xrf_animation_envelope::{AnimationEnvelope, AnimationKey};
-  use xrf_ppe::{PpeColor, PpeNamedColor};
+  use xray_animation_envelope::{AnimationEnvelope, AnimationKey};
+  use xray_ppe::{PpeColor, PpeNamedColor};
 
   use super::ArchivePpeColor;
 

@@ -1,0 +1,195 @@
+use xray_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_bytes::FormatWidth;
+use xrf_error::XrfResult;
+
+use crate::library::{ShaderBlenderPropertyKind, ShaderBlenderPropertyValue, ShaderBlenderToken, ShaderFixedString};
+
+/// One named setting of a blender, with the value its author chose.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ShaderBlenderProperty {
+  pub name: String,
+  pub value: ShaderBlenderPropertyValue,
+}
+
+impl ShaderBlenderProperty {
+  /// Minimum size of a property in bytes: its type and an empty name.
+  pub const MIN_SERIALIZED_SIZE: u64 = size_of::<u32>() as u64 + 1;
+
+  /// Returns the value of an integer property, or `None` for another type.
+  pub fn integer(&self) -> Option<i32> {
+    match self.value {
+      ShaderBlenderPropertyValue::Integer { value, .. } => Some(value),
+      _ => None,
+    }
+  }
+
+  /// Returns the value of a boolean property, or `None` for another type.
+  pub fn boolean(&self) -> Option<bool> {
+    match self.value {
+      ShaderBlenderPropertyValue::Bool(value) => Some(value),
+      _ => None,
+    }
+  }
+
+  /// Returns the selected item of a token property, or `None` for another type.
+  pub fn token(&self) -> Option<u32> {
+    match self.value {
+      ShaderBlenderPropertyValue::Token { selected, .. } => Some(selected),
+      _ => None,
+    }
+  }
+
+  /// Returns the name of a texture property, or `None` for another type.
+  pub fn texture(&self) -> Option<&str> {
+    match &self.value {
+      ShaderBlenderPropertyValue::Texture(value) => Some(value.as_str()),
+      _ => None,
+    }
+  }
+
+  /// Returns whether the property is a marker, which starts a group and has no value.
+  pub const fn is_marker(&self) -> bool {
+    matches!(self.value, ShaderBlenderPropertyValue::Marker)
+  }
+
+  /// Reads the value of a property of one type.
+  fn read_value<D: ChunkDataSource>(
+    reader: &mut ChunkReader<D>,
+    kind: ShaderBlenderPropertyKind,
+  ) -> XrfResult<ShaderBlenderPropertyValue> {
+    Ok(match kind {
+      ShaderBlenderPropertyKind::Marker => ShaderBlenderPropertyValue::Marker,
+      ShaderBlenderPropertyKind::Matrix => ShaderBlenderPropertyValue::Matrix(Self::read_text(reader)?),
+      ShaderBlenderPropertyKind::Constant => ShaderBlenderPropertyValue::Constant(Self::read_text(reader)?),
+      ShaderBlenderPropertyKind::Texture => ShaderBlenderPropertyValue::Texture(Self::read_text(reader)?),
+      ShaderBlenderPropertyKind::Object => ShaderBlenderPropertyValue::Object(Self::read_text(reader)?),
+      ShaderBlenderPropertyKind::Text => ShaderBlenderPropertyValue::Text(Self::read_text(reader)?),
+      ShaderBlenderPropertyKind::Integer => ShaderBlenderPropertyValue::Integer {
+        value: reader.read_i32()?,
+        minimum: reader.read_i32()?,
+        maximum: reader.read_i32()?,
+      },
+      ShaderBlenderPropertyKind::Float => ShaderBlenderPropertyValue::Float {
+        value: reader.read_f32()?,
+        minimum: reader.read_f32()?,
+        maximum: reader.read_f32()?,
+      },
+      ShaderBlenderPropertyKind::Bool => ShaderBlenderPropertyValue::Bool(reader.read_u32()? != 0),
+      ShaderBlenderPropertyKind::Token => Self::read_token::<D>(reader)?,
+      ShaderBlenderPropertyKind::ClassId => Self::read_class_id::<D>(reader)?,
+    })
+  }
+
+  /// Reads a token list: the selected id, the entry count, and that many `(id, label)` entries.
+  fn read_token<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<ShaderBlenderPropertyValue> {
+    let selected: u32 = reader.read_u32()?;
+    let count: u32 = reader.read_u32()?;
+    let mut items: Vec<ShaderBlenderToken> = reader.reserve_declared(
+      u64::from(count),
+      ShaderBlenderPropertyKind::TOKEN_ITEM_SIZE as u64,
+      "shader blender token items",
+    )?;
+
+    for _ in 0..count {
+      items.push(ShaderBlenderToken {
+        id: reader.read_u32()?,
+        label: Self::read_text(reader)?,
+      });
+    }
+
+    Ok(ShaderBlenderPropertyValue::Token { selected, items })
+  }
+
+  /// Reads a class list: the selected class and the entry count, the two halves of `xrP_CLSID`
+  /// (`xrEngine/Properties.h`), then the entries.
+  ///
+  /// No known library contains one, so this layout follows the engine's struct alone.
+  fn read_class_id<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<ShaderBlenderPropertyValue> {
+    let selected: u64 = reader.read_u64()?;
+    let count: u32 = reader.read_u32()?;
+    let mut items: Vec<u64> =
+      reader.reserve_declared(u64::from(count), size_of::<u64>() as u64, "shader blender classes")?;
+
+    for _ in 0..count {
+      items.push(reader.read_u64()?);
+    }
+
+    Ok(ShaderBlenderPropertyValue::ClassId { selected, items })
+  }
+
+  fn read_text<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<String> {
+    ShaderFixedString::read(reader, ShaderBlenderPropertyKind::TEXT_SIZE, "blender property value")
+  }
+
+  fn write_text(writer: &mut ChunkWriter, value: &str) -> XrfResult {
+    ShaderFixedString::write(
+      writer,
+      value,
+      ShaderBlenderPropertyKind::TEXT_SIZE,
+      "blender property value",
+    )
+  }
+}
+
+impl ChunkReadWrite for ShaderBlenderProperty {
+  fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
+    let kind: ShaderBlenderPropertyKind = ShaderBlenderPropertyKind::of(reader.read_u32()?)?;
+
+    Ok(Self {
+      name: reader.read_w1251_string()?,
+      value: Self::read_value::<D>(reader, kind)?,
+    })
+  }
+
+  fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
+    writer.write_u32(self.value.kind().raw())?;
+    writer.write_w1251_string(&self.name)?;
+
+    match &self.value {
+      ShaderBlenderPropertyValue::Marker => {}
+      ShaderBlenderPropertyValue::Matrix(value)
+      | ShaderBlenderPropertyValue::Constant(value)
+      | ShaderBlenderPropertyValue::Texture(value)
+      | ShaderBlenderPropertyValue::Object(value)
+      | ShaderBlenderPropertyValue::Text(value) => Self::write_text(writer, value)?,
+      ShaderBlenderPropertyValue::Integer {
+        value,
+        minimum,
+        maximum,
+      } => {
+        writer.write_i32(*value)?;
+        writer.write_i32(*minimum)?;
+        writer.write_i32(*maximum)?;
+      }
+      ShaderBlenderPropertyValue::Float {
+        value,
+        minimum,
+        maximum,
+      } => {
+        writer.write_f32(*value)?;
+        writer.write_f32(*minimum)?;
+        writer.write_f32(*maximum)?;
+      }
+      ShaderBlenderPropertyValue::Bool(value) => writer.write_u32(u32::from(*value))?,
+      ShaderBlenderPropertyValue::Token { selected, items } => {
+        writer.write_u32(*selected)?;
+        writer.write_u32(u32::narrow(items.len(), "shader blender token items")?)?;
+
+        for item in items {
+          writer.write_u32(item.id)?;
+          Self::write_text(writer, &item.label)?;
+        }
+      }
+      ShaderBlenderPropertyValue::ClassId { selected, items } => {
+        writer.write_u64(*selected)?;
+        writer.write_u32(u32::narrow(items.len(), "shader blender classes")?)?;
+
+        for item in items {
+          writer.write_u64(*item)?;
+        }
+      }
+    }
+
+    Ok(())
+  }
+}

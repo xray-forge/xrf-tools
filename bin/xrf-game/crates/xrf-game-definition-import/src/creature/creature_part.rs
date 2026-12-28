@@ -1,5 +1,5 @@
+use xray_spawn::AlifeClass;
 use xrf_game_definition::WrittenDefinition;
-use xrf_spawn::AlifeClass;
 
 use crate::creature::creature_sections::CreatureSections;
 use crate::creature::shared_definitions::SharedDefinitions;

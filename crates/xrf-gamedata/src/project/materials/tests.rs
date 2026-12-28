@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use xrf_gamemtl::GameMtlFile;
+use xray_gamemtl::GameMtlFile;
 use xrf_testing::GeneratedResources;
 
 use crate::project::gamedata_check::GamedataCheck;

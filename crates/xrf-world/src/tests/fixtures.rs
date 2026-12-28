@@ -2,7 +2,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use xrf_anm::AnmFile;
+use xray_anm::AnmFile;
 use xrf_collections::HashMap;
 use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};

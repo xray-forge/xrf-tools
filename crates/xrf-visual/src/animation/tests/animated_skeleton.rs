@@ -2,9 +2,9 @@
 
 use std::sync::Arc;
 
-use xrf_ogf::fixtures::OgfSkeletonFixture;
-use xrf_ogf::{OgfBone, OgfBoneIkData};
-use xrf_skeleton::{
+use xray_ogf::fixtures::OgfSkeletonFixture;
+use xray_ogf::{OgfBone, OgfBoneIkData};
+use xray_skeleton::{
   SkeletonMotion, SkeletonMotionBank, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart, SkeletonPartBone,
 };
 

@@ -1,4 +1,4 @@
-use xrf_level::{BuildCformFile, LevelLightsFile};
+use xray_level::{BuildCformFile, LevelLightsFile};
 
 use crate::geometry::level::geometry_level_request::GeometryLevelRequest;
 use crate::geometry::mesh::geometry_mesh::GeometryMesh;

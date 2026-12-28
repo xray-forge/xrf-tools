@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
+use xray_shaders::ShaderLibraryFile;
 use xrf_report::Finding;
-use xrf_shaders::ShaderLibraryFile;
 
 use crate::project::gamedata_check_result::GamedataCheckResult;
 use crate::project::gamedata_verification_status::GamedataVerificationStatus;

@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
-use xrf_level::LevelPsStaticPlacement;
+use xray_level::LevelPsStaticPlacement;
+use xray_spawn::{AlifeObject, AlifeObjectInherited, ClsId};
 use xrf_level_source::fixtures::{new_artefact, new_item_base, new_object};
 use xrf_ltx::Ltx;
 use xrf_math::{Matrix4x4, Vector3d};
 use xrf_renderer_contract::{RenderParticlePlacement, RenderParticleSource};
-use xrf_spawn::{AlifeObject, AlifeObjectInherited, ClsId};
 use xrf_visual::{VisualRestPose, VisualTransform};
 
 use crate::parts::LevelParticlesPart;

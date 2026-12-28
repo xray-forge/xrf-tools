@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
-use xrf_collections::HashMap;
-use xrf_editable_level::{
+use xray_editable_level::{
   EditableFogVolumeObject, EditableGlowObject, EditableGroupTool, EditableLightObject, EditableParticleObject,
   EditablePortalObject, EditableSceneObject, EditableSectorObject, EditableShapeObject, EditableSoundEnvironmentObject,
   EditableSoundSourceObject, EditableSpawnPointObject, EditableToolObjects, EditableToolObjectsRead, EditableWayObject,
 };
+use xrf_collections::HashMap;
 use xrf_editor_core::session::{SessionPart, SessionSnapshot};
 use xrf_error::{XrfError, XrfResult};
 use xrf_vfs::XraySearch;

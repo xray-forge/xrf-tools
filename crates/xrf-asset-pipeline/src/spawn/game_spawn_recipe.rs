@@ -1,7 +1,7 @@
+use xray_spawn_builder::GameSpawnOptions;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::UnpackedDirectory;
 use xrf_ltx::{Ltx, LtxRecordWriter, LtxSectionWrite, LtxWrite, Section};
-use xrf_spawn_builder::GameSpawnOptions;
 use xrf_vfs::XrayLogicalPath;
 
 use crate::rule::AssetRule;

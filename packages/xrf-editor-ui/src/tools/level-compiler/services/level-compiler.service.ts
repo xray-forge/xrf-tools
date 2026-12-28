@@ -1,9 +1,9 @@
 import { Injectable } from "@wirestate/core";
 import { LeadingFlow, TFlow } from "@xrf/flow";
 import { levelsCommands } from "@xrf/ipc/commands/levels";
+import { LevelBuildRequest } from "@xrf/ipc/types/xray-level-rawdata";
 import { LevelBuildResult, LEVELS_JOB_BUILD } from "@xrf/ipc/types/xrf-editor-levels";
 import { LevelCompileRequest } from "@xrf/ipc/types/xrf-level-compiler";
-import { LevelBuildRequest } from "@xrf/ipc/types/xrf-level-rawdata";
 import { Logger } from "@xrf/logging";
 import { Nullable } from "@xrf/types";
 

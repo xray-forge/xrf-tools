@@ -1,7 +1,7 @@
 //! Tests of surfaces drawn by a blender, one per declaration state and per class.
 
-use xrf_shaders::ShaderBlenderClass;
-use xrf_shaders::fixtures::ShaderBlenderFixture;
+use xray_shaders::ShaderBlenderClass;
+use xray_shaders::fixtures::ShaderBlenderFixture;
 use xrf_vfs::{XrayMountId, XraySearch, XrayVfs};
 
 use crate::fixtures::FixtureTree;

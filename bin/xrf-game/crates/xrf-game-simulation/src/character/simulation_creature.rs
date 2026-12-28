@@ -1,6 +1,6 @@
+use xray_spawn::AlifeClass;
 use xrf_game_config::ConfigReader;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRegistry, ObjectTrader, ObjectVisual};
-use xrf_spawn::AlifeClass;
 
 use crate::character::simulation_characters::SimulationCharacters;
 

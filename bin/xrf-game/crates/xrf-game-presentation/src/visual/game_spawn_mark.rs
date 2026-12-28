@@ -1,7 +1,7 @@
+use xray_spawn::AlifeClass;
 use xrf_game_objects::ObjectId;
 use xrf_level_presentation::LevelSpawnCategory;
 use xrf_renderer_contract::RenderSpawnGroup;
-use xrf_spawn::AlifeClass;
 
 /// Level viewer group of a spawned object whose packet or config differs from its class's group.
 ///

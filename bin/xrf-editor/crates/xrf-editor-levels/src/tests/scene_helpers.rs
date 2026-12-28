@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_editable_level::{
+use xray_editable_level::{
   EditableCustomObject, EditableFogVolumeKind, EditableFogVolumeObject, EditableGlowObject, EditableLightObject,
   EditableObjectTransform, EditableParticleObject, EditablePortalObject, EditableSceneObject, EditableSectorObject,
   EditableShape, EditableShapeElement, EditableShapeObject, EditableSoundEnvironmentObject, EditableSoundSourceObject,

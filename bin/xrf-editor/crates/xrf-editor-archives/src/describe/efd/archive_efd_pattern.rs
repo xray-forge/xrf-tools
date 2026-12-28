@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_efd::{EfdPattern, EfdVariable};
+use xray_efd::{EfdPattern, EfdVariable};
 
 /// One term of an evaluation function.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

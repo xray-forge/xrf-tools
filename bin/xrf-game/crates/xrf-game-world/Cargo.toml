@@ -21,8 +21,8 @@ xrf-game-serialization = { workspace = true }
 xrf-random = { workspace = true }
 
 [dev-dependencies]
+xray-spawn = { workspace = true }
 xrf-math = { workspace = true }
-xrf-spawn = { workspace = true }
 
 [lints]
 workspace = true

@@ -1,7 +1,8 @@
 use std::sync::Arc;
 
+use xray_level::{LevelSndStaticFile, LevelSndStaticSound, LevelSndStaticWindow};
+use xray_spawn::{AlifeObject, AlifeObjectMotion, ClsId};
 use xrf_collections::HashMap;
-use xrf_level::{LevelSndStaticFile, LevelSndStaticSound, LevelSndStaticWindow};
 use xrf_level_source::{
   LevelPlacements, LevelPlacementsPart, LevelSectionsPart, LevelSpawn, LevelSpawnPart, SelectedLevel,
 };
@@ -9,7 +10,6 @@ use xrf_ltx::{Ltx, Section};
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::{RenderHelperObject, RenderHelperShape};
 use xrf_session::SessionSnapshot;
-use xrf_spawn::{AlifeObject, AlifeObjectMotion, ClsId};
 use xrf_vfs::XraySearch;
 use xrf_world::{WorldSound, WorldStaticSound, WorldZoneSound};
 

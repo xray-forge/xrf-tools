@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use xrf_gamemtl::GameMtlFile;
-use xrf_level::{LevelAiFile, LevelAiHeader, LevelCformFile, LevelCformHeader, LevelCformMaterials, LevelFile};
+use xray_gamemtl::GameMtlFile;
+use xray_level::{LevelAiFile, LevelAiHeader, LevelCformFile, LevelCformHeader, LevelCformMaterials, LevelFile};
 use xrf_report::Finding;
 
 use crate::project::gamedata_finding_factory::GamedataFindingFactory;

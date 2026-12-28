@@ -26,8 +26,8 @@ xrf-math = { workspace = true }
 xrf-profiler = { workspace = true }
 
 [dev-dependencies]
+xray-spawn = { workspace = true }
 xrf-game-graph = { workspace = true }
-xrf-spawn = { workspace = true }
 
 [lints]
 workspace = true

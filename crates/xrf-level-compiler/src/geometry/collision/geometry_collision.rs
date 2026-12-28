@@ -1,5 +1,5 @@
+use xray_level::{BuildPrjFile, BuildPrjMuModel, LevelCformFace, LevelCformGeometry};
 use xrf_error::{XrfError, XrfResult};
-use xrf_level::{BuildPrjFile, BuildPrjMuModel, LevelCformFace, LevelCformGeometry};
 use xrf_math::{Aabb, Vector3d};
 
 use crate::geometry::collision::geometry_collector::GeometryCollector;

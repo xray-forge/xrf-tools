@@ -1,7 +1,7 @@
 use std::time::Duration;
 
+use xray_spawn::SpawnId;
 use xrf_collections::HashMap;
-use xrf_spawn::SpawnId;
 
 use crate::level::effects::campfire::Campfire;
 use crate::level::effects::campfire_frame::CampfireFrame;

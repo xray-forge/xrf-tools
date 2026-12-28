@@ -3,6 +3,7 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use xray_spawn::ClsId;
 use xrf_game_inventory::{Inventory, InventoryCommand, ItemPlace};
 use xrf_game_loop::LoopModelRead;
 use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectRegistry};
@@ -10,7 +11,6 @@ use xrf_game_state::fixtures::fixture_states::player_id;
 use xrf_game_state::{GameControl, GameInventoryModel, GameItemModel, GameSearchModel, GameSearchModelRead, GameState};
 use xrf_game_ui::{UiSearch, UiSearchAction};
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
 
 use crate::screen::game_player_ask::GamePlayerAsk;
 use crate::screen::game_search_window::GameSearchWindow;

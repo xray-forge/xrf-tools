@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use xray_spawn::{AlifeClass, ClsId};
 use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_behaviour::{CreatureAttackDefinition, CreaturePerceptionDefinition, CreatureStaggerDefinition};
 use xrf_game_collision::{CreatureBodies, CreatureShapes};
@@ -7,7 +8,6 @@ use xrf_game_config::{ConfigFile, ConfigIssue, SectionDefinitionCheck, SectionNa
 use xrf_game_definition::DefinitionLoader;
 use xrf_game_health::{CreatureHealthDefinitions, DefinedCreatures};
 use xrf_game_navigation::{CreatureLocomotionDefinition, LocomotionSettings};
-use xrf_spawn::{AlifeClass, ClsId};
 
 use crate::spawn::creature_definition::CreatureDefinition;
 

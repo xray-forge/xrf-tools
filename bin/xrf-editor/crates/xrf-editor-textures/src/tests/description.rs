@@ -2,9 +2,9 @@
 
 use std::path::PathBuf;
 
+use xray_thm::{ThmFile, ThmTextureFlags};
 use xrf_editor_core::assets::{AssetMountState, AssetSource};
 use xrf_material::fixtures::{FixtureTree, ThmFixture};
-use xrf_thm::{ThmFile, ThmTextureFlags};
 use xrf_vfs::{XrayRoots, XraySearch};
 
 use crate::describe::{TextureDescription, TextureSource};

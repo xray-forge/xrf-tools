@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_shaders::ShaderBlender;
+use xray_shaders::ShaderBlender;
 
 use crate::describe::shaders::archive_shaders_property::ArchiveShadersProperty;
 use crate::describe::source::ArchiveDescribeSource;

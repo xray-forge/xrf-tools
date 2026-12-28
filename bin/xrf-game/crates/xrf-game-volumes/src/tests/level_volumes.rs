@@ -1,7 +1,7 @@
 //! Finding the volumes at a point: across the grid's cells, and those too wide for it.
 
+use xray_spawn::SpawnId;
 use xrf_math::glam::Vec3;
-use xrf_spawn::SpawnId;
 
 use crate::level::level_volume::LevelVolume;
 use crate::level::level_volumes::LevelVolumes;

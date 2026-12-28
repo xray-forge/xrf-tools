@@ -2,8 +2,8 @@
 
 use std::path::PathBuf;
 
+use xray_thm::{ThmBumpMode, ThmTextureFlag, ThmTextureType};
 use xrf_material::fixtures::{FixtureTree, ThmFixture};
-use xrf_thm::{ThmBumpMode, ThmTextureFlag, ThmTextureType};
 use xrf_vfs::{XrayMountId, XrayMountMode, XrayRoots, XraySearch, XrayVfs};
 
 use crate::browse::{

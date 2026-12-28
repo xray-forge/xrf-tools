@@ -1,0 +1,49 @@
+use serde::{Deserialize, Serialize};
+use xray_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_error::{XrfError, XrfResult};
+
+use crate::build_prj::models::build_prj_lod_face::BuildPrjLodFace;
+
+/// Impostor of a distant multi-use model, `b_lod` (`communicate.h`): eight views and their material.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BuildPrjLod {
+  pub faces: [BuildPrjLodFace; Self::FACES],
+  /// Material, by index into the material table.
+  pub material: u32,
+}
+
+impl BuildPrjLod {
+  /// Views an impostor holds.
+  pub const FACES: usize = 8;
+
+  /// Bytes one impostor occupies.
+  pub const SERIALIZED_SIZE: u64 = Self::FACES as u64 * BuildPrjLodFace::SERIALIZED_SIZE + 4;
+}
+
+impl ChunkReadWrite for BuildPrjLod {
+  fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
+    let mut faces: Vec<BuildPrjLodFace> = Vec::with_capacity(Self::FACES);
+
+    for _ in 0..Self::FACES {
+      faces.push(reader.read_xr()?);
+    }
+
+    Ok(Self {
+      faces: faces
+        .try_into()
+        .map_err(|_| XrfError::invalid("An impostor was not read as its eight faces"))?,
+      material: reader.read_u32()?,
+    })
+  }
+
+  fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
+    for face in &self.faces {
+      writer.write_xr(face)?;
+    }
+
+    writer.write_u32(self.material)?;
+
+    Ok(())
+  }
+}

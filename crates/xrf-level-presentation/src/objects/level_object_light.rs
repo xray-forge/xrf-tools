@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_level::LevelDynamicLight;
+use xray_level::LevelDynamicLight;
 
 /// Static light from the bundle (`CLight_DB::Load`): spot flag, colour and range in metres.
 ///

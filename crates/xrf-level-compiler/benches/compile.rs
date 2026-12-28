@@ -7,10 +7,10 @@
 
 use std::hint::black_box;
 
+use xray_chunk::AiNodePosition;
+use xray_level::{BuildAimapFile, BuildAimapNode, BuildAimapParams};
 use xrf_bench::{Criterion, Throughput, bench_main};
-use xrf_chunk::AiNodePosition;
 use xrf_job::JobHandle;
-use xrf_level::{BuildAimapFile, BuildAimapNode, BuildAimapParams};
 use xrf_level_compiler::{
   AiMapCompiler, AiMapCovers, AiMapRequest, GeometryFace, GeometryMesh, GeometryNormals, RayTracing,
 };

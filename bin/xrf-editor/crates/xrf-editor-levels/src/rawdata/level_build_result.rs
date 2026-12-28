@@ -1,7 +1,7 @@
 use serde::Serialize;
+use xray_level_rawdata::LevelBuildReport;
 use xrf_job::JobOutcome;
 use xrf_level_compiler::LevelCompileReport;
-use xrf_level_rawdata::LevelBuildReport;
 
 /// Outcome of a scene's build and optional compile, with the report of each that finished.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

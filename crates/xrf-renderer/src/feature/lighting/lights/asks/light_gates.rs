@@ -1,5 +1,5 @@
+use xray_spawn::SpawnId;
 use xrf_collections::{HashMap, HashSet};
-use xrf_spawn::SpawnId;
 
 /// World state that limits a level's lights this frame: campfire shares, slow zones, and whether the lights of
 /// detector-hidden artefacts are lit.

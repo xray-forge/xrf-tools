@@ -1,11 +1,11 @@
 use std::f32::consts::{PI, TAU};
 use std::sync::Arc;
 
+use xray_spawn::ClsId;
 use xrf_game_animation::CreatureMotion;
 use xrf_game_loop::LoopBlend;
 use xrf_game_objects::{ObjectId, ObjectTeleports, TeleportKind};
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_spawn::ClsId;
 
 /// Pose of an online object after a tick, which presentation interpolates between two ticks.
 #[derive(Clone, Debug, PartialEq)]

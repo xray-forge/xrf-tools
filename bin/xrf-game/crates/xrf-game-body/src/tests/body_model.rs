@@ -2,8 +2,8 @@
 
 use std::f32::consts::FRAC_PI_2;
 
+use xray_skeleton::SkeletonBoneShapeKind;
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_skeleton::SkeletonBoneShapeKind;
 
 use crate::fixtures::fixture_skeletons::FixtureSkeletons;
 use crate::hit_box::body_ray::BodyRay;

@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_ogf::OgfFile;
+use xray_ogf::OgfFile;
 
 use crate::info::ogf_bone_report::OgfBoneReport;
 use crate::info::ogf_bounds_report::OgfBoundsReport;

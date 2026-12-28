@@ -1,6 +1,6 @@
 use serde::Serialize;
+use xray_thm::{ThmBumpMode, ThmFormat, ThmMaterial, ThmMipFilter, ThmTextureType};
 use xrf_texture::GenerateBumpResult;
-use xrf_thm::{ThmBumpMode, ThmFormat, ThmMaterial, ThmMipFilter, ThmTextureType};
 
 use crate::describe::vocabulary::{
   TextureBumpFormatEntry, TextureFlagEntry, TextureTypeChange, TextureVocabularyEntry,

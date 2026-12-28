@@ -1,12 +1,12 @@
 use std::path::Path;
 
+use xray_spawn::AlifeClass;
 use xrf_dialog::DialogPartners;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{StagedFile, WrittenFiles};
 use xrf_game_config::ConfigFile;
 use xrf_game_definition::{DefinitionIssues, DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_game_state::GameDefinitions;
-use xrf_spawn::AlifeClass;
 use xrf_vfs::XraySearch;
 
 use crate::armor::armor_import::ArmorImport;

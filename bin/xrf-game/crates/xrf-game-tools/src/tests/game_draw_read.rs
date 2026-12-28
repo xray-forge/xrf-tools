@@ -3,6 +3,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use xray_spawn::{ClsId, SpawnId};
 use xrf_collections::BTreeSet;
 use xrf_game_loop::LoopStepper;
 use xrf_game_movement::MovementLadder;
@@ -11,7 +12,6 @@ use xrf_game_server::GameRead;
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_states::{LEVEL, player_id, record, state};
 use xrf_math::glam::{Mat3, Vec3};
-use xrf_spawn::{ClsId, SpawnId};
 
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::draw::game_draw_overlays::GameDrawOverlays;

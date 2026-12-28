@@ -1,5 +1,5 @@
+use xray_spawn::SpawnId;
 use xrf_collections::HashMap;
-use xrf_spawn::SpawnId;
 
 /// Values indexed by spawn id. [`SpawnId::NONE`], which objects created during play carry, is never a key.
 #[derive(Debug)]

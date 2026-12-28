@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use xray_thm::ThmFormat;
 use xrf_dds::{DdsFile, DdsMetadata, DdsMipmaps};
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::{AssetMountState, FileStamp};
@@ -8,7 +9,6 @@ use xrf_editor_core::content::{ContentHold, ContentId, ContentStore};
 use xrf_fs::format_path;
 use xrf_job::JobHandle;
 use xrf_texture::TextureEncodedDescriptor;
-use xrf_thm::ThmFormat;
 use xrf_vfs::{XrayAsset, XrayAssetType, XrayRoots, XraySearch};
 
 use crate::describe::{TextureFiles, TextureSource};

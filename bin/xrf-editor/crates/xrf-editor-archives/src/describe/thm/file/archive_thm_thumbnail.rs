@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_thm::ThmThumbnailChunk;
+use xray_thm::ThmThumbnailChunk;
 
 /// Preview picture of a texture descriptor, `THM_CHUNK_DATA`.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

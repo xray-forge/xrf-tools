@@ -1,0 +1,98 @@
+use xray_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_error::{XrfError, XrfResult};
+
+use crate::chunks::visual::ogf_description_time_width::OgfDescriptionTimeWidth;
+
+/// Source file, tools and authors of a visual, `ogf_desc` (`xrCore/FMesh.cpp`): the source file, then three names, each
+/// followed by a time.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OgfDescriptionChunk {
+  pub source_file: String,
+  pub convertor: String,
+  /// Time in Unix seconds, as every time in this chunk.
+  pub built_at: u64,
+  pub creator: String,
+  pub created_at: u64,
+  pub editor: String,
+  pub edited_at: u64,
+  /// Width of the stored times, kept on write.
+  pub time_width: OgfDescriptionTimeWidth,
+}
+
+impl OgfDescriptionChunk {
+  pub const CHUNK_ID: u32 = 18;
+
+  fn read_with<D: ChunkDataSource>(
+    reader: &mut ChunkReader<D>,
+    time_width: OgfDescriptionTimeWidth,
+  ) -> XrfResult<Self> {
+    let time = |reader: &mut ChunkReader<D>| -> XrfResult<u64> {
+      Ok(match time_width {
+        OgfDescriptionTimeWidth::Narrow => u64::from(reader.read_u32()?),
+        OgfDescriptionTimeWidth::Wide => reader.read_u64()?,
+      })
+    };
+
+    Ok(Self {
+      source_file: reader.read_w1251_string()?,
+      convertor: reader.read_w1251_string()?,
+      built_at: time(reader)?,
+      creator: reader.read_w1251_string()?,
+      created_at: time(reader)?,
+      editor: reader.read_w1251_string()?,
+      edited_at: time(reader)?,
+      time_width,
+    })
+  }
+}
+
+impl ChunkReadWrite for OgfDescriptionChunk {
+  /// Reads the description in the time width that ends exactly at the chunk's end, trying the narrow one first.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when neither width reads the chunk whole.
+  fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
+    reader.reset_pos()?;
+
+    let size: u64 = reader.read_bytes_remain();
+
+    for time_width in [OgfDescriptionTimeWidth::Narrow, OgfDescriptionTimeWidth::Wide] {
+      reader.reset_pos()?;
+
+      if let Ok(description) = Self::read_with::<D>(reader, time_width)
+        && reader.is_ended()
+      {
+        return Ok(description);
+      }
+    }
+
+    Err(XrfError::invalid(format!(
+      "Unexpected ogf description of {size} bytes, which neither 32-bit nor 64-bit times read whole"
+    )))
+  }
+
+  fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
+    let time = |writer: &mut ChunkWriter, value: u64| -> XrfResult {
+      match self.time_width {
+        OgfDescriptionTimeWidth::Narrow => writer.write_u32(
+          u32::try_from(value)
+            .map_err(|_| XrfError::invalid(format!("Time {value} does not fit the description's 32-bit times")))?,
+        )?,
+        OgfDescriptionTimeWidth::Wide => writer.write_u64(value)?,
+      }
+
+      Ok(())
+    };
+
+    writer.write_w1251_string(&self.source_file)?;
+    writer.write_w1251_string(&self.convertor)?;
+    time(writer, self.built_at)?;
+    writer.write_w1251_string(&self.creator)?;
+    time(writer, self.created_at)?;
+    writer.write_w1251_string(&self.editor)?;
+    time(writer, self.edited_at)?;
+
+    Ok(())
+  }
+}

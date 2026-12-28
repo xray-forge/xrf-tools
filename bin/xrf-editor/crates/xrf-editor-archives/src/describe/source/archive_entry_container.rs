@@ -1,7 +1,7 @@
-use xrf_chunk::{ChunkDataSource, ChunkReader};
+use xray_chunk::{ChunkDataSource, ChunkReader};
+use xray_level::LevelGeomFile;
+use xray_spawn::LevelSpawnFile;
 use xrf_error::XrfResult;
-use xrf_level::LevelGeomFile;
-use xrf_spawn::LevelSpawnFile;
 
 /// Container that can be read from any chunk data source.
 pub trait ArchiveEntryContainer: Sized {

@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
+use xray_level::{LevelFile, LevelShaderEntry};
 use xrf_job::parallel::prelude::*;
-use xrf_level::{LevelFile, LevelShaderEntry};
 use xrf_material::{XraySurfaceDescriptor, XraySurfaceResolver, XrayTextureScope};
 use xrf_session::{SessionPart, SessionParts, SessionSnapshot};
 use xrf_vfs::{XrayInputRecord, XraySearch};

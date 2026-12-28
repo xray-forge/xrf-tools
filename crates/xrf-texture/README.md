@@ -33,7 +33,7 @@ The shared parts:
 ```rust,no_run
 use xrf_dds::{Quality, Rgba, RgbaImage};
 use xrf_texture::{BuildTextureOptions, BuildTextureProcessor, BuildTextureRecipe};
-use xrf_thm::{ThmFile, ThmFormat};
+use xray_thm::{ThmFile, ThmFormat};
 
 fn main() -> xrf_error::XrfResult {
   // A descriptor as the SDK starts one, asking for DXT5 with a mip chain; a real one is read with `ThmFile`.

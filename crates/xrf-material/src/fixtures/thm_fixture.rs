@@ -1,4 +1,4 @@
-use xrf_thm::{
+use xray_thm::{
   ThmBumpChunk, ThmBumpMode, ThmDetailChunk, ThmFile, ThmMaterial, ThmMaterialChunk, ThmTextureFlag,
   ThmTextureParamChunk, ThmTextureType, ThmTrailingBytes,
 };

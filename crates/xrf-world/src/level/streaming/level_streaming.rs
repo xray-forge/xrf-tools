@@ -1,13 +1,13 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use xray_spawn::SpawnId;
 use xrf_collections::HashMap;
 use xrf_renderer_contract::{
   LevelPart, LevelParts, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelPart, RenderLoadFailure,
   RenderModelFailure, RenderSceneUpdate, RenderSector, RenderSectorFailure, RenderStreamingProgress,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
-use xrf_spawn::SpawnId;
 use xrf_streaming::LoadWorkers;
 use xrf_visual::LightsDescription;
 

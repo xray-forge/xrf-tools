@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_skeleton::SkeletonMotionDefinition;
+use xray_skeleton::SkeletonMotionDefinition;
 
 /// Playback value of a motion, as the engine reads it and as the file stores it.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -27,7 +27,7 @@ impl ArchiveOmfQuantized {
 
 #[cfg(test)]
 mod tests {
-  use xrf_skeleton::SkeletonMotionDefinition;
+  use xray_skeleton::SkeletonMotionDefinition;
 
   use super::ArchiveOmfQuantized;
 

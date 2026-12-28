@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_thm::ThmBumpMode;
+use xray_thm::ThmBumpMode;
 
 /// Report of `thm patch-bump`: the previous bump declaration, and the file's size before and after.
 #[derive(Debug, Serialize)]

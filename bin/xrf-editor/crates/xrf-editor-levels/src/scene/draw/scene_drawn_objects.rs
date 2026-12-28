@@ -1,4 +1,4 @@
-use xrf_editable_level::{EditableSceneObject, EditableToolObjects, EditableToolObjectsRead};
+use xray_editable_level::{EditableSceneObject, EditableToolObjects, EditableToolObjectsRead};
 use xrf_vfs::XraySearch;
 
 use crate::scene::{

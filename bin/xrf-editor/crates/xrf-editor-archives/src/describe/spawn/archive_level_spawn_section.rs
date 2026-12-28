@@ -1,6 +1,6 @@
 use serde::Serialize;
+use xray_spawn::LevelSpawnFile;
 use xrf_collections::BTreeMap;
-use xrf_spawn::LevelSpawnFile;
 
 /// One config section of a level's spawn list, with its number of objects.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

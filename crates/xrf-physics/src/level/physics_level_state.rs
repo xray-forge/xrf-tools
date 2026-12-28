@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
 use oxijolt::Shape;
+use xray_gamemtl::GameMtlFile;
 use xrf_error::{XrfError, XrfResult};
-use xrf_gamemtl::GameMtlFile;
 use xrf_hash::ContentKey;
 use xrf_math::{Aabb, Vector3d};
 

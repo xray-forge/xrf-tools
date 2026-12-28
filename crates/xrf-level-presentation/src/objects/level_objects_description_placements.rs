@@ -1,4 +1,4 @@
-use xrf_level::{LevelDynamicLight, LevelFogVolume, LevelSndEnvFile};
+use xray_level::{LevelDynamicLight, LevelFogVolume, LevelSndEnvFile};
 use xrf_level_source::LevelPlacements;
 use xrf_math::glam::Vec3;
 use xrf_math::{Matrix4x4, Vector3d};

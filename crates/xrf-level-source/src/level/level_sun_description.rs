@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_level::LevelDynamicLight;
+use xray_level::LevelDynamicLight;
 use xrf_math::Vector3d;
 
 /// Sun xrLC compiled the level with, from the light chunk.

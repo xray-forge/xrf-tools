@@ -1,7 +1,7 @@
+use xray_ogf::OgfFile;
 use xrf_error::{XrfError, XrfResult};
 use xrf_material::{XraySurfaceDescriptor, XraySurfaceResolver, XrayTextureScope};
 use xrf_math::Sphere;
-use xrf_ogf::OgfFile;
 use xrf_vfs::{XrayLogicalPath, XrayRoots, XraySearch};
 use xrf_visual::{
   VisualBone, VisualDependencies, VisualExtent, VisualMotions, VisualPackage, VisualPacker, VisualRestPose,

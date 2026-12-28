@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_editable_level::EditableObjectTransform;
+use xray_editable_level::EditableObjectTransform;
 use xrf_math::Vector3d;
 
 /// Position, rotation and scale of a scene object as the editor stores them, in the scene's own space.

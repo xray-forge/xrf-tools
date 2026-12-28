@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
+use xray_gamemtl::{GameMtlAcoustics, GameMtlFile, GameMtlMaterial};
 use xrf_audio::{AudioMaterial, AudioSceneGeometry, AudioSceneMesh};
 use xrf_collections::HashMap;
 use xrf_error::XrfResult;
-use xrf_gamemtl::{GameMtlAcoustics, GameMtlFile, GameMtlMaterial};
 use xrf_level_source::{LevelCollision, LevelCollisionPart, LevelReport, SelectedLevel};
 use xrf_session::SessionSnapshot;
 use xrf_streaming::LoadWorkers;

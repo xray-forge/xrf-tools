@@ -1,7 +1,7 @@
+use xray_spawn::AlifeClass;
 use xrf_game_attributes::{AttributeId, AttributeValues};
 use xrf_game_contract::{Hit, HitKind};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
-use xrf_spawn::AlifeClass;
 
 use crate::config::creature_visual_config::CreatureVisualConfig;
 use crate::definition::armor_definition::ArmorDefinition;

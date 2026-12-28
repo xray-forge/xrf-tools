@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use serde::Serialize;
-use xrf_spawn::ClsId;
+use xray_spawn::ClsId;
 
 use crate::gait::creature_gait::CreatureGait;
 use crate::gait::creature_gaits::CreatureGaits;

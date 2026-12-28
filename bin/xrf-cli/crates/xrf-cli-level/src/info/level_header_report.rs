@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_level::LevelFile;
+use xray_level::LevelFile;
 
 /// Compiler version and quality stamped into the level.
 #[derive(Debug, Serialize)]

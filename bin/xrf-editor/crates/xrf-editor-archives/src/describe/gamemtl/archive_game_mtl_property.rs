@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_gamemtl::GameMtlPair;
+use xray_gamemtl::GameMtlPair;
 
 /// One property a material pair can declare, with the number of pairs that declare it.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

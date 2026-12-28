@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use clap::{Arg, ArgAction, ArgMatches, Command};
+use xray_thm::{ThmKind, ThmTextureEdit};
 use xrf_cli_core::arguments::InputArgument;
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::host_walk::HostWalk;
@@ -8,7 +9,6 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
 use xrf_fs::{StagedFile, format_path, format_portable_path};
 use xrf_output::OutputOptions;
-use xrf_thm::{ThmKind, ThmTextureEdit};
 
 use super::report::ThmSetFieldReport;
 use crate::thm_field_arguments::ThmFieldArguments;

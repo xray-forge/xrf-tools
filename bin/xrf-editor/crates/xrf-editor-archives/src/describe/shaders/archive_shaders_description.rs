@@ -1,6 +1,6 @@
 use serde::Serialize;
+use xray_shaders::ShaderLibraryFile;
 use xrf_error::XrfResult;
-use xrf_shaders::ShaderLibraryFile;
 
 use crate::describe::shaders::archive_shaders_blender::ArchiveShadersBlender;
 use crate::describe::shaders::archive_shaders_library::ArchiveShadersLibrary;

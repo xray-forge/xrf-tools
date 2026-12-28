@@ -1,6 +1,6 @@
 use std::marker::PhantomData;
 
-use xrf_animation_envelope::{AnimationChannel, AnimationEnvelope};
+use xray_animation_envelope::{AnimationChannel, AnimationEnvelope};
 use xrf_error::{XrfError, XrfResult};
 use xrf_report::Finding;
 
@@ -183,8 +183,8 @@ struct EnvelopeSample {
 
 #[cfg(test)]
 mod tests {
-  use xrf_animation_envelope::{AnimationBehavior, AnimationEnvelope, AnimationKey, AnimationShape};
-  use xrf_anm::AnmFile;
+  use xray_animation_envelope::{AnimationBehavior, AnimationEnvelope, AnimationKey, AnimationShape};
+  use xray_anm::AnmFile;
 
   use super::{EnvelopeAnimationsVerifier, EnvelopeSample, UnorderedKey};
 

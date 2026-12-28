@@ -1,6 +1,6 @@
 use serde::Serialize;
+use xray_level::{DetailModel, LevelDetailsFile};
 use xrf_error::XrfResult;
-use xrf_level::{DetailModel, LevelDetailsFile};
 
 use crate::describe::detail::archive_detail_entry::ArchiveDetailEntry;
 use crate::describe::detail::archive_detail_model::ArchiveDetailModel;

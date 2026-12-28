@@ -2,10 +2,10 @@
 
 use std::path::PathBuf;
 
-use xrf_chunk::ChunkWriter;
+use xray_chunk::ChunkWriter;
+use xray_ogf::{OgfHeaderChunk, OgfKinematicsChunk};
 use xrf_error::XrfResult;
 use xrf_math::{Aabb, Sphere, Vector3d};
-use xrf_ogf::{OgfHeaderChunk, OgfKinematicsChunk};
 use xrf_testing::GeneratedResources;
 
 /// Motion references declared by the extended tree's zombied faces.

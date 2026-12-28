@@ -16,6 +16,7 @@ tier = "script"
 [dependencies]
 log = { workspace = true }
 serde = { workspace = true }
+xray-spawn = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-game-contract = { workspace = true }
@@ -32,7 +33,6 @@ xrf-game-volumes = { workspace = true }
 xrf-game-world = { workspace = true }
 xrf-math = { workspace = true }
 xrf-random = { workspace = true }
-xrf-spawn = { workspace = true }
 xrf-text = { workspace = true }
 
 [lints]

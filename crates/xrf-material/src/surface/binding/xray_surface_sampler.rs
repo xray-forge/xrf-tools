@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_shaders::XrayShaderPass;
+use xray_shaders::XrayShaderPass;
 
 /// Texture a surface's script binds to a sampler.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

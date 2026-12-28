@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use xrf_chunk::ChunkLayout;
-use xrf_editable_level::{
+use xray_chunk::ChunkLayout;
+use xray_editable_level::{
   EditableAiMapParams, EditableAiMapTool, EditableBinaryPart, EditableDetailObjectTool, EditableGlowObject,
   EditableLevelGuid, EditableLightObject, EditableObjectPart, EditableSectorItem, EditableSectorObject,
   EditableTextPart, EditableWayObject,

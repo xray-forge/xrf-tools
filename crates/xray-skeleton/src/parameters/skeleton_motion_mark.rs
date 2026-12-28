@@ -1,0 +1,159 @@
+use xray_chunk::{ChunkDataSource, ChunkLine, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_bytes::FormatWidth;
+use xrf_error::XrfResult;
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct SkeletonMotionMark {
+  pub name: String,
+  /// Line terminator after the name in the file, written back as read.
+  pub terminator: String,
+  pub intervals: Vec<(f32, f32)>,
+}
+
+impl SkeletonMotionMark {
+  /// Size of a mark with an empty name and no intervals: the shortest line terminator and the count.
+  pub const MIN_SERIALIZED_SIZE: u64 = 1 + 4;
+
+  /// Size of an interval, a pair of floats.
+  const MIN_INTERVAL_SIZE: u64 = 4 + 4;
+}
+
+impl ChunkReadWrite for SkeletonMotionMark {
+  fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
+    let name: ChunkLine = reader.read_w1251_line()?;
+
+    let count: u32 = reader.read_u32()?;
+    let mut intervals: Vec<(f32, f32)> =
+      reader.reserve_declared(count.into(), Self::MIN_INTERVAL_SIZE, "skeleton motion mark intervals")?;
+
+    for _ in 0..count {
+      intervals.push((reader.read_f32()?, reader.read_f32()?));
+    }
+
+    Ok(Self {
+      name: name.value,
+      terminator: name.terminator,
+      intervals,
+    })
+  }
+
+  fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
+    writer.write_w1251_line(&self.name, &self.terminator)?;
+    writer.write_u32(u32::narrow(self.intervals.len(), "skeleton motion mark intervals")?)?;
+
+    for (from, to) in &self.intervals {
+      writer.write_f32(*from)?;
+      writer.write_f32(*to)?;
+    }
+
+    Ok(())
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use xray_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter, InMemoryChunkDataSource};
+  use xrf_error::XrfResult;
+  use xrf_testing::{FileSlice, GeneratedResources};
+
+  use crate::parameters::SkeletonMotionMark;
+
+  #[test]
+  fn test_read_write() -> XrfResult {
+    let mut writer: ChunkWriter = ChunkWriter::new();
+    let filename: String = GeneratedResources::sample_name(file!(), "read_write.chunk");
+
+    let original: SkeletonMotionMark = SkeletonMotionMark {
+      name: String::from("Left"),
+      terminator: String::from("\r\n"),
+      intervals: vec![(0.25, 0.75), (1.5, 2.0)],
+    };
+
+    original.write(&mut writer)?;
+
+    // 4 name bytes + 2 terminator bytes + 4 count bytes + 4 interval floats.
+    assert_eq!(writer.bytes_written(), 4 + 2 + 4 + 16);
+
+    writer.flush_chunk_into(&mut GeneratedResources::overwrite(&filename)?, 0)?;
+
+    let file: FileSlice = GeneratedResources::open_slice(&filename)?;
+    let mut reader: ChunkReader = ChunkReader::from_slice(file)?.read_child_by_index(0)?;
+
+    assert_eq!(SkeletonMotionMark::read(&mut reader)?, original);
+
+    Ok(())
+  }
+
+  #[test]
+  fn test_read_write_without_intervals() -> XrfResult {
+    let mut writer: ChunkWriter = ChunkWriter::new();
+    let filename: String = GeneratedResources::sample_name(file!(), "read_write_without_intervals.chunk");
+
+    let original: SkeletonMotionMark = SkeletonMotionMark {
+      name: String::from("Right"),
+      terminator: String::from("\r\n"),
+      intervals: Vec::new(),
+    };
+
+    original.write(&mut writer)?;
+
+    writer.flush_chunk_into(&mut GeneratedResources::overwrite(&filename)?, 0)?;
+
+    let file: FileSlice = GeneratedResources::open_slice(&filename)?;
+    let mut reader: ChunkReader = ChunkReader::from_slice(file)?.read_child_by_index(0)?;
+
+    assert_eq!(SkeletonMotionMark::read(&mut reader)?, original);
+
+    Ok(())
+  }
+
+  #[test]
+  fn reads_and_rewrites_a_name_terminated_by_a_bare_newline() -> XrfResult {
+    // `hand_handflash_hud_animation.omf` and the two `item_selection` banks end names with a bare `\n`, which the
+    // engine's `is_term` accepts.
+    let bytes: Vec<u8> = [
+      b"toggle\n".as_slice(),
+      &[1, 0, 0, 0],
+      &0.5_f32.to_le_bytes(),
+      &1.0_f32.to_le_bytes(),
+    ]
+    .concat();
+    let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&bytes)?;
+
+    let mark: SkeletonMotionMark = SkeletonMotionMark::read(&mut reader)?;
+
+    assert_eq!(
+      mark,
+      SkeletonMotionMark {
+        name: String::from("toggle"),
+        terminator: String::from("\n"),
+        intervals: vec![(0.5, 1.0)],
+      }
+    );
+
+    let mut writer: ChunkWriter = ChunkWriter::new();
+
+    mark.write(&mut writer)?;
+
+    assert_eq!(writer.buffer, bytes, "Expect a repack to be byte identical");
+
+    Ok(())
+  }
+
+  #[test]
+  fn rejects_interval_count_larger_than_the_chunk_before_reserving_it() -> XrfResult {
+    // An empty name, then a count the payload cannot hold.
+    let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&[13, 10, 255, 255, 255, 255])?;
+
+    let error: String = SkeletonMotionMark::read(&mut reader)
+      .expect_err("expect the declared interval count to exceed the chunk")
+      .to_string();
+
+    assert!(
+      error.contains("skeleton motion mark intervals declares 4294967295 entries"),
+      "Unexpected error: {error}"
+    );
+
+    Ok(())
+  }
+}

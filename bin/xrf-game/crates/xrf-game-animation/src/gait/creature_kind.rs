@@ -1,5 +1,5 @@
+use xray_spawn::{AlifeClass, ClsId};
 use xrf_game_serialization::StateSerialize;
-use xrf_spawn::{AlifeClass, ClsId};
 
 use crate::motion::creature_cycle::CreatureCycle;
 

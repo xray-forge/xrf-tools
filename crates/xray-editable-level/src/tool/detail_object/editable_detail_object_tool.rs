@@ -1,0 +1,380 @@
+use xray_chunk::{ChunkLayout, ChunkReader, ChunkSequence, ChunkWriter, InMemoryChunkDataSource, XrayRead, XrayWrite};
+use xrf_bytes::FormatWidth;
+use xrf_error::{XrfError, XrfResult};
+use xrf_math::{Aabb, Vector3d};
+
+use crate::level::editable_level_guid::EditableLevelGuid;
+use crate::part::editable_binary_part::EditableBinaryPart;
+use crate::part::editable_level_part::EditableLevelPart;
+use crate::scene::editable_scene_tool::EditableSceneTool;
+use crate::tool::detail_object::editable_detail_color_index::EditableDetailColorIndex;
+use crate::tool::detail_object::editable_detail_header::EditableDetailHeader;
+use crate::tool::detail_object::editable_detail_object::EditableDetailObject;
+
+/// Detail object tool of a scene, `EDetailManager` in `detail_object.part`: detail objects and the slot grid planting
+/// them. The Build exports it into `build.details`, which the detail lighter turns into `level.details`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct EditableDetailObjectTool {
+  /// Drawing flags of the editor, such as `flObjectsDraw`.
+  pub flags: u32,
+  pub header: EditableDetailHeader,
+  /// Detail objects, which a slot's corners name by index.
+  pub objects: Vec<EditableDetailObject>,
+  pub color_indices: Vec<EditableDetailColorIndex>,
+  /// Grid of `size_x * size_z` slots, `DetailSlot`, each four words: height, the four corners' objects and the light,
+  /// then the corners' densities.
+  pub slots: Vec<[u32; Self::SLOT_WORDS]>,
+  /// Box the base texture is laid over.
+  pub bbox: Aabb,
+  /// Texture whose colours chose the objects.
+  pub base_texture: Option<String>,
+  /// Objects per square metre, `ps_r__Detail_density`.
+  pub density: f32,
+  /// Names of the scene objects the base texture was laid over.
+  pub snap_objects: Vec<String>,
+  /// Stored order of the stream's chunks, with the ones the tool does not save.
+  pub layout: ChunkLayout,
+}
+
+impl EditableDetailObjectTool {
+  /// `OBJCLASS_DO`, which gives the id of the part's data chunk.
+  pub const CLASS_ID: u32 = 12;
+
+  /// `ClassName` of the tool, which names its part file.
+  pub const TOOL_NAME: &'static str = "detail_object";
+
+  /// `DETMGR_VERSION`, the only version the editor loads.
+  pub const VERSION: u32 = 3;
+
+  /// `flObjectsDraw`, the flags of a new tool.
+  pub const OBJECTS_DRAW: u32 = 1 << 28;
+
+  /// Words of a slot, `sizeof(DetailSlot) / 4`, in the packing of `xray-level`'s `LevelDetailsSlot`.
+  pub const SLOT_WORDS: usize = 4;
+
+  const HEADER_CHUNK_ID: u32 = 0x0000;
+  const OBJECTS_CHUNK_ID: u32 = 0x0001;
+  const SLOTS_CHUNK_ID: u32 = 0x0002;
+  const VERSION_CHUNK_ID: u32 = 0x1000;
+  const BBOX_CHUNK_ID: u32 = 0x1001;
+  const BASE_TEXTURE_CHUNK_ID: u32 = 0x1002;
+  const COLOR_INDEX_CHUNK_ID: u32 = 0x1003;
+  const SNAP_OBJECTS_CHUNK_ID: u32 = 0x1004;
+  const DENSITY_CHUNK_ID: u32 = 0x1005;
+  const FLAGS_CHUNK_ID: u32 = 0x1006;
+
+  /// # Errors
+  ///
+  /// Returns an error when the part is another tool's, or [`Self::read_from_bytes`] refuses its data.
+  pub fn read_from_part(part: &EditableBinaryPart) -> XrfResult<Self> {
+    if part.class_id != Self::CLASS_ID {
+      return Err(XrfError::invalid(format!(
+        "Level part of class {} is not the detail object tool's {}",
+        part.class_id,
+        Self::CLASS_ID
+      )));
+    }
+
+    Self::read_from_bytes(part.data.clone())
+  }
+
+  /// Reads the tool's stream as `EDetailManager::LoadStream` does, without loading the base texture.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a chunk the editor asserts on is missing, the version is another, a chunk does not hold
+  /// exactly what it is read as, the objects are not numbered from 0, the slots do not fill the header's grid, or an
+  /// object does not read.
+  pub fn read_from_bytes(data: Vec<u8>) -> XrfResult<Self> {
+    let mut version: Option<u32> = None;
+    let mut header: Option<EditableDetailHeader> = None;
+    let mut slots: Option<Vec<[u32; Self::SLOT_WORDS]>> = None;
+    let mut bbox: Option<Aabb> = None;
+    let mut color_indices: Option<Vec<EditableDetailColorIndex>> = None;
+    let mut flags: Option<u32> = None;
+    let mut objects: Option<Vec<EditableDetailObject>> = None;
+    let mut base_texture: Option<String> = None;
+    let mut density: Option<f32> = None;
+    let mut snap_objects: Option<Vec<String>> = None;
+    let layout: ChunkLayout = ChunkLayout::read(&mut ChunkReader::from_vec(data)?, |chunk| {
+      match chunk.id {
+        Self::VERSION_CHUNK_ID if version.is_none() => version = Some(chunk.read_u32_payload()?),
+        Self::HEADER_CHUNK_ID if header.is_none() => {
+          header = Some(chunk.read_whole_payload(
+            "Expect the detail header chunk to hold exactly its six values",
+            |chunk| {
+              Ok(EditableDetailHeader {
+                version: chunk.read_u32()?,
+                object_count: chunk.read_u32()?,
+                offset_x: chunk.read_i32()?,
+                offset_z: chunk.read_i32()?,
+                size_x: chunk.read_u32()?,
+                size_z: chunk.read_u32()?,
+              })
+            },
+          )?);
+        }
+        Self::SLOTS_CHUNK_ID if slots.is_none() => {
+          slots = Some(chunk.read_whole_payload(
+            "Expect the detail slots chunk to hold exactly the slots it counts",
+            |chunk| {
+              let count: u32 = chunk.read_u32()?;
+              let words: Vec<u32> = chunk.read_records(u64::from(count) * Self::SLOT_WORDS as u64, "detail slots")?;
+
+              Ok(words.as_chunks::<{ Self::SLOT_WORDS }>().0.to_vec())
+            },
+          )?);
+        }
+        Self::BBOX_CHUNK_ID if bbox.is_none() => {
+          bbox = Some(
+            chunk.read_whole_payload("Expect the detail box chunk to hold exactly its box", |chunk| {
+              Ok(Aabb {
+                min: Self::read_vector(chunk)?,
+                max: Self::read_vector(chunk)?,
+              })
+            })?,
+          );
+        }
+        Self::COLOR_INDEX_CHUNK_ID if color_indices.is_none() => {
+          color_indices = Some(chunk.read_whole_payload(
+            "Expect the detail colour index chunk to hold exactly its indices",
+            Self::read_color_indices,
+          )?);
+        }
+        Self::FLAGS_CHUNK_ID if flags.is_none() => flags = Some(chunk.read_u32_payload()?),
+        Self::OBJECTS_CHUNK_ID if objects.is_none() => {
+          objects = Some(chunk.read_numbered_children("detail object", EditableDetailObject::read)?);
+        }
+        Self::BASE_TEXTURE_CHUNK_ID if base_texture.is_none() => {
+          base_texture = Some(chunk.read_whole_payload(
+            "Expect the detail base texture chunk to hold exactly its name",
+            |chunk| chunk.read_w1251_string(),
+          )?);
+        }
+        Self::DENSITY_CHUNK_ID if density.is_none() => density = Some(chunk.read_f32_payload()?),
+        Self::SNAP_OBJECTS_CHUNK_ID if snap_objects.is_none() => {
+          snap_objects = Some(chunk.read_whole_payload(
+            "Expect the detail snap objects chunk to hold exactly its names",
+            |chunk| {
+              let count: u32 = chunk.read_u32()?;
+
+              (0..count).map(|_| chunk.read_w1251_string()).collect::<XrfResult<_>>()
+            },
+          )?);
+        }
+        _ => return Ok(false),
+      }
+
+      Ok(true)
+    })?;
+    let version: u32 = Self::require(version, "version")?;
+
+    if version != Self::VERSION {
+      return Err(XrfError::invalid(format!(
+        "Detail object tool version {version} is not {}",
+        Self::VERSION
+      )));
+    }
+
+    let header: EditableDetailHeader = Self::require(header, "header")?;
+    let slots: Vec<[u32; Self::SLOT_WORDS]> = Self::require(slots, "slots")?;
+
+    Self::check_grid(&header, slots.len())?;
+
+    Ok(Self {
+      flags: flags.unwrap_or(Self::OBJECTS_DRAW),
+      header,
+      objects: objects.unwrap_or_default(),
+      color_indices: Self::require(color_indices, "colour index")?,
+      slots,
+      bbox: Self::require(bbox, "box")?,
+      base_texture,
+      density: density.unwrap_or_default(),
+      snap_objects: snap_objects.unwrap_or_default(),
+      layout,
+    })
+  }
+
+  /// Fails when the chunk `what`, which `LoadStream` asserts on, is missing.
+  fn require<V>(value: Option<V>, what: &str) -> XrfResult<V> {
+    value.ok_or_else(|| {
+      XrfError::invalid(format!(
+        "Detail object tool has no {what} chunk, which the editor asserts on"
+      ))
+    })
+  }
+
+  /// Writes the tool's stream as `EDetailManager::SaveStream` does, at [`Self::VERSION`] and in the chunk order of
+  /// [`Self::layout`].
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the slots do not fill the header's grid, a count overflows its field, or a name does not
+  /// encode.
+  pub fn write_to_bytes(&self) -> XrfResult<Vec<u8>> {
+    Self::check_grid(&self.header, self.slots.len())?;
+
+    let mut sequence: ChunkSequence = ChunkSequence::new();
+    let mut chunk = |id: u32, write: &dyn Fn(&mut ChunkWriter) -> XrfResult| -> XrfResult { sequence.push(id, write) };
+
+    chunk(Self::VERSION_CHUNK_ID, &|writer| Ok(writer.write_u32(Self::VERSION)?))?;
+    chunk(Self::FLAGS_CHUNK_ID, &|writer| Ok(writer.write_u32(self.flags)?))?;
+    chunk(Self::HEADER_CHUNK_ID, &|writer| {
+      writer.write_u32(self.header.version)?;
+      writer.write_u32(self.header.object_count)?;
+      writer.write_i32(self.header.offset_x)?;
+      writer.write_i32(self.header.offset_z)?;
+      writer.write_u32(self.header.size_x)?;
+      Ok(writer.write_u32(self.header.size_z)?)
+    })?;
+    chunk(Self::OBJECTS_CHUNK_ID, &|writer| {
+      for (index, object) in self.objects.iter().enumerate() {
+        let mut entry: ChunkWriter = ChunkWriter::new();
+
+        object.write(&mut entry)?;
+        entry.flush_chunk_into(&mut writer.buffer, u32::narrow(index, "detail objects")?)?;
+      }
+
+      Ok(())
+    })?;
+    chunk(Self::COLOR_INDEX_CHUNK_ID, &|writer| {
+      writer.write_u8(u8::narrow(
+        self.color_indices.len(),
+        "Detail object tool colour indices",
+      )?)?;
+
+      for index in &self.color_indices {
+        writer.write_u32(index.color)?;
+        writer.write_u8(u8::narrow(index.objects.len(), "Detail objects of a colour index")?)?;
+
+        for object in &index.objects {
+          writer.write_w1251_string(object)?;
+        }
+      }
+
+      Ok(())
+    })?;
+    chunk(Self::SLOTS_CHUNK_ID, &|writer| {
+      writer.write_u32(u32::narrow(self.slots.len(), "detail slots")?)?;
+      writer.write_records(self.slots.as_flattened())
+    })?;
+    chunk(Self::BBOX_CHUNK_ID, &|writer| {
+      for value in [self.bbox.min, self.bbox.max]
+        .iter()
+        .flat_map(|corner| [corner.x, corner.y, corner.z])
+      {
+        writer.write_f32(value)?;
+      }
+
+      Ok(())
+    })?;
+
+    if let Some(texture) = &self.base_texture {
+      chunk(Self::BASE_TEXTURE_CHUNK_ID, &|writer| {
+        writer.write_w1251_string(texture)?;
+        Ok(())
+      })?;
+    }
+
+    chunk(Self::DENSITY_CHUNK_ID, &|writer| Ok(writer.write_f32(self.density)?))?;
+    chunk(Self::SNAP_OBJECTS_CHUNK_ID, &|writer| {
+      writer.write_u32(u32::narrow(self.snap_objects.len(), "snap objects")?)?;
+
+      for name in &self.snap_objects {
+        writer.write_w1251_string(name)?;
+      }
+
+      Ok(())
+    })?;
+
+    let mut stream: ChunkWriter = ChunkWriter::new();
+
+    self.layout.write(&mut stream, sequence)?;
+
+    Ok(stream.buffer)
+  }
+
+  /// Converts to a part with the scene's GUID.
+  ///
+  /// # Errors
+  ///
+  /// Fails as [`Self::write_to_bytes`] does.
+  pub fn to_part(&self, guid: EditableLevelGuid) -> XrfResult<EditableBinaryPart> {
+    Ok(EditableBinaryPart {
+      guid,
+      class_id: Self::CLASS_ID,
+      data: self.write_to_bytes()?,
+      layout: ChunkLayout::default(),
+    })
+  }
+
+  /// Reads the detail object tool of a scene.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the tool is not [`Self::TOOL_NAME`] or holds other than one binary part, or when
+  /// [`Self::read_from_part`] fails.
+  pub fn read_from_scene_tool(tool: &EditableSceneTool) -> XrfResult<Self> {
+    match tool.parts.as_slice() {
+      [EditableLevelPart::Binary(part)] if tool.name == Self::TOOL_NAME => Self::read_from_part(part),
+      _ => Err(XrfError::invalid(format!(
+        "Scene tool '{}' of {} parts is not the one binary part of tool '{}'",
+        tool.name,
+        tool.parts.len(),
+        Self::TOOL_NAME
+      ))),
+    }
+  }
+
+  /// Converts to a scene's tool with one binary part.
+  ///
+  /// # Errors
+  ///
+  /// Fails as [`Self::write_to_bytes`] does.
+  pub fn to_scene_tool(&self, guid: EditableLevelGuid) -> XrfResult<EditableSceneTool> {
+    Ok(EditableSceneTool {
+      name: Self::TOOL_NAME.to_owned(),
+      parts: vec![EditableLevelPart::Binary(self.to_part(guid)?)],
+    })
+  }
+
+  fn read_color_indices(reader: &mut ChunkReader<InMemoryChunkDataSource>) -> XrfResult<Vec<EditableDetailColorIndex>> {
+    let count: u8 = reader.read_u8()?;
+
+    (0..count)
+      .map(|_| {
+        let color: u32 = reader.read_u32()?;
+        let objects: u8 = reader.read_u8()?;
+
+        Ok(EditableDetailColorIndex {
+          color,
+          objects: (0..objects)
+            .map(|_| reader.read_w1251_string())
+            .collect::<XrfResult<_>>()?,
+        })
+      })
+      .collect()
+  }
+
+  /// Checks that `slots` slots fill the header's grid, `size_x * size_z`.
+  fn check_grid(header: &EditableDetailHeader, slots: usize) -> XrfResult {
+    let grid: u64 = u64::from(header.size_x) * u64::from(header.size_z);
+
+    if slots as u64 == grid {
+      Ok(())
+    } else {
+      Err(XrfError::invalid(format!(
+        "Detail object tool holds {slots} slots for a grid of {} by {}, {grid} slots",
+        header.size_x, header.size_z
+      )))
+    }
+  }
+
+  fn read_vector(reader: &mut ChunkReader<InMemoryChunkDataSource>) -> XrfResult<Vector3d> {
+    Ok(Vector3d::new(
+      reader.read_f32()?,
+      reader.read_f32()?,
+      reader.read_f32()?,
+    ))
+  }
+}

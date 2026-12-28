@@ -1,12 +1,12 @@
 use std::path::{Path, PathBuf};
 
 use clap::{Arg, ArgAction, ArgGroup, ArgMatches, Command, value_parser};
+use xray_thm::{ThmBumpChunk, ThmBumpMode, ThmFile, ThmTextureEdit};
 use xrf_cli_core::arguments::InputArgument;
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{StagedFile, format_path};
 use xrf_output::OutputOptions;
-use xrf_thm::{ThmBumpChunk, ThmBumpMode, ThmFile, ThmTextureEdit};
 
 use super::report::ThmPatchBumpReport;
 

@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_editable_level::EditableShapeElement;
+use xray_editable_level::EditableShapeElement;
 use xrf_math::Vector3d;
 
 /// Element of a shape, in its object's own space.

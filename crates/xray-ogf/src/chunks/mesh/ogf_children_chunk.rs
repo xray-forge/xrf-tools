@@ -1,0 +1,63 @@
+use xray_chunk::{ChunkDataSource, ChunkIterator, ChunkReader, ChunkWriter};
+use xrf_error::{XrfError, XrfResult};
+
+use crate::ogf_file::OgfFile;
+
+/// Child visuals stored whole, `OGF_CHILDREN`: chunks numbered from zero, each a visual of its own.
+///
+/// [`OgfFile`] children are for inspection; a patch rewrites the bytes around a child instead. [`Self::write_nested`]
+/// writes a new visual's children from their own bytes.
+#[derive(Debug)]
+pub struct OgfChildrenChunk {
+  pub nested: Vec<OgfFile>,
+}
+
+impl OgfChildrenChunk {
+  pub const CHUNK_ID: u32 = 9;
+
+  /// Reads every child from a reader positioned at the children chunk.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a child is not numbered by its position, or does not read as a visual.
+  pub fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
+    let mut children: Vec<OgfFile> = Vec::new();
+
+    for (index, object_reader) in (0..).zip(ChunkIterator::from_start(reader)?) {
+      let mut object_reader: ChunkReader<D> = object_reader?;
+
+      if object_reader.id != index {
+        return Err(XrfError::invalid(format!(
+          "Invalid data in OGF children chunk, expected index {}, got {}",
+          index, object_reader.id
+        )));
+      }
+
+      children.push(OgfFile::read_from_chunk(&mut object_reader)?);
+    }
+
+    reader.ensure_read("Expect all data to be read from ogf children")?;
+
+    Ok(Self { nested: children })
+  }
+
+  /// Writes the children chunk around `children`, each a child visual's chunks, numbered from zero in order.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when there are more children than a `u32` numbers, or the writer refuses the bytes.
+  pub fn write_nested(writer: &mut ChunkWriter, children: &[Vec<u8>]) -> XrfResult {
+    let mut nested: ChunkWriter = ChunkWriter::new();
+
+    for (index, child) in children.iter().enumerate() {
+      let id: u32 =
+        u32::try_from(index).map_err(|_| XrfError::invalid("An OGF holds more children than a u32 numbers"))?;
+
+      ChunkWriter::write_framed(&mut nested, id, child)?;
+    }
+
+    nested.flush_chunk_into(writer, Self::CHUNK_ID)?;
+
+    Ok(())
+  }
+}

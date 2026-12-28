@@ -1,6 +1,6 @@
 use serde::Serialize;
+use xray_thm::{ThmTextureParamChunk, ThmTextureType};
 use xrf_editor_core::assets::AssetTextureShape;
-use xrf_thm::{ThmTextureParamChunk, ThmTextureType};
 
 /// Declared texture size that differs from the size of the texture beside the descriptor.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -40,8 +40,8 @@ impl ArchiveThmDeclaredSize {
 
 #[cfg(test)]
 mod tests {
+  use xray_thm::{ThmTextureParamChunk, ThmTextureType};
   use xrf_editor_core::assets::AssetTextureShape;
-  use xrf_thm::{ThmTextureParamChunk, ThmTextureType};
 
   use super::ArchiveThmDeclaredSize;
 

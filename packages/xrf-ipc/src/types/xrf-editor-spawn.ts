@@ -1,14 +1,14 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
-import { JobOutcome } from "#/types/xrf-job";
 import {
   SpawnALifeSpawnsChunk,
   SpawnArtefactSpawnsChunk,
   SpawnGraphsChunk,
   SpawnHeaderChunk,
   SpawnPatrolsChunk,
-} from "#/types/xrf-spawn";
-import { GameSpawnOutcome } from "#/types/xrf-spawn-builder";
+} from "#/types/xray-spawn";
+import { GameSpawnOutcome } from "#/types/xray-spawn-builder";
+import { JobOutcome } from "#/types/xrf-job";
 
 /** Job that builds a game spawn from a game's levels. */
 export const SPAWN_JOB_BUILD = "spawn.build" as const;

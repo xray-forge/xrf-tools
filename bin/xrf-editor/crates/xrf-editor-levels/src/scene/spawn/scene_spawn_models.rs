@@ -1,7 +1,7 @@
-use xrf_editable_level::{
+use xray_editable_level::{
   EditableSpawnPointKind, EditableSpawnPointObject, EditableToolObjects, EditableToolObjectsRead,
 };
-use xrf_level_rawdata::LevelSpawnDataFields;
+use xray_level_rawdata::LevelSpawnDataFields;
 use xrf_level_source::SpawnVisualReader;
 
 use crate::scene::{SceneObjectId, SceneSpawnModel, SceneToolKind, SelectedScene};

@@ -1,6 +1,6 @@
 use serde::Serialize;
+use xray_ppe::PpeFile;
 use xrf_error::XrfResult;
-use xrf_ppe::PpeFile;
 
 use crate::describe::animation::ArchiveAnimationChannel;
 use crate::describe::ppe::archive_ppe_color::ArchivePpeColor;

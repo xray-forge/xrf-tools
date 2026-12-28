@@ -1,5 +1,5 @@
+use xray_spawn::AlifeClass;
 use xrf_game_serialization::StateSerialize;
-use xrf_spawn::AlifeClass;
 
 /// Kind of an object updated offline, which decides when it needs updates (`need_update`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, StateSerialize)]

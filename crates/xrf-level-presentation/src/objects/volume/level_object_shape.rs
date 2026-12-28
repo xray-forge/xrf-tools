@@ -1,6 +1,6 @@
 use serde::Serialize;
+use xray_spawn::Shape;
 use xrf_math::Vector3d;
-use xrf_spawn::Shape;
 
 use crate::objects::LevelObject;
 

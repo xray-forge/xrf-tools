@@ -1,4 +1,4 @@
-use xrf_level::{LevelAiGrid, LevelAiNodes};
+use xray_level::{LevelAiGrid, LevelAiNodes};
 
 use crate::navigation::navigation_cell::NavigationCell;
 use crate::region::adjacency_list::AdjacencyList;

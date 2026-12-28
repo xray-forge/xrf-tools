@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_ogf::OgfBone;
+use xray_ogf::OgfBone;
 
 /// One bone and its parent.
 #[derive(Debug, Serialize)]

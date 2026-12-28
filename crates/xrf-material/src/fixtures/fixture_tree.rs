@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use xrf_shaders::fixtures::{ShaderBlenderFixture, ShaderLibraryFixture};
+use xray_shaders::fixtures::{ShaderBlenderFixture, ShaderLibraryFixture};
 use xrf_testing::GeneratedResources;
 
 use crate::fixtures::thm_fixture::ThmFixture;

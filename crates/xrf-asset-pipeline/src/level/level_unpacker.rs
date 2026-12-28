@@ -1,15 +1,15 @@
-use xrf_collections::{BTreeMap, HashSet};
-use xrf_error::{XrfError, XrfResult};
-use xrf_gamemtl::GameMtlFile;
-use xrf_job::JobHandle;
-use xrf_level_compiler::{CompilerTexture, LevelCompileStep, LevelCompiler};
-use xrf_level_rawdata::parts::{LevelBreakableConversion, LevelSceneExporter};
-use xrf_level_rawdata::{
+use xray_gamemtl::GameMtlFile;
+use xray_level_rawdata::parts::{LevelBreakableConversion, LevelSceneExporter};
+use xray_level_rawdata::{
   LevelBuildExport, LevelBuildExporter, LevelBuildImpostorLimit, LevelBuildSources, LevelDecompileOptions,
   LevelDecompileSources, LevelSceneDecompile, LevelSceneDecompiler, LevelSceneFinding,
 };
-use xrf_shaders::ShaderLibraryFile;
-use xrf_thm::{ThmFile, ThmTextureFlag};
+use xray_shaders::ShaderLibraryFile;
+use xray_thm::{ThmFile, ThmTextureFlag};
+use xrf_collections::{BTreeMap, HashSet};
+use xrf_error::{XrfError, XrfResult};
+use xrf_job::JobHandle;
+use xrf_level_compiler::{CompilerTexture, LevelCompileStep, LevelCompiler};
 use xrf_vfs::{XrayAsset, XrayLogicalPath, XraySearch};
 
 use crate::decompile::{DecompilePlan, DecompiledFile, DecompiledUnit, PlannedLevel};

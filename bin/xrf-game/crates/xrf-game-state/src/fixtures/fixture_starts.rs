@@ -2,10 +2,10 @@
 //! Opening the same configs and spawn from a tree gives the same game.
 
 use uuid::{Uuid, uuid};
+use xray_spawn::{ClsId, SpawnId, SpawnPlacedObjects};
 use xrf_game_graph::{GamePatrols, GraphLevel, WorldGraph};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, SpawnId, SpawnPlacedObjects};
 
 use crate::fixtures::fixture_states::{LEVEL, graph_named, record};
 use crate::spawn::game_spawn::GameSpawn;

@@ -10,10 +10,10 @@ rust-version.workspace = true
 [dependencies]
 clap = { workspace = true }
 serde = { workspace = true }
+xray-gamemtl = { workspace = true }
 xrf-cli-core = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
-xrf-gamemtl = { workspace = true }
 xrf-output = { workspace = true }
 
 [lints]

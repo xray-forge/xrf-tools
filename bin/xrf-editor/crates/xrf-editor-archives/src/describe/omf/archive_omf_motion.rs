@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_skeleton::{SkeletonMotion, SkeletonMotionFlag, SkeletonMotionPayload, SkeletonPart};
+use xray_skeleton::{SkeletonMotion, SkeletonMotionFlag, SkeletonMotionPayload, SkeletonPart};
 
 use crate::describe::omf::archive_omf_blend::ArchiveOmfBlend;
 use crate::describe::omf::archive_omf_mark::ArchiveOmfMark;
@@ -64,7 +64,7 @@ impl ArchiveOmfMotion {
 
 #[cfg(test)]
 mod tests {
-  use xrf_skeleton::{SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionMark, SkeletonMotionPayload};
+  use xray_skeleton::{SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionMark, SkeletonMotionPayload};
 
   use super::ArchiveOmfMotion;
   use crate::describe::omf::archive_omf_mark_interval::ArchiveOmfMarkInterval;

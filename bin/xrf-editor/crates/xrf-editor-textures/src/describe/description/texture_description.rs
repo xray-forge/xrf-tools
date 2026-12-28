@@ -1,10 +1,10 @@
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
+use xray_thm::ThmFile;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::{AssetMountState, AssetSource, AssetTextureDescriptor};
 use xrf_material::{XrayMaterialBumpInput, XrayMaterialDescriptor, XrayMaterialResolver, XrayTextureScope};
-use xrf_thm::ThmFile;
 use xrf_vfs::{XrayAsset, XrayAssetContainer, XrayAssetType, XrayLogicalPath, XrayRoots, XraySearch};
 
 use crate::browse::TextureBumpPair;

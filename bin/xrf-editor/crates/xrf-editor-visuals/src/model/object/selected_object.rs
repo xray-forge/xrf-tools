@@ -1,8 +1,8 @@
-use xrf_editable_object::EditableObjectFile;
+use xray_editable_object::EditableObjectFile;
+use xray_object_rawdata::{ObjectCompileOptions, ObjectCompileSource, ObjectProvenance};
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::AssetSource;
 use xrf_extension::XrayExtension;
-use xrf_object_rawdata::{ObjectCompileOptions, ObjectCompileSource, ObjectProvenance};
 use xrf_object_visual::ObjectVisual;
 use xrf_vfs::XraySearch;
 

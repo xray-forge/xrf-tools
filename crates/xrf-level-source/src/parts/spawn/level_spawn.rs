@@ -1,5 +1,5 @@
+use xray_spawn::{AlifeObject, SpawnLevelArrival};
 use xrf_collections::HashMap;
-use xrf_spawn::{AlifeObject, SpawnLevelArrival};
 
 use crate::spawn::LevelSpawnRelease;
 

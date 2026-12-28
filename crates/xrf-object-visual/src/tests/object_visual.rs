@@ -1,7 +1,7 @@
-use xrf_editable_object::EditableObjectFile;
+use xray_editable_object::EditableObjectFile;
+use xray_object_rawdata::ObjectCompileOptions;
+use xray_ogf::OgfModelType;
 use xrf_math::{Aabb, Vector3d};
-use xrf_object_rawdata::ObjectCompileOptions;
-use xrf_ogf::OgfModelType;
 use xrf_visual::{VisualBounds, VisualSubmeshContent};
 
 use crate::object_visual::ObjectVisual;

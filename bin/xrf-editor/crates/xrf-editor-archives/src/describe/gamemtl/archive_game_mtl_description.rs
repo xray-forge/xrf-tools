@@ -1,6 +1,6 @@
 use serde::Serialize;
+use xray_gamemtl::GameMtlFile;
 use xrf_error::XrfResult;
-use xrf_gamemtl::GameMtlFile;
 
 use crate::describe::gamemtl::archive_game_mtl_material::ArchiveGameMtlMaterial;
 use crate::describe::gamemtl::archive_game_mtl_property::ArchiveGameMtlProperty;

@@ -3,11 +3,11 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use xray_thm::{ThmBumpMode, ThmFile};
 use xrf_dds::{DdsEncoding, DdsMipChain, DdsMipmaps, ImageFormat, Quality, Rgba, RgbaImage};
 use xrf_editor_core::assets::FileStamp;
 use xrf_material::fixtures::{FixtureTree, ThmFixture};
 use xrf_testing::GeneratedResources;
-use xrf_thm::{ThmBumpMode, ThmFile};
 use xrf_vfs::{
   XrayAsset, XrayAssetContainer, XrayAssetType, XrayLogicalPath, XrayLookupScope, XrayMountId, XrayMountMode,
   XrayRoots, XraySearch, XrayVfs,

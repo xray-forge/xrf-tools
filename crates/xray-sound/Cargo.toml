@@ -7,8 +7,8 @@ rust-version.workspace = true
 
 [dependencies]
 serde = { workspace = true }
+xray-chunk = { workspace = true }
 xrf-bytes = { workspace = true }
-xrf-chunk = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-sound = { workspace = true }

@@ -1,9 +1,9 @@
 use std::sync::{Arc, OnceLock};
 
+use xray_omf::OmfFile;
+use xray_skeleton::{SkeletonBoneMotion, SkeletonMotionBank, SkeletonMotionDefinition, SkeletonPart};
 use xrf_collections::HashMap;
 use xrf_error::XrfResult;
-use xrf_omf::OmfFile;
-use xrf_skeleton::{SkeletonBoneMotion, SkeletonMotionBank, SkeletonMotionDefinition, SkeletonPart};
 
 /// Motions of one animation file or one visual, parsed once and shared by every skeleton that plays them.
 ///

@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
+use xray_ogf::{OgfBone, OgfBoneIkData};
+use xray_skeleton::{SkeletonBoneMotion, SkeletonMotionDefinition, SkeletonMotionFlag, SkeletonPart, SkeletonPartBone};
 use xrf_error::{XrfError, XrfResult};
-use xrf_ogf::{OgfBone, OgfBoneIkData};
-use xrf_skeleton::{SkeletonBoneMotion, SkeletonMotionDefinition, SkeletonMotionFlag, SkeletonPart, SkeletonPartBone};
 
 use crate::animation::animation_clip::AnimationClip;
 use crate::animation::animation_clip_info::AnimationClipInfo;

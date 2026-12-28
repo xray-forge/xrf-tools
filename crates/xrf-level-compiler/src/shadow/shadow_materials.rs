@@ -1,10 +1,10 @@
+use xray_thm::{ThmFile, ThmTextureParamChunk};
 use xrf_dds::DdsFile;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::FileSource;
 use xrf_geometry::TraceHit;
 use xrf_job::parallel::prelude::*;
 use xrf_math::Vector2d;
-use xrf_thm::{ThmFile, ThmTextureParamChunk};
 
 use crate::input::compiler_shaders::CompilerShaders;
 use crate::input::compiler_textures::CompilerTextures;

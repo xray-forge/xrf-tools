@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_gamemtl::GameMtlMaterial;
+use xray_gamemtl::GameMtlMaterial;
 
 /// One game material.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

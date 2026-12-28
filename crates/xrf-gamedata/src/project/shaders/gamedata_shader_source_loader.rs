@@ -1,12 +1,12 @@
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 
+use xray_shaders::XrayShaderSourceLoader;
 use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::{XrayExtension, XrayExtensionOf};
 use xrf_fs::format_path;
 use xrf_job::JobHandle;
-use xrf_shaders::XrayShaderSourceLoader;
 use xrf_vfs::XraySearch;
 
 /// Loads shader sources through the mounts, so an installation's `db\shaders` volume reads like a loose tree.
@@ -74,9 +74,9 @@ impl XrayShaderSourceLoader for GamedataShaderSourceLoader<'_> {
 mod tests {
   use std::path::{Path, PathBuf};
 
+  use xray_shaders::XrayShaderSourceLoader;
   use xrf_error::XrfResult;
   use xrf_job::JobHandle;
-  use xrf_shaders::XrayShaderSourceLoader;
   use xrf_testing::GeneratedResources;
   use xrf_vfs::{XrayLookupScope, XraySearch, XrayVfs};
 

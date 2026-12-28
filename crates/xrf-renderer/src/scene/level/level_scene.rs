@@ -1,6 +1,7 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use xray_spawn::SpawnId;
 use xrf_collections::{BTreeSet, HashMap, HashSet};
 use xrf_job::parallel::ThreadPool;
 use xrf_math::glam::{Vec3, Vec4};
@@ -11,7 +12,6 @@ use xrf_renderer_contract::{
   RenderViewOptions, RenderViewportId, WeatherTextureKind,
 };
 use xrf_renderer_core::ProxyHandle;
-use xrf_spawn::SpawnId;
 use xrf_streaming::{LoadWorkers, StagingReservation};
 
 use crate::feature::lighting::lights::asks::light_asks::LightAsks;

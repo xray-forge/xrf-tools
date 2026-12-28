@@ -1,6 +1,6 @@
 use serde::Serialize;
+use xray_level::LevelGeomVertexBuffer;
 use xrf_collections::BTreeMap;
-use xrf_level::LevelGeomVertexBuffer;
 
 /// One vertex layout of a level's geometry, with the buffers and vertices that use it.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

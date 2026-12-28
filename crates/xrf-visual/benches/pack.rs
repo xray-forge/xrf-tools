@@ -7,10 +7,10 @@
 
 use std::hint::black_box;
 
+use xray_chunk::{ChunkWriter, InMemoryChunkDataSource};
+use xray_level::fixtures::{LevelCollisionFixture, LevelDetailsFixture, LevelFloor, LevelFloorFixture};
+use xray_level::{LevelCformGeometry, LevelDetailsFile, LevelGeomSource, LevelSectorComposition};
 use xrf_bench::{Criterion, Throughput, bench_main};
-use xrf_chunk::{ChunkWriter, InMemoryChunkDataSource};
-use xrf_level::fixtures::{LevelCollisionFixture, LevelDetailsFixture, LevelFloor, LevelFloorFixture};
-use xrf_level::{LevelCformGeometry, LevelDetailsFile, LevelGeomSource, LevelSectorComposition};
 use xrf_visual::{DetailsPacker, SectorAttributes, SectorPacker};
 
 /// Tiles of the sector.

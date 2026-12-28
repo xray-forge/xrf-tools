@@ -12,7 +12,7 @@ surface alpha and THM materials are in [xrf-material](../xrf-material/README.md)
 ## Prepare a model for a viewer
 
 ```rust,no_run
-use xrf_ogf::OgfFile;
+use xray_ogf::OgfFile;
 use xrf_visual::VisualPacker;
 
 fn main() -> xrf_error::XrfResult {
@@ -59,7 +59,7 @@ Computed bounds are absent when no submesh produced geometry.
 ## Resolve external assets
 
 ```rust,no_run
-use xrf_ogf::OgfFile;
+use xray_ogf::OgfFile;
 use xrf_vfs::{XrayMountMode, XraySearchPlan};
 use xrf_visual::{VisualDependencies, VisualPacker};
 

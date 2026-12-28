@@ -1,15 +1,15 @@
 use std::path::PathBuf;
 
 use clap::{ArgMatches, Command};
+use xray_thm::{
+  ThmBumpChunk, ThmDetailChunk, ThmFile, ThmGroupFile, ThmKind, ThmMaterialChunk, ThmObjectFile, ThmSoundFile,
+  ThmTextureFlag, ThmTextureParamChunk, ThmThumbnailChunk,
+};
 use xrf_cli_core::arguments::InputArgument;
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_error::XrfError;
 use xrf_fs::format_path;
 use xrf_output::OutputOptions;
-use xrf_thm::{
-  ThmBumpChunk, ThmDetailChunk, ThmFile, ThmGroupFile, ThmKind, ThmMaterialChunk, ThmObjectFile, ThmSoundFile,
-  ThmTextureFlag, ThmTextureParamChunk, ThmThumbnailChunk,
-};
 
 use super::report::ThmInfoReport;
 

@@ -1,5 +1,5 @@
+use xray_level::{BuildPrjFace, BuildPrjFile, BuildPrjMuModel, BuildPrjMuReference};
 use xrf_error::{XrfError, XrfResult};
-use xrf_level::{BuildPrjFace, BuildPrjFile, BuildPrjMuModel, BuildPrjMuReference};
 use xrf_math::{Matrix4x4, Vector3d};
 
 use crate::geometry::model::geometry_placement_sum::GeometryPlacementSum;

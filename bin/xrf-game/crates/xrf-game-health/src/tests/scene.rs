@@ -1,6 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use xray_spawn::{ClsId, SpawnId};
 use xrf_game_attributes::{
   AttributeAggregate, AttributeId, AttributeModifier, AttributeRegistry, AttributeValues, CreatureAttributeChange,
   CreatureAttributes, ModifierOperation,
@@ -14,7 +15,6 @@ use xrf_game_objects::{
 };
 use xrf_game_world::{Online, RandomStreams, Store};
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, SpawnId};
 
 use crate::config::creature_visual_configs::CreatureVisualConfigs;
 use crate::config::health_configs::HealthConfigs;

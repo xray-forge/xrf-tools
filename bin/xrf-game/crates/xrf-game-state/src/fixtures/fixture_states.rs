@@ -6,6 +6,9 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use uuid::Uuid;
+use xray_gamemtl::GameMtlFile;
+use xray_level::{LevelAiHeader, LevelAiNode, LevelAiNodes, LevelAiVersion, LevelCformFace, LevelCformGeometry};
+use xray_spawn::{ClsId, SpawnId};
 use xrf_character::{CharacterFileKind, CharacterFinding, Characters};
 use xrf_collections::BTreeMap;
 use xrf_engine_target::XrayEngine;
@@ -40,13 +43,10 @@ use xrf_game_vitals::{MetabolismConfig, StaminaConfig};
 use xrf_game_volumes::VolumeIndex;
 use xrf_game_weapons::WeaponHand;
 use xrf_game_world::{GameWorld, RandomStreams};
-use xrf_gamemtl::GameMtlFile;
 use xrf_job::parallel::ThreadPool;
-use xrf_level::{LevelAiHeader, LevelAiNode, LevelAiNodes, LevelAiVersion, LevelCformFace, LevelCformGeometry};
 use xrf_math::glam::Vec3;
 use xrf_math::{Aabb, Vector3d};
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
-use xrf_spawn::{ClsId, SpawnId};
 
 use crate::fixtures::definition_fixtures::read_definitions;
 use crate::model::weapon::game_weapon_model::GameWeaponModel;

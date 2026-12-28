@@ -1,8 +1,8 @@
-use xrf_error::{XrfError, XrfResult};
-use xrf_ogf::{OgfBone, OgfBoneIkData};
-use xrf_skeleton::{
+use xray_ogf::{OgfBone, OgfBoneIkData};
+use xray_skeleton::{
   SkeletonBoneMotion, SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart, SkeletonPartBone,
 };
+use xrf_error::{XrfError, XrfResult};
 
 use crate::data::visual::skeleton::bind_transform::BindTransform;
 use crate::data::visual::skeleton::visual_transform::VisualTransform;

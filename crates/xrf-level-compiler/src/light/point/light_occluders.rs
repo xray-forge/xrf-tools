@@ -1,4 +1,4 @@
-use xrf_level::LevelLightRole;
+use xray_level::LevelLightRole;
 
 use crate::light::source::light_roles::LightRoles;
 use crate::light::source::light_sources::LightSources;

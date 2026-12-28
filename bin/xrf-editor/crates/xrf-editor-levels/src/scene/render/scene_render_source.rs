@@ -1,7 +1,7 @@
 use std::sync::{Arc, OnceLock};
 
+use xray_editable_object::EditableObjectFile;
 use xrf_collections::HashMap;
-use xrf_editable_object::EditableObjectFile;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::session::{SessionId, SessionSnapshot};

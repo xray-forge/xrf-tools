@@ -16,9 +16,9 @@ serde = { workspace = true }
 specta = { workspace = true, optional = true }
 tauri = { workspace = true }
 tauri-specta = { workspace = true, optional = true }
+xrf-dltx = { workspace = true }
 xrf-editor-core = { workspace = true }
 xrf-editor-render = { workspace = true }
-xrf-dltx = { workspace = true }
 xrf-icon-renderer = { workspace = true }
 xrf-item = { workspace = true }
 xrf-ltx = { workspace = true }

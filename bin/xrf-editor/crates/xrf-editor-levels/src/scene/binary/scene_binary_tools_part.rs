@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_editable_level::{EditableAiMapTool, EditableDetailObjectTool, EditableSceneTool, EditableWallmarkTool};
+use xray_editable_level::{EditableAiMapTool, EditableDetailObjectTool, EditableSceneTool, EditableWallmarkTool};
 use xrf_editor_core::session::{SessionPart, SessionSnapshot};
 use xrf_error::XrfResult;
 

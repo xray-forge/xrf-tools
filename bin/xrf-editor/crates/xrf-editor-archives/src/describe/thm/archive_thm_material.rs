@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_thm::ThmMaterialChunk;
+use xray_thm::ThmMaterialChunk;
 
 /// Shading declaration of a texture descriptor, `THM_CHUNK_MATERIAL`.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

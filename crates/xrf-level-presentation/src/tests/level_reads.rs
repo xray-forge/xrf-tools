@@ -3,12 +3,12 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use xray_level::{LevelFile, LevelSector, LevelSectorsChunk, LevelVisualsChunk};
 use xray_particles::{ParticlesEffectsChunk, ParticlesFile, ParticlesGroupsChunk, ParticlesHeaderChunk};
 use xrf_audio::{AudioEngineParts, AudioEngineSettings, AudioEvent, AudioServer};
 use xrf_collections::{HashMap, HashSet};
 use xrf_engine_target::{XrayEngine, XrayEngineResolution};
 use xrf_environment::{LevelWeather, WeatherGraphs};
-use xrf_level::{LevelFile, LevelSector, LevelSectorsChunk, LevelVisualsChunk};
 use xrf_level_source::fixtures::{new_catalog, new_level};
 use xrf_level_source::{
   LevelEnvironment, LevelEnvironmentPart, LevelSectionsPart, LevelSource, LevelSpawn, LevelSpawnPart,

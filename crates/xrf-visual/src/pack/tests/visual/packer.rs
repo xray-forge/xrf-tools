@@ -1,6 +1,6 @@
 //! Tests of packing OGF visuals.
 
-use xrf_ogf::{OgfFile, OgfGeometry, OgfVertex, OgfVertexData, OgfVertexLink, OgfVertexLinks};
+use xray_ogf::{OgfFile, OgfGeometry, OgfVertex, OgfVertexData, OgfVertexLink, OgfVertexLinks};
 
 use crate::data::visual::geometry::visual_draw_range::VisualDrawRange;
 use crate::data::visual::geometry::visual_geometry::VisualGeometry;

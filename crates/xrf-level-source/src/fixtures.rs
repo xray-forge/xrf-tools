@@ -1,14 +1,14 @@
 //! Shared test builders: levels, searches, catalogs and spawned objects.
 
-use xrf_engine_target::XrayEngine;
-use xrf_environment::{EnvironmentCatalog, WeatherGraphs};
-use xrf_level::{LevelFile, LevelHeaderChunk, LevelShaderEntry, LevelShadersChunk};
-use xrf_material::fixtures::FixtureTree;
-use xrf_math::Vector3d;
-use xrf_spawn::{
+use xray_level::{LevelFile, LevelHeaderChunk, LevelShaderEntry, LevelShadersChunk};
+use xray_spawn::{
   AlifeObject, AlifeObjectAbstract, AlifeObjectDynamicVisual, AlifeObjectInherited, AlifeObjectItem,
   AlifeObjectItemArtefact, ClsId, GameVertexId, SpawnId, SpawnPacketHeader,
 };
+use xrf_engine_target::XrayEngine;
+use xrf_environment::{EnvironmentCatalog, WeatherGraphs};
+use xrf_material::fixtures::FixtureTree;
+use xrf_math::Vector3d;
 use xrf_vfs::{XrayLookupScope, XrayMountId, XraySearch, XrayVfs};
 
 /// Creates a level whose shader table holds exactly `entries`.

@@ -3,9 +3,9 @@
   reason = "restores states the tests saved, and what came of them by accident"
 )]
 
+use xray_gamemtl::GameMtlFile;
+use xray_level::LevelCformGeometry;
 use xrf_error::XrfResult;
-use xrf_gamemtl::GameMtlFile;
-use xrf_level::LevelCformGeometry;
 
 use crate::level::physics_level::PhysicsLevel;
 use crate::tests::form::Form;

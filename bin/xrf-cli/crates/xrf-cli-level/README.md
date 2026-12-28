@@ -15,7 +15,7 @@ The `level` commands of `xrf-cli`, for compiled levels and the SDK Level Editor 
 `albedo`, `info`, `materials` and `verify` read one compiled level, loose or archived: a level directory as the input,
 or `--root` with `--level` for a level of an installation. `albedo` needs `--root`, and counts outliers without failing.
 
-`xrf-level-rawdata` builds and decompiles scenes, `xrf-level-compiler` compiles levels, and `xrf-level` reads and
+`xray-level-rawdata` builds and decompiles scenes, `xrf-level-compiler` compiles levels, and `xray-level` reads and
 verifies them. This crate owns the arguments, the reports, the level selection, the `materials` tally and the `albedo`
 survey.
 

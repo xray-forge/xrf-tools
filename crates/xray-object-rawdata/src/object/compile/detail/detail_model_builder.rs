@@ -1,0 +1,155 @@
+use xray_chunk::{ChunkReadWrite, ChunkWriter};
+use xray_editable_object::{
+  EditableMesh, EditableMeshCorner, EditableMeshCorners, EditableObjectFile, EditableSurface,
+};
+use xray_level::{DetailModel, DetailVertex};
+use xrf_collections::HashSet;
+use xrf_error::{XrfError, XrfResult};
+use xrf_math::Vector3d;
+
+use crate::object::compile::detail::detail_model_build::DetailModelBuild;
+use crate::object::compile::object_compile::ObjectCompile;
+use crate::object::detail_parameters::DetailParameters;
+
+/// Builds a detail model (`.dm`) from an editable object as `EDetail::Update` and `EDetail::Export` do.
+///
+/// The model draws the faces of the first mesh, in order, with the shader and texture of the one surface. Corners
+/// within `EPS_L` in position and coordinate share a vertex, in first-use order. A face is dropped when it collapses to
+/// fewer than three vertices, or repeats the vertices of a kept face in any order, as a mirror does.
+pub(crate) struct DetailModelBuilder {
+  vertices: Vec<DetailVertex>,
+  indices: Vec<u16>,
+  /// Sorted vertices of each kept face, equal for every order of the same three (`isEqual`).
+  kept: HashSet<[u16; 3]>,
+  dropped_faces: usize,
+}
+
+impl DetailModelBuilder {
+  /// `EPS_L`, the distance per component below which two corners are one vertex (`EDetail::EVertexIn::similar`).
+  const SIMILAR: f32 = 1e-3;
+
+  /// Writes the detail model of `object` and `parameters` as `EDetail::Export` does.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error for an object of other than one surface or of no mesh, a corner whose reference's first entry is
+  /// not a texture coordinate, more than 65,535 vertices, or a mesh that does not hold together.
+  pub(crate) fn build(object: &EditableObjectFile, parameters: &DetailParameters) -> XrfResult<ObjectCompile> {
+    let DetailModelBuild { model, dropped_faces } = Self::build_model(object, parameters)?;
+    let mut writer: ChunkWriter = ChunkWriter::new();
+
+    model.write(&mut writer)?;
+
+    Ok(ObjectCompile {
+      bytes: writer.into_bytes(),
+      children: 1,
+      vertices: model.vertices.len(),
+      faces: model.get_triangles_count(),
+      dropped_faces,
+      tangents: None,
+    })
+  }
+
+  /// Builds the model written by [`Self::build`].
+  ///
+  /// # Errors
+  ///
+  /// Returns an error as [`Self::build`] does.
+  pub(crate) fn build_model(object: &EditableObjectFile, parameters: &DetailParameters) -> XrfResult<DetailModelBuild> {
+    let surfaces: &[EditableSurface] = object.surfaces.as_deref().unwrap_or_default();
+    let [surface] = surfaces else {
+      return Err(XrfError::invalid(format!(
+        "A detail object holds one surface, not {}",
+        surfaces.len()
+      )));
+    };
+    let Some(mesh) = object.meshes.as_deref().and_then(<[EditableMesh]>::first) else {
+      return Err(XrfError::invalid("A detail object holds no mesh"));
+    };
+    let mut builder: Self = Self {
+      vertices: Vec::new(),
+      indices: Vec::new(),
+      kept: HashSet::new(),
+      dropped_faces: 0,
+    };
+
+    for corners in EditableMeshCorners::without_normals(mesh).read_faces(Self::read_vertex)? {
+      builder.add_face(corners)?;
+    }
+
+    let model: DetailModel = DetailModel {
+      shader: surface.shader.clone(),
+      texture: surface.texture.clone(),
+      flags: parameters.flags,
+      min_scale: parameters.min_scale,
+      max_scale: parameters.max_scale,
+      vertices: builder.vertices,
+      indices: builder.indices,
+    };
+
+    Ok(DetailModelBuild {
+      model,
+      dropped_faces: builder.dropped_faces,
+    })
+  }
+
+  fn add_face(&mut self, corners: [DetailVertex; 3]) -> XrfResult {
+    let face: [u16; 3] = [
+      self.add_vertex(&corners[0])?,
+      self.add_vertex(&corners[1])?,
+      self.add_vertex(&corners[2])?,
+    ];
+    let mut sorted: [u16; 3] = face;
+
+    sorted.sort_unstable();
+
+    if sorted[0] == sorted[1] || sorted[1] == sorted[2] || !self.kept.insert(sorted) {
+      self.dropped_faces += 1;
+    } else {
+      self.indices.extend(face);
+    }
+
+    Ok(())
+  }
+
+  /// Returns the first vertex similar to `vertex`, or adds it (`EDetail::_AddVert`).
+  fn add_vertex(&mut self, vertex: &DetailVertex) -> XrfResult<u16> {
+    let found: Option<usize> = self
+      .vertices
+      .iter()
+      .position(|existing| Self::is_similar(existing, vertex));
+    let index: usize = found.unwrap_or_else(|| {
+      self.vertices.push(vertex.clone());
+      self.vertices.len() - 1
+    });
+
+    u16::try_from(index).map_err(|_| XrfError::invalid("A detail object holds more vertices than 16-bit indices reach"))
+  }
+
+  /// Returns whether every component of position and coordinate is strictly within [`Self::SIMILAR`]
+  /// (`EVertexIn::similar`).
+  fn is_similar(first: &DetailVertex, second: &DetailVertex) -> bool {
+    let is_near = |a: f32, b: f32| (a - b).abs() < Self::SIMILAR;
+    let (first_position, second_position): (&Vector3d, &Vector3d) = (&first.position, &second.position);
+
+    is_near(first.u, second.u)
+      && is_near(first.v, second.v)
+      && is_near(first_position.x, second_position.x)
+      && is_near(first_position.y, second_position.y)
+      && is_near(first_position.z, second_position.z)
+  }
+
+  /// Reads the position of a corner and the texture coordinate of its reference's first entry, whatever its map.
+  fn read_vertex(corner: EditableMeshCorner<'_>) -> XrfResult<DetailVertex> {
+    match corner.entries.first().map(|entry| entry.values) {
+      Some([u, v, ..]) => Ok(DetailVertex {
+        position: corner.position,
+        u: *u,
+        v: *v,
+      }),
+      _ => Err(XrfError::invalid(
+        "A detail object's face corner names no texture coordinate first",
+      )),
+    }
+  }
+}

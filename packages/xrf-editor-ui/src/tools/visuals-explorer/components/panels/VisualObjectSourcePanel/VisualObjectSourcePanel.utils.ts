@@ -1,4 +1,4 @@
-import { EObjectInference, ObjectInference } from "@xrf/ipc/types/xrf-object-rawdata";
+import { EObjectInference, ObjectInference } from "@xrf/ipc/types/xray-object-rawdata";
 
 /**
  * Text of each value the decompiler guesses because an OGF does not store it.

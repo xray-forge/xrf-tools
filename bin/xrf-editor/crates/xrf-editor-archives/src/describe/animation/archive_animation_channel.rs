@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_animation_envelope::{AnimationChannel, AnimationEnvelope, AnimationKey, AnimationShape};
+use xray_animation_envelope::{AnimationChannel, AnimationEnvelope, AnimationKey, AnimationShape};
 
 use crate::describe::animation::archive_animation_behavior::ArchiveAnimationBehavior;
 
@@ -87,7 +87,7 @@ impl ArchiveAnimationChannel {
 
 #[cfg(test)]
 mod tests {
-  use xrf_animation_envelope::{AnimationBehavior, AnimationChannel, AnimationEnvelope, AnimationKey, AnimationShape};
+  use xray_animation_envelope::{AnimationBehavior, AnimationChannel, AnimationEnvelope, AnimationKey, AnimationShape};
 
   use super::ArchiveAnimationChannel;
   use crate::describe::animation::archive_animation_behavior::ArchiveAnimationBehavior;

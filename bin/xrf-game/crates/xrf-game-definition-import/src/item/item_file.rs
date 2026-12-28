@@ -1,4 +1,4 @@
-use xrf_spawn::{AlifeClass, ClsId};
+use xray_spawn::{AlifeClass, ClsId};
 
 /// File of items, one for each sort of class.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]

@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_gamemtl::{GameMtlFile, GameMtlVersion};
+use xray_gamemtl::{GameMtlFile, GameMtlVersion};
 
 /// Report of `gamemtl info`.
 #[derive(Debug, Serialize)]

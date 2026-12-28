@@ -47,7 +47,7 @@ creature with a ragdoll therefore holds its last pose, and only one without a ra
 `AnimationStores::forget` drops the rows of objects released or taken offline, keeping a corpse's death motion aside
 until it returns. [xrf-game-body](../xrf-game-body/README.md) poses a creature's bones from the motion chosen here.
 
-The crate depends on the loop, the object registry, the world's stores and `xrf-spawn`'s classes, never on another
+The crate depends on the loop, the object registry, the world's stores and `xray-spawn`'s classes, never on another
 system.
 
 ## Checks

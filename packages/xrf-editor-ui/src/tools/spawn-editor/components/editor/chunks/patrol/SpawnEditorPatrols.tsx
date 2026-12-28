@@ -1,5 +1,5 @@
 import { useInjection } from "@wirestate/react";
-import { SpawnPatrolsChunk } from "@xrf/ipc/types/xrf-spawn";
+import { SpawnPatrolsChunk } from "@xrf/ipc/types/xray-spawn";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { Tab, Tabs } from "@xrf/ui/tabs";
 import { ReactElement } from "react";

@@ -137,12 +137,12 @@ mod tests {
   use std::path::PathBuf;
 
   use image::{Rgba, RgbaImage};
+  use xray_thm::{
+    ThmFile, ThmFormat, ThmMipFilter, ThmTextureFlag, ThmTextureFlags, ThmTextureParamChunk, ThmTextureType,
+  };
   use xrf_dds::{DdsFile, Quality};
   use xrf_error::XrfResult;
   use xrf_testing::GeneratedResources;
-  use xrf_thm::{
-    ThmFile, ThmFormat, ThmMipFilter, ThmTextureFlag, ThmTextureFlags, ThmTextureParamChunk, ThmTextureType,
-  };
 
   use super::BuildTextureProcessor;
   use crate::build::build_texture_normal_map::BuildTextureNormalMap;

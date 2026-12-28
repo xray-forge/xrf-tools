@@ -1,0 +1,24 @@
+[package]
+name = "xray-omf"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+xray-chunk = { workspace = true }
+xray-skeleton = { workspace = true }
+xrf-collections = { workspace = true }
+xrf-error = { workspace = true }
+xrf-fs = { workspace = true }
+
+[dev-dependencies]
+xray-skeleton = { workspace = true, features = ["fixtures"] }
+xrf-fs = { workspace = true, features = ["staging-faults"] }
+xrf-testing = { workspace = true }
+
+[lints]
+workspace = true

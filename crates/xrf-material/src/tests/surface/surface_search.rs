@@ -1,6 +1,6 @@
 //! Trees, search and draw mode shared by the surface tests.
 
-use xrf_shaders::fixtures::ShaderBlenderFixture;
+use xray_shaders::fixtures::ShaderBlenderFixture;
 use xrf_vfs::{XrayMountId, XraySearch, XrayVfs};
 
 use crate::fixtures::FixtureTree;

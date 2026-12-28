@@ -1,6 +1,6 @@
-use xrf_chunk::{ChunkReadWrite, ChunkReader, InMemoryChunkDataSource};
+use xray_chunk::{ChunkReadWrite, ChunkReader, InMemoryChunkDataSource};
+use xray_spawn::{SpawnFileKind, SpawnHeaderChunk};
 use xrf_error::XrfResult;
-use xrf_spawn::{SpawnFileKind, SpawnHeaderChunk};
 
 use crate::describe::source::ArchiveEntryContainer;
 

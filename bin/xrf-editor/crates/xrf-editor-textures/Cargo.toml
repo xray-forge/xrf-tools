@@ -16,7 +16,8 @@ specta = { workspace = true, optional = true }
 tauri = { workspace = true }
 tauri-specta = { workspace = true, optional = true }
 uuid = { workspace = true, features = ["serde", "v4"] }
-xrf-chunk = { workspace = true }
+xray-chunk = { workspace = true }
+xray-thm = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-dds = { workspace = true }
 xrf-editor-core = { workspace = true }
@@ -29,7 +30,6 @@ xrf-job = { workspace = true }
 xrf-material = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 xrf-texture = { workspace = true }
-xrf-thm = { workspace = true }
 xrf-units = { workspace = true }
 xrf-vfs = { workspace = true }
 xrf-visual = { workspace = true }
@@ -38,10 +38,10 @@ xrf-world = { workspace = true }
 [dev-dependencies]
 # The mock runtime, which dispatches a command the way a webview would without one.
 tauri = { workspace = true, features = ["test"] }
-xrf-editor-core = { workspace = true, features = ["fixtures"] }
-xrf-material = { workspace = true, features = ["fixtures"] }
 # Packs a volume set, so a texture served out of an archive is one the tests can mount.
 xrf-archive-pack = { workspace = true }
+xrf-editor-core = { workspace = true, features = ["fixtures"] }
+xrf-material = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }
 
 [features]

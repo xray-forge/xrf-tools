@@ -4,10 +4,10 @@
 
 use std::hint::black_box;
 
+use xray_editable_object::EditableObjectFile;
+use xray_object_rawdata::fixtures::LevelHillFixture;
+use xray_object_rawdata::{LevelVisualGeometry, ObjectCompileOptions, ObjectCompileSource, ObjectDecompiler};
 use xrf_bench::{Criterion, Throughput, bench_main};
-use xrf_editable_object::EditableObjectFile;
-use xrf_object_rawdata::fixtures::LevelHillFixture;
-use xrf_object_rawdata::{LevelVisualGeometry, ObjectCompileOptions, ObjectCompileSource, ObjectDecompiler};
 use xrf_object_visual::ObjectVisual;
 
 /// Surfaces the object is decompiled from.

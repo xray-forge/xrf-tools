@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_editable_level::EditableLightObject;
+use xray_editable_level::EditableLightObject;
 
 /// Light type, `ELight::EType`.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

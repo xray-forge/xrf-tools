@@ -1,6 +1,6 @@
 use uuid::Uuid;
+use xray_spawn::SpawnPlacedObjects;
 use xrf_game_graph::{GamePatrols, WorldGraph};
-use xrf_spawn::SpawnPlacedObjects;
 
 /// Tree spawn read in one pass: its identity, placed objects, game graph and patrol paths.
 pub struct GameSpawn {

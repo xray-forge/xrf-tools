@@ -1,6 +1,6 @@
 //! Tests of the four details and the mask of `B_BmmD`.
 
-use xrf_shaders::fixtures::ShaderBlenderFixture;
+use xray_shaders::fixtures::ShaderBlenderFixture;
 
 use crate::surface::{XraySurfaceDescriptor, XraySurfaceTerrain, XraySurfaceTerrainLayer};
 use crate::tests::surface::surface_search::{describe_dressed, library};

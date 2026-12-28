@@ -1,0 +1,104 @@
+use serde::{Deserialize, Serialize};
+use xray_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter};
+use xrf_error::XrfResult;
+use xrf_ltx::{LtxSectionRead, LtxSectionWrite, LtxWrite};
+
+use crate::data::generic::script_absent_state::ScriptAbsentState;
+use crate::data::generic::script_save_marker::ScriptSaveMarker;
+
+/// An id generator of Clear Sky's scripts (`object_collection:save`, `object_collection.script`).
+///
+/// Stores the id count, the last id, then the lists of freed and given ids, under a save marker. A spawn holds a
+/// generator that gave no ids, so a non-empty list is refused.
+#[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClearSkyObjectCollection {
+  /// `m_count`.
+  pub count: u16,
+  /// `m_last_id`.
+  pub last_id: u16,
+}
+
+impl ClearSkyObjectCollection {
+  const SCRIPT_CLASS: &'static str = "object_collection";
+
+  /// Imports the generator stored under `prefix`.
+  pub fn import(section: &impl LtxSectionRead, prefix: &str) -> XrfResult<Self> {
+    Ok(Self {
+      count: section.read_field(&format!("{prefix}.count"))?,
+      last_id: section.read_field(&format!("{prefix}.last_id"))?,
+    })
+  }
+
+  /// Exports the generator under `prefix`.
+  pub fn export(&self, section_name: &str, prefix: &str, ltx: &mut impl LtxWrite) {
+    ltx
+      .with_section(section_name)
+      .set(format!("{prefix}.count"), self.count)
+      .set(format!("{prefix}.last_id"), self.last_id);
+  }
+}
+
+impl ChunkFieldReadWrite for ClearSkyObjectCollection {
+  fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
+    ScriptSaveMarker::read(reader, Self::SCRIPT_CLASS, |reader| {
+      let collection: Self = Self {
+        count: reader.read_u16()?,
+        last_id: reader.read_u16()?,
+      };
+
+      ScriptAbsentState::read_u16(reader, Self::SCRIPT_CLASS, "freed ids count", 0)?;
+      ScriptAbsentState::read_u16(reader, Self::SCRIPT_CLASS, "given ids count", 0)?;
+
+      Ok(collection)
+    })
+  }
+
+  fn write_fields<W: ChunkFieldWriter>(&self, writer: &mut W) -> XrfResult {
+    ScriptSaveMarker::write(writer, Self::SCRIPT_CLASS, |writer| {
+      writer.write_u16(self.count)?;
+      writer.write_u16(self.last_id)?;
+      // No freed and no given ids.
+      writer.write_u16(0)?;
+      writer.write_u16(0)
+    })
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use xray_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter, InMemoryChunkDataSource};
+  use xrf_error::XrfResult;
+
+  use crate::data::alife::inherited::clear_sky::actor::clear_sky_object_collection::ClearSkyObjectCollection;
+
+  #[test]
+  fn reads_and_writes_a_generator_that_gave_none() -> XrfResult {
+    let bytes: &[u8] = b"\0\0\0\0\0\0\0\0\x08\0";
+    let mut writer: ChunkWriter = ChunkWriter::new();
+
+    ClearSkyObjectCollection::default().write(&mut writer)?;
+
+    assert_eq!(writer.buffer, bytes);
+    assert_eq!(
+      ClearSkyObjectCollection::read(&mut ChunkReader::<InMemoryChunkDataSource>::from_bytes(bytes)?)?,
+      ClearSkyObjectCollection::default()
+    );
+
+    Ok(())
+  }
+
+  #[test]
+  fn refuses_given_ids() -> XrfResult {
+    let error: String = ClearSkyObjectCollection::read(&mut ChunkReader::<InMemoryChunkDataSource>::from_bytes(
+      b"\x01\0\x01\0\0\0\x01\0\x01\0\x0a\0",
+    )?)
+    .expect_err("one given id")
+    .to_string();
+
+    assert!(error.contains("object_collection holds given ids count 1"), "{error}");
+
+    Ok(())
+  }
+}

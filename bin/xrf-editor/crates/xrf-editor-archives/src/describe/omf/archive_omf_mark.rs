@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_skeleton::SkeletonMotionMark;
+use xray_skeleton::SkeletonMotionMark;
 
 use crate::describe::omf::archive_omf_mark_interval::ArchiveOmfMarkInterval;
 

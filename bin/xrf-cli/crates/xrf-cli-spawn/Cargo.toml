@@ -10,21 +10,21 @@ rust-version.workspace = true
 [dependencies]
 clap = { workspace = true }
 serde = { workspace = true }
+xray-spawn = { workspace = true }
+xray-spawn-builder = { workspace = true }
 xrf-cli-core = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-output = { workspace = true }
-xrf-spawn = { workspace = true }
-xrf-spawn-builder = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }
 uuid = { workspace = true }
-xrf-chunk = { workspace = true }
+xray-chunk = { workspace = true }
+xrf-cli-core = { workspace = true, features = ["testing"] }
 xrf-math = { workspace = true }
 xrf-testing = { workspace = true }
-xrf-cli-core = { workspace = true, features = ["testing"] }
 
 [lints]
 workspace = true

@@ -1,6 +1,6 @@
+use xray_editable_object::{EditableObjectFile, EditableSurface};
+use xray_shaders::{ShaderCompilerFile, ShaderCompilerShader};
 use xrf_collections::HashMap;
-use xrf_editable_object::{EditableObjectFile, EditableSurface};
-use xrf_shaders::{ShaderCompilerFile, ShaderCompilerShader};
 use xrf_vfs::XraySearch;
 
 use crate::scene::{SceneObjectParts, SceneSurfaceKind};

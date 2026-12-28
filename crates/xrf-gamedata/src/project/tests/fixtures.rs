@@ -1,5 +1,5 @@
-use xrf_chunk::ChunkWriter;
-use xrf_gamemtl::{GameMtlFile, GameMtlMaterial, GameMtlPair};
+use xray_chunk::ChunkWriter;
+use xray_gamemtl::{GameMtlFile, GameMtlMaterial, GameMtlPair};
 
 /// Returns the bytes of a game material library file.
 pub(crate) fn game_materials_bytes(library: &GameMtlFile) -> Vec<u8> {

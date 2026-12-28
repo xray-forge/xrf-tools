@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_level::LevelSndStaticSound;
+use xray_level::LevelSndStaticSound;
 use xrf_vfs::XrayAssetType;
 
 use crate::describe::description::ArchiveReference;

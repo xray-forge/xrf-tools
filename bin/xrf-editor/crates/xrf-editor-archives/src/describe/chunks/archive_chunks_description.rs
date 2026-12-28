@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_chunk::{ChunkDataSource, ChunkReader};
+use xray_chunk::{ChunkDataSource, ChunkReader};
 use xrf_error::{XrfError, XrfResult};
 
 use crate::describe::chunks::archive_chunk_node::ArchiveChunkNode;

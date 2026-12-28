@@ -1,14 +1,14 @@
 use std::sync::{Arc, Mutex};
 
+use xray_spawn::{
+  AlifeAnomalousZone, AlifeObject, AlifeObjectAbstract, AlifeObjectAnomalyZone, AlifeObjectCustomZone,
+  AlifeObjectInherited, AlifeObjectSpaceRestrictor, ClsId, LastSpawnTime, SpawnId,
+};
 use xrf_collections::HashMap;
 use xrf_level_source::LevelSpawn;
 use xrf_level_source::fixtures::{new_abstract, new_object};
 use xrf_ltx::Ltx;
 use xrf_renderer_contract::RenderParticleSource;
-use xrf_spawn::{
-  AlifeAnomalousZone, AlifeObject, AlifeObjectAbstract, AlifeObjectAnomalyZone, AlifeObjectCustomZone,
-  AlifeObjectInherited, AlifeObjectSpaceRestrictor, ClsId, LastSpawnTime, SpawnId,
-};
 use xrf_vfs::{XraySearch, XrayVfs};
 
 use crate::parts::LevelParticlesPart;

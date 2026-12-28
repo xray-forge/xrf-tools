@@ -15,12 +15,12 @@ tier = "foundation"
 
 [dependencies]
 libm = { workspace = true }
+xray-spawn = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-game-graph = { workspace = true }
 xrf-game-serialization = { workspace = true }
 xrf-math = { workspace = true }
-xrf-spawn = { workspace = true }
 xrf-weapon = { workspace = true }
 
 [lints]

@@ -1,15 +1,15 @@
 //! Measures posing a synthetic skeleton for one frame.
 //!
 //! The skeleton is a stalker's 45 bones in a tree. Its motion of 80 frames mixes key runs as the shipped banks do:
-//! streamed rotations over a held offset, both held, and streamed 8 and 16 bit translations. `xrf-skeleton`'s motions
+//! streamed rotations over a held offset, both held, and streamed 8 and 16 bit translations. `xray-skeleton`'s motions
 //! bench decodes the same keys.
 
 use std::hint::black_box;
 use std::sync::Arc;
 
+use xray_ogf::fixtures::OgfSkeletonFixture;
+use xray_skeleton::fixtures::SkeletonMotionFixture;
 use xrf_bench::{Criterion, Throughput, bench_main};
-use xrf_ogf::fixtures::OgfSkeletonFixture;
-use xrf_skeleton::fixtures::SkeletonMotionFixture;
 use xrf_visual::{AnimatedSkeleton, AnimationClip, AnimationLibrary};
 
 const MOTION: &str = "norm_walk_fwd_0";

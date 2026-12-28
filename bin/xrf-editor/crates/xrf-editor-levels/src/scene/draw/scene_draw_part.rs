@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
+use xray_editable_object::EditableObjectFile;
 use xrf_collections::HashMap;
-use xrf_editable_object::EditableObjectFile;
 use xrf_editor_core::session::{SessionPart, SessionPartId, SessionSnapshot};
 use xrf_error::XrfResult;
 use xrf_math::{Aabb, Sphere};

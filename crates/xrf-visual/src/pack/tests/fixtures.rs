@@ -1,15 +1,15 @@
 //! Synthetic visuals built in code.
 
-use xrf_math::{Aabb, Sphere, Vector3d};
-use xrf_ogf::fixtures::OgfSkeletonFixture;
-use xrf_ogf::{
+use xray_ogf::fixtures::OgfSkeletonFixture;
+use xray_ogf::{
   OgfBonesChunk, OgfChildrenChunk, OgfDescriptionChunk, OgfDescriptionTimeWidth, OgfFile, OgfGeometry, OgfHeaderChunk,
   OgfKinematicsChunk, OgfSlideWindow, OgfSwiDataChunk, OgfTextureChunk, OgfVertex, OgfVertexData, OgfVertexLink,
   OgfVertexLinks,
 };
-use xrf_skeleton::{
+use xray_skeleton::{
   SkeletonMotion, SkeletonMotionBank, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart, SkeletonPartBone,
 };
+use xrf_math::{Aabb, Sphere, Vector3d};
 
 pub(crate) const MODEL_TYPE_SKELETON_ANIM: u8 = 3;
 pub(crate) const MODEL_TYPE_GEOMDEF_PM: u8 = 4;
@@ -188,7 +188,7 @@ pub(crate) fn bones(names: &[(&str, &str)]) -> OgfBonesChunk {
   OgfBonesChunk {
     bones: names
       .iter()
-      .map(|(name, parent)| xrf_ogf::OgfBone {
+      .map(|(name, parent)| xray_ogf::OgfBone {
         name: String::from(*name),
         parent: String::from(*parent),
         obb: OgfSkeletonFixture::EMPTY_OBB,

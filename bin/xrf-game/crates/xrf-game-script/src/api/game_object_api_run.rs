@@ -1,11 +1,11 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use xray_spawn::AlifeClass;
 use xrf_game_contract::Hit;
 use xrf_game_hooks::Hook;
 use xrf_game_movement::MoverEvent;
 use xrf_game_objects::ObjectId;
-use xrf_spawn::AlifeClass;
 
 use crate::api::game_object_api::GameObjectApi;
 use crate::binder::binder_update::BinderUpdate;

@@ -1,0 +1,268 @@
+use serde::{Deserialize, Serialize};
+use xray_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_bytes::FormatWidth;
+use xrf_error::{XrfError, XrfResult};
+use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
+
+#[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PatrolLink {
+  pub index: u32,
+  pub links: Vec<(u32, f32)>,
+}
+
+impl ChunkReadWriteList for PatrolLink {
+  /// Reads the links from the chunk.
+  fn read_list<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Vec<Self>> {
+    let mut links: Vec<Self> = Vec::new();
+
+    while reader.has_data() {
+      links.push(Self::read(reader)?);
+    }
+
+    reader.ensure_read("Chunk data should be read for patrol links")?;
+
+    Ok(links)
+  }
+
+  /// Writes the links into the chunk.
+  fn write_list(writer: &mut ChunkWriter, list: &[Self]) -> XrfResult {
+    for link in list {
+      link.write(writer)?;
+    }
+
+    Ok(())
+  }
+}
+
+impl PatrolLink {
+  /// Size of one link: a destination index and its weight.
+  pub const MIN_LINK_SIZE: u64 = 4 + 4;
+}
+
+impl ChunkReadWrite for PatrolLink {
+  /// Reads the patrol link from the chunk.
+  fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
+    let index: u32 = reader.read_u32()?;
+    let count: u32 = reader.read_u32()?;
+
+    let mut vertices: Vec<(u32, f32)> = reader.reserve_declared(count.into(), Self::MIN_LINK_SIZE, "patrol links")?;
+
+    for _ in 0..count {
+      let to: u32 = reader.read_u32()?; // from->to in u16.
+      let weight: f32 = reader.read_f32()?;
+
+      vertices.push((to, weight));
+    }
+
+    XrfError::ensure_length(&vertices, count as usize, "Patrol link vertices")?;
+
+    Ok(Self { index, links: vertices })
+  }
+
+  /// Writes the patrol link into the chunk.
+  fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
+    writer.write_u32(self.index)?;
+    writer.write_u32(u32::narrow(self.links.len(), "patrol links")?)?;
+
+    for (to, weight) in &self.links {
+      writer.write_u32(*to)?;
+      writer.write_f32(*weight)?;
+    }
+
+    Ok(())
+  }
+}
+
+impl LtxImportExport for PatrolLink {
+  /// Imports the patrol point link from its LTX section.
+  fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
+    let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
+      XrfError::invalid(format!(
+        "Patrol point link section '{}' should be defined in ltx file ({})",
+        section_name,
+        file!()
+      ))
+    })?;
+
+    let index: u32 = section.read_field("index")?;
+    let count: usize = section.read_field("count")?;
+
+    let mut links: Vec<(u32, f32)> = Vec::new();
+
+    for link in 0..count {
+      links.push((
+        section.read_field(&format!("from.{link}"))?,
+        section.read_field(&format!("weight.{link}"))?,
+      ));
+    }
+
+    XrfError::ensure_length(&links, count, "Imported patrol links")?;
+
+    Ok(Self { index, links })
+  }
+
+  /// Exports the patrol link into its LTX section.
+  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
+    ltx
+      .with_section(section_name)
+      .set("index", self.index)
+      .set("count", self.links.len());
+
+    for (index, (from, weight)) in self.links.iter().enumerate() {
+      ltx
+        .with_section(section_name)
+        .set(format!("from.{index}"), from)
+        .set(format!("weight.{index}"), weight);
+    }
+
+    Ok(())
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use std::io::{Seek, SeekFrom, Write, read_to_string};
+  use std::path::Path;
+
+  use serde_json::to_string_pretty;
+  use xray_chunk::{ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkWriter, InMemoryChunkDataSource};
+  use xrf_error::{MapXrfErr, XrfResult};
+  use xrf_fs::File;
+  use xrf_ltx::{Ltx, LtxImportExport};
+  use xrf_testing::{FileSlice, GeneratedResources};
+
+  use crate::data::patrols::patrol_link::PatrolLink;
+
+  #[test]
+  fn test_read_write() -> XrfResult {
+    let mut writer: ChunkWriter = ChunkWriter::new();
+    let filename: String = GeneratedResources::sample_name(file!(), "read_write.chunk");
+
+    let original: PatrolLink = PatrolLink {
+      index: 1000,
+      links: vec![(10, 1.5), (11, 2.5), (12, 3.5)],
+    };
+
+    original.write(&mut writer)?;
+
+    assert_eq!(writer.bytes_written(), 32);
+
+    let bytes_written: usize = writer.flush_chunk_into(&mut GeneratedResources::overwrite(&filename)?, 0)?;
+
+    assert_eq!(bytes_written, 32);
+
+    let file: FileSlice = GeneratedResources::open_slice(&filename)?;
+
+    assert_eq!(file.bytes_remaining(), 32 + 8);
+
+    let mut reader: ChunkReader = ChunkReader::from_slice(file)?
+      .read_child_by_index(0)
+      .expect("0 index chunk to exist");
+
+    assert_eq!(PatrolLink::read(&mut reader)?, original);
+
+    Ok(())
+  }
+
+  #[test]
+  fn test_read_write_list() -> XrfResult {
+    let mut writer: ChunkWriter = ChunkWriter::new();
+    let filename: String = GeneratedResources::sample_name(file!(), "read_write_list.chunk");
+
+    let original: Vec<PatrolLink> = vec![
+      PatrolLink {
+        index: 1000,
+        links: vec![(10, 1.5), (11, 2.5), (12, 3.5)],
+      },
+      PatrolLink {
+        index: 1001,
+        links: vec![(20, 1.5)],
+      },
+    ];
+
+    PatrolLink::write_list(&mut writer, &original)?;
+
+    assert_eq!(writer.bytes_written(), 48);
+
+    let bytes_written: usize = writer.flush_chunk_into(&mut GeneratedResources::overwrite(&filename)?, 0)?;
+
+    assert_eq!(bytes_written, 48);
+
+    let file: FileSlice = GeneratedResources::open_slice(&filename)?;
+
+    assert_eq!(file.bytes_remaining(), 48 + 8);
+
+    let mut reader: ChunkReader = ChunkReader::from_slice(file)?
+      .read_child_by_index(0)
+      .expect("0 index chunk to exist");
+
+    assert_eq!(PatrolLink::read_list(&mut reader)?, original);
+
+    Ok(())
+  }
+
+  #[test]
+  fn test_import_export() -> XrfResult {
+    let original: PatrolLink = PatrolLink {
+      index: 1000,
+      links: vec![(10, 1.5), (11, 2.5), (12, 3.5)],
+    };
+
+    let config_path: &Path = &GeneratedResources::sample_path(file!(), "import_export.ltx");
+    let mut file: File = GeneratedResources::overwrite_path(config_path)?;
+    let mut ltx: Ltx = Ltx::new();
+
+    original.export("data", &mut ltx)?;
+    ltx.write_to(&mut file)?;
+
+    assert_eq!(
+      PatrolLink::import("data", &Ltx::read_from_path(config_path)?)?,
+      original
+    );
+
+    Ok(())
+  }
+
+  #[test]
+  fn test_serialize_deserialize() -> XrfResult {
+    let original: PatrolLink = PatrolLink {
+      index: 1000,
+      links: vec![(10, 1.5), (11, 2.5), (12, 3.5)],
+    };
+
+    let mut file: File =
+      GeneratedResources::overwrite_path(GeneratedResources::sample_path(file!(), "serialize_deserialize.json"))?;
+
+    file.write_all(to_string_pretty(&original).map_serialization_err()?.as_bytes())?;
+    file.seek(SeekFrom::Start(0))?;
+
+    let serialized: String = read_to_string(&mut file)?;
+
+    assert_eq!(serialized.to_string(), serialized);
+    assert_eq!(
+      original,
+      serde_json::from_str::<PatrolLink>(&serialized).map_serialization_err()?
+    );
+
+    Ok(())
+  }
+
+  #[test]
+  fn rejects_link_count_larger_than_the_chunk_before_reserving_it() -> XrfResult {
+    // The link index, then a count no payload can satisfy.
+    let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&[0, 0, 0, 0, 255, 255, 255, 255])?;
+
+    let error: String = PatrolLink::read(&mut reader)
+      .expect_err("expect the declared link count to exceed the chunk")
+      .to_string();
+
+    assert!(
+      error.contains("patrol links declares 4294967295 entries"),
+      "Unexpected error: {error}"
+    );
+
+    Ok(())
+  }
+}

@@ -25,6 +25,7 @@ log = { workspace = true }
 png = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+xray-spawn = { workspace = true }
 xrf-audio = { workspace = true }
 xrf-cache = { workspace = true }
 xrf-collections = { workspace = true }
@@ -57,7 +58,6 @@ xrf-renderer = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 xrf-renderer-core = { workspace = true }
 xrf-setting-schema = { workspace = true }
-xrf-spawn = { workspace = true }
 xrf-world = { workspace = true }
 
 [dev-dependencies]

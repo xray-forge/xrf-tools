@@ -1,8 +1,8 @@
+use xray_spawn::{AlifeClass, ClsId};
 use xrf_collections::BTreeMap;
 use xrf_game_definition::DefinitionWriter;
 use xrf_game_inventory::ItemDefinition;
 use xrf_item::{ItemCategory, ItemCells, ItemIcon, ItemIconRender, ItemIconSheet};
-use xrf_spawn::{AlifeClass, ClsId};
 
 use crate::consumable::consumable_effect::ConsumableEffect;
 use crate::consumable::consumable_import::ConsumableImport;

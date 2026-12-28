@@ -1,7 +1,7 @@
+use xray_spawn::{AlifeObject, AlifeObjectCustomZone, AlifeObjectMotion, Shape};
 use xrf_level_source::LevelSpawn;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_math::{Sphere, Vector3d};
-use xrf_spawn::{AlifeObject, AlifeObjectCustomZone, AlifeObjectMotion, Shape};
 use xrf_visual::VisualTransform;
 use xrf_world::WorldZone;
 

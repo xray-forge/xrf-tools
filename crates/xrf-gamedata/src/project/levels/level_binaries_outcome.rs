@@ -1,4 +1,4 @@
-use xrf_level::LevelShadersChunk;
+use xray_level::LevelShadersChunk;
 use xrf_report::Finding;
 
 /// Findings from the binary level files, and the shader table for the reference rules.

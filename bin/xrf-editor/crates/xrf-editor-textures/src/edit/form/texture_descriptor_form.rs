@@ -1,9 +1,9 @@
 use serde::{Deserialize, Serialize};
-use xrf_editor_core::TauriResult;
-use xrf_thm::{
+use xray_thm::{
   ThmBumpChunk, ThmBumpMode, ThmDetailChunk, ThmFile, ThmFormat, ThmMaterial, ThmMaterialChunk, ThmMipFilter,
   ThmTextureEdit, ThmTextureFlag, ThmTextureFlags, ThmTextureParamChunk, ThmTextureType,
 };
+use xrf_editor_core::TauriResult;
 
 /// Descriptor fields the editor reads from a `.thm` and writes back.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

@@ -4,6 +4,7 @@ use std::cell::RefCell;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use xray_spawn::{ClsId, SpawnId};
 use xrf_collections::BTreeSet;
 use xrf_game_contract::{MovementInputState, ViewState};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopStepper};
@@ -15,7 +16,6 @@ use xrf_game_state::fixtures::fixture_states::{LEVEL, record, state};
 use xrf_game_state::{GameFrame, GamePose, GameState};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderDebugView, RenderOverlay, RenderSelection, RenderSelectionTarget};
-use xrf_spawn::{ClsId, SpawnId};
 
 use crate::devtools::game_panel_outline::GamePanelOutline;
 use crate::draw::game_debug_view::GameDebugView;

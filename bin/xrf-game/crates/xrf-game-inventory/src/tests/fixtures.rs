@@ -1,8 +1,8 @@
 use std::sync::{Arc, LazyLock};
 
+use xray_spawn::{ClsId, SpawnId};
 use xrf_game_graph::GraphVertexId;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
-use xrf_spawn::{ClsId, SpawnId};
 
 use crate::hooks::inventory_hooks::InventoryHooks;
 use crate::inventory::inventory::Inventory;

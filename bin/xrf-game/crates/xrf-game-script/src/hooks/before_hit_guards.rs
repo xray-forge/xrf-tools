@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
+use xray_spawn::AlifeClass;
 use xrf_game_contract::Hit;
 use xrf_game_hooks::{Hook, HookKind, HookListing};
-use xrf_spawn::AlifeClass;
 
 use crate::api::game_object_api::GameObjectApi;
 

@@ -1,4 +1,4 @@
-use xrf_level::BuildPrjFile;
+use xray_level::BuildPrjFile;
 
 use crate::geometry::mesh::geometry_mesh::GeometryMesh;
 use crate::geometry::split::geometry_splits::GeometrySplits;

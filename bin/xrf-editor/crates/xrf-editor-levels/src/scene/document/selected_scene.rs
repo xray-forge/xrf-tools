@@ -1,4 +1,4 @@
-use xrf_editable_level::{EditableLevelGuid, EditableLevelScene};
+use xray_editable_level::{EditableLevelGuid, EditableLevelScene};
 use xrf_vfs::XrayRoots;
 
 use crate::scene::{

@@ -1,18 +1,18 @@
 use std::f32::consts::FRAC_PI_2;
 use std::sync::Arc;
 
-use xrf_level::LevelDynamicLight;
-use xrf_light_anim::{LightAnimFile, LightAnimItem, LightAnimKey};
-use xrf_ltx::Ltx;
-use xrf_math::{Color, Sphere, Vector3d};
-use xrf_ogf::OgfFile;
-use xrf_ogf::fixtures::OgfSkeletonFixture;
-use xrf_spawn::{
+use xray_level::LevelDynamicLight;
+use xray_light_anim::{LightAnimFile, LightAnimItem, LightAnimKey};
+use xray_ogf::OgfFile;
+use xray_ogf::fixtures::OgfSkeletonFixture;
+use xray_spawn::{
   AlifeObject, AlifeObjectAbstract, AlifeObjectCustomZone, AlifeObjectDynamicVisual, AlifeObjectHangingLamp,
   AlifeObjectInherited, AlifeObjectItem, AlifeObjectItemArtefact, AlifeObjectMotion, AlifeObjectSkeleton,
   AlifeObjectSpaceRestrictor, AlifeObjectTorridZone, ClsId, GameVertexId, LastSpawnTime, Shape, SpawnId,
   SpawnPacketHeader,
 };
+use xrf_ltx::Ltx;
+use xrf_math::{Color, Sphere, Vector3d};
 
 use crate::data::lights::light_description::LightDescription;
 use crate::data::lights::light_kind::LightKind;
@@ -120,7 +120,7 @@ fn lamp_visual() -> OgfFile {
       ("bone_lamp", "root"),
       ("bone_omni", "bone_lamp"),
     ])),
-    ik_data: Some(xrf_ogf::OgfIkDataChunk {
+    ik_data: Some(xray_ogf::OgfIkDataChunk {
       bones: vec![
         OgfSkeletonFixture::render_bind(vector(0.0, 0.0, 0.0), vector(0.0, 0.0, 0.0)),
         OgfSkeletonFixture::render_bind(vector(0.0, 0.0, 0.0), vector(0.0, 1.0, 0.0)),

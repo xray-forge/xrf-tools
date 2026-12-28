@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_editable_level::EditableCustomObject;
+use xray_editable_level::EditableCustomObject;
 use xrf_vfs::XraySearch;
 
 use crate::scene::{SceneObjectId, SceneObjectProperties, SceneObjectTransform, SceneToolObject};

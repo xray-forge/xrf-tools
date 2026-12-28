@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_skeleton::{SkeletonMotionBank, SkeletonMotionDefinition, SkeletonMotionFlag};
+use xray_skeleton::{SkeletonMotionBank, SkeletonMotionDefinition, SkeletonMotionFlag};
 
 use crate::describe::omf::archive_omf_motion::ArchiveOmfMotion;
 

@@ -3,12 +3,12 @@ use std::sync::Arc;
 use tauri::State;
 use tauri::ipc::Channel;
 use uuid::Uuid;
+use xray_level_rawdata::{LevelDecompileRequest, LevelSceneDecompiler};
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::jobs::{JobRegistry, JobResource, JobStart};
 use xrf_fs::format_path;
 use xrf_job::{JobOutcome, JobProgress};
-use xrf_level_rawdata::{LevelDecompileRequest, LevelSceneDecompiler};
 
 use crate::ipc::levels::LEVELS_JOB_DECOMPILE;
 use crate::rawdata::level_decompile_result::LevelDecompileResult;

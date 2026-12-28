@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::Instant;
 
-use xrf_anm::AnmFile;
+use xray_anm::AnmFile;
 use xrf_collections::BTreeMap;
 use xrf_game_loop::LoopFrame;
 use xrf_game_movement::{MovementCamera, MovementMode};

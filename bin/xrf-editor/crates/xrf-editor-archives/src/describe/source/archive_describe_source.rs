@@ -1,5 +1,5 @@
+use xray_chunk::ChunkReader;
 use xrf_archive::{ArchiveFileDescriptor, ArchiveProject};
-use xrf_chunk::ChunkReader;
 use xrf_editor_core::assets::{AssetTextureDescriptor, AssetTextureShape};
 use xrf_error::{XrfError, XrfResult};
 use xrf_vfs::XrayAsset;

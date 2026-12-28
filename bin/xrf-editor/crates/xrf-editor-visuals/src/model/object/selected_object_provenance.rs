@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_object_rawdata::{ObjectInference, ObjectProvenance};
+use xray_object_rawdata::{ObjectInference, ObjectProvenance};
 
 /// Provenance of a decompiled object, read from its sidecar.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

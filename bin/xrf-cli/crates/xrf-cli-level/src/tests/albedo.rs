@@ -2,9 +2,9 @@
 
 use std::path::{Path, PathBuf};
 
+use xray_level::{LevelFile, LevelHeaderChunk, LevelShaderEntry, LevelShaderReference, LevelShadersChunk};
 use xrf_dds::{DdsEncoding, DdsMipChain, DdsMipmaps, ImageFormat, Quality, Rgba, RgbaImage};
 use xrf_error::XrfResult;
-use xrf_level::{LevelFile, LevelHeaderChunk, LevelShaderEntry, LevelShaderReference, LevelShadersChunk};
 use xrf_material::XrayTextureScope;
 use xrf_testing::GeneratedResources;
 use xrf_texture::AlbedoVerdict;

@@ -1,9 +1,9 @@
 use std::path::PathBuf;
 
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
+use xray_object_rawdata::{ObjectDecompileReport, ObjectDecompileRequest, ObjectDecompiler};
 use xrf_cli_core::arguments::InputArgument;
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
-use xrf_object_rawdata::{ObjectDecompileReport, ObjectDecompileRequest, ObjectDecompiler};
 use xrf_output::OutputOptions;
 
 /// Decompiles an OGF into the SDK editable object it was exported from, with a provenance sidecar beside it.

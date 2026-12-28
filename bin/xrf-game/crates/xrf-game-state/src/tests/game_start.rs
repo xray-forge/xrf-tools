@@ -3,17 +3,17 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use xray_gamemtl::GameMtlFile;
+use xray_spawn::ClsId;
 use xrf_character::Characters;
 use xrf_engine_target::XrayEngine;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions, ItemUsage, ItemUses};
 use xrf_game_movement::{MovementCamera, MovementMode};
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
-use xrf_gamemtl::GameMtlFile;
 use xrf_job::testing::create_test_pool;
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
-use xrf_spawn::ClsId;
 
 use crate::fixtures::combat_fixtures::{RIFLE_DEFINITIONS, RIFLE_HUD};
 use crate::fixtures::fixture_digests::assert_pinned;

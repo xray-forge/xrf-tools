@@ -1,10 +1,10 @@
 use std::borrow::Cow;
 use std::io::Write;
 
+use xray_chunk::{CHUNK_HEADER_SIZE, CHUNK_ID_COMPRESSED_MASK};
+use xray_lzhuf::LzhufEncoder;
 use xrf_bytes::FormatWidth;
-use xrf_chunk::{CHUNK_HEADER_SIZE, CHUNK_ID_COMPRESSED_MASK};
 use xrf_error::XrfResult;
-use xrf_lzhuf::LzhufEncoder;
 
 use crate::archive_constants::{CHUNK_ID_FILE_DESCRIPTORS, DESCRIPTOR_ROW_FIELDS_SIZE, DESCRIPTOR_ROW_SIZE_FIELD_SIZE};
 use crate::writer::{DbPayloadLocation, DescriptorName};
@@ -76,7 +76,7 @@ impl ArchiveDescriptorTable {
 mod tests {
   use std::borrow::Cow;
 
-  use xrf_chunk::{CHUNK_HEADER_SIZE, CHUNK_ID_COMPRESSED_MASK};
+  use xray_chunk::{CHUNK_HEADER_SIZE, CHUNK_ID_COMPRESSED_MASK};
 
   use super::{ArchiveDescriptorTable, DbPayloadLocation, DescriptorName};
 

@@ -1,9 +1,9 @@
+use xray_level::{
+  BuildPrjFace, BuildPrjFile, BuildPrjMuModel, LevelFile, LevelGeomSource, LevelVertex, LevelVisual, LevelVisualsChunk,
+};
 use xrf_error::XrfResult;
 use xrf_fs::DirectorySource;
 use xrf_job::JobHandle;
-use xrf_level::{
-  BuildPrjFace, BuildPrjFile, BuildPrjMuModel, LevelFile, LevelGeomSource, LevelVertex, LevelVisual, LevelVisualsChunk,
-};
 use xrf_math::{Aabb, Vector2d, Vector3d};
 
 use crate::compile::compiler_output::CompilerOutput;

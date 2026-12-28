@@ -1,6 +1,6 @@
 //! Tests of the upper bound of a sector's geometry.
 
-use xrf_level::{LevelSectorComposition, LevelVisualsChunk};
+use xray_level::{LevelSectorComposition, LevelVisualsChunk};
 
 use crate::data::sector::sector_attributes::SectorAttributes;
 use crate::pack::sector::sector_package::SectorPackage;

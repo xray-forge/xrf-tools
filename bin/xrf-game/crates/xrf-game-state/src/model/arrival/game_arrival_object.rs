@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
+use xray_spawn::ClsId;
 use xrf_game_objects::ObjectId;
-use xrf_spawn::ClsId;
 
 /// Object that comes online at a jump's arrival, with the data that draws it.
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -14,4 +14,4 @@ pub use db_volume::DbVolume;
 pub use db_volume_entry::DbVolumeEntry;
 pub use metadata::{ArchiveHeaderItem, ArchiveMetadata};
 pub use writer::{ArchiveCompressor, DbPayload, DbPayloadLocation, DbVolumeWriter};
-pub use xrf_chunk::CHUNK_ID_COMPRESSED_MASK;
+pub use xray_chunk::CHUNK_ID_COMPRESSED_MASK;

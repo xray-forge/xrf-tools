@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
+use xray_spawn::{AlifeObjectInherited, Shape, SpawnPlacedObjects};
 use xrf_collections::BTreeMap;
 use xrf_game_movement::MovementLadder;
 use xrf_math::glam::{Mat3, Vec3};
 use xrf_math::{Affine3d, Vector3d};
-use xrf_spawn::{AlifeObjectInherited, Shape, SpawnPlacedObjects};
 
 /// Ladders of the spawn's climbable objects by graph level, read once at a new game's start.
 ///

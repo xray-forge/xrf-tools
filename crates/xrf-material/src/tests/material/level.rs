@@ -1,8 +1,8 @@
 //! Tests of a level's own descriptors and textures, read over the shared ones.
 
-use xrf_shaders::ShaderBlenderClass;
-use xrf_shaders::fixtures::ShaderBlenderFixture;
-use xrf_thm::{ThmBumpMode, ThmMaterial, ThmTextureFlag, ThmTextureType};
+use xray_shaders::ShaderBlenderClass;
+use xray_shaders::fixtures::ShaderBlenderFixture;
+use xray_thm::{ThmBumpMode, ThmMaterial, ThmTextureFlag, ThmTextureType};
 use xrf_vfs::{XrayLogicalPath, XrayMountId, XrayResolution, XraySearch, XrayVfs};
 
 use crate::fixtures::{FixtureTree, ThmFixture};

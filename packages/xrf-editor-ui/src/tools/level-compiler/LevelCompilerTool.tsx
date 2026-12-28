@@ -1,4 +1,5 @@
 import { useInjection } from "@wirestate/react";
+import { ELevelBuildImpostorLimit, LevelBuildRequest } from "@xrf/ipc/types/xray-level-rawdata";
 import {
   AiMapCovers,
   EAiMapCovers,
@@ -10,7 +11,6 @@ import {
   LightQuality,
   RayBackend,
 } from "@xrf/ipc/types/xrf-level-compiler";
-import { ELevelBuildImpostorLimit, LevelBuildRequest } from "@xrf/ipc/types/xrf-level-rawdata";
 import { RenderGpu } from "@xrf/ipc/types/xrf-renderer-core";
 import { Logger } from "@xrf/logging";
 import { useLogger } from "@xrf/logging/react";

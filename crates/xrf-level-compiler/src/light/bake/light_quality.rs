@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_level::BuildPrjParams;
+use xray_level::BuildPrjParams;
 
 use crate::light::vertex::light_models::LightModels;
 

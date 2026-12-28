@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_light_anim::LightAnimItem;
+use xray_light_anim::LightAnimItem;
 
 use crate::data::lights::light_animator_key::LightAnimatorKey;
 

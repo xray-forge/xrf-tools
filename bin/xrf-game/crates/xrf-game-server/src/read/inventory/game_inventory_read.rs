@@ -1,9 +1,9 @@
+use xray_spawn::AlifeClass;
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_inventory::InventoryOwner;
 use xrf_game_loop::{LoopModelRead, LoopStepper};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_game_state::{GameInventoryModelRead, GameState};
-use xrf_spawn::AlifeClass;
 
 use crate::read::game_read::GameRead;
 use crate::read::inventory::game_inventory_report::GameInventoryReport;

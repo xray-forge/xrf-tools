@@ -1,8 +1,8 @@
+use xray_spawn::ClsId;
 use xrf_game_contract::{SoundCue, SoundKind};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_world::RandomStreams;
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
 
 use crate::config::weapon_configs::WeaponConfigs;
 use crate::event::weapon_event::WeaponEvent;

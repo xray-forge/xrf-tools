@@ -25,7 +25,7 @@ assert_eq!(target, source);
   refers to a byte before the start, or does not fit in `target`.
 - Streams are standard LZO1X: any LZO1X decoder reads them, the engine's included, though another encoder may produce
   different bytes.
-- A volume's file list and a thumbnail's preview use LZHUF, not LZO ([xrf-lzhuf](../xrf-lzhuf/README.md)).
+- A volume's file list and a thumbnail's preview use LZHUF, not LZO ([xray-lzhuf](../xray-lzhuf/README.md)).
 
 The instruction encoding is in [lzo_constants.rs](src/lzo_constants.rs). Match finding and copying come from
 [xrf-lz77](../xrf-lz77/README.md).

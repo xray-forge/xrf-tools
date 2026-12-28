@@ -1,4 +1,4 @@
-use xrf_chunk::NamedFlag;
+use xray_chunk::NamedFlag;
 
 /// `CPGDef::SEffect` flags (`ParticleGroup.h`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

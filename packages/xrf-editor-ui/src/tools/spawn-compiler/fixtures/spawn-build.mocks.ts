@@ -1,6 +1,6 @@
+import { SpawnListedLevel } from "@xrf/ipc/types/xray-spawn-builder";
 import { SpawnBuildResult } from "@xrf/ipc/types/xrf-editor-spawn";
 import { Finding } from "@xrf/ipc/types/xrf-report";
-import { SpawnListedLevel } from "@xrf/ipc/types/xrf-spawn-builder";
 
 /**
  * Creates the result of a finished build of zaton and labx8.

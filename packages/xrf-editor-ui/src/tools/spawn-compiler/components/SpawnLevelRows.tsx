@@ -1,4 +1,4 @@
-import { SpawnListedLevel } from "@xrf/ipc/types/xrf-spawn-builder";
+import { SpawnListedLevel } from "@xrf/ipc/types/xray-spawn-builder";
 import { CheckboxFormRow } from "@xrf/ui/form/checkbox-row";
 import { ReactElement } from "react";
 

@@ -1,11 +1,11 @@
 use std::path::{Path, PathBuf};
 
-use xrf_chunk::{ChunkLayout, ChunkReadWrite, ChunkWriter};
+use xray_chunk::{ChunkLayout, ChunkReadWrite, ChunkWriter};
+use xray_editable_object::EditableObjectFile;
+use xray_level::{DetailModel, DetailVertex};
 use xrf_cli_core::command::CommandResult;
 use xrf_cli_core::command::command_testing::run_command;
-use xrf_editable_object::EditableObjectFile;
 use xrf_error::XrfResult;
-use xrf_level::{DetailModel, DetailVertex};
 use xrf_math::Vector3d;
 use xrf_testing::GeneratedResources;
 

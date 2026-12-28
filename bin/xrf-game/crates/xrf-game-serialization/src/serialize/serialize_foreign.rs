@@ -1,7 +1,7 @@
 use uuid::Uuid;
+use xray_spawn::{ClsId, SpawnId};
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::glam::{Quat, Vec3};
-use xrf_spawn::{ClsId, SpawnId};
 
 use crate::encoding::state_reader::StateReader;
 use crate::serialize::state_serialize::StateSerialize;

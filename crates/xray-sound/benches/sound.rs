@@ -2,9 +2,9 @@
 
 use std::hint::black_box;
 
+use xray_chunk::ChunkWriter;
 use xray_sound::{SoundEnvironment, SoundEnvironmentFile, SoundFile, XraySoundParameters};
 use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
-use xrf_chunk::ChunkWriter;
 use xrf_sound::fixtures::VorbisNoiseFixture;
 
 /// Audio packets of the bench sound, about ten seconds of 48 kHz stereo.

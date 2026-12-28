@@ -32,7 +32,7 @@ at the start or during play.
 - a ray starting inside a sphere or cylinder hits where it leaves;
 - a box whose transform cannot be inverted, or a shape of unknown type, is never hit.
 
-The crate depends on the loop, the object registry, the world's stores and the skeleton readers (`xrf-skeleton`,
+The crate depends on the loop, the object registry, the world's stores and the skeleton readers (`xray-skeleton`,
 `xrf-visual`), never on another system.
 
 ## Checks

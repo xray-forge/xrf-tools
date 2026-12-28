@@ -1,7 +1,7 @@
 use serde::Serialize;
+use xray_spawn::ClsId;
 use xrf_game_contract::ItemKind;
 use xrf_game_definition::Definition;
-use xrf_spawn::ClsId;
 
 use crate::item::item_category::ItemCategory;
 use crate::item::item_class::ItemClass;

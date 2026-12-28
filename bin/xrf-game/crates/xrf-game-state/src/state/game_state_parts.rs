@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
+use xray_gamemtl::GameMtlFile;
 use xrf_game_config::ConfigSource;
 use xrf_game_movement::{MovementCamera, MovementMode};
 use xrf_game_sound::SoundRangeSource;
-use xrf_gamemtl::GameMtlFile;
 use xrf_job::parallel::ThreadPool;
 use xrf_physics::PhysicsWorld;
 

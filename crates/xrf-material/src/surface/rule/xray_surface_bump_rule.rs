@@ -1,4 +1,4 @@
-use xrf_shaders::ShaderBlenderClass;
+use xray_shaders::ShaderBlenderClass;
 
 /// Blender classes that bind the bump pair of their base texture.
 pub(crate) struct XraySurfaceBumpRule;

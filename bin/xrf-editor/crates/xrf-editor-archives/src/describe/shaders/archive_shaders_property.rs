@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_shaders::{ShaderBlenderProperty, ShaderBlenderPropertyKind, ShaderBlenderPropertyValue, ShaderBlenderToken};
+use xray_shaders::{ShaderBlenderProperty, ShaderBlenderPropertyKind, ShaderBlenderPropertyValue, ShaderBlenderToken};
 use xrf_vfs::XrayAssetType;
 
 use crate::describe::description::ArchiveReference;
@@ -107,7 +107,7 @@ impl ArchiveShadersProperty {
 
 #[cfg(test)]
 mod tests {
-  use xrf_shaders::{ShaderBlenderPropertyValue, ShaderBlenderToken};
+  use xray_shaders::{ShaderBlenderPropertyValue, ShaderBlenderToken};
 
   use super::ArchiveShadersProperty;
 

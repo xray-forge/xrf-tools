@@ -1,6 +1,6 @@
 use serde::Serialize;
+use xray_level::LevelGameRPoint;
 use xrf_collections::BTreeMap;
-use xrf_level::LevelGameRPoint;
 
 /// One kind of respawn point of a level, with its number of points.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

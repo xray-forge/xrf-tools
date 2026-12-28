@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
+use xray_level::LevelLight;
 use xrf_geometry::{BvhTracer, Ray, Tracer};
-use xrf_level::LevelLight;
 use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
 

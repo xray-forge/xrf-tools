@@ -47,8 +47,8 @@ impl<F: EnvelopeAnimation> GamedataCheckResult for GamedataEnvelopeAnimationsVer
 
 #[cfg(test)]
 mod tests {
-  use xrf_anm::AnmFile;
-  use xrf_ppe::PpeFile;
+  use xray_anm::AnmFile;
+  use xray_ppe::PpeFile;
 
   use super::GamedataEnvelopeAnimationsVerificationResult;
   use crate::project::gamedata_check_result::GamedataCheckResult;

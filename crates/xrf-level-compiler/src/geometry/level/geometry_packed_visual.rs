@@ -1,4 +1,4 @@
-use xrf_level::LevelGeomRange;
+use xray_level::LevelGeomRange;
 
 /// Place of one visual's packed geometry.
 ///

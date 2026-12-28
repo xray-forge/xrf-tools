@@ -1,4 +1,4 @@
-use xrf_spawn::{AlifeObject, GameVertexId, SpawnId};
+use xray_spawn::{AlifeObject, GameVertexId, SpawnId};
 
 use crate::fixtures::new_artefact;
 use crate::spawn::LevelSpawnObjectDetails;

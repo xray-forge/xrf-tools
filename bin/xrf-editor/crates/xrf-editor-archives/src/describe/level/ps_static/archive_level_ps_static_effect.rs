@@ -1,6 +1,6 @@
 use serde::Serialize;
+use xray_level::LevelPsStaticPlacement;
 use xrf_collections::BTreeMap;
-use xrf_level::LevelPsStaticPlacement;
 
 /// One particle effect placed on a level, with its number of placements.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

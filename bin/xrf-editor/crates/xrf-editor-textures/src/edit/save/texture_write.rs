@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
+use xray_thm::ThmFormat;
 use xrf_editor_core::assets::FileStamp;
-use xrf_thm::ThmFormat;
 
 /// Texture bytes a save writes, taken from the open document.
 pub(crate) struct TextureWrite {

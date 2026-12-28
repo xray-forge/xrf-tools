@@ -1,13 +1,13 @@
+use xray_spawn::{
+  AlifeGraphPoint, AlifeObject, AlifeObjectAbstract, AlifeObjectDynamicVisual, AlifeObjectHangingLamp,
+  AlifeObjectInherited, AlifeObjectItem, AlifeObjectPhysic, AlifeObjectSkeleton, AlifeObjectSpaceRestrictor, ClsId,
+  GameVertexId, Patrol, PatrolLink, PatrolPoint, PhysicsClosingState, Shape, SpawnLevelGraph, SpawnLevelGraphPoint,
+};
 use xrf_collections::HashMap;
 use xrf_level_source::fixtures::{new_abstract, new_object};
 use xrf_level_source::{LevelSpawn, LevelSpawnRelease};
 use xrf_math::{Affine3d, Sphere, Vector3d};
 use xrf_renderer_contract::{RenderHelperIcon, RenderHelperShape, RenderLevelHelpers};
-use xrf_spawn::{
-  AlifeGraphPoint, AlifeObject, AlifeObjectAbstract, AlifeObjectDynamicVisual, AlifeObjectHangingLamp,
-  AlifeObjectInherited, AlifeObjectItem, AlifeObjectPhysic, AlifeObjectSkeleton, AlifeObjectSpaceRestrictor, ClsId,
-  GameVertexId, Patrol, PatrolLink, PatrolPoint, PhysicsClosingState, Shape, SpawnLevelGraph, SpawnLevelGraphPoint,
-};
 
 use crate::objects::{
   LEVEL_OBJECT_KINDS, LevelObject, LevelObjectId, LevelObjectKind, LevelObjectKindEntry, LevelObjectShape,

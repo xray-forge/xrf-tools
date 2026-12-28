@@ -1,6 +1,6 @@
 use serde::Serialize;
+use xray_spawn::ClsId;
 use xrf_game_definition::DefinitionChoice;
-use xrf_spawn::ClsId;
 
 /// Way a firearm loads and fires.
 #[derive(Clone, Copy, Debug, DefinitionChoice, PartialEq, Eq, Serialize)]

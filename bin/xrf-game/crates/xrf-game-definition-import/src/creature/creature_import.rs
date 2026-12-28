@@ -1,11 +1,11 @@
 use std::borrow::Cow;
 
+use xray_spawn::AlifeClass;
 use xrf_collections::BTreeSet;
 use xrf_game_config::SectionNames;
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
 use xrf_game_state::CreatureDefinition;
 use xrf_ltx::fold_section_name;
-use xrf_spawn::AlifeClass;
 
 use crate::creature::creature_attack_import::CreatureAttackImport;
 use crate::creature::creature_body_import::CreatureBodyImport;

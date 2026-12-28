@@ -1,5 +1,3 @@
-import { SpawnSessionDescriptor } from "@xrf/ipc/types/xrf-editor-spawn";
-import { Vector3d } from "@xrf/ipc/types/xrf-math";
 import {
   AlifeObject,
   Patrol,
@@ -8,7 +6,9 @@ import {
   SpawnGraphsChunk,
   SpawnHeaderChunk,
   SpawnPatrolsChunk,
-} from "@xrf/ipc/types/xrf-spawn";
+} from "@xrf/ipc/types/xray-spawn";
+import { SpawnSessionDescriptor } from "@xrf/ipc/types/xrf-editor-spawn";
+import { Vector3d } from "@xrf/ipc/types/xrf-math";
 
 /**
  * Parts of a packed spawn: the header read on open, and each large chunk.

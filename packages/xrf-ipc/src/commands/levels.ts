@@ -4,6 +4,7 @@ import { Channel } from "@tauri-apps/api/core";
 
 import { invoke as __TAURI_INVOKE } from "#/invoke";
 import { IIpcCommandSignature } from "#/signature";
+import { LevelBuildRequest, LevelDecompileRequest } from "#/types/xray-level-rawdata";
 import { SessionRestore } from "#/types/xrf-editor-core";
 import {
   LevelBuildResult,
@@ -33,7 +34,6 @@ import { WeatherCycleId } from "#/types/xrf-environment";
 import { JobProgress } from "#/types/xrf-job";
 import { LevelCompileRequest } from "#/types/xrf-level-compiler";
 import { LevelObjectsDescription } from "#/types/xrf-level-presentation";
-import { LevelBuildRequest, LevelDecompileRequest } from "#/types/xrf-level-rawdata";
 import {
   LevelConsoleDefaults,
   LevelEntry,

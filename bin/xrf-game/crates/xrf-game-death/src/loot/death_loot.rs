@@ -1,6 +1,6 @@
+use xray_spawn::{AlifeClass, ClsId};
 use xrf_game_objects::{ObjectId, ObjectRecord};
 use xrf_random::RandomStream;
-use xrf_spawn::{AlifeClass, ClsId};
 
 use crate::loot::death_loot_plan::DeathLootPlan;
 use crate::loot::death_loot_scene::DeathLootScene;

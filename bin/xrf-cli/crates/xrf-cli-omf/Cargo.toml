@@ -11,15 +11,15 @@ rust-version.workspace = true
 clap = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+xray-omf = { workspace = true }
+xray-skeleton = { workspace = true }
 xrf-cli-core = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-fs = { workspace = true }
-xrf-omf = { workspace = true }
 xrf-output = { workspace = true }
 xrf-report = { workspace = true }
-xrf-skeleton = { workspace = true }
 xrf-units = { workspace = true }
 
 [lints]

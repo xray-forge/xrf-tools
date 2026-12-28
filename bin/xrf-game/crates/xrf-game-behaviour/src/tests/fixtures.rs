@@ -3,6 +3,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use xray_spawn::{ClsId, SpawnId};
 use xrf_collections::BTreeMap;
 use xrf_game_contract::{Hit, HitKind, SoundCue, SoundKind};
 use xrf_game_loop::LoopTime;
@@ -11,7 +12,6 @@ use xrf_game_sound::SoundRangeCache;
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
 use xrf_game_world::{Online, Store};
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, SpawnId};
 
 use crate::perception::creature_memory::CreatureMemory;
 use crate::perception::creature_perception_definition::CreaturePerceptionDefinition;

@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_spawn::{AlifeObject, AlifeObjectInherited};
+use xray_spawn::{AlifeObject, AlifeObjectInherited};
 
 use crate::objects::{LEVEL_OBJECT_KINDS, LevelObjectGroup, LevelObjectKindEntry};
 use crate::spawn::LevelSpawnCategory;

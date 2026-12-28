@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_thm::{ThmFile, ThmTextureType};
+use xray_thm::{ThmFile, ThmTextureType};
 
 /// Kind of texture a descriptor describes, `STextureParams::ETType`.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

@@ -1,4 +1,4 @@
-use xrf_editable_level::EditableObjectTransform;
+use xray_editable_level::EditableObjectTransform;
 use xrf_extension::XrayExtension;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_math::{Aabb, Sphere, Vector3d};

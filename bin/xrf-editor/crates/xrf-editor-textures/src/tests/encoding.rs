@@ -2,6 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
+use xray_thm::ThmFormat;
 use xrf_dds::{
   DdsEncodeAttempt, DdsEncodeCandidate, DdsEncoding, DdsFile, DdsMipChain, DdsMipmaps, ImageFormat, Quality, Rgba,
   RgbaImage,
@@ -12,7 +13,6 @@ use xrf_editor_core::session::SessionId;
 use xrf_job::{JobHandle, JobOutcome};
 use xrf_material::fixtures::ThmFixture;
 use xrf_texture::{TextureEncodingFormat, TextureEncodingQuality};
-use xrf_thm::ThmFormat;
 use xrf_vfs::XrayRoots;
 
 use crate::edit::{TextureContentSave, TextureDescriptorForm, TextureDescriptorSave, TextureSaver, TextureWrite};

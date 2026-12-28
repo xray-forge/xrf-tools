@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_editable_level::{
+use xray_editable_level::{
   EditableFogVolumeObject, EditableGlowObject, EditableLightObject, EditableParticleObject, EditablePortalObject,
   EditableSectorObject, EditableShapeObject, EditableSoundEnvironmentObject, EditableSoundSourceObject,
   EditableSpawnPointObject, EditableWayObject,

@@ -19,16 +19,24 @@ specta = { workspace = true, optional = true }
 tauri = { workspace = true }
 tauri-specta = { workspace = true, optional = true }
 uuid = { workspace = true, features = ["serde", "v4"] }
-xrf-anm = { workspace = true }
-xrf-audio = { workspace = true }
+xray-anm = { workspace = true }
 # The build the editor is, which the scenes it decompiles record as their tool's version.
-xrf-chunk = { workspace = true }
+xray-chunk = { workspace = true }
+xray-editable-level = { workspace = true }
+xray-editable-object = { workspace = true }
+xray-gamemtl = { workspace = true }
+xray-level = { workspace = true }
+xray-level-rawdata = { workspace = true }
+xray-light-anim = { workspace = true }
+xray-object-rawdata = { workspace = true }
+xray-ogf = { workspace = true }
+xray-shaders = { workspace = true }
+xray-spawn = { workspace = true }
+xrf-audio = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-dds = { workspace = true }
 xrf-directories = { workspace = true }
 xrf-dltx = { workspace = true }
-xrf-editable-level = { workspace = true }
-xrf-editable-object = { workspace = true }
 xrf-editor-core = { workspace = true }
 xrf-editor-render = { workspace = true }
 xrf-engine-target = { workspace = true }
@@ -36,31 +44,23 @@ xrf-environment = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-fs = { workspace = true }
-xrf-gamemtl = { workspace = true }
 xrf-geometry = { workspace = true }
 xrf-ipc = { workspace = true, optional = true }
 xrf-job = { workspace = true }
-xrf-level = { workspace = true }
 # The details step's GPU backend, traced on D3D12 through the DXC the editor bundles for the renderer.
 xrf-level-compiler = { workspace = true }
 xrf-level-presentation = { workspace = true }
-xrf-level-rawdata = { workspace = true }
 xrf-level-source = { workspace = true }
-xrf-light-anim = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-ltx-project = { workspace = true }
 xrf-material = { workspace = true }
 xrf-math = { workspace = true }
-xrf-object-rawdata = { workspace = true }
 xrf-object-visual = { workspace = true }
-xrf-ogf = { workspace = true }
 xrf-process = { workspace = true }
 xrf-profiler = { workspace = true }
 xrf-renderer = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 xrf-renderer-host = { workspace = true }
-xrf-shaders = { workspace = true }
-xrf-spawn = { workspace = true }
 xrf-texture = { workspace = true }
 xrf-units = { workspace = true }
 xrf-vfs = { workspace = true }
@@ -80,6 +80,8 @@ windows = { workspace = true, features = [
 serde_json = { workspace = true }
 # The mock runtime, which dispatches a command the way a webview would without one.
 tauri = { workspace = true, features = ["test"] }
+xray-shaders = { workspace = true, features = ["fixtures"] }
+xray-thm = { workspace = true }
 xrf-editor-core = { workspace = true, features = ["fixtures"] }
 # Writes a scene's text parts as the editor saves them, groups and broken saves among them.
 xrf-ini = { workspace = true }
@@ -87,10 +89,8 @@ xrf-job = { workspace = true, features = ["testing"] }
 xrf-level-presentation = { workspace = true, features = ["fixtures"] }
 xrf-level-source = { workspace = true, features = ["fixtures"] }
 xrf-material = { workspace = true, features = ["fixtures"] }
-xrf-shaders = { workspace = true, features = ["fixtures"] }
 xrf-streaming = { workspace = true }
 xrf-testing = { workspace = true }
-xrf-thm = { workspace = true }
 
 [features]
 # Emits TypeScript mirrors and command bindings. Nothing in a normal build turns this on.
@@ -103,16 +103,16 @@ typescript-bindings = [
   "xrf-engine-target/typescript-bindings",
   "xrf-environment/typescript-bindings",
   "xrf-job/typescript-bindings",
-  "xrf-level/typescript-bindings",
+  "xray-level/typescript-bindings",
   "xrf-level-compiler/typescript-bindings",
   "xrf-level-presentation/typescript-bindings",
-  "xrf-level-rawdata/typescript-bindings",
+  "xray-level-rawdata/typescript-bindings",
   "xrf-level-source/typescript-bindings",
   "xrf-ltx-project/typescript-bindings",
   "xrf-material/typescript-bindings",
   "xrf-math/typescript-bindings",
   "xrf-renderer-contract/typescript-bindings",
-  "xrf-spawn/typescript-bindings",
+  "xray-spawn/typescript-bindings",
   "xrf-texture/typescript-bindings",
   "xrf-vfs/typescript-bindings",
   "xrf-visual/typescript-bindings",

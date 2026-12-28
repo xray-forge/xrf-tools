@@ -1,6 +1,6 @@
+use xray_level::DetailModel;
 use xrf_environment::EnvironmentCatalog;
 use xrf_error::XrfResult;
-use xrf_level::DetailModel;
 use xrf_material::XrayTextureScope;
 use xrf_vfs::XraySearch;
 

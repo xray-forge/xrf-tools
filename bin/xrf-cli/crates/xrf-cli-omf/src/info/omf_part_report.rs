@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_omf::OmfFile;
+use xray_omf::OmfFile;
 
 /// One skeleton part and the bones it drives.
 #[derive(Debug, Serialize)]

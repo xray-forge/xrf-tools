@@ -1,7 +1,7 @@
 use std::cmp::Ordering;
 
+use xray_level::{LevelAiGrid, LevelAiHeader, LevelAiNode, LevelAiNodes};
 use xrf_error::{XrfError, XrfResult};
-use xrf_level::{LevelAiGrid, LevelAiHeader, LevelAiNode, LevelAiNodes};
 use xrf_math::glam::Vec3;
 use xrf_math::{EPS_S, Vector3d};
 

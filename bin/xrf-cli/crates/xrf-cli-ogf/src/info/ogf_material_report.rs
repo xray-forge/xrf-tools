@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_ogf::OgfTextureChunk;
+use xray_ogf::OgfTextureChunk;
 
 /// Texture and shader of a visual or of one of its children.
 #[derive(Debug, Serialize)]

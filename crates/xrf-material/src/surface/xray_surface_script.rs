@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
-use xrf_extension::XrayExtension;
-use xrf_shaders::{
+use xray_shaders::{
   XrayShaderBlendFactor, XrayShaderPass, XrayShaderPassState, XrayShaderSampler, XrayShaderSamplerTexture,
   XrayShaderScript,
 };
+use xrf_extension::XrayExtension;
 use xrf_vfs::{XrayAsset, XraySearch};
 
 use crate::material::{XrayMaterialDescriptor, XrayMaterialResolver};

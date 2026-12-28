@@ -1,11 +1,11 @@
 //! Groups of drawn spawn objects: category, release, and detector-hidden artefacts.
 
+use xray_spawn::{AlifeObject, AlifeObjectInherited, ClsId};
 use xrf_collections::HashMap;
 use xrf_level_source::fixtures::{new_artefact, new_item_base, new_object};
 use xrf_level_source::{LevelSpawn, LevelSpawnRelease};
 use xrf_ltx::Ltx;
 use xrf_renderer_contract::{RenderLevelSpawn, RenderSpawnCategory, RenderSpawnGroup};
-use xrf_spawn::{AlifeObject, AlifeObjectInherited, ClsId};
 
 use crate::spawn::LevelSpawnRender;
 

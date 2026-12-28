@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
+use xray_ogf::fixtures::OgfSkeletonFixture;
+use xray_ogf::{OgfBone, OgfBoneIkData};
+use xray_skeleton::{SkeletonBoneShape, SkeletonBoneShapeKind, SkeletonJointKind, SkeletonJointLimit};
 use xrf_math::glam::Vec3;
 use xrf_math::{Obb, Vector3d};
-use xrf_ogf::fixtures::OgfSkeletonFixture;
-use xrf_ogf::{OgfBone, OgfBoneIkData};
-use xrf_skeleton::{SkeletonBoneShape, SkeletonBoneShapeKind, SkeletonJointKind, SkeletonJointLimit};
 use xrf_visual::AnimatedSkeleton;
 
 /// Bone of [`CrowdPerson`], unrotated, with a box around its middle.

@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
-use xrf_chunk::InMemoryChunkDataSource;
+use xray_chunk::InMemoryChunkDataSource;
+use xray_level::{LevelGeomFile, LevelGeomSource};
 use xrf_error::XrfResult;
-use xrf_level::{LevelGeomFile, LevelGeomSource};
 use xrf_session::{SessionPart, SessionParts, SessionSnapshot};
 use xrf_vfs::{XrayInputRecord, XraySearch};
 

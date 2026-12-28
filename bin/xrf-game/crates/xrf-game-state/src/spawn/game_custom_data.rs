@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
+use xray_spawn::{SpawnId, SpawnPlacedObjects};
 use xrf_collections::HashMap;
 use xrf_game_config::{ConfigFile, ConfigSource};
 use xrf_game_objects::ObjectRecord;
-use xrf_spawn::{SpawnId, SpawnPlacedObjects};
 
 use crate::spawn::spawn_id_index::SpawnIdIndex;
 use crate::spawn::spawned_custom_data::SpawnedCustomData;

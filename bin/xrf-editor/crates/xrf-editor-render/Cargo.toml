@@ -17,10 +17,10 @@ serde = { workspace = true }
 specta = { workspace = true, optional = true }
 tauri = { workspace = true }
 tauri-specta = { workspace = true, optional = true }
-xrf-collections = { workspace = true }
-xrf-editor-core = { workspace = true }
 xrf-cache = { workspace = true }
+xrf-collections = { workspace = true }
 xrf-directories = { workspace = true }
+xrf-editor-core = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-fs = { workspace = true }

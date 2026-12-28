@@ -1,0 +1,47 @@
+[package]
+name = "xray-object-rawdata"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+bevy_mikktspace = "1.0.0"
+serde = { workspace = true }
+serde_json = { workspace = true }
+specta = { workspace = true, optional = true }
+xray-animation-envelope = { workspace = true }
+xray-chunk = { workspace = true }
+xray-editable-object = { workspace = true }
+xray-level = { workspace = true }
+xray-ogf = { workspace = true }
+xray-skeleton = { workspace = true }
+xrf-bytes = { workspace = true }
+xrf-collections = { workspace = true }
+xrf-error = { workspace = true }
+xrf-extension = { workspace = true }
+xrf-fs = { workspace = true }
+xrf-geometry = { workspace = true }
+xrf-hash = { workspace = true }
+xrf-math = { workspace = true }
+
+[dev-dependencies]
+xray-object-rawdata = { workspace = true, features = ["fixtures"] }
+xrf-bench = { workspace = true }
+xrf-testing = { workspace = true }
+
+# Level geometry decompiled into an object, compiled to an OGF and decompiled again, 65,536 triangles.
+[[bench]]
+name = "object"
+harness = false
+
+[features]
+# Level geometry the benches of this crate and its dependants decompile.
+fixtures = []
+typescript-bindings = ["specta"]
+
+[lints]
+workspace = true

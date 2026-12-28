@@ -1,9 +1,9 @@
 use std::fmt::{self, Debug, Formatter};
 use std::sync::Arc;
 
+use xray_skeleton::{SkeletonBoneShape, SkeletonBoneShapeKind};
 use xrf_math::Vector3d;
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_skeleton::{SkeletonBoneShape, SkeletonBoneShapeKind};
 use xrf_visual::{AnimatedSkeleton, VisualTransform};
 
 use crate::hit_box::body_ray::BodyRay;

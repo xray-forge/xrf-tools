@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_editable_level::EditableBuildParams;
+use xray_editable_level::EditableBuildParams;
 
 /// Weld, smooth and bake settings of the scene's `[build_params]`, without its reserved fields.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

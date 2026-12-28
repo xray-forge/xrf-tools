@@ -3,8 +3,8 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use xray_gamemtl::GameMtlFile;
 use xrf_game_movement::MovementCamera;
-use xrf_gamemtl::GameMtlFile;
 use xrf_job::parallel::ThreadPool;
 use xrf_job::testing::create_test_pool;
 use xrf_level_source::{LevelSpawnVisualsPart, SpawnVisuals};

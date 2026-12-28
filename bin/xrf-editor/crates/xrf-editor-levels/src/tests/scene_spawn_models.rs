@@ -1,22 +1,22 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use xrf_chunk::{ChunkFieldRecorder, ChunkReadWrite, ChunkWriter};
-use xrf_editable_level::{EditableShape, EditableShapeObject, EditableSpawnPointKind, EditableSpawnPointObject};
+use xray_chunk::{ChunkFieldRecorder, ChunkReadWrite, ChunkWriter};
+use xray_editable_level::{EditableShape, EditableShapeObject, EditableSpawnPointKind, EditableSpawnPointObject};
+use xray_level_rawdata::LevelSpawnDataFields;
+use xray_object_rawdata::{ObjectCompileOptions, ObjectCompileSource, ObjectCompiler};
+use xray_ogf::{OgfGeometry, OgfHeaderChunk, OgfTextureChunk, OgfVertex, OgfVertexLink, OgfVertexLinks};
+use xray_spawn::{AlifeObject, AlifeObjectBreakable, AlifeObjectDynamicVisual, AlifeObjectInherited, ClsId};
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::session::SessionSnapshot;
 use xrf_error::XrfResult;
 use xrf_ini::IniSection;
-use xrf_level_rawdata::LevelSpawnDataFields;
 use xrf_level_source::fixtures::{new_abstract, new_object};
 use xrf_math::{Aabb, Sphere, Vector3d};
-use xrf_object_rawdata::{ObjectCompileOptions, ObjectCompileSource, ObjectCompiler};
-use xrf_ogf::{OgfGeometry, OgfHeaderChunk, OgfTextureChunk, OgfVertex, OgfVertexLink, OgfVertexLinks};
 use xrf_renderer_contract::{
   RenderHelperIcon, RenderHelperObject, RenderHelperShape, RenderLevelHelpers, RenderLevelSpawn, RenderSpawnCategory,
   RenderSpawnModels, RenderSpawnObject, StaticObjectHemisphere,
 };
-use xrf_spawn::{AlifeObject, AlifeObjectBreakable, AlifeObjectDynamicVisual, AlifeObjectInherited, ClsId};
 use xrf_world::WorldLevelSource;
 
 use crate::scene::{

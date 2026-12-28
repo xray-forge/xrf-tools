@@ -22,8 +22,11 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-use xrf_animation_envelope::{AnimationEnvelope, AnimationKey, AnimationShape};
-use xrf_anm::AnmFile;
+use xray_animation_envelope::{AnimationEnvelope, AnimationKey, AnimationShape};
+use xray_anm::AnmFile;
+use xray_ogf::fixtures::OgfSkeletonFixture;
+use xray_skeleton::fixtures::SkeletonMotionFixture;
+use xray_spawn::SpawnId;
 use xrf_audio_scene::AudioSceneFrame;
 use xrf_bench::{Criterion, bench_main};
 use xrf_collections::HashMap;
@@ -34,7 +37,6 @@ use xrf_job::testing::create_test_pool;
 use xrf_material::XraySurfaceDescriptor;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_math::{Aabb, Sphere, Vector3d};
-use xrf_ogf::fixtures::OgfSkeletonFixture;
 use xrf_particles::{ParticleEngineProfile, ParticleLibrary};
 use xrf_renderer_contract::{
   LevelPart, RenderAssetSource, RenderLevelDetails, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
@@ -42,8 +44,6 @@ use xrf_renderer_contract::{
   RenderSceneId, RenderSceneUpdate, RenderSky, RenderSkyTextures, RenderSpawnModel, RenderSpawnModels, RenderViewFrame,
   RenderViewInput, RenderViewOptions, RenderViewportId, RenderWorld, WeatherTextureKind,
 };
-use xrf_skeleton::fixtures::SkeletonMotionFixture;
-use xrf_spawn::SpawnId;
 use xrf_streaming::LoadWorkers;
 use xrf_visual::{
   AnimatedSkeleton, AnimationLibrary, LightsDescription, SectorPackage, VisualBounds, VisualDescription,

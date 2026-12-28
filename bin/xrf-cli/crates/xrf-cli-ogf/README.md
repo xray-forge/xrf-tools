@@ -17,7 +17,7 @@ Textures are searched in the visual's own tree, then in the further roots given.
 `fix` rewrites visuals into well-formed bytes without changing anything the engine reads. It works in place, or into
 `--dest` for a single file. `--dry-run` reports the changes without writing.
 
-`xrf-ogf` reads, writes and normalizes visuals, `xrf-visual` packs them for rendering, and `xrf-dds` reads textures.
+`xray-ogf` reads, writes and normalizes visuals, `xrf-visual` packs them for rendering, and `xrf-dds` reads textures.
 This crate owns the arguments, the reports and both sweeps.
 
 ## Checks

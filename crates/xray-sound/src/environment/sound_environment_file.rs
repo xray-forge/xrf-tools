@@ -1,8 +1,8 @@
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
+use xray_chunk::{ChunkDataSource, ChunkReader, ChunkWriter};
 use xrf_bytes::FormatWidth;
-use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{File, open_file};
 

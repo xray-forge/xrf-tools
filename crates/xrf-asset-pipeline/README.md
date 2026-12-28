@@ -2,7 +2,7 @@
 
 Turns a whole gamedata into rawdata, the tree people edit, and compiles it back into the gamedata the game loads. It
 owns the rules that map files between the two trees, the records both trees keep, and the comparison of two gamedata
-trees. The conversion of each kind of asset is in its own crate, such as `xrf-object-rawdata` or `xrf-level-rawdata`.
+trees. The conversion of each kind of asset is in its own crate, such as `xray-object-rawdata` or `xray-level-rawdata`.
 
 ## Operations
 
@@ -97,7 +97,7 @@ compiles beside the light as soon as `build.cform` is made. When a part fails, n
 
 ### The game spawn
 
-`xrf-spawn-builder` builds a game spawn from its compiled levels. The recipe names the levels, and may name another one
+`xray-spawn-builder` builds a game spawn from its compiled levels. The recipe names the levels, and may name another one
 for the actor to start on:
 
 ```ini
@@ -116,16 +116,16 @@ start = zaton
 Files are compared byte for byte, except these. A file found equivalent is counted apart from identical ones, and one
 that differs has a reason.
 
-| File                      | Equivalent when                                                                              |
-| ------------------------- | -------------------------------------------------------------------------------------------- |
-| A model, a breakable part | The engine reads the same of it (`xrf-object-rawdata`'s `ObjectVerifier`)                    |
-| A game spawn              | A game starts from it alike (`xrf-spawn-builder`'s `GameSpawnVerifier`)                      |
-| `level.spawn`             | Its entities are alike (`GameSpawnVerifier::verify_entities`)                                |
-| A level's breakables      | Each part's glass stands in the same place in the world                                      |
-| `level.ai`                | Its nodes stand and link alike, and at most 15% have another cover (`xrf-level`'s comparers) |
-| `level.cform`             | At most 3% of its faces are in one alone, in any order                                       |
-| `level.details`           | It plants alike, and at most 1% of the planted slots are lit more than a step differently    |
-| `level.ltx`               | Its fields have the same values, in any layout                                               |
+| File                      | Equivalent when                                                                               |
+| ------------------------- | --------------------------------------------------------------------------------------------- |
+| A model, a breakable part | The engine reads the same of it (`xray-object-rawdata`'s `ObjectVerifier`)                    |
+| A game spawn              | A game starts from it alike (`xray-spawn-builder`'s `GameSpawnVerifier`)                      |
+| `level.spawn`             | Its entities are alike (`GameSpawnVerifier::verify_entities`)                                 |
+| A level's breakables      | Each part's glass stands in the same place in the world                                       |
+| `level.ai`                | Its nodes stand and link alike, and at most 15% have another cover (`xray-level`'s comparers) |
+| `level.cform`             | At most 3% of its faces are in one alone, in any order                                        |
+| `level.details`           | It plants alike, and at most 1% of the planted slots are lit more than a step differently     |
+| `level.ltx`               | Its fields have the same values, in any layout                                                |
 
 - Two builds of one breakable have other frames, bones and placements, so parts are compared where the spawn places them
   (`ObjectVerifier::compare_placed`). The faces of each texture and shader must match in winding order, with corners

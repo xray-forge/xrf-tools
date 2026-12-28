@@ -3,6 +3,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use xray_spawn::{ClsId, SpawnId};
 use xrf_game_facts::{FactValue, FactValues};
 use xrf_game_inventory::InventoryCommand;
 use xrf_game_loop::LoopStepper;
@@ -12,7 +13,6 @@ use xrf_game_script::{LogicFiring, LogicSource};
 use xrf_game_serialization::StateReadNote;
 use xrf_game_volumes::{LevelVolume, LevelVolumes, VolumeIndex, VolumeShape};
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, SpawnId};
 
 use crate::fixtures::combat_fixtures::add_shooter;
 use crate::fixtures::definition_fixtures::read_definitions;

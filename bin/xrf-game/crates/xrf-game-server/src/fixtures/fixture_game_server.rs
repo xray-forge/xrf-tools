@@ -3,13 +3,13 @@ use std::sync::Arc;
 use std::task::Waker;
 use std::time::Instant;
 
+use xray_chunk::ChunkWriter;
+use xray_gamemtl::GameMtlFile;
 use xrf_build_info::build_info;
-use xrf_chunk::ChunkWriter;
 use xrf_game_loop::LoopSession;
 use xrf_game_movement::MovementMode;
 use xrf_game_state::fixtures::fixture_states::travel_state;
 use xrf_game_state::{GameRules, GameState};
-use xrf_gamemtl::GameMtlFile;
 use xrf_job::testing::create_test_pool;
 use xrf_streaming::LoadWorkers;
 use xrf_testing::GeneratedTree;

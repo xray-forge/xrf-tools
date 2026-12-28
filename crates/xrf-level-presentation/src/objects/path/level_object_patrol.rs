@@ -1,6 +1,6 @@
 use serde::Serialize;
+use xray_spawn::Patrol;
 use xrf_math::Vector3d;
-use xrf_spawn::Patrol;
 
 use crate::objects::{LevelObject, LevelPatrolLink};
 

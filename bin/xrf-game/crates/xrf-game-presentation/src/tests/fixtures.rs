@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use xray_spawn::{ClsId, SpawnId};
 use xrf_game_inventory::{InventoryConfig, ItemDefinition, ItemDefinitions};
 use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry};
 use xrf_game_server::fixtures::fixture_game_server::create_server;
@@ -10,7 +11,6 @@ use xrf_game_state::fixtures::fixture_states::{player_id, record, state, static_
 use xrf_game_state::{GameRules, GameState};
 use xrf_logging::{LogFilter, LogLevels};
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, SpawnId};
 
 use crate::console::game_console::GameConsole;
 use crate::fixtures::fixture_played::{GamePlayedAssembly, GamePlayedFixture};

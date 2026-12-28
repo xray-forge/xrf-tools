@@ -4,16 +4,16 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use xray_gamemtl::GameMtlFile;
+use xray_level::{LevelCformFace, LevelCformGeometry};
+use xray_spawn::{ClsId, SpawnId};
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_inventory::{HolderSearch, InventoryCommand, ItemDefinition, ItemDefinitions};
 use xrf_game_loop::{LoopState, LoopTime};
 use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectVisual};
-use xrf_gamemtl::GameMtlFile;
-use xrf_level::{LevelCformFace, LevelCformGeometry};
 use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
-use xrf_spawn::{ClsId, SpawnId};
 
 use crate::fixtures::fixture_states::{LEVEL, player_control, player_id, record, state_in, static_data_mut};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;

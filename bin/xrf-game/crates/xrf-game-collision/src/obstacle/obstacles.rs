@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
+use xray_spawn::ClsId;
 use xrf_collections::BTreeMap;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_math::glam::Vec3;
 use xrf_physics::{CharacterControllerSettings, ObstacleId, ObstacleShape, PhysicsWorld, StillBody};
-use xrf_spawn::ClsId;
 
 use crate::creature::creature_shape::CreatureShape;
 use crate::creature::creature_shapes::CreatureShapes;

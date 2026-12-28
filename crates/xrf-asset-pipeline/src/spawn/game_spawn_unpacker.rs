@@ -1,7 +1,7 @@
+use xray_spawn::{AnySpawnFile, SpawnFile};
+use xray_spawn_builder::{GameSpawnBuild, GameSpawnDifference, GameSpawnSources, GameSpawnVerifier, SpawnLevelSource};
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::JobHandle;
-use xrf_spawn::{AnySpawnFile, SpawnFile};
-use xrf_spawn_builder::{GameSpawnBuild, GameSpawnDifference, GameSpawnSources, GameSpawnVerifier, SpawnLevelSource};
 use xrf_vfs::{XrayAsset, XrayLogicalPath, XraySearch};
 
 use crate::decompile::{DecompilePlan, DecompiledFile, DecompiledUnit};

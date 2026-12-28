@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use xray_spawn::ClsId;
 use xrf_game_config::ConfigFile;
 use xrf_game_death::{DeathLoot, DeathLootPlan, DeathLootScene, LootMake};
 use xrf_game_graph::GraphLevel;
@@ -7,7 +8,6 @@ use xrf_game_inventory::InventoryMut;
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectItem, ObjectRecord, ObjectRegistry};
 use xrf_random::{RandomAddress, RandomStream};
-use xrf_spawn::ClsId;
 
 use crate::state::game_state::GameState;
 

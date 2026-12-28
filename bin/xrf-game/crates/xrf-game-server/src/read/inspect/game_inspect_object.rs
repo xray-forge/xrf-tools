@@ -1,5 +1,6 @@
 use std::fmt::Display;
 
+use xray_spawn::SpawnId;
 use xrf_game_animation::{CreatureCycle, CreatureMotion};
 use xrf_game_inventory::ItemPlace;
 use xrf_game_objects::{
@@ -7,7 +8,6 @@ use xrf_game_objects::{
   ObjectTrader, ObjectWeapon,
 };
 use xrf_math::glam::Vec3;
-use xrf_spawn::SpawnId;
 
 use crate::read::inspect::game_inspect_damage_model::GameInspectDamageModel;
 use crate::read::inspect::game_inspect_inventory::GameInspectInventory;

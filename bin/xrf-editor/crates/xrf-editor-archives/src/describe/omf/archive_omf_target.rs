@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_skeleton::SkeletonPart;
+use xray_skeleton::SkeletonPart;
 
 /// Index of a definition that names no target, `BI_NONE` (`xrCore/Animation/Bone.hpp`).
 const UNNAMED_INDEX: u16 = u16::MAX;
@@ -49,7 +49,7 @@ impl ArchiveOmfTarget {
 
 #[cfg(test)]
 mod tests {
-  use xrf_skeleton::{SkeletonPart, SkeletonPartBone};
+  use xray_skeleton::{SkeletonPart, SkeletonPartBone};
 
   use super::ArchiveOmfTarget;
 

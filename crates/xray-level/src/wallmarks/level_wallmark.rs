@@ -1,0 +1,60 @@
+use serde::{Deserialize, Serialize};
+use xray_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_bytes::FormatWidth;
+use xrf_error::XrfResult;
+use xrf_math::Vector3d;
+
+use crate::wallmarks::level_wallmark_vertex::LevelWallmarkVertex;
+
+/// One baked decal of a level, `ESceneWallmarkTool::wallmark`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LevelWallmark {
+  /// Centre of the sphere the renderer culls the decal by.
+  pub center: Vector3d<f32>,
+  pub radius: f32,
+  /// Vertices of the decal's triangle fan, already lit.
+  pub vertices: Vec<LevelWallmarkVertex>,
+}
+
+impl LevelWallmark {
+  /// Bytes a decal occupies before its vertices: a bounding sphere and their count.
+  pub const FIXED_SIZE: u64 = 12 + 4 + 4;
+
+  /// Returns the triangle count of the fan, two fewer than its vertices.
+  pub const fn get_triangles_count(&self) -> usize {
+    self.vertices.len().saturating_sub(2)
+  }
+}
+
+impl ChunkReadWrite for LevelWallmark {
+  fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
+    let center: Vector3d<f32> = reader.read_xr()?;
+    let radius: f32 = reader.read_f32()?;
+    let count: u32 = reader.read_u32()?;
+    let mut vertices: Vec<LevelWallmarkVertex> =
+      reader.reserve_declared(count.into(), LevelWallmarkVertex::SERIALIZED_SIZE, "wallmark vertices")?;
+
+    for _ in 0..count {
+      vertices.push(reader.read_xr()?);
+    }
+
+    Ok(Self {
+      center,
+      radius,
+      vertices,
+    })
+  }
+
+  fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
+    writer.write_xr(&self.center)?;
+    writer.write_f32(self.radius)?;
+    writer.write_u32(u32::narrow(self.vertices.len(), "wallmark vertices")?)?;
+
+    for vertex in &self.vertices {
+      writer.write_xr(vertex)?;
+    }
+
+    Ok(())
+  }
+}

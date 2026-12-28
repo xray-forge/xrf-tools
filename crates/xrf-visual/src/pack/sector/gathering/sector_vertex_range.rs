@@ -1,4 +1,4 @@
-use xrf_ogf::OgfGeometryContainerChunk;
+use xray_ogf::OgfGeometryContainerChunk;
 
 /// Run of `level.geom` vertices that one drawable names; drawables with the same range share its vertices.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]

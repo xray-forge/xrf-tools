@@ -1,5 +1,6 @@
 import { ELevelsCommand } from "@xrf/ipc/commands/levels";
 import { IpcCommandMocks } from "@xrf/ipc/testing";
+import { EClsId } from "@xrf/ipc/types/xray-spawn";
 import { EXrayEngine, EXrayEngineEvidence } from "@xrf/ipc/types/xrf-engine-target";
 import {
   ELevelObjectId,
@@ -19,7 +20,6 @@ import {
 import { XraySurfaceDescriptor } from "@xrf/ipc/types/xrf-material";
 import { ERenderTextureGroup } from "@xrf/ipc/types/xrf-renderer-contract";
 import { SessionSnapshot } from "@xrf/ipc/types/xrf-session";
-import { EClsId } from "@xrf/ipc/types/xrf-spawn";
 import { SectorOutline } from "@xrf/ipc/types/xrf-visual";
 import { Nullable } from "@xrf/types";
 

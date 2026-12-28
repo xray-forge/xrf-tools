@@ -1,4 +1,4 @@
-use xrf_spawn::{AlifeClass, ClsId};
+use xray_spawn::{AlifeClass, ClsId};
 
 use crate::import::config_section::ConfigSection;
 

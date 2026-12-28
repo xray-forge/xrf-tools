@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use serde::Serialize;
-use xrf_omf::OmfFile;
+use xray_omf::OmfFile;
 
 /// Report of `omf rename-motions`.
 #[derive(Debug, Serialize)]

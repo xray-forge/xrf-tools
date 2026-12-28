@@ -1,6 +1,6 @@
 //! Malformed libraries return an error and never panic. Input bytes are built by hand, independent of the writers.
 
-use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter, InMemoryChunkDataSource};
+use xray_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter, InMemoryChunkDataSource};
 use xrf_error::{XrfError, XrfResult};
 
 use crate::data::effect::particle_effect::ParticleEffect;

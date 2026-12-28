@@ -1,5 +1,5 @@
-use xrf_gamemtl::{GameMtlFile, GameMtlMaterial};
-use xrf_level::{LevelCformFace, LevelCformGeometry};
+use xray_gamemtl::{GameMtlFile, GameMtlMaterial};
+use xray_level::{LevelCformFace, LevelCformGeometry};
 use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
 

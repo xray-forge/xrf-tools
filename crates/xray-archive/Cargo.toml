@@ -6,12 +6,12 @@ edition.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+xray-chunk = { workspace = true }
+xray-lzhuf = { workspace = true }
 xrf-bytes = { workspace = true }
-xrf-chunk = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-hash = { workspace = true }
-xrf-lzhuf = { workspace = true }
 xrf-lzo = { workspace = true }
 xrf-text = { workspace = true }
 

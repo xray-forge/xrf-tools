@@ -1,4 +1,4 @@
-use xrf_ogf::OgfGeometryContainerChunk;
+use xray_ogf::OgfGeometryContainerChunk;
 
 use crate::pack::sector::gathering::sector_index_range::SectorIndexRange;
 use crate::pack::sector::gathering::sector_vertex_range::SectorVertexRange;

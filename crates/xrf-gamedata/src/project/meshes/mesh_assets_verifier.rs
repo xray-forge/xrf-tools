@@ -1,11 +1,11 @@
+use xray_gamemtl::GameMtlFile;
+use xray_ogf::{OgfFile, OgfResidueCause};
+use xray_omf::OmfFile;
+use xray_shaders::ShaderLibraryFile;
 use xrf_collections::{HashMap, HashSet};
 use xrf_error::XrfResult;
-use xrf_gamemtl::GameMtlFile;
 use xrf_job::JobHandle;
-use xrf_ogf::{OgfFile, OgfResidueCause};
-use xrf_omf::OmfFile;
 use xrf_report::Finding;
-use xrf_shaders::ShaderLibraryFile;
 use xrf_vfs::XrayAssetType as AssetType;
 
 use crate::project::gamedata_asset_sweep::GamedataAssetSweep;

@@ -1,10 +1,10 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use xray_spawn::SpawnSectionClasses;
 use xrf_error::XrfResult;
 use xrf_ltx::{Ltx, LtxResolution};
 use xrf_ltx_project::{LtxProject, LtxProjectOptions};
-use xrf_spawn::SpawnSectionClasses;
 use xrf_vfs::XraySearch;
 
 /// Configs that a game spawn is built with.

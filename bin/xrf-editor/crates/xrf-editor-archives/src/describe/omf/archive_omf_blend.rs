@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_skeleton::SkeletonMotionDefinition;
+use xray_skeleton::SkeletonMotionDefinition;
 
 /// Blending of a motion in and out, in the values the engine uses.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -31,7 +31,7 @@ impl ArchiveOmfBlend {
 
 #[cfg(test)]
 mod tests {
-  use xrf_skeleton::{SkeletonMotionDefinition, SkeletonMotionFlag};
+  use xray_skeleton::{SkeletonMotionDefinition, SkeletonMotionFlag};
 
   use super::ArchiveOmfBlend;
 

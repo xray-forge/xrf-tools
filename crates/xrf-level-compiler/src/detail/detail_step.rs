@@ -1,7 +1,7 @@
+use xray_level::{LevelDetailsFile, LevelLightsFile};
 use xrf_collections::BTreeMap;
 use xrf_error::XrfResult;
 use xrf_job::JobHandle;
-use xrf_level::{LevelDetailsFile, LevelLightsFile};
 
 use crate::compile::compiler_output::CompilerOutput;
 use crate::compile::level_compile_context::LevelCompileContext;

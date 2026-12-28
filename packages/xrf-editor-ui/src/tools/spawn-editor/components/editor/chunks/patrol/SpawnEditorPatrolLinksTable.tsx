@@ -1,4 +1,4 @@
-import { Patrol, PatrolLink } from "@xrf/ipc/types/xrf-spawn";
+import { Patrol, PatrolLink } from "@xrf/ipc/types/xray-spawn";
 import { Nullable } from "@xrf/types";
 import { GridColDef, GridRowId } from "@xrf/ui/data-grid";
 import { BaseComponentProps } from "@xrf/ui/element-types";

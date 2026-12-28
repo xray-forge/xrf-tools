@@ -1,6 +1,6 @@
 //! Tests of the lighting model, `m_material`.
 
-use xrf_thm::{ThmMaterial, ThmTextureType};
+use xray_thm::{ThmMaterial, ThmTextureType};
 
 use crate::fixtures::{FixtureTree, ThmFixture};
 use crate::material::XrayMaterialDescriptor;
