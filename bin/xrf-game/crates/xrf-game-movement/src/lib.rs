@@ -46,6 +46,7 @@ pub use crate::knockdown::state::knockdown_fall::KnockdownFall;
 pub use crate::knockdown::state::knockdown_rise::KnockdownRise;
 pub use crate::knockdown::state::knockdown_stage::KnockdownStage;
 pub use crate::ladder::ladder_climb::LadderClimb;
+pub use crate::ladder::ladder_part::LadderPart;
 pub use crate::ladder::movement_ladder::MovementLadder;
 pub use crate::ladder::walk_ladder::WalkLadder;
 pub use crate::mode::fly_mode::FlyMode;

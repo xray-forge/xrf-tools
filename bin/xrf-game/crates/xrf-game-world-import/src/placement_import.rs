@@ -4,8 +4,11 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::ConfigFile;
 use xrf_game_graph::{GraphLevel, GraphVertexId, LevelId, WorldGraph};
 use xrf_game_objects::{ObjectSwitching, Placement, PlacementKey, Placements, StoryId};
-use xrf_game_state::StoryObject;
+use xrf_game_state::{PlacementParts, StoryObject};
 use xrf_math::glam::Vec3;
+
+use crate::object_rows_import::ObjectRowsImport;
+use crate::part_import::PartImport;
 
 /// Reader of a spawn's placed objects into placements.
 pub(crate) struct PlacementImport;
@@ -14,13 +17,16 @@ impl PlacementImport {
   /// Most skipped objects to log one by one.
   const LOGGED_SKIPS: usize = 5;
 
-  /// Creates the placements of the objects in `placed` over `graph`, in the file's order. Objects that did not read are
-  /// logged and left out.
+  /// Creates the placements of the objects in `placed` over `graph`, in the file's order, and their parts. Objects that
+  /// did not read are logged and left out.
   ///
   /// # Errors
   ///
   /// Returns an error for an object without a name, two that share a key or a story id, or a level that `graph` lacks.
-  pub(crate) fn create_placements(placed: SpawnPlacedObjects, graph: &WorldGraph) -> XrfResult<Placements> {
+  pub(crate) fn create_placements(
+    placed: SpawnPlacedObjects,
+    graph: &WorldGraph,
+  ) -> XrfResult<(Placements, PlacementParts)> {
     let SpawnPlacedObjects {
       levels,
       objects,
@@ -57,17 +63,19 @@ impl PlacementImport {
       .map(|(key, _, object)| (object.header.spawn_id, key.clone()))
       .collect();
     let mut placements: Placements = Placements::default();
+    let mut parts: PlacementParts = PlacementParts::default();
 
     for (key, level, object) in placed {
+      PartImport::add_parts(&mut parts, &key, &object);
       placements.add(Self::create_placement(
         key,
         level,
         Self::find_holder(&keys, &object),
-        object,
+        &object,
       ))?;
     }
 
-    Ok(placements)
+    Ok((placements, parts))
   }
 
   /// Creates the placement of `object` under `key`, held by `holder`.
@@ -78,7 +86,7 @@ impl PlacementImport {
     key: PlacementKey,
     level: Option<LevelId>,
     holder: Option<PlacementKey>,
-    object: AlifeObject,
+    object: &AlifeObject,
   ) -> Placement {
     let header: &SpawnPacketHeader = &object.header;
     let placed: Option<&AlifeObjectAbstract> = object.inherited.get_abstract();
@@ -86,7 +94,7 @@ impl PlacementImport {
     Placement {
       key,
       level,
-      story_id: Self::read_story_id(&object),
+      story_id: Self::read_story_id(object),
       holder,
       section: header.section.clone(),
       name: header.name.clone(),
@@ -100,7 +108,7 @@ impl PlacementImport {
         ObjectSwitching::of_class(object.inherited.get_class(), placed.flags)
       }),
       custom_data: placed.map(|placed| placed.custom_data.clone()),
-      object,
+      rows: ObjectRowsImport::read_rows(&object.inherited),
     }
   }
 

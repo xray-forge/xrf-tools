@@ -1,4 +1,4 @@
-use xray_spawn::{AlifeClass, AlifeObjectInherited, ClsId};
+use xray_spawn::{AlifeClass, ClsId};
 use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_graph::{GraphVertexId, LevelId, WorldGraph};
 use xrf_game_serialization::{StateKeyChanges, StateSerialize};
@@ -7,7 +7,6 @@ use crate::id::id_map::IdMap;
 use crate::id::object_id::ObjectId;
 use crate::id::object_ids::ObjectIds;
 use crate::id::object_table::ObjectTable;
-use crate::placement::placement::Placement;
 use crate::placement::placements::Placements;
 use crate::placement::story_id::StoryId;
 use crate::record::object_ammo::ObjectAmmo;
@@ -20,6 +19,7 @@ use crate::record::object_member::ObjectMember;
 use crate::record::object_online::ObjectOnline;
 use crate::record::object_place::ObjectPlace;
 use crate::record::object_record::ObjectRecord;
+use crate::record::object_rows::ObjectRows;
 use crate::record::object_schedule::ObjectSchedule;
 use crate::record::object_schedule_kind::ObjectScheduleKind;
 use crate::record::object_switching::ObjectSwitching;
@@ -124,7 +124,7 @@ impl ObjectRegistry {
 
     for (id, placement) in numbered() {
       registry.insert(id, ObjectRecord::of_placement(placement), placement.level);
-      registry.fill_concerns(id, placement);
+      registry.insert_rows(id, &placement.rows);
     }
 
     // Holders are set once all objects are inserted, since a holder may come after what it holds.
@@ -1005,88 +1005,49 @@ impl ObjectRegistry {
     }
   }
 
-  /// Fills placed object `id`'s concern tables from its packet.
-  fn fill_concerns(&mut self, id: ObjectId, placement: &Placement) {
-    let inherited: &AlifeObjectInherited = &placement.object.inherited;
+  /// Gives `id` its starting `rows`.
+  fn insert_rows(&mut self, id: ObjectId, rows: &ObjectRows) {
+    let ObjectRows {
+      creature,
+      visual,
+      ammo,
+      item,
+      weapon,
+      inventory_box,
+      trader,
+      schedule,
+    } = rows.clone();
 
-    if let Some(creature) = inherited.get_creature() {
-      self.creatures.insert(
-        id,
-        ObjectCreature {
-          health: creature.health,
-        },
-      );
+    if let Some(creature) = creature {
+      self.creatures.insert(id, creature);
     }
 
-    if let Some(visual) = inherited.get_visual().and_then(ObjectVisual::of_name) {
+    if let Some(visual) = visual {
       self.visuals.insert(id, visual);
     }
 
-    if let AlifeObjectInherited::CseAlifeItemAmmo(ammo) = inherited {
-      self.ammo.insert(
-        id,
-        ObjectAmmo {
-          rounds: ammo.update_ammo_left,
-        },
-      );
+    if let Some(ammo) = ammo {
+      self.ammo.insert(id, ammo);
     }
 
-    if let Some(item) = inherited.get_item() {
-      // The engine takes a weapon's condition from its update packet, not its spawn packet.
-      let condition: f32 = inherited
-        .get_weapon()
-        .map_or(item.condition, |weapon| weapon.get_update_condition());
-
-      self.items.insert(id, ObjectItem { condition });
+    if let Some(item) = item {
+      self.items.insert(id, item);
     }
 
-    if let Some(weapon) = inherited.get_weapon() {
-      self.weapons.insert(
-        id,
-        ObjectWeapon {
-          rounds: weapon.update_ammo_elapsed,
-          ammo_type: weapon.update_ammo_type,
-          addon_flags: weapon.update_addon_flags,
-        },
-      );
+    if let Some(weapon) = weapon {
+      self.weapons.insert(id, weapon);
     }
 
-    if let AlifeObjectInherited::CseAlifeInventoryBox(inventory_box) = inherited {
-      self.boxes.insert(
-        id,
-        ObjectBox {
-          can_take: inventory_box.can_take != 0,
-          is_closed: inventory_box.is_closed != 0,
-        },
-      );
+    if let Some(inventory_box) = inventory_box {
+      self.boxes.insert(id, inventory_box);
     }
 
-    if let Some(trader) = inherited.get_trader() {
-      self.traders.insert(
-        id,
-        ObjectTrader {
-          profile: trader.character_profile.clone(),
-          character: Some(trader.specific_character.clone()).filter(|character| !character.is_empty()),
-          rank: ObjectTrader::read_value(trader.rank.cast_signed()),
-          reputation: ObjectTrader::read_value(trader.reputation.cast_signed()),
-          is_infinite_ammo: trader.trader_flags & ObjectTrader::INFINITE_AMMO_FLAG != 0,
-        },
-      );
+    if let Some(trader) = trader {
+      self.traders.insert(id, trader);
     }
 
-    if let Some(kind) = ObjectScheduleKind::of_class(inherited.get_class()) {
-      let direct_control: bool = inherited
-        .get_abstract()
-        .is_some_and(|abstract_object| abstract_object.direct_control != 0);
-
-      self.schedules.insert(
-        id,
-        ObjectSchedule {
-          kind,
-          direct_control,
-          updated: None,
-        },
-      );
+    if let Some(schedule) = schedule {
+      self.schedules.insert(id, schedule);
     }
   }
 }

@@ -124,7 +124,7 @@ impl GameConfigsValidator {
       match files.read_spawn(&name) {
         Ok(spawn) => findings.extend(
           definitions
-            .list_unknown_volumes(SpawnVolumes::of_placements(&spawn.placements, &spawn.volumes).get_names())
+            .list_unknown_volumes(SpawnVolumes::of_placements(&spawn.placements, &spawn.parts.volumes).get_names())
             .into_iter()
             .map(|issue| Finding::warning(rule.clone(), subject.clone(), issue)),
         ),

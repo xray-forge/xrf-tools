@@ -72,7 +72,9 @@ impl LevelSpawnPart {
     let releases: HashMap<usize, LevelSpawnRelease> = objects
       .iter()
       .enumerate()
-      .filter_map(|(index, object)| LevelSpawnRelease::find(&released, object).map(|release| (index, release)))
+      .filter_map(|(index, object)| {
+        LevelSpawnRelease::find(&released, &object.header.name, &object.clsid).map(|release| (index, release))
+      })
       .collect();
 
     LevelReport::new_game_releases(level, releases.len());

@@ -8,6 +8,7 @@ pub(crate) mod object_member;
 pub(crate) mod object_online;
 pub(crate) mod object_place;
 pub(crate) mod object_record;
+pub(crate) mod object_rows;
 pub(crate) mod object_schedule;
 pub(crate) mod object_schedule_kind;
 pub(crate) mod object_switching;

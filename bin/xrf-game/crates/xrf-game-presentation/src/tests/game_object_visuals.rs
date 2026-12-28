@@ -98,7 +98,7 @@ fn stands_anything_else_static_in_its_classs_group() {
   );
   // The level viewer does not draw restrictors.
   assert!(drawn(&pose(ObjectId::of_index(6), Some(DOG), ClsId::SpcRsS)).is_none());
-  // A hanging lamp is drawn only when its packet spawns it on R2.
+  // A hanging lamp is drawn only when its placement says so.
   assert!(drawn(&pose(ObjectId::of_index(7), Some(CRATE), ClsId::SoHLamp)).is_none());
 }
 
@@ -174,7 +174,7 @@ fn rests_each_kind_of_creature_in_its_cycle_one_shared_cycle_a_kind() {
 }
 
 #[test]
-fn marks_a_spawn_object_only_where_its_packets_group_is_not_its_classs() {
+fn marks_a_spawn_object_only_where_its_group_is_not_its_classs() {
   let id: ObjectId = ObjectId::of_index(3);
   let physic: AlifeClass = AlifeClass::from_cls_id(&ClsId::OPhysS);
   let lamp: AlifeClass = AlifeClass::from_cls_id(&ClsId::SoHLamp);

@@ -3,10 +3,9 @@ use xrf_game_objects::ObjectId;
 use xrf_level_presentation::LevelSpawnCategory;
 use xrf_renderer_contract::RenderSpawnGroup;
 
-/// Level viewer group of a spawned object whose packet or config differs from its class's group.
+/// Level viewer group of a spawned object whose placement or config differs from its class's group.
 ///
-/// This is an object a new game releases, an artefact hidden until a detector reveals it, or a hanging lamp the packet
-/// spawns on R2.
+/// This is an object a new game releases, an artefact hidden until a detector reveals it, or a hanging lamp to draw.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct GameSpawnMark {
   pub(crate) id: ObjectId,
@@ -14,7 +13,7 @@ pub(crate) struct GameSpawnMark {
 }
 
 impl GameSpawnMark {
-  /// Returns the mark of `id`, whose packet puts it in `group`, or `None` when that is the group of `class`.
+  /// Returns the mark of `id`, which its placement puts in `group`, or `None` when that is the group of `class`.
   pub(crate) fn of_group(id: ObjectId, group: RenderSpawnGroup, class: &AlifeClass) -> Option<Self> {
     (Some(group) != Self::get_plain_group(class)).then_some(Self { id, group })
   }

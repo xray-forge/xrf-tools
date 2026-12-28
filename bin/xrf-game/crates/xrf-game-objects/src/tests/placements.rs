@@ -5,6 +5,8 @@ use crate::placement::placement::Placement;
 use crate::placement::placement_key::PlacementKey;
 use crate::placement::placements::Placements;
 use crate::placement::story_id::StoryId;
+use crate::record::object_item::ObjectItem;
+use crate::record::object_rows::ObjectRows;
 use crate::registry::object_registry::ObjectRegistry;
 use crate::tests::fixtures::{LEVEL, placement};
 
@@ -44,11 +46,15 @@ fn refuses_two_placements_of_one_key_or_story_id_and_names_both() {
 }
 
 #[test]
-fn makes_a_new_games_objects_in_the_order_placed_each_with_its_names_and_holder() {
+fn makes_a_new_games_objects_in_the_order_placed_each_with_its_names_holder_and_rows() {
   let mut placements: Placements = Placements::default();
   let held: Placement = Placement {
     holder: Some(PlacementKey::new(Some("zaton"), "box").expect("a name")),
     story_id: Some(StoryId::new("medal")),
+    rows: ObjectRows {
+      item: Some(ObjectItem { condition: 0.5 }),
+      ..ObjectRows::default()
+    },
     ..placement("medal")
   };
 
@@ -62,4 +68,6 @@ fn makes_a_new_games_objects_in_the_order_placed_each_with_its_names_and_holder(
   assert_eq!(registry.find_by_story_id("medal"), Some(medal));
   assert_eq!(registry.get_parent(medal), Some(container));
   assert_eq!(registry.count_on_level(*LEVEL), 2);
+  assert_eq!(registry.get_items().get(medal), Some(&ObjectItem { condition: 0.5 }));
+  assert_eq!(registry.get_items().get(container), None);
 }

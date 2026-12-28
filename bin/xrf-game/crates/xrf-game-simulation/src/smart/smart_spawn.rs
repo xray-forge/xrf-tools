@@ -1,5 +1,5 @@
-use xray_spawn::AlifeObjectInherited;
-use xrf_game_objects::Placements;
+use xrf_collections::HashSet;
+use xrf_game_objects::{PlacementKey, Placements};
 
 /// Smart terrain placed by the spawn, with its name and the custom data that configures it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -9,16 +9,14 @@ pub struct SmartSpawn {
 }
 
 impl SmartSpawn {
-  /// Lists every Call of Pripyat smart terrain (`se_smart_terrain`) in the order placed.
-  pub fn of_placements(placements: &Placements) -> Vec<Self> {
+  /// Lists those of `placements` that `smart_terrains` names, in the order placed.
+  pub fn of_placements(placements: &Placements, smart_terrains: &HashSet<PlacementKey>) -> Vec<Self> {
     placements
       .iter()
-      .filter_map(|placement| match &placement.object.inherited {
-        AlifeObjectInherited::SeSmartTerrain(_) => Some(Self {
-          name: placement.name.clone(),
-          custom_data: placement.custom_data.clone().unwrap_or_default(),
-        }),
-        _ => None,
+      .filter(|placement| smart_terrains.contains(&placement.key))
+      .map(|placement| Self {
+        name: placement.name.clone(),
+        custom_data: placement.custom_data.clone().unwrap_or_default(),
       })
       .collect()
   }

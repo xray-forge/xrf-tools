@@ -3,7 +3,6 @@
 
 use uuid::{Uuid, uuid};
 use xray_spawn::ClsId;
-use xrf_collections::HashMap;
 use xrf_game_graph::{GamePatrols, GraphLevel, WorldGraph};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, Placements};
 use xrf_math::glam::Vec3;
@@ -11,6 +10,7 @@ use xrf_math::glam::Vec3;
 use crate::fixtures::fixture_states::{graph_named, record};
 use crate::spawn::game_spawn::GameSpawn;
 use crate::spawn::game_spawn_start::GameSpawnStart;
+use crate::spawn::placement_parts::PlacementParts;
 
 /// Empty `system.ltx`. A new game then uses the defaults of Call of Pripyat or xrf-engine for each missing section and
 /// file, and logs each as an issue.
@@ -135,7 +135,7 @@ pub fn spawn_start(guid: Uuid) -> GameSpawnStart {
     spawn: GameSpawn {
       guid,
       placements: Placements::default(),
-      volumes: HashMap::default(),
+      parts: PlacementParts::default(),
       graph,
       patrols: GamePatrols::default(),
     },

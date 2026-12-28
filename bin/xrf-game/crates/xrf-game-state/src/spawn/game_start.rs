@@ -204,8 +204,8 @@ impl GameStart {
       clock.factor
     );
 
-    let ladders: Arc<GameLadders> = Arc::new(GameLadders::of_placements(&spawn.placements));
-    let volumes: Arc<SpawnVolumes> = Arc::new(SpawnVolumes::of_placements(&spawn.placements, &spawn.volumes));
+    let ladders: Arc<GameLadders> = Arc::new(GameLadders::of_placements(&spawn.placements, &spawn.parts.ladders));
+    let volumes: Arc<SpawnVolumes> = Arc::new(SpawnVolumes::of_placements(&spawn.placements, &spawn.parts.volumes));
 
     ConfigIssueLog {
       target: module_path!(),
@@ -391,7 +391,7 @@ impl GameStart {
       configs,
       facts,
       levels: &levels,
-      smarts: &SmartSpawn::of_placements(&spawn.placements),
+      smarts: &SmartSpawn::of_placements(&spawn.placements, &spawn.parts.smart_terrains),
     });
 
     log::info!(

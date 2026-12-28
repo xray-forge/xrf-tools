@@ -1,17 +1,14 @@
 use std::sync::LazyLock;
 
-use xray_spawn::{
-  AlifeObject, AlifeObjectAbstract, AlifeObjectInherited, AlifeObjectSpaceRestrictor, ClsId, GameVertexId, SpawnId,
-  SpawnPacketHeader,
-};
+use xray_spawn::ClsId;
 use xrf_game_graph::{GraphVertex, GraphVertexId, LevelId, WorldGraph, WorldGraphBuilder};
 use xrf_game_serialization::{StateHasher, StateSerialize};
-use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
 
 use crate::placement::placement::Placement;
 use crate::placement::placement_key::PlacementKey;
 use crate::record::object_record::ObjectRecord;
+use crate::record::object_rows::ObjectRows;
 use crate::record::object_switching::ObjectSwitching;
 
 /// Level most test objects stand on.
@@ -54,47 +51,7 @@ pub(crate) fn record() -> ObjectRecord {
   }
 }
 
-/// Creates an object of the spawn, `name`, of a class with nothing of its own.
-pub(crate) fn spawned(name: &str) -> AlifeObject {
-  AlifeObject {
-    header: SpawnPacketHeader {
-      id: u16::MAX,
-      net_action: 1,
-      section: String::from("space_restrictor"),
-      name: String::from(name),
-      script_game_id: 0,
-      script_rp: 0,
-      position: Vector3d::new(1.0, 2.0, 3.0),
-      direction: Vector3d::ZERO,
-      respawn_time: 0,
-      parent_id: u16::MAX,
-      phantom_id: u16::MAX,
-      script_flags: 0,
-      version: 128,
-      game_type: 0,
-      script_version: 0,
-      client_data: Vec::new(),
-      spawn_id: SpawnId(0),
-    },
-    clsid: ClsId::SpcRsS,
-    inherited: AlifeObjectInherited::CseAlifeSpaceRestrictor(Box::new(AlifeObjectSpaceRestrictor {
-      base: AlifeObjectAbstract {
-        game_vertex_id: GameVertexId(0),
-        distance: 0.0,
-        direct_control: 0,
-        level_vertex_id: 0,
-        flags: 0,
-        custom_data: String::new(),
-        story_id: AlifeObjectAbstract::INVALID_STORY_ID,
-        spawn_story_id: u32::MAX,
-      },
-      shape: Vec::new(),
-      restrictor_type: 0,
-    })),
-  }
-}
-
-/// Creates the placement of [`spawned`] `name` on the first level.
+/// Creates the placement of a restrictor, `name`, on the first level.
 pub(crate) fn placement(name: &str) -> Placement {
   Placement {
     key: PlacementKey::new(Some("zaton"), name).expect("a name"),
@@ -109,7 +66,7 @@ pub(crate) fn placement(name: &str) -> Placement {
     game_vertex: Some(GraphVertexId::of_index(0)),
     switching: ObjectSwitching::AlwaysOnline,
     custom_data: None,
-    object: spawned(name),
+    rows: ObjectRows::default(),
   }
 }
 

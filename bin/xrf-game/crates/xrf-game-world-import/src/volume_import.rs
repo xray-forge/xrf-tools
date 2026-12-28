@@ -1,38 +1,27 @@
 use xray_spawn::{AlifeObjectInherited, Shape};
-use xrf_collections::HashMap;
-use xrf_game_objects::{PlacementKey, Placements};
 use xrf_game_volumes::{VolumePart, VolumePartShape};
 use xrf_math::Vector3d;
 use xrf_math::glam::{Mat3, Vec3};
 
-/// Reader of the shapes in spawn packets into the volume parts of their placements.
+/// Reader of the shapes in spawn packets into volume parts.
 pub(crate) struct VolumeImport;
 
 impl VolumeImport {
-  /// Creates the part of each of `placements` whose object has a volume: a restrictor and the kinds built on it.
+  /// Returns the volume of the object that `inherited` tells of: a restrictor or a kind built on it. `None` without
+  /// shapes.
   ///
   /// A ladder and a smart cover have shapes too, but those are no space to be in.
-  pub(crate) fn create_parts(placements: &Placements) -> HashMap<PlacementKey, VolumePart> {
-    placements
-      .iter()
-      .filter(|placement| {
-        !matches!(
-          placement.object.inherited,
-          AlifeObjectInherited::CseAlifeObjectClimable(_) | AlifeObjectInherited::SeSmartCover(_)
-        )
-      })
-      .filter_map(|placement| {
-        let shapes: Vec<VolumePartShape> = placement
-          .object
-          .inherited
-          .get_shapes()?
-          .iter()
-          .map(Self::create_shape)
-          .collect();
+  pub(crate) fn read_part(inherited: &AlifeObjectInherited) -> Option<VolumePart> {
+    if matches!(
+      inherited,
+      AlifeObjectInherited::CseAlifeObjectClimable(_) | AlifeObjectInherited::SeSmartCover(_)
+    ) {
+      return None;
+    }
 
-        (!shapes.is_empty()).then(|| (placement.key.clone(), VolumePart { shapes }))
-      })
-      .collect()
+    let shapes: Vec<VolumePartShape> = inherited.get_shapes()?.iter().map(Self::create_shape).collect();
+
+    (!shapes.is_empty()).then_some(VolumePart { shapes })
   }
 
   fn create_shape(shape: &Shape) -> VolumePartShape {

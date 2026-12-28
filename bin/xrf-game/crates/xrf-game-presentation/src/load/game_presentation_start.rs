@@ -48,8 +48,7 @@ impl GamePresentationStart {
     }
     .warn(issues.iter());
 
-    let object_visuals: GameObjectVisuals =
-      GameObjectVisuals::of_placements(&start.spawn.placements, &start.objects, configs);
+    let object_visuals: GameObjectVisuals = GameObjectVisuals::of_spawn(&start.spawn, &start.objects, configs);
 
     log::info!(
       "{} placed objects marked beyond their class",

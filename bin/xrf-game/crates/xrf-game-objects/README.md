@@ -23,9 +23,9 @@ system: the game state owns it and passes each system what it needs through the 
 
 - **`ObjectRecord`** is what every object has: section, class, position and direction, game vertex, placement key, story
   id, and whether it may switch online or offline (as X-Ray's `can_switch_online` and `can_switch_offline` decide).
-  `ObjectRecord::of_placement` copies it from the placement, and only the concern tables below still read the spawn's
-  packet.
-- **Concern tables** hold data only some objects have, beside the records rather than as record fields:
+  `ObjectRecord::of_placement` copies it from the placement.
+- **Concern tables** hold data only some objects have, beside the records rather than as record fields. A placed object
+  starts with the `ObjectRows` of its placement:
 
   | Table            | Holds                                                                                                    |
   | ---------------- | -------------------------------------------------------------------------------------------------------- |

@@ -4,9 +4,9 @@ use xray_spawn::{AlifeClass, ClsId};
 use xrf_collections::HashMap;
 use xrf_game_animation::CreatureKind;
 use xrf_game_config::ConfigSource;
-use xrf_game_objects::{ObjectId, ObjectRegistry, Placements};
+use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_server::GameConfigs;
-use xrf_game_state::{GameArrivalObject, GamePose};
+use xrf_game_state::{GameArrivalObject, GamePose, GameSpawn};
 use xrf_level_presentation::LevelSpawnCategory;
 use xrf_level_source::LevelSpawnRelease;
 use xrf_ltx::Ltx;
@@ -50,23 +50,34 @@ impl GameObjectVisuals {
     table
   }
 
-  /// Creates the marks of the objects of `placements`, found in `objects` by their keys.
+  /// Creates the marks of the objects that `spawn` places, found in `objects` by their keys.
   ///
   /// An object gets one when the level viewer puts it in another group than its class's: released by a new game, an
   /// artefact `system.ltx` hides until detected, or a lamp spawned on R2.
-  pub(crate) fn of_placements(placements: &Placements, objects: &ObjectRegistry, configs: &GameConfigs) -> Self {
+  pub(crate) fn of_spawn(spawn: &GameSpawn, objects: &ObjectRegistry, configs: &GameConfigs) -> Self {
     let released: HashMap<String, LevelSpawnRelease> = LevelSpawnRelease::read_new_game(configs.get_project());
     let sections: &Ltx = configs.get_system().get_ltx();
-    let marks: Vec<GameSpawnMark> = placements
+    let marks: Vec<GameSpawnMark> = spawn
+      .placements
       .iter()
       .filter_map(|placement| {
         let id: ObjectId = objects.find_by_placement(placement.key.as_str())?;
-        let object = &placement.object;
-        let (category, _) = LevelSpawnCategory::get_drawn_visual(object)?;
-        let group: RenderSpawnGroup =
-          category.get_group(object, LevelSpawnRelease::find(&released, object), Some(sections));
+        let class: AlifeClass = AlifeClass::from_cls_id(&placement.class);
 
-        GameSpawnMark::of_group(id, group, &AlifeClass::from_cls_id(&object.clsid))
+        placement.rows.visual.as_ref()?;
+
+        let category: LevelSpawnCategory = if spawn.parts.lamps.contains(&placement.key) {
+          LevelSpawnCategory::Lamps
+        } else {
+          LevelSpawnCategory::of_class(&class)?
+        };
+        let group: RenderSpawnGroup = category.get_group(
+          &class,
+          LevelSpawnRelease::find(&released, &placement.name, &placement.class),
+          sections.section(&placement.section),
+        );
+
+        GameSpawnMark::of_group(id, group, &class)
       })
       .collect();
 

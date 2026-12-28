@@ -11382,6 +11382,7 @@ dependencies = [
  "xrf-game-config",
  "xrf-game-definition",
  "xrf-game-graph",
+ "xrf-game-movement",
  "xrf-game-objects",
  "xrf-game-state",
  "xrf-game-volumes",

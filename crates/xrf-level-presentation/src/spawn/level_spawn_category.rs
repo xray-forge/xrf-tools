@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xray_spawn::{AlifeClass, AlifeObject, AlifeObjectInherited, AlifeObjectItemArtefact};
 use xrf_level_source::LevelSpawnRelease;
-use xrf_ltx::Ltx;
+use xrf_ltx::Section;
 use xrf_renderer_contract::{RenderSpawnCategory, RenderSpawnGroup};
 
 /// Drawing category of a spawned object, by its engine class.
@@ -91,27 +91,20 @@ impl LevelSpawnCategory {
     Some((Self::of(&object.inherited)?, object.inherited.get_visual()?))
   }
 
-  /// Returns `object`'s render group: this category, whether a new game releases it, and whether its section hides it
-  /// until a detector reveals it.
+  /// Returns the render group of an object of `class` in this category: whether a new game releases it, and whether its
+  /// config `section` hides it until a detector reveals it.
   pub fn get_group(
     self,
-    object: &AlifeObject,
+    class: &AlifeClass,
     release: Option<LevelSpawnRelease>,
-    sections: Option<&Ltx>,
+    section: Option<&Section>,
   ) -> RenderSpawnGroup {
     RenderSpawnGroup {
       category: self.into(),
       is_released: release.is_some(),
-      is_detector_hidden: Self::is_detector_hidden(object, sections),
+      is_detector_hidden: *class == AlifeClass::CseAlifeItemArtefact
+        && section.is_some_and(AlifeObjectItemArtefact::is_detector_hidden),
     }
-  }
-
-  /// Returns whether `object` is an artefact its section hides until a detector reveals it.
-  fn is_detector_hidden(object: &AlifeObject, sections: Option<&Ltx>) -> bool {
-    matches!(object.inherited, AlifeObjectInherited::CseAlifeItemArtefact(_))
-      && sections
-        .and_then(|sections| sections.section(&object.header.section))
-        .is_some_and(AlifeObjectItemArtefact::is_detector_hidden)
   }
 }
 

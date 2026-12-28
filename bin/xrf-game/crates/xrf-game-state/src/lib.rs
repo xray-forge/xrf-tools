@@ -40,6 +40,7 @@ pub use crate::spawn::game_spawn_start::GameSpawnStart;
 pub use crate::spawn::game_start::GameStart;
 pub use crate::spawn::game_start_characters::GameStartCharacters;
 pub use crate::spawn::game_start_parts::GameStartParts;
+pub use crate::spawn::placement_parts::PlacementParts;
 pub use crate::spawn::story_object::StoryObject;
 pub use crate::state::digest::game_state_digest::GameStateDigest;
 pub use crate::state::digest::game_state_digests::GameStateDigests;

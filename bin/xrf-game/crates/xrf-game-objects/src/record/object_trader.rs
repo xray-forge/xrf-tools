@@ -17,16 +17,8 @@ pub struct ObjectTrader {
 }
 
 impl ObjectTrader {
-  /// Packet value meaning unset rank or reputation (`-type_max(int)`).
+  /// X-Ray's value of an unset rank or reputation (`-type_max(int)`).
   pub const NO_VALUE: i32 = -i32::MAX;
-
-  /// Packet trader flag of infinite ammo (`eTraderFlagInfiniteAmmo`).
-  pub const INFINITE_AMMO_FLAG: u32 = 1;
-
-  /// Reads a packet rank or reputation; `None` for `NO_VALUE`.
-  pub fn read_value(value: i32) -> Option<i32> {
-    (value != Self::NO_VALUE).then_some(value)
-  }
 
   /// Returns whether a new trader of `class` has infinite ammo: only a stalker, as the constructor of
   /// `CSE_ALifeHumanStalker` sets.

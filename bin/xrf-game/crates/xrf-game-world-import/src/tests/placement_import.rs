@@ -2,20 +2,27 @@
 
 use uuid::Uuid;
 use xray_spawn::{
-  AlifeGraphPoint, AlifeObject, AlifeObjectAbstract, AlifeObjectClimable, AlifeObjectInherited, AlifeObjectShape,
-  AlifeObjectSpaceRestrictor, ClsId, GameVertexId, GraphLevel as SpawnGraphLevel, Shape, SpawnId, SpawnPacketHeader,
-  SpawnPlacedObject, SpawnPlacedObjects, SpawnSkippedObject,
+  AlifeGraphPoint, AlifeObject, AlifeObjectAbstract, AlifeObjectClimable, AlifeObjectDynamicVisual,
+  AlifeObjectHangingLamp, AlifeObjectInherited, AlifeObjectItem, AlifeObjectItemWeapon, AlifeObjectShape,
+  AlifeObjectSkeleton, AlifeObjectSpaceRestrictor, AlifeObjectTraderAbstract, AlifeSmartTerrain, AlifeSmartZone, ClsId,
+  GameVertexId, GraphLevel as SpawnGraphLevel, Shape, SpawnId, SpawnPacketHeader, SpawnPlacedObject,
+  SpawnPlacedObjects, SpawnSkippedObject,
 };
-use xrf_collections::HashMap;
+use xrf_collections::{HashMap, HashSet};
 use xrf_game_definition::DefinitionKey;
 use xrf_game_graph::{GraphVertexId, WorldGraph, WorldGraphBuilder};
-use xrf_game_objects::{ObjectSwitching, Placement, PlacementKey, Placements, StoryId};
+use xrf_game_movement::LadderPart;
+use xrf_game_objects::{
+  ObjectItem, ObjectRows, ObjectSwitching, ObjectTrader, ObjectVisual, ObjectWeapon, Placement, PlacementKey,
+  Placements, StoryId,
+};
+use xrf_game_state::PlacementParts;
 use xrf_game_volumes::{VolumePart, VolumePartShape};
 use xrf_math::glam::{Mat3, Vec3};
 use xrf_math::{Affine3d, Sphere, Vector3d};
 
+use crate::object_rows_import::ObjectRowsImport;
 use crate::placement_import::PlacementImport;
-use crate::volume_import::VolumeImport;
 
 /// Creates a graph whose level `shore` the file numbers 108, not 0.
 fn graph() -> WorldGraph {
@@ -94,7 +101,46 @@ fn placed(objects: Vec<AlifeObject>) -> SpawnPlacedObjects {
 }
 
 fn import(placed: SpawnPlacedObjects) -> Placements {
-  PlacementImport::create_placements(placed, &graph()).expect("the objects read")
+  PlacementImport::create_placements(placed, &graph())
+    .expect("the objects read")
+    .0
+}
+
+/// Creates the packet of a hanging lamp with `light_flags` over `base`.
+fn lamp(base: &AlifeObjectAbstract, light_flags: u16) -> AlifeObjectInherited {
+  AlifeObjectInherited::CseAlifeObjectHangingLamp(Box::new(AlifeObjectHangingLamp {
+    base: AlifeObjectDynamicVisual {
+      base: base.clone(),
+      visual_name: String::from("lamp"),
+      visual_flags: 0,
+    },
+    skeleton: AlifeObjectSkeleton {
+      name: String::new(),
+      flags: 0,
+      source_id: u16::MAX,
+    },
+    main_color: 0,
+    main_brightness: 0.0,
+    color_animator: String::new(),
+    main_range: 0.0,
+    light_flags,
+    startup_animation: String::new(),
+    fixed_bones: String::new(),
+    health: 1.0,
+    virtual_size: 0.0,
+    ambient_radius: 0.0,
+    ambient_power: 0.0,
+    ambient_texture: String::new(),
+    light_texture: String::new(),
+    light_bone: String::new(),
+    spot_cone_angle: 0.0,
+    glow_texture: String::new(),
+    glow_radius: 0.0,
+    light_ambient_bone: String::new(),
+    volumetric_quality: 0.0,
+    volumetric_intensity: 0.0,
+    volumetric_distance: 0.0,
+  }))
 }
 
 #[test]
@@ -172,53 +218,178 @@ fn takes_what_every_object_has_out_of_its_packet() {
 }
 
 #[test]
-fn gives_a_volume_to_a_restrictor_with_shapes_and_none_to_a_ladder() {
-  let mut file: SpawnPlacedObjects = placed(vec![object("yard", ""), object("bare", ""), object("ladder", "")]);
-  let shapes: Vec<Shape> = vec![
-    Shape::Sphere(Sphere {
-      center: Vector3d::new(1.0, 2.0, 3.0),
-      radius: 5.0,
-    }),
-    Shape::Box(Affine3d {
-      x_axis: Vector3d::new(4.0, 0.0, 0.0),
-      y_axis: Vector3d::new(0.0, 5.0, 0.0),
-      z_axis: Vector3d::new(0.0, 0.0, 6.0),
-      translation: Vector3d::new(7.0, 8.0, 9.0),
-    }),
-  ];
+fn gives_each_class_its_parts_and_no_volume_to_a_ladder() {
+  let mut file: SpawnPlacedObjects = placed(vec![
+    object("yard", ""),
+    object("bare", ""),
+    object("ladder", ""),
+    object("pole", ""),
+    object("smart", "[smart_terrain]"),
+    object("lamp", ""),
+    object("dark_lamp", ""),
+  ]);
   let base: AlifeObjectAbstract = file.objects[2]
     .object
     .inherited
     .get_abstract()
     .expect("a restrictor has one")
     .clone();
+  let ball: Shape = Shape::Sphere(Sphere {
+    center: Vector3d::new(1.0, 2.0, 3.0),
+    radius: 5.0,
+  });
+  let cuboid: Shape = Shape::Box(Affine3d {
+    x_axis: Vector3d::new(4.0, 0.0, 0.0),
+    y_axis: Vector3d::new(0.0, 5.0, 0.0),
+    z_axis: Vector3d::new(0.0, 0.0, 6.0),
+    translation: Vector3d::new(7.0, 8.0, 9.0),
+  });
+  let climable = |shape: Shape| {
+    AlifeObjectInherited::CseAlifeObjectClimable(Box::new(AlifeObjectClimable {
+      base: AlifeObjectShape {
+        base: base.clone(),
+        shape: vec![shape],
+      },
+      game_material: String::new(),
+    }))
+  };
 
   file.objects[0]
     .object
     .inherited
     .get_shapes_mut()
     .expect("a restrictor has them")
-    .clone_from(&shapes);
-  file.objects[2].object.inherited = AlifeObjectInherited::CseAlifeObjectClimable(Box::new(AlifeObjectClimable {
-    base: AlifeObjectShape { base, shape: shapes },
-    game_material: String::new(),
+    .extend([ball.clone(), cuboid.clone()]);
+  file.objects[2].object.inherited = climable(cuboid);
+  file.objects[3].object.inherited = climable(ball);
+  file.objects[4].object.inherited = AlifeObjectInherited::SeSmartTerrain(Box::new(AlifeSmartTerrain {
+    base: AlifeSmartZone {
+      base: AlifeObjectSpaceRestrictor {
+        base: base.clone(),
+        shape: Vec::new(),
+        restrictor_type: 0,
+      },
+    },
+    arriving_objects_count: 0,
+    object_job_descriptors_count: 0,
+    dead_objects_infos_count: 0,
+    smart_terrain_actor_control: 0,
+    respawn_point: 0,
+    staying_objects_count: 0,
+  }));
+  file.objects[5].object.inherited = lamp(&base, AlifeObjectHangingLamp::FLAG_R2);
+  file.objects[6].object.inherited = lamp(&base, 0);
+
+  let key = |name: &str| PlacementKey::new(Some("shore"), name).expect("a key");
+  let (_, parts): (Placements, PlacementParts) = PlacementImport::create_placements(file, &graph()).expect("reads");
+
+  assert_eq!(
+    parts,
+    PlacementParts {
+      volumes: HashMap::from_iter([(
+        key("yard"),
+        VolumePart {
+          shapes: vec![
+            VolumePartShape::Sphere {
+              center: Vec3::new(1.0, 2.0, 3.0),
+              radius: 5.0,
+            },
+            VolumePartShape::Box {
+              center: Vec3::new(7.0, 8.0, 9.0),
+              sides: Mat3::from_diagonal(Vec3::new(4.0, 5.0, 6.0)),
+            },
+          ],
+        },
+      )]),
+      ladders: HashMap::from_iter([(
+        key("ladder"),
+        LadderPart {
+          half_size: Vec3::new(4.0, 5.0, 6.0),
+        },
+      )]),
+      smart_terrains: HashSet::from_iter([key("smart")]),
+      lamps: HashSet::from_iter([key("lamp")]),
+    }
+  );
+}
+
+#[test]
+fn starts_a_weapon_with_what_its_update_packet_tells() {
+  let mut file: SpawnPlacedObjects = placed(vec![object("rifle", ""), object("door", "")]);
+  let base: AlifeObjectAbstract = file.objects[0]
+    .object
+    .inherited
+    .get_abstract()
+    .expect("a restrictor has one")
+    .clone();
+
+  file.objects[0].object.inherited = AlifeObjectInherited::CseAlifeItemWeapon(Box::new(AlifeObjectItemWeapon {
+    base: AlifeObjectItem {
+      base: AlifeObjectDynamicVisual {
+        base,
+        visual_name: String::from("weapons\\ak74.ogf"),
+        visual_flags: 0,
+      },
+      condition: 0.5,
+      upgrades: Vec::new(),
+      update_state: None,
+    },
+    ammo_current: 90,
+    ammo_elapsed: 3,
+    weapon_state: 0,
+    addon_flags: 0,
+    ammo_type: 0,
+    elapsed_grenades: 0,
+    update_condition: 0,
+    update_weapon_flags: 0,
+    update_ammo_elapsed: 30,
+    update_addon_flags: 2,
+    update_ammo_type: 1,
+    update_weapon_state: 0,
+    update_zoom: 0,
   }));
 
-  let volumes: HashMap<PlacementKey, VolumePart> = VolumeImport::create_parts(&import(file));
+  let placements: Placements = import(file);
+  let rows: Vec<&ObjectRows> = placements.iter().map(|placement| &placement.rows).collect();
 
-  assert_eq!(volumes.len(), 1);
   assert_eq!(
-    volumes[&PlacementKey::new(Some("shore"), "yard").expect("a key")].shapes,
-    [
-      VolumePartShape::Sphere {
-        center: Vec3::new(1.0, 2.0, 3.0),
-        radius: 5.0,
-      },
-      VolumePartShape::Box {
-        center: Vec3::new(7.0, 8.0, 9.0),
-        sides: Mat3::from_diagonal(Vec3::new(4.0, 5.0, 6.0)),
-      },
-    ]
+    *rows[0],
+    ObjectRows {
+      visual: ObjectVisual::of_name("weapons\\ak74"),
+      item: Some(ObjectItem { condition: 0.0 }),
+      weapon: Some(ObjectWeapon {
+        rounds: 30,
+        ammo_type: 1,
+        addon_flags: 2,
+      }),
+      ..ObjectRows::default()
+    }
+  );
+  assert_eq!(*rows[1], ObjectRows::default(), "a restrictor is in no table");
+}
+
+#[test]
+fn starts_a_trader_without_the_values_its_packet_leaves_unset() {
+  assert_eq!(
+    ObjectRowsImport::read_trader(&AlifeObjectTraderAbstract {
+      money: 0,
+      specific_character: String::new(),
+      trader_flags: 3,
+      character_profile: String::from("sim_default_stalker_0"),
+      community_index: u32::MAX,
+      rank: 0x8000_0001,
+      reputation: (-20_i32).cast_unsigned(),
+      character_name: String::new(),
+      dead_body_can_take: 1,
+      dead_body_closed: 0,
+    }),
+    ObjectTrader {
+      profile: String::from("sim_default_stalker_0"),
+      character: None,
+      rank: None,
+      reputation: Some(-20),
+      is_infinite_ammo: true,
+    }
   );
 }
 

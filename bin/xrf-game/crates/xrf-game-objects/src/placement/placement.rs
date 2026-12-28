@@ -1,9 +1,10 @@
-use xray_spawn::{AlifeObject, ClsId};
+use xray_spawn::ClsId;
 use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_math::glam::Vec3;
 
 use crate::placement::placement_key::PlacementKey;
 use crate::placement::story_id::StoryId;
+use crate::record::object_rows::ObjectRows;
 use crate::record::object_switching::ObjectSwitching;
 
 /// Object that the world places in a new game, with its position and facing in engine space.
@@ -30,6 +31,6 @@ pub struct Placement {
   pub switching: ObjectSwitching,
   /// Text of its own config; `None` for a class without any.
   pub custom_data: Option<String>,
-  /// Packet of X-Ray's spawn, for what only some classes have.
-  pub object: AlifeObject,
+  /// What only some objects have.
+  pub rows: ObjectRows,
 }

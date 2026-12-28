@@ -1,10 +1,9 @@
 use std::sync::Arc;
 
-use xray_spawn::{AlifeObjectInherited, Shape};
-use xrf_collections::BTreeMap;
+use xrf_collections::{BTreeMap, HashMap};
 use xrf_game_graph::LevelId;
-use xrf_game_movement::MovementLadder;
-use xrf_game_objects::Placements;
+use xrf_game_movement::{LadderPart, MovementLadder};
+use xrf_game_objects::{PlacementKey, Placements};
 use xrf_math::glam::{Mat3, Vec3};
 use xrf_math::{Affine3d, Vector3d};
 
@@ -17,21 +16,12 @@ pub struct GameLadders {
 }
 
 impl GameLadders {
-  /// Reads the ladder of each climbable object of `placements` on a graph level, from its position, its angles
-  /// (`setXYZ`) and its first box.
-  ///
-  /// A climbable without a box is logged and left out.
-  pub(crate) fn of_placements(placements: &Placements) -> Self {
+  /// Places the ladder in `parts` of each of `placements` on a graph level, by its position and its angles (`setXYZ`).
+  pub(crate) fn of_placements(placements: &Placements, parts: &HashMap<PlacementKey, LadderPart>) -> Self {
     let mut levels: BTreeMap<LevelId, Vec<MovementLadder>> = BTreeMap::new();
 
     for placement in placements.iter() {
-      let (AlifeObjectInherited::CseAlifeObjectClimable(climable), Some(level)) =
-        (&placement.object.inherited, placement.level)
-      else {
-        continue;
-      };
-      let Some(Shape::Box(shape)) = climable.base.shape.first() else {
-        log::warn!("Ladder '{}' left out: its climbable has no box", placement.name);
+      let (Some(level), Some(part)) = (placement.level, parts.get(&placement.key)) else {
         continue;
       };
       let rotation: Affine3d = Affine3d::from_xyz(&Vector3d::from(placement.direction));
@@ -44,8 +34,7 @@ impl GameLadders {
           vector(&rotation.y_axis),
           vector(&rotation.z_axis),
         ),
-        // Diagonal of the box matrix, as `CClimableObject::net_Spawn` reads the half sizes.
-        Vec3::new(shape.x_axis.x, shape.y_axis.y, shape.z_axis.z),
+        part.half_size,
       ));
     }
 

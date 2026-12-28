@@ -29,7 +29,11 @@ impl LevelSpawnRender {
 
       objects.push(RenderSpawnObject {
         index: index as u32,
-        group: category.get_group(object, spawn.get_release(index), sections),
+        group: category.get_group(
+          &object.inherited.get_class(),
+          spawn.get_release(index),
+          sections.and_then(|sections| sections.section(&object.header.section)),
+        ),
         visual,
         transform: VisualTransform::of_spawn(&object.header.position, &object.header.direction).to_matrix(),
       });
